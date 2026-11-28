@@ -77,13 +77,13 @@ final class CheckOnlineFinishPhotoHandlerTest extends KernelTestCase
         $body = OnlineCvHttpMock::body(0);
         // Made for S3_ENDPOINT - where the worker reaches the store inside the network, never the browser's endpoint
         self::assertIsString($body['finishUrl']);
-        self::assertStringStartsWith('http://minio:9000/puzzle/' . $photo->objectKey . '?', $body['finishUrl']);
+        self::assertStringStartsWith('http://garage:3900/puzzle/' . $photo->objectKey . '?', $body['finishUrl']);
         self::assertStringContainsString('X-Amz-Expires=' . OnlineCvInputs::URL_SECONDS, $body['finishUrl']);
         self::assertStringContainsString('X-Amz-Signature=', $body['finishUrl']);
         self::assertIsString($body['emptyMatUrl']);
         self::assertStringContainsString(OnlineRoundsFixture::MEDIA_EMPTY_MAT_CONNECTED . '.jpg?', $body['emptyMatUrl']);
         self::assertIsString($body['referenceUrl']);
-        self::assertStringStartsWith('http://minio:9000/puzzle/trefl/puzzle-15-3000.jpg?', $body['referenceUrl']);
+        self::assertStringStartsWith('http://garage:3900/puzzle/trefl/puzzle-15-3000.jpg?', $body['referenceUrl']);
         self::assertSame(3000, $body['pieceCount']);
     }
 
@@ -106,7 +106,7 @@ final class CheckOnlineFinishPhotoHandlerTest extends KernelTestCase
         $body = OnlineCvHttpMock::body(0);
         self::assertIsString($body['referenceUrl']);
         // In the primary store, for the worker's endpoint, signed like every input
-        self::assertStringStartsWith('http://minio:9000/puzzle/' . $reference . '?', $body['referenceUrl']);
+        self::assertStringStartsWith('http://garage:3900/puzzle/' . $reference . '?', $body['referenceUrl']);
         self::assertStringContainsString('X-Amz-Expires=' . OnlineCvInputs::URL_SECONDS, $body['referenceUrl']);
         self::assertSame(3000, $body['pieceCount']);
 
@@ -116,7 +116,7 @@ final class CheckOnlineFinishPhotoHandlerTest extends KernelTestCase
 
         $body = OnlineCvHttpMock::body(1);
         self::assertIsString($body['referenceUrl']);
-        self::assertStringStartsWith('http://minio:9000/puzzle/trefl/puzzle-15-3000.jpg?', $body['referenceUrl']);
+        self::assertStringStartsWith('http://garage:3900/puzzle/trefl/puzzle-15-3000.jpg?', $body['referenceUrl']);
     }
 
     public function testTheVerdictIsStoredForTheWorkersVersion(): void

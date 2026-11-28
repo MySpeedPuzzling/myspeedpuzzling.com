@@ -16,9 +16,9 @@ are gitignored.
 | `k6.sh` | runs the script in the `grafana/k6:2.3.0` image with the binary `build-k6.sh` made |
 | `build-k6.sh` | builds k6 v2.3.0 + [xk6-sse](https://github.com/phymbert/xk6-sse) v0.2.0 (Apache-2.0) with Grafana's `grafana/xk6:1.4.14` image - k6 itself has no Server-Sent Events, and its automatic extension resolution does not know `k6/x/sse` for k6 v2 (tried 2026-10-13) |
 | `make-media.php` | the evidence the phones upload: `photo.jpg` (1280×720, ~150 KB - every photo kind; a phone's periodic photo is smaller, so this is the pessimistic size) and `burst.bin` + `burst.json` (100 frames 640×360, ~1.8 MB, the way `frame_buffer.js` builds a burst) - synthetic, no people |
-| `local-stack.sh` | the throwaway local stack: FrankenPHP in worker mode like production, the messenger consumer, Redis, production's Mercure image, MinIO (primary) and Garage (second store) |
+| `local-stack.sh` | the throwaway local stack: FrankenPHP in worker mode like production, the messenger consumer, Redis, production's Mercure image, a Garage as the primary store (MinIO until 2026-11) and another Garage as the second store |
 
-Open source only (Jan's rule): k6 AGPL-3.0, xk6 and xk6-sse Apache-2.0, Garage AGPL-3.0, MinIO AGPL-3.0, Mercure AGPL-3.0 -
+Open source only (Jan's rule): k6 AGPL-3.0, xk6 and xk6-sse Apache-2.0, Garage AGPL-3.0, Mercure AGPL-3.0 -
 all run as self-hosted tools, none is a service we pay for or depend on.
 
 ## Before the first run
@@ -102,7 +102,7 @@ NAME_PREFIX=<x> tools/online-load/k6.sh ramp100 -e BASE_URL=http://<x>-web:8080 
 `local-stack.sh down` (every container with its volumes) and drop the database copy.
 
 The machine running the stack also runs k6, Postgres and everything else - the local numbers are an **upper bound on
-the cost**, not lily's capacity, and the PUT times are a local MinIO's, not Hetzner's.
+the cost**, not lily's capacity, and the PUT times are a local Garage's, not Hetzner's (numbers recorded before 2026-11 had MinIO as the primary).
 
 **`SPOOF_IPS=1` locally:** the participant API limits requests per client IP (1,200 a minute, `config/services.php`) -
 one machine simulating 100 phones would be one client. The app trusts private proxies (`TRUSTED_PROXIES`), so locally
@@ -130,7 +130,7 @@ Grafana).
 
 ## The storage failover drill
 
-`local-stack.sh block-primary` stops the primary store (MinIO) during a run, `unblock-primary` starts it again (its data
+`local-stack.sh block-primary` stops the primary store (`<prefix>-store`) during a run, `unblock-primary` starts it again (its data
 kept). How the outage looks to the phones depends on k6's name cache: by default k6 keeps the stopped container's
 address and its uploads hang until the connection times out (a black-holed store: 3-30 s each); with `K6_DNS=ttl=0`
 (passed through by `k6.sh`) every upload resolves the name and fails at once (a refused, unreachable store). What to

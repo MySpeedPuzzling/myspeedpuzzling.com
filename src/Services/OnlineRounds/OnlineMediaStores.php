@@ -16,11 +16,11 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
  * The object stores online competition evidence goes to (docs/features/online-competitions/README.md §5.11):
  * - primary = the site's own bucket (S3_*). The server talks to it through the site's S3Client (S3_ENDPOINT, inside the
  *   network); presigned URLs are made for its public endpoint (ONLINE_MEDIA_PUBLIC_ENDPOINT), because a browser must
- *   reach them - production's Hetzner endpoint is both, a local MinIO is `minio:9000` inside and the host port outside.
+ *   reach them - production's Hetzner endpoint is both, the local Garage is `garage:3900` inside and the host port outside.
  * - secondary = an optional self-hosted S3-compatible store (Garage / SeaweedFS) taking uploads while the primary is
  *   down (ONLINE_MEDIA_SECONDARY_*; no endpoint = none). One endpoint for both: it is public.
  * - serverLocation(): where a service inside the network reads an object by a presigned URL - the CV worker of the
- *   completeness check (Phase 3, OnlineCvInputs): the primary's own endpoint (S3_ENDPOINT, `minio:9000` locally - the
+ *   completeness check (Phase 3, OnlineCvInputs): the primary's own endpoint (S3_ENDPOINT, `garage:3900` locally - the
  *   browser's host port means nothing inside the network), the secondary's one endpoint; serverHosts() = their hosts as
  *   the presigned URLs name them (`bucket.host` for a store addressed by host, no `:443` / `:80`), the only ones a URL
  *   handed to the worker may name (the worker's own allowlist, ONLINE_CV_ALLOWED_HOSTS, is the same).

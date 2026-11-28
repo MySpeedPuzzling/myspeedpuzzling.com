@@ -20,7 +20,7 @@ services:
         depends_on:
             - postgres
             - redis
-            - minio
+            - garage
             - mercure
         ports:
             - "${WEB_PORT:-8080}:8080"
@@ -38,7 +38,11 @@ services:
             XDEBUG_MODE: debug
             PHP_IDE_CONFIG: "serverName=speedpuzzling"
             # Presigned evidence uploads must point at an address the browser reaches (docs/features/online-competitions/README.md §5.11)
-            ONLINE_MEDIA_PUBLIC_ENDPOINT: "http://localhost:${MINIO_API_PORT:-19000}"
+            ONLINE_MEDIA_PUBLIC_ENDPOINT: "http://localhost:${GARAGE_PORT:-19000}"
+            # The pages allowed to upload straight into the local bucket (its CORS rule, .docker/on-startup.sh), space
+            # separated - testing with a phone: add your LAN origin, e.g. `DEV_S3_CORS_ORIGINS="http://localhost:8080
+            # http://192.168.1.5:8080" docker compose up -d web`
+            DEV_S3_CORS_ORIGINS: "${DEV_S3_CORS_ORIGINS:-http://localhost:${WEB_PORT:-8080}}"
 
     # The async queue (XP, achievements, e-mails, Listmonk, ...), consumed like production does (lily.srv compose).
     # Without it nothing async ever runs locally: the recap after a time waits for XP that never comes. A worker keeps
@@ -120,7 +124,7 @@ services:
     # `docker compose --profile cv up -d online-cv` - with ONLINE_CV_URL=http://online-cv:8000 in .env.local (the app
     # reaches it on this network; the messenger consumer runs the checks). No published port on purpose (an internal
     # service fetching URLs): ask it from the web container - `docker compose exec web curl -s http://online-cv:8000/health`.
-    # It fetches only from the allowed hosts - MinIO as the app's presigned URLs name it (S3_ENDPOINT).
+    # It fetches only from the allowed hosts - the local Garage as the app's presigned URLs name it (S3_ENDPOINT).
     # Memory: one check at a time holds its three photos decoded - measured at most ~0.9 GB for three of 50 MP (the
     # pixel cap), the same with nine requests waiting (tools/online-cv/README.md "Memory"); 1.5 GB = one check + headroom.
     # Raising ONLINE_CV_WORKERS needs ~1 GB more per worker. No capabilities, no privilege escalation - it needs neither.
@@ -134,7 +138,7 @@ services:
         cap_drop: [ALL]
         security_opt: ["no-new-privileges:true"]
         environment:
-            ONLINE_CV_ALLOWED_HOSTS: "minio:9000"
+            ONLINE_CV_ALLOWED_HOSTS: "garage:3900"
 
     # API usage counters (docs/features/api/usage-statistics.md) - configured like
     # production's: never evicts, persists every second; the cache redis above does neither
@@ -181,9 +185,10 @@ services:
         environment:
             IMGPROXY_USE_S3: "true"
             IMGPROXY_S3_REGION: "global"
-            IMGPROXY_S3_ENDPOINT: "http://minio:9000"
+            IMGPROXY_S3_ENDPOINT: "http://garage:3900"
+            IMGPROXY_S3_ENDPOINT_USE_PATH_STYLE: "true"
             AWS_ACCESS_KEY_ID: "speedpuzzling"
-            AWS_SECRET_ACCESS_KEY: "speedpuzzling"
+            AWS_SECRET_ACCESS_KEY: "speedpuzzling-local-dev"
             IMGPROXY_PREFERRED_FORMATS: "avif,webp,jpeg"
             IMGPROXY_AUTO_AVIF: "true"
             IMGPROXY_AUTO_WEBP: "true"
@@ -203,7 +208,7 @@ services:
             IMGPROXY_AVIF_SPEED: "7"
             IMGPROXY_MAX_SRC_RESOLUTION: "50"
         depends_on:
-            - minio
+            - garage
 
     images-cache:
         image: nginx:alpine
@@ -217,21 +222,24 @@ services:
         ports:
             - "${IMAGES_CACHE_PORT:-19100}:80"
 
-    minio:
-        restart: always
-        image: minio/minio:latest
+    # Object storage, S3-compatible like production's Hetzner Object Storage (MinIO until 2026-11: its images are gone
+    # from Docker Hub and the project is archived). One node; the key and the bucket `puzzle` are created on the first
+    # start from GARAGE_DEFAULT_* (a secret of 16+ characters), the bucket's CORS rule by .docker/on-startup.sh.
+    # Data in .docker-data/garage (moving old MinIO data over: tools/migrate-local-minio-to-garage.sh).
+    # No web console - `docker compose exec garage /garage bucket info puzzle`, or any S3 client on localhost:19000.
+    garage:
+        image: dxflrs/garage:v2.6.0
+        restart: unless-stopped
+        command: ["/garage", "server", "--single-node", "--default-bucket"]
         environment:
-            MINIO_DOMAIN: "localhost:19000"
-            MINIO_SERVER_URL: "http://minio:9000"
-            MINIO_BROWSER_REDIRECT_URL: "http://localhost:19001"
-            MINIO_ROOT_USER: speedpuzzling
-            MINIO_ROOT_PASSWORD: speedpuzzling
-        command: ["server", "/data", "--console-address", ":9001"]
+            GARAGE_DEFAULT_ACCESS_KEY: speedpuzzling
+            GARAGE_DEFAULT_SECRET_KEY: speedpuzzling-local-dev
+            GARAGE_DEFAULT_BUCKET: puzzle
         ports:
-            - "${MINIO_API_PORT:-19000}:9000"
-            - "${MINIO_CONSOLE_PORT:-19001}:9001"
+            - "${GARAGE_PORT:-19000}:3900"
         volumes:
-            - .docker-data/minio-data:/data
+            - .docker/garage.toml:/etc/garage.toml:ro
+            - .docker-data/garage:/var/lib/garage
 
     mailer:
         image: axllent/mailpit

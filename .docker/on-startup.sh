@@ -57,3 +57,18 @@ fi
 SPOOL_DIR="${UPLOAD_SPOOL_DIR:-var/upload-spool}"
 mkdir -p "$SPOOL_DIR"
 chmod 777 "$SPOOL_DIR"
+
+# Local object storage (compose service `garage`): the bucket's CORS rule lets the browser PUT photos and import files
+# straight into it by presigned URLs (production's bucket has the same rule, set once by hand). Written on every dev
+# start - idempotent, and a fresh .docker-data/garage has none. Skipped when the store is not on the network (a one-off
+# `docker compose run --no-deps web …`) and never fatal. Origins: DEV_S3_CORS_ORIGINS (compose.yml).
+if [[ "$ENVIRONMENT" == "dev" ]] && getent hosts garage > /dev/null 2>&1; then
+    echo "== Setting the local bucket's CORS rule =="
+    ORIGIN_OPTIONS=()
+    for origin in ${DEV_S3_CORS_ORIGINS:-http://localhost:8080}; do
+        ORIGIN_OPTIONS+=(--origin "$origin")
+    done
+    wait-for-it garage:3900 --timeout=30 \
+        && php bin/console myspeedpuzzling:online-media:cors --apply "${ORIGIN_OPTIONS[@]}" \
+        || echo "!! Could not set the local bucket's CORS rule - browser uploads will fail until the next start"
+fi

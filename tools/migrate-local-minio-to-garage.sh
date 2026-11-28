@@ -18,8 +18,8 @@
 # yourself once the site shows your images.
 #
 # The MinIO image: minio/minio is no longer on Docker Hub - this uses the copy cached on this machine (MINIO_IMAGE,
-# default minio/minio:latest). Without one, MINIO_IMAGE=cgr.dev/chainguard/minio (Chainguard's free rebuild) reads the
-# same data format.
+# default minio/minio:latest). Without one, try MINIO_IMAGE=cgr.dev/chainguard/minio (Chainguard's free rebuild of
+# the same code - not tested here).
 #
 # LOCAL ONLY: the Docker daemon of this machine and the development credentials of compose.yml / .env.
 

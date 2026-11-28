@@ -40,9 +40,9 @@ services:
             # Presigned evidence uploads must point at an address the browser reaches (docs/features/online-competitions/README.md §5.11)
             ONLINE_MEDIA_PUBLIC_ENDPOINT: "http://localhost:${GARAGE_PORT:-19000}"
             # The pages allowed to upload straight into the local bucket (its CORS rule, .docker/on-startup.sh), space
-            # separated - testing with a phone: add your LAN origin, e.g. `DEV_S3_CORS_ORIGINS="http://localhost:8080
+            # separated (http://web:8080 = the dev `chrome` service's page) - testing with a phone: add your LAN origin, e.g. `DEV_S3_CORS_ORIGINS="http://localhost:8080
             # http://192.168.1.5:8080" docker compose up -d web`
-            DEV_S3_CORS_ORIGINS: "${DEV_S3_CORS_ORIGINS:-http://localhost:${WEB_PORT:-8080}}"
+            DEV_S3_CORS_ORIGINS: "${DEV_S3_CORS_ORIGINS:-http://localhost:${WEB_PORT:-8080} http://web:8080}"
 
     # The async queue (XP, achievements, e-mails, Listmonk, ...), consumed like production does (lily.srv compose).
     # Without it nothing async ever runs locally: the recap after a time waits for XP that never comes. A worker keeps

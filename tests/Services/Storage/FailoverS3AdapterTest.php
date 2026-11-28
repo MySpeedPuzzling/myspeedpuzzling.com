@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\Services\Storage;
 
 use SpeedPuzzling\Web\Tests\TestClock;
+use AsyncAws\Core\Configuration;
+use AsyncAws\S3\S3Client;
+use League\Flysystem\AsyncAwsS3\AsyncAwsS3Adapter;
 use League\Flysystem\Config;
 use League\Flysystem\UnableToReadFile;
 use League\Flysystem\UnableToWriteFile;
@@ -17,6 +20,8 @@ use SpeedPuzzling\Web\Tests\TestDouble\ClockedInMemoryFilesystemAdapter;
 use SpeedPuzzling\Web\Tests\TestDouble\InMemoryLogger;
 use SpeedPuzzling\Web\Tests\TestDouble\ToggleableFailingFilesystemAdapter;
 use Symfony\Component\Clock\MockClock;
+use Symfony\Component\HttpClient\MockHttpClient;
+use Symfony\Component\HttpClient\Response\MockResponse;
 
 final class FailoverS3AdapterTest extends TestCase
 {
@@ -174,6 +179,39 @@ final class FailoverS3AdapterTest extends TestCase
         $this->adapter->copy('proposal-123.jpg', 'brand-name-500.jpg', new Config());
 
         self::assertSame('proposal bytes', $this->s3->read('brand-name-500.jpg'));
+    }
+
+    public function testCopyAndMoveNeverReadTheSourceAcl(): void
+    {
+        $requests = [];
+        $s3 = new S3Client([
+            Configuration::OPTION_REGION => 'global',
+            Configuration::OPTION_ENDPOINT => 'http://garage:3900',
+            Configuration::OPTION_ACCESS_KEY_ID => 'key',
+            Configuration::OPTION_SECRET_ACCESS_KEY => 'secret-of-16-chars',
+            Configuration::OPTION_PATH_STYLE_ENDPOINT => 'true',
+        ], null, new MockHttpClient(static function (string $method, string $url) use (&$requests): MockResponse {
+            $requests[] = $method . ' ' . $url;
+
+            if (str_contains($url, '?acl')) {
+                // Garage's answer - Hetzner has it, but nothing here needs it
+                return new MockResponse('<Error><Code>NotImplemented</Code></Error>', ['http_code' => 501]);
+            }
+
+            return $method === 'DELETE'
+                ? new MockResponse('', ['http_code' => 204])
+                : new MockResponse('<CopyObjectResult><ETag>"e"</ETag></CopyObjectResult>');
+        }));
+        $adapter = new FailoverS3Adapter(new AsyncAwsS3Adapter($s3, 'puzzle'), $this->spool, $this->collector, $this->logger);
+
+        $adapter->copy('a.jpg', 'b.jpg', new Config());
+        $adapter->move('b.jpg', 'c.jpg', new Config());
+
+        self::assertSame([
+            'PUT http://garage:3900/puzzle/b.jpg',
+            'PUT http://garage:3900/puzzle/c.jpg',
+            'DELETE http://garage:3900/puzzle/b.jpg',
+        ], $requests);
     }
 
     public function testCopyDuringOutageSpoolsDestination(): void

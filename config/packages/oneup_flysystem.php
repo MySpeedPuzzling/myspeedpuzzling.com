@@ -10,7 +10,7 @@ use SpeedPuzzling\Web\Services\Storage\FailoverS3Adapter;
 return App::config([
     'oneup_flysystem' => [
         'adapters' => [
-            'minio' => [
+            'object_storage' => [
                 // FailoverS3Adapter wraps the raw AsyncAwsS3Adapter
                 // (app.storage.s3_adapter, config/services.php) with a local
                 // spool so an object-storage outage never breaks user flows.
@@ -20,8 +20,8 @@ return App::config([
             ],
         ],
         'filesystems' => [
-            'minio' => [
-                'adapter' => 'minio',
+            'object_storage' => [
+                'adapter' => 'object_storage',
                 'alias' => Filesystem::class,
                 // No 'visibility' => 'public' here: it would send a public-read ACL
                 // per object, which Hetzner Object Storage honors — punching public

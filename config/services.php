@@ -474,7 +474,7 @@ return static function (ContainerConfigurator $configurator): void {
             '$logger' => service('monolog.logger.object_storage'),
         ]);
 
-    // S3 failover stack: oneup's `minio` filesystem uses FailoverS3Adapter
+    // S3 failover stack: oneup's `object_storage` filesystem uses FailoverS3Adapter
     // (config/packages/oneup_flysystem.php), which wraps the raw S3 adapter
     // with a local spool. The processor deliberately gets the raw adapter -
     // retries must not re-spool in a loop. Tests swap the two `app.storage.*`

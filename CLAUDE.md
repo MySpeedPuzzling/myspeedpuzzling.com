@@ -15,11 +15,11 @@ matching file - see "Where knowledge lives" below. Keep this file small (≤ 25,
 #### Port conflicts (when other projects are running)
 If `docker compose up` fails with `Bind for 0.0.0.0:<port> failed: port is already allocated`, do **not** stop the other projects. Every published port is overridable via an env var - containers talk to each other on internal ports, so overriding host ports never affects the app or tests.
 
-Override env vars (default in parentheses): `WEB_PORT` (8080), `POSTGRES_PORT` (5432), `MERCURE_PORT` (8082), `ADMINER_PORT` (8000), `IMAGES_CACHE_PORT` (19100), `MINIO_API_PORT` (19000), `MINIO_CONSOLE_PORT` (19001), `MAILER_SMTP_PORT` (1025), `MAILER_UI_PORT` (8025), `CHROME_PORT` (4444), `CHROME_VNC_PORT` (7900), `WEB_TEST_PORT` (8081), `LISTMONK_PORT` (8090), and for the opt-in `livekit` service (compose profile `video`) `LIVEKIT_PORT` (7880), `LIVEKIT_TCP_PORT` (7881), `LIVEKIT_UDP_PORT` (7882/udp - published 1:1, the server advertises it). The opt-in `online-cv` worker (compose profile `cv`) publishes no port on purpose - `ONLINE_CV_PORT` only for a debugging run of it: `docker compose --profile cv run --rm -p 127.0.0.1:${ONLINE_CV_PORT:-19200}:8000 online-cv` (or ask the running one from the web container: `docker compose exec web curl -s http://online-cv:8000/health`).
+Override env vars (default in parentheses): `WEB_PORT` (8080), `POSTGRES_PORT` (5432), `MERCURE_PORT` (8082), `ADMINER_PORT` (8000), `IMAGES_CACHE_PORT` (19100), `GARAGE_PORT` (19000, the S3 API of the local object storage), `MAILER_SMTP_PORT` (1025), `MAILER_UI_PORT` (8025), `CHROME_PORT` (4444), `CHROME_VNC_PORT` (7900), `WEB_TEST_PORT` (8081), `LISTMONK_PORT` (8090), and for the opt-in `livekit` service (compose profile `video`) `LIVEKIT_PORT` (7880), `LIVEKIT_TCP_PORT` (7881), `LIVEKIT_UDP_PORT` (7882/udp - published 1:1, the server advertises it). The opt-in `online-cv` worker (compose profile `cv`) publishes no port on purpose - `ONLINE_CV_PORT` only for a debugging run of it: `docker compose --profile cv run --rm -p 127.0.0.1:${ONLINE_CV_PORT:-19200}:8000 online-cv` (or ask the running one from the web container: `docker compose exec web curl -s http://online-cv:8000/health`).
 
 ```bash
 # Example: bring the stack up on non-conflicting host ports
-POSTGRES_PORT=55432 WEB_PORT=8090 MINIO_API_PORT=29000 MINIO_CONSOLE_PORT=29001 docker compose up -d
+POSTGRES_PORT=55432 WEB_PORT=8090 GARAGE_PORT=29000 docker compose up -d
 ```
 
 To just run the quality gates / tests without publishing any host port, use a one-off container (only needs `postgres` reachable on the network):
@@ -49,7 +49,7 @@ If a service was created but ended up detached from the network (e.g. an aborted
 
 ## Architecture
 
-- **Stack**: Symfony 8, PHP 8.5, FrankenPHP worker mode, PostgreSQL + Doctrine ORM, Mercure, Symfony UX (Stimulus, Turbo, Live Components), Bootstrap 5, Chart.js, Webpack Encore (Sass), S3-compatible storage (MinIO in dev), Stripe, Docker.
+- **Stack**: Symfony 8, PHP 8.5, FrankenPHP worker mode, PostgreSQL + Doctrine ORM, Mercure, Symfony UX (Stimulus, Turbo, Live Components), Bootstrap 5, Chart.js, Webpack Encore (Sass), S3-compatible storage (Hetzner Object Storage; Garage in dev), Stripe, Docker.
 - **Authentication**: native Symfony Security on `user_account` (password, e-mailed sign-in link, always-on remember-me, social login: Google, Microsoft, Apple, Facebook - each once its credentials are set). Auth0 was decommissioned 2026-09-18 — `auth0|…` user ids and `user_account.legacy_auth0` are historical data, not a live integration.
 - **Domain-Driven Design + CQRS**: commands in `src/Message/`, handlers in `src/MessageHandler/`, queries in `src/Query/` (raw SQL, read-optimized), results/DTOs in `src/Results/`, value objects in `src/Value/`, Live Components in `src/Component/`, Stimulus controllers in `assets/controllers/`. Long-standing services worth knowing: `PuzzlersGrouping` (pair/team input), `ComputeStatistics`, `UploaderHelper` (S3 uploads), `MembershipManagement` (Stripe). Entities implementing `EntityWithEvents` emit domain events, handled via Symfony Messenger (notifications, async work).
 

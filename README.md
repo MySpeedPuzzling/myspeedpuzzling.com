@@ -14,4 +14,8 @@ with `tools/migrate-local-postgres-to-18.sh` (see the head of the script; the ol
 
 - Website: `localhost:8080`
 - Adminer: `localhost:8000` (driver is postgres, user `postgres`, password `postgres`)
-- Minio (S3): `localhost:19000` (user `speedpuzzling` password `speedpuzzling`)
+- Garage (S3 object storage): `localhost:19000`, bucket `puzzle` (access key `speedpuzzling`, secret `speedpuzzling-local-dev`) - no web console; `docker compose exec garage /garage bucket info puzzle`
+- Images (thumbnails and originals through imgproxy, like production): `localhost:19100`
+
+Object storage was MinIO until 2026-11. A checkout that still has its data in `.docker-data/minio-data` copies it into
+Garage once with `tools/migrate-local-minio-to-garage.sh` (see the head of the script; the old data is left as it was).

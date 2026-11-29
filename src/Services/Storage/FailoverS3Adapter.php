@@ -189,13 +189,13 @@ final readonly class FailoverS3Adapter implements FilesystemAdapter
 
     public function move(string $source, string $destination, Config $config): void
     {
-        $this->inner->move($source, $destination, $config);
+        $this->inner->move($source, $destination, self::withoutRetainedVisibility($config));
     }
 
     public function copy(string $source, string $destination, Config $config): void
     {
         try {
-            $this->inner->copy($source, $destination, $config);
+            $this->inner->copy($source, $destination, self::withoutRetainedVisibility($config));
         } catch (\Throwable $exception) {
             try {
                 // Source may only exist in the spool; destination spools on failure
@@ -262,5 +262,16 @@ final readonly class FailoverS3Adapter implements FilesystemAdapter
     private function describeError(\Throwable $exception): string
     {
         return $exception::class . ': ' . $exception->getMessage();
+    }
+
+    /**
+     * Flysystem's S3 copy (and move = copy + delete) first reads the source's ACL (GetObjectAcl) to give the copy the
+     * same one - unless told not to. The bucket is private and the app sets no per-object ACL (oneup_flysystem.php),
+     * so the copy is private either way: skipping the read saves a request per copy on Hetzner, and the local Garage
+     * does not implement GetObjectAcl at all (501).
+     */
+    private static function withoutRetainedVisibility(Config $config): Config
+    {
+        return $config->extend([Config::OPTION_RETAIN_VISIBILITY => false]);
     }
 }

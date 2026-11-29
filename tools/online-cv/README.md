@@ -52,7 +52,7 @@ one: that check alone; with neither, or without the piece count (a round of seve
 An internal service that fetches the URLs it is handed is an SSRF risk, so:
 
 - **Allowlist** (`ONLINE_CV_ALLOWED_HOSTS`, comma separated `host` or `host:port`, an IPv6 address in brackets): the
-  object stores' hosts as the app's presigned URLs name them (path-style: `minio:9000`, `fsn1.your-objectstorage.com`;
+  object stores' hosts as the app's presigned URLs name them (path-style: `garage:3900` locally, `fsn1.your-objectstorage.com`;
   a store addressed by host: `bucket.host`) - `myspeedpuzzling:online-cv:check-round` prints them. An entry without a
   port allows only the scheme's default port. **Empty = every URL refused.**
 - No redirect is followed (`http.client`, never urllib's opener), no proxy from the environment, http(s) only.
@@ -84,7 +84,7 @@ An internal service that fetches the URLs it is handed is an SSRF risk, so:
 
 `ONLINE_CV_URL` (empty = the check is off - production until Jan's yes; docs/features/feature_flags.md). Locally: the
 compose service `online-cv` in the profile `cv` (built from this folder, no published port, `read_only`, `mem_limit:
-1536m`, `cap_drop: [ALL]`, `no-new-privileges`, `ONLINE_CV_ALLOWED_HOSTS: "minio:9000"`): `docker compose --profile cv
+1536m`, `cap_drop: [ALL]`, `no-new-privileges`, `ONLINE_CV_ALLOWED_HOSTS: "garage:3900"`): `docker compose --profile cv
 up -d online-cv`, `ONLINE_CV_URL` set in `.env.local`. From the host: `docker compose exec web curl -s
 http://online-cv:8000/health`. Production runs it the same way (docs/TODO.md).
 

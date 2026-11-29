@@ -1,0 +1,17 @@
+# Local development object storage (compose service `garage`) - S3-compatible like production's Hetzner Object Storage.
+# Dev-only: one node, no replication, a fixed RPC secret (the RPC port is never published).
+# The key `speedpuzzling` and the bucket `puzzle` are created on the first start from GARAGE_DEFAULT_* (compose.yml);
+# the bucket's CORS rule for the browser's presigned uploads comes from .docker/on-startup.sh.
+metadata_dir = "/var/lib/garage/meta"
+data_dir = "/var/lib/garage/data"
+db_engine = "sqlite"
+replication_factor = 1
+
+rpc_bind_addr = "[::]:3901"
+rpc_public_addr = "127.0.0.1:3901"
+rpc_secret = "6d7370206c6f63616c206465762067617261676520727063207365637265742e"
+
+[s3_api]
+# The region the app, imgproxy and rclone sign with (S3_REGION) - Garage refuses any other
+s3_region = "global"
+api_bind_addr = "[::]:3900"

@@ -6,7 +6,9 @@
 #   <prefix>-consumer  messenger:consume async (VerifyOnlineMedia - the HEAD after every upload)
 #   <prefix>-redis     the cache (db 1) and the state (db 2: presence, the breaker's counters) - its own instance
 #   <prefix>-mercure   the Mercure image production runs (same digest), anonymous subscribers allowed
-#   <prefix>-minio     the primary evidence store, bucket <prefix>-primary
+#   <prefix>-store     the primary evidence store (Garage, path-style, region us-east-1), bucket <prefix>-primary - key
+#                      and bucket from GARAGE_DEFAULT_*, the bucket's CORS rule for the site's origin by the app's command
+#                      (MinIO until 2026-11: its image is gone from Docker Hub)
 #   <prefix>-garage    the second store (Garage, path-style; bucket + key made with the garage CLI)
 #
 # Usage: DATABASE_URL=postgresql://…/<db>_test… local-stack.sh up
@@ -31,14 +33,13 @@ PHP_IMAGE="${PHP_IMAGE:-ghcr.io/myspeedpuzzling/web-base-php85:main}"
 # Production's hub (lily.srv: dunglas/mercure v1.1.6 = Mercure 1.1.6, protocol 1.0)
 MERCURE_IMAGE="${MERCURE_IMAGE:-dunglas/mercure@sha256:27845c71dd26878bfb77bb0723fd3ea26e55d07ad0025b1c0948533ac30a5afc}"
 REDIS_IMAGE="${REDIS_IMAGE:-redis:7.2}"
-MINIO_IMAGE="${MINIO_IMAGE:-minio/minio@sha256:14cea493d9a34af32f524e538b8346cf79f3321eff8e708c1e2960462bd8936e}"
-GARAGE_IMAGE="${GARAGE_IMAGE:-dxflrs/garage:v2.4.1}"
+GARAGE_IMAGE="${GARAGE_IMAGE:-dxflrs/garage:v2.6.0}"
 
 WEB="$PREFIX-web"
 CONSUMER="$PREFIX-consumer"
 REDIS="$PREFIX-redis"
 MERCURE="$PREFIX-mercure"
-MINIO="$PREFIX-minio"
+STORE="$PREFIX-store"
 GARAGE="$PREFIX-garage"
 PRIMARY_BUCKET="$PREFIX-primary"
 SECONDARY_BUCKET="$PREFIX-secondary"
@@ -81,13 +82,13 @@ REDIS_STATE_DSN=redis://$REDIS:6379/2
 MERCURE_URL=http://$MERCURE/.well-known/mercure
 MERCURE_PUBLIC_URL=http://$MERCURE/.well-known/mercure
 MERCURE_JWT_SECRET=$MERCURE_SECRET
-S3_ENDPOINT=http://$MINIO:9000
+S3_ENDPOINT=http://$STORE:3900
 S3_REGION=us-east-1
 S3_BUCKET=$PRIMARY_BUCKET
-S3_ACCESS_KEY=$MINIO_USER
-S3_SECRET_KEY=$MINIO_PASSWORD
-UPLOADS_BASE_URL=http://$MINIO:9000/$PRIMARY_BUCKET
-ONLINE_MEDIA_PUBLIC_ENDPOINT=http://$MINIO:9000
+S3_ACCESS_KEY=$STORE_KEY_ID
+S3_SECRET_KEY=$STORE_SECRET
+UPLOADS_BASE_URL=http://$STORE:3900/$PRIMARY_BUCKET
+ONLINE_MEDIA_PUBLIC_ENDPOINT=http://$STORE:3900
 ONLINE_MEDIA_SECONDARY_ENDPOINT=http://$GARAGE:3900
 ONLINE_MEDIA_SECONDARY_REGION=garage
 ONLINE_MEDIA_SECONDARY_BUCKET=$SECONDARY_BUCKET
@@ -137,11 +138,15 @@ up() {
   if [ ! -f "$STATE_DIR/secrets.env" ]; then
     cat > "$STATE_DIR/secrets.env" <<EOF
 MERCURE_SECRET=$(secret)
-MINIO_USER=loadtest
-MINIO_PASSWORD=$(secret)
+STORE_KEY_ID=loadtest
+STORE_SECRET=$(secret)
 GARAGE_RPC_SECRET=$(secret)
 GARAGE_ADMIN_TOKEN=$(secret)
 EOF
+  fi
+  # A state directory from before the primary store was Garage
+  if ! grep -q '^STORE_SECRET=' "$STATE_DIR/secrets.env"; then
+    printf 'STORE_KEY_ID=loadtest\nSTORE_SECRET=%s\n' "$(secret)" >> "$STATE_DIR/secrets.env"
   fi
 
   # shellcheck disable=SC1091
@@ -176,16 +181,19 @@ EOF
     -e MERCURE_EXTRA_DIRECTIVES=$'cors_origins *\nanonymous' \
     "$MERCURE_IMAGE" > /dev/null
 
-  docker run -d --name "$MINIO" --network "$NETWORK" \
-    -e MINIO_ROOT_USER="$MINIO_USER" -e MINIO_ROOT_PASSWORD="$MINIO_PASSWORD" \
-    "$MINIO_IMAGE" server /data > /dev/null
+  # The primary: the same configuration in the region the app signs with, key + bucket from GARAGE_DEFAULT_*
+  sed 's/^s3_region = .*/s3_region = "us-east-1"/' "$STATE_DIR/garage.toml" > "$STATE_DIR/store.toml"
+  docker run -d --name "$STORE" --network "$NETWORK" \
+    -v "$STATE_DIR/store.toml:/etc/garage.toml:ro" \
+    -e GARAGE_DEFAULT_ACCESS_KEY="$STORE_KEY_ID" -e GARAGE_DEFAULT_SECRET_KEY="$STORE_SECRET" \
+    -e GARAGE_DEFAULT_BUCKET="$PRIMARY_BUCKET" \
+    "$GARAGE_IMAGE" /garage server --single-node --default-bucket > /dev/null
 
   docker run -d --name "$GARAGE" --network "$NETWORK" \
     -v "$STATE_DIR/garage.toml:/etc/garage.toml:ro" \
     "$GARAGE_IMAGE" /garage server --single-node > /dev/null
 
-  wait_for "MinIO" docker exec "$MINIO" mc alias set local http://127.0.0.1:9000 "$MINIO_USER" "$MINIO_PASSWORD"
-  docker exec "$MINIO" mc mb --ignore-existing "local/$PRIMARY_BUCKET" > /dev/null
+  wait_for "the primary store" docker exec "$STORE" /garage bucket info "$PRIMARY_BUCKET"
 
   wait_for "Garage" docker exec "$GARAGE" /garage bucket list
   docker exec "$GARAGE" /garage bucket create "$SECONDARY_BUCKET" > /dev/null
@@ -201,6 +209,8 @@ EOF
   # The production cache, built once before the workers start (they would race to build it)
   php_run bin/console cache:clear --no-warmup > /dev/null
   php_run bin/console cache:warmup > /dev/null
+  # The browser's presigned PUTs into the primary from the site's origin (APP_URL) - production's bucket has the same rule
+  php_run bin/console myspeedpuzzling:online-media:cors --apply > /dev/null
 
   docker run -d --name "$WEB" --network "$NETWORK" \
     --env-file "$STATE_DIR/app.env" \
@@ -220,7 +230,7 @@ EOF
 
 down() {
   # One container per command, with its anonymous volumes - nothing else
-  for name in "$CONSUMER" "$WEB" "$GARAGE" "$MINIO" "$MERCURE" "$REDIS"; do
+  for name in "$CONSUMER" "$WEB" "$GARAGE" "$STORE" "$MERCURE" "$REDIS"; do
     if docker container inspect "$name" > /dev/null 2>&1; then
       docker rm -f -v "$name" > /dev/null
       echo "removed $name"
@@ -245,7 +255,7 @@ status() {
 
 stats() {
   docker stats --no-stream --format 'table {{.Name}}\t{{.CPUPerc}}\t{{.MemUsage}}\t{{.NetIO}}' \
-    "$WEB" "$CONSUMER" "$REDIS" "$MERCURE" "$MINIO" "$GARAGE"
+    "$WEB" "$CONSUMER" "$REDIS" "$MERCURE" "$STORE" "$GARAGE"
 }
 
 case "${1:-}" in
@@ -262,7 +272,7 @@ case "${1:-}" in
   stats) stats ;;
   # The primary store "down": stopped (connections refused). `unblock-primary` starts the same container again -
   # its data and bucket are kept
-  block-primary) docker stop "$MINIO" > /dev/null && echo "$MINIO stopped" ;;
-  unblock-primary) docker start "$MINIO" > /dev/null && echo "$MINIO started" ;;
+  block-primary) docker stop "$STORE" > /dev/null && echo "$STORE stopped" ;;
+  unblock-primary) docker start "$STORE" > /dev/null && echo "$STORE started" ;;
   *) die "usage: local-stack.sh up|down|reload-app|status|stats|block-primary|unblock-primary|console <command…>" ;;
 esac

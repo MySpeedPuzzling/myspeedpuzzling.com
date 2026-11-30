@@ -9,12 +9,14 @@ use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Entity\CompetitionRound;
 use SpeedPuzzling\Web\Entity\Player;
 use SpeedPuzzling\Web\Entity\Puzzle;
 use SpeedPuzzling\Web\Entity\PuzzleSolvingTime;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\PlayerPaceHistoryWriter;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\PuzzleDifficultyCalculator;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\PuzzleIntelligenceRecalculator;
+use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionRoundFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleIntelligenceFixture;
@@ -78,11 +80,16 @@ final class PuzzleDifficultyCensoredTest extends KernelTestCase
 
     public function testACensoredBoundBelowEveryIndexChangesNothing(): void
     {
-        // Somebody fast stopped early (a very short round): leaves the solvers at risk before the first index
-        $result = $this->calculator->calculateFromIndices([1.0, 1.1, 1.2, 1.3, 1.4], [0.5]);
+        // Somebody fast stopped early (a very short round): it leaves the solvers at risk before the first index, cannot
+        // move the curve - and changes nothing at all, not even the way the quartiles are computed
+        $timedOnly = $this->calculator->calculateFromIndices([0.8, 1.0, 1.2, 1.4, 1.6, 2.0]);
+        $result = $this->calculator->calculateFromIndices([0.8, 1.0, 1.2, 1.4, 1.6, 2.0], [0.5, 0.7]);
 
-        self::assertSame(1.2, $result['difficulty_score']);
-        self::assertSame(1, $result['censored_count']);
+        self::assertSame(2, $result['censored_count']);
+        self::assertSame(array_merge($timedOnly, ['censored_count' => 2]), $result);
+        // The interpolated quartiles, not Kaplan-Meier steps
+        self::assertSame(1.05, $result['indices_p25']);
+        self::assertSame(1.55, $result['indices_p75']);
     }
 
     public function testKaplanMeierMedianMatchesTheEvenCountConvention(): void
@@ -95,28 +102,38 @@ final class PuzzleDifficultyCensoredTest extends KernelTestCase
         self::assertSame(4.5, $result['difficulty_score']);
     }
 
-    public function testCensoredBoundsCountTowardTheMinimumAndTheConfidence(): void
+    public function testCensoredBoundsOnlyRefineAScoreTimedIndicesEarn(): void
     {
-        $three = $this->calculator->calculateFromIndices([1.0, 1.2, 1.4]);
-        self::assertNull($three['difficulty_score']);
-        self::assertSame(MetricConfidence::Insufficient, $three['confidence']);
+        // Never a score from "at least …" values alone
+        $onlyCensored = $this->calculator->calculateFromIndices([], [2.0, 2.1, 2.2, 2.25, 2.3]);
+        self::assertNull($onlyCensored['difficulty_score']);
+        self::assertNull($onlyCensored['difficulty_tier']);
+        self::assertSame(MetricConfidence::Insufficient, $onlyCensored['confidence']);
+        self::assertSame(0, $onlyCensored['sample_size']);
+        self::assertSame(5, $onlyCensored['censored_count']);
 
+        // Nor from fewer than 5 timed indices: the minimum and the confidence are the timed indices'
         $threeAndTwo = $this->calculator->calculateFromIndices([1.0, 1.2, 1.4], [2.0, 2.2]);
-        self::assertNotNull($threeAndTwo['difficulty_score']);
-        self::assertSame(MetricConfidence::Low, $threeAndTwo['confidence']);
-        // The shrunk difficulty on read and the prediction model still see three timed indices
+        self::assertNull($threeAndTwo['difficulty_score']);
+        self::assertSame(MetricConfidence::Insufficient, $threeAndTwo['confidence']);
         self::assertSame(3, $threeAndTwo['sample_size']);
         self::assertSame(2, $threeAndTwo['censored_count']);
+
+        // 5 timed indices earn the score; the bounds refine it, the confidence stays the timed one
+        $fiveAndTwo = $this->calculator->calculateFromIndices([1.0, 1.1, 1.2, 1.3, 1.4], [2.0, 2.2]);
+        self::assertSame(1.3, $fiveAndTwo['difficulty_score']);
+        self::assertSame(MetricConfidence::Low, $fiveAndTwo['confidence']);
+        self::assertSame($this->calculator->calculateFromIndices([1.0, 1.1, 1.2, 1.3, 1.4])['confidence'], $fiveAndTwo['confidence']);
     }
 
     public function testWhenMostSolversStoppedAboveEveryIndexTheScoreIsALowerBound(): void
     {
-        // After the last index 4 of 6 are left: the curve never reaches a half - the median of the indices and the
-        // bounds taken as values stands in, flagged
-        $result = $this->calculator->calculateFromIndices([1.0, 1.1], [2.0, 2.1, 2.2, 2.3]);
+        // After the last index 6 of 11 are left: the curve never reaches a half - the median of the indices and the
+        // bounds taken as values (the 6th of 11) stands in, flagged
+        $result = $this->calculator->calculateFromIndices([1.0, 1.05, 1.1, 1.15, 1.2], [2.0, 2.1, 2.2, 2.3, 2.4, 2.5]);
 
         self::assertTrue($result['is_lower_bound']);
-        self::assertSame(2.05, $result['difficulty_score']);
+        self::assertSame(2.0, $result['difficulty_score']);
         self::assertNotNull($result['indices_p25']);
         self::assertNotNull($result['indices_p75']);
         self::assertLessThanOrEqual($result['indices_p75'], $result['indices_p25']);
@@ -134,14 +151,15 @@ final class PuzzleDifficultyCensoredTest extends KernelTestCase
     public function testHeavyCensoringCannotExplodeTheDifficulty(): void
     {
         $censored = array_fill(0, 20, ['limit_seconds' => 86400, 'baseline_seconds' => 60]);
-        $result = $this->calculator->calculateFromSolves([['seconds_to_solve' => 1800, 'baseline_seconds' => 1800]], $censored);
+        $timed = array_fill(0, 5, ['seconds_to_solve' => 1800, 'baseline_seconds' => 1800]);
+        $result = $this->calculator->calculateFromSolves($timed, $censored);
 
         self::assertNotNull($result['difficulty_score']);
         self::assertLessThanOrEqual(5.0, $result['difficulty_score']);
         self::assertLessThanOrEqual(5.0, (float) $result['indices_p75']);
         self::assertTrue($result['is_lower_bound']);
         self::assertSame(20, $result['censored_count']);
-        self::assertSame(1, $result['sample_size']);
+        self::assertSame(5, $result['sample_size']);
     }
 
     public function testEveryFixturePuzzleKeepsItsDifficultyWithoutUnfinishedResults(): void
@@ -175,9 +193,9 @@ final class PuzzleDifficultyCensoredTest extends KernelTestCase
         $before = $this->calculator->calculateForPuzzle(PuzzleFixture::PUZZLE_500_01);
         self::assertNotNull($before['difficulty_score']);
 
-        // Two newcomers who solve 500 pieces in 40 minutes stopped at 300/500 when the 90-minute round ended
+        // Two newcomers who solve 500 pieces in 40 minutes stopped at 300/500 when the 60-minute round ended
         foreach ($this->playersWith500PiecePace(2400, 2) as $playerId) {
-            $this->seedUnfinishedResult($playerId, PuzzleFixture::PUZZLE_500_01, piecesPlaced: 300, timeLimitSeconds: 5400);
+            $this->seedUnfinishedResult($playerId, PuzzleFixture::PUZZLE_500_01, piecesPlaced: 300, round: $this->roundWithALimit());
         }
 
         $after = $this->calculator->calculateForPuzzle(PuzzleFixture::PUZZLE_500_01);
@@ -186,7 +204,7 @@ final class PuzzleDifficultyCensoredTest extends KernelTestCase
         self::assertSame($before['sample_size'], $after['sample_size']);
         self::assertSame($before['sum_log_indices'], $after['sum_log_indices']);
         self::assertNotNull($after['difficulty_score']);
-        // 90 ÷ 40 minutes = 2.25 at least: above every fixture index, so the median moves up
+        // 60 ÷ 40 minutes = 1.5 at least: above every fixture index, so the median moves up
         self::assertGreaterThanOrEqual($before['difficulty_score'], $after['difficulty_score']);
 
         // The batch (preloaded) and the incremental handler (one puzzle) compute the same
@@ -201,7 +219,7 @@ final class PuzzleDifficultyCensoredTest extends KernelTestCase
         $before = $this->calculator->calculateForPuzzle(PuzzleFixture::PUZZLE_500_01);
 
         // PLAYER_REGULAR has a timed first attempt of PUZZLE_500_01 - that index is theirs already
-        $this->seedUnfinishedResult(PlayerFixture::PLAYER_REGULAR, PuzzleFixture::PUZZLE_500_01, piecesPlaced: 300, timeLimitSeconds: 5400);
+        $this->seedUnfinishedResult(PlayerFixture::PLAYER_REGULAR, PuzzleFixture::PUZZLE_500_01, piecesPlaced: 300, round: $this->roundWithALimit());
 
         self::assertEquals($before, $this->calculator->calculateForPuzzle(PuzzleFixture::PUZZLE_500_01));
     }
@@ -210,12 +228,17 @@ final class PuzzleDifficultyCensoredTest extends KernelTestCase
     {
         $this->writePaceHistory();
         $before = $this->calculator->calculateForPuzzle(PuzzleFixture::PUZZLE_500_01);
-        [$noLimit, $unboxed, $pair] = $this->playersWith500PiecePace(2400, 3);
+        [$noLimit, $roundLess, $otherLimit, $unboxed, $pair] = $this->playersWith500PiecePace(2400, 5);
+        $round = $this->roundWithALimit();
 
-        // No time limit known (an old result whose round lost its limit), unboxed, a pair's
+        // No time limit known (an old result whose round lost its limit)
         $this->seedUnfinishedResult($noLimit, PuzzleFixture::PUZZLE_500_01, piecesPlaced: 300);
-        $this->seedUnfinishedResult($unboxed, PuzzleFixture::PUZZLE_500_01, piecesPlaced: 300, unboxed: true, timeLimitSeconds: 5400);
-        $this->seedUnfinishedResult($pair, PuzzleFixture::PUZZLE_500_01, piecesPlaced: 300, puzzlers: [$pair, 'A guest'], timeLimitSeconds: 5400);
+        // A limit without a round, and a limit its round does not have (typed, kept on that one result): unverified
+        $this->seedUnfinishedResult($roundLess, PuzzleFixture::PUZZLE_500_01, piecesPlaced: 300, timeLimitSeconds: 5400);
+        $this->seedUnfinishedResult($otherLimit, PuzzleFixture::PUZZLE_500_01, piecesPlaced: 300, round: $round, timeLimitSeconds: 5400);
+        // Unboxed, a pair's
+        $this->seedUnfinishedResult($unboxed, PuzzleFixture::PUZZLE_500_01, piecesPlaced: 300, unboxed: true, round: $round);
+        $this->seedUnfinishedResult($pair, PuzzleFixture::PUZZLE_500_01, piecesPlaced: 300, puzzlers: [$pair, 'A guest'], round: $round);
 
         self::assertEquals($before, $this->calculator->calculateForPuzzle(PuzzleFixture::PUZZLE_500_01));
     }
@@ -223,7 +246,7 @@ final class PuzzleDifficultyCensoredTest extends KernelTestCase
     public function testTheBatchWritesTheCensoredCountAndTheLowerBoundFlag(): void
     {
         foreach ($this->playersWith500PiecePace(2400, 2) as $playerId) {
-            $this->seedUnfinishedResult($playerId, PuzzleFixture::PUZZLE_500_01, piecesPlaced: 300, timeLimitSeconds: 5400);
+            $this->seedUnfinishedResult($playerId, PuzzleFixture::PUZZLE_500_01, piecesPlaced: 300, round: $this->roundWithALimit());
         }
 
         /** @var PuzzleIntelligenceRecalculator $recalculator */
@@ -241,6 +264,18 @@ final class PuzzleDifficultyCensoredTest extends KernelTestCase
         /** @var list<int> $others */
         $others = $database->fetchFirstColumn('SELECT censored_count FROM puzzle_difficulty WHERE puzzle_id <> :id', ['id' => PuzzleFixture::PUZZLE_500_01]);
         self::assertSame([], array_values(array_filter($others, static fn (int $count): bool => $count !== 0)));
+    }
+
+    /**
+     * The WJPC 2024 qualification: 60 minutes - an unfinished result linked to it is backed by its limit
+     */
+    private function roundWithALimit(): CompetitionRound
+    {
+        $round = self::getContainer()->get(EntityManagerInterface::class)->find(CompetitionRound::class, CompetitionRoundFixture::ROUND_WJPC_QUALIFICATION);
+        self::assertNotNull($round);
+        self::assertSame(60, $round->minutesLimit);
+
+        return $round;
     }
 
     /**

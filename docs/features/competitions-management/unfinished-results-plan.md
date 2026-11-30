@@ -195,8 +195,9 @@ like the PPM - it is the result's own data, not an insights prediction. API v1 `
 
 **Status puzzle difficulty (issue #506, PR 4 of 4), 2026-11-30:** reverses "excluded from every calculator" below for the
 **puzzle difficulty only** (Jan: pieces per minute and the player's skill tell us about the difficulty too): an unfinished
-result with its time limit, of a player without a timed solve of the puzzle, is a censored first try - "index ≥ limit ÷
-pace", Kaplan–Meier median/quartiles, plain median byte for byte without one. Design + rules:
+result with its round's time limit (a typed limit kept on one result never counts), of a player without a timed solve of
+the puzzle, is a censored first try - "index ≥ limit ÷ pace", only refining a score 5 timed indices earn; Kaplan–Meier
+median/quartiles, plain median byte for byte without one. Design + rules:
 `docs/features/puzzle-intelligence/README.md` "Unfinished results"; baselines, pace history and the prediction fit still
 never read an unfinished result (skill's difficulty blend and the rating weight read the score it moves).
 

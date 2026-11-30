@@ -881,8 +881,10 @@ readonly final class PuzzleIntelligenceRecalculator
 
         /** @var list<string> */
         return $this->connection->fetchFirstColumn(
-            // An unfinished result with its time limit is a censored first try of the difficulty (PlayerBaselineCalculator::censoredFirstAttemptsQuery())
-            'SELECT DISTINCT puzzle_id FROM puzzle_solving_time WHERE seconds_to_solve IS NOT NULL OR time_limit_seconds IS NOT NULL',
+            // An unfinished result with its round's time limit is a censored first try of the difficulty
+            'SELECT DISTINCT puzzle_id FROM puzzle_solving_time WHERE seconds_to_solve IS NOT NULL
+             UNION
+             SELECT DISTINCT pst.puzzle_id FROM puzzle_solving_time pst ' . PlayerBaselineCalculator::censoredAttemptsJoinAndWhere(),
         );
     }
 

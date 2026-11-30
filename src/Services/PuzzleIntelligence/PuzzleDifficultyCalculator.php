@@ -161,9 +161,10 @@ final class PuzzleDifficultyCalculator implements ResetInterface
      * always was. With them (docs/features/puzzle-intelligence/README.md "Unfinished results"): the Kaplan–Meier
      * median and quartiles over the indices and the bounds ("at least …"); a quantile the curve never reaches (more
      * than half of the solvers stopped above every finished index) is the quantile of the indices and bounds taken
-     * as values - a lower bound of the real one (is_lower_bound for the median). The bounds count toward the 5 a
-     * score needs and toward its confidence; sample_size and sum_log_indices stay the timed indices' (the inputs of
-     * the shrunk difficulty and of the prediction model's priors).
+     * as values - a lower bound of the real one (is_lower_bound for the median). The bounds only refine a score
+     * that 5 timed indices earn: the minimum, the confidence, sample_size and sum_log_indices are the timed indices'
+     * (the inputs of the shrunk difficulty and of the prediction model's priors); censored_count counts every bound
+     * given. A bound below the smallest index cannot move the curve and changes nothing.
      *
      * @param list<float> $indices
      * @param list<float> $censoredBounds each 0 < bound <= 5 (censoredBound())
@@ -186,23 +187,29 @@ final class PuzzleDifficultyCalculator implements ResetInterface
         sort($censoredBounds);
 
         $sumLogIndices = round(array_sum(array_map(log(...), $indices)), 9);
-        $observations = count($indices) + count($censoredBounds);
+        $censoredCount = count($censoredBounds);
+        // The score, its tier and its confidence are earned by timed indices alone - the bounds only refine a score
+        // that 5 timed indices already earn (never a score from "at least …" values alone)
+        $confidence = MetricConfidence::fromSampleSize(count($indices), self::MINIMUM_INDICES);
 
-        if ($observations < self::MINIMUM_INDICES) {
+        if (count($indices) < self::MINIMUM_INDICES) {
             return [
                 'difficulty_score' => null,
                 'difficulty_tier' => null,
-                'confidence' => MetricConfidence::fromSampleSize($observations, self::MINIMUM_INDICES),
+                'confidence' => $confidence,
                 'sample_size' => count($indices),
                 'indices_p25' => null,
                 'indices_p75' => null,
                 'sum_log_indices' => $sumLogIndices,
-                'censored_count' => count($censoredBounds),
+                'censored_count' => $censoredCount,
                 'is_lower_bound' => false,
             ];
         }
 
-        $confidence = MetricConfidence::fromSampleSize($observations, self::MINIMUM_INDICES);
+        // A bound below the smallest index leaves the risk set before the first event - it cannot move the curve, so
+        // it changes nothing at all (also not the way the quartiles are computed)
+        $smallestIndex = $indices[0];
+        $censoredBounds = array_values(array_filter($censoredBounds, static fn (float $bound): bool => $bound >= $smallestIndex));
 
         if ($censoredBounds === []) {
             $score = $this->computeMedianFromSorted($indices);
@@ -215,7 +222,7 @@ final class PuzzleDifficultyCalculator implements ResetInterface
                 'indices_p25' => round($this->computePercentile($indices, 25), 4),
                 'indices_p75' => round($this->computePercentile($indices, 75), 4),
                 'sum_log_indices' => $sumLogIndices,
-                'censored_count' => 0,
+                'censored_count' => $censoredCount,
                 'is_lower_bound' => false,
             ];
         }
@@ -237,7 +244,7 @@ final class PuzzleDifficultyCalculator implements ResetInterface
             'indices_p25' => round($p25, 4),
             'indices_p75' => round(max($p75, $p25), 4),
             'sum_log_indices' => $sumLogIndices,
-            'censored_count' => count($censoredBounds),
+            'censored_count' => $censoredCount,
             'is_lower_bound' => $median === null,
         ];
     }

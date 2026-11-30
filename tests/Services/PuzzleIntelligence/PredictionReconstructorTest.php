@@ -9,6 +9,7 @@ use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Entity\CompetitionRound;
 use SpeedPuzzling\Web\Entity\Player;
 use SpeedPuzzling\Web\Entity\Puzzle;
 use SpeedPuzzling\Web\Entity\PuzzleSolvingTime;
@@ -20,6 +21,7 @@ use SpeedPuzzling\Web\Services\PuzzleIntelligence\PuzzleDifficultyCalculator;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\PuzzleIntelligenceRecalculator;
 use SpeedPuzzling\Web\Message\BackfillSolvingTimePredictions;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionApiFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionRoundFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleIntelligenceFixture;
@@ -28,6 +30,7 @@ use SpeedPuzzling\Web\Value\DifficultySource;
 use SpeedPuzzling\Web\Value\PaceSource;
 use SpeedPuzzling\Web\Value\SolvingTimePrediction;
 use SpeedPuzzling\Web\Value\TimePredictionSource;
+use SpeedPuzzling\Web\Tests\UnfinishedResultSeeding;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Contracts\Cache\CacheInterface;
@@ -41,6 +44,7 @@ use Symfony\Contracts\Cache\CacheInterface;
 final class PredictionReconstructorTest extends KernelTestCase
 {
     use FitsThePredictionModel;
+    use UnfinishedResultSeeding;
 
     private PredictionReconstructor $reconstructor;
     private EntityManagerInterface $entityManager;
@@ -100,6 +104,67 @@ final class PredictionReconstructorTest extends KernelTestCase
         self::assertSame($live->rangeLowSeconds, $reconstructed->rangeLowSeconds);
         self::assertSame($live->rangeHighSeconds, $reconstructed->rangeHighSeconds);
         self::assertFalse($reconstructed->isPersonalized);
+    }
+
+    /**
+     * Unfinished results are censored first tries of the difficulty (docs/features/puzzle-intelligence/README.md
+     * "Unfinished results"): four newcomers who stopped at 300/500 when the 60-minute WJPC qualification ended on PUZZLE_500_04 - with
+     * five finished first attempts of distinct indices (0.83 … 1.17) nine solvers, the median moves from the 3rd finished
+     * index to the 5th. The reconstruction as of now still equals the live model, which reads the difficulty they moved.
+     */
+    public function testAStatisticalReconstructionWithUnfinishedResultsAsOfNowEqualsTheLiveModel(): void
+    {
+        foreach ([2000, 2200, 2400, 2600, 2800] as $seconds) {
+            $this->persistSoloTime($this->playerWith500PiecePace(2400), PuzzleFixture::PUZZLE_500_04, $seconds, $this->now()->modify('-30 days'), firstAttempt: true);
+        }
+
+        $this->recalculate();
+        $scoreBefore = $this->database->fetchOne('SELECT difficulty_score FROM puzzle_difficulty WHERE puzzle_id = :id', ['id' => PuzzleFixture::PUZZLE_500_04]);
+        self::assertIsFloat($scoreBefore);
+
+        foreach ([2400, 2500, 2600, 2700] as $pace) {
+            $this->seedUnfinishedResult($this->playerWith500PiecePace($pace), PuzzleFixture::PUZZLE_500_04, piecesPlaced: 300, daysAgo: 10, round: $this->roundWithALimit());
+        }
+
+        $this->recalculate();
+
+        /** @var array{censored_count: int, sample_size: int, difficulty_score: float} $difficulty */
+        $difficulty = $this->database->fetchAssociative('SELECT censored_count, sample_size, difficulty_score FROM puzzle_difficulty WHERE puzzle_id = :id', ['id' => PuzzleFixture::PUZZLE_500_04]);
+        self::assertSame(4, $difficulty['censored_count']);
+        self::assertSame(5, $difficulty['sample_size']);
+        self::assertGreaterThan($scoreBefore, (float) $difficulty['difficulty_score']);
+
+        $live = $this->livePrediction(PlayerFixture::PLAYER_REGULAR, PuzzleFixture::PUZZLE_500_04);
+        self::assertNotNull($live);
+        self::assertFalse($live->isPersonalized);
+
+        $timeId = $this->persistSoloTime(PlayerFixture::PLAYER_REGULAR, PuzzleFixture::PUZZLE_500_04, 2000, $this->now());
+
+        $reconstructed = $this->reconstructed(PlayerFixture::PLAYER_REGULAR, $timeId)->result;
+        self::assertNotNull($reconstructed);
+        self::assertSame($live->predictedSeconds, $reconstructed->predictedSeconds);
+        self::assertSame($live->rangeLowSeconds, $reconstructed->rangeLowSeconds);
+        self::assertSame($live->rangeHighSeconds, $reconstructed->rangeHighSeconds);
+    }
+
+    /**
+     * An unfinished result after the predicted solve is not known then: the reconstruction of an earlier first solve
+     * stays as it was.
+     */
+    public function testAnUnfinishedResultAfterTheSolveDoesNotReachBack(): void
+    {
+        $this->makeFourthFiveHundredPiecePuzzleScorable();
+        $targetId = $this->persistSoloTime(PlayerFixture::PLAYER_REGULAR, PuzzleFixture::PUZZLE_500_04, 2000, $this->now()->modify('-20 days'));
+        $this->recalculate();
+        $before = $this->reconstructed(PlayerFixture::PLAYER_REGULAR, $targetId);
+
+        foreach ([2400, 2500, 2600, 2700] as $pace) {
+            $this->seedUnfinishedResult($this->playerWith500PiecePace($pace), PuzzleFixture::PUZZLE_500_04, piecesPlaced: 300, daysAgo: 2, round: $this->roundWithALimit());
+        }
+
+        $this->recalculate();
+
+        self::assertEquals($before->result, $this->reconstructed(PlayerFixture::PLAYER_REGULAR, $targetId)->result);
     }
 
     /**
@@ -371,6 +436,17 @@ final class PredictionReconstructorTest extends KernelTestCase
         $timeId = $this->persistSoloTime(PlayerFixture::PLAYER_REGULAR, PuzzleFixture::PUZZLE_500_02, 1500, $this->now());
 
         self::assertEquals($live, $this->reconstructed(PlayerFixture::PLAYER_REGULAR, $timeId)->result);
+    }
+
+    /**
+     * The WJPC 2024 qualification: 60 minutes - an unfinished result linked to it is backed by its limit
+     */
+    private function roundWithALimit(): CompetitionRound
+    {
+        $round = $this->entityManager->find(CompetitionRound::class, CompetitionRoundFixture::ROUND_WJPC_QUALIFICATION);
+        self::assertNotNull($round);
+
+        return $round;
     }
 
     private function recalculate(): void

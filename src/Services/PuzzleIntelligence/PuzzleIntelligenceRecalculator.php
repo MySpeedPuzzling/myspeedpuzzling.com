@@ -307,6 +307,9 @@ readonly final class PuzzleIntelligenceRecalculator
                 'indices_p25' => $result['indices_p25'],
                 'indices_p75' => $result['indices_p75'],
                 'sum_log_indices' => $result['sum_log_indices'],
+                'censored_count' => $result['censored_count'],
+                // A PHP false would reach the CAST(… AS boolean) as an empty string
+                'is_lower_bound' => $result['is_lower_bound'] ? 'true' : 'false',
                 'computed_at' => $now->format('Y-m-d H:i:s'),
             ];
 
@@ -878,7 +881,10 @@ readonly final class PuzzleIntelligenceRecalculator
 
         /** @var list<string> */
         return $this->connection->fetchFirstColumn(
-            'SELECT DISTINCT puzzle_id FROM puzzle_solving_time WHERE seconds_to_solve IS NOT NULL',
+            // An unfinished result with its round's time limit is a censored first try of the difficulty
+            'SELECT DISTINCT puzzle_id FROM puzzle_solving_time WHERE seconds_to_solve IS NOT NULL
+             UNION
+             SELECT DISTINCT pst.puzzle_id FROM puzzle_solving_time pst ' . PlayerBaselineCalculator::censoredAttemptsJoinAndWhere(),
         );
     }
 
@@ -1036,7 +1042,7 @@ readonly final class PuzzleIntelligenceRecalculator
     }
 
     /**
-     * @param list<array{puzzle_id: string, difficulty_score: float|null, difficulty_tier: int|null, confidence: string, sample_size: int, indices_p25: float|null, indices_p75: float|null, sum_log_indices: float, computed_at: string}> $rows
+     * @param list<array{puzzle_id: string, difficulty_score: float|null, difficulty_tier: int|null, confidence: string, sample_size: int, indices_p25: float|null, indices_p75: float|null, sum_log_indices: float, censored_count: int, is_lower_bound: 'true'|'false', computed_at: string}> $rows
      */
     private function flushDifficultyBuffer(array $rows): void
     {
@@ -1052,6 +1058,8 @@ readonly final class PuzzleIntelligenceRecalculator
                 'indices_p25' => 'double precision',
                 'indices_p75' => 'double precision',
                 'sum_log_indices' => 'double precision',
+                'censored_count' => 'integer',
+                'is_lower_bound' => 'boolean',
             ],
             $rows,
             generateId: false,

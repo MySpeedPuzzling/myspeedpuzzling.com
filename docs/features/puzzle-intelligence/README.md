@@ -25,6 +25,9 @@ All calculations use the following filters:
 | Same piece count | Comparisons only within exact piece count matches |
 | Outlier ceiling | Difficulty index > 5.0 excluded from calculations |
 
+One exception, the puzzle difficulty alone: an unfinished competition result is a **censored first try** (see
+"Unfinished results" under Step 3) - no time, but "at least the round's time limit".
+
 ### First Attempt Resolution
 
 A "first attempt" for a player-puzzle pair is determined as:
@@ -319,6 +322,48 @@ Puzzle X (500pc) has 6 qualifying indices: 0.87, 0.92, 1.05, 1.12, 1.18, 1.25
 Median of [0.87, 0.92, 1.05, 1.12, 1.18, 1.25] = (1.05 + 1.12) / 2 = 1.085
 
 Difficulty score: **1.085** — Tier 3 (Average), Confidence: Low (6 indices)
+
+### Unfinished results (censored first tries, #506)
+
+Jan, 2026-11-30: a player who did not finish a competition puzzle within the round's time limit tells us something
+about its difficulty - when only the finishers count, a hard competition puzzle looks easier than it is. So:
+
+- **Who:** an unfinished result (`pieces_placed`, no time), solo, somebody's, not suspicious, not unboxed, **linked to a
+  round whose time limit is the one on the result** (`time_limit_seconds`, #507) - a limit without a round, or one its
+  round does not have (typed by a player and kept on that one result), is unverified and never a bound; a typed limit a
+  round took is the round's limit and counts. Of a player with **no timed solve of that puzzle** (their timed first
+  attempt is their index already); one per player and puzzle, chosen like a first attempt. One shared SQL fragment
+  (`PlayerBaselineCalculator::censoredAttemptsJoinAndWhere()`) for `censoredFirstAttemptsQuery()`, the reconstructor
+  and the batch's puzzle list.
+- **What:** a censored index `bound = time limit ÷ the solver's pace at the try` (`PaceTimeline::paceAt()`, the same
+  as-of pace) - the real index is at least this. Capped at the 5.0 ceiling (never dropped like a timed index above it:
+  "above the ceiling" is still an observation, and the score can never pass what a finished solve could reach). A later
+  total (`finished_later_seconds`) is ignored - interrupted, often after a break.
+- **The score:** bounds only **refine a score 5 timed indices earn** - with fewer timed indices there is no score, however
+  many bounds (never a difficulty from "at least …" values alone). A bound below the smallest index cannot move the
+  curve and is left out (it changes nothing, also not the quartiles). With no bound left it is the plain median above,
+  byte for byte. With bounds: the **Kaplan–Meier** median and
+  quartiles (a bound equal to an index is still at risk at it; exactly half left after an index = the middle of it and
+  the next one, the even-count convention). When more than half of the solvers stopped above every finished index the
+  curve never reaches a half: the score is then the median of the indices and the bounds taken as values - a lower bound
+  of the real median, flagged `is_lower_bound` (the same for a quartile the curve never reaches).
+- **Counts:** the minimum, the confidence, `sample_size` and `sum_log_indices` are the timed indices' (so "has a score ⇒
+  confidence is not insufficient" holds as before, and every gate on the confidence behaves as before); `censored_count`
+  stores how many bounds were given. The shrunk difficulty on read and the prediction model's priors and fit see only
+  timed attempts, and predictions use the score only from 5 timed indices (`TimePredictionCalculator::logDifficulty()`).
+- **Where it flows:** the stored `difficulty_score` is read by the predictions (from 5 timed indices), the MSP rating's
+  difficulty weight, player skill's difficulty blend (`PlayerSkillCalculator::DIFFICULTY_BLEND`), the time verification
+  and every difficulty display - that is the intended effect. Player baselines and pace history never read an
+  unfinished result, and skill and rating only through that score. Measured on the production copy of 2026-11-30 in
+  the description of PR #509: one puzzle moved 0.8217 → 0.8228 (tier kept), 37 ratings by ≤ 0.003 %, 2 skill scores by
+  0.06 % (4 percentiles swapped places with them), every other puzzle byte for byte.
+- **Wiring:** adding, editing and deleting an unfinished result through its handlers records the domain event
+  (`PuzzleSolved` / `PuzzleSolvingTimeModified` / `PuzzleSolvingTimeDeleted`) the incremental handler recomputes the
+  puzzle's difficulty on (`UnfinishedResultDifficultyWiringTest`).
+- **One path:** the batch (preloaded, `PuzzleDifficultyCalculator::preloadAllData()`), the incremental handler
+  (`PaceTimelineLoader::forPuzzleFirstAttempts()` brings the censored tries in the same statement) and
+  `PredictionReconstructor` (a solver without a timed first attempt before the predicted solve, with an unfinished one
+  before it) - pinned by `PuzzleDifficultyCensoredTest` and `PredictionReconstructorTest`.
 
 ---
 

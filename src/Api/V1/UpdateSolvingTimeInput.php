@@ -68,4 +68,9 @@ final class UpdateSolvingTimeInput
     // An unfinished competition result: the pieces placed when the round's time ran out - time is then the optional total
     #[Assert\Positive]
     public null|int $piecesPlaced = null;
+
+    // With an unfinished result: the round's time limit in minutes - used only while the round has none (or there is no
+    // round); null keeps the result's stored limit (unfinished-results-plan.md "Typed time limit")
+    #[Assert\Range(min: 1, max: 600)]
+    public null|int $timeLimitMinutes = null;
 }

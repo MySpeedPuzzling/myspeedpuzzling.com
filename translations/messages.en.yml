@@ -4760,6 +4760,7 @@ competition:
         form:
             name: "Round name"
             minutes_limit: "Time limit (minutes)"
+            limit_from_result: "A player added this time limit with their result, as the round had none. Saving the round makes it yours."
             starts_at: "Start date and time"
             starts_at_time: "Start time"
             date: "Date"
@@ -14224,6 +14225,11 @@ unfinished_result:
         pieces_invalid: "Enter a number of pieces between 1 and %max%."
         total_within_limit: "%time% is within the %minutes% min limit. Leave the time empty if you stopped when the time ran out - or turn off \"I didn't finish within the time limit\" if you finished in time."
         needs_round: "A result that didn't finish within the time limit needs a competition round with a time limit - this event has none for this puzzle and this number of puzzlers."
+        time_limit: "Time limit of the round"
+        minutes: "min"
+        time_limit_for_everyone: "%round% has no time limit on MySpeedPuzzling yet - this sets it for everyone in the round."
+        time_limit_help: "The round's time limit - the event has none for this puzzle yet."
+        time_limit_required: "Enter the round's time limit in minutes (1 to %max%)."
 results_import:
     format_guide:
         sarah_does_puzzles:

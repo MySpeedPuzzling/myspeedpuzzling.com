@@ -17,8 +17,9 @@ use Symfony\Component\HttpFoundation\File\UploadedFile;
  * the add form's path stays as it is (Jan, 2026-11-14). The same fields, the same meaning, except:
  *  - no time to solve: $totalTime is the total when they kept going and finished afterwards (optional, over the limit);
  *  - an event is required - a one-time event or edition ($competitionId), a round ($roundId, the API) or a series pick
- *    ($seriesId, whose edition must be found by its revealed round puzzle) - and it must resolve to a round with a time
- *    limit for the puzzle and solo/pair/team (UnfinishedResult);
+ *    ($seriesId, whose edition must be found by its revealed round puzzle) - its round for the puzzle and solo/pair/team
+ *    gives the time limit; while the round has none (or there is no round) $timeLimitMinutes is the limit, and it
+ *    becomes the round's (RoundTimeLimitFromResult);
  *  - no duplicate-time or pace questions: there is no time to compare.
  */
 readonly final class AddUnfinishedPuzzleSolvingTime
@@ -46,6 +47,8 @@ readonly final class AddUnfinishedPuzzleSolvingTime
         public null|string $stopwatchId = null,
         public null|string $seriesId = null,
         public null|UploadedImageMetadata $finishedPuzzlesPhotoBrowserMetadata = null,
+        // The round's time limit as the player typed it - used only while the round has none (or there is no round)
+        public null|int $timeLimitMinutes = null,
     ) {
     }
 }

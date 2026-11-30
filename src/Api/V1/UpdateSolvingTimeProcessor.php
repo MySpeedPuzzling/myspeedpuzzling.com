@@ -103,6 +103,7 @@ final readonly class UpdateSolvingTimeProcessor implements ProcessorInterface
                     firstAttempt: $data->firstAttempt,
                     unboxed: $data->unboxed,
                     seriesId: $eventLink?->seriesId(),
+                    timeLimitMinutes: $data->timeLimitMinutes,
                 )
                 : new EditPuzzleSolvingTime(
                     currentUserId: $userId,

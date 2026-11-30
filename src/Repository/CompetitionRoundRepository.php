@@ -76,6 +76,24 @@ readonly final class CompetitionRoundRepository
         return $rounds;
     }
 
+    /**
+     * Locks the round's row until the transaction ends and reads it again - a decision about it (a player's typed time
+     * limit, RoundTimeLimitFromResult) is made on what it is now, after any other writer of it committed.
+     *
+     * `FOR NO KEY UPDATE`, never `FOR UPDATE` (Doctrine's PESSIMISTIC_WRITE): it waits for another `FOR NO KEY UPDATE`
+     * (a second fill, the organiser's round edit - SecretPuzzleHides::lockRoundsForChange()) and for a plain UPDATE of the
+     * round, but not for the `FOR KEY SHARE` every foreign key check takes - so nobody's add/edit of a time linked to the
+     * round (`puzzle_solving_time.competition_round_id`) ever waits for it (RoundLockKeepsAddsFlowingTest).
+     */
+    public function lockForChange(CompetitionRound $round): void
+    {
+        $this->entityManager->getConnection()->executeQuery(
+            'SELECT 1 FROM competition_round WHERE id = :id FOR NO KEY UPDATE',
+            ['id' => $round->id->toString()],
+        );
+        $this->entityManager->refresh($round);
+    }
+
     public function save(CompetitionRound $round): void
     {
         $this->entityManager->persist($round);

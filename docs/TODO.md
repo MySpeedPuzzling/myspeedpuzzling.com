@@ -216,7 +216,13 @@ list or show results were left for step 2 (display), the write-side ones for ste
 - [ ] An organiser changing a round after unfinished results were recorded (its limit removed, the puzzle taken out, a
       series edition re-matched by `SeriesEditionReconciler`): the stored rows keep their pieces and time spent, the round
       link follows `RoundResultsReconciler` as for any time. Nothing re-validates them; a My data save of such a result is
-      refused with `unfinished_result.round_changed`. Revisit if it ever happens. *Since #506 PR 1 a changed (not removed)
+      refused with `unfinished_result.round_changed`. Revisit if it ever happens.
+- [ ] Typed time limit (#506 PR 3): choosing a round for an unfinished result ("This was my round" -
+      `ChooseSolvingTimeRoundHandler`) still refuses a round without a limit, though the result may carry a typed one -
+      it could fill the round by `RoundTimeLimitFromResult`. Revisit when it happens.
+- [ ] Typed time limit (#506 PR 3) - Jan's call: with an unknown limit the switch is offered for every event pick,
+      whatever time is typed (a time within an unknown limit cannot be told). Keep, or show it only while the time is
+      empty? *Since #506 PR 1 a changed (not removed)
       limit moves them (`UnfinishedResultsFollowRoundLimit`); one whose later total the new limit would cover keeps its
       old limit - logged (info), nothing else.*
 

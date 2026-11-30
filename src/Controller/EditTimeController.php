@@ -132,6 +132,9 @@ final class EditTimeController extends AbstractController
         if ($solvedPuzzle->isUnfinished()) {
             $data->unfinished = true;
             $data->piecesPlaced = (string) $solvedPuzzle->piecesPlaced;
+            // The limit the player typed for it - shown only while its round has none (Typed time limit); a limit that came
+            // from a round is never offered for another one
+            $data->timeLimitMinutes = $solvedPuzzle->timeLimitTyped && $solvedPuzzle->timeLimitSeconds !== null ? (string) intdiv($solvedPuzzle->timeLimitSeconds, 60) : null;
 
             if ($solvedPuzzle->finishedLaterSeconds !== null) {
                 $data->setTimeFromSeconds($solvedPuzzle->finishedLaterSeconds);
@@ -233,7 +236,7 @@ final class EditTimeController extends AbstractController
         );
 
         if ($editTimeForm->isSubmitted() && $data->isUnfinished()) {
-            $this->unfinishedResultForm->check($editTimeForm, $unfinishedState, $data->piecesPlacedCount(), $typedSeconds);
+            $this->unfinishedResultForm->check($editTimeForm, $unfinishedState, $data->piecesPlacedCount(), $typedSeconds, $data->timeLimitMinutesCount());
         }
 
         // The co-puzzler inputs live outside the Symfony form, so an empty one has to invalidate the form
@@ -448,6 +451,9 @@ final class EditTimeController extends AbstractController
             puzzleId: $data->puzzle,
             seriesId: $competitionPick?->seriesId(),
             finishedPuzzlesPhotoBrowserMetadata: $data->finishedPuzzlesPhotoBrowserMetadata,
+            // Used only while the round has no time limit (unfinished-results-plan.md "Typed time limit") - never with the
+            // kill switch off (a page opened before the flip, a crafted POST)
+            timeLimitMinutes: $this->unfinishedResultForm->isEnabled() ? $data->timeLimitMinutesCount() : null,
         );
     }
 

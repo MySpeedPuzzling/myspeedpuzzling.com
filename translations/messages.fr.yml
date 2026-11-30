@@ -4267,6 +4267,7 @@ competition:
     "form":
       "name": "Nom de la manche"
       "minutes_limit": "Limite de temps (minutes)"
+      "limit_from_result": "Un joueur a ajouté cette limite de temps avec son résultat, car la manche n'en avait pas. En enregistrant la manche, elle devient la tienne."
       "starts_at": "Date et heure de début"
       "starts_at_time": "Heure de début"
       "date": "Date"
@@ -13967,6 +13968,11 @@ unfinished_result:
         pieces_invalid: "Saisis un nombre de pièces entre 1 et %max%."
         total_within_limit: "%time% est dans la limite de %minutes% min. Laisse le temps vide si tu t'es arrêté(e) quand le temps s'est écoulé, ou désactive « Je n'ai pas fini dans le temps imparti » si tu as fini à temps."
         needs_round: "Un résultat non fini dans le temps imparti a besoin d'une manche de compétition avec une limite de temps : cet événement n'en a pas pour ce puzzle et ce nombre de puzzleurs."
+        time_limit: "Limite de temps de la manche"
+        minutes: "min"
+        time_limit_for_everyone: "%round% n'a pas encore de limite de temps sur MySpeedPuzzling : tu la fixes ainsi pour tout le monde dans la manche."
+        time_limit_help: "La limite de temps de la manche : l'événement n'en a pas encore pour ce puzzle."
+        time_limit_required: "Indique la limite de temps de la manche en minutes (de 1 à %max%)."
 results_import:
     format_guide:
         sarah_does_puzzles:

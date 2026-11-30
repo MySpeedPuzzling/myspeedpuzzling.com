@@ -12,6 +12,9 @@ import { Controller } from '@hotwired/stimulus';
  *    (solving_time_round_hint, the save's rule) - asked again, debounced, when one of them or the date changes; a newer
  *    question aborts an older one, so a slow answer never overwrites a newer one;
  *  - the switch shows while it is on, or when such a round is known and the typed time is empty or over its limit;
+ *  - a round whose time limit is not known yet - or no round for the puzzle and solo/pair/team at the event - (the hint's
+ *    `asksLimit`, "Typed time limit"): the switch shows whatever the time, and on it asks the limit too ("This sets the
+ *    time limit of Round 1 for everyone");
  *  - the time over the limit with the switch off: a non-blocking note suggests it;
  *  - on: the pieces placed field ("/ 500 · 21 pieces left" from the known piece count), the time relabelled as the
  *    optional total. Nothing is cleared - off again restores the labels;
@@ -21,7 +24,7 @@ import { Controller } from '@hotwired/stimulus';
  * form then works exactly as without this controller.
  */
 export default class extends Controller {
-    static targets = ['question', 'roundLine', 'roundText', 'switch', 'nudge', 'details', 'pieces', 'piecesTotal', 'piecesLeft', 'timeLabel', 'timeHelp'];
+    static targets = ['question', 'roundLine', 'roundText', 'switch', 'nudge', 'details', 'pieces', 'piecesTotal', 'piecesLeft', 'timeLabel', 'timeHelp', 'limitRow', 'limit', 'limitHelp'];
 
     static values = {
         hintUrl: String,
@@ -33,7 +36,7 @@ export default class extends Controller {
     };
 
     connect() {
-        this.round = this.hasRoundValue && this.roundValue && this.roundValue.minutesLimit ? this.roundValue : null;
+        this.round = this.hasRoundValue ? this.usableRound(this.roundValue) : null;
         this.renderedRound = this.round;
         this.piecesCount = this.piecesTotalValue > 0 ? this.piecesTotalValue : null;
         this.request = null;
@@ -43,7 +46,7 @@ export default class extends Controller {
         this.renderedQuery = this.lastQuery;
 
         this.onFormEvent = (event) => {
-            if (this.hasPiecesTarget && event.target === this.piecesTarget) {
+            if ((this.hasPiecesTarget && event.target === this.piecesTarget) || (this.hasLimitTarget && event.target === this.limitTarget)) {
                 this.render();
 
                 return;
@@ -186,7 +189,7 @@ export default class extends Controller {
                 return;
             }
 
-            this.round = json && json.round && json.round.minutesLimit ? json.round : null;
+            this.round = json ? this.usableRound(json.round) : null;
         } catch (error) {
             if (error.name === 'AbortError') {
                 return;
@@ -200,15 +203,33 @@ export default class extends Controller {
         this.render();
     }
 
+    /**
+     * A round the form can ask about: one with a time limit, or one whose limit the player types (asksLimit) - anything
+     * else (an answer of an older release, garbage) is no round
+     */
+    usableRound(round) {
+        if (!round || typeof round !== 'object') {
+            return null;
+        }
+
+        if (round.minutesLimit) {
+            return round;
+        }
+
+        return round.asksLimit === true ? round : null;
+    }
+
     // --- showing it ---
 
     render() {
         const speed = this.isSpeedMode();
         const seconds = this.typedSeconds();
         const round = speed ? this.round : null;
-        const limitSeconds = round ? round.minutesLimit * 60 : null;
+        const limitSeconds = round && round.minutesLimit ? round.minutesLimit * 60 : null;
+        // The round's limit is not known yet: asked whatever the time (a time within it cannot be told), the limit with it
+        const asksLimit = round !== null && limitSeconds === null;
         const on = speed && this.hasSwitchTarget && this.switchTarget.checked;
-        const asks = on || (round !== null && (seconds <= 0 || seconds > limitSeconds));
+        const asks = on || (round !== null && (asksLimit || seconds <= 0 || seconds > limitSeconds));
 
         if (this.hasQuestionTarget) {
             this.questionTarget.classList.toggle('d-none', !asks);
@@ -219,15 +240,15 @@ export default class extends Controller {
         }
 
         if (this.hasRoundLineTarget) {
-            this.roundLineTarget.classList.toggle('d-none', round === null);
+            this.roundLineTarget.classList.toggle('d-none', limitSeconds === null);
 
-            if (round !== null && this.hasRoundTextTarget) {
+            if (limitSeconds !== null && this.hasRoundTextTarget) {
                 this.roundTextTarget.textContent = this.text('round', { '%round%': round.name, '%minutes%': String(round.minutesLimit) });
             }
         }
 
         if (this.hasNudgeTarget) {
-            const suggests = !on && round !== null && seconds > limitSeconds;
+            const suggests = !on && limitSeconds !== null && seconds > limitSeconds;
 
             this.nudgeTarget.classList.toggle('d-none', !suggests);
 
@@ -250,8 +271,26 @@ export default class extends Controller {
             this.piecesTarget.disabled = !showDetails;
         }
 
+        this.renderLimit(showDetails && asksLimit, round);
+
         this.renderPieces();
         this.renderTimeLabel(on);
+    }
+
+    renderLimit(shown, round) {
+        if (this.hasLimitRowTarget) {
+            this.limitRowTarget.classList.toggle('d-none', !shown);
+        }
+
+        if (this.hasLimitTarget) {
+            this.limitTarget.disabled = !shown;
+        }
+
+        if (shown && this.hasLimitHelpTarget) {
+            this.limitHelpTarget.textContent = round && round.name
+                ? this.text('limit_for_everyone', { '%round%': round.name })
+                : this.text('limit_help', {});
+        }
     }
 
     renderPieces() {

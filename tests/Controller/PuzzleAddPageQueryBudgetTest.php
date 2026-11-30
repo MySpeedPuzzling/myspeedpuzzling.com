@@ -13,6 +13,9 @@ use SpeedPuzzling\Web\Tests\DataFixtures\EventsPageFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\ManufacturerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
+use Doctrine\DBAL\Connection;
+use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionRoundFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\StopwatchFixture;
 use SpeedPuzzling\Web\Tests\QueryCountAssertions;
 use SpeedPuzzling\Web\Tests\SeriesEditionScenario;
@@ -91,9 +94,31 @@ final class PuzzleAddPageQueryBudgetTest extends WebTestCase
     }
 
     /**
+     * A finished save where the unfinished switch is offered but the round's limit is not known (unfinished-results-plan.md
+     * "Typed time limit"): no round for the puzzle at the event, or a round without a limit. Costs the same as a finished
+     * save at a round with a limit, or at most two statements more (the puzzle's existence and its piece count for the
+     * switch's state) - pinned so the add form's finished path never grows unnoticed
+     */
+    public function testAFinishedSaveWhereTheLimitIsUnknownCostsAtMostTwoMore(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        $today = self::getContainer()->get(ClockInterface::class)->now();
+
+        [$limited] = $this->measureSave($browser, CompetitionFixture::COMPETITION_WJPC_2024, $today->modify('-3 days'), '11', PuzzleFixture::PUZZLE_500_02);
+        [$noRound, $noRoundTimeId] = $this->measureSave($browser, CompetitionFixture::COMPETITION_WJPC_2024, $today->modify('-4 days'), '12', PuzzleFixture::PUZZLE_500_05);
+        self::getContainer()->get(Connection::class)->executeStatement('UPDATE competition_round SET minutes_limit = NULL WHERE id = :id', ['id' => CompetitionRoundFixture::ROUND_WJPC_QUALIFICATION]);
+        [$noLimit] = $this->measureSave($browser, CompetitionFixture::COMPETITION_WJPC_2024, $today->modify('-5 days'), '13', PuzzleFixture::PUZZLE_500_02);
+
+        self::assertNull(self::getContainer()->get(Connection::class)->fetchOne('SELECT pieces_placed FROM puzzle_solving_time WHERE id = :id', ['id' => $noRoundTimeId]));
+        self::assertLessThanOrEqual($limited + 2, $noRound, 'no round for the puzzle');
+        self::assertLessThanOrEqual($limited + 2, $noLimit, 'a round without a limit');
+    }
+
+    /**
      * @return array{int, string} the statements of the save and the saved time's id
      */
-    private function measureSave(KernelBrowser $browser, string $competition, DateTimeImmutable $day, string $minutes): array
+    private function measureSave(KernelBrowser $browser, string $competition, DateTimeImmutable $day, string $minutes, string $puzzleId = PuzzleFixture::PUZZLE_500_01): array
     {
         $crawler = $browser->request('GET', '/en/puzzle-add');
         $token = $crawler->filter('input[name="puzzle_add_form[_token]"]')->attr('value');
@@ -106,7 +131,7 @@ final class PuzzleAddPageQueryBudgetTest extends WebTestCase
                 '_token' => $token,
                 'mode' => 'speed_puzzling',
                 'brand' => ManufacturerFixture::MANUFACTURER_RAVENSBURGER,
-                'puzzle' => PuzzleFixture::PUZZLE_500_01,
+                'puzzle' => $puzzleId,
                 'timeHours' => '1',
                 'timeMinutes' => $minutes,
                 'timeSeconds' => '0',

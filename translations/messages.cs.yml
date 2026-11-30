@@ -13947,6 +13947,8 @@ my_data:
 unfinished_result:
     pieces: "%placed% / %total% dílků"
     ppm_title: "Dílků za minutu v časovém limitu"
+    estimate: "≈ %low%–%high% odhad"
+    estimate_title: "Odhad dokončení podle tempa v časovém limitu - poslední dílky obvykle jdou rychleji"
     title: "Nedokončeno v časovém limitu"
     finished_later: "dokončeno za %time%"
     section: "Nedokončili v časovém limitu"

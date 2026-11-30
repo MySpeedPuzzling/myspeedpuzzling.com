@@ -179,6 +179,20 @@ rows, "My attempts") and the round page (logged results and the official table: 
 Not on surfaces that show no PPM for a finished time either (recent activity, team page, calendar, notifications, recap).
 Next: PR 2 estimate, PR 3 typed limit, PR 4 difficulty (plan in `~/.claude/plans/feature-request-019ef53f-….md`).
 
+**Status estimated finish time (issue #506, PR 2 of 4), 2026-11-30:** the requester's "+5-10 s/piece" idea, personalised
+(Jan: own pace, no fixed range) - `Value\UnfinishedFinishEstimate::from(placed, total, limit)` = limit + pieces left ×
+[0.3, 0.8] × the result's **own** pace within the limit (limit ÷ placed; the last pieces go fastest), low end rounded
+down and high end up to the minute. Factors from a back-test on the 4 production results with a real later total
+(2026-11-30, pinned in `UnfinishedFinishEstimateTest`): it caught 473/500 in 120 min (+3:08) and 469/500 in 75 min
+(+2:00), missed 480/500 (+4:04) by 4 s and the 900/1000 that took a break; the player's average pace overshot every one
+and a fixed 5-10 s/piece missed two. Derived on read, never stored, never ranked, no query: no limit = none, **a later
+total = none** (the real "finished in …" is shown). Rendered by `_unfinished_result_estimate.html.twig` ("≈ 02:02–02:06
+estimated", Twig `unfinished_finish_estimate()` = `forResult()`, filter `hoursMinutes`) beside every PPM of PR 1 (badge on
+the puzzle page, profile list, result detail, round page incl. the official table - golden files rewritten) and on the
+recap's unfinished card in place of a later total (the recap shows no PPM, like for a finished time). Everybody sees it,
+like the PPM - it is the result's own data, not an insights prediction. API v1 `estimated_finish_low_seconds` /
+`estimated_finish_high_seconds` (additive, beside `time_limit_seconds`). Not on the share card.
+
 **Status:** built and live 2026-11-16 (steps 1-4: #394, #397, #399, #400; step 5 = this record). The status paragraphs above are the as-built summary; the sections below are the original plan, kept for its reasoning - where they differ, the "Refined 2026-11-16" section and the status paragraphs win. Loose ends: `docs/TODO.md` "Unfinished results". Open questions for Jan: My data re-importing our own export (rows naming no round with a limit: skip with a reason, or relax?) and whether the streak/quarter achievements should count an unfinished day like the calendar does. Supersedes the "Unfinished results" and "How unfinished results appear elsewhere" sections of [round-results.md](round-results.md) where they differ — the differences are listed in [What changed against the earlier plan](#what-changed-against-the-earlier-plan).
 
 ## Goal

@@ -13934,6 +13934,8 @@ my_data:
 unfinished_result:
     pieces: "%placed% / %total% ピース"
     ppm_title: "制限時間内の1分あたりのピース数"
+    estimate: "≈ %low%–%high%（推定）"
+    estimate_title: "制限時間内のペースから推定した完成時間です。最後のピースは通常より速く進みます"
     title: "制限時間内に完成できなかった"
     finished_later: "%time% で完成"
     section: "制限時間内に完成できなかった"

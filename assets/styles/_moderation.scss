@@ -3,3 +3,29 @@
 .approval-brand:has(input[value="approve"]:checked) .approval-brand-target {
     display: none;
 }
+
+// The moderator guide (templates/moderators/guide.html.twig): the site's critical CSS resets every list
+// (base.html.twig: `ul, ol { list-style: none }`), so the guide's bullet points and numbered steps get their markers back
+.moderator-guide {
+    ul:not([class*="list-"]),
+    ol:not([class*="list-"]) {
+        padding-left: 1.5rem;
+    }
+
+    ul:not([class*="list-"]) {
+        list-style: disc;
+    }
+
+    ol:not([class*="list-"]) {
+        list-style: decimal;
+    }
+
+    ul ul:not([class*="list-"]),
+    ol ul:not([class*="list-"]) {
+        list-style: circle;
+    }
+
+    li + li {
+        margin-top: .25rem;
+    }
+}

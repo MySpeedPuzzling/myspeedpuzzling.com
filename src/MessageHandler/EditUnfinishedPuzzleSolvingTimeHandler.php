@@ -145,14 +145,21 @@ readonly final class EditUnfinishedPuzzleSolvingTimeHandler
 
         $totalTime = $message->totalTime !== null ? SolvingTime::fromUserInput($message->totalTime) : null;
 
-        // The round's limit, else the one the player typed - or, typed nothing, the one the result keeps while it stays
-        // where it was recorded (the same event and round - or still no round): its round has no limit yet, or there is no
-        // round (My data, an API client that does not send it). Another round's limit is never carried over.
-        $typedMinutesLimit = UnfinishedResultNeedsTypedTimeLimit::acceptable($message->timeLimitMinutes);
+        // The round's limit - read under its lock while it has none, so a limit another save just gave it wins - else
+        // the one the player typed; typed nothing, the one the player typed before, while the result stays where it was
+        // recorded (the same event and round - or still no round: My data, an API client that does not send it). A limit
+        // that came from a round is never carried over, nor another round's.
+        if ($event->round !== null) {
+            $this->roundTimeLimitFromResult->lockUnknownLimit($event->round);
+        }
+
+        $typedLimit = $event->asksLimit();
+        $typedNow = UnfinishedResultNeedsTypedTimeLimit::acceptable($message->timeLimitMinutes);
+        $typedMinutesLimit = $typedNow;
         $staysWhereRecorded = $solvingTime->competition?->id->equals($event->competition->id) === true
             && $solvingTime->competitionRound?->id->toString() === $event->round?->id->toString();
 
-        if ($typedMinutesLimit === null && $message->timeLimitMinutes === null && $solvingTime->timeLimitSeconds !== null && $staysWhereRecorded) {
+        if ($typedMinutesLimit === null && $message->timeLimitMinutes === null && $solvingTime->timeLimitTyped && $solvingTime->timeLimitSeconds !== null && $staysWhereRecorded) {
             $typedMinutesLimit = intdiv($solvingTime->timeLimitSeconds, 60);
         }
 
@@ -240,7 +247,7 @@ readonly final class EditUnfinishedPuzzleSolvingTimeHandler
             finishedPuzzlePhotoUploadMetadata: $finishedPuzzlePhotoUploadMetadata,
         );
 
-        $solvingTime->unfinishedWith($unfinished);
+        $solvingTime->unfinishedWith($unfinished, $typedLimit);
 
         if (PuzzlingTeam::cleanName($message->teamName) !== null) {
             $puzzlingTeam?->nameIfUnnamed($currentPlayer, $message->teamName, $this->clock->now());
@@ -260,9 +267,10 @@ readonly final class EditUnfinishedPuzzleSolvingTimeHandler
 
         $solvingTime->roundResolved($event->round, $event->roundChosen);
 
-        // A limit typed for a round that has none becomes the round's - the same for everyone in it (typo-guarded)
-        if ($event->round !== null && $event->asksLimit()) {
-            $this->roundTimeLimitFromResult->fill($event->round, $minutesLimit, $currentPlayer, $this->clock->now());
+        // A limit typed in this save for a round that has none becomes the round's - the same for everyone in it
+        // (typo-guarded); one the result only kept never does
+        if ($event->round !== null && $typedLimit && $typedNow !== null && $this->roundTimeLimitFromResult->fill($event->round, $minutesLimit, $currentPlayer, $this->clock->now(), $solvingTime->id->toString())) {
+            $solvingTime->timeLimitTakenByRound();
         }
 
         $this->solvingTimePredictor->reconstructIfPending($solvingTime);

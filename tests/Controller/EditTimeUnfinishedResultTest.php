@@ -6,10 +6,12 @@ namespace SpeedPuzzling\Web\Tests\Controller;
 
 use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
+use Doctrine\ORM\EntityManagerInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Message\AddPuzzleSolvingTime;
 use SpeedPuzzling\Web\Message\AddUnfinishedPuzzleSolvingTime;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionRoundFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\ManufacturerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
@@ -229,6 +231,71 @@ final class EditTimeUnfinishedResultTest extends WebTestCase
 
         self::assertStringContainsString('d-none', (string) $crawler->filter('[data-testid="unfinished-limit"]')->attr('class'));
         self::assertSame('disabled', $crawler->filter('input[name="edit_puzzle_solving_time_form[timeLimitMinutes]"]')->attr('disabled'));
+    }
+
+    public function testALimitTheRoundGaveIsNeverOfferedForATypedOne(): void
+    {
+        $browser = $this->signedIn();
+        // Recorded under the qualification's 60 minutes - then its organiser cleared the limit
+        $timeId = $this->unfinishedResult();
+        self::getContainer()->get(Connection::class)->executeStatement('UPDATE competition_round SET minutes_limit = NULL WHERE id = :id', ['id' => CompetitionRoundFixture::ROUND_WJPC_QUALIFICATION]);
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+
+        $crawler = $browser->request('GET', '/en/edit-time/' . $timeId);
+
+        // The limit is asked again, empty - the round's former 60 is not the player's to carry
+        self::assertStringNotContainsString('d-none', (string) $crawler->filter('[data-testid="unfinished-limit"]')->attr('class'));
+        self::assertSame('', (string) $crawler->filter('input[name="edit_puzzle_solving_time_form[timeLimitMinutes]"]')->attr('value'));
+    }
+
+    public function testWithTheKillSwitchOffATypedLimitIsIgnoredAndFillsNothing(): void
+    {
+        $this->overrideFeatureFlagEnv('UNFINISHED_RESULTS_FORM', false);
+        $browser = $this->signedIn();
+        $database = self::getContainer()->get(Connection::class);
+        $database->executeStatement('UPDATE competition_round SET minutes_limit = NULL WHERE id = :id', ['id' => CompetitionRoundFixture::ROUND_WJPC_QUALIFICATION]);
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+        // A typed 30 the round did not take (most of its finished times are over it) - kept on the result (the handlers
+        // never read the kill switch: the API stays unaffected)
+        $timeId = $this->typedUnfinishedResult(PuzzleFixture::PUZZLE_500_02, 30);
+        self::assertSame(1800, $this->timeLimitOf($timeId));
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+
+        $crawler = $browser->request('GET', '/en/edit-time/' . $timeId);
+        // A page of before the flip, or a crafted POST, sending a limit
+        $browser->request('POST', '/en/edit-time/' . $timeId, ['edit_puzzle_solving_time_form' => [
+            ...$this->submission($crawler),
+            'unfinished' => '1',
+            'piecesPlaced' => '479',
+            'timeLimitMinutes' => '60',
+        ]]);
+
+        self::assertResponseRedirects();
+        self::assertSame(1800, $this->timeLimitOf($timeId));
+        self::assertNull($database->fetchOne('SELECT minutes_limit FROM competition_round WHERE id = :id', ['id' => CompetitionRoundFixture::ROUND_WJPC_QUALIFICATION]));
+    }
+
+    private function typedUnfinishedResult(string $puzzleId, int $timeLimitMinutes): string
+    {
+        $timeId = Uuid::uuid7();
+
+        self::getContainer()->get(MessageBusInterface::class)->dispatch(new AddUnfinishedPuzzleSolvingTime(
+            timeId: $timeId,
+            userId: PlayerFixture::PLAYER_REGULAR_USER_ID,
+            puzzleId: $puzzleId,
+            competitionId: CompetitionFixture::COMPETITION_WJPC_2024,
+            piecesPlaced: 479,
+            totalTime: null,
+            comment: null,
+            finishedPuzzlesPhoto: null,
+            groupPlayers: [],
+            finishedAt: new DateTimeImmutable('2026-03-02'),
+            firstAttempt: false,
+            unboxed: false,
+            timeLimitMinutes: $timeLimitMinutes,
+        ));
+
+        return $timeId->toString();
     }
 
     private function roundlessUnfinishedResult(int $timeLimitMinutes): string

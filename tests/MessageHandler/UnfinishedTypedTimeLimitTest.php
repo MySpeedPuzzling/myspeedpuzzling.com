@@ -21,6 +21,11 @@ use SpeedPuzzling\Web\Message\EditCompetitionRound;
 use SpeedPuzzling\Web\Message\EditUnfinishedPuzzleSolvingTime;
 use SpeedPuzzling\Web\Message\SetCompetitionRoundPuzzles;
 use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
+use SpeedPuzzling\Web\Services\RoundResults\RoundResultsReconciler;
+use SpeedPuzzling\Web\Services\UnfinishedResults\RoundTimeLimitFromResult;
+use SpeedPuzzling\Web\Query\CountRoundFinishedTimesOverLimit;
+use SpeedPuzzling\Web\Entity\Player;
+use Symfony\Bridge\Doctrine\Middleware\Debug\DebugDataHolder;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionRoundFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
@@ -301,6 +306,160 @@ final class UnfinishedTypedTimeLimitTest extends KernelTestCase
 
         // 75 or 90? Nobody can tell - the round stays without a limit until its organiser says
         self::assertNull($this->database->fetchOne('SELECT minutes_limit FROM competition_round WHERE id = :id', ['id' => $roundId->toString()]));
+    }
+
+    // --- Review fixes (PR #510) ---
+
+    public function testATypedLimitIsMarkedTypedUntilARoundTakesIt(): void
+    {
+        $roundless = $this->add(puzzleId: PuzzleFixture::PUZZLE_500_05, timeLimitMinutes: 75);
+        self::assertTrue($this->typed($roundless));
+
+        $this->qualificationWithoutLimit();
+        $filled = $this->add(timeLimitMinutes: 60);
+        // The round took it - the round's limit from now on
+        self::assertFalse($this->typed($filled));
+
+        $withRoundsLimit = $this->add(userId: PlayerFixture::PLAYER_WITH_FAVORITES_USER_ID);
+        self::assertFalse($this->typed($withRoundsLimit));
+    }
+
+    public function testAnOrganiserClearingALimitIsNeverRefilledByTheReconcile(): void
+    {
+        // An unfinished result recorded under the organiser's 60 minutes
+        $timeId = $this->add();
+        $this->database->executeStatement('UPDATE competition_round SET minutes_limit = NULL WHERE id = :id', ['id' => CompetitionRoundFixture::ROUND_WJPC_QUALIFICATION]);
+
+        // The 15-minute cron (no scope) and the competition's own reconcile
+        $reconciler = self::getContainer()->get(RoundResultsReconciler::class);
+        $reconciler->reconcile();
+        $reconciler->reconcile(Uuid::fromString(CompetitionFixture::COMPETITION_WJPC_2024));
+
+        self::assertSame(['minutes_limit' => null, 'filled_by' => null, 'filled_at' => null], $this->qualification());
+        self::assertSame(3600, $this->row($timeId)['time_limit_seconds']);
+    }
+
+    public function testAResultReLinkedFromALimitedRoundNeverGivesAnotherRoundThatLimit(): void
+    {
+        $timeId = $this->add();
+
+        // The organiser moves the puzzle into a new round without a limit - the reconcile re-links the result there
+        $this->messageBus->dispatch(new SetCompetitionRoundPuzzles(CompetitionRoundFixture::ROUND_WJPC_QUALIFICATION, [PuzzleFixture::PUZZLE_500_01]));
+        $lateRound = $this->lateRound(minutesLimit: null, puzzleId: PuzzleFixture::PUZZLE_500_02);
+
+        self::assertSame($lateRound, $this->row($timeId)['competition_round_id']);
+        self::assertNull($this->database->fetchOne('SELECT minutes_limit FROM competition_round WHERE id = :id', ['id' => $lateRound]));
+    }
+
+    public function testAReconcileLinkingNothingNewRunsNoMoreStatements(): void
+    {
+        $this->add(puzzleId: PuzzleFixture::PUZZLE_500_05, timeLimitMinutes: 75);
+        /** @var DebugDataHolder $debug */
+        $debug = self::getContainer()->get('doctrine.debug_data_holder');
+        $debug->reset();
+
+        self::getContainer()->get(RoundResultsReconciler::class)->reconcile();
+
+        // The link and the unlink statement - the typed-limit step only for results this run newly linked
+        $statements = $debug->getData()['default'] ?? [];
+        self::assertIsArray($statements);
+        self::assertCount(2, $statements);
+    }
+
+    public function testARoundlessResultLinkedToARoundWithALimitFollowsIt(): void
+    {
+        $timeId = $this->add(puzzleId: PuzzleFixture::PUZZLE_500_05, timeLimitMinutes: 75);
+
+        $lateRound = $this->lateRound(minutesLimit: 90, puzzleId: PuzzleFixture::PUZZLE_500_05);
+
+        $row = $this->row($timeId);
+        self::assertSame($lateRound, $row['competition_round_id']);
+        self::assertSame(5400, $row['time_limit_seconds']);
+        self::assertSame(5400, $row['seconds_spent']);
+        self::assertFalse($this->typed($timeId));
+        // The round's limit stays the organiser's
+        self::assertSame(90, $this->database->fetchOne('SELECT minutes_limit FROM competition_round WHERE id = :id', ['id' => $lateRound]));
+    }
+
+    public function testARoundlessResultFinishedLaterWithinTheRoundsLimitKeepsItsOwn(): void
+    {
+        // Finished in 1:20 under a typed 75 - the round's 90 would put that total within the limit: kept as recorded
+        $timeId = $this->add(puzzleId: PuzzleFixture::PUZZLE_500_05, timeLimitMinutes: 75, totalTime: '1:20:00');
+
+        $this->lateRound(minutesLimit: 90, puzzleId: PuzzleFixture::PUZZLE_500_05);
+
+        self::assertSame(4500, $this->row($timeId)['time_limit_seconds']);
+        self::assertSame(4800, $this->row($timeId)['seconds_spent']);
+    }
+
+    public function testTheSecondWriterFindsTheLimitAlreadySetAndAdoptsIt(): void
+    {
+        $this->qualificationWithoutLimit();
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        $fill = self::getContainer()->get(RoundTimeLimitFromResult::class);
+        $player = $entityManager->find(Player::class, PlayerFixture::PLAYER_REGULAR);
+        self::assertNotNull($player);
+
+        $entityManager->wrapInTransaction(function () use ($entityManager, $fill, $player): void {
+            // This save read the round without a limit ...
+            $round = self::getContainer()->get(CompetitionRoundRepository::class)->get(CompetitionRoundFixture::ROUND_WJPC_QUALIFICATION);
+            self::assertNull($round->minutesLimit);
+
+            // ... meanwhile another save gave it 45 minutes and committed
+            $this->database->executeStatement('UPDATE competition_round SET minutes_limit = 45 WHERE id = :id', ['id' => CompetitionRoundFixture::ROUND_WJPC_QUALIFICATION]);
+
+            // Under the lock the round is read again: it has a limit - the result is recorded under it, nothing filled
+            $fill->lockUnknownLimit($round);
+            self::assertSame(45, $round->minutesLimit);
+            self::assertFalse($fill->fill($round, 60, $player, new DateTimeImmutable('2026-11-30 12:00:00')));
+            $entityManager->flush();
+        });
+
+        self::assertSame(['minutes_limit' => 45, 'filled_by' => null, 'filled_at' => null], $this->qualification());
+    }
+
+    public function testTheTypoGuardLeavesOutTheResultBeingSaved(): void
+    {
+        $this->qualificationWithoutLimit();
+        $count = self::getContainer()->get(CountRoundFinishedTimesOverLimit::class);
+        $round = self::getContainer()->get(CompetitionRoundRepository::class)->get(CompetitionRoundFixture::ROUND_WJPC_QUALIFICATION);
+        $ownFinished = $this->database->fetchOne(
+            'SELECT id FROM puzzle_solving_time WHERE competition_round_id = :id AND seconds_to_solve = 1920',
+            ['id' => CompetitionRoundFixture::ROUND_WJPC_QUALIFICATION],
+        );
+        self::assertIsString($ownFinished);
+
+        self::assertSame(['finished' => 3, 'over' => 2], $count->forRound($round, 30));
+        // An edit turning that finished time unfinished: it is not one of the round's finished times any more
+        self::assertSame(['finished' => 2, 'over' => 1], $count->forRound($round, 30, $ownFinished));
+    }
+
+    private function typed(string $timeId): bool
+    {
+        $typed = $this->database->fetchOne('SELECT time_limit_typed FROM puzzle_solving_time WHERE id = :id', ['id' => $timeId]);
+        self::assertIsBool($typed);
+
+        return $typed;
+    }
+
+    private function lateRound(null|int $minutesLimit, string $puzzleId): string
+    {
+        $roundId = Uuid::uuid7();
+        $this->messageBus->dispatch(new AddCompetitionRound(
+            roundId: $roundId,
+            competitionId: CompetitionFixture::COMPETITION_WJPC_2024,
+            name: 'Late Round',
+            minutesLimit: $minutesLimit,
+            startsAt: RoundTimezone::toInstant('2024-07-02 10:00', 'Europe/Prague'),
+            timezone: 'Europe/Prague',
+            badgeBackgroundColor: null,
+            badgeTextColor: null,
+            category: RoundCategory::Solo,
+        ));
+        $this->messageBus->dispatch(new SetCompetitionRoundPuzzles($roundId->toString(), [$puzzleId]));
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+
+        return $roundId->toString();
     }
 
     /**

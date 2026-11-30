@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Services\RoundResults;
 
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\UuidInterface;
 use SpeedPuzzling\Web\Query\SolvingTimeRoundMatch;
@@ -14,8 +15,8 @@ use SpeedPuzzling\Web\Services\UnfinishedResults\RoundTimeLimitFromResult;
  * for one competition, for the editions of one series or for all of them. Two set-based updates: every time with a
  * candidate round gets the rule's answer (a round, or none when the evidence does not single one out - only times
  * whose puzzle is in several rounds of their category), every time without a candidate is unlinked. An imported event
- * result with a round is left alone (SolvingTimeRoundResolver::SQL_ROUND_IS_DERIVED). A round without a time limit that
- * an unfinished result with a typed limit is now linked to takes that limit (fillRoundLimitsFromUnfinishedResults()).
+ * result with a round is left alone (SolvingTimeRoundResolver::SQL_ROUND_IS_DERIVED). Unfinished results it newly links
+ * take their round's time limit, or give a round without one the limit they typed (unfinishedResultsJoinTheirRound()).
  *
  * Must only run after the changes it reacts to are flushed - from a postFlush domain event handler or a
  * console command, never from the handler that persists the change.
@@ -98,7 +99,8 @@ SQL);
 
         // Every time with a candidate round gets the rule's answer - a round, or none when the evidence does not single
         // one out; a round the player named stays chosen while it is a candidate, else the flag goes with it
-        /** @var array{linked: int|string, unlinked: int|string} $changed */
+        // `previous` is read from the statement's snapshot - the round each changed time had before this run
+        /** @var array{linked: int|string, unlinked: int|string, newly_linked_unfinished: string} $changed */
         $changed = $this->database->fetchAssociative(
             <<<SQL
 WITH {$candidates},
@@ -106,13 +108,18 @@ changed AS (
     UPDATE puzzle_solving_time AS target
     SET competition_round_id = answer.round_id,
         round_chosen = answer.chosen
-    FROM ({$answer}) AS answer
+    FROM ({$answer}) AS answer, puzzle_solving_time AS previous
     WHERE target.id = answer.time_id
+        AND previous.id = target.id
         AND (target.competition_round_id IS DISTINCT FROM answer.round_id OR target.round_chosen IS DISTINCT FROM answer.chosen)
-    RETURNING target.competition_round_id
+    RETURNING target.id AS time_id, target.competition_round_id, previous.competition_round_id AS previous_round_id, target.pieces_placed
 )
 SELECT COUNT(*) FILTER (WHERE competition_round_id IS NOT NULL) AS linked,
-    COUNT(*) FILTER (WHERE competition_round_id IS NULL) AS unlinked
+    COUNT(*) FILTER (WHERE competition_round_id IS NULL) AS unlinked,
+    COALESCE(
+        JSON_AGG(time_id) FILTER (WHERE pieces_placed IS NOT NULL AND competition_round_id IS NOT NULL AND competition_round_id IS DISTINCT FROM previous_round_id),
+        '[]'
+    ) AS newly_linked_unfinished
 FROM changed
 SQL,
             $parameters,
@@ -140,23 +147,34 @@ SQL,
             $parameters,
         );
 
-        $this->fillRoundLimitsFromUnfinishedResults($unlinkScope, $parameters);
+        /** @var list<string> $newlyLinkedUnfinished */
+        $newlyLinkedUnfinished = json_decode((string) $changed['newly_linked_unfinished'], true, flags: JSON_THROW_ON_ERROR);
+        $this->unfinishedResultsJoinTheirRound($newlyLinkedUnfinished);
 
         return ['linked' => (int) $changed['linked'], 'unlinked' => (int) $changed['unlinked'] + (int) $unlinked];
     }
 
     /**
-     * An unfinished result recorded with a typed time limit while its event had no round for it (docs/features/
-     * competitions-management/unfinished-results-plan.md, "Typed time limit") is now linked to a round without a limit:
-     * the round takes it - by the rule RoundTimeLimitFromResult applies on a save, set-based here: only a round without a
-     * limit, at an event that is not imported from a results sheet, when its linked unfinished results agree on one limit,
-     * and not when it would put more than half of the round's finished times (of at least three) over it. The round
-     * records the earliest such result's player and moment. Its unfinished results already carry that limit.
+     * Unfinished results this run linked to a round they were not in before (docs/features/competitions-management/
+     * unfinished-results-plan.md, "Typed time limit") take the round's time limit - the same for everyone in it:
+     *  1. a round without a limit takes the limit its newly linked results *typed* (`time_limit_typed`: recorded while
+     *     there was no round, never one a round gave them) - only when they agree on one, never at an event imported from
+     *     a results sheet, and not when it would put more than half of the round's finished times (of at least three) over
+     *     it - by the rule RoundTimeLimitFromResult applies on a save; the round records the earliest such result's
+     *     player and moment, the results' limit is the round's from then on;
+     *  2. every newly linked result of a round with a limit follows that limit (its time spent too, without a later total)
+     *     - unless its later total is within it, then it keeps what it had (as UnfinishedResultsFollowRoundLimit does).
+     * Only the ids this run newly linked - an organiser clearing a limit, or a cron run that links nothing new, changes
+     * nothing here (no scan of the table). Set-based on purpose: it runs after the flush, beside the two statements above.
      *
-     * @param array<string, string> $parameters
+     * @param list<string> $timeIds
      */
-    private function fillRoundLimitsFromUnfinishedResults(string $scope, array $parameters): void
+    private function unfinishedResultsJoinTheirRound(array $timeIds): void
     {
+        if ($timeIds === []) {
+            return;
+        }
+
         $guardMinFinished = RoundTimeLimitFromResult::GUARD_MIN_FINISHED;
 
         $this->database->executeStatement(
@@ -167,10 +185,9 @@ WITH typed AS (
         (ARRAY_AGG(pst.player_id ORDER BY pst.tracked_at, pst.id))[1] AS player_id,
         MIN(pst.tracked_at) AS filled_at
     FROM puzzle_solving_time pst
-    WHERE pst.competition_round_id IS NOT NULL
-        AND pst.pieces_placed IS NOT NULL
+    WHERE pst.id IN (:timeIds)
+        AND pst.time_limit_typed = true
         AND pst.time_limit_seconds IS NOT NULL
-        {$scope}
     GROUP BY pst.competition_round_id
     HAVING COUNT(DISTINCT pst.time_limit_seconds) = 1
         AND MIN(pst.time_limit_seconds) % 60 = 0
@@ -204,7 +221,27 @@ FROM fill
 WHERE cr.id = fill.round_id
     AND cr.minutes_limit IS NULL
 SQL,
-            $parameters,
+            ['timeIds' => $timeIds],
+            ['timeIds' => ArrayParameterType::STRING],
+        );
+
+        $this->database->executeStatement(
+            <<<SQL
+UPDATE puzzle_solving_time pst
+SET time_limit_seconds = cr.minutes_limit * 60,
+    seconds_spent = COALESCE(pst.finished_later_seconds, cr.minutes_limit * 60),
+    time_limit_typed = false
+FROM competition_round cr
+WHERE pst.id IN (:timeIds)
+    AND cr.id = pst.competition_round_id
+    AND cr.minutes_limit IS NOT NULL
+    AND pst.pieces_placed IS NOT NULL
+    AND pst.seconds_to_solve IS NULL
+    AND (pst.finished_later_seconds IS NULL OR pst.finished_later_seconds > cr.minutes_limit * 60)
+    AND (pst.time_limit_seconds IS DISTINCT FROM cr.minutes_limit * 60 OR pst.time_limit_typed = true)
+SQL,
+            ['timeIds' => $timeIds],
+            ['timeIds' => ArrayParameterType::STRING],
         );
     }
 }

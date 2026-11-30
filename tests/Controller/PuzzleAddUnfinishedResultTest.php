@@ -466,6 +466,54 @@ final class PuzzleAddUnfinishedResultTest extends WebTestCase
         self::assertNull($database->fetchOne('SELECT minutes_limit FROM competition_round WHERE id = :id', ['id' => CompetitionRoundFixture::ROUND_WJPC_QUALIFICATION]));
     }
 
+    /**
+     * @return iterable<string, array{bool, null|string}>
+     */
+    public static function provideFinishedSavesWhereTheLimitIsUnknown(): iterable
+    {
+        yield 'no round for the puzzle, limit field absent' => [false, null];
+        yield 'no round for the puzzle, limit field empty' => [false, ''];
+        yield 'a round without a limit, limit field absent' => [true, null];
+        yield 'a round without a limit, limit field empty' => [true, ''];
+    }
+
+    /**
+     * The finished path where the switch is offered but left off: no 422, the same redirect, a finished time exactly as
+     * before - nothing of the unfinished result, the round untouched
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('provideFinishedSavesWhereTheLimitIsUnknown')]
+    public function testAFinishedSaveWhereTheLimitIsUnknownIsSavedAsBefore(bool $roundWithoutLimit, null|string $limitField): void
+    {
+        $browser = $this->signedIn();
+        $database = self::getContainer()->get(Connection::class);
+        $puzzleId = PuzzleFixture::PUZZLE_500_05;
+
+        if ($roundWithoutLimit) {
+            $database->executeStatement('UPDATE competition_round SET minutes_limit = NULL WHERE id = :id', ['id' => CompetitionRoundFixture::ROUND_WJPC_QUALIFICATION]);
+            $puzzleId = PuzzleFixture::PUZZLE_500_02;
+        }
+
+        [$submission, $ids] = $this->unfinishedSubmission($browser, '', ['0', '41', '13'], $puzzleId);
+        unset($submission['unfinished'], $submission['piecesPlaced']);
+
+        if ($limitField !== null) {
+            $submission['timeLimitMinutes'] = $limitField;
+        }
+
+        $browser->request('POST', '/en/puzzle-add/' . $puzzleId, ['puzzle_add_form' => $submission, ...$ids]);
+
+        self::assertResponseRedirects('/en/time-added/' . $ids['time_id']);
+        $stored = $this->stored($ids['time_id']);
+        self::assertSame(2473, $stored['seconds_to_solve']);
+        self::assertNull($stored['pieces_placed']);
+        self::assertNull($stored['seconds_spent']);
+        self::assertSame(
+            ['time_limit_seconds' => null, 'time_limit_typed' => false],
+            $database->fetchAssociative('SELECT time_limit_seconds, time_limit_typed FROM puzzle_solving_time WHERE id = :id', ['id' => $ids['time_id']]),
+        );
+        self::assertNull($database->fetchOne('SELECT minutes_limit_filled_at FROM competition_round WHERE id = :id', ['id' => CompetitionRoundFixture::ROUND_WJPC_QUALIFICATION]));
+    }
+
     public function testTheKillSwitchNeverAsksTheLimit(): void
     {
         $this->overrideFeatureFlagEnv('UNFINISHED_RESULTS_FORM', false);

@@ -61,6 +61,8 @@ readonly final class SolvedPuzzleDetail
         public null|string $roundId = null,
         // An unfinished result's time limit (UnfinishedPace)
         public null|int $timeLimitSeconds = null,
+        // The player typed it (its round had none) - the edit form offers it again only then
+        public bool $timeLimitTyped = false,
     ) {
     }
 
@@ -95,6 +97,7 @@ readonly final class SolvedPuzzleDetail
      *     seconds_spent?: null|int,
      *     finished_later_seconds?: null|int,
      *     time_limit_seconds?: null|int,
+     *     time_limit_typed?: null|bool,
      *     round_name?: null|string,
      *     round_slug?: null|string,
      *     round_competition_slug?: null|string,
@@ -144,6 +147,7 @@ readonly final class SolvedPuzzleDetail
             roundSeriesSlug: $row['round_series_slug'] ?? null,
             roundId: $row['round_id'] ?? null,
             timeLimitSeconds: isset($row['time_limit_seconds']) ? (int) $row['time_limit_seconds'] : null,
+            timeLimitTyped: ($row['time_limit_typed'] ?? false) === true,
         );
     }
 

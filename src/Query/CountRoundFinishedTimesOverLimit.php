@@ -23,7 +23,7 @@ readonly final class CountRoundFinishedTimesOverLimit
     /**
      * @return array{finished: int, over: int}
      */
-    public function forRound(CompetitionRound $round, int $minutesLimit): array
+    public function forRound(CompetitionRound $round, int $minutesLimit, null|string $exceptTimeId = null): array
     {
         /** @var array{finished: int|string, over: int|string} $counts */
         $counts = $this->database->fetchAssociative(
@@ -36,10 +36,13 @@ WHERE pst.competition_round_id = :roundId
     AND pst.pieces_placed IS NULL
     AND pst.relay_result_id IS NULL
     AND pst.suspicious = false
+    AND pst.id IS DISTINCT FROM CAST(:exceptTimeId AS UUID)
 SQL,
             [
                 'roundId' => $round->id->toString(),
                 'limitSeconds' => $minutesLimit * 60,
+                // The result being saved (an edit from finished to unfinished is still finished in the database)
+                'exceptTimeId' => $exceptTimeId,
             ],
         );
 

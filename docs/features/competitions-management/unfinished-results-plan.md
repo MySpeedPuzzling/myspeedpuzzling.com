@@ -226,14 +226,28 @@ persisted - only a round without a limit (`CompetitionRound::fillMinutesLimitFro
 least 3, `CountRoundFinishedTimesOverLimit`: no suspicious, no relay) over it stays on that result only + a warning. A
 finished time above a filled limit becomes "over the limit" on the round page - correct, not a regression. The organiser's
 round edit says "A player added this time limit with their result…" and their save (limit not kept) clears the marker
-(`minutesLimitSetByOrganiser()`). A round-less result linked later by `RoundResultsReconciler` fills a round without a
-limit by the same rules set-based (all its linked unfinished results agree on one limit; not imported; the guard).
+(`minutesLimitSetByOrganiser()`). **Typed vs a round's limit:** `puzzle_solving_time.time_limit_typed` (generated migration) is true only while the
+result's limit is the one the player typed and no round took it (no round, or the guard kept it) - false once a round's
+limit is the result's (filled, followed, imported, finished). **`RoundResultsReconciler`** acts only on unfinished results
+**this run newly linked** to a round (the link transition read from the statement's snapshot; nothing linked = no
+statement more, no scan): a round without a limit takes the limit its newly linked results *typed* (they agree on one;
+not imported; the guard), and every newly linked result of a round with a limit follows it (time spent too; a later total
+within it keeps what it had). So an organiser clearing a limit is never refilled, a result re-linked from a limited round
+never gives another round that limit. **Race:** the handlers lock the round (`CompetitionRoundRepository::lockForUpdate()`
+= refresh `PESSIMISTIC_WRITE`, serialized with the organiser's `FOR NO KEY UPDATE`) before deciding the limit - a limit
+another save just gave it wins and the typed value is ignored. Only a limit typed **in this save** fills a round (never
+one a result kept); the edit keeps a stored limit only when it was typed (`timeLimitTyped`) and the result stays where it
+was recorded; the edit form pre-fills only a typed one. The guard leaves out the result being saved. With the kill switch
+off the forms never pass a typed limit (the API is unaffected). `UnfinishedResultForm::state()`'s piece-count read is
+fail-open; `PuzzleAddPageQueryBudgetTest` pins a finished save where the limit is unknown at ≤ 2 statements more than at a
+round with a limit.
 API v1 `time_limit_minutes` on POST/PUT (422 on that field). Kill switch `UNFINISHED_RESULTS_FORM` 0: no limit asked
 either. Tests: `UnfinishedTypedTimeLimitTest` (handlers), new cases in `SolvingTimeRoundHintControllerTest` (4 old
 "no round" cases now ask the limit - the intended change), `PuzzleAddUnfinishedResultTest`, `EditTimeUnfinishedResultTest`,
-`UnfinishedSolvingTimeEndpointTest`. *Not done:* `ChooseSolvingTimeRoundHandler` still refuses choosing a round without a
-limit for an unfinished result; the reconciler does not re-align a linked result's limit with a round that already has a
-different one (as before, docs/TODO.md).
+`UnfinishedSolvingTimeEndpointTest`, `RoundLimitFromResultNoteTest`, `UnfinishedResultFormFailOpenTest`. *Not done:*
+`ChooseSolvingTimeRoundHandler` still refuses choosing a round without a limit for an unfinished result (docs/TODO.md).
+*UX left as built for Jan to decide:* with an unknown limit the switch is offered for every event pick, whatever time is
+typed.
 
 **Status:** built and live 2026-11-16 (steps 1-4: #394, #397, #399, #400; step 5 = this record). The status paragraphs above are the as-built summary; the sections below are the original plan, kept for its reasoning - where they differ, the "Refined 2026-11-16" section and the status paragraphs win. Loose ends: `docs/TODO.md` "Unfinished results". Open questions for Jan: My data re-importing our own export (rows naming no round with a limit: skip with a reason, or relax?) and whether the streak/quarter achievements should count an unfinished day like the calendar does. Supersedes the "Unfinished results" and "How unfinished results appear elsewhere" sections of [round-results.md](round-results.md) where they differ — the differences are listed in [What changed against the earlier plan](#what-changed-against-the-earlier-plan).
 

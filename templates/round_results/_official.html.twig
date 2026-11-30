@@ -87,7 +87,8 @@
                         </td>
 
                         <td class="lb-time">
-                            <span class="lb-time-value">{{ include('official_results/_result.html.twig', {result: entry.result, pieces_count: entry.puzzleChips is empty ? official.piecesCount : entry.ownPiecesCount(round.puzzlesToSolve)}) }}{% if entry.missingPieces is not null %}{# finished with pieces missing (toolkit T6) - a note, the order stays by time #}<span class="d-block small text-muted fw-normal text-nowrap" data-official-missing="{{ entry.missingPieces }}">{{ 'finished_missing.missing_short'|trans({'%count%': entry.missingPieces}) }}</span>{% endif %}</span>
+                            <span class="lb-time-value">{{ include('official_results/_result.html.twig', {result: entry.result, pieces_count: entry.puzzleChips is empty ? official.piecesCount : entry.ownPiecesCount(round.puzzlesToSolve)}) }}{% if entry.missingPieces is not null %}{# finished with pieces missing (toolkit T6) - a note, the order stays by time #}<span class="d-block small text-muted fw-normal text-nowrap" data-official-missing="{{ entry.missingPieces }}">{{ 'finished_missing.missing_short'|trans({'%count%': entry.missingPieces}) }}</span>{% endif %}</span>{% if entry.result.piecesPlaced is not null and entry.result.seconds is null and entry.puzzleChips is empty and round.minutesLimit is not null %}{# pieces placed within the round's limit - their PPM (UnfinishedPace) #}<span class="d-block small text-muted fw-normal text-nowrap">{{ include('_unfinished_result_ppm.html.twig', {placed: entry.result.piecesPlaced, limit_seconds: round.minutesLimit * 60}) }}</span>{% endif %}
+
                         </td>
                     </tr>
                 {% endfor %}

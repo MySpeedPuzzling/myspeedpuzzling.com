@@ -49,6 +49,7 @@ use SpeedPuzzling\Web\Value\PuzzlingType;
 use SpeedPuzzling\Web\Value\RoundCategory;
 use SpeedPuzzling\Web\Value\SolvingTimeDeletedVia;
 use SpeedPuzzling\Web\Value\TeamComposition;
+use SpeedPuzzling\Web\Services\UnfinishedResults\UnfinishedResultsFollowRoundLimit;
 use SpeedPuzzling\Web\Value\UnfinishedResult;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -79,6 +80,7 @@ readonly final class ApplyEventResultsTabHandler
         private MessageBusInterface $messageBus,
         private ClockInterface $clock,
         private LoggerInterface $logger,
+        private UnfinishedResultsFollowRoundLimit $unfinishedResultsFollowRoundLimit,
     ) {
     }
 
@@ -278,6 +280,10 @@ readonly final class ApplyEventResultsTabHandler
         [$location, $eventDay, $startsAt] = self::eventPlaceAndTime($sheet, $parsed);
         $this->updateEvent($competition, $round, $sheet, $parsed, $location, $eventDay, $startsAt);
         $counts = $this->upsertResults($tab, $parsed, $competition, $round, $puzzles, $eventDay, $unfinished, $problems);
+
+        // The sheet's rows above follow its limit by themselves; a player's own unfinished result linked to the round
+        // follows it too - the limit is the same for everyone in the round
+        $this->unfinishedResultsFollowRoundLimit->follow($round);
 
         return EventTabStatus::Imported;
     }

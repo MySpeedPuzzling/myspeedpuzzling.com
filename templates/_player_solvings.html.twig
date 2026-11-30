@@ -132,6 +132,15 @@
                                     <br>{{ people_count }}× <span class="tabular-nums">{{ ppm(puzzle.time, puzzle.piecesCount, people_count) }}</span>
                                 {%- endif %}
                             </span>
+                        {% elseif puzzle.isUnfinished and puzzle.timeLimitSeconds is not null %}
+                            {#- Pieces placed within the time limit (UnfinishedPace) - the same place as a finished time's PPM -#}
+                            <span class="ps-ppm" data-testid="unfinished-result-ppm">
+                                PPM <span class="tabular-nums">{{ ppm(puzzle.timeLimitSeconds, puzzle.piecesPlaced) }}</span>
+                                {%- if puzzle.players is not null %}
+                                    {%- set people_count = puzzle.players|length + puzzle.anonymousCount %}
+                                    <br>{{ people_count }}× <span class="tabular-nums">{{ ppm(puzzle.timeLimitSeconds, puzzle.piecesPlaced, people_count) }}</span>
+                                {%- endif %}
+                            </span>
                         {% endif %}
 
                     </td>

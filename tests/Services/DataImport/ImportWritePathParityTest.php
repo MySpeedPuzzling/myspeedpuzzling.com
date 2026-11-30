@@ -87,6 +87,8 @@ final class ImportWritePathParityTest extends KernelTestCase
         'finished_later_seconds',
         // Time spent on an unfinished result - neither path writes one yet (unfinished-results-plan.md)
         'seconds_spent',
+        // An unfinished result's time limit - neither path writes an unfinished result
+        'time_limit_seconds',
         // A relay team's result - only the event results import writes one (solo-and-relays.md §2), never a form or a file
         'relay_result_id',
     ];

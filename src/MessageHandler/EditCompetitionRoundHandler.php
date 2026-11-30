@@ -24,6 +24,7 @@ use SpeedPuzzling\Web\Services\CompetitionToolkit\PickRoundRecords;
 use SpeedPuzzling\Web\Services\OfficialResultsGuard;
 use SpeedPuzzling\Web\Services\SecretPuzzleHides;
 use SpeedPuzzling\Web\Services\SecretRevealPreview;
+use SpeedPuzzling\Web\Services\UnfinishedResults\UnfinishedResultsFollowRoundLimit;
 
 #[AsMessageHandler]
 readonly final class EditCompetitionRoundHandler
@@ -37,6 +38,7 @@ readonly final class EditCompetitionRoundHandler
         private OnlineRoundRepository $onlineRoundRepository,
         private PickRoundRecords $pickRoundRecords,
         private GetRoundPuzzlePiecesCounts $getRoundPuzzlePiecesCounts,
+        private UnfinishedResultsFollowRoundLimit $unfinishedResultsFollowRoundLimit,
     ) {
     }
 
@@ -145,6 +147,8 @@ readonly final class EditCompetitionRoundHandler
             }
         }
 
+        $minutesLimitBefore = $round->minutesLimit;
+
         $round->edit(
             name: $keep('name') ? $round->name : $message->name,
             minutesLimit: $keep('minutesLimit') ? $round->minutesLimit : $message->minutesLimit,
@@ -158,6 +162,11 @@ readonly final class EditCompetitionRoundHandler
             startTimeKnown: $keep('startsAt') ? $round->startTimeKnown : true,
         );
         $round->changeRevealDelay($revealDelayMinutes);
+
+        // The time limit is the same for everyone in the round - its unfinished results follow it
+        if ($round->minutesLimit !== $minutesLimitBefore) {
+            $this->unfinishedResultsFollowRoundLimit->follow($round);
+        }
 
         // Null for a solo or pair round (a pair always has 2)
         $round->changeTeamSize($teamSize);

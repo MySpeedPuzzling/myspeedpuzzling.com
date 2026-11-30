@@ -47,6 +47,8 @@ readonly final class UnfinishedPuzzleResult
         public null|string $teamName = null,
         public bool $importedFromEvent = false,
         public DatePrecision $datePrecision = DatePrecision::Day,
+        // The time limit its pieces were placed in - its PPM (UnfinishedPace); null when unknown
+        public null|int $timeLimitSeconds = null,
     ) {
     }
 
@@ -59,6 +61,7 @@ readonly final class UnfinishedPuzzleResult
      *     players: string,
      *     pieces_placed: int,
      *     finished_later_seconds: null|int,
+     *     time_limit_seconds?: null|int,
      *     finished_at: null|string,
      *     finished_at_precision: null|string,
      *     tracked_at: string,
@@ -102,6 +105,7 @@ readonly final class UnfinishedPuzzleResult
             teamName: $row['team_name'],
             importedFromEvent: ($row['imported_from_event'] ?? false) === true,
             datePrecision: DatePrecision::ofStored($row['finished_at_precision']),
+            timeLimitSeconds: isset($row['time_limit_seconds']) ? (int) $row['time_limit_seconds'] : null,
         );
     }
 

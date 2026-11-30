@@ -21,6 +21,7 @@ use SpeedPuzzling\Web\Query\GetRanking;
 use SpeedPuzzling\Web\Results\ResultImage;
 use SpeedPuzzling\Web\Results\SolvedPuzzleDetail;
 use SpeedPuzzling\Web\Value\SolvingTime;
+use SpeedPuzzling\Web\Value\UnfinishedPace;
 use Sentry\Tracing\SpanContext;
 
 use function Sentry\trace;
@@ -104,7 +105,17 @@ readonly final class GetResultImage
         // $puzzleName = 'Foul Play & Cabernet - A Mystery Jigsaw Thriller with a Secret Puzzle Image';
         // $brandName = 'San Francisco Museum of Modern Art';
         $signature = sprintf('#%s on MySpeedPuzzling.com', $player->code);
-        $ppmText = $solvingTime->isUnfinished() ? 'pieces placed in the time limit' : sprintf('%s PPM', $ppm);
+        $ppmText = sprintf('%s PPM', $ppm);
+
+        if ($solvingTime->piecesPlaced !== null) {
+            // Pieces placed within the time limit - their PPM when the limit is known (UnfinishedPace)
+            $unfinishedPpm = UnfinishedPace::ppm(
+                $solvingTime->piecesPlaced,
+                $solvingTime->timeLimitSeconds,
+                $solvingTime->players !== null ? count($solvingTime->players) : 1,
+            );
+            $ppmText = $unfinishedPpm !== null ? sprintf('%s PPM in the time limit', $unfinishedPpm) : 'pieces placed in the time limit';
+        }
         $offsetTop = 20;
 
         $puzzleNameLines = (int) ceil(strlen($puzzleName) / 25);

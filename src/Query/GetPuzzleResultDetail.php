@@ -147,6 +147,7 @@ SELECT
     pst.seconds_to_solve AS time,
     pst.pieces_placed,
     pst.finished_later_seconds,
+    pst.time_limit_seconds,
     pst.finished_at,
     pst.finished_at_precision,
     pst.tracked_at,
@@ -249,6 +250,7 @@ SQL;
          *     time: null|int,
          *     pieces_placed: null|int,
          *     finished_later_seconds: null|int,
+         *     time_limit_seconds: null|int,
          *     finished_at: null|string,
          *     finished_at_precision: null|string,
          *     tracked_at: string,
@@ -348,6 +350,7 @@ SQL;
                 finishedLaterSeconds: $row['finished_later_seconds'],
                 waitingEventName: $row['waiting_event_name'],
                 roundChoices: self::roundChoices($row['round_choices']),
+                timeLimitSeconds: $row['time_limit_seconds'],
             );
         }
 

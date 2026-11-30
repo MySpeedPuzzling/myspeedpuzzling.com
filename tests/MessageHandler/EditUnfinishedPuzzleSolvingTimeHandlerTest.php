@@ -97,6 +97,37 @@ final class EditUnfinishedPuzzleSolvingTimeHandlerTest extends KernelTestCase
         ], $this->row($timeId));
     }
 
+    public function testTheTimeLimitIsTheRoundsTheResultIsSavedIn(): void
+    {
+        // TIME_01 turns unfinished in the WJPC qualification (60 min)
+        $this->edit(PuzzleSolvingTimeFixture::TIME_01, piecesPlaced: 450);
+        self::assertSame(3600, $this->timeLimitOf(PuzzleSolvingTimeFixture::TIME_01));
+
+        $timeId = $this->addUnfinished();
+        self::assertSame(3600, $this->timeLimitOf($timeId));
+
+        // Moved to the Czech nationals' final (90 min) with a later total: the limit is that round's, not the total
+        $this->edit($timeId, piecesPlaced: 498, totalTime: '01:40:00', competitionId: CompetitionFixture::COMPETITION_CZECH_NATIONALS_2024);
+        self::assertSame(5400, $this->timeLimitOf($timeId));
+    }
+
+    public function testAFinishedResultKeepsNoTimeLimit(): void
+    {
+        $timeId = $this->addUnfinished();
+
+        $this->finishedEdit($timeId, time: '00:58:00', endsUnfinishedResult: true);
+
+        self::assertNull($this->timeLimitOf($timeId));
+    }
+
+    private function timeLimitOf(string $timeId): null|int
+    {
+        $limit = $this->database->fetchOne('SELECT time_limit_seconds FROM puzzle_solving_time WHERE id = :id', ['id' => $timeId]);
+        self::assertTrue($limit === null || is_int($limit));
+
+        return $limit;
+    }
+
     public function testAnotherPuzzleWithFewerPiecesIsRefusedAndNothingChanges(): void
     {
         $timeId = $this->addUnfinished();

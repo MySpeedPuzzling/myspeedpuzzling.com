@@ -26,6 +26,22 @@ final class UnfinishedResultTest extends TestCase
         self::assertSame(5400, $result->secondsSpent);
     }
 
+    public function testTheLimitIsKeptWhetherTheyStoppedOrFinishedAfterwards(): void
+    {
+        self::assertSame(5400, UnfinishedResult::fromInput(479, null, 500, 90)->timeLimitSeconds);
+        // The total is the time spent then - the limit stays what the pieces were placed in
+        self::assertSame(5400, UnfinishedResult::fromInput(479, 6492, 500, 90)->timeLimitSeconds);
+    }
+
+    public function testAnotherLimitIsAnotherResult(): void
+    {
+        $underNinety = UnfinishedResult::fromInput(479, 6492, 500, 90);
+
+        self::assertTrue($underNinety->equals(UnfinishedResult::fromInput(479, 6492, 500, 90)));
+        // Same pieces, total and time spent - only the limit differs
+        self::assertFalse($underNinety->equals(UnfinishedResult::fromInput(479, 6492, 500, 60)));
+    }
+
     public function testFinishedAfterwardsSpendsTheTotal(): void
     {
         $result = UnfinishedResult::fromInput(piecesPlaced: 479, totalSeconds: 6492, puzzlePiecesCount: 500, roundMinutesLimit: 90);

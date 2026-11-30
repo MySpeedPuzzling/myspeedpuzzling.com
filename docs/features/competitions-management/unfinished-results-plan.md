@@ -163,6 +163,22 @@ two bugs the PHP tests could not see - the controller did not connect where no r
 `null` for an Object value - now `{}`, pinned), and step 2's recap panel never showed (`.recap-card` hides a card without
 `.recap-row`, and it shared the progress card's grid cell - `recap-card-content`, `recap-layout-unfinished`).
 
+**Status PPM from the time limit (feature request 019ef53f, issue #506, PR 1 of 4), 2026-11-30:** an unfinished
+result keeps the time limit its pieces were placed in - `puzzle_solving_time.time_limit_seconds` (generated migration +
+one backfill line from `competition_round.minutes_limit`, Jan's OK), carried by `UnfinishedResult::$timeLimitSeconds`
+into every writer (form add/edit, import, round choice, Undo snapshot `time_limit_seconds`); entity invariant one
+direction only (a limit only on an unfinished result; one without = no PPM). **The limit is the same for everyone in
+the round** (Jan): when an organiser (`EditCompetitionRoundHandler`) or the results sheet changes a round's limit, its
+unfinished results follow it (`UnfinishedResultsFollowRoundLimit` → `PuzzleSolvingTime::followRoundTimeLimit()`, loaded
+one by one; time spent follows only without a later total; a result the new limit no longer fits keeps its value, info
+log). **PPM** = `Value\UnfinishedPace::ppm()` (= `SolvingTime::calculatePpm()` on the limit, per person for pairs/teams),
+shown by `_unfinished_result_ppm.html.twig` where a finished time shows its PPM - result detail, profile list, share card
+("N PPM in the time limit", `ResultImageVersion` hashes the limit) - and next to the pieces on the puzzle page (unfinished
+rows, "My attempts") and the round page (logged results and the official table: the round's limit; golden files
+`round-results-*` rewritten for it). API v1 `time_limit_seconds` (results lists + POST/PUT answers), export last column.
+Not on surfaces that show no PPM for a finished time either (recent activity, team page, calendar, notifications, recap).
+Next: PR 2 estimate, PR 3 typed limit, PR 4 difficulty (plan in `~/.claude/plans/feature-request-019ef53f-….md`).
+
 **Status:** built and live 2026-11-16 (steps 1-4: #394, #397, #399, #400; step 5 = this record). The status paragraphs above are the as-built summary; the sections below are the original plan, kept for its reasoning - where they differ, the "Refined 2026-11-16" section and the status paragraphs win. Loose ends: `docs/TODO.md` "Unfinished results". Open questions for Jan: My data re-importing our own export (rows naming no round with a limit: skip with a reason, or relax?) and whether the streak/quarter achievements should count an unfinished day like the calendar does. Supersedes the "Unfinished results" and "How unfinished results appear elsewhere" sections of [round-results.md](round-results.md) where they differ — the differences are listed in [What changed against the earlier plan](#what-changed-against-the-earlier-plan).
 
 ## Goal

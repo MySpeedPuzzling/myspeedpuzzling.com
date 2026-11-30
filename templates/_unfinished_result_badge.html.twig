@@ -9,8 +9,12 @@
       - total (int): pieces of the puzzle
       - finished_later (null|int, optional): seconds of the later finish
       - stacked (bool, optional): "finished in …" on a line of its own under the pill (a time cell); inline otherwise
+      - limit_seconds (null|int, optional): the time limit the pieces were placed in - adds their PPM
+        (_unfinished_result_ppm.html.twig), on its own line when stacked
+      - people (int, optional): puzzlers of a pair/team, for the per-person PPM
 #}
 {%- set finished_later = finished_later|default(null) -%}
+{%- set limit_seconds = limit_seconds|default(null) -%}
 <span class="badge rounded-pill bg-light text-dark border unfinished-result-badge" title="{{ 'unfinished_result.title'|trans }}" data-testid="unfinished-result">
     <i class="bi bi-hourglass-bottom" aria-hidden="true"></i> <span class="tabular-nums">{{ 'unfinished_result.pieces'|trans({'%placed%': placed|plain_number, '%total%': total|plain_number}) }}</span>
     <span class="visually-hidden">({{ 'unfinished_result.title'|trans }})</span>
@@ -18,4 +22,8 @@
 {%- if finished_later is not null -%}
     {%- if stacked|default(false) %}<br>{% else %} {% endif -%}
     <span class="text-muted fs-xs unfinished-result-later">{{ 'unfinished_result.finished_later'|trans({'%time%': finished_later|puzzlingTime}) }}</span>
+{%- endif -%}
+{%- if limit_seconds is not null and limit_seconds > 0 -%}
+    {%- if stacked|default(false) %}<br>{% else %} {% endif -%}
+    <span class="text-muted fs-xs">{{ include('_unfinished_result_ppm.html.twig', {placed: placed, limit_seconds: limit_seconds, people: people|default(1)}) }}</span>
 {%- endif -%}

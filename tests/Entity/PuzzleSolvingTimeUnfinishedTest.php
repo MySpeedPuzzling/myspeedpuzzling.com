@@ -14,6 +14,7 @@ use SpeedPuzzling\Web\Entity\PuzzleSolvingTime;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Value\RemovedResultSnapshot;
+use SpeedPuzzling\Web\Value\UnfinishedResult;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
@@ -147,11 +148,131 @@ final class PuzzleSolvingTimeUnfinishedTest extends KernelTestCase
         self::assertNull(RemovedResultSnapshot::fromArray($stored)->secondsSpent);
     }
 
+    public function testAnUnfinishedResultKeepsItsTimeLimit(): void
+    {
+        $time = $this->time(secondsToSolve: null, piecesPlaced: 479, secondsSpent: 5400, timeLimitSeconds: 5400);
+
+        self::assertSame(5400, $time->timeLimitSeconds);
+    }
+
+    public function testATimeLimitWithoutPiecesPlacedIsRefused(): void
+    {
+        $this->expectException(LogicException::class);
+        $this->time(secondsToSolve: 3600, timeLimitSeconds: 5400);
+    }
+
+    public function testATimeLimitOfLessThanAMinuteIsRefused(): void
+    {
+        $this->expectException(LogicException::class);
+        $this->time(secondsToSolve: null, piecesPlaced: 479, secondsSpent: 5400, timeLimitSeconds: 59);
+    }
+
+    public function testAnUnfinishedResultWithoutATimeLimitStaysValid(): void
+    {
+        // Recorded before the column, its round has no limit any more - no PPM, nothing refused
+        self::assertNull($this->time(secondsToSolve: null, piecesPlaced: 479, secondsSpent: 5400)->timeLimitSeconds);
+    }
+
+    public function testUnfinishedWithSetsTheTimeLimit(): void
+    {
+        $time = $this->time(secondsToSolve: null, piecesPlaced: 479, secondsSpent: 5400, timeLimitSeconds: 5400);
+
+        $time->unfinishedWith(UnfinishedResult::fromInput(450, null, 500, 60));
+
+        self::assertSame(450, $time->piecesPlaced);
+        self::assertSame(3600, $time->timeLimitSeconds);
+        self::assertSame(3600, $time->secondsSpent);
+    }
+
+    public function testEndingAnUnfinishedResultDropsItsTimeLimit(): void
+    {
+        $time = $this->time(secondsToSolve: null, piecesPlaced: 479, finishedLaterSeconds: 6492, secondsSpent: 6492, timeLimitSeconds: 5400);
+
+        $time->endUnfinishedResult();
+        $this->modify($time, seconds: 3000, comment: null);
+
+        self::assertSame(3000, $time->secondsToSolve);
+        self::assertNull($time->piecesPlaced);
+        self::assertNull($time->timeLimitSeconds);
+    }
+
+    public function testFollowingTheRoundsNewLimitChangesTheLimitAndTheTimeSpent(): void
+    {
+        $time = $this->time(secondsToSolve: null, piecesPlaced: 479, secondsSpent: 5400, timeLimitSeconds: 5400);
+        $time->popEvents();
+
+        self::assertTrue($time->followRoundTimeLimit(UnfinishedResult::fromInput(479, null, 500, 75)));
+
+        self::assertSame(4500, $time->timeLimitSeconds);
+        self::assertSame(4500, $time->secondsSpent);
+        self::assertSame(479, $time->piecesPlaced);
+        // Time spent is summed in statistics - they are recalculated
+        self::assertCount(1, $time->popEvents());
+    }
+
+    public function testFollowingTheRoundsLimitWithALaterTotalKeepsTheTimeSpent(): void
+    {
+        $time = $this->time(secondsToSolve: null, piecesPlaced: 479, finishedLaterSeconds: 6492, secondsSpent: 6492, timeLimitSeconds: 5400);
+        $time->popEvents();
+
+        self::assertTrue($time->followRoundTimeLimit(UnfinishedResult::fromInput(479, 6492, 500, 75)));
+
+        self::assertSame(4500, $time->timeLimitSeconds);
+        self::assertSame(6492, $time->secondsSpent);
+        self::assertSame(6492, $time->finishedLaterSeconds);
+        // Only its PPM changed - nothing summed
+        self::assertSame([], $time->popEvents());
+    }
+
+    public function testFollowingTheSameLimitChangesNothing(): void
+    {
+        $time = $this->time(secondsToSolve: null, piecesPlaced: 479, secondsSpent: 5400, timeLimitSeconds: 5400);
+        $time->popEvents();
+
+        self::assertFalse($time->followRoundTimeLimit(UnfinishedResult::fromInput(479, null, 500, 90)));
+        self::assertSame([], $time->popEvents());
+    }
+
+    public function testARoundsLimitNeverChangesThePiecesPlaced(): void
+    {
+        $time = $this->time(secondsToSolve: null, piecesPlaced: 479, secondsSpent: 5400, timeLimitSeconds: 5400);
+
+        $this->expectException(LogicException::class);
+        $time->followRoundTimeLimit(UnfinishedResult::fromInput(400, null, 500, 75));
+    }
+
+    public function testAFinishedResultFollowsNoLimit(): void
+    {
+        $time = $this->time(secondsToSolve: 3600);
+
+        $this->expectException(LogicException::class);
+        $time->followRoundTimeLimit(UnfinishedResult::fromInput(479, null, 500, 75));
+    }
+
+    public function testTheRemovedResultSnapshotCarriesTheTimeLimit(): void
+    {
+        $time = $this->time(secondsToSolve: null, piecesPlaced: 479, finishedLaterSeconds: 6492, secondsSpent: 6492, timeLimitSeconds: 5400);
+
+        $restored = PuzzleSolvingTime::restore(RemovedResultSnapshot::fromArray(RemovedResultSnapshot::of($time)->toArray()), $this->player, $this->puzzle, null, null);
+
+        self::assertSame(5400, $restored->timeLimitSeconds);
+    }
+
+    public function testASnapshotOlderThanTheTimeLimitReadsItAsNull(): void
+    {
+        $stored = RemovedResultSnapshot::of($this->time(secondsToSolve: 3600))->toArray();
+
+        // A finished result's snapshot does not even get the key - every other snapshot stays as it was
+        self::assertArrayNotHasKey('time_limit_seconds', $stored);
+        self::assertNull(RemovedResultSnapshot::fromArray($stored)->timeLimitSeconds);
+    }
+
     private function time(
         null|int $secondsToSolve,
         null|int $piecesPlaced = null,
         null|int $finishedLaterSeconds = null,
         null|int $secondsSpent = null,
+        null|int $timeLimitSeconds = null,
     ): PuzzleSolvingTime {
         return new PuzzleSolvingTime(
             id: Uuid::uuid7(),
@@ -169,6 +290,7 @@ final class PuzzleSolvingTimeUnfinishedTest extends KernelTestCase
             piecesPlaced: $piecesPlaced,
             finishedLaterSeconds: $finishedLaterSeconds,
             secondsSpent: $secondsSpent,
+            timeLimitSeconds: $timeLimitSeconds,
         );
     }
 

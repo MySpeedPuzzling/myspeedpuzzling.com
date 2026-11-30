@@ -1,0 +1,14 @@
+{#
+    An unfinished result's PPM - pieces placed within the round's time limit (UnfinishedPace, the same maths as a finished
+    time's PPM; docs/features/competitions-management/unfinished-results-plan.md "PPM from the time limit"). Renders
+    nothing while the limit is unknown.
+
+    Inputs:
+      - placed (int): pieces placed
+      - limit_seconds (null|int): the time limit they were placed in
+      - people (int, optional): puzzlers of a pair/team - adds the per-person value, like a finished pair's "2× 1.97"
+#}
+{%- set people = people|default(1) -%}
+{%- if limit_seconds is not null and limit_seconds > 0 -%}
+<span class="unfinished-result-ppm" title="{{ 'unfinished_result.ppm_title'|trans }}" data-testid="unfinished-result-ppm">PPM <span class="tabular-nums">{{ ppm(limit_seconds, placed) }}</span>{% if people > 1 %} <span class="text-nowrap">({{ people }}× <span class="tabular-nums">{{ ppm(limit_seconds, placed, people) }}</span>)</span>{% endif %}</span>
+{%- endif -%}

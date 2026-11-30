@@ -73,6 +73,8 @@ readonly final class SolvedPuzzle
         public null|int $relayTotalSeconds = null,
         public int $relayPuzzleCount = 0,
         public null|string $relayRoundSlug = null,
+        // An unfinished result's time limit (UnfinishedPace)
+        public null|int $timeLimitSeconds = null,
     ) {
     }
 
@@ -152,6 +154,7 @@ readonly final class SolvedPuzzle
      *     pieces_placed?: null|int,
      *     seconds_spent?: null|int,
      *     finished_later_seconds?: null|int,
+     *     time_limit_seconds?: null|int,
      *     anonymous_count?: null|int,
      *     relay_total_seconds?: null|int,
      *     relay_puzzle_count?: null|int,
@@ -218,6 +221,7 @@ readonly final class SolvedPuzzle
             relayTotalSeconds: isset($row['relay_total_seconds']) ? (int) $row['relay_total_seconds'] : null,
             relayPuzzleCount: isset($row['relay_puzzle_count']) ? (int) $row['relay_puzzle_count'] : 0,
             relayRoundSlug: $row['relay_round_slug'] ?? null,
+            timeLimitSeconds: isset($row['time_limit_seconds']) ? (int) $row['time_limit_seconds'] : null,
         );
     }
 

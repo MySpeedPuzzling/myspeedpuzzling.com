@@ -13933,6 +13933,7 @@ my_data:
         not_moved: "パズルは移動されませんでした。元のコレクションにもうないか、移動先のコレクションにすでにあります。"
 unfinished_result:
     pieces: "%placed% / %total% ピース"
+    ppm_title: "制限時間内の1分あたりのピース数"
     title: "制限時間内に完成できなかった"
     finished_later: "%time% で完成"
     section: "制限時間内に完成できなかった"

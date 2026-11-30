@@ -16,7 +16,9 @@ use SpeedPuzzling\Web\Exceptions\UnfinishedTotalTimeWithinLimit;
  *  - a round with a time limit resolved for the result (no round, no limit: UnfinishedResultNeedsTimeLimit);
  *  - 1 ≤ pieces placed < the puzzle's pieces (InvalidPiecesPlaced - all of them placed is a finished solve);
  *  - a total time, when they finished afterwards, is over the limit (UnfinishedTotalTimeWithinLimit);
- *  - time spent = that total, else the limit.
+ *  - time spent = that total, else the limit;
+ *  - the limit itself is kept on the result (time_limit_seconds) - its PPM (UnfinishedPace) and the round's limit it
+ *    was recorded under, even once that round's limit changes or the result later finishes afterwards.
  *
  * Built before any entity changes - a refused handler must leave nothing behind for a later flush.
  */
@@ -28,6 +30,8 @@ final readonly class UnfinishedResult
         public null|int $finishedLaterSeconds,
         // What "time spent puzzling" sums for it (CountsAsSolve::secondsPuzzled())
         public int $secondsSpent,
+        // The round's time limit the pieces were placed in
+        public int $timeLimitSeconds,
     ) {
     }
 
@@ -56,13 +60,14 @@ final readonly class UnfinishedResult
             throw new UnfinishedTotalTimeWithinLimit($totalSeconds, $roundMinutesLimit);
         }
 
-        return new self($piecesPlaced, $totalSeconds, $totalSeconds ?? $limitSeconds);
+        return new self($piecesPlaced, $totalSeconds, $totalSeconds ?? $limitSeconds, $limitSeconds);
     }
 
     public function equals(self $other): bool
     {
         return $this->piecesPlaced === $other->piecesPlaced
             && $this->finishedLaterSeconds === $other->finishedLaterSeconds
-            && $this->secondsSpent === $other->secondsSpent;
+            && $this->secondsSpent === $other->secondsSpent
+            && $this->timeLimitSeconds === $other->timeLimitSeconds;
     }
 }

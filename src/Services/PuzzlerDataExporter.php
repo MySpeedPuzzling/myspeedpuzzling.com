@@ -57,6 +57,7 @@ readonly final class PuzzlerDataExporter
         // an unfinished competition result: pieces placed and the later total (docs/features/competitions-management/unfinished-results-plan.md)
         'pieces_placed',
         'finished_later_seconds',
+        'time_limit_seconds',
     ];
 
     /**

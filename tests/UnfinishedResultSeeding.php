@@ -46,6 +46,8 @@ trait UnfinishedResultSeeding
         string $competitionId = CompetitionFixture::COMPETITION_WJPC_2024,
         null|CompetitionRound $round = null,
         int $secondsSpent = 5400,
+        // The time limit kept on the result (its PPM) - by default the round's, none without a round
+        null|int $timeLimitSeconds = null,
     ): PuzzleSolvingTime {
         $entityManager = self::getContainer()->get(EntityManagerInterface::class);
 
@@ -93,6 +95,7 @@ trait UnfinishedResultSeeding
             finishedLaterSeconds: $finishedLaterSeconds,
             puzzlingTeam: self::getContainer()->get(PuzzlingTeamResolver::class)->resolve($group),
             secondsSpent: $finishedLaterSeconds ?? $secondsSpent,
+            timeLimitSeconds: $timeLimitSeconds ?? ($round?->minutesLimit !== null ? $round->minutesLimit * 60 : null),
         );
         $entityManager->persist($time);
         $entityManager->flush();
@@ -145,6 +148,7 @@ trait UnfinishedResultSeeding
             puzzlingTeam: $team,
             createdVia: SolvingTimeSource::EventImport,
             secondsSpent: ($round->minutesLimit ?? 90) * 60,
+            timeLimitSeconds: ($round->minutesLimit ?? 90) * 60,
         );
         $entityManager->persist($time);
         $entityManager->flush();

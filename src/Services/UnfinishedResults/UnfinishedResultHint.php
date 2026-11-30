@@ -27,8 +27,10 @@ use Throwable;
 /**
  * Whether the add/edit form asks "I didn't finish within the time limit" (docs/features/competitions-management/
  * unfinished-results-plan.md, "Refined 2026-11-16" rule 1): only when the form's competition pick + puzzle +
- * solo/pair/team resolve to a round with a time limit - by exactly the rule the save applies (UnfinishedResultRound:
- * a one-time event or edition, or a series pick whose edition is found by its puzzle). Used by the hint endpoint the
+ * solo/pair/team resolve to an event an unfinished result can be recorded at - by exactly the rule the save applies
+ * (UnfinishedResultRound: a one-time event or edition, or a series pick whose edition is found by its puzzle). Its
+ * round's limit may be unknown ("Typed time limit", Jan 2026-11-30: the round has none yet, or the event has no round
+ * for the puzzle and solo/pair/team) - the hint says so and the form asks the limit too. Used by the hint endpoint the
  * form asks while it is filled in, and by the controllers for the state the page is rendered with.
  *
  * Never throws - the form's values are user input; anything that does not resolve answers null (no question). Beside
@@ -144,14 +146,20 @@ readonly final class UnfinishedResultHint
             return null;
         }
 
-        if ($this->roundStillHides($event->round->id->toString(), $puzzleId)) {
+        if ($event->round !== null && $this->roundStillHides($event->round->id->toString(), $puzzleId)) {
             return null;
         }
 
+        // No round to vouch for the puzzle: it must be one of the catalogue (garbage asks nothing)
+        if ($event->round === null && $this->database->fetchOne('SELECT 1 FROM puzzle WHERE id = :id', ['id' => $puzzleId]) === false) {
+            return null;
+        }
+
+        // The round's limit may be unknown - the form asks it then (a round without a limit, or no round at all)
         return new UnfinishedRoundHint(
-            name: $event->round->name,
+            name: $event->round?->name,
             minutesLimit: $event->minutesLimit(),
-            category: $event->round->category->value,
+            category: $event->round !== null ? $event->round->category->value : PuzzlingType::fromPuzzlersCount(max(1, $puzzlersCount))->value,
         );
     }
 

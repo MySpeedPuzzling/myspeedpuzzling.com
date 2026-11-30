@@ -91,7 +91,6 @@ final class SuspiciousTimeQueryCoverageTest extends TestCase
         'Services/ParticipantImport/SiteSnapshotReader.php' => self::WRITE,
         'Services/PuzzleIntelligence/PuzzleIntelligenceRecalculator.php' => 'Background: picks the players and puzzles to recompute - the calculators leave suspicious results out.',
         'Services/PuzzlingTeamMemberConversion.php' => self::WRITE,
-        'Services/RoundResults/RoundResultsReconciler.php' => self::WRITE,
         'Services/SeriesEditions/SeriesEditionReconciler.php' => self::WRITE,
     ];
 

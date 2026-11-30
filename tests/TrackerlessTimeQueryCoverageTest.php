@@ -147,6 +147,7 @@ final class TrackerlessTimeQueryCoverageTest extends TestCase
         'Query/GetSandboxSimulationData.php' => self::OWN,
         'Query/GetSeatingSeedTimes.php' => self::OWN,
         'Query/GetSolveTimeDistribution.php' => 'Counts solvers per kind: a pair/team by puzzling_team_id, which an imported team always has, a solo row by COALESCE(player_id, id) - each anonymous team and each single person nobody has claimed (solo-and-relays.md §1) is one solver.',
+        'Query/CountRoundFinishedTimesOverLimit.php' => 'The typo guard of a typed time limit counts a round\'s finished times - an imported one nobody has claimed is one of them like any other.',
         'Query/GetSolveXpDisplayInfo.php' => self::OWN,
         'Query/GetSolvingTimePrediction.php' => 'A given time\'s tracker - none on an imported result nobody has claimed, then no prediction (resultForTime()).',
         'Query/GetSolvingTimesLookup.php' => self::OWN,

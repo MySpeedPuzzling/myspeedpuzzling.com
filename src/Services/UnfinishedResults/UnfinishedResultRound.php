@@ -17,6 +17,7 @@ use SpeedPuzzling\Web\Query\IsCompetitionPubliclyVisible;
 use SpeedPuzzling\Web\Repository\CompetitionRepository;
 use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
 use SpeedPuzzling\Web\Repository\CompetitionSeriesRepository;
+use SpeedPuzzling\Web\Repository\EventResultsSheetTabRepository;
 use SpeedPuzzling\Web\Results\UnfinishedResultEvent;
 use SpeedPuzzling\Web\Services\RoundResults\SolvingTimeRoundResolver;
 use SpeedPuzzling\Web\Services\SeriesEditions\SeriesEditionResolver;
@@ -33,9 +34,14 @@ use SpeedPuzzling\Web\Value\SolvingTimeRoundEvidence;
  * nothing that singles one out: UnfinishedResultRoundNotIdentified (an UnfinishedResultNeedsTimeLimit).
  *
  * Where the finished path saves the time without its link (a competition that disappeared, a series that is not public),
- * an unfinished result is refused: without a round it would have nothing to be unfinished against. A series pick counts
+ * an unfinished result is refused: without an event it would have nothing to be unfinished against. A series pick counts
  * only when its edition is found **by its puzzle** (a revealed round puzzle of the result's category) - a match by the
- * day alone names no round; the round must then also have a time limit (UnfinishedResult checks the limit).
+ * day alone names no round.
+ *
+ * The round's time limit may be unknown ("Typed time limit", Jan 2026-11-30): a round without a limit, or a one-time
+ * event / edition without any round for the puzzle and solo/pair/team - the event is returned then and the player types
+ * the limit (UnfinishedResultEvent::asksLimit(); UnfinishedResult refuses a result without any). An event imported from an
+ * organizer's results sheet is the exception: its sheet decides its rounds and limits (UnfinishedResultNeedsTimeLimit).
  */
 readonly final class UnfinishedResultRound
 {
@@ -46,6 +52,7 @@ readonly final class UnfinishedResultRound
         private IsCompetitionPubliclyVisible $isCompetitionPubliclyVisible,
         private SolvingTimeRoundResolver $roundResolver,
         private SeriesEditionResolver $seriesEditionResolver,
+        private EventResultsSheetTabRepository $eventResultsSheetTabRepository,
     ) {
     }
 
@@ -184,7 +191,9 @@ readonly final class UnfinishedResultRound
             throw new UnfinishedResultRoundNotIdentified();
         }
 
-        if ($round === null || $round->minutesLimit === null) {
+        // The round's limit is not known (the round has none, or there is no round): the player types it - except at an
+        // event imported from an organizer's results sheet, whose sheet decides its rounds and their limits
+        if (($round === null || $round->minutesLimit === null) && $this->eventResultsSheetTabRepository->isImportedEvent($competition)) {
             throw new UnfinishedResultNeedsTimeLimit();
         }
 

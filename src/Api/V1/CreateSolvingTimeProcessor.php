@@ -101,6 +101,7 @@ final readonly class CreateSolvingTimeProcessor implements ProcessorInterface
                     roundId: $data->roundId,
                     createdVia: SolvingTimeSource::Api,
                     seriesId: $eventLink?->seriesId(),
+                    timeLimitMinutes: $data->timeLimitMinutes,
                 )
                 : new AddPuzzleSolvingTime(
                     timeId: $timeId,

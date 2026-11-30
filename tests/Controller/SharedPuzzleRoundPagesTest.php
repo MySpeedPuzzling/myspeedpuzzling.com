@@ -225,7 +225,7 @@ final class SharedPuzzleRoundPagesTest extends WebTestCase
         self::assertSame(['round' => null], $this->hint($browser, $query));
 
         self::assertSame(
-            ['round' => ['name' => 'Group A', 'minutesLimit' => 90, 'category' => 'solo']],
+            ['round' => ['name' => 'Group A', 'minutesLimit' => 90, 'category' => 'solo', 'asksLimit' => false]],
             $this->hint($browser, [...$query, 'round' => OfficialResultsFixture::ROUND_GROUP_A]),
         );
     }

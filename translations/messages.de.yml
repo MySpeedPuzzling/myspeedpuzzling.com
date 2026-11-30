@@ -4200,6 +4200,7 @@ qr_code:
     "form":
       "name": "Rundenname"
       "minutes_limit": "Zeitlimit (Minuten)"
+      "limit_from_result": "Ein Spieler hat dieses Zeitlimit mit seinem Ergebnis eingetragen, weil die Runde keins hatte. Mit dem Speichern der Runde wird es deins."
       "starts_at": "Startdatum und -zeit"
       "starts_at_time": "Startzeit"
       "date": "Datum"
@@ -13969,6 +13970,11 @@ unfinished_result:
         pieces_invalid: "Gib eine Teilezahl zwischen 1 und %max% ein."
         total_within_limit: "%time% liegt innerhalb des Zeitlimits von %minutes% Min. Lass die Zeit leer, wenn du aufgehört hast, als die Zeit abgelaufen war - oder schalte „Ich bin im Zeitlimit nicht fertig geworden“ aus, wenn du rechtzeitig fertig warst."
         needs_round: "Ein Ergebnis, das im Zeitlimit nicht fertig wurde, braucht eine Wettbewerbsrunde mit Zeitlimit - diese Veranstaltung hat keine für dieses Puzzle und diese Anzahl an Puzzlern."
+        time_limit: "Zeitlimit der Runde"
+        minutes: "Min."
+        time_limit_for_everyone: "%round% hat auf MySpeedPuzzling noch kein Zeitlimit - damit legst du es für alle in der Runde fest."
+        time_limit_help: "Das Zeitlimit der Runde - die Veranstaltung hat für dieses Puzzle noch keins."
+        time_limit_required: "Gib das Zeitlimit der Runde in Minuten ein (1 bis %max%)."
 results_import:
     format_guide:
         sarah_does_puzzles:

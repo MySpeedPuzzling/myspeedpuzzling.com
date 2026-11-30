@@ -179,6 +179,40 @@ rows, "My attempts") and the round page (logged results and the official table: 
 Not on surfaces that show no PPM for a finished time either (recent activity, team page, calendar, notifications, recap).
 Next: PR 2 estimate, PR 3 typed limit, PR 4 difficulty (plan in `~/.claude/plans/feature-request-019ef53f-….md`).
 
+**Status typed time limit (issue #506, PR 3 of 4), 2026-11-30:** the form no longer needs the organiser to have set a
+limit - only ~26 % of competition results (last 60 days) sat in a round with one. **Jan's rules:** the limit is asked
+only while the round has none (a round with a limit never shows the field, a typed value is ignored); it belongs to that
+one round (the round of competition + puzzle + solo/pair/team); finishing later still works (total over the typed limit);
+the same for everyone in the round. *Resolution:* `UnfinishedResultRound` now returns the event when the round has no
+limit or when the one-time event / edition has **no round** for the puzzle and category (`UnfinishedResultEvent::$round`
+nullable, `asksLimit()`, `limitWith(typed)`); refused as before without an event, for several candidate rounds, a series
+pick not found by its puzzle, and at an event **imported from a results sheet** (`EventResultsSheetTabRepository::
+isImportedEvent()` - its sheet decides). *Hint:* `UnfinishedRoundHint` `name`/`minutesLimit` nullable + `asksLimit` in
+the JSON (an older page reads it as no round); an unknown limit offers the switch **whatever the time** (a time within it
+cannot be told), no nudge; an unknown puzzle without a round answers null. *Form:* `UnfinishedResultFields`
+`timeLimitMinutes` (text, never invalidating; FormData `timeLimitMinutesCount()`), shown inside the details only while
+`asksLimit()` and enabled only then; help "Round X has no time limit on MySpeedPuzzling yet - this sets it for everyone in
+the round." (no round: "the event has none for this puzzle yet"); `UnfinishedResultForm::check(..., typed)` refuses a
+missing/out-of-range limit on its field (`UnfinishedResultNeedsTypedTimeLimit`, subclass of `UnfinishedResultNeedsTimeLimit`,
+1-600 min) and checks the total against the typed limit. JS `unfinished_result_controller.js` `usableRound()` +
+`renderLimit()`. *Write:* `AddUnfinishedPuzzleSolvingTime` / `EditUnfinishedPuzzleSolvingTime` `timeLimitMinutes`; the edit
+keeps the stored limit when none is sent **while the result stays in the same event and round** (My data, API clients) -
+another round's limit is never carried over. *The round takes it:* `RoundTimeLimitFromResult::fill()` after the result is
+persisted - only a round without a limit (`CompetitionRound::fillMinutesLimitFromResult()`, never overwrites), records
+`minutes_limit_filled_by_id` + `_at` (generated migration; account deletion sets the player null), then
+`UnfinishedResultsFollowRoundLimit`; **typo guard**: a limit putting more than half of the round's finished times (of at
+least 3, `CountRoundFinishedTimesOverLimit`: no suspicious, no relay) over it stays on that result only + a warning. A
+finished time above a filled limit becomes "over the limit" on the round page - correct, not a regression. The organiser's
+round edit says "A player added this time limit with their result…" and their save (limit not kept) clears the marker
+(`minutesLimitSetByOrganiser()`). A round-less result linked later by `RoundResultsReconciler` fills a round without a
+limit by the same rules set-based (all its linked unfinished results agree on one limit; not imported; the guard).
+API v1 `time_limit_minutes` on POST/PUT (422 on that field). Kill switch `UNFINISHED_RESULTS_FORM` 0: no limit asked
+either. Tests: `UnfinishedTypedTimeLimitTest` (handlers), new cases in `SolvingTimeRoundHintControllerTest` (4 old
+"no round" cases now ask the limit - the intended change), `PuzzleAddUnfinishedResultTest`, `EditTimeUnfinishedResultTest`,
+`UnfinishedSolvingTimeEndpointTest`. *Not done:* `ChooseSolvingTimeRoundHandler` still refuses choosing a round without a
+limit for an unfinished result; the reconciler does not re-align a linked result's limit with a round that already has a
+different one (as before, docs/TODO.md).
+
 **Status:** built and live 2026-11-16 (steps 1-4: #394, #397, #399, #400; step 5 = this record). The status paragraphs above are the as-built summary; the sections below are the original plan, kept for its reasoning - where they differ, the "Refined 2026-11-16" section and the status paragraphs win. Loose ends: `docs/TODO.md` "Unfinished results". Open questions for Jan: My data re-importing our own export (rows naming no round with a limit: skip with a reason, or relax?) and whether the streak/quarter achievements should count an unfinished day like the calendar does. Supersedes the "Unfinished results" and "How unfinished results appear elsewhere" sections of [round-results.md](round-results.md) where they differ — the differences are listed in [What changed against the earlier plan](#what-changed-against-the-earlier-plan).
 
 ## Goal

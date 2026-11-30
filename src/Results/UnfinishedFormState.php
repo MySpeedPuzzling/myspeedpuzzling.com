@@ -13,7 +13,8 @@ namespace SpeedPuzzling\Web\Results;
 readonly final class UnfinishedFormState
 {
     public function __construct(
-        // The round with a time limit the form's competition + puzzle + solo/pair/team resolve to - null = none
+        // The round the form's competition + puzzle + solo/pair/team resolve to - null = none; its limit may be unknown
+        // (asksLimit(): the player types it)
         public null|UnfinishedRoundHint $round,
         // The switch is on (Speed Puzzling only)
         public bool $on,
@@ -44,9 +45,19 @@ readonly final class UnfinishedFormState
      */
     public function suggests(): bool
     {
+        $limitSeconds = $this->round?->limitSeconds();
+
         return $this->on === false
-            && $this->round !== null
+            && $limitSeconds !== null
             && $this->typedSeconds !== null
-            && $this->typedSeconds > $this->round->limitSeconds();
+            && $this->typedSeconds > $limitSeconds;
+    }
+
+    /**
+     * The round's time limit is not known - the form asks it with the pieces placed
+     */
+    public function asksLimit(): bool
+    {
+        return $this->round !== null && $this->round->asksLimit();
     }
 }

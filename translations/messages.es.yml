@@ -4201,6 +4201,7 @@ fair_use_policy:
     "form":
       "name": "Nombre de la ronda"
       "minutes_limit": "Límite de tiempo (minutos)"
+      "limit_from_result": "Un participante añadió este tiempo límite con su resultado, porque la ronda no tenía ninguno. Al guardar la ronda pasa a ser tuyo."
       "starts_at": "Fecha y hora de inicio"
       "starts_at_time": "Hora de inicio"
       "date": "Fecha"
@@ -13970,6 +13971,11 @@ unfinished_result:
         pieces_invalid: "Introduce un número de piezas entre 1 y %max%."
         total_within_limit: "%time% está dentro del límite de %minutes% min. Deja el tiempo vacío si paraste cuando se acabó el tiempo, o desactiva «No terminé dentro del tiempo límite» si terminaste a tiempo."
         needs_round: "Un resultado que no terminó dentro del tiempo límite necesita una ronda de competición con tiempo límite, y este evento no tiene ninguna para este puzzle y este número de participantes."
+        time_limit: "Tiempo límite de la ronda"
+        minutes: "min"
+        time_limit_for_everyone: "%round% aún no tiene tiempo límite en MySpeedPuzzling: así lo fijas para todos en la ronda."
+        time_limit_help: "El tiempo límite de la ronda: el evento aún no tiene ninguno para este puzzle."
+        time_limit_required: "Introduce el tiempo límite de la ronda en minutos (de 1 a %max%)."
 results_import:
     format_guide:
         sarah_does_puzzles:

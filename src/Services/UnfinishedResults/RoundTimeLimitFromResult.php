@@ -40,13 +40,16 @@ readonly final class RoundTimeLimitFromResult
 
     /**
      * Before the handler decides which limit the result is recorded under: the round as it is now, locked until the save
-     * commits - two players typing at once, or an organiser saving the round meanwhile, are decided one after the other.
+     * commits - two players typing at once, or an organiser saving the round meanwhile, are decided one after the other
+     * (`FOR NO KEY UPDATE`: other players' saves of times in the round never wait for it). Taken before the limit is
+     * decided and checked - the handlers' order (decide, check, then photos and the entity) keeps a refused save from
+     * leaving anything behind, so it cannot move after the photo work.
      * A round that has a limit by now gives the result that one (the typed value is ignored then).
      */
     public function lockUnknownLimit(CompetitionRound $round): void
     {
         if ($round->minutesLimit === null) {
-            $this->competitionRoundRepository->lockForUpdate($round);
+            $this->competitionRoundRepository->lockForChange($round);
         }
     }
 

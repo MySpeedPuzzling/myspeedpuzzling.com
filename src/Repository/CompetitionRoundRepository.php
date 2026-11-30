@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Repository;
 
-use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\Competition;
@@ -79,12 +78,20 @@ readonly final class CompetitionRoundRepository
 
     /**
      * Locks the round's row until the transaction ends and reads it again - a decision about it (a player's typed time
-     * limit, RoundTimeLimitFromResult) is made on what it is now, after any other writer of it committed (the organiser's
-     * round edit locks it too, SecretPuzzleHides::lockRoundsForChange()).
+     * limit, RoundTimeLimitFromResult) is made on what it is now, after any other writer of it committed.
+     *
+     * `FOR NO KEY UPDATE`, never `FOR UPDATE` (Doctrine's PESSIMISTIC_WRITE): it waits for another `FOR NO KEY UPDATE`
+     * (a second fill, the organiser's round edit - SecretPuzzleHides::lockRoundsForChange()) and for a plain UPDATE of the
+     * round, but not for the `FOR KEY SHARE` every foreign key check takes - so nobody's add/edit of a time linked to the
+     * round (`puzzle_solving_time.competition_round_id`) ever waits for it (RoundLockKeepsAddsFlowingTest).
      */
-    public function lockForUpdate(CompetitionRound $round): void
+    public function lockForChange(CompetitionRound $round): void
     {
-        $this->entityManager->refresh($round, LockMode::PESSIMISTIC_WRITE);
+        $this->entityManager->getConnection()->executeQuery(
+            'SELECT 1 FROM competition_round WHERE id = :id FOR NO KEY UPDATE',
+            ['id' => $round->id->toString()],
+        );
+        $this->entityManager->refresh($round);
     }
 
     public function save(CompetitionRound $round): void

@@ -1067,8 +1067,8 @@ final class PredictionReconstructor implements ResetInterface
     }
 
     /**
-     * The unfinished results of every player on the given puzzles (PlayerBaselineCalculator::censoredFirstAttemptsQuery()'s
-     * filter without its "no timed solve" - that is decided per predicted solve), the time limit as `seconds`.
+     * The unfinished results of every player on the given puzzles (PlayerBaselineCalculator::censoredAttemptsJoinAndWhere(),
+     * without censoredFirstAttemptsQuery()'s "no timed solve" - that is decided per predicted solve), the time limit as `seconds`.
      *
      * @param list<string> $puzzleIds
      * @return array<string, array<string, list<PredictionInputSolve>>> puzzle => player => candidates in first-attempt preference order
@@ -1080,7 +1080,7 @@ final class PredictionReconstructor implements ResetInterface
         foreach (array_chunk($puzzleIds, self::PUZZLE_CHUNK_SIZE) as $chunk) {
             /** @var list<array{id: string, puzzle_id: string, player_id: string, pieces_count: int|string, time_limit_seconds: int|string, first_attempt: bool, solved_ts: float|string, tracked_ts: float|string}> $rows */
             $rows = $this->connection->fetchAllAssociative(
-                <<<'SQL'
+                '
                 SELECT
                     pst.id,
                     pst.puzzle_id,
@@ -1092,15 +1092,9 @@ final class PredictionReconstructor implements ResetInterface
                     EXTRACT(EPOCH FROM pst.tracked_at) AS tracked_ts
                 FROM puzzle_solving_time pst
                 JOIN puzzle p ON p.id = pst.puzzle_id
-                WHERE pst.puzzle_id IN (:puzzleIds)
-                    AND pst.puzzling_type = 'solo'
-                    AND pst.player_id IS NOT NULL
-                    AND pst.suspicious = false
-                    AND pst.unboxed = false
-                    AND pst.seconds_to_solve IS NULL
-                    AND pst.pieces_placed IS NOT NULL
-                    AND pst.time_limit_seconds > 0
-                SQL,
+                ' . PlayerBaselineCalculator::censoredAttemptsJoinAndWhere() . '
+                    AND pst.puzzle_id IN (:puzzleIds)
+                ',
                 ['puzzleIds' => $chunk],
                 ['puzzleIds' => ArrayParameterType::STRING],
             );

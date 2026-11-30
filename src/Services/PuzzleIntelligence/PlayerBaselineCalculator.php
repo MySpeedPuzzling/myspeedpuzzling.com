@@ -211,8 +211,31 @@ final class PlayerBaselineCalculator implements ResetInterface
     }
 
     /**
+     * The one rule of what an unfinished result must be to become a censored first try, for a statement
+     * `FROM puzzle_solving_time pst [JOIN …]` - a JOIN and a WHERE the caller may extend with `AND …`: solo, somebody's,
+     * not suspicious, not unboxed, no time, pieces placed, and **a limit backed by its round** - linked to a round whose
+     * limit is the one on the result. A result without a round, or with a limit its round does not have (a typed limit
+     * kept on that one result), is never a bound: only a round's limit is the same for everyone in it. Shared by
+     * censoredFirstAttemptsQuery(), PredictionReconstructor and the batch's puzzle list, so they never drift apart.
+     */
+    public static function censoredAttemptsJoinAndWhere(): string
+    {
+        return "
+            JOIN competition_round censored_round ON censored_round.id = pst.competition_round_id
+                AND censored_round.minutes_limit IS NOT NULL
+                AND censored_round.minutes_limit * 60 = pst.time_limit_seconds
+            WHERE pst.puzzling_type = 'solo'
+                AND pst.player_id IS NOT NULL
+                AND pst.suspicious = false
+                AND pst.unboxed = false
+                AND pst.seconds_to_solve IS NULL
+                AND pst.pieces_placed IS NOT NULL
+        ";
+    }
+
+    /**
      * The censored first tries - unfinished results (pieces placed when a round's time limit ran out, no time) with
-     * their time limit, of players who have no timed qualifying solve of that puzzle (whose index the qualifying first
+     * their round's time limit (censoredAttemptsJoinAndWhere()), of players who have no timed qualifying solve of that puzzle (whose index the qualifying first
      * attempts give): per player and puzzle one, chosen like a first attempt (flagged first, then the oldest), solo,
      * somebody's, not suspicious, not unboxed. Only the puzzle difficulty reads them ("at least limit ÷ pace",
      * PuzzleDifficultyCalculator) - never the baselines, pace history or the prediction model's fit, which stay on
@@ -232,6 +255,8 @@ final class PlayerBaselineCalculator implements ResetInterface
             $params['censoredPuzzleId'] = $puzzleId;
         }
 
+        $censored = self::censoredAttemptsJoinAndWhere();
+
         return ["
             SELECT id, player_id, puzzle_id, pieces_count, time_limit_seconds, solve_date, tracked_at
             FROM (
@@ -249,13 +274,7 @@ final class PlayerBaselineCalculator implements ResetInterface
                     ) AS rn
                 FROM puzzle_solving_time pst
                 JOIN puzzle p ON p.id = pst.puzzle_id
-                WHERE pst.puzzling_type = 'solo'
-                    AND pst.player_id IS NOT NULL
-                    AND pst.suspicious = false
-                    AND pst.unboxed = false
-                    AND pst.seconds_to_solve IS NULL
-                    AND pst.pieces_placed IS NOT NULL
-                    AND pst.time_limit_seconds > 0
+                {$censored}
                     AND NOT EXISTS (
                         SELECT 1
                         FROM puzzle_solving_time timed

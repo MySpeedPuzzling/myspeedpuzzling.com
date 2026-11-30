@@ -17,7 +17,7 @@ readonly final class ModerationEscalationListItem
         public null|string $puzzleImage,
         // The item's own state: pending / approved / rejected / outdated / reverted (requests), pending / approved /
         // gone (new puzzles - gone = merged into another puzzle or deleted), pending / marked / trusted / corrected /
-        // gone (time cases)
+        // gone / raised_again (time cases - the scan raised it again after it had ended, new work)
         public string $itemStatus,
         public null|string $decidedByName,
         // What the decider wrote: a rejection reason, or the note of a time decision
@@ -48,6 +48,7 @@ readonly final class ModerationEscalationListItem
             'trusted' => 'Looks fine',
             'corrected' => 'Corrected by the player',
             'gone' => 'No longer in the queue',
+            'raised_again' => 'Raised again since - new work',
             default => ucfirst($this->itemStatus),
         };
     }

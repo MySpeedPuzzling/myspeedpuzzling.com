@@ -58,8 +58,14 @@ CASE e.subject
     WHEN 'change_request' THEN COALESCE(pcr.status, 'gone')
     WHEN 'merge_request' THEN COALESCE(pmr.status, 'gone')
     WHEN 'puzzle_approval' THEN CASE WHEN approval.id IS NULL THEN 'gone' WHEN approval.approved THEN 'approved' ELSE 'pending' END
-    WHEN 'time_case' THEN COALESCE(stc.status, 'gone')
+    WHEN 'time_case' THEN CASE WHEN stc.id IS NULL THEN 'gone' WHEN stc.detected_at > e.escalated_at THEN 'raised_again' ELSE stc.status END
 END
+SQL;
+
+    // A time case the scan raised again after it had ended (SuspiciousTimeCase::reopen()) is new work - its earlier
+    // escalation does not lock it
+    private const string NOT_LEFT_BEHIND = <<<SQL
+(e.subject <> 'time_case' OR EXISTS (SELECT 1 FROM suspicious_time_case reraised WHERE reraised.id = e.subject_id AND reraised.detected_at <= e.escalated_at))
 SQL;
 
     public function __construct(
@@ -82,13 +88,14 @@ SQL;
         }
 
         $columns = self::OVERVIEW_COLUMNS;
+        $notLeftBehind = self::NOT_LEFT_BEHIND;
 
         $rows = $this->database->fetchAllAssociative(<<<SQL
 SELECT DISTINCT ON (e.subject_id) {$columns}
 FROM moderation_escalation e
 LEFT JOIN player escalated_by ON escalated_by.id = e.escalated_by_id
 LEFT JOIN player returned_by ON returned_by.id = e.returned_by_id
-WHERE e.subject = :subject AND e.subject_id IN (:subjectIds)
+WHERE e.subject = :subject AND e.subject_id IN (:subjectIds) AND {$notLeftBehind}
 ORDER BY e.subject_id, e.escalated_at DESC, e.id DESC
 SQL, [
             'subject' => $subject->value,

@@ -145,6 +145,15 @@ final class ModerationEscalationControllerTest extends WebTestCase
         self::assertTrue($escalation->isOpen());
     }
 
+    public function testAModeratorOpensOnlyACasePassedToTheTeamOnItsOwn(): void
+    {
+        // A case is read by its id there, without the queue's filters - only one passed to the team opens on its own
+        TestingLogin::asPlayer($this->browser, self::MODERATOR);
+        $crawler = $this->browser->request('GET', '/admin/time-verification?case=' . SuspiciousTimesFixture::CASE_MARKED);
+        self::assertResponseIsSuccessful();
+        self::assertCount(0, $crawler->filter('[data-testid="time-verification-only-case"]'));
+    }
+
     public function testAnAdminHasNoNotSure(): void
     {
         TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_ADMIN);

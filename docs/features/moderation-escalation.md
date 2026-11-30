@@ -83,6 +83,25 @@ one open escalation per item (`EscalateModerationItem` is `SerializedByLock` on 
 
 Not a `puzzle_moderation_decision` - passing something on is not a decision; the puzzle history does not show it.
 
+**A time case the scan raises again** after it had ended (`SuspiciousTimeCase::reopen()` - pending again with a new
+`detected_at`, nothing of the earlier decision carries over) leaves its earlier escalation behind: an escalation of a
+time case counts only while `escalated_at >= detected_at` (`ModerationEscalationRepository::findOpen()`,
+`GetModerationEscalations`; "Answered" says "Raised again since - new work").
+
+**One case on its own** (`/admin/time-verification?case=<id>`) reads the case by its id, without the queue's filters -
+so a moderator gets it only for a case passed to the team (escalations are never made for a secret puzzle); admins for
+any case.
+
+## Known ways around the lock (accepted)
+
+- A moderator's **direct edit** of the puzzle (`/admin/puzzles/{id}/edit`) can give it every value an escalated change
+  request proposes - the request then closes as "Already done" (`OutdatedPuzzleRequests`) and leaves the team's list.
+  Direct edits are not reviews; blocking them would block every edit of a puzzle with a request waiting.
+- The **internal API** decides escalated items without seeing the flag (it is admin by its token; its work lists do not
+  say "with the team" yet).
+- The internal API's **mark a time directly** (`MarkSolvingTimeSuspiciousDirectly`) marks a time whatever its case -
+  admin only as well.
+
 ## Code
 
 `EscalationSubject`, `ModerationEscalation` + `ModerationEscalationRepository`, `ModerationEscalationGuard`,

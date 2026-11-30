@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\MessageHandler;
 
+use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Exceptions\ModerationItemNotEscalatable;
@@ -19,8 +20,10 @@ use SpeedPuzzling\Web\Message\RejectPuzzleMergeRequest;
 use SpeedPuzzling\Web\Message\ReturnEscalationToModerators;
 use SpeedPuzzling\Web\Message\TrustSolvingTime;
 use SpeedPuzzling\Web\Query\GetModerationEscalations;
+use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Repository\PuzzleChangeRequestRepository;
 use SpeedPuzzling\Web\Repository\PuzzleSolvingTimeRepository;
+use SpeedPuzzling\Web\Services\ModerationEscalationGuard;
 use SpeedPuzzling\Web\Services\SuspiciousTimes\SuspicionFingerprint;
 use SpeedPuzzling\Web\Tests\DataFixtures\ManufacturerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
@@ -229,6 +232,24 @@ final class ModerationEscalationTest extends KernelTestCase
 
         $this->clearEntityManager();
         self::assertSame(PuzzleReportStatus::Rejected, self::getContainer()->get(PuzzleChangeRequestRepository::class)->get(PuzzleReportFixture::CHANGE_REQUEST_PENDING)->status);
+    }
+
+    public function testATimeCaseRaisedAgainAfterItEndedIsNotLockedByItsEarlierEscalation(): void
+    {
+        $this->escalate(EscalationSubject::TimeCase, SuspiciousTimesFixture::CASE_PENDING_FAST, 'Could be real');
+        $guard = self::getContainer()->get(ModerationEscalationGuard::class);
+        $moderator = self::getContainer()->get(PlayerRepository::class)->get(self::MODERATOR);
+
+        $this->expectRefusal(ModerationItemWithTheTeam::class, fn () => $guard->assertDecidable(EscalationSubject::TimeCase, SuspiciousTimesFixture::CASE_PENDING_FAST, $moderator));
+
+        // Decided, then raised again by the scan (SuspiciousTimeCase::reopen() - a new detected_at): new work for everybody
+        self::getContainer()->get(Connection::class)->executeStatement(
+            "UPDATE suspicious_time_case SET status = 'pending', detected_at = detected_at + INTERVAL '1 year' WHERE id = :id",
+            ['id' => SuspiciousTimesFixture::CASE_PENDING_FAST],
+        );
+
+        $guard->assertDecidable(EscalationSubject::TimeCase, SuspiciousTimesFixture::CASE_PENDING_FAST, $moderator);
+        self::assertNull($this->getModerationEscalations->latestOf(EscalationSubject::TimeCase, SuspiciousTimesFixture::CASE_PENDING_FAST));
     }
 
     private function escalate(EscalationSubject $subject, string $subjectId, null|string $note = null, string $by = self::MODERATOR): void

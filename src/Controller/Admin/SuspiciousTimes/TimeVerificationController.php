@@ -10,6 +10,7 @@ use SpeedPuzzling\Web\Value\WithTheTeamLast;
 use SpeedPuzzling\Web\Query\GetSuspiciousTimeCaseDetail;
 use SpeedPuzzling\Web\Query\GetSuspiciousTimeQueue;
 use SpeedPuzzling\Web\Query\GetSuspiciousTimesOverview;
+use SpeedPuzzling\Web\Security\AdminAccessVoter;
 use SpeedPuzzling\Web\Security\SuspiciousResultsVoter;
 use SpeedPuzzling\Web\Value\SuspiciousTimeQueueTab;
 use SpeedPuzzling\Web\Value\SuspiciousTimeReasonCode;
@@ -84,6 +85,16 @@ final class TimeVerificationController extends AbstractController
 
         // One case on its own (?case=<id>) - where "Passed to the team" links to (docs/features/moderation-escalation.md)
         $onlyCase = preg_match('/^' . self::ID_REQUIREMENT . '$/i', $request->query->getString('case')) === 1 ? strtolower($request->query->getString('case')) : null;
+
+        // Moderators open only a case passed to the team on its own: a case is read by its id here, without the queue's
+        // filters (a puzzle a competition keeps secret) - an escalation is never made for such a case
+        if (
+            $onlyCase !== null
+            && $this->isGranted(AdminAccessVoter::ADMIN_ACCESS) === false
+            && $this->getModerationEscalations->latestOf(EscalationSubject::TimeCase, $onlyCase) === null
+        ) {
+            $onlyCase = null;
+        }
 
         if ($onlyCase !== null) {
             $caseIds = [$onlyCase];

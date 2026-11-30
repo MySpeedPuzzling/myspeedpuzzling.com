@@ -2098,3 +2098,8 @@ See `docs/features/competitions-management/shared-puzzles-and-divisions.md` "As 
 - [ ] SPWS's answer on how the two places at a table are named - regenerate with that style (default "A1 L / A1 R")
 - [x] Toolkit hub card line "Table names: A1 L … H21 R" linking the seating page - package D ("Round formats" card)
 - [ ] Plates printed on real A4 and folded once (box sizes, the judge's pen on a standing tent)
+
+## "Not sure" - moderators pass a review to the team (docs/features/moderation-escalation.md)
+- [ ] Look at "Passed to the team" after a few weeks: do moderators use it, do they miss a notification when the team decides (no notifications by default - Jan's call pending)?
+- [ ] Internal API work lists (change / merge requests): say when an item is with the team (`GetModerationEscalations::latestFor()`), so a script does not decide it unknowingly
+- [ ] A moderator's direct edit can close an escalated change request as "Already done" - accepted for now, see the doc's "Known ways around the lock"

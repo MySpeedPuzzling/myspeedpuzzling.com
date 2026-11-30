@@ -216,7 +216,9 @@ list or show results were left for step 2 (display), the write-side ones for ste
 - [ ] An organiser changing a round after unfinished results were recorded (its limit removed, the puzzle taken out, a
       series edition re-matched by `SeriesEditionReconciler`): the stored rows keep their pieces and time spent, the round
       link follows `RoundResultsReconciler` as for any time. Nothing re-validates them; a My data save of such a result is
-      refused with `unfinished_result.round_changed`. Revisit if it ever happens.
+      refused with `unfinished_result.round_changed`. Revisit if it ever happens. *Since #506 PR 1 a changed (not removed)
+      limit moves them (`UnfinishedResultsFollowRoundLimit`); one whose later total the new limit would cover keeps its
+      old limit - logged (info), nothing else.*
 
 ## Event results import - claiming (`docs/features/event-results-import/README.md`, 2026-11-16)
 

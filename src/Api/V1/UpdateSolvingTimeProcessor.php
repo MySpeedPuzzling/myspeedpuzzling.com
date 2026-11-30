@@ -145,6 +145,7 @@ final readonly class UpdateSolvingTimeProcessor implements ProcessorInterface
             datePrecision: $solvingTime->datePrecision()->value,
             piecesPlaced: $solvingTime->piecesPlaced,
             finishedLaterSeconds: $solvingTime->finishedLaterSeconds,
+            timeLimitSeconds: $solvingTime->timeLimitSeconds,
         );
     }
 }

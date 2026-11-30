@@ -247,6 +247,7 @@ readonly final class AddUnfinishedPuzzleSolvingTimeHandler
             competitionSeries: $event->series,
             finishedPuzzlePhotoUploadMetadata: $finishedPuzzlePhotoUploadMetadata,
             secondsSpent: $unfinished->secondsSpent,
+            timeLimitSeconds: $unfinished->timeLimitSeconds,
         );
 
         if (PuzzlingTeam::cleanName($message->teamName) !== null) {

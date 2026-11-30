@@ -14196,6 +14196,7 @@ my_data:
         not_moved: "The puzzle was not moved: it is no longer in that collection, or the other collection already holds it."
 unfinished_result:
     pieces: "%placed% / %total% pcs"
+    ppm_title: "Pieces per minute within the time limit"
     title: "Didn't finish within the time limit"
     finished_later: "finished in %time%"
     section: "Didn't finish within the time limit"

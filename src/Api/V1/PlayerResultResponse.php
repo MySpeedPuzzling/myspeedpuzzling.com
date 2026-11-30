@@ -52,6 +52,12 @@ final class PlayerResultResponse
          * relay's total in seconds, null on every other result. Additive (2026-11).
          */
         public null|int $relayTotalSeconds = null,
+        /**
+         * An unfinished result's time limit in seconds - the round's limit the pieces were placed in (their pace is
+         * `pieces_placed` ÷ minutes). Null on every other result, and on an unfinished one whose limit is not known.
+         * Additive (2026-12).
+         */
+        public null|int $timeLimitSeconds = null,
     ) {
     }
 }

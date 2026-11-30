@@ -100,7 +100,7 @@
                             {%- if timedCount == 0 -%}
                                 {%- set myUnfinished = this.myUnfinishedAttempts|first -%}
                                 <span class="text-muted">{{ 'unfinished_result.your_result'|trans }}</span>
-                                {{ include('_unfinished_result_badge.html.twig', {placed: myUnfinished.piecesPlaced, total: this.piecesCount, finished_later: myUnfinished.finishedLaterSeconds}) }}
+                                {{ include('_unfinished_result_badge.html.twig', {placed: myUnfinished.piecesPlaced, total: this.piecesCount, finished_later: myUnfinished.finishedLaterSeconds, limit_seconds: myUnfinished.timeLimitSeconds, people: myUnfinished.players|length}) }}
                                 {%- if myUnfinished.finishedAt is not null %} <span class="text-muted">({{ result_date(myUnfinished.finishedAt, myUnfinished.datePrecision) }})</span>{% endif -%}
                                 {%- if myUnfinished.isEditableBy(logged_user.profile.playerId) %}
                                     {{ include('_edit_time_button.html.twig', {timeId: myUnfinished.timeId, context: 'puzzle-detail'}) }}
@@ -164,7 +164,7 @@
                                 {# An unfinished result has no time: no stopwatch, no change against the previous time #}
                                 {% if row.kind == 'unfinished' %}
                                 <span>
-                                    {{ include('_unfinished_result_badge.html.twig', {placed: row.attempt.piecesPlaced, total: this.piecesCount, finished_later: row.attempt.finishedLaterSeconds}) }}
+                                    {{ include('_unfinished_result_badge.html.twig', {placed: row.attempt.piecesPlaced, total: this.piecesCount, finished_later: row.attempt.finishedLaterSeconds, limit_seconds: row.attempt.timeLimitSeconds, people: row.attempt.players|length}) }}
                                     {% if row.attempt.isEditableBy(logged_user.profile.playerId) %}
                                         {{ include('_edit_time_button.html.twig', {timeId: row.attempt.timeId, context: 'puzzle-detail'}) }}
                                     {% endif %}
@@ -517,7 +517,7 @@
                                     data-turbo-frame="modal-frame"
                                     rel="nofollow"
                                     aria-label="{{ 'puzzle_times.leaderboard.result_detail'|trans({'%time%': pieces_text}) }}"
-                                >{{ include('_unfinished_result_badge.html.twig', {placed: lead.piecesPlaced, total: this.piecesCount, finished_later: lead.finishedLaterSeconds, stacked: true}) }}</a>
+                                >{{ include('_unfinished_result_badge.html.twig', {placed: lead.piecesPlaced, total: this.piecesCount, finished_later: lead.finishedLaterSeconds, stacked: true, limit_seconds: lead.timeLimitSeconds, people: lead.players|length}) }}</a>
                                 {{~ include('_time_date_line.html.twig', {time: lead}) }}
                             </td>
                         </tr>

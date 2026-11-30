@@ -73,6 +73,8 @@ readonly final class RemovedResultSnapshot
         // The round was named by the player (PuzzleSolvingTime::$roundChosen) - Undo names it again (shared puzzles A5);
         // older snapshots have no key, read as false
         public bool $roundChosen = false,
+        // An unfinished result's time limit - older snapshots have no key, read as null
+        public null|int $timeLimitSeconds = null,
     ) {
     }
 
@@ -134,6 +136,7 @@ readonly final class RemovedResultSnapshot
             finishedAtPrecision: $time->datePrecision(),
             secondsSpent: $time->secondsSpent,
             roundChosen: $time->roundChosen,
+            timeLimitSeconds: $time->timeLimitSeconds,
         );
     }
 
@@ -206,6 +209,10 @@ readonly final class RemovedResultSnapshot
         ];
 
         // Only when set - every other snapshot stays as it was
+        if ($this->timeLimitSeconds !== null) {
+            $data['time_limit_seconds'] = $this->timeLimitSeconds;
+        }
+
         if ($this->roundChosen) {
             $data['round_chosen'] = true;
         }
@@ -218,7 +225,7 @@ readonly final class RemovedResultSnapshot
      */
     public static function fromArray(array $data): self
     {
-        /** @var array{id: string, seconds_to_solve: null|int, player_id: null|string, puzzle_id: string, puzzle_name: string, tracked_at: string, verified: bool, team: null|array{team_id: null|string, puzzlers: list<array{player_id: null|string, player_name: null|string, anonymous_slot?: string}>}, puzzling_team_id: null|string, finished_at: null|string, comment: null|string, finished_puzzle_photo: null|string, first_attempt: bool, unboxed: bool, competition_id: null|string, competition_round_id: null|string, pieces_placed: null|int, qualified: null|bool, suspicious: bool, finished_later_seconds: null|int, created_via: null|string, predictable: null|bool, prediction_method: null|string, predicted_seconds: null|int, predicted_range_low_seconds: null|int, predicted_range_high_seconds: null|int, predicted_attempt_number: null|int, prediction_last_time_seconds: null|int, prediction_source: null|string, prediction_computed_at: null|string, prediction_model_version: null|int, competition_series_id?: null|string, series_edition_match?: null|string, predicted_range80_low_seconds?: null|int, predicted_range80_high_seconds?: null|int, finished_puzzle_photo_upload_metadata?: null|array<mixed>, finished_at_precision?: null|string, seconds_spent?: null|int, round_chosen?: bool} $data */
+        /** @var array{id: string, seconds_to_solve: null|int, player_id: null|string, puzzle_id: string, puzzle_name: string, tracked_at: string, verified: bool, team: null|array{team_id: null|string, puzzlers: list<array{player_id: null|string, player_name: null|string, anonymous_slot?: string}>}, puzzling_team_id: null|string, finished_at: null|string, comment: null|string, finished_puzzle_photo: null|string, first_attempt: bool, unboxed: bool, competition_id: null|string, competition_round_id: null|string, pieces_placed: null|int, qualified: null|bool, suspicious: bool, finished_later_seconds: null|int, created_via: null|string, predictable: null|bool, prediction_method: null|string, predicted_seconds: null|int, predicted_range_low_seconds: null|int, predicted_range_high_seconds: null|int, predicted_attempt_number: null|int, prediction_last_time_seconds: null|int, prediction_source: null|string, prediction_computed_at: null|string, prediction_model_version: null|int, competition_series_id?: null|string, series_edition_match?: null|string, predicted_range80_low_seconds?: null|int, predicted_range80_high_seconds?: null|int, finished_puzzle_photo_upload_metadata?: null|array<mixed>, finished_at_precision?: null|string, seconds_spent?: null|int, round_chosen?: bool, time_limit_seconds?: null|int} $data */
 
         return new self(
             id: $data['id'],
@@ -260,6 +267,7 @@ readonly final class RemovedResultSnapshot
             finishedAtPrecision: DatePrecision::ofStored($data['finished_at_precision'] ?? null),
             secondsSpent: $data['seconds_spent'] ?? null,
             roundChosen: $data['round_chosen'] ?? false,
+            timeLimitSeconds: $data['time_limit_seconds'] ?? null,
         );
     }
 }

@@ -277,6 +277,35 @@ readonly final class PuzzleSolvingTimeRepository
     }
 
     /**
+     * The unfinished results linked to the round (pieces placed, no time) - they follow its time limit
+     * (UnfinishedResultsFollowRoundLimit).
+     *
+     * @return list<PuzzleSolvingTime>
+     */
+    public function findUnfinishedOfRound(CompetitionRound $round): array
+    {
+        /** @var list<PuzzleSolvingTime> $times */
+        $times = $this->entityManager->createQueryBuilder()
+            ->select('time')
+            ->from(PuzzleSolvingTime::class, 'time')
+            ->where('time.competitionRound = :round')
+            ->andWhere('time.piecesPlaced IS NOT NULL')
+            ->andWhere('time.secondsToSolve IS NULL')
+            ->setParameter('round', $round->id->toString())
+            ->getQuery()
+            ->getResult();
+
+        // Still in the database, but already removed in this unit of work (the results import deletes a team gone from
+        // the sheet in the same flush that changes the round's limit) - not a result any more
+        $unitOfWork = $this->entityManager->getUnitOfWork();
+
+        return array_values(array_filter(
+            $times,
+            static fn (PuzzleSolvingTime $time): bool => $unitOfWork->isScheduledForDelete($time) === false,
+        ));
+    }
+
+    /**
      * The times that belong to the round, in its current competition: linked to it (competition_round_id), or - not
      * linked yet - solved in its category on one of its puzzles when this round is their only candidate (no other round
      * of the competition in that category has the puzzle). An unlinked time on a puzzle shared with another round of the

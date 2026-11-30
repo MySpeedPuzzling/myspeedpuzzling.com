@@ -69,14 +69,21 @@ readonly final class ChooseSolvingTimeRoundHandler
 
         // An unfinished result is kept only in a round under whose limit its pieces, total and time spent stay as stored
         // (UnfinishedResult) - a round with another limit would leave them wrong
-        if ($time->piecesPlaced !== null && self::unfinishedFits($time, $round) === false) {
+        $underRound = $time->piecesPlaced !== null ? self::unfinishedUnder($time, $round) : null;
+
+        if ($time->piecesPlaced !== null && $underRound === null) {
             throw new RoundIsNoCandidateOfSolvingTime();
         }
 
         $time->chooseCompetitionRound($round);
+
+        // Its time limit is the chosen round's (a later total fits rounds of other limits too)
+        if ($underRound !== null) {
+            $time->followRoundTimeLimit($underRound);
+        }
     }
 
-    private static function unfinishedFits(PuzzleSolvingTime $time, CompetitionRound $round): bool
+    private static function unfinishedUnder(PuzzleSolvingTime $time, CompetitionRound $round): null|UnfinishedResult
     {
         assert($time->piecesPlaced !== null);
 
@@ -88,10 +95,12 @@ readonly final class ChooseSolvingTimeRoundHandler
                 roundMinutesLimit: $round->minutesLimit,
             );
         } catch (UnfinishedResultNeedsTimeLimit | InvalidPiecesPlaced | UnfinishedTotalTimeWithinLimit) {
-            return false;
+            return null;
         }
 
-        return $underRound->secondsSpent === $time->secondsSpent
+        $fits = $underRound->secondsSpent === $time->secondsSpent
             && $underRound->finishedLaterSeconds === $time->finishedLaterSeconds;
+
+        return $fits ? $underRound : null;
     }
 }

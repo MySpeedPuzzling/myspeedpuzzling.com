@@ -110,6 +110,11 @@
                                 {%- endif -%}
                             </span>
                     </div>
+                {% elseif attempt.isUnfinished and attempt.timeLimitSeconds is not null %}
+                    {#- Pieces placed within the time limit (UnfinishedPace) - its pace, never compared with a time -#}
+                    <div class="pr-attempt-meta">
+                        <span>{{ include('_unfinished_result_ppm.html.twig', {placed: attempt.piecesPlaced, limit_seconds: attempt.timeLimitSeconds, people: result.isGroup ? members_count : 1}) }}</span>
+                    </div>
                 {% endif %}
 
                 {{ include('_leaderboard_time_badges.html.twig', {time: attempt}) }}

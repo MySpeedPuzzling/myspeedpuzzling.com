@@ -93,6 +93,28 @@ final class AddUnfinishedPuzzleSolvingTimeHandlerTest extends KernelTestCase
         self::assertNull($row['seconds_to_solve']);
     }
 
+    public function testTheRoundsTimeLimitIsKeptOnTheResult(): void
+    {
+        // The WJPC qualification: 60 min - its PPM is the pieces placed in it
+        self::assertSame(3600, $this->timeLimitOf($this->add(piecesPlaced: 479)));
+    }
+
+    public function testWithALaterTotalTheTimeLimitIsStillTheRounds(): void
+    {
+        $timeId = $this->add(totalTime: '01:12:30');
+
+        self::assertSame(3600, $this->timeLimitOf($timeId));
+        self::assertSame(4350, $this->row($timeId)['seconds_spent']);
+    }
+
+    private function timeLimitOf(string $timeId): null|int
+    {
+        $limit = $this->database->fetchOne('SELECT time_limit_seconds FROM puzzle_solving_time WHERE id = :id', ['id' => $timeId]);
+        self::assertTrue($limit === null || is_int($limit));
+
+        return $limit;
+    }
+
     public function testATotalWithinTheLimitIsRefused(): void
     {
         $this->assertRefused(UnfinishedTotalTimeWithinLimit::class, fn (UuidInterface $id) => $this->add(id: $id, totalTime: '01:00:00'));

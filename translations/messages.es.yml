@@ -13944,6 +13944,7 @@ my_data:
         not_moved: "El puzzle no se movió: ya no está en esa colección, o la otra colección ya lo tiene."
 unfinished_result:
     pieces: "%placed% / %total% piezas"
+    ppm_title: "Piezas por minuto dentro del límite de tiempo"
     title: "No terminado dentro del límite de tiempo"
     finished_later: "terminado en %time%"
     section: "No terminaron dentro del límite de tiempo"

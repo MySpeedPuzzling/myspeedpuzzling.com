@@ -57,6 +57,8 @@ readonly final class ExportableSolvingTime
         // placed when the round's time ran out (no time - and no relax solve), and the later total when they kept going
         public null|int $piecesPlaced = null,
         public null|int $finishedLaterSeconds = null,
+        // ... and the time limit the pieces were placed in (UnfinishedPace)
+        public null|int $timeLimitSeconds = null,
     ) {
         $this->ppm = $secondsToSolve !== null && $secondsToSolve > 0
             ? (new SolvingTime($secondsToSolve))->calculatePpm($piecesCount, $playersCount)
@@ -75,6 +77,7 @@ readonly final class ExportableSolvingTime
      *     finished_at_precision?: null|string,
      *     pieces_placed?: null|int,
      *     finished_later_seconds?: null|int,
+     *     time_limit_seconds?: null|int,
      *     tracked_at: string,
      *     first_attempt: bool,
      *     unboxed: bool,
@@ -158,6 +161,7 @@ readonly final class ExportableSolvingTime
             datePrecision: DatePrecision::ofStored($row['finished_at_precision'] ?? null),
             piecesPlaced: $row['pieces_placed'] ?? null,
             finishedLaterSeconds: $row['finished_later_seconds'] ?? null,
+            timeLimitSeconds: $row['time_limit_seconds'] ?? null,
         );
     }
 
@@ -217,6 +221,8 @@ readonly final class ExportableSolvingTime
             // later total when they kept going (docs/features/competitions-management/unfinished-results-plan.md)
             'pieces_placed' => $this->piecesPlaced,
             'finished_later_seconds' => $this->finishedLaterSeconds,
+            // ... and the round's time limit the pieces were placed in (their pace: pieces_placed ÷ minutes)
+            'time_limit_seconds' => $this->timeLimitSeconds,
         ];
     }
 }

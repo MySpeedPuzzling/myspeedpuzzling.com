@@ -58,6 +58,11 @@ readonly final class ResultImageVersion
         if ($time->piecesPlaced !== null) {
             $shown[] = $time->piecesPlaced;
             $shown[] = $time->finishedLaterSeconds;
+
+            // Its PPM, once the time limit is known - a card drawn before stays only while it has none
+            if ($time->timeLimitSeconds !== null) {
+                $shown[] = $time->timeLimitSeconds;
+            }
         }
 
         return substr(hash('xxh128', json_encode($shown, JSON_THROW_ON_ERROR)), 0, 16);

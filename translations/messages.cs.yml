@@ -13946,6 +13946,7 @@ my_data:
         not_moved: "Puzzle se nepřesunulo: v původní sbírce už není, nebo ho cílová sbírka už obsahuje."
 unfinished_result:
     pieces: "%placed% / %total% dílků"
+    ppm_title: "Dílků za minutu v časovém limitu"
     title: "Nedokončeno v časovém limitu"
     finished_later: "dokončeno za %time%"
     section: "Nedokončili v časovém limitu"

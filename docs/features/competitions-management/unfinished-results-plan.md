@@ -211,8 +211,10 @@ limit is the result's (filled, followed, imported, finished). **`RoundResultsRec
 statement more, no scan): a round without a limit takes the limit its newly linked results *typed* (they agree on one;
 not imported; the guard), and every newly linked result of a round with a limit follows it (time spent too; a later total
 within it keeps what it had). So an organiser clearing a limit is never refilled, a result re-linked from a limited round
-never gives another round that limit. **Race:** the handlers lock the round (`CompetitionRoundRepository::lockForUpdate()`
-= refresh `PESSIMISTIC_WRITE`, serialized with the organiser's `FOR NO KEY UPDATE`) before deciding the limit - a limit
+never gives another round that limit. **Race:** the handlers lock the round (`CompetitionRoundRepository::lockForChange()`
+= `SELECT … FOR NO KEY UPDATE` + refresh: serialized with another fill and the organiser's `FOR NO KEY UPDATE`, but never
+with the `FOR KEY SHARE` of foreign key checks - other players' saves of times in the round never wait,
+`RoundLockKeepsAddsFlowingTest`; never `FOR UPDATE`) before deciding the limit - a limit
 another save just gave it wins and the typed value is ignored. Only a limit typed **in this save** fills a round (never
 one a result kept); the edit keeps a stored limit only when it was typed (`timeLimitTyped`) and the result stays where it
 was recorded; the edit form pre-fills only a typed one. The guard leaves out the result being saved. With the kill switch

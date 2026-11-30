@@ -89,6 +89,8 @@ final class ImportWritePathParityTest extends KernelTestCase
         'seconds_spent',
         // An unfinished result's time limit - neither path writes an unfinished result
         'time_limit_seconds',
+        // Whether that limit was typed by the player - neither path writes an unfinished result
+        'time_limit_typed',
         // A relay team's result - only the event results import writes one (solo-and-relays.md §2), never a form or a file
         'relay_result_id',
     ];

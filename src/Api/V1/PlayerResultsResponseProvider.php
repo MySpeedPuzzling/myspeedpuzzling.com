@@ -12,6 +12,7 @@ use SpeedPuzzling\Web\Results\SolvedPuzzle;
 use SpeedPuzzling\Web\Services\Api\PuzzleResponseFactory;
 use SpeedPuzzling\Web\Value\DatePrecision;
 use Symfony\Component\HttpFoundation\RequestStack;
+use SpeedPuzzling\Web\Value\UnfinishedFinishEstimate;
 
 /**
  * @implements ProviderInterface<PlayerResultsResponse>
@@ -85,6 +86,8 @@ final readonly class PlayerResultsResponseProvider implements ProviderInterface
                     finishedLaterSeconds: $puzzle->finishedLaterSeconds,
                     relayTotalSeconds: $puzzle->relayTotalSeconds,
                     timeLimitSeconds: $puzzle->timeLimitSeconds,
+                    estimatedFinishLowSeconds: UnfinishedFinishEstimate::forResult($puzzle->piecesPlaced, $puzzle->piecesCount, $puzzle->timeLimitSeconds, $puzzle->finishedLaterSeconds)?->lowSeconds,
+                    estimatedFinishHighSeconds: UnfinishedFinishEstimate::forResult($puzzle->piecesPlaced, $puzzle->piecesCount, $puzzle->timeLimitSeconds, $puzzle->finishedLaterSeconds)?->highSeconds,
                 ),
                 $results,
             ),

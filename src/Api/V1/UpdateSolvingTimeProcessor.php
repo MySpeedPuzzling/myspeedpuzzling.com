@@ -20,6 +20,7 @@ use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\HttpKernel\Exception\UnprocessableEntityHttpException;
 use Symfony\Component\Messenger\Exception\HandlerFailedException;
 use Symfony\Component\Messenger\MessageBusInterface;
+use SpeedPuzzling\Web\Value\UnfinishedFinishEstimate;
 
 /**
  * @implements ProcessorInterface<UpdateSolvingTimeInput, SolvingTimeResponse>
@@ -146,6 +147,8 @@ final readonly class UpdateSolvingTimeProcessor implements ProcessorInterface
             piecesPlaced: $solvingTime->piecesPlaced,
             finishedLaterSeconds: $solvingTime->finishedLaterSeconds,
             timeLimitSeconds: $solvingTime->timeLimitSeconds,
+            estimatedFinishLowSeconds: UnfinishedFinishEstimate::forResult($solvingTime->piecesPlaced, $solvingTime->puzzle->piecesCount, $solvingTime->timeLimitSeconds, $solvingTime->finishedLaterSeconds)?->lowSeconds,
+            estimatedFinishHighSeconds: UnfinishedFinishEstimate::forResult($solvingTime->piecesPlaced, $solvingTime->puzzle->piecesCount, $solvingTime->timeLimitSeconds, $solvingTime->finishedLaterSeconds)?->highSeconds,
         );
     }
 }

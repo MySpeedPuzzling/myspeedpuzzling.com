@@ -13940,6 +13940,8 @@ my_data:
 unfinished_result:
     pieces: "%placed% / %total% pièces"
     ppm_title: "Pièces par minute dans le temps imparti"
+    estimate: "≈ %low%–%high% estimé"
+    estimate_title: "Temps final estimé au rythme dans la limite de temps - les dernières pièces vont généralement plus vite"
     title: "Pas terminé dans le temps imparti"
     finished_later: "terminé en %time%"
     section: "Pas terminé dans le temps imparti"

@@ -58,6 +58,11 @@
                 {% if solved_puzzle.finishedLaterSeconds is not null %}
                     <p class="mb-2">{{ 'unfinished_result.finished_later'|trans({'%time%': solved_puzzle.finishedLaterSeconds|puzzlingTime}) }}</p>
                 {% endif %}
+                {% if solved_puzzle.finishedLaterSeconds is null and solved_puzzle.timeLimitSeconds is not null %}
+                    {#- In place of a later total: when it would have been finished at the pace within the limit (no PPM
+                        here - the recap shows none for a finished time either) -#}
+                    <p class="small text-muted mb-2" data-testid="recap-unfinished-estimate">{{ include('_unfinished_result_estimate.html.twig', {placed: solved_puzzle.piecesPlaced, total: solved_puzzle.piecesCount, limit_seconds: solved_puzzle.timeLimitSeconds}) }}</p>
+                {% endif %}
                 {% if solved_puzzle.roundSlug is not null and solved_puzzle.roundCompetitionSlug is not null %}
                     <p class="small text-muted mb-2">{{ solved_puzzle.roundName }}</p>
                     <a class="btn btn-sm btn-outline-primary"

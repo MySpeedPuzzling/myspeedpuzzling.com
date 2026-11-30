@@ -13944,6 +13944,8 @@ my_data:
 unfinished_result:
     pieces: "%placed% / %total% Teile"
     ppm_title: "Teile pro Minute innerhalb des Zeitlimits"
+    estimate: "≈ %low%–%high% geschätzt"
+    estimate_title: "Geschätzte Endzeit nach dem Tempo innerhalb des Zeitlimits - die letzten Teile gehen meist schneller"
     title: "Nicht innerhalb des Zeitlimits fertig geworden"
     finished_later: "fertig in %time%"
     section: "Nicht innerhalb des Zeitlimits fertig geworden"

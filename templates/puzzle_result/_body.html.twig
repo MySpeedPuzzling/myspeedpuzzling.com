@@ -114,6 +114,7 @@
                     {#- Pieces placed within the time limit (UnfinishedPace) - its pace, never compared with a time -#}
                     <div class="pr-attempt-meta">
                         <span>{{ include('_unfinished_result_ppm.html.twig', {placed: attempt.piecesPlaced, limit_seconds: attempt.timeLimitSeconds, people: result.isGroup ? members_count : 1}) }}</span>
+                        <span>{{ include('_unfinished_result_estimate.html.twig', {placed: attempt.piecesPlaced, total: result.piecesCount, limit_seconds: attempt.timeLimitSeconds, finished_later: attempt.finishedLaterSeconds}) }}</span>
                     </div>
                 {% endif %}
 

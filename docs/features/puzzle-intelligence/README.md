@@ -349,7 +349,7 @@ about its difficulty - when only the finishers count, a hard competition puzzle 
   difficulty weight, player skill's difficulty blend (`PlayerSkillCalculator::DIFFICULTY_BLEND`), the time verification
   and every difficulty display - that is the intended effect. Player baselines and pace history never read an
   unfinished result, and skill and rating only through that score. Measured on the production copy of 2026-11-30 in
-  the description of #506's PR 4: one puzzle moved 0.8217 → 0.8228 (tier kept), 37 ratings by ≤ 0.003 %, 2 skill scores by
+  the description of PR #509: one puzzle moved 0.8217 → 0.8228 (tier kept), 37 ratings by ≤ 0.003 %, 2 skill scores by
   0.06 % (4 percentiles swapped places with them), every other puzzle byte for byte.
 - **One path:** the batch (preloaded, `PuzzleDifficultyCalculator::preloadAllData()`), the incremental handler
   (`PaceTimelineLoader::forPuzzleFirstAttempts()` brings the censored tries in the same statement) and

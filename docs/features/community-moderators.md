@@ -11,6 +11,8 @@ Trusted community members who help maintain the puzzle catalogue without being a
 | Approving newly added puzzles, incl. brand approve / merge (`/admin/puzzle-approvals*`, [puzzle-approvals.md](puzzle-approvals.md)) | yes | yes |
 | Editing any puzzle directly + its history with "Restore this picture" (`/admin/puzzles/{id}/edit`, `/admin/puzzles/{id}/history*`, [puzzle-approvals.md](puzzle-approvals.md)) | yes | yes |
 | "Go to admin" links on a puzzle's pending proposals | yes | yes |
+| **"Not sure"** on any review - passes it to the team, only an admin decides it then ([moderation-escalation.md](moderation-escalation.md)) | yes | - (decides it, or hands it back with a note) |
+| "Passed to the team" (`/admin/escalations`) - what was passed on and what came of it | yes (read) | yes |
 | Everything else under `/admin` (vouchers, referrals, moderation, e-mail audit, OAuth2, competition approvals) | **no (403)** | yes |
 | Appointing / removing moderators (`/admin/moderators`) | **no (403)** | yes |
 
@@ -36,6 +38,8 @@ Granting twice keeps the original date; revoking sets it back to `NULL`.
 - `SuspiciousResultsVoter` — the first area outside the catalogue: `REVIEW_SUSPICIOUS_TIMES` (the time verification
   queue `/admin/time-verification`, [suspicious-time-review.md](suspicious-time-review.md#moderator-queue---admintime-verification)),
   admins **and** moderators. Its own rule `^/admin/time-verification`, above `^/admin` as well.
+- "Passed to the team" (`^/admin/escalations$`, [moderation-escalation.md](moderation-escalation.md)) - its own rule above `^/admin`
+  too, `PUZZLE_MODERATION_ACCESS`; handing an item back (`/admin/escalations/{id}/return`) stays admin-only.
 - `config/packages/security.php` — `^/admin/puzzle(s/|-((change|merge)-requests|approvals))` requires
   `PUZZLE_MODERATION_ACCESS` and **must stay above** the `^/admin` → `ADMIN_ACCESS` rule (first match wins).
 - The puzzle-review controllers (change, merge and approval queues) carry `#[IsGranted(PuzzleModerationVoter::PUZZLE_MODERATION_ACCESS)]`;

@@ -5,12 +5,15 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Controller\Admin;
 
 use Symfony\Component\Security\Core\User\UserInterface;
+use SpeedPuzzling\Web\Query\GetModerationEscalations;
 use SpeedPuzzling\Web\Query\GetProposerTrackRecords;
 use SpeedPuzzling\Web\Query\GetPuzzleChangeRequests;
 use SpeedPuzzling\Web\Security\PuzzleModerationVoter;
 use SpeedPuzzling\Web\Security\AdminAccessVoter;
 use SpeedPuzzling\Web\Value\PuzzleChangeRequestFilter;
 use SpeedPuzzling\Web\Value\PuzzleChangeRequestSource;
+use SpeedPuzzling\Web\Value\EscalationSubject;
+use SpeedPuzzling\Web\Value\WithTheTeamLast;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -23,6 +26,7 @@ final class PuzzleChangeRequestsController extends AbstractController
     public function __construct(
         private readonly GetPuzzleChangeRequests $getPuzzleChangeRequests,
         private readonly GetProposerTrackRecords $getProposerTrackRecords,
+        private readonly GetModerationEscalations $getModerationEscalations,
     ) {
     }
 
@@ -48,11 +52,20 @@ final class PuzzleChangeRequestsController extends AbstractController
             default => $this->getPuzzleChangeRequests->allPending($isAdmin, $filter),
         };
 
+        // Pending ones passed to the team ("Not sure") stay listed, marked, at the end (docs/features/moderation-escalation.md)
+        $escalations = [];
+
+        if ($tab === 'pending') {
+            $escalations = $this->getModerationEscalations->latestFor(EscalationSubject::ChangeRequest, array_map(static fn ($request): string => $request->id, $requests));
+            $requests = WithTheTeamLast::sort($requests, $escalations, static fn ($request): string => $request->id);
+        }
+
         return $this->render('admin/puzzle_change_requests.html.twig', [
             'requests' => $requests,
             // Karma (docs/features/karma.md): one statement for the whole page
             'track_records' => $this->getProposerTrackRecords->forPlayers(array_map(static fn ($request): string => $request->reporterId, $requests)),
             'active_tab' => $tab,
+            'escalations' => $escalations,
             'counts' => $this->getPuzzleChangeRequests->countByStatus($isAdmin, $filter),
             'filter' => $filter,
             'sources' => PuzzleChangeRequestSource::cases(),

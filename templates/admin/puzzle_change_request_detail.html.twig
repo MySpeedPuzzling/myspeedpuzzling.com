@@ -1,6 +1,7 @@
 {% extends 'base.html.twig' %}
 
 {% import 'admin/_puzzle_macros.html.twig' as macros %}
+{% import 'admin/_escalation.html.twig' as escalation_ui %}
 
 {% block title %}Change Request - {{ request.puzzleName }}{% endblock %}
 
@@ -8,13 +9,19 @@
     {% include '_return_back_button.html.twig' with {fallbackUrl: path('admin_puzzle_change_requests'), fallbackTitle: 'Change requests'} %}
 
     {% set pending = form is not null %}
+    {# Passed to the team by a moderator ("Not sure", docs/features/moderation-escalation.md) #}
+    {% set escalation = escalation|default(null) %}
+    {% set locked = locked|default(false) %}
+    {% set can_escalate = pending and can_escalate|default(false) %}
 
     <div class="row">
         {# No card around the form - on a phone the field cards are enough #}
         <div class="col-lg-8 mb-4">
             <div class="d-flex justify-content-between align-items-center gap-2 mb-3">
                 <h1 class="h4 mb-0">Change Request</h1>
-                {% if pending %}
+                {% if pending and escalation is not null and escalation.isOpen() %}
+                    <span class="badge bg-dark" data-role="with-the-team-badge">With the team</span>
+                {% elseif pending %}
                     <span class="badge bg-warning text-dark">Pending</span>
                 {% elseif request.status.value == 'approved' %}
                     {# Approved can still mean only part of the proposal, or none of it, was taken #}
@@ -69,6 +76,10 @@
                 </div>
             {% endif %}
 
+            {% if pending %}
+                {{ escalation_ui.banner(escalation, app.request.requestUri) }}
+            {% endif %}
+
             {% if request.status.value == 'outdated' %}
                 <div class="alert alert-secondary small text-break" data-role="outdated">
                     Closed without a review: the puzzle already had every value it proposes - another proposal, an edit or a merge did it.
@@ -105,7 +116,7 @@
             {% endif %}
 
             {% if pending %}
-                {{ include('admin/_puzzle_change_request_review.html.twig') }}
+                {{ include('admin/_puzzle_change_request_review.html.twig', {locked: locked, can_escalate: can_escalate}) }}
             {% else %}
                 {{ include('admin/_puzzle_change_request_outcome.html.twig') }}
             {% endif %}
@@ -162,8 +173,12 @@
         </div>
     </div>
 
+{% if can_escalate %}
+    {{ escalation_ui.modal('notSureModal', path('admin_escalate_change_request', {subjectId: request.id}), request.id, null) }}
+{% endif %}
+
 {# Reject Modal #}
-{% if pending %}
+{% if pending and not locked %}
 <div class="modal fade" id="rejectModal" tabindex="-1">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">

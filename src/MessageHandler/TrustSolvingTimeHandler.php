@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\MessageHandler;
 
+use SpeedPuzzling\Web\Exceptions\ModerationItemWithTheTeam;
+use SpeedPuzzling\Web\Value\EscalationSubject;
+use SpeedPuzzling\Web\Services\ModerationEscalationGuard;
 use SpeedPuzzling\Web\Exceptions\PlayerNotFound;
 use SpeedPuzzling\Web\Exceptions\SuspiciousTimeCaseChanged;
 use SpeedPuzzling\Web\Exceptions\SuspiciousTimeCaseNotFound;
@@ -24,6 +27,7 @@ readonly final class TrustSolvingTimeHandler
 {
     public function __construct(
         private SuspiciousTimeCaseRepository $suspiciousTimeCaseRepository,
+        private ModerationEscalationGuard $moderationEscalationGuard,
         private PlayerRepository $playerRepository,
         private SuspiciousTimeTrust $suspiciousTimeTrust,
     ) {
@@ -33,6 +37,7 @@ readonly final class TrustSolvingTimeHandler
      * @throws SuspiciousTimeCaseNotFound
      * @throws PlayerNotFound
      * @throws SuspiciousTimeCaseChanged
+     * @throws ModerationItemWithTheTeam
      */
     public function __invoke(TrustSolvingTime $message): void
     {
@@ -53,6 +58,12 @@ readonly final class TrustSolvingTimeHandler
         // A pending case's reasons are about the entry the scan raised - an edited time waits for the next scan
         if ($case->isPending() && $case->fingerprint !== $fingerprint) {
             throw new SuspiciousTimeCaseChanged();
+        }
+
+        // A pending case passed to the team by a moderator ("Not sure") - only an admin decides it now. "Not sure" exists
+        // on pending cards only; a marked case the player replied to is new work for everybody
+        if ($case->isPending()) {
+            $this->moderationEscalationGuard->assertDecidable(EscalationSubject::TimeCase, $message->caseId, $moderator);
         }
 
         $this->suspiciousTimeTrust->trust($case, $moderator, $message->note);

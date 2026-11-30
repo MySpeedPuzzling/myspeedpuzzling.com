@@ -153,6 +153,7 @@ final class SolvingTimeReadersAreClassifiedTest extends TestCase
         'Query/GetSuspicionEntryFacts.php' => 'neutral: the time verification - cases exist for timed results only.',
         'Query/GetSuspiciousTimeCandidates.php' => self::PERFORMANCE,
         'Query/GetSuspiciousTimeCaseDetail.php' => self::ADMIN,
+        'Query/GetModerationEscalations.php' => 'Joins a time verification case\'s time only for its puzzle (name, picture) on "Passed to the team" - nothing counted, summed or ranked.',
         'Query/GetSuspiciousTimeEvidence.php' => self::PERFORMANCE,
         'Query/GetSuspiciousTimeReferences.php' => self::PERFORMANCE,
         'Query/GetSuspiciousTimesOverview.php' => self::ADMIN,

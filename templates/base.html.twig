@@ -236,6 +236,13 @@
                                         </a>
                                     </li>
                                     {% endif %}
+                                    {# "Not sure" of the moderators (docs/features/moderation-escalation.md) - admins decide, moderators learn #}
+                                    <li>
+                                        <a class="dropdown-item pb-1 {% if currentRoute == 'admin_escalations' %}active{% endif %}" href="{{ path('admin_escalations') }}">
+                                            Passed to the team
+                                            {% if queue_counts.escalations is not null %}<span class="badge {{ queue_counts.escalations > 0 ? 'bg-warning text-dark' : 'bg-success' }} ms-1" data-testid="queue-count-escalations">{{ queue_counts.escalations }}</span>{% endif %}
+                                        </a>
+                                    </li>
                                     {% if is_granted('ADMIN_ACCESS') %}
                                     <li>
                                         <a class="dropdown-item pb-1 {% if currentRoute == 'admin_vouchers' %}active{% endif %}" href="{{ path('admin_vouchers') }}">

@@ -42,6 +42,7 @@ final class ModeratorAccessTest extends WebTestCase
         yield 'puzzle history' => ['/admin/puzzles/' . PuzzleFixture::PUZZLE_500_01 . '/history'];
         yield 'time verification' => ['/admin/time-verification'];
         yield 'box-text mismatches' => ['/admin/box-text-mismatches'];
+        yield 'passed to the team' => ['/admin/escalations'];
     }
 
     /**

@@ -10,7 +10,10 @@ use SpeedPuzzling\Web\Exceptions\SuspiciousTimeCaseNotFound;
 use SpeedPuzzling\Web\Message\DecideImportTimeCases;
 use SpeedPuzzling\Web\Message\MarkSolvingTimeSuspicious;
 use SpeedPuzzling\Web\Message\TrustSolvingTime;
+use SpeedPuzzling\Web\Query\GetModerationEscalations;
 use SpeedPuzzling\Web\Query\GetSuspiciousTimeQueue;
+use SpeedPuzzling\Web\Repository\PlayerRepository;
+use SpeedPuzzling\Web\Value\EscalationSubject;
 use SpeedPuzzling\Web\Results\SuspiciousTimeImportCard;
 use SpeedPuzzling\Web\Value\SuspiciousTimeCaseStatus;
 use SpeedPuzzling\Web\Value\SuspiciousTimeReasonCode;
@@ -26,6 +29,9 @@ use Symfony\Component\Messenger\MessageBusInterface;
  *
  * A mark shows the player every reason of the case a player may read - the reasons the scan found for that very
  * result - with the one note typed for the group.
+ *
+ * A case a moderator passed to the team ("Not sure", docs/features/moderation-escalation.md) is left out unless an
+ * admin decides - counted with the changed ones, it stays on the card for the team.
  */
 #[AsMessageHandler]
 readonly final class DecideImportTimeCasesHandler
@@ -37,6 +43,8 @@ readonly final class DecideImportTimeCasesHandler
         private GetSuspiciousTimeQueue $getSuspiciousTimeQueue,
         private MessageBusInterface $messageBus,
         private EntityManagerInterface $entityManager,
+        private GetModerationEscalations $getModerationEscalations,
+        private PlayerRepository $playerRepository,
     ) {
     }
 
@@ -53,6 +61,15 @@ readonly final class DecideImportTimeCasesHandler
             $pending,
             static fn (array $case): bool => isset($seen[SuspiciousTimeImportCard::seenMark($case['caseId'], $case['fingerprint'])]),
         ));
+
+        if ($this->playerRepository->get($message->decidedById)->isAdmin === false) {
+            $escalations = $this->getModerationEscalations->latestFor(EscalationSubject::TimeCase, array_map(static fn (array $case): string => $case['caseId'], $cases));
+            $cases = array_values(array_filter(
+                $cases,
+                static fn (array $case): bool => ($escalations[strtolower($case['caseId'])] ?? null)?->isOpen() !== true,
+            ));
+        }
+
         $more = count($cases) > DecideImportTimeCases::LIMIT;
         $decided = 0;
         // On the card and not decidable any more (decided by somebody else, edited, taken back with the import)

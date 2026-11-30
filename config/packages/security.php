@@ -282,6 +282,13 @@ return App::config([
                 'path' => '^/admin/time-verification',
                 'roles' => [SuspiciousResultsVoter::REVIEW_SUSPICIOUS_TIMES],
             ],
+            // "Passed to the team" (docs/features/moderation-escalation.md) - what the moderators were not sure about and
+            // what came of it, for admins and moderators. The page only: handing an item back (/admin/escalations/{id}/…)
+            // stays admin-only under ^/admin. Must stay above ^/admin as well.
+            [
+                'path' => '^/admin/escalations$',
+                'roles' => [PuzzleModerationVoter::PUZZLE_MODERATION_ACCESS],
+            ],
             [
                 'path' => '^/admin',
                 'roles' => [AdminAccessVoter::ADMIN_ACCESS],

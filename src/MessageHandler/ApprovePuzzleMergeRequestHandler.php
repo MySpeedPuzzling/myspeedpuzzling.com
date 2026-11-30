@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\MessageHandler;
 
+use SpeedPuzzling\Web\Value\EscalationSubject;
+use SpeedPuzzling\Web\Services\ModerationEscalationGuard;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Query\GetCurrentPuzzleIds;
@@ -68,6 +70,7 @@ readonly final class ApprovePuzzleMergeRequestHandler
 {
     public function __construct(
         private ListingRequestCloser $listingRequestCloser,
+        private ModerationEscalationGuard $moderationEscalationGuard,
         private PuzzleMergeRequestRepository $puzzleMergeRequestRepository,
         private PuzzleRepository $puzzleRepository,
         private PlayerRepository $playerRepository,
@@ -108,6 +111,9 @@ readonly final class ApprovePuzzleMergeRequestHandler
             throw new InvalidPuzzleValues('This merge request is not waiting for a decision any more.');
         }
 
+        // Passed to the team by a moderator ("Not sure") - only an admin decides it now
+        $this->moderationEscalationGuard->assertDecidable(EscalationSubject::MergeRequest, $message->mergeRequestId, $reviewer, $message->decisionSource);
+
         // The reported puzzles as they are now - one merged into another puzzle meanwhile is that puzzle
         // (MergeRequestPuzzles), one deleted without a merge is left out
         $currentPuzzleIds = MergeRequestPuzzles::resolve(
@@ -134,6 +140,14 @@ readonly final class ApprovePuzzleMergeRequestHandler
         }
 
         $survivorPuzzle = $lockedPuzzles[$survivorPuzzleId] ?? throw new PuzzleNotFound();
+
+        // A new puzzle of the merge a moderator passed to the team in the approval queue is the team's to decide -
+        // merging it would approve or delete it
+        foreach ($lockedPuzzles as $lockedPuzzleId => $lockedPuzzle) {
+            if ($lockedPuzzle->approved === false) {
+                $this->moderationEscalationGuard->assertDecidable(EscalationSubject::PuzzleApproval, (string) $lockedPuzzleId, $reviewer, $message->decisionSource);
+            }
+        }
 
         // Every puzzle of the request but the survivor
         $puzzlesToMerge = [];

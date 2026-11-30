@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\MessageHandler;
 
+use SpeedPuzzling\Web\Exceptions\ModerationItemWithTheTeam;
+use SpeedPuzzling\Web\Value\EscalationSubject;
+use SpeedPuzzling\Web\Services\ModerationEscalationGuard;
 use Doctrine\ORM\EntityManagerInterface;
 use League\Flysystem\Filesystem;
 use Psr\Clock\ClockInterface;
@@ -29,6 +32,7 @@ readonly final class RejectPuzzleChangeRequestHandler
 {
     public function __construct(
         private PuzzleChangeRequestRepository $puzzleChangeRequestRepository,
+        private ModerationEscalationGuard $moderationEscalationGuard,
         private PlayerRepository $playerRepository,
         private EntityManagerInterface $entityManager,
         private ClockInterface $clock,
@@ -42,6 +46,7 @@ readonly final class RejectPuzzleChangeRequestHandler
     /**
      * @throws PuzzleChangeRequestNotFound
      * @throws PuzzleChangeRequestAlreadyReviewed
+     * @throws ModerationItemWithTheTeam
      * @throws PlayerNotFound
      */
     public function __invoke(RejectPuzzleChangeRequest $message): void
@@ -58,6 +63,8 @@ readonly final class RejectPuzzleChangeRequestHandler
             throw new PuzzleChangeRequestAlreadyReviewed();
         }
         $reviewer = $this->playerRepository->get($message->reviewerId);
+        // Passed to the team by a moderator ("Not sure") - only an admin decides it now
+        $this->moderationEscalationGuard->assertDecidable(EscalationSubject::ChangeRequest, $message->changeRequestId, $reviewer, $message->decisionSource);
 
         $changeRequest->reject($reviewer, $this->clock->now(), $message->rejectionReason);
 

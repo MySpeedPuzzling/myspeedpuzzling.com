@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\MessageHandler;
 
+use SpeedPuzzling\Web\Exceptions\ModerationItemWithTheTeam;
+use SpeedPuzzling\Web\Value\EscalationSubject;
+use SpeedPuzzling\Web\Services\ModerationEscalationGuard;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Entity\Manufacturer;
 use SpeedPuzzling\Web\Exceptions\InvalidPuzzleApproval;
@@ -42,6 +45,7 @@ readonly final class ApprovePuzzleHandler
 {
     public function __construct(
         private PuzzleRepository $puzzleRepository,
+        private ModerationEscalationGuard $moderationEscalationGuard,
         private PlayerRepository $playerRepository,
         private ManufacturerRepository $manufacturerRepository,
         private ManufacturerMerger $manufacturerMerger,
@@ -58,6 +62,7 @@ readonly final class ApprovePuzzleHandler
      * @throws PlayerNotFound
      * @throws ManufacturerNotFound
      * @throws PuzzleAlreadyApproved
+     * @throws ModerationItemWithTheTeam
      * @throws InvalidPuzzleApproval
      * @throws InvalidPuzzleValues
      * @throws PuzzleChangedMeanwhile
@@ -70,6 +75,9 @@ readonly final class ApprovePuzzleHandler
         if ($puzzle->approved) {
             throw new PuzzleAlreadyApproved();
         }
+
+        // Passed to the team by a moderator ("Not sure") - only an admin approves it now
+        $this->moderationEscalationGuard->assertDecidable(EscalationSubject::PuzzleApproval, $message->puzzleId, $reviewer);
 
         $currentBrand = $puzzle->manufacturer;
         $targetBrand = $this->resolveTargetBrand($message, $currentBrand);

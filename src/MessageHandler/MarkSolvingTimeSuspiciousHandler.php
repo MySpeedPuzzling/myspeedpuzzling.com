@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\MessageHandler;
 
+use SpeedPuzzling\Web\Exceptions\ModerationItemWithTheTeam;
+use SpeedPuzzling\Web\Value\EscalationSubject;
+use SpeedPuzzling\Web\Services\ModerationEscalationGuard;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Exceptions\PlayerNotFound;
 use SpeedPuzzling\Web\Exceptions\SuspiciousTimeCaseChanged;
@@ -28,6 +31,7 @@ readonly final class MarkSolvingTimeSuspiciousHandler
 {
     public function __construct(
         private SuspiciousTimeCaseRepository $suspiciousTimeCaseRepository,
+        private ModerationEscalationGuard $moderationEscalationGuard,
         private PlayerRepository $playerRepository,
         private SuspiciousTimeDecisionRecorder $suspiciousTimeDecisionRecorder,
         private ClockInterface $clock,
@@ -38,6 +42,7 @@ readonly final class MarkSolvingTimeSuspiciousHandler
      * @throws SuspiciousTimeCaseNotFound
      * @throws PlayerNotFound
      * @throws SuspiciousTimeCaseChanged
+     * @throws ModerationItemWithTheTeam
      */
     public function __invoke(MarkSolvingTimeSuspicious $message): void
     {
@@ -52,6 +57,9 @@ readonly final class MarkSolvingTimeSuspiciousHandler
         if ($case->isPending() === false || $fingerprint !== $case->fingerprint || $fingerprint !== $message->seenFingerprint) {
             throw new SuspiciousTimeCaseChanged();
         }
+
+        // Passed to the team by a moderator ("Not sure") - only an admin decides it now
+        $this->moderationEscalationGuard->assertDecidable(EscalationSubject::TimeCase, $message->caseId, $moderator);
 
         // Only the case's own reasons a player may read - a hand-made request cannot add any
         $reasonsShown = array_values(array_filter(

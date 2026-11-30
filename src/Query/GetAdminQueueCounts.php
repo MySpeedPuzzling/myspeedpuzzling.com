@@ -29,6 +29,8 @@ use SpeedPuzzling\Web\Value\SuspiciousTimeCaseStatus;
  * - OAuth2 requests: pending
  * - duplicate results: open strong "possible duplicate puzzles" signals - what an admin acts on there; duplicate cases
  *   are for the players to decide
+ * - passed to the team (admins only): what moderators were not sure about and still waits for an admin
+ *   (GetModerationEscalations::sqlCountWaitingForTeam() - docs/features/moderation-escalation.md)
  *
  * Measured on production 2026-10-08: ~15 ms for all of them, all but ~1 ms from two scans of every puzzle (the merge
  * requests' secrecy check and the unapproved puzzles); with custom_puzzle_hidden + custom_puzzle_unapproved
@@ -57,6 +59,7 @@ readonly final class GetAdminQueueCounts
         $oauth2Requests = $isAdmin
             ? '(SELECT COUNT(*) FROM oauth2_client_request r WHERE r.status = :oauth2Pending)'
             : 'NULL';
+        $escalations = $isAdmin ? GetModerationEscalations::sqlCountWaitingForTeam() : 'NULL';
         $duplicatePuzzleSignals = $isAdmin
             ? '(SELECT COUNT(*) FROM duplicate_puzzle_signal s WHERE s.status = :signalOpen AND s.weak = false)'
             : 'NULL';
@@ -74,7 +77,8 @@ SELECT
     (SELECT COUNT(*) FROM suspicious_time_case t WHERE t.status = :casePending) AS time_verification,
     {$competitionApprovals} AS competition_approvals,
     {$oauth2Requests} AS oauth2_requests,
-    {$duplicatePuzzleSignals} AS duplicate_puzzle_signals
+    {$duplicatePuzzleSignals} AS duplicate_puzzle_signals,
+    {$escalations} AS escalations
 SQL;
 
         $parameters = [
@@ -88,7 +92,7 @@ SQL;
             $parameters['signalOpen'] = DuplicatePuzzleSignalStatus::Open->value;
         }
 
-        /** @var array{change_requests: int|string, merge_requests: int|string, puzzle_approvals: int|string, time_verification: int|string, competition_approvals: null|int|string, oauth2_requests: null|int|string, duplicate_puzzle_signals: null|int|string} $row */
+        /** @var array{change_requests: int|string, merge_requests: int|string, puzzle_approvals: int|string, time_verification: int|string, competition_approvals: null|int|string, oauth2_requests: null|int|string, duplicate_puzzle_signals: null|int|string, escalations: null|int|string} $row */
         $row = $this->database->fetchAssociative($query, $parameters);
 
         return new AdminQueueCounts(
@@ -99,6 +103,7 @@ SQL;
             competitionApprovals: $row['competition_approvals'] !== null ? (int) $row['competition_approvals'] : null,
             oauth2Requests: $row['oauth2_requests'] !== null ? (int) $row['oauth2_requests'] : null,
             duplicatePuzzleSignals: $row['duplicate_puzzle_signals'] !== null ? (int) $row['duplicate_puzzle_signals'] : null,
+            escalations: $row['escalations'] !== null ? (int) $row['escalations'] : null,
         );
     }
 }

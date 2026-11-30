@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Query\GetAdminQueueCounts;
 use SpeedPuzzling\Web\Query\GetCompetitionEvents;
 use SpeedPuzzling\Web\Query\GetCompetitionSeries;
 use SpeedPuzzling\Web\Query\GetDuplicatePuzzleSignals;
+use SpeedPuzzling\Web\Query\GetModerationEscalations;
 use SpeedPuzzling\Web\Query\GetOAuth2ClientRequests;
 use SpeedPuzzling\Web\Query\GetOrganizations;
 use SpeedPuzzling\Web\Query\GetPuzzleApprovals;
@@ -92,6 +93,7 @@ final class GetAdminQueueCountsTest extends WebTestCase
             'competition-approvals' => $counts->competitionApprovals,
             'oauth2-requests' => $counts->oauth2Requests,
             'duplicate-puzzle-signals' => $counts->duplicatePuzzleSignals,
+            'escalations' => $counts->escalations,
         ];
         // The fixtures leave something waiting in some queues and nothing in others - both colours are checked
         self::assertNotEmpty(array_filter($badges, static fn (null|int $count): bool => $count > 0));
@@ -116,7 +118,7 @@ final class GetAdminQueueCountsTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/hub');
         self::assertResponseIsSuccessful();
 
-        foreach (['competition-approvals', 'oauth2-requests', 'duplicate-puzzle-signals'] as $key) {
+        foreach (['competition-approvals', 'oauth2-requests', 'duplicate-puzzle-signals', 'escalations'] as $key) {
             self::assertCount(0, $crawler->filter("[data-testid=\"queue-count-{$key}\"]"), $key);
         }
     }
@@ -152,6 +154,7 @@ final class GetAdminQueueCountsTest extends WebTestCase
             competitionApprovals: $isAdmin ? $competitionApprovals : null,
             oauth2Requests: $isAdmin ? $oauth2Requests : null,
             duplicatePuzzleSignals: $isAdmin ? $container->get(GetDuplicatePuzzleSignals::class)->openCountsByStrength()['strong'] : null,
+            escalations: $isAdmin ? $container->get(GetModerationEscalations::class)->countWaitingForTeam() : null,
         );
     }
 }

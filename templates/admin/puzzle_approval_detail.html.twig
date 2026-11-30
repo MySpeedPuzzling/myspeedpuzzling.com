@@ -1,6 +1,7 @@
 {% extends 'base.html.twig' %}
 
 {% import 'admin/_puzzle_macros.html.twig' as macros %}
+{% import 'admin/_escalation.html.twig' as escalation_ui %}
 
 {% block title %}Approve - {{ puzzle.puzzleName }}{% endblock %}
 
@@ -63,6 +64,10 @@
     {% include '_return_back_button.html.twig' with {fallbackUrl: path('admin_puzzle_approvals'), fallbackTitle: 'Puzzle approvals'} %}
 
     {% set new_brand = puzzle.manufacturerId is not null and not puzzle.manufacturerApproved %}
+    {# Passed to the team by a moderator ("Not sure", docs/features/moderation-escalation.md) #}
+    {% set escalation = escalation|default(null) %}
+    {% set locked = locked|default(false) %}
+    {% set can_escalate = can_escalate|default(false) %}
 
     <div class="row">
         <div class="col-lg-8 mb-4">
@@ -70,6 +75,8 @@
                 New puzzle
                 {% if puzzle.approved %}
                     <span class="badge bg-success align-middle ms-1">Approved</span>
+                {% elseif escalation is not null and escalation.isOpen() %}
+                    <span class="badge bg-dark align-middle ms-1" data-role="with-the-team-badge">With the team</span>
                 {% else %}
                     <span class="badge bg-warning text-dark align-middle ms-1">Waiting for approval</span>
                 {% endif %}
@@ -112,6 +119,10 @@
                     This puzzle is already approved. <a href="{{ path('admin_puzzle_approvals') }}">Back to the queue</a>
                 </div>
             {% else %}
+
+            {{ escalation_ui.banner(escalation, app.request.requestUri) }}
+
+            {% if locked %}<fieldset disabled data-role="locked-review">{% endif %}
 
             {% if puzzle.inPendingMergeRequest %}
                 <div class="alert alert-info small">
@@ -284,15 +295,25 @@
                 <div class="pt-3 mt-2 border-top">
                     <div class="small mb-3" data-puzzle-record-target="summary" aria-live="polite"></div>
 
-                    <div class="d-grid d-sm-flex">
+                    <div class="d-grid d-sm-flex gap-2">
                         <button type="submit" class="btn btn-success">
                             <i class="bi bi-check-lg me-1"></i> Approve puzzle
                         </button>
+
+                        {% if can_escalate %}
+                            {{ escalation_ui.button('notSureModal', 'ms-sm-auto') }}
+                        {% endif %}
                     </div>
                 </div>
 
             {{ form_end(form) }}
+
+            {% if locked %}</fieldset>{% endif %}
             {% endif %}
         </div>
     </div>
+
+    {% if can_escalate %}
+        {{ escalation_ui.modal('notSureModal', path('admin_escalate_puzzle_approval', {subjectId: puzzle.puzzleId}), puzzle.puzzleId, null) }}
+    {% endif %}
 {% endblock %}

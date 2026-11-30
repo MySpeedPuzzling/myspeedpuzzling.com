@@ -83,6 +83,7 @@
                         <tr><td><a href="{{ path('admin_box_text_mismatches') }}">Box-text mismatches</a></td><td>What the box picture says and the catalogue does not.</td></tr>
                         <tr><td><a href="{{ path('admin_time_verification') }}">Time verification</a></td><td>Times that look far too fast or too slow for the player and the puzzle.</td></tr>
                         <tr><td>“Edit puzzle” on any puzzle page</td><td>Fix a puzzle right away, without a request. Its history is linked there too.</td></tr>
+                        <tr><td><a href="{{ path('admin_escalations') }}">Passed to the team</a></td><td>What you and the other moderators were not sure about, and what the team decided - see <a href="#help">When you are not sure</a>.</td></tr>
                     </tbody>
                 </table>
             </div>
@@ -97,7 +98,8 @@
                 <li><strong>Approve</strong> - everything the summary lists is saved, and the player is told their suggestion was accepted.</li>
                 <li><strong>Approve with corrections</strong> - take the good part, “Keep current” for a proposal that is wrong, fix a typo yourself.</li>
                 <li><strong>Reject</strong> - with a reason the player reads.</li>
-                <li><strong>Leave it</strong> - for somebody else, or until you have asked.</li>
+                <li><strong>Not sure</strong> - pass it to the team (<a href="#help">below</a>).</li>
+                <li><strong>Leave it</strong> - for somebody else.</li>
             </ul>
             <p>Add a short <strong>note for the history</strong> when the reason for your decision is not obvious.</p>
             <details class="mb-3">
@@ -121,7 +123,7 @@
                 <ul class="mt-2">
                     <li><strong>Same:</strong> the same box from the same brand, one entry with an EAN and one without; a typo in the name; the same puzzle added twice on the same day.</li>
                     <li><strong>Not the same:</strong> a different piece count (500 and 1000 of one picture are two puzzles), a different brand printing the same title, a different artwork, a mini edition, a reissue with a different picture.</li>
-                    <li><strong>Unsure:</strong> leave it, or ask. A puzzle that stays in the catalogue twice for a week is a small problem; two different puzzles merged into one cannot be taken apart.</li>
+                    <li><strong>Unsure:</strong> press <strong>Not sure</strong> (<a href="#help">below</a>). A puzzle that stays in the catalogue twice for a week is a small problem; two different puzzles merged into one cannot be taken apart.</li>
                 </ul>
             </details>
             <p class="mb-0">Requests the catalogue has already taken care of (another merge joined the puzzles meanwhile) close by themselves - you find them under <em>Already done</em>.</p>
@@ -134,6 +136,7 @@
                 <li><strong>Approve</strong>, correcting the record on the way: names and their language, pieces, EAN, brand code, a better photo of the box.</li>
                 <li><strong>Merge</strong> into the puzzle it duplicates. <em>“Is it already in the catalogue?”</em> lists similar puzzles - similar, not necessarily duplicates. A shared EAN is a strong sign; the same title from another brand usually is a different puzzle. “It's the same puzzle - merge” opens the merge review described above.</li>
             </ol>
+            <p>Cannot tell whether it is a duplicate, or what the right name or brand is? Press <strong>Not sure</strong> (<a href="#help">below</a>).</p>
             <p><strong>New brands.</strong> Players often create a brand that already exists (“Lluneta Puzzles” was created seven times). When the puzzle's brand is new, you choose:</p>
             <ul class="mb-0">
                 <li><strong>It duplicates an existing brand</strong> - merge it: all its puzzles move to the existing brand.</li>
@@ -166,6 +169,7 @@
                 <li><strong>Looks fine</strong> - the time is trusted and never raised again.</li>
                 <li><strong>Keep marked</strong> - when a player replied but the time still does not add up; a note for the player is required.</li>
                 <li>On a puzzle card: <strong>Edit the puzzle</strong> when its piece count is wrong, or <strong>It is a hard puzzle</strong> for puzzles that are slow for everybody (one colour, for example).</li>
+                <li><strong>Not sure</strong> - a time that could be real or a mistake and you cannot tell: pass it to the team (<a href="#help">below</a>).</li>
             </ul>
             <p class="mb-0">Most of these are honest mistakes. Assume good faith - the goal is correct leaderboards, not catching anybody.</p>
         </section>
@@ -198,7 +202,15 @@
 
         <section id="help" class="mb-5">
             <h2 class="h4">12. When you are not sure</h2>
-            <p class="mb-0">Leave it in the queue and ask. Write to us through <a href="{{ path('feedback') }}" data-turbo-frame="modal-frame">Feedback</a> in the top bar, or e-mail <a href="mailto:jan@myspeedpuzzling.com">jan@myspeedpuzzling.com</a>. There are no silly questions - every question you ask makes this guide better for the next moderator.</p>
+            <p>Some proposals are honestly hard to judge: two boxes that might be the same puzzle in different editions, a picture that may or may not be the right one, a time that looks too fast but could be real. <strong>Don't guess.</strong> Press <strong><i class="bi bi-question-circle" aria-hidden="true"></i> Not sure</strong> on the review - it is next to Approve and Reject on change requests, merge requests, new puzzles and time verification cards, and under each card of the picture review.</p>
+            <ul>
+                <li><strong>Add a note</strong> on what makes it unclear (optional, but it saves us a lot of time) - for example “Both boxes have the same EAN but different pictures”.</li>
+                <li>The item <strong>stays in its queue</strong> for everybody to see, marked <span class="badge bg-dark">With the team</span> and moved to the end of the list - but from then on <strong>only an admin can decide it</strong>. Simona or Jan will take a closer look. The player who proposed it is not told anything; for them it is simply still waiting.</li>
+                <li>Under <a href="{{ path('admin_escalations') }}">Passed to the team</a> (key menu) you find everything the moderators passed on, and under <em>Answered</em> what the team decided and why. Looking at those answers is the best way to learn the hard cases.</li>
+                <li>Sometimes we <strong>hand it back</strong> with a hint - you then see <em>Back from the team</em> with our note on the item, and can decide it yourself.</li>
+            </ul>
+            <p>Passing something on is never a failure. A careful “Not sure” is better than a fast wrong decision - especially for merges, which cannot be undone.</p>
+            <p class="mb-0">For anything else, write to us through <a href="{{ path('feedback') }}" data-turbo-frame="modal-frame">Feedback</a> in the top bar, or e-mail <a href="mailto:jan@myspeedpuzzling.com">jan@myspeedpuzzling.com</a>. There are no silly questions - every question you ask makes this guide better for the next moderator.</p>
         </section>
 
         {% if invited %}

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Controller\Admin;
 
 use SpeedPuzzling\Web\Exceptions\InvalidPuzzleValues;
+use SpeedPuzzling\Web\Exceptions\ModerationItemWithTheTeam;
 use SpeedPuzzling\Web\Exceptions\PuzzleChangedMeanwhile;
 use SpeedPuzzling\Web\Exceptions\PuzzleIsStillSecret;
 use SpeedPuzzling\Web\Exceptions\PuzzleMergeRequestNotFound;
@@ -13,6 +14,7 @@ use SpeedPuzzling\Web\FormData\PuzzleNamesFormData;
 use SpeedPuzzling\Web\FormType\PuzzleMergeReviewFormType;
 use SpeedPuzzling\Web\Message\ApprovePuzzleMergeRequest;
 use SpeedPuzzling\Web\Query\GetCurrentPuzzleIds;
+use SpeedPuzzling\Web\Query\GetModerationEscalations;
 use SpeedPuzzling\Web\Query\GetPuzzleHistory;
 use SpeedPuzzling\Web\Query\GetPuzzleMergeRequests;
 use SpeedPuzzling\Web\Query\GetPuzzleOverview;
@@ -25,6 +27,8 @@ use SpeedPuzzling\Web\Services\PhotoStash\FormPhotoStash;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\BrandCodeList;
 use SpeedPuzzling\Web\Value\EanList;
+use SpeedPuzzling\Web\Value\EscalationSubject;
+use SpeedPuzzling\Web\Security\AdminAccessVoter;
 use SpeedPuzzling\Web\Value\MergeDecisionSource;
 use SpeedPuzzling\Web\Value\MergeRequestPuzzles;
 use SpeedPuzzling\Web\Value\NamedPuzzle;
@@ -58,6 +62,9 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * reporter gave (PuzzleMergeNames), one of their images or a new photo. The form posts back here, so a refused one
  * comes back with what was typed - an uploaded photo included (FormPhotoStash); it carries every puzzle's record
  * version, so a puzzle saved in between refuses the merge.
+ *
+ * A request a moderator passed to the team ("Not sure", docs/features/moderation-escalation.md) shows a moderator the
+ * reported puzzles without the review form - only an admin decides it.
  */
 final class PuzzleMergeRequestDetailController extends AbstractController
 {
@@ -71,6 +78,7 @@ final class PuzzleMergeRequestDetailController extends AbstractController
         private readonly FormPhotoStash $formPhotoStash,
         private readonly GetCurrentPuzzleIds $getCurrentPuzzleIds,
         private readonly GetPuzzleHistory $getPuzzleHistory,
+        private readonly GetModerationEscalations $getModerationEscalations,
     ) {
     }
 
@@ -109,6 +117,10 @@ final class PuzzleMergeRequestDetailController extends AbstractController
 
         $mergedData = $this->collectMergedData($puzzles);
         $pending = $mergeRequest->status === PuzzleReportStatus::Pending;
+        $isAdmin = $this->isGranted(AdminAccessVoter::ADMIN_ACCESS);
+        // Passed to the team ("Not sure") - a moderator only looks
+        $escalation = $pending ? $this->getModerationEscalations->latestOf(EscalationSubject::MergeRequest, $mergeRequest->id) : null;
+        $locked = $escalation?->isOpen() === true && $isAdmin === false;
 
         $parameters = [
             'request' => $mergeRequest,
@@ -120,7 +132,20 @@ final class PuzzleMergeRequestDetailController extends AbstractController
             'merged_meanwhile' => $pending ? $this->mergedMeanwhile($reportedPuzzles) : [],
             'gone_count' => $pending ? count($reportedPuzzles->gone()) : 0,
             'form' => null,
+            'escalation' => $escalation,
+            'locked' => $locked,
+            'can_escalate' => $pending && $isAdmin === false && $escalation?->isOpen() !== true,
         ];
+
+        if ($locked) {
+            if ($request->isMethod('POST')) {
+                $this->addFlash('warning', (new ModerationItemWithTheTeam())->getMessage());
+
+                return $this->redirectToRoute('admin_puzzle_merge_request_detail', ['id' => $mergeRequest->id], Response::HTTP_SEE_OTHER);
+            }
+
+            return $this->render('admin/puzzle_merge_request_detail.html.twig', $parameters);
+        }
 
         // Nothing to merge with fewer than two puzzles - such a request is closed as outdated (OutdatedPuzzleRequests),
         // until then it can be rejected
@@ -181,6 +206,9 @@ final class PuzzleMergeRequestDetailController extends AbstractController
                 $form->addError(new FormError($this->translator->trans('competition.reveal.puzzle_still_secret')));
             } catch (PuzzleChangedMeanwhile) {
                 $form->addError(new FormError($this->translator->trans('puzzle_names.record_changed_meanwhile')));
+            } catch (ModerationItemWithTheTeam $exception) {
+                // Passed to the team while this page was open - or a new puzzle of it was, in the approval queue
+                $form->addError(new FormError($exception->getMessage()));
             } catch (InvalidPuzzleValues $exception) {
                 $form->addError(new FormError($exception->getMessage()));
             }

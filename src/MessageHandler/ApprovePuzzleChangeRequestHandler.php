@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\MessageHandler;
 
+use SpeedPuzzling\Web\Exceptions\ModerationItemWithTheTeam;
+use SpeedPuzzling\Web\Value\EscalationSubject;
+use SpeedPuzzling\Web\Services\ModerationEscalationGuard;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
@@ -58,6 +61,7 @@ readonly final class ApprovePuzzleChangeRequestHandler
 {
     public function __construct(
         private PuzzleChangeRequestRepository $puzzleChangeRequestRepository,
+        private ModerationEscalationGuard $moderationEscalationGuard,
         private PuzzleRepository $puzzleRepository,
         private PlayerRepository $playerRepository,
         private EntityManagerInterface $entityManager,
@@ -74,6 +78,7 @@ readonly final class ApprovePuzzleChangeRequestHandler
     /**
      * @throws PuzzleChangeRequestNotFound
      * @throws PuzzleChangeRequestAlreadyReviewed
+     * @throws ModerationItemWithTheTeam
      * @throws PuzzleNotFound
      * @throws PlayerNotFound
      * @throws ManufacturerNotFound
@@ -96,6 +101,8 @@ readonly final class ApprovePuzzleChangeRequestHandler
 
         $puzzle = $this->puzzleRepository->get($changeRequest->puzzle->id->toString());
         $reviewer = $this->playerRepository->get($message->reviewerId);
+        // Passed to the team by a moderator ("Not sure") - only an admin decides it now
+        $this->moderationEscalationGuard->assertDecidable(EscalationSubject::ChangeRequest, $message->changeRequestId, $reviewer, $message->decisionSource);
 
         $values = $message->reviewed !== null
             ? self::reviewedValues($message->reviewed, $message->reviewedFrom, $puzzle)

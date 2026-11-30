@@ -70,6 +70,14 @@
             </div>
         {% endif %}
 
+        {% if only_case|default(null) is not null %}
+            <div class="alert alert-info d-flex flex-wrap gap-2 align-items-center" data-testid="time-verification-only-case">
+                <span>One case on its own{% if escalations[only_case] is defined %} - passed to the team{% endif %}.</span>
+                <a class="btn btn-sm btn-outline-secondary" href="{{ path('admin_time_verification', {tab: tab.value}) }}">Back to the queue</a>
+                <a class="btn btn-sm btn-outline-secondary" href="{{ path('admin_escalations') }}">Passed to the team</a>
+            </div>
+        {% endif %}
+
         {% if import_cards is not empty %}
             <section aria-labelledby="tv-imports-title" class="mb-4">
                 <h2 class="tv-section-title" id="tv-imports-title">

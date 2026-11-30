@@ -18,6 +18,8 @@ readonly final class AdminQueueCounts
         public null|int $competitionApprovals,
         public null|int $oauth2Requests,
         public null|int $duplicatePuzzleSignals,
+        // What moderators passed to the team ("Not sure") and still waits for an admin - admins only
+        public null|int $escalations = null,
     ) {
     }
 }

@@ -297,6 +297,11 @@ Page title "Time verification". **Tabs**: **Too fast** · **Too slow** (pending 
   side, each with one line saying what happens; the note is folded). A puzzle card offers its choices as option boxes,
   a compact table of its times with short reason labels (`SuspiciousTimeReasonCode::moderatorLabel()`), then the cases.
 
+**"Not sure"** ([moderation-escalation.md](moderation-escalation.md)): a moderator passes a pending card to the team;
+it stays in its tab marked "With the team", without a decision bar for moderators (Mark / Trust refuse them -
+`ModerationEscalationGuard`), an import card's "all" decision leaves it out. `?case=<id>` shows one case on its own
+(where "Passed to the team" links to).
+
 ### Import cards (2026-11-15)
 
 A player who brings years of history in a spreadsheet may confirm hundreds of unusual times with one answer

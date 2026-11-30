@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller\Admin;
 
+use SpeedPuzzling\Web\Exceptions\ModerationItemWithTheTeam;
+use SpeedPuzzling\Web\Query\GetModerationEscalations;
+use SpeedPuzzling\Web\Value\EscalationSubject;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Exceptions\InvalidPuzzleValues;
 use SpeedPuzzling\Web\Exceptions\PuzzleChangedMeanwhile;
@@ -54,6 +57,7 @@ final class DecidePictureProposalController extends AbstractController
         private readonly RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         private readonly MessageBusInterface $messageBus,
         private readonly TranslatorInterface $translator,
+        private readonly GetModerationEscalations $getModerationEscalations,
     ) {
     }
 
@@ -119,6 +123,9 @@ final class DecidePictureProposalController extends AbstractController
                 $error = $this->translator->trans('admin.puzzle_change_request.proposal_image_outdated');
             } catch (PuzzleOriginalImageNotArchived) {
                 $error = $this->translator->trans('admin.puzzle_change_request.original_not_archived');
+            } catch (ModerationItemWithTheTeam $exception) {
+                // Passed to the team ("Not sure") - only an admin decides it now
+                $error = $exception->getMessage();
             } catch (InvalidPuzzleValues $exception) {
                 $error = $exception->getMessage();
             }
@@ -140,6 +147,7 @@ final class DecidePictureProposalController extends AbstractController
                 'message' => $message,
                 'message_type' => $decided ? 'success' : 'danger',
                 'grid' => self::gridState($request),
+                'escalation' => $this->getModerationEscalations->latestOf(EscalationSubject::ChangeRequest, $id),
             ], new Response(status: $decided ? Response::HTTP_OK : Response::HTTP_UNPROCESSABLE_ENTITY));
         }
 

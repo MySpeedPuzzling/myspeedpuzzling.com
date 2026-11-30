@@ -176,7 +176,8 @@ final class PredictionReconstructor implements ResetInterface
         $playerTransitions = $this->playerTransitions($qualifyingByPuzzle);
         $firstAttemptCandidates = $this->firstAttemptCandidatesByPiecesCount($qualifyingByPuzzle);
         $puzzleFirstAttemptCandidates = $this->puzzleFirstAttemptCandidates(array_keys($statisticalPuzzleIds));
-        $solverPaces = $this->solverPaces($puzzleFirstAttemptCandidates, $playerId);
+        $puzzleCensoredCandidates = $this->puzzleCensoredCandidates(array_keys($statisticalPuzzleIds));
+        $solverPaces = $this->solverPaces($puzzleFirstAttemptCandidates, $playerId, $puzzleCensoredCandidates);
         [$priorContexts, $imageEstimates] = $this->priorContexts(array_keys($statisticalPuzzleIds));
 
         $predictions = [];
@@ -196,7 +197,7 @@ final class PredictionReconstructor implements ResetInterface
             }
 
             $estimate = $imageEstimates[$target->puzzleId] ?? null;
-            $inputs = $this->statisticalInputs($playerId, $target, $firstAttemptCandidates, $puzzleFirstAttemptCandidates[$target->puzzleId] ?? [], $solverPaces, $priorContexts[$target->puzzleId] ?? null, $parameters);
+            $inputs = $this->statisticalInputs($playerId, $target, $firstAttemptCandidates, $puzzleFirstAttemptCandidates[$target->puzzleId] ?? [], $solverPaces, $priorContexts[$target->puzzleId] ?? null, $parameters, $puzzleCensoredCandidates[$target->puzzleId] ?? []);
 
             if ($inputs === null) {
                 $predictions[$target->id] = PredictionsSideBySide::firstTry(TimePredictionSource::Reconstructed, null, $estimate);
@@ -707,6 +708,7 @@ final class PredictionReconstructor implements ResetInterface
      *
      * @param array<int, array<string, list<PredictionInputSolve>>> $firstAttemptCandidates the player's, pieces count => puzzle => candidates
      * @param array<string, list<PredictionInputSolve>> $puzzleCandidates every solver of the target's puzzle, player => candidates
+     * @param array<string, list<PredictionInputSolve>> $censoredCandidates the unfinished results of the puzzle with their time limit as `seconds`, player => candidates
      */
     private function statisticalInputs(
         string $playerId,
@@ -716,6 +718,7 @@ final class PredictionReconstructor implements ResetInterface
         PaceTimeline $solverPaces,
         null|PriorContext $priorContext,
         PredictionModelParameters $parameters,
+        array $censoredCandidates = [],
     ): null|StatisticalPredictionInputs {
         [$ownBaseline, $ownDirect, $ownCount] = $this->baselineBefore($target, $firstAttemptCandidates);
         $pace500 = $target->piecesCount !== 500 ? $this->directBaselineBefore($target, $firstAttemptCandidates[500] ?? []) : null;
@@ -751,7 +754,35 @@ final class PredictionReconstructor implements ResetInterface
             }
         }
 
-        $difficulty = $this->difficultyCalculator->calculateFromSolves($firstAttempts);
+        // A solver with no timed first attempt before the solve, but an unfinished one: a censored index, as the batch has
+        // it (PlayerBaselineCalculator::censoredFirstAttemptsQuery())
+        $censored = [];
+
+        foreach ($censoredCandidates as $solverId => $candidates) {
+            if (self::firstBefore($puzzleCandidates[$solverId] ?? [], $target) !== null) {
+                continue;
+            }
+
+            $unfinished = self::firstBefore($candidates, $target);
+
+            if ($unfinished === null) {
+                continue;
+            }
+
+            $pace = $solverPaces->paceAt(
+                (string) $solverId,
+                $unfinished->piecesCount,
+                $unfinished->solved,
+                $unfinished->tracked,
+                knownBefore: [$target->solved, $target->tracked],
+            );
+
+            if ($pace !== null) {
+                $censored[] = ['limit_seconds' => $unfinished->seconds, 'baseline_seconds' => $pace];
+            }
+        }
+
+        $difficulty = $this->difficultyCalculator->calculateFromSolves($firstAttempts, $censored);
         $ownRow = $solverPaces->directRowBefore($playerId, $target->piecesCount, $target->solved, $target->tracked);
         $fiveRow = $pace500 !== null ? $solverPaces->directRowBefore($playerId, 500, $target->solved, $target->tracked) : null;
 
@@ -1036,15 +1067,80 @@ final class PredictionReconstructor implements ResetInterface
     }
 
     /**
+     * The unfinished results of every player on the given puzzles (PlayerBaselineCalculator::censoredFirstAttemptsQuery()'s
+     * filter without its "no timed solve" - that is decided per predicted solve), the time limit as `seconds`.
+     *
+     * @param list<string> $puzzleIds
+     * @return array<string, array<string, list<PredictionInputSolve>>> puzzle => player => candidates in first-attempt preference order
+     */
+    private function puzzleCensoredCandidates(array $puzzleIds): array
+    {
+        $byPuzzleAndPlayer = [];
+
+        foreach (array_chunk($puzzleIds, self::PUZZLE_CHUNK_SIZE) as $chunk) {
+            /** @var list<array{id: string, puzzle_id: string, player_id: string, pieces_count: int|string, time_limit_seconds: int|string, first_attempt: bool, solved_ts: float|string, tracked_ts: float|string}> $rows */
+            $rows = $this->connection->fetchAllAssociative(
+                <<<'SQL'
+                SELECT
+                    pst.id,
+                    pst.puzzle_id,
+                    pst.player_id,
+                    p.pieces_count,
+                    pst.time_limit_seconds,
+                    pst.first_attempt,
+                    EXTRACT(EPOCH FROM COALESCE(pst.finished_at, pst.tracked_at)) AS solved_ts,
+                    EXTRACT(EPOCH FROM pst.tracked_at) AS tracked_ts
+                FROM puzzle_solving_time pst
+                JOIN puzzle p ON p.id = pst.puzzle_id
+                WHERE pst.puzzle_id IN (:puzzleIds)
+                    AND pst.puzzling_type = 'solo'
+                    AND pst.player_id IS NOT NULL
+                    AND pst.suspicious = false
+                    AND pst.unboxed = false
+                    AND pst.seconds_to_solve IS NULL
+                    AND pst.pieces_placed IS NOT NULL
+                    AND pst.time_limit_seconds > 0
+                SQL,
+                ['puzzleIds' => $chunk],
+                ['puzzleIds' => ArrayParameterType::STRING],
+            );
+
+            foreach ($rows as $row) {
+                $byPuzzleAndPlayer[$row['puzzle_id']][$row['player_id']][] = new PredictionInputSolve(
+                    id: $row['id'],
+                    puzzleId: $row['puzzle_id'],
+                    piecesCount: (int) $row['pieces_count'],
+                    seconds: (int) $row['time_limit_seconds'],
+                    firstAttempt: (bool) $row['first_attempt'],
+                    qualifying: true,
+                    solved: (float) $row['solved_ts'],
+                    tracked: (float) $row['tracked_ts'],
+                );
+            }
+        }
+
+        $candidates = [];
+
+        foreach ($byPuzzleAndPlayer as $puzzleId => $byPlayer) {
+            foreach ($byPlayer as $playerId => $solves) {
+                $candidates[$puzzleId][$playerId] = self::inFirstAttemptOrder($solves);
+            }
+        }
+
+        return $candidates;
+    }
+
+    /**
      * The pace history of every solver of the statistical targets' puzzles, and the player's own (drift, spread).
      *
      * @param array<string, array<string, list<PredictionInputSolve>>> $puzzleFirstAttemptCandidates puzzle => player => candidates
+     * @param array<string, array<string, list<PredictionInputSolve>>> $puzzleCensoredCandidates puzzle => player => unfinished results
      */
-    private function solverPaces(array $puzzleFirstAttemptCandidates, string $playerId): PaceTimeline
+    private function solverPaces(array $puzzleFirstAttemptCandidates, string $playerId, array $puzzleCensoredCandidates = []): PaceTimeline
     {
-        $solverIds = $puzzleFirstAttemptCandidates !== [] ? [$playerId => true] : [];
+        $solverIds = $puzzleFirstAttemptCandidates !== [] || $puzzleCensoredCandidates !== [] ? [$playerId => true] : [];
 
-        foreach ($puzzleFirstAttemptCandidates as $byPlayer) {
+        foreach ([...array_values($puzzleFirstAttemptCandidates), ...array_values($puzzleCensoredCandidates)] as $byPlayer) {
             foreach (array_keys($byPlayer) as $solverId) {
                 $solverIds[(string) $solverId] = true;
             }

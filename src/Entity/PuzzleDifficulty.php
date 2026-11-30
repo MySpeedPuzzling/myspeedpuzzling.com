@@ -69,6 +69,19 @@ class PuzzleDifficulty
     #[Column(nullable: true)]
     public null|float $sumLogIndices = null;
 
+    // Censored first tries behind the score: unfinished results ("at least the time limit ÷ the solver's pace") of
+    // players without a timed first attempt - counted toward the score's minimum and confidence, never in sample_size
+    // or sum_log_indices (docs/features/puzzle-intelligence/README.md "Unfinished results")
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(options: ['default' => 0])]
+    public int $censoredCount = 0;
+
+    // The score is only a lower bound: more than half of the solvers stopped (unfinished) above every finished index,
+    // so the Kaplan-Meier median is never reached and the median of the indices and bounds stands in
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(options: ['default' => false])]
+    public bool $isLowerBound = false;
+
     // The puzzle's finished difficulty prior as of the last daily fit: a copy of difficulty_prior_puzzle.prior_log on the
     // row the Puzzle Picker reads for every candidate anyway (StatisticalInputsSql::centreSql()) - kept equal by
     // PredictionModelRecalculator::syncDifficultyPriors() (the fit, the batch after the difficulty step) and the

@@ -46,6 +46,14 @@ final class SolvingTimeResponse
          * Additive (2026-12).
          */
         public null|int $timeLimitSeconds = null,
+        /**
+         * An unfinished result's estimated finish time in seconds, low and high end of the range (the time limit + the
+         * pieces left at the result's own pace within the limit, scaled for the end phase; rounded to the minute).
+         * Never a measured time; null on every other result, on one whose limit is not known and on one with a later
+         * total (`finishedLaterSeconds` is the real one). Additive (2026-12).
+         */
+        public null|int $estimatedFinishLowSeconds = null,
+        public null|int $estimatedFinishHighSeconds = null,
     ) {
     }
 }

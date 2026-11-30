@@ -32,6 +32,14 @@ readonly final class PuzzlingTimeFormatter
         return '+' . $this->formatTime($interval);
     }
 
+    /**
+     * A time rounded to the minute, as "02:04" (hours:minutes) - an estimate, never a measured time
+     */
+    public function hoursMinutes(int $interval): string
+    {
+        return sprintf('%s:%s', $this->hoursElapsed($interval), $this->minutesElapsed($interval));
+    }
+
     public function compactTime(int $interval): string
     {
         $interval = abs($interval);

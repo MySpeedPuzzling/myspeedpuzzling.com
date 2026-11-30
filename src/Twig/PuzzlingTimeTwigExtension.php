@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Twig;
 
 use SpeedPuzzling\Web\Services\PuzzlingTimeFormatter;
 use SpeedPuzzling\Web\Value\SolvingTime;
+use SpeedPuzzling\Web\Value\UnfinishedFinishEstimate;
 use Twig\Extension\AbstractExtension;
 use Twig\TwigFilter;
 use Twig\TwigFunction;
@@ -26,6 +27,7 @@ final class PuzzlingTimeTwigExtension extends AbstractExtension
             new TwigFilter('puzzlingTime', [$this->timeFormatter, 'formatTime']),
             new TwigFilter('compactTime', [$this->timeFormatter, 'compactTime']),
             new TwigFilter('gapTime', [$this->timeFormatter, 'gapTime']),
+            new TwigFilter('hoursMinutes', [$this->timeFormatter, 'hoursMinutes']),
             new TwigFilter('daysElapsed', [$this->timeFormatter, 'daysElapsed']),
             new TwigFilter('hoursElapsed', [$this->timeFormatter, 'hoursElapsed']),
             new TwigFilter('minutesElapsed', [$this->timeFormatter, 'minutesElapsed']),
@@ -40,6 +42,7 @@ final class PuzzlingTimeTwigExtension extends AbstractExtension
     {
         return [
             new TwigFunction('ppm', [$this, 'calculatePpm']),
+            new TwigFunction('unfinished_finish_estimate', [UnfinishedFinishEstimate::class, 'forResult']),
         ];
     }
 

@@ -1,0 +1,16 @@
+{#
+    An unfinished result's estimated finish time (UnfinishedFinishEstimate; docs/features/competitions-management/
+    unfinished-results-plan.md "Estimated finish time"): the time limit + the pieces left at the result's own pace within
+    the limit, as a range rounded to the minute - "≈ 02:02–02:06 estimated". Something to compare a second try against,
+    never ranked. Renders nothing without a known limit, and nothing once a later total is known (that one is shown).
+
+    Inputs:
+      - placed (int): pieces placed
+      - total (int): pieces of the puzzle
+      - limit_seconds (null|int): the time limit they were placed in
+      - finished_later (null|int, optional): seconds of the later finish
+#}
+{%- set estimate = unfinished_finish_estimate(placed, total, limit_seconds, finished_later|default(null)) -%}
+{%- if estimate is not null -%}
+<span class="unfinished-result-estimate text-nowrap" title="{{ 'unfinished_result.estimate_title'|trans }}" data-testid="unfinished-result-estimate">{{ 'unfinished_result.estimate'|trans({'%low%': estimate.lowSeconds|hoursMinutes, '%high%': estimate.highSeconds|hoursMinutes}) }}</span>
+{%- endif -%}

@@ -120,18 +120,24 @@ SQL, [
     }
 
     /**
-     * What waits for the team - the admins' badge in the key menu.
+     * What waits for the team, as one scalar SQL expression - the admins' key-menu badge counts it inside
+     * GetAdminQueueCounts' one statement (pages pin their statement counts).
      */
-    public function countWaitingForTeam(): int
+    public static function sqlCountWaitingForTeam(): string
     {
         $from = self::ITEM_FROM;
         $status = self::ITEM_STATUS;
 
-        $count = $this->database->fetchOne(<<<SQL
-SELECT COUNT(*)
+        return <<<SQL
+(SELECT COUNT(*)
 {$from}
-WHERE e.returned_at IS NULL AND ({$status}) = 'pending'
-SQL);
+WHERE e.returned_at IS NULL AND ({$status}) = 'pending')
+SQL;
+    }
+
+    public function countWaitingForTeam(): int
+    {
+        $count = $this->database->fetchOne('SELECT ' . self::sqlCountWaitingForTeam());
 
         return is_numeric($count) ? (int) $count : 0;
     }

@@ -35,7 +35,7 @@ final class SolvingTimeReadersAreClassifiedTest extends TestCase
     private const string PREDICTIONS = 'performance: stored predictions and the model features of timed attempts - unfinished results are excluded from every calculator (plan "Ratings, skill, difficulty"), nothing in src/Services/PuzzleIntelligence changes.';
 
     // Jan, 2026-11-30 (#506): the puzzle difficulty counts an unfinished result as a censored first try
-    private const string CENSORED_DIFFICULTY = 'difficulty: the qualifying first attempts read timed rows only, as for every other calculator; an unfinished result with its time limit of a player without a timed solve of the puzzle is a censored first try of the puzzle difficulty alone (PlayerBaselineCalculator::censoredFirstAttemptsQuery(), docs/features/puzzle-intelligence/README.md "Unfinished results") - never a baseline, pace, skill, rating or the prediction fit.';
+    private const string CENSORED_DIFFICULTY = 'difficulty: the qualifying first attempts read timed rows only, as for every other calculator; an unfinished result with its time limit of a player without a timed solve of the puzzle is a censored first try of the puzzle difficulty alone (PlayerBaselineCalculator::censoredFirstAttemptsQuery(), docs/features/puzzle-intelligence/README.md "Unfinished results") - never a baseline, the pace history or the prediction fit (skill and rating only read the score it moves).';
 
     private const string DATA_IMPORT = 'neutral: the spreadsheet import - matches the player\'s own results (by id, or day + time) so nothing is imported twice; an import never writes an unfinished result, and "nothing to wish for" (ImportNeverTwice::hasSolved()) leaves one out.';
 

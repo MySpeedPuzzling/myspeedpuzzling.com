@@ -215,8 +215,9 @@ final class PlayerBaselineCalculator implements ResetInterface
      * their time limit, of players who have no timed qualifying solve of that puzzle (whose index the qualifying first
      * attempts give): per player and puzzle one, chosen like a first attempt (flagged first, then the oldest), solo,
      * somebody's, not suspicious, not unboxed. Only the puzzle difficulty reads them ("at least limit ÷ pace",
-     * PuzzleDifficultyCalculator) - never the baselines, pace history, skill, rating or the prediction model's fit,
-     * which stay on qualifyingFirstAttemptsQuery() alone (docs/features/puzzle-intelligence/README.md "Unfinished results").
+     * PuzzleDifficultyCalculator) - never the baselines, pace history or the prediction model's fit, which stay on
+     * qualifyingFirstAttemptsQuery() alone; skill and rating see them only through the score they move
+     * (docs/features/puzzle-intelligence/README.md "Unfinished results").
      *
      * @return array{0: string, 1: array<string, mixed>, 2: array<string, ArrayParameterType>} columns id, player_id,
      *     puzzle_id, pieces_count, time_limit_seconds, solve_date, tracked_at

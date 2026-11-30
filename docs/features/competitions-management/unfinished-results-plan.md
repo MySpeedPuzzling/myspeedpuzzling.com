@@ -183,8 +183,8 @@ Next: PR 2 estimate, PR 3 typed limit, PR 4 difficulty (plan in `~/.claude/plans
 **puzzle difficulty only** (Jan: pieces per minute and the player's skill tell us about the difficulty too): an unfinished
 result with its time limit, of a player without a timed solve of the puzzle, is a censored first try - "index ≥ limit ÷
 pace", Kaplan–Meier median/quartiles, plain median byte for byte without one. Design + rules:
-`docs/features/puzzle-intelligence/README.md` "Unfinished results"; baselines, pace history, skill and the prediction
-fit still never read an unfinished result.
+`docs/features/puzzle-intelligence/README.md` "Unfinished results"; baselines, pace history and the prediction fit still
+never read an unfinished result (skill's difficulty blend and the rating weight read the score it moves).
 
 **Status:** built and live 2026-11-16 (steps 1-4: #394, #397, #399, #400; step 5 = this record). The status paragraphs above are the as-built summary; the sections below are the original plan, kept for its reasoning - where they differ, the "Refined 2026-11-16" section and the status paragraphs win. Loose ends: `docs/TODO.md` "Unfinished results". Open questions for Jan: My data re-importing our own export (rows naming no round with a limit: skip with a reason, or relax?) and whether the streak/quarter achievements should count an unfinished day like the calendar does. Supersedes the "Unfinished results" and "How unfinished results appear elsewhere" sections of [round-results.md](round-results.md) where they differ — the differences are listed in [What changed against the earlier plan](#what-changed-against-the-earlier-plan).
 

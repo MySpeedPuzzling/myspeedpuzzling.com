@@ -193,6 +193,13 @@ recap's unfinished card in place of a later total (the recap shows no PPM, like 
 like the PPM - it is the result's own data, not an insights prediction. API v1 `estimated_finish_low_seconds` /
 `estimated_finish_high_seconds` (additive, beside `time_limit_seconds`). Not on the share card.
 
+**Status puzzle difficulty (issue #506, PR 4 of 4), 2026-11-30:** reverses "excluded from every calculator" below for the
+**puzzle difficulty only** (Jan: pieces per minute and the player's skill tell us about the difficulty too): an unfinished
+result with its time limit, of a player without a timed solve of the puzzle, is a censored first try - "index ≥ limit ÷
+pace", Kaplan–Meier median/quartiles, plain median byte for byte without one. Design + rules:
+`docs/features/puzzle-intelligence/README.md` "Unfinished results"; baselines, pace history, skill and the prediction
+fit still never read an unfinished result.
+
 **Status:** built and live 2026-11-16 (steps 1-4: #394, #397, #399, #400; step 5 = this record). The status paragraphs above are the as-built summary; the sections below are the original plan, kept for its reasoning - where they differ, the "Refined 2026-11-16" section and the status paragraphs win. Loose ends: `docs/TODO.md` "Unfinished results". Open questions for Jan: My data re-importing our own export (rows naming no round with a limit: skip with a reason, or relax?) and whether the streak/quarter achievements should count an unfinished day like the calendar does. Supersedes the "Unfinished results" and "How unfinished results appear elsewhere" sections of [round-results.md](round-results.md) where they differ — the differences are listed in [What changed against the earlier plan](#what-changed-against-the-earlier-plan).
 
 ## Goal
@@ -226,7 +233,8 @@ Considered including unfinished results in difficulty/skill, because dropping th
 - **Treating it as a censored observation** ("time > limit") is statistically right but means rewriting the baseline, difficulty and rating calculators around censored data for what is today 75 rows in 515,000.
 - **`finished_later_seconds` as a real time**: the solve was interrupted by the end of a round, often continued after a break; Jan already decided a later finish is not ranked.
 
-So: **excluded from every calculator, no change to `src/Services/PuzzleIntelligence/*`**. What this feature *improves* is the input: today those solves enter the calculators as a fake time equal to the limit (2 rows exactly at the limit, more near it) or as an interrupted total. With a proper place to record them they stop polluting. Revisit censored-data handling once there are a few hundred real rows — the data will then exist in a clean form.
+So: **excluded from every calculator, no change to `src/Services/PuzzleIntelligence/*`** *(superseded 2026-11-30 for the
+puzzle difficulty: censored first tries, see the status paragraph "Status puzzle difficulty" above)*. What this feature *improves* is the input: today those solves enter the calculators as a fake time equal to the limit (2 rows exactly at the limit, more near it) or as an interrupted total. With a proper place to record them they stop polluting. Revisit censored-data handling once there are a few hundred real rows — the data will then exist in a clean form.
 
 ## The form — behaviour
 

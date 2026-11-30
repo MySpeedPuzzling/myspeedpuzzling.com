@@ -34,6 +34,9 @@ final class SolvingTimeReadersAreClassifiedTest extends TestCase
 
     private const string PREDICTIONS = 'performance: stored predictions and the model features of timed attempts - unfinished results are excluded from every calculator (plan "Ratings, skill, difficulty"), nothing in src/Services/PuzzleIntelligence changes.';
 
+    // Jan, 2026-11-30 (#506): the puzzle difficulty counts an unfinished result as a censored first try
+    private const string CENSORED_DIFFICULTY = 'difficulty: the qualifying first attempts read timed rows only, as for every other calculator; an unfinished result with its time limit of a player without a timed solve of the puzzle is a censored first try of the puzzle difficulty alone (PlayerBaselineCalculator::censoredFirstAttemptsQuery(), docs/features/puzzle-intelligence/README.md "Unfinished results") - never a baseline, pace, skill, rating or the prediction fit.';
+
     private const string DATA_IMPORT = 'neutral: the spreadsheet import - matches the player\'s own results (by id, or day + time) so nothing is imported twice; an import never writes an unfinished result, and "nothing to wish for" (ImportNeverTwice::hasSolved()) leaves one out.';
 
     private const string PHOTOS = 'neutral: players\' finished-puzzle photo files and their analyses - no figure; an unfinished result\'s photo (not of a finished puzzle) is left out of the work list.';
@@ -55,7 +58,7 @@ final class SolvingTimeReadersAreClassifiedTest extends TestCase
         'MessageHandler/DeleteCompetitionSeriesHandler.php' => self::NEUTRAL,
         'MessageHandler/DeletePlayerHandler.php' => self::NEUTRAL,
         'MessageHandler/NotifyWhenPuzzleSolved.php' => 'history: favourites are told about the result (decision 5 of the plan) - labelled from step 2.',
-        'MessageHandler/RecalculateIncrementalPuzzleIntelligenceOnSolvingTimeChange.php' => self::PERFORMANCE,
+        'MessageHandler/RecalculateIncrementalPuzzleIntelligenceOnSolvingTimeChange.php' => 'performance: timed rows (`seconds_to_solve IS NOT NULL`) for the baseline and ratios; the puzzle difficulty it recomputes counts an unfinished result as a censored first try (PuzzleDifficultyCalculator, #506).',
         'MessageHandler/RemoveFromWishListWhenPuzzleSolved.php' => self::SOLVE_IN_PHP,
         'MessageHandler/SnapshotPlayerInsightsHandler.php' => self::PERFORMANCE,
         'Query/CountCompetitionResults.php' => 'history: "N results" of an event and per round counts the results its round pages list - an unfinished result is listed there (GetRoundResults), so it counts as a result of the event.',
@@ -178,11 +181,11 @@ final class SolvingTimeReadersAreClassifiedTest extends TestCase
         'Services/PuzzleIntelligence/Model/RepeatHistory.php' => self::PREDICTIONS,
         'Services/PuzzleIntelligence/Model/UnboxedFirstTries.php' => 'activity: "no earlier attempt" for an unboxed first try - an earlier unfinished attempt is an attempt (plan: nothing in src/Services/PuzzleIntelligence changes).',
         'Services/PuzzleIntelligence/MspRatingCalculator.php' => self::PREDICTIONS,
-        'Services/PuzzleIntelligence/PlayerBaselineCalculator.php' => self::PREDICTIONS,
+        'Services/PuzzleIntelligence/PlayerBaselineCalculator.php' => self::CENSORED_DIFFICULTY,
         'Services/PuzzleIntelligence/PlayerPaceHistoryWriter.php' => self::PREDICTIONS,
         'Services/PuzzleIntelligence/PlayerSkillCalculator.php' => self::PREDICTIONS,
-        'Services/PuzzleIntelligence/PredictionReconstructor.php' => self::PREDICTIONS,
-        'Services/PuzzleIntelligence/PuzzleIntelligenceRecalculator.php' => self::PREDICTIONS,
+        'Services/PuzzleIntelligence/PredictionReconstructor.php' => self::CENSORED_DIFFICULTY,
+        'Services/PuzzleIntelligence/PuzzleIntelligenceRecalculator.php' => self::CENSORED_DIFFICULTY,
         'Services/PuzzleIntelligence/RepeatResiduals.php' => self::PREDICTIONS,
         'Services/PuzzleIntelligence/StatisticalInputsSql.php' => self::PREDICTIONS,
         'Services/PuzzlingTeamMemberConversion.php' => self::NEUTRAL,

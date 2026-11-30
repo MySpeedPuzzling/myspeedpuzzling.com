@@ -162,14 +162,14 @@ readonly final class RecalculateIncrementalPuzzleIntelligenceOnSolvingTimeChange
     }
 
     /**
-     * @param array{difficulty_score: float|null, difficulty_tier: DifficultyTier|null, confidence: MetricConfidence, sample_size: int, indices_p25: float|null, indices_p75: float|null, sum_log_indices: float} $result
+     * @param array{difficulty_score: float|null, difficulty_tier: DifficultyTier|null, confidence: MetricConfidence, sample_size: int, indices_p25: float|null, indices_p75: float|null, sum_log_indices: float, censored_count: int, is_lower_bound: bool} $result
      */
     private function upsertDifficulty(string $puzzleId, array $result, \DateTimeImmutable $now): void
     {
         $this->connection->executeStatement("
-            INSERT INTO puzzle_difficulty (puzzle_id, difficulty_score, difficulty_tier, confidence, sample_size, indices_p25, indices_p75, sum_log_indices, prior_log, blend_prior_log, computed_at)
+            INSERT INTO puzzle_difficulty (puzzle_id, difficulty_score, difficulty_tier, confidence, sample_size, indices_p25, indices_p75, sum_log_indices, censored_count, is_lower_bound, prior_log, blend_prior_log, computed_at)
             VALUES (
-                :puzzleId, :score, :tier, :confidence, :sampleSize, :indicesP25, :indicesP75, :sumLogIndices,
+                :puzzleId, :score, :tier, :confidence, :sampleSize, :indicesP25, :indicesP75, :sumLogIndices, :censoredCount, :isLowerBound,
                 -- A new row carries the puzzle's priors of the last fit (PredictionModelRecalculator::syncDifficultyPriors())
                 (SELECT prior_log FROM difficulty_prior_puzzle WHERE puzzle_id = :puzzleId),
                 (SELECT blend_prior_log FROM difficulty_prior_puzzle WHERE puzzle_id = :puzzleId),
@@ -183,6 +183,8 @@ readonly final class RecalculateIncrementalPuzzleIntelligenceOnSolvingTimeChange
                 indices_p25 = EXCLUDED.indices_p25,
                 indices_p75 = EXCLUDED.indices_p75,
                 sum_log_indices = EXCLUDED.sum_log_indices,
+                censored_count = EXCLUDED.censored_count,
+                is_lower_bound = EXCLUDED.is_lower_bound,
                 computed_at = EXCLUDED.computed_at
         ", [
             'puzzleId' => $puzzleId,
@@ -193,6 +195,8 @@ readonly final class RecalculateIncrementalPuzzleIntelligenceOnSolvingTimeChange
             'indicesP25' => $result['indices_p25'],
             'indicesP75' => $result['indices_p75'],
             'sumLogIndices' => $result['sum_log_indices'],
+            'censoredCount' => $result['censored_count'],
+            'isLowerBound' => $result['is_lower_bound'] ? 'true' : 'false',
             'now' => $now->format('Y-m-d H:i:s'),
         ]);
     }

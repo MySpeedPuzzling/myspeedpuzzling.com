@@ -96,13 +96,23 @@ readonly final class PaceTimelineLoader
      * each), and every row of a solver without one (they need their other piece counts or their
      * first pace - a few, usually; aggregated per solver).
      *
-     * @return null|array{0: list<array{player_id: string, pieces_count: int|string, seconds_to_solve: int|string, solved_ts: float|int|string, tracked_ts: float|int|string}>, 1: PaceTimeline} null = the history is not built yet
+     * The censored first tries of the puzzle (unfinished results, PlayerBaselineCalculator::censoredFirstAttemptsQuery())
+     * come in the same statement, with their solvers' pace rows - the third element.
+     *
+     * @return null|array{0: list<array{player_id: string, pieces_count: int|string, seconds_to_solve: int|string, solved_ts: float|int|string, tracked_ts: float|int|string}>, 1: PaceTimeline, 2: list<array{player_id: string, pieces_count: int|string, time_limit_seconds: int|string, solved_ts: float|int|string, tracked_ts: float|int|string}>} null = the history is not built yet
      */
     public function forPuzzleFirstAttempts(string $puzzleId): null|array
     {
-        [$qualifying, $params, $types] = $this->baselineCalculator->qualifyingFirstAttemptsQuery(puzzleId: $puzzleId);
+        [$timed, $params, $types] = $this->baselineCalculator->qualifyingFirstAttemptsQuery(puzzleId: $puzzleId);
+        [$censored, $censoredParams] = $this->baselineCalculator->censoredFirstAttemptsQuery(puzzleId: $puzzleId);
+        $params += $censoredParams;
+        $qualifying = "
+            SELECT player_id, pieces_count, seconds_to_solve, NULL::int AS time_limit_seconds, solve_date, tracked_at FROM ({$timed}) timed_attempts
+            UNION ALL
+            SELECT player_id, pieces_count, NULL::int AS seconds_to_solve, time_limit_seconds, solve_date, tracked_at FROM ({$censored}) censored_attempts
+        ";
 
-        /** @var list<array{scaling_exponent: null|float|string, built: bool, player_id: null|string, pieces_count: null|int|string, seconds_to_solve: null|int|string, solved_ts: null|float|int|string, tracked_ts: null|float|int|string, pace_solved_ts: null|float|int|string, pace_tracked_ts: null|float|int|string, pace_baseline_seconds: null|int|string, all_rows: null|string}> $rows */
+        /** @var list<array{scaling_exponent: null|float|string, built: bool, player_id: null|string, pieces_count: null|int|string, seconds_to_solve: null|int|string, time_limit_seconds: null|int|string, solved_ts: null|float|int|string, tracked_ts: null|float|int|string, pace_solved_ts: null|float|int|string, pace_tracked_ts: null|float|int|string, pace_baseline_seconds: null|int|string, all_rows: null|string}> $rows */
         $rows = $this->connection->fetchAllAssociative("
             SELECT
                 b.id IS NOT NULL AS built,
@@ -110,6 +120,7 @@ readonly final class PaceTimelineLoader
                 q.player_id,
                 q.pieces_count,
                 q.seconds_to_solve,
+                q.time_limit_seconds,
                 EXTRACT(EPOCH FROM q.solve_date) AS solved_ts,
                 EXTRACT(EPOCH FROM q.tracked_at) AS tracked_ts,
                 EXTRACT(EPOCH FROM h.valid_from) AS pace_solved_ts,
@@ -145,19 +156,30 @@ readonly final class PaceTimelineLoader
 
         $timeline = new PaceTimeline($this->baselineCalculator, (float) $rows[0]['scaling_exponent']);
         $firstAttempts = [];
+        $censoredAttempts = [];
 
         foreach ($rows as $row) {
-            if ($row['player_id'] === null || $row['pieces_count'] === null || $row['seconds_to_solve'] === null || $row['solved_ts'] === null || $row['tracked_ts'] === null) {
+            if ($row['player_id'] === null || $row['pieces_count'] === null || ($row['seconds_to_solve'] === null && $row['time_limit_seconds'] === null) || $row['solved_ts'] === null || $row['tracked_ts'] === null) {
                 continue; // built, but the puzzle has no qualifying first attempt
             }
 
-            $firstAttempts[] = [
-                'player_id' => $row['player_id'],
-                'pieces_count' => $row['pieces_count'],
-                'seconds_to_solve' => $row['seconds_to_solve'],
-                'solved_ts' => $row['solved_ts'],
-                'tracked_ts' => $row['tracked_ts'],
-            ];
+            if ($row['seconds_to_solve'] !== null) {
+                $firstAttempts[] = [
+                    'player_id' => $row['player_id'],
+                    'pieces_count' => $row['pieces_count'],
+                    'seconds_to_solve' => $row['seconds_to_solve'],
+                    'solved_ts' => $row['solved_ts'],
+                    'tracked_ts' => $row['tracked_ts'],
+                ];
+            } else {
+                $censoredAttempts[] = [
+                    'player_id' => $row['player_id'],
+                    'pieces_count' => $row['pieces_count'],
+                    'time_limit_seconds' => $row['time_limit_seconds'],
+                    'solved_ts' => $row['solved_ts'],
+                    'tracked_ts' => $row['tracked_ts'],
+                ];
+            }
 
             if ($row['pace_baseline_seconds'] !== null && $row['pace_solved_ts'] !== null && $row['pace_tracked_ts'] !== null) {
                 $timeline->add($row['player_id'], (int) $row['pieces_count'], (float) $row['pace_solved_ts'], (float) $row['pace_tracked_ts'], (int) $row['pace_baseline_seconds']);
@@ -173,7 +195,7 @@ readonly final class PaceTimelineLoader
             }
         }
 
-        return [$firstAttempts, $timeline];
+        return [$firstAttempts, $timeline, $censoredAttempts];
     }
 
     /**

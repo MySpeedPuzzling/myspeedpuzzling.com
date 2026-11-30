@@ -1,0 +1,131 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\MessageHandler;
+
+use Psr\Clock\ClockInterface;
+use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Entity\ModerationEscalation;
+use SpeedPuzzling\Web\Exceptions\ModerationItemNotEscalatable;
+use SpeedPuzzling\Web\Exceptions\PlayerNotFound;
+use SpeedPuzzling\Web\Exceptions\PuzzleChangeRequestNotFound;
+use SpeedPuzzling\Web\Exceptions\PuzzleMergeRequestNotFound;
+use SpeedPuzzling\Web\Exceptions\PuzzleNotFound;
+use SpeedPuzzling\Web\Exceptions\SuspiciousTimeCaseNotFound;
+use SpeedPuzzling\Web\Message\EscalateModerationItem;
+use SpeedPuzzling\Web\Query\IsPuzzleKeptSecret;
+use SpeedPuzzling\Web\Repository\ModerationEscalationRepository;
+use SpeedPuzzling\Web\Repository\PlayerRepository;
+use SpeedPuzzling\Web\Repository\PuzzleChangeRequestRepository;
+use SpeedPuzzling\Web\Repository\PuzzleMergeRequestRepository;
+use SpeedPuzzling\Web\Repository\PuzzleRepository;
+use SpeedPuzzling\Web\Repository\SuspiciousTimeCaseRepository;
+use SpeedPuzzling\Web\Value\EscalationSubject;
+use SpeedPuzzling\Web\Value\PuzzleReportStatus;
+use Symfony\Component\Messenger\Attribute\AsMessageHandler;
+
+/**
+ * Passes an item to the team (docs/features/moderation-escalation.md). Only an item that still waits for a decision,
+ * not one with the team already, and only by a moderator - an admin decides it right away. A puzzle a competition
+ * keeps secret is answered like an unknown one (moderators never see it).
+ */
+#[AsMessageHandler]
+readonly final class EscalateModerationItemHandler
+{
+    public function __construct(
+        private ModerationEscalationRepository $moderationEscalationRepository,
+        private PlayerRepository $playerRepository,
+        private PuzzleChangeRequestRepository $puzzleChangeRequestRepository,
+        private PuzzleMergeRequestRepository $puzzleMergeRequestRepository,
+        private PuzzleRepository $puzzleRepository,
+        private SuspiciousTimeCaseRepository $suspiciousTimeCaseRepository,
+        private IsPuzzleKeptSecret $isPuzzleKeptSecret,
+        private ClockInterface $clock,
+    ) {
+    }
+
+    /**
+     * @throws ModerationItemNotEscalatable
+     * @throws PlayerNotFound
+     * @throws PuzzleChangeRequestNotFound
+     * @throws PuzzleMergeRequestNotFound
+     * @throws PuzzleNotFound
+     * @throws SuspiciousTimeCaseNotFound
+     */
+    public function __invoke(EscalateModerationItem $message): void
+    {
+        $moderator = $this->playerRepository->get($message->moderatorId);
+
+        if ($moderator->isAdmin) {
+            throw new ModerationItemNotEscalatable('An admin decides it - there is nobody to pass it to.');
+        }
+
+        $puzzleId = $this->waitingItemPuzzleId($message->subject, $message->subjectId);
+
+        if ($puzzleId !== null && $this->isPuzzleKeptSecret->byId($puzzleId)) {
+            throw new PuzzleNotFound();
+        }
+
+        if ($this->moderationEscalationRepository->findOpen($message->subject, $message->subjectId) !== null) {
+            throw new ModerationItemNotEscalatable('It is with the team already.');
+        }
+
+        $note = $message->note !== null ? trim($message->note) : null;
+
+        $this->moderationEscalationRepository->save(new ModerationEscalation(
+            id: Uuid::fromString($message->escalationId),
+            subject: $message->subject,
+            subjectId: Uuid::fromString(strtolower($message->subjectId)),
+            escalatedBy: $moderator,
+            escalatedAt: $this->clock->now(),
+            note: $note !== '' ? $note : null,
+        ));
+    }
+
+    /**
+     * The puzzle of an item that still waits for a decision (null when it has none) - refused when it waits no more.
+     *
+     * @throws ModerationItemNotEscalatable
+     */
+    private function waitingItemPuzzleId(EscalationSubject $subject, string $subjectId): null|string
+    {
+        switch ($subject) {
+            case EscalationSubject::ChangeRequest:
+                $changeRequest = $this->puzzleChangeRequestRepository->get($subjectId);
+
+                if ($changeRequest->status !== PuzzleReportStatus::Pending) {
+                    throw new ModerationItemNotEscalatable('It was decided meanwhile.');
+                }
+
+                return $changeRequest->puzzle->id->toString();
+
+            case EscalationSubject::MergeRequest:
+                $mergeRequest = $this->puzzleMergeRequestRepository->get($subjectId);
+
+                if ($mergeRequest->status !== PuzzleReportStatus::Pending) {
+                    throw new ModerationItemNotEscalatable('It was decided meanwhile.');
+                }
+
+                return $mergeRequest->sourcePuzzle?->id->toString();
+
+            case EscalationSubject::PuzzleApproval:
+                $puzzle = $this->puzzleRepository->get($subjectId);
+
+                if ($puzzle->approved) {
+                    throw new ModerationItemNotEscalatable('It was approved meanwhile.');
+                }
+
+                return $puzzle->id->toString();
+
+            case EscalationSubject::TimeCase:
+                $case = $this->suspiciousTimeCaseRepository->get($subjectId);
+
+                if ($case->isPending() === false) {
+                    throw new ModerationItemNotEscalatable('It was decided meanwhile.');
+                }
+
+                return $case->time->puzzle->id->toString();
+        }
+    }
+}

@@ -8,8 +8,14 @@
 {% set status = case.status.value %}
 {% set group_label = case.puzzlersCount == 2 ? 'Pair' : 'Team of ' ~ case.puzzlersCount %}
 {% set player_label = case.playerName ?? ('#' ~ case.playerCode) %}
+{% import 'admin/_escalation.html.twig' as escalation_ui %}
+{# Passed to the team by a moderator ("Not sure", docs/features/moderation-escalation.md) - only an admin decides it #}
+{% set escalation = escalations[case.caseId] ?? null %}
+{% set with_the_team = status == 'pending' and escalation is not null and escalation.isOpen() %}
+{% set locked = with_the_team and not is_granted('ADMIN_ACCESS') %}
 {# A pending case is decided here - unless its time changed since the scan (the next scan judges the new entry) #}
-{% set deciding = status == 'pending' and not case.isEditedSinceScan %}
+{% set deciding = status == 'pending' and not case.isEditedSinceScan and not locked %}
+{% set can_escalate = deciding and not with_the_team and not is_granted('ADMIN_ACCESS') %}
 {% set shown_reasons = case.reasons|filter(reason => reason.code.isShownToPlayer) %}
 {% set hidden_reasons = case.reasons|filter(reason => not reason.code.isShownToPlayer) %}
 {% set source_texts = {
@@ -153,6 +159,10 @@
             </div>
         {% endif %}
 
+        {% if status == 'pending' %}
+            {{ escalation_ui.banner(escalation, app.request.requestUri) }}
+        {% endif %}
+
         {% if deciding %}
             <form method="post" action="{{ path('admin_time_verification_mark', {caseId: case.caseId}) }}" data-turbo="false">
                 {{ case_form_fields }}
@@ -294,6 +304,12 @@
                             </button>
                             <div class="form-text" id="trust-help-{{ case.caseId }}">Counts as before, never raised again.</div>
                         </div>
+                        {% if can_escalate %}
+                            <div class="tv-action">
+                                {{ escalation_ui.button('not-sure-' ~ case.caseId, 'tv-decision') }}
+                                <div class="form-text">Hard to tell? An admin takes a closer look.</div>
+                            </div>
+                        {% endif %}
                     </div>
                 </div>
             </form>
@@ -301,6 +317,9 @@
                 {{ case_form_fields }}
                 <input type="hidden" name="status" value="pending">
             </form>
+            {% if can_escalate %}
+                {{ escalation_ui.modal('not-sure-' ~ case.caseId, path('admin_escalate_time_case', {subjectId: case.caseId}), case.caseId, app.request.requestUri) }}
+            {% endif %}
         {% endif %}
 
         {% if status != 'pending' %}

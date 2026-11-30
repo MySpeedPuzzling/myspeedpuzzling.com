@@ -12,6 +12,8 @@ use SpeedPuzzling\Web\Entity\Player;
 use SpeedPuzzling\Web\Entity\PuzzleSolvingTime;
 use SpeedPuzzling\Web\Entity\SuspiciousTimeCase;
 use SpeedPuzzling\Web\Message\DecideImportTimeCases;
+use SpeedPuzzling\Web\Message\EscalateModerationItem;
+use SpeedPuzzling\Web\Message\GrantModeratorRole;
 use SpeedPuzzling\Web\Message\NotifySuspiciousTimes;
 use SpeedPuzzling\Web\Query\GetResultReviewEmails;
 use SpeedPuzzling\Web\Services\DuplicateResults\ResultReviewEmailComposer;
@@ -22,6 +24,7 @@ use SpeedPuzzling\Web\Tests\MessageHandler\DataImport\ImportAddingScenario;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Value\DataImportUndoScope;
+use SpeedPuzzling\Web\Value\EscalationSubject;
 use SpeedPuzzling\Web\Value\ExpectedTimeSource;
 use SpeedPuzzling\Web\Value\SuspicionAssessment;
 use SpeedPuzzling\Web\Value\SuspicionCheckOutcome;
@@ -171,6 +174,25 @@ final class TimeVerificationImportCardsTest extends WebTestCase
         TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
         $this->browser->request('POST', '/admin/time-verification/imports/' . $scenario['batch'] . '/mark', $fields);
         self::assertResponseStatusCodeSame(403);
+    }
+
+    public function testATimeAModeratorPassedToTheTeamIsLeftOutOfTheirDecisionForTheCard(): void
+    {
+        // docs/features/moderation-escalation.md: only an admin decides a case that is with the team
+        $scenario = $this->importWithRaisedResults('cardteam', importedSeconds: [1000, 1010], raised: 2);
+        $bus = self::getContainer()->get(MessageBusInterface::class);
+        $bus->dispatch(new GrantModeratorRole(PlayerFixture::PLAYER_REGULAR));
+        $bus->dispatch(new EscalateModerationItem(Uuid::uuid7()->toString(), EscalationSubject::TimeCase, $scenario['cases'][0], PlayerFixture::PLAYER_REGULAR, null));
+
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
+        $card = $this->browser->request('GET', '/admin/time-verification')->filter('[data-testid="time-verification-import-card"][data-batch-id="' . $scenario['batch'] . '"]');
+        $this->browser->request('POST', '/admin/time-verification/imports/' . $scenario['batch'] . '/trust', self::hidden($card->filter('form[action$="/trust"]')));
+        self::assertResponseRedirects();
+
+        self::assertSame(
+            ['pending', 'trusted'],
+            array_map(fn (string $caseId): mixed => $this->database->fetchOne('SELECT status FROM suspicious_time_case WHERE id = :id', ['id' => $caseId]), $scenario['cases']),
+        );
     }
 
     public function testMarkAllSetsThemAsideWithTheNoteAndThePlayerIsToldOnceForTheGroup(): void

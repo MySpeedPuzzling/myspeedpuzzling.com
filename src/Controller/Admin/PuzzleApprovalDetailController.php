@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Controller\Admin;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Exceptions\InvalidPuzzleApproval;
 use SpeedPuzzling\Web\Exceptions\InvalidPuzzleValues;
+use SpeedPuzzling\Web\Exceptions\ModerationItemWithTheTeam;
 use SpeedPuzzling\Web\Exceptions\PuzzleAlreadyApproved;
 use SpeedPuzzling\Web\Exceptions\PuzzleChangedMeanwhile;
 use SpeedPuzzling\Web\Exceptions\PuzzleIsStillSecret;
@@ -14,11 +15,14 @@ use SpeedPuzzling\Web\Exceptions\PuzzleNotFound;
 use SpeedPuzzling\Web\FormData\ApprovePuzzleFormData;
 use SpeedPuzzling\Web\FormType\ApprovePuzzleFormType;
 use SpeedPuzzling\Web\Message\ApprovePuzzle;
+use SpeedPuzzling\Web\Query\GetModerationEscalations;
 use SpeedPuzzling\Web\Query\GetPuzzleApprovals;
 use SpeedPuzzling\Web\Results\BrandSuggestion;
+use SpeedPuzzling\Web\Security\AdminAccessVoter;
 use SpeedPuzzling\Web\Security\PuzzleModerationVoter;
 use SpeedPuzzling\Web\Services\PhotoStash\FormPhotoStash;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
+use SpeedPuzzling\Web\Value\EscalationSubject;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormError;
 use Symfony\Component\HttpFoundation\Request;
@@ -34,6 +38,9 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * if it is one of them), and the approval - its record with the moderator's corrections, a new photo included, and
  * its brand settled. The form posts back here, so a refused one comes back with what was typed (FormPhotoStash
  * keeps the photo).
+ *
+ * A puzzle a moderator passed to the team ("Not sure", docs/features/moderation-escalation.md) shows a moderator
+ * everything read-only - only an admin approves or merges it.
  */
 final class PuzzleApprovalDetailController extends AbstractController
 {
@@ -43,6 +50,7 @@ final class PuzzleApprovalDetailController extends AbstractController
         private readonly MessageBusInterface $messageBus,
         private readonly TranslatorInterface $translator,
         private readonly FormPhotoStash $formPhotoStash,
+        private readonly GetModerationEscalations $getModerationEscalations,
     ) {
     }
 
@@ -71,13 +79,27 @@ final class PuzzleApprovalDetailController extends AbstractController
             array_map(static fn (BrandSuggestion $suggestion): string => $suggestion->manufacturerId, $brandSuggestions),
         );
 
+        $isAdmin = $this->isGranted(AdminAccessVoter::ADMIN_ACCESS);
+        // Passed to the team ("Not sure") - a moderator only looks
+        $escalation = $puzzle->approved ? null : $this->getModerationEscalations->latestOf(EscalationSubject::PuzzleApproval, $puzzleId);
+        $locked = $escalation?->isOpen() === true && $isAdmin === false;
+
         $parameters = [
             'puzzle' => $puzzle,
             'similar_puzzles' => $similarPuzzles,
             'brand_suggestions' => $brandSuggestions,
             'form' => null,
             'kept_photos' => [],
+            'escalation' => $escalation,
+            'locked' => $locked,
+            'can_escalate' => $puzzle->approved === false && $isAdmin === false && $escalation?->isOpen() !== true,
         ];
+
+        if ($locked && $request->isMethod('POST')) {
+            $this->addFlash('warning', (new ModerationItemWithTheTeam())->getMessage());
+
+            return $this->redirectToRoute('admin_puzzle_approval_detail', ['puzzleId' => $puzzleId], Response::HTTP_SEE_OTHER);
+        }
 
         if ($puzzle->approved) {
             return $this->render('admin/puzzle_approval_detail.html.twig', $parameters);
@@ -127,6 +149,12 @@ final class PuzzleApprovalDetailController extends AbstractController
             } catch (PuzzleChangedMeanwhile) {
                 // The form keeps what was typed - and the version it was loaded with, so it stays refused until reloaded
                 $form->addError(new FormError($this->translator->trans('puzzle_names.record_changed_meanwhile')));
+            } catch (ModerationItemWithTheTeam $exception) {
+                // Another moderator passed it to the team while this page was open
+                $this->formPhotoStash->forget($restoredPhotos, $player->playerId);
+                $this->addFlash('warning', $exception->getMessage());
+
+                return $this->redirectToRoute('admin_puzzle_approval_detail', ['puzzleId' => $puzzleId], Response::HTTP_SEE_OTHER);
             } catch (InvalidPuzzleValues $exception) {
                 $form->addError(new FormError($exception->getMessage()));
             } catch (HandlerFailedException $exception) {

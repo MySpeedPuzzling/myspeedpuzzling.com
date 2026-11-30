@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\MessageHandler;
 
+use SpeedPuzzling\Web\Exceptions\ModerationItemWithTheTeam;
+use SpeedPuzzling\Web\Value\EscalationSubject;
+use SpeedPuzzling\Web\Services\ModerationEscalationGuard;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
@@ -25,6 +28,7 @@ readonly final class RejectPuzzleMergeRequestHandler
 {
     public function __construct(
         private PuzzleMergeRequestRepository $puzzleMergeRequestRepository,
+        private ModerationEscalationGuard $moderationEscalationGuard,
         private PlayerRepository $playerRepository,
         private EntityManagerInterface $entityManager,
         private ClockInterface $clock,
@@ -36,11 +40,14 @@ readonly final class RejectPuzzleMergeRequestHandler
     /**
      * @throws PuzzleMergeRequestNotFound
      * @throws PlayerNotFound
+     * @throws ModerationItemWithTheTeam
      */
     public function __invoke(RejectPuzzleMergeRequest $message): void
     {
         $mergeRequest = $this->puzzleMergeRequestRepository->get($message->mergeRequestId);
         $reviewer = $this->playerRepository->get($message->reviewerId);
+        // Passed to the team by a moderator ("Not sure") - only an admin decides it now
+        $this->moderationEscalationGuard->assertDecidable(EscalationSubject::MergeRequest, $message->mergeRequestId, $reviewer, $message->decisionSource);
 
         $mergeRequest->reject($reviewer, $this->clock->now(), $message->rejectionReason);
 

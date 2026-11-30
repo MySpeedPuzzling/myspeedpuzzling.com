@@ -1,0 +1,135 @@
+{% extends 'base.html.twig' %}
+
+{% import 'admin/_puzzle_macros.html.twig' as macros %}
+
+{% block title %}Passed to the team{% endblock %}
+
+{#
+    "Passed to the team" (docs/features/moderation-escalation.md, EscalationsController): what the moderators were not
+    sure about. Waiting = an admin decides it (or hands it back with a note); Answered = what came of it - the
+    decision and its note, or the admin's note when handed back. Admins and moderators, English only.
+#}
+{% macro item_url(item) %}
+    {%- set subject = item.escalation.subject.value -%}
+    {%- set id = item.escalation.subjectId -%}
+    {%- if subject == 'change_request' -%}
+        {{ path('admin_puzzle_change_request_detail', {id: id}) }}
+    {%- elseif subject == 'merge_request' -%}
+        {{ path('admin_puzzle_merge_request_detail', {id: id}) }}
+    {%- elseif subject == 'puzzle_approval' -%}
+        {{ item.itemStatus == 'gone' ? '' : path('admin_puzzle_approval_detail', {puzzleId: id}) }}
+    {%- else -%}
+        {{ item.itemStatus == 'gone' ? '' : path('admin_time_verification', {case: id}) }}
+    {%- endif -%}
+{% endmacro %}
+
+{% block content %}
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+        <h1 class="h3 mb-0">Passed to the team</h1>
+        <a class="small" href="{{ path('moderator_guide') }}#help">How "Not sure" works</a>
+    </div>
+    <p class="text-muted mb-4">
+        What moderators were not sure about. While an item is with the team only an admin decides it - it stays in its
+        queue, marked <span class="badge bg-dark">With the team</span>.
+        {% if is_granted('ADMIN_ACCESS') %}
+            Decide it as usual on its page, or hand it back to the moderators with a hint.
+        {% else %}
+            Under <em>Answered</em> you see what the team decided and why - the best way to learn the hard cases.
+        {% endif %}
+    </p>
+
+    <ul class="nav nav-tabs mb-3">
+        <li class="nav-item">
+            <a class="nav-link {{ tab == 'waiting' ? 'active' }}" href="{{ path('admin_escalations') }}" {% if tab == 'waiting' %}aria-current="page"{% endif %}>
+                Waiting for the team
+                <span class="badge {{ waiting_count > 0 ? 'bg-warning text-dark' : 'bg-success' }} ms-1">{{ waiting_count }}</span>
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link {{ tab == 'answered' ? 'active' }}" href="{{ path('admin_escalations', {tab: 'answered'}) }}" {% if tab == 'answered' %}aria-current="page"{% endif %}>
+                Answered
+            </a>
+        </li>
+    </ul>
+
+    {% if items is empty %}
+        <div class="alert alert-light border">
+            {{ tab == 'waiting' ? 'Nothing waits for the team.' : 'Nothing answered yet.' }}
+        </div>
+    {% else %}
+        <div class="card shadow">
+            <div class="list-group list-group-flush">
+                {% for item in items %}
+                    {% set escalation = item.escalation %}
+                    {% set url = _self.item_url(item)|trim %}
+                    <div class="list-group-item py-3" data-testid="escalation-item">
+                        <div class="d-flex gap-3">
+                            <div class="flex-shrink-0 text-center" style="width: 56px;">
+                                {% if item.puzzleImage %}
+                                    <img src="{{ item.puzzleImage|puzzle_image('puzzle_small') }}" alt="" class="rounded" style="max-height: 56px; max-width: 56px;" loading="lazy">
+                                {% else %}
+                                    <i class="bi bi-puzzle text-muted fs-3" aria-hidden="true"></i>
+                                {% endif %}
+                            </div>
+                            <div class="flex-grow-1 min-w-0">
+                                <div class="d-flex flex-wrap align-items-center gap-2">
+                                    <span class="badge bg-light text-dark border">{{ escalation.subject.label() }}</span>
+                                    {% if url %}
+                                        <a href="{{ url }}" class="fw-semibold text-break">{{ item.puzzleName ?? 'A puzzle that no longer exists' }}</a>
+                                    {% else %}
+                                        <span class="fw-semibold text-break">{{ item.puzzleName ?? 'A puzzle that no longer exists' }}</span>
+                                    {% endif %}
+                                    <span class="badge {{ item.isWaitingForTeam() ? 'bg-dark' : (item.itemStatus == 'pending' ? 'bg-info text-dark' : 'bg-secondary') }}" data-role="outcome">{{ item.outcomeLabel() }}</span>
+                                </div>
+
+                                <div class="small text-muted mt-1 text-break">
+                                    Passed on by
+                                    {% if escalation.escalatedById %}
+                                        {{ macros.player(escalation.escalatedById, escalation.escalatedByName, escalation.escalatedByCode) }}
+                                    {% else %}
+                                        {{ escalation.escalatedByLabel() }}
+                                    {% endif %}
+                                    &bull; <time datetime="{{ escalation.escalatedAt|date('c') }}" title="{{ escalation.escalatedAt|date('Y-m-d H:i') }} UTC">{{ escalation.escalatedAt|ago }}</time>
+                                </div>
+                                {% if escalation.note %}
+                                    <div class="small mt-1 fst-italic text-break" data-role="escalation-note">“{{ escalation.note }}”</div>
+                                {% endif %}
+
+                                {% if escalation.returnedAt is not null %}
+                                    <div class="small mt-2 text-break" data-role="return-note">
+                                        <i class="bi bi-reply-fill me-1" aria-hidden="true"></i>
+                                        Handed back by {{ escalation.returnedByName ?? 'an admin' }} {{ escalation.returnedAt|ago }}:
+                                        <span class="fst-italic">“{{ escalation.returnNote }}”</span>
+                                    </div>
+                                {% elseif not item.isWaitingForTeam() and item.itemStatus != 'pending' %}
+                                    <div class="small mt-2 text-break" data-role="decision">
+                                        <i class="bi bi-check2-circle me-1" aria-hidden="true"></i>
+                                        {{ item.outcomeLabel() }}{% if item.decidedByName %} by {{ item.decidedByName }}{% endif %}
+                                        {%- if item.decisionNote %}: <span class="fst-italic">“{{ item.decisionNote }}”</span>{% else %}.{% endif %}
+                                    </div>
+                                {% endif %}
+
+                                {% if is_granted('ADMIN_ACCESS') and item.isWaitingForTeam() %}
+                                    <div class="d-flex flex-wrap gap-2 mt-2">
+                                        {% if url %}<a class="btn btn-sm btn-primary" href="{{ url }}">Decide</a>{% endif %}
+                                        <details>
+                                            <summary class="btn btn-sm btn-outline-secondary">Back to moderators</summary>
+                                            <form method="post" action="{{ path('admin_escalation_return', {escalationId: escalation.escalationId}) }}" class="mt-2" data-turbo="false">
+                                                <input type="hidden" name="_token" value="{{ csrf_token('escalation-return-' ~ escalation.escalationId) }}">
+                                                <input type="hidden" name="return" value="{{ path('admin_escalations') }}">
+                                                <label class="form-label small mb-1" for="return-note-{{ escalation.escalationId }}">Note for the moderators - how to decide it (required)</label>
+                                                <textarea class="form-control form-control-sm mb-2" id="return-note-{{ escalation.escalationId }}" name="note" rows="2" required
+                                                          maxlength="{{ constant('SpeedPuzzling\\Web\\Controller\\Admin\\Escalations\\ReturnEscalationToModeratorsController::NOTE_MAX_LENGTH') }}"></textarea>
+                                                <button type="submit" class="btn btn-sm btn-outline-dark">Hand back to the moderators</button>
+                                            </form>
+                                        </details>
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+    {% endif %}
+{% endblock %}

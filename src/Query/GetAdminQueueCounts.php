@@ -29,6 +29,8 @@ use SpeedPuzzling\Web\Value\SuspiciousTimeCaseStatus;
  * - OAuth2 requests: pending
  * - duplicate results: open strong "possible duplicate puzzles" signals - what an admin acts on there; duplicate cases
  *   are for the players to decide
+ * - passed to the team (admins only): what moderators were not sure about and still waits for an admin
+ *   (GetModerationEscalations::countWaitingForTeam(), a second statement - docs/features/moderation-escalation.md)
  *
  * Measured on production 2026-10-08: ~15 ms for all of them, all but ~1 ms from two scans of every puzzle (the merge
  * requests' secrecy check and the unapproved puzzles); with custom_puzzle_hidden + custom_puzzle_unapproved
@@ -39,6 +41,7 @@ readonly final class GetAdminQueueCounts
     public function __construct(
         private Connection $database,
         private ClockInterface $clock,
+        private GetModerationEscalations $getModerationEscalations,
     ) {
     }
 
@@ -99,6 +102,7 @@ SQL;
             competitionApprovals: $row['competition_approvals'] !== null ? (int) $row['competition_approvals'] : null,
             oauth2Requests: $row['oauth2_requests'] !== null ? (int) $row['oauth2_requests'] : null,
             duplicatePuzzleSignals: $row['duplicate_puzzle_signals'] !== null ? (int) $row['duplicate_puzzle_signals'] : null,
+            escalations: $isAdmin ? $this->getModerationEscalations->countWaitingForTeam() : null,
         );
     }
 }

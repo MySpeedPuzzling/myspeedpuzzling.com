@@ -157,6 +157,7 @@ final class TrackerlessTimeQueryCoverageTest extends TestCase
         'Query/GetSuggestedPlayers.php' => self::OWN,
         'Query/GetSuspicionEntryFacts.php' => self::OWN,
         'Query/GetSuspiciousTimeCaseDetail.php' => self::ADMIN,
+        'Query/GetModerationEscalations.php' => 'Joins a time verification case\'s time only for its puzzle (name, picture) on "Passed to the team" - no player of the time is read.',
         'Query/GetSuspiciousTimeEvidence.php' => self::ADMIN,
         'Query/GetSuspiciousTimeQueue.php' => self::ADMIN,
         'Query/GetSuspiciousTimeReferences.php' => self::COUNTS,

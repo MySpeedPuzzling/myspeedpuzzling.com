@@ -6,7 +6,11 @@ namespace SpeedPuzzling\Web\Controller\Admin;
 
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Exceptions\PuzzleIsStillSecret;
+use SpeedPuzzling\Web\Exceptions\ModerationItemWithTheTeam;
 use SpeedPuzzling\Web\Exceptions\PuzzleNotFound;
+use SpeedPuzzling\Web\Security\AdminAccessVoter;
+use SpeedPuzzling\Web\Value\EscalationSubject;
+use SpeedPuzzling\Web\Repository\ModerationEscalationRepository;
 use SpeedPuzzling\Web\Query\IsPuzzleKeptSecret;
 use SpeedPuzzling\Web\Message\SubmitPuzzleMergeRequest;
 use SpeedPuzzling\Web\Repository\PuzzleRepository;
@@ -26,6 +30,9 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * moderator as reporter (and the language of the new puzzle's name, when given)
  * and opens it in the existing merge review, where the merged values are
  * settled and every solving time moves to the survivor.
+ *
+ * Not for a moderator while the new puzzle is with the team ("Not sure", docs/features/moderation-escalation.md) -
+ * merging it would decide it.
  */
 final class MergeUnapprovedPuzzleController extends AbstractController
 {
@@ -35,6 +42,7 @@ final class MergeUnapprovedPuzzleController extends AbstractController
         private readonly PuzzleRepository $puzzleRepository,
         private readonly TranslatorInterface $translator,
         private readonly IsPuzzleKeptSecret $isPuzzleKeptSecret,
+        private readonly ModerationEscalationRepository $moderationEscalationRepository,
     ) {
     }
 
@@ -54,6 +62,15 @@ final class MergeUnapprovedPuzzleController extends AbstractController
 
         if (!$this->isCsrfTokenValid('merge-puzzle-' . $puzzleId, $request->request->getString('_token'))) {
             throw $this->createAccessDeniedException();
+        }
+
+        if (
+            $this->isGranted(AdminAccessVoter::ADMIN_ACCESS) === false
+            && $this->moderationEscalationRepository->findOpen(EscalationSubject::PuzzleApproval, $puzzleId) !== null
+        ) {
+            $this->addFlash('warning', (new ModerationItemWithTheTeam())->getMessage());
+
+            return $this->redirectToRoute('admin_puzzle_approval_detail', ['puzzleId' => $puzzleId], Response::HTTP_SEE_OTHER);
         }
 
         // Accepts a bare id or anything containing one - a pasted puzzle URL

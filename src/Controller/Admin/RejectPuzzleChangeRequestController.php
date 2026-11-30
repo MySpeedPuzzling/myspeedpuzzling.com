@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Controller\Admin;
 
 use SpeedPuzzling\Web\Exceptions\PuzzleChangeRequestAlreadyReviewed;
 use SpeedPuzzling\Web\Exceptions\PuzzleChangeRequestNotFound;
+use SpeedPuzzling\Web\Exceptions\ModerationItemWithTheTeam;
 use SpeedPuzzling\Web\Message\RejectPuzzleChangeRequest;
 use SpeedPuzzling\Web\Query\GetPuzzleChangeRequests;
 use SpeedPuzzling\Web\Security\PuzzleModerationVoter;
@@ -67,6 +68,11 @@ final class RejectPuzzleChangeRequestController extends AbstractController
             $this->addFlash('warning', $this->translator->trans('admin.puzzle_change_request.already_reviewed'));
 
             return $this->redirectToRoute('admin_puzzle_change_request_detail', ['id' => $id]);
+        } catch (ModerationItemWithTheTeam $exception) {
+            // A moderator passed it to the team ("Not sure") - only an admin decides it now
+            $this->addFlash('warning', $exception->getMessage());
+
+            return $this->redirectToRoute('admin_puzzle_change_request_detail', ['id' => $id], Response::HTTP_SEE_OTHER);
         }
 
         $this->addFlash('success', $this->translator->trans('admin.puzzle_change_request.rejected'));

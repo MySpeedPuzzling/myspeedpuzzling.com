@@ -1,0 +1,109 @@
+{#
+    "Not sure" - a moderator passes a review to the team (docs/features/moderation-escalation.md). English only, like the
+    review pages. Import as `escalation_ui`:
+
+    - banner(escalation, return_url): what the item's latest escalation says - "With the team" while open (an admin also
+      gets "Back to moderators" with a note), "Back from the team" with the admin's note once handed back. Renders
+      nothing without an escalation. Place it outside any other form (it holds a form of its own).
+    - button(modal_id): the "Not sure" button that opens the modal - may sit inside a review form (type="button").
+    - modal(modal_id, action, subject_id, return_url): the modal with the optional note. Place it outside any other form.
+
+    The controller decides who may do what: `locked` (with the team and the viewer no admin - nothing to decide) and
+    `can_escalate` (a moderator, the item waiting and not with the team) - GetModerationEscalations::latestOf().
+#}
+
+{% macro banner(escalation, return_url) %}
+    {% if escalation is not null %}
+        {% if escalation.isOpen() %}
+            <div class="alert alert-warning text-break" data-role="with-the-team">
+                <div class="d-flex gap-2">
+                    <i class="bi bi-people-fill flex-shrink-0 mt-1" aria-hidden="true"></i>
+                    <div class="min-w-0 flex-grow-1">
+                        <strong>With the team.</strong>
+                        {{ escalation.escalatedByLabel() }} was not sure and passed this on
+                        <time datetime="{{ escalation.escalatedAt|date('c') }}" title="{{ escalation.escalatedAt|date('Y-m-d H:i') }} UTC">{{ escalation.escalatedAt|ago }}</time>.
+                        {% if is_granted('ADMIN_ACCESS') %}
+                            Decide it as usual, or hand it back to the moderators with a hint.
+                        {% else %}
+                            Only an admin decides it now.
+                        {% endif %}
+                        {% if escalation.note %}
+                            <div class="mt-1 fst-italic" data-role="escalation-note">“{{ escalation.note }}”</div>
+                        {% endif %}
+
+                        {% if is_granted('ADMIN_ACCESS') %}
+                            <details class="mt-2">
+                                <summary class="small">Back to moderators</summary>
+                                <form method="post" action="{{ path('admin_escalation_return', {escalationId: escalation.escalationId}) }}" class="mt-2" data-turbo="false">
+                                    <input type="hidden" name="_token" value="{{ csrf_token('escalation-return-' ~ escalation.escalationId) }}">
+                                    {% if return_url %}<input type="hidden" name="return" value="{{ return_url }}">{% endif %}
+                                    <label class="form-label small mb-1" for="return-note-{{ escalation.escalationId }}">Note for the moderators - how to decide it (required)</label>
+                                    <textarea class="form-control form-control-sm mb-2" id="return-note-{{ escalation.escalationId }}" name="note" rows="2" required
+                                              maxlength="{{ constant('SpeedPuzzling\\Web\\Controller\\Admin\\Escalations\\ReturnEscalationToModeratorsController::NOTE_MAX_LENGTH') }}"></textarea>
+                                    <button type="submit" class="btn btn-sm btn-outline-dark">Hand back to the moderators</button>
+                                </form>
+                            </details>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        {% else %}
+            <div class="alert alert-info text-break" data-role="back-from-the-team">
+                <div class="d-flex gap-2">
+                    <i class="bi bi-reply-fill flex-shrink-0 mt-1" aria-hidden="true"></i>
+                    <div class="min-w-0">
+                        <strong>Back from the team.</strong>
+                        {{ escalation.escalatedByLabel() }} passed this on {{ escalation.escalatedAt|ago }};
+                        {{ escalation.returnedByName ?? 'an admin' }} handed it back {{ escalation.returnedAt|ago }}:
+                        <div class="mt-1 fst-italic" data-role="return-note">“{{ escalation.returnNote }}”</div>
+                    </div>
+                </div>
+            </div>
+        {% endif %}
+    {% endif %}
+{% endmacro %}
+
+{% macro button(modal_id, extra_class = '') %}
+    <button type="button"
+            class="btn btn-outline-secondary {{ extra_class }}"
+            data-bs-toggle="modal"
+            data-bs-target="#{{ modal_id }}"
+            data-role="not-sure">
+        <i class="bi bi-question-circle me-1" aria-hidden="true"></i> Not sure
+    </button>
+{% endmacro %}
+
+{% macro modal(modal_id, action, subject_id, return_url) %}
+    <div class="modal fade" id="{{ modal_id }}" tabindex="-1" aria-labelledby="{{ modal_id }}-title">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <form action="{{ action }}" method="post" data-turbo="false">
+                    <input type="hidden" name="_token" value="{{ csrf_token('not-sure-' ~ subject_id) }}">
+                    {% if return_url %}<input type="hidden" name="return" value="{{ return_url }}">{% endif %}
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="{{ modal_id }}-title">Pass this to the team?</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <p class="small mb-3">
+                            Simona or Jan will take a closer look. It stays in the queue marked <strong>With the team</strong>,
+                            but only an admin can decide it from now on. You will find what they decided under
+                            <a href="{{ path('admin_escalations', {tab: 'answered'}) }}">Passed to the team</a>.
+                        </p>
+                        <label class="form-label small mb-1" for="{{ modal_id }}-note">What makes it unclear? (optional)</label>
+                        <textarea class="form-control"
+                                  id="{{ modal_id }}-note"
+                                  name="note"
+                                  rows="3"
+                                  maxlength="{{ constant('SpeedPuzzling\\Web\\Controller\\Admin\\Escalations\\EscalateModerationItemController::NOTE_MAX_LENGTH') }}"
+                                  placeholder="e.g. Both boxes have the same EAN but different pictures"></textarea>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-primary">Pass to the team</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+{% endmacro %}

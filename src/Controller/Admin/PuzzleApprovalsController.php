@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller\Admin;
 
+use SpeedPuzzling\Web\Query\GetModerationEscalations;
+use SpeedPuzzling\Web\Value\EscalationSubject;
+use SpeedPuzzling\Web\Value\WithTheTeamLast;
 use SpeedPuzzling\Web\Query\GetProposerTrackRecords;
 use SpeedPuzzling\Web\Query\GetPuzzleApprovals;
 use SpeedPuzzling\Web\Security\PuzzleModerationVoter;
@@ -18,6 +21,7 @@ final class PuzzleApprovalsController extends AbstractController
     public function __construct(
         private readonly GetPuzzleApprovals $getPuzzleApprovals,
         private readonly GetProposerTrackRecords $getProposerTrackRecords,
+        private readonly GetModerationEscalations $getModerationEscalations,
     ) {
     }
 
@@ -31,12 +35,16 @@ final class PuzzleApprovalsController extends AbstractController
         $page = max(1, $request->query->getInt('page', 1));
         $pendingCount = $this->getPuzzleApprovals->countPending();
         $pending = $this->getPuzzleApprovals->pending($page);
+        // Passed to the team ("Not sure") stay listed, marked, at the end of the page (docs/features/moderation-escalation.md)
+        $escalations = $this->getModerationEscalations->latestFor(EscalationSubject::PuzzleApproval, array_map(static fn ($puzzle): string => $puzzle->puzzleId, $pending));
+        $pending = WithTheTeamLast::sort($pending, $escalations, static fn ($puzzle): string => $puzzle->puzzleId);
 
         return $this->render('admin/puzzle_approvals.html.twig', [
             'page' => $page,
             'pages' => max(1, (int) ceil($pendingCount / GetPuzzleApprovals::PAGE_SIZE)),
             'pending_count' => $pendingCount,
             'pending' => $pending,
+            'escalations' => $escalations,
             // Karma (docs/features/karma.md): one statement for the whole page
             'track_records' => $this->getProposerTrackRecords->forPlayers(array_map(static fn ($puzzle): null|string => $puzzle->addedById, $pending)),
         ]);

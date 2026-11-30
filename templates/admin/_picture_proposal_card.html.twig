@@ -2,7 +2,8 @@
     One card of the picture review (admin/puzzle_change_request_pictures.html.twig) - and what replaces it after a
     decision (DecidePictureProposalController answers a Turbo Stream with this card).
     Expects: request (PuzzleChangeRequestOverview), grid ({tag, source?, page?} - posted along so a fallback redirect
-    lands on the same grid page), message + message_type (optional, after a decision).
+    lands on the same grid page), message + message_type (optional, after a decision), escalation (optional - the
+    request's latest "Not sure", docs/features/moderation-escalation.md: with the team = a moderator only looks).
     Phone width: the two pictures stack, the buttons are full width and 48 px tall.
 #}
 {% set message = message ?? null %}
@@ -11,7 +12,10 @@
 {% set picture_changed = request.pictureChangedSinceProposed() %}
 {# More than a picture is decided on the request's page - approving here would drop the rest, rejecting would refuse it #}
 {% set other_changes = request.otherProposedChanges() %}
-{% set decidable = other_changes is empty %}
+{% set escalation = escalation ?? null %}
+{% set with_the_team = pending and escalation is not null and escalation.isOpen() %}
+{% set locked = with_the_team and not is_granted('ADMIN_ACCESS') %}
+{% set decidable = other_changes is empty and not locked %}
 {% set decision_url = path('admin_puzzle_change_request_picture_decision', {id: request.id}) %}
 {% set request_url = path('admin_puzzle_change_request_detail', {id: request.id}) %}
 {% set grid_fields %}
@@ -26,7 +30,7 @@
          id="picture-proposal-{{ request.id }}"
          tabindex="0"
          data-picture-review-target="card"
-         data-status="{{ request.status.value }}"
+         data-status="{{ locked ? 'with_the_team' : request.status.value }}"
          data-testid="picture-proposal"
          aria-labelledby="picture-proposal-{{ request.id }}-title">
     <div class="card-body p-3">
@@ -45,6 +49,9 @@
                         {{ {approved: 'Approved', rejected: 'Rejected', outdated: 'Already done'}[request.status.value] ?? request.status.value }}
                     </span>
                 {% endif %}
+                {% if with_the_team %}
+                    <span class="badge bg-dark" data-role="with-the-team-badge">With the team</span>
+                {% endif %}
                 {{ include('admin/_change_request_source_badge.html.twig', {request: request}) }}
             </div>
         </div>
@@ -54,7 +61,17 @@
         {% endif %}
 
         {% if pending %}
-            {% if not decidable %}
+            {% if with_the_team %}
+                <div class="alert alert-warning small py-2 mb-2 text-break" data-role="with-the-team">
+                    {{ escalation.escalatedByLabel() }} passed this to the team {{ escalation.escalatedAt|ago }}{% if escalation.note %}: “{{ escalation.note }}”{% endif %}.
+                    {% if locked %}Only an admin decides it now.{% else %}<a href="{{ request_url }}" target="_blank" rel="noopener">Open the request</a> to hand it back with a note.{% endif %}
+                </div>
+            {% elseif escalation is not null %}
+                <div class="alert alert-info small py-2 mb-2 text-break" data-role="back-from-the-team">
+                    Back from the team: “{{ escalation.returnNote }}”
+                </div>
+            {% endif %}
+            {% if other_changes is not empty %}
                 <div class="alert alert-info small py-2 mb-2" data-role="also-proposes">
                     Also proposes: {{ other_changes|join(', ') }} - <a href="{{ request_url }}" target="_blank" rel="noopener">open the request</a> to decide it.
                 </div>
@@ -120,6 +137,24 @@
                     <button type="submit" class="btn btn-outline-danger btn-sm mt-2 picture-proposal-button" data-role="reject-with-reason" {{ not decidable ? 'disabled' }}>Reject with this reason</button>
                 </form>
             </details>
+
+            {# "Not sure" - a moderator passes it to the team, with a note (docs/features/moderation-escalation.md) #}
+            {% if not is_granted('ADMIN_ACCESS') and not with_the_team %}
+                <details class="mt-2 small" data-role="not-sure">
+                    <summary class="text-muted">Not sure - pass it to the team</summary>
+                    <form method="post" action="{{ path('admin_escalate_change_request', {subjectId: request.id}) }}" class="mt-2" data-turbo="false">
+                        <input type="hidden" name="_token" value="{{ csrf_token('not-sure-' ~ request.id) }}">
+                        <input type="hidden" name="return" value="{{ path('admin_puzzle_change_request_pictures', grid) }}">
+                        <label class="visually-hidden" for="picture-proposal-{{ request.id }}-not-sure">What makes it unclear? (optional)</label>
+                        <textarea class="form-control form-control-sm" id="picture-proposal-{{ request.id }}-not-sure" name="note" rows="2"
+                                  maxlength="{{ constant('SpeedPuzzling\\Web\\Controller\\Admin\\Escalations\\EscalateModerationItemController::NOTE_MAX_LENGTH') }}"
+                                  placeholder="What makes it unclear? (optional)"></textarea>
+                        <button type="submit" class="btn btn-outline-secondary btn-sm mt-2">
+                            <i class="bi bi-question-circle me-1" aria-hidden="true"></i> Pass to the team
+                        </button>
+                    </form>
+                </details>
+            {% endif %}
         {% endif %}
 
         <div class="small mt-2">

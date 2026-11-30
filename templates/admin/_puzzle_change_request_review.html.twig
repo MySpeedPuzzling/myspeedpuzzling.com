@@ -4,7 +4,12 @@
     approving does with it (proposed / your edit / keeping current) and sums it up above the approve button,
     so the reviewer's own edits never get mixed up with the proposal. The names start as the puzzle's now with the
     proposal applied; what the player proposed is listed above them (added / changed / removed).
+    locked: passed to the team - a moderator sees the form read-only, without its buttons
+    (docs/features/moderation-escalation.md); can_escalate: the "Not sure" button (its modal is on the page).
 #}
+{% import 'admin/_escalation.html.twig' as escalation_ui %}
+{% set locked = locked|default(false) %}
+{% set can_escalate = can_escalate|default(false) %}
 {% set review_fields = [
     {
         label: 'Brand', widget: form.manufacturerId,
@@ -57,11 +62,17 @@
 
     {{ form_errors(form) }}
 
+    {% if locked %}<fieldset disabled data-role="locked-review">{% endif %}
+
+    {% if locked %}
+    <p class="small text-muted mb-3">Read-only - the team decides it. What the player proposed is marked <span class="badge bg-warning text-dark">Proposed</span>.</p>
+    {% else %}
     <p class="small text-muted mb-3">
         Everything can be edited. What the player proposed is prefilled and marked
         <span class="badge bg-warning text-dark">Proposed</span>, whatever you change yourself is marked
         <span class="badge bg-accent">Your edit</span>.
     </p>
+    {% endif %}
 
     {{ include('admin/_puzzle_record_names.html.twig', {
         names: form.names,
@@ -81,6 +92,9 @@
     }) }}
     {{ include('admin/_puzzle_record_note.html.twig') }}
 
+    {% if locked %}</fieldset>{% endif %}
+
+    {% if not locked %}
     <div class="pt-3 mt-2 border-top">
         <div class="small mb-3" data-puzzle-record-target="summary" aria-live="polite"></div>
 
@@ -95,7 +109,12 @@
                     data-bs-target="#rejectModal">
                 <i class="bi bi-x-lg me-1"></i> Reject
             </button>
+
+            {% if can_escalate %}
+                {{ escalation_ui.button('notSureModal', 'ms-sm-auto') }}
+            {% endif %}
         </div>
     </div>
+    {% endif %}
 
 {{ form_end(form) }}

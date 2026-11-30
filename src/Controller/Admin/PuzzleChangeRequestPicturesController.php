@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller\Admin;
 
+use SpeedPuzzling\Web\Query\GetModerationEscalations;
+use SpeedPuzzling\Web\Value\EscalationSubject;
+use SpeedPuzzling\Web\Value\WithTheTeamLast;
 use SpeedPuzzling\Web\Query\GetPuzzleChangeRequests;
 use SpeedPuzzling\Web\Security\AdminAccessVoter;
 use SpeedPuzzling\Web\Security\PuzzleModerationVoter;
@@ -30,6 +33,7 @@ final class PuzzleChangeRequestPicturesController extends AbstractController
 
     public function __construct(
         private readonly GetPuzzleChangeRequests $getPuzzleChangeRequests,
+        private readonly GetModerationEscalations $getModerationEscalations,
     ) {
     }
 
@@ -50,13 +54,18 @@ final class PuzzleChangeRequestPicturesController extends AbstractController
         $pages = max(1, (int) ceil($total / self::PER_PAGE));
         $page = min(max(1, $request->query->getInt('page', 1)), $pages);
 
+        $proposals = $this->getPuzzleChangeRequests->pendingPictureProposals(
+            $filter,
+            self::PER_PAGE,
+            ($page - 1) * self::PER_PAGE,
+            $isAdmin,
+        );
+        // Passed to the team ("Not sure") stay on the page, marked and not decidable by a moderator, at its end
+        $escalations = $this->getModerationEscalations->latestFor(EscalationSubject::ChangeRequest, array_map(static fn ($proposal): string => $proposal->id, $proposals));
+
         return $this->render('admin/puzzle_change_request_pictures.html.twig', [
-            'proposals' => $this->getPuzzleChangeRequests->pendingPictureProposals(
-                $filter,
-                self::PER_PAGE,
-                ($page - 1) * self::PER_PAGE,
-                $isAdmin,
-            ),
+            'proposals' => WithTheTeamLast::sort($proposals, $escalations, static fn ($proposal): string => $proposal->id),
+            'escalations' => $escalations,
             'filter' => $filter,
             // The tag as the links carry it - "all" when every tag is listed
             'tag_parameter' => $filter->tag ?? self::ANY_TAG,

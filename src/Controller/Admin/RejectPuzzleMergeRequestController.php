@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller\Admin;
 
+use SpeedPuzzling\Web\Exceptions\ModerationItemWithTheTeam;
 use SpeedPuzzling\Web\Message\RejectPuzzleMergeRequest;
 use SpeedPuzzling\Web\Security\PuzzleModerationVoter;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
@@ -47,13 +48,20 @@ final class RejectPuzzleMergeRequestController extends AbstractController
             return $this->redirectToRoute('admin_puzzle_merge_request_detail', ['id' => $id]);
         }
 
-        $this->messageBus->dispatch(
-            new RejectPuzzleMergeRequest(
-                mergeRequestId: $id,
-                reviewerId: $player->playerId,
-                rejectionReason: $rejectionReason,
-            ),
-        );
+        try {
+            $this->messageBus->dispatch(
+                new RejectPuzzleMergeRequest(
+                    mergeRequestId: $id,
+                    reviewerId: $player->playerId,
+                    rejectionReason: $rejectionReason,
+                ),
+            );
+        } catch (ModerationItemWithTheTeam $exception) {
+            // A moderator passed it to the team ("Not sure") - only an admin decides it now
+            $this->addFlash('warning', $exception->getMessage());
+
+            return $this->redirectToRoute('admin_puzzle_merge_request_detail', ['id' => $id], Response::HTTP_SEE_OTHER);
+        }
 
         $this->addFlash('success', $this->translator->trans('admin.puzzle_merge_request.rejected'));
 

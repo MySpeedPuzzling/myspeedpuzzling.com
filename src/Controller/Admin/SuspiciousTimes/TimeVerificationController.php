@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller\Admin\SuspiciousTimes;
 
+use SpeedPuzzling\Web\Query\GetModerationEscalations;
+use SpeedPuzzling\Web\Value\EscalationSubject;
+use SpeedPuzzling\Web\Value\WithTheTeamLast;
 use SpeedPuzzling\Web\Query\GetSuspiciousTimeCaseDetail;
 use SpeedPuzzling\Web\Query\GetSuspiciousTimeQueue;
 use SpeedPuzzling\Web\Query\GetSuspiciousTimesOverview;
@@ -30,6 +33,7 @@ final class TimeVerificationController extends AbstractController
         private readonly GetSuspiciousTimeQueue $getSuspiciousTimeQueue,
         private readonly GetSuspiciousTimeCaseDetail $getSuspiciousTimeCaseDetail,
         private readonly GetSuspiciousTimesOverview $getSuspiciousTimesOverview,
+        private readonly GetModerationEscalations $getModerationEscalations,
     ) {
     }
 
@@ -78,6 +82,25 @@ final class TimeVerificationController extends AbstractController
             $total = $counts->decisions;
         }
 
+        // One case on its own (?case=<id>) - where "Passed to the team" links to (docs/features/moderation-escalation.md)
+        $onlyCase = preg_match('/^' . self::ID_REQUIREMENT . '$/i', $request->query->getString('case')) === 1 ? strtolower($request->query->getString('case')) : null;
+
+        if ($onlyCase !== null) {
+            $caseIds = [$onlyCase];
+            $total = 1;
+            $puzzleCards = [];
+            $importCards = [];
+            $puzzleCardCases = [];
+        }
+
+        $cases = $this->getSuspiciousTimeCaseDetail->cards($caseIds);
+        // Pending cases a moderator passed to the team ("Not sure", docs/features/moderation-escalation.md): listed,
+        // marked, at the end of the page - only an admin decides them
+        $escalations = $direction !== null || $onlyCase !== null
+            ? $this->getModerationEscalations->latestFor(EscalationSubject::TimeCase, [...$caseIds, ...array_keys($puzzleCardCases)])
+            : [];
+        $cases = WithTheTeamLast::sort($cases, $escalations, static fn ($case): string => $case->caseId);
+
         return $this->render('admin/suspicious_times/queue.html.twig', [
             'tab' => $tab,
             'tabs' => SuspiciousTimeQueueTab::cases(),
@@ -88,8 +111,10 @@ final class TimeVerificationController extends AbstractController
             'puzzle_cards' => $puzzleCards,
             'import_cards' => $importCards,
             'only_import_batch' => $onlyImportBatch,
+            'only_case' => $onlyCase,
             'puzzle_card_cases' => $puzzleCardCases,
-            'cases' => $this->getSuspiciousTimeCaseDetail->cards($caseIds),
+            'cases' => $cases,
+            'escalations' => $escalations,
             'log' => $tab === SuspiciousTimeQueueTab::Log ? $this->getSuspiciousTimesOverview->log($page) : [],
             'numbers' => $tab === SuspiciousTimeQueueTab::Numbers ? $this->getSuspiciousTimesOverview->numbers() : null,
             'reason_codes' => SuspiciousTimeReasonCode::cases(),

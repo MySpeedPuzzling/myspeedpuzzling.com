@@ -13939,6 +13939,7 @@ my_data:
         not_moved: "Le puzzle n'a pas été déplacé : il n'est plus dans cette collection, ou l'autre collection le contient déjà."
 unfinished_result:
     pieces: "%placed% / %total% pièces"
+    ppm_title: "Pièces par minute dans le temps imparti"
     title: "Pas terminé dans le temps imparti"
     finished_later: "terminé en %time%"
     section: "Pas terminé dans le temps imparti"

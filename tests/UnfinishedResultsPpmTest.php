@@ -1,0 +1,219 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Tests;
+
+use Doctrine\DBAL\Connection;
+use Doctrine\ORM\EntityManagerInterface;
+use SpeedPuzzling\Web\Entity\CompetitionRound;
+use SpeedPuzzling\Web\Query\GetEditionRounds;
+use SpeedPuzzling\Web\Query\GetExportableSolvingTimes;
+use SpeedPuzzling\Web\Query\GetPlayerSolvedPuzzles;
+use SpeedPuzzling\Web\Query\GetRoundResults;
+use SpeedPuzzling\Web\Services\PuzzlerDataExporter;
+use SpeedPuzzling\Web\Services\ResultImageVersion;
+use SpeedPuzzling\Web\Query\GetPlayerProfile;
+use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionRoundFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\OAuth2ClientFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
+use SpeedPuzzling\Web\Value\ExportFormat;
+use SpeedPuzzling\Web\Value\RoundResultStatus;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\UX\LiveComponent\Test\InteractsWithLiveComponents;
+
+/**
+ * An unfinished result's PPM - pieces placed within the round's time limit (docs/features/competitions-management/
+ * unfinished-results-plan.md "PPM from the time limit"): shown wherever a finished time shows its PPM (the result detail,
+ * the profile list, the share card) and next to the pieces on the round page and the puzzle page; nothing without a
+ * known limit; finished results unchanged. 473 pieces in 120 min = 3.94 PPM.
+ */
+final class UnfinishedResultsPpmTest extends WebTestCase
+{
+    use InteractsWithLiveComponents;
+    use UnfinishedResultSeeding;
+
+    private const string PLAYER = PlayerFixture::PLAYER_WITH_STRIPE;
+    private const string PUZZLE = PuzzleFixture::PUZZLE_500_05;
+    private const string PPM = 'data-testid="unfinished-result-ppm"';
+
+    private KernelBrowser $browser;
+
+    protected function setUp(): void
+    {
+        $this->browser = self::createClient();
+    }
+
+    public function testTheProfileListShowsThePpmWhereATimeShowsItsPpm(): void
+    {
+        $this->seedUnfinishedResult(self::PLAYER, self::PUZZLE, 473, finishedLaterSeconds: 7388, timeLimitSeconds: 7200);
+        TestingLogin::asPlayer($this->browser, self::PLAYER);
+
+        $html = $this->render('PlayerSolvedPuzzles', ['playerId' => self::PLAYER]);
+
+        self::assertSame(1, substr_count($html, self::PPM));
+        self::assertMatchesRegularExpression('/PPM <span class="tabular-nums">3\.94<\/span>/', $html);
+        // The later total is still the one shown as "finished in", never as a PPM
+        self::assertStringContainsString('finished in 02:03:08', $html);
+    }
+
+    public function testAPairsProfileRowShowsThePerPersonPpmToo(): void
+    {
+        $this->seedUnfinishedResult(PlayerFixture::PLAYER_REGULAR, self::PUZZLE, 473, puzzlers: [PlayerFixture::PLAYER_REGULAR, 'Guest Partner'], timeLimitSeconds: 7200);
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
+
+        $html = $this->render('PlayerSolvedPuzzles', ['playerId' => PlayerFixture::PLAYER_REGULAR, 'category' => 'duo']);
+
+        self::assertStringContainsString('3.94', $html);
+        self::assertMatchesRegularExpression('/2× <span class="tabular-nums">1\.97<\/span>/', $html);
+    }
+
+    public function testWithoutAKnownLimitNoPpmIsShown(): void
+    {
+        $this->seedUnfinishedResult(self::PLAYER, self::PUZZLE, 473);
+        TestingLogin::asPlayer($this->browser, self::PLAYER);
+
+        $html = $this->render('PlayerSolvedPuzzles', ['playerId' => self::PLAYER]);
+
+        self::assertStringContainsString('473 / 500 pcs', $html);
+        self::assertStringNotContainsString(self::PPM, $html);
+    }
+
+    public function testTheResultDetailShowsThePpm(): void
+    {
+        $time = $this->seedUnfinishedResult(self::PLAYER, self::PUZZLE, 473, timeLimitSeconds: 7200);
+        TestingLogin::asPlayer($this->browser, self::PLAYER);
+
+        $this->browser->request('GET', '/en/result/' . $time->id->toString());
+
+        self::assertResponseIsSuccessful();
+        $content = (string) $this->browser->getResponse()->getContent();
+        self::assertSame(1, substr_count($content, self::PPM));
+        self::assertStringContainsString('3.94', $content);
+    }
+
+    public function testThePuzzlePageShowsThePpmNextToThePieces(): void
+    {
+        $this->seedUnfinishedResult(self::PLAYER, self::PUZZLE, 473, timeLimitSeconds: 7200);
+
+        $html = $this->renderPuzzleTimes();
+
+        self::assertSame(1, substr_count($html, 'data-testid="unfinished-row"'));
+        self::assertSame(1, substr_count($html, self::PPM));
+        self::assertStringContainsString('3.94', $html);
+    }
+
+    public function testTheRoundPageShowsThePpmNextToThePieces(): void
+    {
+        // The WJPC qualification: 60 min, PUZZLE_500_01 - 450 pieces in it = 7.5 PPM
+        $round = self::getContainer()->get(EntityManagerInterface::class)->find(CompetitionRound::class, CompetitionRoundFixture::ROUND_WJPC_QUALIFICATION);
+        self::assertNotNull($round);
+        $time = $this->seedUnfinishedResult(self::PLAYER, PuzzleFixture::PUZZLE_500_01, 450, round: $round, secondsSpent: 3600);
+        self::assertSame(3600, $time->timeLimitSeconds);
+        // The round has started - its results are listed
+        self::getContainer()->get(Connection::class)->executeStatement(
+            'UPDATE competition_round SET starts_at = ' . TestClock::SQL_NOW . " - INTERVAL '2 days' WHERE id = :id",
+            ['id' => CompetitionRoundFixture::ROUND_WJPC_QUALIFICATION],
+        );
+
+        $this->browser->request('GET', '/en/events/wjpc-2024/results/qualification-round');
+
+        self::assertResponseIsSuccessful();
+        $content = (string) $this->browser->getResponse()->getContent();
+        self::assertSame(1, substr_count($content, self::PPM));
+        self::assertMatchesRegularExpression('/PPM <span class="tabular-nums">7\.5<\/span>/', $content);
+    }
+
+    public function testRoundResultsCarryTheLimitOfTheUnfinishedRowOnly(): void
+    {
+        $round = self::getContainer()->get(EntityManagerInterface::class)->find(CompetitionRound::class, CompetitionRoundFixture::ROUND_WJPC_QUALIFICATION);
+        self::assertNotNull($round);
+        $time = $this->seedUnfinishedResult(self::PLAYER, PuzzleFixture::PUZZLE_500_01, 450, round: $round, secondsSpent: 3600);
+
+        $detail = null;
+        foreach (self::getContainer()->get(GetEditionRounds::class)->forCompetition(CompetitionFixture::COMPETITION_WJPC_2024) as $editionRound) {
+            if ($editionRound->id === CompetitionRoundFixture::ROUND_WJPC_QUALIFICATION) {
+                $detail = $editionRound;
+            }
+        }
+        self::assertNotNull($detail);
+
+        foreach (self::getContainer()->get(GetRoundResults::class)->forRound($detail, null)[PuzzleFixture::PUZZLE_500_01] ?? [] as $result) {
+            if ($result->timeId === $time->id->toString()) {
+                self::assertSame(RoundResultStatus::Unfinished, $result->status);
+                self::assertSame(3600, $result->timeLimitSeconds);
+            } else {
+                self::assertNull($result->timeLimitSeconds);
+            }
+        }
+    }
+
+    public function testTheShareCardIsDrawnAgainOnceTheLimitIsKnown(): void
+    {
+        $time = $this->seedUnfinishedResult(self::PLAYER, self::PUZZLE, 473);
+        $timeId = $time->id->toString();
+        $solved = self::getContainer()->get(GetPlayerSolvedPuzzles::class);
+        $profile = self::getContainer()->get(GetPlayerProfile::class)->byId(self::PLAYER);
+        $version = self::getContainer()->get(ResultImageVersion::class);
+
+        $withoutLimit = $solved->byTimeId($timeId);
+        self::assertNull($withoutLimit->timeLimitSeconds);
+
+        self::getContainer()->get(Connection::class)->executeStatement('UPDATE puzzle_solving_time SET time_limit_seconds = 7200 WHERE id = :id', ['id' => $timeId]);
+        $withLimit = $solved->byTimeId($timeId);
+        self::assertSame(7200, $withLimit->timeLimitSeconds);
+
+        // The version hashes what the card shows - its PPM makes it another card
+        self::assertNotSame($version->of($withoutLimit, $profile), $version->of($withLimit, $profile));
+    }
+
+    public function testApiV1AndTheExportCarryTheTimeLimit(): void
+    {
+        $time = $this->seedUnfinishedResult(PlayerFixture::PLAYER_REGULAR, self::PUZZLE, 473, finishedLaterSeconds: 7388, timeLimitSeconds: 7200);
+        $timeId = $time->id->toString();
+
+        $token = OAuth2TestHelper::createAccessToken($this->browser, OAuth2ClientFixture::CONFIDENTIAL_CLIENT_ID, PlayerFixture::PLAYER_REGULAR, ['results:read']);
+        OAuth2TestHelper::addBearerToken($this->browser, $token);
+        $this->browser->request('GET', '/api/v1/me/results');
+
+        self::assertResponseIsSuccessful();
+        /** @var array{results: list<array<string, mixed>>} $response */
+        $response = json_decode((string) $this->browser->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR);
+        $byId = array_column($response['results'], null, 'time_id');
+        self::assertSame(7200, $byId[$timeId]['time_limit_seconds']);
+        $timed = array_values(array_filter($response['results'], static fn (array $result): bool => $result['time_id'] !== $timeId))[0];
+        self::assertArrayHasKey('time_limit_seconds', $timed);
+        self::assertNull($timed['time_limit_seconds']);
+
+        $times = self::getContainer()->get(GetExportableSolvingTimes::class)->byPlayerId(PlayerFixture::PLAYER_REGULAR);
+        /** @var list<array<string, mixed>> $json */
+        $json = json_decode(self::getContainer()->get(PuzzlerDataExporter::class)->export($times, ExportFormat::Json), true, 512, JSON_THROW_ON_ERROR);
+        self::assertSame(7200, array_column($json, null, 'result_id')[$timeId]['time_limit_seconds']);
+    }
+
+    /**
+     * @param array<string, mixed> $props
+     */
+    private function render(string $component, array $props): string
+    {
+        $live = $this->createLiveComponent($component, $props, $this->browser);
+        $live->setRouteLocale('en');
+
+        return $live->render()->toString();
+    }
+
+    private function renderPuzzleTimes(): string
+    {
+        $component = $this->createLiveComponent('PuzzleTimes', [
+            'puzzleId' => self::PUZZLE,
+            'piecesCount' => 500,
+            'category' => 'solo',
+        ], $this->browser);
+        $component->setRouteLocale('en');
+
+        return $component->render()->toString();
+    }
+}

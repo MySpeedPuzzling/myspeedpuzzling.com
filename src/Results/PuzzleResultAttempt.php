@@ -66,6 +66,8 @@ readonly final class PuzzleResultAttempt
          * @var list<array{id: string, name: string, current: bool}>
          */
         public array $roundChoices = [],
+        // An unfinished result's time limit (UnfinishedPace) - null on every other attempt
+        public null|int $timeLimitSeconds = null,
     ) {
     }
 
@@ -127,6 +129,7 @@ readonly final class PuzzleResultAttempt
             finishedLaterSeconds: $this->finishedLaterSeconds,
             waitingEventName: $this->waitingEventName,
             roundChoices: $this->roundChoices,
+            timeLimitSeconds: $this->timeLimitSeconds,
         );
     }
 }

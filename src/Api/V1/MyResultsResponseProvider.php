@@ -76,6 +76,7 @@ final readonly class MyResultsResponseProvider implements ProviderInterface
                     piecesPlaced: $puzzle->piecesPlaced,
                     finishedLaterSeconds: $puzzle->finishedLaterSeconds,
                     relayTotalSeconds: $puzzle->relayTotalSeconds,
+                    timeLimitSeconds: $puzzle->timeLimitSeconds,
                 ),
                 $results,
             ),

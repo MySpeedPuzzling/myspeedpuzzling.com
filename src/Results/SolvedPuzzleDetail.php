@@ -59,6 +59,8 @@ readonly final class SolvedPuzzleDetail
         // The round the result is in (whatever its event) - the edit form's unfinished question names it, so a puzzle
         // several rounds share keeps its round (shared-puzzles-and-divisions.md S3)
         public null|string $roundId = null,
+        // An unfinished result's time limit (UnfinishedPace)
+        public null|int $timeLimitSeconds = null,
     ) {
     }
 
@@ -92,6 +94,7 @@ readonly final class SolvedPuzzleDetail
      *     pieces_placed?: null|int,
      *     seconds_spent?: null|int,
      *     finished_later_seconds?: null|int,
+     *     time_limit_seconds?: null|int,
      *     round_name?: null|string,
      *     round_slug?: null|string,
      *     round_competition_slug?: null|string,
@@ -140,6 +143,7 @@ readonly final class SolvedPuzzleDetail
             roundCompetitionSlug: $row['round_competition_slug'] ?? null,
             roundSeriesSlug: $row['round_series_slug'] ?? null,
             roundId: $row['round_id'] ?? null,
+            timeLimitSeconds: isset($row['time_limit_seconds']) ? (int) $row['time_limit_seconds'] : null,
         );
     }
 

@@ -56,6 +56,9 @@
                                     {% if result.finishedLaterSeconds is not null %}
                                         <br><small class="text-muted">{{ 'round_results.finished_later'|trans({'%time%': result.finishedLaterSeconds|puzzlingTime}) }}</small>
                                     {% endif %}
+                                    {% if result.timeLimitSeconds is not null %}
+                                        <br><small class="text-muted">{{ include('_unfinished_result_ppm.html.twig', {placed: result.piecesPlaced, limit_seconds: result.timeLimitSeconds, people: result.players|length}) }}</small>
+                                    {% endif %}
                                 {% else %}
                                     <span class="tabular-nums">{{ result.seconds|puzzlingTime }}</span>
                                     {% if result.rank is not null and result.rank > 1 %}

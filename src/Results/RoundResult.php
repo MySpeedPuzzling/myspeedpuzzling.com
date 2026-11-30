@@ -36,6 +36,8 @@ readonly final class RoundResult
         // A relay team (docs/features/event-results-import/solo-and-relays.md §2): its total of every puzzle of the round
         // in $seconds, $timeId its first result (claims go through it), $puzzleId the round's first puzzle
         public null|string $relayResultId = null,
+        // An unfinished result's time limit - its PPM (UnfinishedPace)
+        public null|int $timeLimitSeconds = null,
     ) {
     }
 

@@ -161,6 +161,7 @@ final readonly class CreateSolvingTimeProcessor implements ProcessorInterface
             datePrecision: $solvingTime->datePrecision()->value,
             piecesPlaced: $solvingTime->piecesPlaced,
             finishedLaterSeconds: $solvingTime->finishedLaterSeconds,
+            timeLimitSeconds: $solvingTime->timeLimitSeconds,
             prediction: $this->predictionBefore($data->groupPlayers !== [], $timeSeconds, $timeId->toString()),
         );
     }
@@ -207,6 +208,7 @@ final readonly class CreateSolvingTimeProcessor implements ProcessorInterface
             datePrecision: $solvingTime->datePrecision()->value,
             piecesPlaced: $solvingTime->piecesPlaced,
             finishedLaterSeconds: $solvingTime->finishedLaterSeconds,
+            timeLimitSeconds: $solvingTime->timeLimitSeconds,
             prediction: $this->predictionBefore($solvingTime->puzzlingTeam !== null, $solvingTime->secondsToSolve, $resend->timeId),
         );
     }

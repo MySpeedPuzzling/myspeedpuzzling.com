@@ -40,6 +40,12 @@ final class SolvingTimeResponse
         public null|int $piecesPlaced = null,
         // An unfinished result's total time when the puzzlers finished it after the time ran out, else null. Additive (2026-11)
         public null|int $finishedLaterSeconds = null,
+        /**
+         * An unfinished result's time limit in seconds - the round's limit the pieces were placed in (their pace is
+         * `pieces_placed` ÷ minutes). Null on every other result, and on an unfinished one whose limit is not known.
+         * Additive (2026-12).
+         */
+        public null|int $timeLimitSeconds = null,
     ) {
     }
 }

@@ -284,8 +284,8 @@ readonly final class PuzzleSolvingTimeRepository
      */
     public function findUnfinishedOfRound(CompetitionRound $round): array
     {
-        /** @var list<PuzzleSolvingTime> */
-        return $this->entityManager->createQueryBuilder()
+        /** @var list<PuzzleSolvingTime> $times */
+        $times = $this->entityManager->createQueryBuilder()
             ->select('time')
             ->from(PuzzleSolvingTime::class, 'time')
             ->where('time.competitionRound = :round')
@@ -294,6 +294,15 @@ readonly final class PuzzleSolvingTimeRepository
             ->setParameter('round', $round->id->toString())
             ->getQuery()
             ->getResult();
+
+        // Still in the database, but already removed in this unit of work (the results import deletes a team gone from
+        // the sheet in the same flush that changes the round's limit) - not a result any more
+        $unitOfWork = $this->entityManager->getUnitOfWork();
+
+        return array_values(array_filter(
+            $times,
+            static fn (PuzzleSolvingTime $time): bool => $unitOfWork->isScheduledForDelete($time) === false,
+        ));
     }
 
     /**

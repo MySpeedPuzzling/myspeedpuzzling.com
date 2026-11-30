@@ -7,7 +7,9 @@ namespace SpeedPuzzling\Web\Tests\MessageHandler;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use SpeedPuzzling\Web\Entity\CompetitionRound;
+use SpeedPuzzling\Web\Entity\PuzzleSolvingTime;
 use SpeedPuzzling\Web\Message\EditCompetitionRound;
+use SpeedPuzzling\Web\Services\UnfinishedResults\UnfinishedResultsFollowRoundLimit;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionRoundFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
@@ -89,6 +91,37 @@ final class UnfinishedResultsFollowRoundLimitTest extends KernelTestCase
         self::assertSame($before, $this->database->fetchAllAssociative('SELECT id, seconds_to_solve, seconds_spent, time_limit_seconds FROM puzzle_solving_time WHERE pieces_placed IS NULL ORDER BY id'));
         self::assertSame(5400, $this->row($elsewhere)['time_limit_seconds']);
         self::assertNotNull($this->database->fetchOne('SELECT 1 FROM puzzle_solving_time WHERE id = :id', ['id' => PuzzleSolvingTimeFixture::TIME_01]));
+    }
+
+    public function testAResultRemovedInTheSameUnitOfWorkIsNotFollowed(): void
+    {
+        // The results import deletes a team gone from the sheet in the same flush that changes the round's limit
+        $kept = $this->seedUnfinishedResult(PlayerFixture::PLAYER_REGULAR, PuzzleFixture::PUZZLE_500_02, 479, round: $this->round(), secondsSpent: 3600)->id->toString();
+        $removed = $this->seedUnfinishedResult(PlayerFixture::PLAYER_ADMIN, PuzzleFixture::PUZZLE_500_02, 450, round: $this->round(), secondsSpent: 3600)->id->toString();
+        $this->entityManager->clear();
+
+        $removedTime = $this->entityManager->find(PuzzleSolvingTime::class, $removed);
+        self::assertNotNull($removedTime);
+        $this->entityManager->remove($removedTime);
+
+        $round = $this->round();
+        $round->edit(
+            name: $round->name,
+            minutesLimit: 75,
+            startsAt: $round->startsAt,
+            timezone: $round->displayTimezone(),
+            badgeBackgroundColor: $round->badgeBackgroundColor,
+            badgeTextColor: $round->badgeTextColor,
+            category: $round->category,
+        );
+
+        $changed = self::getContainer()->get(UnfinishedResultsFollowRoundLimit::class)->follow($round);
+
+        self::assertSame(1, $changed);
+        self::assertSame(3600, $removedTime->timeLimitSeconds);
+        $this->entityManager->flush();
+        self::assertSame(4500, $this->row($kept)['time_limit_seconds']);
+        self::assertFalse($this->database->fetchOne('SELECT 1 FROM puzzle_solving_time WHERE id = :id', ['id' => $removed]));
     }
 
     private function changeLimit(int $minutes): void

@@ -210,6 +210,107 @@ final class PlayerBaselineCalculator implements ResetInterface
         ", $params, $types];
     }
 
+    /**
+     * The one rule of what an unfinished result must be to become a censored first try, for a statement
+     * `FROM puzzle_solving_time pst [JOIN …]` - a JOIN and a WHERE the caller may extend with `AND …`: solo, somebody's,
+     * not suspicious, not unboxed, no time, pieces placed, and **a limit backed by its round** - linked to a round whose
+     * limit is the one on the result. A result without a round, or with a limit its round does not have (a typed limit
+     * kept on that one result), is never a bound: only a round's limit is the same for everyone in it. Shared by
+     * censoredFirstAttemptsQuery(), PredictionReconstructor and the batch's puzzle list, so they never drift apart.
+     */
+    public static function censoredAttemptsJoinAndWhere(): string
+    {
+        return "
+            JOIN competition_round censored_round ON censored_round.id = pst.competition_round_id
+                AND censored_round.minutes_limit IS NOT NULL
+                AND censored_round.minutes_limit * 60 = pst.time_limit_seconds
+            WHERE pst.puzzling_type = 'solo'
+                AND pst.player_id IS NOT NULL
+                AND pst.suspicious = false
+                AND pst.unboxed = false
+                AND pst.seconds_to_solve IS NULL
+                AND pst.pieces_placed IS NOT NULL
+        ";
+    }
+
+    /**
+     * The censored first tries - unfinished results (pieces placed when a round's time limit ran out, no time) with
+     * their round's time limit (censoredAttemptsJoinAndWhere()), of players who have no timed qualifying solve of that puzzle (whose index the qualifying first
+     * attempts give): per player and puzzle one, chosen like a first attempt (flagged first, then the oldest), solo,
+     * somebody's, not suspicious, not unboxed. Only the puzzle difficulty reads them ("at least limit ÷ pace",
+     * PuzzleDifficultyCalculator) - never the baselines, pace history or the prediction model's fit, which stay on
+     * qualifyingFirstAttemptsQuery() alone; skill and rating see them only through the score they move
+     * (docs/features/puzzle-intelligence/README.md "Unfinished results").
+     *
+     * @return array{0: string, 1: array<string, mixed>, 2: array<string, ArrayParameterType>} columns id, player_id,
+     *     puzzle_id, pieces_count, time_limit_seconds, solve_date, tracked_at
+     */
+    public function censoredFirstAttemptsQuery(null|string $puzzleId = null): array
+    {
+        $conditions = '';
+        $params = [];
+
+        if ($puzzleId !== null) {
+            $conditions .= ' AND pst.puzzle_id = :censoredPuzzleId';
+            $params['censoredPuzzleId'] = $puzzleId;
+        }
+
+        $censored = self::censoredAttemptsJoinAndWhere();
+
+        return ["
+            SELECT id, player_id, puzzle_id, pieces_count, time_limit_seconds, solve_date, tracked_at
+            FROM (
+                SELECT
+                    pst.id,
+                    pst.player_id,
+                    pst.puzzle_id,
+                    p.pieces_count,
+                    pst.time_limit_seconds,
+                    COALESCE(pst.finished_at, pst.tracked_at) AS solve_date,
+                    pst.tracked_at,
+                    ROW_NUMBER() OVER (
+                        PARTITION BY pst.player_id, pst.puzzle_id
+                        ORDER BY pst.first_attempt DESC, COALESCE(pst.finished_at, pst.tracked_at) ASC, pst.tracked_at ASC, pst.id ASC
+                    ) AS rn
+                FROM puzzle_solving_time pst
+                JOIN puzzle p ON p.id = pst.puzzle_id
+                {$censored}
+                    AND NOT EXISTS (
+                        SELECT 1
+                        FROM puzzle_solving_time timed
+                        WHERE timed.player_id = pst.player_id
+                            AND timed.puzzle_id = pst.puzzle_id
+                            AND timed.puzzling_type = 'solo'
+                            AND timed.suspicious = false
+                            AND timed.seconds_to_solve IS NOT NULL
+                            AND timed.unboxed = false
+                    )
+                    {$conditions}
+            ) ranked
+            WHERE rn = 1
+        ", $params, []];
+    }
+
+    /**
+     * Every censored first try (censoredFirstAttemptsQuery()) with the moments as epoch seconds - the batch's
+     * difficulty step; a few rows.
+     *
+     * @return iterable<array{id: string, player_id: string, puzzle_id: string, pieces_count: int|string, time_limit_seconds: int|string, solved_ts: float|int|string, tracked_ts: float|int|string}>
+     */
+    public function iterateCensoredFirstAttempts(): iterable
+    {
+        [$sql, $params, $types] = $this->censoredFirstAttemptsQuery();
+
+        /** @var iterable<array{id: string, player_id: string, puzzle_id: string, pieces_count: int|string, time_limit_seconds: int|string, solved_ts: float|int|string, tracked_ts: float|int|string}> */
+        return $this->connection->executeQuery("
+            SELECT id, player_id, puzzle_id, pieces_count, time_limit_seconds,
+                EXTRACT(EPOCH FROM solve_date) AS solved_ts,
+                EXTRACT(EPOCH FROM tracked_at) AS tracked_ts
+            FROM ({$sql}) censored
+            ORDER BY puzzle_id, player_id
+        ", $params, $types)->iterateAssociative();
+    }
+
     public function clearPreloadedData(): void
     {
         $this->firstAttemptsCache = null;

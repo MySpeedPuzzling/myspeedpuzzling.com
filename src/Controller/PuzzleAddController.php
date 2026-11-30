@@ -483,7 +483,7 @@ final class PuzzleAddController extends AbstractController
         );
 
         if ($addTimeForm->isSubmitted() && $data->isUnfinished()) {
-            $this->unfinishedResultForm->check($addTimeForm, $unfinishedState, $data->piecesPlacedCount(), $typedSeconds);
+            $this->unfinishedResultForm->check($addTimeForm, $unfinishedState, $data->piecesPlacedCount(), $typedSeconds, $data->timeLimitMinutesCount());
         }
 
         // Checked before anything is dispatched - a refused save must not leave a new puzzle behind. A new puzzle
@@ -886,6 +886,8 @@ final class PuzzleAddController extends AbstractController
                     seriesId: $competitionPick?->seriesId(),
                     finishedPuzzlesPhotoBrowserMetadata: $data->finishedPuzzlesPhotoBrowserMetadata,
                     roundId: $officialRoundId,
+                    // Used only while the round has no time limit (unfinished-results-plan.md "Typed time limit")
+                    timeLimitMinutes: $data->timeLimitMinutesCount(),
                 ),
             );
 

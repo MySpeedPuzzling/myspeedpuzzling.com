@@ -202,7 +202,9 @@ Jan: no flag - the event creation wizard (`docs/features/competitions-management
   controller, the hint endpoint answers `{"round": null}`, and the add form ignores a posted switch (a page opened
   before the flip saves a finished result as before). An unfinished result **being edited** keeps its switch (on) and
   saves through its own message, so it is never turned into a relax solve; the API (`pieces_placed`), the event results
-  import and My data are not affected.
+  import and My data are not affected. It also switches off the **typed time limit** (unfinished-results-plan.md, status
+  "typed time limit"): the hint never answers `asksLimit`, so no limit field is shown - an unfinished result being edited
+  keeps its stored limit through its handler.
 - **Gated files:** `src/Services/UnfinishedResults/UnfinishedResultHint.php` (`forPick()` null),
   `src/Services/UnfinishedResults/UnfinishedResultForm.php` (`state()` null unless the result is unfinished, `check()`
   leaves an edit to its handler), `src/Controller/PuzzleAddController.php` (posted switch dropped),

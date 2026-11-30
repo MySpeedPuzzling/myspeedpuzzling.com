@@ -4190,6 +4190,7 @@ qr_code:
     "form":
       "name": "ラウンド名"
       "minutes_limit": "制限時間（分）"
+      "limit_from_result": "このラウンドに制限時間がなかったため、プレイヤーが記録と一緒に追加しました。ラウンドを保存すると、あなたの設定になります。"
       "starts_at": "開始日時"
       "starts_at_time": "開始時間"
       "date": "日付"
@@ -13961,6 +13962,11 @@ unfinished_result:
         pieces_invalid: "1〜%max% のピース数を入力してください。"
         total_within_limit: "%time% は制限時間 %minutes% 分以内です。時間切れで終了した場合は時間を空欄にし、時間内に完成した場合は「制限時間内に完成できなかった」をオフにしてください。"
         needs_round: "制限時間内に完成できなかった記録には、制限時間のある競技ラウンドが必要です。このイベントには、このパズルとこの人数に該当するラウンドがありません。"
+        time_limit: "ラウンドの制限時間"
+        minutes: "分"
+        time_limit_for_everyone: "%round% にはまだMySpeedPuzzlingで制限時間が設定されていません。ここで入力すると、このラウンドの全員に設定されます。"
+        time_limit_help: "ラウンドの制限時間です。このイベントには、このパズルの制限時間がまだありません。"
+        time_limit_required: "ラウンドの制限時間を分で入力してください（1〜%max%）。"
 results_import:
     format_guide:
         sarah_does_puzzles:

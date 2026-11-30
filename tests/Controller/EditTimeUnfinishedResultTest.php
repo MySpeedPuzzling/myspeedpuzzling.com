@@ -166,6 +166,99 @@ final class EditTimeUnfinishedResultTest extends WebTestCase
         self::assertSame(470, $this->stored($timeId)['pieces_placed']);
     }
 
+    // --- "Typed time limit" (Jan 2026-11-30): PUZZLE_500_05 is in no round of WJPC 2024 ---
+
+    public function testAResultUnderATypedLimitOpensWithItsLimitFilledIn(): void
+    {
+        $browser = $this->signedIn();
+        $timeId = $this->roundlessUnfinishedResult(75);
+
+        $crawler = $browser->request('GET', '/en/edit-time/' . $timeId);
+
+        self::assertResponseIsSuccessful();
+        self::assertSame('checked', $crawler->filter('input[name="edit_puzzle_solving_time_form[unfinished]"]')->attr('checked'));
+        self::assertStringNotContainsString('d-none', (string) $crawler->filter('[data-testid="unfinished-limit"]')->attr('class'));
+        self::assertSame('75', $crawler->filter('input[name="edit_puzzle_solving_time_form[timeLimitMinutes]"]')->attr('value'));
+        self::assertNull($crawler->filter('input[name="edit_puzzle_solving_time_form[timeLimitMinutes]"]')->attr('disabled'));
+    }
+
+    public function testItsTypedLimitCanBeCorrected(): void
+    {
+        $browser = $this->signedIn();
+        $timeId = $this->roundlessUnfinishedResult(75);
+
+        $crawler = $browser->request('GET', '/en/edit-time/' . $timeId);
+        $browser->request('POST', '/en/edit-time/' . $timeId, ['edit_puzzle_solving_time_form' => [
+            ...$this->submission($crawler),
+            'puzzle' => PuzzleFixture::PUZZLE_500_05,
+            'unfinished' => '1',
+            'piecesPlaced' => '479',
+            'timeLimitMinutes' => '90',
+        ]]);
+
+        self::assertResponseRedirects();
+        self::assertSame(5400, $this->timeLimitOf($timeId));
+        self::assertSame(5400, $this->stored($timeId)['seconds_spent']);
+    }
+
+    public function testAnEmptiedLimitIs422OnItsField(): void
+    {
+        $browser = $this->signedIn();
+        $timeId = $this->roundlessUnfinishedResult(75);
+
+        $crawler = $browser->request('GET', '/en/edit-time/' . $timeId);
+        $crawler = $browser->request('POST', '/en/edit-time/' . $timeId, ['edit_puzzle_solving_time_form' => [
+            ...$this->submission($crawler),
+            'puzzle' => PuzzleFixture::PUZZLE_500_05,
+            'unfinished' => '1',
+            'piecesPlaced' => '479',
+            'timeLimitMinutes' => '',
+        ]]);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertStringContainsString("Enter the round's time limit in minutes (1 to 600).", $crawler->filter('[data-testid="unfinished-limit"]')->text());
+        self::assertSame(4500, $this->timeLimitOf($timeId));
+    }
+
+    public function testAResultInARoundWithALimitNeverShowsTheLimitField(): void
+    {
+        $browser = $this->signedIn();
+        $timeId = $this->unfinishedResult();
+
+        $crawler = $browser->request('GET', '/en/edit-time/' . $timeId);
+
+        self::assertStringContainsString('d-none', (string) $crawler->filter('[data-testid="unfinished-limit"]')->attr('class'));
+        self::assertSame('disabled', $crawler->filter('input[name="edit_puzzle_solving_time_form[timeLimitMinutes]"]')->attr('disabled'));
+    }
+
+    private function roundlessUnfinishedResult(int $timeLimitMinutes): string
+    {
+        $timeId = Uuid::uuid7();
+
+        self::getContainer()->get(MessageBusInterface::class)->dispatch(new AddUnfinishedPuzzleSolvingTime(
+            timeId: $timeId,
+            userId: PlayerFixture::PLAYER_REGULAR_USER_ID,
+            puzzleId: PuzzleFixture::PUZZLE_500_05,
+            competitionId: CompetitionFixture::COMPETITION_WJPC_2024,
+            piecesPlaced: 479,
+            totalTime: null,
+            comment: null,
+            finishedPuzzlesPhoto: null,
+            groupPlayers: [],
+            finishedAt: new DateTimeImmutable('2026-03-02'),
+            firstAttempt: false,
+            unboxed: false,
+            timeLimitMinutes: $timeLimitMinutes,
+        ));
+
+        return $timeId->toString();
+    }
+
+    private function timeLimitOf(string $timeId): mixed
+    {
+        return self::getContainer()->get(Connection::class)->fetchOne('SELECT time_limit_seconds FROM puzzle_solving_time WHERE id = :id', ['id' => $timeId]);
+    }
+
     private function signedIn(): KernelBrowser
     {
         $browser = self::createClient();

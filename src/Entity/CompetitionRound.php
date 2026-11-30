@@ -78,6 +78,20 @@ class CompetitionRound implements EntityWithEvents
     #[Column(options: ['default' => false])]
     public bool $unboxed = false;
 
+    // The round's time limit was typed by a player recording an unfinished result while the round had none
+    // (docs/features/competitions-management/unfinished-results-plan.md, "Typed time limit") - who and when. The limit is
+    // the same for everyone in the round, so it is the round's; the organiser's round edit shows where it came from and
+    // clears this once they saved the round themselves. Changed only through fillMinutesLimitFromResult() /
+    // minutesLimitSetByOrganiser(); the player's account deletion sets it null (the limit stays).
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[ManyToOne]
+    #[JoinColumn(nullable: true, onDelete: 'SET NULL')]
+    public null|Player $minutesLimitFilledBy = null;
+
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    public null|DateTimeImmutable $minutesLimitFilledAt = null;
+
     public function __construct(
         #[Id]
         #[Immutable]
@@ -212,6 +226,39 @@ class CompetitionRound implements EntityWithEvents
      * its confirmation check and its pins of reveals that already happened) - re-sync the puzzles afterwards
      * (SecretPuzzleHides).
      */
+    /**
+     * A player recording an unfinished result typed the round's time limit while it had none (RoundTimeLimitFromResult
+     * decides when) - never over a limit the round has.
+     *
+     * @return bool whether the round took it
+     */
+    public function fillMinutesLimitFromResult(int $minutesLimit, Player $player, DateTimeImmutable $at): bool
+    {
+        if ($this->minutesLimit !== null) {
+            return false;
+        }
+
+        $this->minutesLimit = $minutesLimit;
+        $this->minutesLimitFilledBy = $player;
+        $this->minutesLimitFilledAt = $at;
+
+        return true;
+    }
+
+    public function minutesLimitFilledFromResult(): bool
+    {
+        return $this->minutesLimitFilledAt !== null;
+    }
+
+    /**
+     * The organiser saved the round's time limit themselves - it is theirs from now on, whatever a player typed before
+     */
+    public function minutesLimitSetByOrganiser(): void
+    {
+        $this->minutesLimitFilledBy = null;
+        $this->minutesLimitFilledAt = null;
+    }
+
     public function changeRevealDelay(int $minutes): void
     {
         RoundPuzzleReveal::assertValidDelay($minutes);

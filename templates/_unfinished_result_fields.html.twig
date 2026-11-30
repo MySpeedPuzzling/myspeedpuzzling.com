@@ -1,14 +1,15 @@
 {# "I didn't finish within the time limit" inside the competition card of the add / edit-time form
    (docs/features/competitions-management/unfinished-results-plan.md "Refined 2026-11-16"): shown only while a round with a
-   time limit resolves and the time is empty or over it - or while it is on. Rendered right without JavaScript
+   time limit resolves and the time is empty or over it - or while it is on; a round whose limit is not known yet (or no
+   round) is asked whatever the time, with its limit field ("Typed time limit"). Rendered right without JavaScript
    (UnfinishedFormState); unfinished_result_controller.js keeps it right while the form is filled in. Inputs that are not
    shown are disabled, so they are never posted. #}
 {% if unfinished is not null %}
     {% set asks = unfinished.asks %}
     <div class="mt-3 {{ asks ? '' : 'd-none' }}" data-unfinished-result-target="question" data-testid="unfinished-question">
-        <div class="form-text mb-2 {{ unfinished.round is null ? 'd-none' }}" data-unfinished-result-target="roundLine">
+        <div class="form-text mb-2 {{ unfinished.round is null or unfinished.round.minutesLimit is null ? 'd-none' }}" data-unfinished-result-target="roundLine">
             <i class="bi bi-hourglass-split me-1" aria-hidden="true"></i><span data-unfinished-result-target="roundText">
-                {%- if unfinished.round is not null -%}
+                {%- if unfinished.round is not null and unfinished.round.minutesLimit is not null -%}
                     {{ 'unfinished_result.form.round_line'|trans({'%round%': unfinished.round.name, '%minutes%': unfinished.round.minutesLimit}) }}
                 {%- endif -%}
             </span>
@@ -47,9 +48,34 @@
                 </span>
             </div>
             {{ form_errors(solving_time_form.piecesPlaced) }}
+
+            {# The round's time limit - asked only while the round has none yet, or the event has no round for the puzzle and
+               solo/pair/team ("Typed time limit", Jan 2026-11-30): it is the same for everyone in the round, so it becomes the round's #}
+            {% set asks_limit = unfinished.asksLimit %}
+            <div class="mt-3 {{ asks_limit ? '' : 'd-none' }}" data-unfinished-result-target="limitRow" data-testid="unfinished-limit">
+                {{ form_label(solving_time_form.timeLimitMinutes, null, {'label_attr': {'class': 'required'}}) }}
+                <div class="d-flex align-items-center flex-wrap gap-2">
+                    {{ form_widget(solving_time_form.timeLimitMinutes, {'attr': solving_time_form.timeLimitMinutes.vars.attr|merge({
+                        'class': 'form-control text-center',
+                        'style': 'max-width: 6rem;',
+                        'disabled': not (unfinished.on and asks_limit),
+                        'data-unfinished-result-target': 'limit',
+                    })}) }}
+                    <span class="text-nowrap">{{ 'unfinished_result.form.minutes'|trans }}</span>
+                </div>
+                <div class="form-text" data-unfinished-result-target="limitHelp">
+                    {%- if asks_limit and unfinished.round.name is not null -%}
+                        {{ 'unfinished_result.form.time_limit_for_everyone'|trans({'%round%': unfinished.round.name}) }}
+                    {%- else -%}
+                        {{ 'unfinished_result.form.time_limit_help'|trans }}
+                    {%- endif -%}
+                </div>
+                {{ form_errors(solving_time_form.timeLimitMinutes) }}
+            </div>
         </div>
     </div>
 {% else %}
     {% do solving_time_form.unfinished.setRendered %}
     {% do solving_time_form.piecesPlaced.setRendered %}
+    {% do solving_time_form.timeLimitMinutes.setRendered %}
 {% endif %}

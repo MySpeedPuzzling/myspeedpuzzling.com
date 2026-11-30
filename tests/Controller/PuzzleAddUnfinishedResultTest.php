@@ -30,6 +30,7 @@ final class PuzzleAddUnfinishedResultTest extends WebTestCase
     use OverridesFeatureFlagEnv;
 
     private const string ADD_500_02 = '/en/puzzle-add/' . PuzzleFixture::PUZZLE_500_02;
+    private const string ADD_500_05 = '/en/puzzle-add/' . PuzzleFixture::PUZZLE_500_05;
 
     protected function tearDown(): void
     {
@@ -300,6 +301,182 @@ final class PuzzleAddUnfinishedResultTest extends WebTestCase
         self::assertFalse($this->exists($ids['time_id']));
     }
 
+    // --- "Typed time limit" (Jan 2026-11-30): a round without a limit, or no round for the puzzle at the event ---
+
+    public function testAPuzzleInNoRoundOfTheEventAsksTheSwitchWithItsLimitField(): void
+    {
+        $browser = $this->signedIn();
+
+        // PUZZLE_500_05 is in no round of WJPC 2024
+        $crawler = $browser->request('GET', self::ADD_500_05 . '?competition=' . CompetitionFixture::COMPETITION_WJPC_2024);
+
+        self::assertResponseIsSuccessful();
+        self::assertStringNotContainsString('d-none', (string) $crawler->filter('[data-testid="unfinished-question"]')->attr('class'));
+        self::assertNull($crawler->filter('input[name="puzzle_add_form[unfinished]"]')->attr('disabled'));
+        // No known limit: no "60 min limit" line, the limit is asked once the switch is on (not posted while off)
+        self::assertStringContainsString('d-none', (string) $crawler->filter('[data-unfinished-result-target="roundLine"]')->attr('class'));
+        self::assertStringNotContainsString('d-none', (string) $crawler->filter('[data-testid="unfinished-limit"]')->attr('class'));
+        self::assertSame('disabled', $crawler->filter('input[name="puzzle_add_form[timeLimitMinutes]"]')->attr('disabled'));
+        self::assertStringContainsString('"asksLimit":true', (string) $crawler->filter('form[name="puzzle_add_form"]')->attr('data-unfinished-result-round-value'));
+    }
+
+    public function testARoundWithALimitNeverShowsTheLimitField(): void
+    {
+        $browser = $this->signedIn();
+
+        $crawler = $browser->request('GET', self::ADD_500_02 . '?competition=' . CompetitionFixture::COMPETITION_WJPC_2024);
+
+        self::assertStringContainsString('d-none', (string) $crawler->filter('[data-testid="unfinished-limit"]')->attr('class'));
+        self::assertSame('disabled', $crawler->filter('input[name="puzzle_add_form[timeLimitMinutes]"]')->attr('disabled'));
+    }
+
+    public function testWithoutTheLimitAnUnfinishedSubmitIsRefusedOnTheLimitField(): void
+    {
+        $browser = $this->signedIn();
+        [$submission, $ids] = $this->unfinishedSubmission($browser, '479', puzzleId: PuzzleFixture::PUZZLE_500_05);
+
+        $crawler = $browser->request('POST', self::ADD_500_05, ['puzzle_add_form' => $submission, ...$ids]);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertStringContainsString("Enter the round's time limit in minutes (1 to 600).", $crawler->filter('[data-testid="unfinished-limit"]')->text());
+        // The form keeps its state: switch on, pieces kept, the limit field shown and posted again
+        self::assertSame('checked', $crawler->filter('input[name="puzzle_add_form[unfinished]"]')->attr('checked'));
+        self::assertSame('479', $crawler->filter('input[name="puzzle_add_form[piecesPlaced]"]')->attr('value'));
+        self::assertNull($crawler->filter('input[name="puzzle_add_form[timeLimitMinutes]"]')->attr('disabled'));
+        self::assertFalse($this->exists($ids['time_id']));
+    }
+
+    public function testALimitOutOfRangeIsRefusedOnTheLimitField(): void
+    {
+        $browser = $this->signedIn();
+        [$submission, $ids] = $this->unfinishedSubmission($browser, '479', puzzleId: PuzzleFixture::PUZZLE_500_05);
+        $submission['timeLimitMinutes'] = '601';
+
+        $crawler = $browser->request('POST', self::ADD_500_05, ['puzzle_add_form' => $submission, ...$ids]);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertStringContainsString("Enter the round's time limit in minutes (1 to 600).", $crawler->filter('[data-testid="unfinished-limit"]')->text());
+        self::assertSame('601', $crawler->filter('input[name="puzzle_add_form[timeLimitMinutes]"]')->attr('value'));
+        self::assertFalse($this->exists($ids['time_id']));
+    }
+
+    public function testATypedLimitSavesTheResultWithIt(): void
+    {
+        $browser = $this->signedIn();
+        [$submission, $ids] = $this->unfinishedSubmission($browser, '479', puzzleId: PuzzleFixture::PUZZLE_500_05);
+        $submission['timeLimitMinutes'] = '75';
+
+        $browser->request('POST', self::ADD_500_05, ['puzzle_add_form' => $submission, ...$ids]);
+
+        self::assertResponseRedirects('/en/time-added/' . $ids['time_id']);
+        $stored = $this->stored($ids['time_id']);
+        self::assertSame(479, $stored['pieces_placed']);
+        self::assertSame(4500, $stored['seconds_spent']);
+        self::assertNull($stored['competition_round_id']);
+        self::assertSame(4500, self::getContainer()->get(Connection::class)->fetchOne('SELECT time_limit_seconds FROM puzzle_solving_time WHERE id = :id', ['id' => $ids['time_id']]));
+    }
+
+    public function testATotalWithinTheTypedLimitIsRefusedOnTheTime(): void
+    {
+        $browser = $this->signedIn();
+        [$submission, $ids] = $this->unfinishedSubmission($browser, '479', ['1', '0', '0'], PuzzleFixture::PUZZLE_500_05);
+        $submission['timeLimitMinutes'] = '75';
+
+        $crawler = $browser->request('POST', self::ADD_500_05, ['puzzle_add_form' => $submission, ...$ids]);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertStringContainsString('1:00:00 is within the 75 min limit', $crawler->filter('[data-puzzle-add-form-target="timeSection"]')->text());
+        self::assertFalse($this->exists($ids['time_id']));
+    }
+
+    public function testAFinishedTimeAtAnEventWithoutAKnownLimitIsSavedAsBefore(): void
+    {
+        $browser = $this->signedIn();
+        [$submission, $ids] = $this->unfinishedSubmission($browser, '', ['0', '41', '13'], PuzzleFixture::PUZZLE_500_05);
+        // The switch is shown whatever the time (an unknown limit cannot be told) - left off, with a stray limit posted
+        unset($submission['unfinished']);
+        $submission['timeLimitMinutes'] = '75';
+
+        $browser->request('POST', self::ADD_500_05, ['puzzle_add_form' => $submission, ...$ids]);
+
+        self::assertResponseRedirects('/en/time-added/' . $ids['time_id']);
+        $stored = $this->stored($ids['time_id']);
+        self::assertSame(2473, $stored['seconds_to_solve']);
+        self::assertNull($stored['pieces_placed']);
+        self::assertNull(self::getContainer()->get(Connection::class)->fetchOne('SELECT time_limit_seconds FROM puzzle_solving_time WHERE id = :id', ['id' => $ids['time_id']]));
+    }
+
+    public function testARoundWithoutALimitSaysTheTypedOneIsForEveryoneAndTakesIt(): void
+    {
+        $browser = $this->signedIn();
+        $database = self::getContainer()->get(Connection::class);
+        $database->executeStatement('UPDATE competition_round SET minutes_limit = NULL WHERE id = :id', ['id' => CompetitionRoundFixture::ROUND_WJPC_QUALIFICATION]);
+
+        $crawler = $browser->request('GET', self::ADD_500_02 . '?competition=' . CompetitionFixture::COMPETITION_WJPC_2024);
+        self::assertStringContainsString('Qualification Round has no time limit on MySpeedPuzzling yet - this sets it for everyone in the round.', $crawler->filter('[data-testid="unfinished-limit"]')->text());
+
+        [$submission, $ids] = $this->unfinishedSubmission($browser, '479');
+        $submission['timeLimitMinutes'] = '60';
+        $browser->request('POST', self::ADD_500_02, ['puzzle_add_form' => $submission, ...$ids]);
+
+        self::assertResponseRedirects('/en/time-added/' . $ids['time_id']);
+        self::assertSame(CompetitionRoundFixture::ROUND_WJPC_QUALIFICATION, $this->stored($ids['time_id'])['competition_round_id']);
+        self::assertSame(
+            ['minutes_limit' => 60, 'minutes_limit_filled_by_id' => PlayerFixture::PLAYER_REGULAR],
+            $database->fetchAssociative('SELECT minutes_limit, minutes_limit_filled_by_id FROM competition_round WHERE id = :id', ['id' => CompetitionRoundFixture::ROUND_WJPC_QUALIFICATION]),
+        );
+    }
+
+    public function testTheStopwatchTimeIsTheTotalUnderATypedLimit(): void
+    {
+        $browser = $this->signedIn();
+        $database = self::getContainer()->get(Connection::class);
+        // The paused stopwatch measured 30 minutes of PUZZLE_500_01, whose round has no limit yet
+        $database->executeStatement('UPDATE competition_round SET minutes_limit = NULL WHERE id = :id', ['id' => CompetitionRoundFixture::ROUND_WJPC_QUALIFICATION]);
+        $url = '/en/save-stopwatch/' . StopwatchFixture::STOPWATCH_PAUSED;
+
+        $crawler = $browser->request('GET', $url . '?competition=' . CompetitionFixture::COMPETITION_WJPC_2024);
+        self::assertResponseIsSuccessful();
+        self::assertStringNotContainsString('d-none', (string) $crawler->filter('[data-testid="unfinished-question"]')->attr('class'));
+        // No known limit - nothing to nudge about
+        self::assertStringContainsString('d-none', (string) $crawler->filter('[data-testid="unfinished-nudge"]')->attr('class'));
+
+        $ids = $this->ids($crawler);
+        $submission = [
+            ...$this->submissionOf($crawler),
+            'puzzle' => PuzzleFixture::PUZZLE_500_01,
+            'timeHours' => (string) $crawler->filter('input[name="puzzle_add_form[timeHours]"]')->attr('value'),
+            'timeMinutes' => (string) $crawler->filter('input[name="puzzle_add_form[timeMinutes]"]')->attr('value'),
+            'timeSeconds' => (string) $crawler->filter('input[name="puzzle_add_form[timeSeconds]"]')->attr('value'),
+            'competition' => CompetitionFixture::COMPETITION_WJPC_2024,
+            'unfinished' => '1',
+            'piecesPlaced' => '420',
+            'timeLimitMinutes' => '20',
+        ];
+
+        $browser->request('POST', $url . '?competition=' . CompetitionFixture::COMPETITION_WJPC_2024, ['puzzle_add_form' => $submission, ...$ids]);
+
+        self::assertResponseRedirects('/en/time-added/' . $ids['time_id']);
+        $stored = $this->stored($ids['time_id']);
+        self::assertSame(420, $stored['pieces_placed']);
+        self::assertSame(1800, $stored['finished_later_seconds']);
+        self::assertSame('stopwatch', $stored['created_via']);
+        self::assertSame(1200, $database->fetchOne('SELECT time_limit_seconds FROM puzzle_solving_time WHERE id = :id', ['id' => $ids['time_id']]));
+        // All three finished times of the round (29:40-32:00) are over 20 minutes - a typo the round does not take
+        self::assertNull($database->fetchOne('SELECT minutes_limit FROM competition_round WHERE id = :id', ['id' => CompetitionRoundFixture::ROUND_WJPC_QUALIFICATION]));
+    }
+
+    public function testTheKillSwitchNeverAsksTheLimit(): void
+    {
+        $this->overrideFeatureFlagEnv('UNFINISHED_RESULTS_FORM', false);
+        $browser = $this->signedIn();
+
+        $crawler = $browser->request('GET', self::ADD_500_05 . '?competition=' . CompetitionFixture::COMPETITION_WJPC_2024);
+
+        self::assertCount(0, $crawler->filter('[data-testid="unfinished-limit"]'));
+        self::assertCount(0, $crawler->filter('input[name="puzzle_add_form[timeLimitMinutes]"]'));
+    }
+
     private function signedIn(): KernelBrowser
     {
         $browser = self::createClient();
@@ -312,15 +489,15 @@ final class PuzzleAddUnfinishedResultTest extends WebTestCase
      * @param array{string, string, string} $time
      * @return array{array<string, string>, array{time_id: string, new_puzzle_id: string}}
      */
-    private function unfinishedSubmission(KernelBrowser $browser, string $pieces, array $time = ['0', '0', '0']): array
+    private function unfinishedSubmission(KernelBrowser $browser, string $pieces, array $time = ['0', '0', '0'], string $puzzleId = PuzzleFixture::PUZZLE_500_02): array
     {
-        $crawler = $browser->request('GET', self::ADD_500_02 . '?competition=' . CompetitionFixture::COMPETITION_WJPC_2024);
+        $crawler = $browser->request('GET', '/en/puzzle-add/' . $puzzleId . '?competition=' . CompetitionFixture::COMPETITION_WJPC_2024);
         self::assertResponseIsSuccessful();
 
         return [
             [
                 ...$this->submissionOf($crawler),
-                'puzzle' => PuzzleFixture::PUZZLE_500_02,
+                'puzzle' => $puzzleId,
                 'timeHours' => $time[0],
                 'timeMinutes' => $time[1],
                 'timeSeconds' => $time[2],

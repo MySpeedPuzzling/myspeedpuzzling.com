@@ -8,6 +8,7 @@ use ApiPlatform\Validator\Exception\ValidationException;
 use SpeedPuzzling\Web\Exceptions\InvalidPiecesPlaced;
 use SpeedPuzzling\Web\Exceptions\SuspiciousPpm;
 use SpeedPuzzling\Web\Exceptions\UnfinishedResultNeedsTimeLimit;
+use SpeedPuzzling\Web\Exceptions\UnfinishedResultNeedsTypedTimeLimit;
 use SpeedPuzzling\Web\Exceptions\UnfinishedResultRoundNotIdentified;
 use SpeedPuzzling\Web\Exceptions\UnfinishedTotalTimeWithinLimit;
 use Symfony\Component\Validator\ConstraintViolation;
@@ -29,6 +30,10 @@ final class UnfinishedResultViolation
             $refusal instanceof UnfinishedResultRoundNotIdentified => self::violation(
                 'pieces_placed',
                 'This puzzle is in several rounds of this event for solo/duo/team and nothing about the result names one - name the round with round_id.',
+            ),
+            $refusal instanceof UnfinishedResultNeedsTypedTimeLimit => self::violation(
+                'time_limit_minutes',
+                'The round of this puzzle and solo/duo/team has no time limit yet (or the event has no such round) - send time_limit_minutes, the round\'s time limit in minutes (1-600).',
             ),
             $refusal instanceof UnfinishedResultNeedsTimeLimit => self::violation(
                 'pieces_placed',

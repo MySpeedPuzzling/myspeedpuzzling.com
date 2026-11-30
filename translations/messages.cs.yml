@@ -4275,6 +4275,7 @@ qr_code:
     "form":
       "name": "Název kola"
       "minutes_limit": "Časový limit (minuty)"
+      "limit_from_result": "Tento časový limit doplnil hráč se svým výsledkem, protože ho kolo nemělo. Uložením kola se stane tvým."
       "starts_at": "Datum a čas začátku"
       "starts_at_time": "Čas začátku"
       "date": "Datum"
@@ -13974,6 +13975,11 @@ unfinished_result:
         pieces_invalid: "Zadej počet dílků od 1 do %max%."
         total_within_limit: "%time% je v limitu %minutes% min. Nech čas prázdný, pokud jsi skončil(a), když vypršel čas - nebo vypni „Nestihl(a) jsem to v časovém limitu“, pokud jsi to stihl(a)."
         needs_round: "Výsledek nedokončený v časovém limitu potřebuje soutěžní kolo s časovým limitem - tato akce žádné takové kolo pro toto puzzle a tento počet skládajících nemá."
+        time_limit: "Časový limit kola"
+        minutes: "min"
+        time_limit_for_everyone: "%round% zatím na MySpeedPuzzling nemá časový limit - tímto ho nastavíš pro všechny v kole."
+        time_limit_help: "Časový limit kola - akce ho pro toto puzzle zatím nemá."
+        time_limit_required: "Zadej časový limit kola v minutách (1 až %max%)."
 results_import:
     format_guide:
         sarah_does_puzzles:

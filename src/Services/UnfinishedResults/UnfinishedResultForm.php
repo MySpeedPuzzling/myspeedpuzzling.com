@@ -9,6 +9,7 @@ use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Exceptions\InvalidPiecesPlaced;
 use SpeedPuzzling\Web\Exceptions\UnfinishedResultNeedsTimeLimit;
+use SpeedPuzzling\Web\Exceptions\UnfinishedResultNeedsTypedTimeLimit;
 use SpeedPuzzling\Web\Exceptions\UnfinishedTotalTimeWithinLimit;
 use SpeedPuzzling\Web\FormType\UnfinishedResultFields;
 use SpeedPuzzling\Web\Results\UnfinishedFormState;
@@ -77,14 +78,14 @@ readonly final class UnfinishedResultForm
     }
 
     /**
-     * An unfinished submit: a round with a limit must resolve, the pieces and the total must fit it - errors on their
-     * fields. With the kill switch off nothing is checked here (an unfinished result being edited is decided by its
+     * An unfinished submit: an event must resolve, its round's limit be known or typed (1-600 minutes), the pieces and the
+     * total must fit it - errors on their fields. With the kill switch off nothing is checked here (an unfinished result being edited is decided by its
      * handler alone).
      *
      * @template TData
      * @param FormInterface<TData> $form
      */
-    public function check(FormInterface $form, null|UnfinishedFormState $state, null|int $piecesPlaced, null|int $totalSeconds): void
+    public function check(FormInterface $form, null|UnfinishedFormState $state, null|int $piecesPlaced, null|int $totalSeconds, null|int $typedMinutesLimit = null): void
     {
         if ($state === null || $state->enabled === false) {
             return;
@@ -92,6 +93,15 @@ readonly final class UnfinishedResultForm
 
         if ($state->round === null) {
             $form->get('unfinished')->addError(new FormError($this->translator->trans('unfinished_result.form.needs_round')));
+
+            return;
+        }
+
+        // The round's limit, else the one typed (the round has none yet, or there is no round) - as the handler decides
+        $minutesLimit = $state->round->minutesLimit ?? UnfinishedResultNeedsTypedTimeLimit::acceptable($typedMinutesLimit);
+
+        if ($minutesLimit === null) {
+            UnfinishedResultFields::refused(new UnfinishedResultNeedsTypedTimeLimit(), $form, $this->translator);
 
             return;
         }
@@ -106,7 +116,7 @@ readonly final class UnfinishedResultForm
                 piecesPlaced: $piecesPlaced,
                 totalSeconds: $totalSeconds !== null && $totalSeconds > 0 ? $totalSeconds : null,
                 puzzlePiecesCount: $state->piecesTotal,
-                roundMinutesLimit: $state->round->minutesLimit,
+                roundMinutesLimit: $minutesLimit,
             );
         } catch (InvalidPiecesPlaced | UnfinishedTotalTimeWithinLimit | UnfinishedResultNeedsTimeLimit $refusal) {
             UnfinishedResultFields::refused($refusal, $form, $this->translator);

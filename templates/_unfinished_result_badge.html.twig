@@ -12,6 +12,7 @@
       - limit_seconds (null|int, optional): the time limit the pieces were placed in - adds their PPM
         (_unfinished_result_ppm.html.twig), on its own line when stacked
       - people (int, optional): puzzlers of a pair/team, for the per-person PPM
+      With a limit and no later total, the estimated finish time follows (_unfinished_result_estimate.html.twig).
 #}
 {%- set finished_later = finished_later|default(null) -%}
 {%- set limit_seconds = limit_seconds|default(null) -%}
@@ -26,4 +27,8 @@
 {%- if limit_seconds is not null and limit_seconds > 0 -%}
     {%- if stacked|default(false) %}<br>{% else %} {% endif -%}
     <span class="text-muted fs-xs">{{ include('_unfinished_result_ppm.html.twig', {placed: placed, limit_seconds: limit_seconds, people: people|default(1)}) }}</span>
+    {%- if finished_later is null -%}
+        {%- if stacked|default(false) %}<br>{% else %} {% endif -%}
+        <span class="text-muted fs-xs">{{ include('_unfinished_result_estimate.html.twig', {placed: placed, total: total, limit_seconds: limit_seconds}) }}</span>
+    {%- endif -%}
 {%- endif -%}

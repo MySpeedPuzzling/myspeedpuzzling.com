@@ -140,6 +140,9 @@
                                     {%- set people_count = puzzle.players|length + puzzle.anonymousCount %}
                                     <br>{{ people_count }}× <span class="tabular-nums">{{ ppm(puzzle.timeLimitSeconds, puzzle.piecesPlaced, people_count) }}</span>
                                 {%- endif %}
+                                {%- if puzzle.finishedLaterSeconds is null %}
+                                    <br>{{ include('_unfinished_result_estimate.html.twig', {placed: puzzle.piecesPlaced, total: puzzle.piecesCount, limit_seconds: puzzle.timeLimitSeconds}) }}
+                                {%- endif %}
                             </span>
                         {% endif %}
 

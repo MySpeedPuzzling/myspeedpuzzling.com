@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Services\UnfinishedResults;
 
 use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
+use Psr\Log\LoggerInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Exceptions\InvalidPiecesPlaced;
 use SpeedPuzzling\Web\Exceptions\UnfinishedResultNeedsTimeLimit;
@@ -18,6 +19,7 @@ use SpeedPuzzling\Web\Value\UnfinishedResult;
 use Symfony\Component\Form\FormError;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
+use Throwable;
 
 /**
  * "I didn't finish within the time limit" in the add and the edit-time form (docs/features/competitions-management/
@@ -33,6 +35,7 @@ readonly final class UnfinishedResultForm
         private UnfinishedResultHint $hint,
         private Connection $database,
         private TranslatorInterface $translator,
+        private LoggerInterface $logger,
     ) {
     }
 
@@ -131,13 +134,25 @@ readonly final class UnfinishedResultForm
         return count(array_filter($groupPlayers, static fn (string $groupPlayer): bool => trim($groupPlayer) !== ''));
     }
 
+    /**
+     * Fail-open like the hint (UnfinishedResultHint::forPick()): it runs while the add/edit form is rendered - a failed
+     * read only leaves out "/ 500", the form works as before (the add form must never break)
+     */
     private function piecesCount(null|string $puzzleId): null|int
     {
         if ($puzzleId === null || Uuid::isValid($puzzleId) === false) {
             return null;
         }
 
-        $piecesCount = $this->database->fetchOne('SELECT pieces_count FROM puzzle WHERE id = :id', ['id' => strtolower($puzzleId)]);
+        try {
+            $piecesCount = $this->database->fetchOne('SELECT pieces_count FROM puzzle WHERE id = :id', ['id' => strtolower($puzzleId)]);
+        } catch (Throwable $e) {
+            $this->logger->warning('Unfinished result form could not read the puzzle\'s piece count - shown without it', [
+                'exception' => $e,
+            ]);
+
+            return null;
+        }
 
         return is_int($piecesCount) || is_numeric($piecesCount) ? (int) $piecesCount : null;
     }

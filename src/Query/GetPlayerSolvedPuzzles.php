@@ -119,6 +119,7 @@ SELECT
     puzzle_solving_time.seconds_spent,
     puzzle_solving_time.finished_later_seconds,
     puzzle_solving_time.time_limit_seconds,
+    puzzle_solving_time.time_limit_typed,
     puzzle_solving_time.player_id AS player_id,
     pieces_count,
     player.name AS player_name,

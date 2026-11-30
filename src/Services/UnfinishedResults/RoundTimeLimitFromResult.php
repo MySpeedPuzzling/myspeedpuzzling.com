@@ -9,6 +9,7 @@ use Psr\Log\LoggerInterface;
 use SpeedPuzzling\Web\Entity\CompetitionRound;
 use SpeedPuzzling\Web\Entity\Player;
 use SpeedPuzzling\Web\Query\CountRoundFinishedTimesOverLimit;
+use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
 
 /**
  * A time limit a player typed while recording an unfinished result becomes the round's - when the round has none yet
@@ -21,7 +22,8 @@ use SpeedPuzzling\Web\Query\CountRoundFinishedTimesOverLimit;
  * finished times over it (of at least three) is almost surely mistyped. It is then kept on that one result only (its PPM), the round stays
  * without a limit, and a warning asks a person to look.
  *
- * Called by the handlers after the result is persisted - a refused save never reaches it.
+ * The handlers lock the round first (lockUnknownLimit()) and fill after the result is persisted - a refused save never
+ * reaches it. Only a limit the player typed in this save fills (the form's or the API's, never one a result kept).
  */
 readonly final class RoundTimeLimitFromResult
 {
@@ -30,21 +32,36 @@ readonly final class RoundTimeLimitFromResult
 
     public function __construct(
         private CountRoundFinishedTimesOverLimit $countRoundFinishedTimesOverLimit,
+        private CompetitionRoundRepository $competitionRoundRepository,
         private UnfinishedResultsFollowRoundLimit $unfinishedResultsFollowRoundLimit,
         private LoggerInterface $logger,
     ) {
     }
 
     /**
+     * Before the handler decides which limit the result is recorded under: the round as it is now, locked until the save
+     * commits - two players typing at once, or an organiser saving the round meanwhile, are decided one after the other.
+     * A round that has a limit by now gives the result that one (the typed value is ignored then).
+     */
+    public function lockUnknownLimit(CompetitionRound $round): void
+    {
+        if ($round->minutesLimit === null) {
+            $this->competitionRoundRepository->lockForUpdate($round);
+        }
+    }
+
+    /**
+     * After the result is persisted - the round must have been locked by lockUnknownLimit() first.
+     *
      * @return bool whether the round took the limit
      */
-    public function fill(CompetitionRound $round, int $minutesLimit, Player $player, DateTimeImmutable $at): bool
+    public function fill(CompetitionRound $round, int $minutesLimit, Player $player, DateTimeImmutable $at, null|string $timeId = null): bool
     {
         if ($round->minutesLimit !== null) {
             return false;
         }
 
-        $counts = $this->countRoundFinishedTimesOverLimit->forRound($round, $minutesLimit);
+        $counts = $this->countRoundFinishedTimesOverLimit->forRound($round, $minutesLimit, $timeId);
 
         if ($counts['finished'] >= self::GUARD_MIN_FINISHED && $counts['over'] * 2 > $counts['finished']) {
             $this->logger->warning('A time limit typed for a round would put most of its finished times over it - kept on the result only.', [

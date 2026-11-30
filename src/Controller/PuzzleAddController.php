@@ -886,8 +886,9 @@ final class PuzzleAddController extends AbstractController
                     seriesId: $competitionPick?->seriesId(),
                     finishedPuzzlesPhotoBrowserMetadata: $data->finishedPuzzlesPhotoBrowserMetadata,
                     roundId: $officialRoundId,
-                    // Used only while the round has no time limit (unfinished-results-plan.md "Typed time limit")
-                    timeLimitMinutes: $data->timeLimitMinutesCount(),
+                    // Used only while the round has no time limit (unfinished-results-plan.md "Typed time limit") - never
+                    // with the kill switch off (a page opened before the flip, a crafted POST)
+                    timeLimitMinutes: $this->unfinishedResultForm->isEnabled() ? $data->timeLimitMinutesCount() : null,
                 ),
             );
 

@@ -171,7 +171,13 @@ readonly final class AddUnfinishedPuzzleSolvingTimeHandler
             ),
         );
 
-        // The round's limit, else the one the player typed (the round has none yet, or there is no round)
+        // The round's limit - read under its lock while it has none, so a limit another save just gave it wins - else
+        // the one the player typed (the round has none yet, or there is no round)
+        if ($event->round !== null) {
+            $this->roundTimeLimitFromResult->lockUnknownLimit($event->round);
+        }
+
+        $typedLimit = $event->asksLimit();
         $minutesLimit = $event->limitWith(UnfinishedResultNeedsTypedTimeLimit::acceptable($message->timeLimitMinutes));
 
         if ($minutesLimit === null) {
@@ -258,6 +264,7 @@ readonly final class AddUnfinishedPuzzleSolvingTimeHandler
             finishedPuzzlePhotoUploadMetadata: $finishedPuzzlePhotoUploadMetadata,
             secondsSpent: $unfinished->secondsSpent,
             timeLimitSeconds: $unfinished->timeLimitSeconds,
+            timeLimitTyped: $typedLimit,
         );
 
         if (PuzzlingTeam::cleanName($message->teamName) !== null) {
@@ -279,8 +286,8 @@ readonly final class AddUnfinishedPuzzleSolvingTimeHandler
         $this->entityManager->persist($solvingTime);
 
         // A limit typed for a round that has none becomes the round's - the same for everyone in it (typo-guarded)
-        if ($event->round !== null && $event->asksLimit()) {
-            $this->roundTimeLimitFromResult->fill($event->round, $minutesLimit, $player, $trackedAt);
+        if ($event->round !== null && $typedLimit && $this->roundTimeLimitFromResult->fill($event->round, $minutesLimit, $player, $trackedAt, $message->timeId->toString())) {
+            $solvingTime->timeLimitTakenByRound();
         }
 
         foreach ($unmarkFirstTryOf as $timeId) {

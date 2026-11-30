@@ -219,9 +219,10 @@ list or show results were left for step 2 (display), the write-side ones for ste
       refused with `unfinished_result.round_changed`. Revisit if it ever happens.
 - [ ] Typed time limit (#506 PR 3): choosing a round for an unfinished result ("This was my round" -
       `ChooseSolvingTimeRoundHandler`) still refuses a round without a limit, though the result may carry a typed one -
-      it could fill the round by `RoundTimeLimitFromResult`. And a round-less result with a typed limit that the
-      reconciler links to a round with *another* limit keeps its typed one (the reconciler fills only a round without
-      a limit). Revisit when it happens. *Since #506 PR 1 a changed (not removed)
+      it could fill the round by `RoundTimeLimitFromResult`. Revisit when it happens.
+- [ ] Typed time limit (#506 PR 3) - Jan's call: with an unknown limit the switch is offered for every event pick,
+      whatever time is typed (a time within an unknown limit cannot be told). Keep, or show it only while the time is
+      empty? *Since #506 PR 1 a changed (not removed)
       limit moves them (`UnfinishedResultsFollowRoundLimit`); one whose later total the new limit would cover keeps its
       old limit - logged (info), nothing else.*
 

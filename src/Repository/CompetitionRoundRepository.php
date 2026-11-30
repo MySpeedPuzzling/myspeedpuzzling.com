@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Repository;
 
+use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\Competition;
@@ -74,6 +75,16 @@ readonly final class CompetitionRoundRepository
             ->getResult();
 
         return $rounds;
+    }
+
+    /**
+     * Locks the round's row until the transaction ends and reads it again - a decision about it (a player's typed time
+     * limit, RoundTimeLimitFromResult) is made on what it is now, after any other writer of it committed (the organiser's
+     * round edit locks it too, SecretPuzzleHides::lockRoundsForChange()).
+     */
+    public function lockForUpdate(CompetitionRound $round): void
+    {
+        $this->entityManager->refresh($round, LockMode::PESSIMISTIC_WRITE);
     }
 
     public function save(CompetitionRound $round): void

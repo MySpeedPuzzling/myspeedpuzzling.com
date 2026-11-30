@@ -39,6 +39,10 @@ final class EditPuzzleSolvingTimeFormData
 
     public null|string $piecesPlaced = null;
 
+    // The round's time limit, asked only while the round has none (unfinished-results-plan.md "Typed time limit") - read
+    // only through timeLimitMinutesCount(), never invalidating the form
+    public null|string $timeLimitMinutes = null;
+
     /**
      * Saved as an unfinished result: Speed Puzzling with the switch on - the time fields hold the total time then
      */
@@ -55,6 +59,17 @@ final class EditPuzzleSolvingTimeFormData
         $value = trim($this->piecesPlaced ?? '');
 
         return $value !== '' && strlen($value) <= 6 && ctype_digit($value) ? (int) $value : null;
+    }
+
+    /**
+     * The time limit as typed, in minutes - null when empty or no whole number (the range is the save's:
+     * UnfinishedResultNeedsTypedTimeLimit::acceptable())
+     */
+    public function timeLimitMinutesCount(): null|int
+    {
+        $value = trim($this->timeLimitMinutes ?? '');
+
+        return $value !== '' && strlen($value) <= 4 && ctype_digit($value) ? (int) $value : null;
     }
 
     public function getTimeAsString(): null|string

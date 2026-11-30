@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\FormType;
 
 use SpeedPuzzling\Web\Exceptions\InvalidPiecesPlaced;
 use SpeedPuzzling\Web\Exceptions\UnfinishedResultNeedsTimeLimit;
+use SpeedPuzzling\Web\Exceptions\UnfinishedResultNeedsTypedTimeLimit;
 use SpeedPuzzling\Web\Exceptions\UnfinishedResultRoundNotIdentified;
 use SpeedPuzzling\Web\Exceptions\UnfinishedTotalTimeWithinLimit;
 use SpeedPuzzling\Web\Value\SolvingTime;
@@ -17,11 +18,11 @@ use Symfony\Component\Form\FormInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
- * The two fields of "I didn't finish within the time limit" in the add and the edit-time form
+ * The fields of "I didn't finish within the time limit" in the add and the edit-time form
  * (docs/features/competitions-management/unfinished-results-plan.md, step 4) - the same in both, and the one place that
  * turns the unfinished result's refusals (UnfinishedResult, the handlers) into errors on the right field.
  *
- * Neither field can ever invalidate a form by itself: a checkbox and a text input (no number type, no constraint),
+ * No field can ever invalidate a form by itself: a checkbox and text inputs (no number type, no constraint),
  * read only when the form is in Speed Puzzling mode with the switch on (the FormData's isUnfinished()) - a finished,
  * relax or collection save never looks at them.
  */
@@ -45,6 +46,18 @@ final class UnfinishedResultFields
                 'inputmode' => 'numeric',
                 'pattern' => '[0-9]*',
                 'maxlength' => 6,
+                'autocomplete' => 'off',
+            ],
+        ]);
+
+        // Asked only while the round has no time limit yet (unfinished-results-plan.md "Typed time limit")
+        $builder->add('timeLimitMinutes', TextType::class, [
+            'label' => 'unfinished_result.form.time_limit',
+            'required' => false,
+            'attr' => [
+                'inputmode' => 'numeric',
+                'pattern' => '[0-9]*',
+                'maxlength' => 3,
                 'autocomplete' => 'off',
             ],
         ]);
@@ -83,6 +96,15 @@ final class UnfinishedResultFields
             $form->get('timeMinutes')->addError(new FormError($translator->trans('unfinished_result.form.total_within_limit', [
                 '%minutes%' => $refusal->minutesLimit,
                 '%time%' => (new SolvingTime($refusal->totalSeconds))->toTimeString() ?? '',
+            ])));
+
+            return true;
+        }
+
+        // Before its parent: the round has no time limit yet and none was typed (or not 1-600 minutes)
+        if ($refusal instanceof UnfinishedResultNeedsTypedTimeLimit) {
+            $form->get('timeLimitMinutes')->addError(new FormError($translator->trans('unfinished_result.form.time_limit_required', [
+                '%max%' => UnfinishedResultNeedsTypedTimeLimit::MAX_MINUTES,
             ])));
 
             return true;

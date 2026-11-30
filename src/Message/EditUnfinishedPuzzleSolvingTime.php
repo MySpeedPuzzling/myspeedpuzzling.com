@@ -38,6 +38,9 @@ readonly final class EditUnfinishedPuzzleSolvingTime
         public null|string $puzzleId = null,
         public null|string $seriesId = null,
         public null|UploadedImageMetadata $finishedPuzzlesPhotoBrowserMetadata = null,
+        // The round's time limit as the player typed it - used only while the round has none (or there is no round);
+        // null keeps the result's stored limit at the same event
+        public null|int $timeLimitMinutes = null,
     ) {
     }
 }

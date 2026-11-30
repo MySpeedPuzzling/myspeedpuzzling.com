@@ -64,6 +64,7 @@ final class SolvingTimeReadersAreClassifiedTest extends TestCase
         'Query/CountCompetitionResults.php' => 'history: "N results" of an event and per round counts the results its round pages list - an unfinished result is listed there (GetRoundResults), so it counts as a result of the event.',
         'Query/FindSimilarSpeedPuzzler.php' => 'performance + activity: the paces are timed only; "active in the last 12 months" takes any solo result (relax ones too) - an unfinished result is activity.',
         'Query/GetAdminCompetitions.php' => self::ADMIN,
+        'Query/CountRoundFinishedTimesOverLimit.php' => self::PERFORMANCE,
         'Entity/WaitingEventLink.php' => self::NEUTRAL,
         'Query/GetLinkableSolvingTimes.php' => 'neutral: the player\'s own results to link to an event ("Link my results") - an unfinished result is left out (`pieces_placed IS NULL`): its event goes with its own edit.',
         'Query/GetWaitingEventLinks.php' => self::NEUTRAL,

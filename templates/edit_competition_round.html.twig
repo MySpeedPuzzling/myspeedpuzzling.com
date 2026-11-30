@@ -53,6 +53,12 @@
                                 {{ form_row(form.teamSize, {row_attr: {'data-round-team-size-target': 'field', hidden: form.category.vars.value != 'team'}}) }}
                             </div>
                             {{ form_row(form.minutesLimit) }}
+                            {# A player typed this limit while recording an unfinished result (unfinished-results-plan.md "Typed time limit") - saving the round makes it the organiser's #}
+                            {% if round.minutesLimitFilledFromResult %}
+                                <p class="form-text mt-n2 mb-3" data-testid="round-limit-from-result">
+                                    <i class="bi bi-info-circle me-1" aria-hidden="true"></i>{{ 'competition.round.form.limit_from_result'|trans }}
+                                </p>
+                            {% endif %}
                             {# Competition toolkit A2: how the round's puzzles are solved - only on the toolkit's form #}
                             {% if form.puzzleFormat is defined %}
                                 <div class="mb-3" data-round-puzzle-format>

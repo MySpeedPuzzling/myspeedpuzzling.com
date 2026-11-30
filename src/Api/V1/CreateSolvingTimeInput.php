@@ -86,6 +86,11 @@ final class CreateSolvingTimeInput
     #[Assert\Positive]
     public null|int $piecesPlaced = null;
 
+    // With piecesPlaced: the round's time limit in minutes - used only while the round has none (or the event has no round
+    // for the puzzle and solo/duo/team), it then becomes the round's (unfinished-results-plan.md "Typed time limit")
+    #[Assert\Range(min: 1, max: 600)]
+    public null|int $timeLimitMinutes = null;
+
     public null|string $comment = null;
 
     public null|string $finishedAt = null;

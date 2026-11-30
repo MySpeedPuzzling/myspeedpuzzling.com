@@ -163,6 +163,12 @@ readonly final class EditCompetitionRoundHandler
         );
         $round->changeRevealDelay($revealDelayMinutes);
 
+        // The organiser saved the time limit themselves - one a player typed is theirs from now on
+        // (unfinished-results-plan.md "Typed time limit"); a kept limit stays as it came
+        if ($keep('minutesLimit') === false) {
+            $round->minutesLimitSetByOrganiser();
+        }
+
         // The time limit is the same for everyone in the round - its unfinished results follow it
         if ($round->minutesLimit !== $minutesLimitBefore) {
             $this->unfinishedResultsFollowRoundLimit->follow($round);

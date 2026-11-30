@@ -16,6 +16,7 @@ use SpeedPuzzling\Web\Exceptions\PuzzleNotRevealedYet;
 use SpeedPuzzling\Web\Exceptions\PuzzleSolvingTimeNotFound;
 use SpeedPuzzling\Web\Exceptions\SuspiciousPpm;
 use SpeedPuzzling\Web\Exceptions\UnfinishedResultNeedsTimeLimit;
+use SpeedPuzzling\Web\Exceptions\UnfinishedResultNeedsTypedTimeLimit;
 use SpeedPuzzling\Web\Exceptions\UnfinishedTotalTimeWithinLimit;
 use SpeedPuzzling\Web\Message\EditUnfinishedPuzzleSolvingTime;
 use SpeedPuzzling\Web\Message\RecalculateBadgesForPlayer;
@@ -32,6 +33,7 @@ use SpeedPuzzling\Web\Services\PuzzlersGrouping;
 use SpeedPuzzling\Web\Services\PuzzlingTeamResolver;
 use SpeedPuzzling\Web\Services\SecretPuzzleAccess;
 use SpeedPuzzling\Web\Services\SuspiciousTimes\MarkedTimeEditRecheck;
+use SpeedPuzzling\Web\Services\UnfinishedResults\RoundTimeLimitFromResult;
 use SpeedPuzzling\Web\Services\UnfinishedResults\UnfinishedResultRound;
 use SpeedPuzzling\Web\Value\FirstTryEntry;
 use SpeedPuzzling\Web\Value\PuzzlingType;
@@ -70,6 +72,7 @@ readonly final class EditUnfinishedPuzzleSolvingTimeHandler
         private MarkedTimeEditRecheck $markedTimeEditRecheck,
         private UnfinishedResultRound $unfinishedResultRound,
         private MessageBusInterface $commandBus,
+        private RoundTimeLimitFromResult $roundTimeLimitFromResult,
     ) {
     }
 
@@ -142,11 +145,35 @@ readonly final class EditUnfinishedPuzzleSolvingTimeHandler
 
         $totalTime = $message->totalTime !== null ? SolvingTime::fromUserInput($message->totalTime) : null;
 
+        // The round's limit - read under its lock while it has none, so a limit another save just gave it wins - else
+        // the one the player typed; typed nothing, the one the player typed before, while the result stays where it was
+        // recorded (the same event and round - or still no round: My data, an API client that does not send it). A limit
+        // that came from a round is never carried over, nor another round's.
+        if ($event->round !== null) {
+            $this->roundTimeLimitFromResult->lockUnknownLimit($event->round);
+        }
+
+        $typedLimit = $event->asksLimit();
+        $typedNow = UnfinishedResultNeedsTypedTimeLimit::acceptable($message->timeLimitMinutes);
+        $typedMinutesLimit = $typedNow;
+        $staysWhereRecorded = $solvingTime->competition?->id->equals($event->competition->id) === true
+            && $solvingTime->competitionRound?->id->toString() === $event->round?->id->toString();
+
+        if ($typedMinutesLimit === null && $message->timeLimitMinutes === null && $solvingTime->timeLimitTyped && $solvingTime->timeLimitSeconds !== null && $staysWhereRecorded) {
+            $typedMinutesLimit = intdiv($solvingTime->timeLimitSeconds, 60);
+        }
+
+        $minutesLimit = $event->limitWith($typedMinutesLimit);
+
+        if ($minutesLimit === null) {
+            throw new UnfinishedResultNeedsTypedTimeLimit();
+        }
+
         $unfinished = UnfinishedResult::fromInput(
             piecesPlaced: $message->piecesPlaced,
             totalSeconds: $totalTime?->seconds,
             puzzlePiecesCount: $puzzle->piecesCount,
-            roundMinutesLimit: $event->round->minutesLimit,
+            roundMinutesLimit: $minutesLimit,
         );
 
         if ($totalTime !== null) {
@@ -220,7 +247,7 @@ readonly final class EditUnfinishedPuzzleSolvingTimeHandler
             finishedPuzzlePhotoUploadMetadata: $finishedPuzzlePhotoUploadMetadata,
         );
 
-        $solvingTime->unfinishedWith($unfinished);
+        $solvingTime->unfinishedWith($unfinished, $typedLimit);
 
         if (PuzzlingTeam::cleanName($message->teamName) !== null) {
             $puzzlingTeam?->nameIfUnnamed($currentPlayer, $message->teamName, $this->clock->now());
@@ -239,6 +266,12 @@ readonly final class EditUnfinishedPuzzleSolvingTimeHandler
         }
 
         $solvingTime->roundResolved($event->round, $event->roundChosen);
+
+        // A limit typed in this save for a round that has none becomes the round's - the same for everyone in it
+        // (typo-guarded); one the result only kept never does
+        if ($event->round !== null && $typedLimit && $typedNow !== null && $this->roundTimeLimitFromResult->fill($event->round, $minutesLimit, $currentPlayer, $this->clock->now(), $solvingTime->id->toString())) {
+            $solvingTime->timeLimitTakenByRound();
+        }
 
         $this->solvingTimePredictor->reconstructIfPending($solvingTime);
 

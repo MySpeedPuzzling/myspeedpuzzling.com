@@ -14,6 +14,11 @@ use SplFileInfo;
  * it is deleted through PuzzleSolvingTimeRepository::delete() (docs/features/api/solving-time-sync.md). So every file
  * that removes entities and knows PuzzleSolvingTime is listed here with why, and SQL deleting solving times fails
  * the test - a new deletion path is decided, not forgotten.
+ *
+ * Every caller of that delete() also gives the result's XP back and re-checks its people's achievements: it queues
+ * CompensateXpForDeletedSolve and RecalculateBadgesForPlayer (docs/features/xp-levels/README.md "Live wiring"). The
+ * claim of an event result missed it and the deleted copy kept its XP until the nightly verify-progression repair
+ * (Sentry WEB-GJ, 2026-11-24).
  */
 final class SolvingTimeDeletionCoverageTest extends TestCase
 {
@@ -25,6 +30,13 @@ final class SolvingTimeDeletionCoverageTest extends TestCase
         'src/Repository/SolvingTimeCustomValuesRepository.php' => 'removes a player\'s own custom values row of a result (docs/features/custom-fields.md) - never the result',
         'src/Repository/RelayResultRepository.php' => 'removes a relay team\'s total (docs/features/event-results-import/solo-and-relays.md §2) after its results went through PuzzleSolvingTimeRepository::delete() - never a result',
         'src/Repository/WaitingEventLinkRepository.php' => 'removes a waiting event link once it is applied or dropped (docs/features/competitions-management/creation-wizard.md "Backfill") - never the result',
+    ];
+
+    // A delete() call handed a SolvingTimeDeletedVia - only PuzzleSolvingTimeRepository::delete() takes one
+    private const string REPOSITORY_DELETE_CALL = '~->delete\\([^;]*?(?:SolvingTimeDeletedVia::|->via\\b)~s';
+
+    private const array DELETES_WITHOUT_PROGRESSION = [
+        'src/MessageHandler/ApplyEventResultsTabHandler.php' => 'deletes only a result nobody claimed (isClaimedByAnybody() === false) - no registered people, so nobody holds XP or achievements for it',
     ];
 
     public function testEveryFileRemovingEntitiesNextToSolvingTimesIsDecided(): void
@@ -53,6 +65,53 @@ final class SolvingTimeDeletionCoverageTest extends TestCase
                 "{$path} deletes solving times by SQL - they would skip the graveyard and the tombstones",
             );
         }
+    }
+
+    public function testEveryDeletionGivesBackTheXpAndReChecksTheAchievements(): void
+    {
+        $offending = [];
+        $stale = self::DELETES_WITHOUT_PROGRESSION;
+
+        foreach (self::sourceFiles() as $path => $code) {
+            if (preg_match(self::REPOSITORY_DELETE_CALL, $code) !== 1) {
+                continue;
+            }
+
+            if (array_key_exists($path, self::DELETES_WITHOUT_PROGRESSION)) {
+                unset($stale[$path]);
+                continue;
+            }
+
+            $missing = self::missingProgressionMessages($code);
+
+            if ($missing !== []) {
+                $offending[] = $path . ' (missing: ' . implode(', ', $missing) . ')';
+            }
+        }
+
+        self::assertSame([], $offending, 'These files delete results without giving back their XP / re-checking achievements. Queue CompensateXpForDeletedSolve (id, puzzle id and memberPlayerIds() read before the delete) and RecalculateBadgesForPlayer per member, like DeletePuzzleSolvingTimeHandler - or list the file with why it needs none');
+        self::assertSame([], array_keys($stale), 'These files no longer delete results - remove them from the list');
+    }
+
+    public function testTheDeletionPatternFindsTheRepositoryDeleteAndNothingElse(): void
+    {
+        self::assertMatchesRegularExpression(self::REPOSITORY_DELETE_CALL, '$this->solvingTimeRepository->delete($time, SolvingTimeDeletedVia::Web);');
+        self::assertMatchesRegularExpression(self::REPOSITORY_DELETE_CALL, "\$this->repository->delete(\n    \$time,\n    \$message->via,\n);");
+        self::assertDoesNotMatchRegularExpression(self::REPOSITORY_DELETE_CALL, '$this->importedResultRepository->delete($imported);');
+        self::assertDoesNotMatchRegularExpression(self::REPOSITORY_DELETE_CALL, '$this->repository->delete($a); $via = SolvingTimeDeletedVia::Web;');
+
+        self::assertSame(['RecalculateBadgesForPlayer'], self::missingProgressionMessages('new CompensateXpForDeletedSolve($id, $puzzleId, $members)'));
+    }
+
+    /**
+     * @return list<string>
+     */
+    private static function missingProgressionMessages(string $code): array
+    {
+        return array_values(array_filter(
+            ['CompensateXpForDeletedSolve', 'RecalculateBadgesForPlayer'],
+            static fn (string $message): bool => str_contains($code, 'new ' . $message . '(') === false,
+        ));
     }
 
     /**

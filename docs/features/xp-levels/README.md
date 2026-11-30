@@ -72,6 +72,12 @@ relax repeats zero. Suspicious solves earn nothing. All of it lives in the pure
   removal, a resent form)
 - edit → `RecalculateXpChainForSolve` (+ the members before the edit)
 - delete → `CompensateXpForDeletedSolve` (per-entry negative mirrors, then the rebuild; + its members)
+  - **every caller of `PuzzleSolvingTimeRepository::delete()` queues it** (+ `RecalculateBadgesForPlayer` for the
+    members) - the delete handler, duplicate removal / "keep this copy", import Undo, the unlisted pairer and the
+    claim of an event result whose own copy the player called the same result. The claim missed it until 2026-11-30
+    (Sentry WEB-GJ: the copy kept its XP until the nightly repair). The event import's own delete needs none - it
+    removes only results nobody claimed, which hold no XP; account erasure removes the player's ledger with them.
+    Pinned by `SolvingTimeDeletionCoverageTest` (a new caller without both messages fails it)
 - suspicious mark set or cleared (moderator, the player's fix, SQL reconciled by the scan) →
   `PuzzleSolvingTimeSuspicionChanged` → `RecalculateProgressionOnSuspicionChange` (XP + achievements)
 - 15-min cron → `SettleXpBonuses` (ex-post difficulty/speed settlements): outside a transaction it reads who gets

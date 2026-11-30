@@ -36,7 +36,7 @@ under `.claude/rules/features/` and in its doc.
 
 Write-side rules that the same features depend on:
 
-- A solving time is deleted only through `PuzzleSolvingTimeRepository::delete($time, $via)` (grave + tombstones) - `SolvingTimeDeletionCoverageTest`.
+- A solving time is deleted only through `PuzzleSolvingTimeRepository::delete($time, $via)` (grave + tombstones), and its caller queues `CompensateXpForDeletedSolve` + `RecalculateBadgesForPlayer` for the members read before the delete - `SolvingTimeDeletionCoverageTest`.
 - Every participant / entry / team write takes `CompetitionParticipantsLock` - `SerializedByLockMessagesTest`.
 - A new foreign key to `puzzle` needs a line in `PuzzleMergeForeignKeyCoverageTest` (what a merge does with it).
 - Raw SQL never writes puzzle names or codes (`Puzzle::changeNames()` / `updateProductIdentifiers()` maintain the search keys).

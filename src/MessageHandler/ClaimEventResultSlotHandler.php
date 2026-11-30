@@ -14,6 +14,7 @@ use SpeedPuzzling\Web\Exceptions\EventResultClaimRefused;
 use SpeedPuzzling\Web\Exceptions\PlayerNotFound;
 use SpeedPuzzling\Web\Exceptions\PuzzleSolvingTimeNotFound;
 use SpeedPuzzling\Web\Message\ClaimEventResultSlot;
+use SpeedPuzzling\Web\Message\CompensateXpForDeletedSolve;
 use SpeedPuzzling\Web\Message\RecalculateBadgesForPlayer;
 use SpeedPuzzling\Web\Message\RecalculateXpChainForSolve;
 use SpeedPuzzling\Web\Query\GetEventResultClaims;
@@ -121,6 +122,13 @@ readonly final class ClaimEventResultSlotHandler
         }
 
         $membersBefore = $time->memberPlayerIds();
+        // The deleted result's XP and achievements follow like after any delete (DeletePuzzleSolvingTimeHandler) - read
+        // before the row goes; it may be a pair/team result with other registered people
+        $deletedSameResult = $sameResult === null ? null : new CompensateXpForDeletedSolve(
+            $sameResult->id->toString(),
+            $sameResult->puzzle->id->toString(),
+            $sameResult->memberPlayerIds(),
+        );
 
         if ($sameResult !== null) {
             $this->solvingTimeRepository->delete($sameResult, SolvingTimeDeletedVia::EventResultClaim);
@@ -152,7 +160,17 @@ readonly final class ClaimEventResultSlotHandler
         ));
 
         // Like after an edit of the group: the result is the player's now (achievements, XP chain of the puzzle)
-        $this->messageBus->dispatch(new RecalculateBadgesForPlayer($playerId));
+        $badgePlayerIds = [$playerId];
+
+        if ($deletedSameResult !== null) {
+            $badgePlayerIds = array_values(array_unique([...$badgePlayerIds, ...$deletedSameResult->memberPlayerIds]));
+            // Without it the deleted result kept its XP until the nightly verify-progression repair (WEB-GJ, 2026-11-24)
+            $this->messageBus->dispatch($deletedSameResult);
+        }
+
+        foreach ($badgePlayerIds as $badgePlayerId) {
+            $this->messageBus->dispatch(new RecalculateBadgesForPlayer($badgePlayerId));
+        }
 
         foreach ($results as $result) {
             $this->messageBus->dispatch(new RecalculateXpChainForSolve($result->id->toString(), $membersBefore));

@@ -16,10 +16,15 @@ use SpeedPuzzling\Web\Exceptions\EventResultClaimLimitReached;
 use SpeedPuzzling\Web\Exceptions\EventResultClaimRefused;
 use SpeedPuzzling\Web\Message\AddPuzzleSolvingTime;
 use SpeedPuzzling\Web\Message\AllowEventResultClaimsAgain;
+use SpeedPuzzling\Web\Message\AwardXpForSolvingTime;
 use SpeedPuzzling\Web\Message\ClaimEventResultSlot;
+use SpeedPuzzling\Web\Message\CompensateXpForDeletedSolve;
+use SpeedPuzzling\Web\Message\RecalculateBadgesForPlayer;
+use SpeedPuzzling\Web\Message\RecalculateXpChainForSolve;
 use SpeedPuzzling\Web\Message\ReleaseEventResultSlot;
 use SpeedPuzzling\Web\Message\RemoveEventResultClaim;
 use SpeedPuzzling\Web\MessageHandler\NotifyWhenEventResultSlotClaimed;
+use SpeedPuzzling\Web\Query\GetProgressionDrift;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleSolvingTimeFixture;
@@ -30,7 +35,10 @@ use SpeedPuzzling\Web\Value\EventResultsImport\EventResultClaimRefusal;
 use SpeedPuzzling\Web\Value\RoundCategory;
 use SpeedPuzzling\Web\Value\TeamComposition;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Messenger\Stamp\ReceivedStamp;
+use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
 use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 
 /**
@@ -205,6 +213,31 @@ final class EventResultClaimTest extends KernelTestCase
         self::assertSame('event_result_claim', $this->database->fetchOne('SELECT deleted_via FROM solving_time_graveyard WHERE solving_time_id = :id', ['id' => $ownTimeId]));
         self::assertSame(PlayerFixture::PLAYER_WITH_STRIPE, $this->database->fetchOne('SELECT player_id FROM puzzle_solving_time WHERE id = :id', ['id' => $timeId]));
         self::assertTrue($this->database->fetchOne('SELECT first_attempt FROM puzzle_solving_time WHERE id = :id', ['id' => $timeId]));
+    }
+
+    /**
+     * WEB-GJ (2026-11-24): the deleted copy kept its XP until the nightly verify-progression repair.
+     */
+    public function testTheDeletedSameResultGivesItsXpBack(): void
+    {
+        $timeId = $this->seedTeam('Puzzle Pals', 3600)->id->toString();
+        $ownTimeId = $this->addOwnTime(PlayerFixture::PLAYER_WITH_STRIPE, PlayerFixture::PLAYER_WITH_STRIPE_USER_ID, firstAttempt: false, daysAfterEvent: 0);
+        $this->drainProgression();
+        self::assertGreaterThan(0, $this->xpNetOf($ownTimeId));
+
+        $this->claim($timeId, PlayerFixture::PLAYER_WITH_STRIPE, sameResultTimeId: $ownTimeId);
+
+        $compensations = array_values(array_filter(
+            array_map(static fn (Envelope $envelope): object => $envelope->getMessage(), $this->asyncTransport()->getSent()),
+            static fn (object $message): bool => $message instanceof CompensateXpForDeletedSolve,
+        ));
+        self::assertEquals([new CompensateXpForDeletedSolve($ownTimeId, self::PUZZLE, [PlayerFixture::PLAYER_WITH_STRIPE])], $compensations);
+
+        $this->drainProgression();
+
+        self::assertSame(0, $this->xpNetOf($ownTimeId));
+        // The nightly check that found it (the fixtures carry results without a ledger, so only this one is asked)
+        self::assertNotContains(PlayerFixture::PLAYER_WITH_STRIPE, self::getContainer()->get(GetProgressionDrift::class)->find()->deletedSolveNotCompensated);
     }
 
     public function testTheSameResultMustBeThePlayersOwnResultOfThePuzzle(): void
@@ -586,6 +619,51 @@ final class EventResultClaimTest extends KernelTestCase
     /**
      * The player's own result of the puzzle, saved through the add form's message, on the event day + $daysAfterEvent.
      */
+    private function xpNetOf(string $solvingTimeId): int
+    {
+        $net = $this->database->fetchOne('SELECT COALESCE(SUM(amount), 0) FROM xp_entry WHERE solving_time_id = :id', ['id' => $solvingTimeId]);
+        self::assertIsNumeric($net);
+
+        return (int) $net;
+    }
+
+    private function asyncTransport(): InMemoryTransport
+    {
+        $transport = self::getContainer()->get('messenger.transport.async');
+        self::assertInstanceOf(InMemoryTransport::class, $transport);
+
+        return $transport;
+    }
+
+    /**
+     * Handles the queued XP / achievement messages like the consumer would (ProgressionPathIndependenceTest::drain()).
+     */
+    private function drainProgression(): void
+    {
+        $drained = [AwardXpForSolvingTime::class, RecalculateXpChainForSolve::class, CompensateXpForDeletedSolve::class, RecalculateBadgesForPlayer::class];
+
+        for ($pass = 0; $pass < 10; $pass++) {
+            $messages = array_filter(
+                array_map(static fn (Envelope $envelope): object => $envelope->getMessage(), $this->asyncTransport()->getSent()),
+                static fn (object $message): bool => in_array($message::class, $drained, true),
+            );
+            $this->asyncTransport()->reset();
+
+            if ($messages === []) {
+                $this->entityManager->clear();
+
+                return;
+            }
+
+            foreach ($messages as $message) {
+                $this->entityManager->clear();
+                $this->messageBus->dispatch($message, [new ReceivedStamp('async')]);
+            }
+        }
+
+        self::fail('The XP messages kept queueing each other');
+    }
+
     private function addOwnTime(string $playerId, string $userId, bool $firstAttempt, int $daysAfterEvent): string
     {
         $timeId = Uuid::uuid7();

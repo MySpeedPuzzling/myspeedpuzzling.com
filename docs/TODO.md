@@ -674,8 +674,10 @@ Measured on production 2026-10-26 (`log_min_duration_statement = 500`) and a loc
 
 ## Anti-farming (`docs/features/xp-levels/README.md` §Anti-farming, workstream G 2026-10-11)
 
-- [ ] lily.srv: add the `verify-progression --repair` cron row (README §Cron) with the deploy; watch its first warnings
-      (drift found = a write path that is not wired - name the check, fix the path).
+- [x] lily.srv: add the `verify-progression --repair` cron row (README §Cron) with the deploy; watch its first warnings
+      (drift found = a write path that is not wired - name the check, fix the path). Running nightly; first drift
+      2026-11-24/25 (WEB-GJ, `deleted_solve_not_compensated`) = the event-result claim deleting the player's own copy
+      without compensation, fixed 2026-11-30.
 - [ ] Karma loops that the rule itself pays for (path independent, but repeatable): a moderator may file trivial
       proposals and approve them (+1 each, no cap), and two colluding accounts can farm the merge reporter's +1 by
       adding duplicates of one puzzle and reporting them (the adder loses the copy's credit, the reporter keeps +1 per

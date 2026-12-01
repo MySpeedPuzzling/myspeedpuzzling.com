@@ -596,3 +596,24 @@ participant_claim_invitation:
     button: "プロフィールを連携する"
     no_account: "お心当たりがない場合や、まだアカウントをお持ちでない場合でも大丈夫です。このリンクからログインまたはアカウント作成ができます。このメールは無視していただいてもかまいません。"
     opt_out: "%event% の主催者があなたのアドレスを追加したため、このメールをお送りしています。<a href=\"%refusalUrl%\">このイベントの招待を今後送らないでください</a>"
+
+artist_claim_approved:
+    subject: "アーティストページが承認されました"
+    preheader: "%artistName%：写真、自己紹介、リンクを追加しましょう。"
+    title: "アーティストページが承認されました！"
+    content: |
+        <p>おめでとうございます！MySpeedPuzzling の <strong>%artistName%</strong> のページをあなたが管理できるようになりました。</p>
+        <p>写真、短い自己紹介、国、最大5件のリンクを追加してください。ページからあなたの MySpeedPuzzling プロフィールにもリンクされます。</p>
+    note_label: "チームからのメッセージ："
+    button: "ページを編集"
+
+artist_claim_rejected:
+    subject: "アーティストページの申請は承認されませんでした"
+    preheader: "%artistName%：理由はメールをご覧ください。"
+    title: "申請は承認されませんでした"
+    content: |
+        <p>申し訳ありませんが、<strong>%artistName%</strong> のページへの申請を承認できませんでした。</p>
+    reason_label: "理由："
+    help: |
+        <p>誤りだと思われる場合は、<a href="mailto:jan@myspeedpuzzling.com">jan@myspeedpuzzling.com</a> までご連絡ください。もう一度確認いたします。</p>
+    button: "「アーティスト向け」を開く"

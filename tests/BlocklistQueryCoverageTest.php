@@ -41,6 +41,7 @@ final class BlocklistQueryCoverageTest extends TestCase
         'GetAdminReferralDetail' => self::ADMIN,
         'GetAdminReferralsOverview' => self::ADMIN,
         'GetAdminSeries' => self::ADMIN,
+        'GetArtistClaims' => 'The admins\' queue of artist page claims (sees everyone by design) and a player\'s own claims on For artists - their own rows; the maintainer names it carries are shown in the admin queue only.',
         'GetImportBatches' => self::ADMIN,
         'GetAllVouchers' => self::ADMIN,
         'GetApiUsageCallers' => self::ADMIN,

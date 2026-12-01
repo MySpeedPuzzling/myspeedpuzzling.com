@@ -1,0 +1,76 @@
+{% extends 'base.html.twig' %}
+
+{# "Edit page" of an artist (docs/features/artists/README.md "P6", EditArtistPageController): photo, short bio,
+   country, up to five links. The name is the moderators' (they rename it). A maintainer can leave the page here; the
+   other maintainers are not listed (one may have a private profile) - admins manage them on /admin/artist-claims.
+   Full-page form: success redirects to the artist's page, a refused submit answers 422 with a chosen photo kept.
+   Variables: form, artist (Artist), kept_photos, viewer_is_maintainer #}
+{% set hide_comparison_launcher = true %}
+
+{% block title %}{{ 'artists.edit.title'|trans({'%name%': artist.name}) }}{% endblock %}
+
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+
+{% block content %}
+    {{ include('_breadcrumb.html.twig', {items: [
+        {label: 'artists.directory.breadcrumb'|trans, url: path('artists')},
+        {label: artist.name, url: path('artist_detail', {slug: artist.slug})},
+        {label: 'artists.detail.edit_page'|trans},
+    ]}) }}
+
+    <div class="row pb-4">
+        <div class="col-lg-8">
+            <h1 class="h2 text-break">{{ 'artists.edit.title'|trans({'%name%': artist.name}) }}</h1>
+            <p class="text-muted">{{ 'artists.edit.intro'|trans }}</p>
+            <p><a href="{{ path('artist_detail', {slug: artist.slug}) }}">{{ 'artists.edit.view_page'|trans }}</a></p>
+
+            <div class="card shadow my-3">
+                <div class="card-body">
+                    {{ form_start(form) }}
+                        {{ form_errors(form) }}
+                        <div class="mb-3">
+                            {{ form_label(form.photo) }}
+                            {% set kept_photo = kept_photos.photo ?? null %}
+                            {% if artist.photo is not null and kept_photo is null %}
+                                <div class="mb-2">
+                                    <img class="rounded-circle border" style="width: 84px; height: 84px; object-fit: cover;" src="{{ artist.photo|thumbnail('avatar') }}" alt="{{ 'artists.edit.form.photo_current'|trans }}" data-artist-current-photo>
+                                </div>
+                            {% endif %}
+                            {{ include('photo_stash/_photo_drop_area.html.twig', {
+                                field: form.photo,
+                                stash_field: 'photo',
+                                kept_photo: kept_photo,
+                            }, with_context = false) }}
+                            {{ form_help(form.photo) }}
+                            {{ form_errors(form.photo) }}
+                        </div>
+                        {% if artist.photo is not null %}
+                            {{ form_row(form.removePhoto) }}
+                        {% else %}
+                            {% do form.removePhoto.setRendered %}
+                        {% endif %}
+                        {{ form_row(form.bio) }}
+                        <div data-controller="country-autocomplete">
+                            {{ form_row(form.countryCode) }}
+                        </div>
+                        {{ form_row(form.links) }}
+                        <button type="submit" class="btn btn-primary mt-2" data-artist-edit-submit>{{ 'artists.edit.form.save'|trans }}</button>
+                    {{ form_end(form) }}
+                </div>
+            </div>
+
+            {% if viewer_is_maintainer %}
+                <section class="card my-4" aria-labelledby="artist-leave-title" data-artist-leave>
+                    <div class="card-body">
+                        <h2 class="h6" id="artist-leave-title">{{ 'artists.edit.leave.title'|trans }}</h2>
+                        <p class="small text-muted">{{ 'artists.edit.leave.description'|trans }}</p>
+                        <form method="post" action="{{ path('artist_page_leave', {artistId: artist.id}) }}" data-turbo-confirm="{{ 'artists.edit.leave.confirm'|trans }}">
+                            <input type="hidden" name="_token" value="{{ csrf_token('artist-page-leave-' ~ artist.id) }}">
+                            <button type="submit" class="btn btn-sm btn-outline-danger">{{ 'artists.edit.leave.button'|trans }}</button>
+                        </form>
+                    </div>
+                </section>
+            {% endif %}
+        </div>
+    </div>
+{% endblock %}

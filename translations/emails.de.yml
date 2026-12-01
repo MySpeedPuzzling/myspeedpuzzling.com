@@ -596,3 +596,24 @@ participant_claim_invitation:
     button: "Mein Profil verknüpfen"
     no_account: "Nicht du, oder noch kein Konto? Über den Link kannst du dich anmelden oder ein Konto erstellen – oder ignoriere diese E-Mail einfach."
     opt_out: "Du erhältst diese E-Mail, weil der Veranstalter von %event% deine Adresse hinzugefügt hat. <a href=\"%refusalUrl%\">Keine weiteren Einladungen für diese Veranstaltung senden</a>"
+
+artist_claim_approved:
+    subject: "Deine Künstlerseite ist freigegeben"
+    preheader: "%artistName% – füge jetzt Foto, Biografie und Links hinzu."
+    title: "Deine Künstlerseite ist freigegeben!"
+    content: |
+        <p>Gute Nachricht! Du betreust jetzt die Seite von <strong>%artistName%</strong> auf MySpeedPuzzling.</p>
+        <p>Füge dein Foto, eine kurze Biografie, dein Land und bis zu fünf Links hinzu – die Seite verlinkt auch dein MySpeedPuzzling-Profil.</p>
+    note_label: "Eine Nachricht von unserem Team:"
+    button: "Seite bearbeiten"
+
+artist_claim_rejected:
+    subject: "Deine Anfrage für eine Künstlerseite wurde nicht freigegeben"
+    preheader: "%artistName% – den Grund findest du in der E-Mail."
+    title: "Anfrage nicht freigegeben"
+    content: |
+        <p>Leider konnten wir deine Anfrage für die Seite von <strong>%artistName%</strong> nicht freigeben.</p>
+    reason_label: "Grund:"
+    help: |
+        <p>Wenn du glaubst, dass das ein Irrtum ist, schreib uns an <a href="mailto:jan@myspeedpuzzling.com">jan@myspeedpuzzling.com</a> – wir sehen es uns gern noch einmal an.</p>
+    button: "„Für Künstler“ öffnen"

@@ -9,7 +9,7 @@ The living record of what is built (design of record: [README.md](README.md)).
 | P3 add form | `feature/artists-3-add-form` | built 2026-12-01, PR open |
 | P4 public pages | `feature/artists-4-pages` | built 2026-12-01, PR open |
 | P5 filters, search, API | `feature/artists-5-filters` | not started |
-| P6 claims | `feature/artists-6-claims` | not started |
+| P6 claims | `feature/artists-6-claims` | built 2026-12-01, PR open |
 
 ## P1 as built
 
@@ -202,7 +202,66 @@ The living record of what is built (design of record: [README.md](README.md)).
   organiser / admin: the artist only the secret has is a 404, not in the list nor the sitemap), `SitemapArtistsControllerTest`, `SitemapControllerTest`,
   `SitemapStaticControllerTest`, `SiteFooterTest`.
 
+## P6 as built
+
+- **Tables** (`Version20261201022029`): `artist_maintainer` (id, artist_id, player_id, since; unique (artist_id,
+  player_id), index player_id; both FKs ON DELETE CASCADE) and `artist_claim` (id, player_id CASCADE, artist_id null
+  CASCADE, proposed_name null, note, proof_url null, status, created_at, decided_at, decided_by_id SET NULL,
+  decision_note; indexes (player_id, status), (status, created_at)). Doctrine's single-column FK indexes are kept (tiny
+  tables).
+- **Entities**: `ArtistMaintainer` (`artistMergedInto()`), `ArtistClaim` (`approve()`, `reject()`,
+  `artistMergedInto()`, `MAX_NOTE_LENGTH` 1000, `MAX_PROOF_URL_LENGTH` 500, `MAX_PENDING_PER_PLAYER` 3),
+  `Artist::editProfile()` (moves `updatedAt`), `Value\ArtistClaimStatus`.
+- **Messages** (all `SerializedByLock` on `ArtistName::LOCK_KEY`): `ClaimArtist`, `RequestArtistPage`,
+  `ApproveArtistClaim`, `RejectArtistClaim`, `EditArtistProfile`, `RemoveArtistMaintainer`. Refusals:
+  `ArtistClaimRefused` / `InvalidArtistProfile` (422, the message = a translation key, shown on the form field by
+  `ArtistClaimFormErrors`). Input rules: `ArtistClaimInput` (note, proof URL = the page links' rule, proposed name),
+  `ArtistProfileLinks` (one per line, each must pass `ArtistPageStats::safeLinks()` unchanged, ≤ 5).
+- **E-mails**: `ArtistClaimMailer` → `emails/artist_claim_approved.html.twig` / `artist_claim_rejected.html.twig`
+  (`emails.*.yml`, 6 locales, preheaders < 90 characters).
+- **Merges / delete**: `ArtistPageTeamMerger` (one call in `ArtistMerger::merge()` before the duplicate is deleted);
+  `DeleteArtistHandler` refuses an artist with maintainers or a pending claim.
+- **Reads**: `GetArtistMaintainers` (`isMaintainer()`, `viewerState()` - one statement for "This is me" / "Edit page",
+  `onPage()` - private (unless revealed) and hidden players left out, `pagesOf()`, `sqlPagesOf()` - in
+  `GetPlayerProfile::byId()`, `allForAdmin()`), `GetArtistClaims` (`pending()` + the existing artist of a request's
+  name, `recentlyDecided()`, `ofPlayer()`, `countPending()` - listed in `BlocklistQueryCoverageTest`: the admin queue and
+  the player's own rows). `GetAdminQueueCounts` `artist_claims` (admins only). `GetStoredFileReferences` +
+  `artist.photo`.
+- **Web**: `ClaimArtistController` (`artist_claim`), `RequestArtistPageController` (`artist_page_request`),
+  `EditArtistPageController` (`edit_artist_page`, `ArtistEditVoter`), `LeaveArtistPageController` (`artist_page_leave`),
+  `Admin\ArtistClaimsController` (`admin_artist_claims`), `Admin\DecideArtistClaimController`
+  (`admin_artist_claim_decide`, approve|reject), `Admin\RemoveArtistMaintainerController`; the key menu's "Artist
+  claims" with its badge (and "Artists" is active only on its own pages now). Templates `artist/claim.html.twig`,
+  `artist/request.html.twig`, `artist/edit.html.twig`, `admin/artist_claims.html.twig`; the artist page's
+  "On MySpeedPuzzling: …", "Edit page", "This is me" / "Your claim … is waiting" (page 1 only); For artists' last
+  section; the player header's "Artist" link (`data-player-artist-pages`).
+- **Golden files**: the round results pages' goldens were rewritten (`UPDATE_GOLDEN=1`) - the key menu's "Artist
+  claims" link for the admin entrant, and the GlobalSearch live component's id (it follows the lines of
+  `base.html.twig`).
+- **Tests**: `ArtistClaimsTest` (claim saved / resend once / second pending refused / maintainer refused / limit 3 per
+  player / note required / unsafe proof URLs / secret-only artist / approve + e-mail / admins only and only once /
+  request makes nothing until approved / a request of an existing (folded) name hands over that artist / same request
+  twice / reject + e-mail / approving twice adds nobody twice / maintainer edits / admins + moderators edit, strangers
+  not / refused links save nothing / bio + country / photo stored under `artists/{id}-{ts}.png` + referenced + kept +
+  removed / leave + admin remove / merge moves maintainers + claims / delete refused / header pages only those that
+  exist), `Controller\Artists\ArtistClaimPagesTest` (guest → login, claim 422s + saved + pending state, request from
+  For artists, admin queue (403 for players, escaped note, forged token 403, approve), maintainer edit (403 stranger,
+  422 bad link, saved + escaped bio + links + country, both profile links, Your artist pages, leave), moderators edit),
+  `ModeratorAccessTest` (`/admin/artist-claims` admin-only), `GetAdminQueueCountsTest`, `PrivateProfileCanaryTest`
+  (artist page + header link), `BlocklistCanaryTest` (artist page), `Emails\ArtistClaimEmailTemplatesTest` (both
+  e-mails in 6 locales, the admin's words escaped).
+- **Browser walk (2026-12-01, own Selenium on the branch's own build, fixture database)**: a guest's "This is me" →
+  sign-in; claim of Clara Brushwood (empty note refused, saved, "Your claim … is waiting" on the page); "Request your
+  artist page" for Iris Charcoal from For artists (listed under "Your claims and requests"); the admin queue (key menu
+  badge, both cards) → approve both → two maintainer rows; the maintainer's "Edit page": a `javascript:` link refused
+  with the chosen photo kept, then photo + bio (`<b>` shown as text) + Portugal + two links saved, the page shows them
+  and "On MySpeedPuzzling: John Doe"; the profile header "Artist: Clara Brushwood, Iris Charcoal", with one page a
+  single "Artist" link; a private maintainer (Jane on Milo Inkwell) is named neither for a guest nor a stranger, and
+  the friend on her allow list sees her on the page and the link on her profile. 375 px (device emulation): no
+  horizontal scroll on the artist page, the edit page, the claim and request forms, For artists and the admin queue;
+  the header's #CODE line wraps inside the viewport. (A player profile page scrolls 8 px sideways at 375 px on main
+  too - its results table, not the header.)
+
 ## Open
 
-- P6: the claim / request button on For artists and "This is me" on the artist page; photo/bio/country/links are
-  shown as soon as they are filled.
+- Nothing from P2 / P6.

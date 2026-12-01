@@ -18,6 +18,12 @@ use SpeedPuzzling\Web\Query\GetPuzzleApprovals;
 use SpeedPuzzling\Web\Query\GetPuzzleChangeRequests;
 use SpeedPuzzling\Web\Query\GetPuzzleMergeReviewQueue;
 use SpeedPuzzling\Web\Query\GetSuspiciousTimeQueue;
+use SpeedPuzzling\Web\Query\GetArtistClaims;
+use SpeedPuzzling\Web\Message\ApproveArtistClaim;
+use SpeedPuzzling\Web\Message\ClaimArtist;
+use SpeedPuzzling\Web\Message\RequestArtistPage;
+use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Tests\DataFixtures\ArtistFixture;
 use SpeedPuzzling\Web\Results\AdminQueueCounts;
 use SpeedPuzzling\Web\Results\OAuth2ClientRequestOverview;
 use SpeedPuzzling\Web\Tests\DataFixtures\OrganizationFixture;
@@ -74,6 +80,26 @@ final class GetAdminQueueCountsTest extends WebTestCase
         self::assertNull($counts->competitionApprovals);
         self::assertNull($counts->oauth2Requests);
         self::assertNull($counts->duplicatePuzzleSignals);
+        self::assertNull($counts->artistClaims);
+    }
+
+    /**
+     * docs/features/artists/README.md "P6": claims and requests of artist pages waiting for an admin
+     */
+    public function testArtistClaimsCountTheWaitingOnes(): void
+    {
+        self::bootKernel();
+        $bus = self::getContainer()->get(MessageBusInterface::class);
+        $query = self::getContainer()->get(GetAdminQueueCounts::class);
+        self::assertSame(0, $query->forViewer(isAdmin: true)->artistClaims);
+
+        $claimId = Uuid::uuid7()->toString();
+        $bus->dispatch(new ClaimArtist($claimId, PlayerFixture::PLAYER_REGULAR, ArtistFixture::ARTIST_CLARA, 'I painted it.', null));
+        $bus->dispatch(new RequestArtistPage(Uuid::uuid7()->toString(), PlayerFixture::PLAYER_REGULAR, 'Iris Charcoal', 'Me.', null));
+        self::assertSame(2, $query->forViewer(isAdmin: true)->artistClaims);
+
+        $bus->dispatch(new ApproveArtistClaim($claimId, PlayerFixture::PLAYER_ADMIN));
+        self::assertSame(1, $query->forViewer(isAdmin: true)->artistClaims);
     }
 
     public function testTheKeyMenuShowsTheBacklogToAnAdmin(): void
@@ -94,6 +120,7 @@ final class GetAdminQueueCountsTest extends WebTestCase
             'oauth2-requests' => $counts->oauth2Requests,
             'duplicate-puzzle-signals' => $counts->duplicatePuzzleSignals,
             'escalations' => $counts->escalations,
+            'artist-claims' => $counts->artistClaims,
         ];
         // The fixtures leave something waiting in some queues and nothing in others - both colours are checked
         self::assertNotEmpty(array_filter($badges, static fn (null|int $count): bool => $count > 0));
@@ -118,7 +145,7 @@ final class GetAdminQueueCountsTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/hub');
         self::assertResponseIsSuccessful();
 
-        foreach (['competition-approvals', 'oauth2-requests', 'duplicate-puzzle-signals', 'escalations'] as $key) {
+        foreach (['competition-approvals', 'oauth2-requests', 'duplicate-puzzle-signals', 'escalations', 'artist-claims'] as $key) {
             self::assertCount(0, $crawler->filter("[data-testid=\"queue-count-{$key}\"]"), $key);
         }
     }
@@ -155,6 +182,7 @@ final class GetAdminQueueCountsTest extends WebTestCase
             oauth2Requests: $isAdmin ? $oauth2Requests : null,
             duplicatePuzzleSignals: $isAdmin ? $container->get(GetDuplicatePuzzleSignals::class)->openCountsByStrength()['strong'] : null,
             escalations: $isAdmin ? $container->get(GetModerationEscalations::class)->countWaitingForTeam() : null,
+            artistClaims: $isAdmin ? $container->get(GetArtistClaims::class)->countPending() : null,
         );
     }
 }

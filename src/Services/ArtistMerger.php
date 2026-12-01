@@ -19,7 +19,8 @@ use SpeedPuzzling\Web\Repository\PuzzleChangeRequestRepository;
  * Puzzle::changeArtists() - a puzzle that has both keeps the survivor where it was. The duplicate's slug (and every
  * slug that redirected to it) redirects to the survivor, what only the duplicate's profile knew is kept, and the
  * duplicate is deleted. The change proposals naming it (proposed, or as the puzzle had it when filed) name the survivor
- * instead - a new reference (the claims) must be moved here too. Callers validate first: this only applies.
+ * instead, and the duplicate's page maintainers and claims move to the survivor (ArtistPageTeamMerger). A new reference
+ * to an artist must be moved here too. Callers validate first: this only applies.
  */
 readonly final class ArtistMerger
 {
@@ -29,6 +30,7 @@ readonly final class ArtistMerger
         private PuzzleChangeRequestRepository $puzzleChangeRequestRepository,
         private OutdatedPuzzleRequests $outdatedPuzzleRequests,
         private ClockInterface $clock,
+        private ArtistPageTeamMerger $artistPageTeamMerger,
     ) {
     }
 
@@ -73,6 +75,9 @@ readonly final class ArtistMerger
         if ($into->links === []) {
             $into->links = $duplicate->links;
         }
+
+        // The page's maintainers and claims (P6) - before the duplicate's rows cascade away with it
+        $this->artistPageTeamMerger->merge($duplicate, $into);
 
         $redirectedSlugs = [];
 

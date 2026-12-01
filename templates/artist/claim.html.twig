@@ -1,0 +1,42 @@
+{% extends 'base.html.twig' %}
+
+{# "This is me" (docs/features/artists/README.md "P6", ClaimArtistController): who the player is and a link that shows
+   it, for an admin to decide. Full-page form: success redirects to the artist's page, a refused submit answers 422.
+   Variables: form, artist (ArtistPageStats) #}
+{% set hide_comparison_launcher = true %}
+
+{% block title %}{{ 'artists.claim.title'|trans({'%name%': artist.name}) }}{% endblock %}
+
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+
+{% block content %}
+    {{ include('_breadcrumb.html.twig', {items: [
+        {label: 'artists.directory.breadcrumb'|trans, url: path('artists')},
+        {label: artist.name, url: path('artist_detail', {slug: artist.slug})},
+        {label: 'artists.detail.this_is_me'|trans},
+    ]}) }}
+
+    <div class="row pb-4">
+        <div class="col-lg-8">
+            <h1 class="h2 text-break">{{ 'artists.claim.title'|trans({'%name%': artist.name}) }}</h1>
+            <p class="text-muted">{{ 'artists.claim.intro'|trans }}</p>
+
+            <div class="card shadow my-3">
+                <div class="card-body">
+                    {{ form_start(form) }}
+                        {{ form_errors(form) }}
+                        <div class="required">{{ form_row(form.note) }}</div>
+                        {{ form_row(form.proofUrl) }}
+                        {{ form_row(form.claimId) }}
+                        <div class="d-flex flex-wrap gap-2 align-items-center mt-3">
+                            <button type="submit" class="btn btn-primary" data-artist-claim-submit>{{ 'artists.claim.form.submit'|trans }}</button>
+                            <a class="btn btn-link" href="{{ path('artist_detail', {slug: artist.slug}) }}">{{ 'artists.claim.form.cancel'|trans }}</a>
+                        </div>
+                    {{ form_end(form) }}
+                </div>
+            </div>
+
+            <p class="small text-muted">{{ 'artists.claim.after'|trans }}</p>
+        </div>
+    </div>
+{% endblock %}

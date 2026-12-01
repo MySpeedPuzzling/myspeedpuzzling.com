@@ -14,6 +14,7 @@ use SpeedPuzzling\Web\Services\ParticipantImport\ParticipantImportStash;
 use SpeedPuzzling\Web\Tests\CompetitionToolkit\DeclaredAdvancementStep;
 use SpeedPuzzling\Web\Tests\CompetitionToolkit\PublishedStanding;
 use SpeedPuzzling\Web\Tests\CompetitionToolkit\SolveAllBlockSetup;
+use SpeedPuzzling\Web\Tests\DataFixtures\ArtistFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\OfficialResultsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PartnerFinderFixture;
@@ -75,6 +76,26 @@ final class PrivateProfileCanaryTest extends WebTestCase
         $this->assertOnlyTheFriendSees($browser, '/en/events/' . self::TRACKERLESS_EVENT_SLUG . '/results/' . self::TRACKERLESS_ROUND_SLUG, self::OWNER_NAME);
     }
 
+    /**
+     * Artist pages (docs/features/artists/README.md "P6"): she looks after Clara Brushwood's page - "On MySpeedPuzzling:"
+     * names her for the friend only, and her profile's "Artist" link is there for the friend only
+     */
+    public function testHerArtistPageNamesHerForTheFriendOnly(): void
+    {
+        $browser = self::createClient();
+        $this->makeHerAnArtist();
+
+        $this->assertOnlyTheFriendSees($browser, '/en/puzzle/artist/' . ArtistFixture::ARTIST_CLARA_SLUG, self::OWNER_NAME);
+    }
+
+    public function testHerProfileLinksHerArtistPageForTheFriendOnly(): void
+    {
+        $browser = self::createClient();
+        $this->makeHerAnArtist();
+
+        $this->assertOnlyTheFriendSees($browser, '/en/player-profile/' . self::OWNER, 'data-player-artist-pages');
+    }
+
     public function testHerUnfinishedResultOnThePuzzlePageNamesHerForTheFriendOnly(): void
     {
         $browser = self::createClient();
@@ -82,6 +103,14 @@ final class PrivateProfileCanaryTest extends WebTestCase
 
         $this->assertOnlyTheFriendSees($browser, '/en/puzzle/' . PuzzleFixture::PUZZLE_1500_01, self::OWNER_NAME);
         self::assertStringContainsString('data-testid="unfinished-row"', (string) $browser->getResponse()->getContent());
+    }
+
+    private function makeHerAnArtist(): void
+    {
+        self::getContainer()->get(Connection::class)->executeStatement(
+            'INSERT INTO artist_maintainer (id, artist_id, player_id, since) VALUES (:id, :artist, :player, ' . TestClock::SQL_NOW . ')',
+            ['id' => Uuid::uuid7()->toString(), 'artist' => ArtistFixture::ARTIST_CLARA, 'player' => self::OWNER],
+        );
     }
 
     private function assertOnlyTheFriendSees(KernelBrowser $browser, string $url, string $needle): void

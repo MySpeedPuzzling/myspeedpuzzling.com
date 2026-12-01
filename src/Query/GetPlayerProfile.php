@@ -51,6 +51,9 @@ readonly final class GetPlayerProfile
         $mspRatingRankBefore = $moveSince !== null
             ? $this->getPlayerRatingRanking->sqlPlaceOnStoredDayOf('player.id', (string) $headerPieces, ':mspMoveSince', ':mspMoveNotBefore')
             : 'NULL';
+        // The header's "Artist" link (docs/features/artists/README.md "P6") - its template shows it only where the
+        // profile is not hidden from the viewer
+        $artistPages = GetArtistMaintainers::sqlPagesOf('player.id');
 
         $query = <<<SQL
 SELECT
@@ -118,7 +121,8 @@ SELECT
     CASE WHEN player.is_private = false AND player.ranking_opted_out = false AND header_elo.id IS NOT NULL
         THEN {$mspRatingRankBefore}
     END AS msp_rating_rank_before,
-    header_skill.skill_tier
+    header_skill.skill_tier,
+    {$artistPages} AS artist_pages
 FROM player
 LEFT JOIN user_account ON user_account.user_id = player.user_id
 LEFT JOIN membership ON membership.player_id = player.id
@@ -133,6 +137,7 @@ SQL;
         $row = $this->database
             ->executeQuery($query, array_filter([
                 'playerId' => $playerId,
+                'now' => $this->clock->now()->format('Y-m-d H:i:s'),
                 'mspMoveSince' => $moveSince?->format('Y-m-d'),
                 'mspMoveNotBefore' => $moveSince !== null ? MspRatingTimeline::moveNotBefore($moveSince, GetPlayerRatingRanking::MOVE_DAYS)->format('Y-m-d') : null,
             ], static fn (null|string $value): bool => $value !== null))

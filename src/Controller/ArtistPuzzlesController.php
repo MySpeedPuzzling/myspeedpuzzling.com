@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller;
 
+use SpeedPuzzling\Web\Query\GetArtistMaintainers;
 use SpeedPuzzling\Web\Query\GetArtistPages;
 use SpeedPuzzling\Web\Query\GetPlayerBestSoloTimes;
 use SpeedPuzzling\Web\Query\GetPuzzleDifficulty;
@@ -24,7 +25,8 @@ use Symfony\Component\Routing\Attribute\Route;
  * every puzzle of the artist across numbered pages like a brand page (page 1 at the artist's URL, pages 2+ at a
  * /page/{n} segment - CataloguePagination), filtered by the piece-count chips (`?pieces=` = a key of
  * PiecesRange::PRESETS; a filtered view is noindex). Secret puzzles are never listed nor counted (GetArtistPages).
- * An old slug (rename, merge) answers 301 - ArtistSlugRedirectSubscriber.
+ * An old slug (rename, merge) answers 301 - ArtistSlugRedirectSubscriber. P6: the maintainers the viewer may see
+ * ("On MySpeedPuzzling: …"), "This is me" (a guest gets the sign-in link) and "Edit page" (ArtistEditVoter's rule).
  */
 final class ArtistPuzzlesController extends AbstractController
 {
@@ -36,6 +38,7 @@ final class ArtistPuzzlesController extends AbstractController
         readonly private GetUserPuzzleStatuses $getUserPuzzleStatuses,
         readonly private GetPlayerBestSoloTimes $getPlayerBestSoloTimes,
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
+        readonly private GetArtistMaintainers $getArtistMaintainers,
     ) {
     }
 
@@ -129,6 +132,8 @@ final class ArtistPuzzlesController extends AbstractController
         );
 
         $loggedPlayer = $this->retrieveLoggedUserProfile->getProfile();
+        // P6: "This is me" / "Edit page" - the viewer's own relation to the page, one statement for a signed-in player
+        $viewerState = $loggedPlayer !== null ? $this->getArtistMaintainers->viewerState($artist->artistId, $loggedPlayer->playerId) : null;
 
         return $this->render('artist/detail.html.twig', [
             'artist' => $artist,
@@ -145,6 +150,11 @@ final class ArtistPuzzlesController extends AbstractController
             'puzzle_statuses' => $this->getUserPuzzleStatuses->byPlayerId($loggedPlayer?->playerId),
             // The viewer's best time on the listed puzzles - not a rank on every puzzle they ever solved
             'my_times' => $loggedPlayer !== null ? $this->getPlayerBestSoloTimes->forPuzzles($loggedPlayer->playerId, $puzzleIds) : [],
+            // "On MySpeedPuzzling: …" - the maintainers whose profile the viewer may see (PrivateProfileAccess, HiddenPlayers)
+            'maintainers' => $this->getArtistMaintainers->onPage($artist->artistId),
+            'viewer_is_maintainer' => $viewerState['maintainer'] ?? false,
+            'viewer_claim_pending' => $viewerState['pendingClaim'] ?? false,
+            'viewer_can_edit' => $loggedPlayer !== null && ($loggedPlayer->isAdmin || $loggedPlayer->isModerator || ($viewerState['maintainer'] ?? false)),
         ]);
     }
 }

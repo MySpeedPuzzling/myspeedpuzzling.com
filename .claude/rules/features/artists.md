@@ -67,3 +67,18 @@ tools). Design of record: `docs/features/artists/README.md` (all six phases, Jan
   (prefilled `reviewArtists()`, `data-proposed`), the overview reads the lists through `ChangeRequestArtists::sql()`
   (names of now, a deleted artist `id` null). `ArtistMerger` repoints both lists (`findNamingArtist()`, jsonb
   containment) and closes requests the merge made true. A request with artists is never "picture only"
+- **Claims and the artists' own pages (P6, 2026-12-01)**: a player claims an existing artist ("This is me",
+  `artist_claim`) or requests a new page (artist null + `proposed_name` - **no artist exists until an admin approves**,
+  then `ArtistResolver` finds the same folded name or makes it); **admins only decide** (`/admin/artist-claims`, under
+  `^/admin`, badge `AdminQueueCounts::$artistClaims`; handlers check `isAdmin` again) and the player gets
+  `artist_claim_approved` / `_rejected`. Approved = `artist_maintainer` (several per artist). `ArtistEditVoter`
+  (`ARTIST_EDIT`) = admin OR moderator OR maintainer edits photo / bio / country / links on `edit_artist_page` (the name
+  stays the moderators'; `Artist::editProfile()` moves `updated_at`; links must pass `safeLinks()` unchanged or the form
+  refuses - `ArtistProfileLinks`; photo `artists/{id}-{timestamp}.{ext}`, `GetStoredFileReferences` knows it). Limits:
+  one pending claim per player + artist, ≤ 3 waiting per player, no claim of an artist without a page. **Every P6
+  message locks `ArtistName::LOCK_KEY`.** `ArtistMerger` hands maintainers + claims to the survivor
+  (`ArtistPageTeamMerger`); delete refuses an artist with maintainers or a pending claim. Profile link both ways:
+  "On MySpeedPuzzling: …" = `GetArtistMaintainers::onPage()` (`sqlIsPublic` + `HiddenPlayers`), the player header's
+  "Artist" link = `PlayerProfile::$artistPages` from `GetPlayerProfile::byId()` (subselect, no statement more), hidden
+  when `PlayerHeader::$isHidden`; in `PrivateProfileCanaryTest` + `BlocklistCanaryTest`. The edit page never lists the
+  co-maintainers (one may be private) - admins manage them in the queue

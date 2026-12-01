@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Query;
 use Doctrine\DBAL\Connection;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Results\AdminQueueCounts;
+use SpeedPuzzling\Web\Value\ArtistClaimStatus;
 use SpeedPuzzling\Web\Value\DuplicatePuzzleSignalStatus;
 use SpeedPuzzling\Web\Value\OAuth2ClientRequestStatus;
 use SpeedPuzzling\Web\Value\PuzzleReportStatus;
@@ -31,6 +32,7 @@ use SpeedPuzzling\Web\Value\SuspiciousTimeCaseStatus;
  *   are for the players to decide
  * - passed to the team (admins only): what moderators were not sure about and still waits for an admin
  *   (GetModerationEscalations::sqlCountWaitingForTeam() - docs/features/moderation-escalation.md)
+ * - artist claims (admins only): claims and requests of artist pages waiting (GetArtistClaims::countPending())
  *
  * Measured on production 2026-10-08: ~15 ms for all of them, all but ~1 ms from two scans of every puzzle (the merge
  * requests' secrecy check and the unapproved puzzles); with custom_puzzle_hidden + custom_puzzle_unapproved
@@ -60,6 +62,9 @@ readonly final class GetAdminQueueCounts
             ? '(SELECT COUNT(*) FROM oauth2_client_request r WHERE r.status = :oauth2Pending)'
             : 'NULL';
         $escalations = $isAdmin ? GetModerationEscalations::sqlCountWaitingForTeam() : 'NULL';
+        $artistClaims = $isAdmin
+            ? '(SELECT COUNT(*) FROM artist_claim ac WHERE ac.status = :artistClaimPending)'
+            : 'NULL';
         $duplicatePuzzleSignals = $isAdmin
             ? '(SELECT COUNT(*) FROM duplicate_puzzle_signal s WHERE s.status = :signalOpen AND s.weak = false)'
             : 'NULL';
@@ -78,7 +83,8 @@ SELECT
     {$competitionApprovals} AS competition_approvals,
     {$oauth2Requests} AS oauth2_requests,
     {$duplicatePuzzleSignals} AS duplicate_puzzle_signals,
-    {$escalations} AS escalations
+    {$escalations} AS escalations,
+    {$artistClaims} AS artist_claims
 SQL;
 
         $parameters = [
@@ -90,9 +96,10 @@ SQL;
         if ($isAdmin) {
             $parameters['oauth2Pending'] = OAuth2ClientRequestStatus::Pending->value;
             $parameters['signalOpen'] = DuplicatePuzzleSignalStatus::Open->value;
+            $parameters['artistClaimPending'] = ArtistClaimStatus::Pending->value;
         }
 
-        /** @var array{change_requests: int|string, merge_requests: int|string, puzzle_approvals: int|string, time_verification: int|string, competition_approvals: null|int|string, oauth2_requests: null|int|string, duplicate_puzzle_signals: null|int|string, escalations: null|int|string} $row */
+        /** @var array{change_requests: int|string, merge_requests: int|string, puzzle_approvals: int|string, time_verification: int|string, competition_approvals: null|int|string, oauth2_requests: null|int|string, duplicate_puzzle_signals: null|int|string, escalations: null|int|string, artist_claims: null|int|string} $row */
         $row = $this->database->fetchAssociative($query, $parameters);
 
         return new AdminQueueCounts(
@@ -104,6 +111,7 @@ SQL;
             oauth2Requests: $row['oauth2_requests'] !== null ? (int) $row['oauth2_requests'] : null,
             duplicatePuzzleSignals: $row['duplicate_puzzle_signals'] !== null ? (int) $row['duplicate_puzzle_signals'] : null,
             escalations: $row['escalations'] !== null ? (int) $row['escalations'] : null,
+            artistClaims: $row['artist_claims'] !== null ? (int) $row['artist_claims'] : null,
         );
     }
 }

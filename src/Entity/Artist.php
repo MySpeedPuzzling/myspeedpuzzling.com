@@ -21,8 +21,8 @@ use Ramsey\Uuid\UuidInterface;
  * becomes an artist only through ArtistResolver: `nameKey` is the folded name (SearchText::fold()) and unique, so
  * "Jan van Haasteren" and "jan  van haasteren" are one artist. Public as soon as it exists (Jan, 2026-12-01).
  *
- * The profile columns (photo, bio, country, links) are filled by a later phase (claims, P6) - they land with the
- * table so no later phase needs to change it.
+ * The profile columns (photo, bio, country, links) are edited by the page's maintainers (ArtistMaintainer, approved
+ * claims - P6), admins and moderators through editProfile().
  */
 #[Entity]
 class Artist
@@ -88,6 +88,22 @@ class Artist
         $this->name = $name;
         $this->nameKey = $nameKey;
         $this->slug = $slug;
+        $this->updatedAt = $now;
+    }
+
+    /**
+     * The page's own details, edited by its maintainers, admins and moderators (EditArtistProfileHandler, P6) - the
+     * values come checked: the bio trimmed and ≤ MAX_BIO_LENGTH, the links safe ones only (ArtistPageStats::safeLinks()).
+     * `updatedAt` moves - it is the page's lastmod in the sitemap.
+     *
+     * @param list<string> $links
+     */
+    public function editProfile(null|string $photo, null|string $bio, null|string $countryCode, array $links, DateTimeImmutable $now): void
+    {
+        $this->photo = $photo;
+        $this->bio = $bio;
+        $this->countryCode = $countryCode;
+        $this->links = $links;
         $this->updatedAt = $now;
     }
 }

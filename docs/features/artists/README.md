@@ -188,8 +188,8 @@ As built (details in STATUS.md): one read class `GetArtistPages`, every statemen
 `ArtistPageStats::MIN_INDEXABLE_PUZZLES = 3` non-secret puzzles** (no solves condition), the same rule for the robots
 meta and `sitemap_artists`; a piece-filtered view (`?pieces=` = a `PiecesRange::PRESETS` key, chips with counts) and
 a name search on the list are noindex; links http(s) only (`ArtistPageStats::safeLinks()`), bio escaped; nothing
-cached (a small table, names public at once). For artists ends with "Is one of the pages yours?" + a mailto button -
-P6 adds the claim / request button there.
+cached (a small table, names public at once). For artists ends with "Is one of the pages yours?" - P6 put the claim /
+request buttons there.
 
 ### P5 - filters, search, API
 `/puzzle`, collection-like lists, marketplace, profile results (semi-join `puzzle.id IN (SELECT puzzle_id FROM
@@ -201,6 +201,51 @@ puzzle_artist WHERE artist_id = :artist)`), global search artist group + an arti
 `artist_maintainer` + `artist_claim`, "This is me" / "Request your artist page", admin queue `/admin/artist-claims` with
 e-mails (6 locales), maintainer edit page (photo, bio, country, links ≤ 5), profile link both ways with
 `PrivateProfileAccess` / `HiddenPlayers` + canaries.
+
+As built (details in STATUS.md "P6 as built"):
+
+- **Model.** `artist_maintainer` (own uuid id, unique (artist, player), `since`; cascades with the artist and the
+  player) - made only by an admin's approval. `artist_claim` (player, artist **null for a request of a new page** +
+  `proposed_name`, `note` ≤ 1000 required, `proof_url` ≤ 500 optional - http(s) with a host by the page links' rule,
+  status pending / approved / rejected, `decided_at`, `decided_by` (SET NULL), `decision_note`; cascades with the
+  player and the artist). A request makes **no artist** until it is approved - then `ArtistResolver` finds the artist of
+  the same folded name (it may have been added since; "ondrej PALETKA" is Ondřej Paletka) or makes it, public at once.
+- **Limits.** One pending claim per player and artist, one pending request per player and folded name, at most
+  `ArtistClaim::MAX_PENDING_PER_PLAYER` = 3 waiting claims + requests per player; a maintainer cannot claim their own
+  page; an artist only secret puzzles have cannot be claimed (no page = no claim). A resend of the same claim id
+  (hidden field from the first GET) is answered as saved. Every P6 message is `SerializedByLock` on
+  `ArtistName::LOCK_KEY` - the same lock as rename/merge/delete, so a merge never deletes an artist under a new
+  claim, an approval's `ArtistResolver` never races another, and a double submit cannot pass the limits twice.
+- **Who.** Admins only decide (the handlers check `Player::$isAdmin` again, the queue is under `^/admin`).
+  `ArtistEditVoter` (`ARTIST_EDIT`, subject = artist id) = admin OR moderator OR maintainer; `EditArtistProfileHandler`
+  checks the same again. A maintainer leaves the page themselves; an admin removes any maintainer
+  (`RemoveArtistMaintainer`, from `/admin/artist-claims`). The edit page never lists the other maintainers (one may be
+  private).
+- **Edit.** Photo (raster images only, ≤ 10 MB, `ImageOptimizer`, key `artists/{id}-{timestamp}.{ext}`, kept across a
+  refused submit by `FormPhotoStash` field `photo`, "Remove the photo"), short bio (≤ 2000, trimmed), country
+  (`CountryChoices`), links (one per line, ≤ 5, **each must pass `ArtistPageStats::safeLinks()` unchanged - a refused
+  one is a form error, never silently dropped**, `ArtistProfileLinks`). `Artist::editProfile()` moves `updated_at` (the
+  sitemap's lastmod). The name stays the moderators'. `GetStoredFileReferences` knows `artist.photo`.
+- **Merges** (`ArtistMerger` → `ArtistPageTeamMerger`): the duplicate's maintainers look after the survivor (one
+  maintaining both keeps the survivor's row), every claim of the duplicate - waiting or decided - points at the
+  survivor. **Delete** ("unused") is refused while the artist has maintainers or a pending claim.
+- **Profile link both ways.** The artist page: "On MySpeedPuzzling: <player>" for each maintainer the viewer may see
+  (`GetArtistMaintainers::onPage()` - `PrivateProfileAccess::sqlIsPublic()` + `HiddenPlayers::sqlExclude()`). The player
+  header: a small "Artist" link (several pages = "Artist: A, B") from `PlayerProfile::$artistPages` - a subselect of
+  `GetPlayerProfile::byId()` (`GetArtistMaintainers::sqlPagesOf()`, no statement more; only pages that exist), shown
+  only when the profile is not hidden from the viewer (`PlayerHeader::$isHidden`); a blocked player's profile is a 404
+  anyway. Canaries: `PrivateProfileCanaryTest` (artist page + header), `BlocklistCanaryTest` (artist page).
+- **Pages.** `artist_claim` (`/en/puzzle/artist/{slug}/this-is-me`, sign-in required - a guest goes through the login
+  and back), `artist_page_request` (`/en/for-artists/request-a-page`), `edit_artist_page`
+  (`/en/edit-artist-page/{artistId}`) + `artist_page_leave` (POST, CSRF), all 6 locales, full pages (422 on a refused
+  submit, redirect on success). For artists: "Find your page" (→ the list, then "This is me"), "Request your artist
+  page", the e-mail address for questions; a signed-in player also sees their pages ("Edit page") and their waiting /
+  rejected claims. Admin queue `admin_artist_claims` (English): waiting claims (claimed artist with its puzzle count
+  and current maintainers; a request's existing artist of the same name, "approving hands over that artist"), approve
+  / reject with optional words for the e-mail (CSRF per claim), every page's maintainers with "Remove", the last 30
+  decisions; badge `AdminQueueCounts::$artistClaims` (admins only).
+- **E-mails** `artist_claim_approved` (link to the edit page, the admin's words) / `artist_claim_rejected` (the reason,
+  a link to For artists), 6 locales, `ArtistClaimMailer`, transactional.
 
 ## Cross-phase rules
 

@@ -96,6 +96,7 @@ use SpeedPuzzling\Web\Value\SkillTier;
  *     email_unverified?: bool,
  *     timezone?: null|string,
  *     default_collection_id?: null|string,
+ *     artist_pages?: null|string,
  *  }
  */
 readonly final class PlayerProfile
@@ -266,6 +267,13 @@ readonly final class PlayerProfile
         public bool $listingRequestEmails = true,
         // "Import e-mails" (player.import_emails, docs/features/data-import/adding.md)
         public bool $importEmails = true,
+        /**
+         * GetPlayerProfile::byId() only: the artist pages the player looks after (docs/features/artists/README.md
+         * "P6") - the header's "Artist" link, shown only where the profile is not hidden from the viewer.
+         *
+         * @var list<MaintainedArtistPage>
+         */
+        public array $artistPages = [],
     ) {
     }
 
@@ -500,6 +508,7 @@ readonly final class PlayerProfile
             emailVerificationReminder: $emailVerificationReminder,
             timezone: $row['timezone'] ?? null,
             defaultCollectionId: $row['default_collection_id'] ?? null,
+            artistPages: MaintainedArtistPage::listFromJson($row['artist_pages'] ?? null),
         );
     }
 

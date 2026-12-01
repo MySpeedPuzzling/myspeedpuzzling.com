@@ -62,6 +62,8 @@ final class ModeratorAccessTest extends WebTestCase
         yield 'email audit' => ['/admin/email-audit'];
         yield 'oauth2 requests' => ['/admin/oauth2-requests'];
         yield 'vouchers' => ['/admin/vouchers'];
+        // Artist page claims are decided by admins only (docs/features/artists/README.md "P6") - not under ^/admin/artists
+        yield 'artist claims' => ['/admin/artist-claims'];
     }
 
     #[DataProvider('moderatorPages')]

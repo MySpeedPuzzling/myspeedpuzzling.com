@@ -596,3 +596,24 @@ participant_claim_invitation:
     button: "Propojit můj profil"
     no_account: "Nejste to vy, nebo ještě nemáte účet? Přes odkaz se přihlásíte nebo si účet vytvoříte – nebo tento e-mail prostě ignorujte."
     opt_out: "Tento e-mail dostáváte, protože organizátor akce %event% přidal vaši adresu. <a href=\"%refusalUrl%\">Už mi neposílejte pozvánky pro tuto akci</a>"
+
+artist_claim_approved:
+    subject: "Tvoje stránka autora je schválená"
+    preheader: "%artistName% – teď můžeš přidat fotku, bio a odkazy."
+    title: "Tvoje stránka autora je schválená!"
+    content: |
+        <p>Skvělá zpráva! Na MySpeedPuzzling se teď staráš o stránku autora <strong>%artistName%</strong>.</p>
+        <p>Přidej fotku, krátké bio, zemi a až pět odkazů – stránka bude odkazovat i na tvůj profil na MySpeedPuzzling.</p>
+    note_label: "Vzkaz od našeho týmu:"
+    button: "Upravit stránku"
+
+artist_claim_rejected:
+    subject: "Tvoje žádost o stránku autora nebyla schválena"
+    preheader: "%artistName% – důvod najdeš uvnitř."
+    title: "Žádost nebyla schválena"
+    content: |
+        <p>Bohužel jsme tvou žádost o stránku autora <strong>%artistName%</strong> nemohli schválit.</p>
+    reason_label: "Důvod:"
+    help: |
+        <p>Pokud si myslíš, že jde o omyl, napiš nám na <a href="mailto:jan@myspeedpuzzling.com">jan@myspeedpuzzling.com</a> – rádi se na to podíváme znovu.</p>
+    button: "Otevřít „Pro umělce“"

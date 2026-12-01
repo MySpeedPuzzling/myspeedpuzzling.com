@@ -67,6 +67,18 @@
                     {%- if role_badge is not null %}
                         <span aria-hidden="true">·</span> <span class="player-head-role" title="{{ ('player_header.role_' ~ role_badge ~ '_title')|trans }}"><i class="bi {{ role_badge == 'team' ? 'bi-patch-check-fill' : 'bi-shield-check' }}" aria-hidden="true"></i> {{ ('player_header.role_' ~ role_badge)|trans }}</span>
                     {%- endif %}
+                    {#- The artist pages the player looks after (docs/features/artists/README.md "P6") - never on a profile hidden from the viewer #}
+                    {%- if not this.isHidden and player.artistPages is not empty %}
+                        {% set first_artist_page = player.artistPages|first %}
+                        <span aria-hidden="true">·</span> <span class="player-head-artist{{ player.artistPages|length == 1 ? ' text-nowrap' }}" data-player-artist-pages><i class="bi bi-palette me-1" aria-hidden="true"></i>
+                        {%- if player.artistPages|length == 1 -%}
+                            <a class="text-reset" href="{{ path('artist_detail', {slug: first_artist_page.slug}) }}" title="{{ 'artists.header_link_title'|trans({'%name%': first_artist_page.name}) }}">{{ 'artists.header_link'|trans }}</a>
+                        {%- else -%}
+                            {{ 'artists.header_link'|trans }}:
+                            {%- for page in player.artistPages %} <a class="text-reset" href="{{ path('artist_detail', {slug: page.slug}) }}">{{ page.name }}</a>{{ not loop.last ? ',' }}{% endfor %}
+                        {%- endif -%}
+                        </span>
+                    {%- endif %}
                     {%- if show_private %}
                         <span aria-hidden="true">·</span> <a class="player-head-private" href="{{ path('private_profile_viewers') }}" title="{{ 'private_profile_viewers.title'|trans }}"><i class="bi bi-incognito" aria-hidden="true"></i> {{ 'player_header.private_profile'|trans }}</a>
                     {%- endif %}

@@ -596,3 +596,24 @@ participant_claim_invitation:
     button: "Relier mon profil"
     no_account: "Ce n'est pas vous, ou pas encore de compte ? Le lien vous permet de vous connecter ou d'en créer un – ou ignorez simplement cet e-mail."
     opt_out: "Vous recevez cet e-mail parce que l'organisateur de %event% a ajouté votre adresse. <a href=\"%refusalUrl%\">Ne plus m'envoyer d'invitations pour cet événement</a>"
+
+artist_claim_approved:
+    subject: "Ta page d'artiste est approuvée"
+    preheader: "%artistName% – ajoute dès maintenant ta photo, ta bio et tes liens."
+    title: "Ta page d'artiste est approuvée !"
+    content: |
+        <p>Bonne nouvelle ! Tu t'occupes désormais de la page de <strong>%artistName%</strong> sur MySpeedPuzzling.</p>
+        <p>Ajoute ta photo, une courte biographie, ton pays et jusqu'à cinq liens – la page renvoie aussi vers ton profil MySpeedPuzzling.</p>
+    note_label: "Un mot de notre équipe :"
+    button: "Modifier ta page"
+
+artist_claim_rejected:
+    subject: "Ta demande de page d'artiste n'a pas été approuvée"
+    preheader: "%artistName% – la raison est à l'intérieur."
+    title: "Demande non approuvée"
+    content: |
+        <p>Malheureusement, nous n'avons pas pu approuver ta demande pour la page de <strong>%artistName%</strong>.</p>
+    reason_label: "Raison :"
+    help: |
+        <p>Si tu penses que c'est une erreur, écris-nous à <a href="mailto:jan@myspeedpuzzling.com">jan@myspeedpuzzling.com</a> – nous y jetterons volontiers un nouveau coup d'œil.</p>
+    button: "Ouvrir « Pour les artistes »"

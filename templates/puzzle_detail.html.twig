@@ -312,6 +312,13 @@
                                 {{ puzzle.manufacturerName }}
                             {% endif %}
                         </span>
+                        {# Who made the picture (docs/features/artists/README.md) - a quiet line, nothing when none; empty
+                           for a secret puzzle (PuzzleOverview masks them with the codes) #}
+                        {% if puzzle.artists.artists is not empty %}
+                            <span class="puzzle-head-artists d-block small mt-1">
+                                {{- 'artists.puzzle_line'|trans({'%count%': puzzle.artists.artists|length, '%names%': puzzle.artists.names|join(', ')}) -}}
+                            </span>
+                        {% endif %}
                     </div>
 
                     <div class="puzzle-head-chips">

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Results;
 
 use DateTimeImmutable;
+use SpeedPuzzling\Web\Value\PuzzleArtists;
 use SpeedPuzzling\Web\Value\PuzzleNames;
 
 readonly final class PuzzleOverview
@@ -37,6 +38,8 @@ readonly final class PuzzleOverview
         public null|string $nameLanguage = null,
         /** A moderator confirmed the box has no barcode (only GetPuzzleOverview::byId loads it, hidden with the codes) */
         public bool $puzzleEanAbsent = false,
+        /** The artists in order (only GetPuzzleOverview::byId loads them - the puzzle page), hidden with the codes */
+        public PuzzleArtists $artists = new PuzzleArtists(),
     ) {
     }
 
@@ -66,6 +69,7 @@ readonly final class PuzzleOverview
      *     hide_until?: null|string,
      *     name_language?: null|string,
      *     puzzle_ean_absent?: bool,
+     *     artists?: null|string,
      * } $row
      */
     public static function fromDatabaseRow(array $row, DateTimeImmutable $now): self
@@ -101,6 +105,8 @@ readonly final class PuzzleOverview
             hideUntil: $hideUntil !== null ? new DateTimeImmutable($hideUntil) : null,
             nameLanguage: $row['name_language'] ?? null,
             puzzleEanAbsent: $codesHidden === false && ($row['puzzle_ean_absent'] ?? false),
+            // A secret puzzle's artists would tell what its picture is - masked like its codes, never counted
+            artists: $codesHidden ? new PuzzleArtists() : PuzzleArtists::fromJson($row['artists'] ?? null),
         );
     }
 }

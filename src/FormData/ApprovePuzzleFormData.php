@@ -41,6 +41,13 @@ final class ApprovePuzzleFormData
     #[Length(max: 2000)]
     public null|string $note = null;
 
+    /**
+     * The artists in order - ids, or ArtistChoices::NEW_PREFIX + a typed name (ArtistPickerType)
+     *
+     * @var list<string>
+     */
+    public array $artists = [];
+
     // Only asked for a new (unapproved) brand
     public null|PuzzleApprovalBrandChoice $brandChoice = null;
 
@@ -64,6 +71,7 @@ final class ApprovePuzzleFormData
         $data->piecesCount = $puzzle->piecesCount;
         $data->loadCodes($puzzle->ean, $puzzle->identificationNumber, currentEan: $puzzle->ean);
         $data->eanAbsent = $puzzle->eanAbsent;
+        $data->artists = $puzzle->artists->ids();
         $data->currentManufacturerId = $puzzle->manufacturerId;
         $data->newBrand = $puzzle->manufacturerId !== null && $puzzle->manufacturerApproved === false;
         // A new brand: the likeliest existing one is ready for a merge or move; otherwise the puzzle's own brand

@@ -184,7 +184,7 @@ class Puzzle
         $rows = $this->puzzleArtists->toArray();
         usort($rows, static fn (PuzzleArtist $a, PuzzleArtist $b): int => $a->position <=> $b->position);
 
-        return array_values(array_map(static fn (PuzzleArtist $row): Artist => $row->artist, $rows));
+        return array_map(static fn (PuzzleArtist $row): Artist => $row->artist, $rows);
     }
 
     /**

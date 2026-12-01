@@ -181,6 +181,13 @@ export default class extends Controller {
             return this.codesKey(Array.from(field.querySelectorAll('[data-optional-rows-target="row"] input')).map((input) => input.value));
         }
 
+        if (this.isArtists(field)) {
+            const select = field.querySelector('select[multiple]');
+            const values = select.tomselect ? select.tomselect.items : Array.from(select.selectedOptions).map((option) => option.value);
+
+            return JSON.stringify(values);
+        }
+
         if (this.uploadOf(field)) {
             return this.hasUpload(field) ? 'upload' : this.checkedImage(field);
         }
@@ -208,6 +215,11 @@ export default class extends Controller {
             return this.codesKey(JSON.parse(value || '[]'));
         }
 
+        // The artists' card holds [{value, text}] - compared by the values in order
+        if (this.isArtists(field)) {
+            return JSON.stringify(JSON.parse(value || '[]').map((artist) => artist.value));
+        }
+
         return this.isNames(field) ? this.namesKey(JSON.parse(value || '{}')) : (value || '').trim();
     }
 
@@ -220,6 +232,12 @@ export default class extends Controller {
 
         if (this.isCodes(field)) {
             this.application.getControllerForElementAndIdentifier(field, 'optional-rows')?.load(JSON.parse(value || '[]'));
+            return;
+        }
+
+        if (this.isArtists(field)) {
+            const picker = field.querySelector('[data-controller~="artist-picker"]');
+            this.application.getControllerForElementAndIdentifier(picker, 'artist-picker')?.load(JSON.parse(value || '[]'));
             return;
         }
 
@@ -252,6 +270,11 @@ export default class extends Controller {
 
     isCodes(field) {
         return 'codes' in field.dataset;
+    }
+
+    // The artists (artist_picker_controller.js): data-current / data-proposed hold [{value, text}] as JSON
+    isArtists(field) {
+        return 'artists' in field.dataset;
     }
 
     // One string for comparing code lists: trimmed, empty inputs left out - like the server saves them

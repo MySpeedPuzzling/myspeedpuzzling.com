@@ -16163,3 +16163,12 @@ standing_embed:
         copy: "Kopírovat kód"
         preview: "Náhled"
         options: "Pro tmavou stránku přidejte na konec adresy ?theme=dark. Jazyk je poslední část adresy: /en, /cs, /de, /es, /fr nebo /ja (nic = angličtina)."
+artists:
+    # The puzzle page's muted line under the brand (docs/features/artists/README.md) - %names% joined with ", "
+    puzzle_line: "Autor obrázku: %names%|Autoři obrázku: %names%|Autoři obrázku: %names%"
+    picker:
+        placeholder: "Napiš jméno autora"
+        create: "Přidat %name% jako nového autora"
+        no_results: "Autor tohoto jména tu zatím není - napiš celé jméno a přidej ho"
+        full: "Nejvýš %count% autorů"
+        remove: "Odebrat"

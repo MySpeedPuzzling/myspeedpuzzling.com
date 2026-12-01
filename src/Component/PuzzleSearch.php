@@ -527,9 +527,9 @@ final class PuzzleSearch
      */
     private function getInitialPuzzlesFromCache(): array
     {
-        // v5: PuzzleOverview carries the main title's language (v4: every other name) - a new shape, so the old and the
-        // new release never read each other's entry (Redis is shared across blue-green)
-        return $this->cache->get('initial_puzzles_v5', function (ItemInterface $item): array {
+        // v6: PuzzleOverview carries the artists (v5: the main title's language, v4: every other name) - a new shape, so
+        // the old and the new release never read each other's entry (Redis is shared across blue-green)
+        return $this->cache->get('initial_puzzles_v6', function (ItemInterface $item): array {
             $item->expiresAfter(3600);
             $pieces = PiecesRange::any();
 

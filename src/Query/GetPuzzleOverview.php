@@ -11,6 +11,7 @@ use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Exceptions\PuzzleNotFound;
 use SpeedPuzzling\Web\Exceptions\TagNotFound;
 use SpeedPuzzling\Web\Results\PuzzleOverview;
+use SpeedPuzzling\Web\Value\PuzzleArtists;
 use SpeedPuzzling\Web\Value\RoundPuzzleReveal;
 
 readonly final class GetPuzzleOverview
@@ -30,6 +31,10 @@ readonly final class GetPuzzleOverview
             throw new PuzzleNotFound();
         }
 
+        // The artists in the same statement (the puzzle page's statement budget, PuzzleDetailQueryBudgetTest) - masked
+        // for a secret puzzle by PuzzleOverview::fromDatabaseRow()
+        $artists = PuzzleArtists::sql('puzzle.id');
+
         $query = <<<SQL
 SELECT
     puzzle.id AS puzzle_id,
@@ -40,6 +45,7 @@ SELECT
     puzzle.hide_until,
     puzzle.alternative_names AS puzzle_alternative_names,
     puzzle.name_language,
+    {$artists} AS artists,
     puzzle.pieces_count,
     puzzle.is_available,
     puzzle.approved AS puzzle_approved,
@@ -88,6 +94,7 @@ SQL;
          *     hide_image_until: null|string,
          *     hide_until: null|string,
          *     puzzle_ean_absent: bool,
+         *     artists: string,
          * } $row
          */
         $row = $this->database

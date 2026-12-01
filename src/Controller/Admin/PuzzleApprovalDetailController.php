@@ -22,6 +22,7 @@ use SpeedPuzzling\Web\Security\AdminAccessVoter;
 use SpeedPuzzling\Web\Security\PuzzleModerationVoter;
 use SpeedPuzzling\Web\Services\PhotoStash\FormPhotoStash;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
+use SpeedPuzzling\Web\Value\ArtistChoices;
 use SpeedPuzzling\Web\Value\EscalationSubject;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormError;
@@ -137,6 +138,7 @@ final class PuzzleApprovalDetailController extends AbstractController
                     note: $data->note,
                     recordVersion: $data->recordVersion,
                     eanAbsent: $data->eanAbsent,
+                    artists: ArtistChoices::fromSubmitted($data->artists),
                 ));
 
                 $this->formPhotoStash->forget($restoredPhotos, $player->playerId);

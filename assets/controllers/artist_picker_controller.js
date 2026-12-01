@@ -1,0 +1,134 @@
+import { Controller } from '@hotwired/stimulus';
+
+/**
+ * A puzzle's artists (docs/features/artists/README.md "Picker", templates/puzzle/_artist_picker.html.twig): a TomSelect
+ * on a multiple <select> loading its options from the `artist_autocomplete` endpoint as "Name (count)" - most puzzles
+ * first, the most common ones on focus. A typed name nobody has yet can be added: its value is `new:<name>`
+ * (ArtistChoices::NEW_PREFIX), the server finds or creates the artist when the form is saved. At most `max` artists, in
+ * the order picked (drag to reorder). The picked values are the <select>'s own options, so the form posts them as they
+ * are; without JavaScript the <select> keeps the artists the form was rendered with.
+ *
+ * Reusable outside a Symfony form: the <select>'s name is whatever the template gives it (the add form's plain
+ * `puzzle_artists[]`).
+ */
+export default class extends Controller {
+    static targets = ['select'];
+
+    static values = {
+        url: String,
+        max: { type: Number, default: 5 },
+        texts: Object,
+    };
+
+    connect() {
+        this.tomSelect = null;
+
+        if (!this.hasSelectTarget) {
+            return;
+        }
+
+        import('tom-select').then(({ default: TomSelect }) => {
+            if (!this.element.isConnected || this.tomSelect || this.selectTarget.tomselect) {
+                return;
+            }
+
+            this.tomSelect = new TomSelect(this.selectTarget, this.options());
+        }).catch(() => {
+            // The plain <select> stays - it still posts the artists the form was rendered with
+        });
+    }
+
+    disconnect() {
+        this.tomSelect?.destroy();
+        this.tomSelect = null;
+    }
+
+    /**
+     * The artists as they should be, in order: [{value, text}] - puzzle_record_controller.js uses it for "Undo my edit".
+     */
+    load(artists) {
+        if (!this.tomSelect) {
+            Array.from(this.selectTarget.options).forEach((option) => {
+                option.selected = artists.some((artist) => artist.value === option.value);
+            });
+            return;
+        }
+
+        artists.forEach((artist) => this.tomSelect.addOption({ value: artist.value, text: artist.text }));
+        this.tomSelect.setValue(artists.map((artist) => artist.value));
+    }
+
+    options() {
+        const texts = this.textsValue;
+
+        return {
+            valueField: 'value',
+            labelField: 'text',
+            searchField: ['text'],
+            // Most puzzles first, like the server orders them; what the visitor typed decides among the loaded ones
+            sortField: [{ field: '$score', direction: 'desc' }, { field: 'count', direction: 'desc' }, { field: 'text', direction: 'asc' }],
+            mode: 'multi',
+            maxItems: this.maxValue,
+            maxOptions: 20,
+            persist: false,
+            closeAfterSelect: true,
+            hideSelected: true,
+            preload: 'focus',
+            loadThrottle: 250,
+            placeholder: texts.placeholder || '',
+            plugins: { remove_button: { title: texts.remove || '' }, drag_drop: {} },
+            create: (input) => {
+                const name = this.clean(input);
+
+                return name !== '' ? { value: `new:${name}`, text: name, count: 0, isNew: true } : false;
+            },
+            // A name the list already has exactly is picked, not created again
+            createFilter: (input) => {
+                const name = this.clean(input);
+
+                if (name === '' || name.length > 120) {
+                    return false;
+                }
+
+                const folded = this.fold(name);
+
+                return !Object.values(this.tomSelect?.options || {}).some((option) => this.fold(option.text) === folded);
+            },
+            // Every query goes to the server (an empty one too: the most common artists)
+            shouldLoad: () => true,
+            load: (query, callback) => {
+                const url = new URL(this.urlValue, window.location.origin);
+                url.searchParams.set('q', query.trim());
+
+                fetch(url, { headers: { Accept: 'application/json' }, credentials: 'same-origin' })
+                    .then((response) => (response.ok ? response.json() : Promise.reject(new Error(`HTTP ${response.status}`))))
+                    .then((data) => callback((data.artists || []).map((artist) => ({ value: artist.id, text: artist.name, count: artist.count }))))
+                    .catch(() => callback());
+            },
+            render: {
+                option: (artist) => `<div>${escapeHtml(artist.text)}${artist.isNew ? '' : ` <span class="text-muted">(${Number(artist.count) || 0})</span>`}</div>`,
+                item: (artist) => `<div>${escapeHtml(artist.text)}</div>`,
+                option_create: (data) => `<div class="create">${escapeHtml(texts.create || 'Add').replace('%name%', `<strong>${escapeHtml(data.input)}</strong>`)}</div>`,
+                no_results: () => `<div class="no-results">${escapeHtml(texts.noResults || '')}</div>`,
+                not_loading: () => (this.tomSelect && this.tomSelect.isFull() ? `<div class="no-results">${escapeHtml(texts.full || '')}</div>` : null),
+            },
+        };
+    }
+
+    // Like ArtistName::clean() - trimmed, inner whitespace one space
+    clean(name) {
+        return (name || '').replace(/\s+/gu, ' ').trim();
+    }
+
+    // Close enough to SearchText::fold() for "is it on the list already" - the server decides for real
+    fold(name) {
+        return this.clean(name).normalize('NFKD').replace(/\p{M}+/gu, '').replace(/['`´ʹʼ‘’‛′＇]+/gu, '').toLowerCase();
+    }
+}
+
+function escapeHtml(text) {
+    const element = document.createElement('div');
+    element.textContent = text ?? '';
+
+    return element.innerHTML;
+}

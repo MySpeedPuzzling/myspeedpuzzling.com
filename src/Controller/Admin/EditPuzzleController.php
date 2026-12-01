@@ -60,7 +60,7 @@ final class EditPuzzleController extends AbstractController
         $puzzle = $this->getPuzzleRecord->byId($puzzleId) ?? throw new PuzzleNotFound();
         $player = $this->retrieveLoggedUserProfile->getProfile() ?? throw $this->createAccessDeniedException();
 
-        $form = $this->createForm(PuzzleRecordFormType::class, PuzzleRecordFormData::fromPuzzle($puzzle));
+        $form = $this->createForm(PuzzleRecordFormType::class, PuzzleRecordFormData::fromPuzzle($puzzle), ['with_artists' => true]);
 
         $restoredPhotos = $this->formPhotoStash->restore($request, $form, $player->playerId);
         $form->handleRequest($request);

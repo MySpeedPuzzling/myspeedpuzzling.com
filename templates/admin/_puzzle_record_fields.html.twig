@@ -7,16 +7,21 @@
     Required variables: fields (label, widget, help, proposed, current, currentValue, proposedShown,
     proposedValue, original, originalDiffers). A code list (codes: true - the EANs, the brand codes) has one input
     per code (puzzle/_code_input_rows.html.twig, "+ another" on the label line); its current, proposed and original
-    values are lists, shown one code per line.
+    values are lists, shown one code per line. The artists (artists: true) are the artist picker
+    (puzzle/_artist_picker.html.twig): currentValue is [{value, text}] in order, current the names joined.
 #}
 {% import 'admin/_puzzle_macros.html.twig' as macros %}
 
 {% for field in fields %}
     {% set codes = field.codes|default(false) %}
+    {% set artists = field.artists|default(false) %}
     <div class="border rounded-3 p-3 mb-3 shadow-sm {{ field.proposed ? 'border-2 border-warning' : '' }}"
          data-puzzle-record-target="field"
          data-label="{{ field.label }}"
-         {% if codes %}
+         {% if artists %}
+             data-artists
+             data-current="{{ field.currentValue|json_encode }}"
+         {% elseif codes %}
              data-codes
              data-current="{{ field.currentValue|json_encode }}"
              {% if field.proposed %}data-proposed="{{ field.proposedValue|json_encode }}"{% endif %}
@@ -60,7 +65,15 @@
             </div>
         {% endif %}
 
-        {% if codes %}
+        {% if artists %}
+            {{ include('puzzle/_artist_picker.html.twig', {
+                name: field.widget.vars.full_name,
+                id: field.widget.vars.id,
+                selected: field.widget.vars.selected_artists,
+                max: field.widget.vars.max_artists,
+            }, with_context = false) }}
+            {% do field.widget.setRendered %}
+        {% elseif codes %}
             {{ include('puzzle/_code_input_rows.html.twig', {field: field.widget, remove_label: 'Remove this code'}, with_context = false) }}
         {% else %}
             {{ form_widget(field.widget) }}

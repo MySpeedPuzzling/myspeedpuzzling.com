@@ -16420,3 +16420,12 @@ standing_embed:
         copy: "Copy code"
         preview: "Preview"
         options: "For a dark page, add ?theme=dark at the end of the address. The language is the last part of the address: /en, /cs, /de, /es, /fr or /ja (nothing = English)."
+artists:
+    # The puzzle page's muted line under the brand (docs/features/artists/README.md) - %names% joined with ", "
+    puzzle_line: "Artist: %names%|Artists: %names%"
+    picker:
+        placeholder: "Type an artist's name"
+        create: "Add %name% as a new artist"
+        no_results: "No artist of that name yet - type the whole name to add it"
+        full: "At most %count% artists"
+        remove: "Remove"

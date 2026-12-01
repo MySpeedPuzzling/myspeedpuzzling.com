@@ -38,6 +38,6 @@ readonly final class ArtistSlugRedirectRepository
      */
     public function findByArtist(Artist $artist): array
     {
-        return array_values($this->entityManager->getRepository(ArtistSlugRedirect::class)->findBy(['artist' => $artist]));
+        return $this->entityManager->getRepository(ArtistSlugRedirect::class)->findBy(['artist' => $artist]);
     }
 }

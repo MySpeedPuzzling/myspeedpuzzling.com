@@ -60,7 +60,7 @@ readonly final class PuzzleRecordVersion
         }
 
         if ($artistIds !== []) {
-            $record[] = ['artists' => array_map(strtolower(...), array_values($artistIds))];
+            $record[] = ['artists' => array_map(strtolower(...), $artistIds)];
         }
 
         return substr(hash('sha256', json_encode($record, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE)), 0, 16);

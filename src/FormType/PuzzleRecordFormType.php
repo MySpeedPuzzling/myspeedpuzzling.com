@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\FormType;
 
+use SpeedPuzzling\Web\Entity\Puzzle;
 use SpeedPuzzling\Web\FormData\PuzzleRecordFormData;
 use SpeedPuzzling\Web\Query\GetManufacturers;
 use SpeedPuzzling\Web\Value\PuzzleBoxPhoto;
@@ -18,6 +19,7 @@ use Symfony\Component\Form\Extension\Core\Type\IntegerType;
 use Symfony\Component\Form\Extension\Core\Type\TextareaType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
+use Symfony\Component\Validator\Constraints\Count;
 
 /**
  * A puzzle's whole catalogue record: the review of a change request and a moderator's direct edit.
@@ -33,7 +35,7 @@ final class PuzzleRecordFormType extends AbstractType
     }
 
     /**
-     * @param array{has_proposed_image: bool} $options
+     * @param array{has_proposed_image: bool, with_artists: bool} $options
      */
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
@@ -53,6 +55,12 @@ final class PuzzleRecordFormType extends AbstractType
             'choices' => array_keys($manufacturerLabels),
             'choice_label' => static fn (string $manufacturerId): string => $manufacturerLabels[$manufacturerId],
         ]);
+
+        // The direct edit only: the change request review has no artists to propose yet - without the field the
+        // record keeps its artists (PuzzleRecordValues::$artists null)
+        if ($options['with_artists']) {
+            self::addArtists($builder);
+        }
 
         // Without a proposed image there is nothing to choose - the current one stays unless a photo is uploaded
         if ($options['has_proposed_image']) {
@@ -123,14 +131,30 @@ final class PuzzleRecordFormType extends AbstractType
             ]);
     }
 
+    /**
+     * The artists in order (ArtistPickerType) - a form with the field saves them, an empty one removes them all.
+     *
+     * @template TData
+     *
+     * @param FormBuilderInterface<TData> $builder
+     */
+    public static function addArtists(FormBuilderInterface $builder): void
+    {
+        $builder->add('artists', ArtistPickerType::class, [
+            'constraints' => [new Count(max: Puzzle::MAX_ARTISTS)],
+        ]);
+    }
+
     public function configureOptions(OptionsResolver $resolver): void
     {
         $resolver->setDefaults([
             'data_class' => PuzzleRecordFormData::class,
             'translation_domain' => false,
             'has_proposed_image' => false,
+            'with_artists' => false,
         ]);
 
         $resolver->setAllowedTypes('has_proposed_image', 'bool');
+        $resolver->setAllowedTypes('with_artists', 'bool');
     }
 }

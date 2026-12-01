@@ -1,0 +1,33 @@
+{#
+    A puzzle's artists (docs/features/artists/README.md "Picker", artist_picker_controller.js): a multiple <select>
+    turned into a TomSelect that loads "Name (count)" options from artist_autocomplete and can add a typed new name.
+    Each posted value is an artist's id or `new:<name>` (ArtistChoices) - read back with ArtistChoices::fromSubmitted().
+
+    Variables:
+      name      - the <select>'s name without the [] (a form field's full_name, or the add form's plain `puzzle_artists`)
+      id        - the <select>'s id (a <label for> points at it)
+      selected  - the artists picked, in order: [{value, text}] - shown again on a refused form
+      max       - at most this many (Puzzle::MAX_ARTISTS)
+#}
+<div class="artist-picker"
+     data-controller="artist-picker"
+     data-artist-picker-url-value="{{ path('artist_autocomplete') }}"
+     data-artist-picker-max-value="{{ max }}"
+     data-artist-picker-texts-value="{{ {
+         placeholder: 'artists.picker.placeholder'|trans,
+         create: 'artists.picker.create'|trans,
+         noResults: 'artists.picker.no_results'|trans,
+         full: 'artists.picker.full'|trans({'%count%': max}),
+         remove: 'artists.picker.remove'|trans,
+     }|json_encode }}">
+    <select multiple
+            name="{{ name }}[]"
+            id="{{ id }}"
+            class="form-select"
+            autocomplete="off"
+            data-artist-picker-target="select">
+        {% for artist in selected %}
+            <option value="{{ artist.value }}" selected>{{ artist.text }}</option>
+        {% endfor %}
+    </select>
+</div>

@@ -330,7 +330,7 @@
                            The names are escaped here, the message itself is ours - hence |raw on the whole line #}
                         {% if puzzle.artists.artists is not empty %}
                             {% set artist_links = puzzle.artists.artists|map(artist => artist.slug is defined
-                                ? '<a class="text-reset" href="' ~ path('artist_detail', {slug: artist.slug})|e('html_attr') ~ '">' ~ artist.name|e ~ '</a>'
+                                ? '<a class="text-reset text-decoration-underline" href="' ~ path('artist_detail', {slug: artist.slug})|e('html_attr') ~ '">' ~ artist.name|e ~ '</a>'
                                 : artist.name|e
                             )|join(', ') %}
                             <span class="puzzle-head-artists d-block small mt-1">

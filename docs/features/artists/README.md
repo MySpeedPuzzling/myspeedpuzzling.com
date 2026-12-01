@@ -99,7 +99,8 @@ marks it like any field ("Your edit", "Undo my edit", the summary).
 
 Artists of a secret puzzle (`hide_until` / `hide_image_until` in the future - `PuzzleArtists::sqlHidden()`, the rule that
 masks codes) are masked wherever codes are masked (`PuzzleOverview`) and never counted (`GetArtists`). Moderators' lists
-show such puzzles only as a count.
+show such puzzles only as a count. The public artist pages (`GetArtistPages`) never list nor count such a puzzle, and an
+artist only secret puzzles have is not in the list nor the sitemap (its page answers, empty and noindex).
 
 ## Phases
 
@@ -141,6 +142,14 @@ more than five) are what a resend and a crafted request meet. A refused submit (
 Routes in 6 locales: `artists` (A-Z, counts, name search), `artist_detail` `/{slug}` (+ `/page/{n}`, pieces filter,
 noindex below the threshold, slug-redirect subscriber 301 from `artist_slug_redirect`), `for_artists` landing. Secret
 puzzles hidden entirely. The puzzle page line becomes links; JSON-LD `creator`; footer links; sitemap.
+
+As built (details in STATUS.md): one read class `GetArtistPages`, every statement `NOT PuzzleArtists::sqlHidden()`
+(a picture-hidden puzzle is left out too - stricter than the brand pages); **threshold
+`ArtistPageStats::MIN_INDEXABLE_PUZZLES = 3` non-secret puzzles** (no solves condition), the same rule for the robots
+meta and `sitemap_artists`; a piece-filtered view (`?pieces=` = a `PiecesRange::PRESETS` key, chips with counts) and
+a name search on the list are noindex; links http(s) only (`ArtistPageStats::safeLinks()`), bio escaped; nothing
+cached (a small table, names public at once). For artists ends with "Is one of the pages yours?" + a mailto button -
+P6 adds the claim / request button there.
 
 ### P5 - filters, search, API
 `/puzzle`, collection-like lists, marketplace, profile results (semi-join `puzzle.id IN (SELECT puzzle_id FROM

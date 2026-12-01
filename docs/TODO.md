@@ -6,6 +6,9 @@ that would otherwise be forgotten. Newest section on top.
 
 ## Artists (`docs/features/artists/README.md`, P1 2026-12-01)
 
+- [ ] Re-measure the artist tier of the puzzle text search (`PuzzleTextSearch::artistTest()`, docs/features/artists/README.md
+      "P5") once a backfill fills `puzzle_artist` (> ~10k links): a 3-letter query matching most artists cost ~190 ms on
+      12k synthetic links - then consider a word-start match or a cap
 - [ ] Offer imported artist values as change proposals: the Puzzle Tracker `artist` column (not imported since P1) and
       the two players' private "Artist" fields - a player's value becomes a proposal the moderators review, never public
       by itself

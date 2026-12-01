@@ -8,7 +8,7 @@ The living record of what is built (design of record: [README.md](README.md)).
 | P2 "Suggest a change" | `feature/artists-2-proposals` | built 2026-12-01, PR open |
 | P3 add form | `feature/artists-3-add-form` | built 2026-12-01, PR open |
 | P4 public pages | `feature/artists-4-pages` | built 2026-12-01, PR open |
-| P5 filters, search, API | `feature/artists-5-filters` | not started |
+| P5 filters, search, API | `feature/artists-5-filters` | built 2026-12-01, PR open |
 | P6 claims | `feature/artists-6-claims` | built 2026-12-01, PR open |
 
 ## P1 as built
@@ -201,6 +201,30 @@ The living record of what is built (design of record: [README.md](README.md)).
   without), `SecretPuzzleRoutesTest::testAnArtistPageNeverCarriesTheSecret` (both hide modes, guest / player /
   organiser / admin: the artist only the secret has is a 404, not in the list nor the sitemap), `SitemapArtistsControllerTest`, `SitemapControllerTest`,
   `SitemapStaticControllerTest`, `SiteFooterTest`.
+
+## P5 as built
+
+- **Read side**: `GetArtists::forFilter()` (public options, ≥ 1 non-secret puzzle), `forFilterLabel()`, `ofPuzzles()`
+  (batch, `= ANY(:ids::uuid[])`, secret puzzles left out); `GetPuzzleListInsights` carries `PuzzleListInsight::$artists`
+  (same statement, masked); `GetArtistPages::anyListed()`; `PuzzleArtists::searchLines()` / `idsAndNames()`.
+- **Filters**: `SearchPuzzle::artistFilter()` (`AND false` for a non-UUID), `GetMarketplaceListings::filters(artistId)` +
+  `getArtistsWithActiveListings()`; `PuzzleSearchCriteria::$artistId` (`?artist=`, in `isDefault()` - the cached first
+  page stays the default view's); `PuzzleSearch::$artistId`, `MarketplaceListing::$artist`,
+  `PlayerSolvedPuzzles::$artist` (in the paged-list key, `resetFilters()`, the active-filter count).
+- **UI**: `/puzzle` select `#puzzle-search-artist` (tomselect-sync `searchUrl`), `ArtistFilterOptionsController`
+  (`artist_filter_options`), `_artist_filter_client.html.twig` in the five list pages, the marketplace select (only with
+  options), the profile's filter dropdown (only with options), the header search's Artists group.
+- **Text search**: `PuzzleSearchQuery::$artistContains` (3+ characters), `PuzzleTextSearch::artistTest()`.
+- **API**: `PuzzleArtistResponse`, `PuzzleResponseFactory` (`ofPuzzles()` once per page, `card()` reuses the overview's),
+  `PuzzleListResponse` `artist` parameter, `PuzzleSearchResponseProvider` (`EAN_EXCLUSIVE_WITH`).
+- **Budgets bumped deliberately**: API `/v1/puzzles` + 1 (`PuzzleSearchEndpointTest`), the profile + 1
+  (`PlayerProfileQueryBudgetTest`, `ProfileProgressionTest`).
+- **Translations**: `artists.filter.{label,any}`, `artists.global_search.title` in all 6 locales.
+- **Tests**: `ArtistFiltersTest` (filter counts, secret puzzles never found by filter nor name, the artist tier and its
+  3-character floor, marketplace filter/search/options, batch reads, `anyListed()`, criteria),
+  `ArtistFilterSurfacesTest` (/puzzle + load-more + options endpoint, dropped artists, list `data-artists`, marketplace,
+  profile filter/search, header search group), `PuzzleSearchEndpointTest::testCardsCarryTheirArtistsAndTheArtistFilter`,
+  `PuzzleDetailEndpointTest::testTheDetailCarriesTheCardsArtists`, `ArtistPagesControllerTest::testAnEmptyListIsNotIndexedNorInTheSitemap`.
 
 ## P6 as built
 

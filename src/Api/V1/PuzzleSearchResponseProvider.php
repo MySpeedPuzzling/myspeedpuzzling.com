@@ -39,7 +39,7 @@ use Symfony\Component\Validator\ConstraintViolationList;
 final readonly class PuzzleSearchResponseProvider implements ProviderInterface
 {
     /** @var list<string> */
-    private const array EAN_EXCLUSIVE_WITH = ['query', 'brand', 'manufacturer', 'pieces_min', 'pieces_max', 'sort', 'difficulty'];
+    private const array EAN_EXCLUSIVE_WITH = ['query', 'brand', 'manufacturer', 'artist', 'pieces_min', 'pieces_max', 'sort', 'difficulty'];
 
     public function __construct(
         private Security $security,
@@ -69,6 +69,8 @@ final readonly class PuzzleSearchResponseProvider implements ProviderInterface
 
         $search = $this->stringValue($operation, 'query');
         $manufacturer = $this->brandId($operation);
+        // A UUID (the declaration's constraint answers 422 to anything else); an unknown id finds nothing, like a brand's
+        $artistId = $this->stringValue($operation, 'artist');
         $piecesMin = $this->intValue($operation, 'pieces_min', null);
         $piecesMax = $this->intValue($operation, 'pieces_max', null);
         // The API default stays the most solved first, also with a query (best-match is asked for explicitly)
@@ -101,6 +103,7 @@ final readonly class PuzzleSearchResponseProvider implements ProviderInterface
             difficultyTiers: $difficultyTiers,
             sortBy: $sort,
             isMember: $this->tokenOwner->isMember(),
+            artistId: $artistId,
         );
 
         // sort=best-match without a query falls back to the most solved, which is no membership matter
@@ -120,6 +123,7 @@ final readonly class PuzzleSearchResponseProvider implements ProviderInterface
             $pieces,
             $criteria->tagId,
             $criteria->difficultyTiers,
+            artistId: $criteria->artistId,
         );
 
         $overviews = $this->searchPuzzle->byUserInput(
@@ -131,6 +135,7 @@ final readonly class PuzzleSearchResponseProvider implements ProviderInterface
             offset: ($page - 1) * $limit,
             limit: $limit,
             difficultyTiers: $criteria->difficultyTiers,
+            artistId: $criteria->artistId,
         );
 
         $puzzles = $this->puzzleResponseFactory->cards($overviews);

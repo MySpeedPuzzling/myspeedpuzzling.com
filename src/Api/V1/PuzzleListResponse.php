@@ -42,6 +42,7 @@ use Symfony\Component\Validator\Constraints\Type;
                     . 'sort=best-match orders by how well it matched. "ean" is an exact barcode lookup (leading zeros '
                     . 'tolerated, never a part of a longer code) and cannot be combined with the other filters. '
                     . '"brand" filters by a brand - its id from GET /api/v1/brands, or its exact name ("manufacturer" is its older name). '
+                    . '"artist" filters by an artist of the picture (its id, artists[].id on a card); "query" finds a puzzle by an artist\'s name too (3+ characters). '
                     . 'Secret competition puzzles are never returned and an embargoed image is null until its release. '
                     . 'Every card carries three insight objects that are always present and null when the token is not '
                     . 'entitled to them: "difficulty" (token owner must be a member), "prediction" (member who has not '
@@ -71,7 +72,7 @@ use Symfony\Component\Validator\Constraints\Type;
                 'ean' => new QueryParameter(
                     key: 'ean',
                     schema: ['type' => 'string', 'pattern' => '^\d{8,14}$'],
-                    description: 'Exact barcode (EAN/UPC, 8-14 digits) lookup: puzzles that carry this code as one of their barcodes, leading zeros tolerated - never a longer code that contains it. Mutually exclusive with query, brand, manufacturer, pieces_min, pieces_max, sort and difficulty (422 when combined).',
+                    description: 'Exact barcode (EAN/UPC, 8-14 digits) lookup: puzzles that carry this code as one of their barcodes, leading zeros tolerated - never a longer code that contains it. Mutually exclusive with query, brand, manufacturer, artist, pieces_min, pieces_max, sort and difficulty (422 when combined).',
                     constraints: [new Regex(pattern: '/^\d{8,14}$/', message: 'ean must be 8 to 14 digits.')],
                 ),
                 'brand' => new QueryParameter(
@@ -87,6 +88,15 @@ use Symfony\Component\Validator\Constraints\Type;
                     schema: ['type' => 'string', 'maxLength' => 100],
                     description: 'The older name of brand, kept working - the same filter: a brand id from GET /api/v1/brands, or the exact name (letter case ignored) or slug.',
                     constraints: [new Length(min: 1, max: 100)],
+                    castToNativeType: true,
+                    castFn: [QueryParameterCaster::class, 'trim'],
+                ),
+                'artist' => new QueryParameter(
+                    key: 'artist',
+                    schema: ['type' => 'string', 'format' => 'uuid'],
+                    description: 'Artist: the id of an artist of the picture (artists[].id on a card) - only that artist\'s puzzles. Not a UUID = 422; an unknown id yields an empty result, not 404. Combines with every other filter except ean.',
+                    // Any 8-4-4-4-12 hex id, like Uuid::isValid() - not the RFC versions only (the constraint Uuid refuses older ids)
+                    constraints: [new Regex(pattern: '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i', message: 'artist must be an artist id (a UUID).')],
                     castToNativeType: true,
                     castFn: [QueryParameterCaster::class, 'trim'],
                 ),

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Component;
 
+use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Query\GetArtists;
 use SpeedPuzzling\Web\Query\GetPlayerBestSoloTimes;
 use SpeedPuzzling\Web\Query\GetPlayerCollections;
 use SpeedPuzzling\Web\Query\GetPuzzleDifficulty;
@@ -69,6 +71,13 @@ final class PuzzleSearch
     public null|string $tagId = null;
 
     /**
+     * One artist's puzzles (docs/features/artists/README.md "Filters") - the select loads its options remotely
+     * (artist_filter_options), only the picked one is rendered with its label.
+     */
+    #[LiveProp(writable: true, url: new UrlMapping(as: 'artist'))]
+    public null|string $artistId = null;
+
+    /**
      * Declared list<string> on purpose: both URL query params and checkbox values
      * arrive as strings, and the framework's url-prop hydration type-checks array
      * elements. Values are normalized to ints inside PuzzleSearchCriteria.
@@ -122,6 +131,9 @@ final class PuzzleSearch
     /** @var null|list<CollectionOverview> */
     private null|array $ownCollections = null;
 
+    /** @var array<string, null|string> */
+    private array $artistLabels = [];
+
     public function __construct(
         private readonly SearchPuzzle $searchPuzzle,
         private readonly GetUserPuzzleStatuses $getUserPuzzleStatuses,
@@ -132,6 +144,7 @@ final class PuzzleSearch
         private readonly GetSellSwapListItems $getSellSwapListItems,
         private readonly GetPuzzleDifficulty $getPuzzleDifficulty,
         private readonly GetPlayerCollections $getPlayerCollections,
+        private readonly GetArtists $getArtists,
         private readonly CacheInterface $cache,
     ) {
         $this->puzzleStatuses = UserPuzzleStatuses::empty();
@@ -201,6 +214,9 @@ final class PuzzleSearch
             isMember: $profile?->activeMembership === true,
             list: $checkListOwnership === false || $this->isOwnList($this->list) ? $this->list : null,
             isLoggedIn: $profile !== null,
+            // Like the list: an artist the filter does not offer (unknown, or only secret puzzles) is dropped - the
+            // select could not show it, and nothing would be found anyway. A deep link waits for the deferred render
+            artistId: $checkListOwnership === false || $this->isOfferedArtist($this->artistId) ? $this->artistId : null,
         );
 
         // Reflect the normalized values back into the props so the rendered
@@ -212,9 +228,15 @@ final class PuzzleSearch
         $this->piecesMin = $piecesRange->minPieces;
         $this->piecesMax = $piecesRange->maxPieces;
         $this->tagId = $this->criteria->tagId;
+        $this->artistId = $this->criteria->artistId;
         $this->difficultyTiers = array_map(strval(...), $this->criteria->difficultyTiers);
         $this->sortBy = $this->criteria->chosenSort;
         $this->list = $this->criteria->list?->value();
+    }
+
+    private function isOfferedArtist(null|string $artistId): bool
+    {
+        return $artistId === null || $this->getSelectedArtistLabel() !== null;
     }
 
     /**
@@ -282,6 +304,7 @@ final class PuzzleSearch
             $this->criteria->difficultyTiers,
             $this->criteria->list,
             $playerId,
+            $this->criteria->artistId,
         );
 
         $this->puzzles = $this->searchPuzzle->byUserInput(
@@ -295,6 +318,7 @@ final class PuzzleSearch
             difficultyTiers: $this->criteria->difficultyTiers,
             list: $this->criteria->list,
             listPlayerId: $playerId,
+            artistId: $this->criteria->artistId,
         );
 
         return false;
@@ -373,6 +397,26 @@ final class PuzzleSearch
         }
 
         return $this->puzzleFilterOptions->manufacturerLabel($this->brandId);
+    }
+
+    /**
+     * Only an artist the public filter offers is named (GetArtists::forFilterLabel()) - one with no puzzle that is
+     * not kept secret matches nothing and shows no name
+     */
+    public function getSelectedArtistLabel(): null|string
+    {
+        if ($this->artistId === null || Uuid::isValid($this->artistId) === false) {
+            return null;
+        }
+
+        // Once per render: the normalisation asks, the template asks again
+        $artistId = strtolower($this->artistId);
+
+        if (array_key_exists($artistId, $this->artistLabels) === false) {
+            $this->artistLabels[$artistId] = $this->getArtists->forFilterLabel($artistId)?->name;
+        }
+
+        return $this->artistLabels[$artistId];
     }
 
     public function getSelectedTagLabel(): null|string

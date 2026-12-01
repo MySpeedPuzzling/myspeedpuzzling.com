@@ -16,6 +16,8 @@ export default class extends Controller {
         "item",              // Each filterable collection item - data-search holds its stored search keys (names + codes)
         "search",            // Text search input
         "manufacturer",      // Manufacturer select dropdown
+        "artist",            // Artist select - options from the items' data-artists ([{id, name}], docs/features/artists)
+        "artistWrapper",     // The artist select's column - shown once an item names an artist
         "piecesChip",        // Piece-count chips - data-min / data-max (empty = unbounded) fill the inputs below
         "piecesMin",         // Custom piece-count "from" input - what the filter actually reads
         "piecesMax",         // Custom piece-count "to" input
@@ -47,6 +49,7 @@ export default class extends Controller {
 
     initializeFilters() {
         const manufacturerCounts = new Map();
+        const artists = new Map();
         const pieceCounts = new Set();
 
         // Collect unique values and counts from items
@@ -56,7 +59,15 @@ export default class extends Controller {
                 manufacturerCounts.set(manufacturer, (manufacturerCounts.get(manufacturer) || 0) + 1);
             }
             pieceCounts.add(parseInt(item.dataset.piecesCount, 10));
+
+            this.artistIds(item)?.forEach(({ id, name }) => {
+                const artist = artists.get(id) ?? { name, count: 0 };
+                artist.count++;
+                artists.set(id, artist);
+            });
         });
+
+        this.populateArtists(artists);
 
         // Populate manufacturer dropdown with counts and Tom Select
         this.populateManufacturers(manufacturerCounts);
@@ -98,10 +109,65 @@ export default class extends Controller {
         });
     }
 
+    // The item's artists as [{id, name}], null when the item carries no such attribute (re-rendered by a turbo
+    // stream) - such an item is never hidden by the artist filter
+    artistIds(item) {
+        if (item.dataset.artists === undefined) {
+            return null;
+        }
+
+        try {
+            const artists = JSON.parse(item.dataset.artists);
+
+            return Array.isArray(artists) ? artists.filter((artist) => artist && typeof artist.id === 'string') : [];
+        } catch (e) {
+            return [];
+        }
+    }
+
+    populateArtists(artists) {
+        if (!this.hasArtistTarget || artists.size === 0) return;
+
+        // Most puzzles first, then by name - like the brands
+        const sorted = Array.from(artists.entries()).sort((a, b) => b[1].count - a[1].count || a[1].name.localeCompare(b[1].name));
+
+        sorted.forEach(([id, artist]) => {
+            const option = document.createElement('option');
+            option.value = id;
+            option.textContent = `${artist.name} (${artist.count})`;
+            this.artistTarget.appendChild(option);
+        });
+
+        if (this.hasArtistWrapperTarget) {
+            this.artistWrapperTarget.hidden = false;
+        }
+
+        const emptyOption = this.artistTarget.querySelector('option[value=""]');
+        const placeholder = emptyOption ? emptyOption.textContent.trim() : '';
+        if (emptyOption) emptyOption.remove();
+
+        this.artistTomSelect = new TomSelect(this.artistTarget, {
+            placeholder: placeholder,
+            plugins: { clear_button: { title: '' } },
+        });
+
+        // Without the empty option the browser selects the first remaining one - nothing is chosen yet
+        this.artistTomSelect.clear(true);
+
+        this.artistTomSelect.on('change', () => {
+            this.artistTomSelect.blur();
+        });
+    }
+
     disconnect() {
         if (this.tomSelect) {
             this.tomSelect.destroy();
             this.tomSelect = null;
+        }
+
+        if (this.artistTomSelect) {
+            this.artistTomSelect.destroy();
+            this.artistTomSelect = null;
         }
     }
 
@@ -158,6 +224,7 @@ export default class extends Controller {
     filter() {
         const matchesSearch = searchKeyMatcher(this.hasSearchTarget ? this.searchTarget.value : '');
         const manufacturer = this.hasManufacturerTarget ? this.manufacturerTarget.value : '';
+        this.artist = this.hasArtistTarget ? this.artistTarget.value : '';
         const piecesRange = this.getSelectedPiecesRange();
         const difficultyTiers = this.getSelectedDifficultyTiers();
         const listingType = this.getSelectedListingType();
@@ -185,6 +252,15 @@ export default class extends Controller {
         // Manufacturer filter
         if (manufacturer && item.dataset.manufacturer !== manufacturer) {
             return false;
+        }
+
+        // Artist filter: one of the puzzle's artists
+        if (this.artist) {
+            const artists = this.artistIds(item);
+
+            if (artists !== null && !artists.some((artist) => artist.id === this.artist)) {
+                return false;
+            }
         }
 
         // Pieces count filter
@@ -317,6 +393,10 @@ export default class extends Controller {
         // Reset manufacturer
         if (this.hasManufacturerTarget && this.tomSelect) {
             this.tomSelect.setValue('', true);
+        }
+
+        if (this.artistTomSelect) {
+            this.artistTomSelect.setValue('', true);
         }
 
         // Reset pieces to "All"

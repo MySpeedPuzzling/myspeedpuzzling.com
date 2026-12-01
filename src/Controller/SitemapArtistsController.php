@@ -26,7 +26,8 @@ final class SitemapArtistsController extends AbstractController
     #[Route(path: '/sitemap-artists.xml', name: 'sitemap_artists')]
     public function __invoke(): Response
     {
-        $entries = $this->localizedEntries('artists');
+        // The A-Z list only once it lists an artist - empty, it is noindex (artist/directory.html.twig)
+        $entries = $this->getArtistPages->anyListed() ? $this->localizedEntries('artists') : [];
 
         foreach ($this->getArtistPages->indexableForSitemap() as $artist) {
             array_push($entries, ...$this->localizedEntries('artist_detail', [

@@ -82,3 +82,13 @@ tools). Design of record: `docs/features/artists/README.md` (all six phases, Jan
   "Artist" link = `PlayerProfile::$artistPages` from `GetPlayerProfile::byId()` (subselect, no statement more), hidden
   when `PlayerHeader::$isHidden`; in `PrivateProfileCanaryTest` + `BlocklistCanaryTest`. The edit page never lists the
   co-maintainers (one may be private) - admins manage them in the queue
+- **Filters, search, API (P5, 2026-12-01)**: every artist filter is a semi-join on `puzzle_artist` **plus `NOT
+  PuzzleArtists::sqlHidden()`** (lists show picture-hidden puzzles - the filter must not): `/puzzle` (`?artist=`,
+  `PuzzleSearchCriteria::$artistId`, `SearchPuzzle`), marketplace (`artist`, options = artists of published listings),
+  profile results (`PlayerSolvedPuzzles::$artist`, one `GetArtists::ofPuzzles()` batch for the whole history), the five
+  puzzle lists client-side (`data-artists` from `GetPuzzleListInsights`, `_artist_filter_client.html.twig`). Public
+  options only through `GetArtists::forFilter()` (≥ 1 non-secret puzzle; endpoint `artist_filter_options`, guests too,
+  tomselect-sync `searchUrl`). The puzzle text search finds an artist's name from 3 characters
+  (`PuzzleTextSearch::artistTest()`, `= ANY(ARRAY(…))` to keep the trigram BitmapOr, gated by `codesPublic()`, score
+  0 = lowest tier). Header search: "Artists" group ≤ 5. API v1: `artists` last on the cards (batch; detail reuses its
+  overview), `artist` filter. The A-Z list is noindex + out of the sitemap while nobody is listed (`anyListed()`)

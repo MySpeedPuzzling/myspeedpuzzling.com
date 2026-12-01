@@ -41,6 +41,24 @@
                         </select>
                     </div>
 
+                    {# Artist (docs/features/artists/README.md "Filters") - only while a listed puzzle names one #}
+                    {% set artist_options = this.artists %}
+                    {% if artist_options is not empty %}
+                        <div class="col-6 col-md-3 col-lg-2 brand-filter-wrapper artist-filter-wrapper" data-live-ignore>
+                            <label class="form-label form-label-sm mb-0"><small>{{ 'artists.filter.label'|trans }}</small></label>
+                            <select data-model="on(change)|artist"
+                                    data-controller="marketplace-brand-filter"
+                                    class="form-select form-select-sm">
+                                <option value="">{{ 'artists.filter.any'|trans }}</option>
+                                {% for option in artist_options %}
+                                    <option value="{{ option.artist_id }}" {{ this.artist == option.artist_id ? 'selected' }}>
+                                        {{ option.artist_name }} ({{ option.listing_count }})
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    {% endif %}
+
                     {# Listing type #}
                     <div class="col-6 col-md-3 col-lg-1">
                         <label class="form-label form-label-sm mb-0"><small>{{ 'marketplace.filter.type'|trans }}</small></label>

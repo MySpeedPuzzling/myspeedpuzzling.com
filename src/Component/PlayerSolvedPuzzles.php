@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Component;
 
 use DateTimeImmutable;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Query\GetArtists;
 use SpeedPuzzling\Web\Query\GetPlayerSolvedPuzzles;
 use SpeedPuzzling\Web\Query\GetRanking;
 use SpeedPuzzling\Web\Results\PlayerRanking;
@@ -16,6 +17,7 @@ use SpeedPuzzling\Web\Value\DifficultyTier;
 use SpeedPuzzling\Web\Value\PiecesRange;
 use SpeedPuzzling\Web\Value\PlacingFilter;
 use SpeedPuzzling\Web\Value\PlacingSummary;
+use SpeedPuzzling\Web\Value\PuzzleArtists;
 use SpeedPuzzling\Web\Value\PuzzleSearchCriteria;
 use SpeedPuzzling\Web\Value\PuzzleSearchKeys;
 use SpeedPuzzling\Web\Value\Puzzler;
@@ -97,6 +99,10 @@ final class PlayerSolvedPuzzles
 
     #[LiveProp(writable: true)]
     public null|string $manufacturer = null;
+
+    // An artist's id: only puzzles naming this artist (docs/features/artists/README.md "Filters")
+    #[LiveProp(writable: true)]
+    public null|string $artist = null;
 
     // A PiecesRange param (chip or custom from-to), the single source of truth for the two bounds below
     #[LiveProp(writable: true)]
@@ -187,6 +193,14 @@ final class PlayerSolvedPuzzles
      */
     private array $difficultyScores = [];
 
+    /**
+     * The artists of every puzzle in the player's results, by puzzle id - one statement for the whole history (the
+     * filter, its options and the text search run over all of it); a secret puzzle has none here
+     *
+     * @var array<string, PuzzleArtists>
+     */
+    private array $puzzleArtists = [];
+
     /** @var array<SolvedPuzzle> */
     private array $allSoloPuzzles = [];
 
@@ -202,6 +216,7 @@ final class PlayerSolvedPuzzles
         readonly private GetRanking $getRanking,
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         readonly private ResolveDifficultyTiers $resolveDifficultyTiers,
+        readonly private GetArtists $getArtists,
     ) {
     }
 
@@ -254,6 +269,7 @@ final class PlayerSolvedPuzzles
     public function resetFilters(): void
     {
         $this->manufacturer = null;
+        $this->artist = null;
         $this->team = null;
         $this->piecesCountRange = null;
         $this->piecesMin = null;
@@ -288,6 +304,9 @@ final class PlayerSolvedPuzzles
             $this->team = null;
         }
 
+        // Writable: anything that is no artist id is no filter ("" = all artists)
+        $this->artist = $this->artist !== null && Uuid::isValid($this->artist) ? strtolower($this->artist) : null;
+
         $piecesRange = PiecesRange::parse($this->piecesCountRange);
         $this->piecesCountRange = $piecesRange?->toParam();
         $this->piecesMin = $piecesRange?->minPieces;
@@ -306,6 +325,11 @@ final class PlayerSolvedPuzzles
         // Fetch all puzzles (unfiltered)
         $this->allSoloPuzzles = $this->getPlayerSolvedPuzzles->soloByPlayerId($playerId);
         ['duo' => $this->allDuoPuzzles, 'team' => $this->allTeamPuzzles] = $this->getPlayerSolvedPuzzles->groupByPlayerId($playerId);
+
+        $this->puzzleArtists = $this->getArtists->ofPuzzles(array_map(
+            static fn(SolvedPuzzle $puzzle): string => $puzzle->puzzleId,
+            [...$this->allSoloPuzzles, ...$this->allDuoPuzzles, ...$this->allTeamPuzzles],
+        ));
 
         // Difficulty is members-only: for everyone else it is not even queried. The whole history, not just the
         // shown rows - the filter needs every tier
@@ -404,6 +428,7 @@ final class PlayerSolvedPuzzles
             $this->category,
             $this->sortBy,
             $this->manufacturer ?? '',
+            $this->artist ?? '',
             $this->team ?? '',
             $this->piecesCountRange ?? '',
             SearchText::fold($this->searchQuery ?? ''),
@@ -543,6 +568,11 @@ final class PlayerSolvedPuzzles
                 return false;
             }
 
+            // Artist filter: one of the puzzle's artists
+            if ($this->artist !== null && in_array($this->artist, $this->artistsOf($puzzle)->ids(), true) === false) {
+                return false;
+            }
+
             // Pair/team filter
             if ($withTeamFilter && $this->team !== null && $this->team !== '' && $puzzle->teamId !== $this->team) {
                 return false;
@@ -554,7 +584,7 @@ final class PlayerSolvedPuzzles
             }
 
             // Search: every name of the puzzle and its brand code, folded like what was typed
-            if ($search !== '' && str_contains($searchableTexts[$puzzle->puzzleId] ??= self::searchableText($puzzle), $search) === false) {
+            if ($search !== '' && str_contains($searchableTexts[$puzzle->puzzleId] ??= $this->searchableText($puzzle), $search) === false) {
                 return false;
             }
 
@@ -595,13 +625,19 @@ final class PlayerSolvedPuzzles
     }
 
     /**
-     * One line per name (main title first) and the brand code as printed, each folded (SearchText) - a typed text
-     * never matches across two of them.
+     * One line per name (main title first), the brand code as printed and each artist's name, each folded
+     * (SearchText) - a typed text never matches across two of them.
      */
-    private static function searchableText(SolvedPuzzle $puzzle): string
+    private function searchableText(SolvedPuzzle $puzzle): string
     {
         return PuzzleSearchKeys::names($puzzle->puzzleName, $puzzle->puzzleAlternativeNames)
-            . SearchText::fold($puzzle->puzzleIdentificationNumber ?? '') . "\n";
+            . SearchText::fold($puzzle->puzzleIdentificationNumber ?? '') . "\n"
+            . $this->artistsOf($puzzle)->searchLines();
+    }
+
+    private function artistsOf(SolvedPuzzle $puzzle): PuzzleArtists
+    {
+        return $this->puzzleArtists[strtolower($puzzle->puzzleId)] ?? new PuzzleArtists();
     }
 
     private function matchesDateRange(DateTimeImmutable $finishedAt): bool
@@ -728,6 +764,36 @@ final class PlayerSolvedPuzzles
     }
 
     /**
+     * The artists of the player's solved puzzles (distinct puzzles counted), most puzzles first, then by name. Empty:
+     * no select. An artist no puzzle names has no option - the select then sends "" and the filter is gone.
+     *
+     * @return list<array{id: string, name: string, count: int}>
+     */
+    public function getAvailableArtists(): array
+    {
+        $artists = [];
+        $seenPuzzles = [];
+
+        foreach ([...$this->allSoloPuzzles, ...$this->allDuoPuzzles, ...$this->allTeamPuzzles] as $puzzle) {
+            if (isset($seenPuzzles[$puzzle->puzzleId])) {
+                continue;
+            }
+
+            $seenPuzzles[$puzzle->puzzleId] = true;
+
+            foreach ($this->artistsOf($puzzle)->artists as $artist) {
+                $artists[$artist['id']] ??= ['id' => $artist['id'], 'name' => $artist['name'], 'count' => 0];
+                $artists[$artist['id']]['count']++;
+            }
+        }
+
+        $artists = array_values($artists);
+        usort($artists, static fn(array $a, array $b): int => [$b['count'], $a['name']] <=> [$a['count'], $b['name']]);
+
+        return $artists;
+    }
+
+    /**
      * The pairs and teams the player has results with, most results first. The template names an
      * unnamed one by its other members, each the way this viewer may see them.
      *
@@ -817,6 +883,10 @@ final class PlayerSolvedPuzzles
 
         // FREE FILTERS - count for everyone
         if ($this->manufacturer !== null && $this->manufacturer !== '') {
+            $count++;
+        }
+
+        if ($this->artist !== null) {
             $count++;
         }
 

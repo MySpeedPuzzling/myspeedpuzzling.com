@@ -16165,6 +16165,12 @@ standing_embed:
         preview: "Vorschau"
         options: "Für eine dunkle Seite hängen Sie ?theme=dark an die Adresse an. Die Sprache ist der letzte Teil der Adresse: /en, /cs, /de, /es, /fr oder /ja (nichts = Englisch)."
 artists:
+    # The artist filters (/puzzle, puzzle lists, marketplace, profile results) and the global search group (P5)
+    filter:
+        label: "Künstler"
+        any: "Alle Künstler"
+    global_search:
+        title: "Künstler"
     # The puzzle page's muted line under the brand (docs/features/artists/README.md) - %names% joined with ", ".
     # Two keys, no %count%: a plural message would drop a leading "Artists:" (Symfony reads "word:" as a rule label)
     puzzle_line_one: "Künstler: %names%"

@@ -7,9 +7,11 @@ namespace SpeedPuzzling\Web\Tests\Controller\Api\V1;
 use SpeedPuzzling\Web\Tests\TestClock;
 use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
+use SpeedPuzzling\Web\Entity\Artist;
 use SpeedPuzzling\Web\Entity\Player;
 use SpeedPuzzling\Web\Entity\Puzzle;
 use SpeedPuzzling\Web\Entity\PuzzleDifficulty;
+use SpeedPuzzling\Web\Tests\DataFixtures\ArtistFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\ManufacturerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\OAuth2ClientFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
@@ -69,7 +71,7 @@ final class PuzzleDetailEndpointTest extends WebTestCase
     private const string ENDPOINT = '/api/v1/puzzles/';
 
     /** @var list<string> the JSON keys of the detail - exactly the card of GET /api/v1/puzzles, in the same order */
-    private const array CARD_KEYS = ['id', 'name', 'alternative_name', 'alternative_names', 'manufacturer', 'pieces_count', 'image', 'ean', 'identification_number', 'is_available', 'is_approved', 'statistics', 'difficulty', 'prediction', 'solves'];
+    private const array CARD_KEYS = ['id', 'name', 'alternative_name', 'alternative_names', 'manufacturer', 'pieces_count', 'image', 'ean', 'identification_number', 'is_available', 'is_approved', 'statistics', 'difficulty', 'prediction', 'solves', 'artists'];
 
     private const array EMPTY_SOLVES_GROUP = ['count' => 0, 'best_time_seconds' => null, 'last_time_seconds' => null, 'first_solved_at' => null, 'last_solved_at' => null];
 
@@ -317,6 +319,45 @@ final class PuzzleDetailEndpointTest extends WebTestCase
      * The detail is exactly the card of GET /api/v1/puzzles - field names, order
      * and values - for the same token: both are built by PuzzleResponseFactory.
      */
+    /**
+     * The artists (docs/features/artists/README.md "P5"): the detail reads them with the overview (no statement more)
+     * and they are the card's - PUZZLE_4000 by Clara Brushwood + Milo Inkwell (ArtistFixture), in order.
+     */
+    public function testTheDetailCarriesTheCardsArtists(): void
+    {
+        $browser = self::createClient();
+        $this->resetSearchRateLimit($browser, PlayerFixture::PLAYER_REGULAR);
+        $this->authenticatePat($browser, PlayerFixture::PLAYER_REGULAR);
+
+        $browser->request('GET', self::ENDPOINT . PuzzleFixture::PUZZLE_4000);
+        $this->assertResponseIsSuccessful();
+        $detail = $this->decodeJson($browser);
+        $this->assertSame([
+            ['id' => ArtistFixture::ARTIST_CLARA, 'name' => ArtistFixture::ARTIST_CLARA_NAME],
+            ['id' => ArtistFixture::ARTIST_MILO, 'name' => ArtistFixture::ARTIST_MILO_NAME],
+        ], $detail['artists']);
+
+        $browser->request('GET', '/api/v1/puzzles', ['artist' => ArtistFixture::ARTIST_MILO]);
+        $this->assertResponseIsSuccessful();
+        $list = $this->decodeJson($browser);
+        $this->assertIsArray($list['puzzles']);
+        $this->assertSame([$detail], $list['puzzles']);
+
+        // A puzzle whose picture is kept secret never names its artist (masked with its codes by the overview)
+        $entityManager = $this->entityManager($browser);
+        $secret = $entityManager->find(Puzzle::class, PuzzleFixture::PUZZLE_HIDDEN_IMAGE);
+        $clara = $entityManager->find(Artist::class, ArtistFixture::ARTIST_CLARA);
+        $this->assertNotNull($secret);
+        $this->assertNotNull($clara);
+        $secret->changeArtists([$clara]);
+        $entityManager->flush();
+        $entityManager->clear();
+
+        $browser->request('GET', self::ENDPOINT . PuzzleFixture::PUZZLE_HIDDEN_IMAGE);
+        $this->assertResponseIsSuccessful();
+        $this->assertSame([], $this->decodeJson($browser)['artists']);
+    }
+
     public function testDetailIsTheCatalogCard(): void
     {
         $browser = self::createClient();

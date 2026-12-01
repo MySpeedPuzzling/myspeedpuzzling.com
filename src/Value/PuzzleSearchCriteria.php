@@ -54,6 +54,7 @@ final readonly class PuzzleSearchCriteria
         public string $sortBy,
         public null|string $chosenSort,
         public null|PuzzleSearchList $list,
+        public null|string $artistId = null,
     ) {
     }
 
@@ -70,6 +71,7 @@ final readonly class PuzzleSearchCriteria
         bool $isMember,
         null|string $list = null,
         bool $isLoggedIn = false,
+        null|string $artistId = null,
     ): self {
         $hasSearchTerm = PuzzleSearchQuery::fromUserInput($search)->isEmpty() === false;
         $chosenSort = in_array($sortBy, self::VALID_SORTS, true) ? $sortBy : null;
@@ -104,6 +106,7 @@ final readonly class PuzzleSearchCriteria
             sortBy: $chosenSort ?? self::defaultSort($hasSearchTerm),
             chosenSort: $chosenSort,
             list: $parsedList,
+            artistId: self::normalizeUuid($artistId === null ? null : strtolower($artistId)),
         );
     }
 
@@ -121,6 +124,7 @@ final readonly class PuzzleSearchCriteria
             isMember: $isMember,
             list: is_string($query['list'] ?? null) ? $query['list'] : null,
             isLoggedIn: $isLoggedIn,
+            artistId: is_string($query['artist'] ?? null) ? $query['artist'] : null,
         );
     }
 
@@ -134,6 +138,7 @@ final readonly class PuzzleSearchCriteria
             && $this->search === null
             && $this->pieces === null
             && $this->tagId === null
+            && $this->artistId === null
             && $this->difficultyTiers === []
             && $this->sortBy === self::MOST_SOLVED
             && $this->list === null;
@@ -175,6 +180,10 @@ final readonly class PuzzleSearchCriteria
 
         if ($this->tagId !== null) {
             $parameters['tag'] = $this->tagId;
+        }
+
+        if ($this->artistId !== null) {
+            $parameters['artist'] = $this->artistId;
         }
 
         if ($this->difficultyTiers !== []) {

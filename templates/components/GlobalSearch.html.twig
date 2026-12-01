@@ -61,6 +61,22 @@
 
                 <hr class="my-2">
 
+                {# Artists whose name matches (docs/features/artists/README.md "Search") - only when there are some #}
+                {% if computed.artists|length > 0 %}
+                    <h3 class="h6 mb-2"><i class="bi-palette"></i> {{ 'artists.global_search.title'|trans }}</h3>
+
+                    {% for artist in computed.artists %}
+                        <span class="pb-1 pe-3 d-inline-block global-search-artist">
+                            <a data-turbo-frame="_top" href="{{ path('artist_detail', {slug: artist.slug}) }}">
+                                {{ highlight(artist.name, this.query) }}
+                                <small class="text-muted">({{ artist.puzzlesCount }})</small>
+                            </a>
+                        </span>
+                    {% endfor %}
+
+                    <hr class="my-2">
+                {% endif %}
+
                 <h3 class="h6 mb-2"><i class="bi-puzzle"></i> {{ 'menu.puzzles_overview'|trans }}</h3>
 
                 {% if computed.puzzle|length == 0 %}

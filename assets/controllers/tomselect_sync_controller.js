@@ -30,12 +30,16 @@ export default class extends Controller {
     static values = {
         optionsUrl: String,
         optionsKey: String,
+        // A search endpoint answering `?q=` with {[optionsKey]: [{value, text}]} - for lists too long to load at once
+        // (artists: artist_filter_options). The options of the previous query are dropped, the selected one stays.
+        searchUrl: String,
     };
 
     optionsLoaded = false;
 
     connect() {
         const remoteOptions = this.hasOptionsUrlValue && this.optionsUrlValue !== '';
+        const remoteSearch = !remoteOptions && this.hasSearchUrlValue && this.searchUrlValue !== '';
 
         this.tomSelect = new TomSelect(this.element, {
             // No sortField override: options keep the order the server produced
@@ -57,6 +61,16 @@ export default class extends Controller {
                 preload: 'focus',
                 shouldLoad: () => !this.optionsLoaded,
                 load: (query, callback) => this.loadOptions(callback),
+            } : {}),
+            ...(remoteSearch ? {
+                preload: 'focus',
+                loadThrottle: 250,
+                // Every query asks the server (an empty one too: its first options)
+                shouldLoad: () => true,
+                load: (query, callback) => this.searchOptions(query, callback),
+                // The server decides what matches (folded: "ondr" finds "Ondřej") and in which order - every option
+                // it answered is shown as it came
+                score: () => () => 1,
             } : {}),
         });
 
@@ -85,6 +99,36 @@ export default class extends Controller {
 
             const data = await response.json();
             this.optionsLoaded = true;
+            callback(data[this.optionsKeyValue] ?? []);
+        } catch (e) {
+            callback();
+        }
+    }
+
+    async searchOptions(query, callback) {
+        try {
+            const url = new URL(this.searchUrlValue, window.location.origin);
+            url.searchParams.set('q', query.trim());
+
+            const response = await fetch(url, { headers: { 'Accept': 'application/json' } });
+
+            if (!response.ok) {
+                callback();
+
+                return;
+            }
+
+            const data = await response.json();
+
+            // An answer that arrives after the visitor typed on belongs to an older query - never replace newer options
+            if (this.tomSelect.lastQuery !== undefined && this.tomSelect.lastQuery !== null && this.tomSelect.lastQuery !== query) {
+                callback();
+
+                return;
+            }
+
+            // Only this query's options - clearOptions() keeps the selected one
+            this.tomSelect.clearOptions();
             callback(data[this.optionsKeyValue] ?? []);
         } catch (e) {
             callback();

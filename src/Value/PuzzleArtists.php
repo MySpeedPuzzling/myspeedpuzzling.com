@@ -88,4 +88,36 @@ SQL;
     {
         return $this->artists === [];
     }
+
+    /**
+     * The names folded like the search keys (SearchText::fold()), one line each - appended to a list item's
+     * `data-search`, so the lists' text filter finds a puzzle by its artist too. '' without artists.
+     */
+    public function searchLines(): string
+    {
+        $lines = '';
+
+        foreach ($this->names() as $name) {
+            $folded = SearchText::fold($name);
+
+            if ($folded !== '') {
+                $lines .= $folded . "\n";
+            }
+        }
+
+        return $lines;
+    }
+
+    /**
+     * {id, name} of each, in order - the lists' `data-artists` (collection_filter_controller.js)
+     *
+     * @return list<array{id: string, name: string}>
+     */
+    public function idsAndNames(): array
+    {
+        return array_map(
+            static fn (array $artist): array => ['id' => $artist['id'], 'name' => $artist['name']],
+            $this->artists,
+        );
+    }
 }

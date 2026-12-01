@@ -42,6 +42,32 @@ final class ArtistPagesControllerTest extends WebTestCase
         $this->assertJsonLdIsValid($crawler);
     }
 
+    /**
+     * Like the organizations directory: a list that lists nobody is noindex and not in the sitemap (production had no
+     * artist yet the day the pages shipped)
+     */
+    public function testAnEmptyListIsNotIndexedNorInTheSitemap(): void
+    {
+        $browser = self::createClient();
+        // PUZZLE_4000 carries the only artists - kept secret, nobody is listed
+        self::getContainer()->get(Connection::class)->executeStatement(
+            "UPDATE puzzle SET hide_until = '2099-12-31' WHERE id = :id",
+            ['id' => PuzzleFixture::PUZZLE_4000],
+        );
+
+        $crawler = $browser->request('GET', '/en/puzzle/artists');
+        $this->assertResponseIsSuccessful();
+        self::assertSame('noindex, follow', $crawler->filter('meta[name="robots"]')->attr('content'));
+        self::assertCount(0, $crawler->filter('[data-artist-entry]'));
+
+        $browser->request('GET', '/sitemap-artists.xml');
+        $this->assertResponseIsSuccessful();
+        $sitemap = (string) $browser->getResponse()->getContent();
+        self::assertStringContainsString('<urlset', $sitemap);
+        self::assertStringNotContainsString('/en/puzzle/artists', $sitemap);
+        self::assertStringNotContainsString('/puzzle/autori', $sitemap);
+    }
+
     public function testASearchNarrowsTheListAndIsNotIndexed(): void
     {
         $browser = self::createClient();

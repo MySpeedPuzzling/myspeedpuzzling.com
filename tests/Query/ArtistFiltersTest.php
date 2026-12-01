@@ -54,7 +54,7 @@ final class ArtistFiltersTest extends KernelTestCase
         // Upper case is the same artist; a puzzle has an artist once - never a row twice
         self::assertSame(2, $this->countByArtist(strtoupper(ArtistFixture::ARTIST_CLARA)));
 
-        // With the other filters: the brand of PUZZLE_500_01 only
+        // With the other filters: the 500-piece one (PUZZLE_500_01) only
         self::assertSame([PuzzleFixture::PUZZLE_500_01], $this->byArtist(ArtistFixture::ARTIST_MILO, pieces: PiecesRange::between(500, 500)));
 
         // An artist without puzzles, an unknown one and no UUID at all find nothing

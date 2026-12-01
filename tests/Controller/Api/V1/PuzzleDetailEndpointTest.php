@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Tests\Controller\Api\V1;
 use SpeedPuzzling\Web\Tests\TestClock;
 use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
+use SpeedPuzzling\Web\Entity\Artist;
 use SpeedPuzzling\Web\Entity\Player;
 use SpeedPuzzling\Web\Entity\Puzzle;
 use SpeedPuzzling\Web\Entity\PuzzleDifficulty;
@@ -341,6 +342,20 @@ final class PuzzleDetailEndpointTest extends WebTestCase
         $list = $this->decodeJson($browser);
         $this->assertIsArray($list['puzzles']);
         $this->assertSame([$detail], $list['puzzles']);
+
+        // A puzzle whose picture is kept secret never names its artist (masked with its codes by the overview)
+        $entityManager = $this->entityManager($browser);
+        $secret = $entityManager->find(Puzzle::class, PuzzleFixture::PUZZLE_HIDDEN_IMAGE);
+        $clara = $entityManager->find(Artist::class, ArtistFixture::ARTIST_CLARA);
+        $this->assertNotNull($secret);
+        $this->assertNotNull($clara);
+        $secret->changeArtists([$clara]);
+        $entityManager->flush();
+        $entityManager->clear();
+
+        $browser->request('GET', self::ENDPOINT . PuzzleFixture::PUZZLE_HIDDEN_IMAGE);
+        $this->assertResponseIsSuccessful();
+        $this->assertSame([], $this->decodeJson($browser)['artists']);
     }
 
     public function testDetailIsTheCatalogCard(): void

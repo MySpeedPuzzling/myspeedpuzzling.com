@@ -100,7 +100,8 @@ marks it like any field ("Your edit", "Undo my edit", the summary).
 Artists of a secret puzzle (`hide_until` / `hide_image_until` in the future - `PuzzleArtists::sqlHidden()`, the rule that
 masks codes) are masked wherever codes are masked (`PuzzleOverview`) and never counted (`GetArtists`). Moderators' lists
 show such puzzles only as a count. The public artist pages (`GetArtistPages`) never list nor count such a puzzle, and an
-artist only secret puzzles have is not in the list nor the sitemap (its page answers, empty and noindex).
+artist only secret puzzles have has no page (404 for everybody, like the picker leaves it out) and is not in the list
+nor the sitemap.
 
 ## Phases
 

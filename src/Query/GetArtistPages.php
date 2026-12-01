@@ -49,7 +49,8 @@ SELECT
     artist.updated_at,
     COUNT(puzzle.id) AS puzzles_count,
     COALESCE(SUM(puzzle_statistics.solved_times_count), 0) AS solves_count,
-    COUNT(DISTINCT puzzle.manufacturer_id) AS brands_count
+    COUNT(DISTINCT puzzle.manufacturer_id) AS brands_count,
+    COUNT(puzzle_artist.puzzle_id) AS all_puzzles_count
 FROM artist
 LEFT JOIN puzzle_artist ON puzzle_artist.artist_id = artist.id
 LEFT JOIN puzzle ON puzzle.id = puzzle_artist.puzzle_id AND NOT {$hidden}
@@ -78,8 +79,15 @@ SQL, [
          *     puzzles_count: int,
          *     solves_count: int|string,
          *     brands_count: int,
+         *     all_puzzles_count: int,
          * } $row
          */
+
+        // An artist only secret puzzles have does not exist for anybody yet - its name alone would tell something of
+        // them (the picker leaves it out the same way, GetArtists). One without any puzzle (just added) has its page.
+        if ($row['puzzles_count'] === 0 && $row['all_puzzles_count'] > 0) {
+            throw new ArtistNotFound();
+        }
 
         $bio = $row['bio'] !== null ? trim($row['bio']) : null;
 

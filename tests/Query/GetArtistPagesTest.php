@@ -67,9 +67,13 @@ final class GetArtistPagesTest extends KernelTestCase
         );
         self::assertSame([], $this->getArtistPages->directory('paletka'));
 
-        $ondrej = $this->getArtistPages->bySlug('ondrej-paletka');
-        self::assertSame(0, $ondrej->puzzlesCount);
-        self::assertSame(0, $ondrej->brandsCount);
+        // Its page does not exist (the picker does not name it either)
+        try {
+            $this->getArtistPages->bySlug('ondrej-paletka');
+            self::fail('An artist only secret puzzles have has no page');
+        } catch (ArtistNotFound) {
+        }
+
         self::assertSame(0, $this->getArtistPages->countPuzzles(ArtistFixture::ARTIST_ONDREJ, PiecesRange::any()));
         self::assertSame([], $this->getArtistPages->puzzles(ArtistFixture::ARTIST_ONDREJ, PiecesRange::any(), 0, 48));
         self::assertSame([], $this->getArtistPages->brands(ArtistFixture::ARTIST_ONDREJ));

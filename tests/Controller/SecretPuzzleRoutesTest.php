@@ -582,8 +582,8 @@ final class SecretPuzzleRoutesTest extends WebTestCase
 
     /**
      * docs/features/artists/README.md "Secrets": an artist page never lists nor counts a secret puzzle - whoever looks,
-     * its organisers too (the page is public and cached by nobody's role) - and an artist only secret puzzles have is
-     * not in the A-Z list.
+     * its organisers too (the page is the same for everybody) - and an artist only secret puzzles have has no page and
+     * is not in the A-Z list nor the sitemap.
      */
     #[\PHPUnit\Framework\Attributes\DataProvider('hideModes')]
     public function testAnArtistPageNeverCarriesTheSecret(PuzzleHideMode $hideMode): void
@@ -603,11 +603,10 @@ final class SecretPuzzleRoutesTest extends WebTestCase
                 TestingLogin::asPlayer($browser, $playerId);
             }
 
-            $crawler = $browser->request('GET', '/en/puzzle/artist/ondrej-paletka');
-            self::assertResponseIsSuccessful($who);
+            // An artist only the secret puzzle has does not exist yet - for anybody, like in the picker
+            $browser->request('GET', '/en/puzzle/artist/ondrej-paletka');
+            self::assertResponseStatusCodeSame(404, $who);
             self::assertStringNotContainsString(self::SECRET_NAME, (string) $browser->getResponse()->getContent(), $who);
-            self::assertCount(0, $crawler->filter('[id^="puzzle-list-item-"]'), $who);
-            self::assertSame('noindex, follow', $crawler->filter('meta[name="robots"]')->attr('content'), $who);
 
             $browser->request('GET', '/en/puzzle/artists');
             self::assertStringNotContainsString(ArtistFixture::ARTIST_ONDREJ_NAME, (string) $browser->getResponse()->getContent(), $who);

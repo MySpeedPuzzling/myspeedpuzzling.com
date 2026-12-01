@@ -133,7 +133,8 @@ The living record of what is built (design of record: [README.md](README.md)).
   `noindex, follow`; `isIndexableArtist()` is the one rule, the sitemap applies it too.
 - **The list** (`ArtistDirectoryController`, `artist/directory.html.twig`): A–Z by the unaccented first letter (others
   under "0–9 & other"), each with its non-secret puzzle count; only artists with ≥ 1 such puzzle (one without is
-  reachable by its URL). `?q=` = the picker's comparison (folded `name_key` contains), the view is noindex.
+  reachable by its URL; one whose puzzles are all secret answers 404, like the picker leaves it out). `?q=` = the
+  picker's comparison (folded `name_key` contains), the view is noindex.
 - **The page** (`ArtistPuzzlesController`, `artist/detail.html.twig`): breadcrumb Puzzle database › Artists › name;
   photo (`|thumbnail('avatar')`, round) or the initial; name; flag + localized country; links - **only http(s) with a
   host, ≤ 5, `rel="nofollow ugc noopener noreferrer"`, label = the host** (`ArtistPageStats::safeLinks()`, in PHP);
@@ -158,11 +159,11 @@ The living record of what is built (design of record: [README.md](README.md)).
   The puzzle sitemap floor (`PAGE_LAST_REBUILT_AT`) is not bumped.
 - **Moderators**: "View page" per artist on `/admin/artists` and on an artist's moderator page.
 - **Tests**: `GetArtistPagesTest` (list, secret puzzles neither listed nor counted - hidden and picture-hidden, an
-  artist with only secret puzzles not listed, counts, chips, pages, sitemap threshold, redirects, safe links),
+  artist with only secret puzzles neither listed nor given a page, counts, chips, pages, sitemap threshold, redirects, safe links),
   `ArtistPagesControllerTest` (list, search noindex + escaping, thin/indexable/filtered robots, no puzzles, 301s and
   404s, bio/link escaping, For artists in 6 locales, the puzzle page links + `creator` with 1 and 2 artists, none
   without), `SecretPuzzleRoutesTest::testAnArtistPageNeverCarriesTheSecret` (both hide modes, guest / player /
-  organiser / admin: page, list, sitemap), `SitemapArtistsControllerTest`, `SitemapControllerTest`,
+  organiser / admin: the artist only the secret has is a 404, not in the list nor the sitemap), `SitemapArtistsControllerTest`, `SitemapControllerTest`,
   `SitemapStaticControllerTest`, `SiteFooterTest`.
 
 ## Open

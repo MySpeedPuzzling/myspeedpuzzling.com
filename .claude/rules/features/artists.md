@@ -49,7 +49,7 @@ tools). Design of record: `docs/features/artists/README.md` (all six phases, Jan
   `for_artists` landing (P6 adds the claim button to its last section) - `ArtistDirectoryController`,
   `ArtistPuzzlesController`, `ForArtistsController`, templates `artist/*.html.twig` + `for-artists.html.twig`. One read
   class `GetArtistPages`: **every statement `NOT PuzzleArtists::sqlHidden('puzzle')`** (a picture-hidden puzzle too -
-  stricter than the brand pages), not cached. `ArtistPageStats::MIN_INDEXABLE_PUZZLES = 3` is the one rule for the
+  stricter than the brand pages; an artist whose puzzles are all secret has no page - 404), not cached. `ArtistPageStats::MIN_INDEXABLE_PUZZLES = 3` is the one rule for the
   robots meta and `sitemap_artists` (`SitemapArtistsController`, `lastmod` = `artist.updated_at`, never the puzzle
   floor). Links only through `ArtistPageStats::safeLinks()` (http(s), ≤ 5, `rel="nofollow ugc noopener noreferrer"`),
   the bio autoescaped + `nl2br`. Old slugs 301 via `ArtistSlugRedirectSubscriber` (404 of the artist routes only). The

@@ -17,6 +17,8 @@ export default class extends Controller {
     static values = {
         url: String,
         max: { type: Number, default: 5 },
+        // false: only artists that exist (the moderators' "merge into")
+        create: { type: Boolean, default: true },
         texts: Object,
     };
 
@@ -77,11 +79,11 @@ export default class extends Controller {
             loadThrottle: 250,
             placeholder: texts.placeholder || '',
             plugins: { remove_button: { title: texts.remove || '' }, drag_drop: {} },
-            create: (input) => {
+            create: this.createValue ? (input) => {
                 const name = this.clean(input);
 
                 return name !== '' ? { value: `new:${name}`, text: name, count: 0, isNew: true } : false;
-            },
+            } : false,
             // A name the list already has exactly is picked, not created again
             createFilter: (input) => {
                 const name = this.clean(input);

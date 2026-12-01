@@ -228,6 +228,11 @@
                                             Box-text mismatches
                                         </a>
                                     </li>
+                                    <li>
+                                        <a class="dropdown-item pb-1 {% if currentRoute starts with 'admin_artist' %}active{% endif %}" href="{{ path('admin_artists') }}">
+                                            Artists
+                                        </a>
+                                    </li>
                                     {% if is_granted('REVIEW_SUSPICIOUS_TIMES') %}
                                     <li>
                                         <a class="dropdown-item pb-1 {% if currentRoute starts with 'admin_time_verification' %}active{% endif %}" href="{{ path('admin_time_verification') }}">

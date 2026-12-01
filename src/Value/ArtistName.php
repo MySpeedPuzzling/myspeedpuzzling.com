@@ -11,6 +11,10 @@ namespace SpeedPuzzling\Web\Value;
  */
 final class ArtistName
 {
+    // The moderators' artist tools (rename, merge, delete) wait for each other - rare, and a merge of A into B next
+    // to a merge of B into C must never interleave
+    public const string LOCK_KEY = 'artist-catalogue';
+
     public static function clean(string $name): string
     {
         return trim((string) preg_replace('/[\s\p{Z}]+/u', ' ', mb_scrub($name, 'UTF-8')));

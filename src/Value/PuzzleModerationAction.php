@@ -25,4 +25,9 @@ enum PuzzleModerationAction: string
     case BrandDeleted = 'brand_deleted';
     // A moderator changed the puzzle directly, without a change request
     case PuzzleEdited = 'puzzle_edited';
+    // A moderator's artist tools (docs/features/artists/README.md) - no puzzle, the artist is in `details`; outside any
+    // puzzle's history and earning no karma (KarmaDerivation lists its actions)
+    case ArtistRenamed = 'artist_renamed';
+    case ArtistMerged = 'artist_merged';
+    case ArtistDeleted = 'artist_deleted';
 }

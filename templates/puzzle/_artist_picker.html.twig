@@ -8,11 +8,13 @@
       id        - the <select>'s id (a <label for> points at it)
       selected  - the artists picked, in order: [{value, text}] - shown again on a refused form
       max       - at most this many (Puzzle::MAX_ARTISTS)
+      create    - optional, false = only artists that exist (no typed new names)
 #}
 <div class="artist-picker"
      data-controller="artist-picker"
      data-artist-picker-url-value="{{ path('artist_autocomplete') }}"
      data-artist-picker-max-value="{{ max }}"
+     data-artist-picker-create-value="{{ (create ?? true) ? 'true' : 'false' }}"
      data-artist-picker-texts-value="{{ {
          placeholder: 'artists.picker.placeholder'|trans,
          create: 'artists.picker.create'|trans,

@@ -77,6 +77,47 @@ SQL, [
     }
 
     /**
+     * The artist's puzzles on its moderators' page - the hidden ones only counted there (ArtistOption), like every
+     * secret puzzle stays out of the moderators' lists.
+     *
+     * @return list<array{puzzleId: string, name: string, piecesCount: int, manufacturerName: null|string}>
+     */
+    public function puzzlesForModerators(string $artistId, int $limit = 200): array
+    {
+        if (Uuid::isValid($artistId) === false) {
+            return [];
+        }
+
+        $hidden = PuzzleArtists::sqlHidden('puzzle');
+
+        $rows = $this->database->executeQuery(<<<SQL
+SELECT puzzle.id, puzzle.name, puzzle.pieces_count, manufacturer.name AS manufacturer_name
+FROM puzzle_artist
+INNER JOIN puzzle ON puzzle.id = puzzle_artist.puzzle_id
+LEFT JOIN manufacturer ON manufacturer.id = puzzle.manufacturer_id
+WHERE puzzle_artist.artist_id = :artistId
+    AND NOT {$hidden}
+ORDER BY manufacturer.name, puzzle.name, puzzle.pieces_count, puzzle.id
+LIMIT :limit
+SQL, [
+            'artistId' => $artistId,
+            'now' => $this->clock->now()->format('Y-m-d H:i:s'),
+            'limit' => $limit,
+        ])->fetchAllAssociative();
+
+        return array_map(static function (array $row): array {
+            assert(is_string($row['id']) && is_string($row['name']) && is_int($row['pieces_count']));
+
+            return [
+                'puzzleId' => $row['id'],
+                'name' => $row['name'],
+                'piecesCount' => $row['pieces_count'],
+                'manufacturerName' => is_string($row['manufacturer_name']) ? $row['manufacturer_name'] : null,
+            ];
+        }, $rows);
+    }
+
+    /**
      * The names of the given artists, by id (lower case) - what a re-rendered picker shows for its values. Ids of no
      * artist are left out.
      *

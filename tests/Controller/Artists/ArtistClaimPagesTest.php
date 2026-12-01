@@ -60,6 +60,15 @@ final class ArtistClaimPagesTest extends WebTestCase
         self::assertResponseStatusCodeSame(422);
         self::assertStringContainsString('starting with http:// or https://', (string) $browser->getResponse()->getContent());
 
+        // A crafted claim id: 422, never a server error
+        $browser->submit($crawler->filter('[data-artist-claim-submit]')->form(), [
+            'artist_claim_form[claimId]' => 'not-a-uuid',
+            'artist_claim_form[note]' => 'I painted the harbour.',
+        ]);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame(0, $this->countClaims());
+        $crawler = $browser->request('GET', self::CLARA_CLAIM);
+
         $browser->submit($crawler->filter('[data-artist-claim-submit]')->form(), [
             'artist_claim_form[note]' => 'I painted the harbour.',
             'artist_claim_form[proofUrl]' => 'https://clara.example',

@@ -248,7 +248,19 @@ The living record of what is built (design of record: [README.md](README.md)).
   For artists, admin queue (403 for players, escaped note, forged token 403, approve), maintainer edit (403 stranger,
   422 bad link, saved + escaped bio + links + country, both profile links, Your artist pages, leave), moderators edit),
   `ModeratorAccessTest` (`/admin/artist-claims` admin-only), `GetAdminQueueCountsTest`, `PrivateProfileCanaryTest`
-  (artist page + header link), `BlocklistCanaryTest` (artist page).
+  (artist page + header link), `BlocklistCanaryTest` (artist page), `Emails\ArtistClaimEmailTemplatesTest` (both
+  e-mails in 6 locales, the admin's words escaped).
+- **Browser walk (2026-12-01, own Selenium on the branch's own build, fixture database)**: a guest's "This is me" →
+  sign-in; claim of Clara Brushwood (empty note refused, saved, "Your claim … is waiting" on the page); "Request your
+  artist page" for Iris Charcoal from For artists (listed under "Your claims and requests"); the admin queue (key menu
+  badge, both cards) → approve both → two maintainer rows; the maintainer's "Edit page": a `javascript:` link refused
+  with the chosen photo kept, then photo + bio (`<b>` shown as text) + Portugal + two links saved, the page shows them
+  and "On MySpeedPuzzling: John Doe"; the profile header "Artist: Clara Brushwood, Iris Charcoal", with one page a
+  single "Artist" link; a private maintainer (Jane on Milo Inkwell) is named neither for a guest nor a stranger, and
+  the friend on her allow list sees her on the page and the link on her profile. 375 px (device emulation): no
+  horizontal scroll on the artist page, the edit page, the claim and request forms, For artists and the admin queue;
+  the header's #CODE line wraps inside the viewport. (A player profile page scrolls 8 px sideways at 375 px on main
+  too - its results table, not the header.)
 
 ## Open
 

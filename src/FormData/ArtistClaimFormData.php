@@ -16,7 +16,9 @@ use Symfony\Component\Validator\Constraints as Assert;
 final class ArtistClaimFormData
 {
     public function __construct(
-        // The claim's id from the first GET - a resent form is answered as saved (kept on a 422)
+        // The claim's id from the first GET - a resent form is answered as saved (kept on a 422); a crafted one is a 422
+        #[Assert\NotBlank(groups: ['Default', 'request'])]
+        #[Assert\Uuid(groups: ['Default', 'request'])]
         public string $claimId = '',
         // The request only: the artist's name
         #[Assert\NotBlank(groups: ['request'])]

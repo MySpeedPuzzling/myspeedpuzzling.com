@@ -4,11 +4,15 @@ The record of progress. Decisions and phases: [README.md](README.md).
 
 ## Jan's to-dos (long lead time first)
 
-- [ ] Google Play Console personal developer account ($25) + identity verification
+- [x] Google Play Console personal developer account created 2026-12-02 (developer name "Jan Mikes" - "Jan Mikeš" was taken)
+- [ ] Play: identity verification (submitted 2026-12-02, waiting), trader status (pick trader, as on Apple), Android device check (sign in to the Play Console app on a real Android phone once - borrowing one is enough), contact phone
 - [ ] Recruit 15+ Android testers (Google accounts) for the 14-day closed test
-- [ ] Decide EU trader disclosure (address/phone public in both stores; Apple accepts a P.O. box for individuals)
-- [ ] Xcode: `sudo xcode-select -s /Applications/Xcode.app/Contents/Developer && sudo xcodebuild -license accept && xcodebuild -runFirstLaunch && xcodebuild -downloadPlatform iOS`
+- [ ] EU trader disclosure: Apple already declares **trader** (since 2025-12); Google Play still to declare - same answer
+- [x] Xcode: `sudo xcode-select -s /Applications/Xcode.app/Contents/Developer && sudo xcodebuild -license accept && xcodebuild -runFirstLaunch && xcodebuild -downloadPlatform iOS`
 - [x] App id `com.myspeedpuzzling.app` confirmed by Jan 2026-12-01 (permanent on both stores)
+- [x] Apple: Individual account (team `XBVR8YE2W6`), program + Paid Apps agreements re-accepted 2026-12-02, bundle id registered, App Store Connect app record "MySpeedPuzzling" (SKU `myspeedpuzzling-ios`, primary language en-US) created 2026-12-02
+- [ ] Apple membership renews 2026-12-03 - keep auto-renew on (agreements lapse with it)
+- [ ] App Store Connect API: "Request Access" (Account Holder, accepts the API terms), then a Team key
 - [ ] Later: App Store Connect API key (for CI uploads), Play service account JSON (for CI uploads)
 
 ## Phase 0 - prep

@@ -33,6 +33,7 @@ final class ArtistPickerType extends AbstractType
      */
     public function buildView(FormView $view, FormInterface $form, array $options): void
     {
+        /** @var mixed $data null when the form was given no artists */
         $data = $form->getData();
         $values = ArtistChoices::fromSubmitted(is_array($data) ? $data : [])->toSubmitted();
         $names = $this->getArtists->namesByIds(array_values(array_filter(

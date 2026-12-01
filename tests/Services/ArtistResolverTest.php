@@ -4,14 +4,15 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\Services;
 
-use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
 use SpeedPuzzling\Web\Entity\Artist;
+use SpeedPuzzling\Web\Entity\ArtistSlugRedirect;
 use SpeedPuzzling\Web\Exceptions\InvalidPuzzleValues;
 use SpeedPuzzling\Web\Services\ArtistResolver;
 use SpeedPuzzling\Web\Tests\DataFixtures\ArtistFixture;
 use SpeedPuzzling\Web\Value\ArtistChoices;
 use SpeedPuzzling\Web\Value\ArtistName;
+use SpeedPuzzling\Web\Tests\TestClock;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 final class ArtistResolverTest extends KernelTestCase
@@ -31,7 +32,7 @@ final class ArtistResolverTest extends KernelTestCase
         $artists = $this->resolver->resolve(
             ArtistChoices::fromSubmitted(['new:  ondrej   PALETKA ', 'Clara brushwood']),
             null,
-            new DateTimeImmutable(),
+            TestClock::now(),
         );
 
         self::assertSame(
@@ -46,7 +47,7 @@ final class ArtistResolverTest extends KernelTestCase
         $artists = $this->resolver->resolve(
             ArtistChoices::fromSubmitted([ArtistFixture::ARTIST_MILO, ArtistFixture::ARTIST_CLARA, ArtistFixture::ARTIST_MILO]),
             null,
-            new DateTimeImmutable(),
+            TestClock::now(),
         );
 
         self::assertSame(
@@ -57,7 +58,7 @@ final class ArtistResolverTest extends KernelTestCase
 
     public function testANewNameBecomesAnArtistWithAFreshSlug(): void
     {
-        $artists = $this->resolver->resolve(ArtistChoices::fromSubmitted(['new:Hana  Watercolour']), null, new DateTimeImmutable('2026-12-01 12:00:00'));
+        $artists = $this->resolver->resolve(ArtistChoices::fromSubmitted(['new:Hana  Watercolour']), null, TestClock::now());
 
         self::assertCount(1, $artists);
         self::assertSame('Hana Watercolour', $artists[0]->name);
@@ -73,7 +74,7 @@ final class ArtistResolverTest extends KernelTestCase
         $artists = $this->resolver->resolve(
             ArtistChoices::fromSubmitted(['new:Zoë Pencil', 'new:zoe pencil', 'new:Clara-Brushwood!']),
             null,
-            new DateTimeImmutable(),
+            TestClock::now(),
         );
 
         self::assertCount(2, $artists);
@@ -88,14 +89,14 @@ final class ArtistResolverTest extends KernelTestCase
 
     public function testASlugOfARenamedArtistIsNeverHandedOutAgain(): void
     {
-        $this->entityManager->persist(new \SpeedPuzzling\Web\Entity\ArtistSlugRedirect(
+        $this->entityManager->persist(new ArtistSlugRedirect(
             'paula-sketch',
             $this->entityManager->find(Artist::class, ArtistFixture::ARTIST_MILO) ?? throw new \LogicException(),
-            new DateTimeImmutable(),
+            TestClock::now(),
         ));
         $this->entityManager->flush();
 
-        $artists = $this->resolver->resolve(ArtistChoices::fromSubmitted(['new:Paula Sketch']), null, new DateTimeImmutable());
+        $artists = $this->resolver->resolve(ArtistChoices::fromSubmitted(['new:Paula Sketch']), null, TestClock::now());
 
         self::assertSame('paula-sketch-2', $artists[0]->slug);
     }
@@ -136,6 +137,9 @@ final class ArtistResolverTest extends KernelTestCase
 
     private function artistCount(): int
     {
-        return (int) $this->entityManager->getConnection()->fetchOne('SELECT COUNT(*) FROM artist');
+        $count = $this->entityManager->getConnection()->fetchOne('SELECT COUNT(*) FROM artist');
+        self::assertIsNumeric($count);
+
+        return (int) $count;
     }
 }

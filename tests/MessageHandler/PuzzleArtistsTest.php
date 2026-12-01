@@ -135,7 +135,7 @@ final class PuzzleArtistsTest extends KernelTestCase
         } catch (InvalidPuzzleValues) {
         }
 
-        self::assertSame(0, (int) $this->entityManager->getConnection()->fetchOne("SELECT COUNT(*) FROM artist WHERE name = 'Never Saved'"));
+        self::assertSame(0, $this->countRows("SELECT COUNT(*) FROM artist WHERE name = 'Never Saved'"));
     }
 
     public function testAChangeRequestApprovalKeepsTheArtists(): void
@@ -248,10 +248,7 @@ final class PuzzleArtistsTest extends KernelTestCase
             [ArtistFixture::ARTIST_MILO_NAME, ArtistFixture::ARTIST_CLARA_NAME],
             $this->names($this->freshPuzzle(PuzzleFixture::PUZZLE_500_04)),
         );
-        self::assertSame(0, (int) $this->entityManager->getConnection()->fetchOne(
-            'SELECT COUNT(*) FROM puzzle_artist WHERE puzzle_id = :puzzleId',
-            ['puzzleId' => PuzzleFixture::PUZZLE_500_05],
-        ));
+        self::assertSame(0, $this->countRows('SELECT COUNT(*) FROM puzzle_artist WHERE puzzle_id = :puzzleId', ['puzzleId' => PuzzleFixture::PUZZLE_500_05]));
 
         $this->messageBus->dispatch(new RevertPuzzleMergeRequest(
             mergeRequestId: $mergeRequestId,
@@ -341,6 +338,17 @@ final class PuzzleArtistsTest extends KernelTestCase
     private function names(Puzzle $puzzle): array
     {
         return array_map(static fn (Artist $artist): string => $artist->name, $puzzle->artists());
+    }
+
+    /**
+     * @param array<string, string> $parameters
+     */
+    private function countRows(string $sql, array $parameters = []): int
+    {
+        $count = $this->entityManager->getConnection()->fetchOne($sql, $parameters);
+        self::assertIsNumeric($count);
+
+        return (int) $count;
     }
 
     private function lastDecision(string $puzzleId): PuzzleModerationDecision

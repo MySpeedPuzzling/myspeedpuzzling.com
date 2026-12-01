@@ -119,6 +119,14 @@ export default class extends Controller {
             }
 
             const data = await response.json();
+
+            // An answer that arrives after the visitor typed on belongs to an older query - never replace newer options
+            if (this.tomSelect.lastQuery !== undefined && this.tomSelect.lastQuery !== null && this.tomSelect.lastQuery !== query) {
+                callback();
+
+                return;
+            }
+
             // Only this query's options - clearOptions() keeps the selected one
             this.tomSelect.clearOptions();
             callback(data[this.optionsKeyValue] ?? []);

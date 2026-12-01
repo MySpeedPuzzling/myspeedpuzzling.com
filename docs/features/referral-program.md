@@ -68,6 +68,11 @@ Entities:
 - **`/admin/referrals/{playerId}`** — affiliate detail: contact info, per-currency totals, referred players (with subscription status), full commission list per Stripe invoice, suspend/unsuspend button (the former `/admin/affiliates` page was consolidated into this section)
 - **Flash message** — shown on `?ref=` visit after redirect
 
+**Not in the native apps** (2026-12-01, docs/features/mobile-apps/README.md D5 - it rewards paid web subscriptions):
+`/referral-program` answers 404 to the apps (`#[NotInNativeApp]`), so does the `ReferralCodeInput` live component
+(`NativeAppPurchaseGuardSubscriber::GUARDED_LIVE_COMPONENTS`); both menu links and the profile's supporters section are
+web-only, and `ReferralCookieSubscriber` ignores `?ref=` in the apps (no cookie, no flash). `NativeAppPurchaseCanaryTest`.
+
 ## Race Condition: First Payment
 
 The Stripe webhook (`invoice.payment_succeeded`) fires before the user returns to checkout success. So `CreateAffiliatePayout` from the webhook finds no referral yet and skips. To fix this, `CreateAffiliatePayout` is also dispatched from `StripeCheckoutSuccessController` after `AttributeReferral`. The handler is idempotent — duplicate dispatches are safe.

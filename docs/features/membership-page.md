@@ -37,7 +37,15 @@ the lines marked `shortcut: true`). The three-line summary
 
 **Plan picker:** two radio cards (monthly first and preselected - Jan prefers the steadier monthly income; yearly keeps its "2 months free" badge, "Works out at …" = `yearlyPerMonthPrice`
 from the controller, discounted prices struck through) and one button; `membership_plan_controller.js` points the
-button at the picked plan (checkout URL on the web, store product in the apps).
+button at the picked plan's checkout URL.
+
+**In the native apps** (docs/features/mobile-apps/README.md D5) `MembershipController` renders
+`templates/membership/native.html.twig` instead: the status only ("Your membership is active until …", lifetime, or
+"no active membership"), the unlocked benefits with their links for members, "Free for everyone, always" for others -
+no prices, plans, checkout, billing portal, plan switch, voucher, free trial, referral or FAQ, and no word about where
+to buy. The purchase routes answer 404 to the apps (`#[NotInNativeApp]`), and every link to this page that reads as an
+invitation (Become a member, Unlock with membership, the members-only modal's button, Insights locks) is web-only;
+`NativeAppPurchaseCanaryTest` pins all of it.
 
 Styles: `assets/styles/_membership.scss` - icons in coral on a soft coral background (one colour, not one per group), benefit groups as cards with a shadow. Texts: `membership.hero|highlights_list|highlights|benefits|shortcuts|
 free_forever|closing|plans|faq|sticky|expired_info`. "Where does the money go?" tells Jan and Simona's story - their

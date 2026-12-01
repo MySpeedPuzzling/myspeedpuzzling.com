@@ -58,8 +58,8 @@ the code you are about to change.
   (`.claude/fixtures.md`), and `git log -S` for when and why it became this way.
 - **Numbers**, when they decide scope (how many rows/players are affected): read-only `SELECT`s on production
   (memory `reference_production_access`). Never write.
-- **People**, when the item names a promise (MSP `#…`, follow-up `F…`): `msp-mail followup show F…` and
-  `msp-mail thread "<anchor>"` - what they actually asked and what Jan promised.
+- **People**, when the item names a promise (MSP `#…`, follow-up `F…`): `mailordomo followup show F… --profile msp`
+  and `mailordomo thread "<anchor>" --profile msp` - what they actually asked and what Jan promised.
 - The memory index entry of the feature, if there is one.
 
 ## 4. Refine and brainstorm
@@ -112,7 +112,7 @@ Already done or obsolete? Check it, tick it (or delete it) with the reason, and 
 1. `git fetch`, then:
    - `git branch --show-current` must be `main`
    - `git log --oneline origin/main..main` must show only your commits - and `TODO: …` commits, which the
-     msp-mailer's `todo-add` makes when it could not push; they ride along with yours
+     Mailordomo's `todo-add` (profile msp) makes when it could not push; they ride along with yours
    - behind `origin/main` → `git pull --ff-only` and rerun the affected tests
 2. Commit only your own paths, written out literally - zsh does not split a `$FILES` variable into words:
    `git add -- a b c && git commit -F - -- a b c`. The message says what and why, and ends with the attribution line.
@@ -135,16 +135,21 @@ Already done or obsolete? Check it, tick it (or delete it) with the reason, and 
   on the way go in as new unticked items in the right section. The tick rides in the same commit as the change.
 - Feature doc, and the feature's entry in its area rule file (`.claude/rules/features/<area>.md`) when the behaviour
   changed in a way the next session must know - never root `CLAUDE.md` (it holds only every-session rules).
-- **Player promises** - an item naming `MSP #…` / `follow-up F…` (the msp-mailer adds those with `todo-add` when a
-  reply promises a change), only once it is **deployed**: draft the delivery mail with the `msp-mailer` skill, one
-  per follow-up the item names:
-  1. `msp-mail followup show F…` - still open? (Already done or cancelled → nothing to draft, say so.) It names the
-     conversation; `msp-mail thread "<anchor>"` gives its last message ref and what Jan wrote them last.
-  2. `msp-mail reply <last message ref> --resolves F… --context "<item, commit, what was verified>"` - plus
+- **Player promises** - an item naming `MSP #…` / `follow-up F…` (Mailordomo adds those with `todo-add` when an
+  msp reply promises a change; `#…` is the Mailordomo mail id), only once it is **deployed**: draft the delivery
+  mail with the `mailordomo` skill in profile **msp**, one per follow-up the item names. Pass `--profile msp` to
+  every command (a worktree or another cwd may not resolve it). Replies go out from `jan@myspeedpuzzling.com`
+  (mailbox `main`), also for mail that came to Simona's read-only mailbox; never `--from` another address.
+  1. `mailordomo context --profile msp` - tone, sign-off and language rules for the mail (it overrides your habits).
+  2. `mailordomo followup show F… --profile msp` - still open? (Already done or cancelled → nothing to draft, say
+     so.) It names the conversation; `mailordomo thread "<anchor>" --profile msp` gives its last message ref and what
+     Jan wrote them last.
+  3. `mailordomo reply <last message ref> --profile msp --resolves F… --context "<item, commit, what was verified>"` - plus
      `--again` when Jan mailed them in the last 14 days, with the reason in the context. Short, plain, in their
      language: what they can do now and where to find it, nothing about how it was built. Several items shipped
      for one person → one mail resolving all their F-ids.
-  3. The draft id goes into the report; Jan approves and sends.
+  4. The draft id and review link go into the report; Jan approves and sends in the Mailordomo UI
+     (http://localhost:4580). Never approve, and never draft from another profile.
 - Cron rows in `~/www/lily.srv` yourself when the change needs one.
 - Memory only for a lesson that is not obvious from the code or the docs.
 - **Report to Jan:**

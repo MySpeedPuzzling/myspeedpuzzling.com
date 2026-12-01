@@ -9,10 +9,12 @@ use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Entity\Artist;
 use SpeedPuzzling\Web\Entity\Manufacturer;
 use SpeedPuzzling\Web\Entity\Player;
 use SpeedPuzzling\Web\Entity\Puzzle;
 use SpeedPuzzling\Web\Entity\PuzzleDifficulty;
+use SpeedPuzzling\Web\Tests\DataFixtures\ArtistFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\ManufacturerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\OAuth2ClientFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
@@ -57,6 +59,7 @@ use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
  *     difficulty: null|array{score: null|float, level: null|string, confidence: string, sample_size: int},
  *     prediction: null|array{predicted_seconds: null|int, range_low_seconds: null|int, range_high_seconds: null|int, range80_low_seconds: null|int, range80_high_seconds: null|int, is_personalized: bool, personal_solve_count: null|int, predicted_attempt_number: null|int, last_time_seconds: null|int},
  *     solves: null|array{solo: SolvesGroup, duo: SolvesGroup, team: SolvesGroup},
+ *     artists: list<array{id: string, name: string}>,
  * }
  * @phpstan-type ListResponse array{count: int, total: int, page: int, limit: int, has_more: bool, puzzles: list<Card>}
  * @phpstan-type Problem array{detail: string, violations?: list<array{propertyPath: string, message: string}>}
@@ -69,7 +72,7 @@ final class PuzzleSearchEndpointTest extends WebTestCase
     private const string ENDPOINT = '/api/v1/puzzles';
 
     /** @var list<string> */
-    private const array PARAMETER_NAMES = ['query', 'ean', 'brand', 'manufacturer', 'pieces_min', 'pieces_max', 'sort', 'difficulty', 'page', 'limit'];
+    private const array PARAMETER_NAMES = ['query', 'ean', 'brand', 'manufacturer', 'artist', 'pieces_min', 'pieces_max', 'sort', 'difficulty', 'page', 'limit'];
 
     /** @var list<string> every limiter key a test of this class consumes from */
     private const array LIMITER_KEYS = [
@@ -661,7 +664,7 @@ final class PuzzleSearchEndpointTest extends WebTestCase
         $this->assertSame(['count', 'total', 'page', 'limit', 'has_more', 'puzzles'], array_keys($raw));
         $card = $this->firstRawCard($browser);
         $this->assertSame(
-            ['id', 'name', 'alternative_name', 'alternative_names', 'manufacturer', 'pieces_count', 'image', 'ean', 'identification_number', 'is_available', 'is_approved', 'statistics', 'difficulty', 'prediction', 'solves'],
+            ['id', 'name', 'alternative_name', 'alternative_names', 'manufacturer', 'pieces_count', 'image', 'ean', 'identification_number', 'is_available', 'is_approved', 'statistics', 'difficulty', 'prediction', 'solves', 'artists'],
             array_keys($card),
         );
         $rawStatistics = $card['statistics'];
@@ -889,7 +892,8 @@ final class PuzzleSearchEndpointTest extends WebTestCase
      * token, player, consent usage); then count + search (2), statistics (1),
      * the owner's profile (1), solves (1), and for a member difficulty (1) +
      * predictions (3, or 4 when the page holds a puzzle the owner has not
-     * solved yet - GetPlayerPredictions skips the statistical query otherwise).
+     * solved yet - GetPlayerPredictions skips the statistical query otherwise);
+     * since 2026-12 the cards' artists (1, GetArtists::ofPuzzles - every token).
      */
     public function testQueryBudgets(): void
     {
@@ -900,25 +904,25 @@ final class PuzzleSearchEndpointTest extends WebTestCase
         $this->startCountingQueries($browser);
         $browser->request('GET', self::ENDPOINT, ['limit' => 100]);
         $this->assertResponseIsSuccessful();
-        $this->assertQueryCountAtMost($browser, 5, 'client_credentials token, limit=100');
+        $this->assertQueryCountAtMost($browser, 6, 'client_credentials token, limit=100');
 
         $this->authenticatePat($browser, PlayerFixture::PLAYER_REGULAR);
         $this->startCountingQueries($browser);
         $browser->request('GET', self::ENDPOINT, ['limit' => 100]);
         $this->assertResponseIsSuccessful();
-        $this->assertQueryCountAtMost($browser, 7, 'non-member PAT, limit=100');
+        $this->assertQueryCountAtMost($browser, 8, 'non-member PAT, limit=100');
 
         $this->authenticateOAuth2($browser, PlayerFixture::PLAYER_REGULAR, ['results:read']);
         $this->startCountingQueries($browser);
         $browser->request('GET', self::ENDPOINT, ['limit' => 100]);
         $this->assertResponseIsSuccessful();
-        $this->assertQueryCountAtMost($browser, 9, 'non-member authorization-code token, limit=100');
+        $this->assertQueryCountAtMost($browser, 10, 'non-member authorization-code token, limit=100');
 
         $this->authenticatePat($browser, PlayerFixture::PLAYER_WITH_STRIPE);
         $this->startCountingQueries($browser);
         $browser->request('GET', self::ENDPOINT, ['limit' => 100]);
         $this->assertResponseIsSuccessful();
-        $this->assertQueryCountAtMost($browser, 12, 'member PAT, limit=100');
+        $this->assertQueryCountAtMost($browser, 13, 'member PAT, limit=100');
 
         // Same member, two page sizes of the same listing: identical cost. Sorted
         // least-solved first, so that both pages hold puzzles the member has not
@@ -938,13 +942,58 @@ final class PuzzleSearchEndpointTest extends WebTestCase
         $this->startCountingQueries($browser);
         $browser->request('GET', self::ENDPOINT, ['limit' => 100]);
         $this->assertResponseIsSuccessful();
-        $this->assertQueryCountAtMost($browser, 14, 'member authorization-code token, limit=100');
+        $this->assertQueryCountAtMost($browser, 15, 'member authorization-code token, limit=100');
 
         // the barcode path: same rules, no count query
         $this->startCountingQueries($browser);
         $browser->request('GET', self::ENDPOINT, ['ean' => '4005556123456']);
         $this->assertResponseIsSuccessful();
-        $this->assertQueryCountAtMost($browser, 12, 'member authorization-code token, ean lookup');
+        $this->assertQueryCountAtMost($browser, 13, 'member authorization-code token, ean lookup');
+    }
+
+    /**
+     * The artists of a card's picture (docs/features/artists/README.md "P5"): additive, in order, [] without - and for
+     * a secret puzzle, whose artists are masked like its codes; the artist filter finds only the artist's puzzles and
+     * never a secret one. ArtistFixture: PUZZLE_4000 by Clara Brushwood + Milo Inkwell.
+     */
+    public function testCardsCarryTheirArtistsAndTheArtistFilter(): void
+    {
+        $browser = $this->createApiClient();
+        $this->linkArtists($browser, PuzzleFixture::PUZZLE_HIDDEN_IMAGE, [ArtistFixture::ARTIST_CLARA]);
+        $this->authenticateClientCredentials($browser);
+
+        $browser->request('GET', self::ENDPOINT, ['limit' => 100]);
+        $this->assertResponseIsSuccessful();
+        $response = $this->decode($browser);
+
+        $this->assertSame([
+            ['id' => ArtistFixture::ARTIST_CLARA, 'name' => ArtistFixture::ARTIST_CLARA_NAME],
+            ['id' => ArtistFixture::ARTIST_MILO, 'name' => ArtistFixture::ARTIST_MILO_NAME],
+        ], $this->puzzle($response, PuzzleFixture::PUZZLE_4000)['artists']);
+        $this->assertSame([], $this->puzzle($response, PuzzleFixture::PUZZLE_500_01)['artists']);
+        $this->assertSame([], $this->puzzle($response, PuzzleFixture::PUZZLE_HIDDEN_IMAGE)['artists'], 'A secret picture never names its artist');
+
+        $browser->request('GET', self::ENDPOINT, ['artist' => strtoupper(ArtistFixture::ARTIST_CLARA)]);
+        $this->assertResponseIsSuccessful();
+        $filtered = $this->decode($browser);
+        $this->assertSame([PuzzleFixture::PUZZLE_4000], $this->ids($filtered));
+        $this->assertSame(1, $filtered['total']);
+
+        // An artist's name finds the puzzle too
+        $browser->request('GET', self::ENDPOINT, ['query' => 'brushwood']);
+        $this->assertResponseIsSuccessful();
+        $this->assertSame([PuzzleFixture::PUZZLE_4000], $this->ids($this->decode($browser)));
+
+        // An unknown artist finds nothing; no UUID or together with ean = 422
+        $browser->request('GET', self::ENDPOINT, ['artist' => ArtistFixture::ARTIST_ONDREJ]);
+        $this->assertResponseIsSuccessful();
+        $this->assertSame(0, $this->decode($browser)['total']);
+
+        $browser->request('GET', self::ENDPOINT, ['artist' => 'clara']);
+        $this->assertUnprocessableWithViolationOn($browser, 'artist');
+
+        $browser->request('GET', self::ENDPOINT, ['artist' => ArtistFixture::ARTIST_CLARA, 'ean' => '4005556123456']);
+        $this->assertUnprocessableWithViolationOn($browser, 'ean');
     }
 
     public function testRateLimitReturnsTooManyRequestsWithRetryAfter(): void
@@ -1081,6 +1130,24 @@ final class PuzzleSearchEndpointTest extends WebTestCase
         $difficulty->updateDifficulty($score, $confidence, 20, TestClock::now());
 
         $entityManager->persist($difficulty);
+        $entityManager->flush();
+        $entityManager->clear();
+    }
+
+    /**
+     * @param list<string> $artistIds
+     */
+    private function linkArtists(KernelBrowser $browser, string $puzzleId, array $artistIds): void
+    {
+        $entityManager = $this->entityManager($browser);
+
+        $puzzle = $entityManager->find(Puzzle::class, $puzzleId);
+        $this->assertNotNull($puzzle);
+
+        $puzzle->changeArtists(array_map(
+            static fn (string $artistId): Artist => $entityManager->find(Artist::class, $artistId) ?? throw new \LogicException(),
+            $artistIds,
+        ));
         $entityManager->flush();
         $entityManager->clear();
     }

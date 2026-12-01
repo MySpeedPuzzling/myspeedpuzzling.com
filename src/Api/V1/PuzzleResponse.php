@@ -18,6 +18,7 @@ final class PuzzleResponse
     /**
      * @param null|string $alternativeName one of the other names, kept for existing clients: the first Czech one, else the first
      * @param list<PuzzleNameResponse> $alternativeNames every other name of the puzzle (the titles of its other boxes), in order
+     * @param list<PuzzleArtistResponse> $artists the artists of its picture in order (added 2026-12; empty for none and for a secret puzzle)
      */
     public function __construct(
         public string $id,
@@ -35,6 +36,7 @@ final class PuzzleResponse
         public null|PuzzleDifficultyResponse $difficulty,
         public null|TimePredictionResponse $prediction,
         public null|PlayerSolvesResponse $solves,
+        public array $artists = [],
     ) {
     }
 }

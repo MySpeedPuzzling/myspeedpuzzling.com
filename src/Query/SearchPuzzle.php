@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Results\AutocompletePuzzle;
 use SpeedPuzzling\Web\Results\PuzzleOverview;
 use SpeedPuzzling\Web\Services\PuzzleTextSearch;
 use SpeedPuzzling\Web\Value\PiecesRange;
+use SpeedPuzzling\Web\Value\PuzzleArtists;
 use SpeedPuzzling\Web\Value\PuzzleSearchCriteria;
 use SpeedPuzzling\Web\Value\PuzzleSearchList;
 use SpeedPuzzling\Web\Value\PuzzleSearchListKind;
@@ -38,6 +39,7 @@ readonly final class SearchPuzzle
         array $difficultyTiers = [],
         null|PuzzleSearchList $list = null,
         null|string $listPlayerId = null,
+        null|string $artistId = null,
     ): int {
         if ($brandId !== null && Uuid::isValid($brandId) === false) {
             throw new ManufacturerNotFound();
@@ -48,6 +50,8 @@ readonly final class SearchPuzzle
         [$listCondition, $listParams] = self::listFilter($list, $listPlayerId);
 
         [$tagCondition, $tagParams] = self::tagFilter($tag);
+
+        [$artistCondition, $artistParams] = self::artistFilter($artistId);
 
         $textSearch = PuzzleTextSearch::fromUserInput($search);
         $textCondition = self::andCondition($textSearch->condition('puzzle'));
@@ -65,6 +69,7 @@ WHERE
     AND (:maxPieces::int IS NULL OR pieces_count <= :maxPieces)
     {$textCondition}
     {$tagCondition}
+    {$artistCondition}
     {$difficultyCondition}
     {$listCondition}
 SQL;
@@ -76,6 +81,7 @@ SQL;
             'minPieces' => $pieces->minPieces,
             'maxPieces' => $pieces->maxPieces,
             ...$tagParams,
+            ...$artistParams,
         ];
 
         $types = [];
@@ -113,6 +119,7 @@ SQL;
         array $difficultyTiers = [],
         null|PuzzleSearchList $list = null,
         null|string $listPlayerId = null,
+        null|string $artistId = null,
     ): array {
         if ($brandId !== null && Uuid::isValid($brandId) === false) {
             throw new ManufacturerNotFound();
@@ -127,6 +134,8 @@ SQL;
         [$listCondition, $listParams] = self::listFilter($list, $listPlayerId);
 
         [$tagCondition, $tagParams] = self::tagFilter($tag);
+
+        [$artistCondition, $artistParams] = self::artistFilter($artistId);
 
         $textSearch = PuzzleTextSearch::fromUserInput($search);
         $textCondition = self::andCondition($textSearch->condition('puzzle'));
@@ -169,6 +178,7 @@ WITH puzzle_base AS (
         AND (:maxPieces::int IS NULL OR pieces_count <= :maxPieces)
         {$textCondition}
         {$tagCondition}
+        {$artistCondition}
         {$difficultyCondition}
         {$listCondition}
 )
@@ -211,6 +221,7 @@ SQL;
             'maxPieces' => $pieces->maxPieces,
             'offset' => $offset,
             ...$tagParams,
+            ...$artistParams,
         ];
 
         $types = [];
@@ -320,6 +331,32 @@ SQL;
         }
 
         return ['AND puzzle.id IN (SELECT tp.puzzle_id FROM tag_puzzle tp WHERE tp.tag_id = :tag)', ['tag' => $tag]];
+    }
+
+    /**
+     * The artist filter (docs/features/artists/README.md "Filters") as a semi-join on puzzle.id, like the tag: a puzzle
+     * has an artist once, so it never adds rows. A puzzle whose artists are hidden (PuzzleArtists::sqlHidden() - the
+     * picture kept secret too, which the list itself shows) is never found through its artist. An id that is no UUID
+     * matches nothing (the criteria drop it before; the API and other callers come here directly).
+     *
+     * @return array{string, array<string, string>}
+     */
+    private static function artistFilter(null|string $artistId): array
+    {
+        if ($artistId === null) {
+            return ['', []];
+        }
+
+        if (Uuid::isValid($artistId) === false) {
+            return ['AND false', []];
+        }
+
+        $hidden = PuzzleArtists::sqlHidden('puzzle');
+
+        return [
+            "AND puzzle.id IN (SELECT pa.puzzle_id FROM puzzle_artist pa WHERE pa.artist_id = :artistId) AND NOT {$hidden}",
+            ['artistId' => strtolower($artistId)],
+        ];
     }
 
     /**

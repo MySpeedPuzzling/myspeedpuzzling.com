@@ -5,17 +5,22 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Query;
 
 use Doctrine\DBAL\Connection;
+use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Results\PuzzleListInsight;
 use SpeedPuzzling\Web\Value\DifficultyTier;
+use SpeedPuzzling\Web\Value\PuzzleArtists;
 
 /**
  * One query for a whole puzzle list, however long: primary-key lookups on
- * puzzle, puzzle_statistics and (only when asked) puzzle_difficulty.
+ * puzzle, puzzle_statistics and (only when asked) puzzle_difficulty - and each
+ * puzzle's artists (the lists' artist filter, docs/features/artists/README.md
+ * "Filters"; masked for a secret puzzle like its codes).
  */
 readonly final class GetPuzzleListInsights
 {
     public function __construct(
         private Connection $database,
+        private ClockInterface $clock,
     ) {
     }
 
@@ -34,9 +39,13 @@ readonly final class GetPuzzleListInsights
         $scoreColumn = $withDifficulty ? 'pd.difficulty_score' : 'NULL::float';
         $difficultyJoin = $withDifficulty ? 'LEFT JOIN puzzle_difficulty pd ON pd.puzzle_id = p.id' : '';
 
+        $hidden = PuzzleArtists::sqlHidden('p');
+        $artists = PuzzleArtists::sql('p.id');
+
         $query = <<<SQL
 SELECT
     p.id AS puzzle_id,
+    CASE WHEN {$hidden} THEN '[]'::json ELSE {$artists} END AS artists,
     COALESCE(ps.solved_times_count, 0) AS solved_times,
     {$difficultyColumn} AS difficulty_tier,
     {$scoreColumn} AS difficulty_score
@@ -46,9 +55,10 @@ LEFT JOIN puzzle_statistics ps ON ps.puzzle_id = p.id
 WHERE p.id = ANY(:puzzleIds)
 SQL;
 
-        /** @var list<array{puzzle_id: string, solved_times: int|string, difficulty_tier: null|int|string, difficulty_score: null|float|string}> $rows */
+        /** @var list<array{puzzle_id: string, artists: string, solved_times: int|string, difficulty_tier: null|int|string, difficulty_score: null|float|string}> $rows */
         $rows = $this->database->executeQuery($query, [
             'puzzleIds' => '{' . implode(',', array_unique($puzzleIds)) . '}',
+            'now' => $this->clock->now()->format('Y-m-d H:i:s'),
         ])->fetchAllAssociative();
 
         $insights = [];
@@ -58,6 +68,7 @@ SQL;
                 solvedTimes: (int) $row['solved_times'],
                 difficultyTier: $row['difficulty_tier'] === null ? null : DifficultyTier::tryFrom((int) $row['difficulty_tier']),
                 difficultyScore: $row['difficulty_score'] === null ? null : (float) $row['difficulty_score'],
+                artists: PuzzleArtists::fromJson($row['artists']),
             );
         }
 

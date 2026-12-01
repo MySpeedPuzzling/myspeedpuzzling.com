@@ -21,6 +21,8 @@ readonly final class GetArtists
 {
     public const int AUTOCOMPLETE_LIMIT = 20;
 
+    public const int FILTER_LIMIT = 20;
+
     public function __construct(
         private Connection $database,
         private ClockInterface $clock,
@@ -166,6 +168,98 @@ SQL, [
         }
 
         return $names;
+    }
+
+    /**
+     * The public artist filters' options (/puzzle, artist_filter_options) and the global search's artists: only artists
+     * with at least one puzzle that is not kept secret (PuzzleArtists::sqlHidden()) - the artists the public list shows,
+     * never one only secret puzzles have, nor a name nobody's puzzle carries yet. The folded name contains the folded
+     * query (an empty query: the most common ones), most such puzzles first, then by name.
+     *
+     * @return list<ArtistOption>
+     */
+    public function forFilter(string $query, int $limit = self::FILTER_LIMIT): array
+    {
+        $key = ArtistName::key($query);
+        $hidden = PuzzleArtists::sqlHidden('puzzle');
+        $condition = $key !== '' ? 'AND artist.name_key LIKE :pattern' : '';
+
+        $parameters = [
+            'now' => $this->clock->now()->format('Y-m-d H:i:s'),
+            'limit' => max(1, $limit),
+        ];
+
+        if ($key !== '') {
+            $parameters['pattern'] = '%' . addcslashes($key, '%_\\') . '%';
+        }
+
+        $rows = $this->database->executeQuery(<<<SQL
+SELECT artist.id, artist.name, artist.slug, COUNT(*) AS puzzles_count
+FROM artist
+INNER JOIN puzzle_artist ON puzzle_artist.artist_id = artist.id
+INNER JOIN puzzle ON puzzle.id = puzzle_artist.puzzle_id
+WHERE NOT {$hidden}
+    {$condition}
+GROUP BY artist.id
+ORDER BY puzzles_count DESC, artist.name, artist.id
+LIMIT :limit
+SQL, $parameters)->fetchAllAssociative();
+
+        return array_map(ArtistOption::fromDatabaseRow(...), $rows);
+    }
+
+    /**
+     * The active artist filter's label: the artist, only while it has a puzzle that is not kept secret (forFilter()'s
+     * rule) - null for an unknown id or an artist only secret puzzles have, which a filter never names.
+     */
+    public function forFilterLabel(string $artistId): null|ArtistOption
+    {
+        $artist = $this->byId($artistId);
+
+        return $artist !== null && $artist->puzzlesCount > 0 ? $artist : null;
+    }
+
+    /**
+     * The artists of many puzzles in one statement, by puzzle id (lower case), each list in order - a list page's
+     * batch read (API v1 cards, the profile's results). A puzzle kept secret (PuzzleArtists::sqlHidden()) and a
+     * puzzle without artists are left out: their artists are masked wherever their codes are.
+     *
+     * @param array<string> $puzzleIds duplicates are fine
+     *
+     * @return array<string, PuzzleArtists>
+     */
+    public function ofPuzzles(array $puzzleIds): array
+    {
+        $puzzleIds = array_values(array_unique(array_map(strtolower(...), array_filter($puzzleIds, Uuid::isValid(...)))));
+
+        if ($puzzleIds === []) {
+            return [];
+        }
+
+        $hidden = PuzzleArtists::sqlHidden('puzzle');
+
+        $rows = $this->database->executeQuery(<<<SQL
+SELECT puzzle_artist.puzzle_id, artist.id, artist.name
+FROM puzzle_artist
+INNER JOIN puzzle ON puzzle.id = puzzle_artist.puzzle_id
+INNER JOIN artist ON artist.id = puzzle_artist.artist_id
+WHERE puzzle_artist.puzzle_id = ANY(:puzzleIds::uuid[])
+    AND NOT {$hidden}
+ORDER BY puzzle_artist.puzzle_id, puzzle_artist.position, puzzle_artist.artist_id
+SQL, [
+            // One array parameter, however long the list (a profile's whole history: thousands) - validated UUIDs only
+            'puzzleIds' => '{' . implode(',', $puzzleIds) . '}',
+            'now' => $this->clock->now()->format('Y-m-d H:i:s'),
+        ])->fetchAllAssociative();
+
+        $artists = [];
+
+        foreach ($rows as $row) {
+            assert(is_string($row['puzzle_id']) && is_string($row['id']) && is_string($row['name']));
+            $artists[strtolower($row['puzzle_id'])][] = ['id' => strtolower($row['id']), 'name' => $row['name']];
+        }
+
+        return array_map(static fn (array $list): PuzzleArtists => new PuzzleArtists($list), $artists);
     }
 
     /**

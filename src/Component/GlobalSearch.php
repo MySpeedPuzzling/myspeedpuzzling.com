@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Component;
 
+use SpeedPuzzling\Web\Query\GetArtists;
 use SpeedPuzzling\Web\Query\SearchPlayers;
 use SpeedPuzzling\Web\Query\SearchPuzzle;
+use SpeedPuzzling\Web\Results\ArtistOption;
 use SpeedPuzzling\Web\Results\PlayerIdentification;
 use SpeedPuzzling\Web\Results\PuzzleOverview;
+use SpeedPuzzling\Web\Value\ArtistName;
 use SpeedPuzzling\Web\Value\PiecesRange;
 use SpeedPuzzling\Web\Value\PuzzleSearchCriteria;
 use SpeedPuzzling\Web\Value\PuzzleSearchQuery;
@@ -27,9 +30,15 @@ final class GlobalSearch
      */
     public const int PUZZLES_LIMIT = 15;
 
+    /**
+     * Artists whose name contains the query - their pages list every puzzle of theirs
+     */
+    public const int ARTISTS_LIMIT = 5;
+
     public function __construct(
         readonly private SearchPuzzle $searchPuzzle,
         readonly private SearchPlayers $searchPlayers,
+        readonly private GetArtists $getArtists,
     ) {
     }
 
@@ -55,6 +64,21 @@ final class GlobalSearch
         }
 
         return $this->searchPlayers->fulltext($query, limit: 10);
+    }
+
+    /**
+     * Only artists the public list shows (a puzzle of theirs is not kept secret - GetArtists::forFilter()), most
+     * puzzles first
+     *
+     * @return list<ArtistOption>
+     */
+    public function getArtists(): array
+    {
+        if (ArtistName::key($this->query) === '') {
+            return [];
+        }
+
+        return $this->getArtists->forFilter($this->query, self::ARTISTS_LIMIT);
     }
 
     /**

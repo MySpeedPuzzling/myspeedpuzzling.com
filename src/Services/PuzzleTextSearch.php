@@ -54,13 +54,18 @@ readonly final class PuzzleTextSearch
             $tests = [...$tests, ...$this->wholeCodeTests($alias)];
         }
 
+        if ($this->query->artistContains !== null) {
+            $tests[] = self::artistTest($alias);
+        }
+
         return '(' . implode(' OR ', $tests) . ')';
     }
 
     /**
      * How well a row matches, for `ORDER BY … DESC`: 6 the exact barcode or brand code, 5 a whole name, 4 a name holds
      * it as a whole word (anywhere: "Puzzle Moment: Parrot" for "parrot"), 3 a name or a word of it only starts with it
-     * ("Parrots"), 2 a name contains it, 1 a part of a code (5+ letters or digits). 0 when nothing was typed. Within a
+     * ("Parrots"), 2 a name contains it, 1 a part of a code (5+ letters or digits), 0 only an artist's name contains it
+     * (the lowest tier - no test of its own here, the condition() found the row) or nothing was typed. Within a
      * rank the queries order by the most solved, so a popular whole-word match is not buried under barely solved
      * names that merely begin with the word.
      *
@@ -231,6 +236,7 @@ readonly final class PuzzleTextSearch
             'ptsCodePart' => $this->query->codePart,
             'ptsEanLine' => $this->query->eanLine,
             'ptsEanLineEnd' => $this->query->eanLineEnd,
+            'ptsArtistContains' => $this->query->artistContains,
         ], static fn (null|string $pattern): bool => $pattern !== null);
     }
 
@@ -250,6 +256,21 @@ readonly final class PuzzleTextSearch
         }
 
         return $tests;
+    }
+
+    /**
+     * An artist of the puzzle has a name containing the query (docs/features/artists/README.md "Search", 3+ characters).
+     * The artists' puzzles are read once (an InitPlan) and looked up by the primary key, so the trigram bitmaps of the
+     * names and codes stay one BitmapOr - `IN (SELECT …)` in an OR made the planner scan every puzzle (local copy,
+     * 41k puzzles, 12k artist links: 0.3 → 9 ms for "parrot", the array form 0.4 ms). A secret puzzle is never found
+     * through its artist, like by its codes - its artists are masked wherever its codes are.
+     */
+    private static function artistTest(string $alias): string
+    {
+        return "({$alias}.id = ANY(ARRAY(SELECT pts_pa.puzzle_id FROM puzzle_artist pts_pa"
+            . ' INNER JOIN artist pts_artist ON pts_artist.id = pts_pa.artist_id'
+            . ' WHERE pts_artist.name_key LIKE :ptsArtistContains))'
+            . ' AND ' . self::codesPublic($alias) . ')';
     }
 
     /**

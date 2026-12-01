@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\Results\MarketplaceListingsCount;
 use SpeedPuzzling\Web\Services\HiddenPlayers;
 use SpeedPuzzling\Web\Services\PuzzleTextSearch;
 use SpeedPuzzling\Web\Value\ListingType;
+use SpeedPuzzling\Web\Value\PuzzleArtists;
 use SpeedPuzzling\Web\Value\PuzzleCondition;
 use SpeedPuzzling\Web\Value\PuzzleSearchCriteria;
 use SpeedPuzzling\Web\Value\RoundPuzzleReveal;
@@ -154,6 +155,7 @@ JOIN player pl ON ssli.player_id = pl.id';
         null|string $event = null,
         bool $onlyBringing = false,
         null|string $viewerId = null,
+        null|string $artistId = null,
     ): array {
         $textSearch = PuzzleTextSearch::fromUserInput($searchTerm);
         $hasSearch = $textSearch->isEmpty() === false;
@@ -176,6 +178,7 @@ JOIN player pl ON ssli.player_id = pl.id';
             difficultyTiers: $difficultyTiers,
             event: $event,
             wishlistPlayerId: self::validUuid($wishlistPlayerId),
+            artistId: $artistId,
         );
 
         $bringing = $event !== null ? self::sqlBringing() : 'false';
@@ -318,6 +321,7 @@ SQL;
         array $difficultyTiers = [],
         null|string $event = null,
         bool $onlyBringing = false,
+        null|string $artistId = null,
     ): int {
         return $this->countParts(
             searchTerm: $searchTerm,
@@ -335,6 +339,7 @@ SQL;
             difficultyTiers: $difficultyTiers,
             event: $event,
             onlyBringing: $onlyBringing,
+            artistId: $artistId,
         )->total;
     }
 
@@ -360,6 +365,7 @@ SQL;
         null|string $event = null,
         bool $onlyBringing = false,
         null|string $wishlistPlayerId = null,
+        null|string $artistId = null,
     ): MarketplaceListingsCount {
         $event = self::validUuid($event);
 
@@ -379,6 +385,7 @@ SQL;
             difficultyTiers: $difficultyTiers,
             event: $event,
             wishlistPlayerId: self::validUuid($wishlistPlayerId),
+            artistId: $artistId,
         );
 
         // Both parts are counted even when only the bringing ones are listed - the header shows them
@@ -439,6 +446,39 @@ SQL;
     }
 
     /**
+     * The artist filter's options: artists of puzzles with a published listing, with the count of such listings - a
+     * puzzle whose artists are hidden (PuzzleArtists::sqlHidden()) counts for none of them.
+     *
+     * @return list<array{artist_id: string, artist_name: string, listing_count: int}>
+     */
+    public function getArtistsWithActiveListings(): array
+    {
+        $hidden = PuzzleArtists::sqlHidden('p');
+
+        $query = <<<SQL
+SELECT
+    a.id AS artist_id,
+    a.name AS artist_name,
+    COUNT(*) AS listing_count
+FROM sell_swap_list_item ssli
+JOIN puzzle p ON ssli.puzzle_id = p.id
+JOIN puzzle_artist pa ON pa.puzzle_id = p.id
+JOIN artist a ON a.id = pa.artist_id
+WHERE ssli.published_on_marketplace = true
+    AND NOT {$hidden}
+GROUP BY a.id, a.name
+ORDER BY listing_count DESC, a.name ASC, a.id
+SQL;
+
+        /** @var list<array{artist_id: string, artist_name: string, listing_count: int}> $rows */
+        $rows = $this->database
+            ->executeQuery($query, ['now' => $this->clock->now()->format('Y-m-d H:i:s')])
+            ->fetchAllAssociative();
+
+        return $rows;
+    }
+
+    /**
      * The WHERE conditions (after "published") shared by search() and the count, so the two never disagree.
      *
      * @param list<int> $difficultyTiers
@@ -460,6 +500,7 @@ SQL;
         array $difficultyTiers,
         null|string $event,
         null|string $wishlistPlayerId = null,
+        null|string $artistId = null,
     ): array {
         [$difficultyJoin, $difficultyCondition, $ratedTiers] = self::difficultyFilter($difficultyTiers);
 
@@ -479,6 +520,22 @@ SQL;
             $conditions .= '
     AND p.manufacturer_id = :manufacturerId';
             $params['manufacturerId'] = $manufacturerId;
+        }
+
+        // One artist's puzzles (docs/features/artists/README.md "Filters"): a semi-join, never more rows; a puzzle whose
+        // artists are hidden (its picture kept secret) is never found through its artist. An id that is no UUID finds
+        // nothing
+        if ($artistId !== null && $artistId !== '') {
+            if (Uuid::isValid($artistId)) {
+                $conditions .= '
+    AND p.id IN (SELECT pa.puzzle_id FROM puzzle_artist pa WHERE pa.artist_id = :artistId)
+    AND NOT ' . PuzzleArtists::sqlHidden('p');
+                $params['artistId'] = strtolower($artistId);
+                $params['now'] = $this->clock->now()->format('Y-m-d H:i:s');
+            } else {
+                $conditions .= '
+    AND false';
+            }
         }
 
         if ($piecesMin !== null) {

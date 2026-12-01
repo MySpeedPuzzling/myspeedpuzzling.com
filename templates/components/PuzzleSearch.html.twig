@@ -30,6 +30,24 @@
                 </select>
             </div>
 
+            {# Artists: searched on the server as you type (artist_filter_options) - only the picked one is rendered #}
+            <div class="col-6 col-md-3 col-lg-2 mb-2" data-live-ignore>
+                <select
+                    id="puzzle-search-artist"
+                    class="form-select"
+                    data-controller="tomselect-sync"
+                    data-model="on(change)|artistId"
+                    data-tomselect-sync-search-url-value="{{ path('artist_filter_options') }}"
+                    data-tomselect-sync-options-key-value="artists"
+                    aria-label="{{ 'artists.filter.label'|trans }}"
+                >
+                    <option value="">{{ 'artists.filter.label'|trans }}</option>
+                    {% if this.selectedArtistLabel %}
+                        <option value="{{ this.artistId }}" selected>{{ this.selectedArtistLabel }}</option>
+                    {% endif %}
+                </select>
+            </div>
+
             <div class="col-6 col-md-3 col-lg-2 mb-2" data-live-ignore>
                 <select
                     id="puzzle-search-tag"

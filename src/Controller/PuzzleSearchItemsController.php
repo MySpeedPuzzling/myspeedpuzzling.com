@@ -73,6 +73,7 @@ final class PuzzleSearchItemsController extends AbstractController
             $criteria->difficultyTiers,
             $criteria->list,
             $playerProfile?->playerId,
+            $criteria->artistId,
         );
 
         $offset = min($offset, $totalCount);
@@ -88,6 +89,7 @@ final class PuzzleSearchItemsController extends AbstractController
             difficultyTiers: $criteria->difficultyTiers,
             list: $criteria->list,
             listPlayerId: $playerProfile?->playerId,
+            artistId: $criteria->artistId,
         );
 
         $puzzleIds = array_map(static fn (PuzzleOverview $puzzle): string => $puzzle->puzzleId, $puzzles);

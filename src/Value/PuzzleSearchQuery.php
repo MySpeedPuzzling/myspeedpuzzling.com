@@ -24,6 +24,12 @@ readonly final class PuzzleSearchQuery
      */
     public const int MIN_CODE_PART_LENGTH = 5;
 
+    /**
+     * An artist's name is searched from 3 letters on (docs/features/artists/README.md "Search"): one or two letters
+     * are in nearly every artist's name, and the puzzles of all of them would be compared with every listed row.
+     */
+    public const int MIN_ARTIST_LENGTH = 3;
+
     private function __construct(
         public string $folded,
         /** LIKE: a name contains it */
@@ -46,6 +52,8 @@ readonly final class PuzzleSearchQuery
         public null|string $eanLine = null,
         /** LIKE: a code line ending with the number, the index part of the barcode lookup */
         public null|string $eanLineEnd = null,
+        /** LIKE: an artist's folded name (artist.name_key) contains it - 3+ characters */
+        public null|string $artistContains = null,
     ) {
     }
 
@@ -78,6 +86,7 @@ readonly final class PuzzleSearchQuery
             codePart: mb_strlen($part) >= self::MIN_CODE_PART_LENGTH ? '%' . $part . '%' : null,
             eanLine: $digits !== '' ? "\ne:" . $digits . "\n" : null,
             eanLineEnd: $digits !== '' ? '%' . $digits . "\n%" : null,
+            artistContains: mb_strlen($folded) >= self::MIN_ARTIST_LENGTH ? '%' . $escaped . '%' : null,
         );
     }
 

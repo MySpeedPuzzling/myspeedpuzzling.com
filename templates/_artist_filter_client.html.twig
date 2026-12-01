@@ -1,0 +1,12 @@
+{#
+    The puzzle lists' artist filter (collection pages, wishlist, sell/swap, solved and unsolved puzzles -
+    collection_filter_controller.js, docs/features/artists/README.md "Filters"): its options come from the items'
+    data-artists, so it stays hidden while no listed puzzle names an artist.
+
+    Optional: wrapper_class - the column classes of the list's other selects
+#}
+<div class="{{ wrapper_class|default('col-12 col-sm-6 col-lg-2 mb-2') }}" data-collection-filter-target="artistWrapper" hidden>
+    <select class="form-select" data-collection-filter-target="artist" data-action="change->collection-filter#filter" aria-label="{{ 'artists.filter.label'|trans }}">
+        <option value="">{{ 'artists.filter.label'|trans }}</option>
+    </select>
+</div>

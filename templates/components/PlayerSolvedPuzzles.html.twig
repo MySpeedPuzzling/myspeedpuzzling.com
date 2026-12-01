@@ -37,6 +37,21 @@
                     </select>
                 </div>
 
+                {# Artist filter with counts - only while a solved puzzle names an artist (docs/features/artists) #}
+                {% set available_artists = this.availableArtists %}
+                {% if available_artists is not empty %}
+                    <div class="mb-3">
+                        <select data-model="artist" class="form-select form-select-sm" aria-label="{{ 'artists.filter.label'|trans }}">
+                            <option value="">{{ 'artists.filter.any'|trans }}</option>
+                            {% for available_artist in available_artists %}
+                                <option value="{{ available_artist.id }}" {{ this.artist == available_artist.id ? 'selected' }}>
+                                    {{ available_artist.name }} ({{ available_artist.count }})
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                {% endif %}
+
                 {# Pair / team filter #}
                 {% if this.availableTeams is not empty %}
                     <div class="mb-3">

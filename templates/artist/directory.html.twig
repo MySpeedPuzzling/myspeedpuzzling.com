@@ -7,7 +7,8 @@
 {% block title %}{{ 'artists.directory.meta.title'|trans }}{% endblock %}
 {% block meta_description %}{{ directory_meta_description }}{% endblock %}
 {% block robots %}
-    {% if query is not empty %}
+    {# A name search, and the list while it lists nobody (no sitemap entry either - SitemapArtistsController) #}
+    {% if query is not empty or artists_count == 0 %}
         <meta name="robots" content="noindex, follow">
     {% else %}
         {{ parent() }}

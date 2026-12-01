@@ -51,6 +51,10 @@ final class MarketplaceListing
     #[LiveProp(writable: true, url: true)]
     public string $manufacturer = '';
 
+    /** One artist's puzzles (docs/features/artists/README.md "Filters") - an artist id, '' = any */
+    #[LiveProp(writable: true, url: true)]
+    public string $artist = '';
+
     #[LiveProp(writable: true, url: true)]
     public null|int $piecesMin = null;
 
@@ -132,6 +136,9 @@ final class MarketplaceListing
 
     private null|MarketplaceListingsCount $cachedCounts = null;
 
+    /** @var null|list<array{artist_id: string, artist_name: string, listing_count: int}> */
+    private null|array $cachedArtists = null;
+
     // visiblePuzzleId() asks the database - once per render (the component is created anew for every render; a
     // re-render resets it in preReRender(), as the puzzle filter may have changed)
     private bool $visiblePuzzleIdResolved = false;
@@ -190,6 +197,14 @@ final class MarketplaceListing
         // Comes from the URL as well
         $this->difficulty = DifficultyFilter::normalize($this->difficulty);
         $this->event = strtolower(trim($this->event));
+
+        // Comes from the URL as well: an artist the select does not offer (no published listing names it, unknown, a
+        // secret puzzle's) is no filter - the select could not show it, and the browser would pick another artist
+        $this->artist = strtolower(trim($this->artist));
+
+        if ($this->artist !== '' && in_array($this->artist, array_column($this->getArtists(), 'artist_id'), true) === false) {
+            $this->artist = '';
+        }
 
         // Sorting by difficulty is members-only, like the difficulty filter
         if (in_array($this->sort, GetMarketplaceListings::DIFFICULTY_SORTS, true) && $this->isMember() === false) {
@@ -253,6 +268,7 @@ final class MarketplaceListing
             event: $this->getChosenEvent()?->competitionId,
             onlyBringing: $this->onlyBringing,
             viewerId: $this->retrieveLoggedUserProfile->getProfile()?->playerId,
+            artistId: $this->artist !== '' ? $this->artist : null,
         );
 
         return $this->cachedItems;
@@ -289,6 +305,7 @@ final class MarketplaceListing
             difficultyTiers: $this->getDifficultyFilter(),
             event: $this->getChosenEvent()?->competitionId,
             onlyBringing: $this->onlyBringing,
+            artistId: $this->artist !== '' ? $this->artist : null,
         );
 
         return $this->cachedCounts;
@@ -356,6 +373,17 @@ final class MarketplaceListing
     public function getManufacturers(): array
     {
         return $this->getMarketplaceListings->getManufacturersWithActiveListings();
+    }
+
+    /**
+     * The artist select's options: artists of puzzles with a published listing (GetMarketplaceListings)
+     *
+     * @return list<array{artist_id: string, artist_name: string, listing_count: int}>
+     */
+    public function getArtists(): array
+    {
+        // Asked by the normalisation and the template - once per render
+        return $this->cachedArtists ??= $this->getMarketplaceListings->getArtistsWithActiveListings();
     }
 
     /**
@@ -575,6 +603,10 @@ final class MarketplaceListing
             $params['manufacturer'] = $this->manufacturer;
         }
 
+        if ($this->artist !== '') {
+            $params['artist'] = $this->artist;
+        }
+
         if ($this->piecesMin !== null) {
             $params['piecesMin'] = $this->piecesMin;
         }
@@ -659,7 +691,7 @@ final class MarketplaceListing
     private function computeFilterHash(): string
     {
         return md5(serialize([
-            $this->search, $this->manufacturer, $this->piecesMin, $this->piecesMax,
+            $this->search, $this->manufacturer, $this->artist, $this->piecesMin, $this->piecesMax,
             $this->listingType, $this->priceMin, $this->priceMax, $this->condition,
             $this->shipToMyCountry, $this->sellerCountry, $this->sort, $this->myOffers, $this->onMyWishlist, $this->puzzleId,
             $this->difficulty, $this->event, $this->onlyBringing,

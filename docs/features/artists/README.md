@@ -197,6 +197,40 @@ puzzle_artist WHERE artist_id = :artist)`), global search artist group + an arti
 (semi-join on `artist.name_key`, no change of the search key format, no `SearchText::VERSION` bump), API v1 `artists` +
 `artist` filter.
 
+As built (details in STATUS.md "P5 as built"):
+
+- **Filters = semi-joins** `puzzle.id IN (SELECT puzzle_id FROM puzzle_artist WHERE artist_id = :artistId)` **plus
+  `NOT PuzzleArtists::sqlHidden()`** - the puzzle list and the marketplace list a picture-hidden puzzle, so the filter
+  itself must leave it out, or it would tell the artist. `/puzzle`: LiveProp `artistId` (`?artist=`),
+  `PuzzleSearchCriteria::$artistId`, `SearchPuzzle` (+ the load-more endpoint, API v1). Options: the public endpoint
+  `artist_filter_options` (`/-/artists/filter-options?q=`, guests too, `GetArtists::forFilter()` = only artists with a
+  puzzle that is not secret, ≤ 20, cacheable 5 min) through `tomselect_sync_controller.js`'s new `searchUrl` mode
+  (per-query remote options); the picked one is rendered with its label (`GetArtists::forFilterLabel()`); an artist the
+  filter does not offer (unknown, no puzzle, only secret ones) is dropped on the deferred render.
+- **Puzzle lists** (collections, wishlist, sell/swap, solved, unsolved - client-side `collection_filter_controller.js`):
+  each item's `data-artists` (`[{id, name}]`, `[]` for none, absent on stream re-renders = never hidden) from the lists'
+  one batch `GetPuzzleListInsights` (no statement more, masked for a secret puzzle); the select
+  (`_artist_filter_client.html.twig`) appears once an item names an artist; the text filter matches artist names
+  (`PuzzleArtists::searchLines()` appended to `data-search`).
+- **Marketplace**: prop `artist`, options `GetMarketplaceListings::getArtistsWithActiveListings()` (artists of published
+  listings, a secret picture's never), shown only when there are some; an artist not among them is dropped.
+- **Profile results** (`PlayerSolvedPuzzles`): one batch `GetArtists::ofPuzzles()` for the **whole history** (the
+  filter, its options and the search run over all of it in PHP), prop `artist`, options with distinct-puzzle counts,
+  search matches artist names; + 1 statement on the profile (budget tests bumped).
+- **Text search**: `PuzzleTextSearch::condition()` ORs `puzzle.id = ANY(ARRAY(SELECT … WHERE artist.name_key LIKE
+  :ptsArtistContains))` gated by `codesPublic()`, from **3 characters** (`PuzzleSearchQuery::MIN_ARTIST_LENGTH`). The
+  array form keeps the trigram BitmapOr (`IN (SELECT …)` inside the OR turned it into a seq scan: 0.3 → 9 ms); score
+  unchanged - an artist-only match falls to `ELSE 0`, the lowest tier. Every caller of `condition()` inherits it
+  (/puzzle, the header search, the marketplace, My data, the import screens). Worst case measured on a 41k-puzzle copy
+  with 12k synthetic artist links: a 3-letter query matching nearly every artist ~190 ms (the array is compared per
+  row) - fine while artists are few; revisit if `puzzle_artist` grows past ~10k rows.
+- **Header search**: an "Artists" group (≤ 5, `GetArtists::forFilter()`, linking `artist_detail`) between players and
+  puzzles, only when something matches.
+- **API v1**: `artists: [{id, name}]` last on `PuzzleResponse` / `PuzzleDetailResponse` (one batch per page; the detail
+  reuses its overview's artists), `artist` filter (hex-id regex, 422 otherwise; exclusive with `ean`).
+- **The artists list** is `noindex` and out of `sitemap-artists.xml` while it lists nobody (`GetArtistPages::anyListed()`,
+  like the organizations directory).
+
 ### P6 - claims + self-service profile
 `artist_maintainer` + `artist_claim`, "This is me" / "Request your artist page", admin queue `/admin/artist-claims` with
 e-mails (6 locales), maintainer edit page (photo, bio, country, links ≤ 5), profile link both ways with

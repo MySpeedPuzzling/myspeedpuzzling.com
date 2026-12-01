@@ -418,6 +418,24 @@ SQL, ['slug' => $slug])->fetchOne();
         return is_string($targetSlug) && $targetSlug !== $slug ? $targetSlug : null;
     }
 
+    /**
+     * Whether the A-Z list lists anything (an artist with a puzzle that is not kept secret, directory()'s rule) -
+     * without one the list is `noindex` and left out of the sitemap, like the organizations directory
+     */
+    public function anyListed(): bool
+    {
+        $hidden = PuzzleArtists::sqlHidden('puzzle');
+
+        return (bool) $this->database->fetchOne(<<<SQL
+SELECT EXISTS (
+    SELECT 1
+    FROM puzzle_artist
+    INNER JOIN puzzle ON puzzle.id = puzzle_artist.puzzle_id
+    WHERE NOT {$hidden}
+)
+SQL, ['now' => $this->now()]);
+    }
+
     private function now(): string
     {
         return $this->clock->now()->format('Y-m-d H:i:s');

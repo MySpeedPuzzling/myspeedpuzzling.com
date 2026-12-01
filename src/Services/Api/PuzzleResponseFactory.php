@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Services\Api;
 
+use SpeedPuzzling\Web\Api\V1\PuzzleArtistResponse;
 use SpeedPuzzling\Web\Api\V1\PuzzleManufacturerResponse;
 use SpeedPuzzling\Web\Api\V1\PuzzleNameResponse;
 use SpeedPuzzling\Web\Api\V1\PuzzleResponse;
+use SpeedPuzzling\Web\Query\GetArtists;
 use SpeedPuzzling\Web\Query\GetPlayerPredictions;
 use SpeedPuzzling\Web\Query\GetPlayerPuzzleSolves;
 use SpeedPuzzling\Web\Query\GetPuzzleDifficulty;
@@ -21,7 +23,8 @@ use SpeedPuzzling\Web\Value\EanList;
  * per insight object - difficulty (GetPuzzleDifficulty::forPuzzleList),
  * predictions (GetPlayerPredictions::forPuzzles, itself at most 4 queries) and
  * solves (GetPlayerPuzzleSolves::forPuzzles) - each of the latter only when
- * the token is entitled to the object at all. What the token is not entitled
+ * the token is entitled to the object at all - plus one for the cards' artists
+ * (GetArtists::ofPuzzles, public, a secret puzzle's masked). What the token is not entitled
  * to is null on every item, never an error (plan §0 N1/N3). One implementation
  * serves the puzzle cards (/puzzles), collection items and result lists.
  *
@@ -43,6 +46,7 @@ final readonly class PuzzleResponseFactory
         private GetPuzzleDifficulty $getPuzzleDifficulty,
         private GetPlayerPredictions $getPlayerPredictions,
         private GetPlayerPuzzleSolves $getPlayerPuzzleSolves,
+        private GetArtists $getArtists,
     ) {
     }
 
@@ -98,6 +102,23 @@ final readonly class PuzzleResponseFactory
      */
     public function cards(array $overviews): array
     {
+        return $this->build($overviews, artistsLoaded: false);
+    }
+
+    public function card(PuzzleOverview $overview): PuzzleResponse
+    {
+        // The detail's overview (GetPuzzleOverview::byId()) carries its artists already, masked for a secret puzzle
+        return $this->build([$overview], artistsLoaded: true)[0];
+    }
+
+    /**
+     * @param list<PuzzleOverview> $overviews
+     * @param bool $artistsLoaded the overviews carry their artists (byId()) - else one batch statement reads them
+     *
+     * @return list<PuzzleResponse>
+     */
+    private function build(array $overviews, bool $artistsLoaded): array
+    {
         if ($overviews === []) {
             return [];
         }
@@ -109,6 +130,9 @@ final readonly class PuzzleResponseFactory
             solvesOfPlayerId: $this->tokenOwner->profile()?->playerId,
             includePrediction: true,
         );
+
+        // Public like the catalog data: one statement for the whole page, a secret puzzle's artists left out
+        $artists = $artistsLoaded ? [] : $this->getArtists->ofPuzzles($puzzleIds);
 
         $cards = [];
 
@@ -135,14 +159,10 @@ final readonly class PuzzleResponseFactory
                 difficulty: $insights->difficulty($puzzleId),
                 prediction: $insights->prediction($puzzleId),
                 solves: $insights->solves($puzzleId),
+                artists: PuzzleArtistResponse::listFrom($artistsLoaded ? $overview->artists : ($artists[strtolower($puzzleId)] ?? null)),
             );
         }
 
         return $cards;
-    }
-
-    public function card(PuzzleOverview $overview): PuzzleResponse
-    {
-        return $this->cards([$overview])[0];
     }
 }

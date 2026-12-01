@@ -155,7 +155,9 @@ final readonly class KnownExportLayout
                 'sell price' => [],
                 'missing pieces' => $custom(StandardCustomField::MissingPieces),
                 'place of purchase' => $custom(StandardCustomField::BoughtFrom),
-                'artist' => $custom(StandardCustomField::Artist),
+                // Not imported: the artist is catalogue data (docs/features/artists/README.md) - a private value
+                // never silently becomes public, and the ready-made field is no longer offered (docs/TODO.md "Artists")
+                'artist' => [],
                 // Brand new / Second-hand
                 'puzzle type' => $custom(StandardCustomField::Condition),
                 'bar code' => ['field' => ImportField::Barcode],

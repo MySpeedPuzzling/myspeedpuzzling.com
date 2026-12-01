@@ -108,7 +108,7 @@ final class CustomFieldsController extends AbstractController
             'archived_fields' => array_values(array_filter($fields, static fn (CustomFieldOverview $field): bool => $field->archived)),
             // The ready-made fields the player does not have - an archived one comes back from the archived list
             'ready_made' => array_values(array_filter(
-                StandardCustomField::cases(),
+                StandardCustomField::offered(),
                 static fn (StandardCustomField $standard): bool => in_array($standard, $owned, true) === false,
             )),
             'limit' => CustomField::MAX_ACTIVE_PER_PLAYER,

@@ -5,12 +5,15 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\Value;
 
 use Doctrine\ORM\EntityManagerInterface;
+use SpeedPuzzling\Web\Entity\Artist;
 use SpeedPuzzling\Web\Entity\Puzzle;
 use SpeedPuzzling\Web\Exceptions\PuzzleChangedMeanwhile;
 use SpeedPuzzling\Web\Query\GetPuzzleApprovals;
 use SpeedPuzzling\Web\Query\GetPuzzleChangeRequests;
+use SpeedPuzzling\Web\Query\GetPuzzleMergeReviewQueue;
 use SpeedPuzzling\Web\Query\GetPuzzleRecord;
 use SpeedPuzzling\Web\Repository\PuzzleRepository;
+use SpeedPuzzling\Web\Tests\DataFixtures\ArtistFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleReportFixture;
 use SpeedPuzzling\Web\Tests\TestClock;
@@ -40,8 +43,17 @@ final class PuzzleRecordVersionTest extends KernelTestCase
             ]), TestClock::now());
         });
 
+        // Two artists, the second first - the order is part of the version, as the queries read it
+        $this->changePuzzle(PuzzleFixture::PUZZLE_500_01, function (Puzzle $puzzle): void {
+            $puzzle->changeArtists([
+                $this->artist(ArtistFixture::ARTIST_MILO),
+                $this->artist(ArtistFixture::ARTIST_CLARA),
+            ]);
+        });
+
         $puzzle = $container->get(PuzzleRepository::class)->get(PuzzleFixture::PUZZLE_500_01);
         $version = PuzzleRecordVersion::ofPuzzle($puzzle);
+        self::assertSame([ArtistFixture::ARTIST_MILO, ArtistFixture::ARTIST_CLARA], $puzzle->artistIds());
 
         $record = $container->get(GetPuzzleRecord::class)->byId(PuzzleFixture::PUZZLE_500_01);
         self::assertNotNull($record);
@@ -57,8 +69,39 @@ final class PuzzleRecordVersionTest extends KernelTestCase
         self::assertSame('cs', $changeRequest->puzzleNameLanguage);
         self::assertSame($version, $changeRequest->puzzleRecordVersion);
 
+        $mergeCandidates = $container->get(GetPuzzleMergeReviewQueue::class)->pending(50);
+        $candidateVersions = [];
+
+        foreach ($mergeCandidates as $item) {
+            foreach ($item->candidates as $candidate) {
+                $candidateVersions[$candidate->puzzleId] = $candidate->recordVersion();
+            }
+        }
+
+        // The pending merge request of the fixtures reports PUZZLE_500_01
+        self::assertArrayHasKey(PuzzleFixture::PUZZLE_500_01, $candidateVersions);
+        self::assertSame($version, $candidateVersions[PuzzleFixture::PUZZLE_500_01]);
+
         PuzzleRecordVersion::assertUnchanged($puzzle, $version);
         PuzzleRecordVersion::assertUnchanged($puzzle, null);
+    }
+
+    /**
+     * A puzzle without artists keeps the version it had before the artists existed - an open form stays valid
+     */
+    public function testAPuzzleWithoutArtistsKeepsItsVersion(): void
+    {
+        self::assertSame('ec1bbaf602b2555f', self::version());
+        self::assertSame(self::version(), self::version(artistIds: []));
+        self::assertNotSame(self::version(), self::version(artistIds: [ArtistFixture::ARTIST_CLARA]));
+        self::assertNotSame(
+            self::version(artistIds: [ArtistFixture::ARTIST_CLARA, ArtistFixture::ARTIST_MILO]),
+            self::version(artistIds: [ArtistFixture::ARTIST_MILO, ArtistFixture::ARTIST_CLARA]),
+        );
+        self::assertSame(
+            self::version(artistIds: [strtoupper(ArtistFixture::ARTIST_CLARA)]),
+            self::version(artistIds: [ArtistFixture::ARTIST_CLARA]),
+        );
     }
 
     public function testEveryPartOfTheRecordChangesTheVersion(): void
@@ -107,6 +150,9 @@ final class PuzzleRecordVersionTest extends KernelTestCase
         self::assertSame('puzzle-018d0003-0000-0000-0000-00000000000a', PuzzleRecordVersion::lockKey('018D0003-0000-0000-0000-00000000000A'));
     }
 
+    /**
+     * @param list<string> $artistIds
+     */
     private static function version(
         string $name = 'Seashells',
         null|string $nameLanguage = null,
@@ -116,6 +162,7 @@ final class PuzzleRecordVersionTest extends KernelTestCase
         null|string $ean = '4005556147090',
         null|string $identificationNumber = '14709',
         null|string $image = 'seashells.jpg',
+        array $artistIds = [],
     ): string {
         return PuzzleRecordVersion::of(
             name: $name,
@@ -126,7 +173,14 @@ final class PuzzleRecordVersionTest extends KernelTestCase
             ean: $ean,
             identificationNumber: $identificationNumber,
             image: $image,
+            artistIds: $artistIds,
         );
+    }
+
+    private function artist(string $artistId): Artist
+    {
+        return self::getContainer()->get(EntityManagerInterface::class)->find(Artist::class, $artistId)
+            ?? throw new \LogicException('No such fixture artist.');
     }
 
     /**

@@ -1110,8 +1110,11 @@ unapproved brand; the answer's `brandCreated` says which; approve a new one with
 `POST /internal-api/manufacturers/{id}/approve`), optional `ean` / `identificationNumber` (one code, a comma-separated
 string or a list; EANs must be valid barcodes), `nameLanguage`, `alternativeNames` (as for change requests). An EAN
 another puzzle already carries is a `409` naming that puzzle - usually it is the same puzzle - unless
-`"allowDuplicateEan": true`. The approval is recorded like any other: a `puzzle_approved` row in
-`puzzle_moderation_decision` with `source = internal_api`, shown in the puzzle's history.
+`"allowDuplicateEan": true`. Optional `artists`: the names of who made the picture, in order, at most 5 (each at most
+120 characters) - an existing artist whose folded name is the same, else a new artist, public at once (`ArtistResolver`,
+docs/features/artists/README.md); the answer's `artists` lists them as `[{id, name}]`. The approval is recorded like any
+other: a `puzzle_approved` row in `puzzle_moderation_decision` with `source = internal_api`, shown in the puzzle's
+history.
 
 Competition answer (`GET`, and the answer of create / update / set puzzles):
 

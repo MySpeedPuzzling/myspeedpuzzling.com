@@ -356,7 +356,7 @@ final readonly class ImportSheetScreen
 
         $groups['my_fields'] = array_map(
             static fn (StandardCustomField $field): array => ['value' => self::READY_MADE_PREFIX . $field->value, 'label' => $field->labelKey()],
-            StandardCustomField::cases(),
+            StandardCustomField::offered(),
         );
         $groups['not_imported'] = [
             ['value' => self::NOT_IMPORTED, 'label' => 'data_import.columns.field.none'],
@@ -406,6 +406,8 @@ final readonly class ImportSheetScreen
 
         if (str_starts_with($value, self::READY_MADE_PREFIX)) {
             $readyMade = StandardCustomField::tryFrom(substr($value, strlen(self::READY_MADE_PREFIX)));
+            // Only the ones offered - the artist is catalogue data now
+            $readyMade = $readyMade?->isOffered() === true ? $readyMade : null;
 
             return [$readyMade === null ? null : ImportField::ReadyMadeField, $readyMade, $readyMade !== null];
         }

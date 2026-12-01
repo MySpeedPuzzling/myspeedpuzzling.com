@@ -12,6 +12,10 @@ namespace SpeedPuzzling\Web\Value;
  *
  * A key is stored (`custom_field.standard_key`) - never rename a case's value, never change a type.
  *
+ * Kept but no longer offered: "Artist" (`artist`, StandardCustomField::offered()) - since 2026-12 the artist is
+ * catalogue data (docs/features/artists/README.md); the players who added the field keep it as their own, the import
+ * never maps a column to it.
+ *
  * Not here on purpose: "Sold for". A puzzle marked as sold or swapped leaves the collections, and its item's values go
  * with the item - the field would promise to keep what the app then drops (docs/TODO.md "Custom fields").
  */
@@ -34,6 +38,23 @@ enum StandardCustomField: string
     case HowHardItFelt = 'how_hard_it_felt';
     case Quality = 'quality';
     case StartedOn = 'started_on';
+
+    /**
+     * The ready-made fields a player can add (the manage page, the import's column choices and header words) - every
+     * case but the ones kept only for the players who have them.
+     *
+     * @return list<self>
+     */
+    public static function offered(): array
+    {
+        return array_values(array_filter(self::cases(), static fn (self $field): bool => $field->isOffered()));
+    }
+
+    public function isOffered(): bool
+    {
+        // The artist is catalogue data now (docs/features/artists/README.md) - a private value never becomes public
+        return $this !== self::Artist;
+    }
 
     public function type(): CustomFieldType
     {

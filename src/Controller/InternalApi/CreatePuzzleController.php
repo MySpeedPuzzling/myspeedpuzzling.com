@@ -10,7 +10,11 @@ use SpeedPuzzling\Web\Exceptions\PuzzleEanAlreadyInCatalogue;
 use SpeedPuzzling\Web\Message\AddApprovedPuzzle;
 use SpeedPuzzling\Web\Query\FindPuzzlesByExactEan;
 use SpeedPuzzling\Web\Query\GetAdminPuzzles;
+use SpeedPuzzling\Web\Query\GetPuzzleRecord;
+use SpeedPuzzling\Web\Entity\Artist;
+use SpeedPuzzling\Web\Entity\Puzzle;
 use SpeedPuzzling\Web\Services\ManufacturerResolver;
+use SpeedPuzzling\Web\Value\ArtistChoices;
 use SpeedPuzzling\Web\Value\BrandCodeList;
 use SpeedPuzzling\Web\Value\Ean;
 use SpeedPuzzling\Web\Value\EanList;
@@ -28,7 +32,9 @@ use Symfony\Component\Routing\Attribute\Route;
  * Adds a puzzle to the catalogue, approved and without a photo (AddApprovedPuzzle) - for a competition puzzle the site
  * does not know yet. The brand is an id (`manufacturerId`) or a name (`brand`): an existing brand of that name, else a
  * new unapproved brand (approve it with POST /internal-api/manufacturers/{id}/approve). A barcode another puzzle already
- * carries is refused (409, naming it) unless `allowDuplicateEan` is true - it is usually the same puzzle.
+ * carries is refused (409, naming it) unless `allowDuplicateEan` is true - it is usually the same puzzle. `artists`
+ * (optional) is a list of names in order, at most five: an existing artist of that name (folded), else a new one -
+ * public at once (ArtistResolver, docs/features/artists/README.md).
  */
 final class CreatePuzzleController extends AbstractController
 {
@@ -42,6 +48,7 @@ final class CreatePuzzleController extends AbstractController
         'ean',
         'identificationNumber',
         'allowDuplicateEan',
+        'artists',
     ];
 
     public function __construct(
@@ -49,6 +56,7 @@ final class CreatePuzzleController extends AbstractController
         private readonly ManufacturerResolver $manufacturerResolver,
         private readonly FindPuzzlesByExactEan $findPuzzlesByExactEan,
         private readonly GetAdminPuzzles $getAdminPuzzles,
+        private readonly GetPuzzleRecord $getPuzzleRecord,
         #[Autowire(env: 'INTERNAL_API_REVIEWER_PLAYER_ID')]
         private readonly string $reviewerPlayerId,
     ) {
@@ -117,6 +125,21 @@ final class CreatePuzzleController extends AbstractController
             ));
         }
 
+        // Names, in order - each an existing artist of that name or a new one (ArtistResolver)
+        $artists = ArtistChoices::fromNames($input->stringList('artists') ?? []);
+
+        if ($artists->count() > Puzzle::MAX_ARTISTS) {
+            $input->addError('artists', sprintf('can hold at most %d names.', Puzzle::MAX_ARTISTS));
+        }
+
+        foreach ($artists->choices as $artist) {
+            if (mb_strlen((string) $artist->name) > Artist::MAX_NAME_LENGTH) {
+                $input->addError('artists', sprintf('a name can be at most %d characters long.', Artist::MAX_NAME_LENGTH));
+
+                break;
+            }
+        }
+
         $input->throwIfInvalid();
         assert($name !== null && $piecesCount !== null);
 
@@ -141,6 +164,7 @@ final class CreatePuzzleController extends AbstractController
             brandCodes: $brandCodes,
             nameLanguage: $nameLanguage === false ? null : $nameLanguage,
             alternativeNames: $alternativeNames,
+            artists: $artists,
         ));
 
         $request->attributes->set(InternalApiAuditSubscriber::CREATED_ID_ATTRIBUTE, $puzzleId->toString());
@@ -148,7 +172,13 @@ final class CreatePuzzleController extends AbstractController
         $puzzle = $this->getAdminPuzzles->byIds([$puzzleId->toString()])[$puzzleId->toString()] ?? null;
         assert($puzzle !== null);
 
-        return new JsonResponse([...$puzzle->toArray(), 'brandCreated' => $brandCreated], Response::HTTP_CREATED);
+        $record = $this->getPuzzleRecord->byId($puzzleId->toString());
+
+        return new JsonResponse([
+            ...$puzzle->toArray(),
+            'brandCreated' => $brandCreated,
+            'artists' => $record?->artists->artists ?? [],
+        ], Response::HTTP_CREATED);
     }
 
     private function refuseKnownBarcodes(EanList $eans): void

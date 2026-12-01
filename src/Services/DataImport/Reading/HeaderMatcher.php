@@ -342,7 +342,8 @@ final readonly class HeaderMatcher
             }
         }
 
-        foreach (StandardCustomField::cases() as $readyMade) {
+        // Only the ones offered: an "Artist" column is no field of ours any more (the artist is catalogue data)
+        foreach (StandardCustomField::offered() as $readyMade) {
             foreach ($readyMade->headerWords() as $language => $ofLanguage) {
                 foreach ($ofLanguage as $word) {
                     $addOfLanguage(ImportField::ReadyMadeField, $readyMade, $language, $word);

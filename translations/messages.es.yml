@@ -16172,3 +16172,9 @@ artists:
         no_results: "Todavía no hay ningún artista con ese nombre: escribe el nombre completo para añadirlo"
         full: "Como máximo %count% artistas"
         remove: "Quitar"
+    # The add-result form's artist picker of a new puzzle (docs/features/artists/README.md "P3") and its flashes
+    add_form:
+        label: "Artista"
+        help: "Opcional: quién pintó o diseñó la imagen; suele aparecer en la caja."
+        some_not_saved: "El puzzle se ha guardado sin estos artistas: %artists%."
+        not_saved: "El puzzle se ha guardado sin sus artistas: no se pudieron añadir."

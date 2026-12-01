@@ -279,6 +279,22 @@
                                 {{ form_errors(solving_time_form.puzzleBrandCodes) }}
                             </div>
 
+                            {# The new puzzle's artists (docs/features/artists/README.md "P3"): plain puzzle_artists[] values beside
+                               the Symfony form, saved after the result by AddFormArtists - an empty picker posts nothing.
+                               Options load remotely; null = switched off (ARTISTS_IN_ADD_FORM) #}
+                            {% if add_form_artists is defined and add_form_artists is not null %}
+                                <div class="mb-3" data-testid="add-form-artists">
+                                    <label class="form-label" for="puzzle_artists">{{ 'artists.add_form.label'|trans }}</label>
+                                    {{ include('puzzle/_artist_picker.html.twig', {
+                                        name: 'puzzle_artists',
+                                        id: 'puzzle_artists',
+                                        selected: add_form_artists,
+                                        max: constant('SpeedPuzzling\\Web\\Entity\\Puzzle::MAX_ARTISTS'),
+                                    }, with_context = false) }}
+                                    <div class="form-text">{{ 'artists.add_form.help'|trans }}</div>
+                                </div>
+                            {% endif %}
+
                             {{ form_label(solving_time_form.puzzlePhoto) }}
                             {{ form_errors(solving_time_form.puzzlePhoto) }}
 

@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Services;
 
 use Psr\Clock\ClockInterface;
+use SpeedPuzzling\Web\Entity\Artist;
+use SpeedPuzzling\Web\Entity\Player;
 use SpeedPuzzling\Web\Entity\Puzzle;
 use SpeedPuzzling\Web\Exceptions\InvalidPuzzleValues;
 use SpeedPuzzling\Web\Exceptions\ManufacturerNotFound;
@@ -18,7 +20,7 @@ use SpeedPuzzling\Web\Value\PuzzleRecordVersion;
 use SpeedPuzzling\Web\Value\UploadedImageMetadata;
 
 /**
- * Saves a puzzle's catalogue record - every name with its language, brand, pieces, codes and image. The one
+ * Saves a puzzle's catalogue record - every name with its language, brand, pieces, codes, image and artists. The one
  * place that does it for a change request approval (ApprovePuzzleChangeRequestHandler), the approval of a new
  * puzzle (ApprovePuzzleHandler) and a moderator's direct edit (EditPuzzleHandler).
  *
@@ -34,13 +36,16 @@ readonly final class PuzzleRecordUpdater
         private PuzzleImageStorage $puzzleImageStorage,
         private ClockInterface $clock,
         private IsPuzzleKeptSecret $isPuzzleKeptSecret,
+        private ArtistResolver $artistResolver,
     ) {
     }
 
     /**
      * @param null|string $proposedImage A change request's proposed image - what PuzzleImageChoice::Proposed uses
      *
-     * @return array{before: array<string, null|string|int|bool|list<array{name: string, language: null|string}>>, after: array<string, null|string|int|bool|list<array{name: string, language: null|string}>>}
+     * @param null|Player $artistsAddedBy Who a typed new artist is credited to (ArtistResolver) - the moderator
+     *
+     * @return array{before: array<string, null|string|int|bool|list<string>|list<array{name: string, language: null|string}>>, after: array<string, null|string|int|bool|list<string>|list<array{name: string, language: null|string}>>}
      *
      * @throws PuzzleChangedMeanwhile The record changed after the form was loaded
      * @throws InvalidPuzzleValues
@@ -57,6 +62,7 @@ readonly final class PuzzleRecordUpdater
         bool $allowSecret = false,
         // What the proposed picture's file carried when uploaded - it comes along (docs/features/upload-image-metadata.md)
         null|UploadedImageMetadata $proposedImageUploadMetadata = null,
+        null|Player $artistsAddedBy = null,
     ): array {
         // A secret competition puzzle is corrected only by an admin before its reveal ($allowSecret) - never approved,
         // never changed through a player's suggestion
@@ -95,12 +101,22 @@ readonly final class PuzzleRecordUpdater
         // Only a growing list can break the cap - a merge may have left more names, editing or removing one must work
         $values->alternativeNames->assertFormLimits(loadedCount: $puzzle->alternativeNames()->count());
 
+        // Ids that exist, names not too long, at most Puzzle::MAX_ARTISTS - nothing is created yet
+        if ($values->artists !== null) {
+            $this->artistResolver->assertResolvable($values->artists);
+        }
+
         // --- validated, now apply ---
 
         $before = self::snapshot($puzzle);
 
         // First of the changes: it refuses a name too long before anything is changed
         $puzzle->changeNames($name, $values->nameLanguage, $values->alternativeNames, $this->clock->now());
+
+        // After the names, which may still refuse: a typed new name becomes an artist here, public at once
+        if ($values->artists !== null) {
+            $puzzle->changeArtists($this->artistResolver->resolve($values->artists, $artistsAddedBy, $this->clock->now()));
+        }
         $puzzle->manufacturer = $manufacturer;
         $puzzle->piecesCount = $values->piecesCount;
         $puzzle->updateProductIdentifiers($values->eans, $values->brandCodes);
@@ -131,9 +147,10 @@ readonly final class PuzzleRecordUpdater
 
     /**
      * The record as the decision log keeps it - the shape the puzzle's history reads back (PuzzleHistoryChange).
-     * Snapshots older than the names list hold a single `alternativeName` string instead of the last two.
+     * Snapshots older than the names list hold a single `alternativeName` string instead of the last two; snapshots
+     * before the artists (2026-12) have no `artistIds` / `artistNames`.
      *
-     * @return array<string, null|string|int|bool|list<array{name: string, language: null|string}>>
+     * @return array<string, null|string|int|bool|list<string>|list<array{name: string, language: null|string}>>
      */
     public static function snapshot(Puzzle $puzzle): array
     {
@@ -148,6 +165,8 @@ readonly final class PuzzleRecordUpdater
             'identificationNumber' => $puzzle->identificationNumber,
             'image' => $puzzle->image,
             'eanAbsent' => $puzzle->isEanAbsent(),
+            'artistIds' => $puzzle->artistIds(),
+            'artistNames' => array_map(static fn (Artist $artist): string => $artist->name, $puzzle->artists()),
         ];
     }
 }

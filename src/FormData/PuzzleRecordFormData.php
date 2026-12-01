@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\FormData;
 
 use SpeedPuzzling\Web\Results\PuzzleChangeRequestOverview;
 use SpeedPuzzling\Web\Results\PuzzleRecord;
+use SpeedPuzzling\Web\Value\ArtistChoices;
 use SpeedPuzzling\Web\Value\PuzzleImageChoice;
 use SpeedPuzzling\Web\Value\PuzzleRecordValues;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
@@ -47,6 +48,14 @@ final class PuzzleRecordFormData
     #[Length(max: 2000)]
     public null|string $note = null;
 
+    /**
+     * The artists in order - ids, or ArtistChoices::NEW_PREFIX + a typed name (ArtistPickerType). Null while the form
+     * has no artists field (the change request review): the puzzle keeps its artists.
+     *
+     * @var null|list<string>
+     */
+    public null|array $artists = null;
+
     public function __construct()
     {
         $this->names = new PuzzleNamesFormData();
@@ -64,6 +73,7 @@ final class PuzzleRecordFormData
         $data->piecesCount = $puzzle->piecesCount;
         $data->loadCodes($puzzle->ean, $puzzle->identificationNumber, currentEan: $puzzle->ean);
         $data->eanAbsent = $puzzle->eanAbsent;
+        $data->artists = $puzzle->artists->ids();
 
         return $data;
     }
@@ -115,6 +125,7 @@ final class PuzzleRecordFormData
             uploadedImage: $this->puzzlePhoto,
             recordVersion: $this->recordVersion,
             eanAbsent: $this->eanAbsent,
+            artists: $this->artists !== null ? ArtistChoices::fromSubmitted($this->artists) : null,
         );
     }
 

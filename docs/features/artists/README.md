@@ -1,0 +1,151 @@
+# Artists
+
+Design of record for the artist/designer of a puzzle's picture - feature request
+[019d3e3f-5fa8-715f-8989-518ecce8e517](https://myspeedpuzzling.com/en/feature-requests/019d3e3f-5fa8-715f-8989-518ecce8e517)
+(61 votes), GitHub issue #513. "The artist/designer name should be another information to be added to the puzzle data.
+I would like to be able to filter by or search for puzzles designed by a specific artist."
+
+Built in six phases, each its own PR, merged and deployed before the next that depends on it. What is built is in
+[STATUS.md](STATUS.md); the as-built summary for every session is `.claude/rules/features/artists.md`.
+
+## Decisions (Jan, 2026-12-01 - binding)
+
+- **Artist = a new catalogue entity; a puzzle has 0..5 artists, in order.** Highly optional: an empty artist input never
+  blocks or warns anywhere.
+- **Everything is free for everybody.**
+- **Existing custom fields:** production (read-only, 2026-12-01, re-counted the day P1 was built) has 2 players with the
+  ready-made "Artist" custom field (`StandardCustomField::Artist`) and 0 values in it. The ready-made Artist field is no
+  longer offered (the enum case stays - a stored key); the two empty fields stay the players' own. The import's Puzzle
+  Tracker `artist` column is not imported: a private value never silently becomes public catalogue data (docs/TODO.md
+  "Artists": offer imported artist values as change proposals).
+- **Add form:** only when adding a **new puzzle**, an optional "Artist" typeahead right under **Brand code**; options
+  loaded remotely, shown as `Name (count)`, most puzzles first (secret puzzles never counted); a typed new name creates
+  the artist.
+- **Existing puzzles: every artist change goes through moderator review** ("Suggest a change" = a normal field-level
+  proposal). Moderators and admins set artists in the direct edit, the approval queue and merge review.
+- **New artist names are public immediately** (Jan overrode "pending"). Protection = a noindex threshold (thin pages
+  noindex and out of the sitemap until they have N non-secret puzzles, like `BrandHubStats::MIN_INDEXABLE_PUZZLES`) +
+  the moderator tools: rename (slug redirect), merge (`ArtistMerger`), delete when unused.
+- **Artist page content:** name, photo, short bio, country, up to 5 links. A player may **claim an existing artist** or
+  **request a brand-new artist page**; an admin approves every claim/request (admin queue, e-mails on decision).
+  Approved players become maintainers (several per artist) and edit the page. A page without puzzles stays noindex.
+- **Profile link both ways:** the artist page shows "On MySpeedPuzzling: <player>", the player header a small "Artist"
+  link - hidden for private profiles and blocked players (`PrivateProfileAccess`, `HiddenPlayers` + canaries).
+- **Public pages:** "For artists" landing page, "Artists" list (A-Z with counts, a name search), artist detail (their
+  puzzles, paginated, pieces filter). Footer links + sitemap.
+- **Puzzle page:** a small, quiet line ("Artist: X, Y", linked from P4) - never a big block. JSON-LD `creator` (Person)
+  through `|json_ld`.
+- **Filters by artist:** `/puzzle`, collections, marketplace, profile results; the global search shows artists as their
+  own group and an artist's name finds their puzzles.
+- **No backfill now.** The data for later is in docs/TODO.md "Artists".
+- API v1: additive `artists: [{id, name}]` on puzzle responses (batch read, no N+1) and an `artist` filter on
+  `/v1/puzzles`. Internal API: `artists` on puzzle create and change-request submit.
+
+## Model
+
+- `artist` - `id` (uuid7), `name` (≤ 120, cleaned: trimmed, inner whitespace one space - `ArtistName::clean()`),
+  `name_key` (`SearchText::fold()` of the cleaned name, **unique**), `slug` (unique, never re-used), `photo`, `bio`
+  (≤ 2000), `country_code`, `links` (jsonb list ≤ 5), `created_at`, `updated_at`, `added_by_player_id` (ON DELETE SET
+  NULL). Every profile column lands in P1, so no later phase changes the table.
+- `puzzle_artist` - `puzzle_id` (FK ON DELETE CASCADE), `artist_id` (FK), `position`; primary key (puzzle, artist),
+  index (artist_id, puzzle_id). Doctrine's single-column FK indexes are left out (both prefixes of an index).
+- `artist_slug_redirect` - `slug` (PK), `artist_id` (ON DELETE CASCADE), `created_at`: the old slug of a renamed artist
+  or of an artist merged away. Never handed out again; artist pages (P4) answer 301 from it.
+
+**Writes.** A puzzle's artists change only through `Puzzle::changeArtists(list<Artist>)` - at most `Puzzle::MAX_ARTISTS`,
+each once; rows of artists that stay are kept and moved (the key is puzzle + artist, and Doctrine inserts before it
+deletes), rows of artists that left are removed (orphan removal), new ones added. For the record only
+`PuzzleRecordUpdater` (moderation) and, from P3, the add form's own step write them. **`ArtistResolver` is the only place
+a typed name becomes an artist**: the artist whose `name_key` is the folded name, else a new artist with a fresh slug
+(`GenerateArtistSlug`, `-2`, `-3`, … for a taken one, redirect slugs taken too). Two steps: `assertResolvable()` checks
+(count, name length, ids that exist) without changing anything, `resolve()` then finds or creates - a refused save
+creates nothing. A whole list is resolved in one call, so two names folding the same, or two new artists slugging the
+same, know of each other before the flush.
+
+**Input contract** (`ArtistChoices`, the same for every form and API): a list of values in order - an existing artist's
+id, or a typed name, either with the picker's prefix `new:` or as plain text (the add form's `puzzle_artists[]`, the
+internal API's names). Empty values are dropped, an id or a folded name sent twice counts once. A UUID-looking value of
+no artist is refused, never made a name.
+
+## Record, history, merges
+
+- `PuzzleRecordValues::$artists` - `null` keeps the artists (a change request's approval, a restored picture, any form
+  without the field); an empty list removes them all.
+- `PuzzleRecordVersion` - the artists' ids in order, **appended only when there are some**: every version of a puzzle
+  without artists is what it was before, so forms open during the deploy stay valid. All five producers pass them the
+  same way (`ofPuzzle()` from the entity; `PuzzleRecord`, `PendingPuzzleApproval`, `PuzzleChangeRequestOverview`,
+  `PuzzleMergeReviewCandidate` from one SQL fragment `PuzzleArtists::sql()`).
+- Snapshots (`PuzzleRecordUpdater::snapshot()`, `PuzzleMergeSnapshotBuilder`) hold `artistIds` + `artistNames`;
+  `PuzzleHistoryChange` shows "Artists" when the ids differ (a renamed artist is the same artist), by the names recorded
+  then. Older snapshots have neither - left out.
+- **Merges** keep every artist of every merged puzzle on the survivor - the survivor's first, each once, at most five.
+  The merged puzzle's rows go with it. **Revert** restores the merged puzzle's artists from the audit (an audit from
+  before the artists has none; an artist merged or deleted since is found by its name, else left out - never created)
+  and the survivor's by the usual before/after/current rule (`kept: artists` when edited since).
+
+## Picker
+
+`artist_picker_controller.js` + `templates/puzzle/_artist_picker.html.twig` (variables `name`, `id`, `selected`, `max`,
+`create`): a TomSelect on a multiple `<select>` that loads `Name (count)` options from `artist_autocomplete`
+(`GET /-/artists/autocomplete?q=`, signed-in players, ≤ 20, folded name contains the folded query, most non-secret
+puzzles first then by name, an empty query = the most common artists; `Cache-Control: private, no-store`). A typed name
+nobody has can be added as `new:<name>`; one the list already has exactly is picked instead. Drag to reorder. The posted
+values are the `<select>`'s own options - a refused form shows each again (`ArtistPickerType` looks up the names of the
+ids). Reusable outside a Symfony form: the `<select>`'s name is whatever the template gives it. In the moderators'
+record forms the card is `artists: true` of `admin/_puzzle_record_fields.html.twig` and `puzzle_record_controller.js`
+marks it like any field ("Your edit", "Undo my edit", the summary).
+
+## Secrets
+
+Artists of a secret puzzle (`hide_until` / `hide_image_until` in the future - `PuzzleArtists::sqlHidden()`, the rule that
+masks codes) are masked wherever codes are masked (`PuzzleOverview`) and never counted (`GetArtists`). Moderators' lists
+show such puzzles only as a count.
+
+## Phases
+
+### P1 - foundation (moderator side)
+Entities + migration, `ArtistResolver`, slugs, `Puzzle::changeArtists()`, record/version/snapshots/history, merges and
+revert, the picker + JSON endpoint, the moderators' direct edit and approval queue, moderator artist tools
+(`/admin/artists`: list with counts, rename with slug redirect, merge, delete unused - access rule above `^/admin`),
+internal API `POST /internal-api/puzzles` `artists`, the quiet line on the puzzle page (plain text), custom field no
+longer offered + import column ignored, docs.
+
+### P2 - "Suggest a change"
+`PuzzleProposalField::Artists` (locks while pending), `PuzzleChangeRequest` proposed/original artists (jsonb
+`[{id|null, name}]` - a new name stays a name until approval; the approving handler creates it through
+`ArtistResolver`, so a rejected proposal leaves nothing behind), `PuzzleProposalChanges`, `GetPendingPuzzleProposals`,
+`nothingLeftToApply`, `PuzzleChangeRequestOverview`, review card, `ApprovePuzzleChangeRequestHandler` (`reviewedValues`
++ `proposedValues`), outdated-request detection, internal API submit + `selectedFields`, **`ArtistMerger` repoints the
+proposals' artist ids**. The field in `_propose_changes_form.html.twig` with the picker.
+
+### P3 - add form (highest care - the add-result form must never break)
+`AddPuzzleSolvingTime`/`AddPuzzleTracking`/`AddPuzzle` + handlers + `PuzzleAddFormType` untouched. Plain inputs
+`puzzle_artists[]` inside the `newPuzzle` block under Brand code, the picker loads remotely (no statement more on the add
+page). Saved by its own step as the controller's last step on both paths, like `AddFormCustomFields::saveSubmitted()`:
+message `SetNewPuzzleArtists` (`SerializedByLock` on the record version key), applies only while the puzzle is
+unapproved, added by this player and still has no artists; never throws; kill switch `ARTISTS_IN_ADD_FORM`. Browser walk
+before merge.
+
+### P4 - public pages
+Routes in 6 locales: `artists` (A-Z, counts, name search), `artist_detail` `/{slug}` (+ `/page/{n}`, pieces filter,
+noindex below the threshold, slug-redirect subscriber 301 from `artist_slug_redirect`), `for_artists` landing. Secret
+puzzles hidden entirely. The puzzle page line becomes links; JSON-LD `creator`; footer links; sitemap.
+
+### P5 - filters, search, API
+`/puzzle`, collection-like lists, marketplace, profile results (semi-join `puzzle.id IN (SELECT puzzle_id FROM
+puzzle_artist WHERE artist_id = :artist)`), global search artist group + an artist-name tier of the puzzle text search
+(semi-join on `artist.name_key`, no change of the search key format, no `SearchText::VERSION` bump), API v1 `artists` +
+`artist` filter.
+
+### P6 - claims + self-service profile
+`artist_maintainer` + `artist_claim`, "This is me" / "Request your artist page", admin queue `/admin/artist-claims` with
+e-mails (6 locales), maintainer edit page (photo, bio, country, links ≤ 5), profile link both ways with
+`PrivateProfileAccess` / `HiddenPlayers` + canaries.
+
+## Cross-phase rules
+
+CLAUDE.md conventions (CQRS, persist-only repositories, `Uuid::uuid7()`, `ClockInterface`, single-action controllers,
+`ResetInterface` for state, `'exception' => $e`); every new translation key in all 6 locales in the same PR; messages
+changing a puzzle are `SerializedByLock` on `PuzzleRecordVersion::lockKey()` (the moderators' artist tools on
+`ArtistName::LOCK_KEY`); PR body `Part of #513` (the last one `Closes #513`) + the feature request link + a test plan;
+no Claude attribution in this flow.

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Message;
 
 use SpeedPuzzling\Web\Services\MessengerMiddleware\SerializedByLock;
+use SpeedPuzzling\Web\Value\ArtistChoices;
 use SpeedPuzzling\Web\Value\BrandCodeList;
 use SpeedPuzzling\Web\Value\EanList;
 use SpeedPuzzling\Web\Value\PuzzleApprovalBrandChoice;
@@ -39,6 +40,8 @@ readonly final class ApprovePuzzle implements SerializedByLock
         public null|string $recordVersion = null,
         // "The box has no barcode (EAN)" - null keeps it as it is
         public null|bool $eanAbsent = null,
+        // The artists as approved, in order (docs/features/artists/README.md) - null keeps them as they are
+        public null|ArtistChoices $artists = null,
     ) {
     }
 

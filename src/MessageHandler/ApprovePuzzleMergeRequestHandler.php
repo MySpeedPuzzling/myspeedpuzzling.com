@@ -409,6 +409,16 @@ readonly final class ApprovePuzzleMergeRequestHandler
             if ($survivorPuzzle->manufacturer === null && $puzzleToMerge->manufacturer !== null) {
                 $survivorPuzzle->manufacturer = $puzzleToMerge->manufacturer;
             }
+
+            // Every artist of both, the survivor's first, each once - up to Puzzle::MAX_ARTISTS; the merged puzzle's
+            // rows go with it (docs/features/artists/README.md)
+            $artists = [];
+
+            foreach ([...$survivorPuzzle->artists(), ...$puzzleToMerge->artists()] as $artist) {
+                $artists[strtolower($artist->id->toString())] ??= $artist;
+            }
+
+            $survivorPuzzle->changeArtists(array_slice(array_values($artists), 0, Puzzle::MAX_ARTISTS));
         }
     }
 

@@ -9,6 +9,7 @@ use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Results\BrandSuggestion;
 use SpeedPuzzling\Web\Results\PendingPuzzleApproval;
+use SpeedPuzzling\Web\Value\PuzzleArtists;
 use SpeedPuzzling\Web\Results\PuzzleDuplicateCandidate;
 use SpeedPuzzling\Web\Value\PuzzleSecrecy;
 
@@ -219,9 +220,13 @@ SQL,
 
     private static function pendingSelect(): string
     {
+        // The artists in order - their ids are part of the record version (PuzzleRecordVersion)
+        $artists = PuzzleArtists::sql('p.id');
+
         return <<<SQL
 SELECT
     p.id AS puzzle_id,
+    {$artists} AS artists,
     p.name AS puzzle_name,
     p.name_language,
     p.alternative_names,

@@ -12,6 +12,8 @@ import { clearPhoto, hasPhoto } from '../photo_drop_area.js';
 // its language in order, data-current / data-proposed hold the names as JSON ({name, nameLanguage, alternativeNames}).
 // A code card (data-codes - the EANs, the brand codes) has one input per code (optional_rows_controller.js): its value
 // is the codes typed, in order, data-current / data-proposed hold them as a JSON list.
+// The artists' card (data-artists - artist_picker_controller.js) holds a multiple <select>: its value is the picked
+// values in order, data-current holds the artists as JSON [{value, text}].
 export default class extends Controller {
     static targets = ['field', 'summary'];
     static values = {
@@ -181,6 +183,13 @@ export default class extends Controller {
             return this.codesKey(Array.from(field.querySelectorAll('[data-optional-rows-target="row"] input')).map((input) => input.value));
         }
 
+        if (this.isArtists(field)) {
+            const select = field.querySelector('select[multiple]');
+            const values = select.tomselect ? select.tomselect.items : Array.from(select.selectedOptions).map((option) => option.value);
+
+            return JSON.stringify(values);
+        }
+
         if (this.uploadOf(field)) {
             return this.hasUpload(field) ? 'upload' : this.checkedImage(field);
         }
@@ -208,6 +217,11 @@ export default class extends Controller {
             return this.codesKey(JSON.parse(value || '[]'));
         }
 
+        // The artists' card holds [{value, text}] - compared by the values in order
+        if (this.isArtists(field)) {
+            return JSON.stringify(JSON.parse(value || '[]').map((artist) => artist.value));
+        }
+
         return this.isNames(field) ? this.namesKey(JSON.parse(value || '{}')) : (value || '').trim();
     }
 
@@ -220,6 +234,12 @@ export default class extends Controller {
 
         if (this.isCodes(field)) {
             this.application.getControllerForElementAndIdentifier(field, 'optional-rows')?.load(JSON.parse(value || '[]'));
+            return;
+        }
+
+        if (this.isArtists(field)) {
+            const picker = field.querySelector('[data-controller~="artist-picker"]');
+            this.application.getControllerForElementAndIdentifier(picker, 'artist-picker')?.load(JSON.parse(value || '[]'));
             return;
         }
 
@@ -252,6 +272,11 @@ export default class extends Controller {
 
     isCodes(field) {
         return 'codes' in field.dataset;
+    }
+
+    // The artists (artist_picker_controller.js): data-current / data-proposed hold [{value, text}] as JSON
+    isArtists(field) {
+        return 'artists' in field.dataset;
     }
 
     // One string for comparing code lists: trimmed, empty inputs left out - like the server saves them

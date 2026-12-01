@@ -243,6 +243,18 @@ PLAYER_REGULAR blocks PLAYER_PRIVATE (`UserBlockFixture`).
 | `MANUFACTURER_TREFL` | Trefl | Yes | PLAYER_ADMIN |
 | `MANUFACTURER_UNAPPROVED` | Unknown Brand | No | PLAYER_REGULAR |
 
+## Artists (`ArtistFixture`)
+
+Made-up names only - never real people (docs/features/artists/README.md).
+
+| Const | Name | Slug | Puzzles |
+|-------|------|------|---------|
+| `ARTIST_CLARA` | Clara Brushwood | clara-brushwood | PUZZLE_4000 (first) |
+| `ARTIST_MILO` | Milo Inkwell | milo-inkwell | PUZZLE_4000 (second) |
+| `ARTIST_ONDREJ` | Ondřej Paletka | ondrej-paletka | none (delete, accent folding; added by nobody) |
+
+PUZZLE_4000's record version and snapshots therefore carry its two artists; every other puzzle has none.
+
 ## Competitions
 
 ### Standalone Competitions

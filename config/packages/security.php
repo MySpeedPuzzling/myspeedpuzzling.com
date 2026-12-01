@@ -276,6 +276,12 @@ return App::config([
                 'path' => '^/admin/box-text-mismatches',
                 'roles' => [PuzzleModerationVoter::PUZZLE_MODERATION_ACCESS],
             ],
+            // The artists (docs/features/artists/README.md "Moderator tools") - list, rename, merge, delete for admins
+            // and moderators. Must stay above ^/admin as well.
+            [
+                'path' => '^/admin/artists',
+                'roles' => [PuzzleModerationVoter::PUZZLE_MODERATION_ACCESS],
+            ],
             // The time verification queue (docs/features/suspicious-time-review.md) - admins and moderators.
             // Must stay above ^/admin as well.
             [

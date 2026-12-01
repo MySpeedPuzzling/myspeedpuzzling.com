@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Entity;
 
 use DateTimeImmutable;
+use Doctrine\Common\Collections\ArrayCollection;
+use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping\Column;
 use Doctrine\ORM\Mapping\Entity;
@@ -12,6 +14,8 @@ use Doctrine\ORM\Mapping\Id;
 use Doctrine\ORM\Mapping\Index;
 use Doctrine\ORM\Mapping\JoinColumn;
 use Doctrine\ORM\Mapping\ManyToOne;
+use Doctrine\ORM\Mapping\OneToMany;
+use Doctrine\ORM\Mapping\OrderBy;
 use JetBrains\PhpStorm\Immutable;
 use Ramsey\Uuid\Doctrine\UuidType;
 use Ramsey\Uuid\UuidInterface;
@@ -29,6 +33,9 @@ use SpeedPuzzling\Web\Value\UploadedImageMetadata;
 #[Index(columns: ['ean'])]
 class Puzzle
 {
+    // A picture is rarely by more than one or two people - a longer list is a mistake (docs/features/artists/README.md)
+    public const int MAX_ARTISTS = 5;
+
     /**
      * The other names, in order: [{name, language}] - read them as alternativeNames(), change them with changeNames()
      *
@@ -88,6 +95,18 @@ class Puzzle
     public null|array $imageUploadMetadata = null;
 
     /**
+     * The artists of the picture, in order (docs/features/artists/README.md) - read them as artists(), change them
+     * with changeArtists(). Loaded only when read; a removed puzzle takes its rows along (orphan removal, and the
+     * foreign key cascades for a puzzle deleted by SQL).
+     *
+     * @var Collection<int, PuzzleArtist>
+     */
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[OneToMany(targetEntity: PuzzleArtist::class, mappedBy: 'puzzle', cascade: ['persist'], orphanRemoval: true)]
+    #[OrderBy(['position' => 'ASC'])]
+    private Collection $puzzleArtists;
+
+    /**
      * @throws InvalidPuzzleValues
      */
     public function __construct(
@@ -136,6 +155,7 @@ class Puzzle
         null|string $nameLanguage = null,
         null|UploadedImageMetadata $imageUploadMetadata = null,
     ) {
+        $this->puzzleArtists = new ArrayCollection();
         $this->imageUploadMetadata = $image !== null ? $imageUploadMetadata?->toArray() : null;
         $this->applyNames($name, $nameLanguage, $alternativeNames);
         $this->updateProductIdentifiers($eans ?? EanList::fromStored(null), $brandCodes ?? BrandCodeList::fromStored(null));
@@ -154,6 +174,69 @@ class Puzzle
     public function brandCodes(): BrandCodeList
     {
         return BrandCodeList::fromStored($this->identificationNumber);
+    }
+
+    /**
+     * @return list<Artist>
+     */
+    public function artists(): array
+    {
+        $rows = $this->puzzleArtists->toArray();
+        usort($rows, static fn (PuzzleArtist $a, PuzzleArtist $b): int => $a->position <=> $b->position);
+
+        return array_map(static fn (PuzzleArtist $row): Artist => $row->artist, $rows);
+    }
+
+    /**
+     * @return list<string> The artists' ids in order, lower case - what the record version and the snapshots hold
+     */
+    public function artistIds(): array
+    {
+        return array_map(static fn (Artist $artist): string => strtolower($artist->id->toString()), $this->artists());
+    }
+
+    /**
+     * The only way a puzzle's artists change: the list as it should be, in order - at most MAX_ARTISTS, each once.
+     * Rows of artists that stay are kept and only moved (the key is puzzle + artist: removing and adding the same
+     * pair in one flush would insert before it deletes), rows of artists that left are removed, new ones added.
+     *
+     * @param list<Artist> $artists
+     *
+     * @throws InvalidPuzzleValues More than MAX_ARTISTS - nothing is changed then
+     */
+    public function changeArtists(array $artists): void
+    {
+        $unique = [];
+
+        foreach ($artists as $artist) {
+            $unique[strtolower($artist->id->toString())] = $artist;
+        }
+
+        if (count($unique) > self::MAX_ARTISTS) {
+            throw new InvalidPuzzleValues(sprintf('A puzzle can have at most %d artists.', self::MAX_ARTISTS));
+        }
+
+        $positions = array_flip(array_keys($unique));
+
+        foreach ($this->puzzleArtists->toArray() as $row) {
+            $key = strtolower($row->artist->id->toString());
+
+            if (array_key_exists($key, $positions) === false) {
+                $this->puzzleArtists->removeElement($row);
+
+                continue;
+            }
+
+            if ($row->position !== $positions[$key]) {
+                $row->moveTo($positions[$key]);
+            }
+
+            unset($unique[$key]);
+        }
+
+        foreach ($unique as $key => $artist) {
+            $this->puzzleArtists->add(new PuzzleArtist($this, $artist, $positions[$key]));
+        }
     }
 
     public function isEanAbsent(): bool

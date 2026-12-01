@@ -35,6 +35,7 @@ final class ApprovePuzzleFormType extends AbstractType
     {
         PuzzleRecordFormType::addNamesEditor($builder);
         PuzzleRecordFormType::addRecordFields($builder);
+        PuzzleRecordFormType::addArtists($builder);
 
         // Only approved brands can take the puzzle (ApprovePuzzleHandler) - the likely ones first.
         // Keyed by id: two brands of the same name must not swallow each other as label keys

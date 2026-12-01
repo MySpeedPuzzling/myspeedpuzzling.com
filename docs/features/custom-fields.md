@@ -78,7 +78,12 @@ it while archived restores it with its id (and so its values).
 |---|---|
 | results and collection puzzles | Private notes, My tags, How I liked it (rating) |
 | results only | What to work on, How hard it felt (rating), Started on (date) |
-| collection puzzles only | Condition, Missing pieces, Bought on, Bought from, Price paid, Where it is, Copies, Artist, Year of release, Material, Quality (rating) |
+| collection puzzles only | Condition, Missing pieces, Bought on, Bought from, Price paid, Where it is, Copies, Year of release, Material, Quality (rating) |
+
+**Artist is no longer offered** (2026-12-01): the artist is catalogue data now (`docs/features/artists/README.md`). The
+case `StandardCustomField::Artist` stays (a stored key) and the two players who added the field keep it as their own -
+with its label, values and archive - but `StandardCustomField::offered()` leaves it out of the manage page, the direct
+add URL answers 404 and the import neither offers it as a column choice nor guesses it from a header.
 
 How I liked it, How hard it felt, Quality and Started on came with 1b - what another puzzle app's export carries
 (`docs/features/data-import/research.md`). **"Sold for" is not offered yet** (decided in the review of 1b): a puzzle

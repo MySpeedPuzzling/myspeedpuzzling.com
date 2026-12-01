@@ -95,7 +95,8 @@ readonly final class ApprovePuzzleHandler
             uploadedImage: $message->uploadedImage,
             recordVersion: $message->recordVersion,
             eanAbsent: $message->eanAbsent,
-        ));
+            artists: $message->artists,
+        ), artistsAddedBy: $reviewer);
         $name = $puzzle->name;
 
         if ($message->brandChoice === PuzzleApprovalBrandChoice::Approve && $currentBrand !== null) {

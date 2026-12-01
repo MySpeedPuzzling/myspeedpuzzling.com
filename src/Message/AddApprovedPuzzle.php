@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Message;
 
 use Ramsey\Uuid\UuidInterface;
+use SpeedPuzzling\Web\Value\ArtistChoices;
 use SpeedPuzzling\Web\Value\BrandCodeList;
 use SpeedPuzzling\Web\Value\EanList;
 use SpeedPuzzling\Web\Value\PuzzleNames;
@@ -30,6 +31,8 @@ readonly final class AddApprovedPuzzle
         // The main title's language when the box has no English title - null = English, or not known
         public null|string $nameLanguage = null,
         public PuzzleNames $alternativeNames = new PuzzleNames(),
+        // The artists' names in order - existing ones found by name, new ones created (ArtistResolver)
+        public ArtistChoices $artists = new ArtistChoices(),
     ) {
     }
 }

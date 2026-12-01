@@ -87,7 +87,7 @@ final class CustomFieldsPageTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertCount(0, $crawler->filter('[data-testid="custom-field"]'));
-        self::assertCount(count(StandardCustomField::cases()), $crawler->filter('[data-testid="ready-made-field"]'));
+        self::assertCount(count(StandardCustomField::offered()), $crawler->filter('[data-testid="ready-made-field"]'));
         // Each says where it is filled in - a field for collection puzzles is as usable as one for results
         self::assertStringContainsString('Collection puzzles', $crawler->filter('[data-testid="ready-made-field"][action$="/ready-made/condition"]')->text());
         self::assertStringNotContainsString('Collection puzzles', $crawler->filter('[data-testid="ready-made-field"][action$="/ready-made/what_to_work_on"]')->text());

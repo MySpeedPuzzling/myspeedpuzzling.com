@@ -1,0 +1,80 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Artist - {{ artist.name }}{% endblock %}
+
+{% block content %}
+    <a class="btn btn-link px-0 mb-2" href="{{ path('admin_artists') }}"><i class="bi bi-arrow-left me-1"></i> Artists</a>
+
+    <h1 class="h3 mb-1 text-break">{{ artist.name }}</h1>
+    <p class="text-muted small mb-4">
+        {{ artist.puzzlesCount }} {{ artist.puzzlesCount == 1 ? 'puzzle' : 'puzzles' }}
+        {% if artist.allPuzzlesCount > artist.puzzlesCount %}
+            + {{ artist.allPuzzlesCount - artist.puzzlesCount }} kept secret
+        {% endif %}
+        &bull; slug <code>{{ artist.slug }}</code>
+    </p>
+
+    <div class="row g-4">
+        <div class="col-lg-6">
+            <div class="border rounded-3 p-3 mb-3 shadow-sm">
+                <h2 class="h6">Rename</h2>
+                <p class="small text-muted">Fix the spelling. A name another artist has already is refused - merge into that one instead. The old address redirects to the new one.</p>
+                <form method="post" action="{{ path('admin_artist_rename', {artistId: artist.id}) }}" class="d-flex flex-wrap gap-2">
+                    <input type="hidden" name="_token" value="{{ csrf_token('artist-' ~ artist.id) }}">
+                    <label class="visually-hidden" for="artist-name">Name</label>
+                    <input type="text" id="artist-name" name="name" value="{{ artist.name }}" maxlength="{{ constant('SpeedPuzzling\\Web\\Entity\\Artist::MAX_NAME_LENGTH') }}" required class="form-control flex-grow-1 w-auto">
+                    <button type="submit" class="btn btn-primary">Rename</button>
+                </form>
+            </div>
+
+            <div class="border rounded-3 p-3 mb-3 shadow-sm">
+                <h2 class="h6">Merge into another artist</h2>
+                <p class="small text-muted">The same person under another name or spelling: every puzzle gets the other artist instead, this artist is deleted and its address redirects there.</p>
+                <form method="post" action="{{ path('admin_artist_merge', {artistId: artist.id}) }}" data-turbo-confirm="Merge {{ artist.name }} into the artist you picked? This cannot be undone.">
+                    <input type="hidden" name="_token" value="{{ csrf_token('artist-' ~ artist.id) }}">
+                    <label class="form-label small" for="artist-merge-into">Merge into</label>
+                    <div class="mb-2">
+                        {{ include('puzzle/_artist_picker.html.twig', {
+                            name: 'into',
+                            id: 'artist-merge-into',
+                            selected: [],
+                            max: 1,
+                            create: false,
+                        }, with_context = false) }}
+                    </div>
+                    <button type="submit" class="btn btn-warning">Merge</button>
+                </form>
+            </div>
+
+            <div class="border rounded-3 p-3 mb-3 shadow-sm">
+                <h2 class="h6">Delete</h2>
+                {% if artist.allPuzzlesCount > 0 %}
+                    <p class="small text-muted mb-0">Only an artist no puzzle has can be deleted - merge this one into the right artist instead.</p>
+                {% else %}
+                    <p class="small text-muted">No puzzle has this artist.</p>
+                    <form method="post" action="{{ path('admin_artist_delete', {artistId: artist.id}) }}" data-turbo-confirm="Delete {{ artist.name }}?">
+                        <input type="hidden" name="_token" value="{{ csrf_token('artist-' ~ artist.id) }}">
+                        <button type="submit" class="btn btn-outline-danger">Delete</button>
+                    </form>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="col-lg-6">
+            <h2 class="h6">Puzzles</h2>
+            {% if puzzles is empty %}
+                <p class="text-muted small">None{{ artist.allPuzzlesCount > 0 ? ' that is not kept secret' }}.</p>
+            {% else %}
+                <ul class="list-unstyled small">
+                    {% for puzzle in puzzles %}
+                        <li class="mb-1">
+                            <a href="{{ path('puzzle_detail', {puzzleId: puzzle.puzzleId}) }}">{{ puzzle.name }}</a>
+                            <span class="text-muted">- {{ puzzle.manufacturerName ?? 'No brand' }}, {{ puzzle.piecesCount }} pieces</span>
+                            <a class="ms-1" href="{{ path('admin_edit_puzzle', {puzzleId: puzzle.puzzleId, return: path('admin_artist_detail', {artistId: artist.id})}) }}">Edit</a>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+        </div>
+    </div>
+{% endblock %}

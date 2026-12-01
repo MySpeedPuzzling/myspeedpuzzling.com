@@ -79,10 +79,11 @@ final class ColumnRecogniserTest extends TestCase
         $columns = $kit->analyser->analyse($sheet)->mapping->columns;
 
         self::assertSame(
-            [ImportField::PuzzleName, ImportField::Brand, ImportField::Pieces, ImportField::Status, ImportField::ReadyMadeField, null],
+            [ImportField::PuzzleName, ImportField::Brand, ImportField::Pieces, ImportField::Status, null, null],
             array_map(static fn (MappedColumn $column): null|ImportField => $column->field, $columns),
         );
-        self::assertSame(StandardCustomField::Artist, $columns[4]->readyMade);
+        // The artist is catalogue data now (docs/features/artists/README.md) - no field of ours takes the column
+        self::assertNull($columns[4]->readyMade);
     }
 
     public function testAHeaderTwoFieldsShareIsDecidedByTheValues(): void

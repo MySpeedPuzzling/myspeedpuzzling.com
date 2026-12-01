@@ -56,7 +56,7 @@ final class KnownExportLayoutTest extends TestCase
                 'ID' => 'source_row_id', 'Name' => 'puzzle_name', 'Brand' => 'brand', 'Number of elements' => 'pieces', 'Status' => 'status', 'Time' => 'time',
                 'Creation date' => null, 'Start date' => 'started_on', 'End date' => 'solved_on', 'Satisfaction' => 'how_i_liked_it', 'Difficulty' => 'how_hard_it_felt',
                 'Quality' => 'quality', 'Price' => 'price_paid', 'Sell price' => null, 'Missing pieces' => 'missing_pieces', 'Place of purchase' => 'bought_from',
-                'Artist' => 'artist', 'Puzzle type' => 'condition', 'Bar code' => 'barcode', 'Tags' => 'my_tags', 'Notes' => 'private_notes', 'Picture id' => null,
+                'Artist' => null, 'Puzzle type' => 'condition', 'Bar code' => 'barcode', 'Tags' => 'my_tags', 'Notes' => 'private_notes', 'Picture id' => null,
                 'Picture URL' => 'picture_url',
             ],
             $byHeader,

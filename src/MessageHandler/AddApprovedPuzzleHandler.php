@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Exceptions\ManufacturerNotFound;
 use SpeedPuzzling\Web\Exceptions\PlayerNotFound;
 use SpeedPuzzling\Web\Message\AddApprovedPuzzle;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
+use SpeedPuzzling\Web\Services\ArtistResolver;
 use SpeedPuzzling\Web\Services\ManufacturerResolver;
 use SpeedPuzzling\Web\Services\PuzzleModerationDecisionRecorder;
 use SpeedPuzzling\Web\Value\MergeDecisionSource;
@@ -27,6 +28,7 @@ readonly final class AddApprovedPuzzleHandler
         private ManufacturerResolver $manufacturerResolver,
         private PuzzleModerationDecisionRecorder $puzzleModerationDecisionRecorder,
         private ClockInterface $clock,
+        private ArtistResolver $artistResolver,
     ) {
     }
 
@@ -38,6 +40,9 @@ readonly final class AddApprovedPuzzleHandler
     {
         $reviewer = $this->playerRepository->get($message->reviewerId);
         $now = $this->clock->now();
+
+        // Checked before anything is created
+        $this->artistResolver->assertResolvable($message->artists);
 
         // The same brand rule as the add form: an id, or a typed name found among every brand, else a new brand
         $manufacturer = $this->manufacturerResolver->resolve($message->brand, $reviewer, $now);
@@ -56,6 +61,7 @@ readonly final class AddApprovedPuzzleHandler
             nameLanguage: $message->nameLanguage,
         );
         $puzzle->approve($reviewer, $now);
+        $puzzle->changeArtists($this->artistResolver->resolve($message->artists, $reviewer, $now));
 
         $this->entityManager->persist($puzzle);
 

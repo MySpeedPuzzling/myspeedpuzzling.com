@@ -48,6 +48,11 @@ final class AddReadyMadeCustomFieldController extends AbstractController
 
         $standard = StandardCustomField::tryFrom($key) ?? throw $this->createNotFoundException();
 
+        // Kept for the players who have it, never added again (the artist is catalogue data now)
+        if ($standard->isOffered() === false) {
+            throw $this->createNotFoundException();
+        }
+
         $player = $this->retrieveLoggedUserProfile->getProfile();
         assert($player !== null);
 

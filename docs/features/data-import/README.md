@@ -724,6 +724,10 @@ anyone to re-enter anything.
 | Started on | results | date | file 4 | solves that took several days |
 | Sold for (**not offered yet** - a puzzle marked as sold leaves the collections and its item's values go with it; first the values must travel onto the sold/swapped history) | collection items | number | file 4 | - |
 
+**Artist is no longer offered (2026-12-01)**: the artist became catalogue data (`docs/features/artists/README.md`) -
+the Puzzle Tracker column is not imported, an "Artist" header is no field of ours, and imported values are a later
+change-proposal source (docs/TODO.md "Artists").
+
 Artist, year and material are facts about the puzzle, not about one player's copy. They are stored privately like
 every custom value; nothing is copied into the shared catalogue from an import. What the import gives us is the
 **count**: how many players say the same artist for the same puzzle - the evidence for a catalogue attribute and for

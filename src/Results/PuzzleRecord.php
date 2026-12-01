@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Results;
 
 use DateTimeImmutable;
+use SpeedPuzzling\Web\Value\PuzzleArtists;
 use SpeedPuzzling\Web\Value\PuzzleNames;
 use SpeedPuzzling\Web\Value\PuzzleRecordVersion;
 
@@ -36,6 +37,8 @@ readonly final class PuzzleRecord
         public null|DateTimeImmutable $hideImageUntil,
         // "No barcode on the box" confirmed (Puzzle::$eanAbsentConfirmedAt)
         public bool $eanAbsent = false,
+        // The artists in order (docs/features/artists/README.md)
+        public PuzzleArtists $artists = new PuzzleArtists(),
     ) {
     }
 
@@ -71,6 +74,7 @@ readonly final class PuzzleRecord
             hideUntil: is_string($row['hide_until']) ? new DateTimeImmutable($row['hide_until']) : null,
             hideImageUntil: is_string($row['hide_image_until']) ? new DateTimeImmutable($row['hide_image_until']) : null,
             eanAbsent: ($row['ean_absent'] ?? false) === true,
+            artists: PuzzleArtists::fromJson($row['artists'] ?? null),
         );
     }
 
@@ -89,6 +93,7 @@ readonly final class PuzzleRecord
             identificationNumber: $this->identificationNumber,
             image: $this->image,
             eanAbsent: $this->eanAbsent,
+            artistIds: $this->artists->ids(),
         );
     }
 }

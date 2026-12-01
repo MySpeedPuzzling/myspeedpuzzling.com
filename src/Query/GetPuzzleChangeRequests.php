@@ -9,6 +9,7 @@ use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Results\PuzzleChangeRequestOverview;
 use SpeedPuzzling\Web\Value\PuzzleChangeRequestFilter;
 use SpeedPuzzling\Web\Value\PuzzleReportStatus;
+use SpeedPuzzling\Web\Value\PuzzleArtists;
 use SpeedPuzzling\Web\Value\PuzzleSecrecy;
 
 readonly final class GetPuzzleChangeRequests
@@ -238,6 +239,8 @@ SQL,
     {
         // Admins correct a secret competition puzzle before its reveal; moderators never see it (PuzzleSecrecy)
         $notSecret = $includeSecret ? 'true' : PuzzleSecrecy::sqlNotSecret('p');
+        // The puzzle's artists in order - their ids are part of the record version (PuzzleRecordVersion)
+        $artists = PuzzleArtists::sql('p.id');
         $query = <<<SQL
 SELECT
     pcr.id,
@@ -278,6 +281,7 @@ SELECT
     p.ean as puzzle_ean,
     p.identification_number as puzzle_identification_number,
     p.ean_absent_confirmed_at IS NOT NULL AS puzzle_ean_absent,
+    {$artists} AS puzzle_artists,
     CASE WHEN p.hide_image_until IS NOT NULL AND p.hide_image_until > :now::timestamp THEN NULL ELSE p.image END AS puzzle_image,
     CASE WHEN p.hide_image_until IS NOT NULL AND p.hide_image_until > :now::timestamp THEN NULL ELSE p.image_ratio END AS puzzle_image_ratio,
     p.image AS puzzle_record_image,
@@ -339,6 +343,8 @@ SQL;
         ];
         $filterCondition = self::filterCondition($filter, $parameters);
         $imageCondition = $onlyWithProposedImage ? 'AND pcr.proposed_image IS NOT NULL' : '';
+        // The puzzle's artists in order - their ids are part of the record version (PuzzleRecordVersion)
+        $artists = PuzzleArtists::sql('p.id');
         $page = '';
 
         if ($limit !== null) {
@@ -387,6 +393,7 @@ SELECT
     p.ean as puzzle_ean,
     p.identification_number as puzzle_identification_number,
     p.ean_absent_confirmed_at IS NOT NULL AS puzzle_ean_absent,
+    {$artists} AS puzzle_artists,
     CASE WHEN p.hide_image_until IS NOT NULL AND p.hide_image_until > :now::timestamp THEN NULL ELSE p.image END AS puzzle_image,
     CASE WHEN p.hide_image_until IS NOT NULL AND p.hide_image_until > :now::timestamp THEN NULL ELSE p.image_ratio END AS puzzle_image_ratio,
     p.image AS puzzle_record_image,

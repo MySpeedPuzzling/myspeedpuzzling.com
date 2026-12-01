@@ -51,7 +51,6 @@ final class HeaderMatcherTest extends TestCase
         yield 'app: Quality' => ['Quality', $readyMade, StandardCustomField::Quality];
         yield 'app: Price' => ['Price', $readyMade, StandardCustomField::PricePaid];
         yield 'app: Missing pieces' => ['Missing pieces', $readyMade, StandardCustomField::MissingPieces];
-        yield 'app: Artist' => ['Artist', $readyMade, StandardCustomField::Artist];
         yield 'app: Place of purchase' => ['Place of purchase', $readyMade, StandardCustomField::BoughtFrom];
         yield 'app: Bar code' => ['Bar code', ImportField::Barcode];
         yield 'app: Tags' => ['Tags', $readyMade, StandardCustomField::MyTags];
@@ -75,7 +74,6 @@ final class HeaderMatcherTest extends TestCase
         yield 'sheet: Pieces per minute' => ['Pieces per minute', ImportField::Computed];
         yield 'sheet: In top percentage' => ['In top percentage', ImportField::Computed];
         yield 'sheet: Got rid of' => ['Got rid of', ImportField::NotOwned];
-        yield 'sheet: Artist' => ['Artist', $readyMade, StandardCustomField::Artist];
         yield 'sheet: Condition' => ['Condition', $readyMade, StandardCustomField::Condition];
         yield 'sheet: Material' => ['Material', $readyMade, StandardCustomField::Material];
 
@@ -181,7 +179,6 @@ final class HeaderMatcherTest extends TestCase
         yield 'de: Status' => ['Status', ImportField::Status];
         yield 'de: Versuch' => ['Versuch', ImportField::AttemptNumber];
         yield 'de: Artikelnummer' => ['Artikelnummer', ImportField::BrandCode];
-        yield 'de: Künstler' => ['Künstler', $readyMade, StandardCustomField::Artist];
         yield 'de: Größe' => ['Größe', ImportField::Pieces];
 
         // Spanish
@@ -255,7 +252,6 @@ final class HeaderMatcherTest extends TestCase
         yield 'file 3: the placing at a competition' => ['Placing if used at comp', ImportField::Computed];
         yield 'a brand with more words' => ['Puzzle brand name', ImportField::Brand];
         yield 'a barcode with more words' => ['Barcode number', ImportField::Barcode];
-        yield 'an artist\'s name is the artist, not the puzzle\'s name' => ['Artist name', ImportField::ReadyMadeField, StandardCustomField::Artist];
         yield 'ja: a word inside a longer header' => ['パズルのタイトル一覧', ImportField::PuzzleName];
         yield 'a percentage of something' => ['Share in %', ImportField::Computed];
     }
@@ -457,16 +453,28 @@ final class HeaderMatcherTest extends TestCase
         yield 'Pieces per minute' => ['Pieces per minute', ImportField::Computed];
         yield 'de: Legezeit' => ['Legezeit', ImportField::Time];
         yield 'fr: chrono' => ['Chrono', ImportField::Time];
-        yield 'de: Künstler' => ['Künstler', ImportField::ReadyMadeField, StandardCustomField::Artist];
-        yield 'de: Kuenstler, typed without the umlaut' => ['Kuenstler', ImportField::ReadyMadeField, StandardCustomField::Artist];
         yield 'de: Stueck is no word, Strichcode is' => ['Strichcode', ImportField::Barcode];
         yield 'ja: JANコード' => ['JANコード', ImportField::Barcode];
         yield 'Missing pieces' => ['Missing pieces', ImportField::ReadyMadeField, StandardCustomField::MissingPieces];
     }
 
+    /**
+     * The artist is catalogue data (docs/features/artists/README.md): an artist column is no field of ours - never the
+     * ready-made field, which is no longer offered, and never the puzzle's name
+     */
+    public function testAnArtistColumnIsNoFieldOfOurs(): void
+    {
+        foreach (['Artist', 'Artist name', 'Künstler', 'Kuenstler'] as $header) {
+            $guesses = (new HeaderMatcher())->guess($header);
+
+            self::assertNotContains(StandardCustomField::Artist, array_map(static fn (FieldGuess $guess): null|StandardCustomField => $guess->readyMadeField, $guesses), $header);
+            self::assertNotContains(ImportField::PuzzleName, array_map(static fn (FieldGuess $guess): ImportField => $guess->field, $guesses), $header);
+        }
+    }
+
     public function testAHeldWordIsNeverSure(): void
     {
-        foreach (['Artist name', 'Diff between previous best attempt', 'Puzzle brand name', 'Share in %'] as $header) {
+        foreach (['Diff between previous best attempt', 'Puzzle brand name', 'Share in %'] as $header) {
             $guesses = (new HeaderMatcher())->guess($header);
 
             self::assertNotSame([], $guesses, $header);
@@ -555,7 +563,7 @@ final class HeaderMatcherTest extends TestCase
             }
         }
 
-        foreach (StandardCustomField::cases() as $readyMade) {
+        foreach (StandardCustomField::offered() as $readyMade) {
             foreach ($readyMade->headerWords() as $language => $words) {
                 foreach ($words as $word) {
                     $exact = array_filter($matcher->guess($word), static fn (FieldGuess $guess): bool => $guess->isExact() && $guess->readyMadeField === $readyMade);

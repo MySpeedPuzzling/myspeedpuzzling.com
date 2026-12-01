@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\Controller\Admin;
 
+use SpeedPuzzling\Web\Entity\Artist;
 use SpeedPuzzling\Web\Repository\PuzzleRepository;
+use SpeedPuzzling\Web\Tests\DataFixtures\ArtistFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\TestingLogin;
@@ -229,6 +231,46 @@ final class EditPuzzleControllerTest extends WebTestCase
         $puzzle = $browser->getContainer()->get(PuzzleRepository::class)->get(PuzzleFixture::PUZZLE_500_01);
         self::assertSame('Puzzle 1', $puzzle->name);
         self::assertSame(520, $puzzle->piecesCount);
+    }
+
+    public function testTheArtistsAreEditedAndARefusedFormKeepsATypedNewName(): void
+    {
+        $browser = $this->signedInAdmin();
+        $editUrl = '/admin/puzzles/' . PuzzleFixture::PUZZLE_4000 . '/edit';
+
+        $crawler = $browser->request('GET', $editUrl);
+        self::assertResponseIsSuccessful();
+
+        $selected = static fn (Crawler $page): array => $page->filter('select[name="puzzle_record_form[artists][]"] option[selected]')->each(
+            static fn (Crawler $option): array => [$option->attr('value'), $option->text()],
+        );
+        self::assertSame(
+            [[ArtistFixture::ARTIST_CLARA, ArtistFixture::ARTIST_CLARA_NAME], [ArtistFixture::ARTIST_MILO, ArtistFixture::ARTIST_MILO_NAME]],
+            $selected($crawler),
+        );
+
+        $values = $crawler->filter('form[data-controller~="puzzle-record"]')->form()->getPhpValues();
+        self::assertIsArray($values['puzzle_record_form']);
+        $values['puzzle_record_form']['artists'] = [ArtistFixture::ARTIST_MILO, 'new:Hana Watercolour'];
+        $values['puzzle_record_form']['eans'] = ['1234567890123'];
+
+        $crawler = $browser->request('POST', $editUrl, $values);
+
+        self::assertResponseStatusCodeSame(Response::HTTP_UNPROCESSABLE_ENTITY);
+        self::assertSame(
+            [[ArtistFixture::ARTIST_MILO, ArtistFixture::ARTIST_MILO_NAME], ['new:Hana Watercolour', 'Hana Watercolour']],
+            $selected($crawler),
+        );
+
+        $values['puzzle_record_form']['eans'] = [''];
+        $browser->request('POST', $editUrl, $values);
+        self::assertResponseRedirects();
+
+        $puzzle = $browser->getContainer()->get(PuzzleRepository::class)->get(PuzzleFixture::PUZZLE_4000);
+        self::assertSame(
+            [ArtistFixture::ARTIST_MILO_NAME, 'Hana Watercolour'],
+            array_map(static fn (Artist $artist): string => $artist->name, $puzzle->artists()),
+        );
     }
 
     public function testAnUnknownPuzzleIsNotFound(): void

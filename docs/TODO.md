@@ -4,6 +4,15 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## Artists (`docs/features/artists/README.md`, P1 2026-12-01)
+
+- [ ] Offer imported artist values as change proposals: the Puzzle Tracker `artist` column (not imported since P1) and
+      the two players' private "Artist" fields - a player's value becomes a proposal the moderators review, never public
+      by itself
+- [ ] Backfill suggestions (Jan: not now): the image pipeline's `describe.artistSignature` on 6,432 of 44,956 analysed
+      pictures (4,024 distinct values, noisy), and titles naming the artist (Jan van Haasteren 384, Kinkade 116) - as
+      change proposals through the internal API
+
 ## St. Paul Winter Carnival 2027 demo (`docs/features/sandbox/README.md` "Demo events", `toolkit/STATUS.md` row CW, 2026-11-24)
 - [ ] The organisers' answers to the open questions of their guide (sent with the demo) → adjust the definition / the sandbox event (Solo vs Family time, counts, divisions, missing-piece rule, tables)
 - [ ] One ranking across rounds with different entrants (all teams of CHALLENGE / OPEN #1 / OPEN #2 on their shared puzzle) does not exist - a sum standing keys on the exact line-up; build only if they ask

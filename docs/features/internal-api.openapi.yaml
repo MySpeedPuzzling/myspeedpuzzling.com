@@ -2422,7 +2422,8 @@ paths:
         recorded as a `puzzle_approved` decision (`source = internal_api`). The brand
         is `manufacturerId` or `brand` (a name: an existing brand of that name, any
         letter case, else a new unapproved brand - see `brandCreated`). An EAN another
-        puzzle carries is refused (409) unless `allowDuplicateEan` is true.
+        puzzle carries is refused (409) unless `allowDuplicateEan` is true. `artists`
+        (names, in order, at most 5) are found by name or created - see artists/README.md.
 
         Requires `INTERNAL_API_REVIEWER_PLAYER_ID` to be configured.
       requestBody:
@@ -2443,6 +2444,14 @@ paths:
                     properties:
                       brandCreated:
                         type: boolean
+                      artists:
+                        type: array
+                        items:
+                          type: object
+                          required: [id, name]
+                          properties:
+                            id: { type: string, format: uuid }
+                            name: { type: string }
         "400":
           $ref: "#/components/responses/InvalidRequest"
         "401":
@@ -4564,6 +4573,15 @@ components:
         allowDuplicateEan:
           type: boolean
           default: false
+        artists:
+          type: array
+          maxItems: 5
+          items:
+            type: string
+            maxLength: 120
+          description: |
+            Who made the picture, in order - each name an existing artist of that name (compared folded: case,
+            accents, spacing) or a new artist.
 
     FeatureRequestStatusUpdate:
       type: object

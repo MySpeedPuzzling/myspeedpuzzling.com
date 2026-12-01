@@ -1,0 +1,47 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Artists{% endblock %}
+
+{% block content %}
+    <h1 class="h3 mb-2">Artists</h1>
+    <p class="text-muted small mb-3">
+        Who made the puzzles' pictures (docs/features/artists). Artists are added from the puzzle edit and the approval queue,
+        and a typed new name is public at once - fix a misspelled one here: rename it, merge it into the right artist,
+        or delete it when no puzzle has it. Counts leave out puzzles kept secret.
+    </p>
+
+    <form method="get" action="{{ path('admin_artists') }}" class="d-flex gap-2 mb-3" role="search">
+        <input type="search" name="q" value="{{ query }}" class="form-control" placeholder="Search by name" aria-label="Search by name">
+        <button type="submit" class="btn btn-outline-primary">Search</button>
+    </form>
+
+    {% if artists is empty %}
+        <p class="text-muted">{{ query is empty ? 'No artists yet.' : 'No artist of that name.' }}</p>
+    {% else %}
+        <div class="table-responsive">
+            <table class="table table-sm align-middle">
+                <thead>
+                    <tr>
+                        <th scope="col">Name</th>
+                        <th scope="col" class="text-end">Puzzles</th>
+                        <th scope="col" class="d-none d-md-table-cell">Slug</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for artist in artists %}
+                        <tr data-testid="admin-artist-row">
+                            <td><a href="{{ path('admin_artist_detail', {artistId: artist.id}) }}">{{ artist.name }}</a></td>
+                            <td class="text-end">
+                                {{ artist.puzzlesCount }}
+                                {% if artist.allPuzzlesCount > artist.puzzlesCount %}
+                                    <span class="text-muted small" title="Kept secret">+{{ artist.allPuzzlesCount - artist.puzzlesCount }}</span>
+                                {% endif %}
+                            </td>
+                            <td class="d-none d-md-table-cell text-muted small text-break">{{ artist.slug }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endif %}
+{% endblock %}

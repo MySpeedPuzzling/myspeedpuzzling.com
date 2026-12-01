@@ -101,6 +101,10 @@
                         <dd class="col-7 col-sm-8 text-break mb-1">{{ macros.shown_list(puzzle_eans(puzzle.ean)) }}</dd>
                         <dt class="col-5 col-sm-4 fw-normal text-muted">Brand code</dt>
                         <dd class="col-7 col-sm-8 text-break mb-1">{{ macros.shown_list(puzzle_brand_codes(puzzle.identificationNumber)) }}</dd>
+                        {% if puzzle.artists.artists is not empty %}
+                            <dt class="col-5 col-sm-4 fw-normal text-muted">Artists</dt>
+                            <dd class="col-7 col-sm-8 text-break mb-1">{{ puzzle.artists.names|join(', ') }}</dd>
+                        {% endif %}
                         <dt class="col-5 col-sm-4 fw-normal text-muted">Solving times</dt>
                         <dd class="col-7 col-sm-8 mb-1">{{ puzzle.solvedTimes }}</dd>
                         <dt class="col-5 col-sm-4 fw-normal text-muted">Added</dt>
@@ -194,6 +198,7 @@
                 {label: 'EAN', widget: form.eans, codes: true, help: 'One per edition or region.', current: puzzle_eans(puzzle.ean), currentValue: puzzle_eans(puzzle.ean)},
                 {label: 'No barcode on the box', widget: form.eanAbsent, help: 'Only for a box that carries no barcode at all (some competition and small-maker puzzles, older prints) - leave the EAN empty. An EAN added later clears it.', current: puzzle.eanAbsent ? 'Yes' : 'No', currentValue: puzzle.eanAbsent ? '1' : ''},
                 {label: 'Brand code', widget: form.brandCodes, codes: true, help: null, current: puzzle_brand_codes(puzzle.identificationNumber), currentValue: puzzle_brand_codes(puzzle.identificationNumber)},
+                {label: 'Artists', widget: form.artists, artists: true, help: 'Optional. Who made the picture, in order - up to 5. Pick a known artist or type a new name.', current: puzzle.artists.names|join(', '), currentValue: puzzle.artists.artists|map(artist => {value: artist.id, text: artist.name})},
             ]|map(field => field|merge({proposed: false, proposedShown: null, proposedValue: null, original: null, originalDiffers: false})) %}
 
             <h2 class="h5 mb-1">2. Check and approve</h2>

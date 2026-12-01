@@ -16156,3 +16156,14 @@ standing_embed:
         copy: "Copier le code"
         preview: "Aperçu"
         options: "Pour une page sombre, ajoutez ?theme=dark à la fin de l'adresse. La langue est la dernière partie de l'adresse : /en, /cs, /de, /es, /fr ou /ja (rien = anglais)."
+artists:
+    # The puzzle page's muted line under the brand (docs/features/artists/README.md) - %names% joined with ", ".
+    # Two keys, no %count%: a plural message would drop a leading "Artists:" (Symfony reads "word:" as a rule label)
+    puzzle_line_one: "Artiste : %names%"
+    puzzle_line_many: "Artistes : %names%"
+    picker:
+        placeholder: "Saisis le nom de l'artiste"
+        create: "Ajouter %name% comme nouvel artiste"
+        no_results: "Aucun artiste de ce nom pour l'instant - saisis le nom complet pour l'ajouter"
+        full: "%count% artistes au maximum"
+        remove: "Retirer"

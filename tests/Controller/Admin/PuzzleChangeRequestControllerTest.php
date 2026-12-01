@@ -13,16 +13,19 @@ use SpeedPuzzling\Web\Entity\Puzzle;
 use SpeedPuzzling\Web\Entity\PuzzleChangeRequest;
 use SpeedPuzzling\Web\Message\ApprovePuzzleMergeRequest;
 use SpeedPuzzling\Web\Message\CloseOutdatedPuzzleRequests;
+use SpeedPuzzling\Web\Message\SubmitPuzzleChangeRequest;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Repository\PuzzleChangeRequestRepository;
 use SpeedPuzzling\Web\Repository\PuzzleRepository;
 use SpeedPuzzling\Web\Tests\ProposesPuzzleNames;
 use SpeedPuzzling\Web\Tests\ChangesPuzzleRecords;
+use SpeedPuzzling\Web\Tests\DataFixtures\ArtistFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\ManufacturerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleReportFixture;
 use SpeedPuzzling\Web\Tests\TestingLogin;
+use SpeedPuzzling\Web\Value\ArtistChoices;
 use SpeedPuzzling\Web\Value\PuzzleChangeRequestSource;
 use SpeedPuzzling\Web\Value\PuzzleImageFingerprint;
 use SpeedPuzzling\Web\Value\PuzzleRecordVersion;
@@ -473,6 +476,51 @@ final class PuzzleChangeRequestControllerTest extends WebTestCase
         $entityManager->clear();
 
         return self::getContainer()->get(PuzzleRepository::class)->get($puzzleId);
+    }
+
+    public function testAnArtistsProposalIsPrefilledMarkedAndApprovedWithTheForm(): void
+    {
+        $browser = $this->signedInAdmin();
+        $changeRequestId = Uuid::uuid7()->toString();
+        $puzzle = self::getContainer()->get(PuzzleRepository::class)->get(PuzzleFixture::PUZZLE_9000);
+
+        self::getContainer()->get(MessageBusInterface::class)->dispatch(new SubmitPuzzleChangeRequest(
+            changeRequestId: $changeRequestId,
+            puzzleId: PuzzleFixture::PUZZLE_9000,
+            reporterId: PlayerFixture::PLAYER_REGULAR,
+            proposedName: $puzzle->name,
+            proposedBrand: $puzzle->manufacturer?->id->toString(),
+            proposedPiecesCount: $puzzle->piecesCount,
+            proposedEans: $puzzle->eans(),
+            proposedBrandCodes: $puzzle->brandCodes(),
+            proposedPhoto: null,
+            originalAlternativeNames: $puzzle->alternativeNames(),
+            originalNameLanguage: $puzzle->nameLanguage,
+            proposedArtists: ArtistChoices::fromSubmitted([ArtistFixture::ARTIST_CLARA, 'new:Hana Vodovková']),
+        ));
+
+        $crawler = $browser->request('GET', '/admin/puzzle-change-requests/' . $changeRequestId);
+        self::assertResponseIsSuccessful();
+
+        // The artists' card: marked as proposed, the proposal prefilled in the picker
+        $card = $crawler->filter('[data-puzzle-record-target="field"][data-artists]');
+        self::assertCount(1, $card);
+        self::assertSame(
+            [['value' => ArtistFixture::ARTIST_CLARA, 'text' => ArtistFixture::ARTIST_CLARA_NAME], ['value' => 'new:Hana Vodovková', 'text' => 'Hana Vodovková']],
+            json_decode((string) $card->attr('data-proposed'), true),
+        );
+        self::assertStringContainsString('Clara Brushwood, Hana Vodovková', $card->filter('[data-role="proposed-value"]')->text());
+        self::assertSame(
+            [ArtistFixture::ARTIST_CLARA, 'new:Hana Vodovková'],
+            $card->filter('select option[selected]')->each(static fn ($option): string => (string) $option->attr('value')),
+        );
+
+        $browser->submit($crawler->filter('form[data-controller~="puzzle-record"]')->form());
+        self::assertResponseRedirects('/admin/puzzle-change-requests');
+
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+        $artists = self::getContainer()->get(PuzzleRepository::class)->get(PuzzleFixture::PUZZLE_9000)->artists();
+        self::assertSame([ArtistFixture::ARTIST_CLARA_NAME, 'Hana Vodovková'], array_map(static fn ($artist): string => $artist->name, $artists));
     }
 
     private function signedInAdmin(): KernelBrowser

@@ -70,6 +70,7 @@ readonly final class MergeArtistsHandler
                 'intoArtistId' => $into->id->toString(),
                 'intoArtistName' => $into->name,
                 'movedPuzzles' => $merged['movedPuzzles'],
+                'movedProposals' => $merged['movedProposals'],
                 'redirectedSlugs' => $merged['redirectedSlugs'],
             ],
         );

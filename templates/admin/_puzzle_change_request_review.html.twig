@@ -47,6 +47,14 @@
         proposedShown: puzzle_brand_codes(request.proposedIdentificationNumber), proposedValue: puzzle_brand_codes(request.proposedIdentificationNumber),
         original: puzzle_brand_codes(request.originalIdentificationNumber), originalDiffers: puzzle_brand_codes(request.originalIdentificationNumber) != puzzle_brand_codes(request.puzzleIdentificationNumber),
     },
+    {
+        label: 'Artists', widget: form.artists, artists: true,
+        help: 'Optional. Who made the picture, in order - up to 5. A new name becomes an artist when you approve; check the spelling and that no artist of another spelling exists.',
+        proposed: request.hasArtistsChange(),
+        current: request.puzzleArtists.names|join(', '), currentValue: request.puzzleArtistsForPicker(),
+        proposedShown: request.proposedArtists ? request.proposedArtists.names|join(', ') : '', proposedValue: request.proposedArtistsForPicker(),
+        original: request.originalArtists ? request.originalArtists.names|join(', ') : '', originalDiffers: request.artistsChangedSinceProposed(),
+    },
 ] %}
 
 {{ form_start(form, {attr: {

@@ -3320,6 +3320,7 @@ badges:
     "new_photo": "una foto nueva"
     "no_codes": "ninguno"
     "ean_absent": "la caja no tiene código de barras"
+    "no_artists": "ningún artista"
   "form":
     "brand": "Marca"
     "brand_help": "¿No está en la lista o está mal escrita? Escribe el nombre correcto de la marca para añadirla."
@@ -3339,6 +3340,9 @@ badges:
     "identification_number": "Código de marca"
     "identification_number_help": "El código de producto de la marca (ej. 19432 para puzzles Ravensburger)."
     "identification_number_placeholder": "ej., 19432"
+    "artists": "Artistas"
+    "artists_help": "Opcional. Quién creó la imagen, en orden: elige un artista conocido o escribe el nombre completo de uno nuevo. Un moderador lo revisa."
+    "artists_invalid": "Uno de los artistas ya no está (quizá se fusionó con otro) o un nombre es demasiado largo. Vuelve a elegir los artistas."
     "or": "o"
     "photo": "Nueva Foto"
     "photo_example_ok": "OK"

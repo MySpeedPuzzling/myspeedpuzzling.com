@@ -69,8 +69,8 @@ no artist is refused, never made a name.
 
 ## Record, history, merges
 
-- `PuzzleRecordValues::$artists` - `null` keeps the artists (a change request's approval, a restored picture, any form
-  without the field); an empty list removes them all.
+- `PuzzleRecordValues::$artists` - `null` keeps the artists (an internal API approval of a request proposing none, a
+  restored picture, any form without the field); an empty list removes them all.
 - `PuzzleRecordVersion` - the artists' ids in order, **appended only when there are some**: every version of a puzzle
   without artists is what it was before, so forms open during the deploy stay valid. All five producers pass them the
   same way (`ofPuzzle()` from the entity; `PuzzleRecord`, `PendingPuzzleApproval`, `PuzzleChangeRequestOverview`,
@@ -94,6 +94,45 @@ values are the `<select>`'s own options - a refused form shows each again (`Arti
 ids). Reusable outside a Symfony form: the `<select>`'s name is whatever the template gives it. In the moderators'
 record forms the card is `artists: true` of `admin/_puzzle_record_fields.html.twig` and `puzzle_record_controller.js`
 marks it like any field ("Your edit", "Undo my edit", the summary).
+
+## Suggest a change
+
+Every artist change on an existing puzzle goes through moderator review (Jan): the artists are a field of "Suggest a
+change" like the brand or the codes (`PuzzleProposalField::Artists`, `selectedFields` name `artists`).
+
+- **Stored** on `puzzle_change_request` as `proposed_artists` (jsonb `[{id, name}]` in order - null = not proposed,
+  `[]` = every artist removed) and `original_artists` (the puzzle's when filed; null on requests from before) -
+  `Value\ChangeRequestArtists`. **A new name stays a name** (`id` null) until approval: the approving handler resolves it
+  through `ArtistResolver` (credited to the proposer - a name the reviewer types into a request proposing no artists to
+  the reviewer), so a rejected or outdated proposal leaves no artist behind.
+- **One rule for "what is proposed"** (`Services\ArtistProposals::normalize()`), shared by the form, the internal API and
+  `SubmitPuzzleChangeRequestHandler`: an id is that artist, a typed name an artist has (folded) is that artist - found,
+  never created; the list is stored only when it differs from the puzzle's (compared in order by id, a name by its
+  folded key - `ChangeRequestArtists::equals()` / `sameAs()`). An id of no artist (merged or deleted while the form was
+  open) is a field error (`puzzle_report.form.artists_invalid`, 422), nothing is filed.
+- **The form** (`_propose_changes_form.html.twig`): an optional picker under the brand code, opened with the puzzle's
+  artists, never required, no warning. A hidden `artistsShown` = 1 next to it (`ArtistPickerType::addShownMarker()`):
+  a form posted without it - rendered before the field existed - proposes no artists, never "remove them all" (the same
+  marker guards the change request review, which got the field in P2 too - `PuzzleRecordFormType` option
+  `artists_shown_marker`; the direct edit had it since P1 and has no marker). Locked while a pending proposal changes the artists: read-only with
+  "Waiting for review: <names>" (`puzzle_report.locked.no_artists` for "remove all"), nothing sent.
+- **Review**: the "Artists" card of the record form (`with_artists` on the change request review now too), prefilled
+  with the proposal (`PuzzleChangeRequestOverview::reviewArtists()`), marked Proposed / Your edit / Kept by
+  `puzzle_record_controller.js` (`data-proposed` = `[{value, text}]`). The overview reads the stored lists through
+  `ChangeRequestArtists::sql()` - an artist renamed since by its name now, one deleted since by its name then with `id`
+  null, so the review offers it as a new name. "Changed since proposed" names "Artists" when the puzzle's artists moved
+  since filing. The decided request's outcome judges the artists by the snapshot's `artistIds` / `artistNames`.
+- **Internal API**: `POST /internal-api/puzzle-change-requests` `artists` (names or ids), approve's `selectedFields`
+  `artists`, the list's `proposedArtists`.
+- **Outdated** (`PuzzleChangeRequest::nothingLeftToApply()`): the puzzle has the proposed artists in that order (a name
+  counts as the artist of that folded name, created since).
+- **Merges and deletions**: `ArtistMerger` repoints the ids in both lists of every request naming the merged artist
+  (`PuzzleChangeRequestRepository::findNamingArtist()`, jsonb containment), each artist once, then closes pending
+  requests the merge made true (`OutdatedPuzzleRequests::afterRecordChange()` for every puzzle it touched). An artist
+  deleted (unused) while a proposal names it is its name again on approval (`ArtistProposals::choicesToApply()`) - created
+  anew, never a broken proposal.
+- **Picture proposals** stay as they were: a request with artists is no picture-only request
+  (`otherProposedChanges()` lists "Artists"), so the picture review sends it to the request's page.
 
 ## Secrets
 

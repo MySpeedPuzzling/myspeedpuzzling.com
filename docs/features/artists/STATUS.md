@@ -5,7 +5,7 @@ The living record of what is built (design of record: [README.md](README.md)).
 | Phase | Branch / PR | State |
 |---|---|---|
 | P1 foundation | `feature/artists-1-foundation` | built 2026-12-01, PR open |
-| P2 "Suggest a change" | `feature/artists-2-proposals` | not started |
+| P2 "Suggest a change" | `feature/artists-2-proposals` | built 2026-12-01, PR open |
 | P3 add form | `feature/artists-3-add-form` | built 2026-12-01, PR open |
 | P4 public pages | `feature/artists-4-pages` | built 2026-12-01, PR open |
 | P5 filters, search, API | `feature/artists-5-filters` | not started |
@@ -29,8 +29,8 @@ The living record of what is built (design of record: [README.md](README.md)).
   `PuzzleMergeSnapshotBuilder` (`artistIds`, `artistNames`), `RevertPuzzleMergeRequestHandler` (`artistsOf()`,
   `artistIdsOf()`), `PuzzleMergeForeignKeyCoverageTest` (`puzzle_artist.puzzle_id`).
 - **Moderators**: the direct edit (`PuzzleRecordFormType` option `with_artists`) and the approval queue
-  (`ApprovePuzzleFormType`, `ApprovePuzzle::$artists`) have the picker; the change request review has **no** artists
-  field (nothing proposes artists before P2 - the approval keeps them). Merge review: none in P1 (the merge keeps every
+  (`ApprovePuzzleFormType`, `ApprovePuzzle::$artists`) have the picker; the change request review had **no** artists
+  field in P1 (it has since P2 - see "P2 as built"). Merge review: none in P1 (the merge keeps every
   artist anyway).
 - **Picker**: `ArtistPickerType`, `templates/puzzle/_artist_picker.html.twig`, `artist_picker_controller.js`,
   `ArtistAutocompleteController` (`artist_autocomplete`, `/-/artists/autocomplete`), `GetArtists::autocomplete()` - never
@@ -67,6 +67,41 @@ The living record of what is built (design of record: [README.md](README.md)).
   search folds accents (`ondr` → Ondřej Paletka (0)), a typed name offered as "Add … as a new artist", the card marked
   "Your edit" and listed in the summary, "Undo my edit" restores the list; saved → the puzzle page line; approval page
   renders the picker; `/admin/artists` list and an artist's page with the merge picker (existing artists only).
+
+## P2 as built
+
+- **Migration** `Version20261201013417`: `puzzle_change_request.proposed_artists` + `original_artists` (jsonb, null).
+- **Field** `PuzzleProposalField::Artists` (`artists`, label `puzzle_report.form.artists`), locks while pending;
+  `PuzzleProposalChanges` (two required parameters - every producer passes them), `GetPendingPuzzleProposals`
+  (`locks()` waiting value = the names joined, `forPuzzle()` summary "Artists").
+- **Entity** `PuzzleChangeRequest::$proposedArtists` / `$originalArtists` (+ `proposedArtists()`, `originalArtists()`,
+  `artistMergedInto()`), `hasProposedChanges()`, `nothingLeftToApply()`.
+- **Values / services**: `ChangeRequestArtists` (`keys()`, `equals()`, `sameAs()`, `withArtistMergedInto()`, `sql()`),
+  `ArtistProposals` (`normalize()`, `choicesToApply()`).
+- **Form**: `ProposePuzzleChangesFormData::$artists`, `ProposePuzzleChangesFormType` `artists` + marker,
+  `ProposeChangesController` (`$changedFields` Artists, field error on a gone artist), template block under the brand
+  code; `ArtistPickerType::addShownMarker()` (also on the change request review - `PuzzleRecordFormType` option
+  `artists_shown_marker`).
+- **Submit / approve**: `SubmitPuzzleChangeRequest::$proposedArtists`, handler stores proposed only when it differs;
+  `ApprovePuzzleChangeRequestHandler` (`proposedValues()` artists when selected and changed, `reviewedValues()` passes
+  the review's picker on, `artistsAddedBy` = the proposer when the request proposes artists, else the reviewer).
+- **Review**: `PuzzleChangeRequestDetailController` `with_artists`, `PuzzleRecordFormData::fromChangeRequest()`,
+  `PuzzleChangeRequestOverview` (`puzzleArtists`, `proposedArtists`, `originalArtists`, `hasArtistsChange()`,
+  `reviewArtists()`, `*ForPicker()`, `artistsChangedSinceProposed()`, in `otherProposedChanges()` / `hasAnyChange()` /
+  `changedSinceProposed()`), card in `admin/_puzzle_change_request_review.html.twig` (`data-proposed` in
+  `_puzzle_record_fields.html.twig`), badge in the queue list, `PuzzleChangeRequestOutcome` (`judgeArtists()`).
+- **Internal API**: submit `artists`, approve `selectedFields` `artists` (automatic - every `PuzzleProposalField`), list
+  `proposedArtists` (`GetChangeRequestsForInternalApi`); there is no single-request GET endpoint. Docs + OpenAPI.
+- **Merges**: `ArtistMerger` repoints proposals + closes the ones made true (`movedProposals` in the decision).
+- **Translations** (6 locales): `puzzle_report.form.artists`, `.artists_help`, `.artists_invalid`,
+  `puzzle_report.locked.no_artists`.
+- **Tests**: `ArtistProposalsTest` (existing id / new name / typed name of an artist / unchanged / reorder, lock,
+  review approval creates + credits the proposer + outcome, a name the reviewer adds is credited to the reviewer, internal API only when selected, remove all, reject leaves
+  nothing, outdated by an edit, not outdated in another order, merge repoints + de-duplicates + closes, deleted artist
+  recreated on both approve paths, stale review refused), `ProposeChangesControllerTest` (form round trip + locked
+  display, a form without the marker proposes nothing), `PuzzleChangeRequestControllerTest` (card prefilled + marked,
+  approved through the form), `SubmitPuzzleChangeRequestControllerTest` (names / ids, nothing to change, invalid),
+  `PuzzleChangeRequestPipelineInternalApiTest` (list `proposedArtists`).
 
 ## P3 as built
 
@@ -169,6 +204,5 @@ The living record of what is built (design of record: [README.md](README.md)).
 
 ## Open
 
-- P2: `ArtistMerger` must repoint the proposals' artist ids.
 - P6: the claim / request button on For artists and "This is me" on the artist page; photo/bio/country/links are
   shown as soon as they are filled.

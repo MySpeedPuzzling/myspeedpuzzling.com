@@ -43,7 +43,8 @@ readonly final class PuzzleRecordUpdater
     /**
      * @param null|string $proposedImage A change request's proposed image - what PuzzleImageChoice::Proposed uses
      *
-     * @param null|Player $artistsAddedBy Who a typed new artist is credited to (ArtistResolver) - the moderator
+     * @param null|Player $artistsAddedBy Who a typed new artist is credited to (ArtistResolver) - the moderator, or the
+     *                                    player whose change request proposed the artists
      *
      * @return array{before: array<string, null|string|int|bool|list<string>|list<array{name: string, language: null|string}>>, after: array<string, null|string|int|bool|list<string>|list<array{name: string, language: null|string}>>}
      *

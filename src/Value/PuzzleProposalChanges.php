@@ -31,8 +31,11 @@ readonly final class PuzzleProposalChanges
         public null|PuzzleNames $originalAlternativeNames,
         public null|string $proposedNameLanguage,
         public null|string $originalNameLanguage,
-        public null|bool $proposedEanAbsent = null,
-        public bool $originalEanAbsent = false,
+        public null|bool $proposedEanAbsent,
+        public bool $originalEanAbsent,
+        // Null = the artists are not proposed; compared as ordered lists (ChangeRequestArtists::equals())
+        public null|ChangeRequestArtists $proposedArtists,
+        public null|ChangeRequestArtists $originalArtists,
     ) {
     }
 
@@ -56,6 +59,8 @@ readonly final class PuzzleProposalChanges
                 && BrandCodeList::fromStored($this->proposedIdentificationNumber)->equals(BrandCodeList::fromStored($this->originalIdentificationNumber)) === false,
             PuzzleProposalField::Image => $this->proposedImage !== null,
             PuzzleProposalField::EanAbsent => $this->proposedEanAbsent === true && $this->originalEanAbsent === false,
+            PuzzleProposalField::Artists => $this->proposedArtists !== null
+                && $this->proposedArtists->equals($this->originalArtists ?? new ChangeRequestArtists()) === false,
         };
     }
 

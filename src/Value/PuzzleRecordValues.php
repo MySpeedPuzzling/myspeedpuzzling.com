@@ -34,8 +34,9 @@ readonly final class PuzzleRecordValues
         public null|float $restoredImageRatio = null,
         // "The box has no barcode" (Puzzle::confirmEanAbsent()) - null keeps it as it is; any EAN clears it anyway
         public null|bool $eanAbsent = null,
-        // The artists in order (docs/features/artists/README.md) - null keeps them as they are (a change request's
-        // approval, a restored picture, any form without the artists field); an empty list removes every artist
+        // The artists in order (docs/features/artists/README.md) - null keeps them as they are (an internal API approval
+        // of a request proposing no artists, a restored picture, any form without the artists field); an empty list
+        // removes every artist
         public null|ArtistChoices $artists = null,
     ) {
     }

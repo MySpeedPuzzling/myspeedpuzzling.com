@@ -8,6 +8,7 @@ use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Results\ChangeRequestForInternalApi;
+use SpeedPuzzling\Web\Value\ChangeRequestArtists;
 use SpeedPuzzling\Web\Value\PuzzleChangeRequestSource;
 use SpeedPuzzling\Web\Value\PuzzleImageChoice;
 use SpeedPuzzling\Web\Value\PuzzleReportStatus;
@@ -76,6 +77,9 @@ readonly final class GetChangeRequestsForInternalApi
 
         $where = $conditions !== [] ? 'AND ' . implode(' AND ', $conditions) : '';
 
+        // The proposed artists with their names of now - an artist deleted since by its name then, `id` null
+        $proposedArtists = ChangeRequestArtists::sql('pcr.proposed_artists');
+
         $rows = $this->database->executeQuery(
             <<<SQL
 SELECT
@@ -91,6 +95,7 @@ SELECT
     pcr.original_image,
     pcr.proposed_image,
     pcr.original_archive_path,
+    {$proposedArtists} AS proposed_artists,
     pcr.submitted_at,
     pcr.reviewed_at,
     pcr.rejection_reason,
@@ -136,7 +141,7 @@ SQL,
      */
     private static function item(array $row): ChangeRequestForInternalApi
     {
-        /** @var array{id: string, puzzle_id: string, puzzle_name: string, status: string, source: string, tags: null|string, confidence: null|float|int|string, model_version: null|string, source_image_fingerprint: null|string, original_image: null|string, proposed_image: null|string, original_archive_path: null|string, submitted_at: string, reviewed_at: null|string, rejection_reason: null|string, decision_action: null|string, decided_at: null|string, decided_by_id: null|string, decided_by_name: null|string, decision_source: null|string, decision_note: null|string, decision_details_note: null|string, decision_image: null|string, decision_image_after: null|string} $row */
+        /** @var array{id: string, puzzle_id: string, puzzle_name: string, status: string, source: string, tags: null|string, confidence: null|float|int|string, model_version: null|string, source_image_fingerprint: null|string, original_image: null|string, proposed_image: null|string, original_archive_path: null|string, proposed_artists: null|string, submitted_at: string, reviewed_at: null|string, rejection_reason: null|string, decision_action: null|string, decided_at: null|string, decided_by_id: null|string, decided_by_name: null|string, decision_source: null|string, decision_note: null|string, decision_details_note: null|string, decision_image: null|string, decision_image_after: null|string} $row */
         $status = PuzzleReportStatus::from($row['status']);
 
         $tags = [];
@@ -173,6 +178,7 @@ SQL,
             originalImage: $row['original_image'],
             proposedImage: $proposedImage,
             originalArchivePath: $row['original_archive_path'],
+            proposedArtists: ChangeRequestArtists::fromJson($row['proposed_artists']),
             submittedAt: new DateTimeImmutable($row['submitted_at']),
             decision: self::decision($status, $row),
         );

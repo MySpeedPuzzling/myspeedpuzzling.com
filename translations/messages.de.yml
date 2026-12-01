@@ -3319,6 +3319,7 @@ badges:
     "new_photo": "ein neues Foto"
     "no_codes": "keiner"
     "ean_absent": "kein Strichcode auf der Schachtel"
+    "no_artists": "kein Künstler"
   "form":
     "brand": "Marke"
     "brand_help": "Nicht in der Liste oder falsch geschrieben? Gib den richtigen Namen der Marke ein, um sie hinzuzufügen."
@@ -3338,6 +3339,9 @@ badges:
     "identification_number": "Markencode"
     "identification_number_help": "Der Produktcode der Marke (z.B. 19432 für Ravensburger-Puzzles)."
     "identification_number_placeholder": "z.B. 19432"
+    "artists": "Künstler"
+    "artists_help": "Optional. Wer das Bild gestaltet hat, in Reihenfolge - wähle einen bekannten Künstler oder gib den ganzen Namen eines neuen ein. Ein Moderator prüft es."
+    "artists_invalid": "Einer der Künstler ist nicht mehr da (vielleicht mit einem anderen zusammengeführt), oder ein Name ist zu lang. Wähle die Künstler noch einmal."
     "or": "oder"
     "photo": "Neues Foto"
     "photo_example_ok": "OK"

@@ -3865,6 +3865,7 @@ puzzle_report:
         new_photo: "a new photo"
         no_codes: "none"
         ean_absent: "no barcode on the box"
+        no_artists: "no artist"
     form:
         brand: "Brand"
         brand_help: "Not in the list, or misspelled? Type the brand's correct name to add it."
@@ -3882,6 +3883,9 @@ puzzle_report:
         identification_number: "Brand code"
         identification_number_help: "The brand's product code (e.g., 19432 for Ravensburger puzzles)."
         identification_number_placeholder: "e.g., 19432"
+        artists: "Artists"
+        artists_help: "Optional. Who made the picture, in order - pick a known artist, or type the whole name of a new one. A moderator checks it."
+        artists_invalid: "One of the artists is no longer here (perhaps merged into another), or a name is too long. Pick the artists again."
         photo: "New Photo"
         photo_help_toggle: "Tips for a good photo"
         photo_help_title: "Photo Guidelines:"

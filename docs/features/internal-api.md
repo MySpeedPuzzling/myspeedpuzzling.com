@@ -103,7 +103,7 @@ answers `404` and files nothing.
 ### Puzzle change requests
 
 Players propose corrections to a puzzle ("Suggest a change": every name with its language, brand, pieces, EAN, catalogue
-number, photo).
+number, artists, photo).
 
 | Method | Path | Purpose |
 |---|---|---|
@@ -115,7 +115,10 @@ number, photo).
 File body: `puzzleId` (required) and any of `name`, `nameLanguage`, `alternativeNames`, `manufacturerId`, `piecesCount`,
 `ean`, `identificationNumber`, `eanAbsent` (`true` = "the box has no barcode", for a puzzle that ends up without an
 EAN - `400` together with an EAN, or for a puzzle with one unless `"ean": []`; docs/features/puzzle-approvals.md "No
-barcode on the box"). **A field left out keeps the puzzle's current value**, so the review shows only what the
+barcode on the box"), `artists` (the puzzle's artists as they should end up, in order - each an artist's id or a name;
+a name an artist has, folded, is that artist, a new name becomes an artist only when the proposal is approved; `[]`
+removes every artist, at most 5, each name ≤ 120 characters, an id of no artist is a `400`;
+docs/features/artists/README.md "Suggest a change"). **A field left out keeps the puzzle's current value**, so the review shows only what the
 proposal changes. `ean` and `identificationNumber` are each the whole list of codes as it should end up: a JSON list,
 one code per entry (`"ean": ["4005556147090", "4005555001997"]`, `[]` removes every code), or - as before the lists -
 one string with the codes comma-separated (a blank string counts as left out; a list of blank entries only is a
@@ -187,7 +190,8 @@ puzzle whose picture is hidden now are never listed.** Each item: `id`, `puzzleI
 `sourceImageFingerprint`, `originalImageUrl` (the puzzle's picture when filed - an image change never deletes it),
 `proposedImageUrl` (the proposal's file while pending; once approved with the picture, the puzzle's new picture; null
 once rejected - a rejection deletes the proposal's file - or when it proposes no picture), `originalArchiveUrl` (below),
-`createdAt` and `decision`: null while pending, else `{outcome: approved|rejected|outdated, decidedAt, decidedBy:
+`proposedArtists` (`[{id, name}]` in order, `id` null for a new name; an artist renamed since by its name now, one
+deleted since by its name then with `id` null; null when the request proposes no artists), `createdAt` and `decision`: null while pending, else `{outcome: approved|rejected|outdated, decidedAt, decidedBy:
 {playerId, name} | null, source: admin_ui|internal_api|automatic, note, rejectionReason, image}` from the decision log
 (`puzzle_moderation_decision`, its latest row of the request). `image` is an approval's picture choice: `proposed`
 (the proposed picture was taken), `keep` or `upload` (approved without it - for the pipeline's precision that is **not**
@@ -203,9 +207,10 @@ already answers `409` and nothing changes (no second decision, no second notific
 request take the same per-puzzle lock (`SerializedByLock`), so they never both pass. An unknown id is a `404`.
 
 Approve body: `selectedFields` (required) - the fields to apply, any of `name`, `nameLanguage`, `alternativeNames`,
-`manufacturer`, `piecesCount`, `ean`, `identificationNumber`, `image`, `eanAbsent` (the values of
+`manufacturer`, `piecesCount`, `ean`, `identificationNumber`, `image`, `eanAbsent`, `artists` (the values of
 `PuzzleProposalField`), like ticking them in the admin review. `eanAbsent` on a puzzle that has an EAN by now is a
-`422`. A selected
+`422`. `artists` creates a proposed new name as an artist (credited to the proposer) and applies the list in order;
+an artist deleted since the proposal is created again by its name. A selected
 field the request does not change (its proposed value equals its original - a request stores the whole record as it
 was) keeps the puzzle's value now, so selecting every field never reverts what another proposal changed meanwhile; `[]`
 approves without touching the puzzle (a proposal something else already satisfied, e.g. a brand fix a brand merge made).

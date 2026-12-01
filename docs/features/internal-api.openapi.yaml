@@ -4869,6 +4869,12 @@ components:
           type: boolean
           default: false
           description: true = "the box has no barcode" (a moderator confirms it on approval). Only for a puzzle that ends up without an EAN - 400 together with an EAN.
+        artists:
+          type: [array, "null"]
+          maxItems: 5
+          description: The puzzle's artists as they should end up, in order - each an artist's id or a name (a name an artist has, folded, is that artist; a new name becomes an artist only when the proposal is approved). `[]` removes every artist, null / left out keeps them. An id of no artist, a name over 120 characters or more than 5 are a 400.
+          items:
+            type: string
         nameLanguage:
           type: [string, "null"]
           description: BCP 47 language of the main title when the box has no English title (`cs`, `pt-BR`); null = English or not known.
@@ -4926,7 +4932,7 @@ components:
           description: Fields to apply to the puzzle; [] applies nothing. Required on purpose - never implied.
           items:
             type: string
-            enum: [name, nameLanguage, alternativeNames, manufacturer, piecesCount, ean, identificationNumber, image, eanAbsent]
+            enum: [name, nameLanguage, alternativeNames, manufacturer, piecesCount, ean, identificationNumber, image, eanAbsent, artists]
         decisionNote:
           type: [string, "null"]
           maxLength: 500
@@ -4959,7 +4965,7 @@ components:
 
     PuzzleChangeRequestListItem:
       type: object
-      required: [id, puzzleId, puzzleName, status, source, tags, confidence, modelVersion, sourceImageFingerprint, originalImageUrl, proposedImageUrl, originalArchiveUrl, createdAt, decision]
+      required: [id, puzzleId, puzzleName, status, source, tags, confidence, modelVersion, sourceImageFingerprint, originalImageUrl, proposedImageUrl, originalArchiveUrl, proposedArtists, createdAt, decision]
       properties:
         id: { type: string, format: uuid }
         puzzleId: { type: string, format: uuid }
@@ -4985,6 +4991,15 @@ components:
         originalArchiveUrl:
           type: [string, "null"]
           description: The archive copy (`originals/…`) made before an approved image pipeline picture replaced the original.
+        proposedArtists:
+          type: [array, "null"]
+          description: The artists as proposed, in order - null when the request proposes no artists. `id` null = a new name (created when approved) or an artist deleted since.
+          items:
+            type: object
+            required: [id, name]
+            properties:
+              id: { type: [string, "null"], format: uuid }
+              name: { type: string }
         createdAt: { type: string, format: date-time }
         decision:
           type: [object, "null"]

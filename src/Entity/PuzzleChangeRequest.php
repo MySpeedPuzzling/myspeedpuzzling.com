@@ -15,6 +15,7 @@ use JetBrains\PhpStorm\Immutable;
 use Ramsey\Uuid\Doctrine\UuidType;
 use Ramsey\Uuid\UuidInterface;
 use SpeedPuzzling\Web\Value\BrandCodeList;
+use SpeedPuzzling\Web\Value\ChangeRequestArtists;
 use SpeedPuzzling\Web\Value\EanList;
 use SpeedPuzzling\Web\Value\PuzzleChangeRequestSource;
 use SpeedPuzzling\Web\Value\PuzzleNames;
@@ -71,6 +72,26 @@ class PuzzleChangeRequest
     #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
     #[Column(nullable: true)]
     public null|string $originalArchivePath = null;
+
+    /**
+     * The artists as proposed, in order (ChangeRequestArtists): `[{id, name}]` - an existing artist's id with its name,
+     * or a typed name nobody has (`id` null - created only when approved). Null = the artists are not part of the
+     * proposal, [] = every artist removed. Read it as proposedArtists().
+     *
+     * @var null|list<array{id: null|string, name: string}>
+     */
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(type: Types::JSONB, nullable: true)]
+    public null|array $proposedArtists = null;
+
+    /**
+     * The puzzle's artists when it was filed, `[{id, name}]` - null on requests older than the artists.
+     *
+     * @var null|list<array{id: null|string, name: string}>
+     */
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(type: Types::JSONB, nullable: true)]
+    public null|array $originalArtists = null;
 
     public function __construct(
         #[Id]
@@ -199,8 +220,42 @@ class PuzzleChangeRequest
         #[Immutable]
         #[Column(options: ['default' => false])]
         public bool $originalEanAbsent = false,
+        // The artists as proposed - null = not proposed (stored only when they differ from the puzzle's)
+        null|ChangeRequestArtists $proposedArtists = null,
+        // The puzzle's artists when filed
+        null|ChangeRequestArtists $originalArtists = null,
     ) {
         $this->proposedImageUploadMetadata = $proposedImage !== null ? $proposedImageUploadMetadata?->toArray() : null;
+        $this->proposedArtists = $proposedArtists?->toArray();
+        $this->originalArtists = $originalArtists?->toArray();
+    }
+
+    /**
+     * The artists as proposed - null when they are not part of the proposal.
+     */
+    public function proposedArtists(): null|ChangeRequestArtists
+    {
+        return $this->proposedArtists !== null ? ChangeRequestArtists::fromArray($this->proposedArtists) : null;
+    }
+
+    public function originalArtists(): null|ChangeRequestArtists
+    {
+        return $this->originalArtists !== null ? ChangeRequestArtists::fromArray($this->originalArtists) : null;
+    }
+
+    /**
+     * An artist it names was merged into another one (ArtistMerger) - the same artist under the survivor, in the
+     * proposal and in the puzzle as filed alike, each artist once.
+     */
+    public function artistMergedInto(string $duplicateArtistId, Artist $into): void
+    {
+        if ($this->proposedArtists !== null) {
+            $this->proposedArtists = ChangeRequestArtists::fromArray($this->proposedArtists)->withArtistMergedInto($duplicateArtistId, $into)->toArray();
+        }
+
+        if ($this->originalArtists !== null) {
+            $this->originalArtists = ChangeRequestArtists::fromArray($this->originalArtists)->withArtistMergedInto($duplicateArtistId, $into)->toArray();
+        }
     }
 
     public function proposedImageUploadMetadata(): null|UploadedImageMetadata
@@ -310,6 +365,8 @@ class PuzzleChangeRequest
             originalNameLanguage: $this->originalNameLanguage,
             proposedEanAbsent: $this->proposedEanAbsent,
             originalEanAbsent: $this->originalEanAbsent,
+            proposedArtists: $this->proposedArtists(),
+            originalArtists: $this->originalArtists(),
         );
     }
 
@@ -358,6 +415,11 @@ class PuzzleChangeRequest
             return false;
         }
 
+        // A typed name counts as the artist of that name, created since by another proposal or an edit
+        if ($changes->changes(PuzzleProposalField::Artists) && $this->proposedArtists()?->sameAs($puzzle->artists()) !== true) {
+            return false;
+        }
+
         if ($this->proposedAlternativeNames !== null) {
             $names = $puzzle->alternativeNames();
 
@@ -383,7 +445,8 @@ class PuzzleChangeRequest
             || $this->proposedIdentificationNumber !== null
             || $this->proposedImage !== null
             || $this->proposedAlternativeNames !== null
-            || $this->proposedEanAbsent === true;
+            || $this->proposedEanAbsent === true
+            || $this->proposedArtists !== null;
     }
 
     /**

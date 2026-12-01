@@ -8,28 +8,32 @@ use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Entity\Artist;
 use SpeedPuzzling\Web\Entity\ArtistSlugRedirect;
 use SpeedPuzzling\Web\Entity\Puzzle;
+use SpeedPuzzling\Web\Entity\PuzzleChangeRequest;
 use SpeedPuzzling\Web\Repository\ArtistRepository;
 use SpeedPuzzling\Web\Repository\ArtistSlugRedirectRepository;
+use SpeedPuzzling\Web\Repository\PuzzleChangeRequestRepository;
 
 /**
  * Folds a duplicate artist into another one - the one place that does it (docs/features/artists/README.md, like
  * ManufacturerMerger for brands). Every puzzle of the duplicate gets the survivor in the duplicate's place, through
  * Puzzle::changeArtists() - a puzzle that has both keeps the survivor where it was. The duplicate's slug (and every
  * slug that redirected to it) redirects to the survivor, what only the duplicate's profile knew is kept, and the
- * duplicate is deleted. A puzzle is the only thing that references an artist so far - a new reference (the change
- * proposals' artist ids, the claims) must be moved here too. Callers validate first: this only applies.
+ * duplicate is deleted. The change proposals naming it (proposed, or as the puzzle had it when filed) name the survivor
+ * instead - a new reference (the claims) must be moved here too. Callers validate first: this only applies.
  */
 readonly final class ArtistMerger
 {
     public function __construct(
         private ArtistRepository $artistRepository,
         private ArtistSlugRedirectRepository $artistSlugRedirectRepository,
+        private PuzzleChangeRequestRepository $puzzleChangeRequestRepository,
+        private OutdatedPuzzleRequests $outdatedPuzzleRequests,
         private ClockInterface $clock,
     ) {
     }
 
     /**
-     * @return array{movedPuzzles: int, redirectedSlugs: list<string>}
+     * @return array{movedPuzzles: int, movedProposals: int, redirectedSlugs: list<string>}
      */
     public function merge(Artist $duplicate, Artist $into): array
     {
@@ -41,6 +45,25 @@ readonly final class ArtistMerger
 
         foreach ($puzzles as $puzzle) {
             $puzzle->changeArtists(self::replaced($puzzle, $duplicate, $into));
+        }
+
+        // The change proposals naming it propose the survivor now - in the proposal and in the puzzle as filed alike
+        $proposals = $this->puzzleChangeRequestRepository->findNamingArtist($duplicate);
+
+        foreach ($proposals as $proposal) {
+            $proposal->artistMergedInto($duplicate->id->toString(), $into);
+        }
+
+        // A pending proposal may ask for nothing more now: a puzzle that got the survivor, a proposal of the duplicate
+        // on a puzzle that has the survivor already
+        $touchedPuzzles = [];
+
+        foreach ([...$puzzles, ...array_map(static fn (PuzzleChangeRequest $proposal): Puzzle => $proposal->puzzle, $proposals)] as $puzzle) {
+            $touchedPuzzles[$puzzle->id->toString()] = $puzzle;
+        }
+
+        foreach ($touchedPuzzles as $puzzle) {
+            $this->outdatedPuzzleRequests->afterRecordChange($puzzle);
         }
 
         $into->photo ??= $duplicate->photo;
@@ -65,6 +88,7 @@ readonly final class ArtistMerger
 
         return [
             'movedPuzzles' => count($puzzles),
+            'movedProposals' => count($proposals),
             'redirectedSlugs' => $redirectedSlugs,
         ];
     }

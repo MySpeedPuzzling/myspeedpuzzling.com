@@ -23,7 +23,7 @@ tools). Design of record: `docs/features/artists/README.md` (all six phases, Jan
   the key is puzzle + artist and Doctrine inserts before it deletes) and **a typed name becomes an artist only in
   `ArtistResolver`** (`assertResolvable()` first, `resolve()` after the record's own checks - a refused save creates
   nothing; one call per list). Input contract `ArtistChoices`: an id, `new:<name>` or a plain name; public at once.
-  `PuzzleRecordValues::$artists` null = keep (the change request review has no artists field until P2);
+  `PuzzleRecordValues::$artists` null = keep;
   `PuzzleRecordVersion` appends the ids **only when there are some** (every SQL producer through `PuzzleArtists::sql()`);
   snapshots `artistIds` + `artistNames`, history "Artists". Merges union (survivor first, cap 5), revert restores from
   the audit. Picker = `artist_picker_controller.js` + `puzzle/_artist_picker.html.twig` (`name`, `id`, `selected`, `max`,
@@ -33,7 +33,7 @@ tools). Design of record: `docs/features/artists/README.md` (all six phases, Jan
   `artist_*` with no puzzle, no karma; lock `ArtistName::LOCK_KEY`). Secret puzzles (`PuzzleArtists::sqlHidden()`)
   never show nor count their artists. The ready-made custom field Artist is no longer offered
   (`StandardCustomField::offered()`), Puzzle Tracker's artist column is not imported. **A new reference to an artist
-  (proposals P2, claims P6) must be moved by `ArtistMerger`.** The puzzle page line uses two keys
+  (claims P6) must be moved by `ArtistMerger`** (the proposals' are, P2). The puzzle page line uses two keys
   (`artists.puzzle_line_one` / `_many`): a plural message would drop a leading "Artists:" (Symfony reads `word:` as a
   rule label)
 - **Artists in the add form (P3, 2026-12-01)**: only for a **new** puzzle - the picker (`puzzle_artists[]`, plain
@@ -56,3 +56,14 @@ tools). Design of record: `docs/features/artists/README.md` (all six phases, Jan
   puzzle page links each name (`PuzzleArtists::sql(withSlugs: true)` only in `GetPuzzleOverview::byId()` - the record
   queries and the internal API keep `{id, name}`) and emits `creator` (Person) on `ItemPage` / `Product`. Footer:
   "Puzzle artists" in Discover, "For Artists" after "For Organizers"
+- **"Suggest a change" (P2, 2026-12-01)**: field `PuzzleProposalField::Artists` (locks while pending, `selectedFields`
+  `artists`); `puzzle_change_request.proposed_artists` / `original_artists` jsonb `[{id, name}]` (`ChangeRequestArtists`;
+  null = not proposed, `[]` = remove all) - **a new name stays a name until approval** (the approving handler resolves it,
+  credited to the proposer), so a rejected/outdated proposal creates nothing. One rule for "what is proposed":
+  `ArtistProposals::normalize()` (form, internal API, submit handler; a typed name an artist has is that artist, stored
+  only when it differs from the puzzle's); `choicesToApply()` turns an artist deleted since into its name. The form's
+  picker sits under the brand code with a hidden `artistsShown` marker (`ArtistPickerType::addShownMarker()` - a form
+  without it never proposes "remove all"; the change request review has it too, option `artists_shown_marker`). The review has the "Artists" card
+  (prefilled `reviewArtists()`, `data-proposed`), the overview reads the lists through `ChangeRequestArtists::sql()`
+  (names of now, a deleted artist `id` null). `ArtistMerger` repoints both lists (`findNamingArtist()`, jsonb
+  containment) and closes requests the merge made true. A request with artists is never "picture only"

@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Query;
 use Doctrine\DBAL\Connection;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Results\PuzzleChangeRequestOverview;
+use SpeedPuzzling\Web\Value\ChangeRequestArtists;
 use SpeedPuzzling\Web\Value\PuzzleChangeRequestFilter;
 use SpeedPuzzling\Web\Value\PuzzleReportStatus;
 use SpeedPuzzling\Web\Value\PuzzleArtists;
@@ -241,6 +242,9 @@ SQL,
         $notSecret = $includeSecret ? 'true' : PuzzleSecrecy::sqlNotSecret('p');
         // The puzzle's artists in order - their ids are part of the record version (PuzzleRecordVersion)
         $artists = PuzzleArtists::sql('p.id');
+        // The proposal's artists with their names of now (an artist deleted since by its name then)
+        $proposedArtists = ChangeRequestArtists::sql('pcr.proposed_artists');
+        $originalArtists = ChangeRequestArtists::sql('pcr.original_artists');
         $query = <<<SQL
 SELECT
     pcr.id,
@@ -282,6 +286,8 @@ SELECT
     p.identification_number as puzzle_identification_number,
     p.ean_absent_confirmed_at IS NOT NULL AS puzzle_ean_absent,
     {$artists} AS puzzle_artists,
+    {$proposedArtists} AS proposed_artists,
+    {$originalArtists} AS original_artists,
     CASE WHEN p.hide_image_until IS NOT NULL AND p.hide_image_until > :now::timestamp THEN NULL ELSE p.image END AS puzzle_image,
     CASE WHEN p.hide_image_until IS NOT NULL AND p.hide_image_until > :now::timestamp THEN NULL ELSE p.image_ratio END AS puzzle_image_ratio,
     p.image AS puzzle_record_image,
@@ -345,6 +351,9 @@ SQL;
         $imageCondition = $onlyWithProposedImage ? 'AND pcr.proposed_image IS NOT NULL' : '';
         // The puzzle's artists in order - their ids are part of the record version (PuzzleRecordVersion)
         $artists = PuzzleArtists::sql('p.id');
+        // The proposal's artists with their names of now (an artist deleted since by its name then)
+        $proposedArtists = ChangeRequestArtists::sql('pcr.proposed_artists');
+        $originalArtists = ChangeRequestArtists::sql('pcr.original_artists');
         $page = '';
 
         if ($limit !== null) {
@@ -394,6 +403,8 @@ SELECT
     p.identification_number as puzzle_identification_number,
     p.ean_absent_confirmed_at IS NOT NULL AS puzzle_ean_absent,
     {$artists} AS puzzle_artists,
+    {$proposedArtists} AS proposed_artists,
+    {$originalArtists} AS original_artists,
     CASE WHEN p.hide_image_until IS NOT NULL AND p.hide_image_until > :now::timestamp THEN NULL ELSE p.image END AS puzzle_image,
     CASE WHEN p.hide_image_until IS NOT NULL AND p.hide_image_until > :now::timestamp THEN NULL ELSE p.image_ratio END AS puzzle_image_ratio,
     p.image AS puzzle_record_image,

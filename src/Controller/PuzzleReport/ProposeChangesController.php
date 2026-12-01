@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Controller\PuzzleReport;
 use SpeedPuzzling\Web\Services\PhotoStash\FormPhotoStash;
 use SpeedPuzzling\Web\Services\SecretPuzzleAccess;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Exceptions\InvalidPuzzleValues;
 use SpeedPuzzling\Web\Exceptions\PuzzleNotFound;
 use SpeedPuzzling\Web\FormData\ProposePuzzleChangesFormData;
 use SpeedPuzzling\Web\FormData\ReportDuplicatePuzzleFormData;
@@ -18,7 +19,10 @@ use SpeedPuzzling\Web\Query\GetPuzzleOverview;
 use SpeedPuzzling\Web\Query\GetPuzzleRecord;
 use SpeedPuzzling\Web\Results\PuzzleOverview;
 use SpeedPuzzling\Web\Results\PuzzleRecord;
+use SpeedPuzzling\Web\Services\ArtistProposals;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
+use SpeedPuzzling\Web\Value\ArtistChoices;
+use SpeedPuzzling\Web\Value\ChangeRequestArtists;
 use SpeedPuzzling\Web\Value\BrandCodeList;
 use SpeedPuzzling\Web\Value\EanList;
 use SpeedPuzzling\Web\Value\PuzzleProposalField;
@@ -43,6 +47,7 @@ final class ProposeChangesController extends AbstractController
         private readonly GetPuzzleRecord $getPuzzleRecord,
         private readonly SecretPuzzleAccess $secretPuzzleAccess,
         private readonly FormPhotoStash $formPhotoStash,
+        private readonly ArtistProposals $artistProposals,
     ) {
     }
 
@@ -115,6 +120,21 @@ final class ProposeChangesController extends AbstractController
             $namesChanged = $formData->names->nameLanguage !== $record->nameLanguage
                 || $formData->names->toPuzzleNames()->cleanedFor($proposedName)->diff($record->alternativeNames)->isEmpty() === false;
 
+            // The artists as the proposal would store them (a typed name an artist has is that artist) - an artist
+            // merged or deleted while the form was open comes back as a field error, nothing is filed
+            $artistsChanged = false;
+            $artistsRefused = false;
+
+            if ($formData->artists !== null) {
+                try {
+                    $artistsChanged = $this->artistProposals->normalize(ArtistChoices::fromSubmitted($formData->artists))
+                        ->equals(ChangeRequestArtists::fromPuzzleArtists($record->artists)) === false;
+                } catch (InvalidPuzzleValues) {
+                    $artistsRefused = true;
+                    $proposeForm->get('artists')->addError(new FormError($this->translator->trans('puzzle_report.form.artists_invalid')));
+                }
+            }
+
             // The codes compared in their canonical form - the inputs show them as displayed (a UPC with its 12th digit)
             $changedFields = array_keys(array_filter([
                 PuzzleProposalField::Manufacturer->value => $formData->brand !== $puzzle->manufacturerId,
@@ -123,6 +143,7 @@ final class ProposeChangesController extends AbstractController
                 PuzzleProposalField::IdentificationNumber->value => $formData->brandCodeList()->toStored() !== BrandCodeList::fromStored($puzzle->puzzleIdentificationNumber)->toStored(),
                 PuzzleProposalField::Image->value => $formData->photo !== null,
                 PuzzleProposalField::EanAbsent->value => $formData->eanAbsent && $record->eanAbsent === false,
+                PuzzleProposalField::Artists->value => $artistsChanged,
             ]));
             $changedFields = array_map(PuzzleProposalField::from(...), $changedFields);
             $otherChanges = $changedFields !== [];
@@ -135,6 +156,7 @@ final class ProposeChangesController extends AbstractController
             // fields shown as the puzzle has them, so sending it again files the rest
             $refusedFields = $locks->lockedAmong($changedFields);
 
+            // A refused artist has its field error already - the form comes back with everything typed
             if ($refusedFields !== []) {
                 $proposeForm->addError(new FormError($this->translator->trans('puzzle_report.flash.pending_proposal_fields', [
                     '%fields%' => implode(', ', array_map(
@@ -142,8 +164,8 @@ final class ProposeChangesController extends AbstractController
                         $refusedFields,
                     )),
                 ])));
-            } else {
-                return $this->submit($request, $formData, $puzzleId, $loggedPlayer->playerId, $record, $hasChanges, $namesChanged, $restoredPhotos);
+            } elseif ($artistsRefused === false) {
+                return $this->submit($request, $formData, $puzzleId, $loggedPlayer->playerId, $record, $hasChanges, $namesChanged, $artistsChanged, $restoredPhotos);
             }
         }
 
@@ -184,6 +206,7 @@ final class ProposeChangesController extends AbstractController
         PuzzleRecord $record,
         bool $hasChanges,
         bool $namesChanged,
+        bool $artistsChanged,
         array $restoredPhotos,
     ): Response {
         if (!$hasChanges) {
@@ -220,6 +243,7 @@ final class ProposeChangesController extends AbstractController
             proposedAlternativeNames: $namesChanged ? $formData->names->toPuzzleNames() : null,
             proposedNameLanguage: $formData->names->nameLanguage,
             proposedEanAbsent: $formData->eanAbsent,
+            proposedArtists: $artistsChanged && $formData->artists !== null ? ArtistChoices::fromSubmitted($formData->artists) : null,
         ));
 
         $this->formPhotoStash->forget($restoredPhotos, $playerId);

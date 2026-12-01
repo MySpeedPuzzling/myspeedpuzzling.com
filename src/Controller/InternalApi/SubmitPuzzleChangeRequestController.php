@@ -6,14 +6,18 @@ namespace SpeedPuzzling\Web\Controller\InternalApi;
 
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Exceptions\InternalApiInvalidInput;
+use SpeedPuzzling\Web\Exceptions\InvalidPuzzleValues;
 use SpeedPuzzling\Web\Exceptions\PuzzleNotFound;
 use SpeedPuzzling\Web\Message\SubmitPuzzleChangeRequest;
 use SpeedPuzzling\Web\Query\GetPendingPuzzleProposals;
 use SpeedPuzzling\Web\Query\GetPuzzleRecord;
 use SpeedPuzzling\Web\Repository\PuzzleRepository;
+use SpeedPuzzling\Web\Services\ArtistProposals;
 use SpeedPuzzling\Web\Services\ImagePipelineProposalRules;
 use SpeedPuzzling\Web\Services\InternalApi\ProposedPuzzleImageInput;
+use SpeedPuzzling\Web\Value\ArtistChoices;
 use SpeedPuzzling\Web\Value\BrandCodeList;
+use SpeedPuzzling\Web\Value\ChangeRequestArtists;
 use SpeedPuzzling\Web\Value\EanList;
 use SpeedPuzzling\Web\Value\PuzzleProposalField;
 use SpeedPuzzling\Web\Value\PuzzleChangeRequestSource;
@@ -38,6 +42,9 @@ use Symfony\Component\Routing\Attribute\Route;
  *
  * `eanAbsent: true` proposes "the box has no barcode" for a puzzle without an EAN (PuzzleProposalField::EanAbsent).
  *
+ * `artists` proposes the puzzle's artists - the whole list in order, each an artist's id or a name ([] removes them all;
+ * docs/features/artists/README.md "Suggest a change"). A new name becomes an artist only when the proposal is approved.
+ *
  * `image` (base64) proposes a new picture - checked and stored like the web form's photo (ProposedPuzzleImageInput).
  * `source: "image_pipeline"` files the image pipeline's proposal (docs/features/insights/README.md "Artwork crops") with
  * `tags`, `confidence`, `modelVersion` and `sourceImageFingerprint` (ImagePipelineProposalRules: one proposal per
@@ -60,6 +67,7 @@ final class SubmitPuzzleChangeRequestController extends AbstractController
         private readonly PuzzleRepository $puzzleRepository,
         private readonly ImagePipelineProposalRules $imagePipelineProposalRules,
         private readonly ProposedPuzzleImageInput $proposedPuzzleImageInput,
+        private readonly ArtistProposals $artistProposals,
         #[Autowire(env: 'INTERNAL_API_REVIEWER_PLAYER_ID')]
         private readonly string $reviewerPlayerId,
     ) {
@@ -129,6 +137,32 @@ final class SubmitPuzzleChangeRequestController extends AbstractController
             throw new BadRequestHttpException('"eanAbsent": true is for a puzzle without an EAN - leave "ean" out (a puzzle without one) or send [].');
         }
 
+        // The artists as they should end up, in order - an existing artist's id or a name (a name an artist has is that
+        // artist, a new one is created only when approved); [] removes every artist, left out = not proposed
+        $artists = null;
+        $artistsChanged = false;
+
+        if (array_key_exists('artists', $body) && $body['artists'] !== null) {
+            if (is_array($body['artists']) === false || array_is_list($body['artists']) === false) {
+                throw new BadRequestHttpException('"artists" must be a list of artist names or ids.');
+            }
+
+            foreach ($body['artists'] as $artist) {
+                if (is_string($artist) === false || trim($artist) === '') {
+                    throw new BadRequestHttpException('"artists" must be a list of artist names or ids.');
+                }
+            }
+
+            $artists = ArtistChoices::fromSubmitted($body['artists']);
+
+            try {
+                $artistsChanged = $this->artistProposals->normalize($artists)
+                    ->equals(ChangeRequestArtists::fromPuzzleArtists($puzzle->artists)) === false;
+            } catch (InvalidPuzzleValues $exception) {
+                throw new BadRequestHttpException(sprintf('"artists": %s', $exception->getMessage()));
+            }
+        }
+
         if ($eans->fitsColumn() === false || $brandCodes->fitsColumn() === false) {
             throw new BadRequestHttpException('"ean" and "identificationNumber" can hold at most 255 characters each, written as a list.');
         }
@@ -161,6 +195,7 @@ final class SubmitPuzzleChangeRequestController extends AbstractController
             PuzzleProposalField::IdentificationNumber->value => $brandCodes->toStored() !== BrandCodeList::fromStored($puzzle->identificationNumber)->toStored(),
             PuzzleProposalField::Image->value => $proposesImage,
             PuzzleProposalField::EanAbsent->value => $eanAbsent && $puzzle->eanAbsent === false,
+            PuzzleProposalField::Artists->value => $artistsChanged,
         ])));
         $otherChanges = $changedFields !== [];
 
@@ -213,6 +248,7 @@ final class SubmitPuzzleChangeRequestController extends AbstractController
                 modelVersion: $metadata['modelVersion'],
                 sourceImageFingerprint: $metadata['sourceImageFingerprint'],
                 proposedEanAbsent: $eanAbsent,
+                proposedArtists: $artistsChanged ? $artists : null,
             ));
         } finally {
             ProposedPuzzleImageInput::remove($image);

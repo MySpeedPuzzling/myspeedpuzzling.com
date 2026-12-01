@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\FormType;
 
+use SpeedPuzzling\Web\Entity\Puzzle;
 use SpeedPuzzling\Web\FormData\ProposePuzzleChangesFormData;
 use SpeedPuzzling\Web\Services\BrandChoicesBuilder;
 use Symfony\Component\Form\AbstractType;
@@ -14,6 +15,7 @@ use Symfony\Component\Form\Extension\Core\Type\IntegerType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
+use Symfony\Component\Validator\Constraints\Count;
 
 /**
  * @extends AbstractType<ProposePuzzleChangesFormData>
@@ -79,6 +81,12 @@ final class ProposePuzzleChangesFormType extends AbstractType
                 'help' => 'puzzle_report.form.ean_absent_help',
                 'required' => false,
             ])
+            // Optional - who made the picture, in order (templates/puzzle-report/_propose_changes_form.html.twig renders
+            // the picker, puzzle/_artist_picker.html.twig)
+            ->add('artists', ArtistPickerType::class, [
+                'label' => 'puzzle_report.form.artists',
+                'constraints' => [new Count(max: Puzzle::MAX_ARTISTS)],
+            ])
             ->add('photo', FileType::class, [
                 'label' => 'puzzle_report.form.photo',
                 'required' => false,
@@ -86,6 +94,13 @@ final class ProposePuzzleChangesFormType extends AbstractType
                     'accept' => 'image/jpeg,image/png,image/webp',
                 ],
             ]);
+
+        // A form rendered without the field (before the release that added it) proposes no artists
+        ArtistPickerType::addShownMarker($builder, static function (mixed $data): void {
+            if ($data instanceof ProposePuzzleChangesFormData) {
+                $data->artists = null;
+            }
+        });
     }
 
     public function configureOptions(OptionsResolver $resolver): void

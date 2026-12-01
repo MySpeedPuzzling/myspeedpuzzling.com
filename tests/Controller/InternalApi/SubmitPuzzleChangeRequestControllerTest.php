@@ -11,8 +11,10 @@ use SpeedPuzzling\Web\Query\GetPendingPuzzleProposals;
 use SpeedPuzzling\Web\Query\GetPuzzleRecord;
 use SpeedPuzzling\Web\Repository\PuzzleChangeRequestRepository;
 use SpeedPuzzling\Web\Repository\PuzzleRepository;
+use SpeedPuzzling\Web\Services\ArtistProposals;
 use SpeedPuzzling\Web\Services\ImagePipelineProposalRules;
 use SpeedPuzzling\Web\Services\InternalApi\ProposedPuzzleImageInput;
+use SpeedPuzzling\Web\Tests\DataFixtures\ArtistFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Value\PuzzleChangeRequestSource;
@@ -282,6 +284,54 @@ final class SubmitPuzzleChangeRequestControllerTest extends KernelTestCase
         $this->controller()($this->jsonRequest(['puzzleId' => PuzzleFixture::PUZZLE_1000_02] + $body));
     }
 
+    public function testArtistsAreProposedByNameOrId(): void
+    {
+        $response = $this->controller()($this->jsonRequest([
+            'puzzleId' => PuzzleFixture::PUZZLE_9000,
+            'artists' => ['  milo   inkwell ', ArtistFixture::ARTIST_CLARA, 'Hana Vodovková'],
+        ]));
+
+        self::assertSame(Response::HTTP_CREATED, $response->getStatusCode());
+        self::assertSame([
+            ['id' => ArtistFixture::ARTIST_MILO, 'name' => ArtistFixture::ARTIST_MILO_NAME],
+            ['id' => ArtistFixture::ARTIST_CLARA, 'name' => ArtistFixture::ARTIST_CLARA_NAME],
+            ['id' => null, 'name' => 'Hana Vodovková'],
+        ], $this->filed($response)->proposedArtists);
+    }
+
+    public function testTheArtistsThePuzzleHasAreNothingToChange(): void
+    {
+        $this->expectException(BadRequestHttpException::class);
+
+        $this->controller()($this->jsonRequest([
+            'puzzleId' => PuzzleFixture::PUZZLE_4000,
+            'artists' => [ArtistFixture::ARTIST_CLARA_NAME, ArtistFixture::ARTIST_MILO],
+        ]));
+    }
+
+    /**
+     * @return iterable<string, array{array<string, mixed>}>
+     */
+    public static function invalidArtists(): iterable
+    {
+        yield 'not a list' => [['artists' => 'Clara Brushwood']];
+        yield 'not a name' => [['artists' => [42]]];
+        yield 'a blank name' => [['artists' => ['  ']]];
+        yield 'an id of no artist' => [['artists' => ['018d0080-0000-0000-0000-0000000000ff']]];
+        yield 'too many' => [['artists' => ['A', 'B', 'C', 'D', 'E', 'F']]];
+    }
+
+    /**
+     * @param array<string, mixed> $body
+     */
+    #[DataProvider('invalidArtists')]
+    public function testInvalidArtistsAreRefused(array $body): void
+    {
+        $this->expectException(BadRequestHttpException::class);
+
+        $this->controller()($this->jsonRequest(['puzzleId' => PuzzleFixture::PUZZLE_9000] + $body));
+    }
+
     private function controller(): SubmitPuzzleChangeRequestController
     {
         $container = self::getContainer();
@@ -293,6 +343,7 @@ final class SubmitPuzzleChangeRequestControllerTest extends KernelTestCase
             $container->get(PuzzleRepository::class),
             $container->get(ImagePipelineProposalRules::class),
             $container->get(ProposedPuzzleImageInput::class),
+            $container->get(ArtistProposals::class),
             PlayerFixture::PLAYER_ADMIN,
         );
     }

@@ -3394,6 +3394,7 @@ recap_progress:
     "new_photo": "nová fotka"
     "no_codes": "žádný"
     "ean_absent": "krabice nemá čárový kód"
+    "no_artists": "žádný autor"
   "form":
     "brand": "Značka"
     "brand_help": "Není v seznamu, nebo je napsaná s chybou? Napište správný název značky a přidejte ji."
@@ -3413,6 +3414,9 @@ recap_progress:
     "identification_number": "Kód značky"
     "identification_number_help": "Kód produktu značky (např. 19432 pro puzzle Ravensburger)."
     "identification_number_placeholder": "např. 19432"
+    "artists": "Autoři obrázku"
+    "artists_help": "Nepovinné. Kdo obrázek vytvořil, v pořadí - vyberte známého autora, nebo napište celé jméno nového. Zkontroluje to moderátor."
+    "artists_invalid": "Jeden z autorů už tu není (možná byl sloučen s jiným), nebo je jméno příliš dlouhé. Vyberte autory znovu."
     "or": "nebo"
     "photo": "Nová fotka"
     "photo_example_ok": "OK"

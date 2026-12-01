@@ -3386,6 +3386,7 @@ competition_referees:
     "new_photo": "une nouvelle photo"
     "no_codes": "aucun"
     "ean_absent": "pas de code-barres sur la boîte"
+    "no_artists": "aucun artiste"
   "form":
     "brand": "Marque"
     "brand_help": "Absente de la liste ou mal orthographiée ? Saisissez le nom correct de la marque pour l'ajouter."
@@ -3405,6 +3406,9 @@ competition_referees:
     "identification_number": "Code de marque"
     "identification_number_help": "Le code produit de la marque (ex. 19432 pour les puzzles Ravensburger)."
     "identification_number_placeholder": "ex., 19432"
+    "artists": "Artistes"
+    "artists_help": "Facultatif. Qui a créé l'image, dans l'ordre - choisissez un artiste connu ou saisissez le nom complet d'un nouvel artiste. Un modérateur le vérifie."
+    "artists_invalid": "L'un des artistes n'existe plus (peut-être fusionné avec un autre), ou un nom est trop long. Choisissez à nouveau les artistes."
     "or": "ou"
     "photo": "Nouvelle photo"
     "photo_example_ok": "OK"

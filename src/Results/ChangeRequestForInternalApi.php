@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Results;
 
 use DateTimeImmutable;
+use SpeedPuzzling\Web\Value\ChangeRequestArtists;
 use SpeedPuzzling\Web\Value\PuzzleChangeRequestSource;
 use SpeedPuzzling\Web\Value\PuzzleReportStatus;
 
@@ -34,6 +35,8 @@ readonly final class ChangeRequestForInternalApi
         // null once rejected (the proposal's file is deleted then) or when it proposes none
         public null|string $proposedImage,
         public null|string $originalArchivePath,
+        // The artists as proposed, in order - null when the request proposes none
+        public null|ChangeRequestArtists $proposedArtists,
         public DateTimeImmutable $submittedAt,
         public null|array $decision,
     ) {

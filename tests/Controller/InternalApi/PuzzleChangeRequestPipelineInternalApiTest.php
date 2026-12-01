@@ -12,6 +12,7 @@ use SpeedPuzzling\Web\Entity\PuzzleModerationDecision;
 use SpeedPuzzling\Web\Repository\PuzzleChangeRequestRepository;
 use SpeedPuzzling\Web\Repository\PuzzleRepository;
 use SpeedPuzzling\Web\Services\PuzzleOriginalImageArchive;
+use SpeedPuzzling\Web\Tests\DataFixtures\ArtistFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleReportFixture;
@@ -269,6 +270,22 @@ final class PuzzleChangeRequestPipelineInternalApiTest extends WebTestCase
 
         self::callInternalApi($this->browser, 'GET', '/internal-api/puzzle-change-requests?status=maybe&limit=0&color=red');
         self::assertResponseStatusCodeSame(400);
+    }
+
+    public function testTheListShowsTheProposedArtists(): void
+    {
+        $filed = self::callInternalApi($this->browser, 'POST', '/internal-api/puzzle-change-requests', [
+            'puzzleId' => PuzzleFixture::PUZZLE_9000,
+            'artists' => [ArtistFixture::ARTIST_CLARA, 'Hana Vodovková'],
+        ]);
+        self::assertResponseStatusCodeSame(201);
+        self::assertIsString($filed['changeRequestId'] ?? null);
+
+        $listed = $this->listed('source=internal_api&status=pending');
+        self::assertSame(
+            [['id' => ArtistFixture::ARTIST_CLARA, 'name' => ArtistFixture::ARTIST_CLARA_NAME], ['id' => null, 'name' => 'Hana Vodovková']],
+            $listed[$filed['changeRequestId']]['proposedArtists'] ?? null,
+        );
     }
 
     public function testDecisionsKeepTheirNoteAndTheListShowsThem(): void

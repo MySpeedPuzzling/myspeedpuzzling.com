@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Results;
 
 use DateTimeImmutable;
+use SpeedPuzzling\Web\Value\ArtistChoices;
+use SpeedPuzzling\Web\Value\ChangeRequestArtists;
 use SpeedPuzzling\Web\Value\PuzzleChangeRequestSource;
 use SpeedPuzzling\Web\Value\PuzzleImageFingerprint;
 use SpeedPuzzling\Web\Value\PuzzleName;
@@ -95,6 +97,12 @@ readonly final class PuzzleChangeRequestOverview
         public bool $puzzleEanAbsent = false,
         public null|bool $proposedEanAbsent = null,
         public bool $originalEanAbsent = false,
+        // The puzzle's artists now, in order
+        public PuzzleArtists $puzzleArtists = new PuzzleArtists(),
+        // The artists as proposed (null = not proposed) and when proposed - with the artists' names of now; an artist
+        // deleted since has `id` null and its name then (ChangeRequestArtists::sql())
+        public null|ChangeRequestArtists $proposedArtists = null,
+        public null|ChangeRequestArtists $originalArtists = null,
     ) {
     }
 
@@ -124,6 +132,7 @@ readonly final class PuzzleChangeRequestOverview
         $puzzleManufacturerId = is_string($row['puzzle_manufacturer_id'] ?? null) ? $row['puzzle_manufacturer_id'] : null;
         $puzzleEan = is_string($row['puzzle_ean'] ?? null) ? $row['puzzle_ean'] : null;
         $puzzleIdentificationNumber = is_string($row['puzzle_identification_number'] ?? null) ? $row['puzzle_identification_number'] : null;
+        $puzzleArtists = PuzzleArtists::fromJson($row['puzzle_artists'] ?? null);
 
         return new self(
             id: $id,
@@ -150,7 +159,7 @@ readonly final class PuzzleChangeRequestOverview
                 identificationNumber: $puzzleIdentificationNumber,
                 image: is_string($row['puzzle_record_image'] ?? null) ? $row['puzzle_record_image'] : null,
                 eanAbsent: ($row['puzzle_ean_absent'] ?? false) === true,
-                artistIds: PuzzleArtists::fromJson($row['puzzle_artists'] ?? null)->ids(),
+                artistIds: $puzzleArtists->ids(),
             ),
             puzzleManufacturerId: $puzzleManufacturerId,
             puzzleEan: $puzzleEan,
@@ -193,6 +202,9 @@ readonly final class PuzzleChangeRequestOverview
             puzzleEanAbsent: ($row['puzzle_ean_absent'] ?? false) === true,
             proposedEanAbsent: is_bool($row['proposed_ean_absent'] ?? null) ? $row['proposed_ean_absent'] : null,
             originalEanAbsent: ($row['original_ean_absent'] ?? false) === true,
+            puzzleArtists: $puzzleArtists,
+            proposedArtists: ChangeRequestArtists::fromJson($row['proposed_artists'] ?? null),
+            originalArtists: ChangeRequestArtists::fromJson($row['original_artists'] ?? null),
         );
     }
 
@@ -251,6 +263,8 @@ readonly final class PuzzleChangeRequestOverview
             originalNameLanguage: $this->originalNameLanguage,
             proposedEanAbsent: $this->proposedEanAbsent,
             originalEanAbsent: $this->originalEanAbsent,
+            proposedArtists: $this->proposedArtists,
+            originalArtists: $this->originalArtists,
         );
     }
 
@@ -385,6 +399,63 @@ readonly final class PuzzleChangeRequestOverview
         return $this->proposedChanges()->changes(PuzzleProposalField::EanAbsent);
     }
 
+    public function hasArtistsChange(): bool
+    {
+        return $this->proposedChanges()->changes(PuzzleProposalField::Artists);
+    }
+
+    /**
+     * The artists the review starts from, as the picker sends them (an id, or ArtistChoices::NEW_PREFIX + a name): the
+     * proposed ones when it proposes artists - an artist deleted since by its name, so approving creates it again -
+     * the puzzle's now otherwise.
+     *
+     * @return list<string>
+     */
+    public function reviewArtists(): array
+    {
+        if ($this->hasArtistsChange() && $this->proposedArtists !== null) {
+            return $this->proposedArtists->toSubmitted();
+        }
+
+        return $this->puzzleArtists->ids();
+    }
+
+    /**
+     * The proposed artists as the review's picker holds them: [{value, text}] - an id, or ArtistChoices::NEW_PREFIX + a
+     * name for a new one (or one deleted since).
+     *
+     * @return list<array{value: string, text: string}>
+     */
+    public function proposedArtistsForPicker(): array
+    {
+        return array_map(
+            static fn (array $artist): array => ['value' => $artist['id'] ?? ArtistChoices::NEW_PREFIX . $artist['name'], 'text' => $artist['name']],
+            $this->proposedArtists->artists ?? [],
+        );
+    }
+
+    /**
+     * The puzzle's artists now as the review's picker holds them: [{value, text}].
+     *
+     * @return list<array{value: string, text: string}>
+     */
+    public function puzzleArtistsForPicker(): array
+    {
+        return array_map(
+            static fn (array $artist): array => ['value' => $artist['id'], 'text' => $artist['name']],
+            $this->puzzleArtists->artists,
+        );
+    }
+
+    /**
+     * The puzzle has other artists now than when the artists were proposed.
+     */
+    public function artistsChangedSinceProposed(): bool
+    {
+        return $this->originalArtists !== null
+            && ChangeRequestArtists::fromPuzzleArtists($this->puzzleArtists)->equals($this->originalArtists) === false;
+    }
+
     public function hasImageChange(): bool
     {
         return $this->proposedImage !== null;
@@ -405,6 +476,7 @@ readonly final class PuzzleChangeRequestOverview
             'EAN' => $this->hasEanChange(),
             'No barcode on the box' => $this->hasEanAbsentChange(),
             'Brand code' => $this->hasIdentificationNumberChange(),
+            'Artists' => $this->hasArtistsChange(),
         ]));
     }
 
@@ -425,6 +497,7 @@ readonly final class PuzzleChangeRequestOverview
             || $this->hasEanChange()
             || $this->hasEanAbsentChange()
             || $this->hasIdentificationNumberChange()
+            || $this->hasArtistsChange()
             || $this->hasImageChange();
     }
 
@@ -447,6 +520,7 @@ readonly final class PuzzleChangeRequestOverview
             'No barcode on the box' => $this->hasEanAbsentChange() && EanList::fromStored($this->puzzleEan)->isEmpty() === false,
             'Brand code' => $this->hasIdentificationNumberChange()
                 && BrandCodeList::fromStored($this->puzzleIdentificationNumber)->equals(BrandCodeList::fromStored($this->originalIdentificationNumber)) === false,
+            'Artists' => $this->hasArtistsChange() && $this->artistsChangedSinceProposed(),
             // A hidden picture is not shown, so not compared
             'Image' => $this->hasImageChange() && $this->puzzleImage !== null && $this->puzzleImage !== $this->originalImage,
         ];

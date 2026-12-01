@@ -1,0 +1,103 @@
+{% extends 'base.html.twig' %}
+
+{# The artists A–Z (docs/features/artists/README.md "P4", ArtistDirectoryController): every artist with a puzzle that
+   is not kept secret, with that count. ?q= narrows the list by name - such a view is noindex. #}
+{% set directory_meta_description = 'artists.directory.meta.description'|trans %}
+
+{% block title %}{{ 'artists.directory.meta.title'|trans }}{% endblock %}
+{% block meta_description %}{{ directory_meta_description }}{% endblock %}
+{% block robots %}
+    {% if query is not empty %}
+        <meta name="robots" content="noindex, follow">
+    {% else %}
+        {{ parent() }}
+    {% endif %}
+{% endblock %}
+
+{% block json_ld %}
+    {{ parent() }}
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+            {
+                "@type": "ListItem",
+                "position": 1,
+                "name": {{ 'puzzle_detail.breadcrumb.database'|trans|json_ld }},
+                "item": {{ url('puzzles')|json_ld }}
+            },
+            {
+                "@type": "ListItem",
+                "position": 2,
+                "name": {{ 'artists.directory.breadcrumb'|trans|json_ld }}
+            }
+        ]
+    }
+    </script>
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "CollectionPage",
+        "name": {{ 'artists.directory.meta.title'|trans|json_ld }},
+        "description": {{ directory_meta_description|json_ld }},
+        "url": {{ url('artists')|json_ld }}
+    }
+    </script>
+{% endblock %}
+
+{% block content %}
+    {{ include('_breadcrumb.html.twig', {items: [
+        {label: 'puzzle_detail.breadcrumb.database'|trans, url: path('puzzles')},
+        {label: 'artists.directory.breadcrumb'|trans},
+    ]}) }}
+
+    <h1 class="mb-2">{{ 'artists.directory.title'|trans }}</h1>
+    <p class="mb-3" style="max-width: 48rem;">{{ 'artists.directory.intro'|trans }}</p>
+
+    <form method="get" action="{{ path('artists') }}" class="d-flex gap-2 mb-3" role="search" style="max-width: 30rem;">
+        <input type="search" name="q" value="{{ query }}" class="form-control" maxlength="120" placeholder="{{ 'artists.directory.search_placeholder'|trans }}" aria-label="{{ 'artists.directory.search_label'|trans }}">
+        <button type="submit" class="btn btn-outline-primary">{{ 'artists.directory.search_button'|trans }}</button>
+    </form>
+
+    {% if query is not empty %}
+        <p class="small mb-3">
+            {% if artists_count == 0 %}
+                <span class="text-muted" data-artists-no-match>{{ 'artists.directory.no_match'|trans({'%query%': query}) }}</span>
+            {% endif %}
+            <a href="{{ path('artists') }}">{{ 'artists.directory.show_all'|trans }}</a>
+        </p>
+    {% elseif artists_count == 0 %}
+        <p class="text-muted">{{ 'artists.directory.empty'|trans }}</p>
+    {% endif %}
+
+    {% if artists_by_letter|length > 1 %}
+        <nav class="mb-3" aria-label="{{ 'artists.directory.letters'|trans }}">
+            <ul class="list-inline mb-0">
+                {% for letter in artists_by_letter|keys %}
+                    <li class="list-inline-item me-1 mb-1">
+                        <a class="btn btn-xs btn-outline-secondary" href="#artists-{{ letter == '#' ? 'other' : letter|lower }}">{{ letter == '#' ? 'brand_directory.other_letter'|trans : letter }}</a>
+                    </li>
+                {% endfor %}
+            </ul>
+        </nav>
+    {% endif %}
+
+    {% for letter, artists in artists_by_letter %}
+        <section class="mb-3" id="artists-{{ letter == '#' ? 'other' : letter|lower }}">
+            <h2 class="h5 border-bottom pb-1">{{ letter == '#' ? 'brand_directory.other_letter'|trans : letter }}</h2>
+            <ul class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 list-unstyled g-1 mb-0">
+                {% for artist in artists %}
+                    <li class="col" data-artist-entry>
+                        <a href="{{ path('artist_detail', {slug: artist.slug}) }}">{{ artist.name }}</a>
+                        <small class="text-muted">({{ 'brand_directory.puzzles_count'|trans({'%count%': artist.puzzlesCount, '%formatted_count%': artist.puzzlesCount|plain_number}) }})</small>
+                    </li>
+                {% endfor %}
+            </ul>
+        </section>
+    {% endfor %}
+
+    <p class="small mt-4 mb-0">
+        <a href="{{ path('for_artists') }}">{{ 'artists.directory.for_artists_link'|trans }}</a>
+    </p>
+{% endblock %}

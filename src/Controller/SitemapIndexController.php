@@ -58,7 +58,7 @@ final class SitemapIndexController extends AbstractController
             ], UrlGeneratorInterface::ABSOLUTE_URL);
         }
 
-        foreach (['sitemap_marketplace', 'sitemap_events', 'sitemap_feature_requests', 'sitemap_countries', 'sitemap_brands', 'sitemap_guides'] as $route) {
+        foreach (['sitemap_marketplace', 'sitemap_events', 'sitemap_feature_requests', 'sitemap_countries', 'sitemap_brands', 'sitemap_artists', 'sitemap_guides'] as $route) {
             $sitemaps[] = $this->generateUrl($route, [], UrlGeneratorInterface::ABSOLUTE_URL);
         }
 

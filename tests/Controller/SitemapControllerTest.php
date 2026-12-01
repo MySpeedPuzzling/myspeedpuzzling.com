@@ -31,6 +31,7 @@ final class SitemapControllerTest extends WebTestCase
         self::assertStringContainsString('/sitemap-players-1.xml', $content);
         self::assertStringContainsString('/sitemap-feature-requests.xml', $content);
         self::assertStringContainsString('/sitemap-countries.xml', $content);
+        self::assertStringContainsString('/sitemap-artists.xml', $content);
     }
 
     public function testLoggedInUserCanAccessSitemapIndex(): void

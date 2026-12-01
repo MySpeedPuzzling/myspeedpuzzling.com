@@ -36,6 +36,8 @@ final class SitemapStaticController extends AbstractController
         'faq',
         'for_developers',
         'for_organizers',
+        // What an artist page is (docs/features/artists/README.md) - the artists list and pages are in sitemap_artists
+        'for_artists',
         'ladder',
         'ladder_solo_500_pieces',
         'ladder_solo_1000_pieces',

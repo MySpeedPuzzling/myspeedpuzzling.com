@@ -36,6 +36,23 @@ final class SiteFooterTest extends WebTestCase
         self::assertCount(0, $footer->filter('.footer-newsletter-off'));
     }
 
+    public function testArtistsAreLinkedFromDiscoverAndForArtistsNextToForOrganizers(): void
+    {
+        $browser = self::createClient();
+
+        $crawler = $browser->request('GET', self::PAGE);
+
+        $columns = $crawler->filter('footer .footer-columns > div');
+        $discover = $columns->eq(0)->filter('a')->extract(['href']);
+        self::assertSame(['/en/puzzle', '/en/puzzle/artists'], array_slice($discover, 0, 2));
+
+        $mySpeedPuzzling = $columns->eq(3)->filter('a')->extract(['href']);
+        $forOrganizers = array_search('/en/for-organizers', $mySpeedPuzzling, true);
+        self::assertIsInt($forOrganizers);
+        self::assertSame('/en/for-artists', $mySpeedPuzzling[$forOrganizers + 1]);
+        self::assertSame('For Artists', $columns->eq(3)->filter('a[href="/en/for-artists"]')->text());
+    }
+
     public function testEachPageIsLinkedOnceFromTheFooter(): void
     {
         $browser = self::createClient();

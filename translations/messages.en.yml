@@ -16437,3 +16437,79 @@ artists:
         help: "Optional - who painted or designed the picture, often printed on the box."
         some_not_saved: "The puzzle is saved without these artists: %artists%."
         not_saved: "The puzzle is saved without its artists - they could not be added."
+    footer:
+        artists: "Puzzle artists"
+        for_artists: "For Artists"
+    directory:
+        meta:
+            title: "Puzzle Artists A–Z – Who Made the Pictures"
+            description: "The artists behind jigsaw puzzle pictures, from A to Z. Find every puzzle by your favourite artist, with real solve times from speed puzzlers."
+        breadcrumb: "Artists"
+        title: "Puzzle artists A–Z"
+        intro: "The people who painted, drew or photographed the pictures of the puzzles in our database. Pick an artist to see all of their puzzles – the number shows how many we have."
+        search_label: "Search artists by name"
+        search_placeholder: "Artist's name"
+        search_button: "Search"
+        no_match: "No artist matches “%query%”."
+        show_all: "Show all artists"
+        empty: "No artists yet – an artist appears here as soon as a puzzle names them."
+        letters: "Artists by first letter"
+        all_link: "All puzzle artists A–Z"
+        for_artists_link: "Are you a puzzle artist? About artist pages"
+    detail:
+        meta:
+            title: "%name% – Jigsaw Puzzles by the Artist"
+            description: "Jigsaw puzzles with pictures by %name% – browse every one with real solve times from speed puzzlers, most solved first."
+            paged_description: "Jigsaw puzzles with pictures by %name%, most solved first – page %page% of %pages%."
+        paged_title: "Puzzles by %name% – Page %page%"
+        kicker: "Puzzle artist"
+        links_label: "Links of %name%"
+        stats:
+            puzzles: "Puzzles"
+            solves: "Recorded solves"
+            brands: "Brands"
+        brands_title: "Published by"
+        all_puzzles: "Puzzles with pictures by %name%"
+        pieces_label: "Filter by piece count"
+        no_puzzles: "No puzzle in our database names this artist yet."
+        no_puzzles_pieces: "No puzzle of this piece count."
+        show_all: "Show all puzzles"
+        about_pages: "Is this your page? About artist pages"
+    for_artists:
+        meta:
+            title: "For Puzzle Artists – Your Page on MySpeedPuzzling"
+            description: "Every artist named on a puzzle gets a free page on MySpeedPuzzling: all of their puzzles, with real solve times from speed puzzlers around the world."
+        hero:
+            title: "All your puzzles on one page"
+            lead: "Every artist named on a puzzle in MySpeedPuzzling has a free public page: every puzzle with their picture, from every brand, and how often and how fast speed puzzlers solved it."
+            cta_browse: "Browse the artists"
+            cta_yours: "Is one of the pages yours?"
+            trust_free: "Free for everybody"
+            trust_linked: "Linked from every puzzle page"
+        page:
+            title: "What an artist page shows"
+            puzzles:
+                title: "Every puzzle with your picture"
+                description: "All puzzles that name you, from every brand – with a filter by piece count."
+            times:
+                title: "Real solve times"
+                description: "How many times each puzzle was solved and how long it took, from the results of speed puzzlers all over the world."
+            profile:
+                title: "About you"
+                description: "A photo, a short bio, your country and up to five links – your website, Instagram or shop."
+        how:
+            title: "How artists get onto puzzles"
+            step1:
+                title: "Players add them"
+                description: "Whoever adds a new puzzle to the database can type the artist's name right under the brand code."
+            step2:
+                title: "Anyone can suggest one"
+                description: "A missing or wrong artist is fixed with “Suggest a change” on the puzzle's page."
+            step3:
+                title: "Moderators check"
+                description: "Moderators review every suggestion, correct misspelled names and merge duplicates into one page – old links keep working."
+        yours:
+            title: "Is one of the pages yours?"
+            description: "Write to us and we will add your photo, a short bio and links to your website or shop to your page."
+            write: "Write to us"
+            note: "We check that a page is really yours before we change it."

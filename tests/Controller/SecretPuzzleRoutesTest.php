@@ -8,6 +8,7 @@ use SpeedPuzzling\Web\Tests\TestClock;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Entity\Artist;
 use SpeedPuzzling\Web\Entity\Competition;
 use SpeedPuzzling\Web\Entity\CompetitionRoundPuzzle;
 use SpeedPuzzling\Web\Entity\Player;
@@ -27,6 +28,7 @@ use SpeedPuzzling\Web\Tests\TestDouble\NullMercureHub;
 use Symfony\Component\Mercure\Update;
 use SpeedPuzzling\Web\Value\RoundPuzzleReveal;
 use Psr\Clock\ClockInterface;
+use SpeedPuzzling\Web\Tests\DataFixtures\ArtistFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionApiFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionRoundFixture;
@@ -576,6 +578,52 @@ final class SecretPuzzleRoutesTest extends WebTestCase
         $browser->request('GET', '/en/puzzle-by-ean-search/' . self::SECRET_EAN);
         self::assertResponseIsSuccessful();
         self::assertStringNotContainsString(self::SECRET_NAME, (string) $browser->getResponse()->getContent());
+    }
+
+    /**
+     * docs/features/artists/README.md "Secrets": an artist page never lists nor counts a secret puzzle - whoever looks,
+     * its organisers too (the page is public and cached by nobody's role) - and an artist only secret puzzles have is
+     * not in the A-Z list.
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('hideModes')]
+    public function testAnArtistPageNeverCarriesTheSecret(PuzzleHideMode $hideMode): void
+    {
+        $browser = self::createClient();
+        $puzzleId = $this->secretPuzzle($hideMode);
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        $puzzle = $entityManager->find(Puzzle::class, $puzzleId);
+        $artist = $entityManager->find(Artist::class, ArtistFixture::ARTIST_ONDREJ);
+        self::assertNotNull($puzzle);
+        self::assertNotNull($artist);
+        $puzzle->changeArtists([$artist]);
+        $entityManager->flush();
+
+        foreach ([[null, 'a guest'], [PlayerFixture::PLAYER_PRIVATE, 'another player'], [PlayerFixture::PLAYER_WITH_FAVORITES, 'a maintainer of the event'], [PlayerFixture::PLAYER_ADMIN, 'an admin']] as [$playerId, $who]) {
+            if ($playerId !== null) {
+                TestingLogin::asPlayer($browser, $playerId);
+            }
+
+            $crawler = $browser->request('GET', '/en/puzzle/artist/ondrej-paletka');
+            self::assertResponseIsSuccessful($who);
+            self::assertStringNotContainsString(self::SECRET_NAME, (string) $browser->getResponse()->getContent(), $who);
+            self::assertCount(0, $crawler->filter('[id^="puzzle-list-item-"]'), $who);
+            self::assertSame('noindex, follow', $crawler->filter('meta[name="robots"]')->attr('content'), $who);
+
+            $browser->request('GET', '/en/puzzle/artists');
+            self::assertStringNotContainsString(ArtistFixture::ARTIST_ONDREJ_NAME, (string) $browser->getResponse()->getContent(), $who);
+
+            $browser->request('GET', '/sitemap-artists.xml');
+            self::assertStringNotContainsString('ondrej-paletka', (string) $browser->getResponse()->getContent(), $who);
+        }
+    }
+
+    /**
+     * @return iterable<string, array{PuzzleHideMode}>
+     */
+    public static function hideModes(): iterable
+    {
+        yield 'hidden entirely' => [PuzzleHideMode::Entirely];
+        yield 'picture hidden' => [PuzzleHideMode::ImageOnly];
     }
 
     /**

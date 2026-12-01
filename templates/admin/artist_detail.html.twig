@@ -12,6 +12,7 @@
             + {{ artist.allPuzzlesCount - artist.puzzlesCount }} kept secret
         {% endif %}
         &bull; slug <code>{{ artist.slug }}</code>
+        &bull; <a href="{{ path('artist_detail', {slug: artist.slug}) }}" data-testid="admin-artist-view-page">View page</a>
     </p>
 
     <div class="row g-4">

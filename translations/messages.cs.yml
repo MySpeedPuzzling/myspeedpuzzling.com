@@ -16180,3 +16180,79 @@ artists:
         help: "Nepovinné - kdo obrázek namaloval nebo navrhl, často bývá uveden na krabici."
         some_not_saved: "Puzzle je uložené bez těchto autorů: %artists%."
         not_saved: "Puzzle je uložené bez autorů obrázku - nepodařilo se je přidat."
+    footer:
+        artists: "Autoři obrázků"
+        for_artists: "Pro umělce"
+    directory:
+        meta:
+            title: "Autoři obrázků na puzzle A–Z"
+            description: "Autoři obrázků na puzzle od A do Z. Najdi všechna puzzle svého oblíbeného autora i se skutečnými časy skládání od speed puzzlerů."
+        breadcrumb: "Autoři obrázků"
+        title: "Autoři obrázků A–Z"
+        intro: "Lidé, kteří namalovali, nakreslili nebo vyfotili obrázky puzzlí v naší databázi. Vyber autora a uvidíš všechna jeho puzzle – číslo ukazuje, kolik jich máme."
+        search_label: "Hledat autora podle jména"
+        search_placeholder: "Jméno autora"
+        search_button: "Hledat"
+        no_match: "Žádný autor neodpovídá „%query%“."
+        show_all: "Zobrazit všechny autory"
+        empty: "Zatím tu nejsou žádní autoři – autor se tu objeví, jakmile ho uvede nějaké puzzle."
+        letters: "Autoři podle počátečního písmene"
+        all_link: "Všichni autoři obrázků A–Z"
+        for_artists_link: "Jsi autor obrázků na puzzle? O stránkách autorů"
+    detail:
+        meta:
+            title: "%name% – puzzle s obrázky autora"
+            description: "Puzzle s obrázky od autora %name% – prohlédni si každé se skutečnými časy skládání od speed puzzlerů, nejskládanější první."
+            paged_description: "Puzzle s obrázky od autora %name%, nejskládanější první – strana %page% z %pages%."
+        paged_title: "Puzzle od autora %name% – strana %page%"
+        kicker: "Autor obrázků"
+        links_label: "Odkazy – %name%"
+        stats:
+            puzzles: "Puzzle"
+            solves: "Zaznamenaná složení"
+            brands: "Značky"
+        brands_title: "Vydali"
+        all_puzzles: "Puzzle s obrázky od autora %name%"
+        pieces_label: "Filtrovat podle počtu dílků"
+        no_puzzles: "Zatím žádné puzzle v naší databázi neuvádí tohoto autora."
+        no_puzzles_pieces: "Žádné puzzle s tímto počtem dílků."
+        show_all: "Zobrazit všechna puzzle"
+        about_pages: "Je to tvoje stránka? O stránkách autorů"
+    for_artists:
+        meta:
+            title: "Pro umělce – tvoje stránka na MySpeedPuzzling"
+            description: "Každý autor uvedený u puzzle má na MySpeedPuzzling stránku zdarma: všechna jeho puzzle se skutečnými časy skládání od speed puzzlerů z celého světa."
+        hero:
+            title: "Všechna tvoje puzzle na jedné stránce"
+            lead: "Každý autor obrázku uvedený u puzzle na MySpeedPuzzling má veřejnou stránku zdarma: všechna puzzle s jeho obrázkem od všech značek a jak často a jak rychle je speed puzzleři složili."
+            cta_browse: "Prohlédnout autory"
+            cta_yours: "Je některá stránka tvoje?"
+            trust_free: "Zdarma pro všechny"
+            trust_linked: "Odkaz z každé stránky puzzle"
+        page:
+            title: "Co ukazuje stránka autora"
+            puzzles:
+                title: "Každé puzzle s tvým obrázkem"
+                description: "Všechna puzzle, u kterých jsi uvedený, od všech značek – s filtrem podle počtu dílků."
+            times:
+                title: "Skutečné časy skládání"
+                description: "Kolikrát bylo které puzzle složené a jak dlouho to trvalo – z výsledků speed puzzlerů z celého světa."
+            profile:
+                title: "O tobě"
+                description: "Fotka, krátké bio, tvoje země a až pět odkazů – web, Instagram nebo e-shop."
+        how:
+            title: "Jak se autoři dostanou k puzzlím"
+            step1:
+                title: "Přidají je hráči"
+                description: "Kdo přidává nové puzzle do databáze, může hned pod kód značky napsat jméno autora obrázku."
+            step2:
+                title: "Navrhnout může kdokoli"
+                description: "Chybějícího nebo špatného autora opraví „Navrhnout změnu“ na stránce puzzle."
+            step3:
+                title: "Moderátoři kontrolují"
+                description: "Moderátoři projdou každý návrh, opraví překlepy ve jménech a sloučí duplicity do jedné stránky – staré odkazy dál fungují."
+        yours:
+            title: "Je některá stránka tvoje?"
+            description: "Napiš nám a na tvoji stránku přidáme tvoji fotku, krátké bio a odkazy na tvůj web nebo e-shop."
+            write: "Napsat nám"
+            note: "Než stránku změníme, ověříme, že je opravdu tvoje."

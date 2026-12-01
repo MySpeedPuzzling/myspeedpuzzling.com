@@ -12,7 +12,7 @@ namespace SpeedPuzzling\Web\Value;
 readonly final class PuzzleArtists
 {
     /**
-     * @param list<array{id: string, name: string}> $artists
+     * @param list<array{id: string, name: string, slug?: string}> $artists `slug` only from sql(withSlugs: true)
      */
     public function __construct(
         public array $artists = [],
@@ -20,12 +20,15 @@ readonly final class PuzzleArtists
     }
 
     /**
-     * The artists of the puzzle `$puzzleIdColumn` names, as a json list - '[]' for none.
+     * The artists of the puzzle `$puzzleIdColumn` names, as a json list - '[]' for none. `$withSlugs` adds each one's
+     * slug (the puzzle page links the artist pages) - the record queries and the internal API keep {id, name}.
      */
-    public static function sql(string $puzzleIdColumn): string
+    public static function sql(string $puzzleIdColumn, bool $withSlugs = false): string
     {
+        $slug = $withSlugs ? ", 'slug', artist.slug" : '';
+
         return <<<SQL
-(SELECT COALESCE(json_agg(json_build_object('id', artist.id, 'name', artist.name) ORDER BY puzzle_artist.position, puzzle_artist.artist_id), '[]'::json)
+(SELECT COALESCE(json_agg(json_build_object('id', artist.id, 'name', artist.name{$slug}) ORDER BY puzzle_artist.position, puzzle_artist.artist_id), '[]'::json)
     FROM puzzle_artist
     INNER JOIN artist ON artist.id = puzzle_artist.artist_id
     WHERE puzzle_artist.puzzle_id = {$puzzleIdColumn})
@@ -56,7 +59,9 @@ SQL;
 
         foreach ($decoded as $artist) {
             if (is_array($artist) && is_string($artist['id'] ?? null) && is_string($artist['name'] ?? null)) {
-                $artists[] = ['id' => strtolower($artist['id']), 'name' => $artist['name']];
+                $artists[] = is_string($artist['slug'] ?? null)
+                    ? ['id' => strtolower($artist['id']), 'name' => $artist['name'], 'slug' => $artist['slug']]
+                    : ['id' => strtolower($artist['id']), 'name' => $artist['name']];
             }
         }
 

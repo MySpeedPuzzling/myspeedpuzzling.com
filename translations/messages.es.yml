@@ -16178,3 +16178,79 @@ artists:
         help: "Opcional: quién pintó o diseñó la imagen; suele aparecer en la caja."
         some_not_saved: "El puzzle se ha guardado sin estos artistas: %artists%."
         not_saved: "El puzzle se ha guardado sin sus artistas: no se pudieron añadir."
+    footer:
+        artists: "Artistas de puzles"
+        for_artists: "Para artistas"
+    directory:
+        meta:
+            title: "Artistas de puzles de la A a la Z – quién creó las imágenes"
+            description: "Los artistas detrás de las imágenes de los puzles, de la A a la Z. Encuentra todos los puzles de tu artista favorito, con tiempos reales de speed puzzlers."
+        breadcrumb: "Artistas"
+        title: "Artistas de puzles A–Z"
+        intro: "Las personas que pintaron, dibujaron o fotografiaron las imágenes de los puzles de nuestra base de datos. Elige un artista para ver todos sus puzles: el número indica cuántos tenemos."
+        search_label: "Buscar artistas por nombre"
+        search_placeholder: "Nombre del artista"
+        search_button: "Buscar"
+        no_match: "Ningún artista coincide con «%query%»."
+        show_all: "Ver todos los artistas"
+        empty: "Todavía no hay artistas: un artista aparece aquí en cuanto un puzle lo menciona."
+        letters: "Artistas por inicial"
+        all_link: "Todos los artistas de puzles A–Z"
+        for_artists_link: "¿Eres artista de puzles? Sobre las páginas de artista"
+    detail:
+        meta:
+            title: "%name% – puzles del artista"
+            description: "Puzles con imágenes de %name%: explóralos todos con tiempos reales de speed puzzlers, los más resueltos primero."
+            paged_description: "Puzles con imágenes de %name%, los más resueltos primero: página %page% de %pages%."
+        paged_title: "Puzles de %name% – Página %page%"
+        kicker: "Artista de puzles"
+        links_label: "Enlaces de %name%"
+        stats:
+            puzzles: "Puzles"
+            solves: "Resoluciones registradas"
+            brands: "Marcas"
+        brands_title: "Publicado por"
+        all_puzzles: "Puzles con imágenes de %name%"
+        pieces_label: "Filtrar por número de piezas"
+        no_puzzles: "Todavía ningún puzle de nuestra base de datos menciona a este artista."
+        no_puzzles_pieces: "Ningún puzle con este número de piezas."
+        show_all: "Ver todos los puzles"
+        about_pages: "¿Es tu página? Sobre las páginas de artista"
+    for_artists:
+        meta:
+            title: "Para artistas de puzles – tu página en MySpeedPuzzling"
+            description: "Cada artista mencionado en un puzle tiene una página gratuita en MySpeedPuzzling: todos sus puzles, con tiempos reales de speed puzzlers de todo el mundo."
+        hero:
+            title: "Todos tus puzles en una sola página"
+            lead: "Cada artista mencionado en un puzle de MySpeedPuzzling tiene una página pública gratuita: todos los puzles con su imagen, de todas las marcas, y cuántas veces y con qué rapidez los resolvieron los speed puzzlers."
+            cta_browse: "Ver los artistas"
+            cta_yours: "¿Alguna de las páginas es tuya?"
+            trust_free: "Gratis para todos"
+            trust_linked: "Enlazada desde cada página de puzle"
+        page:
+            title: "Qué muestra una página de artista"
+            puzzles:
+                title: "Cada puzle con tu imagen"
+                description: "Todos los puzles que te mencionan, de todas las marcas, con un filtro por número de piezas."
+            times:
+                title: "Tiempos reales"
+                description: "Cuántas veces se resolvió cada puzle y cuánto tiempo llevó, según los resultados de speed puzzlers de todo el mundo."
+            profile:
+                title: "Sobre ti"
+                description: "Una foto, una breve biografía, tu país y hasta cinco enlaces: tu web, Instagram o tu tienda."
+        how:
+            title: "Cómo llegan los artistas a los puzles"
+            step1:
+                title: "Los jugadores los añaden"
+                description: "Quien añade un puzle nuevo a la base de datos puede escribir el nombre del artista justo debajo del código de marca."
+            step2:
+                title: "Cualquiera puede sugerirlo"
+                description: "Un artista que falta o es incorrecto se corrige con «Sugerir un cambio» en la página del puzle."
+            step3:
+                title: "Los moderadores revisan"
+                description: "Los moderadores revisan cada sugerencia, corrigen nombres mal escritos y unen los duplicados en una sola página; los enlaces antiguos siguen funcionando."
+        yours:
+            title: "¿Alguna de las páginas es tuya?"
+            description: "Escríbenos y añadiremos a tu página tu foto, una breve biografía y enlaces a tu web o tu tienda."
+            write: "Escríbenos"
+            note: "Antes de cambiar una página comprobamos que de verdad es tuya."

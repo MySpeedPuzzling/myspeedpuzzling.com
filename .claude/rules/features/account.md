@@ -25,7 +25,6 @@ paths:
   - "src/Services/SocialLogin/**"
   - "src/Services/Session/**"
   - "src/Services/Membership/**"
-  - "src/Services/Billing/**"
   - "templates/**/_auth*"
   - "templates/membership/**"
   - "config/packages/security.php"

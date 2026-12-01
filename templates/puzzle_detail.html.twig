@@ -131,6 +131,13 @@
 
 {% block json_ld %}
     {{ parent() }}
+    {# Who made the picture (docs/features/artists/README.md) - empty for a secret puzzle, its artists are masked #}
+    {# merge re-indexes - a list, never a json object #}
+    {% set puzzle_creators = []|merge(puzzle.artists.artists|filter(artist => artist.slug is defined)|map(artist => {
+        '@type': 'Person',
+        name: artist.name,
+        url: url('artist_detail', {slug: artist.slug}),
+    })) %}
     {# Which picture Google shows next to the result: its pick is automatic, primaryImageOfPage (with og:image) is the
        documented way to name it. Google once showed another puzzle's box from the related puzzles strip for this
        page. On every puzzle page with a picture - the Product block below exists only with offers. #}
@@ -141,6 +148,9 @@
         "@type": "ItemPage",
         "url": {{ url('puzzle_detail', {puzzleId: puzzle.puzzleId})|json_ld }},
         "isPartOf": {"@id": "https://myspeedpuzzling.com/#website"},
+        {% if puzzle_creators is not empty %}
+        "creator": {{ puzzle_creators|json_ld }},
+        {% endif %}
         "primaryImageOfPage": {
             "@type": "ImageObject",
             "url": {{ page_image|json_ld }},
@@ -163,6 +173,9 @@
             "@type": "Brand",
             "name": {{ puzzle.manufacturerName|json_ld }}
         },
+        {% if puzzle_creators is not empty %}
+        "creator": {{ puzzle_creators|json_ld }},
+        {% endif %}
         {% if page_image is not null %}
         "image": {{ page_image|json_ld }},
         {% endif %}
@@ -312,11 +325,16 @@
                                 {{ puzzle.manufacturerName }}
                             {% endif %}
                         </span>
-                        {# Who made the picture (docs/features/artists/README.md) - a quiet line, nothing when none; empty
-                           for a secret puzzle (PuzzleOverview masks them with the codes) #}
+                        {# Who made the picture (docs/features/artists/README.md) - a quiet line, each name linking its artist
+                           page, nothing when none; empty for a secret puzzle (PuzzleOverview masks them with the codes).
+                           The names are escaped here, the message itself is ours - hence |raw on the whole line #}
                         {% if puzzle.artists.artists is not empty %}
+                            {% set artist_links = puzzle.artists.artists|map(artist => artist.slug is defined
+                                ? '<a class="text-reset text-decoration-underline" href="' ~ path('artist_detail', {slug: artist.slug})|e('html_attr') ~ '">' ~ artist.name|e ~ '</a>'
+                                : artist.name|e
+                            )|join(', ') %}
                             <span class="puzzle-head-artists d-block small mt-1">
-                                {{- (puzzle.artists.artists|length == 1 ? 'artists.puzzle_line_one' : 'artists.puzzle_line_many')|trans({'%names%': puzzle.artists.names|join(', ')}) -}}
+                                {{- (puzzle.artists.artists|length == 1 ? 'artists.puzzle_line_one' : 'artists.puzzle_line_many')|trans({'%names%': artist_links})|raw -}}
                             </span>
                         {% endif %}
                     </div>

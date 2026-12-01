@@ -25,6 +25,7 @@
                         <th scope="col">Name</th>
                         <th scope="col" class="text-end">Puzzles</th>
                         <th scope="col" class="d-none d-md-table-cell">Slug</th>
+                        <th scope="col"><span class="visually-hidden">Public page</span></th>
                     </tr>
                 </thead>
                 <tbody>
@@ -38,6 +39,7 @@
                                 {% endif %}
                             </td>
                             <td class="d-none d-md-table-cell text-muted small text-break">{{ artist.slug }}</td>
+                            <td class="text-end small text-nowrap"><a href="{{ path('artist_detail', {slug: artist.slug}) }}" data-testid="admin-artist-view-page">View page</a></td>
                         </tr>
                     {% endfor %}
                 </tbody>

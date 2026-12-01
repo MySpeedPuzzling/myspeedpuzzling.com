@@ -6,6 +6,7 @@
             <h2 class="footer-heading">{{ 'footer.column.discover'|trans }}</h2>
             <ul class="footer-links">
                 <li><a href="{{ path('puzzles') }}">{{ 'footer.puzzle_database'|trans }}</a></li>
+                <li><a href="{{ path('artists') }}">{{ 'artists.footer.artists'|trans }}</a></li>
                 <li><a href="{{ path('ladder') }}">{{ 'menu.ladder'|trans }}</a></li>
                 {% if xp_system_visible() %}
                     <li><a href="{{ path('badges_overview') }}">{{ 'badges.overview_title'|trans }}</a></li>
@@ -55,6 +56,7 @@
                 <li><a rel="nofollow" href="{{ path('puzzles_needing_improvement') }}">{{ 'puzzles_needing_improvement.footer_link'|trans }}</a></li>
                 <li><a rel="nofollow" href="{{ path('feedback', {'url': app.request.uri}) }}" {% if logged_user.profile is not null %}data-turbo-frame="modal-frame"{% endif %}>{{ 'menu.feedback'|trans }}</a></li>
                 <li><a href="{{ path('for_organizers') }}">{{ 'menu.for_organizers'|trans }}</a></li>
+                <li><a href="{{ path('for_artists') }}">{{ 'artists.footer.for_artists'|trans }}</a></li>
                 <li><a href="{{ path('for_developers') }}">{{ 'menu.for_developers'|trans }}</a></li>
             </ul>
         </div>

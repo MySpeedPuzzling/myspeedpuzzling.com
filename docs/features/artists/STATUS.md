@@ -7,7 +7,7 @@ The living record of what is built (design of record: [README.md](README.md)).
 | P1 foundation | `feature/artists-1-foundation` | built 2026-12-01, PR open |
 | P2 "Suggest a change" | `feature/artists-2-proposals` | not started |
 | P3 add form | `feature/artists-3-add-form` | built 2026-12-01, PR open |
-| P4 public pages | `feature/artists-4-pages` | not started |
+| P4 public pages | `feature/artists-4-pages` | built 2026-12-01, PR open |
 | P5 filters, search, API | `feature/artists-5-filters` | not started |
 | P6 claims | `feature/artists-6-claims` | not started |
 
@@ -108,8 +108,67 @@ The living record of what is built (design of record: [README.md](README.md)).
   result, one puzzle, the artist once, "This result was already saved"; pair (`#player3`) with an artist; relax without
   a time with an artist; `ARTISTS_IN_ADD_FORM=0` → no picker, the new puzzle saved without artists. No warning in the
   log.
+## P4 as built
+
+- **Routes** (6 locales, `priority: 10` against `puzzle_detail`'s catch-all, like the brand pages):
+
+  | Route | en | cs | de | es | fr | ja |
+  |---|---|---|---|---|---|---|
+  | `artists` | `/en/puzzle/artists` | `/puzzle/autori` | `/de/puzzle/kuenstler` | `/es/puzzles/artistas` | `/fr/puzzle/artistes` | `/ja/パズル/アーティスト` |
+  | `artist_detail` | `/en/puzzle/artist/{slug}` | `/puzzle/autor/{slug}` | `/de/puzzle/kuenstler/{slug}` | `/es/puzzles/artista/{slug}` | `/fr/puzzle/artiste/{slug}` | `/ja/パズル/アーティスト/{slug}` |
+  | `artist_detail_page` | `…/page/{page}` | `…/strana/{page}` | `…/seite/{page}` | `…/pagina/{page}` | `…/page/{page}` | `…/ページ/{page}` |
+  | `for_artists` | `/en/for-artists` | `/pro-umelce` | `/de/fuer-kuenstler` | `/es/para-artistas` | `/fr/pour-artistes` | `/ja/アーティスト向け` |
+
+  Czech says "autor obrázku" in the UI (P1's puzzle line), so its URLs are `autori` / `autor`; the landing page is
+  "Pro umělce".
+- **One read class `GetArtistPages`**: `bySlug()` (header + counts: puzzles, solves = sum of `solved_times_count`,
+  brands), `piecesCounts()`, `brands()`, `puzzles()` / `countPuzzles()` (the catalogue pages' two-step page query and
+  row shape, starting from `puzzle_artist`), `directory()`, `indexableForSitemap()`, `redirectedSlug()`. **Every
+  statement filters `NOT PuzzleArtists::sqlHidden('puzzle')`** - stricter than the brand pages, which list a puzzle
+  whose picture alone is hidden: an artist page never lists nor counts a puzzle hidden or with its picture hidden.
+  Not cached (Jan: names public at once, moderators rename and merge - a live read of a small table), so the
+  rename/merge/delete handlers need no cache clearing.
+- **`ArtistPageStats::MIN_INDEXABLE_PUZZLES = 3`** (like `BrandHubStats`; no solves condition - the artist is the
+  point, not the times): below it, for an artist without puzzles and for every piece-filtered view the page is
+  `noindex, follow`; `isIndexableArtist()` is the one rule, the sitemap applies it too.
+- **The list** (`ArtistDirectoryController`, `artist/directory.html.twig`): A–Z by the unaccented first letter (others
+  under "0–9 & other"), each with its non-secret puzzle count; only artists with ≥ 1 such puzzle (one without is
+  reachable by its URL; one whose puzzles are all secret answers 404, like the picker leaves it out). `?q=` = the
+  picker's comparison (folded `name_key` contains), the view is noindex.
+- **The page** (`ArtistPuzzlesController`, `artist/detail.html.twig`): breadcrumb Puzzle database › Artists › name;
+  photo (`|thumbnail('avatar')`, round) or the initial; name; flag + localized country; links - **only http(s) with a
+  host, ≤ 5, `rel="nofollow ugc noopener noreferrer"`, label = the host** (`ArtistPageStats::safeLinks()`, in PHP);
+  bio autoescaped + `nl2br` (also the meta description when set); three stat cards; "Published by" brand badges; the
+  piece-count chips = links `?pieces=<PiecesRange::PRESETS key>` with counts, only chips that have puzzles (any other
+  value = the whole list), carried by the pagination; the list = `puzzle/_search_result_items.html.twig` +
+  `puzzle/_pagination.html.twig`. `/page/1` 301s to the page keeping the query string; a page past the end 404s.
+  JSON-LD `BreadcrumbList` + `CollectionPage` with `about: Person`, all through `|json_ld`.
+- **Old slugs**: `ArtistSlugRedirectSubscriber` (on the 404 of `artist_detail` / `artist_detail_page` only) 301s an
+  `artist_slug_redirect` slug to the artist's current one, same route, locale, page and query string.
+- **For artists** (`ForArtistsController`, `for-artists.html.twig`, the for-organizers layout): what a page shows, how
+  artists get onto puzzles (add form, "Suggest a change", moderators), and "Is one of the pages yours?": artists will be
+  able to claim their page (no date), until then a mailto button - **P6 adds the claim / request button next to it**
+  and drops the "until then" sentence.
+- **Puzzle page**: the line's names link `artist_detail` (`PuzzleArtists::sql(withSlugs: true)` in
+  `GetPuzzleOverview::byId()` only - the record queries and the internal API keep `{id, name}`; same statement, the
+  budget test unchanged), `creator: [{@type: Person, name, url}]` on `ItemPage` and `Product` through `|json_ld`;
+  both empty for a secret puzzle (masked by `PuzzleOverview`).
+- **Footer**: "Puzzle artists" second in Discover, "For Artists" after "For Organizers" (`SiteFooterTest`,
+  docs/features/site-footer.md). The round results goldens were rewritten (`UPDATE_GOLDEN=1`) - the footer links.
+- **Sitemap**: `sitemap_artists` (`/sitemap-artists.xml`, in the index after the brands): the list + every indexable
+  artist page, page 1, `lastmod` = `artist.updated_at`; `for_artists` in `SitemapStaticController::STATIC_ROUTES`.
+  The puzzle sitemap floor (`PAGE_LAST_REBUILT_AT`) is not bumped.
+- **Moderators**: "View page" per artist on `/admin/artists` and on an artist's moderator page.
+- **Tests**: `GetArtistPagesTest` (list, secret puzzles neither listed nor counted - hidden and picture-hidden, an
+  artist with only secret puzzles neither listed nor given a page, counts, chips, pages, sitemap threshold, redirects, safe links),
+  `ArtistPagesControllerTest` (list, search noindex + escaping, thin/indexable/filtered robots, no puzzles, 301s and
+  404s, bio/link escaping, For artists in 6 locales, the puzzle page links + `creator` with 1 and 2 artists, none
+  without), `SecretPuzzleRoutesTest::testAnArtistPageNeverCarriesTheSecret` (both hide modes, guest / player /
+  organiser / admin: the artist only the secret has is a 404, not in the list nor the sitemap), `SitemapArtistsControllerTest`, `SitemapControllerTest`,
+  `SitemapStaticControllerTest`, `SiteFooterTest`.
 
 ## Open
 
-- P4 adds the slug redirect subscriber (no artist route exists yet - redirects are stored, nothing reads them).
 - P2: `ArtistMerger` must repoint the proposals' artist ids.
+- P6: the claim / request button on For artists and "This is me" on the artist page; photo/bio/country/links are
+  shown as soon as they are filled.

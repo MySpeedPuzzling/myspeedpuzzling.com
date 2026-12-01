@@ -1,0 +1,229 @@
+{% extends 'base.html.twig' %}
+
+{# An artist's public page (docs/features/artists/README.md "P4", ArtistPuzzlesController): header, counts, brands,
+   the piece-count chips (?pieces= = a PiecesRange::PRESETS key), then the puzzles like a brand page. Pages 2+
+   (/page/{n}) are the rest of the list with their own title. The bio and the links come from the artist's own page
+   editing (P6) - the bio is escaped (nl2br after it), the links are http(s) only (ArtistPageStats::safeLinks()). #}
+{% set is_first_page = pagination.isFirstPage %}
+{% set artist_url = url('artist_detail', {slug: artist.slug}) %}
+
+{% set artist_title = is_first_page
+    ? 'artists.detail.meta.title'|trans({'%name%': artist.name})
+    : 'artists.detail.paged_title'|trans({'%name%': artist.name, '%page%': pagination.page})
+%}
+
+{% if not is_first_page %}
+    {% set artist_meta_description = 'artists.detail.meta.paged_description'|trans({'%name%': artist.name, '%page%': pagination.page, '%pages%': pagination.totalPages}) %}
+{% elseif artist.bio is not null %}
+    {% set bio_line = artist.bio|split("\n")|map(line => line|trim)|filter(line => line is not empty)|join(' ') %}
+    {% set artist_meta_description = bio_line|length > 160 ? bio_line|slice(0, 157)|trim ~ '…' : bio_line %}
+{% else %}
+    {% set artist_meta_description = 'artists.detail.meta.description'|trans({'%name%': artist.name}) %}
+{% endif %}
+
+{% block title %}{{ artist_title }}{% endblock %}
+{% block meta_description %}{{ artist_meta_description }}{% endblock %}
+{% block robots %}
+    {% if indexable %}
+        <meta name="robots" content="index, follow">
+    {% else %}
+        {# Thin-page guardrail (ArtistPageStats::MIN_INDEXABLE_PUZZLES) and every piece-count filtered view #}
+        <meta name="robots" content="noindex, follow">
+    {% endif %}
+{% endblock %}
+{% block og_image %}{% if artist.photo is not null %}{{ artist.photo|thumbnail('puzzle_large') }}{% else %}{{ parent() }}{% endif %}{% endblock %}
+
+{% block json_ld %}
+    {{ parent() }}
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+            {
+                "@type": "ListItem",
+                "position": 1,
+                "name": {{ 'puzzle_detail.breadcrumb.database'|trans|json_ld }},
+                "item": {{ url('puzzles')|json_ld }}
+            },
+            {
+                "@type": "ListItem",
+                "position": 2,
+                "name": {{ 'artists.directory.breadcrumb'|trans|json_ld }},
+                "item": {{ url('artists')|json_ld }}
+            },
+            {% if is_first_page %}
+            {
+                "@type": "ListItem",
+                "position": 3,
+                "name": {{ artist.name|json_ld }}
+            }
+            {% else %}
+            {
+                "@type": "ListItem",
+                "position": 3,
+                "name": {{ artist.name|json_ld }},
+                "item": {{ artist_url|json_ld }}
+            },
+            {
+                "@type": "ListItem",
+                "position": 4,
+                "name": {{ 'catalogue.pagination.page'|trans({'%page%': pagination.page})|json_ld }}
+            }
+            {% endif %}
+        ]
+    }
+    </script>
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "CollectionPage",
+        "name": {{ artist_title|json_ld }},
+        "description": {{ artist_meta_description|json_ld }},
+        "url": {{ (is_first_page ? artist_url : url('artist_detail_page', {slug: artist.slug, page: pagination.page}))|json_ld }},
+        "about": {
+            "@type": "Person",
+            "name": {{ artist.name|json_ld }},
+            "url": {{ artist_url|json_ld }}{% if artist.photo is not null %},
+            "image": {{ artist.photo|thumbnail('avatar')|json_ld }}{% endif %}
+
+        }
+    }
+    </script>
+{% endblock %}
+
+{% block content %}
+    <div class="d-flex flex-wrap align-items-baseline justify-content-between column-gap-3">
+        {{ include('_breadcrumb.html.twig', {items: is_first_page
+            ? [
+                {label: 'puzzle_detail.breadcrumb.database'|trans, url: path('puzzles')},
+                {label: 'artists.directory.breadcrumb'|trans, url: path('artists')},
+                {label: artist.name},
+            ]
+            : [
+                {label: 'puzzle_detail.breadcrumb.database'|trans, url: path('puzzles')},
+                {label: 'artists.directory.breadcrumb'|trans, url: path('artists')},
+                {label: artist.name, url: path('artist_detail', {slug: artist.slug})},
+                {label: 'catalogue.pagination.page'|trans({'%page%': pagination.page})},
+            ]
+        }) }}
+        <a class="small mb-2" href="{{ path('artists') }}">{{ 'artists.directory.all_link'|trans }}</a>
+    </div>
+
+    <header class="d-flex align-items-center gap-3 mb-3" data-artist-id="{{ artist.artistId }}">
+        {% if artist.photo is not null %}
+            <img class="rounded-circle shadow-sm flex-shrink-0" src="{{ artist.photo|thumbnail('avatar') }}" alt="{{ artist.name }}" width="96" height="96" style="width: 96px; height: 96px; object-fit: cover;" data-artist-photo>
+        {% else %}
+            <span class="rounded-circle bg-secondary text-primary fw-bold d-flex align-items-center justify-content-center flex-shrink-0 fs-2" style="width: 96px; height: 96px;" aria-hidden="true" data-artist-initial>{{ artist.name|first|upper }}</span>
+        {% endif %}
+        <div style="min-width: 0;">
+            <p class="text-muted small mb-0">{{ 'artists.detail.kicker'|trans }}</p>
+            <h1 class="mb-1 text-break">{{ is_first_page ? artist.name : artist_title }}</h1>
+            {% if artist.country is not null %}
+                <p class="mb-1 small" data-artist-country>
+                    <span class="fi fi-{{ artist.country.name }} me-1" aria-hidden="true"></span>{{ artist.country.localizedName(app.request.locale) }}
+                </p>
+            {% endif %}
+            {% if artist.links is not empty %}
+                <ul class="list-inline mb-0" aria-label="{{ 'artists.detail.links_label'|trans({'%name%': artist.name}) }}" data-artist-links>
+                    {% for link in artist.links %}
+                        <li class="list-inline-item me-2 small">
+                            <a href="{{ link.url }}" target="_blank" rel="nofollow ugc noopener noreferrer">{{ link.label }}<i class="bi bi-box-arrow-up-right ms-1" aria-hidden="true"></i></a>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+        </div>
+    </header>
+
+    {% if is_first_page %}
+        {% if artist.bio is not null %}
+            <p class="mb-3" style="max-width: 48rem;" data-artist-bio>{{ artist.bio|nl2br }}</p>
+        {% endif %}
+
+        {% if artist.puzzlesCount > 0 %}
+            <div class="row g-2 mb-3" style="max-width: 36rem;">
+                <div class="col-4">
+                    <div class="card card-body shadow p-2 text-center h-100">
+                        <div class="fs-4 fw-bold">{{ artist.puzzlesCount|plain_number }}</div>
+                        <small class="text-muted">{{ 'artists.detail.stats.puzzles'|trans }}</small>
+                    </div>
+                </div>
+                <div class="col-4">
+                    <div class="card card-body shadow p-2 text-center h-100">
+                        <div class="fs-4 fw-bold">{{ artist.solvesCount|plain_number }}</div>
+                        <small class="text-muted">{{ 'artists.detail.stats.solves'|trans }}</small>
+                    </div>
+                </div>
+                <div class="col-4">
+                    <div class="card card-body shadow p-2 text-center h-100">
+                        <div class="fs-4 fw-bold">{{ artist.brandsCount|plain_number }}</div>
+                        <small class="text-muted">{{ 'artists.detail.stats.brands'|trans }}</small>
+                    </div>
+                </div>
+            </div>
+        {% endif %}
+
+        {% if brands is not empty %}
+            <h2 class="h5">{{ 'artists.detail.brands_title'|trans }}</h2>
+            <p class="mb-3">
+                {% for brand in brands %}
+                    {% if brand.slug is not null %}
+                        <a class="badge bg-primary badge-shadow rounded-pill text-white link-light" href="{{ path('brand_puzzles', {slug: brand.slug}) }}">{{ brand.name }} <span class="opacity-75">{{ brand.puzzlesCount }}</span></a>
+                    {% else %}
+                        <span class="badge bg-secondary text-dark rounded-pill">{{ brand.name }} <span class="opacity-75">{{ brand.puzzlesCount }}</span></span>
+                    {% endif %}
+                {% endfor %}
+            </p>
+        {% endif %}
+    {% endif %}
+
+    {% if artist.puzzlesCount > 0 %}
+        {% if is_first_page %}
+            <h2 class="h5 mb-2">{{ 'artists.detail.all_puzzles'|trans({'%name%': artist.name}) }}</h2>
+        {% endif %}
+
+        {% if pieces_chips|length > 1 or active_pieces is not null %}
+            <nav class="d-flex flex-wrap align-items-center gap-1 mb-2" aria-label="{{ 'artists.detail.pieces_label'|trans }}" data-artist-pieces>
+                <a class="btn btn-xs rounded-pill {{ active_pieces is null ? 'btn-primary' : 'btn-outline-secondary' }}" href="{{ path('artist_detail', {slug: artist.slug}) }}"{% if active_pieces is null %} aria-current="true"{% endif %}>{{ 'all_pieces'|trans }}</a>
+                {% for chip in pieces_chips %}
+                    <a class="btn btn-xs rounded-pill {{ chip.key == active_pieces ? 'btn-primary' : 'btn-outline-secondary' }}" href="{{ path('artist_detail', {slug: artist.slug, pieces: chip.key}) }}" rel="nofollow"{% if chip.key == active_pieces %} aria-current="true"{% endif %}>{{ chip.label }} <span class="opacity-75">{{ chip.count }}</span></a>
+                {% endfor %}
+            </nav>
+        {% endif %}
+
+        {% if puzzles|length > 0 %}
+            <p class="text-muted small mb-2">{{ 'catalogue.range'|trans({
+                '%from%': pagination.firstItem|plain_number,
+                '%to%': pagination.lastItem|plain_number,
+                '%total%': pagination.totalItems|plain_number,
+            }) }}</p>
+            <div class="row g-2 g-md-3">
+                {{ include('puzzle/_search_result_items.html.twig', {
+                    'puzzles': puzzles,
+                    'search': null,
+                    'puzzle_statuses': puzzle_statuses,
+                    'my_times': my_times,
+                    'tags': tags,
+                    'difficulty_data': difficulty_data,
+                    'offer_counts': offer_counts,
+                }) }}
+            </div>
+        {% else %}
+            <p class="text-muted">{{ 'artists.detail.no_puzzles_pieces'|trans }} <a href="{{ path('artist_detail', {slug: artist.slug}) }}">{{ 'artists.detail.show_all'|trans }}</a></p>
+        {% endif %}
+
+        {{ include('puzzle/_pagination.html.twig', {
+            pagination: pagination,
+            route: 'artist_detail',
+            page_route: 'artist_detail_page',
+            route_params: active_pieces is null ? {slug: artist.slug} : {slug: artist.slug, pieces: active_pieces},
+        }) }}
+    {% else %}
+        <p class="text-muted" data-artist-no-puzzles>{{ 'artists.detail.no_puzzles'|trans }}</p>
+    {% endif %}
+
+    <p class="small mt-4 mb-0">
+        <a href="{{ path('for_artists') }}">{{ 'artists.detail.about_pages'|trans }}</a>
+    </p>
+{% endblock %}

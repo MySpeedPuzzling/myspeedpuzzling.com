@@ -33,7 +33,7 @@ readonly final class GetPuzzleOverview
 
         // The artists in the same statement (the puzzle page's statement budget, PuzzleDetailQueryBudgetTest) - masked
         // for a secret puzzle by PuzzleOverview::fromDatabaseRow()
-        $artists = PuzzleArtists::sql('puzzle.id');
+        $artists = PuzzleArtists::sql('puzzle.id', withSlugs: true);
 
         $query = <<<SQL
 SELECT

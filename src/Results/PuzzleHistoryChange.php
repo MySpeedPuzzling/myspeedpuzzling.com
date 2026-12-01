@@ -23,6 +23,9 @@ readonly final class PuzzleHistoryChange
         'eanAbsent' => 'No barcode on the box',
         'identificationNumber' => 'Brand code',
         'image' => 'Image',
+        // Recorded since 2026-12 as `artistIds` + `artistNames` (PuzzleRecordUpdater::snapshot(), merge audits) - older
+        // snapshots leave them out
+        'artists' => 'Artists',
     ];
 
     public function __construct(
@@ -69,6 +72,15 @@ readonly final class PuzzleHistoryChange
                 continue;
             }
 
+            if ($field === 'artists') {
+                // Told apart by the ids - a renamed artist is the same artist; shown by the names recorded then
+                if (($before['artistIds'] ?? null) !== ($after['artistIds'] ?? null)) {
+                    $changes[] = new self($label, self::names($before), self::names($after));
+                }
+
+                continue;
+            }
+
             $beforeValue = self::value($field, $before);
             $afterValue = self::value($field, $after);
 
@@ -90,6 +102,10 @@ readonly final class PuzzleHistoryChange
      */
     private static function isRecorded(string $field, array $snapshot): bool
     {
+        if ($field === 'artists') {
+            return array_key_exists('artistIds', $snapshot);
+        }
+
         if ($field === 'alternativeNames') {
             return array_key_exists('alternativeNames', $snapshot) || array_key_exists('alternativeName', $snapshot);
         }
@@ -125,6 +141,20 @@ readonly final class PuzzleHistoryChange
             static fn (PuzzleName $name): string => $name->name . ($name->language !== null ? ' (' . $name->language . ')' : ''),
             $names->all(),
         ));
+    }
+
+    /**
+     * "Anna Example, Bob Sample" - null for none.
+     *
+     * @param array<mixed> $snapshot
+     */
+    private static function names(array $snapshot): null|string
+    {
+        $names = is_array($snapshot['artistNames'] ?? null)
+            ? array_values(array_filter($snapshot['artistNames'], is_string(...)))
+            : [];
+
+        return $names !== [] ? implode(', ', $names) : null;
     }
 
     private static function text(mixed $value): null|string

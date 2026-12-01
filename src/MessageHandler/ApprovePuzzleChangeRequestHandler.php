@@ -220,6 +220,8 @@ readonly final class ApprovePuzzleChangeRequestHandler
             uploadedImage: $reviewed->uploadedImage,
             recordVersion: $reviewed->recordVersion,
             eanAbsent: $reviewed->eanAbsent,
+            // Null from the review form (no artists field before the proposals carry artists) - kept as they are
+            artists: $reviewed->artists,
         );
     }
 

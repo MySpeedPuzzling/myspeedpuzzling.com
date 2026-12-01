@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Results;
 
 use DateTimeImmutable;
+use SpeedPuzzling\Web\Value\PuzzleArtists;
 use SpeedPuzzling\Web\Value\PuzzleNames;
 use SpeedPuzzling\Web\Value\PuzzleRecordVersion;
 
@@ -37,6 +38,8 @@ readonly final class PendingPuzzleApproval
         public bool $inPendingMergeRequest,
         // "No barcode on the box" confirmed (Puzzle::$eanAbsentConfirmedAt)
         public bool $eanAbsent = false,
+        // The artists in order (docs/features/artists/README.md)
+        public PuzzleArtists $artists = new PuzzleArtists(),
     ) {
     }
 
@@ -68,6 +71,7 @@ readonly final class PendingPuzzleApproval
          *     has_same_ean_puzzle: bool,
          *     in_pending_merge_request: bool,
          *     ean_absent?: bool,
+         *     artists?: null|string,
          * } $row
          */
         return new self(
@@ -92,6 +96,7 @@ readonly final class PendingPuzzleApproval
             hasSameEanPuzzle: $row['has_same_ean_puzzle'],
             inPendingMergeRequest: $row['in_pending_merge_request'],
             eanAbsent: ($row['ean_absent'] ?? false) === true,
+            artists: PuzzleArtists::fromJson($row['artists'] ?? null),
         );
     }
 
@@ -110,6 +115,7 @@ readonly final class PendingPuzzleApproval
             identificationNumber: $this->identificationNumber,
             image: $this->image,
             eanAbsent: $this->eanAbsent,
+            artistIds: $this->artists->ids(),
         );
     }
 }

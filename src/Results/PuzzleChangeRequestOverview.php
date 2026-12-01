@@ -9,6 +9,7 @@ use SpeedPuzzling\Web\Value\PuzzleChangeRequestSource;
 use SpeedPuzzling\Web\Value\PuzzleImageFingerprint;
 use SpeedPuzzling\Web\Value\PuzzleName;
 use SpeedPuzzling\Web\Value\PuzzleNameLanguageChoices;
+use SpeedPuzzling\Web\Value\PuzzleArtists;
 use SpeedPuzzling\Web\Value\PuzzleNames;
 use SpeedPuzzling\Web\Value\PuzzleNamesDiff;
 use SpeedPuzzling\Web\Value\PuzzleProposalChanges;
@@ -149,6 +150,7 @@ readonly final class PuzzleChangeRequestOverview
                 identificationNumber: $puzzleIdentificationNumber,
                 image: is_string($row['puzzle_record_image'] ?? null) ? $row['puzzle_record_image'] : null,
                 eanAbsent: ($row['puzzle_ean_absent'] ?? false) === true,
+                artistIds: PuzzleArtists::fromJson($row['puzzle_artists'] ?? null)->ids(),
             ),
             puzzleManufacturerId: $puzzleManufacturerId,
             puzzleEan: $puzzleEan,

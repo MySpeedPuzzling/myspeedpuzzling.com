@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\Services\SecretPuzzleHides;
 use Ramsey\Uuid\Uuid;
 use Ramsey\Uuid\UuidInterface;
 use SpeedPuzzling\Web\Entity\BorrowRequestItem;
+use SpeedPuzzling\Web\Entity\Artist;
 use SpeedPuzzling\Web\Entity\CollectionItem;
 use SpeedPuzzling\Web\Entity\CompetitionRoundPuzzle;
 use SpeedPuzzling\Web\Entity\Conversation;
@@ -409,6 +410,18 @@ readonly final class ApprovePuzzleMergeRequestHandler
             if ($survivorPuzzle->manufacturer === null && $puzzleToMerge->manufacturer !== null) {
                 $survivorPuzzle->manufacturer = $puzzleToMerge->manufacturer;
             }
+
+            // Every artist of both, the survivor's first, each once - up to Puzzle::MAX_ARTISTS; the merged puzzle's
+            // rows go with it (docs/features/artists/README.md)
+            $survivorPuzzle->changeArtists(array_slice(
+                array_values(array_reduce(
+                    [...$survivorPuzzle->artists(), ...$puzzleToMerge->artists()],
+                    static fn (array $artists, Artist $artist): array => $artists + [strtolower($artist->id->toString()) => $artist],
+                    [],
+                )),
+                0,
+                Puzzle::MAX_ARTISTS,
+            ));
         }
     }
 

@@ -8,6 +8,7 @@ use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Results\PuzzleMergeReviewCandidate;
+use SpeedPuzzling\Web\Value\PuzzleArtists;
 use SpeedPuzzling\Web\Results\PuzzleMergeReviewItem;
 use SpeedPuzzling\Web\Value\MergeRequestPuzzles;
 use SpeedPuzzling\Web\Value\PuzzleReportStatus;
@@ -166,9 +167,13 @@ SQL;
         // Solved N times - an unfinished result is not a solve (CountsAsSolve)
         $countsAsSolve = CountsAsSolve::condition('t');
 
+        // The artists in order - their ids are part of the record version (PuzzleRecordVersion)
+        $artists = PuzzleArtists::sql('p.id');
+
         $query = <<<SQL
 SELECT
     p.id AS puzzle_id,
+    {$artists} AS artists,
     p.name,
     p.name_language,
     p.alternative_names,

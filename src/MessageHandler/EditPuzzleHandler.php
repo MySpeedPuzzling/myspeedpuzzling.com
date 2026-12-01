@@ -50,7 +50,7 @@ readonly final class EditPuzzleHandler
 
         // Validates every value before it changes anything
         // Only an admin corrects a secret competition puzzle before its reveal
-        $change = $this->puzzleRecordUpdater->update($puzzle, $message->values, allowSecret: $editor->isAdmin);
+        $change = $this->puzzleRecordUpdater->update($puzzle, $message->values, allowSecret: $editor->isAdmin, artistsAddedBy: $editor);
 
         if ($change['before'] === $change['after']) {
             return;

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Results;
 
+use SpeedPuzzling\Web\Value\PuzzleArtists;
 use SpeedPuzzling\Web\Value\PuzzleNames;
 use SpeedPuzzling\Web\Value\PuzzleRecordVersion;
 
@@ -35,6 +36,8 @@ readonly final class PuzzleMergeReviewCandidate
         public int $sellSwapItemsCount,
         // "No barcode on the box" confirmed (Puzzle::$eanAbsentConfirmedAt)
         public bool $eanAbsent = false,
+        // The artists in order (docs/features/artists/README.md)
+        public PuzzleArtists $artists = new PuzzleArtists(),
     ) {
     }
 
@@ -70,6 +73,7 @@ readonly final class PuzzleMergeReviewCandidate
             wishListItemsCount: self::toCount($row['wish_list_items_count']),
             sellSwapItemsCount: self::toCount($row['sell_swap_items_count']),
             eanAbsent: ($row['ean_absent'] ?? false) === true,
+            artists: PuzzleArtists::fromJson($row['artists'] ?? null),
         );
     }
 
@@ -89,6 +93,7 @@ readonly final class PuzzleMergeReviewCandidate
             identificationNumber: $this->identificationNumber,
             image: $this->image,
             eanAbsent: $this->eanAbsent,
+            artistIds: $this->artists->ids(),
         );
     }
 

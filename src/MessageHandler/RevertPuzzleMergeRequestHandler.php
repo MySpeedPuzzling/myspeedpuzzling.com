@@ -9,6 +9,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Entity\Artist;
 use SpeedPuzzling\Web\Entity\BorrowRequestItem;
 use SpeedPuzzling\Web\Entity\CollectionItem;
 use SpeedPuzzling\Web\Entity\CompetitionRoundPuzzle;
@@ -41,6 +42,7 @@ use SpeedPuzzling\Web\Repository\PuzzleMergeAuditRepository;
 use SpeedPuzzling\Web\Repository\PuzzleMergeRequestRepository;
 use SpeedPuzzling\Web\Repository\PuzzleRedirectRepository;
 use SpeedPuzzling\Web\Repository\PuzzleRepository;
+use SpeedPuzzling\Web\Services\ArtistResolver;
 use SpeedPuzzling\Web\Services\PuzzleModerationDecisionRecorder;
 use SpeedPuzzling\Web\Services\SecretPuzzleHides;
 use SpeedPuzzling\Web\Value\BrandCodeList;
@@ -81,6 +83,7 @@ readonly final class RevertPuzzleMergeRequestHandler
         private ClockInterface $clock,
         private MessageBusInterface $messageBus,
         private LoggerInterface $logger,
+        private ArtistResolver $artistResolver,
     ) {
     }
 
@@ -227,7 +230,7 @@ readonly final class RevertPuzzleMergeRequestHandler
         $pieces = $snapshot['piecesCount'] ?? null;
         $ratio = $snapshot['imageRatio'] ?? null;
 
-        return new Puzzle(
+        $puzzle = new Puzzle(
             id: Uuid::fromString($id),
             piecesCount: is_int($pieces) ? $pieces : 0,
             name: $name,
@@ -245,6 +248,11 @@ readonly final class RevertPuzzleMergeRequestHandler
             hideUntil: self::dateOf($snapshot['hideUntil'] ?? null),
             nameLanguage: self::stringOf($snapshot['nameLanguage'] ?? null),
         );
+
+        // Its artists as the audit has them - an audit from before the artists has none
+        $puzzle->changeArtists($this->artistsOf($snapshot));
+
+        return $puzzle;
     }
 
     /**
@@ -341,6 +349,16 @@ readonly final class RevertPuzzleMergeRequestHandler
                 $survivor->useImage($imageBefore, is_int($ratio) || is_float($ratio) ? (float) $ratio : null, null);
             } else {
                 $kept[] = 'image';
+            }
+        }
+
+        $artistsBefore = self::artistIdsOf($before);
+
+        if ($artistsBefore !== self::artistIdsOf($after)) {
+            if ($survivor->artistIds() === self::artistIdsOf($after)) {
+                $survivor->changeArtists($this->artistsOf($before));
+            } else {
+                $kept[] = 'artists';
             }
         }
 
@@ -587,6 +605,47 @@ readonly final class RevertPuzzleMergeRequestHandler
         }
 
         return is_array($records) ? array_values(array_filter($records, is_string(...))) : [];
+    }
+
+    /**
+     * The artists' ids of a snapshot, in order - none in an audit from before the artists.
+     *
+     * @param array<mixed> $snapshot
+     * @return list<string>
+     */
+    private static function artistIdsOf(array $snapshot): array
+    {
+        $ids = $snapshot['artistIds'] ?? [];
+
+        return is_array($ids) ? array_values(array_map(strtolower(...), array_filter($ids, is_string(...)))) : [];
+    }
+
+    /**
+     * The artists of a snapshot that still exist. One merged or deleted since is found by its name (another artist
+     * of that name now), else left out - never created again.
+     *
+     * @param array<mixed> $snapshot
+     * @return list<Artist>
+     */
+    private function artistsOf(array $snapshot): array
+    {
+        $names = is_array($snapshot['artistNames'] ?? null) ? array_values($snapshot['artistNames']) : [];
+        $artists = [];
+
+        foreach (self::artistIdsOf($snapshot) as $index => $artistId) {
+            $artist = Uuid::isValid($artistId) ? $this->entityManager->find(Artist::class, $artistId) : null;
+            $name = $names[$index] ?? null;
+
+            if ($artist === null && is_string($name)) {
+                $artist = $this->artistResolver->findExisting($name);
+            }
+
+            if ($artist !== null) {
+                $artists[strtolower($artist->id->toString())] = $artist;
+            }
+        }
+
+        return array_slice(array_values($artists), 0, Puzzle::MAX_ARTISTS);
     }
 
     /**

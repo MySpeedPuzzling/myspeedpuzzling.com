@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Services;
 
+use SpeedPuzzling\Web\Entity\Artist;
 use SpeedPuzzling\Web\Entity\Puzzle;
 
 /**
@@ -37,6 +38,9 @@ readonly final class PuzzleMergeSnapshotBuilder
             'addedAt' => $puzzle->addedAt?->format(DATE_ATOM),
             'hideUntil' => $puzzle->hideUntil?->format(DATE_ATOM),
             'hideImageUntil' => $puzzle->hideImageUntil?->format(DATE_ATOM),
+            // Since 2026-12 (docs/features/artists/README.md) - an audit without them reads as no artists
+            'artistIds' => $puzzle->artistIds(),
+            'artistNames' => array_map(static fn (Artist $artist): string => $artist->name, $puzzle->artists()),
         ];
     }
 }

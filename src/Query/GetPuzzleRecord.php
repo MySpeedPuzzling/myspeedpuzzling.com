@@ -8,6 +8,7 @@ use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Results\PuzzleRecord;
+use SpeedPuzzling\Web\Value\PuzzleArtists;
 
 /**
  * The puzzle's catalogue record for moderators - the direct edit, the reviews and the puzzle's history.
@@ -44,6 +45,12 @@ SQL;
     ) {
     }
 
+    // The artists in order - their ids are part of the record version (PuzzleRecordVersion)
+    private static function columns(): string
+    {
+        return PuzzleArtists::sql('puzzle.id') . " AS artists,\n" . self::COLUMNS;
+    }
+
     /**
      * Null when there is no such puzzle (any more - a merge deletes puzzles, their history stays).
      */
@@ -53,7 +60,7 @@ SQL;
             return null;
         }
 
-        $query = 'SELECT ' . self::COLUMNS . ' WHERE puzzle.id = :puzzleId';
+        $query = 'SELECT ' . self::columns() . ' WHERE puzzle.id = :puzzleId';
 
         $row = $this->database->executeQuery($query, ['puzzleId' => $puzzleId])->fetchAssociative();
 
@@ -80,7 +87,7 @@ SQL;
         }
 
         $rows = $this->database->executeQuery(
-            'SELECT ' . self::COLUMNS . ' WHERE puzzle.id IN (:puzzleIds)',
+            'SELECT ' . self::columns() . ' WHERE puzzle.id IN (:puzzleIds)',
             ['puzzleIds' => $puzzleIds],
             ['puzzleIds' => ArrayParameterType::STRING],
         )->fetchAllAssociative();

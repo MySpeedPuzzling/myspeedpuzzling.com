@@ -3,7 +3,8 @@
 {# An artist's public page (docs/features/artists/README.md "P4", ArtistPuzzlesController): header, counts, brands,
    the piece-count chips (?pieces= = a PiecesRange::PRESETS key), then the puzzles like a brand page. Pages 2+
    (/page/{n}) are the rest of the list with their own title. The bio and the links come from the artist's own page
-   editing (P6) - the bio is escaped (nl2br after it), the links are http(s) only (ArtistPageStats::safeLinks()). #}
+   editing (P6) - the bio is escaped (nl2br after it), the links are http(s) only (ArtistPageStats::safeLinks()).
+   P6 adds "On MySpeedPuzzling: …" (maintainers the viewer may see), "Edit page" and "This is me" on page 1. #}
 {% set is_first_page = pagination.isFirstPage %}
 {% set artist_url = url('artist_detail', {slug: artist.slug}) %}
 
@@ -137,6 +138,35 @@
     </header>
 
     {% if is_first_page %}
+        {# P6: the artist's own player profiles (only those the viewer may see), "Edit page" and "This is me" #}
+        {% if maintainers is not empty %}
+            <p class="small mb-2" data-artist-maintainers>
+                <span class="text-muted">{{ 'artists.detail.on_msp'|trans }}</span>
+                {% for maintainer in maintainers %}
+                    <a href="{{ path('player_profile', {playerId: maintainer.playerId}) }}" data-artist-maintainer="{{ maintainer.playerId }}">
+                        {%- if maintainer.country is not null %}<span class="fi fi-{{ maintainer.country.name }} me-1" aria-hidden="true"></span>{% endif -%}
+                        {{ maintainer.name ?? ('#' ~ maintainer.code|upper) -}}
+                    </a>{{ not loop.last ? ',' }}
+                {% endfor %}
+            </p>
+        {% endif %}
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-3" data-artist-actions>
+            {% if viewer_can_edit %}
+                <a class="btn btn-sm btn-outline-primary" href="{{ path('edit_artist_page', {artistId: artist.artistId}) }}" data-artist-edit>
+                    <i class="bi bi-pencil me-1" aria-hidden="true"></i>{{ 'artists.detail.edit_page'|trans }}
+                </a>
+            {% endif %}
+            {% if not viewer_is_maintainer %}
+                {% if viewer_claim_pending %}
+                    <span class="small text-muted" data-artist-claim-pending><i class="bi bi-hourglass-split me-1" aria-hidden="true"></i>{{ 'artists.detail.claim_pending'|trans }}</span>
+                {% else %}
+                    <a class="btn btn-sm btn-outline-secondary" href="{{ path('artist_claim', {slug: artist.slug}) }}" rel="nofollow" data-artist-claim>
+                        <i class="bi bi-person-check me-1" aria-hidden="true"></i>{{ 'artists.detail.this_is_me'|trans }}
+                    </a>
+                {% endif %}
+            {% endif %}
+        </div>
+
         {% if artist.bio is not null %}
             <p class="mb-3" style="max-width: 48rem;" data-artist-bio>{{ artist.bio|nl2br }}</p>
         {% endif %}

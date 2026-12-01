@@ -10,6 +10,7 @@ use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Tests\DataFixtures\ArtistFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\MarketplaceEventFixture;
 use SpeedPuzzling\Web\Tests\CompetitionToolkit\DeclaredAdvancementStep;
 use SpeedPuzzling\Web\Tests\CompetitionToolkit\PublishedStanding;
@@ -108,6 +109,38 @@ final class BlocklistCanaryTest extends WebTestCase
         $content = (string) $browser->getResponse()->getContent();
         self::assertStringNotContainsString(self::BLOCKED_NAME, $content, 'The blocker is shown a player they blocked.');
         self::assertStringNotContainsString('01:23:45', $content, 'The blocked player\'s relay team is gone, not just their name.');
+    }
+
+    /**
+     * Artist pages (docs/features/artists/README.md "P6"): "On MySpeedPuzzling:" names the page's maintainers - the
+     * blocked one is gone for the blocker.
+     */
+    public function testABlockedMaintainerIsNowhereOnTheArtistPage(): void
+    {
+        $browser = self::createClient();
+        $connection = self::getContainer()->get(Connection::class);
+        $connection->executeStatement(
+            'INSERT INTO artist_maintainer (id, artist_id, player_id, since) VALUES (:id, :artist, :player, ' . TestClock::SQL_NOW . ')',
+            ['id' => Uuid::uuid7()->toString(), 'artist' => ArtistFixture::ARTIST_CLARA, 'player' => self::BLOCKED],
+        );
+        $connection->executeStatement(
+            "INSERT INTO user_block (id, blocker_id, blocked_id, blocked_at, source) VALUES (:id, :blocker, :blocked, " . TestClock::SQL_NOW . ", 'self')",
+            ['id' => Uuid::uuid7()->toString(), 'blocker' => self::BLOCKER, 'blocked' => self::BLOCKED],
+        );
+        $url = '/en/puzzle/artist/' . ArtistFixture::ARTIST_CLARA_SLUG;
+
+        TestingLogin::asPlayer($browser, self::BYSTANDER);
+        $browser->request('GET', $url);
+        self::assertResponseIsSuccessful();
+        $content = (string) $browser->getResponse()->getContent();
+        self::assertStringContainsString(self::BLOCKED_NAME, $content, 'No canary: the bystander does not see the maintainer.');
+
+        TestingLogin::asPlayer($browser, self::BLOCKER);
+        $browser->request('GET', $url);
+        self::assertResponseIsSuccessful();
+        $content = (string) $browser->getResponse()->getContent();
+        self::assertStringNotContainsString(self::BLOCKED, $content, 'The blocker is shown a player they blocked.');
+        self::assertStringNotContainsString(self::BLOCKED_NAME, $content, 'The blocker is shown a player they blocked.');
     }
 
     public function testBlockedPlayersUnfinishedResultsAreNowhereOnThePuzzlePage(): void

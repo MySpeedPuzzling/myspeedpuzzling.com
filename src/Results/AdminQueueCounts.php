@@ -20,6 +20,8 @@ readonly final class AdminQueueCounts
         public null|int $duplicatePuzzleSignals,
         // What moderators passed to the team ("Not sure") and still waits for an admin - admins only
         public null|int $escalations = null,
+        // Claims and requests of artist pages waiting for an admin (docs/features/artists/README.md "P6") - admins only
+        public null|int $artistClaims = null,
     ) {
     }
 }

@@ -1,0 +1,133 @@
+{% extends 'base.html.twig' %}
+
+{# The admins' queue of artist page claims and requests (docs/features/artists/README.md "P6", ArtistClaimsController):
+   approve / reject with optional words for the player's e-mail, the last decisions, every page's maintainers with
+   "Remove". English only, like every admin page. The player's note and link are plain text / a checked http(s) link.
+   Variables: pending, decided (list<ArtistClaimOverview>), maintainers #}
+
+{% block title %}Artist claims{% endblock %}
+
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+
+{% block content %}
+    <h1 class="h3 mb-2">Artist claims</h1>
+    <p class="text-muted small mb-3">
+        Players who say an artist page is theirs ("This is me") or ask for a page of an artist no puzzle names yet.
+        Approving makes the player a maintainer: they edit the page's photo, bio, country and links, and the page links
+        their profile. A request of a name an artist already has hands over that artist. The player gets an e-mail either way.
+    </p>
+
+    <h2 class="h5 mt-4">Waiting ({{ pending|length }})</h2>
+    {% if pending is empty %}
+        <p class="text-muted" data-testid="artist-claims-empty">Nothing waits.</p>
+    {% endif %}
+    {% for claim in pending %}
+        <div class="card shadow-sm mb-3" data-testid="artist-claim" data-claim-id="{{ claim.claimId }}">
+            <div class="card-body">
+                <div class="d-flex flex-wrap justify-content-between gap-2 mb-2">
+                    <div>
+                        {% if claim.isRequest %}
+                            <span class="badge bg-info text-dark me-1">New page</span>
+                            <strong>{{ claim.proposedName }}</strong>
+                            {% if claim.existingArtistSlug is not null %}
+                                <div class="small text-warning-emphasis mt-1" data-testid="artist-claim-existing">
+                                    An artist of this name exists:
+                                    <a href="{{ path('artist_detail', {slug: claim.existingArtistSlug}) }}" target="_blank" rel="noopener">{{ claim.existingArtistName }}</a>
+                                    ({{ claim.existingArtistPuzzlesCount }} puzzles) - approving hands over that artist.
+                                </div>
+                            {% endif %}
+                        {% else %}
+                            <span class="badge bg-primary me-1">Claim</span>
+                            <a class="fw-bold" href="{{ path('artist_detail', {slug: claim.artistSlug}) }}" target="_blank" rel="noopener">{{ claim.artistName }}</a>
+                            <span class="small text-muted">· {{ claim.artistPuzzlesCount }} puzzles</span>
+                            {% if claim.maintainerNames is not empty %}
+                                <div class="small text-muted mt-1">Maintained already by: {{ claim.maintainerNames|join(', ') }}</div>
+                            {% endif %}
+                        {% endif %}
+                    </div>
+                    <div class="small text-muted text-end">
+                        by <a href="{{ path('player_profile', {playerId: claim.playerId}) }}" target="_blank" rel="noopener">{{ claim.playerName ?? ('#' ~ claim.playerCode|upper) }}</a>
+                        <span class="text-muted">#{{ claim.playerCode|upper }}</span><br>
+                        {{ claim.createdAt|date('Y-m-d H:i') }}
+                    </div>
+                </div>
+
+                <p class="mb-1 small text-muted">Who they are:</p>
+                <p class="mb-2" style="white-space: pre-line;" data-testid="artist-claim-note">{{ claim.note }}</p>
+                {% if claim.proofUrl is not null %}
+                    <p class="mb-2 small">
+                        Proof: <a href="{{ claim.proofUrl }}" target="_blank" rel="nofollow noopener noreferrer" class="text-break">{{ claim.proofUrl }}</a>
+                    </p>
+                {% endif %}
+
+                <div class="row g-2">
+                    <div class="col-md-6">
+                        <form method="post" action="{{ path('admin_artist_claim_decide', {claimId: claim.claimId, decision: 'approve'}) }}">
+                            <input type="hidden" name="_token" value="{{ csrf_token('artist-claim-' ~ claim.claimId) }}">
+                            <textarea name="note" class="form-control form-control-sm mb-2" rows="2" maxlength="1000" placeholder="Optional words for the e-mail" aria-label="Optional words for the approval e-mail"></textarea>
+                            <button type="submit" class="btn btn-sm btn-success" data-testid="artist-claim-approve">Approve</button>
+                        </form>
+                    </div>
+                    <div class="col-md-6">
+                        <form method="post" action="{{ path('admin_artist_claim_decide', {claimId: claim.claimId, decision: 'reject'}) }}">
+                            <input type="hidden" name="_token" value="{{ csrf_token('artist-claim-' ~ claim.claimId) }}">
+                            <textarea name="note" class="form-control form-control-sm mb-2" rows="2" maxlength="1000" placeholder="Why - shown to the player in the e-mail" aria-label="Reason for the rejection e-mail"></textarea>
+                            <button type="submit" class="btn btn-sm btn-outline-danger" data-testid="artist-claim-reject">Reject</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    {% endfor %}
+
+    <h2 class="h5 mt-4">Maintainers ({{ maintainers|length }})</h2>
+    {% if maintainers is empty %}
+        <p class="text-muted">No artist page has a maintainer yet.</p>
+    {% else %}
+        <div class="table-responsive">
+            <table class="table table-sm align-middle">
+                <thead>
+                    <tr>
+                        <th scope="col">Artist</th>
+                        <th scope="col">Player</th>
+                        <th scope="col" class="d-none d-md-table-cell">Since</th>
+                        <th scope="col"><span class="visually-hidden">Remove</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in maintainers %}
+                        <tr data-testid="artist-maintainer-row">
+                            <td><a href="{{ path('artist_detail', {slug: row.artistSlug}) }}">{{ row.artistName }}</a></td>
+                            <td><a href="{{ path('player_profile', {playerId: row.playerId}) }}">{{ row.playerName ?? ('#' ~ row.playerCode|upper) }}</a></td>
+                            <td class="d-none d-md-table-cell small text-muted">{{ row.since|date('Y-m-d') }}</td>
+                            <td class="text-end">
+                                <form method="post" action="{{ path('admin_artist_maintainer_remove', {artistId: row.artistId, playerId: row.playerId}) }}" data-turbo-confirm="Remove {{ row.playerName ?? row.playerCode }} from {{ row.artistName }}?">
+                                    <input type="hidden" name="_token" value="{{ csrf_token('artist-maintainer-' ~ row.artistId ~ '-' ~ row.playerId) }}">
+                                    <button type="submit" class="btn btn-xs btn-outline-danger">Remove</button>
+                                </form>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endif %}
+
+    <h2 class="h5 mt-4">Last decisions</h2>
+    {% if decided is empty %}
+        <p class="text-muted">None yet.</p>
+    {% else %}
+        <ul class="list-unstyled small">
+            {% for claim in decided %}
+                <li class="py-1 border-bottom" data-testid="artist-claim-decided">
+                    <span class="badge {{ claim.status.value == 'approved' ? 'bg-success' : 'bg-secondary' }} me-1">{{ claim.status.value }}</span>
+                    {{ claim.isRequest ? 'New page' : 'Claim' }}:
+                    {% if claim.artistSlug is not null %}<a href="{{ path('artist_detail', {slug: claim.artistSlug}) }}">{{ claim.displayName }}</a>{% else %}{{ claim.displayName }}{% endif %}
+                    · <a href="{{ path('player_profile', {playerId: claim.playerId}) }}">{{ claim.playerName ?? ('#' ~ claim.playerCode|upper) }}</a>
+                    · {{ claim.decidedAt is not null ? claim.decidedAt|date('Y-m-d') }} by {{ claim.decidedByName ?? '-' }}
+                    {% if claim.decisionNote is not null %}<div class="text-muted">“{{ claim.decisionNote }}”</div>{% endif %}
+                </li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+{% endblock %}

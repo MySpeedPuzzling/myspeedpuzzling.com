@@ -1,8 +1,8 @@
 {% extends 'base.html.twig' %}
 
 {# "For artists" (docs/features/artists/README.md "P4", ForArtistsController): what an artist page shows, how artists
-   get onto puzzles, and that claiming one's page is coming (a mail button until then). Claiming (P6) adds its button to the last
-   section, next to the e-mail one. #}
+   get onto puzzles, and "Is one of the pages yours?" (P6): find your page and press "This is me" on it, or request a new
+   page; a signed-in player also sees the pages they look after and their own open claims (my_pages, my_claims). #}
 {% block title %}{{ 'artists.for_artists.meta.title'|trans }}{% endblock %}
 
 {% block meta_description %}{{ 'artists.for_artists.meta.description'|trans }}{% endblock %}
@@ -83,19 +83,65 @@
         </div>
     </section>
 
-    {# Your own page #}
+    {# Your own page (P6): find it and press "This is me", or request a page; a signed-in player's pages and requests #}
     <section class="py-5" id="your-page" style="scroll-margin-top: var(--header-height);">
         <div class="container px-3">
             <div class="text-center col-lg-8 mx-auto">
                 <h2 class="mb-3">{{ 'artists.for_artists.yours.title'|trans }}</h2>
                 <p class="lead text-muted mb-4">{{ 'artists.for_artists.yours.description'|trans }}</p>
                 <div class="d-flex flex-wrap justify-content-center gap-3">
-                    <a href="mailto:jan@myspeedpuzzling.com" class="btn btn-primary btn-lg btn-shadow" data-for-artists-contact>
-                        <i class="bi bi-envelope me-1" aria-hidden="true"></i>{{ 'artists.for_artists.yours.write'|trans }}
+                    <a href="{{ path('artists') }}" class="btn btn-primary btn-lg btn-shadow" data-for-artists-find>
+                        <i class="bi bi-search me-1" aria-hidden="true"></i>{{ 'artists.for_artists.yours.find'|trans }}
+                    </a>
+                    <a href="{{ path('artist_page_request') }}" class="btn btn-outline-primary btn-lg" rel="nofollow" data-for-artists-request>
+                        <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>{{ 'artists.for_artists.yours.request'|trans }}
                     </a>
                 </div>
                 <p class="text-muted small mt-3 mb-0">{{ 'artists.for_artists.yours.note'|trans }}</p>
+                <p class="text-muted small mt-1 mb-0">
+                    {{ 'artists.for_artists.yours.questions'|trans }} <a href="mailto:jan@myspeedpuzzling.com" data-for-artists-contact>jan@myspeedpuzzling.com</a>
+                </p>
             </div>
+
+            {% set open_claims = my_claims|filter(claim => claim.status.value != 'approved') %}
+            {% if my_pages is not empty or open_claims is not empty %}
+                <div class="col-lg-8 mx-auto mt-4">
+                    <div class="card shadow-sm">
+                        <div class="card-body">
+                            {% if my_pages is not empty %}
+                                <h3 class="h6">{{ 'artists.for_artists.mine.pages_title'|trans }}</h3>
+                                <ul class="list-unstyled mb-3" data-for-artists-my-pages>
+                                    {% for page in my_pages %}
+                                        <li class="d-flex flex-wrap align-items-center gap-2 py-1">
+                                            <a class="fw-semibold" href="{{ path('artist_detail', {slug: page.slug}) }}">{{ page.name }}</a>
+                                            <a class="btn btn-xs btn-outline-primary ms-auto" href="{{ path('edit_artist_page', {artistId: page.artistId}) }}">{{ 'artists.detail.edit_page'|trans }}</a>
+                                        </li>
+                                    {% endfor %}
+                                </ul>
+                            {% endif %}
+                            {% if open_claims is not empty %}
+                                <h3 class="h6">{{ 'artists.for_artists.mine.claims_title'|trans }}</h3>
+                                <ul class="list-unstyled mb-0" data-for-artists-my-claims>
+                                    {% for claim in open_claims %}
+                                        <li class="py-1" data-claim-status="{{ claim.status.value }}">
+                                            <span class="fw-semibold">{{ claim.displayName }}</span>
+                                            <span class="text-muted small">· {{ claim.isRequest ? 'artists.for_artists.mine.kind_request'|trans : 'artists.for_artists.mine.kind_claim'|trans }}</span>
+                                            {% if claim.status.value == 'pending' %}
+                                                <span class="badge bg-warning text-dark ms-1">{{ 'artists.for_artists.mine.pending'|trans }}</span>
+                                            {% else %}
+                                                <span class="badge bg-secondary ms-1">{{ 'artists.for_artists.mine.rejected'|trans }}</span>
+                                                {% if claim.decisionNote is not null %}
+                                                    <div class="small text-muted">{{ claim.decisionNote }}</div>
+                                                {% endif %}
+                                            {% endif %}
+                                        </li>
+                                    {% endfor %}
+                                </ul>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            {% endif %}
         </div>
     </section>
 {% endblock %}

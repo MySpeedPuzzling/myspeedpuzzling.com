@@ -29,6 +29,7 @@ readonly final class ArtistMerger
         private PuzzleChangeRequestRepository $puzzleChangeRequestRepository,
         private OutdatedPuzzleRequests $outdatedPuzzleRequests,
         private ClockInterface $clock,
+        private ArtistPageTeamMerger $artistPageTeamMerger,
     ) {
     }
 
@@ -73,6 +74,9 @@ readonly final class ArtistMerger
         if ($into->links === []) {
             $into->links = $duplicate->links;
         }
+
+        // The page's maintainers and claims (P6) - before the duplicate's rows cascade away with it
+        $this->artistPageTeamMerger->merge($duplicate, $into);
 
         $redirectedSlugs = [];
 

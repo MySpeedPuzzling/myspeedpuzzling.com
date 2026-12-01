@@ -69,6 +69,10 @@ bar with it while scrolling a form. Visitors never reach these pages (403/404). 
 | ⋯ menu | Share profile, Edit profile, Who can see my profile (if private) / Export data, Referral Program | Add to/Remove from favorites, Send message (if `canMessage`) / Add to comparison - or Open comparison + Remove from comparison, Share profile / Block player | no comparison items | Add to favorites, Add to comparison (→ sign-in), Share profile |
 | Tabs | 5 | 4 (no Favorites) | none | 4 |
 
+**Artist** (docs/features/artists/README.md "P6"): a player who looks after artist pages gets a small "Artist" link on
+the #CODE line ("Artist: A, B" for several) - `PlayerProfile::$artistPages`, a subselect of `GetPlayerProfile::byId()`
+(no query of its own, only pages that exist), never on a hidden private profile (`isHidden`).
+
 **Compare** (docs/features/player-comparison.md, D11) - `PlayerHeader::$compare`, decided from the viewer's own profile
 row (`comparisonLineUp`, no query): `add` = not in the viewer's Solo line-up → a POST form (`comparison_add`, stateless
 CSRF, `return` = this page) whose icon button adds and comes back with a flash linking the comparison; `open` = in it →

@@ -8,6 +8,8 @@ use SpeedPuzzling\Web\Exceptions\ArtistNotFound;
 use SpeedPuzzling\Web\Exceptions\InvalidArtistChange;
 use SpeedPuzzling\Web\Exceptions\PlayerNotFound;
 use SpeedPuzzling\Web\Message\DeleteArtist;
+use SpeedPuzzling\Web\Repository\ArtistClaimRepository;
+use SpeedPuzzling\Web\Repository\ArtistMaintainerRepository;
 use SpeedPuzzling\Web\Repository\ArtistRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Services\PuzzleModerationDecisionRecorder;
@@ -26,6 +28,8 @@ readonly final class DeleteArtistHandler
         private ArtistRepository $artistRepository,
         private PlayerRepository $playerRepository,
         private PuzzleModerationDecisionRecorder $puzzleModerationDecisionRecorder,
+        private ArtistMaintainerRepository $artistMaintainerRepository,
+        private ArtistClaimRepository $artistClaimRepository,
     ) {
     }
 
@@ -41,6 +45,18 @@ readonly final class DeleteArtistHandler
 
         if ($this->artistRepository->puzzlesOf($artist) !== []) {
             throw new InvalidArtistChange('Puzzles still have this artist - merge it into the right artist instead.');
+        }
+
+        // A page somebody looks after (or asked to) is not unused, even without puzzles - an approved request of a new
+        // page makes exactly such an artist (P6)
+        if ($this->artistMaintainerRepository->ofArtist($artist) !== []) {
+            throw new InvalidArtistChange('Players look after this artist\'s page - an admin removes them first (Artist claims), or merge it into the right artist.');
+        }
+
+        foreach ($this->artistClaimRepository->ofArtist($artist) as $claim) {
+            if ($claim->isPending()) {
+                throw new InvalidArtistChange('A player\'s claim of this artist\'s page waits for an admin - decide it first, or merge the artist into the right one.');
+            }
         }
 
         $this->artistRepository->delete($artist);

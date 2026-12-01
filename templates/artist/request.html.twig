@@ -1,0 +1,45 @@
+{% extends 'base.html.twig' %}
+
+{# "Request your artist page" (docs/features/artists/README.md "P6", RequestArtistPageController): a page for an
+   artist no puzzle names yet. Full-page form: success redirects to For artists, a refused submit answers 422.
+   Variables: form #}
+{% set hide_comparison_launcher = true %}
+
+{% block title %}{{ 'artists.request.title'|trans }}{% endblock %}
+
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+
+{% block content %}
+    {{ include('_breadcrumb.html.twig', {items: [
+        {label: 'artists.footer.for_artists'|trans, url: path('for_artists')},
+        {label: 'artists.request.title'|trans},
+    ]}) }}
+
+    <div class="row pb-4">
+        <div class="col-lg-8">
+            <h1 class="h2">{{ 'artists.request.title'|trans }}</h1>
+            <p class="text-muted">{{ 'artists.request.intro'|trans }}</p>
+            <p class="small">
+                {{ 'artists.request.already_there'|trans }} <a href="{{ path('artists') }}">{{ 'artists.request.find_link'|trans }}</a>
+            </p>
+
+            <div class="card shadow my-3">
+                <div class="card-body">
+                    {{ form_start(form) }}
+                        {{ form_errors(form) }}
+                        <div class="required">{{ form_row(form.name) }}</div>
+                        <div class="required">{{ form_row(form.note) }}</div>
+                        {{ form_row(form.proofUrl) }}
+                        {{ form_row(form.claimId) }}
+                        <div class="d-flex flex-wrap gap-2 align-items-center mt-3">
+                            <button type="submit" class="btn btn-primary" data-artist-request-submit>{{ 'artists.request.form.submit'|trans }}</button>
+                            <a class="btn btn-link" href="{{ path('for_artists') }}">{{ 'artists.claim.form.cancel'|trans }}</a>
+                        </div>
+                    {{ form_end(form) }}
+                </div>
+            </div>
+
+            <p class="small text-muted">{{ 'artists.claim.after'|trans }}</p>
+        </div>
+    </div>
+{% endblock %}

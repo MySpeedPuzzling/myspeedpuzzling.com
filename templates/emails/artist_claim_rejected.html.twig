@@ -1,0 +1,41 @@
+{% trans_default_domain 'emails' %}
+{# An admin rejected a claim / a request of an artist page (docs/features/artists/README.md "P6", ArtistClaimMailer).
+   Variables: artistName, note (null|string - the admin's reason), forArtistsUrl #}
+{% apply inky_to_html|inline_css(source('@styles/foundation-emails.css'))|email_document %}
+    <wrapper>
+        <container>
+            {{ include('emails/_header.html.twig', {preheader: 'artist_claim_rejected.preheader'|trans({'%artistName%': artistName})}) }}
+
+            <row>
+                <columns>
+                    <spacer size-sm="24"></spacer>
+                    <h3>{{ 'artist_claim_rejected.title'|trans }}</h3>
+                    <spacer size-sm="8"></spacer>
+                </columns>
+            </row>
+
+            <row>
+                <columns>
+                    {{ 'artist_claim_rejected.content'|trans({
+                        '%artistName%': artistName|e,
+                    })|raw }}
+                    {% if note is not null %}
+                        <p><strong>{{ 'artist_claim_rejected.reason_label'|trans }}</strong> {{ note }}</p>
+                    {% endif %}
+                    {{ 'artist_claim_rejected.help'|trans|raw }}
+                </columns>
+            </row>
+
+            <row>
+                <columns>
+                    <center>
+                        <button href="{{ forArtistsUrl }}">{{ 'artist_claim_rejected.button'|trans }}</button>
+                    </center>
+                    <spacer size-sm="8"></spacer>
+                </columns>
+            </row>
+
+            {{ include('emails/_footer.html.twig') }}
+        </container>
+    </wrapper>
+{% endapply %}

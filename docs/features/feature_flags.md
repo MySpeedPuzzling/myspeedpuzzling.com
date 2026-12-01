@@ -191,6 +191,21 @@ Jan: no flag - the event creation wizard (`docs/features/competitions-management
   fields dialog, `_add_form_area.html.twig`) and `src/Controller/CustomFields/AddFormMyFieldsBlockController.php` (404)
 - **Remove when:** never - it is the off switch of an optional part of the app's most important form.
 
+## The new puzzle's artists in the add-result form (`ARTISTS_IN_ADD_FORM`)
+
+- **Feature:** the "Artist" picker under Brand code in the add form's new-puzzle block, saved after the result
+  (`docs/features/artists/README.md` "P3")
+- **Flag:** env var `ARTISTS_IN_ADD_FORM` → parameter `artistsInAddForm` (`config/services.php`, with the default `1` as
+  the parameter `env(ARTISTS_IN_ADD_FORM)` - no `.env` line needed), injected into `Services\AddFormArtists`. Not a Twig
+  global.
+- **Default:** **ON** (`1`). It is the kill switch: `0` = the add form never renders the picker (`forForm()` returns
+  null - the page is the page as it was before, byte for byte, `AddFormArtistsTest`) and never saves artists
+  (`saveSubmitted()` does nothing - a form opened before the flip still saves its result and puzzle, without artists).
+  The moderators' forms (direct edit, approval queue) keep their picker.
+- **Gated files:** `src/Services/AddFormArtists.php`; the picker is rendered by `templates/_solving_time_form.html.twig`
+  only when the controller's `add_form_artists` is not null
+- **Remove when:** never - it is the off switch of an optional part of the app's most important form.
+
 ## "I didn't finish within the time limit" in the add/edit-time form (`UNFINISHED_RESULTS_FORM`)
 
 - **Feature:** the switch, pieces placed and the round hint of the add/edit-time form

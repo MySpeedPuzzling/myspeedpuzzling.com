@@ -118,6 +118,7 @@ surface is added to the matching canary tests** (`BlocklistCanaryTest`, `Private
 | Competition toolkit | `.claude/rules/features/competition-toolkit.md` | pick-K-of-N rounds, reveal at the stopwatch start, standings + bracket, QR tags + competitor pages + time proposals, offline judge page, displays/overlays |
 | Competition toolkit v2 | `.claude/rules/features/competition-toolkit-v2.md` | public standings snapshot/JSON/live push, stages standings, displays live control + editor arrange, studio signal + predictions, judge My tables + continuous scanning, competitor list, proposal puzzle choice, SPWS unboxed per puzzle + wizard Challenges template |
 | Catalogue | `.claude/rules/features/catalogue.md` | puzzle names/EANs/brand codes, approvals, brands, moderators, barcode scanner, piece filter, SEO, Ravensburger Puzzle Month |
+| Artists | `.claude/rules/features/artists.md` | a puzzle's artists (0..5), `ArtistResolver`, the picker, moderator artist tools, phases P1-P6 |
 | Insights | `.claude/rules/features/insights.md` | difficulty/skill batch, predictions, MSP rating, Puzzle Picker, difficulty on lists |
 | Players | `.claude/rules/features/players.md` | player header, Players page, compare, blocklist, private allow list, time zone, onboarding, notifications, activity feed, hints, modals, karma, XP, footer |
 | Marketplace | `.claude/rules/features/marketplace.md` | sell/swap, events marketplace, listing requests, wishlist + borrowing, bulk selection, data export |

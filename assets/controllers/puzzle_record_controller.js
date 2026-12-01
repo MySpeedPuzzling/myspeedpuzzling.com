@@ -12,6 +12,8 @@ import { clearPhoto, hasPhoto } from '../photo_drop_area.js';
 // its language in order, data-current / data-proposed hold the names as JSON ({name, nameLanguage, alternativeNames}).
 // A code card (data-codes - the EANs, the brand codes) has one input per code (optional_rows_controller.js): its value
 // is the codes typed, in order, data-current / data-proposed hold them as a JSON list.
+// The artists' card (data-artists - artist_picker_controller.js) holds a multiple <select>: its value is the picked
+// values in order, data-current holds the artists as JSON [{value, text}].
 export default class extends Controller {
     static targets = ['field', 'summary'];
     static values = {

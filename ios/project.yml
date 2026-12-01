@@ -1,0 +1,89 @@
+# The Xcode project is generated from this file: `cd ios && xcodegen` (never edit the .xcodeproj by hand,
+# it is not in git). docs/features/mobile-apps/development.md
+name: MySpeedPuzzling
+options:
+  bundleIdPrefix: com.myspeedpuzzling
+  deploymentTarget:
+    iOS: "17.0"
+  createIntermediateGroups: true
+configFiles:
+  Debug: Config/Debug.xcconfig
+  Release: Config/Release.xcconfig
+packages:
+  HotwireNative:
+    url: https://github.com/hotwired/hotwire-native-ios
+    exactVersion: 1.3.1
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+    TARGETED_DEVICE_FAMILY: "1"
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+targets:
+  MySpeedPuzzling:
+    type: application
+    platform: iOS
+    sources:
+      - path: MySpeedPuzzling
+    dependencies:
+      - package: HotwireNative
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.myspeedpuzzling.app
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        CODE_SIGN_STYLE: Automatic
+        GENERATE_INFOPLIST_FILE: NO
+        INFOPLIST_FILE: MySpeedPuzzling/Info.plist
+    info:
+      path: MySpeedPuzzling/Info.plist
+      properties:
+        CFBundleDisplayName: MySpeedPuzzling
+        CFBundleDevelopmentRegion: en
+        CFBundleLocalizations: [en, cs, de, es, fr, ja]
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        MSPBaseURL: $(MSP_BASE_URL)
+        ITSAppUsesNonExemptEncryption: false
+        LSRequiresIPhoneOS: true
+        UILaunchScreen:
+          UIColorName: AccentColor
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        # The web barcode scanner (getUserMedia) runs inside the WebView
+        NSCameraUsageDescription: MySpeedPuzzling uses the camera to scan the barcode on a puzzle box.
+        NSPhotoLibraryUsageDescription: MySpeedPuzzling lets you attach a photo of your finished puzzle.
+        # Only the Debug build talks to the local Docker stack over http
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+          UISceneConfigurations:
+            UIWindowSceneSessionRoleApplication:
+              - UISceneConfigurationName: Default Configuration
+                UISceneDelegateClassName: $(PRODUCT_MODULE_NAME).SceneController
+  MySpeedPuzzlingUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: MySpeedPuzzlingUITests
+    dependencies:
+      - target: MySpeedPuzzling
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.myspeedpuzzling.app.uitests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: MySpeedPuzzling
+schemes:
+  MySpeedPuzzling:
+    build:
+      targets:
+        MySpeedPuzzling: all
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets:
+        - MySpeedPuzzlingUITests
+    archive:
+      config: Release

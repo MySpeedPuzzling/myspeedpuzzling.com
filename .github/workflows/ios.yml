@@ -1,0 +1,49 @@
+name: iOS
+
+permissions:
+    contents: read
+
+on:
+    pull_request:
+        paths:
+            - 'ios/**'
+            - '.github/workflows/ios.yml'
+    push:
+        branches:
+            - main
+        paths:
+            - 'ios/**'
+            - '.github/workflows/ios.yml'
+
+defaults:
+    run:
+        working-directory: ios
+
+jobs:
+    build:
+        name: build + UI smoke test (simulator)
+        runs-on: macos-26
+        steps:
+            -   uses: actions/checkout@v7
+            -   name: Xcode project from project.yml
+                run: brew install xcodegen && xcodegen generate
+            -   name: Pick a simulator
+                id: sim
+                run: |
+                    udid=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print(next(x['udid'] for k,v in sorted(d.items(), reverse=True) if 'iOS' in k for x in v if x['name'].startswith('iPhone')))")
+                    echo "udid=$udid" >> "$GITHUB_OUTPUT"
+            # pipefail: a failing build must fail the job (the 2025 prototype's CI passed on broken builds)
+            -   name: Build and test
+                run: |
+                    set -o pipefail
+                    xcodebuild -version
+                    xcodebuild -project MySpeedPuzzling.xcodeproj -scheme MySpeedPuzzling \
+                        -destination "id=${{ steps.sim.outputs.udid }}" -derivedDataPath build/dd \
+                        -resultBundlePath build/Tests.xcresult \
+                        CODE_SIGNING_ALLOWED=NO test
+            -   if: failure()
+                uses: actions/upload-artifact@v7
+                with:
+                    name: ios-test-results
+                    path: ios/build/Tests.xcresult
+                    retention-days: 7

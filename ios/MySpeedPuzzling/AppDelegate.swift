@@ -1,0 +1,35 @@
+import HotwireNative
+import UIKit
+
+@main
+final class AppDelegate: UIResponder, UIApplicationDelegate {
+    func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
+        UINavigationBar.appearance().scrollEdgeAppearance = .init()
+        UITabBar.appearance().scrollEdgeAppearance = .init()
+        configureHotwire()
+        return true
+    }
+
+    func application(_ application: UIApplication, configurationForConnecting connectingSceneSession: UISceneSession, options: UIScene.ConnectionOptions) -> UISceneConfiguration {
+        UISceneConfiguration(name: "Default Configuration", sessionRole: connectingSceneSession.role)
+    }
+
+    private func configureHotwire() {
+        // Per-URL behaviour (push/modal/refresh) comes from the server, so it changes without a release.
+        // The bundled copy is only the first-launch fallback.
+        Hotwire.loadPathConfiguration(from: [
+            .file(Bundle.main.url(forResource: "path-configuration", withExtension: "json")!),
+            .server(Environment.baseURL.appendingPathComponent("native/path-configuration/ios_v1.json")),
+        ])
+
+        // The site recognises the app by this prefix (src/Services/PlatformDetector.php);
+        // Hotwire Native adds "Hotwire Native iOS; Turbo Native iOS; bridge-components: [...]".
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0"
+        Hotwire.config.applicationUserAgentPrefix = "MySpeedPuzzling iOS/\(version);"
+        Hotwire.config.backButtonDisplayMode = .minimal
+        Hotwire.config.showDoneButtonOnModals = true
+#if DEBUG
+        Hotwire.config.debugLoggingEnabled = true
+#endif
+    }
+}

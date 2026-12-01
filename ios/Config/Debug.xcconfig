@@ -1,0 +1,3 @@
+// The site the Debug build shows: the local Docker stack (docs/features/mobile-apps/development.md)
+MSP_BASE_URL = http:/$()/localhost:8080
+#include? "Local.xcconfig"

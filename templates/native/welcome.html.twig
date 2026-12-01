@@ -1,0 +1,37 @@
+{% extends 'base.html.twig' %}
+
+{#
+    The apps' Home tab for a guest (NativeWelcomeController, docs/features/mobile-apps/README.md phase 1): what this is,
+    sign in, create an account, or browse without one. No membership, no prices (D5).
+#}
+
+{% block title %}{{ 'native_app.welcome.meta_title'|trans }}{% endblock %}
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+
+{% block content %}
+    <div class="row justify-content-center py-4" data-testid="native-welcome">
+        <div class="col-md-8 col-lg-6 text-center">
+            <img src="{{ asset('img/puzzlie-1.png') }}" alt="" width="1000" height="949" class="img-fluid mb-3" style="max-width: 9rem;">
+
+            <h1 class="h2 mb-3">{{ 'native_app.welcome.title'|trans }}</h1>
+            <p class="lead text-body-secondary mb-4">{{ 'homepage.hero.subline'|trans }}</p>
+
+            <div class="d-grid gap-2 mb-3">
+                <a href="{{ path('login') }}" class="btn btn-primary btn-lg" data-testid="native-welcome-sign-in">{{ 'native_app.welcome.sign_in'|trans }}</a>
+                <a href="{{ path('register') }}" class="btn btn-outline-primary btn-lg" data-testid="native-welcome-register">{{ 'native_app.welcome.create_account'|trans }}</a>
+            </div>
+            <p class="mb-5">
+                <a href="{{ path('puzzles') }}" data-testid="native-welcome-browse">{{ 'native_app.welcome.browse'|trans }} <i class="bi bi-arrow-right-short" aria-hidden="true"></i></a>
+            </p>
+
+            <div class="row g-3 text-center" aria-label="{{ 'homepage.counters.title'|trans }}">
+                {% for key in ['players', 'puzzles', 'hours'] %}
+                    <div class="col-4">
+                        <div class="h4 mb-0">{{ statistics[key]|plain_number }}+</div>
+                        <div class="small text-body-secondary">{{ ('homepage.counters.' ~ key)|trans }}</div>
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+{% endblock %}

@@ -12,6 +12,12 @@ use Symfony\Component\Messenger\MessageBusInterface;
 #[AsEventListener]
 readonly final class UserLocaleListener
 {
+    /**
+     * A route without a language of its own (e.g. the native apps' /native/tab/* start URLs) sets this default:
+     * its request's fallback locale must not overwrite the player's language.
+     */
+    public const string KEEPS_PLAYER_LOCALE = '_keeps_player_locale';
+
     public function __construct(
         private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         private MessageBusInterface $messageBus,
@@ -22,6 +28,10 @@ readonly final class UserLocaleListener
     {
         if ($event->isMainRequest() === false) {
             // don't do anything if it's not the main request
+            return;
+        }
+
+        if ($event->getRequest()->attributes->get(self::KEEPS_PLAYER_LOCALE) === true) {
             return;
         }
 

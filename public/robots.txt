@@ -13,6 +13,10 @@ Disallow: /internal-api
 # assets, /-/asset-load-failure and /-/stale-document only answer POST.
 Disallow: /-/
 
+# The native apps' own endpoints and pages (path configuration, tab start URLs, the
+# guest welcome page) - docs/features/mobile-apps/README.md
+Disallow: /native/
+
 # Live components are served at /{_locale}/_components for every locale,
 # Czech included (config/routes/ux_live_component.php).
 Disallow: /_components

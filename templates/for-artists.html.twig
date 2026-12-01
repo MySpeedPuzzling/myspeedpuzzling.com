@@ -1,7 +1,7 @@
 {% extends 'base.html.twig' %}
 
 {# "For artists" (docs/features/artists/README.md "P4", ForArtistsController): what an artist page shows, how artists
-   get onto puzzles, and who to write to about one's own page. Claiming a page (P6) adds its button to the last
+   get onto puzzles, and that claiming one's page is coming (a mail button until then). Claiming (P6) adds its button to the last
    section, next to the e-mail one. #}
 {% block title %}{{ 'artists.for_artists.meta.title'|trans }}{% endblock %}
 
@@ -84,7 +84,7 @@
     </section>
 
     {# Your own page #}
-    <section class="py-5" id="your-page">
+    <section class="py-5" id="your-page" style="scroll-margin-top: var(--header-height);">
         <div class="container px-3">
             <div class="text-center col-lg-8 mx-auto">
                 <h2 class="mb-3">{{ 'artists.for_artists.yours.title'|trans }}</h2>

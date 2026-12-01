@@ -146,8 +146,9 @@ The living record of what is built (design of record: [README.md](README.md)).
 - **Old slugs**: `ArtistSlugRedirectSubscriber` (on the 404 of `artist_detail` / `artist_detail_page` only) 301s an
   `artist_slug_redirect` slug to the artist's current one, same route, locale, page and query string.
 - **For artists** (`ForArtistsController`, `for-artists.html.twig`, the for-organizers layout): what a page shows, how
-  artists get onto puzzles (add form, "Suggest a change", moderators), and "Is one of the pages yours?" with a mailto
-  button - **P6 adds the claim / request button next to it**; the copy promises no date.
+  artists get onto puzzles (add form, "Suggest a change", moderators), and "Is one of the pages yours?": artists will be
+  able to claim their page (no date), until then a mailto button - **P6 adds the claim / request button next to it**
+  and drops the "until then" sentence.
 - **Puzzle page**: the line's names link `artist_detail` (`PuzzleArtists::sql(withSlugs: true)` in
   `GetPuzzleOverview::byId()` only - the record queries and the internal API keep `{id, name}`; same statement, the
   budget test unchanged), `creator: [{@type: Person, name, url}]` on `ItemPage` and `Product` through `|json_ld`;

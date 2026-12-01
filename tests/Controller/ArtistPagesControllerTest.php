@@ -147,6 +147,7 @@ final class ArtistPagesControllerTest extends WebTestCase
         $clara->bio = "Paints <script>alert(1)</script> gardens.\nSecond line";
         $clara->countryCode = 'cz';
         $clara->links = ['https://clara.example.com', 'javascript:alert(1)', 'https://instagram.com/clara'];
+        $clara->photo = 'artists/clara.jpg';
         $entityManager->flush();
 
         $crawler = $browser->request('GET', '/en/puzzle/artist/clara-brushwood');
@@ -159,9 +160,27 @@ final class ArtistPagesControllerTest extends WebTestCase
         self::assertSame(['https://clara.example.com', 'https://instagram.com/clara'], $crawler->filter('[data-artist-links] a')->extract(['href']));
         self::assertSame(['nofollow ugc noopener noreferrer', 'nofollow ugc noopener noreferrer'], $crawler->filter('[data-artist-links] a')->extract(['rel']));
         self::assertStringContainsString('Czechia', $crawler->filter('[data-artist-country]')->text());
+        // The photo instead of the initial, also the page's preview picture
+        self::assertCount(0, $crawler->filter('[data-artist-initial]'));
+        self::assertStringEndsWith('/preset:avatar/plain/artists/clara.jpg', (string) $crawler->filter('[data-artist-photo]')->attr('src'));
+        self::assertStringEndsWith('/preset:puzzle_large/plain/artists/clara.jpg', (string) $crawler->filter('meta[property="og:image"]')->attr('content'));
         // The bio describes the page
         self::assertStringStartsWith('Paints <script>alert(1)</script> gardens. Second line', (string) $crawler->filter('meta[name="description"]')->attr('content'));
-        $this->assertJsonLdIsValid($crawler);
+
+        $people = [];
+
+        foreach ($this->assertJsonLdIsValid($crawler) as $block) {
+            if (($block['@type'] ?? null) === 'CollectionPage') {
+                $people[] = $block['about'];
+            }
+        }
+
+        self::assertCount(1, $people);
+        self::assertIsArray($people[0]);
+        self::assertSame('Person', $people[0]['@type']);
+        self::assertSame('http://localhost/en/puzzle/artist/clara-brushwood', $people[0]['url']);
+        self::assertIsString($people[0]['image']);
+        self::assertStringEndsWith('/preset:avatar/plain/artists/clara.jpg', $people[0]['image']);
     }
 
     public function testForArtistsPageInEveryLanguage(): void

@@ -16510,6 +16510,6 @@ artists:
                 description: "Moderators review every suggestion, correct misspelled names and merge duplicates into one page – old links keep working."
         yours:
             title: "Is one of the pages yours?"
-            description: "Write to us and we will add your photo, a short bio and links to your website or shop to your page."
+            description: "Artists will be able to claim their page here and add their photo, a short bio and links to their website or shop. Until then, write to us with any question about your page."
             write: "Write to us"
-            note: "We check that a page is really yours before we change it."
+            note: "Our team checks every claim before it is approved."

@@ -16246,6 +16246,6 @@ artists:
                 description: "Les modérateurs examinent chaque suggestion, corrigent les noms mal orthographiés et fusionnent les doublons en une seule page – les anciens liens continuent de fonctionner."
         yours:
             title: "L'une des pages est à toi ?"
-            description: "Écris-nous et nous ajouterons à ta page ta photo, une courte biographie et des liens vers ton site ou ta boutique."
+            description: "Les artistes pourront revendiquer leur page ici et y ajouter leur photo, une courte biographie et des liens vers leur site ou leur boutique. D'ici là, écris-nous pour toute question sur ta page."
             write: "Écris-nous"
-            note: "Avant de modifier une page, nous vérifions qu'elle est vraiment à toi."
+            note: "Notre équipe vérifie chaque demande avant de l'approuver."

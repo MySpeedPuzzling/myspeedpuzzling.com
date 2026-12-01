@@ -16251,6 +16251,6 @@ artists:
                 description: "Los moderadores revisan cada sugerencia, corrigen nombres mal escritos y unen los duplicados en una sola página; los enlaces antiguos siguen funcionando."
         yours:
             title: "¿Alguna de las páginas es tuya?"
-            description: "Escríbenos y añadiremos a tu página tu foto, una breve biografía y enlaces a tu web o tu tienda."
+            description: "Los artistas podrán reclamar aquí su página y añadir su foto, una breve biografía y enlaces a su web o su tienda. Mientras tanto, escríbenos con cualquier pregunta sobre tu página."
             write: "Escríbenos"
-            note: "Antes de cambiar una página comprobamos que de verdad es tuya."
+            note: "Nuestro equipo revisa cada solicitud antes de aprobarla."

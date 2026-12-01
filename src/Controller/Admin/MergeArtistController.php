@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Controller\Admin;
 
 use SpeedPuzzling\Web\Exceptions\InvalidArtistChange;
 use SpeedPuzzling\Web\Message\MergeArtists;
+use SpeedPuzzling\Web\Query\GetArtists;
 use SpeedPuzzling\Web\Security\PuzzleModerationVoter;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -24,6 +25,7 @@ final class MergeArtistController extends AbstractController
     public function __construct(
         private readonly MessageBusInterface $messageBus,
         private readonly RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
+        private readonly GetArtists $getArtists,
     ) {
     }
 
@@ -41,7 +43,12 @@ final class MergeArtistController extends AbstractController
         $intoArtistId = is_string($picked[0] ?? null) ? $picked[0] : '';
 
         try {
-            $this->messageBus->dispatch(new MergeArtists($artistId, $intoArtistId, $player->playerId));
+            $this->messageBus->dispatch(new MergeArtists(
+                $artistId,
+                $intoArtistId,
+                $player->playerId,
+                puzzleIds: $this->getArtists->puzzleIdsOf($artistId),
+            ));
             $this->addFlash('success', 'Merged - its puzzles have the other artist now, and its old address redirects there.');
 
             return $this->redirectToRoute('admin_artist_detail', ['artistId' => $intoArtistId], Response::HTTP_SEE_OTHER);

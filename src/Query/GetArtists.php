@@ -118,6 +118,26 @@ SQL, [
     }
 
     /**
+     * Every puzzle of the artist, the secret ones too - the record locks a merge must hold (MergeArtists).
+     *
+     * @return list<string>
+     */
+    public function puzzleIdsOf(string $artistId): array
+    {
+        if (Uuid::isValid($artistId) === false) {
+            return [];
+        }
+
+        /** @var list<string> $ids */
+        $ids = $this->database->fetchFirstColumn(
+            'SELECT puzzle_id FROM puzzle_artist WHERE artist_id = :artistId ORDER BY puzzle_id',
+            ['artistId' => $artistId],
+        );
+
+        return $ids;
+    }
+
+    /**
      * The names of the given artists, by id (lower case) - what a re-rendered picker shows for its values. Ids of no
      * artist are left out.
      *
@@ -156,6 +176,9 @@ SQL, [
         $key = ArtistName::key($query);
         $hidden = PuzzleArtists::sqlHidden('puzzle');
         $allPuzzles = $withAllPuzzles ? ', COUNT(puzzle.id) AS all_puzzles_count' : '';
+        // The picker never names an artist only secret puzzles have - that alone would tell something of them; one
+        // without any puzzle (a name just added) is found. Moderators see every artist
+        $notOnlySecret = $withAllPuzzles ? '' : "HAVING COUNT(puzzle.id) = 0 OR COUNT(puzzle.id) FILTER (WHERE NOT {$hidden}) > 0";
         $condition = $key !== '' ? 'WHERE artist.name_key LIKE :pattern' : '';
 
         $parameters = [
@@ -178,6 +201,7 @@ LEFT JOIN puzzle_artist ON puzzle_artist.artist_id = artist.id
 LEFT JOIN puzzle ON puzzle.id = puzzle_artist.puzzle_id
 {$condition}
 GROUP BY artist.id
+{$notOnlySecret}
 ORDER BY puzzles_count DESC, artist.name, artist.id
 LIMIT :limit
 SQL, $parameters)->fetchAllAssociative();

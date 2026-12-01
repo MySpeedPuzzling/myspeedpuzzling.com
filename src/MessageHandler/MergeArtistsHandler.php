@@ -50,6 +50,15 @@ readonly final class MergeArtistsHandler
             throw new InvalidArtistChange('An artist cannot be merged into itself.');
         }
 
+        // Every puzzle it changes must be one whose lock the message holds
+        $locked = array_map(strtolower(...), $message->puzzleIds);
+
+        foreach ($this->artistRepository->puzzlesOf($duplicate) as $puzzle) {
+            if (in_array(strtolower($puzzle->id->toString()), $locked, true) === false) {
+                throw new InvalidArtistChange('A puzzle got this artist in the meantime - load the page again and merge once more.');
+            }
+        }
+
         $merged = $this->artistMerger->merge($duplicate, $into);
 
         $this->puzzleModerationDecisionRecorder->record(

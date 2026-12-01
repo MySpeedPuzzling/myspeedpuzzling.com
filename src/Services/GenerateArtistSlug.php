@@ -32,8 +32,8 @@ readonly final class GenerateArtistSlug
         $base = strtolower((string) $this->slugger->slug($name));
 
         if ($base === '') {
-            // microtime() as entropy, not as a time - a name of nothing but signs the slugger drops
-            $base = 'artist-' . substr(md5($name . microtime()), 0, 8);
+            // A name of nothing but signs the slugger drops
+            $base = 'artist-' . bin2hex(random_bytes(4));
         }
 
         $slug = $base;

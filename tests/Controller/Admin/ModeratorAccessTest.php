@@ -7,9 +7,11 @@ namespace SpeedPuzzling\Web\Tests\Controller\Admin;
 use PHPUnit\Framework\Attributes\DataProvider;
 use SpeedPuzzling\Web\Message\GrantModeratorRole;
 use SpeedPuzzling\Web\Query\GetModerators;
+use SpeedPuzzling\Web\Repository\ArtistRepository;
 use SpeedPuzzling\Web\Repository\PuzzleChangeRequestRepository;
 use SpeedPuzzling\Web\Repository\PuzzleMergeRequestRepository;
 use SpeedPuzzling\Web\Repository\PuzzleRepository;
+use SpeedPuzzling\Web\Tests\DataFixtures\ArtistFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleReportFixture;
@@ -43,6 +45,9 @@ final class ModeratorAccessTest extends WebTestCase
         yield 'time verification' => ['/admin/time-verification'];
         yield 'box-text mismatches' => ['/admin/box-text-mismatches'];
         yield 'passed to the team' => ['/admin/escalations'];
+        yield 'artists' => ['/admin/artists'];
+        yield 'artist search' => ['/admin/artists?q=clara'];
+        yield 'artist detail' => ['/admin/artists/' . ArtistFixture::ARTIST_CLARA];
     }
 
     /**
@@ -67,6 +72,31 @@ final class ModeratorAccessTest extends WebTestCase
         $browser->request('GET', $path);
 
         self::assertResponseIsSuccessful();
+    }
+
+    public function testModeratorRenamesAnArtist(): void
+    {
+        $browser = $this->signedInModerator();
+
+        $crawler = $browser->request('GET', '/admin/artists/' . ArtistFixture::ARTIST_CLARA);
+        $form = $crawler->filter('form[action$="/rename"]')->form(['name' => 'Clara Brushwood-Lee']);
+        $browser->submit($form);
+
+        self::assertResponseRedirects('/admin/artists/' . ArtistFixture::ARTIST_CLARA);
+        $artist = $browser->getContainer()->get(ArtistRepository::class)->get(ArtistFixture::ARTIST_CLARA);
+        self::assertSame('Clara Brushwood-Lee', $artist->name);
+    }
+
+    public function testAPlayerIsForbiddenTheArtistTools(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+
+        $browser->request('GET', '/admin/artists');
+        self::assertResponseStatusCodeSame(Response::HTTP_FORBIDDEN);
+
+        $browser->request('POST', '/admin/artists/' . ArtistFixture::ARTIST_ONDREJ . '/delete');
+        self::assertResponseStatusCodeSame(Response::HTTP_FORBIDDEN);
     }
 
     public function testModeratorDecidesARequestAndIsCreditedAsReviewer(): void
@@ -138,6 +168,7 @@ final class ModeratorAccessTest extends WebTestCase
         self::assertCount(1, $crawler->filter('a[href="/admin/puzzle-approvals"]'));
         self::assertCount(1, $crawler->filter('a[href="/admin/time-verification"]'));
         self::assertCount(1, $crawler->filter('a[href="/admin/box-text-mismatches"]'));
+        self::assertCount(1, $crawler->filter('a[href="/admin/artists"]'));
         self::assertCount(0, $crawler->filter('a[href="/admin/moderators"]'));
         self::assertCount(0, $crawler->filter('a[href="/admin/vouchers"]'));
     }

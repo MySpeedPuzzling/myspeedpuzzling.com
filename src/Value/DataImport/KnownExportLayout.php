@@ -99,6 +99,8 @@ final readonly class KnownExportLayout
             // `custom:price_paid` is a ready-made field by its key; `custom:own:<name>` is the player's own - a new
             // field, which the screen of the next stage offers
             $readyMade = StandardCustomField::tryFrom(substr(trim($header), strlen(self::OWN_FIELD_PREFIX)));
+            // Only the ones offered: the Artist field's column is not imported (the artist is catalogue data now)
+            $readyMade = $readyMade?->isOffered() === true ? $readyMade : null;
         }
 
         return new MappedColumn(

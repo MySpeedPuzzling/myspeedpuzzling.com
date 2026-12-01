@@ -14,13 +14,16 @@ use SpeedPuzzling\Web\Message\DeleteArtist;
 use SpeedPuzzling\Web\Message\EditPuzzle;
 use SpeedPuzzling\Web\Message\MergeArtists;
 use SpeedPuzzling\Web\Message\RenameArtist;
+use SpeedPuzzling\Web\Query\GetArtists;
 use SpeedPuzzling\Web\Repository\PuzzleRepository;
 use SpeedPuzzling\Web\Tests\DataFixtures\ArtistFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Value\ArtistChoices;
+use SpeedPuzzling\Web\Value\ArtistName;
 use SpeedPuzzling\Web\Value\PuzzleModerationAction;
 use SpeedPuzzling\Web\Value\PuzzleRecordValues;
+use SpeedPuzzling\Web\Value\PuzzleRecordVersion;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Messenger\MessageBusInterface;
 
@@ -84,7 +87,7 @@ final class ArtistModerationTest extends KernelTestCase
         // PUZZLE_500_01 has Ondřej only, PUZZLE_4000 has Clara + Milo
         $this->giveArtists(PuzzleFixture::PUZZLE_500_01, [ArtistFixture::ARTIST_ONDREJ]);
 
-        $this->messageBus->dispatch(new MergeArtists(ArtistFixture::ARTIST_ONDREJ, ArtistFixture::ARTIST_CLARA, PlayerFixture::PLAYER_ADMIN));
+        $this->merge(ArtistFixture::ARTIST_ONDREJ, ArtistFixture::ARTIST_CLARA);
 
         $this->entityManager->clear();
         self::assertNull($this->entityManager->find(Artist::class, ArtistFixture::ARTIST_ONDREJ));
@@ -99,7 +102,7 @@ final class ArtistModerationTest extends KernelTestCase
     public function testAMergeIntoAnArtistThePuzzleHasAlreadyKeepsItOnce(): void
     {
         // PUZZLE_4000 has [Clara, Milo] - Clara merged into Milo leaves Milo, once
-        $this->messageBus->dispatch(new MergeArtists(ArtistFixture::ARTIST_CLARA, ArtistFixture::ARTIST_MILO, PlayerFixture::PLAYER_ADMIN));
+        $this->merge(ArtistFixture::ARTIST_CLARA, ArtistFixture::ARTIST_MILO);
 
         $this->entityManager->clear();
         self::assertSame([ArtistFixture::ARTIST_MILO], $this->puzzle(PuzzleFixture::PUZZLE_4000)->artistIds());
@@ -109,7 +112,7 @@ final class ArtistModerationTest extends KernelTestCase
     public function testRedirectsOfAMergedArtistPointStraightAtTheSurvivor(): void
     {
         $this->messageBus->dispatch(new RenameArtist(ArtistFixture::ARTIST_ONDREJ, 'Ondrej Paletka Jr', PlayerFixture::PLAYER_ADMIN));
-        $this->messageBus->dispatch(new MergeArtists(ArtistFixture::ARTIST_ONDREJ, ArtistFixture::ARTIST_MILO, PlayerFixture::PLAYER_ADMIN));
+        $this->merge(ArtistFixture::ARTIST_ONDREJ, ArtistFixture::ARTIST_MILO);
 
         $this->entityManager->clear();
         self::assertSame(ArtistFixture::ARTIST_MILO, $this->redirect('ondrej-paletka')?->artist->id->toString());
@@ -120,7 +123,29 @@ final class ArtistModerationTest extends KernelTestCase
     {
         $this->expectException(InvalidArtistChange::class);
 
-        $this->messageBus->dispatch(new MergeArtists(ArtistFixture::ARTIST_MILO, ArtistFixture::ARTIST_MILO, PlayerFixture::PLAYER_ADMIN));
+        $this->merge(ArtistFixture::ARTIST_MILO, ArtistFixture::ARTIST_MILO);
+    }
+
+    public function testAMergeRefusesAPuzzleWhoseLockItDoesNotHold(): void
+    {
+        // Asked for before PUZZLE_4000 had Clara: no lock of that puzzle - refused, nothing changed
+        try {
+            $this->messageBus->dispatch(new MergeArtists(ArtistFixture::ARTIST_CLARA, ArtistFixture::ARTIST_ONDREJ, PlayerFixture::PLAYER_ADMIN, puzzleIds: []));
+            self::fail('A merge changed a puzzle it held no lock of.');
+        } catch (InvalidArtistChange) {
+        }
+
+        $this->entityManager->clear();
+        self::assertNotNull($this->entityManager->find(Artist::class, ArtistFixture::ARTIST_CLARA));
+        self::assertSame([ArtistFixture::ARTIST_CLARA, ArtistFixture::ARTIST_MILO], $this->puzzle(PuzzleFixture::PUZZLE_4000)->artistIds());
+    }
+
+    public function testAMergeHoldsTheLockOfEveryPuzzleItChanges(): void
+    {
+        $message = new MergeArtists(ArtistFixture::ARTIST_CLARA, ArtistFixture::ARTIST_ONDREJ, PlayerFixture::PLAYER_ADMIN, puzzleIds: [PuzzleFixture::PUZZLE_4000]);
+
+        self::assertSame(ArtistName::LOCK_KEY, $message->lockKey());
+        self::assertSame([PuzzleRecordVersion::lockKey(PuzzleFixture::PUZZLE_4000)], $message->moreLockKeys());
     }
 
     public function testAnArtistWithoutPuzzlesIsDeleted(): void
@@ -142,6 +167,16 @@ final class ArtistModerationTest extends KernelTestCase
 
         $this->entityManager->clear();
         self::assertNotNull($this->entityManager->find(Artist::class, ArtistFixture::ARTIST_CLARA));
+    }
+
+    private function merge(string $artistId, string $intoArtistId): void
+    {
+        $this->messageBus->dispatch(new MergeArtists(
+            $artistId,
+            $intoArtistId,
+            PlayerFixture::PLAYER_ADMIN,
+            puzzleIds: self::getContainer()->get(GetArtists::class)->puzzleIdsOf($artistId),
+        ));
     }
 
     /**

@@ -53,9 +53,11 @@ final class GetArtistsTest extends KernelTestCase
 
     public function testAHiddenPuzzleIsNeverCountedNorShown(): void
     {
-        $this->link(PuzzleFixture::PUZZLE_HIDDEN_IMAGE, [ArtistFixture::ARTIST_ONDREJ]);
+        $this->link(PuzzleFixture::PUZZLE_HIDDEN_IMAGE, [ArtistFixture::ARTIST_ONDREJ, ArtistFixture::ARTIST_MILO]);
 
-        self::assertSame([[ArtistFixture::ARTIST_ONDREJ_NAME, 0]], $this->namesAndCounts($this->getArtists->autocomplete('paletka')));
+        // An artist only a secret puzzle has is not named at all; one with a visible puzzle too keeps its visible count
+        self::assertSame([], $this->getArtists->autocomplete('paletka'));
+        self::assertSame([[ArtistFixture::ARTIST_MILO_NAME, 1]], $this->namesAndCounts($this->getArtists->autocomplete('milo')));
 
         $forModerators = $this->getArtists->byId(ArtistFixture::ARTIST_ONDREJ);
         self::assertNotNull($forModerators);

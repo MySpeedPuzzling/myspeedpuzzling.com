@@ -5,10 +5,21 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Services;
 
 use SpeedPuzzling\Web\Value\Platform;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
 
+/**
+ * Which shell the current request comes from (docs/features/mobile-apps/README.md D3). The apps are Hotwire Native
+ * shells: their user agent carries `Hotwire Native iOS; Turbo Native iOS;` (Android: `… Android;`) and our own
+ * `MySpeedPuzzling iOS;` / `MySpeedPuzzling Android;` prefix - any one of them is enough. assets/app.js,
+ * assets/live_entry.js and live_results_controller.js test the same markers.
+ */
 final readonly class PlatformDetector
 {
+    private const array IOS_MARKERS = ['Hotwire Native iOS', 'Turbo Native iOS', 'MySpeedPuzzling iOS'];
+
+    private const array ANDROID_MARKERS = ['Hotwire Native Android', 'Turbo Native Android', 'MySpeedPuzzling Android'];
+
     public function __construct(
         private RequestStack $requestStack,
     ) {
@@ -22,16 +33,26 @@ final readonly class PlatformDetector
             return Platform::Web;
         }
 
-        $userAgent = $request->headers->get('User-Agent', '');
+        return self::fromRequest($request);
+    }
 
-        // Hotwire Native iOS sends: Turbo Native iOS
-        if (str_contains($userAgent, 'Turbo Native iOS') || str_contains($userAgent, 'MySpeedPuzzling iOS')) {
-            return Platform::Ios;
+    public static function fromRequest(Request $request): Platform
+    {
+        return self::fromUserAgent((string) $request->headers->get('User-Agent', ''));
+    }
+
+    public static function fromUserAgent(string $userAgent): Platform
+    {
+        foreach (self::IOS_MARKERS as $marker) {
+            if (str_contains($userAgent, $marker)) {
+                return Platform::Ios;
+            }
         }
 
-        // Hotwire Native Android sends: Turbo Native Android
-        if (str_contains($userAgent, 'Turbo Native Android') || str_contains($userAgent, 'MySpeedPuzzling Android')) {
-            return Platform::Android;
+        foreach (self::ANDROID_MARKERS as $marker) {
+            if (str_contains($userAgent, $marker)) {
+                return Platform::Android;
+            }
         }
 
         return Platform::Web;

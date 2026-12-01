@@ -1,10 +1,11 @@
-// Platform detection for native apps (must run before anything else)
+// Platform detection for native apps (must run before anything else). The same markers as
+// src/Services/PlatformDetector.php: Hotwire Native's own tokens and our MySpeedPuzzling prefix.
 (function() {
     const userAgent = navigator.userAgent || '';
 
-    if (userAgent.includes('Turbo Native iOS') || userAgent.includes('MySpeedPuzzling iOS')) {
+    if (/Hotwire Native iOS|Turbo Native iOS|MySpeedPuzzling iOS/.test(userAgent)) {
         window.nativePlatform = 'ios';
-    } else if (userAgent.includes('Turbo Native Android') || userAgent.includes('MySpeedPuzzling Android')) {
+    } else if (/Hotwire Native Android|Turbo Native Android|MySpeedPuzzling Android/.test(userAgent)) {
         window.nativePlatform = 'android';
     } else {
         window.nativePlatform = 'web';
@@ -49,9 +50,11 @@ document.addEventListener('turbo:load', () => leftLiveEntryCleanup());
 Turbo.config.drive.progressBarDelay = 0;
 
 // Force native browser navigation for back/forward (restoration visits)
-// This ensures iOS swipe-back, browser back/forward buttons all work identically to a non-Turbo site
+// This ensures iOS swipe-back, browser back/forward buttons all work identically to a non-Turbo site.
+// Not in the native apps: there Back pops a native screen and Hotwire Native runs its own restore visit -
+// a full page load would fight it (docs/features/mobile-apps/README.md D3).
 document.addEventListener('turbo:visit', function(event) {
-    if (event.detail.action === 'restore') {
+    if (event.detail.action === 'restore' && !window.isNativeApp) {
         event.preventDefault();
         window.location.href = event.detail.url;
     }

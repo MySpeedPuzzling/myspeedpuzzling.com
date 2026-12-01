@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\EventSubscriber;
 
+use SpeedPuzzling\Web\Services\PlatformDetector;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Component\HttpKernel\Event\ResponseEvent;
 use Symfony\Component\HttpKernel\EventListener\AbstractSessionListener;
@@ -61,6 +62,9 @@ final class AnonymousCacheHeadersSubscriber implements EventSubscriberInterface
             // template drops the GA controller) - a shared cache must never
             // hand that GA-less variant to real visitors.
             || $request->headers->has(self::ANALYTICS_HEADER)
+            // The native apps get their own HTML at the same URL (no purchase UI, no footer - docs/features/
+            // mobile-apps/README.md D5): never store it for web visitors
+            || PlatformDetector::fromRequest($request)->isNativeApp()
         ) {
             return;
         }

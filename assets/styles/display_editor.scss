@@ -4,7 +4,7 @@
 @import "display";
 
 // A work surface under the site header: the toolbar sticks right below the header (`--header-height`, kept true by
-// header_height_controller.js; the native apps have no header, so 0 there) and the editor's body is sized to the
+// header_height_controller.js; the native apps render the same header) and the editor's body is sized to the
 // viewport left below the toolbar (`--de-toolbar-height`, measured by display_editor_controller.js). On a desktop the
 // three columns scroll on their own inside that height and the stage is never taller than it, so the whole editor is
 // in view once the breadcrumb is scrolled away; stacked (tablets) the panels are capped at that height.
@@ -15,10 +15,6 @@
     --de-top: var(--header-height, 97px);
     --de-gap: 0.75rem;
     --de-panels-top: calc(var(--de-top) + var(--de-toolbar-height, 3.5rem) + var(--de-gap));
-}
-
-.native-app .display-editor {
-    --de-top: 0px;
 }
 
 .display-editor__toolbar {

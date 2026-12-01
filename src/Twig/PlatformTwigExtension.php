@@ -5,26 +5,18 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Twig;
 
 use SpeedPuzzling\Web\Services\PlatformDetector;
-use SpeedPuzzling\Web\Value\Platform;
 use Twig\Extension\AbstractExtension;
-use Twig\Extension\GlobalsInterface;
 use Twig\TwigFunction;
 
-final class PlatformTwigExtension extends AbstractExtension implements GlobalsInterface
+/**
+ * Functions, not globals: Twig resolves globals once per Environment, and in FrankenPHP worker mode one Environment
+ * serves many requests - a `platform` global would keep the first visitor's shell.
+ */
+final class PlatformTwigExtension extends AbstractExtension
 {
     public function __construct(
         readonly private PlatformDetector $platformDetector,
     ) {
-    }
-
-    /**
-     * @return array<string, Platform>
-     */
-    public function getGlobals(): array
-    {
-        return [
-            'platform' => $this->platformDetector->detect(),
-        ];
     }
 
     /**

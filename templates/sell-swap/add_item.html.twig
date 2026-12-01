@@ -18,9 +18,11 @@
                     </div>
                     <h5 class="text-muted">{{ 'sell_swap_list.membership_required.title'|trans }}</h5>
                     <p class="text-muted small">{{ 'sell_swap_list.membership_required.message'|trans }}</p>
-                    <a href="{{ path('membership') }}" class="btn btn-outline-primary">
-                        <i class="ci-locked me-1"></i>{{ 'membership.members_exclusive_button'|trans }}
-                    </a>
+                    {% if is_web() %}
+                        <a href="{{ path('membership') }}" class="btn btn-outline-primary">
+                            <i class="ci-locked me-1"></i>{{ 'membership.members_exclusive_button'|trans }}
+                        </a>
+                    {% endif %}
                     <a href="{{ path('puzzle_detail', {puzzleId: puzzle.puzzleId}) }}" class="btn btn-secondary">
                         {{ 'forms.cancel'|trans }}
                     </a>

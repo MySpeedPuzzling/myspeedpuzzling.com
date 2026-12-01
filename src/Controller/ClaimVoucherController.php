@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller;
 
+use SpeedPuzzling\Web\Attribute\NotInNativeApp;
 use SpeedPuzzling\Web\Exceptions\PlayerAlreadyClaimedVoucher;
 use SpeedPuzzling\Web\Exceptions\PlayerAlreadyHasLifetimeMembership;
 use SpeedPuzzling\Web\Exceptions\VoucherAlreadyUsed;
@@ -28,6 +29,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 #[IsGranted('IS_AUTHENTICATED_REMEMBERED')]
+#[NotInNativeApp]
 final class ClaimVoucherController extends AbstractController
 {
     public function __construct(

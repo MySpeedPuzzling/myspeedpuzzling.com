@@ -82,7 +82,7 @@
             <button type="button" class="btn btn-sm btn-outline-primary align-self-start" data-bs-toggle="modal" data-bs-target="#membersExclusiveModal">
                 <i class="ci-locked me-1"></i>{{ 'collections.membership_required.unlock_link'|trans }}
             </button>
-        {% else %}
+        {% elseif is_web() %}
             <a class="btn btn-sm btn-outline-primary align-self-start" href="{{ path('membership') }}"><i class="ci-locked me-1"></i>{{ 'collections.membership_required.unlock_link'|trans }}</a>
         {% endif %}
     {% endif %}

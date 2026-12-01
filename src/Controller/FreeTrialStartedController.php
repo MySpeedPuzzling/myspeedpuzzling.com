@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Controller;
 
 use Psr\Clock\ClockInterface;
+use SpeedPuzzling\Web\Attribute\NotInNativeApp;
 use SpeedPuzzling\Web\Exceptions\MembershipNotFound;
 use SpeedPuzzling\Web\Query\GetPlayerMembership;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
@@ -16,6 +17,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 /**
  * Where a just started trial lands: what is unlocked, until when, and where to look first.
  */
+#[NotInNativeApp]
 final class FreeTrialStartedController extends AbstractController
 {
     public function __construct(

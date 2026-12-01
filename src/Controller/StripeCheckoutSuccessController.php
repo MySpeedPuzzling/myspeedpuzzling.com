@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Controller;
 
 use Psr\Log\LoggerInterface;
+use SpeedPuzzling\Web\Attribute\NotInNativeApp;
 use SpeedPuzzling\Web\EventSubscriber\ReferralCookieSubscriber;
 use SpeedPuzzling\Web\Message\AttributeReferral;
 use SpeedPuzzling\Web\Message\CreateAffiliatePayout;
@@ -22,6 +23,7 @@ use Symfony\Component\Security\Core\User\UserInterface;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
+#[NotInNativeApp]
 final class StripeCheckoutSuccessController extends AbstractController
 {
     public function __construct(

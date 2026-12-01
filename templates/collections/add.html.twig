@@ -19,9 +19,11 @@
                     </h6>
                     <p class="mb-0">{{ 'collections.already_in_system_message'|trans }}</p>
                 </div>
-                <a href="{{ path('membership') }}" class="btn btn-outline-primary">
-                    <i class="ci-locked me-1"></i>{{ 'collections.membership_required.unlock_link'|trans }}
-                </a>
+                {% if is_web() %}
+                    <a href="{{ path('membership') }}" class="btn btn-outline-primary">
+                        <i class="ci-locked me-1"></i>{{ 'collections.membership_required.unlock_link'|trans }}
+                    </a>
+                {% endif %}
                 <a href="{{ path('puzzle_detail', {puzzleId: puzzle_id}) }}" class="btn btn-secondary">
                     {{ 'forms.cancel'|trans }}
                 </a>

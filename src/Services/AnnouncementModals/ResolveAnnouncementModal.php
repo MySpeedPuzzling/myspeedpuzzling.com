@@ -108,7 +108,7 @@ final class ResolveAnnouncementModal implements ResetInterface
             return null;
         }
 
-        // Native apps sell membership through their stores - no offers of ours in there
+        // No offers in the native apps (docs/features/mobile-apps/README.md D5) - none of these modals at all
         if ($this->platformDetector->isWeb() === false) {
             return null;
         }

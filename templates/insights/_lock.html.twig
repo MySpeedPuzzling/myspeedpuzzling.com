@@ -21,6 +21,9 @@
         {% if is_web() and profile is not null and profile.freeTrialAvailable %}
             <p class="ins-lock__note">{{ include('membership/_free_trial_unlock_sentence.html.twig', {profile: profile}) }}</p>
         {% endif %}
-        <a class="btn btn-primary btn-sm" href="{{ path('membership') }}">{{ 'membership.modal.cta'|trans }}</a>
+        {# The apps: the lock without a way to membership (docs/features/mobile-apps/README.md D5) #}
+        {% if is_web() %}
+            <a class="btn btn-primary btn-sm" href="{{ path('membership') }}">{{ 'membership.modal.cta'|trans }}</a>
+        {% endif %}
     {% endif %}
 </div>

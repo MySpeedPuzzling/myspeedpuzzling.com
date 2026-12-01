@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Controller;
 
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Psr\Log\LoggerInterface;
+use SpeedPuzzling\Web\Attribute\NotInNativeApp;
 use SpeedPuzzling\Web\Exceptions\FreeTrialNotAvailable;
 use SpeedPuzzling\Web\Exceptions\FreeTrialNotUnlockedYet;
 use SpeedPuzzling\Web\Message\StartFreeTrial;
@@ -26,6 +27,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * One click starts the free trial (docs/features/free-trial/README.md). Always answers with a
  * redirect - Turbo Drive drops a 200 answer to a form submission.
  */
+#[NotInNativeApp]
 final class StartFreeTrialController extends AbstractController
 {
     public const string CSRF_TOKEN_ID = 'start_free_trial';

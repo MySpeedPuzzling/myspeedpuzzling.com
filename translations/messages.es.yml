@@ -16333,3 +16333,17 @@ artists:
             unknown_country: "Elige un país de la lista, por favor."
             too_many_links: "Como máximo %limit% enlaces, por favor."
             invalid_link: "Cada enlace debe ser una dirección web completa que empiece por http:// o https://."
+native_app:
+    # The native apps only (docs/features/mobile-apps/README.md): neutral texts where the web offers membership (D5)
+    achievements_earned: "{1}Conseguiste un logro en este periodo. Los logros forman parte de la membresía.|[0,Inf[Conseguiste %count% logros en este periodo. Los logros forman parte de la membresía."
+    membership:
+        title: "Membresía"
+        active: "Tu membresía está activa."
+        active_until: "Tu membresía está activa hasta el %date%."
+        inactive: "Tu cuenta no tiene una membresía activa."
+    welcome:
+        meta_title: "Bienvenida"
+        title: "Tus tiempos de puzzle, todos en un lugar"
+        sign_in: "Iniciar sesión"
+        create_account: "Crear una cuenta"
+        browse: "Ver puzzles sin cuenta"

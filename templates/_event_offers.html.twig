@@ -44,7 +44,11 @@
                 {{ (registration_way is null ? 'marketplace_events.card.seller_not_going' : 'marketplace_events.card.seller_not_going_' ~ registration_way)|trans }}
             {%- elseif just_joined and not member -%}
                 {%- set link -%}
-                    <a href="{{ path('membership') }}" class="event-offers-card-link">{{ 'marketplace_events.card.non_member_link'|trans }}</a>
+                    {%- if is_web() -%}
+                        <a href="{{ path('membership') }}" class="event-offers-card-link">{{ 'marketplace_events.card.non_member_link'|trans }}</a>
+                    {%- else -%}
+                        {{ 'marketplace_events.card.non_member_link'|trans }}
+                    {%- endif -%}
                 {%- endset -%}
                 {{ 'marketplace_events.card.non_member_line'|trans({'%link%': link})|raw }}
             {%- elseif just_joined -%}

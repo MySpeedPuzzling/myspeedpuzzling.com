@@ -57,9 +57,14 @@
                     <span class="recap-row-icon recap-icon-achievement" aria-hidden="true"><i class="bi bi-award"></i></span>
                     <span class="recap-row-body">
                         <span class="recap-row-title">{{ 'recap_progress.tease.title'|trans }}</span>
-                        <span class="recap-row-sub">{{ 'recap_progress.tease.text'|trans }}</span>
+                        {# The apps: no way to membership (docs/features/mobile-apps/README.md D5) #}
+                        {% if is_web() %}
+                            <span class="recap-row-sub">{{ 'recap_progress.tease.text'|trans }}</span>
+                        {% endif %}
                     </span>
-                    <a href="{{ path('membership') }}" class="btn btn-sm btn-primary recap-tease-button">{{ 'recap_progress.tease.button'|trans }}</a>
+                    {% if is_web() %}
+                        <a href="{{ path('membership') }}" class="btn btn-sm btn-primary recap-tease-button">{{ 'recap_progress.tease.button'|trans }}</a>
+                    {% endif %}
                 </div>
             {% endif %}
         {% endif %}

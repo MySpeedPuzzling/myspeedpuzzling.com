@@ -25,8 +25,10 @@
     {% if not player.activeMembership or lists is null %}
         {# Only the owner gets here: achievements are a membership perk #}
         <div class="achievements-tease mb-3">
-            <p class="mb-0">{{ 'badges.catalogue.tease_free'|trans }} {{ 'badges.shelf.explainer.lapsed'|trans }}</p>
-            <a href="{{ path('membership') }}" class="btn btn-primary btn-sm">{{ 'badges.catalogue.become_member'|trans }}</a>
+            <p class="mb-0">{{ (is_web() ? 'badges.catalogue.tease_free' : 'badges.catalogue.tease_guest')|trans }} {{ 'badges.shelf.explainer.lapsed'|trans }}</p>
+            {% if is_web() %}
+                <a href="{{ path('membership') }}" class="btn btn-primary btn-sm">{{ 'badges.catalogue.become_member'|trans }}</a>
+            {% endif %}
         </div>
     {% else %}
         {# A held Early Adopter counts (one achievement, no tiers): it can no longer be earned, so it is in its holders' total only #}

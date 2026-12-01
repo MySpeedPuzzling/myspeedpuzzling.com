@@ -16294,3 +16294,17 @@ artists:
             unknown_country: "リストから国を選んでください。"
             too_many_links: "リンクは%limit%件までです。"
             invalid_link: "リンクはすべて http:// または https:// で始まる完全なURLにしてください。"
+native_app:
+    # The native apps only (docs/features/mobile-apps/README.md): neutral texts where the web offers membership (D5)
+    achievements_earned: "{1}この期間に実績を1個獲得しました。実績はメンバーシップの機能です。|[0,Inf[この期間に実績を%count%個獲得しました。実績はメンバーシップの機能です。"
+    membership:
+        title: "メンバーシップ"
+        active: "メンバーシップは有効です。"
+        active_until: "メンバーシップは%date%まで有効です。"
+        inactive: "このアカウントには有効なメンバーシップがありません。"
+    welcome:
+        meta_title: "ようこそ"
+        title: "パズルのタイムをひとつの場所に"
+        sign_in: "サインイン"
+        create_account: "アカウントを作成"
+        browse: "アカウントなしでパズルを見る"

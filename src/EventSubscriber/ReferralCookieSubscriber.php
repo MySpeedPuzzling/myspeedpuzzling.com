@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\EventSubscriber;
 
 use SpeedPuzzling\Web\Exceptions\PlayerNotFound;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
+use SpeedPuzzling\Web\Services\PlatformDetector;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Component\HttpFoundation\Cookie;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -44,6 +45,13 @@ final readonly class ReferralCookieSubscriber implements EventSubscriberInterfac
         }
 
         $request = $event->getRequest();
+
+        // No referral program in the native apps (docs/features/mobile-apps/README.md D5): it rewards paid web
+        // subscriptions, so `?ref=` neither says "referred by" nor sets the cookie there
+        if (PlatformDetector::fromRequest($request)->isNativeApp()) {
+            return;
+        }
+
         $refCode = $request->query->get('ref');
 
         if (!is_string($refCode) || $refCode === '') {

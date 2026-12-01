@@ -14,9 +14,11 @@
 
 {% if not is_member %}
     <p class="mb-4">
-        <a href="{{ path('membership') }}" class="btn btn-outline-primary">
-            <i class="ci-locked me-1" aria-hidden="true"></i>
-            {{ 'badges.unlock_with_membership'|trans }}
-        </a>
+        {% if is_web() %}
+            <a href="{{ path('membership') }}" class="btn btn-outline-primary">
+                <i class="ci-locked me-1" aria-hidden="true"></i>
+                {{ 'badges.unlock_with_membership'|trans }}
+            </a>
+        {% endif %}
     </p>
 {% endif %}

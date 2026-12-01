@@ -46,11 +46,13 @@
                     <i class="bi bi-download me-1" aria-hidden="true"></i> {{ 'menu.export_data'|trans }}
                 </a>
             </li>
+            {% if is_web() %}
             <li>
                 <a class="dropdown-item" href="{{ path('affiliate_dashboard') }}">
                     <i class="bi bi-megaphone me-1" aria-hidden="true"></i> {{ 'menu.referral_program'|trans }}
                 </a>
             </li>
+            {% endif %}
         {% else %}
             <li>
                 {% if header.isInViewersFavorites %}

@@ -16335,3 +16335,17 @@ artists:
             unknown_country: "Vyber prosím zemi ze seznamu."
             too_many_links: "Nejvýš %limit% odkazů, prosím."
             invalid_link: "Každý odkaz musí být celá webová adresa začínající http:// nebo https://."
+native_app:
+    # The native apps only (docs/features/mobile-apps/README.md): neutral texts where the web offers membership (D5)
+    achievements_earned: "{1}V tomto období máš nový úspěch. Úspěchy jsou součástí členství.|[2,4]V tomto období máš %count% nové úspěchy. Úspěchy jsou součástí členství.|[0,Inf[V tomto období máš %count% nových úspěchů. Úspěchy jsou součástí členství."
+    membership:
+        title: "Členství"
+        active: "Tvoje členství je aktivní."
+        active_until: "Tvoje členství je aktivní do %date%."
+        inactive: "Tvůj účet nemá aktivní členství."
+    welcome:
+        meta_title: "Vítej"
+        title: "Tvoje časy skládání na jednom místě"
+        sign_in: "Přihlásit se"
+        create_account: "Vytvořit účet"
+        browse: "Procházet puzzle bez účtu"

@@ -51,7 +51,9 @@
             <a href="{{ path('edit_profile') }}">{{ 'leaderboards.not_on_board.settings'|trans }}</a>
         {%- elseif reason == 'not_member' -%}
             {{ 'leaderboards.not_on_board.not_member'|trans }}
+            {%- if is_web() %}
             <a href="{{ path('membership') }}">{{ 'leaderboards.not_on_board.membership'|trans }}</a>
+            {%- endif -%}
         {%- elseif reason == 'other_country' -%}
             {{ 'leaderboards.not_on_board.other_country'|trans({'%country%': country_name}) }}
         {%- else -%}

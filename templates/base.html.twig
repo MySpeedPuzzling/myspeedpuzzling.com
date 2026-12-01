@@ -184,7 +184,8 @@
             </div>
         {% endif %}
         {% block header %}
-        {% if is_web() %}
+        {# Rendered in the native apps too: until they bring native chrome (docs/features/mobile-apps/README.md phase 5)
+           it holds their only sign-in, log-out, language, search and menu #}
         <header class="sticky-top shadow-sm" data-controller="header-height">
             <div class="topbar topbar-light">
                 <div class="container">
@@ -322,12 +323,15 @@
                             <i class="ci-mail"></i> <span class="topbar-feedback-label">{{ 'menu.feedback'|trans }}</span>
                         </a>
 
+                        {# The apps show no way to membership (docs/features/mobile-apps/README.md D5) - a member keeps the link to their status #}
+                        {% if is_web() or (logged_user.profile is not null and logged_user.profile.activeMembership) %}
                         <a class="ms-2 ms-sm-3 topbar-link" href="{{ path('membership') }}">
                             <i class="ci-user-circle"></i> {{ 'menu.membership'|trans }}
                             {% if logged_user.profile is not null and logged_user.profile.freeTrialEndsAt is not null %}
                                 <span class="badge bg-success ms-1">{{ 'free_trial.topbar_badge'|trans }}</span>
                             {% endif %}
                         </a>
+                        {% endif %}
 
                         <a class="ms-2 ms-sm-3 topbar-link d-none d-md-inline" href="{{ path('feature_requests') }}">
                             <i class="ci-idea"></i> {{ 'menu.feature_requests'|trans }}
@@ -496,11 +500,13 @@
                                             <i class="bi bi-download me-1"></i> {{ 'menu.export_data'|trans }}
                                         </a>
                                     </li>
+                                    {% if is_web() %}
                                     <li>
                                         <a class="dropdown-item {% if currentRoute == 'affiliate_dashboard' %}active{% endif %}" href="{{ path('affiliate_dashboard') }}">
                                             <i class="bi bi-megaphone me-1"></i> {{ 'menu.referral_program'|trans }}
                                         </a>
                                     </li>
+                                    {% endif %}
                                     <li>
                                         <a class="dropdown-item {% if currentRoute == 'edit_profile' %}active{% endif %}" href="{{ path('edit_profile') }}">
                                             <i class="bi bi-pencil-square me-1"></i> {{ 'menu.edit_profile'|trans }}
@@ -650,7 +656,6 @@
                 </div>
             </div>
         </header>
-        {% endif %}
         {% endblock %}
 
         <main id="main-content">
@@ -693,6 +698,7 @@
         </main>
 
         {% block footer %}
+        {# No footer in the native apps: a web page's footer inside an app screen reads as a website #}
         {% if is_web() %}
         <footer class="site-footer">
             {% if logged_user.profile is null %}
@@ -740,17 +746,19 @@
                             }) }}
 
                             <a href="{{ path('membership') }}" class="btn btn-outline-primary btn-sm me-2 mb-2">{{ 'free_trial.modal.secondary'|trans }}</a>
-                        {% elseif logged_user.profile %}
-                            {% if is_web() and logged_user.profile.freeTrialAvailable %}
+                        {% elseif logged_user.profile and is_web() %}
+                            {% if logged_user.profile.freeTrialAvailable %}
                                 <p class="small text-muted">{{ include('membership/_free_trial_unlock_sentence.html.twig', {profile: logged_user.profile}) }}</p>
                             {% endif %}
 
                             <a href="{{ path('membership') }}" class="btn btn-primary d-inline-block me-2 btn-shadow" type="submit"><i class="bi-person-circle"></i> {{ 'membership.modal.cta'|trans }}</a>
+                        {% elseif logged_user.profile %}
+                            {# The apps: what members get, no way to it (docs/features/mobile-apps/README.md D5) #}
                         {% else %}
                             <a href="{{ path('login') }}" class="btn btn-primary d-inline-block me-2 btn-shadow" type="submit"><i class="bi-person"></i> {{ 'menu.sign_in'|trans }}</a>
                         {% endif %}
 
-                        <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">{{ 'membership.modal.no_thanks'|trans }}</button>
+                        <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">{{ (is_web() ? 'membership.modal.no_thanks' : 'forms.close')|trans }}</button>
                     </div>
                 </div>
             </div>

@@ -34,14 +34,22 @@
             {% else %}
                 <div class="card card-body p-2 my-3 shadow">
                     <div class="player-chart-placeholder text-center">
-                        {# A link, not the #membersExclusiveModal button: no Bootstrap modal on top of this one #}
-                        <a class="btn btn-outline-secondary bg-white btn-sm px-3 fs-sm mt-5 shadow-custom"
-                           data-turbo-frame="_top"
-                           href="{{ path('membership') }}"
-                        >
-                            <i class="ci-locked me-1"></i>
-                            {{ 'membership.members_exclusive_button'|trans }}
-                        </a>
+                        {# A link, not the #membersExclusiveModal button: no Bootstrap modal on top of this one. The apps: a
+                           label, no way to membership (docs/features/mobile-apps/README.md D5) #}
+                        {% if is_web() %}
+                            <a class="btn btn-outline-secondary bg-white btn-sm px-3 fs-sm mt-5 shadow-custom"
+                               data-turbo-frame="_top"
+                               href="{{ path('membership') }}"
+                            >
+                                <i class="ci-locked me-1"></i>
+                                {{ 'membership.members_exclusive_button'|trans }}
+                            </a>
+                        {% else %}
+                            <span class="btn btn-outline-secondary bg-white btn-sm px-3 fs-sm mt-5 shadow-custom disabled">
+                                <i class="ci-locked me-1"></i>
+                                {{ 'membership.members_exclusive_button'|trans }}
+                            </span>
+                        {% endif %}
                     </div>
                 </div>
             {% endif %}

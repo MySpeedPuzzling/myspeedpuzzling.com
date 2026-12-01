@@ -665,12 +665,6 @@
     "scheduled_yearly": "%date%に年額プランに切り替わります。"
     "keep_yearly": "年額プランを続ける"
     "keep_monthly": "月額プランを続ける"
-  "manage_in_app_store": "App Storeで管理"
-  "manage_in_play_store": "Play Storeで管理"
-  "manage_subscription_ios_info": "iPhone/iPadの設定アプリでApple ID > サブスクリプションからサブスクリプションを管理できます。"
-  "manage_subscription_android_info": "Google Play Storeの支払いと定期購入からサブスクリプションを管理できます。"
-  "purchase_via_app_store": "お支払いはApple App Store経由で処理されます。"
-  "purchase_via_play_store": "お支払いはGoogle Play Store経由で処理されます。"
   "members_exclusive_button": "メンバー限定"
   "members_exclusive_short": "メンバー"
   "modal":
@@ -835,7 +829,6 @@
     "yearly_note": "%price%相当"
     "monthly_note": "いちばん柔軟"
     "continue": "お支払いへ進む · %price%"
-    "continue_store": "登録する · %price%"
     "secure_stripe": "Stripeによる安全なお支払い。数クリックでいつでも解約できます。"
   "faq":
     "title": "よくある質問"
@@ -856,9 +849,6 @@
     "voucher":
       "question": "バウチャーやギフトコードを持っています"
       "answer": "無料の月数はメンバーシップに追加されます。割引コードはお支払い金額を下げます。"
-    "apps":
-      "question": "iPhoneやAndroidのアプリで登録しました"
-      "answer": "その場合、サブスクリプションはApp StoreまたはGoogle Playで管理されており、そちらで変更や解約ができます。"
     "money":
       "question": "お金は何に使われますか？"
       "who": "MySpeedPuzzlingを作っているのは、夫婦のJanとSimonaです。Janはプログラミングと素晴らしいプロダクト作りが大好きで、Simonaはパズルが大好き。そして二人とも、このあたたかいパズルコミュニティが大好きです。"

@@ -2265,12 +2265,6 @@ badges:
     "scheduled_yearly": "Wechselt am %date% zum jährlichen Tarif."
     "keep_yearly": "Jährlichen Tarif behalten"
     "keep_monthly": "Monatlichen Tarif behalten"
-  "manage_in_app_store": "Im App Store verwalten"
-  "manage_in_play_store": "Im Play Store verwalten"
-  "manage_subscription_ios_info": "Verwalten Sie Ihr Abonnement in den Einstellungen Ihres iPhones/iPads unter Apple-ID > Abonnements."
-  "manage_subscription_android_info": "Verwalten Sie Ihr Abonnement im Google Play Store unter Zahlungen und Abos."
-  "purchase_via_app_store": "Zahlung wird über den Apple App Store abgewickelt."
-  "purchase_via_play_store": "Zahlung wird über den Google Play Store abgewickelt."
   "members_exclusive_button": "Exklusiv für Mitglieder"
   "members_exclusive_short": "Mitglieder"
   "modal":
@@ -2435,7 +2429,6 @@ badges:
     "yearly_note": "Entspricht %price%"
     "monthly_note": "Am flexibelsten"
     "continue": "Weiter zur Zahlung · %price%"
-    "continue_store": "Abonnieren · %price%"
     "secure_stripe": "Sichere Zahlung über Stripe. Jederzeit mit wenigen Klicks kündbar."
   "faq":
     "title": "Fragen"
@@ -2456,9 +2449,6 @@ badges:
     "voucher":
       "question": "Ich habe einen Gutschein oder Geschenkcode"
       "answer": "Gratismonate werden deiner Mitgliedschaft hinzugefügt. Ein Rabattcode senkt den Preis, den du zahlst."
-    "apps":
-      "question": "Ich habe in der iPhone- oder Android-App abonniert"
-      "answer": "Dann wird dein Abo vom App Store oder von Google Play verwaltet, und du kannst es dort ändern oder kündigen."
     "money":
       "question": "Wohin geht das Geld?"
       "who": "MySpeedPuzzling wird von Jan und Simona gebaut, einem Ehepaar. Jan liebt das Programmieren und das Bauen eines großartigen Produkts, Simona liebt Puzzles, und wir beide lieben diese freundliche Puzzle-Community."

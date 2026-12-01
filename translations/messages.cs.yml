@@ -2355,12 +2355,6 @@ recap_progress:
     "scheduled_yearly": "Od %date% přejde na roční plán."
     "keep_yearly": "Ponechat roční plán"
     "keep_monthly": "Ponechat měsíční plán"
-  "manage_in_app_store": "Spravovat v App Store"
-  "manage_in_play_store": "Spravovat v Play Store"
-  "manage_subscription_ios_info": "Spravujte své předplatné v Nastavení vašeho iPhonu/iPadu pod Apple ID > Předplatné."
-  "manage_subscription_android_info": "Spravujte své předplatné v Google Play Store pod Platby a předplatná."
-  "purchase_via_app_store": "Platba bude zpracována přes Apple App Store."
-  "purchase_via_play_store": "Platba bude zpracována přes Google Play Store."
   "members_exclusive_button": "Exkluzivně pro členy"
   "members_exclusive_short": "Pro členy"
   "modal":
@@ -2525,7 +2519,6 @@ recap_progress:
     "yearly_note": "Vychází na %price%"
     "monthly_note": "Nejvíc flexibilní"
     "continue": "Pokračovat k platbě · %price%"
-    "continue_store": "Předplatit · %price%"
     "secure_stripe": "Bezpečná platba přes Stripe. Zrušit můžeš kdykoli na pár kliknutí."
   "faq":
     "title": "Otázky"
@@ -2546,9 +2539,6 @@ recap_progress:
     "voucher":
       "question": "Mám voucher nebo dárkový kód"
       "answer": "Měsíce zdarma se přičtou k tvému členství. Slevový kód sníží cenu, kterou platíš."
-    "apps":
-      "question": "Předplatné mám z aplikace pro iPhone nebo Android"
-      "answer": "Pak tvoje předplatné spravuje App Store nebo Google Play a změnit či zrušit ho můžeš tam."
     "money":
       "question": "Kam jdou peníze?"
       "who": "MySpeedPuzzling tvoří Jan a Simona, manželé. Jan miluje programování a budování skvělého produktu, Simona miluje puzzle a oba milujeme tuhle přátelskou puzzle komunitu."

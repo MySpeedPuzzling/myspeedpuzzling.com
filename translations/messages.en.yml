@@ -2834,12 +2834,6 @@ membership:
       scheduled_yearly: "Moves to the yearly plan on %date%."
       keep_yearly: "Keep the yearly plan"
       keep_monthly: "Keep the monthly plan"
-    manage_in_app_store: "Manage in App Store"
-    manage_in_play_store: "Manage in Play Store"
-    manage_subscription_ios_info: "Manage your subscription in your iPhone/iPad Settings under Apple ID > Subscriptions."
-    manage_subscription_android_info: "Manage your subscription in Google Play Store under Payments & subscriptions."
-    purchase_via_app_store: "Payment will be processed through Apple App Store."
-    purchase_via_play_store: "Payment will be processed through Google Play Store."
     have_voucher_code: "Have a voucher code?"
     redeem_voucher: "Redeem a voucher"
     discount_ready: "%discount%% discount ready!"
@@ -3004,7 +2998,6 @@ membership:
         yearly_note: "Works out at %price%"
         monthly_note: "Most flexible"
         continue: "Continue to payment · %price%"
-        continue_store: "Subscribe · %price%"
         secure_stripe: "Secure payment through Stripe. Cancel any time in a few clicks."
     faq:
         title: "Questions"
@@ -3025,9 +3018,6 @@ membership:
         voucher:
             question: "I have a voucher or a gift code"
             answer: "Free months are added to your membership. A discount code lowers the price you pay."
-        apps:
-            question: "I subscribed in the iPhone or Android app"
-            answer: "Then your subscription is managed by the App Store or Google Play, and you can change or cancel it there."
         money:
             question: "Where does the money go?"
             who: "MySpeedPuzzling is built by Jan and Simona, a husband and wife. Jan loves coding and building a great product, Simona loves puzzles, and we both love this friendly puzzle community."

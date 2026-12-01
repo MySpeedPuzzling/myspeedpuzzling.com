@@ -2347,12 +2347,6 @@ competition_referees:
     "scheduled_yearly": "Passe à la formule annuelle le %date%."
     "keep_yearly": "Garder la formule annuelle"
     "keep_monthly": "Garder la formule mensuelle"
-  "manage_in_app_store": "Gérer dans l'App Store"
-  "manage_in_play_store": "Gérer dans Play Store"
-  "manage_subscription_ios_info": "Gérez votre abonnement dans les Réglages de votre iPhone/iPad sous Identifiant Apple > Abonnements."
-  "manage_subscription_android_info": "Gérez votre abonnement dans Google Play Store sous Paiements et abonnements."
-  "purchase_via_app_store": "Le paiement sera traité via l'Apple App Store."
-  "purchase_via_play_store": "Le paiement sera traité via Google Play Store."
   "members_exclusive_button": "Exclusif aux membres"
   "members_exclusive_short": "Membres"
   "modal":
@@ -2517,7 +2511,6 @@ competition_referees:
     "yearly_note": "Revient à %price%"
     "monthly_note": "Le plus flexible"
     "continue": "Continuer vers le paiement · %price%"
-    "continue_store": "S'abonner · %price%"
     "secure_stripe": "Paiement sécurisé via Stripe. Résiliable à tout moment en quelques clics."
   "faq":
     "title": "Questions"
@@ -2538,9 +2531,6 @@ competition_referees:
     "voucher":
       "question": "J'ai un bon ou un code cadeau"
       "answer": "Les mois gratuits sont ajoutés à votre adhésion. Un code de réduction baisse le prix que vous payez."
-    "apps":
-      "question": "Je me suis abonné dans l'app iPhone ou Android"
-      "answer": "Votre abonnement est alors géré par l'App Store ou Google Play, et vous pouvez le modifier ou le résilier là-bas."
     "money":
       "question": "Où va l'argent ?"
       "who": "MySpeedPuzzling est construit par Jan et Simona, un mari et sa femme. Jan adore coder et construire un super produit, Simona adore les puzzles, et nous aimons tous les deux cette communauté de puzzleurs si chaleureuse."

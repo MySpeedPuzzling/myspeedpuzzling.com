@@ -2281,12 +2281,6 @@ badges:
     "scheduled_yearly": "Pasa al plan anual el %date%."
     "keep_yearly": "Mantener el plan anual"
     "keep_monthly": "Mantener el plan mensual"
-  "manage_in_app_store": "Administrar en App Store"
-  "manage_in_play_store": "Administrar en Play Store"
-  "manage_subscription_ios_info": "Administre su suscripción en Ajustes de su iPhone/iPad en ID de Apple > Suscripciones."
-  "manage_subscription_android_info": "Administre su suscripción en Google Play Store en Pagos y suscripciones."
-  "purchase_via_app_store": "El pago se procesará a través de Apple App Store."
-  "purchase_via_play_store": "El pago se procesará a través de Google Play Store."
   "members_exclusive_button": "Exclusivo para miembros"
   "members_exclusive_short": "Miembros"
   "modal":
@@ -2451,7 +2445,6 @@ badges:
     "yearly_note": "Sale a %price%"
     "monthly_note": "El más flexible"
     "continue": "Continuar al pago · %price%"
-    "continue_store": "Suscribirme · %price%"
     "secure_stripe": "Pago seguro con Stripe. Cancela cuando quieras en unos clics."
   "faq":
     "title": "Preguntas"
@@ -2472,9 +2465,6 @@ badges:
     "voucher":
       "question": "Tengo un vale o un código regalo"
       "answer": "Los meses gratis se suman a tu membresía. Un código de descuento baja el precio que pagas."
-    "apps":
-      "question": "Me suscribí en la app de iPhone o Android"
-      "answer": "Entonces tu suscripción la gestiona App Store o Google Play, y puedes cambiarla o cancelarla allí."
     "money":
       "question": "¿A dónde va el dinero?"
       "who": "MySpeedPuzzling lo construyen Jan y Simona, marido y mujer. A Jan le encanta programar y crear un gran producto, a Simona le encantan los puzzles, y a los dos nos encanta esta comunidad puzzlera tan amable."

@@ -1,0 +1,12 @@
+.gradle/
+build/
+local.properties
+.idea/
+*.iml
+.kotlin/
+captures/
+# Release signing material never goes into git (CI gets it from secrets)
+*.jks
+*.keystore
+keystore.properties
+play-service-account.json

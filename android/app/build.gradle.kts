@@ -1,0 +1,99 @@
+import java.util.Properties
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+
+plugins {
+    id("com.android.application")
+    id("org.jetbrains.kotlin.android")
+}
+
+// Which site the app shows. Debug: the local Docker stack through `adb reverse tcp:8080 tcp:8080`
+// (docs/features/mobile-apps/development.md); release: production. Override with -Pmsp.baseUrl=...
+val debugBaseUrl = (findProperty("msp.baseUrl") as String?) ?: "http://localhost:8080"
+val releaseBaseUrl = (findProperty("msp.releaseBaseUrl") as String?) ?: "https://myspeedpuzzling.com"
+
+// Release signing: android/keystore.properties locally, environment variables in CI. Never in git.
+val keystoreProperties = Properties().apply {
+    val file = rootProject.file("keystore.properties")
+    if (file.exists()) file.inputStream().use { load(it) }
+}
+fun signingValue(key: String, env: String): String? = keystoreProperties.getProperty(key) ?: System.getenv(env)
+
+android {
+    namespace = "com.myspeedpuzzling.app"
+    compileSdk = 36
+
+    defaultConfig {
+        applicationId = "com.myspeedpuzzling.app"
+        minSdk = 28
+        targetSdk = 36
+        // CI passes -Pmsp.versionCode=<run number>; every Play upload needs a higher one
+        versionCode = ((findProperty("msp.versionCode") as String?) ?: "1").toInt()
+        versionName = (findProperty("msp.versionName") as String?) ?: "1.0.0"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    signingConfigs {
+        create("release") {
+            val storePath = signingValue("storeFile", "MSP_UPLOAD_KEYSTORE_PATH")
+            if (storePath != null) {
+                storeFile = file(storePath)
+                storePassword = signingValue("storePassword", "MSP_UPLOAD_KEYSTORE_PASSWORD")
+                keyAlias = signingValue("keyAlias", "MSP_UPLOAD_KEY_ALIAS")
+                keyPassword = signingValue("keyPassword", "MSP_UPLOAD_KEY_PASSWORD")
+            }
+        }
+    }
+
+    buildTypes {
+        debug {
+            isDebuggable = true
+            applicationIdSuffix = ".debug"
+            buildConfigField("String", "BASE_URL", "\"$debugBaseUrl\"")
+        }
+        release {
+            isMinifyEnabled = false
+            buildConfigField("String", "BASE_URL", "\"$releaseBaseUrl\"")
+            if (signingValue("storeFile", "MSP_UPLOAD_KEYSTORE_PATH") != null) {
+                signingConfig = signingConfigs.getByName("release")
+            }
+        }
+    }
+
+    buildFeatures {
+        buildConfig = true
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    sourceSets {
+        named("main") { java { srcDirs("src/main/kotlin") } }
+        named("test") { java { srcDirs("src/test/kotlin") } }
+        named("androidTest") { java { srcDirs("src/androidTest/kotlin") } }
+    }
+
+    testOptions {
+        unitTests.isReturnDefaultValues = true
+    }
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget.set(JvmTarget.JVM_17)
+    }
+}
+
+dependencies {
+    implementation("dev.hotwire:core:1.4.1")
+    implementation("dev.hotwire:navigation-fragments:1.4.1")
+
+    implementation("com.google.android.material:material:1.12.0")
+    implementation("androidx.constraintlayout:constraintlayout:2.2.1")
+
+    testImplementation("junit:junit:4.13.2")
+    androidTestImplementation("androidx.test.ext:junit:1.2.1")
+    androidTestImplementation("androidx.test:runner:1.6.2")
+    androidTestImplementation("androidx.test.espresso:espresso-core:3.6.1")
+}

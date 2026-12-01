@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Brand red of the site ($primary in assets/styles/_variables.scss) -->
+    <color name="msp_primary">#FE696A</color>
+
+    <style name="MspTheme" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/msp_primary</item>
+        <item name="colorSecondary">@color/msp_primary</item>
+    </style>
+</resources>

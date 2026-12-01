@@ -29,8 +29,8 @@ The living record of what is built (design of record: [README.md](README.md)).
   `PuzzleMergeSnapshotBuilder` (`artistIds`, `artistNames`), `RevertPuzzleMergeRequestHandler` (`artistsOf()`,
   `artistIdsOf()`), `PuzzleMergeForeignKeyCoverageTest` (`puzzle_artist.puzzle_id`).
 - **Moderators**: the direct edit (`PuzzleRecordFormType` option `with_artists`) and the approval queue
-  (`ApprovePuzzleFormType`, `ApprovePuzzle::$artists`) have the picker; the change request review has **no** artists
-  field (nothing proposes artists before P2 - the approval keeps them). Merge review: none in P1 (the merge keeps every
+  (`ApprovePuzzleFormType`, `ApprovePuzzle::$artists`) have the picker; the change request review had **no** artists
+  field in P1 (it has since P2 - see "P2 as built"). Merge review: none in P1 (the merge keeps every
   artist anyway).
 - **Picker**: `ArtistPickerType`, `templates/puzzle/_artist_picker.html.twig`, `artist_picker_controller.js`,
   `ArtistAutocompleteController` (`artist_autocomplete`, `/-/artists/autocomplete`), `GetArtists::autocomplete()` - never
@@ -80,10 +80,11 @@ The living record of what is built (design of record: [README.md](README.md)).
   `ArtistProposals` (`normalize()`, `choicesToApply()`).
 - **Form**: `ProposePuzzleChangesFormData::$artists`, `ProposePuzzleChangesFormType` `artists` + marker,
   `ProposeChangesController` (`$changedFields` Artists, field error on a gone artist), template block under the brand
-  code; `ArtistPickerType::addShownMarker()` (also on `PuzzleRecordFormType` `with_artists`).
+  code; `ArtistPickerType::addShownMarker()` (also on the change request review - `PuzzleRecordFormType` option
+  `artists_shown_marker`).
 - **Submit / approve**: `SubmitPuzzleChangeRequest::$proposedArtists`, handler stores proposed only when it differs;
   `ApprovePuzzleChangeRequestHandler` (`proposedValues()` artists when selected and changed, `reviewedValues()` passes
-  the review's picker on, `artistsAddedBy` = the proposer).
+  the review's picker on, `artistsAddedBy` = the proposer when the request proposes artists, else the reviewer).
 - **Review**: `PuzzleChangeRequestDetailController` `with_artists`, `PuzzleRecordFormData::fromChangeRequest()`,
   `PuzzleChangeRequestOverview` (`puzzleArtists`, `proposedArtists`, `originalArtists`, `hasArtistsChange()`,
   `reviewArtists()`, `*ForPicker()`, `artistsChangedSinceProposed()`, in `otherProposedChanges()` / `hasAnyChange()` /
@@ -95,7 +96,7 @@ The living record of what is built (design of record: [README.md](README.md)).
 - **Translations** (6 locales): `puzzle_report.form.artists`, `.artists_help`, `.artists_invalid`,
   `puzzle_report.locked.no_artists`.
 - **Tests**: `ArtistProposalsTest` (existing id / new name / typed name of an artist / unchanged / reorder, lock,
-  review approval creates + credits the proposer + outcome, internal API only when selected, remove all, reject leaves
+  review approval creates + credits the proposer + outcome, a name the reviewer adds is credited to the reviewer, internal API only when selected, remove all, reject leaves
   nothing, outdated by an edit, not outdated in another order, merge repoints + de-duplicates + closes, deleted artist
   recreated on both approve paths, stale review refused), `ProposeChangesControllerTest` (form round trip + locked
   display, a form without the marker proposes nothing), `PuzzleChangeRequestControllerTest` (card prefilled + marked,

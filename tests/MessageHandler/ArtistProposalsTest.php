@@ -154,6 +154,29 @@ final class ArtistProposalsTest extends KernelTestCase
         self::assertSame([], $outcome->reviewerChanges);
     }
 
+    public function testANameTheReviewerTypesIntoAnotherProposalIsCreditedToTheReviewer(): void
+    {
+        // The request proposes a name only - the moderator adds an artist in the review
+        $changeRequestId = $this->propose(self::PUZZLE, [], name: 'Renamed puzzle');
+        self::assertNull($this->changeRequest($changeRequestId)->proposedArtists);
+
+        $review = $this->overview($changeRequestId);
+        $data = PuzzleRecordFormData::fromChangeRequest($review);
+        $data->artists = [ArtistChoices::NEW_PREFIX . self::NEW_NAME];
+
+        $this->messageBus->dispatch(new ApprovePuzzleChangeRequest(
+            changeRequestId: $changeRequestId,
+            puzzleId: self::PUZZLE,
+            reviewerId: PlayerFixture::PLAYER_ADMIN,
+            reviewed: $data->toValues(),
+            reviewedFrom: $review->puzzleAlternativeNames,
+        ));
+
+        $created = $this->artistNamed(self::NEW_NAME);
+        self::assertNotNull($created);
+        self::assertSame(PlayerFixture::PLAYER_ADMIN, $created->addedByPlayer?->id->toString());
+    }
+
     public function testTheInternalApiAppliesTheArtistsOnlyWhenSelected(): void
     {
         $changeRequestId = $this->propose(self::PUZZLE, [ArtistChoices::NEW_PREFIX . self::NEW_NAME]);

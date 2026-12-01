@@ -141,8 +141,9 @@ readonly final class ApprovePuzzleChangeRequestHandler
             // Only an admin corrects a secret competition puzzle before its reveal
             allowSecret: $reviewer->isAdmin,
             proposedImageUploadMetadata: $changeRequest->proposedImageUploadMetadata(),
-            // A new artist's name came from the player who proposed it
-            artistsAddedBy: $changeRequest->reporter,
+            // A new artist's name came from the player who proposed it - or, in a request proposing no artists, from
+            // the reviewer typing it in the review
+            artistsAddedBy: $changeRequest->proposedChanges()->changes(PuzzleProposalField::Artists) ? $changeRequest->reporter : $reviewer,
         );
 
         $changeRequest->approve($reviewer, $this->clock->now(), proposedImageUsed: $values->image === PuzzleImageChoice::Proposed);

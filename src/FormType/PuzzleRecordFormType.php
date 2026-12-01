@@ -35,7 +35,7 @@ final class PuzzleRecordFormType extends AbstractType
     }
 
     /**
-     * @param array{has_proposed_image: bool, with_artists: bool} $options
+     * @param array{has_proposed_image: bool, with_artists: bool, artists_shown_marker: bool} $options
      */
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
@@ -60,8 +60,11 @@ final class PuzzleRecordFormType extends AbstractType
         // (PuzzleRecordValues::$artists null)
         if ($options['with_artists']) {
             self::addArtists($builder);
-            // A form rendered without the field (before the release that added it) posts no artists - read as "keep
-            // them", never as "remove them all" (ArtistPickerType::addShownMarker())
+        }
+
+        // The change request review got the field later than the direct edit: a review rendered without it (before
+        // that release) posts no artists - read as "keep them", never as "remove them all"
+        if ($options['with_artists'] && $options['artists_shown_marker']) {
             ArtistPickerType::addShownMarker($builder, static function (mixed $data): void {
                 if ($data instanceof PuzzleRecordFormData) {
                     $data->artists = null;
@@ -159,9 +162,12 @@ final class PuzzleRecordFormType extends AbstractType
             'translation_domain' => false,
             'has_proposed_image' => false,
             'with_artists' => false,
+            // ArtistPickerType::addShownMarker() - the change request review
+            'artists_shown_marker' => false,
         ]);
 
         $resolver->setAllowedTypes('has_proposed_image', 'bool');
         $resolver->setAllowedTypes('with_artists', 'bool');
+        $resolver->setAllowedTypes('artists_shown_marker', 'bool');
     }
 }

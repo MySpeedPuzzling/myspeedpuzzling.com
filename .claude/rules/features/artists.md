@@ -63,7 +63,7 @@ tools). Design of record: `docs/features/artists/README.md` (all six phases, Jan
   `ArtistProposals::normalize()` (form, internal API, submit handler; a typed name an artist has is that artist, stored
   only when it differs from the puzzle's); `choicesToApply()` turns an artist deleted since into its name. The form's
   picker sits under the brand code with a hidden `artistsShown` marker (`ArtistPickerType::addShownMarker()` - a form
-  without it never proposes "remove all"; the moderators' record form has it too). The review has the "Artists" card
+  without it never proposes "remove all"; the change request review has it too, option `artists_shown_marker`). The review has the "Artists" card
   (prefilled `reviewArtists()`, `data-proposed`), the overview reads the lists through `ChangeRequestArtists::sql()`
   (names of now, a deleted artist `id` null). `ArtistMerger` repoints both lists (`findNamingArtist()`, jsonb
   containment) and closes requests the merge made true. A request with artists is never "picture only"

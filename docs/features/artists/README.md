@@ -69,8 +69,8 @@ no artist is refused, never made a name.
 
 ## Record, history, merges
 
-- `PuzzleRecordValues::$artists` - `null` keeps the artists (a change request's approval, a restored picture, any form
-  without the field); an empty list removes them all.
+- `PuzzleRecordValues::$artists` - `null` keeps the artists (an internal API approval of a request proposing none, a
+  restored picture, any form without the field); an empty list removes them all.
 - `PuzzleRecordVersion` - the artists' ids in order, **appended only when there are some**: every version of a puzzle
   without artists is what it was before, so forms open during the deploy stay valid. All five producers pass them the
   same way (`ofPuzzle()` from the entity; `PuzzleRecord`, `PendingPuzzleApproval`, `PuzzleChangeRequestOverview`,
@@ -103,7 +103,8 @@ change" like the brand or the codes (`PuzzleProposalField::Artists`, `selectedFi
 - **Stored** on `puzzle_change_request` as `proposed_artists` (jsonb `[{id, name}]` in order - null = not proposed,
   `[]` = every artist removed) and `original_artists` (the puzzle's when filed; null on requests from before) -
   `Value\ChangeRequestArtists`. **A new name stays a name** (`id` null) until approval: the approving handler resolves it
-  through `ArtistResolver` (credited to the proposer), so a rejected or outdated proposal leaves no artist behind.
+  through `ArtistResolver` (credited to the proposer - a name the reviewer types into a request proposing no artists to
+  the reviewer), so a rejected or outdated proposal leaves no artist behind.
 - **One rule for "what is proposed"** (`Services\ArtistProposals::normalize()`), shared by the form, the internal API and
   `SubmitPuzzleChangeRequestHandler`: an id is that artist, a typed name an artist has (folded) is that artist - found,
   never created; the list is stored only when it differs from the puzzle's (compared in order by id, a name by its
@@ -112,7 +113,8 @@ change" like the brand or the codes (`PuzzleProposalField::Artists`, `selectedFi
 - **The form** (`_propose_changes_form.html.twig`): an optional picker under the brand code, opened with the puzzle's
   artists, never required, no warning. A hidden `artistsShown` = 1 next to it (`ArtistPickerType::addShownMarker()`):
   a form posted without it - rendered before the field existed - proposes no artists, never "remove them all" (the same
-  marker guards the moderators' record form). Locked while a pending proposal changes the artists: read-only with
+  marker guards the change request review, which got the field in P2 too - `PuzzleRecordFormType` option
+  `artists_shown_marker`; the direct edit had it since P1 and has no marker). Locked while a pending proposal changes the artists: read-only with
   "Waiting for review: <names>" (`puzzle_report.locked.no_artists` for "remove all"), nothing sent.
 - **Review**: the "Artists" card of the record form (`with_artists` on the change request review now too), prefilled
   with the proposal (`PuzzleChangeRequestOverview::reviewArtists()`), marked Proposed / Your edit / Kept by

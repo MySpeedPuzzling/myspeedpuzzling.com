@@ -85,7 +85,7 @@ readonly final class ChangeRequestArtists
 CASE WHEN {$column} IS NULL THEN NULL ELSE (
     SELECT COALESCE(json_agg(json_build_object('id', proposed_artist.id, 'name', COALESCE(proposed_artist.name, element.value->>'name')) ORDER BY element.ordinality), '[]'::json)
     FROM jsonb_array_elements({$column}) WITH ORDINALITY AS element(value, ordinality)
-    LEFT JOIN artist proposed_artist ON proposed_artist.id::text = element.value->>'id'
+    LEFT JOIN artist proposed_artist ON proposed_artist.id = CAST(element.value->>'id' AS uuid)
 ) END
 SQL;
     }

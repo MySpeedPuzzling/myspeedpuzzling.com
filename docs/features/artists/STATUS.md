@@ -6,7 +6,7 @@ The living record of what is built (design of record: [README.md](README.md)).
 |---|---|---|
 | P1 foundation | `feature/artists-1-foundation` | built 2026-12-01, PR open |
 | P2 "Suggest a change" | `feature/artists-2-proposals` | not started |
-| P3 add form | `feature/artists-3-add-form` | not started |
+| P3 add form | `feature/artists-3-add-form` | built 2026-12-01, PR open |
 | P4 public pages | `feature/artists-4-pages` | not started |
 | P5 filters, search, API | `feature/artists-5-filters` | not started |
 | P6 claims | `feature/artists-6-claims` | not started |
@@ -67,6 +67,47 @@ The living record of what is built (design of record: [README.md](README.md)).
   search folds accents (`ondr` → Ondřej Paletka (0)), a typed name offered as "Add … as a new artist", the card marked
   "Your edit" and listed in the summary, "Undo my edit" restores the list; saved → the puzzle page line; approval page
   renders the picker; `/admin/artists` list and an artist's page with the merge picker (existing artists only).
+
+## P3 as built
+
+- **Untouched**: `AddPuzzle`, `AddPuzzleSolvingTime`, `AddPuzzleTracking`, `EditPuzzleSolvingTime` + handlers,
+  `PuzzleAddFormType`, the form's existing tests. The other new-puzzle paths (multiscan quick-add, unlisted "Add to the
+  catalogue", competition round puzzles) have no artists.
+- **Form**: `templates/_solving_time_form.html.twig` renders `puzzle/_artist_picker.html.twig` (`name: puzzle_artists`)
+  inside the `newPuzzle` block right under Brand code (label "Artist" + a help line) when the controller's
+  `add_form_artists` is not null - so only in the add form (the edit form has no new-puzzle block) and it shows / hides
+  with the block. Nothing picked = a `<select>` without options = nothing posted. No statement on a GET.
+- **Saving**: `PuzzleAddController` keeps `$addedPuzzleId` (set after `AddPuzzle` returned) and calls
+  `AddFormArtists::saveSubmitted($request, $addedPuzzleId)` as the last step, after the custom fields, on the new-result
+  path (every mode) and the resend path. Message `SetNewPuzzleArtists` (lock `PuzzleRecordVersion::lockKey()`, own
+  transaction) → `SetNewPuzzleArtistsHandler`: puzzle read `FOR UPDATE` (refreshed - a moderator may have approved it
+  since), applied only while unapproved, added by this player, not secret, no artists yet and ≤ 5 values - else nothing,
+  without a word; then `ArtistResolver::assertResolvable()` + `resolve()` (`added_by_player` = the player) and
+  `Puzzle::changeArtists()`.
+- **Never throws**: the reading of `puzzle_artists` (a scalar, nested arrays, invalid UTF-8 are left out), more than five
+  / too long names left out and named in a flash, an artist gone since (`InvalidPuzzleValues`) = flash + info log,
+  anything else = warning + flash, a failing logger swallowed.
+- **Kill switch** `ARTISTS_IN_ADD_FORM` (default on, `docs/features/feature_flags.md`).
+- **Translations**: `artists.add_form.{label,help,some_not_saved,not_saved}` in all 6 locales.
+- **Tests**: `SetNewPuzzleArtistsHandlerTest` (own unapproved puzzle in order + new name created, approved / foreign /
+  already artisted / > 5 / unknown puzzle left quietly, an unknown artist id refused before anything is created),
+  `Services\AddFormArtistsTest` (never throws: bus failure, refusal, failing logger, garbage input, switch off; > 5 and
+  too long named), `Controller\Artists\AddFormArtistsTest` (placement under Brand code; switched off = the page byte
+  for byte without the block; no artist statement on the page; existing + new artist saved; **parity**: the same
+  new-puzzle submit with and without artists stores the same result and puzzle row; an existing puzzle's result never
+  touches its artists even with values posted; 422 keeps them and the corrected submit saves them; resend stores what
+  the first save lost and nothing more; pair, relax without a time and collection; garbage never refuses; switched off
+  saves nothing).
+- **Browser walk (2026-12-01, own Selenium on the branch, fixture database)**: new puzzle + "mil" → Milo Inkwell (1) and
+  a typed "Iris Charcoal" offered as a new artist → saved in order, the puzzle page line "Artists: Milo Inkwell, Iris
+  Charcoal"; new puzzle without artist → nothing posted, saved; existing puzzle → block and picker hidden, nothing
+  posted, saved; brand → typed new name shows the picker with the other fields, picking an existing puzzle hides both
+  (a picked artist is still posted then - the server ignores it), a new name shows them again; Enter in the artist
+  search never submits the form (TomSelect picks the highlighted option); no photo → 422 with both artists kept as chips,
+  nothing created, the corrected submit saves the result and both artists; the same form posted twice at once → one
+  result, one puzzle, the artist once, "This result was already saved"; pair (`#player3`) with an artist; relax without
+  a time with an artist; `ARTISTS_IN_ADD_FORM=0` → no picker, the new puzzle saved without artists. No warning in the
+  log.
 
 ## Open
 

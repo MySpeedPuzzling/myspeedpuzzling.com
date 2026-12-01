@@ -16174,3 +16174,9 @@ artists:
         no_results: "Autor tohoto jména tu zatím není - napiš celé jméno a přidej ho"
         full: "Nejvýš %count% autorů"
         remove: "Odebrat"
+    # The add-result form's artist picker of a new puzzle (docs/features/artists/README.md "P3") and its flashes
+    add_form:
+        label: "Autor obrázku"
+        help: "Nepovinné - kdo obrázek namaloval nebo navrhl, často bývá uveden na krabici."
+        some_not_saved: "Puzzle je uložené bez těchto autorů: %artists%."
+        not_saved: "Puzzle je uložené bez autorů obrázku - nepodařilo se je přidat."

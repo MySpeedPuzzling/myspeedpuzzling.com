@@ -42,6 +42,7 @@ use SpeedPuzzling\Web\Query\IsSeriesPubliclyVisible;
 use SpeedPuzzling\Web\Repository\PuzzleSolvingTimeRepository;
 use SpeedPuzzling\Web\Services\CoPuzzlerPicker;
 use SpeedPuzzling\Web\Services\UnfinishedResults\UnfinishedResultForm;
+use SpeedPuzzling\Web\Services\AddFormArtists;
 use SpeedPuzzling\Web\Services\CustomFields\AddFormCustomFields;
 use SpeedPuzzling\Web\Services\FirstTry\FirstTryFormCheck;
 use SpeedPuzzling\Web\Services\MistypedYearNormalizer;
@@ -104,6 +105,7 @@ final class PuzzleAddController extends AbstractController
         readonly private SuspiciousTimeFormCheck $suspiciousTimeFormCheck,
         readonly private AddFormCustomFields $addFormCustomFields,
         readonly private UnfinishedResultForm $unfinishedResultForm,
+        readonly private AddFormArtists $addFormArtists,
     ) {
     }
 
@@ -570,6 +572,9 @@ final class PuzzleAddController extends AbstractController
                 $data->finishedAt = null;
             }
 
+            // The puzzle this submit created (or found again, sent twice) - its artists are saved last, null otherwise
+            $addedPuzzleId = null;
+
             try {
                 // Step 1: Handle new puzzle creation (all modes)
                 if (
@@ -618,6 +623,7 @@ final class PuzzleAddController extends AbstractController
 
                     // After adding puzzle, change the data to the puzzle id for further handlers
                     $data->puzzle = $newPuzzleId->toString();
+                    $addedPuzzleId = $newPuzzleId->toString();
 
                     $this->addFlash('warning', $this->translator->trans('flashes.puzzle_needs_approve'));
                 }
@@ -653,6 +659,10 @@ final class PuzzleAddController extends AbstractController
                     $this->addFormCustomFields->saveSubmitted($request, $timeId->toString());
                 }
 
+                // The new puzzle's artists - after everything else, a step that never throws either
+                // (docs/features/artists/README.md "P3"); every mode adds a new puzzle the same way
+                $this->addFormArtists->saveSubmitted($request, $addedPuzzleId);
+
                 return $response;
             } catch (HandlerFailedException $exception) {
                 $refusal = $exception->getPrevious();
@@ -663,6 +673,9 @@ final class PuzzleAddController extends AbstractController
                     // The same form again: its own fields are stored on the saved result (the same values twice =
                     // once) - last, like above: a failed write of them must not meet the answer's own dispatch
                     $this->addFormCustomFields->saveSubmitted($request, $refusal->timeId);
+
+                    // ...and the new puzzle's artists, unless the first save stored them already
+                    $this->addFormArtists->saveSubmitted($request, $addedPuzzleId);
 
                     return $resendAnswer;
                 }
@@ -715,6 +728,8 @@ final class PuzzleAddController extends AbstractController
             'new_puzzle_id' => $newPuzzleId->toString(),
             // Null for a player without custom fields - the form is then rendered without a byte of them
             'my_fields' => $this->addFormCustomFields->forForm($request),
+            // The new puzzle's artist picker - null while switched off (not rendered); what a refused submit held
+            'add_form_artists' => $this->addFormArtists->forForm($request),
             // "I didn't finish within the time limit" - null when the form never asks it (unfinished-results-plan.md)
             'unfinished' => $unfinishedState,
         ]);

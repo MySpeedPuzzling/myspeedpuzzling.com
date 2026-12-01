@@ -34,3 +34,11 @@ tools). Design of record: `docs/features/artists/README.md` (all six phases, Jan
   (proposals P2, claims P6) must be moved by `ArtistMerger`.** The puzzle page line uses two keys
   (`artists.puzzle_line_one` / `_many`): a plural message would drop a leading "Artists:" (Symfony reads `word:` as a
   rule label)
+- **Artists in the add form (P3, 2026-12-01)**: only for a **new** puzzle - the picker (`puzzle_artists[]`, plain
+  values, never a Symfony child) inside the `newPuzzle` block under Brand code, saved by `AddFormArtists::saveSubmitted()`
+  as the controller's **last** step (after the custom fields; new result in every mode + the resend path) with the id of
+  the puzzle **this submit created** (null otherwise - values left in the hidden block are ignored). Message
+  `SetNewPuzzleArtists` (record lock, own transaction): applies only while unapproved, the player's own, not secret, no
+  artists yet, ≤ 5 - else nothing, silently. The step never throws (`InvalidPuzzleValues` arrives **unwrapped** -
+  catch it, not `HandlerFailedException`); a 422 shows the picked artists again; kill switch `ARTISTS_IN_ADD_FORM`.
+  `AddFormArtistsTest` pins the page byte for byte without the block when off and the result/puzzle parity

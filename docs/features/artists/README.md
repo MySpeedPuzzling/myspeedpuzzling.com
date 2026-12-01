@@ -126,6 +126,17 @@ message `SetNewPuzzleArtists` (`SerializedByLock` on the record version key), ap
 unapproved, added by this player and still has no artists; never throws; kill switch `ARTISTS_IN_ADD_FORM`. Browser walk
 before merge.
 
+**As built** (`Services\AddFormArtists`, STATUS.md "P3 as built"): the step gets the id of the puzzle **this submit
+created** (`$addedPuzzleId`, set only after `AddPuzzle` returned; null for a result of an existing puzzle - so values
+left in the hidden block are never read), runs after the custom fields' step on both paths and in **every mode**
+(Speed, Relax, Collection - each creates a new puzzle the same way). What the picker never sends (more than five, a
+name over 120 characters) is left out and named in a warning flash ("The puzzle is saved without these artists: …"),
+the rest is saved; an artist gone since the form opened (`InvalidPuzzleValues`, arrives unwrapped - an HTTP exception)
+= the generic flash + an `info` log, nothing saved; any other failure = `warning` with `'exception' => $e` + the
+generic flash. The handler's silent guards (no puzzle, approved, another player's, kept secret, artists already set,
+more than five) are what a resend and a crafted request meet. A refused submit (422) shows the picked artists again
+(`forForm()`: one `namesByIds()` read only when ids were posted - a GET reads nothing).
+
 ### P4 - public pages
 Routes in 6 locales: `artists` (A-Z, counts, name search), `artist_detail` `/{slug}` (+ `/page/{n}`, pieces filter,
 noindex below the threshold, slug-redirect subscriber 301 from `artist_slug_redirect`), `for_artists` landing. Secret

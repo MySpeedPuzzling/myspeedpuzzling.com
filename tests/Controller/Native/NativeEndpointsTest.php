@@ -211,7 +211,7 @@ final class NativeEndpointsTest extends WebTestCase
     /**
      * Hotwire Native merges the properties of every matching rule, later rules winning
      *
-     * @param array{rules: list<array{patterns: list<string>, properties: array<string, mixed>}>} $configuration
+     * @param array{settings: array<string, mixed>, rules: list<array{patterns: list<string>, properties: array<string, mixed>}>} $configuration
      * @return array<string, mixed>
      */
     private function propertiesFor(array $configuration, string $url): array

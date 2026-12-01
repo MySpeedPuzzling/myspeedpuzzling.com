@@ -547,6 +547,9 @@ final class NativeAppPurchaseCanaryTest extends WebTestCase
         );
     }
 
+    /**
+     * @param class-string $class
+     */
     private function usesPurchaseDependency(string $class): bool
     {
         $file = (new ReflectionClass($class))->getFileName();

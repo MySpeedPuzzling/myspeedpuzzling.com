@@ -9,6 +9,7 @@ use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Message\SubmitPuzzleChangeRequest;
 use SpeedPuzzling\Web\Repository\PuzzleRepository;
 use SpeedPuzzling\Web\Tests\ProposesPuzzleNames;
+use SpeedPuzzling\Web\Tests\DataFixtures\ArtistFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\ManufacturerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
@@ -17,6 +18,7 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\DomCrawler\Field\FileFormField;
+use SpeedPuzzling\Web\Value\ArtistChoices;
 use SpeedPuzzling\Web\Value\BrandCodeList;
 use SpeedPuzzling\Web\Value\EanList;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
@@ -302,6 +304,7 @@ final class ProposeChangesControllerTest extends WebTestCase
             eans: EanList::fromStored('4005555011897'),
             brandCodes: BrandCodeList::fromStored('RB-8'),
             photo: true,
+            artists: ArtistChoices::fromSubmitted([ArtistFixture::ARTIST_CLARA]),
         );
 
         $browser->request('GET', self::URL);
@@ -322,6 +325,7 @@ final class ProposeChangesControllerTest extends WebTestCase
         null|EanList $eans = null,
         null|BrandCodeList $brandCodes = null,
         bool $photo = false,
+        null|ArtistChoices $artists = null,
     ): void {
         $puzzle = self::getContainer()->get(PuzzleRepository::class)->get(PuzzleFixture::PUZZLE_1000_03);
         self::getContainer()->get(MessageBusInterface::class)->dispatch(new SubmitPuzzleChangeRequest(
@@ -336,7 +340,67 @@ final class ProposeChangesControllerTest extends WebTestCase
             proposedPhoto: $photo ? new UploadedFile($this->boxPhoto(), 'box.jpg', 'image/jpeg', null, true) : null,
             originalAlternativeNames: $puzzle->alternativeNames(),
             originalNameLanguage: $puzzle->nameLanguage,
+            proposedArtists: $artists,
         ));
+    }
+
+    public function testTheFormProposesArtistsAnExistingOneAndANewName(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        $url = '/en/puzzle/' . PuzzleFixture::PUZZLE_4000 . '/suggest-change';
+
+        $crawler = $browser->request('GET', $url);
+        self::assertResponseIsSuccessful();
+
+        // The picker opens with the puzzle's artists, in order
+        $selected = $crawler->filter('select[name="propose_puzzle_changes_form[artists][]"] option[selected]');
+        self::assertSame([ArtistFixture::ARTIST_CLARA, ArtistFixture::ARTIST_MILO], $selected->each(static fn (Crawler $option): string => (string) $option->attr('value')));
+
+        $values = $crawler->filter('form[name="propose_puzzle_changes_form"]')->form()->getPhpValues();
+        self::assertIsArray($values['propose_puzzle_changes_form']);
+        $values['propose_puzzle_changes_form']['artists'] = [ArtistFixture::ARTIST_MILO, 'new:Hana Vodovková'];
+        $browser->request('POST', $url, $values);
+
+        self::assertResponseRedirects('/en/puzzle/' . PuzzleFixture::PUZZLE_4000);
+        $proposed = self::getContainer()->get(Connection::class)->fetchOne(
+            'SELECT proposed_artists FROM puzzle_change_request WHERE puzzle_id = :puzzleId',
+            ['puzzleId' => PuzzleFixture::PUZZLE_4000],
+        );
+        self::assertIsString($proposed);
+        self::assertSame([
+            ['id' => ArtistFixture::ARTIST_MILO, 'name' => ArtistFixture::ARTIST_MILO_NAME],
+            ['id' => null, 'name' => 'Hana Vodovková'],
+        ], json_decode($proposed, true));
+
+        // Waiting for review now: shown read-only, the picker gone
+        $crawler = $browser->request('GET', $url);
+        self::assertSelectorNotExists('select[name="propose_puzzle_changes_form[artists][]"]');
+        self::assertStringContainsString('Waiting for review: Milo Inkwell, Hana Vodovková', $crawler->filter('form[name="propose_puzzle_changes_form"]')->text());
+    }
+
+    public function testAFormWithoutTheArtistsFieldProposesNoArtists(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        $url = '/en/puzzle/' . PuzzleFixture::PUZZLE_4000 . '/suggest-change';
+
+        // A form rendered before the release that added the field: no artists, no marker - never "remove them all"
+        $values = $browser->request('GET', $url)->filter('form[name="propose_puzzle_changes_form"]')->form()->getPhpValues();
+        self::assertIsArray($values['propose_puzzle_changes_form']);
+        self::assertIsArray($values['propose_puzzle_changes_form']['names']);
+        unset($values['propose_puzzle_changes_form']['artists'], $values['propose_puzzle_changes_form']['artistsShown']);
+        $values['propose_puzzle_changes_form']['names']['name'] = 'Puzzle 16 - corrected';
+        $browser->request('POST', $url, $values);
+
+        self::assertResponseRedirects('/en/puzzle/' . PuzzleFixture::PUZZLE_4000);
+        $row = self::getContainer()->get(Connection::class)->fetchAssociative(
+            'SELECT proposed_name, proposed_artists FROM puzzle_change_request WHERE puzzle_id = :puzzleId',
+            ['puzzleId' => PuzzleFixture::PUZZLE_4000],
+        );
+        self::assertIsArray($row);
+        self::assertSame('Puzzle 16 - corrected', $row['proposed_name']);
+        self::assertNull($row['proposed_artists']);
     }
 
     public function testARefusedProposalKeepsItsPhotoForTheNextSubmit(): void

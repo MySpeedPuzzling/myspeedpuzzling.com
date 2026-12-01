@@ -8,6 +8,10 @@ use SpeedPuzzling\Web\Entity\Puzzle;
 use SpeedPuzzling\Web\Query\GetArtists;
 use SpeedPuzzling\Web\Value\ArtistChoices;
 use Symfony\Component\Form\AbstractType;
+use Symfony\Component\Form\Extension\Core\Type\HiddenType;
+use Symfony\Component\Form\FormBuilderInterface;
+use Symfony\Component\Form\FormEvent;
+use Symfony\Component\Form\FormEvents;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\Form\FormView;
 use Symfony\Component\OptionsResolver\OptionsResolver;
@@ -23,6 +27,8 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
  */
 final class ArtistPickerType extends AbstractType
 {
+    public const string SHOWN_MARKER = 'artistsShown';
+
     public function __construct(
         private readonly GetArtists $getArtists,
     ) {
@@ -65,6 +71,30 @@ final class ArtistPickerType extends AbstractType
             'empty_data' => [],
             'error_bubbling' => false,
         ]);
+    }
+
+    /**
+     * An empty picker posts nothing - like a form rendered without the field at all (open while the release that
+     * added it went out). A hidden `artistsShown` = 1 next to the picker tells them apart: without it the form's
+     * artists are left out ($forget sets them to "keep"), so an old form never removes every artist.
+     *
+     * @template TData
+     *
+     * @param FormBuilderInterface<TData> $builder
+     * @param callable(mixed): void $forget
+     */
+    public static function addShownMarker(FormBuilderInterface $builder, callable $forget): void
+    {
+        $builder->add(self::SHOWN_MARKER, HiddenType::class, [
+            'mapped' => false,
+            'data' => '1',
+        ]);
+
+        $builder->addEventListener(FormEvents::POST_SUBMIT, static function (FormEvent $event) use ($forget): void {
+            if ($event->getForm()->get(self::SHOWN_MARKER)->getData() !== '1') {
+                $forget($event->getData());
+            }
+        });
     }
 
     public function getBlockPrefix(): string

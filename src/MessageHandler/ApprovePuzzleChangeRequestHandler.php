@@ -23,6 +23,7 @@ use SpeedPuzzling\Web\Message\ApprovePuzzleChangeRequest;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Repository\PuzzleChangeRequestRepository;
 use SpeedPuzzling\Web\Repository\PuzzleRepository;
+use SpeedPuzzling\Web\Services\ArtistProposals;
 use SpeedPuzzling\Web\Services\ChangeRequestCreatedBrandSettler;
 use SpeedPuzzling\Web\Services\PuzzleModerationDecisionRecorder;
 use SpeedPuzzling\Web\Services\PuzzleOriginalImageArchive;
@@ -72,6 +73,7 @@ readonly final class ApprovePuzzleChangeRequestHandler
         private OutdatedPuzzleRequests $outdatedPuzzleRequests,
         private MessageBusInterface $messageBus,
         private PuzzleOriginalImageArchive $puzzleOriginalImageArchive,
+        private ArtistProposals $artistProposals,
     ) {
     }
 
@@ -106,7 +108,7 @@ readonly final class ApprovePuzzleChangeRequestHandler
 
         $values = $message->reviewed !== null
             ? self::reviewedValues($message->reviewed, $message->reviewedFrom, $puzzle)
-            : self::proposedValues($changeRequest, $puzzle, $message);
+            : self::proposedValues($changeRequest, $puzzle, $message, $this->artistProposals);
 
         $brandBefore = $puzzle->manufacturer;
 
@@ -139,6 +141,8 @@ readonly final class ApprovePuzzleChangeRequestHandler
             // Only an admin corrects a secret competition puzzle before its reveal
             allowSecret: $reviewer->isAdmin,
             proposedImageUploadMetadata: $changeRequest->proposedImageUploadMetadata(),
+            // A new artist's name came from the player who proposed it
+            artistsAddedBy: $changeRequest->reporter,
         );
 
         $changeRequest->approve($reviewer, $this->clock->now(), proposedImageUsed: $values->image === PuzzleImageChoice::Proposed);
@@ -220,7 +224,8 @@ readonly final class ApprovePuzzleChangeRequestHandler
             uploadedImage: $reviewed->uploadedImage,
             recordVersion: $reviewed->recordVersion,
             eanAbsent: $reviewed->eanAbsent,
-            // Null from the review form (no artists field before the proposals carry artists) - kept as they are
+            // The review's picker - the proposed artists prefilled (PuzzleRecordFormData::fromChangeRequest()); null
+            // from a form without the field keeps them as they are
             artists: $reviewed->artists,
         );
     }
@@ -236,6 +241,7 @@ readonly final class ApprovePuzzleChangeRequestHandler
         PuzzleChangeRequest $changeRequest,
         Puzzle $puzzle,
         ApprovePuzzleChangeRequest $message,
+        ArtistProposals $artistProposals,
     ): PuzzleRecordValues {
         $changes = $changeRequest->proposedChanges();
         $selected = static fn (string $field): bool => in_array($field, $message->selectedFields, true);
@@ -280,6 +286,11 @@ readonly final class ApprovePuzzleChangeRequestHandler
             recordVersion: $message->recordVersion,
             // "No barcode on the box" - refused when the puzzle has an EAN by now (PuzzleRecordUpdater)
             eanAbsent: $applied(PuzzleProposalField::EanAbsent) ? true : null,
+            // The proposed artists - a new name is created now (ArtistResolver), an artist deleted since by its name;
+            // null keeps the puzzle's
+            artists: $applied(PuzzleProposalField::Artists) && $changeRequest->proposedArtists() !== null
+                ? $artistProposals->choicesToApply($changeRequest->proposedArtists())
+                : null,
         );
     }
 }

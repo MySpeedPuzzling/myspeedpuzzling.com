@@ -50,7 +50,7 @@ final class PuzzleRecordFormData
 
     /**
      * The artists in order - ids, or ArtistChoices::NEW_PREFIX + a typed name (ArtistPickerType). Null while the form
-     * has no artists field (the change request review): the puzzle keeps its artists.
+     * has no artists field: the puzzle keeps its artists.
      *
      * @var null|list<string>
      */
@@ -102,6 +102,8 @@ final class PuzzleRecordFormData
         );
         $data->image = $request->hasImageChange() ? PuzzleImageChoice::Proposed : PuzzleImageChoice::Keep;
         $data->eanAbsent = $request->hasEanAbsentChange() || $request->puzzleEanAbsent;
+        // The proposed artists (one deleted since by its name, approving creates it again), else the puzzle's now
+        $data->artists = $request->reviewArtists();
 
         return $data;
     }

@@ -24,6 +24,8 @@ enum PuzzleProposalField: string
     case Image = 'image';
     // "The box has no barcode (EAN)" - Puzzle::$eanAbsentConfirmedAt
     case EanAbsent = 'eanAbsent';
+    // The puzzle's artists, the whole ordered list (docs/features/artists/README.md "Suggest a change")
+    case Artists = 'artists';
 
     /**
      * Whether a pending change request changing it keeps every other proposal from changing it too.
@@ -73,6 +75,7 @@ enum PuzzleProposalField: string
             self::IdentificationNumber => 'puzzle_report.form.identification_number',
             self::Image => 'puzzle_report.form.photo',
             self::EanAbsent => 'puzzle_report.form.ean_absent',
+            self::Artists => 'puzzle_report.form.artists',
         };
     }
 }

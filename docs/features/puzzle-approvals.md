@@ -176,6 +176,16 @@ proposable field like any other (`PuzzleProposalField::EanAbsent`, `selectedFiel
 - **Shown** on the puzzle page's details as "No barcode on the box" where the EAN would be; "Puzzles needing improvement"
   never lists such a puzzle as "EAN missing" (docs/features/puzzles-needing-improvement.md). Not in API v1.
 
+### Artists
+
+Since 2026-12 the puzzle's artists are a proposable field (`PuzzleProposalField::Artists`, `selectedFields` name
+`artists`; design of record docs/features/artists/README.md "Suggest a change"): the whole ordered list, optional - an
+empty picker on a puzzle without artists proposes nothing. Stored as `puzzle_change_request.proposed_artists` (jsonb
+`[{id, name}]`, null = not proposed, `[]` = remove every artist) + `original_artists` (the puzzle's when filed); a new
+name stays a name until approved, so a rejected or outdated proposal creates nothing. Locks while pending ("Waiting for
+review: <names>"), its own card in the review, applied by the internal API when selected; outdated once the puzzle has
+the proposed artists in that order. Artist merges repoint the stored ids (`ArtistMerger`).
+
 ### Filters - who filed it, and tags
 
 The queue filters by `?source=player|internal_api|image_pipeline` (`puzzle_change_request.source`, a row from before the

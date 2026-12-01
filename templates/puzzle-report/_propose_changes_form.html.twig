@@ -148,6 +148,35 @@
         }, with_context = false) }}
     {% endif %}
 
+    {# Optional - who made the picture (puzzle/_artist_picker.html.twig): a typed new name becomes an artist only when a
+       moderator approves the proposal. Locked, nothing is sent (no artistsShown marker = not proposed) #}
+    {% if locks is not null and locks.fieldLocked('artists') %}
+        {% set waiting = locks.waitingForField('artists') %}
+        {{ include('puzzle-report/_locked_field.html.twig', locked_common|merge({
+            label: 'puzzle_report.form.artists'|trans,
+            current: puzzle.artists.names|join(', '),
+            waiting: waiting,
+            waiting_shown: waiting is not null and waiting.proposedValue is not empty ? waiting.proposedValue : 'puzzle_report.locked.no_artists'|trans,
+            hidden_inputs: [],
+        }), with_context = false) }}
+        {% do propose_form.artists.setRendered %}
+        {% do propose_form.artistsShown.setRendered %}
+    {% else %}
+        <div class="mb-3">
+            <label class="form-label" for="{{ propose_form.artists.vars.id }}">{{ 'puzzle_report.form.artists'|trans }}</label>
+            {{ include('puzzle/_artist_picker.html.twig', {
+                name: propose_form.artists.vars.full_name,
+                id: propose_form.artists.vars.id,
+                selected: propose_form.artists.vars.selected_artists,
+                max: propose_form.artists.vars.max_artists,
+            }, with_context = false) }}
+            {% do propose_form.artists.setRendered %}
+            {{ form_widget(propose_form.artistsShown) }}
+            <div class="form-text">{{ 'puzzle_report.form.artists_help'|trans }}</div>
+            {{ form_errors(propose_form.artists) }}
+        </div>
+    {% endif %}
+
     {% if locks is not null and locks.fieldLocked('image') %}
         {% set waiting = locks.waitingForField('image') %}
         <div class="mb-3" data-locked-field>

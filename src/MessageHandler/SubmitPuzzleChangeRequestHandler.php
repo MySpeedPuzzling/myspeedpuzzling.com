@@ -13,9 +13,11 @@ use SpeedPuzzling\Web\Exceptions\InvalidPuzzleValues;
 use SpeedPuzzling\Web\Message\SubmitPuzzleChangeRequest;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Repository\PuzzleRepository;
+use SpeedPuzzling\Web\Services\ArtistProposals;
 use SpeedPuzzling\Web\Services\ImageOptimizer;
 use SpeedPuzzling\Web\Services\ImagePipelineProposalRules;
 use SpeedPuzzling\Web\Services\ManufacturerResolver;
+use SpeedPuzzling\Web\Value\ChangeRequestArtists;
 use SpeedPuzzling\Web\Value\LanguageTag;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
@@ -31,6 +33,7 @@ readonly final class SubmitPuzzleChangeRequestHandler
         private ClockInterface $clock,
         private ImageOptimizer $imageOptimizer,
         private ImagePipelineProposalRules $imagePipelineProposalRules,
+        private ArtistProposals $artistProposals,
     ) {
     }
 
@@ -41,6 +44,15 @@ readonly final class SubmitPuzzleChangeRequestHandler
         // A box without a barcode has no EAN to propose - the forms refuse both at once already
         if ($message->proposedEanAbsent && $message->proposedEans->isEmpty() === false) {
             throw new InvalidPuzzleValues('An EAN and "the box has no barcode" cannot be proposed together.');
+        }
+
+        // The artists as proposed - a typed name an artist has is that artist, a new name stays a name: the approval
+        // creates it, so a rejected proposal leaves no artist behind. Refused before anything is stored
+        $originalArtists = ChangeRequestArtists::fromArtists($puzzle->artists());
+        $proposedArtists = $message->proposedArtists !== null ? $this->artistProposals->normalize($message->proposedArtists) : null;
+
+        if ($proposedArtists?->equals($originalArtists) === true) {
+            $proposedArtists = null;
         }
 
         $reporter = $this->playerRepository->get($message->reporterId);
@@ -125,6 +137,8 @@ readonly final class SubmitPuzzleChangeRequestHandler
             // Stored only when it is news - a puzzle confirmed so already has nothing to approve
             proposedEanAbsent: $message->proposedEanAbsent && $puzzle->isEanAbsent() === false ? true : null,
             originalEanAbsent: $puzzle->isEanAbsent(),
+            proposedArtists: $proposedArtists,
+            originalArtists: $originalArtists,
         );
 
         $this->entityManager->persist($changeRequest);

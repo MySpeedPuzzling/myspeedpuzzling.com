@@ -119,6 +119,7 @@
                                 {% if request.hasPiecesCountChange() %}<span class="badge bg-secondary">Pieces</span>{% endif %}
                                 {% if request.hasEanChange() %}<span class="badge bg-secondary">EAN</span>{% endif %}
                                 {% if request.hasIdentificationNumberChange() %}<span class="badge bg-secondary">Brand Code</span>{% endif %}
+                                {% if request.hasArtistsChange() %}<span class="badge bg-secondary">Artists</span>{% endif %}
                                 {% if request.hasImageChange() %}<span class="badge bg-secondary">Image</span>{% endif %}
                                 {{ include('admin/_change_request_source_badge.html.twig', {request: request}) }}
                             </div>

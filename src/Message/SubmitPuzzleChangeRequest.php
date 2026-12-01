@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Message;
 
 use SpeedPuzzling\Web\Services\MessengerMiddleware\SerializedByLock;
+use SpeedPuzzling\Web\Value\ArtistChoices;
 use SpeedPuzzling\Web\Value\BrandCodeList;
 use SpeedPuzzling\Web\Value\EanList;
 use SpeedPuzzling\Web\Value\PuzzleChangeRequestSource;
@@ -52,6 +53,9 @@ readonly final class SubmitPuzzleChangeRequest implements SerializedByLock
         public null|string $sourceImageFingerprint = null,
         // "The box has no barcode (EAN)" - only together with no EAN proposed (PuzzleProposalField::EanAbsent)
         public bool $proposedEanAbsent = false,
+        // The artists as they should end up, in order (an id, a typed name) - null = not proposed; stored only when they
+        // differ from the puzzle's (ArtistProposals::normalize())
+        public null|ArtistChoices $proposedArtists = null,
     ) {
     }
 

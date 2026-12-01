@@ -56,10 +56,17 @@ final class PuzzleRecordFormType extends AbstractType
             'choice_label' => static fn (string $manufacturerId): string => $manufacturerLabels[$manufacturerId],
         ]);
 
-        // The direct edit only: the change request review has no artists to propose yet - without the field the
-        // record keeps its artists (PuzzleRecordValues::$artists null)
+        // The direct edit and the change request review - without the field the record keeps its artists
+        // (PuzzleRecordValues::$artists null)
         if ($options['with_artists']) {
             self::addArtists($builder);
+            // A form rendered without the field (before the release that added it) posts no artists - read as "keep
+            // them", never as "remove them all" (ArtistPickerType::addShownMarker())
+            ArtistPickerType::addShownMarker($builder, static function (mixed $data): void {
+                if ($data instanceof PuzzleRecordFormData) {
+                    $data->artists = null;
+                }
+            });
         }
 
         // Without a proposed image there is nothing to choose - the current one stays unless a photo is uploaded

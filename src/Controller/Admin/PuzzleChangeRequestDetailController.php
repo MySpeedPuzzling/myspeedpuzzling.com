@@ -97,7 +97,7 @@ final class PuzzleChangeRequestDetailController extends AbstractController
         $form = $this->createForm(
             PuzzleRecordFormType::class,
             PuzzleRecordFormData::fromChangeRequest($changeRequest),
-            ['has_proposed_image' => $changeRequest->hasImageChange()],
+            ['has_proposed_image' => $changeRequest->hasImageChange(), 'with_artists' => true],
         );
 
         $player = $this->retrieveLoggedUserProfile->getProfile() ?? throw $this->createAccessDeniedException();

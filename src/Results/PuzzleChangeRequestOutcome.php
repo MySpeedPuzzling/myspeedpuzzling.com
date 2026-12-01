@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Results;
 
+use SpeedPuzzling\Web\Value\ArtistName;
 use SpeedPuzzling\Web\Value\BrandCodeList;
 use SpeedPuzzling\Web\Value\EanList;
 use SpeedPuzzling\Web\Value\PuzzleImageChoice;
@@ -193,6 +194,7 @@ readonly final class PuzzleChangeRequestOutcome
                     BrandCodeList::fromStored(self::text($before['identificationNumber'] ?? null))->display(),
                     BrandCodeList::fromStored(self::text($after['identificationNumber'] ?? null))->display(),
                 ),
+                'artists' => self::judgeArtists($request, $before, $after),
                 // The proposed image is moved into the puzzle when applied - shown from where it is now
                 'image' => match ($imageChoice) {
                     PuzzleImageChoice::Proposed => [ProposedChangeResult::Applied, null],
@@ -294,6 +296,15 @@ readonly final class PuzzleChangeRequestOutcome
             ];
         }
 
+        if ($request->hasArtistsChange()) {
+            $fields['artists'] = [
+                PuzzleHistoryChange::label('artists'),
+                implode(', ', $request->originalArtists?->names() ?? []),
+                implode(', ', $request->proposedArtists?->names() ?? []),
+                false,
+            ];
+        }
+
         if ($request->hasImageChange()) {
             $fields['image'] = [PuzzleHistoryChange::label('image'), $request->originalImage, $request->proposedImage, true];
         }
@@ -328,6 +339,45 @@ readonly final class PuzzleChangeRequestOutcome
             $after === $proposed => [ProposedChangeResult::Applied, null],
             $after === $before => [ProposedChangeResult::NotApplied, null],
             default => [ProposedChangeResult::Altered, implode(', ', $after)],
+        };
+    }
+
+    /**
+     * The proposed artists against the puzzle's before and after (snapshots `artistIds` + `artistNames`): an artist
+     * by its id, a typed new name by its folded name (the approval created it).
+     *
+     * @param array<mixed> $before
+     * @param array<mixed> $after
+     *
+     * @return array{null|ProposedChangeResult, null|string}
+     */
+    private static function judgeArtists(PuzzleChangeRequestOverview $request, array $before, array $after): array
+    {
+        // Snapshots older than the artists hold none - nothing to judge by
+        if (is_array($after['artistIds'] ?? null) === false || is_array($after['artistNames'] ?? null) === false) {
+            return [null, null];
+        }
+
+        $afterIds = array_values(array_filter($after['artistIds'], is_string(...)));
+        $afterNames = array_values(array_filter($after['artistNames'], is_string(...)));
+        $beforeIds = is_array($before['artistIds'] ?? null) ? array_values(array_filter($before['artistIds'], is_string(...))) : [];
+        $proposed = $request->proposedArtists->artists ?? [];
+        $applied = count($proposed) === count($afterIds);
+
+        foreach ($proposed as $index => $artist) {
+            if ($applied === false) {
+                break;
+            }
+
+            $applied = $artist['id'] !== null
+                ? strtolower($artist['id']) === strtolower($afterIds[$index] ?? '')
+                : ArtistName::key($artist['name']) === ArtistName::key($afterNames[$index] ?? '');
+        }
+
+        return match (true) {
+            $applied => [ProposedChangeResult::Applied, null],
+            array_map(strtolower(...), $afterIds) === array_map(strtolower(...), $beforeIds) => [ProposedChangeResult::NotApplied, null],
+            default => [ProposedChangeResult::Altered, implode(', ', $afterNames)],
         };
     }
 

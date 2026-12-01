@@ -45,6 +45,15 @@ final class ProposePuzzleChangesFormData
     )]
     public null|UploadedFile $photo = null;
 
+    /**
+     * The artists in order - ids, or ArtistChoices::NEW_PREFIX + a typed name (ArtistPickerType). Optional: the form
+     * opens with the puzzle's, an empty picker proposes "no artist" only when the puzzle has some. Null = the form had
+     * no artists field (ArtistPickerType::addShownMarker()) or it was locked - not proposed.
+     *
+     * @var null|list<string>
+     */
+    public null|array $artists = null;
+
     public function __construct()
     {
         $this->names = new PuzzleNamesFormData();
@@ -61,6 +70,8 @@ final class ProposePuzzleChangesFormData
         $data->brand = $puzzle->manufacturerId;
         $data->piecesCount = $puzzle->piecesCount;
         $data->loadPuzzleCodes($puzzle->puzzleEan, $puzzle->puzzleIdentificationNumber);
+        // From the record - the puzzle page's overview masks a secret puzzle's artists
+        $data->artists = $record->artists->ids();
 
         return $data;
     }

@@ -122,6 +122,8 @@ final class ListPuzzleChangeRequestsController extends AbstractController
             'proposedImageUrl' => $this->url($changeRequest->proposedImage),
             // The copy kept before an approved image pipeline proposal replaced the picture
             'originalArchiveUrl' => $this->url($changeRequest->originalArchivePath),
+            // [{id, name}] in order - `id` null for a new name (created when approved); null = artists not proposed
+            'proposedArtists' => $changeRequest->proposedArtists?->toArray(),
             'createdAt' => $changeRequest->submittedAt->format(DateTimeInterface::ATOM),
             'decision' => $decision !== null ? [
                 'outcome' => $decision['outcome'],

@@ -3309,6 +3309,7 @@ badges:
     "new_photo": "新しい写真"
     "no_codes": "なし"
     "ean_absent": "箱にバーコードなし"
+    "no_artists": "アーティストなし"
   "form":
     "brand": "ブランド"
     "brand_help": "一覧にない、または綴りが間違っている場合は、正しいブランド名を入力して追加してください。"
@@ -3328,6 +3329,9 @@ badges:
     "identification_number": "ブランドコード"
     "identification_number_help": "ブランドの製品コード（例：Ravensburgerパズルの19432）。"
     "identification_number_placeholder": "例：19432"
+    "artists": "アーティスト"
+    "artists_help": "任意。絵を描いた人を順番に。登録済みのアーティストを選ぶか、新しいアーティストのフルネームを入力してください。モデレーターが確認します。"
+    "artists_invalid": "アーティストの1人がもう存在しません(別のアーティストに統合された可能性があります)。または名前が長すぎます。アーティストを選び直してください。"
     "or": "または"
     "photo": "新しい写真"
     "photo_example_ok": "OK"

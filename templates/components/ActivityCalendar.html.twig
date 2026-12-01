@@ -266,7 +266,7 @@
                             data-bs-toggle="modal"
                             data-bs-target="#membersExclusiveModal"
                         >
-                            {{ 'activity_calendar.stats_locked_cta'|trans }}
+                            {{ (is_web() ? 'activity_calendar.stats_locked_cta' : 'membership.members_exclusive_button')|trans }}
                         </button>
                     </div>
                 </div>

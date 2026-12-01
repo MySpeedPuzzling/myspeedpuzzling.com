@@ -62,7 +62,9 @@
                         <div class="cmp-swap__members">
                             <p class="mb-2">{{ 'comparison.swap.members_text'|trans({'%count%': constant('SpeedPuzzling\\Web\\Value\\ComparisonLimits::MEMBER')}) }}</p>
                             <button type="button" class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#membersExclusiveModal">
-                                {%- if logged_user.profile is not null and logged_user.profile.canStartFreeTrial -%}
+                                {%- if not is_web() -%}
+                                    {{ 'membership.members_exclusive_button'|trans }}
+                                {%- elseif logged_user.profile is not null and logged_user.profile.canStartFreeTrial -%}
                                     {{ 'free_trial.modal.button'|trans({'%days%': constant('SpeedPuzzling\\Web\\Value\\FreeTrial::DAYS')}) }}
                                 {%- else -%}
                                     {{ 'membership.modal.cta'|trans }}

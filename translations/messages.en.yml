@@ -16595,6 +16595,7 @@ artists:
 native_app:
     # The native apps only (docs/features/mobile-apps/README.md): neutral texts where the web offers membership (D5)
     achievements_earned: "{1}You earned an achievement in this period. Achievements are a membership feature.|[0,Inf[You earned %count% achievements in this period. Achievements are a membership feature."
+    achievements_waiting: "{1}1 achievement is waiting for you. Achievements are a membership feature.|[0,Inf[%count% achievements are waiting for you. Achievements are a membership feature."
     membership:
         title: "Membership"
         active: "Your membership is active."

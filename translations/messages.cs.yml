@@ -16338,6 +16338,7 @@ artists:
 native_app:
     # The native apps only (docs/features/mobile-apps/README.md): neutral texts where the web offers membership (D5)
     achievements_earned: "{1}V tomto období máš nový úspěch. Úspěchy jsou součástí členství.|[2,4]V tomto období máš %count% nové úspěchy. Úspěchy jsou součástí členství.|[0,Inf[V tomto období máš %count% nových úspěchů. Úspěchy jsou součástí členství."
+    achievements_waiting: "{1}Čeká na tebe 1 úspěch. Úspěchy jsou součástí členství.|[2,4]Čekají na tebe %count% úspěchy. Úspěchy jsou součástí členství.|[0,Inf[Čeká na tebe %count% úspěchů. Úspěchy jsou součástí členství."
     membership:
         title: "Členství"
         active: "Tvoje členství je aktivní."

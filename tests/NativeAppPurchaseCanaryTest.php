@@ -466,6 +466,8 @@ final class NativeAppPurchaseCanaryTest extends WebTestCase
             $translator->trans('membership.choose_your_subscription', [], null, 'en'),
             $translator->trans('membership.modal.cta', [], null, 'en'),
             $translator->trans('badges.catalogue.become_member', [], null, 'en'),
+            $translator->trans('collections.membership_required.unlock_link', [], null, 'en'),
+            $translator->trans('free_trial.modal.button', ['%days%' => 10], null, 'en'),
             $translator->trans('menu.referral_program', [], null, 'en'),
             $translator->trans('referral.know_someone', [], null, 'en'),
             // Prices (6 EUR / 60 EUR a year, 150 / 1 500 CZK)

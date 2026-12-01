@@ -16331,6 +16331,7 @@ artists:
 native_app:
     # The native apps only (docs/features/mobile-apps/README.md): neutral texts where the web offers membership (D5)
     achievements_earned: "{1}Vous avez obtenu un succès sur cette période. Les succès font partie de l'adhésion.|[0,Inf[Vous avez obtenu %count% succès sur cette période. Les succès font partie de l'adhésion."
+    achievements_waiting: "{1}1 succès vous attend. Les succès font partie de l'adhésion.|[0,Inf[%count% succès vous attendent. Les succès font partie de l'adhésion."
     membership:
         title: "Adhésion"
         active: "Votre adhésion est active."

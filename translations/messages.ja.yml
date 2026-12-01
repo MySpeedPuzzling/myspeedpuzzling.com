@@ -16297,6 +16297,7 @@ artists:
 native_app:
     # The native apps only (docs/features/mobile-apps/README.md): neutral texts where the web offers membership (D5)
     achievements_earned: "{1}この期間に実績を1個獲得しました。実績はメンバーシップの機能です。|[0,Inf[この期間に実績を%count%個獲得しました。実績はメンバーシップの機能です。"
+    achievements_waiting: "{1}実績が1個あなたを待っています。実績はメンバーシップの機能です。|[0,Inf[実績が%count%個あなたを待っています。実績はメンバーシップの機能です。"
     membership:
         title: "メンバーシップ"
         active: "メンバーシップは有効です。"

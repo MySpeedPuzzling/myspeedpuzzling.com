@@ -16336,6 +16336,7 @@ artists:
 native_app:
     # The native apps only (docs/features/mobile-apps/README.md): neutral texts where the web offers membership (D5)
     achievements_earned: "{1}Conseguiste un logro en este periodo. Los logros forman parte de la membresía.|[0,Inf[Conseguiste %count% logros en este periodo. Los logros forman parte de la membresía."
+    achievements_waiting: "{1}Te espera 1 logro. Los logros forman parte de la membresía.|[0,Inf[Te esperan %count% logros. Los logros forman parte de la membresía."
     membership:
         title: "Membresía"
         active: "Tu membresía está activa."

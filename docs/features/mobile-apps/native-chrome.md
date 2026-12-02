@@ -237,9 +237,10 @@ outside the repo):
 - a real save from the form pushed off a puzzle page → the recap **replaces the form**, Back → the puzzle page (with
   the new time)
 - Send feedback (signed in) → the bottom-sheet modal; the textarea focused stays above the keyboard
-- after the review: something typed into the Add tab's form, then a re-tap of Add → the form loads fresh; the top bar
-  variants 1, 2 and 3 on Home, Puzzles and Profile. A save from the Add tab's root form was walked on Android only (the
-  same logic in `AddFlow.swift`)
+- after the review: something typed into the Add tab's root form, then a re-tap of Add → the form loads fresh; the top
+  bar variants 1, 2 and 3 on Home, Puzzles and Profile. **Not walked on iOS** after the review's add-flow change: a save
+  from the Add tab's root form, its "Add new time", a re-tap of Add while the recap shows (Android only; the same rules
+  in `AddFlow.swift`)
 
 **Android emulator** (Pixel, API 36, Debug build against the same server, 2026-12-02):
 
@@ -252,11 +253,14 @@ outside the repo):
 - the server unreachable at a cold start → "No connection" + "Try again"; back online, Try again loads the page
 - the add flow (after the review, Jan's call): a save from a form pushed off a puzzle page → the recap replaces the
   form, Back → the puzzle page; a save from the Add tab's root form → the recap is pushed (the root stays the form);
-  its "Add new time" → the root form again (no Back); something typed into it, then a re-tap of Add → the form loads
-  fresh, the typed text gone
+  its "Add new time" → the root form again, Brand, Puzzle and Time empty, no Back; a second save → recap, then a
+  re-tap of Add → the root form, empty, and Back leaves the app (no recap underneath); something typed into the root
+  form, then a re-tap of Add → the form loads fresh, the typed text gone (all on the build rebased on the links stream)
 - the top bar: variants 1, 2 and 3 on Home and Puzzles
 
 Not verified on a device yet: a real iPhone / Android phone; the `confirm()` texts in `ja`; one camera prompt for the
 scanner and the video option of a photo field (iOS); the live entry page's open-in-browser button (PHP-tested);
 haptics (simulators have none); the 15-minute reload and the Mercure reconnect; the visit-error beacon from a 500;
-the "please update" page in an app; the result-image share.
+the "please update" page in an app; the result-image share; a link or quick action into the tab already in front
+(Android fires the reselect listener - the Add tab starts over, then the link is routed, as Hotwire's own clear did
+before; iOS selects the tab without the delegate, no reset).

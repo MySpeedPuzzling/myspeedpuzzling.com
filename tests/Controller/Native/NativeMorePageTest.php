@@ -6,7 +6,6 @@ namespace SpeedPuzzling\Web\Tests\Controller\Native;
 
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\TestingLogin;
-use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\Routing\Exception\ExceptionInterface as RoutingException;
@@ -57,11 +56,10 @@ final class NativeMorePageTest extends WebTestCase
     public function testEveryMenuAndFooterLinkIsOnTheMorePage(): void
     {
         $browser = self::createClient();
+        $guest = $this->linkedRoutes($browser->request('GET', '/native/en/more', server: ['HTTP_USER_AGENT' => NativeChromeTest::ios('button')])->filter('[data-testid="native-more"]'));
+
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
         $signedIn = $this->linkedRoutes($browser->request('GET', '/native/en/more', server: ['HTTP_USER_AGENT' => NativeChromeTest::ios('button')])->filter('[data-testid="native-more"]'));
-
-        $guestBrowser = self::createClient();
-        $guest = $this->linkedRoutes($guestBrowser->request('GET', '/native/en/more', server: ['HTTP_USER_AGENT' => NativeChromeTest::ios('button')])->filter('[data-testid="native-more"]'));
 
         $onThePage = array_unique([...$signedIn, ...$guest]);
         $missing = [];

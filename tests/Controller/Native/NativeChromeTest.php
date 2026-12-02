@@ -133,7 +133,7 @@ final class NativeChromeTest extends WebTestCase
         self::assertSame(['search', 'notifications'], $this->buttons($browser->request('GET', '/en/hub', server: $app)));
         self::assertSame(['messages'], $this->buttons($browser->request('GET', '/en/puzzlers', server: $app)));
         self::assertSame(['share', 'more'], $this->buttons($browser->request('GET', '/en/player-profile/' . PlayerFixture::PLAYER_REGULAR, server: $app)));
-        self::assertSame([], $this->buttons($browser->request('GET', '/en/player-profile/' . PlayerFixture::PLAYER_PRIVATE, server: $app)), 'someone else\'s profile');
+        self::assertSame([], $this->buttons($browser->request('GET', '/en/player-profile/' . PlayerFixture::PLAYER_WITH_FAVORITES, server: $app)), 'someone else\'s profile');
     }
 
     /**

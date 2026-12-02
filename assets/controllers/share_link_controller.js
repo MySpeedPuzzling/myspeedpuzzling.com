@@ -1,5 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
-import { sendToNative } from '../native_bridge.js';
+import { hasNativeBridgeComponent, sendToNative } from '../native_bridge.js';
 
 /**
  * Shares a link (the player header's Share button and "Share profile" menu items): the system share sheet where the
@@ -22,7 +22,10 @@ export default class extends Controller {
     }
 
     async share(event) {
-        if (await sendToNative('share', 'share', { url: this.urlValue, title: this.titleValue })) {
+        // Decided synchronously: the web path below must still stop the click while it bubbles
+        if (hasNativeBridgeComponent('share')) {
+            await sendToNative('share', 'share', { url: this.urlValue, title: this.titleValue });
+
             return;
         }
 

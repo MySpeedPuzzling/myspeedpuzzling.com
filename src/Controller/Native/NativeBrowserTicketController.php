@@ -142,10 +142,17 @@ final class NativeBrowserTicketController extends AbstractController
             return null;
         }
 
+        // Matched as the browser will ask for it - a GET (this request is a POST, and the listed routes answer GET)
+        $context = $this->router->getContext();
+        $method = $context->getMethod();
+        $context->setMethod('GET');
+
         try {
             $match = $this->router->match(rawurldecode($path));
         } catch (RoutingException) {
             return null;
+        } finally {
+            $context->setMethod($method);
         }
 
         $route = $match['_canonical_route'] ?? $match['_route'] ?? null;

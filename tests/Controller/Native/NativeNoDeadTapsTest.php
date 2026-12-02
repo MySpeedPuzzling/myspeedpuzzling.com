@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Tests\Controller\Native;
 
 use SpeedPuzzling\Web\Controller\Native\NativeBrowserTicketController;
 use SpeedPuzzling\Web\Services\Native\NativePathConfiguration;
+use SpeedPuzzling\Web\Tests\DataFixtures\OfficialResultsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -21,6 +22,7 @@ final class NativeNoDeadTapsTest extends WebTestCase
     /** Turbo-less layouts that no app link reaches - route-less or outside the WebView (with the reason) */
     private const array TURBOLESS_WITHOUT_A_ROUTE_OF_THEIR_OWN = [
         'native/confirm_sign_in.html.twig' => 'the system browser\'s page of the social sign-in',
+        'native/browser_ticket_used.html.twig' => 'the system browser\'s page of a used one-time link (native_browser_ticket_open, listed)',
         'oauth2/consent.html.twig' => 'a third-party app\'s OAuth consent in that app\'s browser',
         'sandbox/gate.html.twig' => 'the sandbox gate before the site',
         'competition_display/not_found.html.twig' => 'answered by competition_display (listed)',
@@ -124,11 +126,66 @@ final class NativeNoDeadTapsTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertStringContainsString('attachment', (string) $systemBrowser->getResponse()->headers->get('Content-Disposition'));
         self::assertStringContainsString('no-store', (string) $systemBrowser->getResponse()->headers->get('Cache-Control'));
-        self::assertNull($systemBrowser->getCookieJar()->get('PHPSESSID'), 'the browser is never signed in');
+        self::assertSame([], $systemBrowser->getResponse()->headers->getCookies(), 'the browser is never signed in, nothing is set');
 
         // Once only
         $systemBrowser->request('GET', $ticketUrl, server: ['HTTP_USER_AGENT' => NativeChromeTest::WEB]);
         self::assertResponseStatusCodeSame(410);
+    }
+
+    public function testEveryListedPageCanGetATicket(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        $router = self::getContainer()->get(RouterInterface::class);
+        $tested = 0;
+
+        foreach ($router->getRouteCollection()->all() as $name => $route) {
+            $canonical = $route->getDefault('_canonical_route');
+            $canonical = is_string($canonical) ? $canonical : $name;
+
+            if (!in_array($canonical, [...NativePathConfiguration::EXTERNAL_ROUTES, ...NativePathConfiguration::DOWNLOAD_ROUTES], true)) {
+                continue;
+            }
+
+            // Every variable a value its requirement accepts - matching is all the ticket endpoint does with it
+            $path = (string) preg_replace_callback('/\{!?(\w+)[^}]*\}/', static function (array $variable) use ($route): string {
+                $requirement = $route->getRequirement($variable[1]) ?? '[^/]+';
+                $candidates = [explode('|', $requirement)[0], 'en', '00000000-0000-0000-0000-000000000000', str_repeat('1', 22), '1'];
+
+                foreach ($candidates as $candidate) {
+                    if (preg_match('#^(?:' . $requirement . ')$#', $candidate) === 1) {
+                        return $candidate;
+                    }
+                }
+
+                return 'x';
+            }, $route->getPath());
+            $this->askTicket($browser, $path, NativeChromeTest::ios());
+            self::assertResponseIsSuccessful("{$canonical} ({$path}) gets no ticket");
+            $tested++;
+        }
+
+        self::assertGreaterThan(10, $tested);
+    }
+
+    public function testTheLiveEntryPageOffersTheBrowserOnlyToAShellThatHasIt(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+        $page = '/en/live-results/' . OfficialResultsFixture::ROUND_GROUP_A;
+
+        $crawler = $browser->request('GET', $page, server: ['HTTP_USER_AGENT' => NativeChromeTest::ios('system-browser')]);
+        self::assertResponseIsSuccessful();
+        $messages = json_decode((string) $crawler->filter('[data-live-results-messages-value]')->attr('data-live-results-messages-value'), true, flags: JSON_THROW_ON_ERROR);
+        assert(is_array($messages));
+        self::assertSame('/native/browser/open?to=' . $page, $messages['openInBrowserUrl'] ?? null);
+
+        foreach ([NativeChromeTest::IOS_1_0_0, NativeChromeTest::WEB] as $userAgent) {
+            $browser->request('GET', $page, server: ['HTTP_USER_AGENT' => $userAgent]);
+            self::assertResponseIsSuccessful();
+            self::assertStringNotContainsString('openInBrowserUrl', (string) $browser->getResponse()->getContent());
+        }
     }
 
     public function testTheBrowserOpensOnlyPagesOfThisSite(): void

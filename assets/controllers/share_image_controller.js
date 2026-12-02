@@ -21,7 +21,9 @@ export default class extends Controller {
     }
 
     async shareImageAsset() {
-        if (await sendToNative('share', 'share', { imageUrl: this.imageUrlValue, title: this.titleValue })) {
+        if (hasNativeBridgeComponent('share')) {
+            await sendToNative('share', 'share', { imageUrl: this.imageUrlValue, title: this.titleValue });
+
             return;
         }
 

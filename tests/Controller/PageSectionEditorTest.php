@@ -129,7 +129,8 @@ final class PageSectionEditorTest extends WebTestCase
         foreach (PageSectionType::cases() as $type) {
             $crawler = $this->browser->request('GET', '/en/add-page-section?competition=' . self::OWN_EVENT . '&type=' . $type->value);
             $this->assertResponseIsSuccessful();
-            self::assertCount(1, $crawler->filter('form[method="post"] input[name="_token"]'), $type->value);
+            // The page's own form - the layout's modals (free trial) carry their own
+            self::assertCount(1, $crawler->filter('#main-content form[method="post"] input[name="_token"]'), $type->value);
         }
 
         $photo = $owner->uploadDirectory() . '0199a1b2-0000-7000-8000-000000000001.jpg';

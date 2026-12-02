@@ -887,7 +887,8 @@ final class ImportPairingScreensTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSame($addList, $editor->filter('[data-testid="import-flow-back-link"]')->attr('href'));
         self::assertStringContainsString('Back to “What will be added”', $editor->filter('[data-testid="import-flow-back-link"]')->text());
-        self::assertSame([$addList, $addList], $editor->filter('input[name="return"]')->each(static fn (Crawler $input): string => (string) $input->attr('value')));
+        // The page's own forms - the layout's members modal carries a free trial form with a return of its own
+        self::assertSame([$addList, $addList], $editor->filter('#main-content input[name="return"]')->each(static fn (Crawler $input): string => (string) $input->attr('value')));
 
         // Without one - or with one that is not a screen of this import - the way back is "Rows we could not read"
         $othersImport = Uuid::uuid7()->toString();
@@ -897,7 +898,7 @@ final class ImportPairingScreensTest extends WebTestCase
             self::assertResponseIsSuccessful();
             self::assertSame($base . '/to-fix', $editor->filter('[data-testid="import-flow-back-link"]')->attr('href'), (string) $hostile);
             self::assertStringContainsString('Rows we could not read', $editor->filter('[data-testid="import-flow-back-link"]')->text());
-            self::assertCount(0, $editor->filter('input[name="return"]'));
+            self::assertCount(0, $editor->filter('#main-content input[name="return"]'));
         }
 
         $token = $this->token($editor);

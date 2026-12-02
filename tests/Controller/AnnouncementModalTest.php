@@ -208,7 +208,8 @@ final class AnnouncementModalTest extends WebTestCase
 
         $crawler = $browser->request('GET', self::ORDINARY_PAGE);
 
-        self::assertCount(0, $crawler->filter(self::MODAL));
+        // The free trial offer may take the page (no waiting period since 2026-12-02) - just never the launch reveal
+        self::assertCount(0, $crawler->filter(self::MODAL . '[data-autoshow-modal-name-value="xp_launch_reveal"]'));
         self::assertSame(0, $this->impressions($browser, PlayerFixture::PLAYER_REGULAR, 'xp_launch_reveal'));
     }
 

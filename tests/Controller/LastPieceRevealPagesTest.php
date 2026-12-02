@@ -185,7 +185,8 @@ final class LastPieceRevealPagesTest extends WebTestCase
         self::assertCount(0, $crawler->filter('.lpr-stage'), 'Not the same moment again');
         self::assertSame('Level 7, and counting', trim($crawler->filter('h1')->text()));
         self::assertCount(1, $crawler->filter('svg.xpl-medallion'));
-        self::assertCount(1, $crawler->filter('a[href="/en/membership"].btn-outline-primary'));
+        // The page's own link - the layout's members modal has one of its own for a player who can start the free trial
+        self::assertCount(1, $crawler->filter('#main-content a[href="/en/membership"].btn-outline-primary'));
     }
 
     public function testWithoutAchievementsTheLevelIsRevealedWithATap(): void

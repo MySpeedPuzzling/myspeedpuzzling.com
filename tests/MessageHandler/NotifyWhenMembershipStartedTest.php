@@ -41,6 +41,23 @@ final class NotifyWhenMembershipStartedTest extends TestCase
         self::assertSame('24.12.2026', $email->getContext()['membershipExpiresAt']);
     }
 
+    public function testAGrantThatHasEndedAlreadyIsNoNews(): void
+    {
+        $membership = new Membership(Uuid::uuid7(), $this->player(), new DateTimeImmutable('2026-09-20'), grantedUntil: new DateTimeImmutable('2025-01-31'));
+
+        $mailer = $this->createMock(MailerInterface::class);
+        $mailer->expects(self::never())->method('send');
+
+        $membershipRepository = $this->createStub(MembershipRepository::class);
+        $membershipRepository->method('get')->willReturn($membership);
+
+        $playerAccountEmail = $this->createStub(PlayerAccountEmail::class);
+        $playerAccountEmail->method('ofPlayer')->willReturn('test@example.com');
+
+        $handler = new NotifyWhenMembershipStarted($membershipRepository, $mailer, $this->createStub(TranslatorInterface::class), $playerAccountEmail);
+        $handler(new MembershipStarted($membership->id));
+    }
+
     public function testSubscriptionEmailIsUntouched(): void
     {
         $membership = new Membership(Uuid::uuid7(), $this->player(), new DateTimeImmutable('2026-09-20'), 'sub_123', new DateTimeImmutable('2026-10-20'));

@@ -62,6 +62,15 @@ readonly final class NotifyWhenMembershipStarted
             return;
         }
 
+        // A grant that had ended before it started (a store review account in the "expired" state) is no news
+        if (
+            $membership->billingPeriodEndsAt === null
+            && $membership->grantedUntil !== null
+            && $membership->grantedUntil <= $membership->createdAt
+        ) {
+            return;
+        }
+
         if ($membership->billingPeriodEndsAt === null) {
             $subject = $this->translator->trans(
                 'membership_granted.subject',

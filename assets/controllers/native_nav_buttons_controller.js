@@ -33,6 +33,7 @@ export default class extends BridgeComponent {
 
         this.send('connect', {
             layout: this.layoutValue,
+            title: document.title,
             searchPlaceholder: this.searchPlaceholderValue,
             buttons,
         }, (message) => this.tapped(message.data.id));

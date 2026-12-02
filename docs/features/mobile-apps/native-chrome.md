@@ -43,7 +43,7 @@ Every message the web sends carries `metadata.url` (the bridge library adds it).
 | Component | Web controller | Event (web → native) | Data | Reply (native → web) |
 |---|---|---|---|---|
 | `auth-state` | `native_auth_state_controller.js` (in `base.html.twig`) | `connect` | `{signedIn: bool}` | none |
-| `button` | `native_nav_buttons_controller.js` (`native/_nav_buttons.html.twig`, every page) | `connect` | `{layout: standard\|search\|large-title, searchPlaceholder, buttons: [{id, title, side: left\|center\|right, style: icon\|avatar\|search-field, iosImage: SF Symbol\|null, androidImage: name\|null, imageUrl: the avatar's picture\|null, initials}]}` (an empty list clears the bar) | `connect` → `{id}` of the tapped button |
+| `button` | `native_nav_buttons_controller.js` (`native/_nav_buttons.html.twig`, every page) | `connect` | `{layout: standard\|search\|large-title, title, searchPlaceholder, buttons: [{id, title, side: left\|center\|right, style: icon\|avatar\|search-field, iosImage: SF Symbol\|null, androidImage: name\|null, imageUrl: the avatar's picture\|null, initials}]}` (an empty list clears the bar) | `connect` → `{id}` of the tapped button |
 | `system-browser` | none (its presence is the signal) | - | - | - |
 | `share` | `native_bridge.js` `sendToNative()` (share_link / share_image controllers) | `share` | `{url?, title?, imageUrl?}` - `imageUrl` a path of this site | none |
 | `haptic` | `assets/haptics.js` `haptic(kind)` | `feedback` | `{kind: success\|warning\|error\|light\|selection}` | none |

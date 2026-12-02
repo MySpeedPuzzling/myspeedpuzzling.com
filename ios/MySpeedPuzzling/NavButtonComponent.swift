@@ -35,12 +35,23 @@ final class NavButtonComponent: BridgeComponent {
         addedTitleView = nil
 
         let layout = data.layout ?? "standard"
-        item.largeTitleDisplayMode = layout == "large-title" ? .always : .never
+
+        var left = data.buttons.filter { $0.side == "left" }.map(barItem)
+
+        // A large title on the left (the bar's own large titles do not show above a WebView laid out under the bar):
+        // the page's title as the leading item, nothing in the middle
         if layout == "large-title" {
-            viewController.navigationController?.navigationBar.prefersLargeTitles = true
+            let label = UILabel()
+            label.text = data.title ?? viewController.title ?? item.title
+            label.font = .systemFont(ofSize: 26, weight: .bold)
+            label.textColor = .label
+            label.accessibilityTraits = .header
+            left.insert(UIBarButtonItem(customView: label), at: 0)
+            let empty = UIView()
+            item.titleView = empty
+            addedTitleView = empty
         }
 
-        let left = data.buttons.filter { $0.side == "left" }.map(barItem)
         // UIKit lays rightBarButtonItems out from the right edge: the page's last button sits at the far right
         let right = Array(data.buttons.filter { $0.side == "right" }.map(barItem).reversed())
         added = left + right
@@ -92,6 +103,7 @@ final class NavButtonComponent: BridgeComponent {
 
     struct ConnectData: Decodable {
         let layout: String?
+        let title: String?
         let searchPlaceholder: String?
         let buttons: [Button]
     }

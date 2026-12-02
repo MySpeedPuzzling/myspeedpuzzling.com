@@ -315,6 +315,54 @@ two strongest English phrases ("jigsaw puzzle tracker", "puzzle tracker" - Apple
 The Play full description equals the App Store description and opens with the locale's core phrase (Google indexes
 it; Apple does not, so it is written for people first). Revisit after 30 days with the consoles' search-term data.
 
+## 14. Round 2 (2026-12-02): tone, subtitles, the "largest" claim
+
+Jan's tone decision (binding, storyboard.md "Tone"): **track first, self-improvement as the angle** (progress, personal
+best, compare with others), rankings never lead. What changed in the fields of §13 and why:
+
+| Field | Before | Now (EN; all locales in the metadata folders) | Why |
+|---|---|---|---|
+| App Store subtitle | Speed Puzzling Times & Ranking | **Track Speed Puzzling Times** | "Track" is the must-have word; keeps the indexed phrase "speed puzzling"; "ranking" moved to the keyword field (Apple indexes both, [S3]) |
+| Keywords (en-US) | …catalog, barcode… | …ranking, progress… | the words the subtitle dropped plus the self-improvement angle; same byte budget |
+| Promotional text | time, log, compare | track, get faster, compare + "590,000+ solve times: the largest public database of jigsaw puzzle times" | not indexed [S1]; Apple suggests accolades go in promo text or the end of the description [R1] |
+| Description opening | tracker and timer for speed puzzling | track, see how much faster you get, beat your personal best, compare; then the verifiable claim with its numbers | the first sentence matters most [S4]; Google indexes it [S39] |
+| Description | - | **Membership** section naming the members-only features | Apple 2.3.2: say which featured items need a purchase; the apps sell the membership (V1-PLAN WP10) |
+| Play short description | …solve times, rankings, events… | Speed puzzling tracker & timer: log jigsaw times, see progress, compare, events | track/progress first |
+
+**"Ultimate puzzling hub" / "Your puzzling home"** (Jan's ideas): neither store bans "ultimate" by name, but Apple's
+product page guidance says to avoid generic subtitle phrases such as "world's best app" [R1] and Play's metadata policy
+bans "deceptive claims like 'best game ever'" [S18] - "ultimate" is the same kind of unverifiable hype and adds no
+search value. "Your puzzling home" is allowed everywhere but says nothing a searcher types. Neither is used in the
+indexed fields; "Your puzzling home" could work as a promo-text or social line if Jan likes it.
+
+**What we are verifiably the biggest at** (competitor check 2026-12-02): our homepage counts 593,171 recorded solve
+times, 12,753 puzzlers, 46,652 puzzles. No competitor publishes a count of solve times or users: Hey Puzzlers lists a
+70,978-puzzle catalogue but has 9 App Store ratings [R2]; Puzzle Tracker 690 iOS ratings, no counts [R3]; IPDb "nearly
+30000 records", no times [R4]; speedpuzzling.com and USAJPA publish no member counts. So:
+- **Safe:** "the largest public database of jigsaw puzzle solve times" - always next to its number.
+- **Risky (not used):** "world's biggest speed puzzling community" - Facebook groups and national associations publish
+  no sizes, so it cannot be shown.
+- **False (never):** the largest catalogue (Hey Puzzlers lists more puzzles).
+
+Where a superlative may go: Google Play bans ranking/promotion claims in the title, icon and developer name, and
+"Best/#1/Top/New" in the short description; screenshots and the feature graphic must not suggest "performance,
+ranking, accolades or awards" [S18][S19]. Apple bans "unverifiable product claims" in the subtitle (2.3.7) and in
+creative assets (2.3.14) [S5]. So the claim lives in the long descriptions and Apple's promotional text only (the
+checker enforces it); captions show only the number ("590,000+ solve times"). Under EU consumer law a factual
+superlative must be provable on request (UCPD art. 12) - `refresh_numbers.py` keeps the numbers true, and the claim
+should be dropped if a competitor ever publishes a bigger count. Note: the descriptions say "world's largest"; the
+research recommended the narrower "largest public" - Jan's call.
+
+**Frame count:** 8 on both stores. Nearly half of the visitors see only the first two screenshots and 7 % reach the
+fifth (SplitMetrics 2024, ~3,500 tests [R5]); Play allows 8 [S19]; Apple 10 [S6]. Eight distinct frames, the story in
+the first three (track → progress → compare).
+
+- [R1] Apple, Creating your product page and Asset best practices (fetched 2026-12-02): https://developer.apple.com/app-store/product-page/ · https://developer.apple.com/app-store/asset-best-practices/
+- [R2] Hey Puzzlers on the App Store: https://apps.apple.com/us/app/hey-puzzlers/id6742631904
+- [R3] Puzzle Tracker on the App Store: https://apps.apple.com/us/app/puzzle-tracker/id1561473799
+- [R4] About IPDb: https://ipdb.tawk.help/article/about-ipdb
+- [R5] SplitMetrics benchmarks via PocketGamer.biz (2024-08-22): http://www.pocketgamer.biz/research-finds-that-app-icon-optimization-can-boost-user-numbers-by-up-to-25/
+
 ## Sources
 
 **Apple** (fetched 2026-12-02)

@@ -33,13 +33,18 @@ jobs:
         runs-on: macos-26
         steps:
             -   uses: actions/checkout@v7
-            # The newest installed Xcode, at least 27: App Store Connect wants the iOS 27 SDK (ITMS-90725, mandatory
+            # The newest installed Xcode, preferably 27+: App Store Connect wants the iOS 27 SDK (ITMS-90725, mandatory
             # from April 2027) and the runner image's default can lag behind
             -   name: Select Xcode
                 run: |
                     ls -d /Applications/Xcode*.app
                     xcode=$(ls -d /Applications/Xcode_2[7-9]*.app 2>/dev/null | sort -V | tail -1)
-                    test -n "$xcode" || { echo "::error::No Xcode 27+ on this runner image"; exit 1; }
+                    if [ -z "$xcode" ]; then
+                        # Until GitHub ships Xcode 27 on its images: the newest there is, with a warning (uploads with
+                        # an older SDK are accepted until April 2027 - docs/TODO.md "Mobile apps")
+                        xcode=$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)
+                        echo "::warning::No Xcode 27+ on this runner image, using $xcode (iOS 27 SDK required from April 2027)"
+                    fi
                     sudo xcode-select -s "$xcode/Contents/Developer"
                     xcodebuild -version
             -   name: Xcode project from project.yml
@@ -72,13 +77,18 @@ jobs:
         runs-on: macos-26
         steps:
             -   uses: actions/checkout@v7
-            # The newest installed Xcode, at least 27: App Store Connect wants the iOS 27 SDK (ITMS-90725, mandatory
+            # The newest installed Xcode, preferably 27+: App Store Connect wants the iOS 27 SDK (ITMS-90725, mandatory
             # from April 2027) and the runner image's default can lag behind
             -   name: Select Xcode
                 run: |
                     ls -d /Applications/Xcode*.app
                     xcode=$(ls -d /Applications/Xcode_2[7-9]*.app 2>/dev/null | sort -V | tail -1)
-                    test -n "$xcode" || { echo "::error::No Xcode 27+ on this runner image"; exit 1; }
+                    if [ -z "$xcode" ]; then
+                        # Until GitHub ships Xcode 27 on its images: the newest there is, with a warning (uploads with
+                        # an older SDK are accepted until April 2027 - docs/TODO.md "Mobile apps")
+                        xcode=$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)
+                        echo "::warning::No Xcode 27+ on this runner image, using $xcode (iOS 27 SDK required from April 2027)"
+                    fi
                     sudo xcode-select -s "$xcode/Contents/Developer"
                     xcodebuild -version
             -   name: Xcode project from project.yml

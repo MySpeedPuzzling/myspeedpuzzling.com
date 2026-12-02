@@ -4,6 +4,12 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## Mobile apps (`docs/features/mobile-apps/README.md`, 2026-12-02)
+
+- [ ] iOS CI on Xcode 27+: GitHub's `macos-26` image has no Xcode 27 yet, so `ios.yml` falls back to the newest Xcode
+      26.x with a warning. Apple refuses uploads built with an older SDK than iOS 27 from **April 2027** (ITMS-90725).
+      Switch the runner label (`macos-27`) or install Xcode 27 in the job before March 2027
+
 ## Artists (`docs/features/artists/README.md`, P1 2026-12-01)
 
 - [ ] Re-measure the artist tier of the puzzle text search (`PuzzleTextSearch::artistTest()`, docs/features/artists/README.md

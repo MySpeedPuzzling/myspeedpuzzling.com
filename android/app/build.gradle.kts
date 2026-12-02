@@ -89,7 +89,15 @@ android {
             manifestPlaceholders["linkHost"] = debugLinkHost
         }
         release {
-            isMinifyEnabled = false
+            // R8: shrink, optimise and obfuscate (Play "DEX code optimisation"). Keep rules: proguard-rules.pro; the
+            // mapping (app/build/outputs/mapping/release/mapping.txt) goes into the bundle and to Play with every
+            // upload - without it Play's crash stack traces are unreadable (docs/features/mobile-apps/releasing.md)
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            // The bundle carries native code (androidx.datastore's libdatastore_shared_counter.so): its symbol table goes
+            // into the bundle's metadata, so Play stops asking for native debug symbols
+            ndk { debugSymbolLevel = "SYMBOL_TABLE" }
             buildConfigField("String", "BASE_URL", "\"$releaseBaseUrl\"")
             buildConfigField("String", "LINK_HOST", "\"$releaseLinkHost\"")
             manifestPlaceholders["linkHost"] = releaseLinkHost

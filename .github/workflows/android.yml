@@ -45,12 +45,25 @@ jobs:
                     java-version: '21'
             -   uses: gradle/actions/setup-gradle@v6
             -   run: ./gradlew --no-daemon assembleDebug testDebugUnitTest lintDebug
+            # The release build runs R8 (minify + resource shrinking): a missing keep rule fails here, not first at the
+            # Play upload. Unsigned - no secrets on pull requests
+            -   run: ./gradlew --no-daemon bundleRelease assembleRelease
+            # Play reads both from the bundle's metadata: the R8 mapping (readable crash traces) and the native symbol
+            # tables (ndk.debugSymbolLevel - needs the runner's NDK)
+            -   name: Bundle carries the R8 mapping and native symbols
+                run: |
+                    unzip -l app/build/outputs/bundle/release/app-release.aab > "$RUNNER_TEMP/aab.txt"
+                    grep 'BUNDLE-METADATA/com.android.tools.build.obfuscation/' "$RUNNER_TEMP/aab.txt" \
+                        || { echo "::error::app-release.aab carries no R8 mapping"; exit 1; }
+                    grep 'BUNDLE-METADATA/com.android.tools.build.debugsymbols/' "$RUNNER_TEMP/aab.txt" \
+                        || echo "::warning::app-release.aab carries no native debug symbols (NDK missing on the runner?)"
             -   if: always()
                 uses: actions/upload-artifact@v7
                 with:
                     name: android-debug
                     path: |
                         android/app/build/outputs/apk/debug/*.apk
+                        android/app/build/outputs/mapping/release/mapping.txt
                         android/app/build/reports/
                     retention-days: 7
 
@@ -93,10 +106,14 @@ jobs:
                     # versionCode must grow with every upload: the run number does
                     RUN_NUMBER: ${{ github.run_number }}
                 run: ./gradlew --no-daemon bundleRelease -Pmsp.versionCode=$((1000 + RUN_NUMBER))
+            # The mapping retraces Play's crash and ANR stack traces (R8 renames classes); keep it next to the bundle -
+            # the bundle also carries it in BUNDLE-METADATA, and the upload below sends it explicitly for this versionCode
             -   uses: actions/upload-artifact@v7
                 with:
                     name: android-release-bundle
-                    path: android/app/build/outputs/bundle/release/app-release.aab
+                    path: |
+                        android/app/build/outputs/bundle/release/app-release.aab
+                        android/app/build/outputs/mapping/release/mapping.txt
                     retention-days: 30
             # Pinned to a commit (v1.1.5, the commit tag v1 pointed to on 2026-12-02): this action receives the Play
             # service account key, which can publish the app - a moved tag must not change what runs with it
@@ -105,6 +122,7 @@ jobs:
                     serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
                     packageName: com.myspeedpuzzling.app
                     releaseFiles: android/app/build/outputs/bundle/release/app-release.aab
+                    mappingFile: android/app/build/outputs/mapping/release/mapping.txt
                     track: ${{ inputs.track }}
                     status: ${{ inputs.status }}
             -   if: always()

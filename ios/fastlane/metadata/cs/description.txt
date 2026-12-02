@@ -1,7 +1,7 @@
 MySpeedPuzzling je aplikace pro skládání puzzle na čas, tedy speed puzzling. Měř si časy stopkami, měj všechna složená puzzle na jednom místě a porovnej se s více než 12 000 puzzlery z celého světa.
 
 Měř a zapisuj každé puzzle
-• Stopky přímo v aplikaci, nebo zapiš čas změřený po svém
+• Stopky přímo v aplikaci, nebo zapiš čas, který máš změřený jinak
 • Sám, ve dvojici nebo v týmu
 • Přidej fotku složeného puzzle
 • Označ první pokusy a sleduj, jak se zrychluješ

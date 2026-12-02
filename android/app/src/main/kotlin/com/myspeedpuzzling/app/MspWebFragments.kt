@@ -12,6 +12,11 @@ import dev.hotwire.navigation.fragments.HotwireWebFragment
  */
 @HotwireDestinationDeepLink(uri = "hotwire://fragment/web")
 class MspWebFragment : HotwireWebFragment() {
+    // The top bar shows no title text (Jan 2026-12-02 - the page's <h1> is the title): Hotwire would write the page
+    // title into the toolbar after every visit, also behind a sheet. NavButtonComponent sets a title itself where a
+    // page still asks for one (an older layout).
+    override fun shouldObserveTitleChanges() = false
+
     override fun createErrorView(error: VisitError): View =
         ErrorScreen.create(layoutInflater, error) { refresh(displayProgress = true) }
 

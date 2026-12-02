@@ -78,6 +78,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
             SocialSignInHttpsCapability.self,
             AuthStateComponent.self,
             NavButtonComponent.self,
+            TopBarCapability.self,
             SystemBrowserComponent.self,
             ShareComponent.self,
             HapticComponent.self,

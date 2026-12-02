@@ -240,6 +240,19 @@ class MainActivity : HotwireActivity() {
         }
     }
 
+    /** The top bar's logo goes Home (TopBar.kt): a tab by its name, as a tap on it would */
+    fun selectTabNamed(name: String) {
+        val index = tabs.indexOfFirst { it.configuration.name == name }
+        if (index >= 0) bottomNavigationController.selectTab(index)
+    }
+
+    /** The Profile tab's icon = the signed-in player's picture (TopBar.kt ProfileTabAvatar) */
+    fun showProfileAvatar(signedIn: Boolean, avatarUrl: String?, initials: String?) {
+        val index = tabs.indexOfFirst { it.configuration.name == "profile" }
+        if (index < 0) return
+        ProfileTabAvatar.apply(this, findViewById(R.id.bottom_nav), index, signedIn, avatarUrl, initials)
+    }
+
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putInt(SELECTED_TAB, tabs.indexOf(bottomNavigationController.currentTab))

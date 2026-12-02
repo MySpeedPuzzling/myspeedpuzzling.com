@@ -30,7 +30,22 @@ class AuthStateComponent(
             return
         }
 
+        // The Profile tab's icon (shells with the top bar) - never a reason to start the tabs over
+        val activity = delegate.destination.fragment.activity as? MainActivity
+        try {
+            val json = JSONObject(message.jsonData)
+            val initials = if (json.isNull("initials")) null else json.optString("initials").ifEmpty { null }
+            val avatar = if (json.isNull("avatar")) null else json.optString("avatar").ifEmpty { null }
+            // A server without the top bar sends no picture data: leave the icon alone
+            if (!signedIn || initials != null) activity?.showProfileAvatar(signedIn, avatar, initials)
+        } catch (e: JSONException) {
+            // keep the icon
+        }
+
         if (AuthStateTracker.record(signedIn, account)) {
+            // The WebView writes its cookies to disk on its own schedule: an app closed right after signing in came
+            // back signed out (seen on the emulator) - store the new session now
+            android.webkit.CookieManager.getInstance().flush()
             (delegate.destination.fragment.activity as? MainActivity)?.startOtherTabsOver()
         }
     }

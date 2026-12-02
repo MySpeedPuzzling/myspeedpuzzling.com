@@ -28,6 +28,47 @@ html.native-app {
         -webkit-touch-callout: none;
     }
 
+    // The menu sheet's "Your account" (native/more.html.twig): the web dropdown's own items (_account_menu_items) drawn
+    // as the page's list rows
+    .native-account-menu {
+        border: 1px solid var(--bs-border-color);
+        border-radius: var(--bs-border-radius);
+        overflow: hidden;
+
+        > li + li {
+            border-top: 1px solid var(--bs-border-color);
+        }
+
+        .dropdown-item {
+            display: flex;
+            align-items: center;
+            gap: .75rem;
+            padding: .875rem 1rem;
+            white-space: normal;
+
+            > .bi {
+                font-size: 1.25rem;
+                color: var(--bs-primary);
+                margin: 0 !important;
+            }
+
+            &.active {
+                color: inherit;
+                background: var(--bs-tertiary-bg);
+            }
+        }
+
+        .dropdown-divider {
+            display: none;
+        }
+
+        > li:has(> .dropdown-divider) {
+            border-top: 0;
+            height: .5rem;
+            background: var(--bs-tertiary-bg);
+        }
+    }
+
     // Bootstrap modals as bottom sheets on a phone: full width, rounded top, above the home indicator
     @media (max-width: 575.98px) {
         .modal-dialog:not(.modal-fullscreen):not(.modal-dialog-scrollable) {

@@ -49,9 +49,17 @@ final readonly class NativePathConfiguration
     ];
 
     /**
+     * The top bar's menu (☰, shells advertising `top-bar`): the More page as a sheet - under its own URL, so /more
+     * stays a pushed page for older builds.
+     */
+    public const array MENU_SHEET_ROUTES = [
+        'native_menu',
+    ];
+
+    /**
      * Every page shown as a modal (base.html.twig renders them without the web header in the apps).
      */
-    public const array ALL_MODAL_ROUTES = [...self::MODAL_ROUTES, ...self::MODAL_READING_ROUTES];
+    public const array ALL_MODAL_ROUTES = [...self::MODAL_ROUTES, ...self::MODAL_READING_ROUTES, ...self::MENU_SHEET_ROUTES];
 
     /**
      * Pages where pulling down would throw away what the player is typing or timing.
@@ -165,7 +173,9 @@ final readonly class NativePathConfiguration
             'rules' => [
                 ['patterns' => ['.*'], 'properties' => $default],
                 ['patterns' => $this->patternsFor(self::NO_PULL_TO_REFRESH_ROUTES), 'properties' => ['pull_to_refresh_enabled' => false]],
-                ['patterns' => $this->patternsFor(self::ALL_MODAL_ROUTES), 'properties' => $modal],
+                ['patterns' => $this->patternsFor([...self::MODAL_ROUTES, ...self::MODAL_READING_ROUTES]), 'properties' => $modal],
+                // The menu sheet's whole path only - its static prefix is /native, every app page
+                ['patterns' => $this->exactPatternsFor(self::MENU_SHEET_ROUTES), 'properties' => $modal],
                 ['patterns' => $this->patternsFor(self::REPLACE_ROOT_ROUTES), 'properties' => ['presentation' => 'replace_root']],
                 ['patterns' => $this->exactPatternsFor(self::FORM_RESULT_ROUTES), 'properties' => ['form_result' => true]],
                 ['patterns' => $this->patternsFor(self::ADD_FORM_ROUTES), 'properties' => ['add_form' => true]],

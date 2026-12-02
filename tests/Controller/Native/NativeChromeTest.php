@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Tests\Controller\Native;
 
 use SpeedPuzzling\Web\EventSubscriber\NativeAppMinimumVersionSubscriber;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
@@ -139,6 +140,44 @@ final class NativeChromeTest extends WebTestCase
         self::assertSame(['account', 'messages'], $this->buttons($browser->request('GET', '/en/puzzlers', server: $app)));
         self::assertSame(['account', 'share'], $this->buttons($browser->request('GET', '/en/player-profile/' . PlayerFixture::PLAYER_REGULAR, server: $app)));
         self::assertSame([], $this->buttons($browser->request('GET', '/en/player-profile/' . PlayerFixture::PLAYER_WITH_FAVORITES, server: $app)), 'someone else\'s profile');
+    }
+
+    /**
+     * The top bar of Jan's decision (2026-12-02) for shells advertising `top-bar`: no title text anywhere; on the five
+     * tab roots the logo (to Home, natively), Search, Messages + Notifications (signed in) or Sign in (a guest), and
+     * the menu ☰ rightmost - the More page as a sheet. Every other page: Back only.
+     */
+    public function testTheTopBarOfShellsThatAdvertiseIt(): void
+    {
+        $browser = self::createClient();
+        $app = ['HTTP_USER_AGENT' => self::android('button', 'auth-state', 'top-bar')];
+
+        foreach (['/native/en/welcome', '/en/puzzle', '/en/puzzlers', '/native/en/sign-in/add', '/native/en/sign-in/profile'] as $tabRoot) {
+            $crawler = $browser->request('GET', $tabRoot, server: $app);
+            self::assertSame(['home', 'search', 'account', 'menu'], $this->buttons($crawler), $tabRoot . ' (guest)');
+            self::assertSame('no-title', $crawler->filter('[data-testid="native-nav-buttons"]')->attr('data-native-nav-buttons-layout-value'), $tabRoot);
+            self::assertSame('home', $crawler->filter('[data-id="home"]')->attr('data-tab'));
+            self::assertSame('logo', $crawler->filter('[data-id="home"]')->attr('data-style'));
+            self::assertStringEndsWith('/native/en/menu', (string) $crawler->filter('[data-id="menu"]')->attr('href'));
+        }
+
+        $faq = $browser->request('GET', '/en/faq', server: $app);
+        self::assertSame([], $this->buttons($faq), 'a pushed page: Back only');
+        self::assertSame('no-title', $faq->filter('[data-testid="native-nav-buttons"]')->attr('data-native-nav-buttons-layout-value'));
+
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        foreach (['/en/hub', '/en/puzzle', '/en/puzzlers', '/en/player-profile/' . PlayerFixture::PLAYER_REGULAR, '/en/puzzle-add'] as $tabRoot) {
+            $crawler = $browser->request('GET', $tabRoot, server: $app);
+            self::assertSame(['home', 'search', 'messages', 'notifications', 'menu'], $this->buttons($crawler), $tabRoot);
+        }
+        self::assertSame([], $this->buttons($browser->request('GET', '/en/player-profile/' . PlayerFixture::PLAYER_WITH_FAVORITES, server: $app)), 'someone else\'s profile');
+        self::assertSame([], $this->buttons($browser->request('GET', '/en/puzzle-add/' . PuzzleFixture::PUZZLE_500_01, server: $app)), 'a form for one puzzle is pushed');
+
+        // The Profile tab's icon: the player's initial (and picture) through auth-state - only for such a shell
+        $hub = $browser->request('GET', '/en/hub', server: $app);
+        self::assertSame('J', $hub->filter('[data-controller="native-auth-state"]')->attr('data-native-auth-state-initials-value'));
+        $old = $browser->request('GET', '/en/hub', server: ['HTTP_USER_AGENT' => self::android('button', 'auth-state')]);
+        self::assertNull($old->filter('[data-controller="native-auth-state"]')->attr('data-native-auth-state-initials-value'));
     }
 
     public function testTheOtherTopBarLayoutsAreOneSwitchAway(): void

@@ -7,8 +7,10 @@ import UIKit
 /// list, an empty one too, so a screen never keeps an older page's buttons. Only what this component added is ever
 /// removed - the Done button of a modal and the Back button stay (`leftItemsSupplementBackButton`).
 ///
-/// Layouts: `standard` (avatar left, title in the middle, actions right), `search` (a search field fills the middle),
-/// `large-title` (a large title, every action right with the avatar last). The server picks one.
+/// Layouts: `no-title` (the top bar of shells advertising `top-bar`, TopBar.swift: no title text - the page's <h1> is
+/// the title; the middle keeps the page title for VoiceOver), `standard` (avatar left, title in the middle, actions
+/// right), `search` (a search field fills the middle), `large-title` (a large title, every action right with the avatar
+/// last). The server picks one. A button with `tab` switches to that tab itself; style `logo` is the bundled logo.
 final class NavButtonComponent: BridgeComponent {
     override class var name: String { "button" }
 
@@ -52,6 +54,16 @@ final class NavButtonComponent: BridgeComponent {
             addedTitleView = empty
         }
 
+        // No title text: an empty middle that still names the screen for VoiceOver
+        if layout == "no-title" {
+            let middle = UIView(frame: CGRect(x: 0, y: 0, width: 1, height: 1))
+            middle.isAccessibilityElement = true
+            middle.accessibilityLabel = data.title ?? viewController.title ?? item.title
+            middle.accessibilityTraits = .header
+            item.titleView = middle
+            addedTitleView = middle
+        }
+
         // UIKit lays rightBarButtonItems out from the right edge: the page's last button sits at the far right
         let right = Array(data.buttons.filter { $0.side == "right" }.map(barItem).reversed())
         added = left + right
@@ -72,16 +84,27 @@ final class NavButtonComponent: BridgeComponent {
     }
 
     @MainActor private func barItem(_ button: Button) -> UIBarButtonItem {
+        if button.style == "logo", let logo = UIImage(named: "BarLogo") {
+            let logoButton = UIButton(type: .custom)
+            logoButton.setImage(logo.withRenderingMode(.alwaysOriginal), for: .normal)
+            logoButton.translatesAutoresizingMaskIntoConstraints = false
+            logoButton.widthAnchor.constraint(equalToConstant: 32).isActive = true
+            logoButton.heightAnchor.constraint(equalToConstant: 28).isActive = true
+            logoButton.accessibilityLabel = button.title
+            logoButton.addAction(UIAction { [weak self] _ in self?.tapped(button) }, for: .touchUpInside)
+            return UIBarButtonItem(customView: logoButton)
+        }
+
         if button.style == "avatar", button.imageUrl != nil || button.initials != nil {
             let avatar = AvatarButton(imageURL: button.imageUrl, initials: button.initials ?? "?") { [weak self] in
-                self?.tapped(button.id)
+                self?.tapped(button)
             }
             avatar.accessibilityLabel = button.title
             return UIBarButtonItem(customView: avatar)
         }
 
         let action = UIAction { [weak self] _ in
-            self?.tapped(button.id)
+            self?.tapped(button)
         }
 
         let barItem: UIBarButtonItem
@@ -93,6 +116,15 @@ final class NavButtonComponent: BridgeComponent {
         barItem.accessibilityLabel = button.title
 
         return barItem
+    }
+
+    /// A button naming a tab switches to it natively (the logo → Home); every other one the page handles
+    @MainActor private func tapped(_ button: Button) {
+        if let tab = button.tab, let controller = (delegate?.destination as? UIViewController)?.tabBarController as? HotwireTabBarController {
+            controller.selectTab(named: tab)
+            return
+        }
+        tapped(button.id)
     }
 
     private func tapped(_ id: String) {
@@ -116,6 +148,7 @@ final class NavButtonComponent: BridgeComponent {
         let iosImage: String?
         let imageUrl: String?
         let initials: String?
+        let tab: String?
     }
 
     struct Tap: Encodable {
@@ -166,7 +199,7 @@ final class AvatarButton: UIButton {
         fatalError("init(coder:) has not been implemented")
     }
 
-    private static func isOwnHost(_ url: URL) -> Bool {
+    static func isOwnHost(_ url: URL) -> Bool {
         guard let host = url.host, let ownHost = Environment.baseURL.host, ["https", "http"].contains(url.scheme) else { return false }
         let site = ownHost.split(separator: ".").suffix(2).joined(separator: ".")
         return host == ownHost || host == site || host.hasSuffix("." + site)

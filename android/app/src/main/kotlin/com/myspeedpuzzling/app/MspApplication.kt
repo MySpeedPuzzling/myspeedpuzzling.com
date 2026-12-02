@@ -39,6 +39,7 @@ class MspApplication : Application() {
             BridgeComponentFactory("social-sign-in", ::SocialSignInComponent),
             BridgeComponentFactory("auth-state", ::AuthStateComponent),
             BridgeComponentFactory("button", ::NavButtonComponent),
+            BridgeComponentFactory("top-bar", ::TopBarCapability), // = TopBarCapability.NAME
             BridgeComponentFactory("system-browser", ::SystemBrowserComponent),
             BridgeComponentFactory("share", ::ShareComponent),
             BridgeComponentFactory("haptic", ::HapticComponent),

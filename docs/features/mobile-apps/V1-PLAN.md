@@ -10,17 +10,20 @@ Tags as in G: **[R]** re-fetched by the reviewer on 2026-12-02 · **[U]** unveri
 
 ## 0. Decided (Jan, 2026-12-02) - not open any more
 
-| # | Decision |
-|---|---|
-| J1 | **Both apps sell membership through the stores' own billing in their first public release.** No "Android billing in 1.1" |
-| J2 | Billing is built **in-house**. No RevenueCat, also not as a fallback |
-| J3 | **In-app prices = web prices** (150 Kč / 1,500 Kč, €6 / €60, the web's USD price), each mapped to the closest store price point. Known cost: an in-app sale in a VAT country nets roughly a quarter less than a web sale (G finding 9) |
-| J4 | **The web free trial exists in the apps too.** How: H §8 (server-side trial, store intro offer, or both) |
-| J5 | **VAT:** no VAT handling on web sales today; if that ever changes, the price stays and the margin drops. The stores remit VAT on in-app sales |
-| J6 | Native tab bar: Home · Puzzles · Add · Community · Profile (D4) |
-| J7 | Store screenshots use production data with consenting hero accounts |
-| J8 | The icon is the exact logo plus gloss |
-| J9 | As little work as possible, but it must feel good |
+Billing decisions carry H's own labels (H §0, J1-J5); this table does not renumber them.
+
+| Decision |
+|---|
+| **Both apps sell membership through the stores' own billing in their first public release.** No "Android billing in 1.1" |
+| Billing is built **in-house**. No RevenueCat, also not as a fallback |
+| **In-app prices = web prices** (150 Kč / 1,500 Kč, €6 / €60, the web's USD price), each mapped to the closest store price point. Known cost: an in-app sale in a VAT country nets roughly a quarter less than a web sale (G finding 9) |
+| **The web free trial exists in the apps too.** How: H §8 (server-side trial, store intro offer, or both) |
+| **VAT:** no VAT handling on web sales today; if that ever changes, the price stays and the margin drops. The stores remit VAT on in-app sales |
+| The store account token is a UUID derived from the player id (H §10.1) |
+| Native tab bar: Home · Puzzles · Add · Community · Profile (D4) |
+| Store screenshots use production data with consenting hero accounts |
+| The icon is the exact logo plus gloss |
+| As little work as possible, but it must feel good |
 
 ## 1. Definition of done for "v1 in both stores"
 
@@ -57,7 +60,7 @@ date moves with its anchor.
 
 ### 2.1 What sets the pace
 
-**Billing, not Play's 14 days.** About 23 agent days of billing work (server, two components, trial, consoles,
+**Billing, not Play's 14 days.** About 23.5 agent days of billing work (server, two components, trial, consoles,
 end-to-end) sit before both submissions; run in three lanes that is about 12 working days to "verified end to end".
 The Play clock (14 days + up to 7 for the production application **[R]**) runs in the background and ends at about the
 same time - but only if it starts **now**. So:
@@ -125,7 +128,11 @@ owner. Commit with `git commit -- <paths>`.
 | **Docs and store** | `docs/features/mobile-apps/**` (README and STATUS: one editor at a time), `ios/fastlane/metadata/**`, `android/fastlane/metadata/**`, `tools/store-*/**` | no |
 
 Shared by everyone: `translations/messages.*.yml` - append only, each package under its own key prefix
-(`native_app.<topic>.*`, `store_subscription.*`), all 6 locales in the same change. Every new native feature is one new
+(`native_app.<topic>.*`, `store_subscription.*`), all 6 locales in the same change. **Known limit of the shared
+checkout:** `git commit -- <path>` takes the whole file, so one agent's commit would carry another's half-finished
+keys. Therefore translation files are never left dirty: add the keys for all 6 locales and commit them in the same
+step, and check first that `git diff translations/` shows only your own keys. If it shows someone else's, wait or
+ask. The same holds for `README.md` and `STATUS.md`. Every new native feature is one new
 file per platform; the only shared edit is its registration line, made by the lane owner.
 
 Rules that hold for every package: native features only through bridge components the shell advertises; migrations are
@@ -168,13 +175,14 @@ Effort = agent days including tests, without Jan's device time. "Parallel" names
   challenge; decide how a challenge is presented if one ever fires in an app (a page the WebView can show, not a 403
   that becomes the native error screen). (2) **Store servers**: `POST /webhooks/app-store` and
   `POST /webhooks/google-play` are never challenged or rate-limited away; same for `/.well-known/*`. (3) **Reviewers**:
-  the support, privacy, terms and marketing URLs open from Apple's and Google's networks; Play's pre-launch crawler
-  can sign in with the demo account.
+  the support, terms and marketing URLs open from Apple's and Google's networks; Play's pre-launch crawler can sign
+  in with the demo account. The **privacy policy URL** belongs to part 1: Play asks for it before the first
+  closed-test release.
 - **Depends on:** nothing. **Parallel:** everything.
 - **Acceptance:** part 1 - a walk on the real Android phone and an iPhone on mobile data, 30 minutes signed out and
-  signed in, no challenge, sidecar logs read afterwards. Part 2 - Apple's "Request a Test Notification" and Play's
-  "Send test message" both arrive at production and are logged. Part 3 - `curl` of the four public URLs from outside
-  returns 200; the Play pre-launch report shows screens behind the sign-in.
+  signed in, no challenge, sidecar logs read afterwards; `curl` of the privacy policy URL from outside returns 200.
+  Part 2 - Apple's "Request a Test Notification" and Play's "Send test message" both arrive at production and are
+  logged. Part 3 - `curl` of the other three public URLs from outside returns 200; the Play pre-launch report shows screens behind the sign-in.
 - **Effort:** 1 d. **Blocks:** part 1 G-B, part 2 G-TF, part 3 G-AS. All of it is **[U]** today.
 
 ### WP3 - Play Console setup and the start of the closed test (Jan, with an agent for the texts)
@@ -184,17 +192,30 @@ Effort = agent days including tests, without Jan's device time. "Parallel" names
   what unlocks products), then a closed-testing release; minimal listing; Data safety and content rating as the build
   is on that day; App access with the demo account; the Google Group as tester list; opt-in link sent with the "what
   to try" list.
+- **Unverified:** whether Play reviews the first closed-track release before testers can opt in, and for how long
+  (**[U]**; the internal track is available at once). If it does, B moves by that many days - upload on the first
+  possible day.
 - **Acceptance:** Play Console shows ≥ 12 opted-in testers (aim 18-20); "Monetize → Products → Subscriptions" is
   available; the Play service account can upload from CI.
 - **Effort:** Jan 3-4 h, agent 0.25 d. **Blocks:** B.
 
 ### WP4 - Billing server (spec: H §10-§17)
 
-Binding rules on top of H **[J]**: no entitlement is ever written from data a client or a webhook supplied - only from
-a store API read by our server; a notification or a client purchase message is a trigger carrying an id; one writer
-per `membership` row; a taken-away access is never handed back; an orphaned ledger row (player deleted) can be claimed
-through "Restore purchases" by the account that proves it owns the store subscription; local signature verification of
-Apple's JWS and Google's push token is defence in depth, built last.
+H is the spec. This plan adds **one requirement** and **three proposals for H to accept or reject** (H §12, §17):
+
+- **Requirement:** entitlement is written only after our server has read the subscription from the store's API. A
+  notification or a client message never writes membership by itself. (F and H's data model already point this way.)
+- **Proposal 1 - where signature verification can come last.** When the store API's answer carries an account token
+  that equals the signed-in player's token, a forged client message or notification can only trigger a re-read of the
+  truth. On those paths local verification of Apple's JWS and of Google's push token is defence in depth and may be
+  built last.
+- **Proposal 2 - where it cannot.** When no matching token comes back (a purchase made outside the app, an orphaned
+  row, "Restore purchases" in general), the only proof that *this device's store account* owns the subscription is
+  the signed transaction the device hands over. There signature verification **is** the trust boundary and is built
+  with that path, not after it.
+- **Proposal 3 - orphaned subscriptions.** A ledger row whose player was deleted can be claimed through "Restore
+  purchases" by a new account that proves ownership as in proposal 2. Without it, a player who deletes the account,
+  keeps paying Apple and signs up again has no way back to what they pay for. H §17 decides the exact rule.
 
 | Part | Scope | Depends on | Effort |
 |---|---|---|---|
@@ -206,7 +227,7 @@ Apple's JWS and Google's push token is defence in depth, built last.
 - **Parallel:** 4b ‖ 4c ‖ 4d after 4a; all of WP4 next to the shell and web-chrome lanes.
 - **Acceptance (CI):** one test per store state and notification type against the membership columns (H §11);
   refund after cancel never restores access; late and duplicate notifications are harmless; a forged notification
-  changes nothing; a purchase whose token belongs to another account is refused; an orphaned row is claimable; Stripe
+  changes nothing; a purchase whose token belongs to another account is refused; orphaned rows behave as H §17 decides; Stripe
   alive + store purchase → Stripe keeps writing, warning raised; store alive → Stripe checkout refused; deleting an
   account detaches the ledger row; canary: an app user agent **without** `store-subscription` gets the status page
   and no store markup, **with** it gets the paywall containing terms, privacy and restore and no web price, Stripe URL
@@ -425,7 +446,8 @@ Apple's JWS and Google's push token is defence in depth, built last.
 | 19 | Device walks and submissions | 2 + Jan | Jan | must |
 | 20 | Push (1.1) | 5-6 | all | after v1 |
 
-**v1 total: about 42 agent days (39.5 must + 2.5 should), plus about 8-10 days of Jan's own time** (consoles, device
+**v1 total: about 44 agent days (41.25 must + 2.5 should; billing is 23.5 of them: WP4-WP9), plus about 8-10 days
+of Jan's own time** (consoles, device
 walks, reviews of what agents build) spread over five to six weeks.
 
 **Critical path:** WP0 → WP1 → merge → **WP4a → (4b ‖ 4c ‖ 4d) → WP9 → G-TF build → device walks → submissions →
@@ -509,6 +531,8 @@ Real iPhone and real Android phone, release builds, signed out and signed in, En
 | 18 | Apple billing grace period 16 days, yearly ranked above monthly, Family Sharing off, no in-app plan switch? | **Yes** (F's defaults, unless H says otherwise) | Mirrors the web's behaviour with the least code |
 | 19 | Accountant before the first public sale: how store payouts are booked, and whether the seller on the web matches the individual developer accounts? | **Ask this week** | It does not block the build; it should not be discovered after launch |
 | 20 | Enrol in Apple's Small Business Program today? | **Yes** | 15% instead of 30%; it is unlikely to apply backwards |
+| 21 | Once the apps sell membership through the stores: may new members-only features reach the apps with a normal web deploy, without a new binary (D7 point 4)? | **Yes** | A subscription gaining benefits is ordinary; the stricter rule was written for apps that sold nothing. It is a reading of 2.5.19, not a quote |
+| 22 | Build our own small bridge components (button, share, haptic) instead of adding a third-party package on npm, SPM and JitPack? | **Yes** | Three supply chains for about 300 lines; the fallback is the pinned package |
 
 ## 8. Decision texts for the README (paste; the README is not edited by this plan)
 
@@ -527,7 +551,7 @@ sale is accepted. No link-outs to the web checkout until the US rules settle. Th
 the billing library; the paywall reaches the closed test as an update. *Why: Jan - membership must work in the apps,
 same price everywhere.*
 
-**D7 (revised 2026-12-02).** **Server gates only narrow.** (1) A server switch may hide or refuse something a
+**D7 (revised 2026-12-02; point 4 needs Jan's yes - §7 row 21).** **Server gates only narrow.** (1) A server switch may hide or refuse something a
 reviewed binary showed; it never turns on a capability or a business behaviour that the binary's review did not see.
 (2) A native capability and its server side go live together: before a binary advertising a component reaches
 reviewers or testers, the server side is on production. The server may be ahead of the binaries, a submitted binary
@@ -544,18 +568,19 @@ token is revoked when the account is deleted. The e-mailed sign-in link opens th
 Links when V1-PLAN WP16 ships (1.0 if verified in time, else 1.1); until then the six-digit code signs players in
 without leaving the app. The association files exclude every purchase route.
 
-**D11 (new 2026-12-02).** **Push notifications ship in 1.1**, built right after the v1 submissions: APNs and FCM, our
+**D11 (new 2026-12-02; proposed - needs Jan's yes, §7 row 3).** **Push notifications ship in 1.1**, built right after the v1 submissions: APNs and FCM, our
 own `notification-token` component, permission asked after the first saved time, per-type preferences taken from the
 e-mail settings, never needed for the app to work and never marketing without opt-in (4.5.4). Pulled into 1.0 only as
 the answer to a 4.2 rejection. *Why: v1's native surface is already strong; push would put a week and the first
 third-party SDK on the critical path.*
 
-**D12 (new 2026-12-02, Jan).** Store billing is built **in-house** (no RevenueCat): StoreKit 2 + App Store Server
+**D12 (new 2026-12-02; in-house is Jan's decision, the sandbox clause needs his yes - §7 row 5; details follow H).**
+Store billing is built **in-house** (no RevenueCat): StoreKit 2 + App Store Server
 Notifications v2 + App Store Server API; Play Billing Library 9 + Real-time developer notifications + `subscriptionsv2`.
-Build spec: research H. Rules: a notification or a client message is only a trigger - **entitlement is written only
-from a store API read by our server**; a `store_subscription` ledger maps purchases to players through
+Build spec: research H. Rules: **entitlement is written only after our server has read the subscription from the
+store's API** - a notification or a client message never writes membership by itself; a `store_subscription` ledger maps purchases to players through
 `player.store_account_token` and projects onto the existing `membership` columns, so the read side is unchanged; one
 writer per membership row (Stripe or the store, never both); access once taken away is never handed back; management
 follows the billing source; Google purchases are acknowledged by the server; Apple billing cannot be stopped by us, so
-account deletion warns and links to the subscription settings, and an orphaned subscription can be claimed by
-"Restore purchases"; sandbox purchases are accepted on production, marked, and refusable by a switch.
+account deletion warns and links to the subscription settings (what happens to a subscription that outlives its
+account: H §17); sandbox purchases are accepted on production, marked, and refusable by a switch.

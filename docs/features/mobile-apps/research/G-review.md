@@ -64,7 +64,8 @@ instead of `membership.store`, an account token derived from the player id), H w
 8. **Account deletion has three open ends, not one.** (a) Apple cannot be told to stop billing, so the flow must warn
    and link to the subscription settings **[R]**; F has this. (b) F's rule "a subscription is never moved to another
    MSP account" strands a player who deletes the account, keeps paying Apple, and signs up again: an orphaned ledger
-   row (player deleted) must be claimable by "Restore purchases". **[J]** (c) Sign in with Apple token revocation was
+   row (player deleted) should be claimable by "Restore purchases", with ownership proved by the device's verified
+   transaction. H's derived account token (H §10.1) differs for the new account, so H §17 has to say how. **[J]** (c) Sign in with Apple token revocation was
    parked because social sign-in was hidden in the apps; D8 is now built and shows the Apple button, so it is live
    again. Apple's wording is "should", not "must" **[R]**.
 9. **F's fee table overstates what a web sale nets, so it understates the cost of price parity.** Its web column
@@ -74,8 +75,9 @@ instead of `membership.store`, an account token derived from the player id), H w
 10. **The research is stale against the code in small ways that mislead estimates**: `PlatformDetector::hasBridgeComponent()`
     exists (F calls reading the user agent on the server "new work"); the iOS deployment target is already 17.0; the
     `social-sign-in` component is registered on both shells; Google Analytics is already off in the apps; V row 9 ("no
-    Xcode 27 requirement announced") is overtaken by commit `ba338e285` (ITMS-90725: iOS 27 SDK, mandatory from April
-    2027 per that commit - **[U]**, I did not fetch Apple's notice); E's checklist says "portrait only" while the
+    Xcode 27 requirement announced") is overtaken by commits `ba338e285` and `a663c7afd` (ITMS-90725: App Store
+    Connect wants the iOS 27 SDK, mandatory from April 2027; CI prefers Xcode 27 and falls back with a warning until
+    GitHub's runners have it - **[U]**, I did not fetch Apple's notice); E's checklist says "portrait only" while the
     shipped `Info.plist` allows all four orientations; both bundled `path-configuration.json` files hold only the
     default rule and **no CI step refreshes them**, although the code comment says CI does. **[C]**
 
@@ -158,7 +160,7 @@ instead of `membership.store`, an account token derived from the player id), H w
 | iOS v1 needs IAP | **Agree [V for the rule; F for the forum case]** | |
 | Android may launch without billing | **Overridden by Jan** | |
 | Put the billing library into the first closed-test build | **Agree [R]** | Library only: no `store-subscription` component in that build, so the server never offers it a paywall |
-| In-house: a notification is a trigger, the store API is the truth | **Agree, and take it further [J]** | Binding rule for the build: **no entitlement is ever written from data the client or a webhook supplied; only from a store API read made by our server.** Then the client's JWS and the notification body are only carriers of an id. A forged one triggers a re-read of true state and nothing else. Consequence: F's hand-written x5c chain verifier (150 lines of certificate code, a test CA) and the Pub/Sub OIDC check become defence in depth, not a trust boundary - build them last, and a shared secret in the push URL plus a rate limit is enough to start. Whether the App Store Server API alone settles the environment (production first, sandbox on "not found") is **[U]** → H |
+| In-house: a notification is a trigger, the store API is the truth | **Agree; a proposal on top [J]** | Requirement: entitlement is written only after our server has read the subscription from the store's API. Then, **where the API's answer carries an account token equal to the signed-in player's**, the client's JWS and the notification body are only carriers of an id: a forged one triggers a re-read of the truth and nothing else, so F's hand-written x5c chain verifier and the Pub/Sub OIDC check are defence in depth there and can be built last. **Where no matching token comes back** (purchases made outside the app, orphaned rows, restore in general), the device's signed transaction is the only proof of ownership and verification is the trust boundary - it is built with that path. H §12 / §17 decide. Whether the App Store Server API alone settles the environment is **[U]** → H |
 | `store_subscription` ledger projecting onto the existing `membership` columns; one writer per row | **Agree [C against `Membership`]** | The read side stays untouched, which is what makes this affordable |
 | "Never moved to another account" | **Agree with one exception** | Finding 8b |
 | Sandbox purchases on production: accept | **Agree with a scope** | Finding 7 |

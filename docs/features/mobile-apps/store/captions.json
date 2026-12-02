@@ -1,17 +1,17 @@
 {
-  "_about": "Screenshot captions for the App Store and Google Play, in conversion order (frames 1-3 show in search results). Storyboard and designer notes: storyboard.md. Checked by tools/store-metadata/check.py (headline aim <= 28 chars, subline <= 60). Numbers (solve times, puzzles) are rounded-down floors kept true by tools/store-metadata/refresh_numbers.py - never type them by hand. 'members_only': the frame's hero feature needs a membership; the listing description names it (Apple 2.3.2). Locale codes are the site's; map to store folders: en=en-US (+ en-GB on iOS), cs=cs/cs-CZ, de=de-DE, es=es-ES, fr=fr-FR, ja=ja/ja-JP.",
+  "_about": "Screenshot captions for the App Store and Google Play, in conversion order (frames 1-3 show in search results). Storyboard and designer notes: storyboard.md. Checked by tools/store-metadata/check.py (headline aim <= 28 chars, subline <= 60). Numbers (solve times, puzzles) are rounded-down floors kept true by tools/store-metadata/refresh_numbers.py - never type them by hand. Exception: frame 1's puzzler count is the solo puzzler count of the puzzle on the screen, taken from the final production capture (the caption must match the screen; refresh_numbers.py does not touch it). No 'Membership' pill on the frames (Jan, round 4). 'members_only': the frame's hero feature needs a membership; the listing description names it (Apple 2.3.2). Locale codes are the site's; map to store folders: en=en-US (+ en-GB on iOS), cs=cs/cs-CZ, de=de-DE, es=es-ES, fr=fr-FR, ja=ja/ja-JP.",
   "frames": [
     {
       "id": "01-track",
-      "screen": "Own player profile (Profile tab): header with avatar and level, the latest solves with photos",
-      "members_only": false,
+      "screen": "Puzzle detail of a well-known landscape puzzle as the hero sees it: solo stats with her best time, the time-distribution chart with 'You' in the middle of the pack (members; lifted out as a callout); leaderboard rows below the fold",
+      "members_only": true,
       "captions": {
-        "en": {"headline": "Track every puzzle you solve", "subline": "Times, photos and your whole puzzling history"},
-        "cs": {"headline": "Zapisuj každé složené puzzle", "subline": "Časy, fotky a celá tvoje puzzle historie"},
-        "de": {"headline": "Erfasse jedes gelegte Puzzle", "subline": "Zeiten, Fotos und deine ganze Puzzle-Geschichte"},
-        "es": {"headline": "Registra todos tus puzzles", "subline": "Tiempos, fotos y todo tu historial de puzzles"},
-        "fr": {"headline": "Suivez tous vos puzzles", "subline": "Temps, photos et tout votre historique"},
-        "ja": {"headline": "解いたパズルをすべて記録", "subline": "タイム、写真、これまでの記録をひとつに"}
+        "en": {"headline": "Track every puzzle you finish", "subline": "See where your time lands among 1,151 puzzlers"},
+        "cs": {"headline": "Zapisuj každé složené puzzle", "subline": "Uvidíš, kde je tvůj čas mezi 1 151 puzzlery"},
+        "de": {"headline": "Erfasse jedes gelegte Puzzle", "subline": "Sieh, wo deine Zeit unter 1.151 Puzzlern liegt"},
+        "es": {"headline": "Registra todos tus puzzles", "subline": "Mira dónde queda tu tiempo entre 1.151 puzzleros"},
+        "fr": {"headline": "Suivez chaque puzzle terminé", "subline": "Voyez où se situe votre temps parmi 1 151 puzzleurs"},
+        "ja": {"headline": "完成したパズルをすべて記録", "subline": "1,151人のパズラーの中で、自分のタイムの位置がわかる"}
       }
     },
     {
@@ -68,15 +68,15 @@
     },
     {
       "id": "06-leaderboards",
-      "screen": "Puzzle detail: the time-distribution chart (members) and the solo times table of a popular puzzle (the rows of consenting players only)",
+      "screen": "Puzzle detail of a puzzle led by the consenting heroes: the time-distribution chart (members) and the top of the solo times table - only rows of players who consented, nothing masked",
       "members_only": true,
       "captions": {
-        "en": {"headline": "Leaderboards on every puzzle", "subline": "See the fastest times and where yours lands"},
-        "cs": {"headline": "Žebříček u každého puzzle", "subline": "Nejrychlejší časy a kde je ten tvůj"},
-        "de": {"headline": "Bestenliste für jedes Puzzle", "subline": "Die schnellsten Zeiten und wo deine landet"},
-        "es": {"headline": "Clasificación de cada puzzle", "subline": "Los tiempos más rápidos y dónde queda el tuyo"},
-        "fr": {"headline": "Un classement par puzzle", "subline": "Les temps les plus rapides et où se place le vôtre"},
-        "ja": {"headline": "パズルごとのランキング", "subline": "最速タイムと、あなたの順位がわかる"}
+        "en": {"headline": "Leaderboards on every puzzle", "subline": "See who leads and how close you are"},
+        "cs": {"headline": "Žebříček u každého puzzle", "subline": "Podívej se, kdo vede a jak blízko jsi"},
+        "de": {"headline": "Bestenliste für jedes Puzzle", "subline": "Sieh, wer vorne liegt und wie nah du dran bist"},
+        "es": {"headline": "Clasificación de cada puzzle", "subline": "Mira quién va en cabeza y cuánto te falta"},
+        "fr": {"headline": "Un classement par puzzle", "subline": "Voyez qui est en tête et où vous en êtes"},
+        "ja": {"headline": "パズルごとのランキング", "subline": "トップとの差がひと目でわかる"}
       }
     },
     {

@@ -237,6 +237,9 @@ outside the repo):
 - a real save from the form pushed off a puzzle page → the recap **replaces the form**, Back → the puzzle page (with
   the new time)
 - Send feedback (signed in) → the bottom-sheet modal; the textarea focused stays above the keyboard
+- after the review: something typed into the Add tab's form, then a re-tap of Add → the form loads fresh; the top bar
+  variants 1, 2 and 3 on Home, Puzzles and Profile. A save from the Add tab's root form was walked on Android only (the
+  same logic in `AddFlow.swift`)
 
 **Android emulator** (Pixel, API 36, Debug build against the same server, 2026-12-02):
 

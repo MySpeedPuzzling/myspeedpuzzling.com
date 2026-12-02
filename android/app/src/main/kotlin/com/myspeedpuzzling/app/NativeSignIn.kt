@@ -50,7 +50,10 @@ class NativeSignIn(activity: ComponentActivity) : DefaultLifecycleObserver {
         val data = intent?.data ?: return false
         if (data.scheme != SocialSignInUrls.CALLBACK_SCHEME) return false
 
-        SocialSignInUrls.replyFor(data.toString())?.let { deliver(it) }
+        // Ours either way; read only while a sign-in is waiting for it - anything else is a stray or crafted link
+        if (pending != null) {
+            SocialSignInUrls.replyFor(data.toString())?.let { deliver(it) }
+        }
         return true
     }
 

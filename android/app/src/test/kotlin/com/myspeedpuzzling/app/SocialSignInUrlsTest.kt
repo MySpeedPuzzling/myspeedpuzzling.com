@@ -44,4 +44,15 @@ class SocialSignInUrlsTest {
         )
         assertNull(SocialSignInUrls.replyFor("https://evil.example.com/?token=$token"))
     }
+
+    @Test
+    fun malformedEscapesAreNoSignInResultAndNeverThrow() {
+        for (uri in listOf(
+            "com.myspeedpuzzling.app:/x?a=%",
+            "com.myspeedpuzzling.app:/native-auth?token=%zz",
+            "com.myspeedpuzzling.app:/native-auth?%=1",
+        )) {
+            assertEquals(SocialSignInUrls.Reply(error = "provider_error"), SocialSignInUrls.replyFor(uri))
+        }
+    }
 }

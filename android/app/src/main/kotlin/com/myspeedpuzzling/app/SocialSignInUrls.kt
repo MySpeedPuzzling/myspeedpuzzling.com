@@ -34,9 +34,14 @@ object SocialSignInUrls {
         if (!callbackUri.startsWith("$CALLBACK_SCHEME:")) return null
 
         val query = callbackUri.substringAfter('?', "")
-        val parameters = query.split('&')
-            .filter { it.contains('=') }
-            .associate { URLDecoder.decode(it.substringBefore('='), "UTF-8") to URLDecoder.decode(it.substringAfter('='), "UTF-8") }
+        val parameters = try {
+            query.split('&')
+                .filter { it.contains('=') }
+                .associate { URLDecoder.decode(it.substringBefore('='), "UTF-8") to URLDecoder.decode(it.substringAfter('='), "UTF-8") }
+        } catch (e: IllegalArgumentException) {
+            // A broken escape ("%", "%zz") from a crafted link must never crash the app: it is no sign-in result
+            return Reply(error = "provider_error")
+        }
 
         parameters["token"]?.let { if (tokenPattern.matches(it)) return Reply(token = it) }
         parameters["error"]?.let { if (errorPattern.matches(it)) return Reply(error = it) }

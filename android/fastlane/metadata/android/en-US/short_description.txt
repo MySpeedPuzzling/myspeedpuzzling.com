@@ -1,1 +1,1 @@
-Jigsaw puzzle tracker & timer: real solve times, rankings, events, collection
+Speed puzzling tracker & timer: jigsaw solve times, rankings, events, collection

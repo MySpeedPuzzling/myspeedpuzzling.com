@@ -1,0 +1,175 @@
+# Store launch plan - reaching the most players
+
+How MySpeedPuzzling goes from the first test build to a launch that puzzlers actually notice. Sources and store rules:
+[research/D-store-marketing.md](../research/D-store-marketing.md) (store facts) and
+[research/C-store-policy-payments.md](../research/C-store-policy-payments.md) (policy). Listing texts:
+`ios/fastlane/metadata/`, `android/fastlane/metadata/android/`; visuals: [storyboard.md](storyboard.md).
+
+## The shape of it
+
+- **Google Play sets the pace.** A personal developer account must run a closed test with **at least 12 testers who
+  stay opted in for 14 days in a row**, then apply for production; that review "usually takes seven days or less"
+  (research C [G7]). So Android needs about **3-4 weeks** from the first closed-test build.
+- **Apple is fast but can bounce.** Apple reviews 50 % of submissions in under 24 hours and 90 % in under 48 (research
+  D §8); budget **one
+  rejection round** (research C: the no-purchase setup is a medium risk at the first review). Submit iOS so that it is
+  approved before Android, then release it by hand on launch day ("Manually release this version").
+- **One launch day (L) for both stores.** One message, one newsletter item, one website change. If Apple is still stuck
+  in review on L, launch Android alone and add iOS when it lands (a second, smaller wave of posts).
+- **Velocity matters in the first days**: installs, ratings and early retention in the first weeks shape how both stores
+  rank a new app (research D §10). Concentrate the outreach into L to L+3, not a trickle.
+
+## Timeline
+
+`B` = the day the first Android build is uploaded to the closed-test track. Day counts are calendar days.
+
+| When | What | Who |
+|---|---|---|
+| B-14 to B-1 | **Recruit 18-20 Android testers** (aim above 12: some drop out, and leaving the test resets nothing for the others but a drop below 12 stops the clock). Channels: the Instagram Story (drafted separately), personal messages to known active Android players, puzzling Discord servers and Facebook groups (posts below). Testers join a **Google Group** that is set as the closed test's tester list - they join themselves, so no e-mail addresses are collected by hand and none are ever written into the repo. | Jan |
+| B-7 | Play listing complete in the console (title, short/full description, icon, feature graphic, 2+ screenshots - the English set is enough for the test), Data safety, content rating, privacy policy URL, app access instructions (demo account) - Play wants these before a closed test can go out. Texts: this folder. | Jan + agent |
+| **B** | Upload the build to the closed track; post the opt-in link in the Google Group with the "what to try" list below. | Jan |
+| B+1 | Play Console → Testing → Closed testing: check that **≥ 12 testers have opted in** (the 14-day clock runs from the day the 12th one is in). Nudge whoever signed up but did not opt in. | Jan |
+| B+3, B+7, B+11 | Short message to the testers: one thing to try, thanks, "reply here with anything that felt broken". Fix what they find; **ship at least one update during the test** - Google's production application asks what the test changed. | Jan |
+| B+7 to B+12 | iOS: TestFlight build to a few iPhone players (external testing needs a short Beta App Review), then **submit for App Review** with the review notes (`ios/fastlane/metadata/review_information/notes.txt`), demo account and "Manually release". | Jan |
+| B+14 (earliest; really 14 days after the 12th opt-in) | **Apply for production** in the Play Console. Answer the questions about the test honestly: how testers were recruited, how many were active, what feedback came in and what changed. | Jan |
+| B+15 to B+21 | Play production review (usually ≤ 7 days). Meanwhile: final screenshots in all 6 locales, the website changes ready behind `is_web()` and a store-URL config value, the launch posts scheduled. | Jan + agents |
+| **L** (both approved; aim for a Tuesday or Wednesday morning Prague time - a quiet time for the site, and the weekend's puzzling traffic comes after any first-day fixes) | Release iOS by hand, publish Android to production (100 % rollout - there is nothing to stage for a webview shell whose content ships from the server). Website: switch on the app badges and the Smart App Banner (below). Post everywhere (below). | Jan |
+| L to L+3 | Answer every review and every comment. Watch crashes/ANRs and the store consoles daily. | Jan |
+| L+2 to L+5 | Newsletter: the app is the lead item of the next monthly issue (pick L so that the monthly issue goes out a few days after it). | Jan |
+| L+7 to L+14 | First update with fixes and real release notes. Second wave: post results/screenshots from players, a "how to add your times in the app" Story. | Jan |
+| L+30 | Review the numbers (below) and decide on the next steps: keywords, screenshots order, the review prompt. | Jan + agent |
+
+### "What to try" list for testers (send with the opt-in link)
+
+1. Open the app without signing in: browse puzzles, open a puzzle you know, look at the leaderboards and events.
+2. Sign in with your usual e-mail and password (social sign-in comes later in the apps).
+3. Add a time - with the stopwatch or one you measured - with a photo.
+4. Check your profile and the Community tab.
+5. Anything that feels like "this is just a website", slow, or broken: write it in the group or use Send feedback.
+
+## Website, only after the apps are live
+
+Linking to your own App Store / Google Play page from your website is ordinary marketing and allowed in both stores
+(App Store guideline 3.1.3 restricts what the **app** says about buying, not what the website says about the app).
+Use the official badges ("Download on the App Store", "Get it on Google Play"), unmodified, in the user's language.
+
+- **Smart App Banner** (iOS Safari): `<meta name="apple-itunes-app" content="app-id=…">` in `base.html.twig`, web only
+  (`is_web()`). Safari shows it only to iPhone visitors who do not have the app.
+- **Android**: there is no system banner. A small dismissable hint (`HintType`, the existing hint mechanism) for
+  signed-in players on Android Chrome only, once.
+- **Badges** on the Puzzle Tracker App page (`/en/puzzle-tracker-app`, which already ranks for "puzzle tracker app" and is
+  a natural landing page for the store links), in the footer's "MySpeedPuzzling" column, and on the native welcome
+  page's web counterpart if one exists. Never inside the apps (`is_web()`).
+- The **Marketing URL** in App Store Connect points to the Puzzle Tracker App page; once the badges are there, the two
+  link each other.
+
+## Posts (English drafts; other locales after Jan's OK)
+
+Plain, friendly, no hype words, no "free", no "best", no ranking claims about the app, nothing about membership.
+
+### Tester call - Facebook groups / Discord (before B)
+
+> **Android puzzlers wanted for 2 weeks**
+>
+> We are bringing MySpeedPuzzling to Google Play and need about 20 Android users to test the app for 14 days before it
+> can go public. You need an Android phone and a Google account. You join a Google Group, install the test version
+> from Google Play and use it the way you use the site: add your times, browse puzzles, look at events. Tell us what
+> breaks. Interested? Join here: <Google Group link>. Thank you - every tester counts, Google requires 12 who stay for
+> the full 14 days.
+
+### Launch - Instagram (feed post + Story)
+
+> MySpeedPuzzling is now in the App Store and on Google Play.
+>
+> Time your solves, keep every puzzle you have done in one place, check how long a puzzle really takes before you
+> open the box, and see where you stand on the leaderboards - now with a proper app on your phone.
+>
+> Already have an account? Just sign in, everything is there.
+>
+> Link in bio. Tell us what you think - and if you like it, a review in the store helps other puzzlers find us.
+
+Story: frame 1 screenshot + "Now on your phone" + link sticker to the Puzzle Tracker App page (one link that works for
+both platforms).
+
+### Launch - Facebook groups (only where the group allows it; ask the admins first)
+
+> Hi all - Jan from MySpeedPuzzling here. MySpeedPuzzling now has apps for iPhone and Android. Same
+> account, same times, same leaderboards, just easier to use at the puzzle table: a big stopwatch, adding a time in a few
+> taps, and every puzzle's community times in your pocket. Links: <App Store> · <Google Play>. Happy to answer questions
+> here, and very grateful for honest feedback.
+
+### Launch - Reddit (r/Jigsawpuzzles and similar; read each subreddit's self-promotion rule first, post as the maker)
+
+> **I built a speed puzzling tracker and it now has apps - feedback welcome**
+>
+> Hi! Simona and I run MySpeedPuzzling, a site where puzzlers log how long their jigsaws took - solo, in pairs or as a
+> team - and compare times on the same puzzles. It has grown to 12,000+ puzzlers and 45,000+ puzzles with real solve
+> times, so you can see how long a puzzle takes before you start it. Today it is in the App Store and on Google Play.
+> I am a single developer, so honest feedback (what is confusing, what is missing) is exactly what I am after.
+
+### Launch - Discord (speed puzzling servers)
+
+> MySpeedPuzzling apps are live (iPhone + Android). Same account as the website. If you time your solves at
+> home, the stopwatch is now one tap away. Bugs and ideas → reply here or Send feedback
+> in the app.
+
+### Newsletter item (feature news - the newsletter promises "no marketing, no promotions")
+
+> **MySpeedPuzzling on your phone.** The app is now in the App Store and on Google Play. It is the same
+> MySpeedPuzzling - your account, times, collection and leaderboards - with a tab bar at the bottom, a stopwatch that
+> is always one tap away, and adding a time right at the puzzle table. Sign in with the account you already have.
+> If something does not work the way you expect, reply to this e-mail - it reaches us.
+
+## Ratings and reviews
+
+- **Now (no native review bridge yet):** ask in person - testers and players who write to us happily - for an honest
+  review. Never offer anything in return, never ask only the happy ones through a "do you like us?" filter (both stores
+  forbid incentives and gating; research D §6). Reply to every review in the first weeks, in the reviewer's language.
+- **Later (phase 7, needs a native bridge component - e.g. `review-prompt` advertised by the shell like
+  `barcode-scanner`):** the website asks the shell to show the system review dialog (iOS `RequestReviewAction`,
+  Android In-App Review API) **right after a successful moment**: a time saved, the player has saved at least 3 times,
+  the app was installed at least 3 days ago, and our own cap of once per 4 months. Never on the first session, never
+  after an error, never from a button labelled "rate us". The system decides whether to show it (iOS at most 3 times a
+  year); the web side only signals the moment.
+
+## Numbers to watch
+
+| Where | What | Why |
+|---|---|---|
+| App Store Connect → Analytics | Impressions, product page views, **conversion rate** (views → downloads), sources (search / browse / web referrer), downloads by territory, crashes, deletions | Conversion tells whether icon + first 3 screenshots work; the web referrer shows what the site's badges bring |
+| Play Console → Statistics / Store performance | Store listing visitors, **acquisition** (search vs explore vs external), conversion per country, installs and uninstalls, ratings | Same, plus which search terms lead in |
+| Play Console → Android vitals | User-perceived crash rate and ANR rate | Above Google's bad-behaviour thresholds the listing is shown less |
+| Our own activity analytics | Sessions and sign-ups with the app user agents (`PlatformDetector`), times added from the apps | Whether the apps add activity or only move it from the mobile web |
+| Ratings | Average and count per store, the words people use in reviews | Feed the next listing iteration (people's words = keywords) |
+
+After 30 days: if conversion from product page views is low, change the order of screenshots first (cheapest test),
+then the icon; Play's store listing experiments can A/B test this once there is enough traffic (research D §7).
+
+## Questions only Jan can answer
+
+1. **Support URL**: `/en/contact` is an unfinished Czech prototype ("Tato stránka nefunguje!") - it must not be the
+   support URL. The listings use the FAQ page for now; better would be a small support page with the e-mail address.
+   Also: the bot-blocker answered 403 to plain `curl` for `/en/contact` and `/en/puzzle-tracker-app` while the privacy
+   policy answered 200 - make sure the support, marketing and privacy URLs open for Apple's and Google's reviewers
+   (allow-list them at the edge).
+2. **Support e-mail** in the listings and review notes: `jan@myspeedpuzzling.com` (as on the site) or a dedicated
+   address such as support@?
+3. **Real events and organisations** in screenshots and posts (e.g. a real championship by name) - yes, or made-up
+   sandbox events only? The listings name none today.
+4. **Puzzle box art** in screenshots: real puzzles' pictures (other companies' artwork and logos) - OK, or only
+   puzzles without a visible brand logo?
+5. **Demo account** for both reviewers: a dedicated non-member player with ~30 times (and optionally a member one so
+   the reviewer sees both states, as research C suggests) - which accounts, and should they live on production?
+6. **Category**: Sports (primary) + Lifestyle (secondary) on iOS, Sports on Play - agree? (research D §5)
+7. **The barcode scanner and photo upload inside the shells**: do the camera and the file picker work in the shells
+   (WKWebView / Android WebView permissions)? The listings mention photos but not scanning until this is confirmed.
+8. **Tester call channels**: which Facebook groups and Discord servers is MySpeedPuzzling already welcome in?
+9. **Launch timing** vs. the monthly newsletter date.
+10. **Google Analytics inside the apps** (privacy-answers.md P1): switch it off in the apps (`is_web()`), or keep it and
+    confirm Google Signals / Ads linking are off? This changes the privacy labels.
+11. **Minimum age** for accounts (privacy-answers.md P5): 13, or 15 (Czech age of digital consent)? Neither the Terms nor
+    the privacy policy state one; both stores ask.
+12. **Report button** on profiles, photos and marketplace listings before the first review (privacy-answers.md P3) -
+    build it now, or risk a 1.2 question?
+13. **Name**: "MySpeedPuzzling Jigsaw Tracker" (EN) / localised suffixes (research D §13) - OK to rename the App Store
+    Connect record from plain "MySpeedPuzzling"?

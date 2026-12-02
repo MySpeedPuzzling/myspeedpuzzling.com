@@ -1,0 +1,132 @@
+# App Privacy (Apple), Data safety (Google) and age rating - draft answers
+
+Draft of 2026-12-02, derived from the code of the `mobile-apps` branch (web app + both shells), not from memory. Each
+answer names its evidence. **Read "Fix or decide first" before filling in the consoles** - two of the answers change
+depending on it. Paths are relative to the repo root; "PP" = the English privacy policy text
+(`translations/messages.en.yml`, `privacy_policy.*`).
+
+## Fix or decide first
+
+| # | Finding | Evidence | Proposal |
+|---|---|---|---|
+| P1 | **Google Analytics loads inside both apps.** It is gated only on the bot-blocker header, not on `is_web()`; gtag is injected after the first tap or scroll, no `user_id`; custom events from the events page/calendar | `templates/base.html.twig:173`, `assets/controllers/analytics_controller.js:80-90`, `events_page_controller.js:1244`, `events_calendar_controller.js:637` | **Add `and is_web()`** - the apps then send nothing to Google and the "Device ID / Analytics / Search history" rows below become "No". If GA stays: check in the GA property that Google Signals and Ads linking are **off**, otherwise Apple's "Tracking" becomes Yes and the app needs the App Tracking Transparency prompt |
+| P2 | **No privacy-policy link in the apps.** The footer is hidden in the apps; the policy is linked only from the sign-up consent box | `templates/base.html.twig:700-702`, `_registration_consents.html.twig` | Add Privacy policy + Terms + Data deletion links to the profile menu / edit profile (both stores want it reachable in the app) |
+| P3 | **Report coverage** (Apple 1.2, Google UGC): report exists for chat and feature-request comments; block exists on profiles and chat. **No report** on profiles, finish photos, result comments, marketplace listings, reviews | `report_conversation`, `feature_request/detail.html.twig`, `components/PlayerHeader.html.twig:214`, `conversation_detail.html.twig:48` | A generic "Report" entry (profile menu at least) before the first review. The review notes describe only what exists today |
+| P4 | **WJPF sync sends players' e-mail addresses to an independent organisation** (manual console command) | `src/Services/Wjpf/WjpfClient.php`, PP (WJPF paragraph) | On Google Play this is "Email address: **shared**" while the sync exists. Apple has no "shared" notion (only tracking) |
+| P5 | **No minimum age** in the Terms or the privacy policy, no age gate | `messages.en.yml` `terms_of_service.*` (covers only membership) | Decide a minimum age (e.g. 13, or 15 = the Czech age of digital consent) and state it; Play's target audience then = 13+ |
+| P6 | **Sign in with Apple tokens are not revoked on account deletion** (no token is stored) | PP §8, `DeletePlayerHandler` | Already an open item in README's checklist; social sign-in is hidden in the apps for now, so it does not block the first review |
+| P7 | The privacy policy does not mention the apps, jsDelivr / Google storage (scanner libraries), Turnstile or LiveKit, and still names Seznam for e-mail (SES only since 2026-10) | PP | Update the policy before the listing links to it |
+
+## What the apps themselves contain
+
+- **No third-party SDKs.** iOS: Hotwire Native only (`ios/project.yml:12-14`). Android: Hotwire, Material,
+  ConstraintLayout - no Google services, Firebase or Crashlytics (`android/app/build.gradle.kts:90-100`). No push, no
+  advertising ID, no native crash reporting.
+- **Permissions**: camera (barcode scanner in the web view) on both; photo library on iOS (`ios/project.yml:58-59`,
+  `AndroidManifest.xml`). No microphone, no location. Android `allowBackup=false`.
+- **HTTPS only** in release builds (Android `network_security_config.xml` `cleartextTrafficPermitted="false"`; iOS
+  allows plain HTTP only to the local network for development, `ios/project.yml:61-62`).
+- Other sites open in an in-app browser (Hotwire default, `STATUS.md` phase 1).
+
+So everything below is what the **website** collects through the app - which is what both stores ask about.
+
+## Apple - App Privacy ("nutrition label")
+
+**Tracking: No** (no data is linked with third-party data for advertising, no data broker) - **conditional on P1**.
+
+| Apple data type | Collected | Linked to identity | Purposes | Evidence |
+|---|---|---|---|---|
+| Contact Info - Name | Yes | Yes | App Functionality | `Player` public name (`src/Entity/Player.php:347`), sign-up name (`RegistrationFormType.php:69`) |
+| Contact Info - Email Address | Yes | Yes | App Functionality; Developer's Advertising or Marketing (newsletter - opt-in, digest e-mails) | `UserAccount.php:22-50`; newsletter README |
+| Contact Info - Phone, Physical Address | No | | | Not stored; only free text a seller may type into marketplace contact info |
+| Contact Info - Other | No | | | Social handles counted under Other User Content |
+| Health & Fitness, Financial Info, Sensitive Info, Contacts, Browsing History | No | | | |
+| Location - Precise | No | | | No geolocation code anywhere; photo GPS is stripped (`src/Services/ImageMetadata.php:49-54`) |
+| Location - Coarse | **Yes** (conservative) | Yes | App Functionality | Typed country + city on the profile (`Player.php:63-87`), time zone from the browser (`DetectTimezoneController`). If GA stays (P1): also "Analytics", not linked |
+| User Content - Emails or Text Messages | Yes | Yes | App Functionality | Chat between players (`ChatMessage.php:42-58`) |
+| User Content - Photos or Videos | Yes | Yes | App Functionality | Avatar, finish photos, puzzle photos, feedback screenshots (metadata stripped) |
+| User Content - Audio | No | | | No microphone permission |
+| User Content - Gameplay Content | No | | | Solve times are put under Other User Content |
+| User Content - Customer Support | Yes | Yes | App Functionality | Feedback form + up to 3 screenshots (`FeedbackController`) |
+| User Content - Other User Content | Yes | Yes | App Functionality; Product Personalization (difficulty, predictions) | Solve times (`PuzzleSolvingTime.php`), comments, bio, social handles, marketplace listings and ratings (`SellSwapListItem.php`, `TransactionRating.php`), feature requests, custom fields, imported spreadsheets (kept 30 days) |
+| Identifiers - User ID | Yes | Yes | App Functionality | Account id, player code |
+| Identifiers - Device ID | No after P1 (Yes, not linked, Analytics if GA stays: `_ga` id) | | | |
+| Purchases | No | | | The app sells nothing and shows no purchase route (D5). Membership bought on the web is not collected *by the app*. Declaring "Purchases - linked - App Functionality" is the conservative alternative; the shorter label is correct |
+| Usage Data - Product Interaction | Yes | Yes | Analytics | "Active on this day" (`docs/features/activity-analytics.md`); GA events if P1 not done (not linked) |
+| Usage Data - Advertising Data, Other Usage Data | No | | | No ads |
+| Search History | No after P1 | | | GA could record marketplace filter URLs |
+| Diagnostics - Crash Data | No | | | No native crash SDK |
+| Diagnostics - Performance Data | Yes | Yes | App Functionality | Sentry server-side performance traces with the user id (`config/packages/sentry.php`, `send_default_pii: true`) |
+| Diagnostics - Other Diagnostic Data | Yes | Yes | App Functionality | Sentry errors with IP and user id; photo-upload/asset beacons to our own Loki |
+| Other Data | Yes | Yes | App Functionality | IP address + user agent in the sign-in security log, 24 months (`AuthenticationAuditSubscriber.php:101-102`) - security is part of App Functionality |
+
+Privacy policy URL: `https://myspeedpuzzling.com/en/privacy-policy` (localised per App Store locale in
+`ios/fastlane/metadata/<locale>/privacy_url.txt`).
+
+## Google Play - Data safety
+
+- **Does your app collect or share any of the required user data types?** Yes.
+- **Is all of the user data collected by your app encrypted in transit?** Yes.
+- **Do you provide a way for users to request that their data is deleted?** Yes - in the app (Profile → Edit
+  profile → Delete my account, confirmed by e-mail) and on the web.
+- **Delete-account URL**: `https://myspeedpuzzling.com/en/data-deletion` (names MySpeedPuzzling, as Play requires).
+- **Shared**: nothing, except "Email address - shared" while the WJPF sync exists (P4). Messages to other players,
+  public profiles and API access the user approves are user-initiated and not "sharing".
+
+| Category - type | Collected | Optional? | Purposes |
+|---|---|---|---|
+| Location - Approximate location | Yes (typed city/country, time zone) | Optional | App functionality |
+| Location - Precise location | No | | |
+| Personal info - Name | Yes | Optional | App functionality, Account management |
+| Personal info - Email address | Yes (shared: see P4) | Required | App functionality, Account management, Developer communications, Fraud prevention, security and compliance |
+| Personal info - User IDs | Yes | Required | App functionality, Account management |
+| Personal info - Other info | Yes (bio, social handles) | Optional | App functionality |
+| Personal info - Address, Phone, Race, Political, Sexual orientation, Religious | No | | |
+| Financial info (all) | No | | Purchases happen only on the web (D5) |
+| Health and fitness | No | | |
+| Messages - Other in-app messages | Yes | Optional | App functionality |
+| Messages - Emails, SMS | No | | |
+| Photos and videos - Photos | Yes | Optional | App functionality |
+| Photos and videos - Videos | No | | Online-competition video (behind a flag) passes through and is not stored; its snapshots are photos |
+| Audio (all) | No | | |
+| Files and docs | Yes (spreadsheet import, kept 30 days) | Optional | App functionality |
+| Calendar, Contacts | No | | |
+| App activity - App interactions | Yes | Required | Analytics |
+| App activity - Other user-generated content | Yes (solve times, comments, listings, reviews) | Optional | App functionality, Personalization |
+| App activity - In-app search history | No after P1 | | |
+| Web browsing | No | | |
+| App info and performance - Crash logs | No | | No native crash reporting |
+| App info and performance - Diagnostics | Yes | Required | App functionality, Analytics |
+| Device or other IDs | Yes (session cookie; `_ga` id if P1 not done) | Required | App functionality, Fraud prevention, security and compliance |
+
+## Age rating
+
+### Content (both stores)
+No violence, sexual content or nudity, profanity, drugs/alcohol/tobacco, horror, medical or treatment content,
+simulated or real gambling, no ads.
+
+### Capabilities that decide the result
+- **User-generated content**: Yes - profiles, photos, comments, ratings, marketplace listings.
+- **Users can interact / messaging**: Yes - private messages between players.
+- **Meeting in person**: possible - marketplace hand-overs at events and the partner finder for real-world events.
+- **Contests**: No prizes or sweepstakes in the app; it records results of real-world puzzle events (any entry fee
+  is organiser text, `CompetitionRegistrationFormType.php:58-64`).
+- **Shares location with other users**: No device location; only a typed country/city on the profile.
+- **Digital purchases**: No.
+- **Unrestricted web access**: **No** - external links (chat links, social links) open in an in-app browser
+  without an address bar (Safari View Controller / Custom Tabs), not a general-purpose browser. Answering Yes would
+  likely push Apple's rating to 18+ (unconfirmed).
+- **Age assurance / parental controls (Apple)**: none.
+
+### Expected results
+- **Apple** (new 4+/9+/13+/16+/18+ scale): **13+** is the honest expectation with UGC + messaging; take 13+ even if
+  the questionnaire computes lower, to match P5.
+- **IARC (Google)**: PEGI 3 / ESRB Everyone / USK 0 with the interactive elements "Users Interact" (and "Shares Info"
+  is No); PEGI may come out at 7-12 because of chat. Confirm in the console.
+- **Google Play target audience**: **13 and over** (or 15+, per P5); never include under-13 groups - that would pull
+  the app into the Families policy.
+
+### Moderation facts for both questionnaires
+Report: chat, feature-request comments. Block: profiles and chat (site-wide, the blocked side cannot tell). Admin
+tools: mute a player's messaging, exclude from the marketplace (`Player.php:162-170`), block on a player's behalf.
+Contact: jan@myspeedpuzzling.com. Gaps: P3.

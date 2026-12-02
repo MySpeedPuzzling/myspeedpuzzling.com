@@ -1,0 +1,15 @@
+MySpeedPuzzling is the app of myspeedpuzzling.com, a community for jigsaw speed puzzling. Players log how long they take to assemble physical jigsaw puzzles (with a built-in stopwatch), see leaderboards per puzzle and per piece count, browse a database of more than 45,000 puzzles with community solve times, follow competitions and events, and message other players. The app has a native tab bar (Home, Puzzles, Add, Community, Profile) around the mobile pages of the service.
+
+No account needed to look around: on first launch the Home tab offers "Browse puzzles", and the Puzzles and Community tabs work as a guest. Signing in is needed only to add your own times (Add tab) and for your profile (Profile tab).
+
+Demo account (signed-in player): see the Sign-In Information fields of this submission.
+
+Purchases: the app sells nothing and contains no in-app purchases. Some extra features of the service are part of a membership that people can have on their account from the website. The app does not show prices, plans, purchase buttons or links to buy, and the purchase pages of the website are not reachable from the app. Members-only features appear in the app only as a neutral "members-only" note, with no way to buy and no hint where to buy. A person who is already a member sees their extras in the app because they belong to their account (Guideline 3.1.3(b) multiplatform services; the app offers no purchase on any platform).
+
+Account deletion (5.1.1(v)): Profile tab > Edit profile > "Delete my account" at the bottom; the deletion is confirmed with a link sent by e-mail and is permanent.
+
+User-generated content (1.2): players can report a conversation or a comment, block any other player from that player's profile or from a conversation (the blocked player disappears for them everywhere and can no longer message them). Reports reach us and we act on them; we can also mute a player's messaging or exclude them from the marketplace. Contact: jan@myspeedpuzzling.com.
+
+Marketplace: players can list their own used physical jigsaw puzzles and contact each other; payment and shipping happen between the players outside the app. We do not process any payments.
+
+Camera and photos: used only when the player chooses to attach a photo of a finished puzzle or to scan a puzzle box barcode.

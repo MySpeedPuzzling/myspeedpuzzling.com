@@ -1,0 +1,37 @@
+MySpeedPuzzling je aplikace pro skládání puzzle na čas, tedy speed puzzling. Měř si časy stopkami, měj všechna složená puzzle na jednom místě a porovnej se s více než 12 000 puzzlery z celého světa.
+
+Měř a zapisuj každé puzzle
+• Stopky přímo v aplikaci, nebo zapiš čas změřený po svém
+• Sám, ve dvojici nebo v týmu
+• Přidej fotku složeného puzzle
+• Označ první pokusy a sleduj, jak se zrychluješ
+
+Žebříčky u každého puzzle
+• Nejrychlejší a mediánový čas u každého puzzle a kam patří ten tvůj
+• Žebříčky podle počtu dílků pro jednotlivce, dvojice i týmy
+• MSP rating ukazuje tvou celkovou rychlost
+• Sbírej XP a postupuj na další úrovně
+
+Databáze puzzlí se skutečnými časy
+• Přes 45 000 puzzlí od téměř 2 000 značek
+• Skutečné časy komunity u každého puzzle, takže víš, jak dlouho se skládá, ještě než otevřeš krabici
+• Hledej podle názvu, značky, počtu dílků nebo čárového kódu
+• Chybí ti nějaké puzzle? Přidej ho pro všechny
+
+Akce a soutěže
+• Kalendář soutěží a mistrovství ve skládání puzzle na čas i dalších puzzle akcí
+• Výsledky minulých soutěží po jednotlivých kolech
+• Najdi si parťáka nebo tým na další akci
+
+Tvoje puzzle a tvoji lidé
+• Tvůj profil se všemi zapsanými časy
+• Tvoje sbírka puzzlí a seznam přání
+• Sleduj další puzzlery a jejich nejnovější časy
+• Procházej tržiště a bazar puzzle z druhé ruky i na výměnu a napiš prodejcům
+• Požádej kamarády o půjčení puzzle ze svého seznamu přání
+
+Už máš účet na myspeedpuzzling.com? Přihlas se a všechno tu najdeš. Rozhlédnout se můžeš i bez účtu.
+
+V češtině, angličtině, němčině, španělštině, francouzštině a japonštině.
+
+Otázky nebo nápady? Napiš nám přes Zpětnou vazbu v aplikaci nebo na jan@myspeedpuzzling.com. MySpeedPuzzling dělá malý tým puzzlerů a čteme každou zprávu.

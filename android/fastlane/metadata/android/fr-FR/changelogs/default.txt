@@ -1,0 +1,1 @@
+La première version de l'app MySpeedPuzzling : vos temps, vos puzzles, les classements et les événements, avec une barre d'onglets pensée pour le téléphone. Déjà un compte ? Connectez-vous, tout est là.

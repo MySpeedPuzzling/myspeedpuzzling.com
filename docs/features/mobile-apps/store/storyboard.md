@@ -79,7 +79,7 @@ lab's draft notes only). "Members" = the hero feature needs a membership (listed
 | 3 | `03-compare` | **Compare with others** / Your times next to friends and the fastest puzzlers | Compare (`/compare?with=…`, no write): hero A next to hero B, head to head on the puzzles both solved | heroes A and B only | no (1 person); charts tab yes |
 | 4 | `04-stopwatch` | **Time your solves in the app** / Solo, in pairs or as a team | Stopwatch running with a puzzle attached (Add tab) | nobody | no |
 | 5 | `05-personal-best` | **Beat your personal best** / Every attempt on a puzzle, charted | Result detail `/result/{timeId}`: one hero's attempts on one puzzle, best time, "#1 of N", the attempts chart | hero only | yes (chart) |
-| 6 | `06-leaderboards` | **Leaderboards on every puzzle** / See the fastest times and where yours lands | Puzzle detail of a popular landscape puzzle where heroes A and B hold places 1 and 2; rows below them masked | heroes A and B | no |
+| 6 | `06-leaderboards` | **Leaderboards on every puzzle** / See the fastest times and where yours lands | Puzzle detail of a popular landscape puzzle where heroes A and B hold places 1 and 2: the time-distribution chart with "You" marked, then the table; rows below them masked | heroes A and B | yes (chart) |
 | 7 | `07-solve-times` | **590,000+ solve times** / Know how long a puzzle takes before you start | Puzzles tab: the database list, pictures, piece counts, community times | nobody | no |
 | 8 | `08-community` | **Join the puzzling community** / Events, results and puzzle partners | Events agenda (`/events`) | organisers' event names (public events) | no |
 

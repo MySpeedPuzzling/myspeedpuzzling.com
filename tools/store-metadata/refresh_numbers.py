@@ -18,8 +18,8 @@ number stays true until the next release and only ever moves up:
 
 The published floors live in numbers.json next to this script. On an increase every occurrence of the old floor,
 formatted the way each locale writes it (en 590,000 · cs/fr 590 000 · de/es 590.000 · ja 590,000), is replaced in
-the App Store / Google Play metadata (ios/fastlane/metadata, android/fastlane/metadata/android, the review notes) and in
-docs/features/mobile-apps/store/captions.json, then numbers.json is updated. Captured screenshots are not touched:
+the App Store / Google Play metadata (ios/fastlane/metadata, android/fastlane/metadata/android, the review notes), in
+docs/features/mobile-apps/store/captions.json and in the storyboard and launch-plan drafts, then numbers.json is updated. Captured screenshots are not touched:
 re-render the frames whose caption changed (07-solve-times), then run check.py.
 
 Fails closed: a non-200 answer, a counter it cannot find, or a counter lower than the published floor (a parse slip,
@@ -43,6 +43,8 @@ TARGETS = [
     ROOT / "ios/fastlane/metadata",
     ROOT / "android/fastlane/metadata/android",
     ROOT / "docs/features/mobile-apps/store/captions.json",
+    ROOT / "docs/features/mobile-apps/store/storyboard.md",
+    ROOT / "docs/features/mobile-apps/store/launch-plan.md",
 ]
 
 NUM = r"(\d[\d\s,.  ]*\d|\d)"

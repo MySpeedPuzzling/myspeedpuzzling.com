@@ -68,8 +68,8 @@
     },
     {
       "id": "06-leaderboards",
-      "screen": "Puzzle detail: the solo times table of a popular puzzle (the rows of consenting players only)",
-      "members_only": false,
+      "screen": "Puzzle detail: the time-distribution chart (members) and the solo times table of a popular puzzle (the rows of consenting players only)",
+      "members_only": true,
       "captions": {
         "en": {"headline": "Leaderboards on every puzzle", "subline": "See the fastest times and where yours lands"},
         "cs": {"headline": "Žebříček u každého puzzle", "subline": "Nejrychlejší časy a kde je ten tvůj"},

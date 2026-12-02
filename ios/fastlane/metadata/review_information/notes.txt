@@ -4,7 +4,7 @@ No account needed to look around: on first launch the Home tab offers "Browse pu
 
 Demo account (signed-in player): see the Sign-In Information fields of this submission.
 
-Purchases: no digital goods are sold in this app and it contains no in-app purchases. Membership is an existing web service; the app shows no prices, plans, purchase buttons or purchase links, and the website's purchase pages are not reachable from the app. Members-only features appear only as a neutral "members-only" note, with no way to buy and no hint where to buy. A player who already has a membership on their account sees those features in the app as well, because they belong to the account.
+Purchases: the app sells the MySpeedPuzzling membership as an auto-renewable subscription through in-app purchase (StoreKit); the listing's description names the features it adds. Tracking times, the stopwatch, leaderboards, the puzzle database and events work without it. The app shows no prices outside the purchase screen and no links to buy anywhere else. A player who already has a membership on their account (bought earlier on the website) keeps those features in the app, because they belong to the account. [WP10 completes this paragraph: where the paywall is, restore, the demo accounts with and without a membership.]
 
 Account deletion (5.1.1(v)): Profile tab > Edit profile > "Delete my account" at the bottom; the deletion is confirmed with a link sent by e-mail and is permanent.
 

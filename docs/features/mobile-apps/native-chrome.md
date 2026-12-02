@@ -178,8 +178,13 @@ outside the repo):
 - sign-in from the Profile gate → Profile with share + More; **Home, a guest page before, started over signed in**
   (hub with the bell) - the tab reset; sign-out from More → the signed-out page, **Home started over as a guest**
 - server unreachable, `cs` → "Bez připojení" + "Zkusit znovu"; server back, Try again → the page loads
-- share profile → the native share sheet; More → Export data → CSV → **Safari opens with the download of the
-  signed-in player's export** (one-time ticket)
+- share profile → a share sheet (whether through the `share` component or WKWebView's own `navigator.share` was
+  not told apart); More → Export data → CSV → **Safari opens with the download of the signed-in player's export**
+  (one-time ticket)
+- a real save from the form pushed off a puzzle page → the recap **replaces the form**, Back → the puzzle page (with
+  the new time). From the Add tab itself the recap becomes the tab's screen (not walked; a re-tap of Add then shows the
+  recap, its "Add new time" opens a fresh form)
+- Send feedback (signed in) → the bottom-sheet modal; the textarea focused stays above the keyboard
 
 **Android emulator** (Pixel, API 36, Debug build against the same server, 2026-12-02):
 
@@ -191,6 +196,7 @@ outside the repo):
 - Export data → Download CSV → **Chrome opens the one-time ticket URL and downloads**
 - the server unreachable at a cold start → "No connection" + "Try again"; back online, Try again loads the page
 
-Not verified on a device yet: a real iPhone / Android phone, the `confirm()` texts in `ja`, the recap replacing the
-form after a real save, the live entry page's open-in-browser button, haptics (simulators have none), the
-visit-error beacon from a 500, the "please update" page in an app, the result-image share.
+Not verified on a device yet: a real iPhone / Android phone; the `confirm()` texts in `ja`; one camera prompt for the
+scanner and the video option of a photo field (iOS); the live entry page's open-in-browser button (PHP-tested);
+haptics (simulators have none); the 15-minute reload and the Mercure reconnect; the visit-error beacon from a 500;
+the "please update" page in an app; the result-image share.

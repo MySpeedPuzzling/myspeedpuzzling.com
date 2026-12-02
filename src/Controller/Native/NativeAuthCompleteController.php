@@ -11,17 +11,17 @@ use SpeedPuzzling\Web\Security\AppleLoginAuthenticator;
 use SpeedPuzzling\Web\Security\FacebookLoginAuthenticator;
 use SpeedPuzzling\Web\Security\GoogleLoginAuthenticator;
 use SpeedPuzzling\Web\Security\MicrosoftLoginAuthenticator;
+use SpeedPuzzling\Web\Security\SocialLoginFailed;
 use SpeedPuzzling\Web\Security\UserAccountProvider;
 use SpeedPuzzling\Web\Services\Native\NativeAuthBinding;
 use SpeedPuzzling\Web\Services\Native\NativeAuthHandoffStore;
 use SpeedPuzzling\Web\Services\PlatformDetector;
-use SpeedPuzzling\Web\Value\NativeAuthHandoff;
 use SpeedPuzzling\Web\Value\OauthProvider;
 use SpeedPuzzling\Web\Value\ReturnUrl;
 use SpeedPuzzling\Web\Value\SocialLoginFailureReason;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Bundle\SecurityBundle\Security;
-use Symfony\Component\HttpFoundation\JsonResponse;
+use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
@@ -29,12 +29,15 @@ use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Core\Exception\AuthenticationException;
 use Symfony\Component\Security\Http\Authenticator\Passport\Badge\RememberMeBadge;
-use Symfony\Contracts\Translation\TranslatorInterface;
+use Symfony\Component\Security\Http\SecurityRequestAttributes;
 
 /**
- * The last step of the apps' social sign-in (docs/features/mobile-apps/social-sign-in.md), called by the
- * `social-sign-in` bridge component in the app's WebView with what the system browser handed to the shell: a hand-off
- * token, or a failure code. Answers JSON - `{location}` to visit, or `{message}` to show above the buttons.
+ * The last step of the apps' social sign-in (docs/features/mobile-apps/social-sign-in.md): a Turbo form POST from the
+ * `native-social-sign-in` controller in the app's WebView with what the system browser handed to the shell - a hand-off
+ * token, or a failure code. Always answers a 303, like the password form: Turbo follows the redirect chain and the shell
+ * gets the final URL proposed (e.g. the historical location that closes the sign-in modal and reloads the tab).
+ * Failures land on /login with the same message the web shows (the session's authentication error, as
+ * SocialLoginAuthenticator::onAuthenticationFailure() leaves it).
  *
  * A hand-off is honoured only when this WebView holds the verifier cookie it is bound to (NativeAuthBinding): a token
  * caught by another app, or an attacker's own token pushed to a victim, is refused. It is unexpired (two minutes), for
@@ -51,7 +54,6 @@ final class NativeAuthCompleteController extends AbstractController
         private readonly NativeAuthHandoffStore $handoffStore,
         private readonly UserAccountProvider $userAccountProvider,
         private readonly Security $security,
-        private readonly TranslatorInterface $translator,
         private readonly ClockInterface $clock,
         private readonly RateLimiterFactoryInterface $nativeAuthCompleteIpLimiter,
         private readonly LoggerInterface $logger,
@@ -77,7 +79,7 @@ final class NativeAuthCompleteController extends AbstractController
         }
 
         if ($this->nativeAuthCompleteIpLimiter->create($request->getClientIp() ?? 'unknown')->consume()->isAccepted() === false) {
-            return $this->failure($request, $provider, SocialLoginFailureReason::ProviderError, Response::HTTP_TOO_MANY_REQUESTS);
+            return $this->failure($request, $provider, SocialLoginFailureReason::ProviderError);
         }
 
         $token = $request->request->getString('token');
@@ -111,12 +113,12 @@ final class NativeAuthCompleteController extends AbstractController
         }
 
         if ($this->getUser() !== null) {
-            return $this->success($request, $this->defaultLocation($handoff));
+            return $this->redirectTo($request, $this->returnLocation($handoff->returnUrl));
         }
 
         if ($handoff->registrationToken !== null) {
             // Rule 4: the existing interstitial, inside the WebView (terms, newsletter, "I already have an account")
-            return $this->success($request, $this->generateUrl('social_register_confirm', ['token' => $handoff->registrationToken]));
+            return $this->redirectTo($request, $this->generateUrl('social_register_confirm', ['token' => $handoff->registrationToken]));
         }
 
         assert($handoff->userId !== null);
@@ -144,34 +146,35 @@ final class NativeAuthCompleteController extends AbstractController
             return $this->failure($request, $provider, SocialLoginFailureReason::ProviderError);
         }
 
-        return $this->success($request, $this->defaultLocation($handoff));
+        return $this->redirectTo($request, $this->returnLocation($handoff->returnUrl));
     }
 
-    private function defaultLocation(NativeAuthHandoff $handoff): string
+    private function returnLocation(null|string $returnUrl): string
     {
         // Validated again at the point of use (docs/features/return-url.md)
-        return ReturnUrl::tryFrom($handoff->returnUrl)->path ?? $this->generateUrl('my_profile');
+        return ReturnUrl::tryFrom($returnUrl)->path ?? $this->generateUrl('my_profile');
     }
 
-    private function success(Request $request, string $location): JsonResponse
+    private function redirectTo(Request $request, string $location): RedirectResponse
     {
-        $response = new JsonResponse(['location' => $location]);
+        $response = new RedirectResponse($location, Response::HTTP_SEE_OTHER);
         NativeAuthBinding::clearVerifierCookie($request, $response);
 
         return $response;
     }
 
-    private function failure(
-        Request $request,
-        OauthProvider $provider,
-        SocialLoginFailureReason $reason,
-        int $status = Response::HTTP_OK,
-    ): JsonResponse {
-        $response = new JsonResponse([
-            'message' => $this->translator->trans($reason->messageKey(), ['%provider%' => $provider->displayName()], 'security'),
-        ], $status);
-        NativeAuthBinding::clearVerifierCookie($request, $response);
+    /**
+     * Back to /login with the web's own copy for the reason, the page's ?return= kept (validated)
+     */
+    private function failure(Request $request, OauthProvider $provider, SocialLoginFailureReason $reason): RedirectResponse
+    {
+        $request->getSession()->set(SecurityRequestAttributes::AUTHENTICATION_ERROR, new SocialLoginFailed($reason, $provider));
 
-        return $response;
+        $returnUrl = ReturnUrl::tryFrom($request->request->getString('return'));
+
+        return $this->redirectTo(
+            $request,
+            $this->generateUrl('login', $returnUrl === null ? [] : ['return' => $returnUrl->path]),
+        );
     }
 }

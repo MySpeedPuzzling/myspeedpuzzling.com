@@ -48,6 +48,8 @@ final class NativeSocialSignInTest extends WebTestCase
 
     private null|string $lastVerifier = null;
 
+    private null|string $lastFailureLocation = null;
+
     protected function setUp(): void
     {
         SocialLoginHttpMock::reset();
@@ -108,9 +110,10 @@ final class NativeSocialSignInTest extends WebTestCase
 
         self::assertArrayHasKey('location', $this->complete($browser, $token));
 
-        // Same WebView, verifier cookie put back: still refused, the hand-off is gone
-        $this->setVerifierCookieFromJar($browser);
-        self::assertSame(['message' => $this->stateInvalidMessage()], $this->complete($browser, $token));
+        // A replay with the right verifier cookie (from a WebView not signed in yet): still refused, the hand-off is gone
+        $this->setVerifierCookieInJar($browser, 'replay');
+        self::assertSame(['message' => $this->stateInvalidMessage()], $this->complete($browser, $token, jar: 'replay'));
+        $this->assertNotSignedIn($browser, 'replay');
     }
 
     public function testTokenWithoutTheVerifierCookieIsRefusedAndNotBurned(): void
@@ -218,7 +221,6 @@ final class NativeSocialSignInTest extends WebTestCase
 
         $result = $this->complete($browser, $token);
         self::assertArrayHasKey('location', $result);
-        self::assertIsString($result['location']);
         self::assertStringStartsWith('/register/social?token=', $result['location']);
 
         $crawler = $browser->request('GET', $result['location']);
@@ -281,8 +283,19 @@ final class NativeSocialSignInTest extends WebTestCase
 
         $result = $this->complete($browser, null, error: SocialLoginFailureReason::ProviderEmailUnverified->value);
         self::assertArrayHasKey('message', $result);
-        self::assertIsString($result['message']);
         self::assertStringContainsString('Google has not confirmed that the address belongs to you', $result['message']);
+    }
+
+    public function testFailureReturnsToSignInKeepingOnlyASafeReturn(): void
+    {
+        $this->enableSocialLoginProvider(OauthProvider::Google);
+        $browser = self::createClient();
+
+        $this->complete($browser, null, error: 'provider_cancelled', return: '/en/marketplace');
+        self::assertSame('/login?return=/en/marketplace', rawurldecode((string) $this->lastFailureLocation));
+
+        $this->complete($browser, null, error: 'provider_cancelled', return: '//evil.example.com');
+        self::assertSame('/login', $this->lastFailureLocation);
     }
 
     public function testUnknownFailureCodeShowsTheGenericMessage(): void
@@ -310,7 +323,6 @@ final class NativeSocialSignInTest extends WebTestCase
 
         $result = $this->complete($browser, $token);
         self::assertArrayHasKey('location', $result);
-        self::assertIsString($result['location']);
         self::assertStringNotContainsString('evil', $result['location']);
         self::assertStringContainsString('my-profile', $result['location']);
     }
@@ -441,10 +453,19 @@ final class NativeSocialSignInTest extends WebTestCase
     }
 
     /**
-     * @return array<string, mixed>
+     * The form POST the native-social-sign-in controller submits. complete always answers a 303 (Turbo follows it):
+     * `location` for a success, or - for a failure, which lands on /login - the message that page shows.
+     *
+     * @return array{location?: string, message?: string}
      */
-    private function complete(KernelBrowser $browser, null|string $token, string $jar = 'webview', string $provider = 'google', null|string $error = null): array
-    {
+    private function complete(
+        KernelBrowser $browser,
+        null|string $token,
+        string $jar = 'webview',
+        string $provider = 'google',
+        null|string $error = null,
+        null|string $return = null,
+    ): array {
         $this->withJar($browser, $jar);
         $browser->setServerParameter('HTTP_USER_AGENT', self::APP_UA);
 
@@ -458,14 +479,26 @@ final class NativeSocialSignInTest extends WebTestCase
             $parameters['error'] = $error;
         }
 
+        if ($return !== null) {
+            $parameters['return'] = $return;
+        }
+
         $browser->request('POST', '/native/auth/complete', $parameters);
+        self::assertResponseStatusCodeSame(303, 'A Turbo form submission must never be answered 200');
+
+        $location = (string) $browser->getResponse()->headers->get('Location');
+
+        if (!str_starts_with($location, '/login')) {
+            return ['location' => $location];
+        }
+
+        $this->lastFailureLocation = $location;
+        $crawler = $browser->followRedirect();
         self::assertResponseIsSuccessful();
+        $alert = $crawler->filter('.alert-danger[role="alert"]:not([hidden])');
+        self::assertCount(1, $alert, 'The login page must show why the sign-in failed');
 
-        $body = json_decode((string) $browser->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
-        self::assertIsArray($body);
-
-        /** @var array<string, mixed> $body */
-        return $body;
+        return ['message' => trim($alert->text())];
     }
 
     /**
@@ -487,9 +520,9 @@ final class NativeSocialSignInTest extends WebTestCase
     /**
      * complete clears the verifier cookie whatever the outcome; this puts the one the last begin minted back
      */
-    private function setVerifierCookieFromJar(KernelBrowser $browser): void
+    private function setVerifierCookieInJar(KernelBrowser $browser, string $jar): void
     {
-        $this->withJar($browser, 'webview');
+        $this->withJar($browser, $jar);
         self::assertNotNull($this->lastVerifier);
         $browser->getCookieJar()->set(new Cookie('msp_native_auth', $this->lastVerifier, null, '/', 'localhost'));
     }

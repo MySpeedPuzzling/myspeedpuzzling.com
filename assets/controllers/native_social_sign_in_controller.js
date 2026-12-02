@@ -1,5 +1,4 @@
 import { BridgeComponent } from '@hotwired/hotwire-native-bridge';
-import { visit } from '@hotwired/turbo';
 
 /*
  * "Continue with Google/Microsoft/Apple/Facebook" inside the apps (docs/features/mobile-apps/social-sign-in.md).
@@ -10,8 +9,8 @@ import { visit } from '@hotwired/turbo';
  *  2. the shell opens <site>/native/auth/{provider}/start?challenge=… in the system browser session (it builds that
  *     URL itself - it never opens a URL this page hands it) and replies with what came back through the app's
  *     custom scheme: a hand-off token, a failure code, or "cancelled";
- *  3. POST complete: the server checks the token against the verifier cookie, signs this WebView in and answers where
- *     to go - or a message, shown above the buttons, with the buttons usable again.
+ *  3. a form POST to complete: the server checks the token against the verifier cookie, signs this WebView in and
+ *     redirects to where the player was headed - or back to /login with the reason (the web's own messages).
  *
  * Rendered only when the shell advertises the component (the server reads the user agent); Stimulus skips the
  * controller otherwise too (BridgeComponent.shouldLoad).
@@ -68,35 +67,33 @@ export default class extends BridgeComponent {
         }
     }
 
-    async complete(provider, result) {
-        const form = new FormData();
-        form.append('provider', provider);
+    // A real Turbo form submission, like the password form: the server always answers a redirect, Turbo follows the
+    // chain and the shell gets the final URL proposed (e.g. the historical location that closes the sign-in modal).
+    // Failures come back as /login with the web's own message.
+    complete(provider, result) {
+        const fields = { provider, return: this.returnPathValue };
 
         if (typeof result.token === 'string' && result.token !== '') {
-            form.append('token', result.token);
+            fields.token = result.token;
         } else {
-            form.append('error', result.cancelled === true ? 'provider_cancelled' : (typeof result.error === 'string' ? result.error : 'provider_error'));
+            fields.error = result.cancelled === true ? 'provider_cancelled' : (typeof result.error === 'string' ? result.error : 'provider_error');
         }
 
-        try {
-            const response = await fetch(this.completeUrlValue, {
-                method: 'POST',
-                credentials: 'same-origin',
-                headers: { Accept: 'application/json' },
-                body: form,
-            });
-            const body = await response.json();
+        const form = document.createElement('form');
+        form.method = 'post';
+        form.action = this.completeUrlValue;
+        form.hidden = true;
 
-            if (typeof body.location === 'string' && body.location.startsWith('/')) {
-                visit(body.location, { action: 'replace' });
+        Object.entries(fields).forEach(([name, value]) => {
+            const input = document.createElement('input');
+            input.type = 'hidden';
+            input.name = name;
+            input.value = value;
+            form.appendChild(input);
+        });
 
-                return;
-            }
-
-            this.fail(typeof body.message === 'string' ? body.message : null);
-        } catch (error) {
-            this.fail();
-        }
+        this.element.appendChild(form);
+        form.requestSubmit();
     }
 
     fail(message = null) {

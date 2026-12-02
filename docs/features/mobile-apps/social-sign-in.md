@@ -37,14 +37,19 @@ WebView, where the session that matters lives.
                                             ◄── 303 com.myspeedpuzzling.app:/native-auth?token=T  (T = 256-bit random,
                                                  cache key = sha256(T))      failures: ?error=<reason>&provider=google
  ⑤ bridge reply {token T} / {error} / {cancelled}
- ⑥ POST /native/auth/complete {provider, token T} + cookie V
+ ⑥ Turbo form POST /native/auth/complete {provider, token T, return} + cookie V   (always answered with a 303)
    server: H by sha256(T), unexpired, sha256(V) == C, then consume H, clear cookie V
    login:    Security::login (provider authenticator, remember-me, session migration, audit "social:google")
-             → {location: ReturnUrl R | my profile}
-   register: → {location: /register/social?token=…}  (the existing rule-4 interstitial, now inside the WebView)
-   failure:  → {message: translated SocialLoginFailureReason copy}
- ⑦ Turbo.visit(location)  /  message shown above the buttons
+             → 303 ReturnUrl R | my profile
+   register: → 303 /register/social?token=…  (the existing rule-4 interstitial, now inside the WebView)
+   failure:  → 303 /login?return=R with the web's own SocialLoginFailureReason message (session auth error)
+ ⑦ Turbo follows the redirect chain and the shell gets the FINAL URL proposed - the same path as the password form
+   (e.g. a return page that redirects to /refresh_historical_location closes the sign-in modal and reloads the tab)
 ```
+
+`complete` is a form submission, not fetch + `Turbo.visit(location)`, on purpose: visiting a return page that itself
+redirects to a historical location made Hotwire Android cold-boot that page in a loop (seen on the emulator,
+2026-12-02); a form submission lets Turbo resolve the chain first, exactly as for the password form.
 
 What each piece knows: the **verifier V** lives only in the app's WebView cookie jar (per-app on both platforms, never
 shared with the system browser, never in a URL, not readable by JS). The **challenge C** travels in the clear through the
@@ -82,7 +87,7 @@ return location (the buttons are only shown on the sign-in pages, which signed-i
 | `native_auth_begin` `/native/auth/{provider}/begin` | WebView | POST, JSON | app user agent only (404 otherwise), provider available, rate limit `native_auth_ip` |
 | `native_auth_start` `/native/auth/{provider}/start` | system browser | GET | provider available, challenge format, rate limit `native_auth_ip`, `return` → `ReturnUrl::tryFrom()` |
 | `social_login_callback` (existing) | system browser | GET/POST | state (single-use), intent `NativeHandoff` |
-| `native_auth_complete` `/native/auth/complete` | WebView | POST, JSON | app user agent only, rate limit `native_auth_complete_ip`, hand-off + cookie binding |
+| `native_auth_complete` `/native/auth/complete` | WebView | POST (Turbo form), always 303 | app user agent only, rate limit `native_auth_complete_ip`, hand-off + cookie binding |
 
 All `no-store`, under `/native/` (robots.txt disallows it), `_auth_page` (locale negotiation of the auth funnel).
 Custom scheme: `com.myspeedpuzzling.app` (the app id, reverse-DNS as RFC 8252 §7.1 recommends), callback
@@ -127,13 +132,17 @@ Twig `native_bridge_component()`). A shell without it keeps the stop-gap: no soc
 
 ## Failure paths
 
-- Sheet closed by the user → native `{cancelled}` → "You cancelled signing in with Google. Nothing was changed."
+- Sheet closed by the user → native `{cancelled}` → back on /login: "You cancelled signing in with Google. Nothing was
+  changed."
 - Provider error / cancel at the provider / code exchange failure / provider outage / rule-3 refusal / no e-mail →
   callback 303 to `…:/native-auth?error=<SocialLoginFailureReason>&provider=…` → the same copy as on the web login page.
   Failures are audited (`login_failure`, `social:<provider>`, `metadata.native = true`) like the web ones.
 - Expired/unknown token, missing cookie, verifier mismatch → "Signing in with Google took too long or was opened twice.
   Please try again." (`state_invalid`); a mismatch is logged at info.
-- Every path ends back on the sign-in page with a message and the buttons usable again - no dead end.
+- `begin` unreachable (offline) → a message above the buttons (`auth.social.native_failed`), buttons usable again.
+- Every path ends back on the sign-in page with a message and the buttons usable again - no dead end. An OAuth state
+  that expired while the user sat at the provider (10 min) cannot be told apart from a web one: the sheet shows the web
+  login page with "took too long" and the user closes it (→ "cancelled" in the app).
 
 ## Provider consoles
 

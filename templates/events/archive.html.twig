@@ -7,6 +7,8 @@
 #}
 
 {% block title %}{{ 'events_archive.meta.title'|trans({'%year%': archive.year}) }}{% endblock %}
+{# The apps' top bar: the long title would be cut off (NativeTitlesTest) #}
+{% block native_title %}{{ 'native_app.titles.events_archive'|trans({'%year%': archive.year}) }}{% endblock %}
 
 {% block meta_description %}{{ 'events_archive.meta.description'|trans({'%year%': archive.year}) }}{% endblock %}
 

@@ -2,6 +2,8 @@
 
 {# A personal page - only its owner ever gets it (PlayerFavoritePuzzlersController) #}
 {% block title %}{{ 'favorite_puzzlers.meta_title'|trans }}{% endblock %}
+{# The apps' top bar: the menu's label (NativeTitlesTest) #}
+{% block native_title %}{{ 'menu.favorite_puzzlers'|trans }}{% endblock %}
 {% block meta_description %}{{ 'favorite_puzzlers.meta_description'|trans }}{% endblock %}
 {% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
 

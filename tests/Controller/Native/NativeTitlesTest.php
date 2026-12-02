@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\Controller\Native;
 
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleSolvingTimeFixture;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -13,9 +14,10 @@ use Symfony\Component\Routing\RouterInterface;
 
 /**
  * The apps show a page's `<title>` in their native top bar (base.html.twig `native_title`): a long one is cut off
- * ("Speed Puzzling Competitions & E…", seen on the Android emulator 2026-12-02). Every tab root and every page the More
- * page links to - the pages a player reaches from the tab bar - keeps a title that fits a small phone's bar, in all six
- * languages; a page whose title is long on the web gives the apps a short one (`native_app.titles.*`).
+ * ("Speed Puzzling Competitions & E…", seen on the Android emulator 2026-12-02). Every tab root, every page the More
+ * page links to and the static pages one tap further (ONE_TAP_FURTHER) keep a title that fits a small phone's bar, in
+ * all six languages; a page whose title is long on the web gives the apps a short one (`native_app.titles.*`, or the
+ * menu's own label when that fits).
  *
  * Titles made of a player's, puzzle's or event's name are not static and are left out (NAMED_TITLES).
  */
@@ -31,11 +33,24 @@ final class NativeTitlesTest extends WebTestCase
 
     private const array TAB_STARTS = ['home', 'puzzles', 'add', 'community', 'profile'];
 
+    /**
+     * Static pages one tap further than the More page (from Events, Guides, a result) - route => parameters. Guides
+     * are English-only routes. Plus the member's own Edit time.
+     */
+    private const array ONE_TAP_FURTHER = [
+        'organizations' => [],
+        'events_archive' => ['year' => 2025],
+        'guides' => [],
+        'guide_average_puzzle_time' => [],
+        'guide_puzzle_time_by_pieces' => [],
+    ];
+
     /** Route => why its title is not checked */
     private const array NAMED_TITLES = [
         'player_profile' => 'the player\'s name (the Profile tab root)',
         'my_profile' => 'redirects to the player\'s profile',
         'player_collections' => 'the player\'s name',
+        'logout' => 'signs out, no page (and would sign the rest of the walk out)',
     ];
 
     public function testTabRootsAndThePagesOfTheMorePageFitTheNativeBar(): void
@@ -51,7 +66,7 @@ final class NativeTitlesTest extends WebTestCase
             }
 
             foreach (self::LOCALES as $locale) {
-                foreach ($this->pagesOfTheTabBar($browser, $locale) as $path) {
+                foreach ($this->pagesOfTheTabBar($browser, $locale, $player !== null) as $path) {
                     $title = $this->nativeTitle($browser, $path);
 
                     if ($title !== null && self::width($title) > self::MAX_WIDTH) {
@@ -73,8 +88,8 @@ final class NativeTitlesTest extends WebTestCase
         self::assertSame(6, self::width('Zpět ×'));
     }
 
-    /** @return list<string> the tab roots (after their start redirect) and every page the More page links */
-    private function pagesOfTheTabBar(KernelBrowser $browser, string $locale): array
+    /** @return list<string> the tab roots (after their start redirect), every page the More page links and ONE_TAP_FURTHER */
+    private function pagesOfTheTabBar(KernelBrowser $browser, string $locale, bool $signedIn): array
     {
         $router = self::getContainer()->get(RouterInterface::class);
         $paths = [];
@@ -103,6 +118,15 @@ final class NativeTitlesTest extends WebTestCase
             if (is_string($route) && !array_key_exists($route, self::NAMED_TITLES) && !str_starts_with($path, '/native/')) {
                 $paths[] = $path;
             }
+        }
+
+        foreach (self::ONE_TAP_FURTHER as $route => $parameters) {
+            $isGuide = str_starts_with($route, 'guide');
+            $paths[] = $router->generate($route, $isGuide ? $parameters : [...$parameters, '_locale' => $locale]);
+        }
+
+        if ($signedIn) {
+            $paths[] = $router->generate('edit_time', ['_locale' => $locale, 'timeId' => PuzzleSolvingTimeFixture::TIME_05]);
         }
 
         return array_values(array_unique($paths));

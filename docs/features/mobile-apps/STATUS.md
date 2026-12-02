@@ -630,10 +630,11 @@ simulator/emulator item of the other streams. Root causes and what was walked: [
   pushed page got no visit (blank) and the tab stayed broken. Now the tab is selected only when another one is in front
   (`IncomingRouting`, JVM test). iOS was never affected (walked)
 - [x] **Community tab band / unpainted tiles (Android)**: a rendering artifact of the emulator's software GPU
-  (`-gpu swiftshader_indirect`), not the page - a host-GPU emulator draws it correctly; also seen on Leaderboards. No
-  code change; review visuals on a `-gpu host` emulator or a phone (development.md)
-- [x] **Long native titles**: short `native_title` for 23 pages (6 locales, `native_app.titles.*`); `NativeTitlesTest`
-  keeps every tab root and every More page link within 22 columns (CJK counts double) in all six languages
+  (`-gpu swiftshader_indirect`), not the page - the same AVD and WebView draw it correctly with `-gpu host`; also seen
+  on Leaderboards. No code change; review visuals on a `-gpu host` emulator or a phone (development.md)
+- [x] **Long native titles**: a short `native_title` on about 30 pages (the menu's label where it fits, else
+  `native_app.titles.*`, 6 locales); `NativeTitlesTest` keeps every tab root, every More page link and the static pages
+  one tap further within 22 columns (CJK counts double) in all six languages
 - [x] Found on the way: the guest avatar on Android showed an "n" (JSON `null` read as text); signing in through
   another account's e-mailed link left the other tabs on the previous account (`auth-state` now reports the account);
   closing the "Set a fresh password?" sheet after a sign-in link put it up again in a loop (the link page now
@@ -642,7 +643,9 @@ simulator/emulator item of the other streams. Root causes and what was walked: [
   into a never-opened tab, the tab in front, the same link twice, Back; widget tap cold + warm; the four quick actions;
   the 404 error screen; the Add-tab flow on iOS with real saves (recap pushed, Add new time, re-tap with the recap);
   push permission card → OS prompt → on (iOS); the sign-in link guard (another account, and "Sign in to the app?");
-  the More page; one-time-ticket export page; the new titles
+  the More page; Download CSV through the one-time ticket (Android: Chrome offers the file); the new titles; a link
+  into the tab in front with a sheet up (the e-mailed sign-in link with the code sheet open - the sheet closes, signed
+  in, other tabs follow)
 - [ ] Needs a real device: everything in the links / push / widget "real device" lists; the Community / Leaderboards
   painting on a real Android GPU (expected fine); quick actions from a real launcher (here: explicit intents and an
   iOS test hook)

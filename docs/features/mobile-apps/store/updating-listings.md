@@ -233,7 +233,7 @@ Or paste the texts into App Store Connect / Play Console - the files in the repo
 
 - **App Store** (works now): environment `app-store` with `APP_STORE_CONNECT_API_KEY_P8`, `APP_STORE_CONNECT_KEY_ID`,
   `APP_STORE_CONNECT_ISSUER_ID` and Jan as required reviewer (releasing.md). Optional `APP_REVIEW_DEMO_USER` /
-  `APP_REVIEW_DEMO_PASSWORD` (the review demo account, releasing.md) so the version upload also fills App Review details.
+  `APP_REVIEW_DEMO_PASSWORD` (the lifetime account of releasing.md "Store review demo accounts") so the version upload also fills App Review details.
 - **Google Play** (inert until done - the job then only prints a notice): a Google Cloud service account for CI with a
   JSON key, invited in Play Console → Users and permissions with access to the app and the permission to **edit the
   store listing** ("Manage store presence") - the billing runbook's `play-api` account (research H, step 6) only gets

@@ -23,6 +23,11 @@ on:
                 type: choice
                 options: [internal, alpha]
                 default: internal
+            status:
+                description: 'Release status (draft until the app has been published once - Play refuses completed releases of a draft app)'
+                type: choice
+                options: [draft, completed]
+                default: draft
 
 defaults:
     run:
@@ -72,10 +77,15 @@ jobs:
                     MSP_UPLOAD_KEY_PASSWORD: ${{ secrets.MSP_UPLOAD_KEY_PASSWORD }}
                 # versionCode must grow with every upload: the run number does
                 run: ./gradlew --no-daemon bundleRelease -Pmsp.versionCode=$((1000 + ${{ github.run_number }}))
+            -   uses: actions/upload-artifact@v7
+                with:
+                    name: android-release-bundle
+                    path: android/app/build/outputs/bundle/release/app-release.aab
+                    retention-days: 30
             -   uses: r0adkll/upload-google-play@v1
                 with:
                     serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
                     packageName: com.myspeedpuzzling.app
                     releaseFiles: android/app/build/outputs/bundle/release/app-release.aab
                     track: ${{ inputs.track }}
-                    status: completed
+                    status: ${{ inputs.status }}

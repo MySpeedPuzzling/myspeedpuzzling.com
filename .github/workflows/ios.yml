@@ -14,6 +14,14 @@ on:
         paths:
             - 'ios/**'
             - '.github/workflows/ios.yml'
+    # Signed build uploaded to TestFlight (docs/features/mobile-apps/releasing.md)
+    workflow_dispatch:
+        inputs:
+            server:
+                description: 'Website the build opens'
+                type: choice
+                options: [production, sandbox]
+                default: production
 
 defaults:
     run:
@@ -47,3 +55,46 @@ jobs:
                     name: ios-test-results
                     path: ios/build/Tests.xcresult
                     retention-days: 7
+
+    testflight:
+        name: signed build -> TestFlight (${{ inputs.server }})
+        if: github.event_name == 'workflow_dispatch'
+        needs: build
+        runs-on: macos-26
+        steps:
+            -   uses: actions/checkout@v7
+            -   name: Xcode project from project.yml
+                run: brew install xcodegen && xcodegen generate
+            # Automatic signing in the cloud: the App Store Connect API key (Admin) lets xcodebuild create the
+            # distribution certificate and profile itself - no certificates in the repo or in secrets
+            -   name: App Store Connect API key
+                run: echo "${{ secrets.APP_STORE_CONNECT_API_KEY_P8 }}" > "$RUNNER_TEMP/AuthKey.p8"
+            -   name: Archive
+                env:
+                    BASE_URL: ${{ inputs.server == 'sandbox' && 'https:/$()/sandbox.myspeedpuzzling.com' || 'https:/$()/myspeedpuzzling.com' }}
+                run: |
+                    set -o pipefail
+                    xcodebuild -version
+                    # The build number must grow with every upload: the run number does
+                    xcodebuild -project MySpeedPuzzling.xcodeproj -scheme MySpeedPuzzling -configuration Release \
+                        -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/MySpeedPuzzling.xcarchive" \
+                        -allowProvisioningUpdates \
+                        -authenticationKeyPath "$RUNNER_TEMP/AuthKey.p8" \
+                        -authenticationKeyID "${{ secrets.APP_STORE_CONNECT_KEY_ID }}" \
+                        -authenticationKeyIssuerID "${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}" \
+                        CURRENT_PROJECT_VERSION=$((1000 + ${{ github.run_number }})) \
+                        MSP_BASE_URL="$BASE_URL" \
+                        archive
+            -   name: Upload to App Store Connect
+                run: |
+                    set -o pipefail
+                    # Apple's own rsync first: a Homebrew rsync in PATH breaks the export ("Copy failed")
+                    export PATH="/usr/bin:$PATH"
+                    xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/MySpeedPuzzling.xcarchive" \
+                        -exportOptionsPlist ExportOptions.plist -exportPath "$RUNNER_TEMP/export" \
+                        -allowProvisioningUpdates \
+                        -authenticationKeyPath "$RUNNER_TEMP/AuthKey.p8" \
+                        -authenticationKeyID "${{ secrets.APP_STORE_CONNECT_KEY_ID }}" \
+                        -authenticationKeyIssuerID "${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}"
+            -   if: always()
+                run: rm -f "$RUNNER_TEMP/AuthKey.p8"

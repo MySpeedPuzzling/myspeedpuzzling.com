@@ -1,5 +1,6 @@
 {# One sentence telling a player who never had a membership from when the free trial is theirs to start.
-   Parameter: profile (PlayerProfile) - freeTrialOldEnoughAt must be set. #}
+   Parameter: profile (PlayerProfile) - freeTrialOldEnoughAt must be set. Never rendered while
+   FreeTrial::MINIMUM_ACCOUNT_AGE_DAYS is 0 (freeTrialOldEnoughAt stays null) - kept for the day it is not. #}
 {{- 'free_trial.unlock.age'|trans({
     '%trial_days%': constant('SpeedPuzzling\\Web\\Value\\FreeTrial::DAYS'),
     '%age_days%': constant('SpeedPuzzling\\Web\\Value\\FreeTrial::MINIMUM_ACCOUNT_AGE_DAYS'),

@@ -14,11 +14,11 @@ Status: plan + brainstorm. DeciStatus: **built and rolled out to everyone 2026-0
 | Topic | Outcome |
 |-------|---------|
 | Eligibility | no `membership` row - never subscribed, never claimed a voucher, never granted one, never had a trial (`PlayerProfile::$freeTrialAvailable`) |
-| Unlock condition | the trial can be **started** only when the account is **7 days old** (`FreeTrial::MINIMUM_ACCOUNT_AGE_DAYS`) - `PlayerProfile::canStartFreeTrial()` for the UI, `StartFreeTrialHandler` authoritative (`FreeTrialNotUnlockedYet`). Keeps accounts made only to collect trials out. A "5 logged puzzles" condition shipped on 2026-09-21 and was **removed on 2026-09-23**: players who never log a time do become paying members, so they must get to try it too |
-| Telling the player | a player still in their first week sees, instead of the button, one sentence with the date the trial opens (`free_trial.unlock.age`, partial `membership/_free_trial_unlock_sentence.html.twig`) - on the membership card and in the members-only modal |
+| Unlock condition | **none since 2026-12-02** (Jan: no waiting period) - a brand-new account can start the trial at once. The account-age gate stays in the code with `FreeTrial::MINIMUM_ACCOUNT_AGE_DAYS = 0` (it was **7 days** from 2026-09-21 to 2026-12-02): `PlayerProfile::canStartFreeTrial()` for the UI, `StartFreeTrialHandler` authoritative (`FreeTrialNotUnlockedYet`, never thrown at 0). Raising the constant brings the waiting period back, UI included. Abuse watch and the criteria for bringing it back: [`docs/TODO.md`](../../TODO.md) "Free trial without a waiting period". A "5 logged puzzles" condition shipped on 2026-09-21 and was **removed on 2026-09-23**: players who never log a time do become paying members, so they must get to try it too |
+| Telling the player | only while the minimum age is above 0: a player still waiting sees, instead of the button, one sentence with the date the trial opens (`free_trial.unlock.age`, partial `membership/_free_trial_unlock_sentence.html.twig`) - on the membership card, in the members-only modal and on the Insights locks. At 0 it never renders (`PlayerProfile::$freeTrialOldEnoughAt` stays null) |
 | Storage (D1) | `membership.trial_started_at`, `trial_ends_at`, `trial_source`, `trial_ending_reminder_sent_at`, `trial_converted_at` (first subscription of a trial player - funnel only) |
 | Verified e-mail (D9) | **not required.** Production, 2026-09-20: of 10,116 players without a membership only 6,378 have a verified e-mail - the condition would have locked ~3,700 players out of a marketing feature to prevent a EUR 6 abuse |
-| Surfaces (D4) | membership page card; button in the members-only modal; one-time offer modal, never twice. Button and modal appear only for a player who can start the trial right now - a player who is not there yet keeps the modal unused for the day they are. All three web only (D7) |
+| Surfaces (D4) | membership page card; button in the members-only modal; one-time offer modal, never twice. Button and modal appear only for a player who can start the trial right now - a player who is not there yet keeps the modal unused for the day they are. Since 2026-12-02 (no waiting period) that includes a brand-new account: the offer modal opens on its first ordinary page view (registration, welcome and getting-started pages are quiet routes) - unlike D4.3's "past the newcomer stage". All three web only (D7) |
 | Start | `POST start_free_trial` (stateless CSRF id - the form sits in the layout), always a redirect: back to `return` from a modal, to the welcome page `free_trial_started` otherwise |
 | During | membership page: days left + the plan buttons stay ("keep the rest of your trial", hidden in the last 24 h when checkout has no whole day to carry over); topbar badge |
 | E-mails | `free_trial_started` (instead of `membership_granted`), `free_trial_ending` 3 days before the end - cron `myspeedpuzzling:send-free-trial-ending-reminders`, daily; nothing at the end |
@@ -113,7 +113,8 @@ voucher users and past trial users never see it.
    returned to the page they were on (D5), now unlocked.
    No age gate here: a freshly registered player who clicks a locked feature asked for it.
 3. **One-time offer modal** — "Try membership free for 10 days", shown *once per player, ever*, on a
-   normal page view, and only to players who are past the newcomer stage. Rules, timing and the
+   normal page view, and only to players who are past the newcomer stage (superseded 2026-12-02: no waiting
+   period, a brand-new account gets it too - see "As built"). Rules, timing and the
    system that remembers who saw what: [§3 Announcement modals](#3-announcement-modals).
 4. **Nowhere else.** No site-wide banner, no toast, no nav badge, no interstitial after registration,
    no e-mail campaign to the existing base in v1. (A one-off newsletter mention is a separate

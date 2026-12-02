@@ -102,7 +102,7 @@ final class InsightsControllerTest extends WebTestCase
         foreach (['skills', 'expected', 'outliers', 'learning', 'habits'] as $lock) {
             $element = $page->filter('[data-testid="insights-lock-' . $lock . '"]');
             self::assertCount(1, $element, $lock);
-            self::assertCount(1, $element->filter('form[action$="/start-free-trial"], a[href$="/membership"], form button, a.btn'), $lock);
+            self::assertCount(1, $element->filter('form[action$="/start-free-trial"], a[href$="/membership"]'), $lock);
         }
 
         // Members-only content never reaches a free player's HTML

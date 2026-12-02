@@ -151,5 +151,10 @@ abstract class AbstractPantherTestCase extends PantherTestCase
                 implode(' | ', $cookies) ?: '(none)',
             ));
         }
+
+        // Fixture players are registered "now", and since 2026-12-02 a brand-new account gets the one-time free trial
+        // offer modal (FreeTrial::MINIMUM_ACCOUNT_AGE_DAYS = 0) - it would cover the page and intercept the test's
+        // clicks. One ordinary page view uses it up here (docs/features/announcement-modals.md, "Panther note").
+        $client->request('GET', '/en/faq');
     }
 }

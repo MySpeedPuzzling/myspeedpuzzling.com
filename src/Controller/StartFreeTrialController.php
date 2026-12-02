@@ -70,7 +70,7 @@ final class StartFreeTrialController extends AbstractController
         try {
             $this->messageBus->dispatch(new StartFreeTrial($profile->playerId, $source));
         } catch (HandlerFailedException $e) {
-            // Too young an account or too few puzzles logged - the membership page spells out what is missing
+            // Too young an account (only while FreeTrial::MINIMUM_ACCOUNT_AGE_DAYS is above 0) - the membership page says from when
             if ($this->isCausedBy($e, FreeTrialNotUnlockedYet::class)) {
                 return $this->redirectToRoute('membership');
             }

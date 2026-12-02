@@ -46,14 +46,18 @@ final class AnnouncementModalTest extends WebTestCase
         self::assertSame(1, $this->impressions($browser, PlayerFixture::PLAYER_REGULAR));
     }
 
-    public function testPlayerInTheirFirstWeekIsLeftAlone(): void
+    /**
+     * Jan 2026-12-02: no waiting period (FreeTrial::MINIMUM_ACCOUNT_AGE_DAYS = 0) - a brand-new account gets the offer
+     * on its first ordinary page too.
+     */
+    public function testBrandNewAccountGetsItToo(): void
     {
-        $browser = $this->signedIn(PlayerFixture::PLAYER_REGULAR, registeredDaysAgo: 6, andHours: 23);
+        $browser = $this->signedIn(PlayerFixture::PLAYER_REGULAR, registeredDaysAgo: 0);
 
         $crawler = $browser->request('GET', self::ORDINARY_PAGE);
 
-        self::assertCount(0, $crawler->filter(self::MODAL));
-        self::assertSame(0, $this->impressions($browser, PlayerFixture::PLAYER_REGULAR), 'Nothing is used up - the modal comes later');
+        self::assertCount(1, $crawler->filter(self::MODAL . '[data-autoshow-modal-name-value="free_trial_offer"]'));
+        self::assertSame(1, $this->impressions($browser, PlayerFixture::PLAYER_REGULAR));
     }
 
     public function testMembersNeverSeeIt(): void
@@ -204,7 +208,8 @@ final class AnnouncementModalTest extends WebTestCase
 
         $crawler = $browser->request('GET', self::ORDINARY_PAGE);
 
-        self::assertCount(0, $crawler->filter(self::MODAL));
+        // The free trial offer may take the page (no waiting period since 2026-12-02) - just never the launch reveal
+        self::assertCount(0, $crawler->filter(self::MODAL . '[data-autoshow-modal-name-value="xp_launch_reveal"]'));
         self::assertSame(0, $this->impressions($browser, PlayerFixture::PLAYER_REGULAR, 'xp_launch_reveal'));
     }
 
@@ -279,7 +284,9 @@ final class AnnouncementModalTest extends WebTestCase
 
         $crawler = $browser->request('GET', self::ORDINARY_PAGE);
 
-        self::assertCount(0, $crawler->filter(self::MODAL));
+        // The free trial offer may take the page - just never the launch reveal
+        self::assertCount(0, $crawler->filter(self::MODAL . '[data-autoshow-modal-name-value="xp_launch_reveal"]'));
+        self::assertSame(0, $this->impressions($browser, PlayerFixture::PLAYER_REGULAR, 'xp_launch_reveal'));
     }
 
     private function launchRevealNotSeenYet(KernelBrowser $browser, string $playerId): void
@@ -294,7 +301,7 @@ final class AnnouncementModalTest extends WebTestCase
     {
         $browser = self::createClient();
 
-        // Fixture players are all registered "now" - which is exactly whom the modal must leave alone
+        // Fixture players are all registered "now" - put them where the test needs them
         $this->registeredDaysAgo($browser->getContainer()->get(Connection::class), $playerId, $registeredDaysAgo, $andHours);
 
         TestingLogin::asPlayer($browser, $playerId);

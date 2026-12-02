@@ -131,7 +131,11 @@ final class StartFreeTrialControllerTest extends WebTestCase
         $this->assertResponseRedirects('/en/membership');
     }
 
-    public function testPlayerInTheirFirstWeekIsToldFromWhen(): void
+    /**
+     * Jan 2026-12-02: no waiting period (FreeTrial::MINIMUM_ACCOUNT_AGE_DAYS = 0) - fixture players are registered
+     * "now", and the button is there for them, with no "from when" sentence anywhere.
+     */
+    public function testBrandNewAccountIsOfferedTheTrialAtOnce(): void
     {
         $browser = self::createClient();
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
@@ -141,16 +145,12 @@ final class StartFreeTrialControllerTest extends WebTestCase
 
         $card = $crawler->filter('.free-trial-offer');
         self::assertCount(1, $card);
-        self::assertCount(0, $card->filter('form'), 'Nothing to click yet');
-        self::assertStringContainsString('once your account is 7 days old', $card->text());
-
-        // The members modal says the same instead of offering a button that would not work
-        self::assertCount(0, $crawler->filter('#membersExclusiveModal form'));
-        self::assertStringContainsString('once your account is 7 days old', $crawler->filter('#membersExclusiveModal')->text());
+        self::assertCount(1, $card->filter('form[action="' . self::ENDPOINT . '"]'));
+        self::assertStringNotContainsString('once your account is', $crawler->filter('body')->text());
+        self::assertCount(1, $crawler->filter('#membersExclusiveModal input[name="source"][value="members_modal"]'));
 
         $this->start($browser, ['source' => 'membership_page']);
-        $this->assertResponseRedirects('/en/membership');
-        $this->assertNoMembership($browser, PlayerFixture::PLAYER_REGULAR);
+        $this->assertResponseRedirects('/en/membership/free-trial');
     }
 
     private function establishedPlayer(): KernelBrowser

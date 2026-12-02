@@ -7,8 +7,8 @@ namespace SpeedPuzzling\Web\Tests;
 use Doctrine\DBAL\Connection;
 
 /**
- * Fixture players are all registered "now" - too young for the free trial. This puts a player where a
- * test needs them.
+ * Fixture players are all registered "now" (a brand-new account - since 2026-12-02 old enough for the free trial,
+ * FreeTrial::MINIMUM_ACCOUNT_AGE_DAYS = 0). This puts a player where a test needs them.
  */
 trait FreeTrialConditions
 {

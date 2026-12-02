@@ -7,7 +7,6 @@ namespace SpeedPuzzling\Web\Tests\MessageHandler;
 use Doctrine\DBAL\Connection;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Exceptions\FreeTrialNotAvailable;
-use SpeedPuzzling\Web\Exceptions\FreeTrialNotUnlockedYet;
 use SpeedPuzzling\Web\Message\StartFreeTrial;
 use SpeedPuzzling\Web\Query\GetPlayerMembership;
 use SpeedPuzzling\Web\Query\GetPlayerProfile;
@@ -90,20 +89,22 @@ final class StartFreeTrialHandlerTest extends KernelTestCase
         );
     }
 
-    public function testAccountYoungerThanAWeekHasToWait(): void
+    /**
+     * Jan 2026-12-02: no waiting period (FreeTrial::MINIMUM_ACCOUNT_AGE_DAYS = 0) - an account registered this very
+     * moment can start the trial.
+     */
+    public function testBrandNewAccountCanStartAtOnce(): void
     {
         $container = self::getContainer();
-        $this->registeredDaysAgo($container->get(Connection::class), PlayerFixture::PLAYER_REGULAR, 6, 23);
+        $this->registeredDaysAgo($container->get(Connection::class), PlayerFixture::PLAYER_REGULAR, 0);
 
         $profile = $container->get(GetPlayerProfile::class)->byUserId(PlayerFixture::PLAYER_REGULAR_USER_ID);
-        self::assertTrue($profile->freeTrialAvailable, 'Still theirs to have');
-        self::assertFalse($profile->canStartFreeTrial(), 'Just not yet');
-        self::assertNotNull($profile->freeTrialOldEnoughAt);
+        self::assertTrue($profile->canStartFreeTrial());
+        self::assertNull($profile->freeTrialOldEnoughAt, 'Nothing to wait for');
 
-        $this->expectFailure(
-            FreeTrialNotUnlockedYet::class,
-            static fn () => $container->get(MessageBusInterface::class)->dispatch(new StartFreeTrial(PlayerFixture::PLAYER_REGULAR, FreeTrialSource::MembershipPage)),
-        );
+        $container->get(MessageBusInterface::class)->dispatch(new StartFreeTrial(PlayerFixture::PLAYER_REGULAR, FreeTrialSource::MembershipPage));
+
+        self::assertTrue($container->get(MembershipRepository::class)->getByPlayerId(PlayerFixture::PLAYER_REGULAR)->isFreeTrial());
     }
 
     private function expectFreeTrialNotAvailable(callable $dispatch): void

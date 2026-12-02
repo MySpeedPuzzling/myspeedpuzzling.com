@@ -782,7 +782,8 @@ player** and **one writer per membership row** (§10.4).
 **Option (c) is a recommendation awaiting Jan's call** (§8). It changes the trial *inside the apps* from a cardless
 10-day trial to a card-backed one that converts on its own. Implementation rules if he picks it:
 - **Eligibility is one rule on both stores and the web: the player has no `membership` row** (the existing web rule)
-  and the account is 7 days old (`FreeTrial::MINIMUM_ACCOUNT_AGE_DAYS`).
+  and the account is old enough (`FreeTrial::MINIMUM_ACCOUNT_AGE_DAYS` - 7 days when this was written, 0 since
+  2026-12-02: no waiting period on the web).
 - A store purchase that starts in a free-trial offer phase (Apple `offerType = 1` with a free-trial discount; Google
   `offerPhase` = free trial) creates the membership row when it becomes `active`, as any store purchase does (§11.2).
   The trial facts stay on the ledger (`offer_phase`, `offer_ends_at`), not in `trial_*`. The row's existence blocks a

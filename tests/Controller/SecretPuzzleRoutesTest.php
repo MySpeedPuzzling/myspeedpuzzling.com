@@ -554,7 +554,8 @@ final class SecretPuzzleRoutesTest extends WebTestCase
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_PRIVATE);
         $crawler = $browser->request('GET', '/en/add-puzzle-to-round/' . CompetitionRoundFixture::ROUND_WJPC_FINAL);
         self::assertResponseIsSuccessful();
-        $form = $crawler->filter('form')->last()->form();
+        // The page's own form - the layout's members modal carries a free trial form after it
+        $form = $crawler->filter('#main-content form')->last()->form();
         $prefix = (string) $crawler->filter('input[name$="[puzzle]"]')->attr('name');
         $prefix = substr($prefix, 0, (int) strpos($prefix, '['));
 

@@ -44,7 +44,7 @@ readonly final class StartFreeTrialHandler
 
             throw new FreeTrialNotAvailable();
         } catch (MembershipNotFound) {
-            // Keeps accounts made only to collect trials out: they are new
+            // Keeps accounts made only to collect trials out: they are new (no waiting period while the minimum age is 0)
             if (FreeTrial::unlocksAt($player->registeredAt) > $this->clock->now()) {
                 throw new FreeTrialNotUnlockedYet();
             }

@@ -41,6 +41,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         // the site shows e.g. the social sign-in buttons only to a shell that can run them
         Hotwire.registerBridgeComponents([
             SocialSignInComponent.self,
+            SocialSignInHttpsCapability.self,
         ])
 #if DEBUG
         Hotwire.config.debugLoggingEnabled = true

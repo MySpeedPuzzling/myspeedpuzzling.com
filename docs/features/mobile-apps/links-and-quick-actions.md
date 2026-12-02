@@ -1,6 +1,7 @@
 # Links that open the apps, and quick actions (V1-PLAN.md WP16)
 
-Status: built on branch `mobile-links` (2026-12-02). Not device-verified yet (see "Verified so far").
+Status: built on branch `mobile-links` (2026-12-02), review fixes the same day. Not device-verified yet (see "Verified so
+far").
 Related: [social-sign-in.md](social-sign-in.md) (the verified https callback uses the same association files),
 [README.md](README.md) D5 (no purchase in the apps), D8.
 
@@ -22,7 +23,9 @@ Related: [social-sign-in.md](social-sign-in.md) (the verified https callback use
 | Quick action redirects | `NativeShortcutController`: `/native/shortcut/{add,stopwatch,scan,search}` → one 302 to the page in the player's language (Add time → add form, Stopwatch → `stopwatch`, Scan → `multiscan` (camera starts at once), Search → `puzzles`); signed out, the first three land on the Add tab's sign-in gate |
 | Which tab | path configuration property **`tab`** (`NativePathConfiguration::tabRules()`): the link shapes and `/native/shortcut/*`. A URL without `tab` is not routed by the shells |
 
-Both association files: GET/HEAD, 200 without redirects, `application/json`, public `max-age=3600`, no cookies.
+Both association files: GET/HEAD, 200 without redirects, `application/json`, public `max-age=3600`, no cookies. Open
+in the sandbox gate (`SandboxGate::OPEN_PATHS`, `SandboxGateTest`) - Apple's CDN and Google's verifier send no cookie;
+the same two paths must be open on lily's edge router (sandbox) and past the bot-blocker / CrowdSec (production).
 
 **Each link is the exact shape of its route**: a path id is a 36-character UUID and nothing may follow it
 (iOS `/en/puzzle/????????-????-????-????-????????????`, Android `pathPattern` `/en/puzzle/........-....-....-....-............`).
@@ -57,8 +60,10 @@ only) - without a `tab`, nothing is opened.
   `path="/login-link/check"`; `linkHost` = host of the release base URL (manifest placeholder, `BuildConfig.LINK_HOST`);
   a debug build claims production's host too (unverified, see below).
 - `MainActivity` (exported, any app can send it a VIEW intent): `IncomingLinks.appUrl()` accepts only https on the link
-  host, never `/native/*`; then only a URL with a `tab` property is routed (`selectTab` + `route`, posted after the
-  tabs' fragments exist). Launch intent in `onCreate`, later ones in `onNewIntent`.
+  host, never `/native/*`; then only a URL with a `tab` property is routed (`selectTab`, then `route` once the tab's
+  first real page has settled - `routeWhenTabSettled`, the tab's start redirect would otherwise replace it); another
+  link on our host goes to the browser. Launch intent in `onCreate` (not when restored, not when relaunched from Recents
+  - `FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY`), later ones in `onNewIntent`; a handled intent is replaced (`setIntent`).
 - Quick actions: dynamic shortcuts set at every start (`ShortcutManagerCompat`, labels follow the phone's language -
   `res/values*/shortcuts.xml`, 6 locales, short labels ≤ 10 characters), explicit intents to `MainActivity`.
 
@@ -66,17 +71,30 @@ only) - without a `tab`, nothing is opened.
 
 `/login-link/check` is on the list: the GET only renders a page that POSTs the link itself (Safe Links proof,
 `SignInLinkCheckController`), so a repeated GET (Hotwire iOS #274) burns nothing; the POST signs the app's WebView in and
-lands on the usual "Set a fresh password?" page in the Profile tab (iOS simulator 2026-12-02, a fixture account).
-Other tabs revalidate through the existing `native-auth-gate` (storage event / visibility). The six-digit code stays
-the way to sign in when the link opens in the browser instead (no app installed, link not verified).
+lands on the usual "Set a fresh password?" sheet (iOS simulator and Android emulator 2026-12-02, a fixture account).
+
+**The page does not submit itself** (review S4 - links now drive the app's WebView from outside) when:
+- the visitor is **signed in to another account** - web and apps: "You're signed in as X" + "Sign in as ja•••@… instead"
+  / "Stay signed in as X". A link someone else sent never swaps a session silently (login CSRF). Cheap and safe on the
+  web too, so the web has it as well; a visitor signed in to the same account still submits at once;
+- **in the apps, the link was not asked for in this WebView**: "Sign in to the app?" + "Sign in as ja•••@…". "Asked for
+  here" = this session holds the pending six-digit code of exactly the link's request (`SignInCodePending`, set when the
+  link was requested). A link requested on a computer or in the phone's browser and opened in the app therefore takes
+  one tap.
+
+The account shown is the link's own row (looked up by the hash in `login_link_request`), so a link we never issued shows
+nothing. Mail scanners are not affected (they never run in the app and send no session). The web's guest visitor keeps
+today's self-submitting page. Tests: `SignInLinkGuardTest`.
 
 ## Threat notes
 
 | Threat | Note |
 |---|---|
 | A purchase page opened in the app (D5) | Not on the list; `NativeAppLinksTest` walks the router and fails for any `#[NotInNativeApp]` route, `membership`, `claim_voucher` or unlisted route that a link shape would match. The server's purchase guard (404 to app user agents) stays the backstop. |
-| Another app sends `MainActivity` (exported) a crafted VIEW intent | Only https on the link host, never `/native/*`, and only URLs the path configuration gives a `tab`; the page itself is the same one the site serves. |
-| **Login CSRF through the sign-in link** | Someone sends a player *their own* sign-in link; opened in the app it signs the app into the sender's account. The web has the same property (any sign-in link signs in whoever opens it); the app only makes an outside link able to drive its WebView. **For Jan:** acceptable as on the web, or the check page asks "Sign in as <name>?" before submitting when the WebView is already signed in / the link came from outside - not built. |
+| Another app sends `MainActivity` (exported) a crafted VIEW intent | Only https on the link host, never `/native/*`, and only URLs the path configuration gives a `tab`; any other link on our host goes to the browser. The page itself is the same one the site serves. |
+| Login CSRF through the sign-in link | The guard above: no silent session swap, no self-submit in the apps for a link this WebView did not ask for. |
+| A relaunch from Recents re-opens an old link | Android ignores a launch intent with `FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY` and replaces a used intent (`setIntent`). |
+| A Debug build's link secrets on another host | A Debug build opens production's links on its own base URL - but never a sign-in link (both shells refuse `/login-link/*` when the link host is not the base host). For a local sign-in-link test build with the link host = base host (`-Pmsp.linkHost=localhost`, `MSP_LINK_HOST`). |
 
 ## Jan's console steps
 
@@ -84,6 +102,11 @@ the way to sign in when the link opens in the browser instead (no app installed,
   which enables Associated Domains on the App ID. If the archive fails with "Provisioning profile doesn't include the
   com.apple.developer.associated-domains entitlement": developer.apple.com → Identifiers → `com.myspeedpuzzling.app` →
   tick **Associated Domains** → Save, re-run the workflow.
+- **lily (Jan):** let `/.well-known/apple-app-site-association` and `/.well-known/assetlinks.json` through the sandbox's
+  edge router list (it mirrors `SandboxGate`) and past the bot-blocker / CrowdSec on production, like
+  `/.well-known/microsoft-identity-association.json` (setup-microsoft.md). Check after the deploy:
+  `https://app-site-association.cdn-apple.com/a/v1/myspeedpuzzling.com` (and the sandbox host) and Google's
+  `https://digitalassetlinks.googleapis.com/v1/statements:list?source.web.site=https://myspeedpuzzling.com&relation=delegate_permission/common.handle_all_urls`.
 - **Google:** after the first upload, Play Console → Test and release → App integrity → **App signing** → copy the
   **App signing key certificate SHA-256** and add it to `ANDROID_APP_CERT_SHA256` on production (comma after the
   upload key's) - every Play install is signed with that key; without it App Links stay unverified and the social
@@ -91,7 +114,9 @@ the way to sign in when the link opens in the browser instead (no app installed,
 
 ## Verified so far / needs a device
 
-- Server: `NativeAppLinksTest`, `NativeEndpointsTest`, `BundledPathConfigurationTest`.
+- Server: `NativeAppLinksTest`, `NativeShortcutTest`, `NativeEndpointsTest`, `BundledPathConfigurationTest`,
+  `SignInLinkGuardTest`, `SandboxGateTest`. iOS: `MySpeedPuzzlingTests` (unit). Android: `IncomingLinksTest`,
+  `SocialSignInUrlsTest`.
 - Android emulator: see STATUS.md "Stream: links".
 - Needs a real device: universal links from Mail / Messages / WhatsApp (iOS verifies through Apple's CDN), App Links
   verification against production (`adb shell pm get-app-links com.myspeedpuzzling.app` → `verified`), the quick actions

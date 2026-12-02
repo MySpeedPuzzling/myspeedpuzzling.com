@@ -4,13 +4,17 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller\Native;
 
+use Psr\Log\LoggerInterface;
 use SpeedPuzzling\Web\EventSubscriber\NativeAuthPageSubscriber;
 use SpeedPuzzling\Web\Services\Native\NativeAuthBinding;
-use SpeedPuzzling\Web\Value\NativeAuthCallback;
+use SpeedPuzzling\Web\Services\Native\NativeAuthCallbackPolicy;
+use SpeedPuzzling\Web\Services\Native\NativeAuthHandoffStore;
 use SpeedPuzzling\Web\Services\PlatformDetector;
 use SpeedPuzzling\Web\Services\SocialLogin\SocialLoginSettings;
+use SpeedPuzzling\Web\Value\NativeAuthCallback;
 use SpeedPuzzling\Web\Value\OauthProvider;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -31,7 +35,10 @@ final class NativeAuthBeginController extends AbstractController
     public function __construct(
         private readonly SocialLoginSettings $socialLoginSettings,
         private readonly RateLimiterFactoryInterface $nativeAuthIpLimiter,
-        private readonly bool $nativeAuthHttpsCallback,
+        private readonly NativeAuthCallbackPolicy $callbackPolicy,
+        private readonly NativeAuthHandoffStore $handoffStore,
+        #[Autowire(service: 'monolog.logger.native_auth')]
+        private readonly LoggerInterface $nativeAuthLogger,
     ) {
     }
 
@@ -58,12 +65,25 @@ final class NativeAuthBeginController extends AbstractController
         }
 
         $verifier = NativeAuthBinding::newVerifier();
+        $challenge = NativeAuthBinding::challengeOf($verifier);
+        // Which callback the shell should use (social-sign-in.md, "Callback policy"): https only for a shell that
+        // advertises it and only where the platform's switch is on. A shell from before ignores the field.
+        $https = $this->callbackPolicy->offersHttps($request);
+
+        if ($https) {
+            $this->handoffStore->rememberHttpsOffer($challenge);
+        }
+
+        $this->nativeAuthLogger->info('Native sign-in begun.', [
+            'event' => 'begin',
+            'provider' => $oauthProvider->value,
+            'platform' => PlatformDetector::fromRequest($request)->value,
+            'offered' => ($https ? NativeAuthCallback::Https : NativeAuthCallback::Scheme)->value,
+        ]);
 
         $response = new JsonResponse([
-            'challenge' => NativeAuthBinding::challengeOf($verifier),
-            // Which callback the shell should ask for (social-sign-in.md, "Verified https callback"): it uses https only
-            // where it can receive it and falls back to the custom scheme otherwise. A shell from before ignores it.
-            'callback' => $this->nativeAuthHttpsCallback ? NativeAuthCallback::Https->value : NativeAuthCallback::Scheme->value,
+            'challenge' => $challenge,
+            'callback' => ($https ? NativeAuthCallback::Https : NativeAuthCallback::Scheme)->value,
         ]);
         $response->headers->setCookie(NativeAuthBinding::verifierCookie($request, $verifier));
 

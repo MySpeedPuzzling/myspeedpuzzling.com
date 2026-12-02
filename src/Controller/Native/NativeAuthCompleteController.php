@@ -16,11 +16,13 @@ use SpeedPuzzling\Web\Security\UserAccountProvider;
 use SpeedPuzzling\Web\Services\Native\NativeAuthBinding;
 use SpeedPuzzling\Web\Services\Native\NativeAuthHandoffStore;
 use SpeedPuzzling\Web\Services\PlatformDetector;
+use SpeedPuzzling\Web\Value\NativeAuthCallback;
 use SpeedPuzzling\Web\Value\OauthProvider;
 use SpeedPuzzling\Web\Value\ReturnUrl;
 use SpeedPuzzling\Web\Value\SocialLoginFailureReason;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Bundle\SecurityBundle\Security;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -57,6 +59,8 @@ final class NativeAuthCompleteController extends AbstractController
         private readonly ClockInterface $clock,
         private readonly RateLimiterFactoryInterface $nativeAuthCompleteIpLimiter,
         private readonly LoggerInterface $logger,
+        #[Autowire(service: 'monolog.logger.native_auth')]
+        private readonly LoggerInterface $nativeAuthLogger,
     ) {
     }
 
@@ -90,6 +94,13 @@ final class NativeAuthCompleteController extends AbstractController
             $reason = SocialLoginFailureReason::tryFrom($request->request->getString('error'))
                 ?? SocialLoginFailureReason::ProviderError;
 
+            $this->nativeAuthLogger->info('Native sign-in ended without a token.', [
+                'event' => 'complete_failed',
+                'provider' => $provider->value,
+                'platform' => PlatformDetector::fromRequest($request)->value,
+                'reason_code' => $reason->value,
+            ]);
+
             return $this->failure($request, $provider, $reason);
         }
 
@@ -111,6 +122,14 @@ final class NativeAuthCompleteController extends AbstractController
         if ($this->handoffStore->consume($token) === false) {
             return $this->failure($request, $provider, SocialLoginFailureReason::StateInvalid);
         }
+
+        // Which callback carried the token in (counted: does the https callback reach the apps?)
+        $this->nativeAuthLogger->info('Native sign-in hand-off completed.', [
+            'event' => 'complete',
+            'provider' => $provider->value,
+            'platform' => PlatformDetector::fromRequest($request)->value,
+            'callback' => ($handoff->callback ?? NativeAuthCallback::Scheme)->value,
+        ]);
 
         if ($this->getUser() !== null) {
             return $this->redirectTo($request, $this->returnLocation($handoff->returnUrl));

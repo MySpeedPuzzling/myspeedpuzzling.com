@@ -29,6 +29,9 @@ enum IncomingLinks {
               incoming.percentEncodedPath.hasPrefix("/"),
               // Never the app's own machinery (the sign-in hand-off, tab start URLs) from outside
               !incoming.percentEncodedPath.hasPrefix("/native/"),
+              // A Debug build opens production's links on its own site: never a sign-in link there (its secret would
+              // travel to another host, maybe over plain http)
+              host == baseURL.host?.lowercased() || !incoming.percentEncodedPath.hasPrefix("/login-link/"),
               var components = URLComponents(url: baseURL, resolvingAgainstBaseURL: false) else {
             return nil
         }

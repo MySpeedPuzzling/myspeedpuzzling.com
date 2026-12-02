@@ -111,6 +111,17 @@ final class SandboxGateTest extends WebTestCase
         // Its pages stay behind the gate (the Czech round redirect included)
         self::assertFalse(SandboxGate::isOpenPath('/analytics-studio/018d0000-0000-0000-0000-00000000ffff'));
         self::assertFalse(SandboxGate::isOpenPath('/en/events/x/analytics-studio/y'));
+
+        // The apps' association files: Apple's CDN and Google's verifier send no cookie (sandbox TestFlight builds)
+        foreach (['/.well-known/apple-app-site-association', '/.well-known/assetlinks.json'] as $path) {
+            $client->request('GET', $path);
+
+            self::assertResponseIsSuccessful($path);
+            self::assertSame('application/json', $client->getResponse()->headers->get('Content-Type'), $path);
+            self::assertSelectorNotExists('[data-testid="sandbox-gate"]');
+        }
+
+        self::assertFalse(SandboxGate::isOpenPath('/.well-known/other.json'));
     }
 
     public function testProductionHasNoWelcomePage(): void

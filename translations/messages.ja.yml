@@ -6346,6 +6346,13 @@ guides:
     "check_intro": "少々お待ちください — サインイン処理中です。数秒経っても何も起こらない場合は、ボタンを押してください。"
     "check_submit": "サインインする"
     "check_request_new": "リンクが機能しませんか？新しいリンクをリクエスト"
+    "check_switch_title": "%current% としてサインイン中です"
+    "check_switch_intro": "このリンクは %target% でサインインします。使うと、ここでの %current% はサインアウトされます。"
+    "check_switch_submit": "代わりに %target% でサインイン"
+    "check_switch_stay": "%current% のままにする"
+    "check_app_title": "アプリにサインインしますか？"
+    "check_app_intro": "このリンクはアプリに %target% としてサインインします。自分でリクエストした場合のみ続けてください。"
+    "check_app_submit": "%target% でサインイン"
   "set_password":
     "title": "パスワードを新しく設定しますか？"
     "intro": "サインインが完了しました！ここで新しいパスワードを設定すると、パスワードマネージャーがmyspeedpuzzling.comのものとして保存するため、次回から自動入力が正しく動作します。"
@@ -16627,6 +16634,8 @@ native_app:
         meta_title: "アプリに戻る"
         title: "サインインがアプリに届きませんでした"
         text: "このページを閉じて MySpeedPuzzling アプリに戻り、もう一度サインインしてください。"
+        refused_title: "サインインするにはアプリを更新してください"
+        refused_text: "このバージョンの MySpeedPuzzling アプリは、このサービスでのサインインに対応しなくなりました。このページを閉じてアプリを更新するか、メールでサインインしてください。"
     # The system browser's confirmation page of the apps' social sign-in (NativeAuthConfirmController)
     confirm_sign_in:
         meta_title: "アプリで続ける"

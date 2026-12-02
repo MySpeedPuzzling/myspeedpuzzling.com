@@ -4,9 +4,15 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller\Native;
 
+use Psr\Log\LoggerInterface;
 use SpeedPuzzling\Web\EventSubscriber\NativeAuthPageSubscriber;
+use SpeedPuzzling\Web\Services\Native\NativeAuthCallbackPolicy;
+use SpeedPuzzling\Web\Services\UserLocaleListener;
 use SpeedPuzzling\Web\Value\NativeAuthCallback;
+use SpeedPuzzling\Web\Value\SocialLoginFailureReason;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 
@@ -22,14 +28,29 @@ use Symfony\Component\Routing\Attribute\Route;
  */
 final class NativeAuthCallbackController extends AbstractController
 {
+    public function __construct(
+        #[Autowire(service: 'monolog.logger.native_auth')]
+        private readonly LoggerInterface $nativeAuthLogger,
+    ) {
+    }
+
     #[Route(
         path: NativeAuthCallback::HTTPS_PATH,
         name: 'native_auth_callback',
-        defaults: [NativeAuthPageSubscriber::ROUTE_DEFAULT => true],
+        // The system browser may hold a web session: its negotiated locale must not overwrite that player's language
+        defaults: [NativeAuthPageSubscriber::ROUTE_DEFAULT => true, UserLocaleListener::KEEPS_PLAYER_LOCALE => true],
         methods: ['GET'],
     )]
-    public function __invoke(): Response
+    public function __invoke(Request $request): Response
     {
+        // Each load is a sign-in that did not reach the app (counted - never the token itself)
+        $this->nativeAuthLogger->info('Native sign-in https callback page loaded.', [
+            'event' => 'https_callback_page',
+            'has_token' => preg_match('/^[a-f0-9]{64}$/', $request->query->getString('token')) === 1,
+            'error' => SocialLoginFailureReason::tryFrom($request->query->getString('error'))?->value,
+            'platform' => NativeAuthCallbackPolicy::systemBrowserPlatform($request)->value,
+        ]);
+
         $response = $this->render('native/auth_callback.html.twig');
 
         $response->setPrivate();

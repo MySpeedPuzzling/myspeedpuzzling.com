@@ -6872,6 +6872,13 @@ auth:
         check_intro: "Just a moment — you are being signed in. If nothing happens within a few seconds, press the button."
         check_submit: "Sign me in"
         check_request_new: "Link not working? Request a new one"
+        check_switch_title: "You're signed in as %current%"
+        check_switch_intro: "This link signs in %target%. Using it signs %current% out here."
+        check_switch_submit: "Sign in as %target% instead"
+        check_switch_stay: "Stay signed in as %current%"
+        check_app_title: "Sign in to the app?"
+        check_app_intro: "This link signs the app in as %target%. Continue only if you asked for it."
+        check_app_submit: "Sign in as %target%"
     set_password:
         title: "Set a fresh password?"
         intro: "You are signed in! If you set a new password now, your password manager will save it under myspeedpuzzling.com — so next time it autofills like it should."
@@ -16926,6 +16933,8 @@ native_app:
         meta_title: "Back to the app"
         title: "Signing in did not reach the app"
         text: "Close this page, go back to the MySpeedPuzzling app and try signing in again."
+        refused_title: "Update the app to sign in"
+        refused_text: "This version of the MySpeedPuzzling app cannot sign in with this provider any more. Close this page and update the app - or sign in with your e-mail."
     # The system browser's confirmation page of the apps' social sign-in (NativeAuthConfirmController)
     confirm_sign_in:
         meta_title: "Continue in the app"

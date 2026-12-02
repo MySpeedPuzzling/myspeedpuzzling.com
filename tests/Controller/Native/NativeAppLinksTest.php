@@ -85,7 +85,7 @@ final class NativeAppLinksTest extends WebTestCase
         );
         $androidRegexes = array_map(self::androidPatternToRegex(...), $appLinks->androidPathPatterns());
 
-        $purchaseRoutes = self::ALWAYS_EXCLUDED;
+        $attributeRoutes = [];
         $unexpected = [];
         $matchedAllowed = [];
 
@@ -94,7 +94,7 @@ final class NativeAppLinksTest extends WebTestCase
             $canonical = is_string($canonical) ? $canonical : $name;
 
             if (self::isNotInNativeApp($route)) {
-                $purchaseRoutes[] = $canonical;
+                $attributeRoutes[] = $canonical;
             }
 
             $sample = (string) preg_replace('/\{[^}]+\}/', self::SAMPLE_ID, $route->getPath());
@@ -117,11 +117,21 @@ final class NativeAppLinksTest extends WebTestCase
         self::assertSame([], array_values(array_unique($unexpected)), 'These routes would open in the apps but are not on NativeAppLinks::ROUTES');
         self::assertEqualsCanonicalizing(array_keys(NativeAppLinks::ROUTES), array_keys($matchedAllowed), 'Every allowed route is reachable by a link');
 
+        // The names added by hand must exist, or a rename would leave the guard blind
+        foreach (self::ALWAYS_EXCLUDED as $routeName) {
+            self::assertNotNull(
+                $router->getRouteCollection()->get($routeName) ?? $router->getRouteCollection()->get($routeName . '.en'),
+                "Route {$routeName} no longer exists - update ALWAYS_EXCLUDED",
+            );
+        }
+
         // The exclusions come from the attribute itself, so a new purchase controller is covered without a list here
-        self::assertContains('buy_membership', $purchaseRoutes);
-        self::assertContains('start_free_trial', $purchaseRoutes);
-        self::assertContains('claim_voucher', $purchaseRoutes);
-        self::assertSame([], array_values(array_intersect(array_unique($purchaseRoutes), array_keys(NativeAppLinks::ROUTES))));
+        // (each of these can fail: the list starts empty and is filled from the attribute only)
+        self::assertContains('buy_membership', $attributeRoutes);
+        self::assertContains('start_free_trial', $attributeRoutes);
+        self::assertContains('claim_voucher', $attributeRoutes);
+        $purchaseRoutes = array_unique([...self::ALWAYS_EXCLUDED, ...$attributeRoutes]);
+        self::assertSame([], array_values(array_intersect($purchaseRoutes, array_keys(NativeAppLinks::ROUTES))));
     }
 
     /**

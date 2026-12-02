@@ -10,11 +10,11 @@ use GuzzleHttp\Psr7\Response as HttpResponse;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\OauthIdentity;
 use SpeedPuzzling\Web\Entity\Player;
+use SpeedPuzzling\Web\Controller\Native\NativeAuthStartController;
 use SpeedPuzzling\Web\Entity\UserAccount;
-use SpeedPuzzling\Web\Controller\Native\NativeAuthBeginController;
 use SpeedPuzzling\Web\Services\Native\NativeAuthBinding;
+use SpeedPuzzling\Web\Services\Native\NativeAuthCallbackPolicy;
 use SpeedPuzzling\Web\Services\Native\NativeAuthHandoffStore;
-use SpeedPuzzling\Web\Services\SocialLogin\SocialLoginSettings;
 use SpeedPuzzling\Web\Tests\ConfiguresSocialLoginProviders;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestDouble\SocialLoginHttpMock;
@@ -38,7 +38,12 @@ final class NativeSocialSignInTest extends WebTestCase
 {
     use ConfiguresSocialLoginProviders;
 
-    private const string APP_UA = 'Mozilla/5.0 (iPhone) MySpeedPuzzling iOS/1.0; Hotwire Native iOS; Turbo Native iOS; bridge-components: [social-sign-in]';
+    private const string APP_UA = 'Mozilla/5.0 (iPhone) MySpeedPuzzling iOS/1.0; Hotwire Native iOS; Turbo Native iOS; bridge-components: [social-sign-in social-sign-in-https]';
+
+    /** A shell that can run the hand-off but cannot receive the https callback (Android without Auth Tab) */
+    private const string SCHEME_ONLY_APP_UA = 'Mozilla/5.0 (Linux; Android 14) MySpeedPuzzling Android/1.0; Hotwire Native Android; Turbo Native Android; bridge-components: [social-sign-in]';
+
+    private const string ANDROID_BROWSER_UA = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36';
 
     private const string OLD_APP_UA = 'Mozilla/5.0 (iPhone) MySpeedPuzzling iOS/1.0; Hotwire Native iOS; Turbo Native iOS; bridge-components: []';
 
@@ -602,23 +607,128 @@ final class NativeSocialSignInTest extends WebTestCase
         self::assertCount(0, $crawler->filter('script[src]'));
     }
 
-    public function testTheHttpsCallbackCanBeSwitchedOffWithoutARelease(): void
+    /**
+     * `begin` asks for the https callback only a shell that advertises it (bridge component social-sign-in-https) and
+     * only where the platform's switch is on (NativeAuthCallbackPolicy) - the production default is off.
+     */
+    public function testBeginOffersHttpsOnlyToACapableShellOnAPlatformWhereItIsOn(): void
     {
         $this->enableSocialLoginProvider(OauthProvider::Google);
-        self::createClient();
-        $container = self::getContainer();
-        $limiter = $container->get('limiter.native_auth_ip');
-        $controller = new NativeAuthBeginController(
-            $container->get(SocialLoginSettings::class),
-            $limiter,
-            nativeAuthHttpsCallback: false,
+        $browser = self::createClient();
+
+        $this->begin($browser);
+        self::assertSame('https', $this->lastBeginCallback);
+
+        $browser->setServerParameter('HTTP_USER_AGENT', self::SCHEME_ONLY_APP_UA);
+        $browser->request('POST', '/native/auth/google/begin');
+        self::assertSame('scheme', $this->jsonOf($browser)['callback'] ?? null, 'A shell without the capability is never asked for https');
+    }
+
+    public function testTheHttpsCallbackIsSwitchedPerPlatformWithoutARelease(): void
+    {
+        $this->enableSocialLoginProvider(OauthProvider::Google);
+        $browser = self::createClient();
+        // One container for every request of this test, so the swapped policy stays
+        $browser->disableReboot();
+        self::getContainer()->set(NativeAuthCallbackPolicy::class, new NativeAuthCallbackPolicy(false, true, true, true));
+
+        $this->begin($browser);
+        self::assertSame('scheme', $this->lastBeginCallback, 'The iOS switch off sends iOS shells back to the custom scheme');
+    }
+
+    /**
+     * Closing the downgrade (social-sign-in.md "Callback policy"): with the platform's scheme fallback off, a start
+     * without `callback=https` - an attacker's, or our own shell's fallback - never ends at the custom scheme. The
+     * platform is the system browser's: claiming another one in `begin` does not help.
+     */
+    public function testAClosedCustomSchemeIsRefusedAtTheStartByTheSystemBrowsersPlatform(): void
+    {
+        $this->enableSocialLoginProvider(OauthProvider::Google);
+        $browser = self::createClient();
+        // One container for every request of this test, so the swapped policy stays
+        $browser->disableReboot();
+        self::getContainer()->set(NativeAuthCallbackPolicy::class, new NativeAuthCallbackPolicy(true, true, false, true));
+
+        $challenge = $this->begin($browser);
+        $this->withJar($browser, 'browser');
+        $browser->setServerParameter('HTTP_USER_AGENT', self::BROWSER_UA);
+
+        $crawler = $browser->request('GET', '/native/auth/google/start?challenge=' . $challenge);
+        self::assertResponseStatusCodeSame(403);
+        self::assertFalse($browser->getResponse()->headers->has('Location'));
+        self::assertCount(1, $crawler->filter('[data-testid="native-auth-scheme-refused"]'));
+
+        // https mode on iOS is still fine
+        $browser->request('GET', '/native/auth/google/start?challenge=' . $challenge . '&callback=https');
+        self::assertResponseRedirects();
+        self::assertStringContainsString('accounts.google.com', (string) $browser->getResponse()->headers->get('Location'));
+
+        // Android keeps its scheme fallback (on): Chrome without Auth Tab
+        $browser->setServerParameter('HTTP_USER_AGENT', self::ANDROID_BROWSER_UA);
+        $browser->request('GET', '/native/auth/google/start?challenge=' . $challenge);
+        self::assertResponseRedirects();
+    }
+
+    public function testHttpsModeCarriesTheRegistrationHandOffAndRule3Refusals(): void
+    {
+        $this->enableSocialLoginProvider(OauthProvider::Google);
+        $browser = self::createClient();
+
+        // Rule 4: a new player confirms on our page, the token comes through the https callback
+        $suffix = bin2hex(random_bytes(4));
+        $nonce = $this->toConfirmationPage($browser, $this->begin($browser), "g-native-h4-{$suffix}", email: "native-h4+{$suffix}@gmail.com", callback: 'https');
+        $browser->request('POST', '/native/auth/google/confirm?callback=https', ['_nonce' => $nonce, 'action' => 'continue']);
+        $location = (string) $browser->getResponse()->headers->get('Location');
+        self::assertStringStartsWith(self::HTTPS_CALLBACK . '?token=', $location);
+        parse_str((string) parse_url($location, PHP_URL_QUERY), $query);
+        self::assertIsString($query['token'] ?? null);
+        $this->withJar($browser, 'webview');
+        $result = $this->complete($browser, $query['token']);
+        self::assertStringStartsWith('/register/social?token=', $result['location'] ?? '');
+
+        // Rule 3: the refusal travels to the https callback
+        $email = "native-h5+{$suffix}@example.com";
+        $this->seedAccount($browser, $email);
+        $state = $this->start($browser, $this->begin($browser), callback: 'https');
+        $this->queueGoogleExchange("g-h5-{$suffix}", $email, emailVerified: false);
+        $browser->request('GET', "/login/social/google/callback?state={$state}&code=fake-code");
+        self::assertSame(
+            self::HTTPS_CALLBACK . '?error=' . SocialLoginFailureReason::ProviderEmailUnverified->value . '&provider=google',
+            $browser->getResponse()->headers->get('Location'),
         );
+    }
 
-        $request = Request::create('/native/auth/google/begin', 'POST', server: ['HTTP_USER_AGENT' => self::APP_UA, 'REMOTE_ADDR' => '203.0.113.9']);
-        $body = json_decode((string) $controller($request, 'google')->getContent(), true, flags: JSON_THROW_ON_ERROR);
+    public function testTheRateLimitExitOfTheStartFollowsTheHttpsMode(): void
+    {
+        $this->enableSocialLoginProvider(OauthProvider::Google);
+        $browser = self::createClient();
+        $challenge = $this->begin($browser);
 
+        // Called directly, with a key of its own: the limiter's storage outlives tests and runs
+        $ip = sprintf('198.18.%d.%d', random_int(0, 255), random_int(1, 254));
+        $container = self::getContainer();
+        $container->get('limiter.native_auth_ip')->create($ip)->consume(100000);
+        $controller = $container->get(NativeAuthStartController::class);
+        $request = Request::create('/native/auth/google/start', 'GET', ['challenge' => $challenge, 'callback' => 'https'], server: [
+            'HTTP_USER_AGENT' => self::BROWSER_UA,
+            'REMOTE_ADDR' => $ip,
+        ]);
+
+        $response = $controller($request, 'google');
+
+        self::assertSame(303, $response->getStatusCode());
+        self::assertSame(self::HTTPS_CALLBACK . '?error=provider_error&provider=google', $response->headers->get('Location'));
+    }
+
+    /**
+     * @return array<mixed>
+     */
+    private function jsonOf(KernelBrowser $browser): array
+    {
+        $body = json_decode((string) $browser->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
         self::assertIsArray($body);
-        self::assertSame('scheme', $body['callback'] ?? null);
+
+        return $body;
     }
 
     public function testBeginAndCompleteAnswerOnlyTheApps(): void

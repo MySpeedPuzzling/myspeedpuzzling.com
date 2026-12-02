@@ -149,8 +149,12 @@ return static function (ContainerConfigurator $configurator): void {
 
     // The apps' links and the verified https callback of their social sign-in (docs/features/mobile-apps/
     // links-and-quick-actions.md): defaults here as well as in .env, so a missing variable never breaks sign-in.
-    // The https callback is a kill switch, on by default (docs/features/feature_flags.md)
-    $parameters->set('env(NATIVE_AUTH_HTTPS_CALLBACK)', '1');
+    // Per platform: the https callback off and the custom scheme allowed until the device walk
+    // (docs/features/feature_flags.md, NativeAuthCallbackPolicy)
+    $parameters->set('env(NATIVE_AUTH_HTTPS_CALLBACK_IOS)', '0');
+    $parameters->set('env(NATIVE_AUTH_HTTPS_CALLBACK_ANDROID)', '0');
+    $parameters->set('env(NATIVE_AUTH_SCHEME_FALLBACK_IOS)', '1');
+    $parameters->set('env(NATIVE_AUTH_SCHEME_FALLBACK_ANDROID)', '1');
     $parameters->set('env(ANDROID_APP_CERT_SHA256)', '');
 
     // The new puzzle's artists in the add-result form (docs/features/feature_flags.md): the kill switch, on by default -
@@ -239,7 +243,10 @@ return static function (ContainerConfigurator $configurator): void {
         ->bind('$microsoftClientSecret', '%env(trim:string:MICROSOFT_CLIENT_SECRET)%')
         ->bind('$microsoftClientSecretExpiresAt', '%env(trim:string:MICROSOFT_CLIENT_SECRET_EXPIRES_AT)%')
         ->bind('$androidAppCertSha256', '%env(trim:string:ANDROID_APP_CERT_SHA256)%')
-        ->bind('$nativeAuthHttpsCallback', '%env(bool:NATIVE_AUTH_HTTPS_CALLBACK)%')
+        ->bind('$nativeAuthHttpsCallbackIos', '%env(bool:NATIVE_AUTH_HTTPS_CALLBACK_IOS)%')
+        ->bind('$nativeAuthHttpsCallbackAndroid', '%env(bool:NATIVE_AUTH_HTTPS_CALLBACK_ANDROID)%')
+        ->bind('$nativeAuthSchemeFallbackIos', '%env(bool:NATIVE_AUTH_SCHEME_FALLBACK_IOS)%')
+        ->bind('$nativeAuthSchemeFallbackAndroid', '%env(bool:NATIVE_AUTH_SCHEME_FALLBACK_ANDROID)%')
         ->bind('$listmonkApiUrl', '%listmonkApiUrl%')
         ->bind('$listmonkApiUser', '%listmonkApiUser%')
         ->bind('$listmonkApiToken', '%listmonkApiToken%')

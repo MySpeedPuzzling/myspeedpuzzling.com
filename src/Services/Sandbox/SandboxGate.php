@@ -46,6 +46,10 @@ final class SandboxGate
         '/oauth2/token',
         '/robots.txt',
         '/sandbox/enter',
+        // The apps' association files (docs/features/mobile-apps/links-and-quick-actions.md): fetched by Apple's CDN and
+        // Google's verifier without any cookie - closed, a sandbox build had no links and no https sign-in callback
+        '/.well-known/apple-app-site-association',
+        '/.well-known/assetlinks.json',
     ];
 
     public static function hasEntered(Request $request): bool

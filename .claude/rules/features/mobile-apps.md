@@ -8,6 +8,8 @@ paths:
   - "src/Twig/PlatformTwigExtension.php"
   - "src/Value/SupportContact.php"
   - "src/Value/NativeAuthPendingConfirmation.php"
+  - "src/Value/NativeAuthCallback.php"
+  - "src/Controller/SignInLinkCheckController.php"
   - "templates/contact.html.twig"
   - "templates/_legal_links.html.twig"
   - "src/Attribute/NotInNativeApp.php"
@@ -60,15 +62,20 @@ progress: `STATUS.md` there.
   provider's authenticator). Never accept a hand-off without the cookie binding, never let a shell open a URL the page
   hands it. Tests: `NativeSocialSignInTest`.
 - **Verified https callback + links + quick actions** (`docs/features/mobile-apps/links-and-quick-actions.md`,
-  social-sign-in.md "Verified https callback"): `begin` answers `callback: https|scheme` (kill switch
-  `NATIVE_AUTH_HTTPS_CALLBACK`); a shell that can (iOS 17.4+ `.https`, Android Auth Tab) adds `callback=https` to the
-  start URL → `OauthFlowState::$nativeCallback` → pending confirmation → **every exit through `NativeAuthAppRedirect`**
+  social-sign-in.md "Verified https callback" / "Callback policy"): `NativeAuthCallbackPolicy` - `begin` answers
+  `callback: https|scheme` (https only to shells advertising `social-sign-in-https`, per platform
+  `NATIVE_AUTH_HTTPS_CALLBACK_IOS|ANDROID`, default off), `start` refuses the custom scheme where
+  `NATIVE_AUTH_SCHEME_FALLBACK_IOS|ANDROID` is off (the system browser's platform). The shell adds `callback=https` to the
+  start URL → mode kept by the OAuth state (`NativeAuthHandoffStore::rememberMode`, never in `OauthFlowState`) →
+  pending confirmation → **every exit through `NativeAuthAppRedirect`**
   (never `NativeAuthBinding::callbackUrl()` directly) → `https://<site>/native/auth/callback` (`native_auth_callback`, a
   "go back to the app" page only, never forwards). A token's mode comes from the stored pending sign-in, never the URL.
   Links: `NativeAppLinks::ROUTES` (route → tab, exact UUID shapes) feeds `/.well-known/apple-app-site-association` and
   the AndroidManifest App Links filter (pinned by `NativeAppLinksTest`, which also keeps every `#[NotInNativeApp]` route
   out); `/.well-known/assetlinks.json` fingerprints from `ANDROID_APP_CERT_SHA256` (+ the Play App Signing key after the
-  first upload). Quick actions `/native/shortcut/{add,stopwatch,scan,search}` (`NativeShortcutController`); the tab for
+  first upload). The e-mailed sign-in link asks before signing in when the visitor is signed in to another account (web
+  too) or, in the apps, when this WebView did not ask for it (`SignInLinkCheckController`). Log channel `native_auth`
+  counts hand-offs. Quick actions `/native/shortcut/{add,stopwatch,scan,search}` (`NativeShortcutController`); the tab for
   a link or quick action = path configuration property `tab` - regenerate the bundled path configurations after a change.
 - **The apps render a slimmed web header** until native chrome exists (phase 5; README "Web chrome in the apps"): no
   topbar (feedback, language and a member's Membership link live at the end of the site menu, `native/_menu_items`;

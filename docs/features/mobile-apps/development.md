@@ -88,6 +88,12 @@ adb shell cmd package query-activities --brief -a android.intent.action.VIEW -d 
 adb shell am start -n com.myspeedpuzzling.app.debug/com.myspeedpuzzling.app.MainActivity -a com.myspeedpuzzling.app.SHORTCUT --es shortcut search
 ```
 
+The e-mailed sign-in link is the exception: a build never opens it on a site other than the link's own host (its secret
+would travel there). To try it locally, build with the link host = the base host - Android
+`./gradlew installDebug -Pmsp.linkHost=localhost` (then `pm set-app-links-user-selection --user cur --package
+com.myspeedpuzzling.app.debug true localhost`, or send the link with an explicit `-n …/MainActivity`), iOS
+`MSP_LINK_HOST = localhost` in `Local.xcconfig`. A link this app did not ask for shows "Sign in to the app?" first.
+
 iOS universal links need the association file on a public https host: set `MSP_LINK_HOST = <host>` and
 `MSP_ASSOCIATED_DOMAINS_MODE = ?mode=developer` in `Local.xcconfig`, serve `/.well-known/apple-app-site-association` there
 (Settings → Developer → Associated Domains Development on a real phone), then open a link from Notes or Messages - a

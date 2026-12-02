@@ -4,7 +4,14 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller;
 
+use SpeedPuzzling\Web\Entity\LoginLinkRequest;
+use SpeedPuzzling\Web\Entity\UserAccount;
 use SpeedPuzzling\Web\EventSubscriber\NativeAuthPageSubscriber;
+use SpeedPuzzling\Web\Repository\LoginLinkRequestRepository;
+use SpeedPuzzling\Web\Services\PlatformDetector;
+use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
+use SpeedPuzzling\Web\Services\SignInCodePending;
+use SpeedPuzzling\Web\Value\NativeAuthPendingConfirmation;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -28,9 +35,27 @@ use Symfony\Component\Routing\Attribute\Route;
  * reaches this action when the firewall is not in play at all (misconfiguration);
  * the safe move is then to send the visitor back for a fresh link rather than
  * to render a page that suggests they are signed in.
+ *
+ * The page does NOT submit itself (it shows a button and names the account) when
+ * (docs/features/mobile-apps/links-and-quick-actions.md, "The e-mailed sign-in link"):
+ * - the visitor is already signed in to ANOTHER account - web and apps: a link
+ *   someone else sent must not silently swap the session (login CSRF);
+ * - in the apps, the link was not asked for by this WebView: links open the app
+ *   from outside (universal links / App Links), so a link sent by somebody else
+ *   would otherwise sign the app in on its own. "Asked for here" = this session
+ *   holds the pending sign-in code of the link's request (SignInCodePending).
+ * The account is looked up by the link's hash in our own request rows, so nothing
+ * is shown for a link we never issued.
  */
 final class SignInLinkCheckController extends AbstractController
 {
+    public function __construct(
+        private readonly LoginLinkRequestRepository $loginLinkRequestRepository,
+        private readonly SignInCodePending $signInCodePending,
+        private readonly RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
+    ) {
+    }
+
     #[Route(
         path: '/login-link/check',
         name: 'sign_in_link_check',
@@ -53,10 +78,54 @@ final class SignInLinkCheckController extends AbstractController
             return $this->redirectToRoute('sign_in_link_request');
         }
 
-        return $this->render('sign_in_link_check.html.twig', [
+        $linkRequest = $this->loginLinkRequestRepository->findByHashedToken(LoginLinkRequest::hashToken($hash));
+        $confirm = $linkRequest === null ? null : $this->confirmation($request, $linkRequest);
+
+        $response = $this->render('sign_in_link_check.html.twig', [
             'user' => $user,
             'expires' => $expires,
             'hash' => $hash,
+            'confirm' => $confirm,
         ]);
+
+        if ($confirm !== null) {
+            $response->setPrivate();
+            $response->headers->addCacheControlDirective('no-store');
+        }
+
+        return $response;
+    }
+
+    /**
+     * Null = submit at once (today's behaviour); otherwise what the page asks before signing in.
+     *
+     * @return null|array{kind: 'switch'|'app', target: string, current: null|string}
+     */
+    private function confirmation(Request $request, LoginLinkRequest $linkRequest): null|array
+    {
+        $target = NativeAuthPendingConfirmation::maskEmail($linkRequest->userAccount->email) ?? '';
+        $signedIn = $this->getUser();
+
+        if ($signedIn instanceof UserAccount && $signedIn->userId !== $linkRequest->userAccount->userId) {
+            $profile = $this->retrieveLoggedUserProfile->getProfile();
+
+            return [
+                'kind' => 'switch',
+                'target' => $target,
+                'current' => $profile !== null ? ($profile->playerName ?? '#' . $profile->code) : NativeAuthPendingConfirmation::maskEmail($signedIn->email),
+            ];
+        }
+
+        if ($signedIn !== null || PlatformDetector::fromRequest($request)->isNativeApp() === false) {
+            return null;
+        }
+
+        $pending = $this->signInCodePending->get($request);
+
+        if ($pending !== null && $pending['request_id']->equals($linkRequest->id)) {
+            return null;
+        }
+
+        return ['kind' => 'app', 'target' => $target, 'current' => null];
     }
 }

@@ -38,7 +38,7 @@ class SocialSignInComponent(
                     httpsHost = SocialSignInUrls.httpsCallbackHost(
                         requested = data.optString("callback").ifEmpty { null },
                         baseUrl = BuildConfig.BASE_URL,
-                        authTabSupported = activity?.nativeSignIn?.authTabSupported() == true
+                        authTabSupported = activity?.nativeSignIn?.let { it.authTabSupported() && !it.httpsUnavailableThisRun } == true
                     )
                 )
             }

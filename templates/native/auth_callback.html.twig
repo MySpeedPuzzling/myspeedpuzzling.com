@@ -23,8 +23,14 @@
 
                 <div class="card border-0 shadow-sm">
                     <div class="card-body p-4 text-center">
-                        <h1 class="auth-title mb-3">{{ 'native_app.auth_callback.title'|trans }}</h1>
-                        <p class="text-muted mb-0">{{ 'native_app.auth_callback.text'|trans }}</p>
+                        {# refused = NativeAuthStartController: the custom scheme is closed on this platform #}
+                        {% if refused|default(false) %}
+                            <h1 class="auth-title mb-3" data-testid="native-auth-scheme-refused">{{ 'native_app.auth_callback.refused_title'|trans }}</h1>
+                            <p class="text-muted mb-0">{{ 'native_app.auth_callback.refused_text'|trans }}</p>
+                        {% else %}
+                            <h1 class="auth-title mb-3">{{ 'native_app.auth_callback.title'|trans }}</h1>
+                            <p class="text-muted mb-0">{{ 'native_app.auth_callback.text'|trans }}</p>
+                        {% endif %}
                     </div>
                 </div>
             </div>

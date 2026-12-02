@@ -9,8 +9,8 @@ import java.net.URISyntaxException
  *
  * Which links reach the app is decided by the App Links filter in AndroidManifest.xml (the server's allow-list,
  * NativeAppLinks). MainActivity is exported, so any app can also send it a VIEW intent with any URL: a link is opened
- * only when it is on our link host and the path configuration names a tab for it (property `tab`) - anything else goes
- * to the browser.
+ * only when it is on our link host and the path configuration names a tab for it (property `tab`) - any other link on our
+ * host goes to the browser (MainActivity), anything else is ignored.
  */
 object IncomingLinks {
     /** Matches NativeShortcutController on the server; never rename one (old builds keep sending it). */
@@ -27,6 +27,9 @@ object IncomingLinks {
         if (host != linkHost.lowercase() && host != base.host?.lowercase()) return null
         // Never the app's own machinery (the sign-in hand-off, tab start URLs) from outside
         if (!path.startsWith("/") || path.startsWith("/native/")) return null
+        // A debug build opens production's links on its own site: never a sign-in link there (its secret would travel
+        // to another host, maybe over plain http)
+        if (host != base.host?.lowercase() && path.startsWith("/login-link/")) return null
 
         val query = uri.rawQuery?.let { "?$it" } ?: ""
         return baseUrl.trimEnd('/') + path + query

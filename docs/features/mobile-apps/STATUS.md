@@ -234,14 +234,23 @@ Verified sign-in callback (WP16 MUST), links that open the apps, quick actions -
   e-mailed sign-in link (fixture account) → Profile tab, signed in once, "Set a fresh password?" - no error
 - [x] iOS https attempt that cannot start or fails (not a cancel) starts over once with the custom scheme; Android does
   the same on a failed Auth Tab verification
+- [x] Review fixes (Fable review of #525, 2026-12-02): iOS fallback also for a missing association reported as
+  `canceledLogin` (B1, unit-tested); iOS deployment target 17.4, shells advertise `social-sign-in-https`, per-platform
+  `NATIVE_AUTH_HTTPS_CALLBACK_*` (default off) and `NATIVE_AUTH_SCHEME_FALLBACK_*` (closes the downgrade where off,
+  judged by the system browser) (B2, S2); association files open in the sandbox gate (S1); Auth Tab pinned to the
+  checked browser (S3); the sign-in link asks first when signed in to another account or not asked for in this WebView
+  (S4); tests (S5); Android sign-in link walked on the emulator (link from outside → "Sign in to the app?" → one tap →
+  signed in once, "Set a fresh password?" sheet, no error) and a relaunch from Recents no longer re-opens it (S6); log
+  channel `native_auth`; nits N1, N2, N4, N6-N9, N13. Custom Tab + https researched: not reliable, Android keeps the scheme
+  (social-sign-in.md)
 - [ ] **Needs a real device**: first of all that the sign-in's start URL carries `callback=https` (page → shell → server,
   never run in a shell yet); universal links through Apple's CDN (links from Mail / Messages / WhatsApp), App Links
   verified against production (`pm get-app-links` → verified - after the Play App Signing fingerprint is added), the
   social sign-in round trip through the https callback (iOS 17.4+, Chrome 137+) and its fallback, quick actions from
   the real home screen / launcher, iOS warm links, Back from a link opened into a never-opened tab
-- [ ] Open for Jan: login CSRF through a sign-in link opened in the app (links-and-quick-actions.md "Threat notes")
-- [ ] Jan: add the Play App Signing SHA-256 to `ANDROID_APP_CERT_SHA256` after the first upload (releasing.md); decide
-  whether the server refuses the scheme mode later (TODO.md)
+- [ ] Jan: add the Play App Signing SHA-256 to `ANDROID_APP_CERT_SHA256` after the first upload (releasing.md); open the
+  two `.well-known` paths on lily (sandbox edge router, bot-blocker/CrowdSec); then the switches in order
+  (feature_flags.md "The apps' social sign-in callback")
 
 ## Later phases
 

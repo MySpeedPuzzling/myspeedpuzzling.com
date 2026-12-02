@@ -6424,6 +6424,13 @@ edition:
     "check_intro": "Un instant — nous vous connectons. Si rien ne se passe dans les secondes qui suivent, appuyez sur le bouton."
     "check_submit": "Me connecter"
     "check_request_new": "Le lien ne fonctionne pas ? Demandez-en un nouveau"
+    "check_switch_title": "Vous êtes connecté en tant que %current%"
+    "check_switch_intro": "Ce lien connecte %target%. En l'utilisant, %current% sera déconnecté ici."
+    "check_switch_submit": "Se connecter plutôt en tant que %target%"
+    "check_switch_stay": "Rester connecté en tant que %current%"
+    "check_app_title": "Se connecter à l'application ?"
+    "check_app_intro": "Ce lien connecte l'application en tant que %target%. Continuez seulement si vous l'avez demandé."
+    "check_app_submit": "Se connecter en tant que %target%"
   "set_password":
     "title": "Définir un nouveau mot de passe ?"
     "intro": "Vous êtes connecté ! Si vous définissez un nouveau mot de passe maintenant, votre gestionnaire de mots de passe l'enregistrera sous myspeedpuzzling.com — et la prochaine fois, il le remplira automatiquement, comme il se doit."
@@ -16661,6 +16668,8 @@ native_app:
         meta_title: "Retour à l'application"
         title: "La connexion n'est pas arrivée dans l'application"
         text: "Fermez cette page, revenez dans l'application MySpeedPuzzling et réessayez de vous connecter."
+        refused_title: "Mettez l'application à jour pour vous connecter"
+        refused_text: "Cette version de l'application MySpeedPuzzling ne peut plus se connecter avec ce service. Fermez cette page et mettez l'application à jour, ou connectez-vous avec votre e-mail."
     # The system browser's confirmation page of the apps' social sign-in (NativeAuthConfirmController)
     confirm_sign_in:
         meta_title: "Continuer dans l'application"

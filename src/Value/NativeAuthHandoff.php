@@ -22,6 +22,8 @@ final readonly class NativeAuthHandoff
         public null|string $registrationToken = null,
         // Validated by ReturnUrl at the start route, validated again at complete (the point of use)
         public null|string $returnUrl = null,
+        // Which callback carried the token to the app - counted at `complete` (native_auth log channel)
+        public null|NativeAuthCallback $callback = null,
     ) {
         if (($userId === null) === ($registrationToken === null)) {
             throw new \InvalidArgumentException('A native hand-off carries either an account or a parked registration.');

@@ -30,6 +30,13 @@ class IncomingLinksTest {
     }
 
     @Test
+    fun aSignInLinkNeverTravelsToAnotherHost() {
+        val link = "https://myspeedpuzzling.com/login-link/check?user=u&expires=1&hash=h"
+        assertNull(IncomingLinks.appUrl(link, "myspeedpuzzling.com", "http://localhost:8080"))
+        assertEquals(link, IncomingLinks.appUrl(link, "myspeedpuzzling.com", "https://myspeedpuzzling.com"))
+    }
+
+    @Test
     fun onlyTheFourQuickActionsExist() {
         assertEquals("https://myspeedpuzzling.com/native/shortcut/scan", IncomingLinks.shortcutUrl("scan", "https://myspeedpuzzling.com/"))
         assertNull(IncomingLinks.shortcutUrl("../membership", "https://myspeedpuzzling.com"))

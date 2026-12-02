@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Services\Native;
 
 use Psr\Cache\CacheItemPoolInterface;
+use SpeedPuzzling\Web\Value\NativeAuthCallback;
 use SpeedPuzzling\Web\Value\NativeAuthHandoff;
 use SpeedPuzzling\Web\Value\NativeAuthPendingConfirmation;
 
@@ -26,6 +27,9 @@ final readonly class NativeAuthHandoffStore
     public const int TTL_SECONDS = 120;
 
     public const int CONFIRMATION_TTL_SECONDS = 300;
+
+    /** As long as the OAuth state and the verifier cookie (ten minutes) */
+    public const int FLOW_TTL_SECONDS = 600;
 
     public function __construct(
         private CacheItemPoolInterface $socialLoginStateCache,
@@ -110,6 +114,55 @@ final readonly class NativeAuthHandoffStore
         }
 
         return $this->socialLoginStateCache->deleteItem(self::confirmationKey($id));
+    }
+
+    /**
+     * The callback mode a start chose, kept by the OAuth state it minted (not inside OauthFlowState: that payload is
+     * shared with the web's social login, and an instance from before a deploy cannot unserialize a new property).
+     */
+    public function rememberMode(string $oauthState, NativeAuthCallback $callback): void
+    {
+        $item = $this->socialLoginStateCache->getItem(self::modeKey($oauthState));
+        $item->set($callback->value);
+        $item->expiresAfter(self::FLOW_TTL_SECONDS);
+
+        $this->socialLoginStateCache->save($item);
+    }
+
+    public function modeFor(null|string $oauthState): NativeAuthCallback
+    {
+        if ($oauthState === null || $oauthState === '') {
+            return NativeAuthCallback::Scheme;
+        }
+
+        $item = $this->socialLoginStateCache->getItem(self::modeKey($oauthState));
+
+        return NativeAuthCallback::fromQueryValue($item->isHit() ? $item->get() : null);
+    }
+
+    /** `begin` asked this challenge's shell for the https callback (a later scheme start = the shell's fallback). */
+    public function rememberHttpsOffer(string $challenge): void
+    {
+        $item = $this->socialLoginStateCache->getItem(self::offerKey($challenge));
+        $item->set(true);
+        $item->expiresAfter(self::FLOW_TTL_SECONDS);
+
+        $this->socialLoginStateCache->save($item);
+    }
+
+    public function wasOfferedHttps(string $challenge): bool
+    {
+        return $this->socialLoginStateCache->getItem(self::offerKey($challenge))->isHit();
+    }
+
+    private static function modeKey(string $oauthState): string
+    {
+        return 'native_auth_mode_' . hash('sha256', $oauthState);
+    }
+
+    private static function offerKey(string $challenge): string
+    {
+        return 'native_auth_offer_' . hash('sha256', $challenge);
     }
 
     /**

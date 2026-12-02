@@ -7,9 +7,10 @@ namespace SpeedPuzzling\Web\Controller\Native;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 use SpeedPuzzling\Web\EventSubscriber\NativeAuthPageSubscriber;
+use SpeedPuzzling\Web\Services\Native\NativeAuthAppRedirect;
 use SpeedPuzzling\Web\Services\Native\NativeAuthBinding;
 use SpeedPuzzling\Web\Services\Native\NativeAuthHandoffStore;
-use SpeedPuzzling\Web\Services\Native\NativeAuthAppRedirect;
+use SpeedPuzzling\Web\Services\UserLocaleListener;
 use SpeedPuzzling\Web\Value\NativeAuthCallback;
 use SpeedPuzzling\Web\Value\NativeAuthPendingConfirmation;
 use SpeedPuzzling\Web\Value\OauthProvider;
@@ -52,7 +53,8 @@ final class NativeAuthConfirmController extends AbstractController
     #[Route(
         path: '/native/auth/{provider}/confirm',
         name: 'native_auth_confirm',
-        defaults: [NativeAuthPageSubscriber::ROUTE_DEFAULT => true],
+        // The system browser may hold a web session: its negotiated locale must not overwrite that player's language
+        defaults: [NativeAuthPageSubscriber::ROUTE_DEFAULT => true, UserLocaleListener::KEEPS_PLAYER_LOCALE => true],
         methods: ['GET', 'POST'],
     )]
     public function __invoke(Request $request, string $provider): Response

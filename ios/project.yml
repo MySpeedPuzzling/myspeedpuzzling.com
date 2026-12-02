@@ -4,7 +4,9 @@ name: MySpeedPuzzling
 options:
   bundleIdPrefix: com.myspeedpuzzling
   deploymentTarget:
-    iOS: "17.0"
+    # 17.4: ASWebAuthenticationSession's https callback (social-sign-in.md "Callback policy") - every iOS 17 device can
+    # update, and no public build had 17.0 yet
+    iOS: "17.4"
   createIntermediateGroups: true
 configFiles:
   Debug: Config/Debug.xcconfig
@@ -53,6 +55,19 @@ targets:
       configs:
         Debug:
           INFOPLIST_PREPROCESSOR_DEFINITIONS: MSP_ALLOWS_LOCAL_NETWORKING=1
+  MySpeedPuzzlingTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: MySpeedPuzzlingTests
+    dependencies:
+      - target: MySpeedPuzzling
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.myspeedpuzzling.app.tests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_HOST: $(BUILT_PRODUCTS_DIR)/MySpeedPuzzling.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/MySpeedPuzzling
+        BUNDLE_LOADER: $(TEST_HOST)
   MySpeedPuzzlingUITests:
     type: bundle.ui-testing
     platform: iOS
@@ -75,6 +90,7 @@ schemes:
     test:
       config: Debug
       targets:
+        - MySpeedPuzzlingTests
         - MySpeedPuzzlingUITests
     archive:
       config: Release

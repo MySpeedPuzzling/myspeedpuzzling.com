@@ -48,6 +48,7 @@ final readonly class NativeAuthPendingConfirmation
             userId: $this->userId,
             registrationToken: $this->registrationToken,
             returnUrl: $this->returnUrl,
+            callback: $this->callback,
         );
     }
 

@@ -4,6 +4,7 @@ import android.content.Intent
 import android.os.Bundle
 import android.view.View
 import androidx.activity.enableEdgeToEdge
+import androidx.core.net.toUri
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import com.google.android.material.bottomnavigation.BottomNavigationView
 import dev.hotwire.core.config.Hotwire
@@ -39,7 +40,9 @@ class MainActivity : HotwireActivity() {
         // Quick actions (long press on the icon) and a link or quick action that launched the app
         // (docs/features/mobile-apps/links-and-quick-actions.md)
         AppShortcuts.publish(this)
-        if (savedInstanceState == null) {
+        // Not when restored, and not when started again from Recents: that relaunch carries the old intent, and a
+        // sign-in link opened twice says "already used" (review S6)
+        if (savedInstanceState == null && intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) {
             openIncoming(intent)
         }
 
@@ -67,14 +70,35 @@ class MainActivity : HotwireActivity() {
             else -> null
         } ?: return
 
+        // Used up: a recreation of the activity must not open it again
+        setIntent(Intent(Intent.ACTION_MAIN))
+
         val tab = Hotwire.config.pathConfiguration.properties(url)["tab"] as? String
         val index = tabs.indexOfFirst { it.configuration.name == tab }
-        if (index < 0 || tab == null) return
+        if (index < 0 || tab == null) {
+            // A link on our host that the app does not open (an explicit intent from another app): the browser shows it
+            if (intent?.action == Intent.ACTION_VIEW) openInBrowser(intent.data)
+            return
+        }
 
         val root = findViewById<View>(R.id.root)
         root.post {
             bottomNavigationController.selectTab(index)
             routeWhenTabSettled(root, tab, url, attempt = 0)
+        }
+    }
+
+    private fun openInBrowser(uri: android.net.Uri?) {
+        uri ?: return
+        val browser = packageManager.resolveActivity(
+            Intent(Intent.ACTION_VIEW, "https://example.com".toUri()),
+            android.content.pm.PackageManager.MATCH_DEFAULT_ONLY
+        )?.activityInfo?.packageName ?: return
+        if (browser == packageName) return
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW, uri).setPackage(browser))
+        } catch (e: android.content.ActivityNotFoundException) {
+            // No browser: nothing to show it in
         }
     }
 

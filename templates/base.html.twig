@@ -851,11 +851,12 @@
         {%~ if is_native_app() %}
             {# The apps' bridge elements - at the end, so nothing above moves (the live components' ids follow their line).
                `~` keeps the web's output byte-identical (golden tests).
-               auth-state: the shell starts the other tabs over when this changes (native_auth_state_controller.js).
+               auth-state: the shell starts the other tabs over when this changes - signed in or out, or another account
+               (native_auth_state_controller.js).
                button: a shell with native bar buttons gets no web header at all (above) - its buttons and the More page
                hold everything (docs/features/mobile-apps/native-chrome.md); an older shell keeps the slim header #}
             {% if native_bridge_component('auth-state') %}
-                <div hidden data-controller="native-auth-state" data-native-auth-state-signed-in-value="{{ logged_user.profile is not null ? 'true' : 'false' }}"></div>
+                <div hidden data-controller="native-auth-state" data-native-auth-state-signed-in-value="{{ logged_user.profile is not null ? 'true' : 'false' }}" data-native-auth-state-account-value="{{ logged_user.profile is not null ? logged_user.profile.playerId }}"></div>
             {% endif %}
             {% if native_bridge_component('button') %}
                 {{ include('native/_nav_buttons.html.twig') }}

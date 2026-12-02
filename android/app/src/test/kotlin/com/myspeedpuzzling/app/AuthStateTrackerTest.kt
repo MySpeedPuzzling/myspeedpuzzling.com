@@ -25,4 +25,19 @@ class AuthStateTrackerTest {
 
         assertTrue(AuthStateTracker.record(signedIn = true))
     }
+
+    @Test
+    fun anotherAccountIsAChangeToo() {
+        AuthStateTracker.record(signedIn = true, account = "player-a")
+
+        // The e-mailed sign-in link of another address: signed in before and after
+        assertTrue(AuthStateTracker.record(signedIn = true, account = "player-b"))
+        assertFalse(AuthStateTracker.record(signedIn = true, account = "player-b"))
+        // A page that names no account (rendered before the server sent it) changes nothing
+        assertFalse(AuthStateTracker.record(signedIn = true, account = null))
+        assertFalse(AuthStateTracker.record(signedIn = true, account = "player-b"))
+        // Out and in as someone else: one change each
+        assertTrue(AuthStateTracker.record(signedIn = false, account = null))
+        assertTrue(AuthStateTracker.record(signedIn = true, account = "player-a"))
+    }
 }

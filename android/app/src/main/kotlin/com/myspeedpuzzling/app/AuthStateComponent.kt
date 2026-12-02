@@ -10,8 +10,9 @@ import org.json.JSONObject
 /**
  * Bridge component "auth-state" (docs/features/mobile-apps/native-chrome.md, web: native_auth_state_controller.js):
  * signed in or not, as the page in front was rendered. Every tab has its own WebView, so after signing out the other
- * tabs would keep the old account's pages: when the state differs from the last one heard, MainActivity starts every
- * other tab over from its start URL. The first report after launch is only the baseline.
+ * tabs would keep the old account's pages: when the state differs from the last one heard - signed in or out, or another
+ * account (the e-mailed sign-in link of another address signs in without a sign-out) - MainActivity starts every other
+ * tab over from its start URL. The first report after launch is only the baseline.
  */
 class AuthStateComponent(
     name: String,
@@ -21,13 +22,15 @@ class AuthStateComponent(
     override fun onReceive(message: Message) {
         if (message.event != "connect") return
 
-        val signedIn = try {
-            JSONObject(message.jsonData).getBoolean("signedIn")
+        val (signedIn, account) = try {
+            val json = JSONObject(message.jsonData)
+            // `account`: the player's id (empty for a guest; a page from before it existed sends none)
+            json.getBoolean("signedIn") to (if (json.isNull("account")) null else json.optString("account").ifEmpty { null })
         } catch (e: JSONException) {
             return
         }
 
-        if (AuthStateTracker.record(signedIn)) {
+        if (AuthStateTracker.record(signedIn, account)) {
             (delegate.destination.fragment.activity as? MainActivity)?.startOtherTabsOver()
         }
     }
@@ -36,17 +39,27 @@ class AuthStateComponent(
 /** The last state heard, for the whole process (one activity, all tabs). */
 object AuthStateTracker {
     private var lastKnown: Boolean? = null
+    private var lastAccount: String? = null
 
-    /** Remembers the state; true when it changed (never for the first report). */
+    /**
+     * Remembers the state; true when it changed (never for the first report). Another account counts only when both
+     * reports name one - a page rendered before the server sent `account` names none.
+     */
     @Synchronized
-    fun record(signedIn: Boolean): Boolean {
+    fun record(signedIn: Boolean, account: String? = null): Boolean {
         val previous = lastKnown
+        val previousAccount = lastAccount
         lastKnown = signedIn
-        return previous != null && previous != signedIn
+        if (account != null || !signedIn) lastAccount = account
+
+        if (previous == null) return false
+        if (previous != signedIn) return true
+        return signedIn && account != null && previousAccount != null && account != previousAccount
     }
 
     @Synchronized
     internal fun forget() {
         lastKnown = null
+        lastAccount = null
     }
 }

@@ -36,6 +36,8 @@ use Symfony\Component\Routing\Attribute\Route;
  * the safe move is then to send the visitor back for a fresh link rather than
  * to render a page that suggests they are signed in.
  *
+ * Signed in to the link's own account already, the page redirects to the profile (no second sign-in).
+ *
  * The page does NOT submit itself (it shows a button and names the account) when
  * (docs/features/mobile-apps/links-and-quick-actions.md, "The e-mailed sign-in link"):
  * - the visitor is already signed in to ANOTHER account - web and apps: a link
@@ -79,6 +81,15 @@ final class SignInLinkCheckController extends AbstractController
         }
 
         $linkRequest = $this->loginLinkRequestRepository->findByHashedToken(LoginLinkRequest::hashToken($hash));
+        $signedIn = $this->getUser();
+
+        // Already signed in to the link's own account (the page reloaded under the "Set a fresh password?" sheet the
+        // sign-in opened in the apps, Back in a browser, the link opened twice): no second sign-in - within the reuse
+        // grace window it succeeded again and put the same sheet up again, a loop the apps could not close
+        if ($linkRequest !== null && $signedIn instanceof UserAccount && $signedIn->userId === $linkRequest->userAccount->userId) {
+            return $this->redirectToRoute('my_profile');
+        }
+
         $confirm = $linkRequest === null ? null : $this->confirmation($request, $linkRequest);
 
         $response = $this->render('sign_in_link_check.html.twig', [

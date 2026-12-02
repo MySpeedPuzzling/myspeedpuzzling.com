@@ -60,6 +60,24 @@ final class SignInLinkGuardTest extends WebTestCase
         self::assertSame('msp|guard2', $token->getUserIdentifier());
     }
 
+    public function testSignedInToTheLinksOwnAccountTheLinkSignsInNoSecondTime(): void
+    {
+        foreach (['web' => null, ...NativeAppPurchaseCanaryTest::APP_USER_AGENTS] as $platform => $userAgent) {
+            self::ensureKernelShutdown();
+            $browser = self::createClient(server: $userAgent === null ? [] : ['HTTP_USER_AGENT' => $userAgent]);
+            $url = $this->linkFor($browser, $this->seedAccount($browser, 'guard5' . strtolower($platform)));
+
+            $crawler = $browser->request('GET', $url);
+            $browser->submit($crawler->filter('#sign-in-link-check-form')->form());
+            self::assertResponseRedirects('/en/my-profile', message: $platform);
+
+            // The page under the apps' "Set a fresh password?" sheet reloads when the sheet closes: no second sign-in
+            // (within the reuse grace window it put the sheet up again - a loop)
+            $browser->request('GET', $url);
+            self::assertResponseRedirects('/en/my-profile', message: $platform);
+        }
+    }
+
     public function testInTheAppsALinkThisWebViewDidNotAskForAsksFirst(): void
     {
         foreach (NativeAppPurchaseCanaryTest::APP_USER_AGENTS as $platform => $userAgent) {

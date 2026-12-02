@@ -111,9 +111,10 @@ final class NativeTitlesTest extends WebTestCase
     private function nativeTitle(KernelBrowser $browser, string $path): null|string
     {
         $router = self::getContainer()->get(RouterInterface::class);
-        $route = $router->match(rawurldecode($path));
+        $match = $router->match(rawurldecode($path));
+        $route = $match['_canonical_route'] ?? $match['_route'] ?? null;
 
-        if (array_key_exists((string) ($route['_canonical_route'] ?? $route['_route']), self::NAMED_TITLES)) {
+        if (is_string($route) && array_key_exists($route, self::NAMED_TITLES)) {
             return null;
         }
 

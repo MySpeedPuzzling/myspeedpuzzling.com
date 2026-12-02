@@ -54,9 +54,9 @@ final class ContactControllerTest extends WebTestCase
         $this->assertResponseIsSuccessful();
         $html = (string) $browser->getResponse()->getContent();
 
-        // The first heading of the text in force
-        self::assertSame(1, preg_match('/<h1>(.*?)<\/h1>/su', $inForce, $heading));
-        self::assertStringContainsString($heading[1], $html);
+        // The text in force, by its own "Last updated" line (the drafts carry a newer date)
+        self::assertSame(1, preg_match('/<em><small>(.*?)<\/small><\/em>/su', $inForce, $updated));
+        self::assertStringContainsString($updated[1], $html);
 
         $drafts = $route === 'privacy_policy'
             ? ['privacy_policy.content_v2']
@@ -66,6 +66,10 @@ final class ContactControllerTest extends WebTestCase
             $text = $container->get('translator')->trans($draft, [], 'messages', $locale);
             // Every heading only the draft has (the apps, children, account, community rules ...) is absent
             preg_match_all('/<h[23][^>]*>(.*?)<\/h[23]>/su', $text, $headings);
+
+            if (preg_match('/<em><small>(.*?)<\/small><\/em>/su', $text, $draftUpdated) === 1 && $draftUpdated[1] !== $updated[1]) {
+                self::assertStringNotContainsString($draftUpdated[1], $html, "{$draft} is shown");
+            }
 
             foreach ($headings[1] as $draftHeading) {
                 if (!str_contains($inForce, $draftHeading)) {

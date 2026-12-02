@@ -129,6 +129,10 @@ The record of progress. Decisions and phases: [README.md](README.md).
   player are kept** when that player deletes the account, without the link (`DeletePlayerHandler`, privacy section 18,
   `ReportContentHandlerTest`); **one public address** `support@myspeedpuzzling.com` everywhere (pages, legal texts,
   e-mails, store listings, report e-mails) - **the mailbox must receive mail before this deploys**
+- [ ] **Jan:** the report retention is live with the merge (no flag - it is the handler), its disclosure (privacy
+  section 18) only once `LEGAL_TEXTS_V2` is on - approve the drafts soon after the deploy, or say if the handler
+  should wait behind the flag too. The store consoles' own contact / support e-mail fields are not in the repo: set
+  them to `support@myspeedpuzzling.com` by hand
 - [ ] **MUST before the public launch (Jan 2026-12-02): the verified https callback for social sign-in** (Android App
   Links + the Auth Tab's https redirect, iOS ASWebAuthenticationSession `.https` callback - the WP16 part for sign-in),
   **not cut to 1.1** - the apps must never lose social sign-in. The confirmation page is the interim for the closed

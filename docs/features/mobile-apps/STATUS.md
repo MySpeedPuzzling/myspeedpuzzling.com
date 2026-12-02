@@ -256,7 +256,9 @@ Verified sign-in callback (WP16 MUST), links that open the apps, quick actions -
 
 V1-PLAN WP11-WP14 + WP17; design and contract: [native-chrome.md](native-chrome.md). Closes the open items of "App UX
 in the shells" above: tabs after sign-out, Hotwire's English error screen, the result page pushed over the form.
-Everything is gated on the component the shell advertises - the TestFlight 1.0.0 build keeps what it had.
+Gated on the component the shell advertises, except four things that reach the TestFlight 1.0.0 build with the
+deploy (the app-only CSS, the 15-minute reload, the Mercure reconnect, no snapshot of the live entry page) - the list
+and what was walked: native-chrome.md "What reaches the installed 1.0.0 build".
 
 - [x] WP14 - every other tab starts over after a sign-in / sign-out (`auth-state`); stale reload after 15 min and
   Mercure reconnect in the apps; `NativeContractTest`, `NativeSnapshotCacheTest`; "please update" page
@@ -268,6 +270,15 @@ Everything is gated on the component the shell advertises - the TestFlight 1.0.0
 - [x] WP13 - `open_externally` + one-time ticket for signed-in files and print sheets, `system-browser`, `share`,
   "Open in the browser for offline use" on the live entry page, the recap replaces the add form
 - [x] WP17 - haptics (`haptic`): saved time, scanner, stopwatch
+- [x] PR #522 review fixes (2026-12-02): the ticket keeps the player's language (B1); the add flow - re-tapping Add
+  always gives a fresh form, the recap never becomes the Add tab's root nor stacks, and the old build no longer sees a
+  presentation change (S1, Jan's call); the 15-minute reload never on a touched form (S2); the edge lets `/native/`
+  through (S3, live); public pages open at their own address (S4); a sign-in/out finishing in the background resets
+  the tabs on return (S5, Android); ticket expiry / another player's export / HEAD tests (S6); "No connection" only
+  when the network says so, everything else reported (S7); a truthful microphone string (S8); store schemes on the
+  update page, App Store id 6841723655 (S9); the ticket endpoints as single-action controllers (S11); nits
+- [x] Top bar (Jan 2026-12-02): avatar left, title, actions right (variant 1, default); variants 2 and 3 one env switch
+  away (`NATIVE_TOP_BAR_VARIANT`) - screenshots of all three for Jan's pick
 - Device verification: see native-chrome.md "Verified"
 - [ ] WP16 note for the links stream: the AASA / assetlinks exclusions must keep `/native/` out (the system-browser
   hand-off URLs must never open the app)

@@ -2,7 +2,9 @@
 
 {#
     "Please update the app" (NativeAppMinimumVersionSubscriber, docs/features/feature_flags.md "NATIVE_APP_MIN_VERSION_IOS /
-    _ANDROID"): shown instead of every page to an app version older than the configured minimum. Only the store link.
+    _ANDROID"): shown instead of every page to an app version older than the configured minimum. Only the store link -
+    the store's own scheme, so the shell hands it to the App Store / Play Store app instead of an in-app browser
+    (App Store id 6841723655, Play package com.myspeedpuzzling.app).
 #}
 
 {% set hide_comparison_launcher = true %}
@@ -16,7 +18,7 @@
             <i class="bi bi-arrow-repeat display-4 text-primary" aria-hidden="true"></i>
             <h1 class="h3 mt-3 mb-2">{{ 'native_chrome.update.title'|trans }}</h1>
             <p class="text-body-secondary mb-4">{{ 'native_chrome.update.text'|trans }}</p>
-            <a class="btn btn-primary btn-lg" href="{{ platform.value == 'ios' ? 'https://apps.apple.com/app/id6841723655' : 'https://play.google.com/store/apps/details?id=com.myspeedpuzzling.app' }}">
+            <a class="btn btn-primary btn-lg" href="{{ platform.value == 'ios' ? 'itms-apps://apps.apple.com/app/id6841723655' : 'market://details?id=com.myspeedpuzzling.app' }}">
                 {{ 'native_chrome.update.button'|trans }}
             </a>
         </div>

@@ -4,8 +4,9 @@
 import { BridgeComponent } from '@hotwired/hotwire-native-bridge';
 
 /*
- * The page's native bar buttons (docs/features/mobile-apps/native-chrome.md, bridge component `button`): sends the
- * list of buttons (id, title, side, icon per platform) on every page - an empty list clears the bar - and clicks the
+ * The page's native top bar (docs/features/mobile-apps/native-chrome.md "Top bar", bridge component `button`): sends the
+ * layout and the list of buttons (id, title, side, style, icon per platform, the avatar's picture) on every page - an
+ * empty list clears the bar - and clicks the
  * page's own element of a button when the shell reports its tap. The buttons and their icons are decided on the server
  * (templates/native/_nav_buttons.html.twig).
  */
@@ -14,18 +15,27 @@ export default class extends BridgeComponent {
 
     static targets = ['button'];
 
+    static values = { layout: { type: String, default: 'standard' }, searchPlaceholder: String };
+
     connect() {
         super.connect();
 
         const buttons = this.buttonTargets.map((element) => ({
             id: element.dataset.id,
             title: element.dataset.title,
-            side: element.dataset.side === 'left' ? 'left' : 'right',
+            side: ['left', 'center'].includes(element.dataset.side) ? element.dataset.side : 'right',
+            style: element.dataset.style || 'icon',
             iosImage: element.dataset.iosImage || null,
             androidImage: element.dataset.androidImage || null,
+            imageUrl: element.dataset.imageUrl || null,
+            initials: element.dataset.initials || null,
         }));
 
-        this.send('connect', { buttons }, (message) => this.tapped(message.data.id));
+        this.send('connect', {
+            layout: this.layoutValue,
+            searchPlaceholder: this.searchPlaceholderValue,
+            buttons,
+        }, (message) => this.tapped(message.data.id));
     }
 
     tapped(id) {

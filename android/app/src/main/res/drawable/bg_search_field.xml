@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The search field in the middle of the top bar (layout `search`, NavButtonComponent.kt) -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="#FFF0F2F5" />
+    <corners android:radius="20dp" />
+</shape>

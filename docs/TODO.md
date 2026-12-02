@@ -53,7 +53,17 @@ trial and the one-time offer modal at once. Watch for trial abuse for a month:
       now); the chat's typing indicator EventSource reopens after the background (the message stream does); a
       signed-in analytics studio in the system browser asks for a sign-in there (the ticket covers one request)
 - [ ] WP16 (links stream): keep `/native/` out of the AASA / assetlinks paths - the system-browser hand-off URLs
-      (`/native/browser/...`) must never open the app
+      (`/native/browser/...`) must never open the app - and the `open_externally` content routes too
+      (`NativePathConfiguration::EXTERNAL_ROUTES` / `DOWNLOAD_ROUTES`): without a ticket the shell opens their own URL
+- [ ] Native chrome, from the PR #522 review: redeem a browser ticket atomically (`GETDEL` / a `SET NX` marker - two
+      requests in the same millisecond both pass today, as in `NativeAuthHandoffStore`); a language change on the More
+      page restarts no other tab; the bar's bell / messages icons update only on page load (no stream with the header
+      gone) and the moderators' queue counts are not on the More page; a ticket whose page redirects sends the browser
+      on without a session; Hotwire's outdated-WebView dialog (`webview_error_*`) is English only; `accept="image/*"`
+      on the photo fields outside the add form (iOS would stop offering video - browser-test each), then the add form;
+      one line for the Notes for Review about the microphone (the photo picker offers video)
+- [ ] The apps' top bar: Jan picks variant 1 / 2 / 3 (`NATIVE_TOP_BAR_VARIANT`, docs/features/feature_flags.md), then
+      the other two leave the template and the shells
 - [ ] Social sign-in on a device (STATUS.md): one real provider round trip incl. the confirmation page's POST → 303 →
       custom scheme hop (iOS ASWebAuthenticationSession, Android Auth Tab + Custom Tab fallback); the claimed https
       callback (WP16) as the proper fix of the client-impersonation risk

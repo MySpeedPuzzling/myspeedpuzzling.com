@@ -1,35 +1,57 @@
 import HotwireNative
 import UIKit
 
-/// The page's native bar buttons (docs/features/mobile-apps/native-chrome.md, web: native_nav_buttons_controller.js):
-/// `connect` brings the list (id, title, side, SF Symbol); a tap replies with the button's id and the page clicks its
-/// own element (a link, the search toggle, the share button). Every page sends a list, an empty one too, so a screen
-/// never keeps an older page's buttons. Only the items this component added are ever removed - the Done button of a
-/// modal and the Back button stay (`leftItemsSupplementBackButton`).
+/// The page's native top bar (docs/features/mobile-apps/native-chrome.md "Top bar", web:
+/// native_nav_buttons_controller.js): `connect` brings the layout and the buttons (id, title, side, style, SF Symbol,
+/// the avatar's picture); a tap replies with the button's id and the page clicks its own element. Every page sends a
+/// list, an empty one too, so a screen never keeps an older page's buttons. Only what this component added is ever
+/// removed - the Done button of a modal and the Back button stay (`leftItemsSupplementBackButton`).
+///
+/// Layouts: `standard` (avatar left, title in the middle, actions right), `search` (a search field fills the middle),
+/// `large-title` (a large title, every action right with the avatar last). The server picks one.
 final class NavButtonComponent: BridgeComponent {
     override class var name: String { "button" }
 
     private var added: [UIBarButtonItem] = []
+    private var addedTitleView: UIView?
 
     override func onReceive(message: Message) {
         guard message.event == "connect", let data: ConnectData = message.data() else { return }
 
         Task { @MainActor in
-            self.show(data.buttons)
+            self.show(data)
         }
     }
 
-    @MainActor private func show(_ buttons: [Button]) {
+    @MainActor private func show(_ data: ConnectData) {
         guard let viewController = delegate?.destination as? UIViewController else { return }
         let item = viewController.navigationItem
 
         item.leftBarButtonItems = (item.leftBarButtonItems ?? []).filter { !added.contains($0) }
         item.rightBarButtonItems = (item.rightBarButtonItems ?? []).filter { !added.contains($0) }
+        if let addedTitleView, item.titleView === addedTitleView {
+            item.titleView = nil
+        }
+        addedTitleView = nil
 
-        let left = buttons.filter { $0.side == "left" }.map(barItem)
-        // The first right button sits at the far right
-        let right = buttons.filter { $0.side != "left" }.map(barItem)
+        let layout = data.layout ?? "standard"
+        item.largeTitleDisplayMode = layout == "large-title" ? .always : .never
+        if layout == "large-title" {
+            viewController.navigationController?.navigationBar.prefersLargeTitles = true
+        }
+
+        let left = data.buttons.filter { $0.side == "left" }.map(barItem)
+        // UIKit lays rightBarButtonItems out from the right edge: the page's last button sits at the far right
+        let right = Array(data.buttons.filter { $0.side == "right" }.map(barItem).reversed())
         added = left + right
+
+        if let search = data.buttons.first(where: { $0.side == "center" }) {
+            let field = SearchFieldButton(placeholder: data.searchPlaceholder ?? search.title) { [weak self] in
+                self?.tapped(search.id)
+            }
+            item.titleView = field
+            addedTitleView = field
+        }
 
         guard !added.isEmpty else { return }
 
@@ -39,6 +61,14 @@ final class NavButtonComponent: BridgeComponent {
     }
 
     @MainActor private func barItem(_ button: Button) -> UIBarButtonItem {
+        if button.style == "avatar", button.imageUrl != nil || button.initials != nil {
+            let avatar = AvatarButton(imageURL: button.imageUrl, initials: button.initials ?? "?") { [weak self] in
+                self?.tapped(button.id)
+            }
+            avatar.accessibilityLabel = button.title
+            return UIBarButtonItem(customView: avatar)
+        }
+
         let action = UIAction { [weak self] _ in
             self?.tapped(button.id)
         }
@@ -61,6 +91,8 @@ final class NavButtonComponent: BridgeComponent {
     }
 
     struct ConnectData: Decodable {
+        let layout: String?
+        let searchPlaceholder: String?
         let buttons: [Button]
     }
 
@@ -68,10 +100,116 @@ final class NavButtonComponent: BridgeComponent {
         let id: String
         let title: String
         let side: String
+        let style: String?
         let iosImage: String?
+        let imageUrl: String?
+        let initials: String?
     }
 
     struct Tap: Encodable {
         let id: String
+    }
+}
+
+/// The signed-in player's picture in the bar: loaded once per URL (cached for the process), the initial on the brand
+/// colour until then or without a picture. Only pictures of the app's own site or its image host are loaded.
+final class AvatarButton: UIButton {
+    private static let cache = NSCache<NSString, UIImage>()
+    private static let size: CGFloat = 32
+
+    private let onTap: () -> Void
+
+    init(imageURL: String?, initials: String, onTap: @escaping () -> Void) {
+        self.onTap = onTap
+        super.init(frame: CGRect(x: 0, y: 0, width: Self.size, height: Self.size))
+
+        translatesAutoresizingMaskIntoConstraints = false
+        widthAnchor.constraint(equalToConstant: Self.size).isActive = true
+        heightAnchor.constraint(equalToConstant: Self.size).isActive = true
+        layer.cornerRadius = Self.size / 2
+        clipsToBounds = true
+        imageView?.contentMode = .scaleAspectFill
+        addAction(UIAction { [weak self] _ in self?.onTap() }, for: .touchUpInside)
+
+        setImage(Self.initialsImage(initials), for: .normal)
+
+        guard let imageURL, let url = URL(string: imageURL), Self.isOwnHost(url) else { return }
+
+        if let cached = Self.cache.object(forKey: imageURL as NSString) {
+            setImage(cached, for: .normal)
+            return
+        }
+
+        Task { [weak self] in
+            var request = URLRequest(url: url, timeoutInterval: 15)
+            request.setValue(Hotwire.config.userAgent, forHTTPHeaderField: "User-Agent")
+            guard let (data, _) = try? await URLSession.shared.data(for: request), let image = UIImage(data: data) else { return }
+            Self.cache.setObject(image, forKey: imageURL as NSString)
+            await MainActor.run { self?.setImage(image, for: .normal) }
+        }
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    private static func isOwnHost(_ url: URL) -> Bool {
+        guard let host = url.host, let ownHost = Environment.baseURL.host, ["https", "http"].contains(url.scheme) else { return false }
+        let site = ownHost.split(separator: ".").suffix(2).joined(separator: ".")
+        return host == ownHost || host == site || host.hasSuffix("." + site)
+    }
+
+    private static func initialsImage(_ initials: String) -> UIImage {
+        UIGraphicsImageRenderer(size: CGSize(width: size, height: size)).image { _ in
+            Brand.primaryUIColor.setFill()
+            UIBezierPath(ovalIn: CGRect(x: 0, y: 0, width: size, height: size)).fill()
+            let text = NSAttributedString(string: String(initials.prefix(1)), attributes: [
+                .font: UIFont.systemFont(ofSize: 15, weight: .semibold),
+                .foregroundColor: UIColor.white,
+            ])
+            let textSize = text.size()
+            text.draw(at: CGPoint(x: (size - textSize.width) / 2, y: (size - textSize.height) / 2))
+        }
+    }
+}
+
+/// The search field filling the middle of the bar (layout `search`): it looks like a field and opens the site's own
+/// search bar when tapped.
+final class SearchFieldButton: UIButton {
+    private let onTap: () -> Void
+
+    init(placeholder: String, onTap: @escaping () -> Void) {
+        self.onTap = onTap
+        super.init(frame: CGRect(x: 0, y: 0, width: 600, height: 36))
+
+        var configuration = UIButton.Configuration.filled()
+        configuration.baseBackgroundColor = .secondarySystemFill
+        configuration.baseForegroundColor = .secondaryLabel
+        configuration.cornerStyle = .capsule
+        configuration.image = UIImage(systemName: "magnifyingglass")
+        configuration.imagePadding = 6
+        configuration.title = placeholder
+        configuration.titleLineBreakMode = .byTruncatingTail
+        self.configuration = configuration
+        contentHorizontalAlignment = .leading
+
+        translatesAutoresizingMaskIntoConstraints = false
+        heightAnchor.constraint(equalToConstant: 36).isActive = true
+        let wide = widthAnchor.constraint(equalToConstant: 600)
+        wide.priority = .defaultLow
+        wide.isActive = true
+
+        accessibilityLabel = placeholder
+        addAction(UIAction { [weak self] _ in self?.onTap() }, for: .touchUpInside)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    override var intrinsicContentSize: CGSize {
+        CGSize(width: UIView.layoutFittingExpandedSize.width, height: 36)
     }
 }

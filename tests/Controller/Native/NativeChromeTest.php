@@ -79,7 +79,7 @@ final class NativeChromeTest extends WebTestCase
             $browser->request('GET', '/en/faq', server: ['HTTP_USER_AGENT' => self::IOS_1_0_0]);
             self::assertResponseIsSuccessful();
             self::assertSelectorExists('[data-testid="native-update-required"]');
-            self::assertSelectorExists('a[href="https://apps.apple.com/app/id6841723655"]');
+            self::assertSelectorExists('a[href="itms-apps://apps.apple.com/app/id6841723655"]');
 
             $browser->request('GET', '/en/privacy-policy', server: ['HTTP_USER_AGENT' => self::IOS_1_0_0]);
             self::assertSelectorNotExists('[data-testid="native-update-required"]');
@@ -124,16 +124,51 @@ final class NativeChromeTest extends WebTestCase
         $browser = self::createClient();
         $app = ['HTTP_USER_AGENT' => self::ios('button')];
 
-        self::assertSame(['search'], $this->buttons($browser->request('GET', '/native/en/welcome', server: $app)));
-        self::assertSame(['scan'], $this->buttons($browser->request('GET', '/en/puzzle', server: $app)));
-        self::assertSame([], $this->buttons($browser->request('GET', '/en/puzzlers', server: $app)), 'a guest has no messages');
-        self::assertSame(['more'], $this->buttons($browser->request('GET', '/native/en/sign-in/profile', server: $app)));
+        self::assertSame(['account', 'search'], $this->buttons($browser->request('GET', '/native/en/welcome', server: $app)));
+        self::assertSame(['account', 'scan'], $this->buttons($browser->request('GET', '/en/puzzle', server: $app)));
+        self::assertSame(['account'], $this->buttons($browser->request('GET', '/en/puzzlers', server: $app)), 'a guest has no messages');
+        self::assertSame(['account', 'more'], $this->buttons($browser->request('GET', '/native/en/sign-in/profile', server: $app)));
+        self::assertSame([], $this->buttons($browser->request('GET', '/en/faq', server: $app)), 'a pushed page: Back, no avatar');
 
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
-        self::assertSame(['search', 'notifications'], $this->buttons($browser->request('GET', '/en/hub', server: $app)));
-        self::assertSame(['messages'], $this->buttons($browser->request('GET', '/en/puzzlers', server: $app)));
-        self::assertSame(['share', 'more'], $this->buttons($browser->request('GET', '/en/player-profile/' . PlayerFixture::PLAYER_REGULAR, server: $app)));
+        $hub = $browser->request('GET', '/en/hub', server: $app);
+        self::assertSame(['account', 'search', 'notifications'], $this->buttons($hub));
+        self::assertSame('standard', $hub->filter('[data-testid="native-nav-buttons"]')->attr('data-native-nav-buttons-layout-value'));
+        self::assertSame('left', $hub->filter('[data-id="account"]')->attr('data-side'));
+        self::assertSame('J', $hub->filter('[data-id="account"]')->attr('data-initials'));
+        self::assertSame(['account', 'messages'], $this->buttons($browser->request('GET', '/en/puzzlers', server: $app)));
+        self::assertSame(['account', 'share'], $this->buttons($browser->request('GET', '/en/player-profile/' . PlayerFixture::PLAYER_REGULAR, server: $app)));
         self::assertSame([], $this->buttons($browser->request('GET', '/en/player-profile/' . PlayerFixture::PLAYER_WITH_FAVORITES, server: $app)), 'someone else\'s profile');
+    }
+
+    public function testTheOtherTopBarLayoutsAreOneSwitchAway(): void
+    {
+        $previous = $_SERVER['NATIVE_TOP_BAR_VARIANT'] ?? null;
+
+        try {
+            $_SERVER['NATIVE_TOP_BAR_VARIANT'] = '2';
+            $browser = self::createClient();
+            TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+            $hub = $browser->request('GET', '/en/hub', server: ['HTTP_USER_AGENT' => self::ios('button')]);
+            self::assertSame('search', $hub->filter('[data-testid="native-nav-buttons"]')->attr('data-native-nav-buttons-layout-value'));
+            self::assertSame(['account', 'search', 'notifications'], $this->buttons($hub));
+            self::assertSame('center', $hub->filter('[data-id="search"]')->attr('data-side'));
+            self::ensureKernelShutdown();
+
+            $_SERVER['NATIVE_TOP_BAR_VARIANT'] = '3';
+            $browser = self::createClient();
+            TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+            $hub = $browser->request('GET', '/en/hub', server: ['HTTP_USER_AGENT' => self::ios('button')]);
+            self::assertSame('large-title', $hub->filter('[data-testid="native-nav-buttons"]')->attr('data-native-nav-buttons-layout-value'));
+            self::assertSame(['search', 'notifications', 'account'], $this->buttons($hub), 'the avatar last');
+            self::assertSame('right', $hub->filter('[data-id="account"]')->attr('data-side'));
+        } finally {
+            if ($previous === null) {
+                unset($_SERVER['NATIVE_TOP_BAR_VARIANT']);
+            } else {
+                $_SERVER['NATIVE_TOP_BAR_VARIANT'] = $previous;
+            }
+        }
     }
 
     /**

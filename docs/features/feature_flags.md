@@ -24,6 +24,17 @@ Jan: no flag - every organiser of an event (`COMPETITION_EDIT`) gets the competi
 
 Jan: no flag - the event creation wizard (`docs/features/competitions-management/toolkit/W-creation-wizard-research.md`, delivery record `toolkit/STATUS.md` "Creation wizard") is the way every signed-in player creates an event. Since 2026-11-18 the classic create forms are retired (`creation-wizard.md` "Classic create retired"): `add_competition` (`?classic=1` too) redirects to `event_wizard` (`?organization=` kept, `?recurring=1` → the series path), `add_edition` / `add_editions` to "Add the next dates" - a POST with 303, creating nothing; the classic form remains the edit form only. `EventCreationWizardFeature`, the env var, parameter and binding are gone; the wizard's routes ask only for a signed-in player (`EventWizardAccess`, `EventWizardSeriesAccess`) and `COMPETITION_EDIT` / `COMPETITION_SERIES_EDIT` on a draft; the "Get ready" checklist and "Continue setting up" show for whoever edits the event. `EditPageWithoutWizardGoldenTest` (the edit page byte-identical without the wizard) went with the flag - that page no longer exists. A box `.env` that still sets the flag is harmless - nothing reads it.
 
+## The apps' top bar layout (`NATIVE_TOP_BAR_VARIANT`)
+
+- **Feature:** which of three layouts the apps' native top bar uses (`docs/features/mobile-apps/native-chrome.md`
+  "Top bar"): `1` avatar left, title, actions right; `2` avatar left, a search field in the middle; `3` a large title,
+  every action right with the avatar last. Jan picks after seeing all three; the shells draw whichever the page sends.
+- **Flag:** env var → parameter `nativeTopBarVariant` (`config/services.php`, default `1` as an `env(...)` parameter -
+  no `.env` line needed) → Twig global `native_top_bar_variant`, read by `templates/native/_nav_buttons.html.twig`.
+- **Default:** `1` (Jan's preferred layout).
+- **Removal:** when Jan has picked for good - keep the chosen layout and drop the other two from the template and the
+  shells.
+
 ## Old app versions: "please update" (`NATIVE_APP_MIN_VERSION_IOS` / `NATIVE_APP_MIN_VERSION_ANDROID`)
 
 - **Feature:** the emergency brake for installed app versions that must not be used any more (V1-PLAN.md WP14, §5.4;

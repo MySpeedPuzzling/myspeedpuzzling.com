@@ -1,0 +1,5 @@
+/* Home-screen quick actions (Info.plist UIApplicationShortcutItems): the key is the English title */
+"Add time" = "Add time";
+"Stopwatch" = "Stopwatch";
+"Scan a puzzle" = "Scan a puzzle";
+"Search puzzles" = "Search puzzles";

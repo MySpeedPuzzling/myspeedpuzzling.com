@@ -1,6 +1,5 @@
 package com.myspeedpuzzling.app
 
-import androidx.core.net.toUri
 import android.util.Log
 import dev.hotwire.core.bridge.BridgeComponent
 import dev.hotwire.core.bridge.BridgeDelegate
@@ -23,27 +22,37 @@ class SocialSignInComponent(
     override fun onReceive(message: Message) {
         if (message.event != "start") return
 
-        val url = try {
+        val activity = delegate.destination.fragment.activity as? MainActivity
+
+        val start = try {
             val data = JSONObject(message.jsonData)
-            SocialSignInUrls.startUrl(
-                baseUrl = BuildConfig.BASE_URL,
-                provider = data.optString("provider"),
-                challenge = data.optString("challenge"),
-                returnPath = data.optString("returnPath").ifEmpty { null }
-            )
+            val provider = data.optString("provider")
+            val challenge = data.optString("challenge")
+            val returnPath = data.optString("returnPath").ifEmpty { null }
+            // Validated here as a whole (the URL is built again from the same parts when the tab opens)
+            SocialSignInUrls.startUrl(BuildConfig.BASE_URL, provider, challenge, returnPath)?.let {
+                NativeSignIn.Start(
+                    provider = provider,
+                    challenge = challenge,
+                    returnPath = returnPath,
+                    httpsHost = SocialSignInUrls.httpsCallbackHost(
+                        requested = data.optString("callback").ifEmpty { null },
+                        baseUrl = BuildConfig.BASE_URL,
+                        authTabSupported = activity?.nativeSignIn?.authTabSupported() == true
+                    )
+                )
+            }
         } catch (e: JSONException) {
             Log.w(TAG, "Malformed start message", e)
             null
         }
 
-        val activity = delegate.destination.fragment.activity as? MainActivity
-
-        if (url == null || activity == null) {
+        if (start == null || activity == null) {
             respond(SocialSignInUrls.Reply(error = "provider_error"))
             return
         }
 
-        activity.nativeSignIn.start(url.toUri()) { reply -> respond(reply) }
+        activity.nativeSignIn.start(start) { reply -> respond(reply) }
     }
 
     private fun respond(reply: SocialSignInUrls.Reply) {

@@ -211,6 +211,38 @@ Walked against the branch (a copy of the test fixtures database) as guest and as
 - [ ] Open (dev only): the local `speedpuzzling` database lacks the artist tables, so puzzle detail and player profiles
   500 there - the walk used a copy of the test fixtures database
 
+## Stream: links (2026-12-02, branch `mobile-links`)
+
+Verified sign-in callback (WP16 MUST), links that open the apps, quick actions - [links-and-quick-actions.md](links-and-quick-actions.md),
+[social-sign-in.md](social-sign-in.md) "Verified https callback".
+
+- [x] Server: `/.well-known/apple-app-site-association` (applinks + webcredentials), `/.well-known/assetlinks.json`
+  (`ANDROID_APP_CERT_SHA256`, default = upload key), `/native/shortcut/{name}`, path configuration `tab`, https
+  callback mode through every exit + its fallback page, kill switch `NATIVE_AUTH_HTTPS_CALLBACK` (on). Tests:
+  `NativeAppLinksTest`, `NativeSocialSignInTest` (https mode), `BundledPathConfigurationTest` (regenerated)
+- [x] iOS: Associated Domains entitlement (`MSP_LINK_HOST`, sandbox in `ios.yml`), `.https(host:path:)` session on
+  17.4+, universal links + quick actions routed into their tab (`IncomingLinks.swift`), titles in 6 locales
+- [x] Android: App Links filter (`autoVerify`, exact path patterns), Auth Tab https redirect with automatic fallback to
+  the custom scheme on a failed verification, links + dynamic shortcuts (6 locales) routed into their tab
+- [x] Emulator (2026-12-02, debug build on the local test-fixtures site, domain approved by hand): a puzzle link from
+  a cold start opens Puzzles → the puzzle pushed over the list; a player link while running opens Community → the
+  profile; membership, voucher, puzzle list and QR-code URLs do not resolve to the app; a Japanese link does; the four
+  dynamic shortcuts are published; the Stopwatch shortcut opens the Add tab. Found and fixed on the way: a link routed
+  into a never-opened tab was replaced by the tab's start redirect (now waits until the tab's first page settled)
+- [x] iOS simulator (own simulator, a temporary launch-argument hook - not committed): cold start with a puzzle link →
+  Puzzles → the puzzle; a Japanese player link → Community → the profile; the Add time quick action → Add tab; an
+  e-mailed sign-in link (fixture account) → Profile tab, signed in once, "Set a fresh password?" - no error
+- [x] iOS https attempt that cannot start or fails (not a cancel) starts over once with the custom scheme; Android does
+  the same on a failed Auth Tab verification
+- [ ] **Needs a real device**: first of all that the sign-in's start URL carries `callback=https` (page → shell → server,
+  never run in a shell yet); universal links through Apple's CDN (links from Mail / Messages / WhatsApp), App Links
+  verified against production (`pm get-app-links` → verified - after the Play App Signing fingerprint is added), the
+  social sign-in round trip through the https callback (iOS 17.4+, Chrome 137+) and its fallback, quick actions from
+  the real home screen / launcher, iOS warm links, Back from a link opened into a never-opened tab
+- [ ] Open for Jan: login CSRF through a sign-in link opened in the app (links-and-quick-actions.md "Threat notes")
+- [ ] Jan: add the Play App Signing SHA-256 to `ANDROID_APP_CERT_SHA256` after the first upload (releasing.md); decide
+  whether the server refuses the scheme mode later (TODO.md)
+
 ## Later phases
 
 See README.md phases 2-7.

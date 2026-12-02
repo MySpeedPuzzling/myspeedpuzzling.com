@@ -59,6 +59,17 @@ progress: `STATUS.md` there.
   (`NativeAuthHandoffStore`, 2 min, single-use, needs the matching verifier cookie; `Security::login` with the
   provider's authenticator). Never accept a hand-off without the cookie binding, never let a shell open a URL the page
   hands it. Tests: `NativeSocialSignInTest`.
+- **Verified https callback + links + quick actions** (`docs/features/mobile-apps/links-and-quick-actions.md`,
+  social-sign-in.md "Verified https callback"): `begin` answers `callback: https|scheme` (kill switch
+  `NATIVE_AUTH_HTTPS_CALLBACK`); a shell that can (iOS 17.4+ `.https`, Android Auth Tab) adds `callback=https` to the
+  start URL → `OauthFlowState::$nativeCallback` → pending confirmation → **every exit through `NativeAuthAppRedirect`**
+  (never `NativeAuthBinding::callbackUrl()` directly) → `https://<site>/native/auth/callback` (`native_auth_callback`, a
+  "go back to the app" page only, never forwards). A token's mode comes from the stored pending sign-in, never the URL.
+  Links: `NativeAppLinks::ROUTES` (route → tab, exact UUID shapes) feeds `/.well-known/apple-app-site-association` and
+  the AndroidManifest App Links filter (pinned by `NativeAppLinksTest`, which also keeps every `#[NotInNativeApp]` route
+  out); `/.well-known/assetlinks.json` fingerprints from `ANDROID_APP_CERT_SHA256` (+ the Play App Signing key after the
+  first upload). Quick actions `/native/shortcut/{add,stopwatch,scan,search}` (`NativeShortcutController`); the tab for
+  a link or quick action = path configuration property `tab` - regenerate the bundled path configurations after a change.
 - **The apps render a slimmed web header** until native chrome exists (phase 5; README "Web chrome in the apps"): no
   topbar (feedback, language and a member's Membership link live at the end of the site menu, `native/_menu_items`;
   moderators keep the topbar), no logo / sign-in / register / add icons / guest bell / My profile / Hub-Puzzles-Players

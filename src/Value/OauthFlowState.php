@@ -27,6 +27,10 @@ final readonly class OauthFlowState
         // NativeHandoff intent only: the S256 challenge of the verifier cookie in
         // the app's WebView - the hand-off token is bound to it
         public null|string $nativeChallenge = null,
+        // NativeHandoff intent only: how the result goes back to the app (claimed https URL or the custom scheme).
+        // Read it as `$state->nativeCallback ?? NativeAuthCallback::Scheme`: a state cached before the field
+        // existed has it uninitialised
+        public null|NativeAuthCallback $nativeCallback = null,
     ) {
     }
 }

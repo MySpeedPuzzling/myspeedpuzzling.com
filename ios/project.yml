@@ -44,6 +44,10 @@ targets:
         # (docs/features/mobile-apps/development.md).
         INFOPLIST_FILE: MySpeedPuzzling/Info.plist
         INFOPLIST_PREPROCESS: YES
+        # Associated Domains (links that open the app, the social sign-in's https callback): the host comes from
+        # MSP_LINK_HOST (Config/*.xcconfig; a sandbox TestFlight build overrides it - ios.yml).
+        # docs/features/mobile-apps/links-and-quick-actions.md
+        CODE_SIGN_ENTITLEMENTS: MySpeedPuzzling/MySpeedPuzzling.entitlements
         # The name under the icon; a sandbox TestFlight build overrides it (ios.yml, releasing.md)
         MSP_DISPLAY_NAME: MySpeedPuzzling
       configs:

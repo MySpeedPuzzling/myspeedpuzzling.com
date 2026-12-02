@@ -2,12 +2,13 @@ package com.myspeedpuzzling.app
 
 import android.content.ActivityNotFoundException
 import android.content.Intent
-import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.browser.auth.AuthTabIntent
+import androidx.browser.customtabs.CustomTabsClient
+import androidx.core.net.toUri
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 
@@ -22,24 +23,59 @@ import androidx.lifecycle.LifecycleOwner
  * `singleInstance`: a singleInstance activity cannot receive activity results (the tab would run in another task and the
  * result would be RESULT_CANCELED at once), and the Auth Tab answers only through that result.
  *
+ * The verified https callback (social-sign-in.md, "Verified https callback"): when the page asks for it and the browser
+ * has Auth Tab, the redirect is `https://<site>/native/auth/callback?…`, which Chrome hands to the Auth Tab only after
+ * checking /.well-known/assetlinks.json names this app - no other app can receive it. If that check fails (the Play App
+ * Signing fingerprint not yet in the file, no network), the sign-in starts over at once with the custom scheme, so it
+ * never gets lost.
+ *
  * Created by MainActivity at construction: an Activity Result launcher must be registered before the activity starts.
  */
-class NativeSignIn(activity: ComponentActivity) : DefaultLifecycleObserver {
+class NativeSignIn(private val activity: ComponentActivity) : DefaultLifecycleObserver {
     private val launcher = AuthTabIntent.registerActivityResultLauncher(activity, ::onAuthResult)
     private val handler = Handler(Looper.getMainLooper())
     private var pending: ((SocialSignInUrls.Reply) -> Unit)? = null
+    private var current: Start? = null
+    // The activity comes to the front once between a failed https verification and the retry's tab: not a cancel
+    private var skipNextResume = false
+
+    /** What the page asked for; [httpsHost] set = the claimed https callback. */
+    data class Start(val provider: String, val challenge: String, val returnPath: String?, val httpsHost: String?)
 
     init {
         activity.lifecycle.addObserver(this)
     }
 
-    fun start(url: Uri, onResult: (SocialSignInUrls.Reply) -> Unit) {
+    /** Whether the browser that opens the sign-in has Auth Tab (Chrome 137+) - the only way an https redirect reaches us. */
+    fun authTabSupported(): Boolean {
+        val browser = CustomTabsClient.getPackageName(activity, null) ?: return false
+        return CustomTabsClient.isAuthTabSupported(activity, browser)
+    }
+
+    fun start(start: Start, onResult: (SocialSignInUrls.Reply) -> Unit) {
         // One sign-in at a time - a second tap while the tab is open is ignored by the page as well
         if (pending != null) return
 
         pending = onResult
+        launch(start)
+    }
+
+    private fun launch(start: Start) {
+        current = start
+        val url = SocialSignInUrls.startUrl(BuildConfig.BASE_URL, start.provider, start.challenge, start.returnPath, httpsCallback = start.httpsHost != null)
+
+        if (url == null) {
+            deliver(SocialSignInUrls.Reply(error = "provider_error"))
+            return
+        }
+
         try {
-            AuthTabIntent.Builder().build().launch(launcher, url, SocialSignInUrls.CALLBACK_SCHEME)
+            val intent = AuthTabIntent.Builder().build()
+            if (start.httpsHost != null) {
+                intent.launch(launcher, url.toUri(), start.httpsHost, SocialSignInUrls.HTTPS_CALLBACK_PATH)
+            } else {
+                intent.launch(launcher, url.toUri(), SocialSignInUrls.CALLBACK_SCHEME)
+            }
         } catch (e: ActivityNotFoundException) {
             deliver(SocialSignInUrls.Reply(error = "provider_error"))
         }
@@ -59,6 +95,10 @@ class NativeSignIn(activity: ComponentActivity) : DefaultLifecycleObserver {
 
     override fun onResume(owner: LifecycleOwner) {
         if (pending == null) return
+        if (skipNextResume) {
+            skipNextResume = false
+            return
+        }
 
         // Back in front: a redirect delivers through onNewIntent / the result right before this; give it a moment,
         // then the tab was closed without signing in
@@ -67,9 +107,20 @@ class NativeSignIn(activity: ComponentActivity) : DefaultLifecycleObserver {
 
     private fun onAuthResult(result: AuthTabIntent.AuthResult) {
         Log.d(TAG, "Auth Tab result ${result.resultCode}")
+        val start = current
         if (result.resultCode == AuthTabIntent.RESULT_OK) {
-            val reply = result.resultUri?.let { SocialSignInUrls.replyFor(it.toString()) }
+            val reply = result.resultUri?.let { SocialSignInUrls.replyFor(it.toString(), start?.httpsHost) }
             deliver(reply ?: SocialSignInUrls.Reply(error = "provider_error"))
+        } else if (
+            start?.httpsHost != null && pending != null &&
+            (result.resultCode == AuthTabIntent.RESULT_VERIFICATION_FAILED || result.resultCode == AuthTabIntent.RESULT_VERIFICATION_TIMED_OUT)
+        ) {
+            // Chrome could not confirm that the site trusts this app: start over with the custom scheme (a new OAuth
+            // state; the WebView's verifier cookie still holds)
+            Log.w(TAG, "Auth Tab could not verify the https callback (${result.resultCode}), retrying with the custom scheme")
+            handler.removeCallbacksAndMessages(null)
+            skipNextResume = true
+            launch(start.copy(httpsHost = null))
         }
         // Anything else: decided in onResume (see the class comment)
     }
@@ -77,6 +128,8 @@ class NativeSignIn(activity: ComponentActivity) : DefaultLifecycleObserver {
     private fun deliver(reply: SocialSignInUrls.Reply) {
         val callback = pending ?: return
         pending = null
+        current = null
+        skipNextResume = false
         handler.removeCallbacksAndMessages(null)
         callback(reply)
     }

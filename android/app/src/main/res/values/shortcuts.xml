@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Home-screen quick actions (long press on the icon): AppShortcuts.kt. Short label up to 10 characters. -->
+<resources>
+    <string name="shortcut_add_short">Add time</string>
+    <string name="shortcut_add_long">Add a time</string>
+    <string name="shortcut_stopwatch_short">Stopwatch</string>
+    <string name="shortcut_stopwatch_long">Start the stopwatch</string>
+    <string name="shortcut_scan_short">Scan</string>
+    <string name="shortcut_scan_long">Scan a puzzle</string>
+    <string name="shortcut_search_short">Search</string>
+    <string name="shortcut_search_long">Search puzzles</string>
+</resources>

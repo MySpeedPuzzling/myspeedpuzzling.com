@@ -1,1 +1,5 @@
 MSP_BASE_URL = https:/$()/myspeedpuzzling.com
+// The host whose links open the app and that receives the social sign-in's https callback (Associated Domains,
+// docs/features/mobile-apps/links-and-quick-actions.md). A sandbox TestFlight build overrides it (ios.yml).
+MSP_LINK_HOST = myspeedpuzzling.com
+MSP_ASSOCIATED_DOMAINS_MODE =

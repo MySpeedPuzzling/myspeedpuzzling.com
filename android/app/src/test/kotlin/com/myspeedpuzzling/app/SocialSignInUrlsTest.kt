@@ -46,6 +46,32 @@ class SocialSignInUrlsTest {
     }
 
     @Test
+    fun theHttpsCallbackIsAskedForOnlyWhenThePageWantsItAndTheBrowserCanCatchIt() {
+        assertEquals("myspeedpuzzling.com", SocialSignInUrls.httpsCallbackHost("https", "https://myspeedpuzzling.com", authTabSupported = true))
+        assertNull(SocialSignInUrls.httpsCallbackHost("https", "https://myspeedpuzzling.com", authTabSupported = false))
+        assertNull(SocialSignInUrls.httpsCallbackHost("scheme", "https://myspeedpuzzling.com", authTabSupported = true))
+        assertNull(SocialSignInUrls.httpsCallbackHost(null, "https://myspeedpuzzling.com", authTabSupported = true))
+        assertNull(SocialSignInUrls.httpsCallbackHost("https", "http://localhost:8080", authTabSupported = true))
+
+        assertEquals(
+            "https://myspeedpuzzling.com/native/auth/google/start?challenge=$challenge&callback=https",
+            SocialSignInUrls.startUrl("https://myspeedpuzzling.com", "google", challenge, null, httpsCallback = true)
+        )
+    }
+
+    @Test
+    fun theHttpsCallbackIsReadOnlyFromOurHostAndPath() {
+        val token = "b".repeat(64)
+        assertEquals(
+            SocialSignInUrls.Reply(token = token),
+            SocialSignInUrls.replyFor("https://myspeedpuzzling.com/native/auth/callback?token=$token", "myspeedpuzzling.com")
+        )
+        assertNull(SocialSignInUrls.replyFor("https://myspeedpuzzling.com/native/auth/callbackx?token=$token", "myspeedpuzzling.com"))
+        assertNull(SocialSignInUrls.replyFor("https://evil.example.com/native/auth/callback?token=$token", "myspeedpuzzling.com"))
+        assertNull(SocialSignInUrls.replyFor("https://myspeedpuzzling.com/native/auth/callback?token=$token"))
+    }
+
+    @Test
     fun malformedEscapesAreNoSignInResultAndNeverThrow() {
         for (uri in listOf(
             "com.myspeedpuzzling.app:/x?a=%",

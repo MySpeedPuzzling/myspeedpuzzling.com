@@ -11,8 +11,10 @@ use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\OauthIdentity;
 use SpeedPuzzling\Web\Entity\Player;
 use SpeedPuzzling\Web\Entity\UserAccount;
+use SpeedPuzzling\Web\Controller\Native\NativeAuthBeginController;
 use SpeedPuzzling\Web\Services\Native\NativeAuthBinding;
 use SpeedPuzzling\Web\Services\Native\NativeAuthHandoffStore;
+use SpeedPuzzling\Web\Services\SocialLogin\SocialLoginSettings;
 use SpeedPuzzling\Web\Tests\ConfiguresSocialLoginProviders;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestDouble\SocialLoginHttpMock;
@@ -22,6 +24,7 @@ use SpeedPuzzling\Web\Value\SocialLoginFailureReason;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\BrowserKit\Cookie;
+use Symfony\Component\HttpFoundation\Request;
 
 /**
  * The apps' social sign-in hand-off end to end (docs/features/mobile-apps/social-sign-in.md), against the mocked
@@ -49,6 +52,11 @@ final class NativeSocialSignInTest extends WebTestCase
     private null|string $lastVerifier = null;
 
     private null|string $lastFailureLocation = null;
+
+    private null|string $lastBeginCallback = null;
+
+    /** The test client's host: the claimed https callback is built absolute on the site the browser is on */
+    private const string HTTPS_CALLBACK = 'http://localhost/native/auth/callback';
 
     protected function setUp(): void
     {
@@ -491,6 +499,128 @@ final class NativeSocialSignInTest extends WebTestCase
         self::assertArrayNotHasKey('prompt', $web, 'The web flow keeps its options');
     }
 
+    /**
+     * The verified https callback (social-sign-in.md, "Verified https callback"): a shell that can receive it asks for
+     * it at the start, and from then on every exit - the token after Continue, a cancel, a provider error, a pending
+     * sign-in that expired - goes to https://<site>/native/auth/callback, never to the custom scheme any app can claim.
+     */
+    public function testHttpsCallbackFlowNeverAnswersWithTheCustomScheme(): void
+    {
+        $this->enableSocialLoginProvider(OauthProvider::Google);
+        $browser = self::createClient();
+
+        $suffix = bin2hex(random_bytes(4));
+        $userAccount = $this->seedAccount($browser, "native-h1+{$suffix}@example.com");
+        $this->seedIdentity($browser, $userAccount, "g-native-h1-{$suffix}");
+
+        $challenge = $this->begin($browser);
+        self::assertSame('https', $this->lastBeginCallback, 'begin tells the page to ask the shell for the https callback');
+
+        $nonce = $this->toConfirmationPage($browser, $challenge, "g-native-h1-{$suffix}", returnPath: '/en/marketplace', callback: 'https');
+        $form = $browser->getCrawler()->filter('form')->attr('action');
+        self::assertSame('/native/auth/google/confirm?callback=https', $form);
+
+        $browser->request('POST', '/native/auth/google/confirm', ['_nonce' => $nonce, 'action' => 'continue']);
+        self::assertResponseStatusCodeSame(303);
+        $location = (string) $browser->getResponse()->headers->get('Location');
+        self::assertStringStartsWith(self::HTTPS_CALLBACK . '?token=', $location);
+        parse_str((string) parse_url($location, PHP_URL_QUERY), $query);
+        self::assertIsString($query['token'] ?? null);
+
+        $this->withJar($browser, 'webview');
+        self::assertSame(['location' => '/en/marketplace'], $this->complete($browser, $query['token']));
+        $this->assertWebViewSignedIn($browser);
+    }
+
+    public function testHttpsCallbackFailuresStayOnTheHttpsCallback(): void
+    {
+        $this->enableSocialLoginProvider(OauthProvider::Google);
+        $browser = self::createClient();
+
+        // Cancelled at the provider
+        $challenge = $this->begin($browser);
+        $state = $this->start($browser, $challenge, callback: 'https');
+        $browser->request('GET', "/login/social/google/callback?state={$state}&error=access_denied");
+        self::assertResponseStatusCodeSame(303);
+        self::assertSame(self::HTTPS_CALLBACK . '?error=provider_cancelled&provider=google', $browser->getResponse()->headers->get('Location'));
+
+        // Cancel on our confirmation page
+        $suffix = bin2hex(random_bytes(4));
+        $userAccount = $this->seedAccount($browser, "native-h2+{$suffix}@example.com");
+        $this->seedIdentity($browser, $userAccount, "g-native-h2-{$suffix}");
+        $nonce = $this->toConfirmationPage($browser, $this->begin($browser), "g-native-h2-{$suffix}", callback: 'https');
+        $browser->request('POST', '/native/auth/google/confirm?callback=https', ['_nonce' => $nonce, 'action' => 'cancel']);
+        self::assertSame(self::HTTPS_CALLBACK . '?error=provider_cancelled&provider=google', $browser->getResponse()->headers->get('Location'));
+
+        // The pending sign-in is gone (used up): the mode comes from the URL, still no custom scheme
+        $browser->request('POST', '/native/auth/google/confirm?callback=https', ['_nonce' => $nonce, 'action' => 'continue']);
+        self::assertSame(self::HTTPS_CALLBACK . '?error=state_invalid&provider=google', $browser->getResponse()->headers->get('Location'));
+
+        // A shell that did not ask for https keeps the custom scheme (old binaries, iOS < 17.4, no Auth Tab)
+        $state = $this->start($browser, $this->begin($browser));
+        $browser->request('GET', "/login/social/google/callback?state={$state}&error=access_denied");
+        self::assertSame($this->schemeError('provider_cancelled'), $browser->getResponse()->headers->get('Location'));
+    }
+
+    /**
+     * A token can travel only where the pending sign-in says - a `?callback=` added to the Continue POST cannot move a
+     * scheme-mode token to another place, or an https-mode one to the custom scheme.
+     */
+    public function testTheCallbackModeOfATokenComesFromTheServerNeverFromTheUrl(): void
+    {
+        $this->enableSocialLoginProvider(OauthProvider::Google);
+        $browser = self::createClient();
+
+        $suffix = bin2hex(random_bytes(4));
+        $userAccount = $this->seedAccount($browser, "native-h3+{$suffix}@example.com");
+        $this->seedIdentity($browser, $userAccount, "g-native-h3-{$suffix}");
+
+        $nonce = $this->toConfirmationPage($browser, $this->begin($browser), "g-native-h3-{$suffix}", callback: 'https');
+        $browser->request('POST', '/native/auth/google/confirm?callback=scheme', ['_nonce' => $nonce, 'action' => 'continue']);
+        self::assertStringStartsWith(self::HTTPS_CALLBACK . '?token=', (string) $browser->getResponse()->headers->get('Location'));
+    }
+
+    /**
+     * The claimed https callback is caught by the sign-in sheet before it loads; a browser that does not hand it to the
+     * app shows a page that sends the player back - never a redirect onwards, never the token, never a referrer.
+     */
+    public function testTheHttpsCallbackPageWhenABrowserDidNotHandItToTheApp(): void
+    {
+        $browser = self::createClient();
+        $browser->setServerParameter('HTTP_USER_AGENT', self::BROWSER_UA);
+        $token = str_repeat('ab', 32);
+
+        $crawler = $browser->request('GET', '/native/auth/callback?token=' . $token);
+
+        self::assertResponseIsSuccessful();
+        $response = $browser->getResponse();
+        self::assertStringContainsString('no-store', (string) $response->headers->get('Cache-Control'));
+        self::assertSame('no-referrer', $response->headers->get('Referrer-Policy'));
+        self::assertStringContainsString('noindex', (string) $response->headers->get('X-Robots-Tag'));
+        self::assertStringNotContainsString($token, (string) $response->getContent());
+        self::assertCount(1, $crawler->filter('[data-testid="native-auth-callback"]'));
+        self::assertCount(0, $crawler->filter('script[src]'));
+    }
+
+    public function testTheHttpsCallbackCanBeSwitchedOffWithoutARelease(): void
+    {
+        $this->enableSocialLoginProvider(OauthProvider::Google);
+        self::createClient();
+        $container = self::getContainer();
+        $limiter = $container->get('limiter.native_auth_ip');
+        $controller = new NativeAuthBeginController(
+            $container->get(SocialLoginSettings::class),
+            $limiter,
+            nativeAuthHttpsCallback: false,
+        );
+
+        $request = Request::create('/native/auth/google/begin', 'POST', server: ['HTTP_USER_AGENT' => self::APP_UA, 'REMOTE_ADDR' => '203.0.113.9']);
+        $body = json_decode((string) $controller($request, 'google')->getContent(), true, flags: JSON_THROW_ON_ERROR);
+
+        self::assertIsArray($body);
+        self::assertSame('scheme', $body['callback'] ?? null);
+    }
+
     public function testBeginAndCompleteAnswerOnlyTheApps(): void
     {
         $this->enableSocialLoginProvider(OauthProvider::Google);
@@ -570,15 +700,18 @@ final class NativeSocialSignInTest extends WebTestCase
         self::assertTrue($cookie->isHttpOnly());
         self::assertSame(NativeAuthBinding::challengeOf($cookie->getValue()), $body['challenge']);
         $this->lastVerifier = $cookie->getValue();
+        $this->lastBeginCallback = is_string($body['callback'] ?? null) ? $body['callback'] : null;
 
         return $body['challenge'];
     }
 
-    private function start(KernelBrowser $browser, string $challenge, null|string $returnPath = null): string
+    private function start(KernelBrowser $browser, string $challenge, null|string $returnPath = null, null|string $callback = null): string
     {
         $this->withJar($browser, 'browser');
         $browser->setServerParameter('HTTP_USER_AGENT', self::BROWSER_UA);
-        $browser->request('GET', '/native/auth/google/start?challenge=' . $challenge . ($returnPath === null ? '' : '&return=' . rawurlencode($returnPath)));
+        $browser->request('GET', '/native/auth/google/start?challenge=' . $challenge
+            . ($returnPath === null ? '' : '&return=' . rawurlencode($returnPath))
+            . ($callback === null ? '' : '&callback=' . $callback));
         self::assertResponseRedirects();
 
         $location = (string) $browser->getResponse()->headers->get('Location');
@@ -621,13 +754,18 @@ final class NativeSocialSignInTest extends WebTestCase
         string $sub,
         null|string $returnPath = null,
         null|string $email = null,
+        null|string $callback = null,
     ): string {
-        $state = $this->start($browser, $challenge, $returnPath);
+        $state = $this->start($browser, $challenge, $returnPath, $callback);
 
         $this->queueGoogleExchange($sub, $email ?? "whatever+{$sub}@gmail.com", emailVerified: true);
         $browser->request('GET', "/login/social/google/callback?state={$state}&code=fake-code");
         self::assertResponseStatusCodeSame(303);
-        self::assertSame('/native/auth/google/confirm', $browser->getResponse()->headers->get('Location'), 'The callback must not go to the app before the player confirms');
+        self::assertSame(
+            '/native/auth/google/confirm?callback=' . ($callback ?? 'scheme'),
+            $browser->getResponse()->headers->get('Location'),
+            'The callback must not go to the app before the player confirms',
+        );
         $this->assertNoHandOffToken($browser);
 
         $crawler = $browser->request('GET', '/native/auth/google/confirm');

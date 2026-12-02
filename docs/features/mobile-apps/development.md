@@ -72,6 +72,27 @@ or headless: `xcodebuild -scheme MySpeedPuzzling -destination 'platform=iOS Simu
 enable Developer Mode on the phone (Settings → Privacy & Security). The phone must reach your Mac's server: set
 `MSP_BASE_URL` in `Local.xcconfig` to `http:/$()/<your-mac-LAN-IP>:8080`.
 
+## Links and quick actions locally
+
+Links that open the app ([links-and-quick-actions.md](links-and-quick-actions.md)) are verified against the real site,
+which a local build cannot pass. A Debug build claims production's links (`myspeedpuzzling.com`) and opens them on its
+own base URL, so you can try them against your local server:
+
+```bash
+# Android: approve the domain for the debug app by hand, then send a link (cold or warm start)
+adb shell pm set-app-links --package com.myspeedpuzzling.app.debug 2 myspeedpuzzling.com
+adb shell am start -a android.intent.action.VIEW -c android.intent.category.BROWSABLE \
+    -d "https://myspeedpuzzling.com/en/puzzle/018d0003-0000-0000-0000-000000000001"
+adb shell cmd package query-activities --brief -a android.intent.action.VIEW -d "https://myspeedpuzzling.com/en/membership"  # must not list the app
+# a quick action without a launcher
+adb shell am start -n com.myspeedpuzzling.app.debug/com.myspeedpuzzling.app.MainActivity -a com.myspeedpuzzling.app.SHORTCUT --es shortcut search
+```
+
+iOS universal links need the association file on a public https host: set `MSP_LINK_HOST = <host>` and
+`MSP_ASSOCIATED_DOMAINS_MODE = ?mode=developer` in `Local.xcconfig`, serve `/.well-known/apple-app-site-association` there
+(Settings → Developer → Associated Domains Development on a real phone), then open a link from Notes or Messages - a
+link typed into Safari's address bar never opens an app.
+
 ## Recognising the apps on the server
 
 `SpeedPuzzling\Web\Services\PlatformDetector` (PHP) and `window.nativePlatform` / `window.isNativeApp` (JS, set in

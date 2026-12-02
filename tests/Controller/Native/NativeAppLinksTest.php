@@ -1,0 +1,279 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Tests\Controller\Native;
+
+use SpeedPuzzling\Web\Attribute\NotInNativeApp;
+use SpeedPuzzling\Web\Controller\Native\AndroidAssetLinksController;
+use SpeedPuzzling\Web\Controller\Native\AppleAppSiteAssociationController;
+use SpeedPuzzling\Web\Services\Native\NativeAppLinks;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Routing\Route;
+use Symfony\Component\Routing\RouterInterface;
+
+/**
+ * Links that open the apps (docs/features/mobile-apps/links-and-quick-actions.md): the two association files, and the
+ * guarantee that no purchase page - every `#[NotInNativeApp]` route, vouchers, the membership page - nor any route
+ * outside the reviewed allow-list (NativeAppLinks::ROUTES) can ever open in an app (V1-PLAN.md WP16, store review D5).
+ */
+final class NativeAppLinksTest extends WebTestCase
+{
+    private const string ROOT = __DIR__ . '/../../..';
+
+    private const string SAMPLE_ID = '018f0d2c-6a4e-7b3c-9d2e-1f2a3b4c5d6e';
+
+    /** Never in the apps by link, whatever the attribute says (pages that offer or explain buying) */
+    private const array ALWAYS_EXCLUDED = ['membership', 'claim_voucher'];
+
+    public function testTheAppleAppSiteAssociation(): void
+    {
+        $browser = self::createClient();
+        /** @var array{applinks: array{details: list<array{appIDs: list<string>, components: list<array<string, string>>}>}, webcredentials: array{apps: list<string>}} $association */
+        $association = $this->fetchJson($browser, '/.well-known/apple-app-site-association');
+
+        self::assertSame([AppleAppSiteAssociationController::APP_ID], $association['applinks']['details'][0]['appIDs']);
+        self::assertSame([AppleAppSiteAssociationController::APP_ID], $association['webcredentials']['apps'], 'The https callback of the social sign-in needs the web credentials association');
+
+        $components = $association['applinks']['details'][0]['components'];
+        self::assertContains(['/' => '/en/puzzle/????????-????-????-????-????????????', 'comment' => 'puzzle_detail'], $components);
+        self::assertContains(['/' => '/login-link/check', 'comment' => 'sign_in_link_check'], $components);
+        // The Japanese paths both as text and percent-encoded
+        self::assertContains(['/' => '/ja/パズル/????????-????-????-????-????????????', 'comment' => 'puzzle_detail'], $components);
+        self::assertContains(['/' => '/ja/' . rawurlencode('パズル') . '/????????-????-????-????-????????????', 'comment' => 'puzzle_detail'], $components);
+    }
+
+    public function testTheAndroidAssetLinks(): void
+    {
+        $browser = self::createClient();
+        /** @var list<array{relation: list<string>, target: array{namespace: string, package_name: string, sha256_cert_fingerprints: list<string>}}> $links */
+        $links = $this->fetchJson($browser, '/.well-known/assetlinks.json');
+
+        self::assertCount(1, $links);
+        self::assertSame(['delegate_permission/common.handle_all_urls'], $links[0]['relation']);
+        self::assertSame('android_app', $links[0]['target']['namespace']);
+        self::assertSame(AndroidAssetLinksController::PACKAGE_NAME, $links[0]['target']['package_name']);
+        self::assertNotEmpty($links[0]['target']['sha256_cert_fingerprints']);
+    }
+
+    public function testFingerprintsFromConfigurationAreValidatedAndNormalised(): void
+    {
+        $upload = implode(':', array_fill(0, 32, 'ab'));
+        $play = implode(':', array_fill(0, 32, '0F'));
+
+        self::assertSame(
+            [strtoupper($upload), $play],
+            AndroidAssetLinksController::fingerprints(" {$upload} , {$play},{$play}, not-a-fingerprint, AB:CD"),
+        );
+        self::assertSame([], AndroidAssetLinksController::fingerprints(''));
+    }
+
+    /**
+     * Walks the whole router: a route whose path - ids filled in, as text and percent-encoded - matches an iOS
+     * component or an Android path pattern must be on the allow-list. Purchase routes are checked by name on top.
+     */
+    public function testOnlyTheAllowListOpensTheAppsAndNeverAPurchasePage(): void
+    {
+        self::bootKernel();
+        $appLinks = self::getContainer()->get(NativeAppLinks::class);
+        $router = self::getContainer()->get(RouterInterface::class);
+
+        $iosRegexes = array_map(
+            static fn (array $component): string => self::globToRegex($component['/']),
+            $appLinks->appleComponents(),
+        );
+        $androidRegexes = array_map(self::androidPatternToRegex(...), $appLinks->androidPathPatterns());
+
+        $purchaseRoutes = self::ALWAYS_EXCLUDED;
+        $unexpected = [];
+        $matchedAllowed = [];
+
+        foreach ($router->getRouteCollection()->all() as $name => $route) {
+            $canonical = $route->getDefault('_canonical_route');
+            $canonical = is_string($canonical) ? $canonical : $name;
+
+            if (self::isNotInNativeApp($route)) {
+                $purchaseRoutes[] = $canonical;
+            }
+
+            $sample = (string) preg_replace('/\{[^}]+\}/', self::SAMPLE_ID, $route->getPath());
+            $encoded = implode('/', array_map(
+                static fn (string $segment): string => $segment === self::SAMPLE_ID ? $segment : rawurlencode($segment),
+                explode('/', $sample),
+            ));
+
+            foreach ([...$iosRegexes, ...$androidRegexes] as $regex) {
+                if (preg_match($regex, $sample) === 1 || preg_match($regex, $encoded) === 1) {
+                    if (array_key_exists($canonical, NativeAppLinks::ROUTES)) {
+                        $matchedAllowed[$canonical] = true;
+                    } else {
+                        $unexpected[] = "{$name} {$route->getPath()}";
+                    }
+                }
+            }
+        }
+
+        self::assertSame([], array_values(array_unique($unexpected)), 'These routes would open in the apps but are not on NativeAppLinks::ROUTES');
+        self::assertEqualsCanonicalizing(array_keys(NativeAppLinks::ROUTES), array_keys($matchedAllowed), 'Every allowed route is reachable by a link');
+
+        // The exclusions come from the attribute itself, so a new purchase controller is covered without a list here
+        self::assertContains('buy_membership', $purchaseRoutes);
+        self::assertContains('start_free_trial', $purchaseRoutes);
+        self::assertContains('claim_voucher', $purchaseRoutes);
+        self::assertSame([], array_values(array_intersect(array_unique($purchaseRoutes), array_keys(NativeAppLinks::ROUTES))));
+    }
+
+    /**
+     * Android compiles its match list into the binary: the manifest's App Links filter must carry exactly the server's
+     * list. After a deliberate change, copy NativeAppLinks::androidPathPatterns() into the manifest.
+     */
+    public function testTheAndroidManifestCarriesExactlyTheServersList(): void
+    {
+        self::bootKernel();
+        $appLinks = self::getContainer()->get(NativeAppLinks::class);
+
+        $manifest = new \DOMDocument();
+        $manifest->load(self::ROOT . '/android/app/src/main/AndroidManifest.xml');
+        $xpath = new \DOMXPath($manifest);
+        $xpath->registerNamespace('android', 'http://schemas.android.com/apk/res/android');
+
+        $filters = $xpath->query('//intent-filter[@android:autoVerify="true"]');
+        self::assertNotFalse($filters);
+        self::assertCount(1, $filters, 'One App Links filter');
+        $filter = $filters->item(0);
+        self::assertInstanceOf(\DOMElement::class, $filter);
+
+        $values = static function (string $attribute) use ($xpath, $filter): array {
+            $nodes = $xpath->query('data/@android:' . $attribute, $filter);
+            self::assertNotFalse($nodes);
+
+            return array_map(static fn (\DOMNode|\DOMNameSpaceNode $node): string => (string) $node->nodeValue, iterator_to_array($nodes));
+        };
+
+        self::assertSame(['https'], $values('scheme'));
+        self::assertSame(['${linkHost}'], $values('host'));
+        self::assertSame([], $values('pathPrefix'), 'A prefix would open every page below it');
+
+        $manifestPaths = [...$values('pathPattern'), ...$values('path')];
+        $serverPaths = array_map(
+            static fn (string $pattern): string => $pattern,
+            $appLinks->androidPathPatterns(),
+        );
+
+        self::assertEqualsCanonicalizing($serverPaths, $manifestPaths);
+    }
+
+    public function testThePathConfigurationNamesTheTabOfEachLinkAndQuickAction(): void
+    {
+        $browser = self::createClient();
+        $browser->request('GET', '/native/path-configuration/ios_v1.json');
+        self::assertResponseIsSuccessful();
+        /** @var array{rules: list<array{patterns: list<string>, properties: array<string, mixed>}>} $configuration */
+        $configuration = json_decode((string) $browser->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
+
+        $tabOf = static function (string $url) use ($configuration): null|string {
+            $tab = null;
+
+            foreach ($configuration['rules'] as $rule) {
+                foreach ($rule['patterns'] as $pattern) {
+                    if (preg_match('#' . str_replace('#', '\#', $pattern) . '#u', $url) === 1 && isset($rule['properties']['tab'])) {
+                        $tab = $rule['properties']['tab'];
+                    }
+                }
+            }
+
+            return is_string($tab) ? $tab : null;
+        };
+
+        self::assertSame('puzzles', $tabOf('/en/puzzle/' . self::SAMPLE_ID));
+        self::assertSame('puzzles', $tabOf('/vysledek/' . self::SAMPLE_ID . '?return=/en/hub'));
+        self::assertSame('community', $tabOf('/ja/プレイヤー-プロフィール/' . self::SAMPLE_ID));
+        self::assertSame('community', $tabOf('/ja/' . rawurlencode('プレイヤー-プロフィール') . '/' . self::SAMPLE_ID));
+        self::assertSame('profile', $tabOf('/login-link/check?user=a&expires=1&hash=b'));
+        self::assertSame('add', $tabOf('/native/shortcut/add'));
+        self::assertSame('add', $tabOf('/native/shortcut/stopwatch'));
+        self::assertSame('puzzles', $tabOf('/native/shortcut/scan'));
+        self::assertSame('puzzles', $tabOf('/native/shortcut/search'));
+        self::assertNull($tabOf('/en/puzzle'));
+        self::assertNull($tabOf('/en/puzzle/' . self::SAMPLE_ID . '/qr-code'));
+    }
+
+    /**
+     * @return array<mixed>
+     */
+    private function fetchJson(KernelBrowser $browser, string $path): array
+    {
+        $browser->request('GET', $path);
+        self::assertResponseStatusCodeSame(200, 'Apple and Google follow no redirect');
+
+        $response = $browser->getResponse();
+        self::assertSame('application/json', $response->headers->get('Content-Type'));
+        self::assertTrue($response->headers->hasCacheControlDirective('public'));
+        self::assertSame('3600', $response->headers->getCacheControlDirective('max-age'));
+        self::assertSame([], $response->headers->getCookies(), 'Same for everybody: no cookie');
+
+        $decoded = json_decode((string) $response->getContent(), true, flags: JSON_THROW_ON_ERROR);
+        self::assertIsArray($decoded);
+
+        $browser->request('HEAD', $path);
+        self::assertResponseStatusCodeSame(200);
+
+        return $decoded;
+    }
+
+    private static function isNotInNativeApp(Route $route): bool
+    {
+        $controller = $route->getDefault('_controller');
+
+        if (!is_string($controller)) {
+            return false;
+        }
+
+        [$class, $method] = str_contains($controller, '::') ? explode('::', $controller, 2) : [$controller, '__invoke'];
+
+        if (!class_exists($class)) {
+            return false;
+        }
+
+        $reflection = new \ReflectionClass($class);
+
+        if ($reflection->getAttributes(NotInNativeApp::class) !== []) {
+            return true;
+        }
+
+        return $reflection->hasMethod($method) && $reflection->getMethod($method)->getAttributes(NotInNativeApp::class) !== [];
+    }
+
+    /** AASA: `*` any characters, `?` exactly one, the whole path */
+    private static function globToRegex(string $glob): string
+    {
+        $regex = '';
+
+        foreach (preg_split('//u', $glob, -1, PREG_SPLIT_NO_EMPTY) ?: [] as $char) {
+            $regex .= match ($char) {
+                '*' => '.*',
+                '?' => '.',
+                default => preg_quote($char, '#'),
+            };
+        }
+
+        return '#^' . $regex . '$#u';
+    }
+
+    /** Android pathPattern: `.` any character, `.*` any characters, the whole path */
+    private static function androidPatternToRegex(string $pattern): string
+    {
+        $regex = '';
+
+        foreach (preg_split('//u', $pattern, -1, PREG_SPLIT_NO_EMPTY) ?: [] as $char) {
+            $regex .= match ($char) {
+                '.' => '.',
+                '*' => '*',
+                default => preg_quote($char, '#'),
+            };
+        }
+
+        return '#^' . $regex . '$#u';
+    }
+}

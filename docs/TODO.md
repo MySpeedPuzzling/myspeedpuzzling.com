@@ -6,6 +6,15 @@ that would otherwise be forgotten. Newest section on top.
 
 ## Mobile apps (`docs/features/mobile-apps/README.md`, 2026-12-02)
 
+- [ ] Links + verified sign-in callback (`links-and-quick-actions.md`, branch `mobile-links`): device walk on a real
+      iPhone and Android phone (links from Mail / Messages / WhatsApp, `pm get-app-links` verified, the social sign-in
+      through the https callback on iOS 17.4+ and Chrome 137+, quick actions on the home screen); add the Play App
+      Signing SHA-256 to `ANDROID_APP_CERT_SHA256` after the first upload.
+- [ ] Decide whether the server refuses the custom-scheme mode of the apps' social sign-in once the https callback is
+      verified (closes the downgrade; ends social sign-in on iOS 17.0-17.3 and on Android browsers without Auth Tab) -
+      `social-sign-in.md` threat model.
+- [ ] A guest's Add / Stopwatch / Scan quick action pushes the sign-in gate over the Add tab's own gate (two gates,
+      Back shows the second) - harmless, polish when the native bar buttons come.
 - [ ] iOS CI on Xcode 27+: GitHub's `macos-26` image has no Xcode 27 yet, so `ios.yml` falls back to the newest Xcode
       26.x with a warning. Apple refuses uploads built with an older SDK than iOS 27 from **April 2027** (ITMS-90725).
       Switch the runner label (`macos-27`) or install Xcode 27 in the job before March 2027

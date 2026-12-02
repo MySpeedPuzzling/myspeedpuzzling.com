@@ -50,6 +50,19 @@ Jan: no flag - the event creation wizard (`docs/features/competitions-management
 - **Remove when:** Jan approves the six texts and the age → set `1` on production, then a cleanup PR: the `*_v2` keys
   become `privacy_policy.content` / `terms_of_service.*`, the old `content` keys, the parameter and this entry go.
 
+## Verified https callback of the apps' social sign-in (`NATIVE_AUTH_HTTPS_CALLBACK`)
+
+- **Feature:** the apps' social sign-in hands its result back through the claimed https URL
+  `https://<site>/native/auth/callback` instead of the custom scheme wherever the shell can receive it (iOS 17.4+,
+  Android with Auth Tab) - `docs/features/mobile-apps/social-sign-in.md` "Verified https callback".
+- **Flag:** env var `NATIVE_AUTH_HTTPS_CALLBACK` → bound `$nativeAuthHttpsCallback` (`config/services.php`, default `1`
+  there and in `.env`), read only by `NativeAuthBeginController`, which answers `callback: "https"|"scheme"`; the page passes it
+  to the shell, the shell asks for https only when it can.
+- **Default:** **ON** (`1`). A kill switch, not a rollout: `0` sends every app back to the custom scheme + confirmation
+  page without a release - use it if the https callback fails in the field (e.g. Apple's association not fetched,
+  Android verification failing despite the automatic fallback). Flows already started keep their mode.
+- **Remove when:** the https callback is device-verified on both platforms and has run on production for a while.
+
 ## Membership plan switch (`STRIPE_PLAN_SWITCH_PORTAL_CONFIGURATION`)
 
 - **Feature:** monthly <-> yearly switch on the membership page (`docs/features/stripe.md` "Switching plans")

@@ -10,8 +10,8 @@ import { BridgeComponent } from '@hotwired/hotwire-native-bridge';
  *
  *  1. POST begin: the server puts a verifier into an HttpOnly cookie of THIS WebView and answers its challenge;
  *  2. the shell opens <site>/native/auth/{provider}/start?challenge=… in the system browser session (it builds that
- *     URL itself - it never opens a URL this page hands it) and replies with what came back through the app's
- *     custom scheme: a hand-off token, a failure code, or "cancelled";
+ *     URL itself - it never opens a URL this page hands it) and replies with what came back through the claimed https
+ *     callback or the app's custom scheme: a hand-off token, a failure code, or "cancelled";
  *  3. a form POST to complete: the server checks the token against the verifier cookie, signs this WebView in and
  *     redirects to where the player was headed - or back to /login with the reason (the web's own messages).
  *
@@ -73,6 +73,9 @@ export default class extends BridgeComponent {
                 provider,
                 challenge: body.challenge,
                 returnPath: this.returnPathValue,
+                // "https" = come back through the claimed https callback where the shell can (social-sign-in.md,
+                // "Verified https callback"); the server's switch, ignored by shells built before it
+                callback: body.callback === 'https' ? 'https' : 'scheme',
             }, (message) => this.complete(provider, message.data || {}));
         } catch (error) {
             this.fail();

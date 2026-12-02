@@ -67,6 +67,13 @@ free, app), **Play App Signing** on (Google keeps the app signing key; we hold o
 bundle is uploaded **by hand** in Play Console (Testing → Internal testing → Create release) - the API cannot create
 the first release of a new app. After that, the workflow uploads.
 
+**After the first upload - App Links and the social sign-in's https callback** (links-and-quick-actions.md): Play Console
+→ Test and release → App integrity → **App signing** → copy the *App signing key certificate* SHA-256 and append it to
+`ANDROID_APP_CERT_SHA256` on production (and the sandbox): `<upload key>,<app signing key>`. Every Play install is
+signed with that key - until it is in `/.well-known/assetlinks.json`, links open in the browser and the social sign-in
+falls back to the custom scheme. Check on a phone: `adb shell pm get-app-links com.myspeedpuzzling.app` → `verified`
+(re-run verification: `adb shell pm verify-app-links --re-verify com.myspeedpuzzling.app`).
+
 **Run**: Actions → *Android* → *Run workflow* → track `internal` (up to 100 testers, minutes) or `alpha` (= closed
 testing) and status `draft` (until the app has been published once - Play refuses `completed` releases of a never-published app; you then roll the draft out in Play Console) or `completed`. Job `release`: signed `bundleRelease` → `r0adkll/upload-google-play`; the bundle is also kept as the workflow artifact `android-release-bundle` (30 days) for a manual upload.
 

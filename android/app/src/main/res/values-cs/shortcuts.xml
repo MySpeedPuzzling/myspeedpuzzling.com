@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Home-screen quick actions (long press on the icon): AppShortcuts.kt. Short label up to 10 characters. -->
+<resources>
+    <string name="shortcut_add_short">Přidat čas</string>
+    <string name="shortcut_add_long">Přidat čas</string>
+    <string name="shortcut_stopwatch_short">Stopky</string>
+    <string name="shortcut_stopwatch_long">Spustit stopky</string>
+    <string name="shortcut_scan_short">Skenovat</string>
+    <string name="shortcut_scan_long">Naskenovat puzzle</string>
+    <string name="shortcut_search_short">Hledat</string>
+    <string name="shortcut_search_long">Hledat puzzle</string>
+</resources>

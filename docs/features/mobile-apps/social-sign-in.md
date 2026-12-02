@@ -1,6 +1,7 @@
 # Social sign-in in the apps (D8)
 
-Status: built on branch `mobile-apps` (2026-12-02); confirmation page added the same day after the branch review (B2). Decision of record: [README.md](README.md) D8. Web social login it
+Status: built on branch `mobile-apps` (2026-12-02); confirmation page added the same day after the branch review (B2);
+verified https callback on branch `mobile-links` (2026-12-02, V1-PLAN.md WP16 MUST - see "Verified https callback"). Decision of record: [README.md](README.md) D8. Web social login it
 builds on: `docs/features/auth-hardening/README.md` (rules 1-5, cache-backed OAuth state, rule-4 interstitial).
 
 ## Problem
@@ -112,6 +113,42 @@ address), a **Continue** button and a **Cancel** button styled as a link. Only t
 - **Not verified on a device yet:** the POST → 303 → custom scheme hop in ASWebAuthenticationSession and the Auth Tab /
   Custom Tab (a real provider round trip is not possible locally; STATUS.md "Open").
 
+### Verified https callback
+
+The custom scheme can be claimed by any app on the phone. Shells that can receive a **claimed https URL** get the result
+there instead: `https://<site>/native/auth/callback?token=…|error=…` (`NativeAuthCallback::Https`, route
+`native_auth_callback`). Only our app can receive it:
+
+- **iOS 17.4+**: `ASWebAuthenticationSession(url:callback: .https(host: <base host>, path: "/native/auth/callback"))`.
+  Apple allows an https callback only for a host associated with the app as **web credentials** domain
+  (`webcredentials:` in `MySpeedPuzzling.entitlements`, `webcredentials.apps` in
+  `/.well-known/apple-app-site-association` - [links-and-quick-actions.md](links-and-quick-actions.md)). The session
+  catches the URL before it loads. A session that cannot start, or ends with an error other than the player's cancel,
+  starts over once with the custom scheme. What iOS does when the association is missing is not known without a device:
+  if it simply shows our callback page, the player closes the sheet (= cancelled) - then the kill switch below helps.
+- **Android with Auth Tab** (`CustomTabsClient.isAuthTabSupported()` for the default browser, Chrome 137+):
+  `AuthTabIntent.launch(launcher, url, host, "/native/auth/callback")`. Chrome hands the redirect to the Auth Tab only
+  after checking `/.well-known/assetlinks.json` lists this app's signing certificate. If that check fails
+  (`RESULT_VERIFICATION_FAILED` / `_TIMED_OUT` - e.g. the Play App Signing fingerprint is not yet in
+  `ANDROID_APP_CERT_SHA256`), `NativeSignIn` starts over at once with the custom scheme: the sign-in never gets lost.
+
+**Negotiation**: `begin` answers `{challenge, callback: "https"|"scheme"}` (server switch `NATIVE_AUTH_HTTPS_CALLBACK`,
+default on - `docs/features/feature_flags.md`); the page passes `callback` to the shell; the shell adds `callback=https`
+to the start URL it builds **only when it can receive it** (iOS 17.4+ / Auth Tab, an https base URL). The start route
+stores the mode in `OauthFlowState::$nativeCallback`, the callback copies it into the pending confirmation, and **every
+exit uses it** (`NativeAuthAppRedirect`): the token after Continue, Cancel, provider errors, rule-3 refusals, the
+rate-limit exit of `start`. The confirmation page's form and the callback's redirect to it carry `?callback=` only for the
+one exit with nothing stored (the pending sign-in expired or used - it carries no token); a token always goes where the
+stored pending sign-in says, never where the URL says. No flag = `Scheme` - old binaries unchanged.
+
+**The page at the https callback**: if a browser does not hand the URL to the app (no association, a copied URL), it
+shows "Signing in did not reach the app - go back and try again" (200, `no-store`, `Referrer-Policy: no-referrer`,
+`noindex`, standalone, the token never echoed). It never forwards anywhere: forwarding to the custom scheme would hand the
+token to whichever app claims it.
+
+**The confirmation page stays in both modes**: in scheme mode it is the defence against client impersonation (below);
+in https mode it costs one tap and is kept until the scheme mode can be switched off (then it can go for https flows).
+
 ### Registration (rule 4)
 
 The resolver parks the provider profile and throws `SocialRegistrationRequired`. The native branch turns that into a
@@ -135,10 +172,11 @@ return location (the buttons are only shown on the sign-in pages, which signed-i
 | `social_login_callback` (existing) | system browser | GET/POST | state (single-use), intent `NativeHandoff` |
 | `native_auth_confirm` `/native/auth/{provider}/confirm` | system browser | GET (page) / POST (Continue, Cancel) | pending sign-in by the `msp_native_confirm` cookie, form nonce, single-use; mints the hand-off only on Continue |
 | `native_auth_complete` `/native/auth/complete` | WebView | POST (Turbo form), always 303 | app user agent only, rate limit `native_auth_complete_ip`, hand-off + cookie binding |
+| `native_auth_callback` `/native/auth/callback` | system browser (normally never reached - the sheet catches it) | GET | page only: "go back to the app", no forward, no token echoed |
 
 All `no-store`, under `/native/` (robots.txt disallows it), `_auth_page` (locale negotiation of the auth funnel).
 Custom scheme: `com.myspeedpuzzling.app` (the app id, reverse-DNS as RFC 8252 §7.1 recommends), callback
-`com.myspeedpuzzling.app:/native-auth`.
+`com.myspeedpuzzling.app:/native-auth`. Claimed https callback: `https://<site>/native/auth/callback`.
 
 ## Old app versions
 
@@ -152,12 +190,13 @@ Twig `native_bridge_component()`). A shell without it keeps the stop-gap: no soc
 - **iOS** (`ios/MySpeedPuzzling/SocialSignInComponent.swift`): `BridgeComponent` "social-sign-in"; validates provider
   (allowlist) and challenge (`^[A-Za-z0-9_-]{43}$`), builds the start URL from `Environment.baseURL`, runs
   `ASWebAuthenticationSession(callbackURLScheme: "com.myspeedpuzzling.app")` with
-  `prefersEphemeralWebBrowserSession = false` (Safari's cookies: often already signed in to Google). The scheme is
+  `prefersEphemeralWebBrowserSession = false` (Safari's cookies: often already signed in to Google); on iOS 17.4+ and
+  when the page asks for it, `.https(host:path:)` instead (above). The scheme is
   **not** registered in `CFBundleURLTypes`: the session intercepts it on its own, and a registration would only let any web
   page or app open us with it.
 - **Android** (`SocialSignInComponent.kt`, `NativeSignIn.kt`, `MainActivity`): Auth Tab (`androidx.browser` 1.9
-  `AuthTabIntent`, Chrome 137+) - the result returns to the launching activity only, so no other app can catch the
-  redirect. Older browsers fall back to a Custom Tab; then the redirect arrives through an intent filter on `MainActivity`
+  `AuthTabIntent`, Chrome 137+) - the result returns to the launching activity only; with the https callback (above)
+  the redirect itself is verified for this app. Older browsers fall back to a Custom Tab; then the redirect arrives through an intent filter on `MainActivity`
   (`com.myspeedpuzzling.app:/native-auth`) and is accepted only while a sign-in is pending. The launcher is registered when
   `MainActivity` is constructed (Activity Result API rule), and `MainActivity` is `singleTask`: a `singleInstance`
   activity gets no activity results (the tab runs in another task, the result is an instant cancel), and the Auth Tab
@@ -168,7 +207,7 @@ Twig `native_bridge_component()`). A shell without it keeps the stop-gap: no soc
 
 | Threat | Defence |
 |---|---|
-| **Token theft by another app** (Android Custom Tab fallback: any app can register the scheme; iOS: none, the session owns the scheme) | T alone is useless: `complete` also needs the HttpOnly cookie V from our app's WebView cookie jar. Auth Tab (primary on Android) returns the result to our activity only. |
+| **Token theft by another app** (Android Custom Tab fallback: any app can register the scheme; iOS: none, the session owns the scheme) | T alone is useless: `complete` also needs the HttpOnly cookie V from our app's WebView cookie jar. Auth Tab (primary on Android) returns the result to our activity only; in https mode the redirect URL itself can only be received by our app (verified association). |
 | **Scheme hijack** (malicious app registers `com.myspeedpuzzling.app`) | Same as above. Unsolicited callbacks (no pending sign-in) are ignored by both shells. |
 | **Session swap / login CSRF** (attacker's own T+V pushed to a victim) | V is an HttpOnly, SameSite=Strict cookie set only by `begin` in the victim's own WebView; `__Host-` prefix on https (no subdomain can plant it). A link cannot carry it. `complete` is a POST from our page, never a GET. |
 | **Replay** | Hand-off single-use (consumed on success), 2 min TTL (cache TTL + `expiresAt` against the app clock), OAuth state single-use (10 min). Cache consume is get-then-delete, not atomic: two concurrent completes need the same V, i.e. the same WebView - a self-race, harmless. A wrong V does not consume (a hijacker cannot burn the real app's token). |
@@ -176,7 +215,7 @@ Twig `native_bridge_component()`). A shell without it keeps the stop-gap: no soc
 | **Open redirect** | `return` validated by `ReturnUrl::tryFrom()` at start (before it enters the state) and again at complete (point of use). Native opens only its own base URL with an allowlisted provider - never a URL from page JS. Error codes from the scheme are mapped with `SocialLoginFailureReason::tryFrom()`, never echoed. |
 | **CSRF on begin** | Can only rotate the victim's own V (aborts an in-flight sign-in), reveals nothing cross-origin. |
 | **Account-linking rules** | Unchanged: the native branch calls the same `SocialAccountResolver` (rules 1-4, rule-3 refusals with the same generic messages and audit codes). |
-| **Malicious app on the device starts its own flow** (RFC 8252 §8.6, client impersonation: it calls `begin` itself, holds its own V and C, opens our start URL in a Custom Tab; the provider answers silently for the player signed in there; the scheme redirect reaches the attacker, who completes with its own V) | **Our confirmation page** (above): no token exists until the player taps Continue on our page in the sheet, which names the account; Google always shows its account chooser in this flow (`prompt=select_account`). On iOS the system prompt also names the app that asks. Remaining risk: a player who taps Continue in a sheet some other app opened. **The proper fix is a claimed https callback** (Android App Links + the Auth Tab's https redirect, iOS ASWebAuthenticationSession `.https` callback, 17.4+), so that only our app can receive T - V1-PLAN.md WP16; **a MUST before the public launch** (Jan 2026-12-02, not cut to 1.1), the confirmation page is the interim for the closed test. |
+| **Malicious app on the device starts its own flow** (RFC 8252 §8.6, client impersonation: it calls `begin` itself, holds its own V and C, opens our start URL in a Custom Tab; the provider answers silently for the player signed in there; the scheme redirect reaches the attacker, who completes with its own V) | **Our confirmation page** (above): no token exists until the player taps Continue on our page in the sheet, which names the account; Google always shows its account chooser in this flow (`prompt=select_account`). On iOS the system prompt also names the app that asks. **Claimed https callback** (built 2026-12-02, "Verified https callback" above): a flow in https mode delivers T to a URL only our app can receive - a malicious app that starts such a flow gets nothing (the token lands in our app, which has no pending sign-in, and it is bound to the attacker's V anyway); on iOS an app can use an `.https` callback only for its own associated domains. **Remaining risk - the downgrade**: while the server accepts scheme mode (old binaries, iOS < 17.4, Android without Auth Tab) a malicious app can start a flow *without* `callback=https` and still needs the player's Continue on our confirmation page, which names the account. Closing it completely = refusing scheme mode on the server once no supported shell needs it (a decision for Jan: it would end social sign-in on iOS 17.0-17.3 and on Android phones whose browser has no Auth Tab). |
 | **CSRF / click-jacking on the confirmation page** | Continue needs the HttpOnly cookie of the browser that came back from the provider and the page's nonce (synchronizer token); never framed (`frame-ancestors 'none'`, `X-Frame-Options: DENY`). |
 | **Logging in the system browser** | Never happens: the native branch does not authenticate the browser; the start route does not bail out when Safari happens to hold a web session. |
 
@@ -208,4 +247,7 @@ Twig `native_bridge_component()`). A shell without it keeps the stop-gap: no soc
 - "Connect" buttons in edit-profile (link flow, rule 5) in the apps: still the web flow → hidden in the apps.
 - Native Sign in with Apple sheet (`ASAuthorizationAppleIDProvider`) instead of Apple's web flow: needs the app id as an
   id_token audience; later.
-- Universal links / App Links for the e-mailed sign-in link (D8 second half).
+- ~~Universal links / App Links for the e-mailed sign-in link (D8 second half)~~ - built on `mobile-links`
+  ([links-and-quick-actions.md](links-and-quick-actions.md)).
+- Refusing scheme mode on the server (the downgrade above) once the https callback is device-verified and the
+  supported-shell question is decided.

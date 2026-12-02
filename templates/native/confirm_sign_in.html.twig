@@ -55,7 +55,7 @@
                             {{ 'native_app.confirm_sign_in.only_if_you'|trans }}
                         </p>
 
-                        <form method="post" action="{{ path('native_auth_confirm', {provider: pending.provider.value}) }}" data-turbo="false">
+                        <form method="post" action="{{ path('native_auth_confirm', {provider: pending.provider.value, callback: callback}) }}" data-turbo="false">
                             <input type="hidden" name="_nonce" value="{{ pending.csrfNonce }}">
                             <div class="d-grid gap-2">
                                 <button type="submit" name="action" value="{{ continue_action }}" class="btn btn-primary btn-lg" data-testid="native-confirm-continue">

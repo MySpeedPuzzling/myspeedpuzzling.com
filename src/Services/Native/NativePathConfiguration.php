@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Services\Native;
 
+use SpeedPuzzling\Web\Controller\Native\NativeShortcutController;
 use SpeedPuzzling\Web\Value\Platform;
 use Symfony\Component\Routing\Route;
 use Symfony\Component\Routing\RouterInterface;
@@ -73,6 +74,7 @@ final readonly class NativePathConfiguration
 
     public function __construct(
         private RouterInterface $router,
+        private NativeAppLinks $appLinks,
     ) {
     }
 
@@ -98,8 +100,37 @@ final readonly class NativePathConfiguration
                 ['patterns' => $this->patternsFor(self::NO_PULL_TO_REFRESH_ROUTES), 'properties' => ['pull_to_refresh_enabled' => false]],
                 ['patterns' => $this->patternsFor(self::ALL_MODAL_ROUTES), 'properties' => $modal],
                 ['patterns' => $this->patternsFor(self::REPLACE_ROOT_ROUTES), 'properties' => ['presentation' => 'replace_root']],
+                ...$this->tabRules(),
             ],
         ];
+    }
+
+    /**
+     * Property `tab`: which tab the shell opens an incoming link or a quick action in
+     * (docs/features/mobile-apps/links-and-quick-actions.md). Read only by the shells' link routing - a visit inside a
+     * tab ignores it. A URL without it opens in the tab in front.
+     *
+     * @return list<array{patterns: list<string>, properties: array<string, string>}>
+     */
+    private function tabRules(): array
+    {
+        $patternsByTab = [];
+
+        foreach (NativeShortcutController::TABS as $shortcut => $tab) {
+            $patternsByTab[$tab][] = '^/native/shortcut/' . $shortcut . '(?:\\?.*)?$';
+        }
+
+        foreach (array_unique(NativeAppLinks::ROUTES) as $tab) {
+            $patternsByTab[$tab] = [...($patternsByTab[$tab] ?? []), ...$this->appLinks->patternsForTab($tab)];
+        }
+
+        $rules = [];
+
+        foreach ($patternsByTab as $tab => $patterns) {
+            $rules[] = ['patterns' => $patterns, 'properties' => ['tab' => $tab]];
+        }
+
+        return $rules;
     }
 
     /**

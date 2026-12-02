@@ -16664,6 +16664,11 @@ native_app:
             text: "Přihlas se a měj své časy, statistiky a sbírku puzzle na jednom místě."
     menu:
         language: "Jazyk"
+    # The claimed https callback of the apps' social sign-in, shown only when a browser did not hand it to the app
+    auth_callback:
+        meta_title: "Zpět do aplikace"
+        title: "Přihlášení se do aplikace nedostalo"
+        text: "Zavřete tuto stránku, vraťte se do aplikace MySpeedPuzzling a zkuste se přihlásit znovu."
     # The system browser's confirmation page of the apps' social sign-in (NativeAuthConfirmController)
     confirm_sign_in:
         meta_title: "Pokračovat v aplikaci"

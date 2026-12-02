@@ -109,6 +109,9 @@ jobs:
                     # A sandbox build shares the bundle id, version and app record with a production one: its name under
                     # the icon (and in TestFlight) says so, so it is never submitted for review by mistake (releasing.md)
                     DISPLAY_NAME: ${{ inputs.server == 'sandbox' && 'MSP Sandbox' || 'MySpeedPuzzling' }}
+                    # Associated Domains: links from this host open the build, and its social sign-in callback comes
+                    # back through it (links-and-quick-actions.md)
+                    LINK_HOST: ${{ inputs.server == 'sandbox' && 'sandbox.myspeedpuzzling.com' || 'myspeedpuzzling.com' }}
                     APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
                     APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
                     RUN_NUMBER: ${{ github.run_number }}
@@ -125,6 +128,7 @@ jobs:
                         CURRENT_PROJECT_VERSION=$((1000 + RUN_NUMBER)) \
                         MSP_BASE_URL="$BASE_URL" \
                         MSP_DISPLAY_NAME="$DISPLAY_NAME" \
+                        MSP_LINK_HOST="$LINK_HOST" \
                         archive
             -   name: Upload to App Store Connect
                 env:

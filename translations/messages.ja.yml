@@ -16622,6 +16622,11 @@ native_app:
             text: "サインインすると、タイム・統計・パズルコレクションをまとめて見られます。"
     menu:
         language: "言語"
+    # The claimed https callback of the apps' social sign-in, shown only when a browser did not hand it to the app
+    auth_callback:
+        meta_title: "アプリに戻る"
+        title: "サインインがアプリに届きませんでした"
+        text: "このページを閉じて MySpeedPuzzling アプリに戻り、もう一度サインインしてください。"
     # The system browser's confirmation page of the apps' social sign-in (NativeAuthConfirmController)
     confirm_sign_in:
         meta_title: "アプリで続ける"

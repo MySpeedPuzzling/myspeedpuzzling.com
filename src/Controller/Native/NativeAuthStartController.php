@@ -6,10 +6,11 @@ namespace SpeedPuzzling\Web\Controller\Native;
 
 use SpeedPuzzling\Web\EventSubscriber\NativeAuthPageSubscriber;
 use SpeedPuzzling\Web\Services\Native\NativeAuthBinding;
-use SpeedPuzzling\Web\Services\Native\NativeSocialSignInCallback;
+use SpeedPuzzling\Web\Services\Native\NativeAuthAppRedirect;
 use SpeedPuzzling\Web\Services\SocialLogin\SocialLoginProviders;
 use SpeedPuzzling\Web\Services\SocialLogin\SocialLoginSettings;
 use SpeedPuzzling\Web\Services\SocialLogin\SocialLoginStateStore;
+use SpeedPuzzling\Web\Value\NativeAuthCallback;
 use SpeedPuzzling\Web\Value\OauthFlowIntent;
 use SpeedPuzzling\Web\Value\OauthFlowState;
 use SpeedPuzzling\Web\Value\OauthProvider;
@@ -39,6 +40,7 @@ final class NativeAuthStartController extends AbstractController
         private readonly SocialLoginProviders $socialLoginProviders,
         private readonly SocialLoginStateStore $stateStore,
         private readonly RateLimiterFactoryInterface $nativeAuthIpLimiter,
+        private readonly NativeAuthAppRedirect $appRedirect,
     ) {
     }
 
@@ -64,9 +66,12 @@ final class NativeAuthStartController extends AbstractController
 
         assert(is_string($challenge));
 
+        // The shell built this URL and says which callback it waits for: a claimed https URL or the custom scheme
+        $callback = NativeAuthCallback::fromQueryValue($request->query->get('callback'));
+
         if ($this->nativeAuthIpLimiter->create($request->getClientIp() ?? 'unknown')->consume()->isAccepted() === false) {
             // Back to the app with a message instead of an empty page in the sign-in sheet
-            return NativeSocialSignInCallback::toApp(['error' => SocialLoginFailureReason::ProviderError->value, 'provider' => $oauthProvider->value]);
+            return $this->appRedirect->to($callback, ['error' => SocialLoginFailureReason::ProviderError->value, 'provider' => $oauthProvider->value]);
         }
 
         $leagueProvider = $this->socialLoginProviders->create($oauthProvider);
@@ -81,6 +86,7 @@ final class NativeAuthStartController extends AbstractController
             // Validated here, before it enters the state, and again where it becomes a location (complete)
             returnUrl: ReturnUrl::tryFrom($request->query->getString('return'))?->path,
             nativeChallenge: $challenge,
+            nativeCallback: $callback,
         ));
 
         return new RedirectResponse($authorizationUrl);

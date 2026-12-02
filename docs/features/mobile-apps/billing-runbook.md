@@ -119,12 +119,15 @@ Hand the values marked → back to Claude / Infisical. Product ids are permanent
 
 The sandbox host uses its own Apple sandbox URL / Pub/Sub subscription and the same variable names.
 
-**Edge (lily, Jan):** the bot-blocker and CrowdSec must let `POST /webhooks/app-store` (Apple, 17.0.0.0/8) and
-`POST /webhooks/google-play` (Google) through without a challenge.
+**Edge (lily, done in the D114 rollout):** production's Traefik router `myspeedpuzzling-store-webhooks` serves
+`PathPrefix(/webhooks/)` without the bot-blocker (CrowdSec bans and a rate limit only, no body-buffer middleware - the
+controllers read only the raw body and the `Authorization` header, nothing the middleware added). The sandbox host's
+`SandboxGate` lets both webhook paths through (they come without the gate's cookie).
 
-**Cron (lily, Jan adds the row):** `myspeedpuzzling:store:reconcile` - hourly for the first weeks after launch
-(`17 * * * *`), then daily (`17 4 * * *`). It never fails the run on a store outage; it sums failures into one Sentry
-warning.
+**Cron (lily, in place since the D114 rollout):** `myspeedpuzzling:store:reconcile` runs hourly at minute `:46` from
+`cron.d/myspeedpuzzling` on lily.srv. The row is inert until somebody runs
+`touch /var/lib/myspeedpuzzling/store-reconcile.on` on lily **after the billing deploy**; `rm` that file stops it again.
+The command never fails the run on a store outage; it sums failures into one Sentry warning.
 
 **Migrations on deploy:** `Version20261202014003` (the ledger), `Version20261202092117` (`oauth_identity.apple_refresh_token`)
 and `Version20261202131104` (ledger owner history, warn-once, longer store keys, the notification index).

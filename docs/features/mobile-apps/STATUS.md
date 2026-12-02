@@ -400,7 +400,7 @@ Done in this round (after the server / web parts below):
   unacknowledged Google purchases (so the gateway acknowledges them), failed or stuck notifications (also ones whose
   first sync never made a ledger row); Apple notification history catch-up (production, + sandbox while accepted);
   warnings after 48 h: unacknowledged, unmapped, pending. A store outage is not a failed run - one summed warning.
-  `StoreReconcileTest`. **Jan: lily cron row** (hourly `17 * * * *` for the first weeks, then daily).
+  `StoreReconcileTest`. lily cron row in place (hourly at :46, D114) - inert until `touch /var/lib/myspeedpuzzling/store-reconcile.on` after the billing deploy (billing-runbook.md).
 - [x] **Per-platform server switch** `STORE_BILLING_ENABLED_IOS` / `STORE_BILLING_ENABLED_ANDROID` (default off,
   feature_flags.md): a binary advertising `store-subscription` sells only while its platform's switch is on - off = the
   members' status page as before, purchase endpoints 404. So a TestFlight / Play build after the merge shows no empty

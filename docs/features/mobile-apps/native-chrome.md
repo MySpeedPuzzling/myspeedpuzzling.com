@@ -167,3 +167,20 @@ from the event's own request headers - never kept between requests).
 after a saved time (`native_haptic_controller.js`, rendered for such a shell only - the add form is unchanged), the
 scanner's read / duplicate / unknown / invalid (instead of `navigator.vibrate`, which iOS lacks), and the stopwatch's
 start, pause and resume.
+
+## Verified
+
+**iOS simulator** (iPhone 17, iOS 26.1, Debug build against a local server on fixtures data, 2026-12-02; screenshots
+outside the repo):
+
+- dark-mode simulator → light bars; Home (guest) with the native search button, no web header; search opens the
+  site's search bar; Puzzles with the scan button; Profile gate with More; the More page (guest)
+- sign-in from the Profile gate → Profile with share + More; **Home, a guest page before, started over signed in**
+  (hub with the bell) - the tab reset; sign-out from More → the signed-out page, **Home started over as a guest**
+- server unreachable, `cs` → "Bez připojení" + "Zkusit znovu"; server back, Try again → the page loads
+- share profile → the native share sheet; More → Export data → CSV → **Safari opens with the download of the
+  signed-in player's export** (one-time ticket)
+
+Not verified on a device yet: the Android shell (the shared emulator was busy - see STATUS.md), a real iPhone, the
+`confirm()` texts in `ja`, the recap replacing the form after a real save, the live entry page's open-in-browser
+button, haptics (simulators have none), the visit-error beacon from a 500, the "please update" page in an app.

@@ -69,7 +69,19 @@ The record of progress. Decisions and phases: [README.md](README.md).
     control); route discovery by imports (Stripe, vouchers, free trial, referral, membership management) fails for an
     unguarded controller; templates linking a purchase page need `is_web()` or a listed reason
 - [ ] Deploy the guard to production before the first upload
-- [ ] Social sign-in buttons hidden in the apps until the hand-off exists (D8) - not done
+- [x] Social sign-in buttons hidden in the apps until the hand-off exists (D8) - stop-gap (`is_web()`), kept for app
+  builds without the `social-sign-in` bridge component
+- [x] **Social sign-in in the apps (D8)** - built 2026-12-02, [social-sign-in.md](social-sign-in.md) (flow, threat
+  model): WebView `begin` (HttpOnly verifier cookie) → system browser `start` (ASWebAuthenticationSession / Auth Tab) →
+  shared web callback, intent `NativeHandoff`, never signs the browser in → single-use 2-min hand-off token via
+  `com.myspeedpuzzling.app:/native-auth` → WebView `complete` (token + verifier cookie) → `Security::login`; rule 4
+  continues in the interstitial inside the WebView. No provider console change. `NativeSocialSignInTest` (15 tests,
+  fake provider). Device check 2026-12-02 against a local server with dummy Google credentials: Android emulator
+  (Chrome 133 = Custom Tab fallback) sheet opens on Google, closing it → "cancelled" message, a hand-off minted for the
+  same challenge and delivered through the scheme intent → modal closed, tab reloaded signed in; iOS simulator sheet
+  (system prompt) opens on Google, Cancel → message. **Not deployed.** Open: a real provider round trip (Auth Tab on
+  Chrome 137+, the iOS token leg, Apple's form_post → scheme) on sandbox with credentials; connect buttons in
+  edit-profile still web only; native Sign in with Apple sheet later
 - [x] Device check: guest Add / Profile tabs - they did not (empty root, "Turbo Not Present"); now a sign-in gate page, see below
 - [ ] Open: a shared HTML edge cache (none today) could still hand a stored web variant to an app - add `Vary` / skip
   app UAs at the edge before HTML caching is switched on

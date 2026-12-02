@@ -3,6 +3,8 @@ paths:
   - "src/Controller/Native/**"
   - "src/Services/Native/**"
   - "src/Services/PlatformDetector.php"
+  - "src/Value/NativeAuthHandoff.php"
+  - "assets/controllers/native_social_sign_in_controller.js"
   - "src/Twig/PlatformTwigExtension.php"
   - "src/Attribute/NotInNativeApp.php"
   - "src/EventSubscriber/NativeAppPurchaseGuardSubscriber.php"
@@ -37,8 +39,19 @@ progress: `STATUS.md` there.
   sign-in funnel `MODAL_ROUTES`), tab start URLs `/native/tab/{home,puzzles,add,community,profile}` (one 302 to the final
   page; locale profile → Accept-Language → en), guest Home `native_welcome`. A locale-free route sets
   `UserLocaleListener::KEEPS_PLAYER_LOCALE`, or its fallback `en` overwrites the signed-in player's language.
-- **Native features only through bridge components** advertised by the shell (`assets/native_bridge.js`): the barcode
-  scanner uses the web scanner unless the shell advertises `barcode-scanner`.
+- **Native features only through bridge components** advertised by the shell (`assets/native_bridge.js`, server side
+  `PlatformDetector::hasBridgeComponent()` / Twig `native_bridge_component()` from the user agent's
+  `bridge-components: [...]`): the barcode scanner uses the web scanner unless the shell advertises `barcode-scanner`.
+  Web components extend `BridgeComponent` from `@hotwired/hotwire-native-bridge`.
+- **Social sign-in in the apps** (`docs/features/mobile-apps/social-sign-in.md`, D8): buttons only when the shell
+  advertises `social-sign-in` (else none - old binaries). `POST /native/auth/{provider}/begin` (WebView: HttpOnly
+  SameSite=Strict verifier cookie, `__Host-` on https) → shell opens `/native/auth/{provider}/start?challenge=…` in
+  ASWebAuthenticationSession / Auth Tab → the shared web callback branches on intent `NativeHandoff`
+  (`NativeSocialSignInCallback`: rules 1-4, never signs the browser in, failures audited) → 303
+  `com.myspeedpuzzling.app:/native-auth?token=…|error=<SocialLoginFailureReason>` → `POST /native/auth/complete`
+  (`NativeAuthHandoffStore`, 2 min, single-use, needs the matching verifier cookie; `Security::login` with the
+  provider's authenticator). Never accept a hand-off without the cookie binding, never let a shell open a URL the page
+  hands it. Tests: `NativeSocialSignInTest`.
 - **The apps render a slimmed web header** until native chrome exists (phase 5; README "Web chrome in the apps"): no
   topbar (feedback, language and a member's Membership link live at the end of the site menu, `native/_menu_items`;
   moderators keep the topbar), no logo / sign-in / register / add icons / guest bell / My profile / Hub-Puzzles-Players

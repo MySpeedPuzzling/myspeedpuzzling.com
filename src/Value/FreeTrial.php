@@ -18,11 +18,14 @@ final class FreeTrial
 
     /**
      * How old an account must be before the trial can be started - and before the one-time offer modal
-     * may open. Keeps out accounts made only to collect a trial, and leaves a newcomer's first days to
-     * the site itself. No activity condition on purpose: players who never log a time do become paying
-     * members, so they must get to try it too.
+     * may open. Above 0 it keeps out accounts made only to collect a trial (the players still waiting are
+     * told the date: membership/_free_trial_unlock_sentence.html.twig). No activity condition on purpose:
+     * players who never log a time do become paying members, so they must get to try it too.
+     *
+     * Jan 2026-12-02: no waiting period; watch for abuse - docs/TODO.md ("Free trial without a waiting period").
+     * It was 7 until then.
      */
-    public const int MINIMUM_ACCOUNT_AGE_DAYS = 7;
+    public const int MINIMUM_ACCOUNT_AGE_DAYS = 0;
 
     /**
      * The moment an account registered at `$registeredAt` is old enough.

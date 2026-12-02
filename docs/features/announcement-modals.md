@@ -68,7 +68,7 @@ opened" in the admin numbers therefore means "the level was revealed".
 | Case (priority order) | Rule | Audience |
 |---|---|---|
 | `xp_launch_reveal` | `XpLaunchRevealRule` | every player with a counted solving time (`PlayerProfile::$hasSolvingTime`), not opted out of XP, once the XP launch switch is on; ignores the pause. Its template is the reveal's first step (`XpLaunchRevealModal` component - its queries run on that one page view only). Opening `/my/xp-reveal` claims the same impression (docs/features/xp-levels/README.md "The launch reveal") |
-| `free_trial_offer` | `FreeTrialOfferRule` | players who can start the free trial right now |
+| `free_trial_offer` | `FreeTrialOfferRule` | players who can start the free trial right now (since 2026-12-02 brand-new accounts too) |
 
 Tests: every fixture player has seen `xp_launch_reveal` long ago (`XpLaunchRevealSeenFixture`), otherwise it would open
 on the first page view of nearly every test; the modal's own tests delete that row first.
@@ -83,8 +83,10 @@ on the first page view of nearly every test; the modal's own tests delete that r
 4. Texts in all six locales.
 5. Tests: the rule, and a case in `tests/Controller/AnnouncementModalTest.php`.
 
-Panther note: fixture players are registered "now", so the free trial offer (account 7 days old) never opens in browser tests. A
-modal without an age gate would - and would intercept clicks; give such a rule a way to stay out of tests.
+Panther note: fixture players are registered "now". Since 2026-12-02 the free trial offer has no age gate
+(`FreeTrial::MINIMUM_ACCOUNT_AGE_DAYS = 0`), so it opens on a fixture player's first ordinary page and would intercept
+clicks - `AbstractPantherTestCase::loginUser()` uses it up with one page view right after signing in. A new modal that
+reaches fixture players needs the same: give its rule a way to stay out of browser tests.
 
 ## Leftover
 

@@ -12,7 +12,8 @@
 
         <p class="text-muted small mt-3 mb-0">{{ 'free_trial.offer.one_per_player'|trans }}</p>
     {% else %}
-        {# Not open yet: the account must be a few days old first - keeps throwaway accounts out #}
+        {# Not open yet: the account must be a few days old first - keeps throwaway accounts out. Unreachable while
+           FreeTrial::MINIMUM_ACCOUNT_AGE_DAYS is 0 #}
         <p class="fw-medium mb-3">{{ include('membership/_free_trial_unlock_sentence.html.twig', {profile: logged_user.profile}) }}</p>
 
         <p class="text-muted small mb-0">{{ 'free_trial.offer.one_per_player'|trans }}</p>

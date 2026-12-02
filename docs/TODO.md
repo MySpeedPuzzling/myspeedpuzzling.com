@@ -4,6 +4,23 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## Free trial without a waiting period (`docs/features/free-trial/README.md`, 2026-12-02)
+
+Jan dropped the 7-day account age on 2026-12-02 (`FreeTrial::MINIMUM_ACCOUNT_AGE_DAYS = 0`); brand-new accounts get the
+trial and the one-time offer modal at once. Watch for trial abuse for a month:
+
+- [ ] Weekly, until 2027-01-06 (9, 16, 23, 30 Dec, 6 Jan), on production read-only: trials started by accounts younger
+      than 7 days at the start, against all trials of the week - how many, by `trial_source`, and how many of those
+      accounts have a verified e-mail, a logged time, or a subscription since (`trial_converted_at`):
+      `SELECT count(*) FILTER (WHERE m.trial_started_at < p.registered_at + INTERVAL '7 days') AS young, count(*) AS all_trials
+      FROM membership m JOIN player p ON p.id = m.player_id WHERE m.trial_started_at >= now() - INTERVAL '7 days';`
+      Look at `/admin/free-trial` too (offer modal impressions vs. starts)
+- [ ] Bring a waiting period back (raise the constant - the "from {date}" sentence and its tests come back with it) if
+      any of these shows: several trials from accounts that look like one person (same e-mail pattern / provider
+      alias, registered minutes apart); a week where most young-account trials come from unverified accounts with no
+      logged time; trial starts jumping well above the pre-change weekly rate without a matching rise in
+      registrations. Otherwise, after the month: close this section and note "no abuse seen" in the free-trial doc
+
 ## Mobile apps (`docs/features/mobile-apps/README.md`, 2026-12-02)
 
 - [ ] iOS CI on Xcode 27+: GitHub's `macos-26` image has no Xcode 27 yet, so `ios.yml` falls back to the newest Xcode

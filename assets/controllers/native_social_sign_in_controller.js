@@ -1,3 +1,6 @@
+/* stimulusFetch: 'lazy' */
+// Lazy: the bridge library (window.HotwireNative) loads only on the sign-in pages of an app that advertises
+// `social-sign-in` - never for web visitors (the shells' adapters attach whenever it announces itself)
 import { BridgeComponent } from '@hotwired/hotwire-native-bridge';
 
 /*
@@ -41,8 +44,17 @@ export default class extends BridgeComponent {
 
         const provider = event.params.provider;
 
-        this.setBusy(true);
         this.hideMessage();
+
+        // The user agent advertises the component even when the bridge is not attached to this page (e.g. an origin
+        // the shell does not trust): then no reply would ever come and the buttons would stay dead. Say so instead,
+        // before a verifier cookie is set for nothing.
+        if (!this.enabled) {
+            this.fail();
+            return;
+        }
+
+        this.setBusy(true);
 
         try {
             const response = await fetch(this.beginUrlValue.replace('__provider__', encodeURIComponent(provider)), {

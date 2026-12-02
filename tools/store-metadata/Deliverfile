@@ -1,0 +1,8 @@
+# fastlane deliver settings for the App Store listing (docs/features/mobile-apps/store/updating-listings.md).
+# Run from this folder (bundle exec fastlane deliver ...). These are the safety defaults for every run, also by hand:
+# listing only - never a binary, never a new version, never a submission. Command-line options override them.
+app_identifier("com.myspeedpuzzling.app")
+skip_binary_upload(true)
+skip_app_version_update(true)
+submit_for_review(false)
+run_precheck_before_submit(false)

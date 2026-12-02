@@ -1,14 +1,17 @@
 #!/usr/bin/env python3
 """
-Keeps the big numbers in the store listings and screenshot captions true - run it before every release.
+Keeps the big numbers in the store listings and screenshot captions true - run it monthly and before every release
+(runbook: docs/features/mobile-apps/store/updating-listings.md).
 
     python3 tools/store-metadata/refresh_numbers.py            # read the counters, update the texts if they grew
     python3 tools/store-metadata/refresh_numbers.py --check    # only report (exit 1 when an update is due)
     python3 tools/store-metadata/refresh_numbers.py --html page.html   # use a saved homepage instead of fetching it
+    python3 tools/store-metadata/refresh_numbers.py --verify   # offline: every locale carries the published numbers
+    python3 tools/store-metadata/refresh_numbers.py --max-age 35       # offline: exit 1 when the last check is older
 
 Source: the public counters on the production homepage (https://myspeedpuzzling.com/en - one plain GET, the page every
-visitor sees; never a headless browser). The listings show **rounded-down floors** ("590,000+ solve times"), so a
-number stays true until the next release and only ever moves up:
+visitor sees; never a headless browser, never the database). The listings show **rounded-down floors**
+("590,000+ solve times"), so a number stays true until the next refresh and only ever moves up:
 
     counter       homepage label            step    e.g. 593,171 -> 590,000
     solve_times   "recorded solve times"    10,000
@@ -16,11 +19,18 @@ number stays true until the next release and only ever moves up:
     puzzlers      "puzzlers worldwide"       1,000
     brands        "brands"                     100
 
-The published floors live in numbers.json next to this script. On an increase every occurrence of the old floor,
-formatted the way each locale writes it (en 590,000 · cs/fr 590 000 · de/es 590.000 · ja 590,000), is replaced in
-the App Store / Google Play metadata (ios/fastlane/metadata, android/fastlane/metadata/android, the review notes), in
-docs/features/mobile-apps/store/captions.json and in the storyboard and launch-plan drafts, then numbers.json is updated. Captured screenshots are not touched:
-re-render the frames whose caption changed (07-solve-times), then run check.py.
+The published floors live in numbers.json next to this script, with "checked_on" = the day the counters were last
+read (written by every run without --check, also when nothing changed - --max-age reads it). On an increase every
+occurrence of the old floor, formatted the way each locale writes it (en 590,000 · cs/fr 590 000 · de/es 590.000 ·
+ja 590,000; a no-break or narrow no-break space counts as a space and is kept), is replaced in the App Store /
+Google Play metadata (ios/fastlane/metadata, android/fastlane/metadata/android, the review notes), in
+docs/features/mobile-apps/store/captions.json and in the storyboard and launch-plan drafts, then numbers.json is
+updated. Captured screenshots are not touched: re-render the frames whose caption changed (07-solve-times), then run
+check.py and --verify.
+
+--verify (offline, CI) fails when a store field or caption carries a published number in some locales but not in the
+others - a hand-typed number, a locale written in another format, a translation that dropped it - because such an
+occurrence would silently stay behind on the next refresh.
 
 Fails closed: a non-200 answer, a counter it cannot find, or a counter lower than the published floor (a parse slip,
 or data removed) stops it without writing anything. Standard library only.
@@ -29,6 +39,7 @@ or data removed) stops it without writing anything. Standard library only.
 from __future__ import annotations
 
 import argparse
+import datetime
 import html
 import json
 import re
@@ -39,15 +50,20 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 NUMBERS = Path(__file__).resolve().parent / "numbers.json"
 SOURCE_URL = "https://myspeedpuzzling.com/en"
-TARGETS = [
-    ROOT / "ios/fastlane/metadata",
-    ROOT / "android/fastlane/metadata/android",
-    ROOT / "docs/features/mobile-apps/store/captions.json",
-    ROOT / "docs/features/mobile-apps/store/storyboard.md",
-    ROOT / "docs/features/mobile-apps/store/launch-plan.md",
-]
+CHECKED_ON = "checked_on"
 
-NUM = r"(\d[\d\s,.  ]*\d|\d)"
+
+def targets() -> list[Path]:
+    return [
+        ROOT / "ios/fastlane/metadata",
+        ROOT / "android/fastlane/metadata/android",
+        ROOT / "docs/features/mobile-apps/store/captions.json",
+        ROOT / "docs/features/mobile-apps/store/storyboard.md",
+        ROOT / "docs/features/mobile-apps/store/launch-plan.md",
+    ]
+
+
+NUM = r"(\d[\d\s,.  ]*\d|\d)"
 COUNTERS = {
     # name: (regex on the homepage text, floor step)
     "solve_times": (NUM + r"\+?\s*recorded solve times", 10_000),
@@ -58,6 +74,8 @@ COUNTERS = {
 
 # Locale of a metadata folder / captions key -> thousands separator
 SEPARATOR = {"en": ",", "cs": " ", "de": ".", "es": ".", "fr": " ", "ja": ","}
+# A space-separated locale may write a no-break (U+00A0) or narrow no-break (U+202F) space - French typography does
+SPACES = "   "
 
 
 def locale_of(path: Path) -> str | None:
@@ -70,6 +88,17 @@ def locale_of(path: Path) -> str | None:
 
 def fmt(value: int, sep: str) -> str:
     return f"{value:,}".replace(",", sep)
+
+
+def number_pattern(value: int, sep: str) -> str:
+    """The value as the locale writes it, not glued to other digits ("1,900" inside "11,900" must not match).
+    Group 1 = the separator actually used (any space variant for a space-separated locale)."""
+    groups = f"{value:,}".split(",")
+    sep_re = f"([{SPACES}])" if sep == " " else f"({re.escape(sep)})"
+    body = groups[0]
+    for i, g in enumerate(groups[1:]):
+        body += (sep_re if i == 0 else r"\1") + g
+    return r"(?<![\d.,])" + body + r"(?![\d])"
 
 
 def page_text(raw: str) -> str:
@@ -104,26 +133,38 @@ def fetch() -> str:
 
 def target_files() -> list[Path]:
     files = []
-    for t in TARGETS:
+    for t in targets():
         files += [t] if t.is_file() else sorted(p for p in t.rglob("*.txt") if "images" not in p.parts)
     return files
 
 
-def replace_number(text: str, old: str, new: str) -> tuple[str, int]:
-    # not glued to other digits ("1,900" inside "11,900" must not match)
-    pattern = r"(?<![\d.,])" + re.escape(old) + r"(?![\d])"
-    return re.subn(pattern, new, text)
+def replace_number(text: str, old: int, new: int, sep: str) -> tuple[str, int]:
+    def repl(m: re.Match) -> str:
+        used = m.group(1) if m.groups() and m.group(1) else sep
+        return fmt(new, used)
+    return re.subn(number_pattern(old, sep), repl, text)
+
+
+def count_number(text: str, value: int, sep: str) -> int:
+    return len(re.findall(number_pattern(value, sep), text))
+
+
+def caption_lines(path: Path) -> list[tuple[str, str | None]]:
+    """(line, separator) - a caption line starts with its locale key; other lines get None."""
+    out = []
+    for line in path.read_text(encoding="utf-8").splitlines(keepends=True):
+        m = re.match(r'\s*"([a-z]{2})": \{', line)
+        out.append((line, SEPARATOR.get(m.group(1)) if m else None))
+    return out
 
 
 def update_captions(path: Path, changes: dict[str, tuple[int, int]], write: bool) -> int:
-    """Line by line, so the file keeps its one-line-per-locale layout: a caption line starts with its locale key."""
+    """Line by line, so the file keeps its one-line-per-locale layout."""
     count, out = 0, []
-    for line in path.read_text(encoding="utf-8").splitlines(keepends=True):
-        m = re.match(r'\s*"([a-z]{2})": \{', line)
-        sep = SEPARATOR.get(m.group(1)) if m else None
+    for line, sep in caption_lines(path):
         if sep:
             for old, new in changes.values():
-                line, n = replace_number(line, fmt(old, sep), fmt(new, sep))
+                line, n = replace_number(line, old, new, sep)
                 count += n
         out.append(line)
     json.loads("".join(out))  # still valid JSON
@@ -132,15 +173,90 @@ def update_captions(path: Path, changes: dict[str, tuple[int, int]], write: bool
     return count
 
 
+def load_published() -> dict:
+    return json.loads(NUMBERS.read_text())
+
+
+def save_published(published: dict) -> None:
+    published[CHECKED_ON] = datetime.date.today().isoformat()
+    NUMBERS.write_text(json.dumps(published, indent=2) + "\n")
+
+
+def verify() -> list[str]:
+    """Every published floor appears the same number of times in every locale of a field / caption."""
+    published = {k: v for k, v in load_published().items() if k in COUNTERS}
+    groups: dict[str, dict[str, tuple[int, ...]]] = {}
+    for path in target_files():
+        rel = path.relative_to(ROOT)
+        if path.suffix == ".json":
+            data = json.loads(path.read_text(encoding="utf-8"))
+            frames = list(data.get("frames", [])) + ([data["feature_graphic"]] if "feature_graphic" in data else [])
+            for frame in frames:
+                for loc, entry in frame.get("captions", {}).items():
+                    sep = SEPARATOR.get(loc)
+                    if sep is None:
+                        continue
+                    text = entry.get("headline", "") + " " + entry.get("subline", "")
+                    counts = tuple(count_number(text, v, sep) for v in published.values())
+                    groups.setdefault(f"captions.json {frame.get('id', '?')}", {})[loc] = counts
+            continue
+        loc = locale_of(rel)
+        if loc is None or rel.suffix != ".txt":
+            continue  # review notes, drafts: any format, not per locale
+        text = path.read_text(encoding="utf-8")
+        counts = tuple(count_number(text, v, SEPARATOR[loc]) for v in published.values())
+        store = "ios" if rel.parts[0] == "ios" else "android"
+        groups.setdefault(f"{store} {rel.name}", {})[rel.parent.name] = counts
+
+    problems = []
+    names = list(published)
+    for group, by_locale in sorted(groups.items()):
+        if len(set(by_locale.values())) <= 1:
+            continue
+        detail = "; ".join(
+            f"{loc}: " + ", ".join(f"{n}×{c}" for n, c in zip(names, counts) if c) if any(counts) else f"{loc}: none"
+            for loc, counts in sorted(by_locale.items()))
+        problems.append(f"{group}: the published numbers differ between locales ({detail}) - write each one as "
+                        f"numbers.json has it, in the locale's format, in every locale")
+    return problems
+
+
+def max_age(days: int) -> int:
+    checked = load_published().get(CHECKED_ON)
+    if not checked:
+        print(f"numbers.json has no '{CHECKED_ON}' date - run refresh_numbers.py")
+        return 1
+    age = (datetime.date.today() - datetime.date.fromisoformat(checked)).days
+    if age > days:
+        print(f"the numbers were last checked {checked} ({age} days ago, limit {days}) - run refresh_numbers.py")
+        return 1
+    print(f"the numbers were last checked {checked} ({age} days ago, limit {days})")
+    return 0
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--check", action="store_true", help="report only, write nothing")
     ap.add_argument("--html", type=Path, help="read this saved homepage instead of fetching it")
+    ap.add_argument("--verify", action="store_true", help="offline: the published numbers appear alike in every locale")
+    ap.add_argument("--max-age", type=int, metavar="DAYS", help="offline: exit 1 when the last check is older")
     a = ap.parse_args()
+
+    if a.verify or a.max_age is not None:
+        status = 0
+        if a.verify:
+            problems = verify()
+            for p in problems:
+                print(f"ERROR: {p}")
+            print(f"verify: {len(problems)} problem(s)")
+            status |= 1 if problems else 0
+        if a.max_age is not None:
+            status |= max_age(a.max_age)
+        return status
 
     raw = a.html.read_text(encoding="utf-8") if a.html else fetch()
     live = read_counters(page_text(raw))
-    published = json.loads(NUMBERS.read_text())
+    published = load_published()
     changes: dict[str, tuple[int, int]] = {}
     for name, value in live.items():
         step = COUNTERS[name][1]
@@ -154,6 +270,8 @@ def main() -> int:
             changes[name] = (old, floor)
     if not changes:
         print("all numbers current")
+        if not a.check:
+            save_published(published)  # records the check (--max-age)
         return 0
     if a.check:
         print("update due: " + ", ".join(f"{k} {o:,} -> {n:,}" for k, (o, n) in changes.items()))
@@ -169,15 +287,15 @@ def main() -> int:
         text = original = path.read_text(encoding="utf-8")
         for old, new in changes.values():
             for sep in seps:
-                text, n = replace_number(text, fmt(old, sep), fmt(new, sep))
+                text, n = replace_number(text, old, new, sep)
                 total += n
         if text != original:
             path.write_text(text, encoding="utf-8")  # keeps a missing trailing newline missing (Play files)
             print(f"  updated {path.relative_to(ROOT)}")
     for name, (_, new) in changes.items():
         published[name] = new
-    NUMBERS.write_text(json.dumps(published, indent=2) + "\n")
-    print(f"{total} replacements; re-render the frames whose caption changed, then run check.py")
+    save_published(published)
+    print(f"{total} replacements; re-render the frames whose caption changed, then run check.py and --verify")
     return 0
 
 

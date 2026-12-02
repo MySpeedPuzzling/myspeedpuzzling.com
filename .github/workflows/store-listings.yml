@@ -1,0 +1,284 @@
+# Store listings: texts, screenshots and artwork of the App Store and Google Play pages
+# (runbook: docs/features/mobile-apps/store/updating-listings.md).
+#
+# - pull_request / push: offline checks of the listing texts (check.py, refresh_numbers.py --verify, tool tests).
+# - schedule (monthly): are the published numbers behind the homepage counters? Fails = time to refresh.
+# - workflow_dispatch: dry run (default) or upload, per store, through fastlane (Gemfile in tools/store-metadata).
+#   Never builds, never uploads a binary, never submits an App Store version for review, never creates a version.
+#   Each store job runs in its GitHub environment (app-store / play) and waits for the required reviewer (Jan).
+name: Store listings
+
+permissions:
+    contents: read
+
+on:
+    pull_request:
+        paths:
+            - 'ios/fastlane/**'
+            - 'android/fastlane/**'
+            - 'tools/store-metadata/**'
+            - 'docs/features/mobile-apps/store/captions.json'
+            - '.github/workflows/store-listings.yml'
+    push:
+        branches:
+            - main
+        paths:
+            - 'ios/fastlane/**'
+            - 'android/fastlane/**'
+            - 'tools/store-metadata/**'
+            - 'docs/features/mobile-apps/store/captions.json'
+            - '.github/workflows/store-listings.yml'
+    schedule:
+        # 1st of the month, 06:17 UTC: the monthly numbers check (runbook "When")
+        -   cron: '17 6 1 * *'
+    workflow_dispatch:
+        inputs:
+            store:
+                description: 'Which store'
+                type: choice
+                options: [both, app-store, play]
+                default: both
+            mode:
+                description: 'dry-run = compare the store with the repo (Play also validates the edit), change nothing; upload = write'
+                type: choice
+                options: [dry-run, upload]
+                default: dry-run
+            apple_scope:
+                description: 'App Store: promotional-text = only that field, on the LIVE version, no review; version = every field onto the version being prepared (created by hand in App Store Connect; never submitted)'
+                type: choice
+                options: [promotional-text, version]
+                default: promotional-text
+            artwork:
+                description: 'Also upload the screenshots (App Store: scope version only) and the Play icon + feature graphic - needs the full sets committed'
+                type: boolean
+                default: false
+            play_track:
+                description: 'Play: a track with exactly one release (fastlane supply needs one even for listing-only edits)'
+                type: choice
+                options: [internal, alpha, beta, production]
+                default: internal
+            play_version_code:
+                description: 'Play: version code of that release, only when the track has more than one'
+                type: string
+                default: ''
+            play_hold_for_console:
+                description: 'Play: commit the edit but leave "Send for review" to Play Console (Publishing overview)'
+                type: boolean
+                default: false
+
+concurrency:
+    group: store-listings-${{ github.event_name }}-${{ github.ref }}
+    cancel-in-progress: false
+
+jobs:
+    check:
+        name: listing texts (offline checks)
+        if: github.event_name != 'schedule'
+        runs-on: ubuntu-latest
+        timeout-minutes: 10
+        steps:
+            -   uses: actions/checkout@v7
+            -   name: Lengths, banned words, images (check.py)
+                run: python3 tools/store-metadata/check.py
+            -   name: Published numbers alike in every locale (refresh_numbers.py --verify)
+                run: python3 tools/store-metadata/refresh_numbers.py --verify
+            -   name: Tool tests
+                run: python3 -m unittest discover -s tools/store-metadata/tests
+            -   name: app_store.rb syntax
+                run: ruby -c tools/store-metadata/app_store.rb
+            # A warning, never a failure: the floors only grow, so old numbers stay true - just smaller than they could be
+            -   name: Numbers checked within 35 days
+                run: |
+                    python3 tools/store-metadata/refresh_numbers.py --max-age 35 \
+                        || echo "::warning::The listing numbers were not checked for over 35 days - run tools/store-metadata/refresh_numbers.py (runbook step 1)"
+
+    numbers:
+        name: numbers vs the homepage
+        if: github.event_name == 'schedule'
+        runs-on: ubuntu-latest
+        timeout-minutes: 5
+        steps:
+            -   uses: actions/checkout@v7
+            # One GET of the public homepage (fails closed: unreachable page or missing counter = failure, nothing written)
+            -   run: |
+                    python3 tools/store-metadata/refresh_numbers.py --check || {
+                        echo "::error::Store listing numbers: an update is due (or the homepage could not be read) - follow docs/features/mobile-apps/store/updating-listings.md"
+                        exit 1
+                    }
+
+    app-store:
+        name: App Store (${{ inputs.apple_scope }}, ${{ inputs.mode }})
+        if: github.event_name == 'workflow_dispatch' && inputs.store != 'play'
+        needs: check
+        runs-on: ubuntu-latest
+        timeout-minutes: 45
+        # The App Store Connect key is an Admin key: its secrets live in this environment, with Jan as required reviewer
+        environment: app-store
+        defaults:
+            run:
+                working-directory: tools/store-metadata
+        env:
+            FASTLANE_SKIP_UPDATE_CHECK: '1'
+            FASTLANE_HIDE_CHANGELOG: '1'
+            FASTLANE_OPT_OUT_USAGE: '1'
+            FASTLANE_DISABLE_COLORS: '1'
+            MODE: ${{ inputs.mode }}
+            SCOPE: ${{ inputs.apple_scope }}
+            ARTWORK: ${{ inputs.artwork }}
+        steps:
+            -   uses: actions/checkout@v7
+            # Pinned to a commit (v1.338.0, 2026-11-06): it runs in a job that holds the App Store Connect key
+            -   uses: ruby/setup-ruby@b3aaceaef7e0ee231b499e7b5f49c03fc1d32199 # v1.338.0
+                with:
+                    working-directory: tools/store-metadata
+                    bundler-cache: true
+            # Secrets reach the scripts only through env: (never pasted into the script text); the JSON never leaves
+            # RUNNER_TEMP and is removed at the end
+            -   name: App Store Connect API key
+                env:
+                    APP_STORE_CONNECT_API_KEY_P8: ${{ secrets.APP_STORE_CONNECT_API_KEY_P8 }}
+                    APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+                    APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+                run: |
+                    umask 077
+                    python3 -c 'import json, os; print(json.dumps({"key_id": os.environ["APP_STORE_CONNECT_KEY_ID"], "issuer_id": os.environ["APP_STORE_CONNECT_ISSUER_ID"], "key": os.environ["APP_STORE_CONNECT_API_KEY_P8"], "in_house": False}))' \
+                        > "$RUNNER_TEMP/asc-api-key.json"
+                    echo "ASC_API_KEY_JSON=$RUNNER_TEMP/asc-api-key.json" >> "$GITHUB_ENV"
+            -   name: Versions (live / being prepared)
+                run: |
+                    if [ "$SCOPE" = version ]; then
+                        bundle exec ruby app_store.rb status --require-edit
+                    else
+                        bundle exec ruby app_store.rb status
+                    fi
+            # Promotional text: the one field Apple lets change on the live version, without review (app_store.rb)
+            -   name: Promotional text on the live version
+                if: inputs.apple_scope == 'promotional-text'
+                run: |
+                    if [ "$MODE" = upload ]; then
+                        bundle exec ruby app_store.rb promo --write
+                    else
+                        bundle exec ruby app_store.rb promo
+                    fi
+            -   name: Store vs repo (download, read-only)
+                if: inputs.apple_scope == 'version'
+                run: |
+                    bundle exec fastlane deliver download_metadata --api_key_path "$ASC_API_KEY_JSON" \
+                        --app_identifier com.myspeedpuzzling.app --metadata_path "$RUNNER_TEMP/app-store-now" \
+                        --screenshots_path "$RUNNER_TEMP/unused-screenshots" --force true
+                    python3 diff_listing.py apple "$RUNNER_TEMP/app-store-now"
+            # The review details: deliver sets "Sign-in required" to false unless it gets a demo account (App Review would
+            # then not be asked to sign in) - so review_information goes up only with the optional demo secrets
+            -   name: Stage the upload
+                if: inputs.apple_scope == 'version' && inputs.mode == 'upload'
+                env:
+                    APP_REVIEW_DEMO_USER: ${{ secrets.APP_REVIEW_DEMO_USER }}
+                    APP_REVIEW_DEMO_PASSWORD: ${{ secrets.APP_REVIEW_DEMO_PASSWORD }}
+                run: |
+                    umask 077
+                    stage="$RUNNER_TEMP/app-store-upload"
+                    cp -R ../../ios/fastlane/metadata "$stage"
+                    if [ -n "$APP_REVIEW_DEMO_USER" ] && [ -n "$APP_REVIEW_DEMO_PASSWORD" ]; then
+                        printf '%s' "$APP_REVIEW_DEMO_USER" > "$stage/review_information/demo_user.txt"
+                        printf '%s' "$APP_REVIEW_DEMO_PASSWORD" > "$stage/review_information/demo_password.txt"
+                    else
+                        rm -rf "$stage/review_information"
+                        echo "::notice::No APP_REVIEW_DEMO_* secrets: App Review information (notes, demo account) left as it is in App Store Connect"
+                    fi
+                    mkdir -p "$RUNNER_TEMP/app-store-screenshots"
+                    if [ "$ARTWORK" = true ]; then
+                        python3 check.py --screenshots apple
+                        cp -R ../../ios/fastlane/screenshots/. "$RUNNER_TEMP/app-store-screenshots/"
+                        # en-GB shows the en-US set (storyboard "Sizes") unless it has its own
+                        [ -d "$RUNNER_TEMP/app-store-screenshots/en-GB" ] || cp -R "$RUNNER_TEMP/app-store-screenshots/en-US" "$RUNNER_TEMP/app-store-screenshots/en-GB"
+                    fi
+            # Metadata (and with artwork the screenshots) onto the version being prepared. Not: a binary, a new version,
+            # precheck, a release type or a submission - Jan adds the build and presses "Add for Review" himself
+            -   name: Upload to the version being prepared
+                if: inputs.apple_scope == 'version' && inputs.mode == 'upload'
+                run: |
+                    args=(--api_key_path "$ASC_API_KEY_JSON" --app_identifier com.myspeedpuzzling.app
+                          --metadata_path "$RUNNER_TEMP/app-store-upload"
+                          --screenshots_path "$RUNNER_TEMP/app-store-screenshots"
+                          --skip_binary_upload true --skip_app_version_update true
+                          --submit_for_review false --run_precheck_before_submit false --force true)
+                    if [ "$ARTWORK" = true ]; then
+                        args+=(--skip_screenshots false --overwrite_screenshots true)
+                    else
+                        args+=(--skip_screenshots true)
+                    fi
+                    bundle exec fastlane deliver "${args[@]}"
+            -   if: always()
+                run: rm -rf "$RUNNER_TEMP/asc-api-key.json" "$RUNNER_TEMP/app-store-upload"
+
+    play:
+        name: Google Play (${{ inputs.mode }})
+        if: github.event_name == 'workflow_dispatch' && inputs.store != 'app-store'
+        needs: check
+        runs-on: ubuntu-latest
+        timeout-minutes: 30
+        environment: play
+        defaults:
+            run:
+                working-directory: tools/store-metadata
+        env:
+            FASTLANE_SKIP_UPDATE_CHECK: '1'
+            FASTLANE_HIDE_CHANGELOG: '1'
+            FASTLANE_OPT_OUT_USAGE: '1'
+            FASTLANE_DISABLE_COLORS: '1'
+            MODE: ${{ inputs.mode }}
+            ARTWORK: ${{ inputs.artwork }}
+            PLAY_TRACK: ${{ inputs.play_track }}
+            PLAY_VERSION_CODE: ${{ inputs.play_version_code }}
+            PLAY_HOLD: ${{ inputs.play_hold_for_console }}
+        steps:
+            -   uses: actions/checkout@v7
+            # Inert until the Play service account exists (runbook "Setup"): `secrets` cannot be read in a job-level if
+            -   name: Play service account present?
+                id: key
+                env:
+                    GOOGLE_PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
+                run: |
+                    if [ -z "$GOOGLE_PLAY_SERVICE_ACCOUNT_JSON" ]; then
+                        echo "::notice::GOOGLE_PLAY_SERVICE_ACCOUNT_JSON is not set in the play environment - nothing to do (updating-listings.md \"Setup\")"
+                        echo "ready=false" >> "$GITHUB_OUTPUT"
+                    else
+                        echo "ready=true" >> "$GITHUB_OUTPUT"
+                    fi
+            # Pinned to a commit (v1.338.0, 2026-11-06): it runs in a job that holds the Play service account key
+            -   if: steps.key.outputs.ready == 'true'
+                uses: ruby/setup-ruby@b3aaceaef7e0ee231b499e7b5f49c03fc1d32199 # v1.338.0
+                with:
+                    working-directory: tools/store-metadata
+                    bundler-cache: true
+            -   name: Inputs
+                if: steps.key.outputs.ready == 'true'
+                run: |
+                    [[ "$PLAY_VERSION_CODE" =~ ^[0-9]*$ ]] || { echo "::error::play_version_code must be a number"; exit 1; }
+                    if [ "$ARTWORK" = true ]; then python3 check.py --screenshots play; fi
+            -   name: Store vs repo (download, read-only)
+                if: steps.key.outputs.ready == 'true'
+                env:
+                    SUPPLY_JSON_KEY_DATA: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
+                run: |
+                    bundle exec fastlane supply init --package_name com.myspeedpuzzling.app --track "$PLAY_TRACK" \
+                        --metadata_path "$RUNNER_TEMP/play-now"
+                    python3 diff_listing.py play "$RUNNER_TEMP/play-now"
+            # Listing only: no bundle, no changelog, no track or rollout change. dry-run = validate_only (Google checks
+            # the edit, nothing is committed); upload = commit = the listing goes to Google's review, live after it
+            -   name: Listing ${{ inputs.mode == 'upload' && 'upload' || 'validation' }}
+                if: steps.key.outputs.ready == 'true'
+                env:
+                    SUPPLY_JSON_KEY_DATA: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
+                run: |
+                    skip_art=true
+                    [ "$ARTWORK" = true ] && skip_art=false
+                    validate=true
+                    [ "$MODE" = upload ] && validate=false
+                    args=(--package_name com.myspeedpuzzling.app --metadata_path ../../android/fastlane/metadata/android
+                          --track "$PLAY_TRACK"
+                          --skip_upload_apk true --skip_upload_aab true --skip_upload_changelogs true
+                          --skip_upload_metadata false --skip_upload_images "$skip_art" --skip_upload_screenshots "$skip_art"
+                          --validate_only "$validate" --changes_not_sent_for_review "$PLAY_HOLD")
+                    if [ -n "$PLAY_VERSION_CODE" ]; then args+=(--version_code "$PLAY_VERSION_CODE"); fi
+                    bundle exec fastlane supply "${args[@]}"

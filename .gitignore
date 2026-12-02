@@ -64,6 +64,12 @@ translations-missing.json
 /tools/store-assets/**/__pycache__/
 ###< tools/store-assets ###
 
+###> tools/store-metadata (listing checks, number refresh, fastlane Gemfile for the upload workflow) ###
+/tools/store-metadata/**/__pycache__/
+/tools/store-metadata/.bundle/
+/tools/store-metadata/vendor/
+###< tools/store-metadata ###
+
 ###> tools/puzzle-vision (Mac image pipeline; its caches and work state live in ~/Library, never here) ###
 /tools/puzzle-vision/.venv/
 /tools/puzzle-vision/**/__pycache__/

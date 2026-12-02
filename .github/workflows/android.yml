@@ -10,7 +10,9 @@ on:
         paths:
             - 'android/**'
             - '!android/**/*.md'
-            - '!android/fastlane/metadata/**'
+            # store listing texts and artwork (metadata, screenshots): store-listings.yml checks them, the app
+            # build does not read them
+            - '!android/fastlane/**'
             - '.github/workflows/android.yml'
     push:
         branches:
@@ -18,7 +20,9 @@ on:
         paths:
             - 'android/**'
             - '!android/**/*.md'
-            - '!android/fastlane/metadata/**'
+            # store listing texts and artwork (metadata, screenshots): store-listings.yml checks them, the app
+            # build does not read them
+            - '!android/fastlane/**'
             - '.github/workflows/android.yml'
     # Signed build to a Play testing track (docs/features/mobile-apps/releasing.md).
     # Inert until the Play app exists and the secrets are set.

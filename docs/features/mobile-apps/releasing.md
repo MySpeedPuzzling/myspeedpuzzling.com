@@ -12,7 +12,8 @@ console who gets the build (testers) and when it goes to review.
   components). The apps open production.
 - Raise the user-visible version when it is more than a rebuild: iOS `MARKETING_VERSION` in `ios/project.yml`,
   Android `versionName` in `android/app/build.gradle.kts`. Build numbers are automatic (1000 + workflow run number).
-- Release notes / store texts: `ios/fastlane/metadata/`, `android/fastlane/metadata/android/` (all 6 languages).
+- Release notes / store texts: `ios/fastlane/metadata/`, `android/fastlane/metadata/android/` (all 6 languages) -
+  numbers, texts, screenshots and their upload: [store/updating-listings.md](store/updating-listings.md).
 - App Review / Play checklist: README "Pre-submission checklist" (purchase canary green, demo account, account deletion,
   report/block, privacy answers).
 

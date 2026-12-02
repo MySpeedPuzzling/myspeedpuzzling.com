@@ -28,15 +28,6 @@ html.native-app {
         -webkit-touch-callout: none;
     }
 
-    // The Players page's guessed-country chip gets its flag after the first paint (players_scope_guess_controller.js
-    // adds `fi-<code>`, a late SVG background). In the Android WebView that late image left the top of the page
-    // unpainted - the window colour instead of the title and search, and tiles missing while scrolling - until the tab
-    // was left and re-entered (emulator, 2026-12-02; bisected: no flag or no guess = no glitch). A layer of its own
-    // keeps the page's tiles out of that image's repaint.
-    .players-scope .fi {
-        will-change: transform;
-    }
-
     // Bootstrap modals as bottom sheets on a phone: full width, rounded top, above the home indicator
     @media (max-width: 575.98px) {
         .modal-dialog:not(.modal-fullscreen):not(.modal-dialog-scrollable) {

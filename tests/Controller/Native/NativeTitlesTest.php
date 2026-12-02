@@ -35,10 +35,7 @@ final class NativeTitlesTest extends WebTestCase
     private const array NAMED_TITLES = [
         'player_profile' => 'the player\'s name (the Profile tab root)',
         'my_profile' => 'redirects to the player\'s profile',
-        'player_statistics' => 'the player\'s name',
         'player_collections' => 'the player\'s name',
-        'export_puzzler_data' => 'the player\'s name',
-        'activity_calendar' => 'the player\'s name',
     ];
 
     public function testTabRootsAndThePagesOfTheMorePageFitTheNativeBar(): void

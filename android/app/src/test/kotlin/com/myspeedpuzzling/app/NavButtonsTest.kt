@@ -16,6 +16,16 @@ class NavButtonsTest {
     }
 
     @Test
+    fun aNullFromThePageIsNoText() {
+        // A guest's avatar: no initials, no picture (Android's optString() would have said "null" - an "n" avatar)
+        val json = org.json.JSONObject("""{"initials":null,"imageUrl":"","title":"Sign in","androidImage":"account"}""")
+        assertNull(NavButtons.text(json, "initials"))
+        assertNull(NavButtons.text(json, "imageUrl"))
+        assertNull(NavButtons.text(json, "missing"))
+        assertEquals("account", NavButtons.text(json, "androidImage"))
+    }
+
+    @Test
     fun unknownIconsFallBackToTheTitle() {
         assertEquals(R.drawable.ic_nav_scan, NavButtons.iconFor("scan"))
         assertNull(NavButtons.iconFor("evil"))

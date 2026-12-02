@@ -63,10 +63,10 @@ class NavButtonComponent(
                         id = button.getString("id"),
                         title = button.getString("title"),
                         side = button.optString("side", "right"),
-                        androidImage = button.optString("androidImage").ifEmpty { null },
+                        androidImage = button.text("androidImage"),
                         style = button.optString("style", "icon"),
-                        imageUrl = button.optString("imageUrl").ifEmpty { null },
-                        initials = button.optString("initials").ifEmpty { null }
+                        imageUrl = button.text("imageUrl"),
+                        initials = button.text("initials")
                     )
                 }
             )
@@ -76,6 +76,8 @@ class NavButtonComponent(
 
         show(layout, placeholder, buttons)
     }
+
+    private fun JSONObject.text(name: String): String? = NavButtons.text(this, name)
 
     private fun show(layout: String, placeholder: String, buttons: List<NavButtons.Button>) {
         val toolbar = delegate.destination.toolbarForNavigation() ?: return
@@ -240,6 +242,12 @@ object NavButtons {
         "more" to R.drawable.ic_nav_more,
         "account" to R.drawable.ic_nav_account,
     )
+
+    /**
+     * An optional text of the page's JSON: the page sends `null` for a missing one (a guest's avatar has no initials
+     * nor picture), and Android's optString() turns that into the text "null" - the guest avatar showed an "n".
+     */
+    fun text(json: JSONObject, name: String): String? = if (json.isNull(name)) null else json.optString(name).ifEmpty { null }
 
     fun iconFor(name: String?): Int? = name?.let { icons[it] }
 

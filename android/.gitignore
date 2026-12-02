@@ -10,3 +10,6 @@ captures/
 *.keystore
 keystore.properties
 play-service-account.json
+# The Firebase client config (FCM): public repo, so not in git - CI writes it from the GOOGLE_SERVICES_JSON secret,
+# locally copy it from ~/.config/myspeedpuzzling/ (docs/features/mobile-apps/push-notifications.md)
+app/google-services.json

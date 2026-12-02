@@ -5,4 +5,10 @@
     <string name="tab_add">Ajouter</string>
     <string name="tab_community">Communauté</string>
     <string name="tab_profile">Profil</string>
+    <string name="push_channel_messages">Messages</string>
+    <string name="push_channel_marketplace">Marché et prêts</string>
+    <string name="push_channel_together">Puzzler ensemble</string>
+    <string name="push_channel_events">Événements et résultats</string>
+    <string name="push_channel_catalogue">Catalogue de puzzles</string>
+    <string name="push_channel_followed">Puzzleurs que vous suivez</string>
 </resources>

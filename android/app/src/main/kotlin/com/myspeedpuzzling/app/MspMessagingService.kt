@@ -1,0 +1,52 @@
+package com.myspeedpuzzling.app
+
+import android.app.PendingIntent
+import android.content.Intent
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+import com.google.firebase.messaging.FirebaseMessagingService
+import com.google.firebase.messaging.RemoteMessage
+
+/**
+ * FCM (docs/features/mobile-apps/push-notifications.md). In the background the system shows our notification messages
+ * itself and a tap opens MainActivity with the data as extras; this service only shows them while the app is in front.
+ * A new token reaches the server through the page (the `push` component's status on the next page load).
+ */
+class MspMessagingService : FirebaseMessagingService() {
+    override fun onMessageReceived(message: RemoteMessage) {
+        val notification = message.notification ?: return
+        val category = message.data["category"]?.takeIf { it in PushNotifications.categories } ?: "messages"
+        val thread = message.data["thread"] ?: category
+
+        val intent = Intent(this, MainActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            .putExtra(PushNotifications.EXTRA_PATH, message.data["path"])
+            .putExtra(PushNotifications.EXTRA_TAB, message.data["tab"])
+        val pendingIntent = PendingIntent.getActivity(
+            this,
+            thread.hashCode(),
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
+        val built = NotificationCompat.Builder(this, category)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle(notification.title)
+            .setContentText(notification.body)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(notification.body))
+            .setAutoCancel(true)
+            .setContentIntent(pendingIntent)
+            .build()
+
+        try {
+            // A newer push of the same thread replaces the shown one, like the system does with the tag
+            NotificationManagerCompat.from(this).notify(thread, 0, built)
+        } catch (e: SecurityException) {
+            // Notifications were switched off in the meantime
+        }
+    }
+
+    override fun onNewToken(token: String) {
+        // Nothing to do here: the page registers the current token with the signed-in player's session
+    }
+}

@@ -105,6 +105,19 @@ return App::config([
                 'limit' => 60,
                 'interval' => '15 minutes',
             ],
+            // Pushes to one player's phones (docs/features/mobile-apps/push-notifications.md): a burst of notifications
+            // must not buzz the phone fifty times - the bell keeps everything, the phone gets the first 20 of 10 minutes
+            'push_per_player' => [
+                'policy' => 'sliding_window',
+                'limit' => 20,
+                'interval' => '10 minutes',
+            ],
+            // Registering a phone's push token (RegisterPushDeviceController): a page does it once, a token rotation again
+            'push_register' => [
+                'policy' => 'sliding_window',
+                'limit' => 30,
+                'interval' => '1 hour',
+            ],
             // "Resend the verification email" - authenticated, so the account is the key
             'email_verification_resend' => [
                 'policy' => 'sliding_window',

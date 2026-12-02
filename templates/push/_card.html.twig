@@ -1,0 +1,41 @@
+{#
+    "Get notified on this phone" (docs/features/mobile-apps/push-notifications.md, bridge component `push`): only in an app
+    that advertises the component, for a signed-in player. Hidden until the shell says where the permission stands - the
+    OS prompt comes only from the button here, never at launch.
+#}
+{% if is_native_app() and logged_user.profile is not null %}
+    {% if native_bridge_component('push') %}
+        <div class="card card-body shadow-sm mb-3"
+             data-testid="push-card"
+             data-controller="native-push"
+             data-native-push-mode-value="card"
+             data-native-push-register-url-value="{{ path('native_push_register') }}"
+             data-native-push-csrf-token-value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\Native\\RegisterPushDeviceController::CSRF_TOKEN_ID')) }}"
+             data-native-push-player-id-value="{{ logged_user.profile.playerId }}"
+             data-native-push-registered-value="{{ push_device_registered(logged_user.profile.playerId) ? 'true' : 'false' }}"
+             hidden>
+            <div data-native-push-target="undetermined" hidden>
+                <h2 class="h6 mb-1"><i class="bi bi-bell me-1"></i>{{ 'native_app.push.card.title'|trans }}</h2>
+                <p class="fs-sm text-muted mb-2">{{ 'native_app.push.card.text'|trans }}</p>
+                <button type="button" class="btn btn-primary btn-sm" data-action="native-push#enable">{{ 'native_app.push.card.enable'|trans }}</button>
+            </div>
+            <div data-native-push-target="denied" hidden>
+                <p class="fs-sm mb-2"><i class="bi bi-bell-slash me-1"></i>{{ 'native_app.push.card.denied'|trans }}</p>
+                <button type="button" class="btn btn-outline-primary btn-sm" data-action="native-push#openSettings">{{ 'native_app.push.card.open_settings'|trans }}</button>
+            </div>
+            <div data-native-push-target="granted" hidden>
+                <p class="fs-sm mb-0"><i class="bi bi-bell-fill text-success me-1"></i>{{ 'native_app.push.card.enabled'|trans }}
+                    {% if show_settings_link|default(true) %}
+                        <a class="text-decoration-underline ms-1" href="{{ path('push_notification_settings') }}">{{ 'native_app.push.settings_link'|trans }}</a>
+                    {% endif %}
+                </p>
+            </div>
+            <div data-native-push-target="failed" hidden>
+                <p class="fs-sm text-danger mb-2">{{ 'native_app.push.card.failed'|trans }}</p>
+                <button type="button" class="btn btn-outline-primary btn-sm" data-action="native-push#enable">{{ 'native_app.push.card.enable'|trans }}</button>
+            </div>
+        </div>
+    {% elseif show_update_hint|default(false) %}
+        <p class="fs-sm text-muted" data-testid="push-update-app">{{ 'native_app.push.card.update_app'|trans }}</p>
+    {% endif %}
+{% endif %}

@@ -19,6 +19,8 @@ extension SceneController: UIWindowSceneDelegate {
         window?.makeKeyAndVisible()
 
         tabBarController.load(HotwireTab.all)
+        // A tapped push (PushNotifications) - also one that launched the app, opened now that the tabs exist
+        PushNotifications.shared.tabBarController = tabBarController
 
         // Localized alert buttons, no second camera prompt on our own site (UIController)
         for tab in HotwireTab.all {

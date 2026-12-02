@@ -121,6 +121,15 @@ return static function (ContainerConfigurator $configurator): void {
     $services->set(\SpeedPuzzling\Web\Services\OnlineRounds\OnlineCvClient::class)
         ->arg('$httpClient', service('online_cv.test_http_client'));
 
+    // Push notifications (docs/features/mobile-apps/push-notifications.md): APNs, FCM and Google's token endpoint answer
+    // from a static MockHttpClient that records every request, with keys made for the test run - no test pushes for real
+    // (the clients keep their production wiring to push.http_client - only that client is swapped)
+    $services->set('push.http_client', \Symfony\Component\HttpClient\MockHttpClient::class)
+        ->factory([\SpeedPuzzling\Web\Tests\TestDouble\PushHttpMock::class, 'client'])
+        ->public();
+    $services->set(\SpeedPuzzling\Web\Services\Push\PushCredentials::class)
+        ->factory([\SpeedPuzzling\Web\Tests\TestDouble\PushHttpMock::class, 'credentials']);
+
     // The participant API's rate limits without Redis: the framework limiters of config/packages/test/rate_limiter.php
     // (RedisSlidingWindowLimiterTest covers the production limiter against a real Redis)
     foreach (['online_participant_ip', 'online_participant', 'online_participant_events', 'online_participant_media'] as $name) {

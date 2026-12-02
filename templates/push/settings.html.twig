@@ -1,0 +1,58 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'native_app.push.settings.title'|trans }}{% endblock %}
+
+{% block content %}
+    <h1>{{ 'native_app.push.settings.title'|trans }}</h1>
+
+    {{ include('push/_card.html.twig', {show_settings_link: false, show_update_hint: true}) }}
+
+    <div class="card card-body shadow-sm">
+        <p class="fs-sm text-muted">{{ 'native_app.push.settings.intro'|trans }}</p>
+        {% if is_web() %}
+            <p class="fs-sm text-muted">{{ 'native_app.push.settings.web_note'|trans }}</p>
+        {% endif %}
+
+        <form method="post" action="{{ path('push_notification_settings') }}" data-testid="push-settings-form">
+            <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\PushNotificationSettingsController::CSRF_TOKEN_ID')) }}">
+            {% for category in categories %}
+                <div class="form-check form-switch mb-3">
+                    <input class="form-check-input" type="checkbox" role="switch" id="push-category-{{ category.value }}"
+                           name="categories[{{ category.value }}]" value="1" {{ settings[category.value] ? 'checked' }}>
+                    <label class="form-check-label" for="push-category-{{ category.value }}">
+                        <strong>{{ ('native_app.push.categories.' ~ category.value ~ '.label')|trans }}</strong><br>
+                        <span class="fs-sm text-muted">{{ ('native_app.push.categories.' ~ category.value ~ '.help')|trans }}</span>
+                    </label>
+                </div>
+            {% endfor %}
+            <button type="submit" class="btn btn-primary">{{ 'native_app.push.settings.save'|trans }}</button>
+        </form>
+    </div>
+
+    {# Phones receiving notifications - a lost or sold phone is removed here (a new password removes them all) #}
+    <div class="card card-body shadow-sm mt-3" data-testid="push-phones">
+        <h2 class="h6">{{ 'native_app.push.phones.title'|trans }}</h2>
+        {% if phones is empty %}
+            <p class="fs-sm text-muted mb-0">{{ 'native_app.push.phones.empty'|trans }}</p>
+        {% else %}
+            <ul class="list-unstyled mb-0">
+                {% for phone in phones %}
+                    <li class="d-flex align-items-center justify-content-between py-2 {{ not loop.last ? 'border-bottom' }}" data-testid="push-phone">
+                        <span class="fs-sm">
+                            <i class="bi {{ phone.platform == 'ios' ? 'bi-apple' : 'bi-android2' }} me-1"></i>
+                            {{ ('native_app.push.phones.' ~ phone.platform)|trans }} · {{ 'native_app.push.phones.app_version'|trans({'%version%': phone.app_version}) }}
+                            {% if phone.installation_id == this_installation %}
+                                <span class="badge bg-secondary ms-1">{{ 'native_app.push.phones.this_phone'|trans }}</span>
+                            {% endif %}
+                            <br><span class="text-muted">{{ 'native_app.push.phones.last_registered'|trans({'%date%': phone.last_seen_at|date('Y-m-d')}) }}</span>
+                        </span>
+                        <form method="post" action="{{ path('push_device_remove', {deviceId: phone.id}) }}" class="m-0">
+                            <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\PushNotificationSettingsController::CSRF_TOKEN_ID')) }}">
+                            <button type="submit" class="btn btn-sm btn-outline-danger">{{ 'native_app.push.phones.remove'|trans }}</button>
+                        </form>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+    </div>
+{% endblock %}

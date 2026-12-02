@@ -722,7 +722,7 @@
             {% elseif logged_user.profile is not null and logged_user.profile.emailVerificationReminder %}
                 {# The verification link was never clicked - rides on the profile row too #}
                 {{ include('_email_unverified_banner.html.twig', {email: logged_user.profile.email}) }}
-            {% endif %}
+            {% endif %}{% include 'push/_sync.html.twig' %}
             {# "Kateřina added to your comparison" + the way there (AddComparisonSubjectController) #}
             {% for added in app.request.hasPreviousSession ? app.flashes(comparison_added_flash) : [] %}
                 {{ include('comparison_entry/_added_flash.html.twig', {added: added}) }}

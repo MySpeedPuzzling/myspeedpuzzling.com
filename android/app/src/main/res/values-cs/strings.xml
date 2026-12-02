@@ -5,4 +5,10 @@
     <string name="tab_add">Přidat</string>
     <string name="tab_community">Komunita</string>
     <string name="tab_profile">Profil</string>
+    <string name="push_channel_messages">Zprávy</string>
+    <string name="push_channel_marketplace">Tržiště a půjčování</string>
+    <string name="push_channel_together">Skládání spolu</string>
+    <string name="push_channel_events">Akce a výsledky</string>
+    <string name="push_channel_catalogue">Katalog puzzlí</string>
+    <string name="push_channel_followed">Skládači, které sleduješ</string>
 </resources>

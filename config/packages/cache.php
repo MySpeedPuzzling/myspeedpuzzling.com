@@ -21,6 +21,11 @@ return App::config([
                 'email_domain_mail_cache' => [
                     'adapters' => ['cache.app'],
                 ],
+                // The APNs provider JWT and the FCM access token (ApnsClient, FcmClient): 50 minutes each, shared by
+                // every consumer - Apple refuses a provider token renewed more often than every 20 minutes
+                'push_provider_token_cache' => [
+                    'adapters' => ['cache.app'],
+                ],
                 // OAuth state + PKCE + rule-4 parked profiles for social login.
                 // Server-side instead of the session on purpose: Apple's form_post
                 // callback is a cross-site POST that arrives without SameSite=Lax

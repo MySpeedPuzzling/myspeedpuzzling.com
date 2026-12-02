@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\MessageHandler;
 
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Events\PuzzleSolved;
+use SpeedPuzzling\Web\Message\PushFollowedPlayerTime;
 use SpeedPuzzling\Web\Query\GetPrivateProfileViewers;
 use SpeedPuzzling\Web\Query\GetSubscribedPlayers;
 use SpeedPuzzling\Web\Query\GetUserBlocks;
@@ -14,6 +15,7 @@ use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Repository\PuzzleSolvingTimeRepository;
 use SpeedPuzzling\Web\Value\NotificationType;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
+use Symfony\Component\Messenger\MessageBusInterface;
 
 #[AsMessageHandler]
 readonly final class NotifyWhenPuzzleSolved
@@ -26,6 +28,7 @@ readonly final class NotifyWhenPuzzleSolved
         private GetUserBlocks $getUserBlocks,
         private NotificationRepository $notificationRepository,
         private ClockInterface $clock,
+        private MessageBusInterface $messageBus,
     ) {
     }
 
@@ -76,5 +79,9 @@ readonly final class NotifyWhenPuzzleSolved
             $solvingTime->id,
             $this->clock->now(),
         );
+
+        // Their bell rows went in with SQL, past NotificationCreated - the phones of those who turned it on are asked
+        // for here (docs/features/mobile-apps/push-notifications.md)
+        $this->messageBus->dispatch(new PushFollowedPlayerTime($solvingTime->id, $subscribedPlayerIds));
     }
 }

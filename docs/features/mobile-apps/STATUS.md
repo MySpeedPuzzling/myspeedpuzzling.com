@@ -283,6 +283,28 @@ and what was walked: native-chrome.md "What reaches the installed 1.0.0 build".
 - [x] WP16 note for the links stream: the system-browser hand-off URLs (`/native/browser/…`) never open the app - the
   links are an allow-list of routes (`NativeAppLinks::ROUTES`)
 
+## Stream: push notifications (WP20, branch `mobile-push`)
+
+Design and as-built: [push-notifications.md](push-notifications.md).
+
+- [x] Server: `push_device` + `push_settings` (generated migration), `NotificationCreated` on every bell notification,
+  chat messages, followed times (opt-in); texts from the bell row's keys in the player's language; APNs (ES256 JWT) and
+  FCM v1 (service account) over Symfony HttpClient, async `DeliverPush`, dead-token clean-up, burst limit, no tokens in
+  logs; register endpoint + sign-out removal + switches page + card; 6 locales; privacy `_v2` paragraph; store
+  privacy answers
+- [x] iOS: `push` component, APNs token, permission only on a tap, `aps-environment` (development Debug / production
+  Release), tap → tab + page (cold start too), foreground banners
+- [x] Android: `push` component (only with a Firebase config), FCM token, `POST_NOTIFICATIONS` (13+), a channel per
+  category, tap → tab + page, foreground display; `google-services.json` gitignored, read by Gradle
+- [ ] Jan: Apple Developer → Identifiers → `com.myspeedpuzzling.app` → enable **Push Notifications** (automatic signing
+  may do it at the first archive) - the key `443ZBSVD6P` is already a Sandbox & Production APNs key
+- [ ] Jan: Infisical (production + sandbox) `APNS_PRIVATE_KEY` (content of the .p8) and `FCM_SERVICE_ACCOUNT_JSON`
+  (content of the Firebase Admin SDK JSON); GitHub secret `GOOGLE_SERVICES_JSON` (content of google-services.json) for
+  `android.yml` - without it release bundles ship without push
+- [x] Simulator / emulator walk 2026-12-02 (push-notifications.md "Verified"): real APNs sandbox and FCM deliveries,
+  permission from the card, taps incl. cold start and a never-opened tab - two shell bugs found and fixed there
+- [ ] Device verification on real phones (iPhone via TestFlight = production APNs; an Android phone with the Play build)
+
 ## Later phases
 
 See README.md phases 2-7.

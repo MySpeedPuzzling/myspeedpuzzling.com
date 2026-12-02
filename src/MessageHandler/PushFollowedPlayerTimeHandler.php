@@ -1,0 +1,57 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\MessageHandler;
+
+use SpeedPuzzling\Web\Exceptions\PuzzleSolvingTimeNotFound;
+use SpeedPuzzling\Web\Message\PushFollowedPlayerTime;
+use SpeedPuzzling\Web\Query\GetPushTargets;
+use SpeedPuzzling\Web\Repository\PlayerRepository;
+use SpeedPuzzling\Web\Repository\PuzzleSolvingTimeRepository;
+use SpeedPuzzling\Web\Services\Push\PushComposer;
+use SpeedPuzzling\Web\Services\Push\PushFanOut;
+use SpeedPuzzling\Web\Value\PushCategory;
+use Symfony\Component\Messenger\Attribute\AsMessageHandler;
+
+/**
+ * "A puzzler you follow added a time" on the phone - only for followers who turned it on (off by default:
+ * docs/features/mobile-apps/push-notifications.md). NotifyWhenPuzzleSolved already left out who blocks a member of the
+ * group. A private tracker is not named: a follower on their allow list sees the name on the bell row.
+ */
+#[AsMessageHandler]
+readonly final class PushFollowedPlayerTimeHandler
+{
+    public function __construct(
+        private GetPushTargets $getPushTargets,
+        private PuzzleSolvingTimeRepository $puzzleSolvingTimeRepository,
+        private PlayerRepository $playerRepository,
+        private PushComposer $pushComposer,
+        private PushFanOut $pushFanOut,
+    ) {
+    }
+
+    /**
+     * @throws PuzzleSolvingTimeNotFound
+     */
+    public function __invoke(PushFollowedPlayerTime $message): void
+    {
+        $playerIds = $this->getPushTargets->playersWithCategoryOn($message->playerIds, PushCategory::Followed);
+
+        if ($playerIds === []) {
+            return;
+        }
+
+        $solvingTime = $this->puzzleSolvingTimeRepository->get($message->solvingTimeId->toString());
+        $tracker = $solvingTime->player;
+        $trackerName = $tracker !== null && $tracker->isPrivate === false ? $tracker->name : null;
+
+        foreach ($playerIds as $playerId) {
+            $this->pushFanOut->send(
+                $playerId,
+                $this->getPushTargets->devicesFor($playerId, PushCategory::Followed),
+                $this->pushComposer->forFollowedTime($trackerName, $solvingTime->puzzle->name, $this->playerRepository->get($playerId)->locale),
+            );
+        }
+    }
+}

@@ -25,6 +25,9 @@ class MainActivity : HotwireActivity() {
     // Social sign-in in the Auth Tab; its result launcher must exist before the activity starts
     val nativeSignIn = NativeSignIn(this)
 
+    // Push notifications: the Android 13+ prompt's launcher must exist before the activity starts (PushNotifications)
+    val pushPermission = PushPermission(this)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen() // before super.onCreate: switches MspTheme.Starting -> MspTheme
         // Light only (MspTheme): dark status and navigation bar icons on a dark-mode phone too
@@ -54,7 +57,9 @@ class MainActivity : HotwireActivity() {
         AppShortcuts.publish(this)
         // Not when restored, and not when started again from Recents: that relaunch carries the old intent, and a
         // sign-in link opened twice says "already used" (review S6)
+        // A tapped push that launched the app the same way (the old push must not open again either)
         if (savedInstanceState == null && intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) {
+            openPush(intent)
             openIncoming(intent)
         }
 
@@ -78,7 +83,32 @@ class MainActivity : HotwireActivity() {
         super.onNewIntent(intent)
         // The Custom Tab fallback of social sign-in comes back through the app's custom scheme
         if (nativeSignIn.handleCallbackIntent(intent)) return
+        openPush(intent)
         openIncoming(intent)
+    }
+
+    /**
+     * A tap on a push (docs/features/mobile-apps/push-notifications.md): its page on our site, in the tab the path
+     * configuration names for it, else the push's own tab (PushCategory::tab() on the server) - through the links'
+     * routeWhenTabSettled, which waits for a tab that was never opened. Only a path on our site, never a URL.
+     */
+    private fun openPush(intent: Intent?) {
+        val path = PushNotifications.safePath(intent?.getStringExtra(PushNotifications.EXTRA_PATH)) ?: return
+        val pushTab = intent?.getStringExtra(PushNotifications.EXTRA_TAB)
+        // Used up: a recreation of the activity must not open it again
+        intent?.removeExtra(PushNotifications.EXTRA_PATH)
+
+        val url = BuildConfig.BASE_URL + path
+        val tab = (Hotwire.config.pathConfiguration.properties(url)["tab"] as? String)
+            ?.takeIf { name -> tabs.any { it.configuration.name == name } } ?: pushTab
+        val index = tabs.indexOfFirst { it.configuration.name == tab }
+        if (index < 0 || tab == null) return
+
+        val root = findViewById<View>(R.id.root)
+        root.post {
+            bottomNavigationController.selectTab(index)
+            routeWhenTabSettled(root, tab, url, attempt = 0)
+        }
     }
 
     /**

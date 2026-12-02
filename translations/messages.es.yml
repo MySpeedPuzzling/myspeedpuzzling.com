@@ -2872,6 +2872,7 @@ badges:
         <li>Las apps se identifican ante nuestro servidor como la app de MySpeedPuzzling para iOS o Android (en la identificación del navegador, el llamado user agent), para que podamos mostrarte la versión de las páginas para la app. Esta identificación queda en los mismos registros del servidor y en el mismo registro de seguridad de inicio de sesión que la de un navegador.</li>
         <li>Las apps no contienen herramientas de publicidad, analítica ni seguimiento, y Google Analytics no se carga en ellas. No usan el identificador publicitario de tu teléfono ni te siguen a través de apps o sitios web de otras empresas.</li>
         <li>La cámara solo se usa mientras utilizas una función que la necesita (por ejemplo, escanear un código de barras), y tus fotos solo cuando eliges una para subirla (por ejemplo, la foto de un puzzle terminado). No ocurre nada en segundo plano. Puedes retirar estos permisos en cualquier momento en los ajustes del teléfono.</li>
+        <li>Las notificaciones push están desactivadas hasta que las actives en la app. Entonces guardamos con tu cuenta una dirección técnica de tu teléfono (un token push de Apple o Google), solo para enviarte las notificaciones que elegiste. Las entregan Apple Push Notification service (iPhone) o Google Firebase Cloud Messaging (Android), que reciben para ello el token y el texto de la notificación y no los usan para nada más. El token se borra cuando cierras sesión en la app, eliminas tu cuenta o desinstalas la app. Eliges qué recibes en la página Notificaciones push y puedes desactivarlas en cualquier momento en los ajustes de tu teléfono.</li>
         <li>Las suscripciones compradas en la app se pagan y se gestionan a través de tu cuenta de App Store o Google Play. Apple o Google procesan el pago; nosotros solo recibimos una confirmación de la compra, nunca tus datos de pago.</li>
         <li>Las apps las distribuyen Apple (App Store) y Google (Google Play). Cuando descargas la app, Apple o Google tratan los datos de la descarga como responsables independientes, según sus propias políticas de privacidad: <a href="https://www.apple.com/legal/privacy/" target="_blank" rel="noopener">apple.com/legal/privacy</a> y <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">policies.google.com/privacy</a>. De ellos solo recibimos estadísticas agregadas (como el número de descargas) y, si aceptaste compartirlos, informes de fallos de la app.</li>
     </ul>
@@ -16684,6 +16685,64 @@ native_app:
         only_if_you: "Continúa solo si estás iniciando sesión ahora mismo en la app MySpeedPuzzling."
         continue: "Continuar"
         cancel: "Cancelar"
+    # Push notifications (docs/features/mobile-apps/push-notifications.md)
+    push:
+        someone: "Un puzzlero"
+        followed_time: "%player% añadió un tiempo: %puzzle%"
+        rate_transaction: "Valora tu transacción con %player% por %puzzle%"
+        settings_link: "Notificaciones push"
+        title:
+            messages: "Mensajes"
+            marketplace: "Mercado y préstamos"
+            together: "Puzzles en compañía"
+            events: "Eventos y resultados"
+            catalogue: "Catálogo de puzzles"
+            followed: "Puzzleros que sigues"
+        categories:
+            messages:
+                label: "Mensajes"
+                help: "Mensajes nuevos y solicitudes de conversación"
+            marketplace:
+                label: "Mercado y préstamos"
+                help: "Solicitudes de tus puzzles, respuestas a las tuyas, puzzles prestados y devueltos, valoraciones"
+            together:
+                label: "Puzzles en compañía"
+                help: "Buscador de compañeros, parejas y equipos, resultados que otros añaden contigo"
+            events:
+                label: "Eventos y resultados"
+                help: "Resultados oficiales, listas de participantes de eventos y tus importaciones de hojas de cálculo"
+            catalogue:
+                label: "Catálogo de puzzles"
+                help: "Tus cambios sugeridos, avisos de duplicados y novedades para moderadores"
+            followed:
+                label: "Puzzleros que sigues"
+                help: "Cada resultado que añade un puzzlero que sigues - pueden ser muchos"
+        settings:
+            title: "Notificaciones push"
+            intro: "Elige de qué te avisa tu teléfono. En la página de Notificaciones lo tendrás todo de todos modos."
+            web_note: "Estos interruptores son para la app MySpeedPuzzling en tus teléfonos."
+            save: "Guardar"
+            saved: "Tus ajustes de notificaciones push se han guardado."
+            expired: "El formulario ha caducado. Inténtalo de nuevo."
+        card:
+            title: "Avisos en este teléfono"
+            text: "Mensajes nuevos, respuestas a tus solicitudes y tus resultados, directamente en tu teléfono. Tú eliges qué."
+            enable: "Activar notificaciones"
+            denied: "Las notificaciones de MySpeedPuzzling están desactivadas en los ajustes de tu teléfono."
+            open_settings: "Abrir ajustes del teléfono"
+            enabled: "Las notificaciones están activadas en este teléfono."
+            failed: "No se pudieron activar las notificaciones. Inténtalo de nuevo."
+            update_app: "Actualiza la app MySpeedPuzzling para recibir notificaciones en este teléfono."
+        phones:
+            title: "Teléfonos que reciben notificaciones"
+            empty: "Todavía ningún teléfono recibe tus notificaciones."
+            ios: "iPhone"
+            android: "Android"
+            app_version: "app %version%"
+            this_phone: "Este teléfono"
+            last_registered: "Último registro: %date%"
+            remove: "Quitar"
+            removed: "El teléfono se ha quitado y ya no recibirá notificaciones."
 native_chrome:
     # Native chrome of the apps (docs/features/mobile-apps/native-chrome.md)
     update:

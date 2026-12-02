@@ -20,6 +20,17 @@ return App::config([
                 'limit' => 100000,
                 'interval' => '1 minute',
             ],
+            // Per player, and the limiter cache outlives the test (and the run): the limit is tested with its own factory
+            'push_per_player' => [
+                'policy' => 'sliding_window',
+                'limit' => 100000,
+                'interval' => '10 minutes',
+            ],
+            'push_register' => [
+                'policy' => 'sliding_window',
+                'limit' => 100000,
+                'interval' => '1 hour',
+            ],
             // Per client IP, and every test request comes from the same one - a test of the limit sends its own address
             'native_auth_ip' => [
                 'policy' => 'sliding_window',

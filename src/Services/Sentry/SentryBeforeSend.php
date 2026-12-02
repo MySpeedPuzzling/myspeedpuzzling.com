@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Services\Sentry;
 
+use Sentry\Breadcrumb;
 use Sentry\Event;
 use Sentry\EventHint;
 
@@ -11,8 +12,9 @@ use Sentry\EventHint;
  * What every event and transaction goes through before it is sent (`before_send`, `before_send_transaction` -
  * config/packages/sentry.php, config/services.php): no personal link's token of an online competition
  * (OnlineTokenSentryScrubber), nothing a player typed into their own fields (OwnFieldsSentryScrubber), nothing of the
- * apps' social sign-in hand-off - token, verifier, confirmation cookie, nonce (NativeAuthSentryScrubber). Events from the
- * apps are tagged with the app's platform and version (NativeAppSentryTagger).
+ * apps' social sign-in hand-off - token, verifier, confirmation cookie, nonce (NativeAuthSentryScrubber), no phone's push
+ * token (PushTokenSentryScrubber). Breadcrumbs (`before_breadcrumb`) lose the online tokens and the push tokens. Events
+ * from the apps are tagged with the app's platform and version (NativeAppSentryTagger).
  */
 final readonly class SentryBeforeSend
 {
@@ -21,6 +23,7 @@ final readonly class SentryBeforeSend
         private OwnFieldsSentryScrubber $ownFieldsScrubber,
         private NativeAuthSentryScrubber $nativeAuthScrubber,
         private NativeAppSentryTagger $nativeAppTagger,
+        private PushTokenSentryScrubber $pushTokenScrubber,
     ) {
     }
 
@@ -29,8 +32,18 @@ final readonly class SentryBeforeSend
      */
     public function beforeSend(): \Closure
     {
-        return fn (Event $event, null|EventHint $hint = null): Event => $this->nativeAppTagger->tag($this->nativeAuthScrubber->scrub(
-            $this->ownFieldsScrubber->scrub($this->onlineTokenScrubber->scrub($event)),
+        return fn (Event $event, null|EventHint $hint = null): Event => $this->nativeAppTagger->tag($this->pushTokenScrubber->scrub(
+            $this->nativeAuthScrubber->scrub($this->ownFieldsScrubber->scrub($this->onlineTokenScrubber->scrub($event))),
         ));
+    }
+
+    /**
+     * @return \Closure(Breadcrumb): Breadcrumb
+     */
+    public function beforeBreadcrumb(): \Closure
+    {
+        $online = $this->onlineTokenScrubber->beforeBreadcrumb();
+
+        return static fn (Breadcrumb $breadcrumb): Breadcrumb => PushTokenSentryScrubber::scrubBreadcrumb($online($breadcrumb));
     }
 }

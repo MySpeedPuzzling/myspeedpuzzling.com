@@ -5,6 +5,9 @@
 {% block content %}
     <h1>{{ 'notifications.title'|trans }}</h1>
 
+    {# The meaningful moment to offer pushes: the player is looking at their notifications (apps only) #}
+    {{ include('push/_card.html.twig') }}
+
     {% if notifications is empty %}
         <div class="alert alert-info d-flex" role="alert">
             <div class="alert-icon">

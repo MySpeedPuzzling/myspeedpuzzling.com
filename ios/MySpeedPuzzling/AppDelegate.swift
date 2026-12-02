@@ -1,5 +1,6 @@
 import HotwireNative
 import UIKit
+import UserNotifications
 import WebKit
 
 @main
@@ -11,7 +12,17 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         UIView.appearance(whenContainedInInstancesOf: [UINavigationBar.self]).tintColor = Brand.primaryUIColor
         UITabBar.appearance().tintColor = Brand.primaryUIColor
         configureHotwire()
+        // Before launch ends, so a tap that launched the app reaches it (PushNotifications)
+        UNUserNotificationCenter.current().delegate = PushNotifications.shared
         return true
+    }
+
+    func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
+        PushNotifications.shared.didRegister(deviceToken: deviceToken)
+    }
+
+    func application(_ application: UIApplication, didFailToRegisterForRemoteNotificationsWithError error: Error) {
+        PushNotifications.shared.didFailToRegister()
     }
 
     func application(_ application: UIApplication, configurationForConnecting connectingSceneSession: UISceneSession, options: UIScene.ConnectionOptions) -> UISceneConfiguration {
@@ -65,6 +76,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
             SystemBrowserComponent.self,
             ShareComponent.self,
             HapticComponent.self,
+            PushComponent.self,
         ])
         // Downloads, print sheets and Turbo-less pages go to the system browser (SystemBrowser.swift); the rest as
         // Hotwire does by default

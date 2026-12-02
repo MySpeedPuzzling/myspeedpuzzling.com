@@ -45,6 +45,10 @@ return App::config([
                 'marketplace_events_cache' => [
                     'adapters' => ['cache.adapter.array'],
                 ],
+                // A test's fake APNs / FCM answers must not meet a token another test or run cached
+                'push_provider_token_cache' => [
+                    'adapters' => ['cache.adapter.array'],
+                ],
                 // A test flips the XP launch switch in its rolled-back transaction
                 'xp_launch_readiness_cache' => [
                     'adapters' => ['cache.adapter.array'],

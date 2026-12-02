@@ -24,6 +24,28 @@ val keystoreProperties = Properties().apply {
 }
 fun signingValue(key: String, env: String): String? = keystoreProperties.getProperty(key) ?: System.getenv(env)
 
+// Firebase (FCM only - docs/features/mobile-apps/push-notifications.md): the client config android/app/google-services.json
+// is not in git (gitignored; CI writes it from the GOOGLE_SERVICES_JSON secret). Read here instead of the Google services
+// plugin: the four string resources Firebase's init provider looks for. Without the file the app builds and simply does
+// not offer push. The Debug build (.debug) uses the release client's ids.
+val firebaseResources: Map<String, String> = rootProject.file("app/google-services.json").let { file ->
+    if (!file.exists()) return@let emptyMap()
+    @Suppress("UNCHECKED_CAST")
+    val json = groovy.json.JsonSlurper().parse(file) as Map<String, Any?>
+    val project = json["project_info"] as Map<String, Any?>
+    val clients = json["client"] as List<Map<String, Any?>>
+    val client = clients.firstOrNull {
+        ((it["client_info"] as Map<String, Any?>)["android_client_info"] as Map<String, Any?>)["package_name"] == "com.myspeedpuzzling.app"
+    } ?: clients.first()
+    val apiKey = ((client["api_key"] as List<Map<String, Any?>>).first())["current_key"] as String
+    mapOf(
+        "google_app_id" to ((client["client_info"] as Map<String, Any?>)["mobilesdk_app_id"] as String),
+        "gcm_defaultSenderId" to (project["project_number"] as String),
+        "google_api_key" to apiKey,
+        "project_id" to (project["project_id"] as String),
+    )
+}
+
 android {
     namespace = "com.myspeedpuzzling.app"
     compileSdk = 36
@@ -36,6 +58,7 @@ android {
         versionCode = ((findProperty("msp.versionCode") as String?) ?: "1").toInt()
         versionName = (findProperty("msp.versionName") as String?) ?: "1.0.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        firebaseResources.forEach { (name, value) -> resValue("string", name, value) }
     }
 
     signingConfigs {
@@ -102,6 +125,9 @@ dependencies {
     implementation("androidx.browser:browser:1.9.0")
     // Launch splash (Android 12+ API, backported below 12): tools/store-assets/icon/build_splash.py
     implementation("androidx.core:core-splashscreen:1.2.0")
+    // Push notifications: Firebase Cloud Messaging only - no Analytics (docs/features/mobile-apps/push-notifications.md)
+    implementation(platform("com.google.firebase:firebase-bom:34.0.0"))
+    implementation("com.google.firebase:firebase-messaging")
 
     implementation("com.google.android.material:material:1.12.0")
     implementation("androidx.constraintlayout:constraintlayout:2.2.1")

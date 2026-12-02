@@ -46,15 +46,20 @@ targets:
         # (docs/features/mobile-apps/development.md).
         INFOPLIST_FILE: MySpeedPuzzling/Info.plist
         INFOPLIST_PREPROCESS: YES
-        # Associated Domains (links that open the app, the social sign-in's https callback): the host comes from
-        # MSP_LINK_HOST (Config/*.xcconfig; a sandbox TestFlight build overrides it - ios.yml).
-        # docs/features/mobile-apps/links-and-quick-actions.md
+        # One entitlements file: Associated Domains (links that open the app, the social sign-in's https callback - the
+        # host comes from MSP_LINK_HOST, Config/*.xcconfig; a sandbox TestFlight build overrides it - ios.yml;
+        # docs/features/mobile-apps/links-and-quick-actions.md) and aps-environment (push notifications,
+        # MSP_APS_ENVIRONMENT per configuration below; the App ID needs the Push Notifications capability -
+        # docs/features/mobile-apps/push-notifications.md)
         CODE_SIGN_ENTITLEMENTS: MySpeedPuzzling/MySpeedPuzzling.entitlements
         # The name under the icon; a sandbox TestFlight build overrides it (ios.yml, releasing.md)
         MSP_DISPLAY_NAME: MySpeedPuzzling
       configs:
         Debug:
           INFOPLIST_PREPROCESSOR_DEFINITIONS: MSP_ALLOWS_LOCAL_NETWORKING=1
+          MSP_APS_ENVIRONMENT: development
+        Release:
+          MSP_APS_ENVIRONMENT: production
   MySpeedPuzzlingTests:
     type: bundle.unit-test
     platform: iOS

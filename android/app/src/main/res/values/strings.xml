@@ -6,4 +6,11 @@
     <string name="tab_add">Add</string>
     <string name="tab_community">Community</string>
     <string name="tab_profile">Profile</string>
+    <!-- Push notification channels, one per PushCategory (docs/features/mobile-apps/push-notifications.md) -->
+    <string name="push_channel_messages">Messages</string>
+    <string name="push_channel_marketplace">Marketplace and lending</string>
+    <string name="push_channel_together">Puzzling together</string>
+    <string name="push_channel_events">Events and results</string>
+    <string name="push_channel_catalogue">Puzzle catalogue</string>
+    <string name="push_channel_followed">Puzzlers you follow</string>
 </resources>

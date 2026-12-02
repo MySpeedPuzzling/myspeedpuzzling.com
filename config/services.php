@@ -30,7 +30,6 @@ use SpeedPuzzling\Web\Services\OnlineRounds\RedisOnlinePresence;
 use SpeedPuzzling\Web\Services\OnlineRounds\S3OnlineMediaStorage;
 use SpeedPuzzling\Web\Services\RateLimiting\RedisSlidingWindowLimiterFactory;
 use SpeedPuzzling\Web\Services\ResultImageCache;
-use SpeedPuzzling\Web\Services\Sentry\OnlineTokenSentryScrubber;
 use SpeedPuzzling\Web\Services\Sentry\SentryBeforeSend;
 use SpeedPuzzling\Web\Services\Mailer\MailStreamRouting;
 use SpeedPuzzling\Web\Services\Mailer\Sns\SnsMessageVerifier;
@@ -729,5 +728,18 @@ return static function (ContainerConfigurator $configurator): void {
     $services->set('sentry.before_send', \Closure::class)
         ->factory([service(SentryBeforeSend::class), 'beforeSend']);
     $services->set('sentry.before_breadcrumb', \Closure::class)
-        ->factory([service(OnlineTokenSentryScrubber::class), 'beforeBreadcrumb']);
+        ->factory([service(SentryBeforeSend::class), 'beforeBreadcrumb']);
+
+    // APNs and FCM get an HTTP client of their own, without the framework's logger: an APNs request URL ends in the
+    // phone's push token, and the http_client channel's info lines would carry it into Sentry breadcrumbs and Loki
+    // (docs/features/mobile-apps/push-notifications.md). Not autoconfigured, so nobody hands it a logger
+    $services->set('push.http_client', HttpClientInterface::class)
+        ->factory([\Symfony\Component\HttpClient\HttpClient::class, 'create'])
+        ->args([['max_duration' => 20]])
+        ->autowire(false)
+        ->autoconfigure(false);
+    $services->set(\SpeedPuzzling\Web\Services\Push\ApnsClient::class)
+        ->arg('$httpClient', service('push.http_client'));
+    $services->set(\SpeedPuzzling\Web\Services\Push\FcmClient::class)
+        ->arg('$httpClient', service('push.http_client'));
 };

@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
 use SpeedPuzzling\Web\Message\DeleteObsoletePuzzleImage;
+use SpeedPuzzling\Web\Message\DeliverPush;
+use SpeedPuzzling\Web\Message\PushFollowedPlayerTime;
 use SpeedPuzzling\Web\Message\DeleteOnlineReferenceImage;
 use SpeedPuzzling\Web\Message\DeleteCompetitionDisplayImages;
 use SpeedPuzzling\Web\Message\DeletePageSectionImages;
@@ -168,6 +170,12 @@ return App::config([
                 // One Stripe call after a failed payment (docs/features/stripe.md "Cards") - never in the Stripe webhook's
                 // request; a Stripe error is tried again by the transport
                 EnableSavingPaymentMethodOnSubscription::class => 'async',
+                // Push notifications (docs/features/mobile-apps/push-notifications.md): never in the request. The followed
+                // players' fan-out after a time is saved, then one HTTP/2 request to APNs or FCM per device - outside a
+                // transaction (HandledOutsideTransaction); a busy provider is tried again by the transport's backoff, a push
+                // older than an hour is dropped instead. NotificationCreated rides the Events\* rule below
+                PushFollowedPlayerTime::class => 'async',
+                DeliverPush::class => 'async',
                 SendPlayerContentDigest::class => 'content_digest_emails',
                 // Reading an uploaded spreadsheet into the import's tables: downloads and parses the file outside a
                 // transaction (HandledOutsideTransaction), writes through small messages of its own - not routed:

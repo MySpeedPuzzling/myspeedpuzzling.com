@@ -6,9 +6,10 @@ import UIKit
 ///
 /// - A result page (path property `form_result`) replaces the form it came from - unless that form is the tab's root
 ///   (the Add tab): then it is pushed, so the tab's root stays a form.
-/// - The form (path property `add_form`) opened inside the Add tab starts the tab over with it as the root, so the
-///   tab never stacks form → result → form → result. Elsewhere a form opened from a result page replaces it.
-/// - Re-tapping the Add tab always starts it over from its start URL (MspTabBarController).
+/// - The form (path property `add_form`) opened inside the Add tab goes back to the tab's root form, loaded fresh (a form
+///   for one puzzle on top of it), so the tab never stacks form → result → form → result. Elsewhere a form opened from
+///   a result page replaces it.
+/// - Re-tapping the Add tab always goes back to its root form, loaded fresh (MspTabBarController).
 ///
 /// Old shells ignore both properties and push as before. Registered first among the route decision handlers after
 /// the system browser's; it routes the proposal itself (marked, so it does not see it twice).
@@ -30,23 +31,31 @@ final class AddFlowRouteDecisionHandler: RouteDecisionHandler {
         let topIsResult = topURL.map { Hotwire.config.pathConfiguration.properties(for: $0)["form_result"] as? Bool == true } ?? false
         var properties = proposal.properties
         properties[Self.routedMark] = true
-        var action = VisitAction.advance
+        let marked = { (action: VisitAction) in
+            VisitProposal(url: proposal.url, options: VisitOptions(action: action, response: proposal.options.response), properties: properties, parameters: proposal.parameters)
+        }
 
         if proposal.properties["add_form"] as? Bool == true {
             if Self.isAddTab(configuration) {
-                properties["presentation"] = "replace_root"
-                action = .replace
-            } else if topIsResult {
-                action = .replace
+                // Back to the tab's root form, loaded fresh; a form for one puzzle goes on top of it
+                navigator.clearAll(animated: false)
+                if Self.isForOnePuzzle(proposal.url) {
+                    navigator.route(marked(.advance))
+                }
+            } else {
+                navigator.route(marked(topIsResult ? .replace : .advance))
             }
-        } else if stack.count > 1 {
+        } else {
             // A result page over a pushed form replaces it; over the tab's root form it is pushed
-            action = .replace
+            navigator.route(marked(stack.count > 1 ? .replace : .advance))
         }
 
-        navigator.route(VisitProposal(url: proposal.url, options: VisitOptions(action: action, response: proposal.options.response), properties: properties, parameters: proposal.parameters))
-
         return .cancel
+    }
+
+    /// The add form for one puzzle (`/en/puzzle-add/{puzzleId}`), not the tab's own blank form.
+    static func isForOnePuzzle(_ url: URL) -> Bool {
+        UUID(uuidString: url.lastPathComponent) != nil
     }
 
     static func isAddTab(_ configuration: Navigator.Configuration) -> Bool {
@@ -71,16 +80,13 @@ final class MspTabBarController: HotwireTabBarController {
         return true
     }
 
+    /// Back to the root form and a fresh load of it (`clearAll` pops and reloads the root), whatever it showed
     private func startAddTabOverIfShown(_ viewController: UIViewController) {
         guard let addTab = HotwireTab.all.first(where: { $0.url.path.hasSuffix("/native/tab/add") }),
               let navigator = navigator(for: addTab),
               navigator.rootViewController === viewController,
               !navigator.rootViewController.viewControllers.isEmpty else { return }
 
-        navigator.route(VisitProposal(
-            url: addTab.url,
-            options: VisitOptions(action: .replace),
-            properties: ["context": "default", "presentation": "replace_root", "animated": false]
-        ))
+        navigator.clearAll(animated: false)
     }
 }

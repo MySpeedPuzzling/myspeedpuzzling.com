@@ -28,5 +28,7 @@ class AddFlowTest {
         assertFalse(AddFlow.consumeBypass("http://x/en/time-added/1"))
         assertTrue(AddFlow.isAddTab("https://myspeedpuzzling.com/native/tab/add"))
         assertFalse(AddFlow.isAddTab("https://myspeedpuzzling.com/native/tab/puzzles"))
+        assertTrue(AddFlow.isForOnePuzzle("https://x/en/puzzle-add/018d0002-0000-0000-0000-000000000001"))
+        assertFalse(AddFlow.isForOnePuzzle("https://x/en/puzzle-add"))
     }
 }

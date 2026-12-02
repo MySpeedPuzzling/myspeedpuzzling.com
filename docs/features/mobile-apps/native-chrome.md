@@ -202,10 +202,13 @@ last action, the search field in the toolbar, the title centred for `standard`).
   browser's):
   - a result page replaces a pushed form (Back from it → the puzzle page, never the emptied form); over the tab's
     root form (the Add tab) it is pushed, so the root stays a form;
-  - the form opened inside the Add tab (the recap's "Add new time") starts the tab over with it as the root - no
-    form → result → form stack; elsewhere a form opened from a result page replaces the result;
-  - re-tapping the Add tab starts it over from `/native/tab/add` (iOS `MspTabBarController`, Android the reselect
-    listener in `MainActivity`); other tabs pop to their root as before.
+  - the form opened inside the Add tab (the recap's "Add new time") goes back to the tab's root form, loaded fresh (a
+    form for one puzzle goes on top of it) - no form → result → form stack; elsewhere a form opened from a result page
+    replaces the result;
+  - re-tapping the Add tab goes back to its root form and loads it fresh, also when it already shows it (iOS
+    `MspTabBarController`: `clearAll`; Android the reselect listener in `MainActivity`); other tabs pop to their root
+    as before. Never a replace of the visible tab's root and never `Navigator.reset()` there: in Hotwire Android 1.4.1
+    both leave the visible tab blank (seen on the emulator).
   The add form and its handlers are unchanged. Shells without the properties (1.0.0) push the recap over the form, as
   before.
 
@@ -232,8 +235,7 @@ outside the repo):
   not told apart); More → Export data → CSV → **Safari opens with the download of the signed-in player's export**
   (one-time ticket)
 - a real save from the form pushed off a puzzle page → the recap **replaces the form**, Back → the puzzle page (with
-  the new time). From the Add tab itself the recap becomes the tab's screen (not walked; a re-tap of Add then shows the
-  recap, its "Add new time" opens a fresh form)
+  the new time)
 - Send feedback (signed in) → the bottom-sheet modal; the textarea focused stays above the keyboard
 
 **Android emulator** (Pixel, API 36, Debug build against the same server, 2026-12-02):
@@ -245,6 +247,11 @@ outside the repo):
 - share profile → the system share sheet ("Sharing link")
 - Export data → Download CSV → **Chrome opens the one-time ticket URL and downloads**
 - the server unreachable at a cold start → "No connection" + "Try again"; back online, Try again loads the page
+- the add flow (after the review, Jan's call): a save from a form pushed off a puzzle page → the recap replaces the
+  form, Back → the puzzle page; a save from the Add tab's root form → the recap is pushed (the root stays the form);
+  its "Add new time" → the root form again (no Back); something typed into it, then a re-tap of Add → the form loads
+  fresh, the typed text gone
+- the top bar: variants 1, 2 and 3 on Home and Puzzles
 
 Not verified on a device yet: a real iPhone / Android phone; the `confirm()` texts in `ja`; one camera prompt for the
 scanner and the video option of a photo field (iOS); the live entry page's open-in-browser button (PHP-tested);

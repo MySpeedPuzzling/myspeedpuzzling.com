@@ -42,8 +42,13 @@ class AddFlowRouteDecisionHandler : Router.RouteDecisionHandler {
             atRoot = navigator.isAtStartDestination(),
             topIsResult = topIsResult
         )) {
+            // Back to the tab's root form - its restore visit loads it fresh; a form for one puzzle goes on top of it.
+            // (A replace of the visible tab's root leaves it blank in Hotwire Android 1.4.1, so never that.)
             AddFlow.Move.NEW_ROOT -> navigator.clearAll {
-                navigator.route(proposal.location, VisitOptions(action = VisitAction.REPLACE))
+                if (AddFlow.isForOnePuzzle(proposal.location)) {
+                    AddFlow.bypass(proposal.location)
+                    navigator.route(proposal.location, proposal.options)
+                }
             }
             AddFlow.Move.REPLACE -> navigator.route(proposal.location, VisitOptions(action = VisitAction.REPLACE))
             AddFlow.Move.PUSH -> {
@@ -65,6 +70,12 @@ object AddFlow {
     private var bypassLocation: String? = null
 
     fun isAddTab(startLocation: String) = startLocation.trimEnd('/').endsWith("/native/tab/add")
+
+    private val uuid = Regex("[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}")
+
+    /** The add form for one puzzle (`/en/puzzle-add/{puzzleId}`), not the tab's own blank form. */
+    fun isForOnePuzzle(location: String) =
+        uuid.matches(location.substringBefore('?').substringBefore('#').trimEnd('/').substringAfterLast('/'))
 
     fun decide(isAddForm: Boolean, isAddTab: Boolean, atRoot: Boolean, topIsResult: Boolean): Move = when {
         isAddForm && isAddTab -> Move.NEW_ROOT
@@ -88,7 +99,16 @@ object AddFlow {
     }
 }
 
-/** Re-tapping the Add tab starts it over from its start URL (a fresh form); other tabs pop to their root as before. */
+/**
+ * Re-tapping the Add tab starts it over: back to its root form, loaded fresh (Hotwire's `reset()` leaves the visible tab
+ * blank in 1.4.1); other tabs pop to their root as before.
+ */
 fun Navigator.reselect(startLocation: String) {
-    if (AddFlow.isAddTab(startLocation)) reset() else clearAll()
+    if (AddFlow.isAddTab(startLocation) && isAtStartDestination()) {
+        // Already on the root form: load it again, whatever was typed
+        currentDestination?.refresh(displayProgress = true)
+    } else {
+        // Pop to the root form; its restore visit loads it fresh (no snapshot cache)
+        clearAll()
+    }
 }

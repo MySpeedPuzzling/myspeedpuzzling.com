@@ -26,14 +26,23 @@ Every message the web sends carries `metadata.url` (the bridge library adds it).
 | Component | Web controller | Event (web → native) | Data | Reply (native → web) |
 |---|---|---|---|---|
 | `auth-state` | `native_auth_state_controller.js` (in `base.html.twig`) | `connect` | `{signedIn: bool}` | none |
+| `button` | `native_nav_buttons_controller.js` (`native/_nav_buttons.html.twig`, every page) | `connect` | `{buttons: [{id, title, side: left\|right, iosImage: SF Symbol\|null, androidImage: name\|null}]}` (an empty list clears the bar) | `connect` → `{id}` of the tapped button |
+| `system-browser` | none (its presence is the signal) | - | - | - |
+| `share` | `native_bridge.js` `sendToNative()` (share_link / share_image controllers) | `share` | `{url?, title?, imageUrl?}` - `imageUrl` a path of this site | none |
 
 ### Path-configuration properties
 
-`context` (`default` / `modal`), `presentation` (`replace_root`), `pull_to_refresh_enabled`, Android `uri`.
+`context` (`default` / `modal`), `presentation` (`replace_root`, `replace`), `pull_to_refresh_enabled`, Android
+`uri`, `open_externally` (`true`: the shell opens the URL in the system browser - WP13).
 
 ### Endpoints
 
-`/native/tab/{home,puzzles,add,community,profile}`, `/native/path-configuration/{ios,android}_v1.json`.
+`/native/tab/{home,puzzles,add,community,profile}`, `/native/path-configuration/{ios,android}_v1.json`,
+`/native/{locale}/more`, `POST /native/visit-error`, `POST /native/browser-ticket` (+ `X-MSP-Native: 1`),
+`/native/browser/t/{ticket}`, `/native/browser/open?to=`.
+
+Android icon names the `button` component knows (`NavButtons.icons`): `search`, `notifications`,
+`notifications_unread`, `scan`, `messages`, `messages_unread`, `share`, `more` - any other name shows the title.
 
 ## WP14 - Tab reset, freshness, old versions
 
@@ -102,3 +111,23 @@ from the event's own request headers - never kept between requests).
 - **App-only CSS** (`assets/styles/_native-app.scss`, under `html.native-app`, which the server now renders for app
   user agents): no tap flash, `:active` feedback, no selection / callout on buttons, tabs and menus (never on
   content), Bootstrap modals as bottom sheets on a phone.
+
+## WP11 - Native bar buttons and the More page
+
+- **No web header** for a shell that advertises `button` (`base.html.twig`: `native_chrome`); `--header-height` is 0
+  there. A shell without it (TestFlight 1.0.0) keeps the slim web header and its menu (`native/_menu_items.html.twig`).
+- **Bar buttons** per tab root (Jan's decision, V1-PLAN §7 #11; `templates/native/_nav_buttons.html.twig`): Home (hub,
+  guest welcome, signed-out page) = search (opens the site's search bar) + notifications (signed in; `bell.badge` /
+  `notifications_unread` when unread); Puzzles = scan (Multiscan); Community = messages (signed in; filled when unread);
+  Profile (own profile, the guest gate) = share profile (signed in) + More. The server decides the buttons and their
+  icons, so they change without a release. Each button clicks the page's own element (`native_nav_buttons_controller.js`).
+  iOS `NavButtonComponent.swift` (bar button items, Back kept, the modal's Done kept), Android `NavButtonComponent.kt`
+  (toolbar actions, all on the right, bundled icons).
+- **More page** `/native/{locale}/more` (`NativeMoreController`, `native/more.html.twig`): your account (statistics,
+  insights, calendar, favourites, achievements, XP, pairs and teams, collections, my data, import, export, membership
+  status for a member, edit profile, **delete account** - two taps from the Profile tab, Apple 5.1.1(v)), moderation
+  queues (moderators; admin tools stay on the website), explore (events, marketplace, ladder, stopwatch, scan,
+  compare, picker, partner finder, latest times, artists, badges, brands, improvements, guides, FAQ, …), help and
+  about (feedback, support, privacy policy, terms, data deletion, Instagram, GitHub), language, sign out, app version.
+  `NativeMorePageTest` fails when a link of the web header, footer or the old app menu is neither on it nor listed
+  with a reason. No purchase path (D5).

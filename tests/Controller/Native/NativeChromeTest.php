@@ -97,4 +97,55 @@ final class NativeChromeTest extends WebTestCase
             }
         }
     }
+    public function testAShellWithNativeButtonsGetsNoWebHeader(): void
+    {
+        $browser = self::createClient();
+
+        $web = $browser->request('GET', '/en/faq', server: ['HTTP_USER_AGENT' => self::WEB]);
+        self::assertCount(1, $web->filter('header.sticky-top'), 'control: the web header');
+        self::assertCount(0, $web->filter('[data-testid="native-nav-buttons"]'));
+        self::assertNull($web->filter('html')->attr('class'), 'the web has no app class');
+
+        $old = $browser->request('GET', '/en/faq', server: ['HTTP_USER_AGENT' => self::IOS_1_0_0]);
+        self::assertCount(1, $old->filter('header.sticky-top'), 'an older shell keeps the slim header');
+        self::assertCount(0, $old->filter('[data-testid="native-nav-buttons"]'));
+
+        foreach ([self::ios('button'), self::android('button')] as $userAgent) {
+            $app = $browser->request('GET', '/en/faq', server: ['HTTP_USER_AGENT' => $userAgent]);
+            self::assertCount(0, $app->filter('header'));
+            // A page without buttons still sends its (empty) list
+            self::assertCount(1, $app->filter('[data-testid="native-nav-buttons"]'));
+            self::assertCount(0, $app->filter('[data-native-nav-buttons-target="button"]'));
+        }
+    }
+
+    public function testTheTabRootsHaveTheirButtons(): void
+    {
+        $browser = self::createClient();
+        $app = ['HTTP_USER_AGENT' => self::ios('button')];
+
+        self::assertSame(['search'], $this->buttons($browser->request('GET', '/native/en/welcome', server: $app)));
+        self::assertSame(['scan'], $this->buttons($browser->request('GET', '/en/puzzle', server: $app)));
+        self::assertSame([], $this->buttons($browser->request('GET', '/en/puzzlers', server: $app)), 'a guest has no messages');
+        self::assertSame(['more'], $this->buttons($browser->request('GET', '/native/en/sign-in/profile', server: $app)));
+
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        self::assertSame(['search', 'notifications'], $this->buttons($browser->request('GET', '/en/hub', server: $app)));
+        self::assertSame(['messages'], $this->buttons($browser->request('GET', '/en/puzzlers', server: $app)));
+        self::assertSame(['share', 'more'], $this->buttons($browser->request('GET', '/en/player-profile/' . PlayerFixture::PLAYER_REGULAR, server: $app)));
+        self::assertSame([], $this->buttons($browser->request('GET', '/en/player-profile/' . PlayerFixture::PLAYER_PRIVATE, server: $app)), 'someone else\'s profile');
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function buttons(\Symfony\Component\DomCrawler\Crawler $crawler): array
+    {
+        self::assertResponseIsSuccessful();
+
+        return array_values(array_map(
+            static fn (\DOMNode $node): string => $node instanceof \DOMElement ? $node->getAttribute('data-id') : '',
+            iterator_to_array($crawler->filter('[data-native-nav-buttons-target="button"]')),
+        ));
+    }
 }

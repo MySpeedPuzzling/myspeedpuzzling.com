@@ -61,6 +61,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
             SocialSignInComponent.self,
             SocialSignInHttpsCapability.self,
             AuthStateComponent.self,
+            NavButtonComponent.self,
         ])
 #if DEBUG
         Hotwire.config.debugLoggingEnabled = true

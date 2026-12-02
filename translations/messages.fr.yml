@@ -16685,3 +16685,14 @@ native_chrome:
         title: "Veuillez mettre à jour l'application"
         text: "Cette version de MySpeedPuzzling est trop ancienne pour continuer à fonctionner. La mise à jour est gratuite et conserve toutes vos données."
         button: "Mettre à jour"
+    more:
+        title: "Plus"
+        account: "Votre compte"
+        moderation: "Modération"
+        explore: "Explorer"
+        about: "Aide et infos"
+        delete_account: "Supprimer le compte"
+        app_version: "version de l'app %version%"
+    buttons:
+        messages: "Messages"
+        share: "Partager le profil"

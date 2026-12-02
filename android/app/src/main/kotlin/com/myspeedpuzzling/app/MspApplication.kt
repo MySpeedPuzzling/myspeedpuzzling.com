@@ -25,7 +25,8 @@ class MspApplication : Application() {
         // the site shows e.g. the social sign-in buttons only to a shell that can run them
         val components = mutableListOf<BridgeComponentFactory<HotwireDestination, BridgeComponent<HotwireDestination>>>(
             BridgeComponentFactory("social-sign-in", ::SocialSignInComponent),
-            BridgeComponentFactory("auth-state", ::AuthStateComponent)
+            BridgeComponentFactory("auth-state", ::AuthStateComponent),
+            BridgeComponentFactory("button", ::NavButtonComponent),
         )
         // Only a shell whose browser has Auth Tab can receive the https callback; the server asks only those for it
         if (NativeSignIn.authTabBrowser(this) != null) {

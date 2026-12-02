@@ -16689,3 +16689,14 @@ native_chrome:
         title: "Bitte aktualisiere die App"
         text: "Diese Version von MySpeedPuzzling ist zu alt, um weiter zu funktionieren. Das Update ist kostenlos und alle deine Daten bleiben erhalten."
         button: "Aktualisieren"
+    more:
+        title: "Mehr"
+        account: "Dein Konto"
+        moderation: "Moderation"
+        explore: "Entdecken"
+        about: "Hilfe und Info"
+        delete_account: "Konto löschen"
+        app_version: "App-Version %version%"
+    buttons:
+        messages: "Nachrichten"
+        share: "Profil teilen"

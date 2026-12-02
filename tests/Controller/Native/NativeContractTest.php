@@ -38,6 +38,7 @@ final class NativeContractTest extends WebTestCase
     public const array BRIDGE_COMPONENTS = [
         'social-sign-in',
         'auth-state',
+        'button',
     ];
 
     public function testEveryTabStartUrlStillAnswers(): void

@@ -16651,3 +16651,14 @@ native_chrome:
         title: "アプリをアップデートしてください"
         text: "このバージョンのMySpeedPuzzlingは古いため、ご利用いただけません。アップデートは無料で、データはすべてそのまま残ります。"
         button: "アップデート"
+    more:
+        title: "その他"
+        account: "アカウント"
+        moderation: "モデレーション"
+        explore: "見つける"
+        about: "ヘルプと情報"
+        delete_account: "アカウントを削除"
+        app_version: "アプリのバージョン %version%"
+    buttons:
+        messages: "メッセージ"
+        share: "プロフィールを共有"

@@ -1,0 +1,41 @@
+{#
+    The native bar buttons of a page (bridge component `button`, native_nav_buttons_controller.js,
+    docs/features/mobile-apps/native-chrome.md; E-native-feel §9, Jan's decision V1-PLAN §7 #11). Rendered on every page
+    for a shell that advertises the component - a page without buttons sends an empty list, so a screen never keeps an
+    older page's buttons. Each button is a hidden link (or a wrapper of the page's own control) that the controller
+    clicks when the native button is tapped; the server picks the icon (unread counts included).
+
+    Tab roots: Home (hub, guest welcome) = search + notifications; Puzzles = scan; Community (players) = messages;
+    Profile (own profile, guest gate) = share + More. Uses currentRoute / routeParams from base.html.twig.
+#}
+{% set nav_route = app.request.attributes.get('_canonical_route') ?? currentRoute %}
+{% set nav_profile = logged_user.profile %}
+<div hidden data-controller="native-nav-buttons" data-testid="native-nav-buttons">
+    {% if nav_route in ['hub', 'native_welcome', 'native_signed_out'] %}
+        <a href="#" data-native-nav-buttons-target="button" data-id="search" data-side="left" data-title="{{ 'menu.search'|trans }}"
+           data-ios-image="magnifyingglass" data-android-image="search" data-action="click->global-search#toggleSearchBar"></a>
+        {% if nav_profile is not null %}
+            {% set nav_unread = get_notifications.countUnreadForPlayer(nav_profile.playerId) %}
+            <a href="{{ path('notifications') }}" data-native-nav-buttons-target="button" data-id="notifications" data-side="right" data-title="{{ 'notifications.title'|trans }}"
+               data-ios-image="{{ nav_unread > 0 ? 'bell.badge' : 'bell' }}" data-android-image="{{ nav_unread > 0 ? 'notifications_unread' : 'notifications' }}"></a>
+        {% endif %}
+    {% elseif nav_route == 'puzzles' %}
+        <a href="{{ path('multiscan') }}" data-native-nav-buttons-target="button" data-id="scan" data-side="right" data-title="{{ 'multiscan.title'|trans }}"
+           data-ios-image="barcode.viewfinder" data-android-image="scan"></a>
+    {% elseif nav_route == 'players' %}
+        {% if nav_profile is not null %}
+            {% set nav_unread_messages = get_conversations.countUnreadForPlayer(nav_profile.playerId) %}
+            <a href="{{ path('conversations_list') }}" data-native-nav-buttons-target="button" data-id="messages" data-side="right" data-title="{{ 'native_chrome.buttons.messages'|trans }}"
+               data-ios-image="{{ nav_unread_messages > 0 ? 'bubble.left.and.bubble.right.fill' : 'bubble.left.and.bubble.right' }}" data-android-image="{{ nav_unread_messages > 0 ? 'messages_unread' : 'messages' }}"></a>
+        {% endif %}
+    {% elseif (nav_route == 'player_profile' and nav_profile is not null and routeParams.playerId|default(null) == nav_profile.playerId) or (nav_route == 'native_sign_in_gate' and routeParams.tab|default(null) == 'profile') %}
+        {% if nav_profile is not null %}
+            <span data-native-nav-buttons-target="button" data-id="share" data-side="left" data-title="{{ 'native_chrome.buttons.share'|trans }}"
+                  data-ios-image="square.and.arrow.up" data-android-image="share">
+                {{- include('player/_share_profile_button.html.twig', {player: nav_profile, class: 'd-none', label: 'native_chrome.buttons.share'|trans}) -}}
+            </span>
+        {% endif %}
+        <a href="{{ path('native_more') }}" data-native-nav-buttons-target="button" data-id="more" data-side="right" data-title="{{ 'native_chrome.more.title'|trans }}"
+           data-ios-image="ellipsis.circle" data-android-image="more"></a>
+    {% endif %}
+</div>

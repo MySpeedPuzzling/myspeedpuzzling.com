@@ -21,8 +21,11 @@ that changes.
 | **[J]** | my judgement; no source states it |
 | **[U]** | unverified: needs a device, a console, the bot-blocker repo, an accountant or a lawyer |
 
-`H-billing-verification.md` (an independent check of F's billing facts) had not landed when this was written. Every
-billing fact below that carries only **[F]** is waiting for it.
+`H-billing-verification.md` (an independent check of F's billing facts, and the billing build spec) existed only as a
+skeleton when this was finished: Jan's decisions and the data model (§0, §10) were written, the verification table,
+the sequence and the trial section were still empty. Every billing fact below that carries only **[F]** is waiting for
+it; "→ H" marks the ones that matter. Where H's data model differs from F's (`membership.store_subscription_id`
+instead of `membership.store`, an account token derived from the player id), H wins.
 
 ## 1. The ten findings that change the plan
 

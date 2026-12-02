@@ -43,6 +43,7 @@ paths:
   - "tests/**/PushNotifications*"
   - "tests/Services/Push/**"
   - "src/Query/GetCommunityPulse.php"
+  - "src/**/*ReviewAccount*"
 ---
 
 # Native apps (iOS + Android, Hotwire Native)
@@ -168,3 +169,9 @@ progress: `STATUS.md` there.
   iOS `ios/MySpeedPuzzlingWidget` (WidgetKit, no App Group), Android `app/.../widget/` (Glance + WorkManager). A tap
   opens the Community tab on the live feed (`/native/widget/open` → `recent_activity`; iOS `WidgetLink` →
   `openIncoming`, Android `openWidget` → `routeWhenTabSettled`).
+- **Store review demo accounts** (releasing.md "Store review demo accounts"): `myspeedpuzzling:review-account:create`
+  reads JSON from stdin (password as an argon2id hash only - never typed into a form, never printed) →
+  `CreateReviewAccount`: verified account + player, private + `ranking_opted_out`, every switchable e-mail off, refuses a
+  registered e-mail or taken code; membership via nested `GrantMembership` - `"lifetime"` (2199, never 2099), a past date
+  = ended (no trial, the page offers the subscription; `NotifyWhenMembershipStarted` skips an already-ended grant), null =
+  none. Push stays at its defaults (no `PushSettings` row; a phone must opt in anyway). Four accounts: lifetime, expired, new, Play pre-launch robot. Credentials only in Jan's `~/Documents/myspeedpuzzling/`

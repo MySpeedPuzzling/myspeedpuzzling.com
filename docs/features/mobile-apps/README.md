@@ -71,7 +71,8 @@ unchanged):
 - [ ] Report + block on every user-generated content surface (1.2): profiles, results/photos, chat, marketplace, comments
   - 2026-12-02: report on profiles, result comments and listings + admin queue and e-mail ([../content-reports.md](../content-reports.md));
     finish photos are owner-only. Open: ratings, an admin action that clears an avatar / bio / comment
-- [ ] Demo account + Notes for Review (multiplatform membership explained, no purchase in app)
+- [ ] Demo account + Notes for Review (multiplatform membership explained, no purchase in app) - the four review
+  accounts: [releasing.md "Store review demo accounts"](releasing.md#store-review-demo-accounts)
 - [ ] Apple account type (Individual vs Organization) confirmed; EU trader status in both stores
 - [ ] Privacy nutrition labels / Play data safety, privacy policy URL, age rating, export compliance (`ITSAppUsesNonExemptEncryption = NO`)
   - 2026-12-02: support page `/en/contact`, privacy/terms/support reachable in the apps, GA off in the apps,

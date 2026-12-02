@@ -97,6 +97,65 @@ Group attached to it).
 **Production release**: Play Console → Production → Create release from a tested bundle (promote), rollout percentage
 (start at 20-50 %, then 100 %).
 
+## Store review demo accounts
+
+Apple and Google sign in with accounts of their own. Four of them, one per state the reviewers check:
+
+| E-mail | Name | Code | `membershipEndsAt` | For |
+|---|---|---|---|---|
+| `app-review@myspeedpuzzling.com` | App Review | `appreview` | `"lifetime"` | Apple and Google reviewers checking every feature |
+| `app-review-expired@myspeedpuzzling.com` | App Review (expired) | `appreview2` | `"2025-01-31"` (any past date) | a membership that has **ended** - Apple tests the purchase flow from an expired subscription |
+| `app-review-new@myspeedpuzzling.com` | App Review (new) | `appreview3` | `null` | **never a member** - the free-trial eligibility path |
+| `play-review@myspeedpuzzling.com` | Play Review | `playreview` | `"lifetime"` | Google's pre-launch report robot (Firebase Test Lab), which needs a sign-in too |
+
+**What `myspeedpuzzling:review-account:create` makes** (`CreateReviewAccount`): a native account with the given password
+hash, e-mail verified, and its player (locale, country). It refuses an e-mail registered already and a code taken
+already - nothing is created then. Kept out of public places:
+
+- **private profile** - masked in every list for everybody (`PrivateProfileAccess`), never on a global ranking (MSP
+  Rating ladder, XP / karma / Achievement Points lists, who earned an achievement);
+- **ranking opt-out** (`ranking_opted_out`) - off the MSP Rating ladder even if made public later;
+- **no e-mail that a switch turns off** - newsletter, digest and "we miss you" (`content_digest_frequency = off`), chat
+  notifications, result / feature request / partner / borrow / listing / import e-mails. Sign-in links and password
+  resets still arrive.
+
+The membership is an ordinary grant (`GrantMembership`, no Stripe): `"lifetime"` (or any year 2199+) = the lifetime
+grant the pages show as "Lifetime membership" - **not** `2099-12-31`, which would read "member until 2099"; a past date
+= a membership row that has ended: not a member, no free trial, the membership page offers the subscription
+(`ReviewAccountMembershipPageTest`); `null` = no row, the free trial is offered. A lifetime grant sends the "membership
+granted" e-mail; a grant that has ended already sends nothing.
+
+**Before creating them**: the four addresses must receive mail (aliases on myspeedpuzzling.com). A hard bounce puts
+the address on the suppression list and the account then shows the "we can't deliver your e-mails" banner to the
+reviewer.
+
+**Create one** (repeat per account; production = `/srv/myspeedpuzzling`, sandbox = `/srv/msp-sandbox`):
+
+```sh
+umask 077; D=~/Documents/myspeedpuzzling; mkdir -p "$D"
+# 1. A new password, straight into a file - never typed, never in shell history
+openssl rand -base64 18 > "$D/app-review.password"
+# 2. The hash - the password goes in on stdin, never as an argument (any running dev stack's web container)
+HASH=$(docker compose exec -T web php bin/console security:hash-password < "$D/app-review.password" | grep -o '\$argon2id\$[^ ]*')
+# 3. The JSON, as a file
+jq -n --arg hash "$HASH" '{email: "app-review@myspeedpuzzling.com", name: "App Review", code: "appreview",
+  passwordHash: $hash, locale: "en", country: null, membershipEndsAt: "lifetime"}' > "$D/app-review.json"
+# 4. Onto the box as a file, run from the file (a heredoc into `exec -T` gets truncated), then remove it
+ssh -o IdentitiesOnly=yes -i ~/.ssh/id_rsa root@lily.srv.thedevs.cz 'cat > /root/review-account.json' < "$D/app-review.json"
+ssh -o IdentitiesOnly=yes -i ~/.ssh/id_rsa root@lily.srv.thedevs.cz 'cd /srv/myspeedpuzzling && docker compose exec -T web php bin/console myspeedpuzzling:review-account:create < /root/review-account.json; shred -u /root/review-account.json'
+rm "$D/app-review.json"
+```
+
+It prints the player id and code (never the hash). **Credentials live only in `~/Documents/myspeedpuzzling/`** on
+Jan's Mac (the password files) and in the store consoles - never in git, this repository is public. Then enter them:
+App Store Connect → the version → App Review Information → Sign-in required; Play Console → App content → App access
+(instructions + credentials), and the pre-launch report's sign-in credentials for `play-review@`.
+
+**On the sandbox** every player becomes a member at the first sign-in (`GrantSandboxMembership`) unless a membership
+row exists: the expired account stays expired there, the "new" one turns member at its first sign-in.
+
+**Changing a password**: delete the account (`myspeedpuzzling:player:delete <email> --force`) and create it again.
+
 ## After a release
 
 - Watch the store consoles (crashes: Play vitals, Xcode Organizer) and Sentry for the `MySpeedPuzzling iOS/Android`

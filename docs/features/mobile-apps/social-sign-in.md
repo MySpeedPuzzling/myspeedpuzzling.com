@@ -111,8 +111,10 @@ Twig `native_bridge_component()`). A shell without it keeps the stop-gap: no soc
 - **Android** (`SocialSignInComponent.kt`, `NativeSignIn.kt`, `MainActivity`): Auth Tab (`androidx.browser` 1.9
   `AuthTabIntent`, Chrome 137+) - the result returns to the launching activity only, so no other app can catch the
   redirect. Older browsers fall back to a Custom Tab; then the redirect arrives through an intent filter on `MainActivity`
-  (`com.myspeedpuzzling.app:/native-auth`) and is accepted only while a sign-in is pending. The launcher is registered in
-  `MainActivity.onCreate` (Activity Result API rule).
+  (`com.myspeedpuzzling.app:/native-auth`) and is accepted only while a sign-in is pending. The launcher is registered when
+  `MainActivity` is constructed (Activity Result API rule), and `MainActivity` is `singleTask`: a `singleInstance`
+  activity gets no activity results (the tab runs in another task, the result is an instant cancel), and the Auth Tab
+  answers only through that result. "Cancelled" is decided when the activity is back in front with nothing delivered.
 - Both reply `{token}` / `{error, provider}` / `{cancelled: true}` to the web component; the web side does the rest.
 
 ## Threat model

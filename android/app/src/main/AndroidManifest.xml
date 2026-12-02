@@ -125,5 +125,18 @@
         <meta-data
             android:name="google_analytics_adid_collection_enabled"
             android:value="false" />
+
+        <!-- The home-screen widget (docs/features/mobile-apps/widget.md) -->
+        <receiver
+            android:name=".widget.CommunityWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/community_widget_info" />
+        </receiver>
     </application>
 </manifest>

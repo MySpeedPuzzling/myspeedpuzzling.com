@@ -32,6 +32,8 @@ targets:
       - path: MySpeedPuzzling
     dependencies:
       - package: HotwireNative
+      # The home-screen widget, embedded in the app (docs/features/mobile-apps/widget.md)
+      - target: MySpeedPuzzlingWidget
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.myspeedpuzzling.app
@@ -73,6 +75,27 @@ targets:
         GENERATE_INFOPLIST_FILE: YES
         TEST_HOST: $(BUILT_PRODUCTS_DIR)/MySpeedPuzzling.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/MySpeedPuzzling
         BUNDLE_LOADER: $(TEST_HOST)
+  # The home-screen widget (docs/features/mobile-apps/widget.md): fetches the public community snapshot itself, so no
+  # App Group and no entitlements - automatic signing registers its App ID like the app's
+  MySpeedPuzzlingWidget:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: MySpeedPuzzlingWidget
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.myspeedpuzzling.app.widget
+        CODE_SIGN_STYLE: Automatic
+        GENERATE_INFOPLIST_FILE: NO
+        # Kept by hand and preprocessed like the app's (NSAllowsLocalNetworking in Debug only)
+        INFOPLIST_FILE: MySpeedPuzzlingWidget/Info.plist
+        INFOPLIST_PREPROCESS: YES
+        SKIP_INSTALL: YES
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: ""
+        ASSETCATALOG_COMPILER_WIDGET_BACKGROUND_COLOR_NAME: ""
+      configs:
+        Debug:
+          INFOPLIST_PREPROCESSOR_DEFINITIONS: MSP_ALLOWS_LOCAL_NETWORKING=1
   MySpeedPuzzlingUITests:
     type: bundle.ui-testing
     platform: iOS

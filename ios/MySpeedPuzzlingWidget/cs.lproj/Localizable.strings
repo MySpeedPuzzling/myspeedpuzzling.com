@@ -1,0 +1,15 @@
+/* The home-screen widget (docs/features/mobile-apps/widget.md) - all 6 locales together */
+"widget.name" = "Komunita dnes";
+"widget.description" = "Co komunita speed puzzlerů složila za posledních 24 hodin.";
+"widget.last24h" = "Posledních 24 hodin";
+"widget.solved" = "složených puzzlí";
+"widget.puzzlers" = "puzzlerů";
+"widget.pieces" = "dílků";
+"widget.fastest" = "Nejrychlejší dnes";
+"widget.fastest_pieces %lld" = "%lld dílků";
+"widget.latest" = "Právě složeno";
+"widget.quiet" = "Zatím klid – přidej první složení dne!";
+"widget.unavailable" = "Bez připojení – čísla se vrátí sama.";
+"widget.all_time %@" = "Na MySpeedPuzzling složeno už %@ puzzlí";
+"widget.most_solved" = "Dnes nejskládanější";
+"widget.solved_times %lld" = "%lld× složeno";

@@ -38,10 +38,17 @@ extension SceneController: UIWindowSceneDelegate {
         if let shortcutItem = connectionOptions.shortcutItem {
             open(shortcutItem: shortcutItem)
         }
+        // Launched by a tap on the home-screen widget (WidgetLink.swift)
+        WidgetLink.open(connectionOptions.urlContexts, in: tabBarController)
     }
 
     func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {
         open(userActivity: userActivity)
+    }
+
+    /// A tap on the home-screen widget while the app runs (WidgetLink.swift)
+    func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {
+        WidgetLink.open(URLContexts, in: tabBarController)
     }
 
     func windowScene(_ windowScene: UIWindowScene, performActionFor shortcutItem: UIApplicationShortcutItem, completionHandler: @escaping (Bool) -> Void) {

@@ -152,6 +152,7 @@ final class TrackerlessTimeQueryCoverageTest extends TestCase
         'Query/GetSolvingTimePrediction.php' => 'A given time\'s tracker - none on an imported result nobody has claimed, then no prediction (resultForTime()).',
         'Query/GetSolvingTimesLookup.php' => self::OWN,
         'Query/GetStatistics.php' => self::COUNTS,
+        'Query/GetCommunityPulse.php' => 'The apps\' home-screen widget (docs/features/mobile-apps/widget.md): the numbers count every result of the last 24 hours except imports (`created_via`), the named rows inner-join the tracker and read solo results only - a result nobody has claimed is never named.',
         'Query/GetStopwatchMilestones.php' => self::PER_PLAYER,
         'Query/GetStoredFileReferences.php' => self::WRITE,
         'Query/GetSuggestedPlayers.php' => self::OWN,

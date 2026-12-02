@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The home-screen widget (docs/features/mobile-apps/widget.md) - all 6 locales together -->
+<resources>
+    <string name="widget_name">La comunidad hoy</string>
+    <string name="widget_description">Lo que la comunidad de speed puzzling resolvió en las últimas 24 horas.</string>
+    <string name="widget_last24h">Últimas 24 horas</string>
+    <string name="widget_solved">puzzles resueltos</string>
+    <string name="widget_puzzlers">puzzleros</string>
+    <string name="widget_pieces">piezas</string>
+    <string name="widget_fastest">Más rápido hoy</string>
+    <string name="widget_pieces_count">%1$d piezas</string>
+    <string name="widget_latest">Recién resueltos</string>
+    <string name="widget_quiet">Todo tranquilo – ¡añade el primero del día!</string>
+    <string name="widget_unavailable">Sin conexión: las cifras volverán solas.</string>
+    <string name="widget_all_time">%1$s puzzles resueltos en MySpeedPuzzling</string>
+    <string name="widget_most_solved">El más resuelto hoy</string>
+    <string name="widget_solved_times">%1$d× resuelto</string>
+</resources>

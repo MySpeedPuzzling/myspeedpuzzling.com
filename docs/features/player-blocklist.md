@@ -56,6 +56,10 @@ request-scoped (`ResetInterface`), resolved lazily from the security token:
   query budgets in `tests/Controller/Api` include it.
 
 - **No viewer → nothing hidden**: guests, cron, async consumers.
+- **The apps' home-screen widget is the one exception** (`/native/widget/community_v1.json`,
+  `docs/features/mobile-apps/widget.md`): it is a shared snapshot without a viewer, yet it names nobody whom
+  anybody blocked (self or admin), for everybody. Its known costs: one block takes a player out of every widget,
+  and a blocked player watching the public JSON could notice.
 - **`/admin` and `/internal-api` → nothing hidden**: moderation sees everyone.
 
 ### Performance contract

@@ -112,6 +112,39 @@ final class BlocklistCanaryTest extends WebTestCase
     }
 
     /**
+     * The apps' home-screen widget (docs/features/mobile-apps/widget.md) is one anonymous snapshot for everybody - it
+     * cannot hide a player from one viewer only, so a player anybody blocked is named for nobody: not for the blocker,
+     * not for a bystander, not for a guest. John's solve beside it proves the widget names players at all.
+     */
+    public function testTheWidgetNamesABlockedPlayerForNobody(): void
+    {
+        $browser = self::createClient();
+        $connection = self::getContainer()->get(Connection::class);
+        $connection->executeStatement(
+            "INSERT INTO user_block (id, blocker_id, blocked_id, blocked_at, source) VALUES (:id, :blocker, :blocked, " . TestClock::SQL_NOW . ", 'self')",
+            ['id' => Uuid::uuid7()->toString(), 'blocker' => self::BLOCKER, 'blocked' => self::BLOCKED],
+        );
+        foreach ([[PlayerFixture::PLAYER_REGULAR, 2200], [self::BLOCKED, 1500]] as [$playerId, $seconds]) {
+            $connection->executeStatement(
+                "INSERT INTO puzzle_solving_time (id, player_id, puzzle_id, seconds_to_solve, tracked_at, finished_at, verified, first_attempt, puzzling_type, puzzlers_count)
+                 VALUES (:id, :player, :puzzle, :seconds, " . TestClock::SQL_NOW . " - INTERVAL '10 minutes', " . TestClock::SQL_NOW . " - INTERVAL '10 minutes', true, false, 'solo', 1)",
+                ['id' => Uuid::uuid7()->toString(), 'player' => $playerId, 'puzzle' => PuzzleFixture::PUZZLE_500_02, 'seconds' => $seconds],
+            );
+        }
+
+        foreach ([null, self::BYSTANDER, self::BLOCKER] as $viewer) {
+            if ($viewer !== null) {
+                TestingLogin::asPlayer($browser, $viewer);
+            }
+            $browser->request('GET', '/native/widget/community_v1.json');
+            self::assertResponseIsSuccessful();
+            $content = (string) $browser->getResponse()->getContent();
+            self::assertStringContainsString(PlayerFixture::PLAYER_REGULAR_NAME, $content, 'No canary: the widget names nobody.');
+            self::assertStringNotContainsString(self::BLOCKED_NAME, $content, 'The widget names a player somebody blocked.');
+        }
+    }
+
+    /**
      * Artist pages (docs/features/artists/README.md "P6"): "On MySpeedPuzzling:" names the page's maintainers - the
      * blocked one is gone for the blocker.
      */

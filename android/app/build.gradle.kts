@@ -5,6 +5,7 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
+    id("org.jetbrains.kotlin.plugin.compose")
 }
 
 // Which site the app shows. Debug: the local Docker stack through `adb reverse tcp:8080 tcp:8080`
@@ -94,6 +95,8 @@ android {
 
     buildFeatures {
         buildConfig = true
+        // The Glance home-screen widget (docs/features/mobile-apps/widget.md)
+        compose = true
     }
 
     compileOptions {
@@ -118,6 +121,12 @@ kotlin {
     }
 }
 
+// Compose (pulled in by Glance) still names kotlin-stdlib-common, which ends at Kotlin 1.9 - its classes are in
+// kotlin-stdlib since then; without the exclusion a clean cache cannot resolve kotlin-stdlib-common:2.3.0
+configurations.configureEach {
+    exclude(group = "org.jetbrains.kotlin", module = "kotlin-stdlib-common")
+}
+
 dependencies {
     implementation("dev.hotwire:core:1.4.1")
     implementation("dev.hotwire:navigation-fragments:1.4.1")
@@ -129,10 +138,16 @@ dependencies {
     implementation(platform("com.google.firebase:firebase-bom:34.0.0"))
     implementation("com.google.firebase:firebase-messaging")
 
+    // The home-screen widget and its 30-minute refresh (docs/features/mobile-apps/widget.md)
+    implementation("androidx.glance:glance-appwidget:1.2.0")
+    implementation("androidx.work:work-runtime-ktx:2.12.0")
+
     implementation("com.google.android.material:material:1.12.0")
     implementation("androidx.constraintlayout:constraintlayout:2.2.1")
 
     testImplementation("junit:junit:4.13.2")
+    // The real org.json for JVM tests (android.jar's is a stub)
+    testImplementation("org.json:json:20250517")
     androidTestImplementation("androidx.test.ext:junit:1.2.1")
     androidTestImplementation("androidx.test:runner:1.6.2")
     androidTestImplementation("androidx.test.espresso:espresso-core:3.6.1")

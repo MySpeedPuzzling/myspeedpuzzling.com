@@ -49,9 +49,13 @@ final class NativeAuthSentryScrubberTest extends TestCase
         }
 
         // What helps to debug stays
-        self::assertSame('google', $request['data']['provider'] ?? null);
-        self::assertSame('/en/marketplace', $request['data']['return'] ?? null);
-        self::assertSame('en', $request['cookies']['msp_locale'] ?? null);
+        $data = $request['data'] ?? null;
+        $cookies = $request['cookies'] ?? null;
+        self::assertIsArray($data);
+        self::assertIsArray($cookies);
+        self::assertSame('google', $data['provider'] ?? null);
+        self::assertSame('/en/marketplace', $data['return'] ?? null);
+        self::assertSame('en', $cookies['msp_locale'] ?? null);
         self::assertSame('https://myspeedpuzzling.com/native/auth/complete?' . NativeAuthSentryScrubber::WITHHELD, $request['url']);
     }
 
@@ -83,7 +87,9 @@ final class NativeAuthSentryScrubberTest extends TestCase
 
         $request = (new NativeAuthSentryScrubber())->scrub($event)->getRequest();
 
-        self::assertSame(NativeAuthSentryScrubber::WITHHELD, $request['cookies']['msp_native_auth'] ?? null);
+        $cookies = $request['cookies'] ?? null;
+        self::assertIsArray($cookies);
+        self::assertSame(NativeAuthSentryScrubber::WITHHELD, $cookies['msp_native_auth'] ?? null);
         // Other pages keep their own URL and body
         self::assertSame('https://myspeedpuzzling.com/en/marketplace?page=2', $request['url']);
         self::assertSame(['token' => 'not-ours'], $request['data']);

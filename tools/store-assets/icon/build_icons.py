@@ -1,23 +1,30 @@
 #!/usr/bin/env python3
-"""App icon candidates for MySpeedPuzzling (iOS + Android + Play) - deterministic SVG, rasterised with rsvg-convert.
+"""App icon candidates for MySpeedPuzzling: the EXACT website logo (public/img/speedpuzzling-logo.svg, unchanged:
+shapes, colours, gradient, navy outlines, speed dashes) on different grounds with different gloss treatments.
+
+Owner rule (Jan, 2026-12-02): the logo is the key and must stay - no redrawing, simplifying or recolouring. The logo
+SVG is embedded as an <image> (vector, rendered by librsvg) - only the ground and the gloss around/over it vary.
 
     PY=tools/store-assets/.venv/bin/python
-    $PY -B tools/store-assets/icon/build_icons.py --out ../store-lab/icons           # every candidate into a lab folder
-    $PY -B tools/store-assets/icon/build_icons.py --out ../store-lab/icons coral     # one candidate
-    $PY -B tools/store-assets/icon/build_icons.py --install coral                    # write the chosen one into the apps
+    $PY -B tools/store-assets/icon/build_icons.py --out ../store-lab/icons2           # every candidate
+    $PY -B tools/store-assets/icon/build_icons.py --out ../store-lab/icons2 coral     # one
+    $PY -B tools/store-assets/icon/build_icons.py --install coral                      # the chosen one into the apps
 
-Per candidate it writes:
-  ios-1024.png          App Store / asset catalog "Any" icon, 1024x1024, no alpha (App Store Connect rejects alpha)
-  ios-dark-1024.png     iOS 18+ dark appearance: the mark on transparency (the system supplies the dark backdrop)
-  ios-tinted-1024.png   iOS 18+ tinted appearance: a grayscale glyph on transparency
-  play-512.png          Google Play listing icon, 512x512 32-bit PNG (opaque), full-bleed (Play rounds the corners)
-  android/ic_launcher_{background,foreground,monochrome}.png   adaptive icon layers, 108 dp at xxxhdpi (432 px);
-                        the mark fits the 66 dp safe circle, monochrome = Android 13+ themed icon
-  *.svg                 the sources
+Per candidate:
+  ios-1024.png          App Store / asset catalog "Any": 1024, RGB, no alpha
+  ios-dark-1024.png     iOS 18+ dark appearance: the same logo, only the ground darkened (opaque)
+  ios-tinted-1024.png   iOS 18+ tinted appearance: the logo in grayscale on transparency. The system turns it into
+                        luminance x the user's tint colour on its own dark ground - light fills carry the tint, the navy
+                        outlines go near black.
+  play-512.png          Google Play listing icon 512, 32-bit PNG, opaque, full-bleed (Play rounds the corners)
+  android/ic_launcher_background.png  ground (+ ground-only gloss), 108 dp at xxxhdpi = 432 px
+  android/ic_launcher_foreground.png  the logo (+ gloss on it), inside the 66 dp safe circle
+  android/ic_launcher_monochrome.png  Android 13+ themed icon: the logo's own navy line art only (the one place a
+                                      single-colour version is unavoidable)
+  *.svg                 sources (they reference logo.svg / logo-outline.svg copied next to them)
 
---install writes ios/MySpeedPuzzling/Assets.xcassets/AppIcon.appiconset (+ Contents.json with dark/tinted),
-android/app/src/main/res/mipmap-*/ (layers per density + a legacy ic_launcher.png), mipmap-anydpi-v26/*.xml, and
-points android:roundIcon at @mipmap/ic_launcher_round. The Play icon goes to tools/store-assets/out/.
+--install writes the iOS asset catalog (Any + Dark + Tinted), the Android adaptive icon per density
+(+ legacy ic_launcher/_round PNGs, mipmap-anydpi-v26 XML, roundIcon in the manifest) and out/play-icon-512.png.
 """
 
 from __future__ import annotations
@@ -31,256 +38,273 @@ import subprocess
 import sys
 from pathlib import Path
 
-sys.dont_write_bytecode = True
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+import numpy as np
+from PIL import Image
 
-from mark import Mark, PieceWatch, extent_radius, path_d  # noqa: E402
-from shapely.ops import unary_union  # noqa: E402
+sys.dont_write_bytecode = True
 
 # STORE_ASSETS_ROOT: a scratch copy of the repo layout, to dry-run --install without touching the apps
 ROOT = Path(os.environ.get("STORE_ASSETS_ROOT") or Path(__file__).resolve().parents[3])
+LOGO = Path(__file__).resolve().parents[3] / "public/img/speedpuzzling-logo.svg"
 
 NAVY = "#2C3679"
 CORAL = "#FE696A"
+LOGO_ASPECT = 6739.65 / 7624.51  # height / width of the logo's viewBox
 
-# The logo's prism: coral-pink -> sky/teal -> violet (public/img/speedpuzzling-logo.svg)
-PRISM_STOPS = [(0.0, "#FF6B86"), (0.48, "#62B8F0"), (1.0, "#7A45E6")]
+# Optical centre of the logo, as a fraction of its box: the speed dashes make the left side long but light, so the
+# visual centre is the alpha-weighted centroid (measured: x 0.552, y 0.514), not the bounding box centre.
+OPT_CX, OPT_CY = 0.552, 0.505
+# The stopwatch glass (dial face) inside the logo box: centre + radius as fractions of the logo width.
+DIAL_CX, DIAL_CY, DIAL_R = 0.556, 0.508 * LOGO_ASPECT, 0.222
 
 
-def grad(gid, stops, x1=0, y1=0, x2=1, y2=1):
+def logo_outline_svg(dst: Path):
+    """The logo's navy line art only (class fil2), everything else invisible - for the monochrome layers."""
+    s = LOGO.read_text()
+    s = re.sub(r"(\.fil(?!2\b)\d+ \{)[^}]*\}", r"\1fill:none}", s)
+    s = s.replace(".fil2 {fill:#2C3679;fill-rule:nonzero}", ".fil2 {fill:#000000;fill-rule:nonzero}")
+    dst.write_text(s)
+
+
+class Place:
+    """Logo box on a square canvas of `size`: width = frac * size, optical centre on the canvas centre (+ dy)."""
+
+    def __init__(self, size, frac, dy=0.0):
+        self.size = size
+        self.w = size * frac
+        self.h = self.w * LOGO_ASPECT
+        self.x = size / 2 - OPT_CX * self.w
+        self.y = size / 2 - OPT_CY * self.h + dy * size
+
+    def image(self, href="logo.svg", extra=""):
+        return (f'<image href="{href}" x="{self.x:.2f}" y="{self.y:.2f}" width="{self.w:.2f}" height="{self.h:.2f}" '
+                f'preserveAspectRatio="xMidYMid meet" {extra}/>')
+
+    def dial(self):
+        return self.x + DIAL_CX * self.w, self.y + DIAL_CY * self.w, DIAL_R * self.w
+
+
+_EXTENT = None
+
+
+def logo_extent_frac():
+    """Farthest opaque logo pixel from the optical centre, as a fraction of the logo width (for the 66 dp circle)."""
+    global _EXTENT
+    if _EXTENT is None:
+        png = subprocess.run(["rsvg-convert", "-w", "1000", str(LOGO)], capture_output=True, check=True).stdout
+        from io import BytesIO
+        a = np.array(Image.open(BytesIO(png)).convert("RGBA"))[..., 3] > 20
+        ys, xs = np.nonzero(a)
+        h = a.shape[0]
+        d = np.hypot(xs - OPT_CX * 1000, ys - OPT_CY * h)
+        _EXTENT = float(d.max()) / 1000
+    return _EXTENT
+
+
+# --------------------------------------------------------------------------------------------- gloss pieces (1024 space)
+
+def top_sheen(opacity=0.55, cy=-120, rx=820, ry=640):
+    """Soft top light: a big white radial glow sitting above the tile."""
+    return (f'<radialGradient id="sheen" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#fff" '
+            f'stop-opacity="{opacity}"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>',
+            f'<ellipse cx="512" cy="{cy}" rx="{rx}" ry="{ry}" fill="url(#sheen)"/>')
+
+
+def halo(opacity=0.9, r=430, colour="#FFFFFF", cx=512, cy=512):
+    return (f'<radialGradient id="halo" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="{colour}" '
+            f'stop-opacity="{opacity}"/><stop offset="0.6" stop-color="{colour}" stop-opacity="{opacity * 0.45:.3f}"/>'
+            f'<stop offset="1" stop-color="{colour}" stop-opacity="0"/></radialGradient>',
+            f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="url(#halo)"/>')
+
+
+def logo_shadow(P, opacity=0.22, dy=14, blur=16, colour=NAVY):
+    """Soft drop shadow under the logo (the logo's own silhouette, blurred)."""
+    k = P.size / 1024
+    return (f'<filter id="shadow" x="-20%" y="-20%" width="140%" height="140%"><feColorMatrix type="matrix" '
+            f'values="0 0 0 0 {int(colour[1:3], 16) / 255:.3f} 0 0 0 0 {int(colour[3:5], 16) / 255:.3f} 0 0 0 0 '
+            f'{int(colour[5:7], 16) / 255:.3f} 0 0 0 {opacity} 0"/><feGaussianBlur stdDeviation="{blur * k:.1f}"/>'
+            f'</filter>',
+            f'<g transform="translate(0 {dy * k:.1f})">{P.image(extra='filter="url(#shadow)"')}</g>')
+
+
+def specular_arc(opacity=0.55):
+    """Liquid-glass style curved specular band across the upper tile (over everything)."""
+    return ('<linearGradient id="spec" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" '
+            f'stop-opacity="{opacity}"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>'
+            '<mask id="specm"><rect width="1024" height="1024" fill="#000"/>'
+            '<ellipse cx="512" cy="-330" rx="900" ry="760" fill="#fff"/>'
+            '<ellipse cx="560" cy="-420" rx="900" ry="760" fill="#000"/></mask>',
+            '<rect width="1024" height="560" fill="url(#spec)" mask="url(#specm)"/>')
+
+
+def inner_shadow(colour=NAVY, opacity=0.18):
+    return (f'<filter id="ins" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="34"/></filter>',
+            f'<rect x="-40" y="-40" width="1104" height="1104" fill="none" stroke="{colour}" stroke-opacity="{opacity}" '
+            f'stroke-width="120" filter="url(#ins)"/>'
+            f'<rect x="10" y="10" width="1004" height="1004" rx="200" fill="none" stroke="#fff" stroke-opacity=".55" '
+            f'stroke-width="6"/>')
+
+
+def dial_gloss(P):
+    """Gloss on the stopwatch glass only: a curved highlight arc on the upper-left of the dial + a small spot."""
+    cx, cy, r = P.dial()
+    k = P.size / 1024
+    defs = ('<linearGradient id="dg" x1="0" y1="0" x2="0.6" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".95"/>'
+            '<stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>'
+            f'<clipPath id="dialc"><circle cx="{cx:.1f}" cy="{cy:.1f}" r="{r * 0.97:.1f}"/></clipPath>'
+            f'<mask id="arcm"><rect width="{P.size}" height="{P.size}" fill="#000"/>'
+            f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="{r * 0.93:.1f}" fill="#fff"/>'
+            f'<circle cx="{cx + r * 0.20:.1f}" cy="{cy + r * 0.24:.1f}" r="{r * 0.88:.1f}" fill="#000"/></mask>')
+    body = (f'<g clip-path="url(#dialc)"><rect x="{cx - r:.1f}" y="{cy - r:.1f}" width="{2 * r:.1f}" height="{2 * r:.1f}" '
+            f'fill="url(#dg)" mask="url(#arcm)"/>'
+            f'<ellipse cx="{cx - r * 0.42:.1f}" cy="{cy - r * 0.52:.1f}" rx="{r * 0.13:.1f}" ry="{r * 0.075:.1f}" '
+            f'transform="rotate(-38 {cx - r * 0.42:.1f} {cy - r * 0.52:.1f})" fill="#fff" opacity=".9"/></g>')
+    return defs, body
+
+
+def grad(gid, stops, x1=0, y1=0, x2=0, y2=1):
     s = "".join(f'<stop offset="{o}" stop-color="{c}"/>' for o, c in stops)
     return f'<linearGradient id="{gid}" x1="{x1}" y1="{y1}" x2="{x2}" y2="{y2}">{s}</linearGradient>'
 
 
-class Placement:
-    """Maps mark units onto a square canvas: the mark's bbox centre -> canvas centre, extent radius -> radius_px."""
-
-    def __init__(self, geom_units, canvas, radius_px, outline_units=0.0):
-        minx, miny, maxx, maxy = geom_units.bounds
-        self.c = ((minx + maxx) / 2, (miny + maxy) / 2)
-        r_units = extent_radius(geom_units, self.c) + outline_units / 2
-        self.k = radius_px / r_units
-        self.canvas = canvas
-
-    def __call__(self, x, y):
-        return (self.canvas / 2 + (x - self.c[0]) * self.k, self.canvas / 2 + (y - self.c[1]) * self.k)
-
-    def len(self, units):
-        return units * self.k
-
+DARK_GROUND = grad("dk", [(0, "#272C52"), (1, "#0E1024")])
 
 # --------------------------------------------------------------------------------------------- candidates
-# Each candidate: background SVG (full square), mark SVG (given placement), dark-appearance mark, mono glyph.
-
-def _parts(m):
-    sil = m.silhouette()
-    face = m.face()
-    ink = unary_union([m.hands(), m.hub(), m.tick_marks()])
-    return sil, face, ink
-
-
-def mono_glyph(m, tx, colour="#FFFFFF"):
-    """Silhouette with the dial cut out and the hands/ticks kept: reads as one shape in a single colour."""
-    sil, face, ink = _parts(m)
-    ring = sil.difference(face.buffer(-0.0))
-    glyph = unary_union([ring, ink.intersection(face)])
-    extra = ""
-    if isinstance(m, PieceWatch):
-        glyph = glyph.difference(m.crown_lines())
-    return f'<path d="{path_d(glyph, tx)}" fill="{colour}" fill-rule="evenodd"/>{extra}'
-
-
-def outlined_mark(m, P, case_fill, face_fill, ink=NAVY, outline=NAVY, ow=0.11, crown_lines=True):
-    sil, face, inkg = _parts(m)
-    sw = P.len(ow)
-    d = path_d(sil, P)
-    out = [f'<path d="{d}" fill="none" stroke="{outline}" stroke-width="{sw:.2f}" stroke-linejoin="round"/>']
-    out += [f'<path d="{d}" fill="{f}"/>' for f in fill_layers(case_fill)]
-    out += [
-        f'<path d="{path_d(face, P)}" fill="{face_fill}" stroke="{outline}" stroke-width="{min(sw, P.len(0.11)):.2f}"/>',
-        f'<path d="{path_d(inkg.intersection(face), P)}" fill="{ink}"/>',
-    ]
-    if isinstance(m, PieceWatch) and crown_lines:
-        out.append(f'<path d="{path_d(m.crown_lines(), P)}" fill="{ink}"/>')
-    return "".join(out)
-
-
-def flat_mark(m, P, case_fill, face_fill, ink, ring=None, ring_w=0.09):
-    sil, face, inkg = _parts(m)
-    d = path_d(sil, P)
-    out = [f'<path d="{d}" fill="{f}"/>' for f in fill_layers(case_fill)]
-    if ring:
-        out.append(f'<path d="{path_d(face.buffer(ring_w), P)}" fill="{ring}"/>')
-    out.append(f'<path d="{path_d(face, P)}" fill="{face_fill}"/>')
-    out.append(f'<path d="{path_d(inkg.intersection(face), P)}" fill="{ink}"/>')
-    if isinstance(m, PieceWatch):
-        out.append(f'<path d="{path_d(m.crown_lines(), P)}" fill="{ink}"/>')
-    return "".join(out)
-
-
-FACE_GRAD = grad("face", [(0, "#FFFFFF"), (1, "#E4EEFF")], 0.2, 0, 0.8, 1)
-PRISM = grad("prism", PRISM_STOPS, 0, 0.1, 1, 0.9)
-# The logo's case is not one linear ramp: coral-pink on the left, aqua/sky on the right, violet pooling at the bottom.
-# Two layers reproduce it without the grey midpoint a single pink->violet ramp gives.
-PRISM2 = (grad("p2a", [(0, "#FF6B8A"), (0.5, "#FF8BA0"), (1, "#4FC3E8")], 0, 0, 1, 0)
-          + '<linearGradient id="p2b" x1="0" y1="0" x2="0" y2="1"><stop offset="0.35" stop-color="#7A45E6" '
-          'stop-opacity="0"/><stop offset="1" stop-color="#7A45E6" stop-opacity="0.95"/></linearGradient>')
-
-
-def fill_layers(fill):
-    """'PRISM2' -> two stacked fills, anything else -> itself."""
-    return ["url(#p2a)", "url(#p2b)"] if fill == "PRISM2" else [fill]
-
+# ground(P) -> (defs, svg) in 1024 space; under(P) / over(P) -> (defs, svg) in canvas space. frac = logo width / tile.
 
 CANDIDATES = {
-    # A - closest to the website logo: navy outlines, prism case, white face, on near-white.
-    "classic": dict(
-        title="Classic",
-        mark=lambda: Mark(pushers=True, ticks=4),
-        outline=0.17,
-        radius=0.405,
-        defs=PRISM2 + FACE_GRAD + grad("bg", [(0, "#FFFFFF"), (1, "#EEF0FA")], 0, 0, 0, 1),
-        bg='<rect width="1" height="1" fill="url(#bg)"/>',
-        bg_hex="#F6F7FC",
-        draw=lambda m, P: outlined_mark(m, P, "PRISM2", "url(#face)", ow=0.17),
-        dark=lambda m, P: outlined_mark(m, P, "PRISM2", "url(#face)", outline="#151A3F", ow=0.17),
+    "paper": dict(
+        title="Paper", frac=0.84, bg_hex="#F7F8FC",
+        ground=lambda: (grad("g", [(0, "#FFFFFF"), (1, "#ECEEF8")]) + top_sheen(0.9)[0],
+                        '<rect width="1024" height="1024" fill="url(#g)"/>' + top_sheen(0.9)[1]),
+        under=lambda P: logo_shadow(P, 0.16),
+        over=lambda P: ("", ""),
     ),
-    # B - brand coral field, white watch-piece, navy hands: the strongest colour on a home screen.
     "coral": dict(
-        title="Coral",
-        mark=lambda: Mark(pushers=True, ticks=4),
-        outline=0.0,
-        radius=0.40,
-        defs=grad("bg", [(0, "#FF8576"), (1, "#F2506A")], 0.15, 0, 0.85, 1),
-        bg='<rect width="1" height="1" fill="url(#bg)"/>',
-        bg_hex=CORAL,
-        draw=lambda m, P: flat_mark(m, P, "#FFFFFF", "#FFFFFF", NAVY, ring=NAVY),
-        dark=lambda m, P: flat_mark(m, P, CORAL, "#FFFFFF", NAVY, ring="#FFD3D0"),
+        title="Coral gloss", frac=0.84, bg_hex=CORAL,
+        ground=lambda: (grad("g", [(0, "#FF8A7C"), (0.55, "#FE696A"), (1, "#F04E68")], 0.1, 0, 0.9, 1)
+                        + top_sheen(0.45)[0] + halo(0.30, 420)[0],
+                        '<rect width="1024" height="1024" fill="url(#g)"/>' + top_sheen(0.45)[1] + halo(0.30, 420)[1]),
+        under=lambda P: logo_shadow(P, 0.28, colour="#7A1F35"),
+        over=lambda P: ("", ""),
     ),
-    # C - navy night: the logo's prism glowing on the logo's navy; calm on dark home screens.
-    "night": dict(
-        title="Night",
-        mark=lambda: Mark(pushers=True, ticks=4),
-        outline=0.0,
-        radius=0.40,
-        defs=PRISM2 + FACE_GRAD + grad("bg", [(0, "#3A4596"), (1, "#1B2152")], 0, 0, 0, 1),
-        bg='<rect width="1" height="1" fill="url(#bg)"/>',
-        bg_hex=NAVY,
-        draw=lambda m, P: flat_mark(m, P, "PRISM2", "url(#face)", NAVY, ring="#FFFFFF", ring_w=0.07),
-        dark=lambda m, P: flat_mark(m, P, "PRISM2", "url(#face)", NAVY, ring="#FFFFFF", ring_w=0.07),
-    ),
-    # D - prism field with a white glyph (dial cut out): modern one-colour glyph, maximum silhouette.
     "prism": dict(
-        title="Prism glyph",
-        mark=lambda: Mark(pushers=True, ticks=4),
-        outline=0.0,
-        radius=0.40,
-        defs=grad("bg", PRISM_STOPS, 0, 0, 1, 1),
-        bg='<rect width="1" height="1" fill="url(#bg)"/>',
-        bg_hex="#8C7BEA",
-        draw=lambda m, P: mono_glyph(m, P),
-        dark=lambda m, P: flat_mark(m, P, "PRISM2", "#FFFFFF", NAVY),
-        dark_defs=PRISM2,
+        title="Prism tint", frac=0.84, bg_hex="#F3E6F6",
+        ground=lambda: (grad("g", [(0, "#FFD3DC"), (0.5, "#D2F1F8"), (1, "#DCCBFF")], 0, 0, 1, 1) + top_sheen(0.75)[0],
+                        '<rect width="1024" height="1024" fill="url(#g)"/>' + top_sheen(0.75)[1]),
+        under=lambda P: logo_shadow(P, 0.18),
+        over=lambda P: ("", ""),
     ),
-    # E - a real jigsaw piece first (socket left, knobs right/bottom, the top knob is the crown), coral on light.
-    "piece": dict(
-        title="Piece-watch",
-        mark=lambda: PieceWatch(),
-        outline=0.11,
-        radius=0.39,
-        defs=FACE_GRAD + grad("bg", [(0, "#FFF6F3"), (1, "#FFE3DE")], 0, 0, 0, 1)
-        + grad("pc", [(0, "#FF8576"), (1, "#F04F69")], 0.2, 0, 0.8, 1),
-        bg='<rect width="1" height="1" fill="url(#bg)"/>',
-        bg_hex="#FFF0EC",
-        draw=lambda m, P: outlined_mark(m, P, "url(#pc)", "url(#face)"),
-        dark=lambda m, P: flat_mark(m, P, "url(#pc)", "#FFFFFF", NAVY),
+    "navy": dict(
+        title="Navy gloss", frac=0.84, bg_hex=NAVY,
+        ground=lambda: (grad("g", [(0, "#3B4696"), (1, "#161B45")]) + halo(0.9, 400, "#E9ECFF")[0] + top_sheen(0.30)[0],
+                        '<rect width="1024" height="1024" fill="url(#g)"/>' + halo(0.9, 400, "#E9ECFF")[1]
+                        + top_sheen(0.28)[1]),
+        under=lambda P: ("", ""),
+        over=lambda P: ("", ""),
     ),
-    # F - piece-watch reversed: white piece on the coral field.
-    "piece-coral": dict(
-        title="Piece-watch on coral",
-        mark=lambda: PieceWatch(),
-        outline=0.0,
-        radius=0.39,
-        defs=grad("bg", [(0, "#FF8576"), (1, "#F2506A")], 0.15, 0, 0.85, 1)
-        + grad("pc", [(0, "#FF8576"), (1, "#F04F69")], 0.2, 0, 0.8, 1),
-        bg='<rect width="1" height="1" fill="url(#bg)"/>',
-        bg_hex=CORAL,
-        draw=lambda m, P: flat_mark(m, P, "#FFFFFF", "#FFFFFF", NAVY, ring=NAVY),
-        dark=lambda m, P: flat_mark(m, P, "url(#pc)", "#FFFFFF", NAVY),
+    "glass": dict(
+        title="Liquid glass", frac=0.78, bg_hex="#EEF1FB",
+        ground=lambda: (grad("g", [(0, "#FDFDFF"), (0.6, "#E9EDFA"), (1, "#DCE2F6")]) + inner_shadow()[0],
+                        '<rect width="1024" height="1024" fill="url(#g)"/>' + inner_shadow()[1]),
+        under=lambda P: logo_shadow(P, 0.20, dy=18, blur=20),
+        over=lambda P: specular_arc(0.6),
+    ),
+    "dial": dict(
+        title="Dial glass", frac=0.84, bg_hex="#FFFFFF",
+        ground=lambda: (grad("g", [(0, "#FFFFFF"), (1, "#F3F4FA")]), '<rect width="1024" height="1024" fill="url(#g)"/>'),
+        under=lambda P: ("", ""),
+        over=lambda P: dial_gloss(P),
     ),
 }
 
 
 # --------------------------------------------------------------------------------------------- rendering
 
-def svg_doc(size, defs, body, bg=None):
-    bg_svg = f'<g transform="scale({size})">{bg}</g>' if bg else ""
-    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{size}" height="{size}" viewBox="0 0 {size} {size}">'
-            f'<defs>{defs}</defs>{bg_svg}{body}</svg>')
+def svg_doc(size, defs, body):
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="{size}" '
+            f'height="{size}" viewBox="0 0 {size} {size}"><defs>{defs}</defs>{body}</svg>')
 
 
-def raster(svg: str, px: int, out: Path, opaque_bg: str | None = None):
+def raster(svg: str, px: int, out: Path, flatten: str | None = None, rgba_opaque=False):
     out.parent.mkdir(parents=True, exist_ok=True)
-    svg_path = out.with_suffix(".svg")
-    svg_path.write_text(svg)
-    subprocess.run(["rsvg-convert", "-w", str(px), "-h", str(px), str(svg_path), "-o", str(out)], check=True)
-    if opaque_bg:
-        # App Store Connect refuses an icon with an alpha channel: flatten and drop it.
-        subprocess.run(["magick", str(out), "-background", opaque_bg, "-alpha", "remove", "-alpha", "off",
-                        "-define", "png:color-type=2", str(out)], check=True)
+    src = out.with_suffix(".svg")
+    src.write_text(svg)
+    subprocess.run(["rsvg-convert", "-w", str(px), "-h", str(px), str(src), "-o", str(out)], check=True,
+                   cwd=src.parent)
+    if flatten:
+        im = Image.open(out).convert("RGBA")
+        bg = Image.new("RGBA", im.size, flatten)
+        bg.alpha_composite(im)
+        (bg if rgba_opaque else bg.convert("RGB")).save(out, optimize=True)
 
 
-def build(cid: str, out: Path) -> dict:
+def tile(spec, size, dark=False, parts=("ground", "under", "logo", "over"), dy=0.0, frac=None):
+    """Compose a tile. Ground pieces are drawn in 1024 space and scaled to `size`."""
+    P = Place(size, frac or spec["frac"], dy)
+    defs, body = [], []
+    k = size / 1024
+    if "ground" in parts:
+        gd, gb = (DARK_GROUND + halo(0.85, 470, "#E9ECFF")[0],
+                  '<rect width="1024" height="1024" fill="url(#dk)"/>' + halo(0.85, 470, "#E9ECFF")[1]) \
+            if dark else spec["ground"]()
+        defs.append(gd)
+        body.append(f'<g transform="scale({k})">{gb}</g>')
+    if "under" in parts and not dark:
+        d, b = spec["under"](P)
+        defs.append(d)
+        body.append(b)
+    if "logo" in parts:
+        body.append(P.image())
+    if "over" in parts:
+        d, b = spec["over"](P)
+        defs.append(d)
+        # tile-wide gloss pieces are drawn in 1024 space
+        body.append(b if b.startswith("<g clip-path") else f'<g transform="scale({k})">{b}</g>')
+    return svg_doc(size, "".join(defs), "".join(body))
+
+
+def build(cid: str, out: Path):
     spec = CANDIDATES[cid]
-    m = spec["mark"]()
-    geom = m.silhouette()
-    ow = spec["outline"]
     out.mkdir(parents=True, exist_ok=True)
-    files = {}
+    shutil.copy(LOGO, out / "logo.svg")
+    logo_outline_svg(out / "logo-outline.svg")
 
-    # iOS 1024 (Any appearance) + Play 512 share the art
-    S = 1024
-    P = Placement(geom, S, S * spec["radius"], ow)
-    art = svg_doc(S, spec["defs"], spec["draw"](m, P), spec["bg"])
-    raster(art, 1024, out / "ios-1024.png", opaque_bg=spec["bg_hex"])
-    raster(art, 512, out / "play-512.png", opaque_bg=spec["bg_hex"])
-    # Play asks for a 32-bit PNG: keep it fully opaque but with an alpha channel
-    subprocess.run(["magick", str(out / "play-512.png"), "-alpha", "opaque", "-define", "png:color-type=6",
-                    str(out / "play-512.png")], check=True)
-    files["ios"] = "ios-1024.png"
+    raster(tile(spec, 1024), 1024, out / "ios-1024.png", flatten=spec["bg_hex"])
+    raster(tile(spec, 1024), 512, out / "play-512.png", flatten=spec["bg_hex"], rgba_opaque=True)
+    raster(tile(spec, 1024, dark=True), 1024, out / "ios-dark-1024.png", flatten="#0E1024")
+    # tinted: the logo in grayscale on transparency (system applies luminance x tint on its dark ground)
+    P = Place(1024, spec["frac"])
+    raster(svg_doc(1024, '<filter id="gray"><feColorMatrix type="saturate" values="0"/></filter>',
+                   P.image(extra='filter="url(#gray)"')), 1024, out / "ios-tinted-1024.png")
 
-    # iOS 18+ dark + tinted (transparent; system supplies the backdrop / tint)
-    dark_defs = spec["defs"] + spec.get("dark_defs", "")
-    raster(svg_doc(S, dark_defs, spec["dark"](m, P)), 1024, out / "ios-dark-1024.png")
-    raster(svg_doc(S, "", mono_glyph(m, P, "#E6E6E6")), 1024, out / "ios-tinted-1024.png")
-
-    # Android adaptive layers: 108 dp canvas, the visible part is the centre 72 dp, the mask-proof safe circle 66 dp
+    # Android: logo must fit the 66 dp safe circle -> extent radius <= 31 dp of the 108 dp layer
     A = 432
-    PA = Placement(geom, A, A * 27 / 108, ow)  # inside the 66 dp safe circle with air (33 dp would touch the mask)
+    frac_a = min(spec["frac"] * 0.72, (31 / 108) / logo_extent_frac())
     and_dir = out / "android"
-    raster(svg_doc(A, spec["defs"], "", spec["bg"]), A, and_dir / "ic_launcher_background.png")
-    raster(svg_doc(A, spec["defs"], spec["draw"](m, PA)), A, and_dir / "ic_launcher_foreground.png")
-    raster(svg_doc(A, "", mono_glyph(m, PA, "#000000")), A, and_dir / "ic_launcher_monochrome.png")
-    return files
+    raster(tile(spec, A, parts=("ground",)), A, and_dir / "ic_launcher_background.png")
+    raster(tile(spec, A, parts=("under", "logo", "over"), frac=frac_a), A, and_dir / "ic_launcher_foreground.png")
+    Pm = Place(A, frac_a)
+    raster(svg_doc(A, "", Pm.image(href="logo-outline.svg")), A, and_dir / "ic_launcher_monochrome.png")
+    for f in [and_dir / "ic_launcher_background.png", and_dir / "ic_launcher_foreground.png",
+              and_dir / "ic_launcher_monochrome.png"]:
+        shutil.copy(out / "logo.svg", f.parent / "logo.svg")
+        shutil.copy(out / "logo-outline.svg", f.parent / "logo-outline.svg")
+    return frac_a
 
 
 def check(out: Path):
-    """Assert sizes + alpha rules with ImageMagick."""
-    def ident(p):
-        r = subprocess.run(["magick", "identify", "-format", "%w %h %[channels]", str(p)], capture_output=True,
-                           text=True, check=True).stdout.split()
-        return int(r[0]), int(r[1]), r[2]
-    for name, size, alpha in [("ios-1024.png", 1024, False), ("play-512.png", 512, True),
-                              ("ios-dark-1024.png", 1024, True), ("android/ic_launcher_foreground.png", 432, True)]:
-        w, h, ch = ident(out / name)
-        assert (w, h) == (size, size), (name, w, h)
-        assert ("a" in ch) == alpha, (name, ch)
+    for name, size, mode in [("ios-1024.png", 1024, "RGB"), ("play-512.png", 512, "RGBA"),
+                             ("ios-dark-1024.png", 1024, "RGB"), ("android/ic_launcher_foreground.png", 432, "RGBA")]:
+        im = Image.open(out / name)
+        assert im.size == (size, size), (name, im.size)
+        assert im.mode == mode, (name, im.mode)
+    assert Image.open(out / "play-512.png").getextrema()[3][0] == 255, "play icon must be opaque"
 
 
 # --------------------------------------------------------------------------------------------- install
 
 DENSITIES = {"mdpi": 1, "hdpi": 1.5, "xhdpi": 2, "xxhdpi": 3, "xxxhdpi": 4}
-
 ADAPTIVE_XML = """<?xml version="1.0" encoding="utf-8"?>
 <!-- Generated by tools/store-assets/icon/build_icons.py ({cid}) - do not edit by hand. -->
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
@@ -292,13 +316,11 @@ ADAPTIVE_XML = """<?xml version="1.0" encoding="utf-8"?>
 
 
 def install(cid: str):
-    spec = CANDIDATES[cid]
     tmp = ROOT / "tools/store-assets/out/icon" / cid
     build(cid, tmp)
     check(tmp)
-
-    # iOS asset catalog: Any + Dark + Tinted (iOS 18+; older iOS uses Any)
     cat = ROOT / "ios/MySpeedPuzzling/Assets.xcassets/AppIcon.appiconset"
+    cat.mkdir(parents=True, exist_ok=True)
     shutil.copy(tmp / "ios-1024.png", cat / "AppIcon.png")
     shutil.copy(tmp / "ios-dark-1024.png", cat / "AppIcon-dark.png")
     shutil.copy(tmp / "ios-tinted-1024.png", cat / "AppIcon-tinted.png")
@@ -307,35 +329,33 @@ def install(cid: str):
     (cat / "Contents.json").write_text(json.dumps({"images": [img("AppIcon.png"), img("AppIcon-dark.png", "dark"),
                                                               img("AppIcon-tinted.png", "tinted")],
                                                    "info": {"author": "xcode", "version": 1}}, indent=2) + "\n")
-
-    # Android: layers per density + legacy square/round fallbacks, adaptive XML
     res = ROOT / "android/app/src/main/res"
     for d, f in DENSITIES.items():
         px = round(108 * f)
         mip = res / f"mipmap-{d}"
-        mip.mkdir(exist_ok=True)
+        mip.mkdir(parents=True, exist_ok=True)
         for layer in ("background", "foreground", "monochrome"):
-            subprocess.run(["magick", str(tmp / f"android/ic_launcher_{layer}.png"), "-filter", "Lanczos",
-                            "-resize", f"{px}x{px}", str(mip / f"ic_launcher_{layer}.png")], check=True)
-        legacy = round(48 * f)
-        # legacy icon (pre-26 launchers, some third-party launchers): the 72 dp centre of the layers
-        crop = round(72 * f)
-        off = round(18 * f)
-        subprocess.run(["magick", str(mip / "ic_launcher_background.png"), str(mip / "ic_launcher_foreground.png"),
-                        "-composite", "-crop", f"{crop}x{crop}+{off}+{off}", "+repage", "-resize",
-                        f"{legacy}x{legacy}", str(mip / "ic_launcher.png")], check=True)
-        subprocess.run(["magick", str(mip / "ic_launcher.png"), "(", "+clone", "-alpha", "transparent", "-fill",
-                        "white", "-draw", f"circle {legacy/2},{legacy/2} {legacy/2},0", ")", "-compose",
-                        "DstIn", "-composite", str(mip / "ic_launcher_round.png")], check=True)
+            Image.open(tmp / f"android/ic_launcher_{layer}.png").resize((px, px), Image.LANCZOS).save(
+                mip / f"ic_launcher_{layer}.png", optimize=True)
+        legacy, crop, off = round(48 * f), round(72 * f), round(18 * f)
+        bg = Image.open(mip / "ic_launcher_background.png").convert("RGBA")
+        bg.alpha_composite(Image.open(mip / "ic_launcher_foreground.png").convert("RGBA"))
+        sq = bg.crop((off, off, off + crop, off + crop)).resize((legacy, legacy), Image.LANCZOS)
+        sq.convert("RGB").save(mip / "ic_launcher.png", optimize=True)
+        m = Image.new("L", (legacy * 4, legacy * 4), 0)
+        from PIL import ImageDraw
+        ImageDraw.Draw(m).ellipse((0, 0, legacy * 4 - 1, legacy * 4 - 1), fill=255)
+        rnd = sq.copy()
+        rnd.putalpha(m.resize((legacy, legacy), Image.LANCZOS))
+        rnd.save(mip / "ic_launcher_round.png", optimize=True)
     anydpi = res / "mipmap-anydpi-v26"
     anydpi.mkdir(exist_ok=True)
     for name in ("ic_launcher.xml", "ic_launcher_round.xml"):
         (anydpi / name).write_text(ADAPTIVE_XML.format(cid=cid))
     manifest = ROOT / "android/app/src/main/AndroidManifest.xml"
-    text = manifest.read_text()
-    text = re.sub(r'android:roundIcon="@mipmap/ic_launcher"', 'android:roundIcon="@mipmap/ic_launcher_round"', text)
-    manifest.write_text(text)
-
+    if manifest.exists():
+        manifest.write_text(manifest.read_text().replace('android:roundIcon="@mipmap/ic_launcher"',
+                                                         'android:roundIcon="@mipmap/ic_launcher_round"'))
     out = ROOT / "tools/store-assets/out"
     out.mkdir(parents=True, exist_ok=True)
     shutil.copy(tmp / "play-512.png", out / "play-icon-512.png")
@@ -353,9 +373,9 @@ def main():
         return
     out = a.out or ROOT / "tools/store-assets/out/icon"
     for cid in a.ids or CANDIDATES:
-        build(cid, out / cid)
+        fa = build(cid, out / cid)
         check(out / cid)
-        print("built", cid, "->", out / cid)
+        print(f"built {cid} -> {out / cid} (android logo width {fa * 108:.1f} dp)")
 
 
 if __name__ == "__main__":

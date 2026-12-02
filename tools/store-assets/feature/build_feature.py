@@ -23,25 +23,14 @@ TOOL = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(TOOL))
 sys.path.insert(0, str(TOOL / "icon"))
 
-from build_icons import CANDIDATES, Placement, svg_doc  # noqa: E402
 from lib.render import ROOT, assert_store_png, font_css, render_html  # noqa: E402
 from screens.compose import piece_svg  # noqa: E402
 
 CAPTIONS = ROOT / "docs/features/mobile-apps/store/captions.json"
 MASCOT = ROOT / "public/img/puzzlie-1.png"
+LOGO = ROOT / "public/img/speedpuzzling-logo.svg"  # the exact logo, never redrawn or recoloured (Jan, 2026-12-02)
 W, H = 1024, 500
 STORE_LOCALE = {"en": "en-US", "cs": "cs-CZ", "de": "de-DE", "es": "es-ES", "fr": "fr-FR", "ja": "ja-JP"}
-
-
-def mark_file(cid: str, work: Path, px=800) -> Path:
-    """The icon candidate's mark alone (no background) as an SVG file."""
-    spec = CANDIDATES[cid]
-    m = spec["mark"]()
-    P = Placement(m.silhouette(), px, px * 0.48, spec["outline"])
-    work.mkdir(parents=True, exist_ok=True)
-    f = work / f"mark-{cid}.svg"
-    f.write_text(svg_doc(px, spec["defs"], spec["draw"](m, P)))
-    return f
 
 
 def speed_lines(colour, opacity):
@@ -50,36 +39,60 @@ def speed_lines(colour, opacity):
                    for y, w in rows)
 
 
+def mascot_img(w=400, h=380, shadow="rgba(80,10,30,.25)"):
+    return (f'<img src="{MASCOT.as_uri()}" style="width:{w}px;height:{h}px;object-fit:contain;'
+            f'filter:drop-shadow(0 10px 18px {shadow})">')
+
+
+CORAL_BG = "linear-gradient(115deg,#FF8576 0%,#FE696A 45%,#EE4F69 100%)"
 VARIANTS = {
-    # A - the storyboard's brief: the mark on the left, one line of text, soft coral tint
-    "mark": dict(
-        bg="linear-gradient(120deg,#FFF5F2 0%,#FFE2DC 100%)", ink="#2C3679", mark="classic",
-        body=lambda mk, hl: f"""
-<div class="deco" style="right:-60px;top:-90px;width:330px;height:330px;transform:rotate(16deg)">{piece_svg('#FE696A', .10)}</div>
-<div class="deco" style="right:150px;bottom:-150px;width:240px;height:240px;transform:rotate(-12deg)">{piece_svg('#4E54C8', .08)}</div>
-<div class="row"><img class="mk" src="{mk}" style="width:300px;height:300px"><h1>{hl}</h1></div>"""),
-    # B - the running mascot from the welcome page on brand coral
+    # Jan 2026-12-02: "not bad" - the lead direction. The running mascot from the welcome page on brand coral.
     "mascot": dict(
-        bg="linear-gradient(115deg,#FF8576 0%,#FE696A 45%,#EE4F69 100%)", ink="#FFFFFF", mark="coral",
-        body=lambda mk, hl: f"""
+        bg=CORAL_BG, ink="#FFFFFF",
+        body=lambda hl: f"""
 <div class="deco" style="left:-70px;top:-110px;width:340px;height:340px;transform:rotate(-14deg)">{piece_svg('#FFFFFF', .10)}</div>
 <div class="deco" style="right:-40px;bottom:-140px;width:300px;height:300px;transform:rotate(20deg)">{piece_svg('#FFFFFF', .10)}</div>
 <div class="row" style="gap:70px"><h1 style="text-align:right">{hl}</h1>
 <div style="position:relative;flex:none"><div class="lines" style="left:34px;top:170px">{speed_lines('#FFFFFF', .7)}</div>
-<img src="{MASCOT.as_uri()}" style="width:400px;height:380px;object-fit:contain;filter:drop-shadow(0 10px 18px rgba(80,10,30,.25))"></div></div>"""),
-    # C - night: the logo's prism glowing on navy
+{mascot_img()}</div></div>"""),
+    # refinement 1: stronger headline - deeper coral, bigger type with a soft navy shadow, mascot a little larger
+    "mascot-bold": dict(
+        bg="linear-gradient(115deg,#FF6F6F 0%,#F2526A 55%,#DC3D60 100%)", ink="#FFFFFF", size=96,
+        shadow="0 3px 0 rgba(44,54,121,.35), 0 8px 24px rgba(44,54,121,.30)",
+        body=lambda hl: f"""
+<div class="deco" style="left:-70px;top:-110px;width:340px;height:340px;transform:rotate(-14deg)">{piece_svg('#FFFFFF', .09)}</div>
+<div class="deco" style="right:-40px;bottom:-140px;width:300px;height:300px;transform:rotate(20deg)">{piece_svg('#FFFFFF', .09)}</div>
+<div class="row" style="gap:40px"><h1 style="text-align:right">{hl}</h1>
+<div style="position:relative;flex:none">{mascot_img(430, 410, "rgba(60,10,30,.30)")}</div></div>"""),
+    # refinement 2: headline left-aligned as a block on the left; the mascot (it runs to the left, towards the text)
+    # bigger, its speed lines trailing behind it on the right
+    "mascot-trail": dict(
+        bg=CORAL_BG, ink="#FFFFFF", size=90, shadow="0 4px 18px rgba(120,20,50,.25)",
+        body=lambda hl: f"""
+<div class="deco" style="left:-70px;top:-110px;width:340px;height:340px;transform:rotate(-14deg)">{piece_svg('#FFFFFF', .10)}</div>
+<div class="deco" style="right:-60px;bottom:-150px;width:300px;height:300px;transform:rotate(20deg)">{piece_svg('#FFFFFF', .08)}</div>
+<div class="row" style="justify-content:space-between;gap:20px"><h1 style="text-align:left">{hl}</h1>
+<div style="position:relative;flex:none"><div class="lines" style="left:452px;top:200px;transform:scaleX(-1)">{speed_lines('#FFFFFF', .75)}</div>
+{mascot_img(450, 428, "rgba(60,10,30,.28)")}</div></div>"""),
+    # the exact logo + one line on a soft coral tint (the storyboard's brief)
+    "mark": dict(
+        bg="linear-gradient(120deg,#FFF5F2 0%,#FFE2DC 100%)", ink="#2C3679",
+        body=lambda hl: f"""
+<div class="deco" style="right:-60px;top:-90px;width:330px;height:330px;transform:rotate(16deg)">{piece_svg('#FE696A', .10)}</div>
+<div class="deco" style="right:150px;bottom:-150px;width:240px;height:240px;transform:rotate(-12deg)">{piece_svg('#4E54C8', .08)}</div>
+<div class="row"><img class="mk" src="{LOGO.as_uri()}" style="width:340px;height:auto"><h1>{hl}</h1></div>"""),
+    # the exact logo on navy; a soft light halo keeps its navy outlines readable
     "night": dict(
-        bg="radial-gradient(120% 140% at 30% 40%,#3E4AA0 0%,#252C6B 55%,#171C47 100%)", ink="#FFFFFF", mark="night",
-        body=lambda mk, hl: f"""
+        bg="radial-gradient(120% 140% at 30% 40%,#3E4AA0 0%,#252C6B 55%,#171C47 100%)", ink="#FFFFFF",
+        body=lambda hl: f"""
 <div class="deco" style="right:-50px;top:-100px;width:320px;height:320px;transform:rotate(12deg)">{piece_svg('#FE696A', .14)}</div>
-<div class="deco" style="left:330px;bottom:-170px;width:260px;height:260px;transform:rotate(-20deg)">{piece_svg('#69B3FE', .10)}</div>
-<div class="row"><div style="position:relative;flex:none"><div class="glow"></div><img class="mk" src="{mk}" style="width:300px;height:300px;position:relative"></div><h1>{hl}</h1></div>"""),
+<div class="row"><div style="position:relative;flex:none"><div class="glow"></div>
+<img class="mk" src="{LOGO.as_uri()}" style="width:340px;height:auto;position:relative"></div><h1>{hl}</h1></div>"""),
 }
 
 
 def page(variant: str, headline: str, locale: str, work: Path) -> str:
     v = VARIANTS[variant]
-    mk = mark_file(v["mark"], work).as_uri()
     cjk = locale == "ja"
     family = '"MPR1c","Rubik",sans-serif' if cjk else '"Rubik","MPR1c",sans-serif'
     hl = html.escape(headline)
@@ -92,11 +105,11 @@ html,body{{width:{W}px;height:{H}px;overflow:hidden}}
 body{{background:{v['bg']};font-family:{family};position:relative;-webkit-font-smoothing:antialiased}}
 .deco{{position:absolute}}
 .row{{position:absolute;left:102px;right:102px;top:50px;bottom:50px;display:flex;align-items:center;justify-content:center;gap:44px}}
-h1{{color:{v['ink']};font-weight:{800 if cjk else 700};font-size:{68 if cjk else 84}px;line-height:1.08;letter-spacing:-0.01em;
-  text-wrap:balance;word-break:{'auto-phrase' if cjk else 'normal'};max-width:{430 if cjk else 470}px}}
+h1{{color:{v['ink']};font-weight:{800 if cjk else 700};font-size:{round(v.get("size", 84) * (0.82 if cjk else 1))}px;line-height:1.08;letter-spacing:-0.01em;
+  text-wrap:balance;word-break:{'auto-phrase' if cjk else 'normal'};max-width:{430 if cjk else 470}px;text-shadow:{v.get("shadow", "none")}}}
 .lines{{position:absolute}} .sl{{position:absolute;right:0;height:14px;border-radius:7px}}
-.glow{{position:absolute;inset:10px;border-radius:50%;background:radial-gradient(circle,rgba(255,120,160,.45),rgba(120,140,255,.0) 70%);filter:blur(20px)}}
-</style></head><body>{v['body'](mk, hl)}
+.glow{{position:absolute;inset:-20px;border-radius:50%;background:radial-gradient(circle,rgba(233,236,255,.85),rgba(233,236,255,.35) 45%,rgba(233,236,255,0) 70%)}}
+</style></head><body>{v['body'](hl)}
 <script>document.fonts.ready.then(()=>{{const h=document.querySelector('h1');let s=parseFloat(getComputedStyle(h).fontSize);
 const box=document.querySelector('.row');while(h.getBoundingClientRect().height>box.clientHeight-10&&s>30){{s*=0.97;h.style.fontSize=s+'px'}}}});</script>
 </body></html>"""

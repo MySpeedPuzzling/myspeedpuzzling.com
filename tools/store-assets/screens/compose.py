@@ -13,6 +13,8 @@ Input
                   a RELEASE build (prod env: production or sandbox) - see README "Captures". iOS: iPhone 6.9" simulator
                   (1320x2868); Android: any 1080-wide phone (e.g. 1080x2400). If a locale has no capture for a frame,
                   the frame is skipped (and listed).
+  --layout        framed (default) | bleed | tight - see SetLayout. Every frame of a (store, locale) set shares one
+                  headline size, caption block height and device position, decided from all its captions.
   frames.json     optional per-frame extras (tools/store-assets/screens/frames.json): "highlight": [[x, y, w, h], ...]
                   in capture pixels - a soft coral outline (e.g. the player's own row on frame 1).
 
@@ -82,47 +84,132 @@ def piece_svg(colour, opacity):
             f'fill-opacity="{opacity}"/></svg>')
 
 
-def frame_html(store, cap_path: Path, caption: dict, locale: str, theme: str, frame: str, extra: dict,
-               placeholder: bool) -> str:
-    platform, W, H = STORES[store]
+FONT_FILES = {
+    # (cjk, role) -> font file used both for measuring (PIL) and rendering (Chrome @font-face)
+    (False, "h"): ROOT / "assets/fonts/Rubik/Rubik-Bold.ttf",
+    (False, "s"): ROOT / "assets/fonts/Rubik/Rubik-Regular.ttf",
+    (True, "h"): TOOL / "fonts/MPLUSRounded1c-ExtraBold.ttf",
+    (True, "s"): TOOL / "fonts/MPLUSRounded1c-Medium.ttf",
+}
+LAYOUTS = ("framed", "bleed", "tight")
+
+
+def _lines(text: str, font, width: float, cjk: bool) -> int:
+    """How many lines `text` needs at `width` (greedy wrap; CJK per character with a safety margin, because the
+    browser breaks Japanese by phrase, which needs a little more room than per-character wrapping)."""
+    if not text:
+        return 0
+    n = 0
+    for para in text.replace("\\n", "\n").split("\n"):
+        units = list(para) if cjk else para.split(" ")
+        sep = "" if cjk else " "
+        line, n = "", n + 1
+        lim = width * (0.88 if cjk else 0.97)
+        for u in units:
+            cand = (line + sep + u) if line else u
+            if font.getlength(cand) <= lim:
+                line = cand
+            else:
+                n, line = n + 1, u
+    return n
+
+
+class SetLayout:
+    """One layout for every frame of a (store, locale) set: the same headline size, the same caption block height and
+    the same device position in every frame, so the set reads as one family side by side.
+
+    framed - the whole device visible, as large as the space allows, caption sitting right above it
+    bleed  - the device larger, running off the bottom edge (the tab bar is cut - storyboard trade-off)
+    tight  - no device frame: the capture as a rounded card, tighter spacing
+    """
+
+    def __init__(self, store, locale, captions: list[dict], layout="framed", subline=True, cap_aspect=2400 / 1080):
+        from PIL import ImageFont
+        platform, W, H = STORES[store]
+        self.W, self.H, self.layout, self.platform = W, H, layout, platform
+        cjk = locale in ("ja", "zh", "ko")
+        self.cjk = cjk
+        self.side = round(W * 0.075)
+        text_w = W - 2 * self.side
+        base = W * (0.094 if store == "appstore" else 0.086)
+        hl = base
+        heads = [c.get("headline", "") for c in captions]
+        subs = [c.get("subline", "") if subline else "" for c in captions]
+        while True:  # the biggest size at which EVERY headline of the set fits two lines
+            f = ImageFont.truetype(str(FONT_FILES[(cjk, "h")]), round(hl))
+            if all(_lines(h, f, text_w, cjk) <= 2 for h in heads) or hl < base * 0.55:
+                break
+            hl *= 0.97
+        sl = hl * 0.44
+        while True:
+            fs = ImageFont.truetype(str(FONT_FILES[(cjk, "s")]), round(sl))
+            if all(_lines(x, fs, text_w, cjk) <= 2 for x in subs) or sl < hl * 0.3:
+                break
+            sl *= 0.97
+        self.hl, self.sl = round(hl), round(sl)
+        self.hl_lh, self.sl_lh = 1.12, 1.28
+        self.gap_hs = round(self.hl * 0.32)
+        self.h_lines = [_lines(h, f, text_w, cjk) for h in heads]
+        self.s_lines = [_lines(x, fs, text_w, cjk) for x in subs]
+        block = max(hl_n * self.hl * self.hl_lh + ((self.gap_hs + sl_n * self.sl * self.sl_lh) if sl_n else 0)
+                    for hl_n, sl_n in zip(self.h_lines, self.s_lines))
+        self.cap_h = round(block * 1.02) + 4  # a hair of headroom: browsers round line boxes differently
+
+        tight = layout == "tight"
+        self.top = round(H * (0.042 if tight else 0.048))
+        self.gap = round(H * (0.024 if tight else 0.030))
+        bottom = round(H * (0.040 if tight else 0.034))
+        self.bezel = 0 if tight else round(W * 0.021)
+        dev_top = self.top + self.cap_h + self.gap
+        if layout == "bleed":
+            self.screen_w = round(W * 0.80)
+            self.screen_h = round(self.screen_w * cap_aspect)
+        else:
+            avail = H - dev_top - bottom - 2 * self.bezel
+            self.screen_h = avail
+            self.screen_w = round(avail / cap_aspect)
+            max_w = W * (0.84 if tight else 0.82) - 2 * self.bezel
+            if self.screen_w > max_w:  # width-bound: shrink and split the spare height evenly above and below
+                self.screen_w = round(max_w)
+                self.screen_h = round(self.screen_w * cap_aspect)
+                spare = avail - self.screen_h
+                self.top += spare // 2
+                dev_top += spare // 2
+        self.dev_top = dev_top
+        self.radius = round(self.screen_w * (0.115 if platform == "ios" else 0.07)) if not tight \
+            else round(self.screen_w * 0.06)
+
+    def describe(self):
+        return (f"{self.layout}: headline {self.hl}px, subline {self.sl}px, caption block {self.cap_h}px, "
+                f"device top {self.dev_top}px, screen {self.screen_w}x{self.screen_h}")
+
+
+def frame_html(store, cap_path: Path, caption: dict, locale: str, theme: str, L: SetLayout, extra: dict,
+               placeholder: bool, subline=True) -> str:
+    W, H = L.W, L.H
     t = THEMES[theme]
     cw, ch = Image.open(cap_path).size
-
-    # layout (all in output px)
-    top_pad = round(H * (0.055 if store == "appstore" else 0.05))
-    cap_h = round(H * (0.215 if store == "appstore" else 0.23))  # headline + subline block
-    bottom_pad = round(H * 0.035)
-    avail_h = H - top_pad - cap_h - bottom_pad
-    bezel = round(W * 0.022) if frame == "device" else 0
-    screen_h = avail_h - 2 * bezel
-    screen_w = round(screen_h * cw / ch)
-    max_w = round(W * 0.80)
-    if screen_w + 2 * bezel > max_w:
-        screen_w = max_w - 2 * bezel
-        screen_h = round(screen_w * ch / cw)
-    radius = round(screen_w * (0.115 if platform == "ios" else 0.07))
-    phone_top = top_pad + cap_h + (avail_h - screen_h - 2 * bezel)
-
-    hl = max(40, round(W * (0.094 if store == "appstore" else 0.088)))  # headline px, auto-shrunk by the script
-    sl = round(hl * 0.46)
-    is_cjk = locale in ("ja", "zh", "ko")
-    family = '"MPR1c","Rubik",sans-serif' if is_cjk else '"Rubik","MPR1c",sans-serif'
-
+    cjk = L.cjk
+    family = '"MPR1c","Rubik",sans-serif' if cjk else '"Rubik","MPR1c",sans-serif'
     headline = html.escape(caption.get("headline", "")).replace("\\n", "<br>").replace("\n", "<br>")
-    subline = html.escape(caption.get("subline", "") or "")
-
+    sub = html.escape(caption.get("subline", "") or "") if subline else ""
+    sw, sh = L.screen_w, round(L.screen_w * ch / cw)  # the capture's own aspect inside the set's width
+    if L.layout != "bleed":
+        sh = min(sh, L.screen_h) if L.layout == "framed" else sh
     highlights = "".join(
         f'<div class="hl" style="left:{x / cw * 100:.3f}%;top:{y / ch * 100:.3f}%;width:{w / cw * 100:.3f}%;'
         f'height:{h / ch * 100:.3f}%"></div>' for x, y, w, h in extra.get("highlight", []))
     cutout = ""
-    if frame == "device":
-        if platform == "ios":
-            cutout = (f'<div class="island" style="width:{screen_w * 0.29:.0f}px;height:{screen_w * 0.085:.0f}px;'
-                      f'top:{screen_w * 0.028:.0f}px"></div>')
+    if L.bezel:
+        if L.platform == "ios":
+            cutout = (f'<div class="island" style="width:{sw * 0.29:.0f}px;height:{sw * 0.085:.0f}px;'
+                      f'top:{sw * 0.028:.0f}px"></div>')
         else:
-            cutout = f'<div class="punch" style="width:{screen_w * 0.035:.0f}px;top:{screen_w * 0.03:.0f}px"></div>'
+            cutout = f'<div class="punch" style="width:{sw * 0.035:.0f}px;top:{sw * 0.03:.0f}px"></div>'
     stamp = '<div class="stamp">PLACEHOLDER</div>' if placeholder else ""
-
+    device_bg = t["bezel"] if L.bezel else "transparent"
+    shadow = (f"0 {W * 0.02:.0f}px {W * 0.06:.0f}px rgba(30,34,51,.28)"
+              + (f", inset 0 0 0 {max(2, round(L.bezel * 0.18))}px #3A4058" if L.bezel else ""))
     return f"""<!doctype html><html lang="{locale}"><head><meta charset="utf-8"><style>
 {font_css()}
 *{{margin:0;padding:0;box-sizing:border-box}}
@@ -131,44 +218,36 @@ body{{background:{t['bg']};font-family:{family};position:relative;-webkit-font-s
 .deco{{position:absolute;width:{W * 0.62:.0f}px;height:{W * 0.62:.0f}px}}
 .deco.a{{right:-{W * 0.20:.0f}px;top:-{W * 0.16:.0f}px;transform:rotate(14deg)}}
 .deco.b{{left:-{W * 0.24:.0f}px;top:{H * 0.40:.0f}px;transform:rotate(-18deg)}}
-.cap{{position:absolute;left:{W * 0.07:.0f}px;right:{W * 0.07:.0f}px;top:{top_pad}px;height:{cap_h}px;
-  display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:{sl * 0.55:.0f}px}}
-h1{{color:{t['ink']};font-weight:{800 if is_cjk else 700};font-size:{hl}px;line-height:1.12;letter-spacing:{'0' if is_cjk else '-0.01em'};
-  text-wrap:balance;word-break:{'auto-phrase' if is_cjk else 'normal'};max-width:100%}}
-p{{color:{t['sub']};font-weight:{500 if is_cjk else 400};font-size:{sl}px;line-height:1.3;text-wrap:balance;
-  word-break:{'auto-phrase' if is_cjk else 'normal'}}}
-.phone{{position:absolute;left:50%;top:{phone_top}px;transform:translateX(-50%);padding:{bezel}px;
-  background:{t['bezel'] if frame == 'device' else 'transparent'};border-radius:{radius + bezel}px;
-  box-shadow:0 {W * 0.02:.0f}px {W * 0.06:.0f}px rgba(30,34,51,.28){', inset 0 0 0 ' + str(max(2, round(bezel * 0.18))) + 'px #3A4058' if frame == 'device' else ''}}}
-.screen{{position:relative;width:{screen_w}px;height:{screen_h}px;border-radius:{radius}px;overflow:hidden;background:#fff}}
-.screen img{{display:block;width:100%;height:100%}}
+.cap{{position:absolute;left:{L.side}px;right:{L.side}px;top:{L.top}px;height:{L.cap_h}px;
+  display:flex;flex-direction:column;align-items:center;justify-content:flex-end;text-align:center;gap:{L.gap_hs}px}}
+h1{{color:{t['ink']};font-weight:{800 if cjk else 700};font-size:{L.hl}px;line-height:{L.hl_lh};
+  letter-spacing:{'0' if cjk else '-0.01em'};text-wrap:balance;word-break:{'auto-phrase' if cjk else 'normal'};max-width:100%}}
+p{{color:{t['sub']};font-weight:{500 if cjk else 400};font-size:{L.sl}px;line-height:{L.sl_lh};text-wrap:balance;
+  word-break:{'auto-phrase' if cjk else 'normal'}}}
+.phone{{position:absolute;left:50%;top:{L.dev_top}px;transform:translateX(-50%);padding:{L.bezel}px;
+  background:{device_bg};border-radius:{L.radius + L.bezel}px;box-shadow:{shadow}}}
+.screen{{position:relative;width:{sw}px;height:{sh}px;border-radius:{L.radius}px;overflow:hidden;background:#fff}}
+.screen img{{display:block;width:100%;height:auto}}
 .island{{position:absolute;left:50%;transform:translateX(-50%);background:#000;border-radius:999px}}
 .punch{{position:absolute;left:50%;transform:translateX(-50%);aspect-ratio:1;background:#000;border-radius:50%}}
 .hl{{position:absolute;border:{max(4, round(W * 0.005))}px solid #FE696A;border-radius:{W * 0.012:.0f}px;
   box-shadow:0 0 0 {W * 0.008:.0f}px rgba(254,105,106,.22)}}
-.stamp{{position:absolute;left:50%;top:58%;transform:translate(-50%,-50%) rotate(-24deg);font:800 {W * 0.11:.0f}px Rubik;
-  color:rgba(220,30,60,.35);border:{W * 0.008:.0f}px solid rgba(220,30,60,.35);padding:0 {W * 0.03:.0f}px;border-radius:{W * 0.02:.0f}px;white-space:nowrap}}
+.stamp{{position:absolute;left:50%;top:62%;transform:translate(-50%,-50%) rotate(-24deg);font:800 {W * 0.11:.0f}px Rubik;
+  color:rgba(220,30,60,.30);border:{W * 0.008:.0f}px solid rgba(220,30,60,.30);padding:0 {W * 0.03:.0f}px;border-radius:{W * 0.02:.0f}px;white-space:nowrap}}
 </style></head><body>
 <div class="deco a">{piece_svg(t['deco'], t['deco_op'])}</div>
 <div class="deco b">{piece_svg(t['deco'], t['deco_op'] * 0.8)}</div>
-<div class="cap"><h1 id="h">{headline}</h1>{f'<p id="s">{subline}</p>' if subline else ''}</div>
+<div class="cap"><h1 id="h">{headline}</h1>{f'<p id="s">{sub}</p>' if sub else ''}</div>
 <div class="phone"><div class="screen"><img src="{cap_path.resolve().as_uri()}">{highlights}{cutout}</div></div>
 {stamp}
 <script>
-// Fit: headline at most 2 lines, subline 1 line where possible; shrink in 2 % steps (fonts loaded first).
+// Safety net only: the set layout already sized the type. The block is bottom-anchored, so a few px of extra line
+// box height (font fallback inside a line) just grow upwards into the top margin; shrink only on a real overflow.
 document.fonts.ready.then(() => {{
-  const fit = (el, lines, min) => {{
-    if (!el) return;
-    let size = parseFloat(getComputedStyle(el).fontSize);
-    const lh = () => parseFloat(getComputedStyle(el).lineHeight);
-    while (el.getBoundingClientRect().height > lh() * lines + 1 && size > min) {{
-      size *= 0.98; el.style.fontSize = size + 'px';
-    }}
-  }};
-  fit(document.getElementById('h'), 2, {hl * 0.6:.0f});
-  fit(document.getElementById('s'), 2, {sl * 0.75:.0f});
-  const cap = document.querySelector('.cap');
-  if (cap.scrollHeight > cap.clientHeight) fit(document.getElementById('h'), 1, {hl * 0.5:.0f});
+  const cap = document.querySelector('.cap'), h = document.getElementById('h'), s = document.getElementById('s');
+  const content = () => h.getBoundingClientRect().height + (s ? s.getBoundingClientRect().height + {L.gap_hs} : 0);
+  let size = {L.hl};
+  while (content() > cap.clientHeight * 1.12 && size > {L.hl * 0.7:.0f}) {{ size *= 0.98; h.style.fontSize = size + 'px'; }}
 }});
 </script></body></html>"""
 
@@ -201,8 +280,8 @@ def main():
     ap.add_argument("--locales", nargs="*")
     ap.add_argument("--frames", nargs="*", help="frame ids (default: all in captions.json)")
     ap.add_argument("--theme", default="coral", choices=list(THEMES))
-    ap.add_argument("--frame", default="device", choices=["device", "crop"],
-                    help="device = generic drawn phone bezel; crop = the capture with rounded corners only")
+    ap.add_argument("--layout", default="framed", choices=LAYOUTS)
+    ap.add_argument("--no-subline", action="store_true", help="headline only (the caption block shrinks to match)")
     ap.add_argument("--placeholder", action="store_true",
                     help="lab run: allow dev captures and stamp PLACEHOLDER on every frame")
     ap.add_argument("--no-pixel-guard", action="store_true",
@@ -211,15 +290,21 @@ def main():
 
     data = json.loads(a.captions.read_text(encoding="utf-8"))
     extras = json.loads(FRAMES_EXTRA.read_text()) if FRAMES_EXTRA.exists() else {}
-    frames = [f for f in data["frames"] if not a.frames or f["id"] in a.frames]
     made, skipped = 0, []
     for store in a.stores:
         platform, W, H = STORES[store]
-        for n, f in enumerate(data["frames"], 1):
-            if f not in frames:
+        locales = sorted({loc for f in data["frames"] for loc in f["captions"]})
+        for locale in locales:
+            if a.locales and locale not in a.locales:
                 continue
-            for locale, caption in f["captions"].items():
-                if a.locales and locale not in a.locales:
+            # the layout is decided by ALL captions of the locale, so every frame of the set matches
+            caps = sorted((a.captures / platform / locale).glob("*.png"))
+            aspect = (lambda im: im.size[1] / im.size[0])(Image.open(caps[0])) if caps else 2400 / 1080
+            L = SetLayout(store, locale, [f["captions"][locale] for f in data["frames"] if locale in f["captions"]],
+                          a.layout, subline=not a.no_subline, cap_aspect=aspect)
+            print(f"{store}/{locale}: {L.describe()}")
+            for n, f in enumerate(data["frames"], 1):
+                if a.frames and f["id"] not in a.frames or locale not in f["captions"]:
                     continue
                 cap = a.captures / platform / locale / f"{f['id']}.png"
                 if not cap.exists():
@@ -233,13 +318,12 @@ def main():
                                      f"against production or sandbox (README 'Captures')")
                 name = f["id"] if f["id"][:2].isdigit() else f"{n:02d}-{f['id']}"  # ids carry the order already
                 out = a.out / store / STORE_LOCALE[store][locale] / f"{name}.png"
-                doc = frame_html(store, cap, caption, locale, a.theme, a.frame, extras.get(f["id"], {}),
-                                 a.placeholder)
-                render_html(doc, out, W, H, a.out / ".work")
+                doc = frame_html(store, cap, f["captions"][locale], locale, a.theme, L, extras.get(f["id"], {}),
+                                 a.placeholder, subline=not a.no_subline)
+                render_html(doc, out, W, H, a.out / ".work" / store / locale)
                 assert_store_png(out, W, H)
                 made += 1
-                print("frame", out.relative_to(a.out))
-    print(f"{made} frames; {len(skipped)} skipped (no capture)" + (": " + ", ".join(skipped[:12]) if skipped else ""))
+    print(f"{made} frames; {len(skipped)} skipped (no capture)" + (": " + ", ".join(skipped[:8]) + " ..." if skipped else ""))
 
 
 if __name__ == "__main__":

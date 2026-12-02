@@ -22,12 +22,16 @@ Japanese lines break by phrase (`word-break: auto-phrase`), headlines are balanc
 
 ## App icon - `icon/build_icons.py`
 
-The mark is the website logo's idea (a stopwatch whose case is a jigsaw piece) redrawn for 29-60 px in
-`icon/mark.py`: fewer ticks, no ghost hands or speed lines, thicker parts, one round knob per side. Candidates
-(`CANDIDATES`): `classic`, `coral`, `night`, `prism`, `piece`, `piece-coral`.
+The icon is **the exact website logo** (`public/img/speedpuzzling-logo.svg`, embedded as a vector `<image>`, never
+redrawn, simplified or recoloured - Jan, 2026-12-02). Candidates (`CANDIDATES`) differ only in the ground and the gloss:
+`coral`, `paper`, `glass`, `dial`, `prism`, `navy`. The logo sits on its optical centre (alpha centroid - the speed
+dashes make the left side long but light). Dark appearance = the same logo, ground darkened (+ a light halo so the
+navy outlines read); tinted = the logo in grayscale (the system multiplies it by the user's tint); Android monochrome =
+the logo's own navy line art (class `fil2` of the SVG). `icon/mark.py` (the redrawn mark of the rejected round 1)
+only supplies the decorative jigsaw pieces of the screenshot and feature-graphic backgrounds now.
 
 ```sh
-$PY -B tools/store-assets/icon/build_icons.py --out <lab>/icons       # all candidates, with previews of every layer
+$PY -B tools/store-assets/icon/build_icons.py --out <lab>/icons       # all candidates
 $PY -B tools/store-assets/icon/build_icons.py --install <id>          # the chosen one into the apps
 ```
 
@@ -39,22 +43,27 @@ Android foreground: 108 dp layer, the mark sits well inside the 66 dp safe circl
 
 ## Launch / splash screen - `icon/build_splash.py`
 
-The same mark centred on a calm brand ground, light + dark, no text. Writes an iOS image set + colour set
+The exact logo centred on a calm ground (light: a soft tint, never a full colour flash before the white web
+page; dark: deep navy with a light halo behind the logo), no text. Writes an iOS image set + colour set
 (Info.plist `UILaunchScreen`: `UIColorName` / `UIImageName`) and Android 12+ SplashScreen resources
 (`drawable{,-night}-*/splash_icon.png`: 288 dp canvas, mark inside the 192 dp circle, no icon background;
 `values{,-night}/splash_colors.xml`), used through `androidx.core:core-splashscreen` (also below Android 12).
 
 ## Play feature graphic - `feature/build_feature.py`
 
-1024 x 500 RGB from `captions.json` `feature_graphic`, variants `mark`, `mascot`, `night`, all six locales. Mark and
+1024 x 500 RGB from `captions.json` `feature_graphic`, all six locales. Variants: `mascot` (Jan's lead pick),
+`mascot-bold`, `mascot-trail` (refinements), `mark` and `night` (the exact logo + the line). Mark and
 text stay in the centre 80 %, nothing in the bottom-left corner (Play's video button), no badges or prices.
 Output: `out/feature/<variant>/<store-locale>.png`.
 
 ## Screenshots - `screens/compose.py`
 
-Raw captures + captions -> store frames: a soft brand-tint background, big headline + subline, the capture in a
-generic drawn phone (`--frame device`) or as a rounded crop (`--frame crop`); themes `coral` (default), `indigo`,
-`navy`.
+Raw captures + captions -> store frames: a soft brand-tint background, big headline + subline and the capture.
+Every frame of a (store, locale) set shares one layout decided from all of its captions (`SetLayout`): the biggest
+headline size at which every caption fits two lines, one caption block height (bottom-anchored on the device, a
+fixed gap) and one device position - the set reads as one family side by side. `--layout framed` (default: the
+whole generic drawn phone, tab bar visible), `bleed` (bigger device running off the bottom), `tight` (no device
+frame, a rounded card); `--no-subline` for headline-only sets; themes `coral` (default), `indigo`, `navy`.
 
 | Store | Size | Captures used |
 |---|---|---|

@@ -36,6 +36,10 @@ Guards (a store frame must come from a prod-env server through a release build, 
 Extras (frames.json, or --extras PATH for a lab file next to the captures):
   "highlight": [[x, y, w, h], ...]   soft coral outline (capture pixels)
   "mask":      [[x, y, w, h], ...]   blur + veil over a region - rows of players who have not consented (storyboard)
+  "callout":   [{"crop": [x, y, w, h], "at": [cx, cy], "width": fw}, ...]   a magnified piece of the capture (crop in
+               capture pixels) floating over the device as a card: centre `at` and `width` as fractions of the frame
+  "overlay":   [{"src": "img.png", "at": [cx, cy], "width": fw, "rotate": deg}, ...]   an image (relative to the extras
+               file) floating over the device, e.g. a scanner viewfinder over a result screen - the same placement
 --members-mark  a small localized "Membership" pill on frames with "members_only": true in captions.json (Apple
                 2.3.2: screenshots and the description say which featured items need a purchase). Jan decides.
 """
@@ -200,8 +204,32 @@ class SetLayout:
                 f"device top {self.dev_top}px, screen {self.screen_w}x{self.screen_h}")
 
 
+def floating_html(extra: dict, cap_path: Path, cw: int, ch: int, W: int, H: int, base: Path) -> str:
+    """The extras' callouts (magnified crops of the capture) and overlays (images), placed in frame fractions."""
+    out = []
+    for c in extra.get("callout", []):
+        x, y, w, h = c["crop"]
+        fw = c.get("width", 0.6) * W
+        fh = fw * h / w
+        cx, cy = c["at"][0] * W, c["at"][1] * H
+        scale = fw / w
+        out.append(f'<div class="callout" style="left:{cx - fw / 2:.0f}px;top:{cy - fh / 2:.0f}px;width:{fw:.0f}px;'
+                   f'height:{fh:.0f}px;background-image:url(\'{cap_path.resolve().as_uri()}\');'
+                   f'background-size:{cw * scale:.0f}px {ch * scale:.0f}px;'
+                   f'background-position:-{x * scale:.0f}px -{y * scale:.0f}px"></div>')
+    for o in extra.get("overlay", []):
+        src = Path(o["src"]) if Path(o["src"]).is_absolute() else base / o["src"]
+        iw, ih = Image.open(src).size
+        fw = o.get("width", 0.6) * W
+        fh = fw * ih / iw
+        cx, cy = o["at"][0] * W, o["at"][1] * H
+        out.append(f'<img class="overlay" src="{src.resolve().as_uri()}" style="left:{cx - fw / 2:.0f}px;'
+                   f'top:{cy - fh / 2:.0f}px;width:{fw:.0f}px;transform:rotate({o.get("rotate", 0)}deg)">')
+    return "".join(out)
+
+
 def frame_html(store, cap_path: Path, caption: dict, locale: str, theme: str, L: SetLayout, extra: dict,
-               placeholder: bool, subline=True, draft=False, members_mark=False) -> str:
+               placeholder: bool, subline=True, draft=False, members_mark=False, extras_dir: Path = TOOL) -> str:
     W, H = L.W, L.H
     t = THEMES[theme]
     cw, ch = Image.open(cap_path).size
@@ -262,6 +290,9 @@ p{{color:{t['sub']};font-weight:{500 if cjk else 400};font-size:{L.sl}px;line-he
 .pill{{position:absolute;right:{L.side * 0.55:.0f}px;top:{L.dev_top - W * 0.028:.0f}px;transform:translateY(-50%);
   background:#FE696A;color:#fff;font:700 {W * 0.026:.0f}px {family};padding:{W * 0.007:.0f}px {W * 0.022:.0f}px;
   border-radius:999px;box-shadow:0 {W * 0.004:.0f}px {W * 0.012:.0f}px rgba(254,105,106,.35);z-index:3}}
+.callout{{position:absolute;z-index:2;border-radius:{W * 0.03:.0f}px;border:{W * 0.006:.0f}px solid #fff;
+  box-shadow:0 {W * 0.018:.0f}px {W * 0.05:.0f}px rgba(30,34,51,.32);background-repeat:no-repeat}}
+.overlay{{position:absolute;z-index:2;filter:drop-shadow(0 {W * 0.016:.0f}px {W * 0.03:.0f}px rgba(30,34,51,.35))}}
 .stamp{{position:absolute;left:50%;top:62%;transform:translate(-50%,-50%) rotate(-24deg);font:800 {W * 0.11:.0f}px Rubik;
   color:rgba(220,30,60,.30);border:{W * 0.008:.0f}px solid rgba(220,30,60,.30);padding:0 {W * 0.03:.0f}px;border-radius:{W * 0.02:.0f}px;white-space:nowrap}}
 </style></head><body>
@@ -269,6 +300,7 @@ p{{color:{t['sub']};font-weight:{500 if cjk else 400};font-size:{L.sl}px;line-he
 <div class="deco b">{piece_svg(t['deco'], t['deco_op'] * 0.8)}</div>
 <div class="cap"><h1 id="h">{headline}</h1>{f'<p id="s">{sub}</p>' if sub else ''}</div>
 <div class="phone"><div class="screen"><img src="{cap_path.resolve().as_uri()}">{masks}{highlights}{cutout}</div></div>
+{floating_html(extra, cap_path, cw, ch, W, H, extras_dir)}
 {pill}
 {stamp}
 <script>
@@ -357,7 +389,8 @@ def main():
                 out = a.out / store / STORE_LOCALE[store][locale] / f"{name}.png"
                 doc = frame_html(store, cap, f["captions"][locale], locale, a.theme, L, extras.get(f["id"], {}),
                                  a.placeholder, subline=not a.no_subline, draft=a.draft,
-                                 members_mark=a.members_mark and bool(f.get("members_only")))
+                                 members_mark=a.members_mark and bool(f.get("members_only")),
+                                 extras_dir=a.extras.resolve().parent)
                 render_html(doc, out, W, H, a.out / ".work" / store / locale)
                 assert_store_png(out, W, H)
                 made += 1

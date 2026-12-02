@@ -48,7 +48,7 @@ def render_html(html: str, out: Path, w: int, h: int, work: Path) -> Path:
     """Render an HTML string to an exact w x h PNG with no alpha channel (both stores refuse alpha)."""
     work.mkdir(parents=True, exist_ok=True)
     out.parent.mkdir(parents=True, exist_ok=True)
-    src = work / (out.stem + ".html")
+    src = (work / (out.stem + ".html")).resolve()  # a relative --out still makes a valid file:// URI
     src.write_text(html, encoding="utf-8")
     raw = work / (out.stem + ".raw.png")
     # --virtual-time-budget lets web fonts and images finish before the shot; scale factor 1 = 1 CSS px per pixel.

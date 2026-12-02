@@ -651,6 +651,38 @@ simulator/emulator item of the other streams. Root causes and what was walked: [
   iOS test hook)
 - [ ] Shell changes (Android routing, avatar, `auth-state` account on both) reach users only with new builds - the
   waiting Play bundle and the current TestFlight build still have the blank-page bug
+- [x] **Top bar of Jan's decision** (stacked branch `mobile-topbar`, PR #533; native-chrome.md "Top bar"): no title
+  text, logo → Home, Search / Messages / Notifications or Sign in, ☰ = the More page as a sheet with "Your account"
+  from the web dropdown's partial (parity-tested), the player's picture as the Profile tab icon, inner pages Back only.
+  Screenshots (iPhone 17e + SE, Android 411 dp + 360 dp, guest + signed in, menu sheet, avatar tab) were handed over
+  outside the repo. Found on the way (Android): Hotwire's title came back behind a sheet; a pushed tab-root page (e.g.
+  the Puzzles list opened from Home or by the Search quick action) showed the avatar where Back belongs - no Up;
+  an app closed right after signing in came back signed out (cookies flushed on sign-in/out now)
+
+### Back navigation (audit 2026-12-02, Android with 0.8 s added latency, iOS simulator)
+
+| Case | Android | iOS |
+|---|---|---|
+| Back on a pushed page (system back / toolbar Up; swipe-back / Back button) | ✓ the previous page, scroll kept | ✓ the previous page, **scroll lost** on a long list (open, see below) |
+| Back on a tab's first screen | ✓ leaves the app (by design) | nothing to go back to (by design) |
+| A pushed tab-root page (Puzzles list from Home, Search quick action) | **fixed**: Back/Up was replaced by the avatar | ✓ Back kept (left items supplement it) |
+| After a form that redirects: Edit profile → profile | ✓ the redirect pops back to the profile (Hotwire: target = previous page) | not walked |
+| After saving a time (recap) | ✓ native-chrome add flow (both walked) | ✓ |
+| After a modal (sign-in sheet, menu sheet) | ✓ Back closes the sheet; links in the menu sheet close it and push on the tab | ✓ swipe-down closes |
+| After a link / quick action / push into a never-opened tab | ✓ Back → the tab's root | ✓ |
+| A link into the tab already in front | **fixed** (was a blank page + broken tab) | ✓ |
+| After a tab reset (sign-in/out) | ✓ the other tabs start at their root | ✓ |
+| After `/native/after-sign-in` → `refresh_historical_location` | ✓ Back leaves the app from the Profile root (no gate or login in the history) | ✓ (sign-in walks) |
+| After the sign-in link's "Set a fresh password?" sheet | **fixed** (closing it put it up again) | **fixed** (same server fix) |
+| After a `replace` visit (add flow, sign-in link) | ✓ | ✓ |
+
+- [ ] **Open - iOS loses the scroll position on Back** on a long page (Puzzles list scrolled, a puzzle, Back → near
+  the top; Android keeps it). Likely Turbo's restore visit without a snapshot (`turbo-cache-control: no-cache`)
+  restoring before the page has its full height - needs its own look (Hotwire iOS restore + `no-cache`)
+- Reported by the android-quality stream (#531), status here: (a) Search quick action blank with a pushed Puzzles
+  page - the front-tab race, fixed in #530; (b) Scanning from the menu opens a blank sheet - not reproduced with the
+  menu sheet (the page pushes on the tab, the camera prompt shows); not checked on the old `/more` page; (c) landscape
+  keyboard over the sign-in sheet's field and (d) the large widget's 11th Glance child - not done here
 
 ## Later phases
 

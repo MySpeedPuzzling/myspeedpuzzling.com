@@ -16348,3 +16348,20 @@ native_app:
         sign_in: "Iniciar sesión"
         create_account: "Crear una cuenta"
         browse: "Ver puzzles sin cuenta"
+    # Short native titles of the tab roots - the same words as the apps' tab bar (android strings.xml, ios Localizable)
+    titles:
+        home: "Inicio"
+        puzzles: "Puzles"
+        add: "Añadir"
+        community: "Comunidad"
+        profile: "Perfil"
+    # The guest root of the Add and Profile tabs (NativeSignInGateController)
+    gate:
+        add:
+            title: "Añade tus tiempos"
+            text: "Inicia sesión para guardar tus tiempos, seguir tu progreso y ver en qué puesto estás."
+        profile:
+            title: "Tu perfil de puzzles"
+            text: "Inicia sesión para ver tus tiempos, estadísticas y tu colección de puzzles en un solo lugar."
+    menu:
+        language: "Idioma"

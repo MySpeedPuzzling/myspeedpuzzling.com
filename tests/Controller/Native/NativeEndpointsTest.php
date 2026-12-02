@@ -5,11 +5,18 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\Controller\Native;
 
 use Doctrine\DBAL\Connection;
+use Doctrine\ORM\EntityManagerInterface;
+use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Entity\UserAccount;
 use PHPUnit\Framework\Attributes\DataProvider;
+use SpeedPuzzling\Web\Controller\Native\NativeHistoricalLocationController;
+use SpeedPuzzling\Web\Controller\Native\NativeSignInGateController;
 use SpeedPuzzling\Web\Services\Native\NativePathConfiguration;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\NativeAppPurchaseCanaryTest;
+use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
+use SpeedPuzzling\Web\Value\ReturnUrl;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Routing\RouterInterface;
@@ -82,7 +89,7 @@ final class NativeEndpointsTest extends WebTestCase
             self::assertSame('modal', $this->propertiesFor($configuration, $path)['context'], $path);
         }
 
-        foreach (['/en/hub', '/', '/en/puzzle', '/login-link-x', '/login/social/google', '/en/membership', '/welcome'] as $url) {
+        foreach (['/en/hub', '/', '/en/puzzle', '/login-link-x', '/login/social/google', '/en/membership', '/welcome', '/native/en/sign-in/add', '/native/ja/ログイン/profile'] as $url) {
             self::assertSame('default', $this->propertiesFor($configuration, $url)['context'], $url);
         }
     }
@@ -106,9 +113,10 @@ final class NativeEndpointsTest extends WebTestCase
     {
         yield 'home' => ['home', '/native/de/willkommen'];
         yield 'puzzles' => ['puzzles', '/de/puzzle'];
-        yield 'add' => ['add', '/login?return=/de/puzzle-hinzufuegen'];
+        // A sign-in gate page, never the sign-in modal itself: a modal cannot be a tab's first screen
+        yield 'add' => ['add', '/native/de/anmelden/add'];
         yield 'community' => ['community', '/de/puzzler'];
-        yield 'profile' => ['profile', '/login?return=/de/mein-profil'];
+        yield 'profile' => ['profile', '/native/de/anmelden/profile'];
     }
 
     #[DataProvider('guestTabs')]
@@ -189,8 +197,10 @@ final class NativeEndpointsTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSame('noindex', $browser->getResponse()->headers->get('X-Robots-Tag'));
         self::assertCount(1, $crawler->filter('meta[name="robots"][content="noindex, nofollow"]'));
-        self::assertCount(1, $crawler->filter('a[data-testid="native-welcome-sign-in"][href="/login"]'));
-        self::assertCount(1, $crawler->filter('a[data-testid="native-welcome-register"][href="/register"]'));
+        // Back to /refresh_historical_location: the modal closes and the tab reloads into the hub
+        self::assertCount(1, $crawler->filter('a[data-testid="native-welcome-sign-in"][href="/login?return=/refresh_historical_location"]'));
+        self::assertCount(1, $crawler->filter('a[data-testid="native-welcome-register"][href="/register?return=/refresh_historical_location"]'));
+        self::assertCount(1, $crawler->filter('[data-controller="native-auth-gate"]'));
         self::assertSame(
             $browser->getContainer()->get(RouterInterface::class)->generate('puzzles', ['_locale' => $locale]),
             $crawler->filter('a[data-testid="native-welcome-browse"]')->attr('href'),
@@ -206,6 +216,94 @@ final class NativeEndpointsTest extends WebTestCase
         $browser->request('GET', '/native/en/welcome');
 
         self::assertResponseRedirects('/en/hub');
+    }
+
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function localesAndGatedTabs(): iterable
+    {
+        foreach (['cs', 'de', 'en', 'es', 'fr', 'ja'] as $locale) {
+            foreach (NativeSignInGateController::TABS as $tab) {
+                yield "{$locale} {$tab}" => [$locale, $tab];
+            }
+        }
+    }
+
+    #[DataProvider('localesAndGatedTabs')]
+    public function testTheSignInGateOfAGuestTab(string $locale, string $tab): void
+    {
+        $browser = self::createClient();
+        $url = $browser->getContainer()->get(RouterInterface::class)->generate('native_sign_in_gate', ['_locale' => $locale, 'tab' => $tab]);
+        self::assertStringStartsWith('/native/', $url);
+
+        $crawler = $browser->request('GET', $url, server: ['HTTP_USER_AGENT' => NativeAppPurchaseCanaryTest::APP_USER_AGENTS['Android']]);
+
+        self::assertResponseIsSuccessful();
+        $response = $browser->getResponse();
+        self::assertSame('noindex', $response->headers->get('X-Robots-Tag'));
+        self::assertTrue($response->headers->hasCacheControlDirective('no-store'));
+        self::assertCount(1, $crawler->filter('[data-testid="native-sign-in-gate"][data-controller="native-auth-gate"]'));
+        self::assertCount(1, $crawler->filter('a[data-testid="native-gate-sign-in"][href="/login?return=/refresh_historical_location"]'));
+        self::assertCount(1, $crawler->filter('a[data-testid="native-gate-register"][href="/register?return=/refresh_historical_location"]'));
+        self::assertStringNotContainsString('native_app.', (string) $response->getContent(), 'every text translated');
+    }
+
+    public function testASignedInPlayerPassesTheGateInOneRedirect(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        $router = $browser->getContainer()->get(RouterInterface::class);
+
+        $browser->request('GET', '/native/en/sign-in/add');
+        self::assertResponseRedirects($router->generate('puzzle_add', ['_locale' => 'en']));
+
+        $browser->request('GET', '/native/en/sign-in/profile');
+        self::assertResponseRedirects($router->generate('player_profile', ['_locale' => 'en', 'playerId' => PlayerFixture::PLAYER_REGULAR]));
+
+        $browser->request('GET', '/native/en/sign-in/settings');
+        self::assertResponseStatusCodeSame(404);
+    }
+
+    public function testTheHistoricalLocationsAreBlankPagesForTheApps(): void
+    {
+        $browser = self::createClient();
+
+        foreach ([NativeHistoricalLocationController::RECEDE, NativeHistoricalLocationController::RESUME, NativeHistoricalLocationController::REFRESH] as $path) {
+            // Hotwire Native acts on these URLs itself; a form submission reaches it only through a 200 answer
+            $browser->request('GET', $path, server: ['HTTP_USER_AGENT' => NativeAppPurchaseCanaryTest::APP_USER_AGENTS['iOS']]);
+            self::assertResponseStatusCodeSame(200, $path);
+            self::assertTrue($browser->getResponse()->headers->hasCacheControlDirective('no-store'), $path);
+            self::assertSame('noindex', $browser->getResponse()->headers->get('X-Robots-Tag'), $path);
+
+            // A browser has nothing to do there
+            $browser->request('GET', $path);
+            self::assertResponseRedirects('/', 302, $path);
+        }
+
+        // The sign-in form accepts it as its return URL
+        self::assertNotNull(ReturnUrl::tryFrom(NativeHistoricalLocationController::REFRESH));
+    }
+
+    public function testSigningInFromAGateComesBackToTheRefreshLocation(): void
+    {
+        $browser = self::createClient();
+        // Randomized: the login rate limiter's cache survives across tests and runs
+        $email = sprintf('native.gate+%s@example.com', bin2hex(random_bytes(4)));
+        $userAccount = new UserAccount(Uuid::uuid7(), 'native|' . bin2hex(random_bytes(4)), $email, TestClock::now());
+        $userAccount->applyAuth0Import($email, password_hash('native-gate-test', PASSWORD_BCRYPT, ['cost' => 4]), true, TestClock::now());
+        $entityManager = $browser->getContainer()->get(EntityManagerInterface::class);
+        $entityManager->persist($userAccount);
+        $entityManager->flush();
+
+        $crawler = $browser->request('GET', '/login?return=' . NativeHistoricalLocationController::REFRESH, server: ['HTTP_USER_AGENT' => NativeAppPurchaseCanaryTest::APP_USER_AGENTS['Android']]);
+        $form = $crawler->filter('#login-form')->form([
+            'email' => $email,
+            'password' => 'native-gate-test',
+        ]);
+        $browser->submit($form, serverParameters: ['HTTP_USER_AGENT' => NativeAppPurchaseCanaryTest::APP_USER_AGENTS['Android']]);
+
+        self::assertResponseRedirects(NativeHistoricalLocationController::REFRESH);
     }
 
     /**

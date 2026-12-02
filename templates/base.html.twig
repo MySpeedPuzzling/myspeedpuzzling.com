@@ -3,7 +3,13 @@
     <head>
         <meta charset="UTF-8">
         {# A page whose title says it all drops the site name (puzzle pages - Google shows the site name on its own) #}
-        <title>{%- block title -%}{%- endblock -%}{%- block title_suffix %} – MySpeedPuzzling{% endblock -%}</title>
+        {# The apps show the title in their native bar: no site name, only the part before the first " – " -
+           a page may give a shorter one in `native_title` (docs/features/mobile-apps/README.md) #}
+        <title>{%- if is_native_app() -%}
+            {%- block native_title -%}{{- (block('title')|split(' – ')|first)|raw -}}{%- endblock -%}
+        {%- else -%}
+            {%- block title -%}{%- endblock -%}{%- block title_suffix %} – MySpeedPuzzling{% endblock -%}
+        {%- endif -%}</title>
 
         <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 
@@ -184,9 +190,15 @@
             </div>
         {% endif %}
         {% block header %}
-        {# Rendered in the native apps too: until they bring native chrome (docs/features/mobile-apps/README.md phase 5)
-           it holds their only sign-in, log-out, language, search and menu #}
+        {# Rendered in the native apps too, slimmed (docs/features/mobile-apps/README.md "Web chrome in the apps"): until
+           they bring native chrome (phase 5) it holds their search, messages, notifications, own menu and the site menu.
+           What the tab bar already offers (logo/home, sign-in, register, add, my profile, hub, puzzles, players) is web
+           only; the topbar's feedback, language and membership move into the site menu; the topbar stays only for
+           moderators (their queues). Sign-in pages open as a native modal there - no header at all. #}
+        {% set native_modal_page = is_native_app() and (app.request.attributes.get('_canonical_route') ?? currentRoute) in constant('SpeedPuzzling\\Web\\Services\\Native\\NativePathConfiguration::MODAL_ROUTES') %}
+        {% if not native_modal_page %}
         <header class="sticky-top shadow-sm" data-controller="header-height">
+            {% if is_web() or is_granted('PUZZLE_MODERATION_ACCESS') %}
             <div class="topbar topbar-light">
                 <div class="container">
                     <div class="topbar-text text-nowrap">
@@ -319,25 +331,25 @@
                             </div>
                         {% endif %}
 
+                        {% if is_web() %}
                         <a data-turbo="true" rel="nofollow" class="topbar-link" href="{{ path('feedback', {'url': app.request.uri}) }}" {% if logged_user.profile is not null %}data-turbo-frame="modal-frame"{% endif %}>
                             <i class="ci-mail"></i> <span class="topbar-feedback-label">{{ 'menu.feedback'|trans }}</span>
                         </a>
 
-                        {# The apps show no way to membership (docs/features/mobile-apps/README.md D5) - a member keeps the link to their status #}
-                        {% if is_web() or (logged_user.profile is not null and logged_user.profile.activeMembership) %}
                         <a class="ms-2 ms-sm-3 topbar-link" href="{{ path('membership') }}">
                             <i class="ci-user-circle"></i> {{ 'menu.membership'|trans }}
                             {% if logged_user.profile is not null and logged_user.profile.freeTrialEndsAt is not null %}
                                 <span class="badge bg-success ms-1">{{ 'free_trial.topbar_badge'|trans }}</span>
                             {% endif %}
                         </a>
-                        {% endif %}
 
                         <a class="ms-2 ms-sm-3 topbar-link d-none d-md-inline" href="{{ path('feature_requests') }}">
                             <i class="ci-idea"></i> {{ 'menu.feature_requests'|trans }}
                         </a>
+                        {% endif %}
                     </div>
 
+                    {% if is_web() %}
                     <div class="text-nowrap">
                         <div class="topbar-text dropdown disable-autohide">
                             <a class="topbar-link dropdown-toggle" href="#" data-bs-toggle="dropdown">
@@ -348,11 +360,14 @@
                             {{ include('_language_menu.html.twig') }}
                         </div>
                     </div>
+                    {% endif %}
                 </div>
             </div>
+            {% endif %}
 
             <div class="navbar navbar-expand-lg navbar-light">
                 <div class="container">
+                    {% if is_web() %}
                     <a class="navbar-brand d-none d-lg-block order-lg-1" href="{{ path('homepage') }}">
                         <img width="50" height="44" src="{{ asset('img/speedpuzzling-logo.svg') }}" alt="MySpeedPuzzling.com"/>
                     </a>
@@ -360,9 +375,10 @@
                     <a class="navbar-brand d-lg-none me-2" href="{{ path('homepage') }}">
                         <img width="50" height="44" src="{{ asset('img/speedpuzzling-logo.svg') }}" alt="MySpeedPuzzling.com"/>
                     </a>
+                    {% endif %}
 
                     <!-- Toolbar -->
-                    <div class="navbar-toolbar d-flex align-items-center order-lg-3 ms-lg-3">
+                    <div class="navbar-toolbar d-flex align-items-center order-lg-3 ms-lg-3{{ is_native_app() ? ' ms-auto' }}">
                         <a class="navbar-tool ms-1 ms-lg-0 me-n1 me-lg-2" data-action="click->global-search#toggleSearchBar" href="#" aria-label="{{ 'menu.search'|trans }}">
                             <div class="navbar-tool-icon-box">
                                 <i class="navbar-tool-icon ci-search" aria-hidden="true"></i>
@@ -371,6 +387,7 @@
                         </a>
 
                         {% if logged_user.profile is null %}
+                            {% if is_web() %}
                             <a class="navbar-tool ms-1 ms-lg-0 me-n1 me-lg-2" href="{{ path('register') }}" aria-label="{{ 'menu.register'|trans }}">
                                 <div class="navbar-tool-icon-box">
                                     <i class="navbar-tool-icon ci-add-user" aria-hidden="true"></i>
@@ -384,6 +401,7 @@
                                 </div>
                                 <div class="navbar-tool-text ms-n3"><small>{{ 'menu.sign_in'|trans }}</small></div>
                             </a>
+                            {% endif %}
                         {% else %}
                             <div class="navbar-tool dropdown ms-1 ms-lg-0 me-n1 me-lg-2">
                                 <a class="dropdown-toggle navbar-tool navbar-avatar-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="{{ 'menu.my_profile'|trans }}">
@@ -403,11 +421,13 @@
                                 </a>
 
                                 <ul class="dropdown-menu">
+                                    {% if is_web() %}
                                     <li>
                                         <a class="dropdown-item {% if currentRoute == 'player_profile' and routeParams.playerId == logged_user.profile.playerId %}active{% endif %}" href="{{ path('my_profile') }}">
                                             <i class="bi bi-person me-1"></i> {{ 'menu.my_profile'|trans }}
                                         </a>
                                     </li>
+                                    {% endif %}
                                     <li>
                                         <a class="dropdown-item {% if currentRoute == 'player_statistics' and routeParams.playerId == logged_user.profile.playerId %}active{% endif %}" rel="nofollow" href="{{ path('player_statistics', {'playerId': logged_user.profile.playerId}) }}">
                                             <i class="bi bi-bar-chart-line me-1"></i> {{ 'menu.statistics'|trans }}
@@ -527,12 +547,14 @@
                         {% endif %}
 
 
+                        {% if is_web() %}
                         <a class="navbar-tool ms-1 ms-lg-0 me-n1 me-lg-2 {% if app.request.pathInfo == path('puzzle_add') %}active{% endif %}" rel="nofollow" href="{{ path('puzzle_add') }}" aria-label="{{ 'menu.puzzle_add'|trans }}">
                             <div class="navbar-tool-icon-box">
                                 <i class="navbar-tool-icon ci-add" aria-hidden="true"></i>
                             </div>
                             <div class="navbar-tool-text ms-n3"><small>{{ 'menu.puzzle_add'|trans }}</small></div>
                         </a>
+                        {% endif %}
 
                         {% if logged_user.profile is not null %}
                             {% set unread_messages_count = get_conversations.countUnreadForPlayer(logged_user.profile.playerId) %}
@@ -570,7 +592,7 @@
                                     <a class="notifications-dropdown-footer d-block text-center fs-sm fw-medium px-3 py-2 border-top" href="{{ path('notifications') }}">{{ 'notifications.show_all'|trans }}</a>
                                 </div>
                             </div>
-                        {% else %}
+                        {% elseif is_web() %}
                             <a class="navbar-tool ms-1 ms-lg-0 me-1 me-lg-2" rel="nofollow" href="{{ path('notifications') }}" data-turbo-prefetch="false" aria-label="{{ 'accessibility.notifications_count'|trans({'%count%': 0}) }}">
                                 <div class="navbar-tool-icon-box">
                                     <span class="navbar-tool-label bg-secondary text-dark" aria-hidden="true">0</span>
@@ -589,6 +611,7 @@
                     <div class="collapse navbar-collapse me-auto order-lg-2" id="navbarCollapse">
                         <hr class="d-lg-none my-2">
                         <ul class="navbar-nav">
+                            {% if is_web() %}
                             <li class="nav-item">
                                 <a class="nav-link text-lg-center d-lg-flex flex-lg-column align-items-lg-center {% if app.request.pathInfo == path('hub') %}active{% endif %}" href="{{ path('hub') }}">
                                     <i class="me-1 me-lg-0 bi bi-house-door"></i>
@@ -596,6 +619,8 @@
                                     <span class="d-lg-none">{{ 'menu.hub'|trans }}</span>
                                 </a>
                             </li>
+                            {% endif %}
+                            {% if is_web() %}
                             <li class="nav-item">
                                 <a class="nav-link text-lg-center d-lg-flex flex-lg-column align-items-lg-center {% if app.request.pathInfo == path('puzzles') %}active{% endif %}" href="{{ path('puzzles') }}">
                                     <i class="me-1 me-lg-0 bi bi-puzzle"></i>
@@ -603,6 +628,7 @@
                                     <span class="d-lg-none">{{ 'menu.puzzles_overview'|trans }}</span>
                                 </a>
                             </li>
+                            {% endif %}
                             <li class="nav-item">
                                 <a class="nav-link text-lg-center d-lg-flex flex-lg-column align-items-lg-center {% if currentRoute == 'marketplace' %}active{% endif %}" href="{{ path('marketplace') }}">
                                     <i class="me-1 me-lg-0 bi bi-shop"></i>
@@ -617,6 +643,7 @@
                                     <span class="d-lg-none">{{ 'menu.ladder'|trans }}</span>
                                 </a>
                             </li>
+                            {% if is_web() %}
                             <li class="nav-item">
                                 <a class="nav-link text-lg-center d-lg-flex flex-lg-column align-items-lg-center {% if app.request.pathInfo == path('players') %}active{% endif %}" href="{{ path('players') }}">
                                     <i class="me-1 me-lg-0 bi bi-people"></i>
@@ -624,6 +651,7 @@
                                     <span class="d-lg-none">{{ 'menu.players'|trans }}</span>
                                 </a>
                             </li>
+                            {% endif %}
                             <li class="nav-item">
                                 <a class="nav-link text-lg-center d-lg-flex flex-lg-column align-items-lg-center {% if app.request.pathInfo == path('events') %}active{% endif %}" href="{{ path('events') }}">
                                     <i class="me-1 me-lg-0 ci-calendar"></i>
@@ -651,11 +679,15 @@
                                     <span class="d-lg-none">{{ 'menu.feature_requests'|trans }}</span>
                                 </a>
                             </li>
+                            {% if is_native_app() %}
+                                {{ include('native/_menu_items.html.twig') }}
+                            {% endif %}
                         </ul>
                     </div>
                 </div>
             </div>
         </header>
+        {% endif %}
         {% endblock %}
 
         <main id="main-content">

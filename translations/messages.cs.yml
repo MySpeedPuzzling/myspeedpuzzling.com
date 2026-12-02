@@ -16350,3 +16350,20 @@ native_app:
         sign_in: "Přihlásit se"
         create_account: "Vytvořit účet"
         browse: "Procházet puzzle bez účtu"
+    # Short native titles of the tab roots - the same words as the apps' tab bar (android strings.xml, ios Localizable)
+    titles:
+        home: "Domů"
+        puzzles: "Puzzle"
+        add: "Přidat"
+        community: "Komunita"
+        profile: "Profil"
+    # The guest root of the Add and Profile tabs (NativeSignInGateController)
+    gate:
+        add:
+            title: "Přidávej své časy"
+            text: "Přihlas se a ukládej své časy skládání, sleduj svůj pokrok a podívej se, kde se v pořadí nacházíš."
+        profile:
+            title: "Tvůj puzzlový profil"
+            text: "Přihlas se a měj své časy, statistiky a sbírku puzzle na jednom místě."
+    menu:
+        language: "Jazyk"

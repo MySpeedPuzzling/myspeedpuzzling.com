@@ -19,7 +19,9 @@
 {% set returnParams = safe_return_url(app.request.query.get('return')) is null ? {} : {'return': safe_return_url(app.request.query.get('return'))} %}
 {% set in_app = in_app_browser() %}
 
-{% if social_login.isAnyAvailable() %}
+{# Not in the native apps until the system-browser hand-off exists (docs/features/mobile-apps/README.md D8): Google
+   refuses OAuth in an embedded WebView, and the others would leave the session in the wrong cookie jar #}
+{% if social_login.isAnyAvailable() and is_web() %}
     {% if divider_before|default(null) %}
         <div class="auth-divider">{{ divider_before }}</div>
     {% endif %}

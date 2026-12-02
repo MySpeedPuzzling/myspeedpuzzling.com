@@ -107,6 +107,7 @@ final class NativeAppPurchaseCanaryTest extends WebTestCase
         'membership/_plan_switch.html.twig' => 'included by membership.html.twig only',
         'membership/_free_trial_start_form.html.twig' => 'every include sits behind is_web() (membership page, members modal, Insights lock, offer modal)',
         '_footer.html.twig' => 'base.html.twig renders the footer under is_web() only',
+        'native/_menu_items.html.twig' => 'the apps\' menu links a member (only) to their status page, membership/native.html.twig',
         'claim_voucher.html.twig' => 'rendered by a #[NotInNativeApp] controller',
         'affiliate_dashboard.html.twig' => 'rendered by a #[NotInNativeApp] controller',
         'free_trial_started.html.twig' => 'rendered by a #[NotInNativeApp] controller',

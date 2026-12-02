@@ -1,0 +1,5 @@
+# fastlane for the store listing uploads (deliver = App Store, supply = Google Play) - .github/workflows/store-listings.yml,
+# docs/features/mobile-apps/store/updating-listings.md. Exact version: Gemfile.lock pins every dependency.
+source "https://rubygems.org"
+
+gem "fastlane", "2.242.0"

@@ -11,8 +11,8 @@ Why this order and these rules: [research/D-store-marketing.md](../research/D-st
   many players who puzzle slowly and for fun. Leaderboards and the rating come later in the set.
 - **Charts sell it.** Progress over time, attempts on a puzzle, comparisons, the MSP Rating history: real charts from the
   app, on real data, are the "wow" of the set.
-- **Big numbers, kept true.** Rounded-down floors ("590,000+ solve times"), refreshed before every release by
-  `tools/store-metadata/refresh_numbers.py`. In captions only the number - never "biggest", "#1", "best" (Play bans
+- **Big numbers, kept true.** Rounded-down floors ("590,000+ solve times"), refreshed monthly and before every release by
+  `tools/store-metadata/refresh_numbers.py` ([updating-listings.md](updating-listings.md)). In captions only the number - never "biggest", "#1", "best" (Play bans
   ranking and accolade claims in screenshots and the feature graphic; Apple bans unverifiable claims in creative
   assets, research D). The "largest" claim lives in the long description and Apple's promotional text only.
 - **The feature graphic headline is final:** "Track your puzzles. Join the community."

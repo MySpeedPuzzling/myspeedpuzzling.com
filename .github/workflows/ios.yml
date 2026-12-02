@@ -10,7 +10,9 @@ on:
         paths:
             - 'ios/**'
             - '!ios/**/*.md'
-            - '!ios/fastlane/metadata/**'
+            # store listing texts and artwork (metadata, screenshots): store-listings.yml checks them, the app
+            # build does not read them
+            - '!ios/fastlane/**'
             - '.github/workflows/ios.yml'
     push:
         branches:
@@ -18,7 +20,9 @@ on:
         paths:
             - 'ios/**'
             - '!ios/**/*.md'
-            - '!ios/fastlane/metadata/**'
+            # store listing texts and artwork (metadata, screenshots): store-listings.yml checks them, the app
+            # build does not read them
+            - '!ios/fastlane/**'
             - '.github/workflows/ios.yml'
     # Signed build uploaded to TestFlight (docs/features/mobile-apps/releasing.md)
     workflow_dispatch:

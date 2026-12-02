@@ -16,7 +16,8 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
 
     private func configureHotwire() {
         // Per-URL behaviour (push/modal/refresh) comes from the server, so it changes without a release.
-        // The bundled copy is only the first-launch fallback.
+        // The bundled copy is only the first-launch fallback. It is a copy of what the server serves, pinned by
+        // tests/Controller/Native/BundledPathConfigurationTest.php (regenerate with UPDATE_BUNDLED_PATH_CONFIGURATION=1).
         Hotwire.loadPathConfiguration(from: [
             .file(Bundle.main.url(forResource: "path-configuration", withExtension: "json")!),
             .server(Environment.baseURL.appendingPathComponent("native/path-configuration/ios_v1.json")),

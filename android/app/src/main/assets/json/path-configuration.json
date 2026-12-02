@@ -1,13 +1,84 @@
 {
-  "settings": {},
-  "rules": [
-    {
-      "patterns": [".*"],
-      "properties": {
-        "context": "default",
-        "uri": "hotwire://fragment/web",
-        "pull_to_refresh_enabled": true
-      }
-    }
-  ]
+    "settings": [],
+    "rules": [
+        {
+            "patterns": [
+                ".*"
+            ],
+            "properties": {
+                "context": "default",
+                "pull_to_refresh_enabled": true,
+                "uri": "hotwire://fragment/web"
+            }
+        },
+        {
+            "patterns": [
+                "^/pridat-puzzle(?:/[^?]*)?(?:\\?.*)?$",
+                "^/en/puzzle-add(?:/[^?]*)?(?:\\?.*)?$",
+                "^/es/agregar-puzzle(?:/[^?]*)?(?:\\?.*)?$",
+                "^/ja/パズル追加(?:/[^?]*)?(?:\\?.*)?$",
+                "^/ja/%E3%83%91%E3%82%BA%E3%83%AB%E8%BF%BD%E5%8A%A0(?:/[^?]*)?(?:\\?.*)?$",
+                "^/fr/ajouter-puzzle(?:/[^?]*)?(?:\\?.*)?$",
+                "^/de/puzzle-hinzufuegen(?:/[^?]*)?(?:\\?.*)?$",
+                "^/stopky(?:/[^?]*)?(?:\\?.*)?$",
+                "^/en/stopwatch(?:/[^?]*)?(?:\\?.*)?$",
+                "^/es/cronometro(?:/[^?]*)?(?:\\?.*)?$",
+                "^/ja/ストップウォッチ(?:/[^?]*)?(?:\\?.*)?$",
+                "^/ja/%E3%82%B9%E3%83%88%E3%83%83%E3%83%97%E3%82%A6%E3%82%A9%E3%83%83%E3%83%81(?:/[^?]*)?(?:\\?.*)?$",
+                "^/fr/chronometre(?:/[^?]*)?(?:\\?.*)?$",
+                "^/de/stoppuhr(?:/[^?]*)?(?:\\?.*)?$"
+            ],
+            "properties": {
+                "pull_to_refresh_enabled": false
+            }
+        },
+        {
+            "patterns": [
+                "^/password-reset/sent/?(?:\\?.*)?$",
+                "^/password-reset(?:/[^?]*)?(?:\\?.*)?$",
+                "^/zasady-ochrany-osobnich-udaju/?(?:\\?.*)?$",
+                "^/en/privacy-policy/?(?:\\?.*)?$",
+                "^/es/politica-privacidad/?(?:\\?.*)?$",
+                "^/ja/プライバシー/?(?:\\?.*)?$",
+                "^/ja/%E3%83%97%E3%83%A9%E3%82%A4%E3%83%90%E3%82%B7%E3%83%BC/?(?:\\?.*)?$",
+                "^/fr/politique-confidentialite/?(?:\\?.*)?$",
+                "^/de/datenschutz/?(?:\\?.*)?$",
+                "^/register/?(?:\\?.*)?$",
+                "^/password-reset/?(?:\\?.*)?$",
+                "^/set-password/?(?:\\?.*)?$",
+                "^/verify-code/?(?:\\?.*)?$",
+                "^/login-link/?(?:\\?.*)?$",
+                "^/login-link/sent/?(?:\\?.*)?$",
+                "^/register/social/?(?:\\?.*)?$",
+                "^/register/social/sign-in/?(?:\\?.*)?$",
+                "^/obchodni-podminky/?(?:\\?.*)?$",
+                "^/en/terms-of-service/?(?:\\?.*)?$",
+                "^/es/terminos-servicio/?(?:\\?.*)?$",
+                "^/ja/利用規約/?(?:\\?.*)?$",
+                "^/ja/%E5%88%A9%E7%94%A8%E8%A6%8F%E7%B4%84/?(?:\\?.*)?$",
+                "^/fr/conditions-service/?(?:\\?.*)?$",
+                "^/de/nutzungsbedingungen/?(?:\\?.*)?$",
+                "^/login/?(?:\\?.*)?$"
+            ],
+            "properties": {
+                "context": "modal",
+                "pull_to_refresh_enabled": false,
+                "uri": "hotwire://fragment/web/modal/sheet"
+            }
+        },
+        {
+            "patterns": [
+                "^/native/cs/odhlaseno/?(?:\\?.*)?$",
+                "^/native/en/signed-out/?(?:\\?.*)?$",
+                "^/native/es/sesion-cerrada/?(?:\\?.*)?$",
+                "^/native/ja/ログアウト/?(?:\\?.*)?$",
+                "^/native/ja/%E3%83%AD%E3%82%B0%E3%82%A2%E3%82%A6%E3%83%88/?(?:\\?.*)?$",
+                "^/native/fr/deconnecte/?(?:\\?.*)?$",
+                "^/native/de/abgemeldet/?(?:\\?.*)?$"
+            ],
+            "properties": {
+                "presentation": "replace_root"
+            }
+        }
+    ]
 }

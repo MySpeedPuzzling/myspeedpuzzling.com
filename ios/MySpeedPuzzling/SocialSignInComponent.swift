@@ -36,10 +36,18 @@ final class SocialSignInComponent: BridgeComponent {
         // One sheet at a time: a second tap while the sheet is up is ignored by the page as well
         guard session == nil else { return }
 
-        let session = ASWebAuthenticationSession(url: url, callbackURLScheme: Self.callbackScheme) { [weak self] callbackURL, error in
+        let completion: ASWebAuthenticationSession.CompletionHandler = { [weak self] callbackURL, error in
             Task { @MainActor in
                 self?.finish(callbackURL: callbackURL, error: error)
             }
+        }
+        // iOS 17.4+ has the Callback API (init(url:callbackURLScheme:) is deprecated there); the same callback type
+        // later takes the claimed https callback (V1-PLAN.md WP16)
+        let session: ASWebAuthenticationSession
+        if #available(iOS 17.4, *) {
+            session = ASWebAuthenticationSession(url: url, callback: .customScheme(Self.callbackScheme), completionHandler: completion)
+        } else {
+            session = ASWebAuthenticationSession(url: url, callbackURLScheme: Self.callbackScheme, completionHandler: completion)
         }
         session.prefersEphemeralWebBrowserSession = false
         contextProvider.window = (delegate?.destination as? UIViewController)?.view.window

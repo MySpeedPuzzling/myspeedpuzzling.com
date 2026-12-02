@@ -34,14 +34,22 @@
             {% else %}
                 <div class="card card-body p-2 my-3 shadow">
                     <div class="player-chart-placeholder text-center">
-                        {# A link, not the #membersExclusiveModal button: no Bootstrap modal on top of this one #}
-                        <a class="btn btn-outline-secondary bg-white btn-sm px-3 fs-sm mt-5 shadow-custom"
-                           data-turbo-frame="_top"
-                           href="{{ path('membership') }}"
-                        >
-                            <i class="ci-locked me-1"></i>
-                            {{ 'membership.members_exclusive_button'|trans }}
-                        </a>
+                        {# A link, not the #membersExclusiveModal button: no Bootstrap modal on top of this one. The apps: a
+                           label, no way to membership (docs/features/mobile-apps/README.md D5) #}
+                        {% if is_web() %}
+                            <a class="btn btn-outline-secondary bg-white btn-sm px-3 fs-sm mt-5 shadow-custom"
+                               data-turbo-frame="_top"
+                               href="{{ path('membership') }}"
+                            >
+                                <i class="ci-locked me-1"></i>
+                                {{ 'membership.members_exclusive_button'|trans }}
+                            </a>
+                        {% else %}
+                            <span class="btn btn-outline-secondary bg-white btn-sm px-3 fs-sm mt-5 shadow-custom disabled">
+                                <i class="ci-locked me-1"></i>
+                                {{ 'membership.members_exclusive_button'|trans }}
+                            </span>
+                        {% endif %}
                     </div>
                 </div>
             {% endif %}
@@ -148,6 +156,12 @@
 
                 {% if attempt.comment %}
                     <p class="fs-xs text-muted fst-italic text-break mb-0 mt-1">{{ attempt.comment }}</p>
+                    {# Somebody else's words: report them (docs/features/content-reports.md) - the report form takes the modal #}
+                    {% if viewer_id is not null and not attempt.isEditableBy(viewer_id) %}
+                        <a class="fs-xs text-muted" href="{{ path('report_content', {type: 'result', subjectId: attempt.timeId}) }}" data-turbo-frame="modal-frame" rel="nofollow" data-testid="report-result">
+                            <i class="bi bi-flag me-1" aria-hidden="true"></i>{{ 'content_report.action.result'|trans }}
+                        </a>
+                    {% endif %}
                 {% endif %}
 
                 {# The viewer's own fields on an attempt they are on - theirs alone (docs/features/custom-fields.md) #}

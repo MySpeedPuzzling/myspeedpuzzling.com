@@ -12,6 +12,7 @@ use SpeedPuzzling\Web\Exceptions\CompetitionNotConvertible;
 use SpeedPuzzling\Web\Exceptions\CompetitionRoundHasResults;
 use SpeedPuzzling\Web\Exceptions\CompetitionSlugAmbiguous;
 use SpeedPuzzling\Web\Exceptions\CompetitionSlugTaken;
+use SpeedPuzzling\Web\Exceptions\NotAvailableInNativeApp;
 use SpeedPuzzling\Web\Exceptions\OrganizationSlugTaken;
 use SpeedPuzzling\Web\Exceptions\CompetitionTagShared;
 use SpeedPuzzling\Web\Exceptions\FirstTryConflict;
@@ -156,6 +157,8 @@ return App::config([
             // API v1 refusing firstAttempt=true when somebody of the result already holds a first try - answered 422
             // with the reason, nothing saved (docs/features/first-try-integrity.md, WEB-FC)
             FirstTryConflict::class => ['log_level' => 'info'],
+            // A purchase page asked for by a native app - answered 404 on purpose (docs/features/mobile-apps/README.md D5)
+            NotAvailableInNativeApp::class => ['log_level' => 'info'],
         ],
         'trusted_headers' => ['x-forwarded-for', 'x-forwarded-host', 'x-forwarded-proto', 'x-forwarded-port', 'x-forwarded-prefix'],
         'trusted_proxies' => '%env(TRUSTED_PROXIES)%',

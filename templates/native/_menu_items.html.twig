@@ -1,0 +1,42 @@
+{# The end of the site menu in the apps (base.html.twig): what the web topbar holds - the apps have no topbar
+   (docs/features/mobile-apps/README.md "Web chrome in the apps"). The membership link is a member's status page only
+   (membership/native.html.twig, D5). Uses currentRoute / routeParamsXx from base.html.twig. #}
+<li class="nav-item"><hr class="my-2"></li>
+
+{% if logged_user.profile is not null and logged_user.profile.activeMembership %}
+    <li class="nav-item">
+        <a class="nav-link {% if currentRoute == 'membership' %}active{% endif %}" href="{{ path('membership') }}">
+            <i class="me-1 ci-user-circle"></i>
+            <span>{{ 'menu.membership'|trans }}</span>
+        </a>
+    </li>
+{% endif %}
+
+<li class="nav-item">
+    <a class="nav-link" rel="nofollow" href="{{ path('feedback', {'url': app.request.uri}) }}" {% if logged_user.profile is not null %}data-turbo-frame="modal-frame"{% endif %} data-testid="native-menu-feedback">
+        <i class="me-1 ci-mail"></i>
+        <span>{{ 'menu.feedback'|trans }}</span>
+    </a>
+</li>
+
+<li class="nav-item" data-controller="locale-preference" data-testid="native-menu-language">
+    <div class="nav-link pb-1">
+        <i class="me-1 bi bi-translate" aria-hidden="true"></i>
+        <span>{{ 'native_app.menu.language'|trans }}</span>
+    </div>
+    <div class="d-flex flex-wrap gap-2 px-3 pb-2">
+        {% for locale, language in {en: ['us', 'English'], cs: ['cz', 'Čeština'], de: ['de', 'Deutsch'], fr: ['fr', 'Français'], es: ['es', 'Español'], ja: ['jp', '日本語']} %}
+            {% set params = routeParams|merge({'_locale': locale}) %}
+            <a class="btn btn-sm {{ app.request.locale == locale ? 'btn-primary' : 'btn-outline-secondary' }}"
+               href="{{ currentRoute ? path(currentRoute, params) : path('homepage', {'_locale': locale}) }}"
+               {% if app.request.locale == locale %}aria-current="true"{% endif %}
+               data-action="click->locale-preference#save" data-locale-preference-locale-param="{{ locale }}" lang="{{ locale }}">
+                <span class="fi shadow-custom fi-{{ language[0] }} me-1"></span>{{ language[1] }}
+            </a>
+        {% endfor %}
+    </div>
+</li>
+
+{# Help and support + the legal pages - the apps have no footer (_legal_links.html.twig) #}
+<li class="nav-item"><hr class="my-2"></li>
+{{ include('_legal_links.html.twig', {variant: 'nav'}) }}

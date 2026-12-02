@@ -1,0 +1,1 @@
+The first version of the MySpeedPuzzling app: your times, puzzles, leaderboards and events in a tab bar made for your phone. Already have an account? Sign in and everything is there.

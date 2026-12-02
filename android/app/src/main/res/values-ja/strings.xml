@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tab_home">ホーム</string>
+    <string name="tab_puzzles">パズル</string>
+    <string name="tab_add">追加</string>
+    <string name="tab_community">コミュニティ</string>
+    <string name="tab_profile">プロフィール</string>
+</resources>

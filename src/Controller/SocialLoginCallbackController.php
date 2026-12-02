@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Controller;
 
 use Psr\Log\LoggerInterface;
 use SpeedPuzzling\Web\EventSubscriber\NativeAuthPageSubscriber;
+use SpeedPuzzling\Web\Services\Native\NativeSocialSignInCallback;
 use SpeedPuzzling\Web\Services\SocialLogin\SocialLoginSettings;
 use SpeedPuzzling\Web\Services\SocialLogin\SocialLoginStateStore;
 use SpeedPuzzling\Web\Exceptions\SocialProviderUnavailable;
@@ -23,7 +24,9 @@ use Symfony\Component\Routing\Attribute\Route;
 /**
  * The shared OAuth callback route. LOGIN-intent callbacks never reach this
  * controller - the per-provider authenticators intercept them at the firewall.
- * What lands here is the LINK flow (rule 5) plus expired/invalid states.
+ * What lands here is the LINK flow (rule 5), the apps' sign-in hand-off
+ * (intent NativeHandoff, NativeSocialSignInCallback - it never signs the
+ * system browser in) plus expired/invalid states.
  *
  * This controller never links. It cannot know WHO finishes the flow - Apple's
  * cross-site POST arrives without any cookie - so linking here would let an
@@ -46,6 +49,7 @@ final class SocialLoginCallbackController extends AbstractController
         private readonly SocialLoginSettings $socialLoginSettings,
         private readonly SocialLoginStateStore $stateStore,
         private readonly SocialProfileFetcher $profileFetcher,
+        private readonly NativeSocialSignInCallback $nativeSocialSignInCallback,
         private readonly LoggerInterface $logger,
     ) {
     }
@@ -66,6 +70,10 @@ final class SocialLoginCallbackController extends AbstractController
 
         $state = $request->query->get('state') ?? $request->request->get('state');
         $flowState = $this->stateStore->consumeState(is_string($state) ? $state : null);
+
+        if ($flowState !== null && $flowState->provider === $oauthProvider && $flowState->intent === OauthFlowIntent::NativeHandoff) {
+            return $this->nativeSocialSignInCallback->handle($request, $oauthProvider, $flowState);
+        }
 
         if ($flowState === null || $flowState->provider !== $oauthProvider || $flowState->intent !== OauthFlowIntent::Link || $flowState->userId === null) {
             // Expired, replayed or foreign state - the login page explains via

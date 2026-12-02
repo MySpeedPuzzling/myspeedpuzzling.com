@@ -263,7 +263,8 @@
             </div>
         </div>
 
-        {% if affiliate_supporters is not null %}
+        {# The referral program stays on the web (docs/features/mobile-apps/README.md D5) #}
+        {% if affiliate_supporters is not null and is_web() %}
             <div class="mt-4">
                 <h3>
                     <i class="ci-heart me-1"></i>

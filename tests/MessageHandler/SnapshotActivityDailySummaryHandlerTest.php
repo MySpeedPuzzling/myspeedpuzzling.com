@@ -8,6 +8,7 @@ use SpeedPuzzling\Web\Tests\TestClock;
 use DateTimeImmutable;
 use DateTimeZone;
 use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\ParameterType;
 use Doctrine\ORM\EntityManagerInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\Membership;
@@ -95,6 +96,38 @@ final class SnapshotActivityDailySummaryHandlerTest extends KernelTestCase
         self::assertSame(['active_players' => 1, 'active_members' => 0, 'new_registrations' => 0], $this->fetchSummary('fr'));
     }
 
+    public function testCountsActivePlayersPerPlatform(): void
+    {
+        $registeredEarlier = new DateTimeImmutable('2020-01-01 10:00:00', new DateTimeZone('UTC'));
+
+        $webOnly = $this->createPlayer('de', $registeredEarlier);
+        $iosOnly = $this->createPlayer('de', $registeredEarlier);
+        $webAndAndroid = $this->createPlayer('de', $registeredEarlier);
+        // A row from before the split names no flags - the column defaults read it as web
+        $legacy = $this->createPlayer('de', $registeredEarlier);
+
+        $this->insertActivity($webOnly, self::DAY, ['seen_web' => true, 'seen_ios' => false, 'seen_android' => false]);
+        $this->insertActivity($iosOnly, self::DAY, ['seen_web' => false, 'seen_ios' => true, 'seen_android' => false]);
+        $this->insertActivity($webAndAndroid, self::DAY, ['seen_web' => true, 'seen_ios' => false, 'seen_android' => true]);
+        $this->insertActivity($legacy, self::DAY);
+
+        ($this->handler)(new SnapshotActivityDailySummary(self::DAY));
+
+        /** @var false|array{active_players: int|string, active_web: int|string, active_ios: int|string, active_android: int|string} $row */
+        $row = $this->connection->fetchAssociative(
+            'SELECT active_players, active_web, active_ios, active_android
+             FROM activity_daily_summary WHERE day = :day AND locale = :locale',
+            ['day' => self::DAY, 'locale' => 'de'],
+        );
+
+        self::assertNotFalse($row);
+        // Distinct total stays 4; the platforms overlap (one player on web and Android)
+        self::assertSame(
+            ['active_players' => 4, 'active_web' => 3, 'active_ios' => 1, 'active_android' => 1],
+            array_map(intval(...), $row),
+        );
+    }
+
     private function createPlayer(null|string $locale, DateTimeImmutable $registeredAt): Player
     {
         $player = new Player(
@@ -116,14 +149,18 @@ final class SnapshotActivityDailySummaryHandlerTest extends KernelTestCase
         return $player;
     }
 
-    private function insertActivity(Player $player, string $day): void
+    /**
+     * @param array<string, bool> $platformFlags seen_* columns; none = the column defaults
+     */
+    private function insertActivity(Player $player, string $day, array $platformFlags = []): void
     {
         $this->connection->insert('player_activity_day', [
             'id' => Uuid::uuid7()->toString(),
             'player_id' => $player->id->toString(),
             'day' => $day,
             'first_seen_at' => $day . ' 08:00:00+00:00',
-        ]);
+            ...$platformFlags,
+        ], array_map(static fn (): ParameterType => ParameterType::BOOLEAN, $platformFlags));
     }
 
     /**

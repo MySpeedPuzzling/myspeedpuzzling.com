@@ -1,0 +1,60 @@
+{% extends 'base.html.twig' %}
+
+{#
+    The membership page inside the native apps (docs/features/mobile-apps/README.md D5): status only - no prices,
+    plans, checkout, billing portal, voucher, free trial or referral, and no word about where to buy. MembershipController
+    renders it for an app user agent instead of membership.html.twig. NativeAppPurchaseCanaryTest pins what it leaves out.
+#}
+
+{% block title %}{{ 'membership.meta.title'|trans }}{% endblock %}
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+
+{% block content %}
+    {% set is_active = membership and membership.isActive(now) %}
+    {% set active_until = is_active ? membership.activeUntil(now) : null %}
+
+    <div class="membership-page pb-5" data-testid="native-membership">
+        <h1 class="membership-title">{{ 'native_app.membership.title'|trans }}</h1>
+
+        <div class="card membership-offer mb-4">
+            <div class="card-body">
+                <div class="membership-status">
+                    {% if is_active %}
+                        <span class="membership-status-icon membership-status-icon--ok" aria-hidden="true"><i class="bi bi-check-lg"></i></span>
+                        <p class="membership-status-title">
+                            {% if membership.hasLifetimeGrant %}
+                                {{ 'membership.lifetime_membership_active'|trans }}
+                            {% elseif active_until %}
+                                {{ 'native_app.membership.active_until'|trans({'%date%': active_until|format_date('long')}) }}
+                            {% else %}
+                                {{ 'native_app.membership.active'|trans }}
+                            {% endif %}
+                        </p>
+                    {% else %}
+                        <span class="membership-status-icon membership-status-icon--wait" aria-hidden="true"><i class="bi bi-dash-lg"></i></span>
+                        <p class="membership-status-title">{{ 'native_app.membership.inactive'|trans }}</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        {% if is_active %}
+            <section class="membership-section">
+                <header class="membership-section-head">
+                    <h2>{{ 'membership.benefits.title_unlocked'|trans }}</h2>
+                </header>
+
+                {{ include('membership/_benefits.html.twig', {mode: 'groups', player_id: logged_user.profile.playerId, show_links: true}) }}
+            </section>
+        {% else %}
+            <section class="membership-section membership-free">
+                <h2>{{ 'membership.free_forever.title'|trans }}</h2>
+                <ul>
+                    {% for key in ['stopwatch', 'leaderboards', 'xp', 'events', 'teams', 'wishlist', 'marketplace', 'compare', 'scanner'] %}
+                        <li><i class="bi bi-check2" aria-hidden="true"></i> {{ ('membership.free_forever.items.' ~ key)|trans }}</li>
+                    {% endfor %}
+                </ul>
+            </section>
+        {% endif %}
+    </div>
+{% endblock %}

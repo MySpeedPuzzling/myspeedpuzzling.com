@@ -125,6 +125,7 @@ surface is added to the matching canary tests** (`BlocklistCanaryTest`, `Private
 | Accounts | `.claude/rules/features/account.md` | auth hardening, sign-in UX, sessions, remember me, return URLs, account deletion, Stripe, membership page, free trial, referrals |
 | E-mail | `.claude/rules/features/email.md` | SES, bounces/complaints, newsletter (Listmonk), transactional e-mail templates |
 | Platform | `.claude/rules/features/platform.md` | sandbox, activity analytics, WJPF pairing, CI/deploy pipeline, health checks |
+| Native apps | `.claude/rules/features/mobile-apps.md` | Hotwire Native shells' server side: platform detection, no purchase in the apps (`#[NotInNativeApp]`), path configuration, tab URLs |
 | Public API | `.claude/rules/api.md` | API v1, PAT, OAuth2 scopes, API usage statistics |
 | Internal API | `.claude/rules/internal-api.md` | `/internal-api/*` admin endpoints (calling it: skill `internal-api`) |
 | Frontend | `.claude/rules/frontend.md` | Turbo configuration, Stimulus/Live Components, performance (LCP/CLS) |

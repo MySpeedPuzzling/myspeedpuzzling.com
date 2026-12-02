@@ -1,0 +1,91 @@
+---
+paths:
+  - "src/Controller/Native/**"
+  - "src/Services/Native/**"
+  - "src/Services/PlatformDetector.php"
+  - "src/Value/NativeAuthHandoff.php"
+  - "assets/controllers/native_social_sign_in_controller.js"
+  - "src/Twig/PlatformTwigExtension.php"
+  - "src/Value/SupportContact.php"
+  - "src/Value/NativeAuthPendingConfirmation.php"
+  - "templates/contact.html.twig"
+  - "templates/_legal_links.html.twig"
+  - "src/Attribute/NotInNativeApp.php"
+  - "src/EventSubscriber/NativeAppPurchaseGuardSubscriber.php"
+  - "templates/native/**"
+  - "templates/membership/native.html.twig"
+  - "assets/native_bridge.js"
+  - "assets/controllers/native_auth_gate_controller.js"
+  - "src/EventSubscriber/NativeSignOutSubscriber.php"
+  - "tests/NativeAppPurchaseCanaryTest.php"
+  - "tests/Controller/Native/**"
+  - "docs/features/mobile-apps/**"
+---
+
+# Native apps (iOS + Android, Hotwire Native)
+
+Loaded when you touch the apps' server side. Design of record: `docs/features/mobile-apps/README.md` (decisions D1-D10),
+progress: `STATUS.md` there.
+
+- **Detection**: `PlatformDetector` (+ Twig `is_web()` / `is_native_app()` / `is_ios()` / `is_android()`, functions, never a
+  global - worker mode) matches `Hotwire Native iOS|Android`, `Turbo Native iOS|Android` and our `MySpeedPuzzling iOS|Android`
+  prefix; `assets/app.js` (`window.isNativeApp`, `html.native-app`), `assets/live_entry.js` and `live_results_controller.js`
+  test the same markers - change them together. App HTML is never marked shared-cacheable.
+- **No purchase in the apps (D5, permanent, never a flag)**: a controller that sells, unlocks or rewards membership carries
+  `#[NotInNativeApp]` → `NativeAppPurchaseGuardSubscriber` answers 404 to app user agents before security runs; live
+  components that only serve purchases go into `GUARDED_LIVE_COMPONENTS`. In templates every link to `membership` that
+  invites to buy, every voucher / trial / referral piece sits behind `is_web()`; the membership page renders
+  `membership/native.html.twig` (status only) in the apps. `NativeAppPurchaseCanaryTest` finds new purchase controllers by
+  their imports and new template links by `path('membership'…)` - guard them or give a reason in its lists. Showing the
+  apps a new business or members-only behaviour needs a new binary + Notes for Review (D7).
+- **Endpoints** (all under `/native/`, robots.txt disallows it, `noindex`): path configuration
+  `/native/path-configuration/{ios,android}_v1.json` (`NativePathConfiguration`, regexes built from the router, modal =
+  sign-in funnel `MODAL_ROUTES`), tab start URLs `/native/tab/{home,puzzles,add,community,profile}` (one 302 to the final
+  page; locale profile → Accept-Language → en), guest Home `native_welcome`. A locale-free route sets
+  `UserLocaleListener::KEEPS_PLAYER_LOCALE`, or its fallback `en` overwrites the signed-in player's language.
+- **Native features only through bridge components** advertised by the shell (`assets/native_bridge.js`, server side
+  `PlatformDetector::hasBridgeComponent()` / Twig `native_bridge_component()` from the user agent's
+  `bridge-components: [...]`): the barcode scanner uses the web scanner unless the shell advertises `barcode-scanner`.
+  Web components extend `BridgeComponent` from `@hotwired/hotwire-native-bridge`.
+- **Social sign-in in the apps** (`docs/features/mobile-apps/social-sign-in.md`, D8): buttons only when the shell
+  advertises `social-sign-in` (else none - old binaries). `POST /native/auth/{provider}/begin` (WebView: HttpOnly
+  SameSite=Strict verifier cookie, `__Host-` on https) → shell opens `/native/auth/{provider}/start?challenge=…` in
+  ASWebAuthenticationSession / Auth Tab → the shared web callback branches on intent `NativeHandoff`
+  (`NativeSocialSignInCallback`: rules 1-4, never signs the browser in, failures audited, Google with
+  `prompt=select_account`) → **our confirmation page** `/native/auth/{provider}/confirm` (`NativeAuthConfirmController`:
+  pending sign-in in the cache by a SameSite=Lax cookie of the system browser + form nonce, single-use, standalone page
+  without Turbo; only the Continue POST mints the token - never mint it in the callback, RFC 8252 §8.6) → 303
+  `com.myspeedpuzzling.app:/native-auth?token=…|error=<SocialLoginFailureReason>` → `POST /native/auth/complete`
+  (`NativeAuthHandoffStore`, 2 min, single-use, needs the matching verifier cookie; `Security::login` with the
+  provider's authenticator). Never accept a hand-off without the cookie binding, never let a shell open a URL the page
+  hands it. Tests: `NativeSocialSignInTest`.
+- **The apps render a slimmed web header** until native chrome exists (phase 5; README "Web chrome in the apps"): no
+  topbar (feedback, language and a member's Membership link live at the end of the site menu, `native/_menu_items`;
+  moderators keep the topbar), no logo / sign-in / register / add icons / guest bell / My profile / Hub-Puzzles-Players
+  items (the tab bar has them); no header at all on modal pages (`NativePathConfiguration::ALL_MODAL_ROUTES`); no
+  footer. Web output must stay unchanged - every change sits behind `is_native_app()` / `is_web()`, server-side (never
+  the JS `html.native-app` class, it flashes).
+- **Native titles**: `<title>` in the apps = `native_title` block, default the part of `title` before the first " – ",
+  without the site name; tab roots override it with `native_app.titles.*` (same words as the tab bar).
+- **Auth in the tabs**: a tab root must be an ordinary page, never a modal - guest Add / Profile start on
+  `native_sign_in_gate`. Sign-in / sign-up started there or on the welcome page carries `return=/native/after-sign-in`
+  (`NativeHistoricalLocationController`), which sends the apps to `/refresh_historical_location` (modal closes, tab
+  reloads; the gate redirects a signed-in player once). Never put `*_historical_location` itself into a link or query
+  string - both shells match path rules against path + query. Guest-only pages carry `data-controller="native-auth-gate"`
+  (revalidates on the `msp-native-auth` storage event / visibility); sign-out in the apps → `native_signed_out`
+  (`NativeSignOutSubscriber`, `replace_root`). Tests: `NativeEndpointsTest`, `NativeWebChromeTest`.
+- **No state change on GET**: Hotwire Native iOS 1.3.1 (#274) re-requests a tapped link with a fast redirect up to
+  three times - actions are POSTs (form, `data-turbo-method="post"` link, fetch). `StateChangingGetRoutesTest` lists
+  the reviewed exceptions (idempotent mark-read, callbacks).
+- **Store review pieces on the website** (2026-12-02): the Help and support page `contact` (`/en/contact` = the
+  stores' support URL, the one public address `Value\SupportContact::EMAIL` = support@myspeedpuzzling.com, used by
+  every page, e-mail, legal text and store listing - never a personal address in public, `ContactControllerTest` guards it); `_legal_links.html.twig` (support, privacy, terms, data
+  deletion) at the end of the app menu (`native/_menu_items.html.twig`) and in Edit profile (apps only) - the footer
+  is hidden in the apps; **no Google Analytics in the apps** (`load_analytics … and is_web()` in `base.html.twig`;
+  server-side activity analytics stay, split web/iOS/Android - `docs/features/activity-analytics.md`); the Terms' Stripe membership part only on the web
+  (`terms_of_service.membership`; in-app subscription terms = TODO with store billing, V1-PLAN.md); no minimum
+  age (Jan 2026-12-02: children with a parent's or guardian's permission, Art. 8 GDPR - in the drafts); the
+  drafts (`*_v2` keys) render only with `LEGAL_TEXTS_V2` (off until Jan approves - `docs/features/feature_flags.md`),
+  the web keeps the texts in force;
+  "Report" on profiles, result comments and listings (`docs/features/content-reports.md`). `ContactControllerTest`
+  pins them with both app user agents.

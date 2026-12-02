@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Controller;
 
 use Psr\Log\LoggerInterface;
+use SpeedPuzzling\Web\Attribute\NotInNativeApp;
 use SpeedPuzzling\Web\Exceptions\MembershipPlanSwitchNotPossible;
 use SpeedPuzzling\Web\Message\UpdateMembershipSubscription;
 use SpeedPuzzling\Web\Query\GetPlayerMembership;
@@ -24,6 +25,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * (docs/features/stripe.md "Switching plans"). Nothing is charged; the subscription carries on as it is.
  */
 #[IsGranted('IS_AUTHENTICATED_REMEMBERED')]
+#[NotInNativeApp]
 final class KeepMembershipPlanController extends AbstractController
 {
     public const string CSRF_TOKEN_ID = 'membership_keep_plan';

@@ -56,6 +56,14 @@ translations-missing.json
 /tools/badge-art/**/__pycache__/
 ###< tools/badge-art ###
 
+###> tools/store-assets (store icon/splash/feature graphic/screenshot generators, developer machine only) ###
+/tools/store-assets/.venv/
+/tools/store-assets/out/
+/tools/store-assets/captures/
+/tools/store-assets/fonts/*.ttf
+/tools/store-assets/**/__pycache__/
+###< tools/store-assets ###
+
 ###> tools/puzzle-vision (Mac image pipeline; its caches and work state live in ~/Library, never here) ###
 /tools/puzzle-vision/.venv/
 /tools/puzzle-vision/**/__pycache__/

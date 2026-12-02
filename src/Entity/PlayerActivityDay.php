@@ -21,9 +21,11 @@ use Ramsey\Uuid\UuidInterface;
 /**
  * One row per player per UTC day - the raw presence fact behind DAU/WAU/MAU
  * and retention analytics (docs/features/activity-analytics.md). Deliberately
- * coarse: no IP, no user agent, no paths - presence only. Rows are written via
- * ON CONFLICT DO NOTHING upsert and pruned after 24 months; long-term trends
- * live in the immortal activity_daily_summary aggregates.
+ * coarse: no IP, no user agent, no paths - presence only, plus on which of the
+ * three platforms (web, iOS app, Android app) the player was seen that day.
+ * Rows are written via an ON CONFLICT upsert that only ever turns a platform
+ * flag on, and pruned after 24 months; long-term trends live in the immortal
+ * activity_daily_summary aggregates.
  */
 #[Entity]
 #[Table(name: 'player_activity_day')]
@@ -47,6 +49,15 @@ class PlayerActivityDay
         #[Immutable]
         #[Column(type: Types::DATETIMETZ_IMMUTABLE)]
         public DateTimeImmutable $firstSeenAt,
+        // Platforms seen that day (Platform, PlatformDetector) - a player may use several. The column defaults only
+        // matter for rows written before the split (2026-12): the apps had not shipped, so those read as web.
+        // Every write names all three flags.
+        #[Column(options: ['default' => true])]
+        public bool $seenWeb = true,
+        #[Column(options: ['default' => false])]
+        public bool $seenIos = false,
+        #[Column(options: ['default' => false])]
+        public bool $seenAndroid = false,
     ) {
     }
 }

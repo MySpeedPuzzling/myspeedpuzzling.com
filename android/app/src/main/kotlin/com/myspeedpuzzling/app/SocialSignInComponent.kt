@@ -1,0 +1,61 @@
+package com.myspeedpuzzling.app
+
+import androidx.core.net.toUri
+import android.util.Log
+import dev.hotwire.core.bridge.BridgeComponent
+import dev.hotwire.core.bridge.BridgeDelegate
+import dev.hotwire.core.bridge.Message
+import dev.hotwire.navigation.destinations.HotwireDestination
+import org.json.JSONException
+import org.json.JSONObject
+
+/**
+ * Bridge component "social-sign-in" (docs/features/mobile-apps/social-sign-in.md): the web page (Stimulus
+ * native-social-sign-in) sends `start` with a provider and the challenge of the verifier cookie its WebView got from
+ * the server; this builds the start URL on the app's own site, runs it in the Auth Tab and replies with the token, the
+ * failure code or "cancelled". The page lets the server check the token against that WebView's verifier cookie.
+ */
+class SocialSignInComponent(
+    name: String,
+    private val delegate: BridgeDelegate<HotwireDestination>
+) : BridgeComponent<HotwireDestination>(name, delegate) {
+
+    override fun onReceive(message: Message) {
+        if (message.event != "start") return
+
+        val url = try {
+            val data = JSONObject(message.jsonData)
+            SocialSignInUrls.startUrl(
+                baseUrl = BuildConfig.BASE_URL,
+                provider = data.optString("provider"),
+                challenge = data.optString("challenge"),
+                returnPath = data.optString("returnPath").ifEmpty { null }
+            )
+        } catch (e: JSONException) {
+            Log.w(TAG, "Malformed start message", e)
+            null
+        }
+
+        val activity = delegate.destination.fragment.activity as? MainActivity
+
+        if (url == null || activity == null) {
+            respond(SocialSignInUrls.Reply(error = "provider_error"))
+            return
+        }
+
+        activity.nativeSignIn.start(url.toUri()) { reply -> respond(reply) }
+    }
+
+    private fun respond(reply: SocialSignInUrls.Reply) {
+        val json = JSONObject()
+        reply.token?.let { json.put("token", it) }
+        reply.error?.let { json.put("error", it) }
+        if (reply.cancelled) json.put("cancelled", true)
+
+        replyTo("start", json.toString())
+    }
+
+    private companion object {
+        const val TAG = "SocialSignIn"
+    }
+}

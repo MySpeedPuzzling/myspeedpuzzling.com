@@ -276,7 +276,8 @@ final class PlayerHeaderTest extends WebTestCase
 
         // No conversation between them
         $crawler = $this->page(PlayerFixture::PLAYER_ADMIN, '/en/player-profile/' . PlayerFixture::PLAYER_WITH_STRIPE, $browser);
-        self::assertCount(0, $crawler->filter('.player-header a[data-turbo-frame="modal-frame"]'));
+        // The message link - "Report" opens in the modal too (docs/features/content-reports.md)
+        self::assertCount(0, $crawler->filter('.player-header a[href*="/messages/new/"]'));
 
         // PLAYER_REGULAR started an accepted conversation with PLAYER_ADMIN
         $crawler = $this->page(PlayerFixture::PLAYER_ADMIN, '/en/player-profile/' . PlayerFixture::PLAYER_REGULAR, $browser);

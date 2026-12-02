@@ -157,7 +157,7 @@
                     {{ include('_blocked_players_list.html.twig') }}
                 {% endif %}
 
-                <p class="mt-3 mb-0 small text-muted">{{ 'blocklist.other_direction'|trans({'%email%': 'jan@myspeedpuzzling.com'})|raw }}</p>
+                <p class="mt-3 mb-0 small text-muted">{{ 'blocklist.other_direction'|trans({'%email%': 'support@myspeedpuzzling.com'})|raw }}</p>
             </div>
 
             {# The player's own private fields (docs/features/custom-fields.md) #}
@@ -231,7 +231,8 @@
             {# Connected sign-in methods (auth hardening PR 2, settled D13 UI) -
                also whenever the player has a linked identity, even one whose
                provider is not configured any more #}
-            {% if social_login.isAnyAvailable() or connected_oauth_identities is not empty %}
+            {# The apps cannot connect a provider yet (D8, docs/features/mobile-apps/README.md) - disconnecting works #}
+            {% if (social_login.isAnyAvailable() and is_web()) or connected_oauth_identities is not empty %}
                 <div class="card card-body shadow-lg my-3">
                     <h3 class="h5">{{ 'edit_profile.social.title'|trans }}</h3>
                     <p class="text-muted fs-sm mb-2">{{ 'edit_profile.social.description'|trans }}</p>
@@ -286,7 +287,7 @@
                            duplicate MySpeedPuzzling account #}
                         {% set provider_names = {google: 'Google', microsoft: 'Microsoft', apple: 'Apple', facebook: 'Facebook'} %}
                         {% for provider in ['google', 'microsoft', 'apple', 'facebook'] %}
-                            {% if social_login.isProviderAvailable(provider) and provider not in connected_providers %}
+                            {% if social_login.isProviderAvailable(provider) and provider not in connected_providers and is_web() %}
                                 <li class="social-identity">
                                     <span class="social-identity-badge social-identity-badge-{{ provider }}">
                                         {{- include('_social_provider_logo.html.twig', {provider: provider, class: 'social-identity-logo'}) -}}
@@ -518,4 +519,11 @@
             </div>
         </div>
     </div>
+
+    {# The apps have no footer: help and the legal pages next to the account settings (_legal_links.html.twig) #}
+    {% if is_native_app() %}
+        <div class="mt-4" data-testid="edit-profile-legal-links">
+            {{ include('_legal_links.html.twig', {variant: 'inline'}) }}
+        </div>
+    {% endif %}
 {% endblock %}

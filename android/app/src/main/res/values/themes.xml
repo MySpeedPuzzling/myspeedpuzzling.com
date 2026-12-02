@@ -1,29 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Base application theme -->
-    <style name="Theme.MySpeedPuzzling" parent="Theme.MaterialComponents.DayNight.NoActionBar">
-        <!-- Primary brand color -->
-        <item name="colorPrimary">@color/primary</item>
-        <item name="colorPrimaryVariant">@color/primary_dark</item>
-        <item name="colorOnPrimary">@android:color/white</item>
+    <!-- Brand red of the site ($primary in assets/styles/_variables.scss) -->
+    <color name="msp_primary">#FE696A</color>
 
-        <!-- Secondary brand color -->
-        <item name="colorSecondary">@color/secondary</item>
-        <item name="colorSecondaryVariant">@color/secondary_dark</item>
-        <item name="colorOnSecondary">@android:color/white</item>
-
-        <!-- Status bar -->
-        <item name="android:statusBarColor">@color/primary_dark</item>
-        <item name="android:navigationBarColor">@android:color/black</item>
-
-        <!-- Window background -->
-        <item name="android:windowBackground">@android:color/white</item>
+    <style name="MspTheme" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/msp_primary</item>
+        <item name="colorSecondary">@color/msp_primary</item>
     </style>
 
-    <!-- Scanner theme with full-screen -->
-    <style name="Theme.MySpeedPuzzling.Scanner">
-        <item name="android:windowFullscreen">true</item>
-        <item name="android:statusBarColor">@android:color/black</item>
-        <item name="android:navigationBarColor">@android:color/black</item>
+    <!-- Launch splash: the logo on the splash ground (tools/store-assets/icon/build_splash.py), then MspTheme -->
+    <style name="MspTheme.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/splash_background</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_icon</item>
+        <item name="postSplashScreenTheme">@style/MspTheme</item>
     </style>
 </resources>

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller;
 
+use SpeedPuzzling\Web\Attribute\NotInNativeApp;
 use Symfony\Component\Security\Core\User\UserInterface;
 use SpeedPuzzling\Web\Services\MembershipManagement;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
@@ -12,6 +13,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 
+#[NotInNativeApp]
 final class BillingPortalController extends AbstractController
 {
     public function __construct(

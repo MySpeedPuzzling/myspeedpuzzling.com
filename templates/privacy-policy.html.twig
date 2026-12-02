@@ -5,10 +5,17 @@
 
 {% block content %}
     <section class="terms-of-service">
-
-        {{ 'privacy_policy.content'|trans({
-            '%edit_profile_link%': path('edit_profile'),
-            '%data_deletion_link%': path('data_deletion'),
-        })|raw }}
+        {# The text in force until Jan approves the draft (LEGAL_TEXTS_V2, docs/features/feature_flags.md) #}
+        {% if legal_texts_v2|default(false) %}
+            {{ 'privacy_policy.content_v2'|trans({
+                '%edit_profile_link%': path('edit_profile'),
+                '%data_deletion_link%': path('data_deletion'),
+            })|raw }}
+        {% else %}
+            {{ 'privacy_policy.content'|trans({
+                '%edit_profile_link%': path('edit_profile'),
+                '%data_deletion_link%': path('data_deletion'),
+            })|raw }}
+        {% endif %}
     </section>
 {% endblock %}

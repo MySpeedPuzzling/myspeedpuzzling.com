@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\Entity\CompetitionSeries;
 use SpeedPuzzling\Web\Entity\Organization;
 use SpeedPuzzling\Web\Entity\ComparisonSubject;
 use SpeedPuzzling\Web\Entity\Conversation;
+use SpeedPuzzling\Web\Entity\ContentReport;
 use SpeedPuzzling\Web\Entity\ConversationReport;
 use SpeedPuzzling\Web\Entity\CustomField;
 use SpeedPuzzling\Web\Entity\DigestEmailLog;
@@ -479,6 +480,16 @@ final class DeletePlayerHandler
         $em->createQuery('UPDATE ' . FeatureRequestCommentReport::class . ' r SET r.reporter = NULL WHERE r.reporter = :p')
             ->setParameter('p', $playerId)->execute();
         $em->createQuery('UPDATE ' . FeatureRequestCommentReport::class . ' r SET r.resolvedBy = NULL WHERE r.resolvedBy = :p')
+            ->setParameter('p', $playerId)->execute();
+        // "Report" on a profile, result or listing (docs/features/content-reports.md): reports ABOUT the player stay -
+        // with their reason, details and content snapshot - so a reported player cannot wipe the record by leaving and
+        // a returning offender is recognised (Jan 2026-12-02; legitimate interest, privacy policy draft section 18). Only
+        // the link to the deleted account goes. The player's own reports lose their reporter the same way.
+        $em->createQuery('UPDATE ' . ContentReport::class . ' r SET r.reportedPlayer = NULL WHERE r.reportedPlayer = :p')
+            ->setParameter('p', $playerId)->execute();
+        $em->createQuery('UPDATE ' . ContentReport::class . ' r SET r.reporter = NULL WHERE r.reporter = :p')
+            ->setParameter('p', $playerId)->execute();
+        $em->createQuery('UPDATE ' . ContentReport::class . ' r SET r.resolvedBy = NULL WHERE r.resolvedBy = :p')
             ->setParameter('p', $playerId)->execute();
         $em->createQuery('UPDATE ' . ModerationAction::class . ' m SET m.targetPlayer = NULL WHERE m.targetPlayer = :p')
             ->setParameter('p', $playerId)->execute();

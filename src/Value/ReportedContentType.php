@@ -1,0 +1,19 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Value;
+
+/**
+ * What a player can report with "Report" (ContentReport, docs/features/content-reports.md). Chats and feature-request
+ * comments keep their own reports (ConversationReport, FeatureRequestCommentReport).
+ */
+enum ReportedContentType: string
+{
+    // The profile itself: public name, avatar, bio, links
+    case Player = 'player';
+    // A solving time and its comment (finish photos are shown only to whoever may edit the time)
+    case Result = 'result';
+    // A sell/swap listing on the marketplace
+    case Listing = 'listing';
+}

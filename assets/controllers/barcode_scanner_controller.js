@@ -1,5 +1,6 @@
 import { Controller } from '@hotwired/stimulus';
 import { HelperBudget, ReadAcceptance, canonicalCode } from '../barcode_acceptance.js';
+import { NATIVE_SCANNER_COMPONENT, hasNativeBridgeComponent } from '../native_bridge.js';
 
 // docs/features/barcode-scanner/README.md (§5.2 camera, §5.3 frames and acceptance)
 const DEFAULT_ZOOM = 1.5;
@@ -164,8 +165,9 @@ export default class extends Controller {
     }
 
     initCamera() {
-        // Check if we're in a native app - use native scanner instead
-        if (window.isNativeApp) {
+        // A native reader only when the app's shell advertises one (native_bridge.js) - the web scanner runs
+        // in the apps' WebView otherwise
+        if (hasNativeBridgeComponent(NATIVE_SCANNER_COMPONENT)) {
             this.openNativeScanner();
             return;
         }
@@ -1563,7 +1565,7 @@ export default class extends Controller {
     resume() {
         this.paused = false;
 
-        if (window.isNativeApp && this.continuousValue && this.nativeAwaitingResume) {
+        if (this.continuousValue && this.nativeAwaitingResume && hasNativeBridgeComponent(NATIVE_SCANNER_COMPONENT)) {
             // The native scanner is single-shot: open it again for the next box
             this.nativeAwaitingResume = false;
             this.openNativeScanner();
@@ -1695,6 +1697,8 @@ export default class extends Controller {
      * Opens the native barcode scanner for iOS or Android apps.
      * The native app will call onNativeScanResult() or onNativeScanCancelled() callbacks.
      */
+    // Reached only when a shell advertises NATIVE_SCANNER_COMPONENT. The messaging below is the Dec 2025 prototype's;
+    // the shell that adds the component rewrites it as a bridge component and feeds the same acceptance rules.
     openNativeScanner() {
         this._claimNativeCallbacks();
         this.toggleButtonTarget.classList.add('active');

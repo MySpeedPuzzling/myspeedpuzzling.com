@@ -545,10 +545,6 @@ not reachable with a PAT or an OAuth2 token: [`docs/features/internal-api.md`](.
 
 Session-authenticated timer management for the web app's Stimulus controller.
 
-### Mobile Billing (`/api/android/`, `/api/ios/`)
-
-Stub endpoints for in-app purchase verification (not implemented).
-
 ## Environment Variables
 
 | Variable | Description |

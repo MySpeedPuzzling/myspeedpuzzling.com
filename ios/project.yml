@@ -1,0 +1,76 @@
+# The Xcode project is generated from this file: `cd ios && xcodegen` (never edit the .xcodeproj by hand,
+# it is not in git). docs/features/mobile-apps/development.md
+name: MySpeedPuzzling
+options:
+  bundleIdPrefix: com.myspeedpuzzling
+  deploymentTarget:
+    iOS: "17.0"
+  createIntermediateGroups: true
+configFiles:
+  Debug: Config/Debug.xcconfig
+  Release: Config/Release.xcconfig
+packages:
+  HotwireNative:
+    url: https://github.com/hotwired/hotwire-native-ios
+    exactVersion: 1.3.1
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+    TARGETED_DEVICE_FAMILY: "1"
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+    # Jan's Apple Developer team (Individual). Not a secret: it is printed in every signed app.
+    DEVELOPMENT_TEAM: XBVR8YE2W6
+targets:
+  MySpeedPuzzling:
+    type: application
+    platform: iOS
+    sources:
+      - path: MySpeedPuzzling
+    dependencies:
+      - package: HotwireNative
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.myspeedpuzzling.app
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        CODE_SIGN_STYLE: Automatic
+        GENERATE_INFOPLIST_FILE: NO
+        # Info.plist is kept by hand (no `info:` block here - xcodegen would rewrite it and drop the #if below).
+        # It is run through the C preprocessor so that NSAllowsLocalNetworking (http to the local Docker stack) is in
+        # the Debug build only: MSP_ALLOWS_LOCAL_NETWORKING is defined for Debug and nowhere else. Checked on the
+        # built products: `plutil -p <Release .app>/Info.plist` has no NSAppTransportSecurity
+        # (docs/features/mobile-apps/development.md).
+        INFOPLIST_FILE: MySpeedPuzzling/Info.plist
+        INFOPLIST_PREPROCESS: YES
+        # The name under the icon; a sandbox TestFlight build overrides it (ios.yml, releasing.md)
+        MSP_DISPLAY_NAME: MySpeedPuzzling
+      configs:
+        Debug:
+          INFOPLIST_PREPROCESSOR_DEFINITIONS: MSP_ALLOWS_LOCAL_NETWORKING=1
+  MySpeedPuzzlingUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: MySpeedPuzzlingUITests
+    dependencies:
+      - target: MySpeedPuzzling
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.myspeedpuzzling.app.uitests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: MySpeedPuzzling
+schemes:
+  MySpeedPuzzling:
+    build:
+      targets:
+        MySpeedPuzzling: all
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets:
+        - MySpeedPuzzlingUITests
+    archive:
+      config: Release

@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Query\GetPlayerMembership;
 use SpeedPuzzling\Web\Query\GetVoucherFreePeriods;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Services\Membership\MembershipPlanSwitching;
+use SpeedPuzzling\Web\Services\PlatformDetector;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -29,6 +30,7 @@ final class MembershipController extends AbstractController
         readonly private PlayerRepository $playerRepository,
         readonly private GetVoucherFreePeriods $getVoucherFreePeriods,
         readonly private MembershipPlanSwitching $membershipPlanSwitching,
+        readonly private PlatformDetector $platformDetector,
     ) {
     }
 
@@ -58,6 +60,14 @@ final class MembershipController extends AbstractController
             $membership = $this->getPlayerMembership->byId($profile->playerId);
         } catch (MembershipNotFound) {
             $membership = null;
+        }
+
+        // The apps get the status only - no prices, plans, voucher, trial or referral (docs/features/mobile-apps/README.md D5)
+        if ($this->platformDetector->isNativeApp()) {
+            return $this->render('membership/native.html.twig', [
+                'membership' => $membership,
+                'now' => $now,
+            ]);
         }
 
         $isCzk = $request->getLocale() === 'cs';

@@ -46,11 +46,13 @@
                     <i class="bi bi-download me-1" aria-hidden="true"></i> {{ 'menu.export_data'|trans }}
                 </a>
             </li>
+            {% if is_web() %}
             <li>
                 <a class="dropdown-item" href="{{ path('affiliate_dashboard') }}">
                     <i class="bi bi-megaphone me-1" aria-hidden="true"></i> {{ 'menu.referral_program'|trans }}
                 </a>
             </li>
+            {% endif %}
         {% else %}
             <li>
                 {% if header.isInViewersFavorites %}
@@ -109,6 +111,12 @@
             </li>
             {% if logged_user.profile is not null %}
                 <li><hr class="dropdown-divider"></li>
+                {# docs/features/content-reports.md - a link into the shared modal, so it needs no id (header + bar) #}
+                <li>
+                    <a class="dropdown-item small text-muted" href="{{ path('report_content', {type: 'player', subjectId: player.playerId, return: return_path}) }}" data-turbo-frame="modal-frame" rel="nofollow" data-testid="report-player">
+                        <i class="bi bi-flag me-1" aria-hidden="true"></i> {{ 'content_report.action.player'|trans }}
+                    </a>
+                </li>
                 <li>
                     <button type="button" class="dropdown-item small text-muted" data-bs-toggle="modal" data-bs-target="#blockPlayerModal">
                         <i class="bi bi-slash-circle me-1" aria-hidden="true"></i> {{ 'blocklist.block_player'|trans }}

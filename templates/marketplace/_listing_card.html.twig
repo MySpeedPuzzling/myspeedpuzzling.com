@@ -223,6 +223,12 @@
                     <i class="bi bi-star-fill"></i> {{ item.sellerAverageRating|number_format(1) }}
                 </a>
             {% endif %}
+            {# docs/features/content-reports.md - somebody else's listing only #}
+            {% if viewer is not null and not is_own_listing %}
+                <a href="{{ path('report_content', {type: 'listing', subjectId: item.itemId}) }}" class="btn btn-link btn-sm text-muted ms-auto flex-shrink-0 py-0 px-1" style="font-size: 0.7rem;" title="{{ 'content_report.action.listing'|trans }}" aria-label="{{ 'content_report.action.listing'|trans }}" data-turbo="true" data-turbo-frame="modal-frame" rel="nofollow" data-testid="report-listing">
+                    <i class="bi bi-flag" aria-hidden="true"></i>
+                </a>
+            {% endif %}
         </div>
 
         {# "Ask to bring it" - a contact message with the request filled in; guests sign in first, like for "Contact seller" #}

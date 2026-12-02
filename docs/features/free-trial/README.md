@@ -56,7 +56,7 @@ Findings from reading the membership code — they shape everything below.
 | The membership page hides the subscribe buttons while a grant is active | `templates/membership.html.twig` (`elseif membership.isActive(now)` branch) | **Must change for trials** — a trial user who is convinced on day 4 currently has nowhere to click. |
 | `#membersExclusiveModal` in `base.html.twig` is opened from ~60 places | `base.html.twig:1106` | The highest-intent moment in the whole app: the visitor just tried to use a member feature. Best CTA surface, and contextual → not disturbing. |
 | `MembershipStarted` is recorded in the `Membership` constructor → `NotifyWhenMembershipStarted` sends `membership_granted` | `NotifyWhenMembershipStarted` | A trial would send the wrong e-mail. Needs a branch. *(Side finding: that handler passes `membership->endsAt` as the expiry, which is `null` for every grant — the "granted" mail has never shown a date. Fix while there: use `grantedUntil`.)* |
-| Native apps sell via App Store / Play billing | `membership.html.twig`, `Services/Billing/*` | See D7 — store review risk for a trial offered outside IAP. |
+| Native apps sell nothing (2026-12-01, mobile-apps D5) | `membership/native.html.twig`, `#[NotInNativeApp]` | See D7 — store review risk for a trial offered outside IAP. |
 
 ---
 
@@ -163,8 +163,9 @@ Apple guideline 3.1.1/3.1.2 wants unlocks and trials offered through IAP; a cust
 button inside the iOS app is a plausible review rejection. So both CTA surfaces render only under
 `is_web()`. A trial started on the web works in the apps (membership is account-based), and the
 in-trial status shows everywhere. Revisit with store-native introductory offers later if wanted.
-Known wrinkle: buying via App Store/Play *during* the trial does not carry the remaining days over
-(only the Stripe path does) — acceptable, state it in the in-app status text.
+Since 2026-12-01 this is enforced, not only hidden (docs/features/mobile-apps/README.md D5): `start_free_trial` and
+`free_trial_started` carry `#[NotInNativeApp]` and answer 404 to the apps' user agents; the apps sell nothing, so the
+old "buying in the store during a trial" wrinkle is gone.
 
 ### D8 — E-mails
 

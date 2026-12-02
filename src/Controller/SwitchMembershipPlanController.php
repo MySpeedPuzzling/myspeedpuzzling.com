@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller;
 
+use SpeedPuzzling\Web\Attribute\NotInNativeApp;
 use SpeedPuzzling\Web\Exceptions\MembershipPlanSwitchNotPossible;
 use SpeedPuzzling\Web\Services\Membership\MembershipPlanSwitching;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
@@ -19,6 +20,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * page, or back with a note when the switch is not possible (docs/features/stripe.md "Switching plans").
  */
 #[IsGranted('IS_AUTHENTICATED_REMEMBERED')]
+#[NotInNativeApp]
 final class SwitchMembershipPlanController extends AbstractController
 {
     public const string CSRF_TOKEN_ID = 'membership_plan_switch';

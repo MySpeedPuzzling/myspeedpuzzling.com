@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Controller;
 
 use Psr\Log\LoggerInterface;
+use SpeedPuzzling\Web\Attribute\NotInNativeApp;
 use SpeedPuzzling\Web\Exceptions\MembershipNotFound;
 use SpeedPuzzling\Web\Message\UpdateMembershipSubscription;
 use SpeedPuzzling\Web\Query\GetPlayerMembership;
@@ -22,6 +23,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * seconds later - reading the subscription here makes the membership page show the new plan right away.
  */
 #[IsGranted('IS_AUTHENTICATED_REMEMBERED')]
+#[NotInNativeApp]
 final class MembershipPlanSwitchedController extends AbstractController
 {
     public function __construct(

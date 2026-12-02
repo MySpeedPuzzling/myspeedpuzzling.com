@@ -80,6 +80,19 @@ return App::config([
                 'limit' => 10,
                 'interval' => '1 hour',
             ],
+            // The apps' social sign-in (docs/features/mobile-apps/social-sign-in.md): begin (app WebView) and start
+            // (system browser) mint a verifier / an OAuth state each. A sign-in is a tap or two; generous for venue NATs
+            'native_auth_ip' => [
+                'policy' => 'sliding_window',
+                'limit' => 60,
+                'interval' => '15 minutes',
+            ],
+            // ... and complete claims the hand-off (256-bit token + verifier cookie - this only keeps guessers busy)
+            'native_auth_complete_ip' => [
+                'policy' => 'sliding_window',
+                'limit' => 30,
+                'interval' => '15 minutes',
+            ],
             // "Resend the verification email" - authenticated, so the account is the key
             'email_verification_resend' => [
                 'policy' => 'sliding_window',

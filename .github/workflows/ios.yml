@@ -1,104 +1,144 @@
-name: iOS Build
+name: iOS
+
+permissions:
+    contents: read
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'ios/**'
-      - '.github/workflows/ios.yml'
-  pull_request:
-    paths:
-      - 'ios/**'
-      - '.github/workflows/ios.yml'
-  workflow_dispatch:
+    pull_request:
+        paths:
+            - 'ios/**'
+            - '.github/workflows/ios.yml'
+    push:
+        branches:
+            - main
+        paths:
+            - 'ios/**'
+            - '.github/workflows/ios.yml'
+    # Signed build uploaded to TestFlight (docs/features/mobile-apps/releasing.md)
+    workflow_dispatch:
+        inputs:
+            server:
+                description: 'Website the build opens'
+                type: choice
+                options: [production, sandbox]
+                default: production
+
+defaults:
+    run:
+        working-directory: ios
 
 jobs:
-  build:
-    runs-on: macos-14
-    defaults:
-      run:
-        working-directory: ios
+    build:
+        name: build + UI smoke test (simulator)
+        runs-on: macos-26
+        steps:
+            -   uses: actions/checkout@v7
+            # The newest installed Xcode, preferably 27+: App Store Connect wants the iOS 27 SDK (ITMS-90725, mandatory
+            # from April 2027) and the runner image's default can lag behind
+            -   name: Select Xcode
+                run: |
+                    ls -d /Applications/Xcode*.app
+                    xcode=$(ls -d /Applications/Xcode_2[7-9]*.app 2>/dev/null | sort -V | tail -1)
+                    if [ -z "$xcode" ]; then
+                        # Until GitHub ships Xcode 27 on its images: the newest there is, with a warning (uploads with
+                        # an older SDK are accepted until April 2027 - docs/TODO.md "Mobile apps")
+                        xcode=$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)
+                        echo "::warning::No Xcode 27+ on this runner image, using $xcode (iOS 27 SDK required from April 2027)"
+                    fi
+                    sudo xcode-select -s "$xcode/Contents/Developer"
+                    xcodebuild -version
+            -   name: Xcode project from project.yml
+                run: brew install xcodegen && xcodegen generate
+            -   name: Pick a simulator
+                id: sim
+                run: |
+                    udid=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print(next(x['udid'] for k,v in sorted(d.items(), reverse=True) if 'iOS' in k for x in v if x['name'].startswith('iPhone')))")
+                    echo "udid=$udid" >> "$GITHUB_OUTPUT"
+            # pipefail: a failing build must fail the job (the 2025 prototype's CI passed on broken builds)
+            -   name: Build and test
+                run: |
+                    set -o pipefail
+                    xcodebuild -version
+                    xcodebuild -project MySpeedPuzzling.xcodeproj -scheme MySpeedPuzzling \
+                        -destination "id=${{ steps.sim.outputs.udid }}" -derivedDataPath build/dd \
+                        -resultBundlePath build/Tests.xcresult \
+                        CODE_SIGNING_ALLOWED=NO test
+            -   if: failure()
+                uses: actions/upload-artifact@v7
+                with:
+                    name: ios-test-results
+                    path: ios/build/Tests.xcresult
+                    retention-days: 7
 
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v7
-
-      - name: Select Xcode version
-        run: sudo xcode-select -s /Applications/Xcode_15.2.app
-
-      - name: Show Xcode version
-        run: xcodebuild -version
-
-      - name: Cache Swift Package Manager
-        uses: actions/cache@v6
-        with:
-          path: |
-            ios/.build
-            ~/Library/Caches/org.swift.swiftpm
-          key: ${{ runner.os }}-spm-${{ hashFiles('ios/Package.swift') }}
-          restore-keys: |
-            ${{ runner.os }}-spm-
-
-      - name: Resolve Swift packages
-        run: swift package resolve
-
-      - name: Build for iOS Simulator
-        run: |
-          xcodebuild build \
-            -scheme MySpeedPuzzling \
-            -destination 'platform=iOS Simulator,name=iPhone 15,OS=17.2' \
-            -configuration Debug \
-            CODE_SIGNING_ALLOWED=NO \
-            | xcpretty
-
-      - name: Run tests
-        run: |
-          xcodebuild test \
-            -scheme MySpeedPuzzling \
-            -destination 'platform=iOS Simulator,name=iPhone 15,OS=17.2' \
-            -configuration Debug \
-            CODE_SIGNING_ALLOWED=NO \
-            | xcpretty
-        continue-on-error: true
-
-  archive:
-    runs-on: macos-14
-    needs: build
-    if: github.ref == 'refs/heads/main'
-    defaults:
-      run:
-        working-directory: ios
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v7
-
-      - name: Select Xcode version
-        run: sudo xcode-select -s /Applications/Xcode_15.2.app
-
-      - name: Cache Swift Package Manager
-        uses: actions/cache@v6
-        with:
-          path: |
-            ios/.build
-            ~/Library/Caches/org.swift.swiftpm
-          key: ${{ runner.os }}-spm-${{ hashFiles('ios/Package.swift') }}
-          restore-keys: |
-            ${{ runner.os }}-spm-
-
-      - name: Resolve Swift packages
-        run: swift package resolve
-
-      # Note: For actual App Store deployment, you would need to:
-      # 1. Set up code signing certificates and provisioning profiles
-      # 2. Use fastlane or manual xcodebuild archive commands
-      # 3. Upload to App Store Connect using xcrun altool or fastlane deliver
-
-      - name: Archive for distribution (dry run)
-        run: |
-          echo "Archive step placeholder"
-          echo "In production, this would:"
-          echo "1. Import signing certificates from secrets"
-          echo "2. Build and archive the app"
-          echo "3. Export IPA for App Store"
-          echo "4. Upload to App Store Connect"
+    testflight:
+        name: signed build -> TestFlight (${{ inputs.server }})
+        if: github.event_name == 'workflow_dispatch'
+        needs: build
+        runs-on: macos-26
+        # The App Store Connect key is an Admin key: its three secrets belong in this environment, with a required
+        # reviewer (releasing.md "Secrets")
+        environment: app-store
+        steps:
+            -   uses: actions/checkout@v7
+            # The newest installed Xcode, preferably 27+: App Store Connect wants the iOS 27 SDK (ITMS-90725, mandatory
+            # from April 2027) and the runner image's default can lag behind
+            -   name: Select Xcode
+                run: |
+                    ls -d /Applications/Xcode*.app
+                    xcode=$(ls -d /Applications/Xcode_2[7-9]*.app 2>/dev/null | sort -V | tail -1)
+                    if [ -z "$xcode" ]; then
+                        # Until GitHub ships Xcode 27 on its images: the newest there is, with a warning (uploads with
+                        # an older SDK are accepted until April 2027 - docs/TODO.md "Mobile apps")
+                        xcode=$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)
+                        echo "::warning::No Xcode 27+ on this runner image, using $xcode (iOS 27 SDK required from April 2027)"
+                    fi
+                    sudo xcode-select -s "$xcode/Contents/Developer"
+                    xcodebuild -version
+            -   name: Xcode project from project.yml
+                run: brew install xcodegen && xcodegen generate
+            # Automatic signing in the cloud: the App Store Connect API key (Admin) lets xcodebuild create the
+            # distribution certificate and profile itself - no certificates in the repo or in secrets
+            # Secrets reach the scripts only through env: (never pasted into the script text)
+            -   name: App Store Connect API key
+                env:
+                    APP_STORE_CONNECT_API_KEY_P8: ${{ secrets.APP_STORE_CONNECT_API_KEY_P8 }}
+                run: printf '%s\n' "$APP_STORE_CONNECT_API_KEY_P8" > "$RUNNER_TEMP/AuthKey.p8"
+            -   name: Archive
+                env:
+                    BASE_URL: ${{ inputs.server == 'sandbox' && 'https:/$()/sandbox.myspeedpuzzling.com' || 'https:/$()/myspeedpuzzling.com' }}
+                    # A sandbox build shares the bundle id, version and app record with a production one: its name under
+                    # the icon (and in TestFlight) says so, so it is never submitted for review by mistake (releasing.md)
+                    DISPLAY_NAME: ${{ inputs.server == 'sandbox' && 'MSP Sandbox' || 'MySpeedPuzzling' }}
+                    APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+                    APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+                    RUN_NUMBER: ${{ github.run_number }}
+                run: |
+                    set -o pipefail
+                    xcodebuild -version
+                    # The build number must grow with every upload: the run number does
+                    xcodebuild -project MySpeedPuzzling.xcodeproj -scheme MySpeedPuzzling -configuration Release \
+                        -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/MySpeedPuzzling.xcarchive" \
+                        -allowProvisioningUpdates \
+                        -authenticationKeyPath "$RUNNER_TEMP/AuthKey.p8" \
+                        -authenticationKeyID "$APP_STORE_CONNECT_KEY_ID" \
+                        -authenticationKeyIssuerID "$APP_STORE_CONNECT_ISSUER_ID" \
+                        CURRENT_PROJECT_VERSION=$((1000 + RUN_NUMBER)) \
+                        MSP_BASE_URL="$BASE_URL" \
+                        MSP_DISPLAY_NAME="$DISPLAY_NAME" \
+                        archive
+            -   name: Upload to App Store Connect
+                env:
+                    APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+                    APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+                run: |
+                    set -o pipefail
+                    # Apple's own rsync first: a Homebrew rsync in PATH breaks the export ("Copy failed")
+                    export PATH="/usr/bin:$PATH"
+                    xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/MySpeedPuzzling.xcarchive" \
+                        -exportOptionsPlist ExportOptions.plist -exportPath "$RUNNER_TEMP/export" \
+                        -allowProvisioningUpdates \
+                        -authenticationKeyPath "$RUNNER_TEMP/AuthKey.p8" \
+                        -authenticationKeyID "$APP_STORE_CONNECT_KEY_ID" \
+                        -authenticationKeyIssuerID "$APP_STORE_CONNECT_ISSUER_ID"
+            -   if: always()
+                run: rm -f "$RUNNER_TEMP/AuthKey.p8"

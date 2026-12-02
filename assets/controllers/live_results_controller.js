@@ -133,7 +133,7 @@ function storageSet(key, value) {
 
 // The native apps (Hotwire Native) run no service worker - the same test as assets/live_entry.js
 function isNativeApp() {
-    return /Turbo Native (iOS|Android)|MySpeedPuzzling (iOS|Android)/.test(navigator.userAgent || '');
+    return /(Hotwire|Turbo) Native (iOS|Android)|MySpeedPuzzling (iOS|Android)/.test(navigator.userAgent || '');
 }
 
 export default class extends Controller {

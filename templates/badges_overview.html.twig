@@ -54,8 +54,10 @@
         </p>
     {% elseif not is_member %}
         <div class="achievements-tease mb-3">
-            <p class="mb-0">{{ (logged_in ? 'badges.catalogue.tease_free' : 'badges.catalogue.tease_guest')|trans }}{% if logged_in %} {{ 'badges.shelf.explainer.lapsed'|trans }}{% endif %}</p>
-            <a href="{{ path('membership') }}" class="btn btn-primary btn-sm">{{ 'badges.catalogue.become_member'|trans }}</a>
+            <p class="mb-0">{{ (logged_in and is_web() ? 'badges.catalogue.tease_free' : 'badges.catalogue.tease_guest')|trans }}{% if logged_in %} {{ 'badges.shelf.explainer.lapsed'|trans }}{% endif %}</p>
+            {% if is_web() %}
+                <a href="{{ path('membership') }}" class="btn btn-primary btn-sm">{{ 'badges.catalogue.become_member'|trans }}</a>
+            {% endif %}
         </div>
     {% endif %}
 

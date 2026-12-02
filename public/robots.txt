@@ -13,6 +13,13 @@ Disallow: /internal-api
 # assets, /-/asset-load-failure and /-/stale-document only answer POST.
 Disallow: /-/
 
+# The native apps' own endpoints and pages (path configuration, tab start URLs, the
+# guest welcome page) and Hotwire Native's historical locations - docs/features/mobile-apps/README.md
+Disallow: /native/
+Disallow: /recede_historical_location
+Disallow: /resume_historical_location
+Disallow: /refresh_historical_location
+
 # Live components are served at /{_locale}/_components for every locale,
 # Czech included (config/routes/ux_live_component.php).
 Disallow: /_components

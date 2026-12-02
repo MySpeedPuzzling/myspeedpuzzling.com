@@ -1,10 +1,11 @@
-// Platform detection for native apps (must run before anything else)
+// Platform detection for native apps (must run before anything else). The same markers as
+// src/Services/PlatformDetector.php: Hotwire Native's own tokens and our MySpeedPuzzling prefix.
 (function() {
     const userAgent = navigator.userAgent || '';
 
-    if (userAgent.includes('Turbo Native iOS') || userAgent.includes('MySpeedPuzzling iOS')) {
+    if (/Hotwire Native iOS|Turbo Native iOS|MySpeedPuzzling iOS/.test(userAgent)) {
         window.nativePlatform = 'ios';
-    } else if (userAgent.includes('Turbo Native Android') || userAgent.includes('MySpeedPuzzling Android')) {
+    } else if (/Hotwire Native Android|Turbo Native Android|MySpeedPuzzling Android/.test(userAgent)) {
         window.nativePlatform = 'android';
     } else {
         window.nativePlatform = 'web';
@@ -49,9 +50,11 @@ document.addEventListener('turbo:load', () => leftLiveEntryCleanup());
 Turbo.config.drive.progressBarDelay = 0;
 
 // Force native browser navigation for back/forward (restoration visits)
-// This ensures iOS swipe-back, browser back/forward buttons all work identically to a non-Turbo site
+// This ensures iOS swipe-back, browser back/forward buttons all work identically to a non-Turbo site.
+// Not in the native apps: there Back pops a native screen and Hotwire Native runs its own restore visit -
+// a full page load would fight it (docs/features/mobile-apps/README.md D3).
 document.addEventListener('turbo:visit', function(event) {
-    if (event.detail.action === 'restore') {
+    if (event.detail.action === 'restore' && !window.isNativeApp) {
         event.preventDefault();
         window.location.href = event.detail.url;
     }
@@ -85,6 +88,27 @@ document.addEventListener('chartjs:init', function (event) {
         Chart.register(module.default);
     });
 });
+
+// The apps keep one WebView per tab: publish whether this page was rendered signed in (meta `msp-native-auth`, apps
+// only), so a guest page in another tab can follow a sign-in (controllers/native_auth_gate_controller.js listens for
+// the `storage` event the change fires in the other WebViews)
+if (window.isNativeApp) {
+    document.addEventListener('turbo:load', () => {
+        const state = document.querySelector('meta[name="msp-native-auth"]')?.content;
+
+        if (!state) {
+            return;
+        }
+
+        try {
+            if (window.localStorage.getItem('msp-native-auth') !== state) {
+                window.localStorage.setItem('msp-native-auth', state);
+            }
+        } catch {
+            // Storage unavailable: the other tabs catch up when they are shown or refreshed
+        }
+    });
+}
 
 // Service Worker registration (skip in native apps)
 if (!window.isNativeApp && 'serviceWorker' in navigator) {

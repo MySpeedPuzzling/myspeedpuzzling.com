@@ -1,6 +1,8 @@
 {% extends 'base.html.twig' %}
 
 {% block title %}{{ 'hub.meta.title'|trans }}{% endblock %}
+{# A tab root of the apps: titled like its tab #}
+{% block native_title %}{{ 'native_app.titles.home'|trans }}{% endblock %}
 {% block meta_description %}{{ 'hub.meta.description'|trans }}{% endblock %}
 {# A personal dashboard that duplicates recent activity and the ladder: not a search landing page,
    but its links still lead crawlers to players and puzzles #}

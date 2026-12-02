@@ -6,6 +6,8 @@
 #}
 
 {% block title %}{{ 'puzzlers.meta.title'|trans }}{% endblock %}
+{# A tab root of the apps: titled like its tab #}
+{% block native_title %}{{ 'native_app.titles.community'|trans }}{% endblock %}
 {% block meta_description %}{{ 'puzzlers.meta.description'|trans }}{% endblock %}
 {% block robots %}
     {# Only the clean page is indexable - a scope or a search is a variant of it (canonical from base.html.twig) #}

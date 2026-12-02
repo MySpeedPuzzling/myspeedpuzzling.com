@@ -1,0 +1,29 @@
+{#
+    Help and support + the legal pages, for where the footer is not shown: the apps hide it (base.html.twig), and both
+    stores want the privacy policy, terms and account deletion reachable inside the app
+    (docs/features/mobile-apps/store/privacy-answers.md P2).
+
+    Variables: variant = 'nav' (list items for the site menu, native/_menu_items.html.twig) or 'inline' (a wrapped
+    line of links); with_support (default true) = also the Help and support page
+#}
+{% set legal_links = ((with_support ?? true) ? [{route: 'contact', label: 'support.menu_label'|trans, icon: 'bi-question-circle', testid: 'legal-link-support'}] : [])|merge([
+    {route: 'privacy_policy', label: 'menu.privacy_policy'|trans, icon: 'bi-shield-lock', testid: 'legal-link-privacy'},
+    {route: 'terms_of_service', label: 'menu.terms_of_service'|trans, icon: 'bi-file-text', testid: 'legal-link-terms'},
+    {route: 'data_deletion', label: 'menu.data_deletion'|trans, icon: 'bi-person-x', testid: 'legal-link-data-deletion'},
+]) %}
+{% if variant|default('inline') == 'nav' %}
+    {% for link in legal_links %}
+        <li class="nav-item">
+            <a class="nav-link py-1 small" href="{{ path(link.route) }}" data-testid="{{ link.testid }}">
+                <i class="me-1 bi {{ link.icon }}" aria-hidden="true"></i>
+                <span>{{ link.label }}</span>
+            </a>
+        </li>
+    {% endfor %}
+{% else %}
+    <ul class="list-inline small mb-0" data-testid="legal-links">
+        {% for link in legal_links %}
+            <li class="list-inline-item me-3 mb-1"><a href="{{ path(link.route) }}" data-testid="{{ link.testid }}">{{ link.label }}</a></li>
+        {% endfor %}
+    </ul>
+{% endif %}

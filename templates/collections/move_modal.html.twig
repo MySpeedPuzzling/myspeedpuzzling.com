@@ -19,7 +19,7 @@
                     data-bs-target="#membersExclusiveModal"
                     data-bs-dismiss="modal"
                 >
-                    <i class="ci-locked me-1"></i>{{ 'collections.membership_required.unlock_link'|trans }}
+                    <i class="ci-locked me-1"></i>{{ (is_web() ? 'collections.membership_required.unlock_link' : 'membership.members_exclusive_button')|trans }}
                 </button>
             </div>
         {% else %}

@@ -1,0 +1,15 @@
+MySpeedPuzzling is the app of myspeedpuzzling.com, a community for jigsaw speed puzzling. Players log how long they take to assemble physical jigsaw puzzles (with a built-in stopwatch), see leaderboards per puzzle and per piece count, browse a database of more than 45,000 puzzles with community solve times, follow competitions and events, and message other players. Native parts: the tab bar (Home, Puzzles, Add, Community, Profile) with native titles in six languages, a native navigation stack with modal sheets for signing in, pull-to-refresh, and camera and photo-library access for finish photos and box barcodes.
+
+No account needed to look around: on first launch the Home tab offers "Browse puzzles", and the Puzzles and Community tabs work as a guest. Signing in is needed only to add your own times (Add tab) and for your profile (Profile tab).
+
+Demo account (signed-in player): see the Sign-In Information fields of this submission.
+
+Purchases: the app sells the MySpeedPuzzling membership as an auto-renewable subscription through in-app purchase (StoreKit); the listing's description names the features it adds. Tracking times, the stopwatch, leaderboards, the puzzle database and events work without it. The app shows no prices outside the purchase screen and no links to buy anywhere else. A player who already has a membership on their account (bought earlier on the website) keeps those features in the app, because they belong to the account. [WP10 completes this paragraph: where the paywall is, restore, the demo accounts with and without a membership.]
+
+Account deletion (5.1.1(v)): Profile tab > Edit profile > "Delete my account" at the bottom; the deletion is confirmed with a link sent by e-mail and is permanent.
+
+User-generated content (1.2): players can report a conversation or a comment on a feature request, block any other player from that player's profile or from a conversation (the blocked player disappears for them everywhere and can no longer message them). Reports reach us and we act on them within 24 hours; we can also mute a player's messaging or exclude them from the marketplace. Contact: support@myspeedpuzzling.com.
+
+Marketplace: players can list their own used physical jigsaw puzzles and contact each other; payment and shipping happen between the players outside the app. We do not process any payments.
+
+Camera and photos: used only when the player chooses to attach a photo of a finished puzzle or to scan a puzzle box barcode.

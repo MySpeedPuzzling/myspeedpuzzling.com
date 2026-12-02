@@ -1,0 +1,22 @@
+{#
+    The "Report" form (ReportContentController) - shared by the modal and the full page.
+    Variables: report_form, subject_type (ReportedContentType), subject_id, return_url (ReturnUrl|null), in_modal
+#}
+{% set action_params = {type: subject_type.value, subjectId: subject_id}|merge(return_url is not null ? {return: return_url ~ ''} : {}) %}
+<p class="text-muted small">{{ ('content_report.intro.' ~ subject_type.value)|trans }}</p>
+
+{{ form_start(report_form, {
+    action: path('report_content', action_params),
+    attr: in_modal|default(false) ? {'data-turbo-frame': 'modal-frame', 'data-testid': 'content-report-form'} : {'data-testid': 'content-report-form'},
+}) }}
+    {{ form_row(report_form.reason) }}
+    {{ form_row(report_form.details) }}
+
+    <p class="text-muted small mb-3">{{ 'content_report.what_happens'|trans }}</p>
+
+    <div class="d-flex flex-wrap gap-2">
+        <button type="submit" class="btn btn-danger">
+            <i class="bi bi-flag me-1" aria-hidden="true"></i>{{ 'content_report.submit'|trans }}
+        </button>
+    </div>
+{{ form_end(report_form) }}

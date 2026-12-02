@@ -127,6 +127,22 @@ final class AnonymousCacheHeadersSubscriberTest extends WebTestCase
         self::assertStringNotContainsString('public', $cacheControl);
     }
 
+    public function testNativeAppResponseIsNotSharedCacheable(): void
+    {
+        $browser = self::createClient();
+
+        foreach (['Mozilla/5.0 (iPhone) Hotwire Native iOS; Turbo Native iOS; bridge-components: []', 'Mozilla/5.0 (Linux; Android 15) Hotwire Native Android; Turbo Native Android; bridge-components: [];'] as $userAgent) {
+            $browser->request('GET', '/', server: ['HTTP_USER_AGENT' => $userAgent]);
+
+            $this->assertResponseIsSuccessful();
+
+            $cacheControl = (string) $browser->getResponse()->headers->get('Cache-Control');
+
+            self::assertStringNotContainsString('s-maxage', $cacheControl, $userAgent);
+            self::assertStringNotContainsString('public', $cacheControl, $userAgent);
+        }
+    }
+
     public function testNotFoundResponseIsNotSharedCacheable(): void
     {
         $browser = self::createClient();

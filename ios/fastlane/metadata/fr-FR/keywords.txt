@@ -1,0 +1,1 @@
+chronomètre,speed,vitesse,championnat,compétition,record,pièces,1000,500,classement,duo,équipe

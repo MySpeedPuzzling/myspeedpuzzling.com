@@ -275,7 +275,10 @@
                             </div>
                             <div class="modal-footer">
                                 <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">{{ 'forms.cancel'|trans }}</button>
-                                <a data-turbo-prefetch="false" href="{{ path('delete_collection', {'collectionId': collection.collectionId}) }}" class="btn btn-danger btn-sm">{{ 'collections.delete.confirm.button'|trans }}</a>
+                                {# A real form, not a data-turbo-method link: without JavaScript the link was a GET to a POST-only route #}
+                                <form method="post" action="{{ path('delete_collection', {'collectionId': collection.collectionId}) }}" class="d-inline">
+                                    <button type="submit" class="btn btn-danger btn-sm">{{ 'collections.delete.confirm.button'|trans }}</button>
+                                </form>
                             </div>
                         </div>
                     </div>

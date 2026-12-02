@@ -167,6 +167,15 @@
         {% if item.comment %}
             <div class="fs-xs text-muted mb-1">{{ item.comment|length > 80 ? item.comment|slice(0, 77) ~ '...' : item.comment }}</div>
         {% endif %}
+
+        {# docs/features/content-reports.md #}
+        {% if not isOwnProfile and logged_user.profile is not null %}
+            <div class="mt-auto text-end">
+                <a href="{{ path('report_content', {type: 'listing', subjectId: item.sellSwapListItemId}) }}" class="btn btn-link btn-sm text-muted py-0 px-1" style="font-size: 0.7rem;" title="{{ 'content_report.action.listing'|trans }}" aria-label="{{ 'content_report.action.listing'|trans }}" data-turbo="true" data-turbo-frame="modal-frame" rel="nofollow" data-testid="report-listing">
+                    <i class="bi bi-flag" aria-hidden="true"></i>
+                </a>
+            </div>
+        {% endif %}
     </div>
 
     {% if not isOwnProfile and logged_user.profile is not null %}

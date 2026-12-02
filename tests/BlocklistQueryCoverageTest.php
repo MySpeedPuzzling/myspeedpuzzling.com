@@ -118,6 +118,7 @@ final class BlocklistQueryCoverageTest extends TestCase
         'GetPuzzleRecord' => self::ADMIN,
         'GetPuzzleTracking' => self::OWN_DATA,
         'GetReports' => self::ADMIN,
+        'GetContentReports' => self::ADMIN,
         'GetResultReviewContactsOverview' => self::ADMIN,
         'GetResultReviewEmailCandidates' => self::BACKGROUND,
         // The analytics studio (docs/features/competitions-management/analytics-studio.md D3, R20): its JSON is on the stateless

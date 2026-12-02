@@ -24,6 +24,7 @@ use SpeedPuzzling\Web\Exceptions\InternalApiInvalidInput;
 use SpeedPuzzling\Web\Exceptions\InvalidCompetitionDivisions;
 use SpeedPuzzling\Web\Exceptions\InvalidPuzzleDifficultyEstimate;
 use SpeedPuzzling\Web\Exceptions\InvalidPuzzleImageAnalysis;
+use SpeedPuzzling\Web\Exceptions\NotAvailableInNativeApp;
 use SpeedPuzzling\Web\Exceptions\PuzzleImageChangedMeanwhile;
 use SpeedPuzzling\Web\Exceptions\PuzzleChangedMeanwhile;
 use SpeedPuzzling\Web\Exceptions\PuzzleChangeRequestAlreadyReviewed;
@@ -108,6 +109,7 @@ final class ClientErrorLogLevelTest extends KernelTestCase
         yield '409 automatic reveal changed meanwhile' => [new AutomaticRevealChangedMeanwhile(new DateTimeImmutable('2030-10-24 08:10:00'), null), LogLevel::INFO];
         yield '409 secret puzzle attached unhidden' => [new PuzzleIsStillSecret('x'), LogLevel::INFO];
         yield '409 placeholder hidden by hand' => [new PuzzleHiddenByHand(), LogLevel::INFO];
+        yield '404 purchase page in a native app' => [new NotAvailableInNativeApp(), LogLevel::INFO];
         yield '409 internal API round puzzles not attachable' => [new RoundPuzzlesNotAttachable('Hidden puzzles cannot be attached.'), LogLevel::INFO];
         yield '409 personal record before the reveal' => [new PuzzleNotRevealedYet('x', null, 'Europe/Prague'), LogLevel::INFO];
         yield '400 invalid internal API input' => [new InternalApiInvalidInput(['name' => 'is required.']), LogLevel::INFO];

@@ -1,0 +1,74 @@
+{#
+    The confirmation page of the apps' social sign-in, shown in the SYSTEM browser sheet (ASWebAuthenticationSession,
+    Auth Tab / Custom Tab) - NativeAuthConfirmController, docs/features/mobile-apps/social-sign-in.md "Confirmation page".
+    Standalone on purpose: the site's styles only, no app.js and no Turbo (a fetch submission could not follow the
+    redirect to the app's custom scheme), no header, footer or analytics in the sheet.
+#}
+<!DOCTYPE html>
+<html lang="{{ app.request.locale }}" data-turbo="false">
+    <head>
+        <meta charset="UTF-8">
+        <title>{{ 'native_app.confirm_sign_in.meta_title'|trans }} | MySpeedPuzzling</title>
+        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+        <meta name="robots" content="noindex, nofollow">
+        <meta name="theme-color" content="#fe696a">
+        {{ encore_entry_link_tags('app') }}
+    </head>
+    <body class="bg-light">
+        <main class="container py-4 py-sm-5" data-testid="native-confirm-sign-in">
+            <div class="auth-page mx-auto">
+                <div class="text-center mb-4">
+                    <img width="72" height="72" src="{{ asset('img/speedpuzzling-logo.svg') }}" alt="MySpeedPuzzling">
+                </div>
+
+                <div class="card border-0 shadow-sm">
+                    <div class="card-body p-4">
+                        {% if pending.userId is not null %}
+                            <h1 class="auth-title text-center mb-3">
+                                {{ 'native_app.confirm_sign_in.sign_in_title'|trans }}
+                            </h1>
+                            <div class="d-flex align-items-center bg-light rounded-3 p-3 mb-3">
+                                <i class="ci-user fs-4 text-primary me-3" aria-hidden="true"></i>
+                                <div class="text-break">
+                                    {% if pending.displayName is not null %}
+                                        <div class="fw-semibold" data-testid="native-confirm-name">{{ pending.displayName }}</div>
+                                    {% endif %}
+                                    {% if pending.maskedEmail is not null %}
+                                        <div class="text-muted small" data-testid="native-confirm-email">{{ pending.maskedEmail }}</div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        {% else %}
+                            <h1 class="auth-title text-center mb-3">
+                                {{ 'native_app.confirm_sign_in.register_title'|trans }}
+                            </h1>
+                            {% if pending.maskedEmail is not null %}
+                                <div class="d-flex align-items-center bg-light rounded-3 p-3 mb-3">
+                                    <i class="ci-mail fs-4 text-primary me-3" aria-hidden="true"></i>
+                                    <div class="text-break fw-semibold" data-testid="native-confirm-email">{{ pending.maskedEmail }}</div>
+                                </div>
+                            {% endif %}
+                        {% endif %}
+
+                        <p class="text-muted small mb-4">
+                            {{ 'native_app.confirm_sign_in.provider_line'|trans({'%provider%': provider_label}) }}
+                            {{ 'native_app.confirm_sign_in.only_if_you'|trans }}
+                        </p>
+
+                        <form method="post" action="{{ path('native_auth_confirm', {provider: pending.provider.value}) }}" data-turbo="false">
+                            <input type="hidden" name="_nonce" value="{{ pending.csrfNonce }}">
+                            <div class="d-grid gap-2">
+                                <button type="submit" name="action" value="{{ continue_action }}" class="btn btn-primary btn-lg" data-testid="native-confirm-continue">
+                                    {{ 'native_app.confirm_sign_in.continue'|trans }}
+                                </button>
+                                <button type="submit" name="action" value="{{ cancel_action }}" class="btn btn-link" data-testid="native-confirm-cancel">
+                                    {{ 'native_app.confirm_sign_in.cancel'|trans }}
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </body>
+</html>

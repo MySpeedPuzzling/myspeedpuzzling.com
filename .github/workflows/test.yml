@@ -12,6 +12,9 @@ on:
             - 'docs/**'
             - '.claude/**'
             - '*.md'
+            # The mobile shells have their own workflows (android.yml, ios.yml)
+            - 'android/**'
+            - 'ios/**'
     pull_request:
 
 env:

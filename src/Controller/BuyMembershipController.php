@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller;
 
+use SpeedPuzzling\Web\Attribute\NotInNativeApp;
 use Symfony\Component\Security\Core\User\UserInterface;
 use SpeedPuzzling\Web\EventSubscriber\ReferralCookieSubscriber;
 use SpeedPuzzling\Web\Exceptions\MembershipPaymentPending;
@@ -21,6 +22,7 @@ use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 #[IsGranted('IS_AUTHENTICATED_REMEMBERED')]
+#[NotInNativeApp]
 final class BuyMembershipController extends AbstractController
 {
     public function __construct(

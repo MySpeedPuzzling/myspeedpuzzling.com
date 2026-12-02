@@ -1,95 +1,99 @@
-name: Android Build
+name: Android
+
+permissions:
+    contents: read
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'android/**'
-      - '.github/workflows/android.yml'
-  pull_request:
-    paths:
-      - 'android/**'
-      - '.github/workflows/android.yml'
-  workflow_dispatch:
+    pull_request:
+        paths:
+            - 'android/**'
+            - '.github/workflows/android.yml'
+    push:
+        branches:
+            - main
+        paths:
+            - 'android/**'
+            - '.github/workflows/android.yml'
+    # Signed build to a Play testing track (docs/features/mobile-apps/releasing.md).
+    # Inert until the Play app exists and the secrets are set.
+    workflow_dispatch:
+        inputs:
+            track:
+                description: 'Play track'
+                type: choice
+                options: [internal, alpha]
+                default: internal
+            status:
+                description: 'Release status (draft until the app has been published once - Play refuses completed releases of a draft app)'
+                type: choice
+                options: [draft, completed]
+                default: draft
+
+defaults:
+    run:
+        working-directory: android
 
 jobs:
-  build:
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: android
+    build:
+        name: build + unit tests + lint
+        runs-on: ubuntu-latest
+        steps:
+            -   uses: actions/checkout@v7
+            -   uses: actions/setup-java@v6
+                with:
+                    distribution: temurin
+                    java-version: '21'
+            -   uses: gradle/actions/setup-gradle@v6
+            -   run: ./gradlew --no-daemon assembleDebug testDebugUnitTest lintDebug
+            -   if: always()
+                uses: actions/upload-artifact@v7
+                with:
+                    name: android-debug
+                    path: |
+                        android/app/build/outputs/apk/debug/*.apk
+                        android/app/build/reports/
+                    retention-days: 7
 
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v7
-
-      - name: Set up JDK 17
-        uses: actions/setup-java@v5
-        with:
-          java-version: '21'
-          distribution: 'temurin'
-
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v5
-        with:
-          gradle-version: 8.9
-
-      - name: Build debug APK
-        run: ./gradlew assembleDebug --no-daemon
-
-      - name: Run unit tests
-        run: ./gradlew testDebugUnitTest --no-daemon
-        continue-on-error: true
-
-      - name: Upload debug APK
-        uses: actions/upload-artifact@v7
-        with:
-          name: app-debug
-          path: android/app/build/outputs/apk/debug/app-debug.apk
-          retention-days: 7
-
-  release:
-    runs-on: ubuntu-latest
-    needs: build
-    if: github.ref == 'refs/heads/main'
-    defaults:
-      run:
-        working-directory: android
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v7
-
-      - name: Set up JDK 17
-        uses: actions/setup-java@v5
-        with:
-          java-version: '21'
-          distribution: 'temurin'
-
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v5
-        with:
-          gradle-version: 8.9
-
-      - name: Build release APK (unsigned)
-        run: ./gradlew assembleRelease --no-daemon
-
-      - name: Upload release APK
-        uses: actions/upload-artifact@v7
-        with:
-          name: app-release-unsigned
-          path: android/app/build/outputs/apk/release/app-release-unsigned.apk
-          retention-days: 30
-
-      # Note: For actual Play Store deployment, you would need to:
-      # 1. Set up signing keystore from secrets
-      # 2. Sign the APK or build AAB
-      # 3. Upload to Play Store using fastlane or Google Play Developer API
-
-      - name: Release step placeholder
-        run: |
-          echo "Release step placeholder"
-          echo "In production, this would:"
-          echo "1. Decode signing keystore from secrets"
-          echo "2. Sign the release APK or build signed AAB"
-          echo "3. Upload to Google Play Console"
+    release:
+        name: signed bundle -> Play ${{ inputs.track }}
+        if: github.event_name == 'workflow_dispatch'
+        needs: build
+        runs-on: ubuntu-latest
+        environment: play
+        steps:
+            -   uses: actions/checkout@v7
+            -   uses: actions/setup-java@v6
+                with:
+                    distribution: temurin
+                    java-version: '21'
+            -   uses: gradle/actions/setup-gradle@v6
+            # Secrets reach the scripts only through env: (never pasted into the script text)
+            -   name: Upload key
+                env:
+                    MSP_UPLOAD_KEYSTORE_BASE64: ${{ secrets.MSP_UPLOAD_KEYSTORE_BASE64 }}
+                run: printf '%s' "$MSP_UPLOAD_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/upload.jks"
+            -   name: Signed bundle
+                env:
+                    MSP_UPLOAD_KEYSTORE_PATH: ${{ runner.temp }}/upload.jks
+                    MSP_UPLOAD_KEYSTORE_PASSWORD: ${{ secrets.MSP_UPLOAD_KEYSTORE_PASSWORD }}
+                    MSP_UPLOAD_KEY_ALIAS: ${{ secrets.MSP_UPLOAD_KEY_ALIAS }}
+                    MSP_UPLOAD_KEY_PASSWORD: ${{ secrets.MSP_UPLOAD_KEY_PASSWORD }}
+                    # versionCode must grow with every upload: the run number does
+                    RUN_NUMBER: ${{ github.run_number }}
+                run: ./gradlew --no-daemon bundleRelease -Pmsp.versionCode=$((1000 + RUN_NUMBER))
+            -   uses: actions/upload-artifact@v7
+                with:
+                    name: android-release-bundle
+                    path: android/app/build/outputs/bundle/release/app-release.aab
+                    retention-days: 30
+            # Pinned to a commit (v1.1.5, the commit tag v1 pointed to on 2026-12-02): this action receives the Play
+            # service account key, which can publish the app - a moved tag must not change what runs with it
+            -   uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1.1.5
+                with:
+                    serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+                    packageName: com.myspeedpuzzling.app
+                    releaseFiles: android/app/build/outputs/bundle/release/app-release.aab
+                    track: ${{ inputs.track }}
+                    status: ${{ inputs.status }}
+            -   if: always()
+                run: rm -f "$RUNNER_TEMP/upload.jks"

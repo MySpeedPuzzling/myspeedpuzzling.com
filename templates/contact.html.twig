@@ -1,17 +1,69 @@
+{#
+    Help and support - the stores' support URL (docs/features/mobile-apps/store/launch-plan.md), so it works for guests,
+    in the apps and on the web, and shows nothing about buying (D5). The one address: SupportContact.
+#}
 {% extends 'base.html.twig' %}
 
 {% set hide_comparison_launcher = true %}
+{% set support_email = constant('SpeedPuzzling\\Web\\Value\\SupportContact::EMAIL') %}
 
-{% block title %}Kontakt{% endblock %}
-{% block robots %}<meta name="robots" content="noindex, follow">{% endblock %}
+{% block title %}{{ 'support.meta.title'|trans }}{% endblock %}
+{% block meta_description %}{{ 'support.meta.description'|trans }}{% endblock %}
 
 {% block content %}
-    <h1>Kontakt</h1>
+    <div class="support-page mx-auto" style="max-width: 46rem;" data-testid="support-page">
+        <h1 class="h2 mb-2">{{ 'support.title'|trans }}</h1>
+        <p class="text-muted mb-4">{{ 'support.intro'|trans }}</p>
 
-    <div class="alert alert-primary d-flex" role="alert">
-        <div class="alert-icon">
-            <i class="ci-bell"></i>
-        </div>
-        <div>Tato stránka nefunguje! Jde o prototyp toho, jak bude brzy vypadat a fungovat. Děkujeme za trpělivost!</div>
+        <section class="card card-body shadow-sm mb-3" aria-labelledby="support-faq">
+            <h2 class="h5" id="support-faq"><i class="bi bi-patch-question me-2 text-primary" aria-hidden="true"></i>{{ 'support.faq.title'|trans }}</h2>
+            <p class="mb-2">{{ 'support.faq.text'|trans }}</p>
+            <p class="mb-0 d-flex flex-wrap gap-2">
+                <a class="btn btn-sm btn-outline-primary" href="{{ path('faq') }}">{{ 'support.faq.faq_link'|trans }}</a>
+                <a class="btn btn-sm btn-outline-secondary" href="{{ path('getting_started') }}">{{ 'support.faq.guide_link'|trans }}</a>
+            </p>
+        </section>
+
+        <section class="card card-body shadow-sm mb-3" aria-labelledby="support-write">
+            <h2 class="h5" id="support-write"><i class="ci-mail me-2 text-primary" aria-hidden="true"></i>{{ 'support.write.title'|trans }}</h2>
+            <p class="mb-1">{{ 'support.write.general'|trans }}</p>
+            <p class="mb-1"><a class="fw-medium" href="mailto:{{ support_email }}" data-testid="support-email">{{ support_email }}</a></p>
+            <p class="text-muted small mb-3">{{ 'support.write.account_hint'|trans }}</p>
+            {% if logged_user.profile is not null %}
+                <p class="mb-0">
+                    {{ 'support.write.feedback'|trans }}
+                    <a rel="nofollow" href="{{ path('feedback', {'url': app.request.uri}) }}" data-turbo-frame="modal-frame">{{ 'support.write.feedback_link'|trans }}</a>
+                </p>
+            {% endif %}
+        </section>
+
+        <section class="card card-body shadow-sm mb-3" aria-labelledby="support-report">
+            <h2 class="h5" id="support-report"><i class="bi bi-flag me-2 text-primary" aria-hidden="true"></i>{{ 'support.report.title'|trans }}</h2>
+            <p class="mb-2">{{ 'support.report.text'|trans|raw }}</p>
+            <p class="mb-2">{{ 'support.report.block'|trans }}</p>
+            <p class="mb-0">{{ 'support.report.bug'|trans }}</p>
+        </section>
+
+        <section class="card card-body shadow-sm mb-3" aria-labelledby="support-delete">
+            <h2 class="h5" id="support-delete"><i class="bi bi-person-x me-2 text-primary" aria-hidden="true"></i>{{ 'support.delete.title'|trans }}</h2>
+            <p class="mb-2">{{ 'support.delete.text'|trans }}</p>
+            <p class="mb-0 d-flex flex-wrap gap-2">
+                {% if logged_user.profile is not null %}
+                    <a class="btn btn-sm btn-outline-primary" href="{{ path('edit_profile') }}#danger-zone">{{ 'menu.edit_profile'|trans }}</a>
+                {% endif %}
+                <a class="btn btn-sm btn-outline-secondary" href="{{ path('data_deletion') }}">{{ 'support.delete.link'|trans }}</a>
+            </p>
+        </section>
+
+        <section class="card card-body shadow-sm mb-3" aria-labelledby="support-ideas">
+            <h2 class="h5" id="support-ideas"><i class="bi bi-lightbulb me-2 text-primary" aria-hidden="true"></i>{{ 'support.ideas.title'|trans }}</h2>
+            <p class="mb-2">{{ 'support.ideas.text'|trans }}</p>
+            <p class="mb-0"><a class="btn btn-sm btn-outline-primary" href="{{ path('feature_requests') }}">{{ 'support.ideas.link'|trans }}</a></p>
+        </section>
+
+        <section class="mt-4" aria-labelledby="support-legal">
+            <h2 class="h6 text-muted" id="support-legal">{{ 'support.legal.title'|trans }}</h2>
+            {{ include('_legal_links.html.twig', {variant: 'inline', with_support: false}) }}
+        </section>
     </div>
 {% endblock %}

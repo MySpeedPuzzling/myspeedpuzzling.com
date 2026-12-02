@@ -17,7 +17,7 @@ application.register('live-results', LiveResultsController);
 
 // The same service worker as every other page (registered in app.js there), skipped in the native apps
 const userAgent = navigator.userAgent || '';
-const nativeApp = /Turbo Native (iOS|Android)|MySpeedPuzzling (iOS|Android)/.test(userAgent);
+const nativeApp = /(Hotwire|Turbo) Native (iOS|Android)|MySpeedPuzzling (iOS|Android)/.test(userAgent);
 
 if (!nativeApp && 'serviceWorker' in navigator) {
     window.addEventListener('load', function () {

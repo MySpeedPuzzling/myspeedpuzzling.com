@@ -204,8 +204,10 @@
 
                 {% if not personal %}
                     <p class="small text-body-secondary mb-0 mt-2">
-                        {{ (logged_in ? 'badges.catalogue.tease_free' : 'badges.catalogue.tease_guest')|trans }}
-                        <a href="{{ path('membership') }}" data-turbo-frame="_top">{{ 'badges.catalogue.become_member'|trans }}</a>
+                        {{ (logged_in and is_web() ? 'badges.catalogue.tease_free' : 'badges.catalogue.tease_guest')|trans }}
+                        {% if is_web() %}
+                            <a href="{{ path('membership') }}" data-turbo-frame="_top">{{ 'badges.catalogue.become_member'|trans }}</a>
+                        {% endif %}
                     </p>
                 {% endif %}
             {% else %}

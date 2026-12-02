@@ -59,6 +59,20 @@ class ActivityDailySummary
         #[Immutable]
         #[Column(type: Types::INTEGER, options: ['default' => 0])]
         public int $activeTrials = 0,
+        /**
+         * Active players per platform (player_activity_day.seen_*). A player seen on two platforms counts in both, so
+         * the three can add up to more than `activePlayers`, which stays the distinct total. Rows snapshotted before
+         * the split (2026-12) hold 0 in all three: not split, all web.
+         */
+        #[Immutable]
+        #[Column(type: Types::INTEGER, options: ['default' => 0])]
+        public int $activeWeb = 0,
+        #[Immutable]
+        #[Column(type: Types::INTEGER, options: ['default' => 0])]
+        public int $activeIos = 0,
+        #[Immutable]
+        #[Column(type: Types::INTEGER, options: ['default' => 0])]
+        public int $activeAndroid = 0,
     ) {
     }
 }

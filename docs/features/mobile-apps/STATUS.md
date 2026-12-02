@@ -1,0 +1,216 @@
+# Mobile apps - status
+
+The record of progress. Decisions and phases: [README.md](README.md).
+
+## Jan's to-dos (long lead time first)
+
+- [x] Google Play Console personal developer account created 2026-12-02 (developer name "Jan Mikes" - "Jan Mikeš" was taken)
+- [ ] Play: identity verification (submitted 2026-12-02, waiting), trader status (pick trader, as on Apple), Android device check (sign in to the Play Console app on a real Android phone once - borrowing one is enough), contact phone
+- [ ] Recruit 15+ Android testers (Google accounts) for the 14-day closed test
+- [ ] EU trader disclosure: Apple already declares **trader** (since 2025-12); Google Play still to declare - same answer
+- [x] Xcode: `sudo xcode-select -s /Applications/Xcode.app/Contents/Developer && sudo xcodebuild -license accept && xcodebuild -runFirstLaunch && xcodebuild -downloadPlatform iOS`
+- [x] App id `com.myspeedpuzzling.app` confirmed by Jan 2026-12-01 (permanent on both stores)
+- [x] Apple: Individual account (team `XBVR8YE2W6`), program + Paid Apps agreements re-accepted 2026-12-02, bundle id registered, App Store Connect app record "MySpeedPuzzling" (SKU `myspeedpuzzling-ios`, primary language en-US) created 2026-12-02
+- [ ] Apple membership renews 2026-12-03 - keep auto-renew on (agreements lapse with it)
+- [ ] App Store Connect API: "Request Access" (Account Holder, accepts the API terms), then a Team key
+- [ ] Later: App Store Connect API key (for CI uploads), Play service account JSON (for CI uploads)
+
+## Phase 0 - prep
+
+- [x] Research A (prototype audit), B (shell approach), C (store policy + payments), V (verification) - 2026-12-01
+- [x] Decisions D1-D10 - 2026-12-01
+- [ ] JDK 21 + Android command-line tools + emulator
+- [x] Remove the prototype, web side (D2) - 2026-12-01: `src/Services/Billing/*`, the two purchase-verification
+  controllers (`POST /api/ios/verify-receipt`, `/api/android/verify-purchase`), `native_billing_controller.js`, the
+  store branches of the membership page + plan picker, their 7 translation keys and the "subscribed in the app" FAQ item,
+  `docs/MOBILE_APP_IMPLEMENTATION.md`, the unused `_native.scss` helpers and the `platform` Twig global.
+  **`membership.platform` stays** (D2, payments phase) - no migration.
+
+## Phase 1 - walking skeleton
+
+- [x] Server endpoints - 2026-12-01 (`src/Controller/Native/`, all under `/native/`, robots.txt disallows it, noindex):
+  - `GET /native/path-configuration/{ios,android}_v1.json` (`NativePathConfiguration`, built from the router, public
+    5 min): default context + pull-to-refresh (Android `hotwire://fragment/web`); no pull-to-refresh on the add form and
+    the stopwatch; modal (Android `hotwire://fragment/web/modal/sheet`) for the sign-in funnel (`MODAL_ROUTES`). External
+    hosts need no rule (Hotwire opens them in an in-app browser). Patterns allow a query string (iOS matches path+query).
+  - `GET /native/tab/{home,puzzles,add,community,profile}` - one 302 to the final page, locale = profile → Accept-Language
+    → en: home = hub / guest `native_welcome`; puzzles = `puzzles`; add = `puzzle_add` / guest `/login?return=…`;
+    community = Players page (`players`; the navigation rework's Community landing is not on main); profile = own
+    `player_profile` / guest `/login?return=<my_profile>`. The tab and path-configuration routes keep the player's saved
+    language (`UserLocaleListener::KEEPS_PLAYER_LOCALE` - a locale-free request would otherwise reset it to `en`).
+  - `native_welcome` (`/native/{locale}/welcome` etc., 6 locales) - guest Home: sign in, create account, browse puzzles,
+    the homepage counters; a signed-in player is sent to the hub.
+  - `NativeEndpointsTest`
+- [x] Web header rendered in the apps (footer still hidden), `.native-app` header overrides removed; `app.js` restore-visit
+  reload skipped in the apps; `PlatformDetector` + `app.js`/`live_entry.js`/`live_results_controller.js` also match
+  `Hotwire Native iOS/Android`; barcode scanner = web scanner unless the shell advertises the bridge component
+  **`barcode-scanner`** (`assets/native_bridge.js`, `NATIVE_SCANNER_COMPONENT`); app HTML is never marked shared-cacheable
+  (`AnonymousCacheHeadersSubscriber`)
+- [x] iOS shell on simulator, Android shell on emulator - walked 2026-12-02 as guest and signed in ("App UX in the
+  shells" below)
+- [x] Hotwire iOS #274 / #276 checked against our forms (2026-12-02): #276 needs a cached Turbo snapshot - the site sends
+  `turbo-cache-control: no-cache` on every page (apps included), and the forms walked (add time 422 + success, sign-in,
+  sign-up, code) render their answers on both platforms. #274 (a fast redirect re-requested): the tab start URLs are
+  one redirect, sign-in/out hops are form/logout answers. **Reproduced** on the iOS simulator: one tap on the guest
+  menu's Stopwatch (302 to /login) requested `/en/stopwatch` 3× and `/login` 2× (dev profiler index). Harmless today -
+  no GET that changes something and then redirects sits on a tapped link in the apps (the notifications dropdown marks
+  read through a frame, idempotent) - but keep it that way until the upstream fix. 2026-12-02 follow-up (a screenshot
+  walk saw one tap start three stopwatches): the unlinked legacy GET routes `/start-stopwatch`,
+  `/stopwatch/{id}/stop|resume|reset` now only redirect to the stopwatch page (actions need a POST),
+  `delete_collection` is POST only, and `StateChangingGetRoutesTest` fails for any new GET route whose controller
+  dispatches without a method/form check unless it is listed with why a repeat is harmless (mark-read, callbacks,
+  favorites - idempotent, kept as GET for the guest sign-in continuation). Re-checked on the iOS simulator: one tap
+  on Start = one `POST /api/stopwatch/start` = one stopwatch; the triple start itself was not reproduced on the
+  branch's own links
+
+## Phase 2 - first Play closed-test build
+
+- [x] D5 purchase guard (branch `mobile-apps`, 2026-12-01) - **not deployed yet**:
+  - `#[NotInNativeApp]` + `NativeAppPurchaseGuardSubscriber` (kernel.controller, before security): 404 to both apps for
+    `buy_membership`, `stripe_checkout_success`, `billing_portal`, `membership_switch_plan`, `membership_keep_plan`,
+    `membership_plan_switched`, `claim_voucher`, `start_free_trial`, `free_trial_started`, `affiliate_dashboard` and the
+    `ReferralCodeInput` live component; `ReferralCookieSubscriber` ignores `?ref=` in the apps; logged at info
+  - templates: `membership/native.html.twig` (status only), members-only modal and Insights locks without a button,
+    every "Become a member / Unlock with membership" link, the referral menu items and the profile's supporters section
+    web-only; the topbar Membership link only for members
+  - `NativeAppPurchaseCanaryTest`: every guarded route × both app UAs × guest / player / member = 404 (web control ≠ 404);
+    rendered membership page, modal, Insights locks, teasers, own profile carry no purchase markup (each with a web
+    control); route discovery by imports (Stripe, vouchers, free trial, referral, membership management) fails for an
+    unguarded controller; templates linking a purchase page need `is_web()` or a listed reason
+- [ ] Deploy the guard to production before the first upload
+- [x] Social sign-in buttons hidden in the apps until the hand-off exists (D8) - stop-gap (`is_web()`), kept for app
+  builds without the `social-sign-in` bridge component
+- [x] **Social sign-in in the apps (D8)** - built 2026-12-02, [social-sign-in.md](social-sign-in.md) (flow, threat
+  model): WebView `begin` (HttpOnly verifier cookie) → system browser `start` (ASWebAuthenticationSession / Auth Tab) →
+  shared web callback, intent `NativeHandoff`, never signs the browser in → single-use 2-min hand-off token via
+  `com.myspeedpuzzling.app:/native-auth` → WebView `complete` (token + verifier cookie) → `Security::login`; rule 4
+  continues in the interstitial inside the WebView. No provider console change. `NativeSocialSignInTest` (15 tests,
+  fake provider). Device check 2026-12-02 against a local server with dummy Google credentials: Android emulator
+  (Chrome 133 = Custom Tab fallback) sheet opens on Google, closing it → "cancelled" message, a hand-off minted for the
+  same challenge and delivered through the scheme intent → modal closed, tab reloaded signed in; iOS simulator sheet
+  (system prompt) opens on Google, Cancel → message. **Not deployed.** Open: a real provider round trip (Auth Tab on
+  Chrome 137+, the iOS token leg, Apple's form_post → scheme) on sandbox with credentials; connect buttons in
+  edit-profile still web only; native Sign in with Apple sheet later
+- [x] Device check: guest Add / Profile tabs - they did not (empty root, "Turbo Not Present"); now a sign-in gate page, see below
+- [ ] Open: a shared HTML edge cache (none today) could still hand a stored web variant to an app - add `Vary` / skip
+  app UAs at the edge before HTML caching is switched on
+
+## Store review readiness (website side, 2026-12-02)
+
+- [x] Help and support page `/en/contact` (+ 5 locales; was a Czech prototype): FAQ, **one address**
+  `support@myspeedpuzzling.com` (`Value\SupportContact::EMAIL`, Jan 2026-12-02 - also the legal texts, e-mails, store
+  listings and the report e-mails' recipient; no personal address in public, `ContactControllerTest` guards it), report/block, account deletion, ideas, legal links. Not deployed:
+  production still serves the prototype; switch every `support_url.txt` (now `/en/faq`) after the deploy
+- [x] Privacy / Terms / Data deletion / Support reachable in the apps: end of the app menu + Edit profile
+  (`_legal_links.html.twig`)
+- [x] Google Analytics off in the apps (`is_web()`; Jan can veto) - privacy-answers.md updated (Tracking: No)
+- [x] "Report" on profiles, result comments, marketplace listings + admin section + e-mail
+  ([../content-reports.md](../content-reports.md)); migration `Version20261202010348` (new table only)
+- [ ] **Jan approves** the privacy policy + Terms draft (all 6 locales; until then behind `LEGAL_TEXTS_V2`, off - turn
+  it on before any store review): apps section 19, children section 20 (no minimum age), reports kept after the
+  reported player's deletion (section 18), Seznam removed, Turnstile + jsDelivr added; Terms split into general
+  (account, children, community rules with "as soon as we can", your content) / the Stripe membership terms (shown on
+  the web only) / final
+- [x] Reviewer URLs on production (GET, Safari desktop + iPhone UA, 2026-12-02): `/en/contact`,
+  `/en/privacy-policy`, `/en/puzzle-tracker-app`, `/en/faq` all 200 (plain curl too, that day)
+- [ ] Open: an admin action that clears an avatar / bio / result comment; report on ratings; feature-request
+  comment reports have no queue (content-reports.md "Open")
+
+## Branch review fixes (2026-12-02, review of PR #520 before the merge)
+
+- [x] **B1** privacy policy + Terms drafts behind `LEGAL_TEXTS_V2` (off): the web keeps the texts in force (main's,
+  only the contact address is the one support address) until Jan approves; drafts in `*_v2` keys
+  (`docs/features/feature_flags.md`)
+- [x] **Jan's calls of 2026-12-02** (in the drafts, still behind the flag until he approves them as a whole):
+  **no minimum age** - children below their country's age of digital consent (15 CZ, 16 some EU, 13 US) use
+  MySpeedPuzzling with a parent's or guardian's permission, a parent may create and manage the account (Terms "Your
+  account", privacy section 20 "Children", Art. 8 GDPR, no marketing to children; `Value\MinimumAge` removed);
+  reports: **"as soon as we can"**, no hour promise in public (the App Review notes say 24 hours); **reports about a
+  player are kept** when that player deletes the account, without the link (`DeletePlayerHandler`, privacy section 18,
+  `ReportContentHandlerTest`); **one public address** `support@myspeedpuzzling.com` everywhere (pages, legal texts,
+  e-mails, store listings, report e-mails) - **the mailbox must receive mail before this deploys**
+- [ ] **Jan:** the report retention is live with the merge (no flag - it is the handler), its disclosure (privacy
+  section 18) only once `LEGAL_TEXTS_V2` is on - approve the drafts soon after the deploy, or say if the handler
+  should wait behind the flag too. The store consoles' own contact / support e-mail fields are not in the repo: set
+  them to `support@myspeedpuzzling.com` by hand
+- [ ] **MUST before the public launch (Jan 2026-12-02): the verified https callback for social sign-in** (Android App
+  Links + the Auth Tab's https redirect, iOS ASWebAuthenticationSession `.https` callback - the WP16 part for sign-in),
+  **not cut to 1.1** - the apps must never lose social sign-in. The confirmation page is the interim for the closed
+  test only.
+- [x] **B2** social sign-in: our confirmation page in the system browser before the hand-off (only Continue mints the
+  token), Google `prompt=select_account` in the apps' flow ([social-sign-in.md](social-sign-in.md) "Confirmation page")
+- [x] **B3** gate G-M: bundled path configuration = the server's (`BundledPathConfigurationTest`);
+  `NSAllowsLocalNetworking` Debug only (preprocessed Info.plist, checked on built products)
+- [x] **B3 waiver - Play Billing library:** WAIVED on this branch (orchestrator, 2026-12-02). The first Play bundle was
+  built from `mobile-apps-billing`, which carries `com.android.billingclient`; that branch brings the library to main.
+  `mobile-apps` itself has no billing dependency.
+- [x] **S1** social buttons check that the bridge is attached (`this.enabled`) before begin - a message instead of dead
+  buttons; **S2** Android: a crafted `com.myspeedpuzzling.app:` link with a broken escape no longer crashes the app;
+  **S3** `upload-google-play` pinned to a SHA, secrets through `env:`, TestFlight job in environment `app-store`, sandbox
+  builds named "MSP Sandbox" ([releasing.md](releasing.md)); **S4** `NativeAuthSentryScrubber`
+- [ ] **S5** (planned, before the store submissions) - in `docs/TODO.md` "Mobile apps": report on ratings / partner
+  finder / pair-team names / organisation pages + the feature-request comment queue; an admin action that removes an
+  avatar / bio / result comment; Sign in with Apple token
+  revocation (WP15); guideline 4.8 provider check on production; tabs after sign-out (below)
+- [ ] **Jan:** GitHub → Settings → Environments: `app-store` (created on the TestFlight job's first run) and `play` -
+  add yourself as required reviewer; move the three `APP_STORE_CONNECT_*` repository secrets into `app-store`
+- [ ] **Open, device:** the confirmation page's Continue → 303 → custom scheme hop in ASWebAuthenticationSession and
+  the Auth Tab / Custom Tab is not verified on a device (no real provider round trip locally; the page itself was
+  checked in iOS Safari). Also confirm on a release build against production that the Android bridge attaches
+  (`bridgeLoadBlockedForUntrustedOrigin` below) - S1 now shows a message when it does not
+- Nits: **N1** collection delete = a POST form; **N2** the bridge library loads lazily (not in the web's vendor chunk,
+  golden files back to main's chunk name); **N3** a rate-limited start goes back to the app with a message; **N4**
+  `MainActivity` handles fold / split screen / keyboard changes - **not** `uiMode`: a dark-mode switch while the sign-in
+  tab is open still recreates the activity and drops the pending sign-in (handling uiMode ourselves would leave the native
+  colours on the old theme; a sign-in open across a theme switch is rare - tap again); **N5** dead `contact.*` keys
+  removed; **N6** ASWebAuthenticationSession Callback API on iOS 17.4+; **N7 skipped**: the report form opens for any
+  id and fails only on submit - the handler refuses wrong and own ids, the cost is one useless form, not worth a lookup
+  per subject type now; **N8 confirmed**: `/en/contact` and its 5 siblings stay indexable on purpose (the stores' support
+  URL); **N9 skipped**: `StateChangingGetRoutesTest`'s method/form check is a tripwire by design (its own comment),
+  a stricter parse would need per-controller reasoning
+
+## App UX in the shells (2026-12-02)
+
+Walked against the branch (a copy of the test fixtures database) as guest and as fresh accounts:
+- **Android emulator** (API 36): all five tabs, puzzle detail, a player profile, Back, pull to refresh, add time (422 +
+  success), sign-up from a gate, wrong password (422 in the sheet), e-mailed code sign-in from the Profile gate (Profile
+  tab lands on the own profile as root), the other tabs following the sign-in, sign-out (welcome as root)
+- **iOS simulator** (iOS 27.2): all five tabs, puzzle detail, Back, pull to refresh, add time (422 + success), sign-up
+  from a gate, password sign-in from the Add gate (Add form as root, no Back), the Home tab following it, sign-out
+  (welcome as root), terms from the sign-up sheet and Back (typed e-mail kept), a guest tapping a login-gated menu link
+  (sign-in shown pushed, Back returns cleanly)
+- Not walked: Android terms-from-the-sheet (Android keeps one WebView per tab - Back may re-fetch the form), Android
+  guest tapping a login-gated link, iOS e-mailed code
+
+- [x] Guest Add / Profile tabs start on a **sign-in gate** (`native_sign_in_gate`, illustration + one line + Sign in +
+  Create an account, 6 locales) instead of a redirect to `/login` (a modal cannot be a tab root)
+- [x] Signing in / up from a gate or the guest welcome page returns to `/native/after-sign-in` → (apps only) 302
+  `/refresh_historical_location`: Hotwire closes the modal and reloads the tab, the gate / welcome page redirects once
+  to the real page. Never the historical URL in a query string - both shells match rules against path + query. Sign-up
+  shows the onboarding welcome on top; Back reloads the gate into the real page
+- [x] Other tabs follow a sign-in: `msp-native-auth` meta → localStorage → `storage` event in every other WebView →
+  `native-auth-gate` revalidates the guest page (Android keeps hidden tabs "visible", visibilitychange never fires)
+- [x] Sign-out in the apps lands on `native_signed_out` (the welcome page) with `presentation: replace_root`
+- [x] Native titles: no site name, the part before the first " – "; tab roots titled like their tab
+  (`native_title` block)
+- [x] Web chrome slimmed in the apps (README "Web chrome in the apps"); no header on modal pages; terms + privacy open
+  as modals (iOS: Back from them returns to the half-filled sign-up form - as pushed pages they closed it; Android not
+  walked)
+- [x] iOS: web view controllers no longer extend under the bars (`edgesForExtendedLayout = []`) - the sticky header and
+  the top of every page sat behind the navigation bar (also in the modal)
+- [ ] **Open: tabs after sign-out** keep their signed-in pages until refreshed or navigated (only the tab you signed out
+  in starts over). Proper fix is in the shells: reset every tab to its start URL when the site signals an auth change
+  (a bridge component or a path property) - needs a store release
+- [ ] Open: a 4xx/5xx visit shows Hotwire's native "Error loading page" (e.g. a deleted puzzle) - a native error view
+  with Retry / Back, or a rule that renders the site's own error page
+- [ ] Open: Android logs `bridgeLoadBlockedForUntrustedOrigin` on every page - the Hotwire Native bridge does not load
+  on Android for the debug host (check the trusted-origin setting for the production host before relying on bridge
+  components there)
+- [ ] Open: after "Add time" the result page is pushed over the form (Back = an empty form); a `replace` rule for
+  `time_added` is an option
+- [ ] Open (dev only): the local `speedpuzzling` database lacks the artist tables, so puzzle detail and player profiles
+  500 there - the walk used a copy of the test fixtures database
+
+## Later phases
+
+See README.md phases 2-7.

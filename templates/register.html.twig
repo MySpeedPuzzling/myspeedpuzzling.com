@@ -19,7 +19,9 @@
 
 {% set return_path = safe_return_url(app.request.query.get('return')) %}
 {% set return_params = return_path is null ? {} : {'return': return_path} %}
-{% set any_provider = social_login.isAnyAvailable() %}
+{# In the native apps only when the shell can run the system-browser hand-off (bridge component social-sign-in,
+   docs/features/mobile-apps/social-sign-in.md); otherwise the e-mail form opens at once #}
+{% set any_provider = social_login.isAnyAvailable() and (is_web() or native_bridge_component('social-sign-in')) %}
 {% set email_open = not any_provider or form.vars.submitted or app.request.query.get('method') == 'email' %}
 
 {% block auth_content %}

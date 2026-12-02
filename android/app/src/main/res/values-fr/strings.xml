@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tab_home">Accueil</string>
+    <string name="tab_puzzles">Puzzles</string>
+    <string name="tab_add">Ajouter</string>
+    <string name="tab_community">Communauté</string>
+    <string name="tab_profile">Profil</string>
+</resources>

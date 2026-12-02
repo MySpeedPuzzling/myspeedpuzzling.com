@@ -15,10 +15,16 @@
    full_width (bool), last_used (bool - on the sign-in pages: remember the choice
    on this device and carry the hidden "Last used" tag, last_sign_in_controller),
    describedby (optional id of an element that explains the button, e.g. the
-   in-app browser notice). #}
+   in-app browser notice), native (bool - inside an app shell with the
+   social-sign-in bridge component: the click starts the system-browser flow of
+   the surrounding native-social-sign-in controller instead of following href). #}
 {% set provider_name = {google: 'Google', microsoft: 'Microsoft', apple: 'Apple', facebook: 'Facebook'}[provider] %}
-<a class="btn btn-{{ provider }}-signin{{ size|default('') == 'sm' ? ' btn-sm' : '' }}{{ full_width|default(false) ? ' w-100' : '' }}" href="{{ href }}" data-turbo="false"
-    {%- if last_used|default(false) %} data-last-sign-in-method="{{ provider }}" data-action="last-sign-in#remember"{% endif %}
+{% set native_button = native|default(false) %}
+{% set actions = (last_used|default(false) ? ['last-sign-in#remember'] : [])|merge(native_button ? ['native-social-sign-in#start'] : []) %}
+<a class="btn btn-{{ provider }}-signin{{ size|default('') == 'sm' ? ' btn-sm' : '' }}{{ full_width|default(false) ? ' w-100' : '' }}" href="{{ native_button ? '#' : href }}" data-turbo="false"
+    {%- if last_used|default(false) %} data-last-sign-in-method="{{ provider }}"{% endif %}
+    {%- if actions is not empty %} data-action="{{ actions|join(' ') }}"{% endif %}
+    {%- if native_button %} role="button" data-native-social-sign-in-target="button" data-native-social-sign-in-provider-param="{{ provider }}"{% endif %}
     {%- if describedby|default(null) is not null %} aria-describedby="{{ describedby }}"{% endif %}>
     {{- include('_social_provider_logo.html.twig', {provider: provider, class: 'btn-' ~ provider ~ '-signin-logo'}) -}}
     {{ 'auth.social.continue_with'|trans({'%provider%': provider_name}) }}

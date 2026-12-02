@@ -1,5 +1,5 @@
 footer_tagline: "La communauté Speed Puzzling"
-footer: 'Merci de faire partie de <a href="%homepageLink%">MySpeedPuzzling.com</a>.<br>Si vous avez des questions, n''hésitez pas à nous contacter à tout moment à <a href="mailto:simona@speedpuzzling.cz">simona@speedpuzzling.cz</a>.'
+footer: 'Merci de faire partie de <a href="%homepageLink%">MySpeedPuzzling.com</a>.<br>Si vous avez des questions, n''hésitez pas à nous contacter à tout moment à <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a>.'
 
 membership_cancelled:
     subject: "L'abonnement adhésion sur MySpeedPuzzling.com a été annulé"
@@ -95,7 +95,7 @@ oauth2_client_rejected:
     content: |
         <p>Malheureusement, votre demande d'application OAuth2 pour <strong>%clientName%</strong> n'a pas été approuvée.</p>
         <p><strong>Raison :</strong> %reason%</p>
-        <p>Si vous avez des questions ou souhaitez en discuter davantage, veuillez nous contacter à <a href="mailto:jan@myspeedpuzzling.com">jan@myspeedpuzzling.com</a>.</p>
+        <p>Si vous avez des questions ou souhaitez en discuter davantage, veuillez nous contacter à <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a>.</p>
 
 competition_submitted:
     subject: "Nouvel événement soumis : %competitionName%"
@@ -178,7 +178,7 @@ competition_rejected:
     content: |
         <p>Malheureusement, votre événement <strong>%competitionName%</strong> n'a pas été approuvé.</p>
         <p><strong>Raison :</strong> %reason%</p>
-        <p>Si vous avez des questions ou souhaitez en discuter, contactez-nous à <a href="mailto:jan@myspeedpuzzling.com">jan@myspeedpuzzling.com</a>.</p>
+        <p>Si vous avez des questions ou souhaitez en discuter, contactez-nous à <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a>.</p>
 
 feature_request_completed:
     subject: "Votre demande de fonctionnalité a été publiée : %title%"
@@ -404,7 +404,7 @@ organization_rejected:
     content: |
         <p>Malheureusement, votre organisation <strong>%organizationName%</strong> n'a pas été approuvée.</p>
         <p><strong>Raison :</strong> %reason%</p>
-        <p>Si vous avez des questions ou souhaitez en discuter, contactez-nous à <a href="mailto:jan@myspeedpuzzling.com">jan@myspeedpuzzling.com</a>.</p>
+        <p>Si vous avez des questions ou souhaitez en discuter, contactez-nous à <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a>.</p>
     button: "Ouvrir « Vous organisez »"
 
 activity_digest:
@@ -615,5 +615,5 @@ artist_claim_rejected:
         <p>Malheureusement, nous n'avons pas pu approuver ta demande pour la page de <strong>%artistName%</strong>.</p>
     reason_label: "Raison :"
     help: |
-        <p>Si tu penses que c'est une erreur, écris-nous à <a href="mailto:jan@myspeedpuzzling.com">jan@myspeedpuzzling.com</a> – nous y jetterons volontiers un nouveau coup d'œil.</p>
+        <p>Si tu penses que c'est une erreur, écris-nous à <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a> – nous y jetterons volontiers un nouveau coup d'œil.</p>
     button: "Ouvrir « Pour les artistes »"

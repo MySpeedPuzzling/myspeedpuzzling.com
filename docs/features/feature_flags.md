@@ -24,6 +24,18 @@ Jan: no flag - every organiser of an event (`COMPETITION_EDIT`) gets the competi
 
 Jan: no flag - the event creation wizard (`docs/features/competitions-management/toolkit/W-creation-wizard-research.md`, delivery record `toolkit/STATUS.md` "Creation wizard") is the way every signed-in player creates an event. Since 2026-11-18 the classic create forms are retired (`creation-wizard.md` "Classic create retired"): `add_competition` (`?classic=1` too) redirects to `event_wizard` (`?organization=` kept, `?recurring=1` → the series path), `add_edition` / `add_editions` to "Add the next dates" - a POST with 303, creating nothing; the classic form remains the edit form only. `EventCreationWizardFeature`, the env var, parameter and binding are gone; the wizard's routes ask only for a signed-in player (`EventWizardAccess`, `EventWizardSeriesAccess`) and `COMPETITION_EDIT` / `COMPETITION_SERIES_EDIT` on a draft; the "Get ready" checklist and "Continue setting up" show for whoever edits the event. `EditPageWithoutWizardGoldenTest` (the edit page byte-identical without the wizard) went with the flag - that page no longer exists. A box `.env` that still sets the flag is harmless - nothing reads it.
 
+## Old app versions: "please update" (`NATIVE_APP_MIN_VERSION_IOS` / `NATIVE_APP_MIN_VERSION_ANDROID`)
+
+- **Feature:** the emergency brake for installed app versions that must not be used any more (V1-PLAN.md WP14, §5.4;
+  `docs/features/mobile-apps/native-chrome.md`). An app whose own version (`MySpeedPuzzling iOS/1.0.0;` in the user
+  agent) is lower than the minimum gets `native/update_required.html.twig` - a normal 200 page with the store link -
+  instead of every GET page, except the path configuration, the legal pages, support and sign-out
+  (`NativeAppMinimumVersionSubscriber::ALWAYS_ALLOWED_ROUTES`). A shell without our version prefix counts as older.
+- **Flag:** env vars → parameters `nativeAppMinVersionIos` / `nativeAppMinVersionAndroid` (`config/services.php`,
+  default empty as `env(...)` parameters - no `.env` line needed), injected into the subscriber. Not a Twig global.
+- **Default:** **OFF** (empty). Set e.g. `NATIVE_APP_MIN_VERSION_IOS=1.1.0` on the box to switch it on for iOS.
+- **Removal:** never - it is the permanent switch for old versions (no native code needed).
+
 ## Privacy policy + Terms drafts of the mobile apps (`LEGAL_TEXTS_V2`)
 
 - **Feature:** the privacy policy and Terms of Service drafts written for the store submissions

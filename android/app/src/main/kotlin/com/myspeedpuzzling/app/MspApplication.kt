@@ -22,7 +22,8 @@ class MspApplication : Application() {
         // Native features the web asks for by name (assets/native_bridge.js); the names go into the user agent, so
         // the site shows e.g. the social sign-in buttons only to a shell that can run them
         val components = mutableListOf<BridgeComponentFactory<HotwireDestination, BridgeComponent<HotwireDestination>>>(
-            BridgeComponentFactory("social-sign-in", ::SocialSignInComponent)
+            BridgeComponentFactory("social-sign-in", ::SocialSignInComponent),
+            BridgeComponentFactory("auth-state", ::AuthStateComponent)
         )
         // Only a shell whose browser has Auth Tab can receive the https callback; the server asks only those for it
         if (NativeSignIn.authTabBrowser(this) != null) {

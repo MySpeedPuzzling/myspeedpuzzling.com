@@ -20,6 +20,10 @@ extension SceneController: UIWindowSceneDelegate {
 
         tabBarController.load(HotwireTab.all)
 
+        AuthStateComponent.onChange = { [weak self] in
+            self?.startOtherTabsOver()
+        }
+
         // Launched by a link or a quick action (IncomingLinks.swift)
         connectionOptions.userActivities.forEach { open(userActivity: $0) }
         if let shortcutItem = connectionOptions.shortcutItem {
@@ -52,10 +56,29 @@ extension SceneController: UIWindowSceneDelegate {
 
         return tabBarController.openIncoming(url)
     }
+
+    /// After a sign-in or sign-out every tab except the one in front starts over from its start URL (the server
+    /// redirects it to the right page for the new state). Tabs never opened have nothing to reset.
+    private func startOtherTabsOver() {
+        let active = tabBarController.activeNavigator
+
+        for tab in HotwireTab.all {
+            guard let navigator = tabBarController.navigator(for: tab),
+                  navigator !== active,
+                  !navigator.rootViewController.viewControllers.isEmpty else { continue }
+
+            navigator.route(VisitProposal(
+                url: tab.url,
+                options: VisitOptions(action: .replace),
+                properties: ["context": "default", "presentation": "replace_root", "animated": false]
+            ))
+        }
+    }
 }
 
 extension SceneController: NavigatorDelegate {
     func handle(proposal: VisitProposal, from navigator: Navigator) -> ProposalResult {
         .accept
     }
+
 }

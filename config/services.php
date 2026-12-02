@@ -147,6 +147,13 @@ return static function (ContainerConfigurator $configurator): void {
     $parameters->set('env(LEGAL_TEXTS_V2)', '0');
     $parameters->set('legalTextsV2', '%env(bool:LEGAL_TEXTS_V2)%');
 
+    // The emergency brake for old app versions (docs/features/feature_flags.md "NATIVE_APP_MIN_VERSION_IOS / _ANDROID"):
+    // empty = off (the default) - an app below the version gets the "please update" page (NativeAppMinimumVersionSubscriber)
+    $parameters->set('env(NATIVE_APP_MIN_VERSION_IOS)', '');
+    $parameters->set('nativeAppMinVersionIos', '%env(trim:string:NATIVE_APP_MIN_VERSION_IOS)%');
+    $parameters->set('env(NATIVE_APP_MIN_VERSION_ANDROID)', '');
+    $parameters->set('nativeAppMinVersionAndroid', '%env(trim:string:NATIVE_APP_MIN_VERSION_ANDROID)%');
+
     // The apps' links and the verified https callback of their social sign-in (docs/features/mobile-apps/
     // links-and-quick-actions.md): defaults here as well as in .env, so a missing variable never breaks sign-in.
     // Per platform: the https callback off and the custom scheme allowed until the device walk

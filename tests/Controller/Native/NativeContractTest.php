@@ -1,0 +1,141 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Tests\Controller\Native;
+
+use PHPUnit\Framework\Attributes\DataProvider;
+use SpeedPuzzling\Web\Services\Native\NativeAuthBinding;
+use SpeedPuzzling\Web\Services\PlatformDetector;
+use SpeedPuzzling\Web\Value\Platform;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+
+/**
+ * The native contract (V1-PLAN.md §5.3, docs/features/mobile-apps/native-chrome.md "Contract"): what an installed app
+ * relies on and keeps relying on for years. A breaking change gets a new name, never a changed meaning - so this test
+ * fails when a pinned tab URL, path-configuration property, bridge component, user-agent marker or callback disappears.
+ * It checks that each pinned item still exists, never that nothing else exists: other work adds components beside these.
+ */
+final class NativeContractTest extends WebTestCase
+{
+    private const string ROOT = __DIR__ . '/../../..';
+
+    /** The tab start URLs compiled into the shells (ios Tabs.swift, android MainTabs.kt) */
+    public const array TABS = ['home', 'puzzles', 'add', 'community', 'profile'];
+
+    /** Path-configuration properties the shells act on, each with a value the server serves today */
+    public const array PATH_PROPERTIES = [
+        'context' => ['default', 'modal'],
+        'pull_to_refresh_enabled' => [true, false],
+        'presentation' => ['replace_root'],
+        'uri' => ['hotwire://fragment/web', 'hotwire://fragment/web/modal/sheet'],
+    ];
+
+    /**
+     * Bridge components: the web controller declaring `static component = '<name>'` and both shells registering it.
+     * Message shapes: docs/features/mobile-apps/native-chrome.md "Contract".
+     */
+    public const array BRIDGE_COMPONENTS = [
+        'social-sign-in',
+        'auth-state',
+    ];
+
+    public function testEveryTabStartUrlStillAnswers(): void
+    {
+        $browser = self::createClient();
+
+        foreach (self::TABS as $tab) {
+            $browser->request('GET', '/native/tab/' . $tab);
+            self::assertResponseRedirects(message: "/native/tab/{$tab}");
+        }
+
+        foreach (['ios/MySpeedPuzzling/Tabs.swift', 'android/app/src/main/kotlin/com/myspeedpuzzling/app/MainTabs.kt'] as $shellFile) {
+            $source = (string) file_get_contents(self::ROOT . '/' . $shellFile);
+
+            foreach (self::TABS as $tab) {
+                self::assertStringContainsString('"' . $tab . '"', $source, "{$shellFile} lost the tab {$tab}");
+            }
+        }
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function platforms(): iterable
+    {
+        yield 'ios' => ['ios'];
+        yield 'android' => ['android'];
+    }
+
+    #[DataProvider('platforms')]
+    public function testThePathConfigurationKeepsItsProperties(string $platform): void
+    {
+        $browser = self::createClient();
+        $browser->request('GET', "/native/path-configuration/{$platform}_v1.json");
+        self::assertResponseIsSuccessful();
+
+        /** @var array{rules: list<array{patterns: list<string>, properties: array<string, mixed>}>} $configuration */
+        $configuration = json_decode((string) $browser->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
+        $served = [];
+
+        foreach ($configuration['rules'] as $rule) {
+            foreach ($rule['properties'] as $name => $value) {
+                $served[$name][] = $value;
+            }
+        }
+
+        foreach (self::PATH_PROPERTIES as $name => $values) {
+            if ($name === 'uri' && $platform === 'ios') {
+                continue;
+            }
+
+            foreach ($values as $value) {
+                self::assertContains($value, $served[$name] ?? [], "{$platform}: the property {$name} lost the value " . var_export($value, true));
+            }
+        }
+    }
+
+    public function testEveryPinnedBridgeComponentExistsOnTheWebAndInBothShells(): void
+    {
+        $webNames = [];
+
+        foreach (glob(self::ROOT . '/assets/controllers/*.js') ?: [] as $file) {
+            if (preg_match("/static component = '([a-z-]+)'/", (string) file_get_contents($file), $matches) === 1) {
+                $webNames[] = $matches[1];
+            }
+        }
+
+        $ios = '';
+        foreach (glob(self::ROOT . '/ios/MySpeedPuzzling/*.swift') ?: [] as $file) {
+            $ios .= file_get_contents($file);
+        }
+        $android = (string) file_get_contents(self::ROOT . '/android/app/src/main/kotlin/com/myspeedpuzzling/app/MspApplication.kt');
+
+        foreach (self::BRIDGE_COMPONENTS as $name) {
+            self::assertContains($name, $webNames, "No web controller declares the bridge component {$name}");
+            self::assertStringContainsString('override class var name: String { "' . $name . '" }', $ios, "iOS lost the bridge component {$name}");
+            self::assertStringContainsString('BridgeComponentFactory("' . $name . '"', $android, "Android lost the bridge component {$name}");
+        }
+    }
+
+    public function testTheUserAgentFormat(): void
+    {
+        $ios = 'Mozilla/5.0 (iPhone) MySpeedPuzzling iOS/1.0.0; Hotwire Native iOS; Turbo Native iOS; bridge-components: [social-sign-in auth-state]';
+        $android = 'MySpeedPuzzling Android/1.0.0; Hotwire Native Android; Turbo Native Android; bridge-components: [social-sign-in auth-state]; Mozilla/5.0 (Linux; Android 15; wv)';
+
+        self::assertSame(Platform::Ios, PlatformDetector::fromUserAgent($ios));
+        self::assertSame(Platform::Android, PlatformDetector::fromUserAgent($android));
+        self::assertSame('1.0.0', PlatformDetector::appVersion($ios));
+        self::assertSame('1.0.0', PlatformDetector::appVersion($android));
+
+        $browser = self::createClient(server: ['HTTP_USER_AGENT' => $ios]);
+        $browser->request('GET', '/en/faq');
+        self::assertTrue(PlatformDetector::requestHasBridgeComponent($browser->getRequest(), 'auth-state'));
+        self::assertFalse(PlatformDetector::requestHasBridgeComponent($browser->getRequest(), 'button'));
+    }
+
+    public function testTheSocialSignInCallback(): void
+    {
+        self::assertSame('com.myspeedpuzzling.app:/native-auth', NativeAuthBinding::CALLBACK_URI);
+    }
+}

@@ -42,6 +42,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         Hotwire.registerBridgeComponents([
             SocialSignInComponent.self,
             SocialSignInHttpsCapability.self,
+            AuthStateComponent.self,
         ])
 #if DEBUG
         Hotwire.config.debugLoggingEnabled = true

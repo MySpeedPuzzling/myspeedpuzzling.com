@@ -16683,3 +16683,9 @@ native_app:
         only_if_you: "Fahre nur fort, wenn du dich gerade jetzt in der MySpeedPuzzling-App anmeldest."
         continue: "Weiter"
         cancel: "Abbrechen"
+native_chrome:
+    # Native chrome of the apps (docs/features/mobile-apps/native-chrome.md)
+    update:
+        title: "Bitte aktualisiere die App"
+        text: "Diese Version von MySpeedPuzzling ist zu alt, um weiter zu funktionieren. Das Update ist kostenlos und alle deine Daten bleiben erhalten."
+        button: "Aktualisieren"

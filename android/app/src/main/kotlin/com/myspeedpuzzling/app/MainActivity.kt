@@ -125,6 +125,21 @@ class MainActivity : HotwireActivity() {
         }
     }
 
+    /**
+     * After a sign-in or sign-out (AuthStateComponent) every tab except the one in front starts over from its start
+     * URL - the server redirects it to the right page for the new state. Tabs never opened have nothing to reset.
+     */
+    fun startOtherTabsOver() {
+        val current = bottomNavigationController.currentTab
+
+        tabs.filter { it != current }.forEach { tab ->
+            val navigator = delegate.findNavigatorHost(tab.configuration.navigatorHostId)?.navigator
+            if (navigator?.isReady() == true) {
+                navigator.reset()
+            }
+        }
+    }
+
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putInt(SELECTED_TAB, tabs.indexOf(bottomNavigationController.currentTab))

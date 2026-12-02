@@ -1,8 +1,10 @@
 package com.myspeedpuzzling.app
 
 import android.content.Intent
+import android.graphics.Color
 import android.os.Bundle
 import android.view.View
+import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.core.net.toUri
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
@@ -24,7 +26,11 @@ class MainActivity : HotwireActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen() // before super.onCreate: switches MspTheme.Starting -> MspTheme
-        enableEdgeToEdge()
+        // Light only (MspTheme): dark status and navigation bar icons on a dark-mode phone too
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+        )
         super.onCreate(savedInstanceState)
 
         setContentView(R.layout.activity_main)

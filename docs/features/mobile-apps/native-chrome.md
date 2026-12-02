@@ -181,6 +181,16 @@ outside the repo):
 - share profile → the native share sheet; More → Export data → CSV → **Safari opens with the download of the
   signed-in player's export** (one-time ticket)
 
-Not verified on a device yet: the Android shell (the shared emulator was busy - see STATUS.md), a real iPhone, the
-`confirm()` texts in `ja`, the recap replacing the form after a real save, the live entry page's open-in-browser
-button, haptics (simulators have none), the visit-error beacon from a 500, the "please update" page in an app.
+**Android emulator** (Pixel, API 36, Debug build against the same server, 2026-12-02):
+
+- dark-mode emulator → light bars with dark status-bar icons (after a fix: `enableEdgeToEdge` with light system bar
+  styles), the brand pill on the selected tab; Home search, Puzzles scan, Profile More, the More page, no web header
+- sign-in in the bottom sheet → Profile with share + More; **Home started over signed in** (search + bell); sign-out from
+  More → **Home started over as a guest**
+- share profile → the system share sheet ("Sharing link")
+- Export data → Download CSV → **Chrome opens the one-time ticket URL and downloads**
+- the server unreachable at a cold start → "No connection" + "Try again"; back online, Try again loads the page
+
+Not verified on a device yet: a real iPhone / Android phone, the `confirm()` texts in `ja`, the recap replacing the
+form after a real save, the live entry page's open-in-browser button, haptics (simulators have none), the
+visit-error beacon from a 500, the "please update" page in an app, the result-image share.

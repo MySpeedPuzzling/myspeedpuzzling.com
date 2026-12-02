@@ -15,13 +15,11 @@ export default class extends Controller {
         this.check = this.check.bind(this);
         this.signedInElsewhere = this.signedInElsewhere.bind(this);
         document.addEventListener('visibilitychange', this.check);
-        window.addEventListener('focus', this.check);
         window.addEventListener('storage', this.signedInElsewhere);
     }
 
     disconnect() {
         document.removeEventListener('visibilitychange', this.check);
-        window.removeEventListener('focus', this.check);
         window.removeEventListener('storage', this.signedInElsewhere);
     }
 

@@ -51,8 +51,10 @@ The record of progress. Decisions and phases: [README.md](README.md).
 - [x] Hotwire iOS #274 / #276 checked against our forms (2026-12-02): #276 needs a cached Turbo snapshot - the site sends
   `turbo-cache-control: no-cache` on every page (apps included), and the forms walked (add time 422 + success, sign-in,
   sign-up, code) render their answers on both platforms. #274 (a fast redirect re-requested): the tab start URLs are
-  one redirect, sign-in/out hops are form/logout answers; no GET that changes something and then redirects sits on a
-  tapped link in the apps (the notifications dropdown marks read through a frame, idempotent) - still open upstream
+  one redirect, sign-in/out hops are form/logout answers. **Reproduced** on the iOS simulator: one tap on the guest
+  menu's Stopwatch (302 to /login) requested `/en/stopwatch` 3× and `/login` 2× (dev profiler index). Harmless today -
+  no GET that changes something and then redirects sits on a tapped link in the apps (the notifications dropdown marks
+  read through a frame, idempotent) - but keep it that way until the upstream fix
 
 ## Phase 2 - first Play closed-test build
 
@@ -108,9 +110,16 @@ The record of progress. Decisions and phases: [README.md](README.md).
 
 ## App UX in the shells (2026-12-02)
 
-Walked on the Android emulator (Pixel, API 36) and the iOS simulator (iOS 26) against the branch, as guest and as a
-fresh account: all five tabs, puzzle detail, a player profile, Back, pull to refresh, add time (422 + success), sign-up,
-password sign-in (wrong password 422), e-mailed code sign-in, sign-out. Screenshots: before/after, outside the repo.
+Walked against the branch (a copy of the test fixtures database) as guest and as fresh accounts:
+- **Android emulator** (API 36): all five tabs, puzzle detail, a player profile, Back, pull to refresh, add time (422 +
+  success), sign-up from a gate, wrong password (422 in the sheet), e-mailed code sign-in from the Profile gate (Profile
+  tab lands on the own profile as root), the other tabs following the sign-in, sign-out (welcome as root)
+- **iOS simulator** (iOS 27.2): all five tabs, puzzle detail, Back, pull to refresh, add time (422 + success), sign-up
+  from a gate, password sign-in from the Add gate (Add form as root, no Back), the Home tab following it, sign-out
+  (welcome as root), terms from the sign-up sheet and Back (typed e-mail kept), a guest tapping a login-gated menu link
+  (sign-in shown pushed, Back returns cleanly)
+- Not walked: Android terms-from-the-sheet (Android keeps one WebView per tab - Back may re-fetch the form), Android
+  guest tapping a login-gated link, iOS e-mailed code
 
 - [x] Guest Add / Profile tabs start on a **sign-in gate** (`native_sign_in_gate`, illustration + one line + Sign in +
   Create an account, 6 locales) instead of a redirect to `/login` (a modal cannot be a tab root)
@@ -124,7 +133,8 @@ password sign-in (wrong password 422), e-mailed code sign-in, sign-out. Screensh
 - [x] Native titles: no site name, the part before the first " – "; tab roots titled like their tab
   (`native_title` block)
 - [x] Web chrome slimmed in the apps (README "Web chrome in the apps"); no header on modal pages; terms + privacy open
-  as modals (Back from them returns to the half-filled sign-up form - as pushed pages they closed it)
+  as modals (iOS: Back from them returns to the half-filled sign-up form - as pushed pages they closed it; Android not
+  walked)
 - [x] iOS: web view controllers no longer extend under the bars (`edgesForExtendedLayout = []`) - the sticky header and
   the top of every page sat behind the navigation bar (also in the modal)
 - [ ] **Open: tabs after sign-out** keep their signed-in pages until refreshed or navigated (only the tab you signed out

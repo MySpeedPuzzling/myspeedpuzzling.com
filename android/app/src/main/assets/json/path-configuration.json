@@ -215,6 +215,60 @@
             "properties": {
                 "open_externally": true
             }
+        },
+        {
+            "patterns": [
+                "^/native/shortcut/add(?:\\?.*)?$",
+                "^/native/shortcut/stopwatch(?:\\?.*)?$"
+            ],
+            "properties": {
+                "tab": "add"
+            }
+        },
+        {
+            "patterns": [
+                "^/native/shortcut/scan(?:\\?.*)?$",
+                "^/native/shortcut/search(?:\\?.*)?$",
+                "^/de/ergebnis/[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}(?:\\?.*)?$",
+                "^/de/puzzle/[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}(?:\\?.*)?$",
+                "^/en/puzzle/[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}(?:\\?.*)?$",
+                "^/en/result/[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}(?:\\?.*)?$",
+                "^/es/puzzle/[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}(?:\\?.*)?$",
+                "^/es/resultado/[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}(?:\\?.*)?$",
+                "^/fr/puzzle/[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}(?:\\?.*)?$",
+                "^/fr/resultat/[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}(?:\\?.*)?$",
+                "^/ja/パズル/[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}(?:\\?.*)?$",
+                "^/ja/%E3%83%91%E3%82%BA%E3%83%AB/[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}(?:\\?.*)?$",
+                "^/ja/結果/[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}(?:\\?.*)?$",
+                "^/ja/%E7%B5%90%E6%9E%9C/[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}(?:\\?.*)?$",
+                "^/puzzle/[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}(?:\\?.*)?$",
+                "^/vysledek/[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}(?:\\?.*)?$"
+            ],
+            "properties": {
+                "tab": "puzzles"
+            }
+        },
+        {
+            "patterns": [
+                "^/de/spieler-profil/[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}(?:\\?.*)?$",
+                "^/en/player-profile/[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}(?:\\?.*)?$",
+                "^/es/perfil-jugador/[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}(?:\\?.*)?$",
+                "^/fr/profil-joueur/[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}(?:\\?.*)?$",
+                "^/ja/プレイヤー-プロフィール/[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}(?:\\?.*)?$",
+                "^/ja/%E3%83%97%E3%83%AC%E3%82%A4%E3%83%A4%E3%83%BC-%E3%83%97%E3%83%AD%E3%83%95%E3%82%A3%E3%83%BC%E3%83%AB/[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}(?:\\?.*)?$",
+                "^/profil-hrace/[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}(?:\\?.*)?$"
+            ],
+            "properties": {
+                "tab": "community"
+            }
+        },
+        {
+            "patterns": [
+                "^/login-link/check(?:\\?.*)?$"
+            ],
+            "properties": {
+                "tab": "profile"
+            }
         }
     ]
 }

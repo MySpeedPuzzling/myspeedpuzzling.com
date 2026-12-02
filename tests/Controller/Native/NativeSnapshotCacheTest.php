@@ -33,6 +33,7 @@ final class NativeSnapshotCacheTest extends TestCase
         'standing/embed_not_found.html.twig' => 'the embed\'s 404; opens in the system browser',
         'native/browser_ticket_used.html.twig' => 'the system browser\'s page of a used one-time link, never a WebView',
         'native/confirm_sign_in.html.twig' => 'the system browser\'s confirmation page of the social sign-in, never a WebView',
+        'native/auth_callback.html.twig' => 'the https callback page of the social sign-in in the system browser (a sign-in that did not reach the app), never a WebView',
         'oauth2/consent.html.twig' => 'a third-party app\'s OAuth consent in that app\'s browser',
         'sandbox/gate.html.twig' => 'the sandbox\'s entry gate before the site, no Turbo; the apps open production',
     ];

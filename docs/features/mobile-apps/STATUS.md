@@ -280,8 +280,8 @@ and what was walked: native-chrome.md "What reaches the installed 1.0.0 build".
 - [x] Top bar (Jan 2026-12-02): avatar left, title, actions right (variant 1, default); variants 2 and 3 one env switch
   away (`NATIVE_TOP_BAR_VARIANT`) - screenshots of all three for Jan's pick
 - Device verification: see native-chrome.md "Verified"
-- [ ] WP16 note for the links stream: the AASA / assetlinks exclusions must keep `/native/` out (the system-browser
-  hand-off URLs must never open the app)
+- [x] WP16 note for the links stream: the system-browser hand-off URLs (`/native/browser/…`) never open the app - the
+  links are an allow-list of routes (`NativeAppLinks::ROUTES`)
 
 ## Later phases
 

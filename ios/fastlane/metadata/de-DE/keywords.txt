@@ -1,1 +1,1 @@
-puzzeln,speedpuzzle,stoppuhr,zeitmessung,sammlung,rangliste,meisterschaft,turnier,tauschen,teile
+puzzeln,speedpuzzle,stoppuhr,zeitmessung,sammlung,rangliste,meisterschaft,turnier,wettbewerb,teile

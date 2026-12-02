@@ -25,14 +25,15 @@ How MySpeedPuzzling goes from the first test build to a launch that puzzlers act
 
 | When | What | Who |
 |---|---|---|
-| B-14 to B-1 | **Recruit 18-20 Android testers** (aim above 12: some drop out, and leaving the test resets nothing for the others but a drop below 12 stops the clock). Channels: the Instagram Story (drafted separately), personal messages to known active Android players, puzzling Discord servers and Facebook groups (posts below). Testers join a **Google Group** that is set as the closed test's tester list - they join themselves, so no e-mail addresses are collected by hand and none are ever written into the repo. | Jan |
-| B-7 | Play listing complete in the console (title, short/full description, icon, feature graphic, 2+ screenshots - the English set is enough for the test), Data safety, content rating, privacy policy URL, app access instructions (demo account) - Play wants these before a closed test can go out. Texts: this folder. | Jan + agent |
+| B-14 to B-1 | **Recruit 18-20 Android testers** (aim above 12: some drop out, and the rule needs 12 "opted in continuously for the preceding 14 days" [research C G7] - a drop below 12 most likely restarts the count (unconfirmed)). Channels: the Instagram Story (drafted separately), personal messages to known active Android players, puzzling Discord servers and Facebook groups (posts below). Testers join a **Google Group** that is set as the closed test's tester list - they join themselves, so no e-mail addresses are collected by hand and none are ever written into the repo. | Jan |
+| B-7 | Play listing complete in the console (title, short/full description, icon, feature graphic, 2+ screenshots - the English set is enough for the test), Data safety, content rating, privacy policy URL, app access instructions (demo account). Play Console's dashboard lists these as set-up tasks before a first release (unconfirmed that every one blocks a closed test - do them anyway, they are needed for production). Texts: this folder. | Jan + agent |
 | **B** | Upload the build to the closed track; post the opt-in link in the Google Group with the "what to try" list below. | Jan |
-| B+1 | Play Console → Testing → Closed testing: check that **≥ 12 testers have opted in** (the 14-day clock runs from the day the 12th one is in). Nudge whoever signed up but did not opt in. | Jan |
+| B+1 | Play Console → Testing → Closed testing: check that **≥ 12 testers have opted in** (the 14 days are counted while 12 are opted in, so in practice from the day the 12th joins - unconfirmed how Play counts a mid-test dip). Nudge whoever signed up but did not opt in. | Jan |
 | B+3, B+7, B+11 | Short message to the testers: one thing to try, thanks, "reply here with anything that felt broken". Fix what they find; **ship at least one update during the test** - Google's production application asks what the test changed. | Jan |
-| B+7 to B+12 | iOS: TestFlight build to a few iPhone players (external testing needs a short Beta App Review), then **submit for App Review** with the review notes (`ios/fastlane/metadata/review_information/notes.txt`), demo account and "Manually release". | Jan |
+| B+12 to B+18 | iOS: TestFlight build to a few iPhone players (external testing needs a short Beta App Review), then **submit for App Review** with the review notes (`ios/fastlane/metadata/review_information/notes.txt`), demo account and "Manually release". | Jan |
 | B+14 (earliest; really 14 days after the 12th opt-in) | **Apply for production** in the Play Console. Answer the questions about the test honestly: how testers were recruited, how many were active, what feedback came in and what changed. | Jan |
-| B+15 to B+21 | Play production review (usually ≤ 7 days). Meanwhile: final screenshots in all 6 locales, the website changes ready behind `is_web()` and a store-URL config value, the launch posts scheduled. | Jan + agents |
+| B+15 to B+21 | Review of the **production-access application** ("usually takes seven days or less", research D §8 [S24]). Meanwhile: final screenshots in all 6 locales, the website changes ready behind `is_web()` and a store-URL config value, the launch posts scheduled. | Jan + agents |
+| P (access granted) to P+7 | Create the production release with the same build and roll it out; it goes through Play's **app review** once more - its duration for a first production release is not documented (unconfirmed; plan up to a week). Submit iOS so its approval lands in this window. | Jan |
 | **L** (both approved; aim for a Tuesday or Wednesday morning Prague time - a quiet time for the site, and the weekend's puzzling traffic comes after any first-day fixes) | Release iOS by hand, publish Android to production (100 % rollout - there is nothing to stage for a webview shell whose content ships from the server). Website: switch on the app badges and the Smart App Banner (below). Post everywhere (below). | Jan |
 | L to L+3 | Answer every review and every comment. Watch crashes/ANRs and the store consoles daily. | Jan |
 | L+2 to L+5 | Newsletter: the app is the lead item of the next monthly issue (pick L so that the monthly issue goes out a few days after it). | Jan |
@@ -42,7 +43,7 @@ How MySpeedPuzzling goes from the first test build to a launch that puzzlers act
 ### "What to try" list for testers (send with the opt-in link)
 
 1. Open the app without signing in: browse puzzles, open a puzzle you know, look at the leaderboards and events.
-2. Sign in with your usual e-mail and password (social sign-in comes later in the apps).
+2. Sign in with your usual e-mail and password (Google/Apple/Microsoft/Facebook sign-in may not work in the test app yet).
 3. Add a time - with the stopwatch or one you measured - with a photo.
 4. Check your profile and the Community tab.
 5. Anything that feels like "this is just a website", slow, or broken: write it in the group or use Send feedback.
@@ -86,7 +87,7 @@ Plain, friendly, no hype words, no "free", no "best", no ranking claims about th
 >
 > Already have an account? Just sign in, everything is there.
 >
-> Link in bio. Tell us what you think - and if you like it, a review in the store helps other puzzlers find us.
+> Link in bio. Tell us what you think - an honest review in the store helps other puzzlers find us.
 
 Story: frame 1 screenshot + "Now on your phone" + link sticker to the Puzzle Tracker App page (one link that works for
 both platforms).
@@ -147,8 +148,11 @@ then the icon; Play's store listing experiments can A/B test this once there is 
 
 ## Questions only Jan can answer
 
-1. **Support URL**: `/en/contact` is an unfinished Czech prototype ("Tato stránka nefunguje!") - it must not be the
-   support URL. The listings use the FAQ page for now; better would be a small support page with the e-mail address.
+1. **Support URL - a blocker before submission, not a preference.** `/en/contact` is an unfinished Czech prototype
+   ("Tato stránka nefunguje!") - it must not be the support URL. The listings point to the FAQ page for now, but it
+   was not confirmed that the FAQ shows a way to contact us, which Apple requires (1.5: an easy way to contact you).
+   Needed: a small public support page with the e-mail address in all 6 locales (or the contact page finished), then
+   change `support_url.txt` in every locale.
    Also: the bot-blocker answered 403 to plain `curl` for `/en/contact` and `/en/puzzle-tracker-app` while the privacy
    policy answered 200 - make sure the support, marketing and privacy URLs open for Apple's and Google's reviewers
    (allow-list them at the edge).

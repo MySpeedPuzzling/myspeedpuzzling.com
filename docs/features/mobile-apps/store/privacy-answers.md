@@ -1,7 +1,8 @@
 # App Privacy (Apple), Data safety (Google) and age rating - draft answers
 
 Draft of 2026-12-02, derived from the code of the `mobile-apps` branch (web app + both shells), not from memory. Each
-answer names its evidence. **Read "Fix or decide first" before filling in the consoles** - two of the answers change
+answer names its evidence; line numbers are those of 2026-12-02 (GA gating, Sentry `send_default_pii` and the hidden
+footer were re-checked against the committed code that day). **Read "Fix or decide first" before filling in the consoles** - two of the answers change
 depending on it. Paths are relative to the repo root; "PP" = the English privacy policy text
 (`translations/messages.en.yml`, `privacy_policy.*`).
 
@@ -9,8 +10,8 @@ depending on it. Paths are relative to the repo root; "PP" = the English privacy
 
 | # | Finding | Evidence | Proposal |
 |---|---|---|---|
-| P1 | **Google Analytics loads inside both apps.** It is gated only on the bot-blocker header, not on `is_web()`; gtag is injected after the first tap or scroll, no `user_id`; custom events from the events page/calendar | `templates/base.html.twig:173`, `assets/controllers/analytics_controller.js:80-90`, `events_page_controller.js:1244`, `events_calendar_controller.js:637` | **Add `and is_web()`** - the apps then send nothing to Google and the "Device ID / Analytics / Search history" rows below become "No". If GA stays: check in the GA property that Google Signals and Ads linking are **off**, otherwise Apple's "Tracking" becomes Yes and the app needs the App Tracking Transparency prompt |
-| P2 | **No privacy-policy link in the apps.** The footer is hidden in the apps; the policy is linked only from the sign-up consent box | `templates/base.html.twig:700-702`, `_registration_consents.html.twig` | Add Privacy policy + Terms + Data deletion links to the profile menu / edit profile (both stores want it reachable in the app) |
+| P1 | **Google Analytics loads inside both apps.** It is gated only on the bot-blocker header, not on `is_web()`; gtag is injected after the first tap or scroll, no `user_id`; custom events from the events page/calendar | `templates/base.html.twig` (`load_analytics`, line 179 on 2026-12-02), `assets/controllers/analytics_controller.js:80-90`, `events_page_controller.js:1244`, `events_calendar_controller.js:637` | **Add `and is_web()`** - the apps then send nothing to Google and the "Device ID / Analytics / Search history" rows below become "No". If GA stays: check in the GA property that Google Signals and Ads linking are **off**, otherwise Apple's "Tracking" becomes Yes and the app needs the App Tracking Transparency prompt |
+| P2 | **No privacy-policy link in the apps.** The footer is hidden in the apps; the policy is linked only from the sign-up consent box | `templates/base.html.twig` (`{% block footer %}`, "No footer in the native apps"), `_registration_consents.html.twig` | Add Privacy policy + Terms + Data deletion links to the profile menu / edit profile (both stores want it reachable in the app) |
 | P3 | **Report coverage** (Apple 1.2, Google UGC): report exists for chat and feature-request comments; block exists on profiles and chat. **No report** on profiles, finish photos, result comments, marketplace listings, reviews | `report_conversation`, `feature_request/detail.html.twig`, `components/PlayerHeader.html.twig:214`, `conversation_detail.html.twig:48` | A generic "Report" entry (profile menu at least) before the first review. The review notes describe only what exists today |
 | P4 | **WJPF sync sends players' e-mail addresses to an independent organisation** (manual console command) | `src/Services/Wjpf/WjpfClient.php`, PP (WJPF paragraph) | On Google Play this is "Email address: **shared**" while the sync exists. Apple has no "shared" notion (only tracking) |
 | P5 | **No minimum age** in the Terms or the privacy policy, no age gate | `messages.en.yml` `terms_of_service.*` (covers only membership) | Decide a minimum age (e.g. 13, or 15 = the Czech age of digital consent) and state it; Play's target audience then = 13+ |

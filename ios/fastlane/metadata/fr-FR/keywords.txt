@@ -1,1 +1,1 @@
-chronomètre,speed,vitesse,championnat,compétition,échange,pièces,1000,500,catalogue,duo,équipe
+chronomètre,speed,vitesse,championnat,compétition,record,pièces,1000,500,catalogue,duo,équipe

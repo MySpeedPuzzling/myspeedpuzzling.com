@@ -17,9 +17,11 @@ What came out of it:
   and category, **not the description** [S3][S38 sec]; Google indexes title, short and full description [S39 sec].
   "MySpeedPuzzling" is one token as far as anyone can show (no evidence it is split), so "speed puzzling",
   "jigsaw" and "puzzle" must appear as separate words in the name suffix, subtitle or keywords.
-- **Apple's keyword field: write to 100 characters**, not bytes. Apple's own pages say "100 bytes" once [S1] and
-  "100 characters" twice [S3][S4]; a live-data study found no field over 100 characters but 1,339 over 100 bytes
-  [S36 sec]. Only Japanese is affected; if an upload is refused, cut ja to 100 bytes.
+- **Apple's keyword field: we stay within 100 bytes.** Apple's own pages say "100 bytes" once [S1] and "100 characters"
+  twice [S3][S4]; a live-data study found no field over 100 characters but 1,339 over 100 bytes [S36 sec], so the
+  enforced limit is probably characters. Staying under 100 bytes is safe under either reading and costs only Japanese
+  (3 bytes a character: ~35 characters instead of ~100) and a word in Czech. Once an upload proves characters work,
+  the checker's unit can switch and ja can get more terms.
 - **Add an en-GB App Store localisation.** Apple's storefronts for Czechia, Germany, France and Spain carry English
   (U.K.) as their second language, Japan carries English (U.S.) [S8]; vendor tests show the second language is indexed
   for search [S35 sec]. en-GB = a second English keyword set in exactly our main European markets. Also, the US
@@ -51,7 +53,7 @@ What came out of it:
 | Subtitle | 30 characters | [S2] |
 | Promotional text | 170 characters; changeable at any time without review; **not** used for search | [S1][S4] |
 | Description | 4,000 characters, no HTML; "the first sentence … is the most important"; not a ranking factor | [S1][S4][S38 sec] |
-| Keywords | "up to 100 bytes" [S1] vs "100 characters total, with terms separated by commas and no spaces" [S3][S4]; each keyword more than two characters [S1]. Enforced limit looks like characters [S36 sec] | [S1][S3][S4] |
+| Keywords | "up to 100 bytes" [S1] vs "100 characters total, with terms separated by commas and no spaces" [S3][S4]; each keyword more than two characters [S1]. Enforced limit looks like characters [S36 sec]; **we keep ≤ 100 bytes** (safe either way) | [S1][S3][S4] |
 | What's New | 4,000 characters; "isn't available for the first version of the app" (fastlane skips `release_notes.txt` on version 1.0 [S34]) | [S1] |
 | Support URL | required, localisable | [S1] |
 | Marketing URL | optional, localisable | [S1] |
@@ -191,7 +193,7 @@ list could not be fetched - pick puzzle/jigsaw, hobby, competition, tracker-like
 | 2.1 completeness | demo account if there is a login; back end on [S5] | Demo account in Sign-In Information (never in git); guests can browse |
 | 4.2 repackaged website | [S5] | Native tab bar, native welcome, camera/photo permission strings so file inputs work [S42 sec]; listing describes actions |
 | 5.1.1(v) account deletion | in-app; deactivation "insufficient"; link straight to the deletion page [S5][S17] | Profile → Edit profile → Delete my account (e-mail confirmed) |
-| 4.8 login services | equivalent private option needed next to Google/Facebook/Microsoft [S5] | Social sign-in hidden in the apps for now; Sign in with Apple exists for later |
+| 4.8 login services | equivalent private option needed next to Google/Facebook/Microsoft [S5] | Planned: social sign-in hidden in the apps until the D8 hand-off exists (STATUS phase 2, not done yet); Sign in with Apple exists for later |
 | 1.2 user content | filtering, report, block, contact info [S5] | Block everywhere, report on chat and comments - **gaps** in privacy-answers.md P3 |
 | 3.1.1 purchases | no calls to action to buy elsewhere outside the US [S5] | D5 guard; listing silent on membership; review note neutral |
 | 2.3 metadata | real screenshots, no login screen [S5] | storyboard.md |
@@ -295,12 +297,18 @@ from name/subtitle, no brand or competitor names):
 | Locale | App Store name / Play title | App Store subtitle | App Store keywords | Play short description |
 |---|---|---|---|---|
 | en-US | MySpeedPuzzling Jigsaw Tracker | Speed Puzzling Times & Ranking | puzzle, timer, stopwatch, log, collection, leaderboard, competition, catalog, database, barcode, pairs, team | Jigsaw puzzle tracker & timer: real solve times, rankings, events, collection |
-| en-GB (iOS only) | same | same | puzzle, timer, stopwatch, log, collection, leaderboard, championship, catalogue, results, pieces, pairs, swap | - |
-| cs | MySpeedPuzzling: Puzzle na čas | Skládání puzzle, časy, soutěže | skládačka, stopky, časomíra, sbírka, žebříček, mistrovství, bazar, výměna, dílků, 1000, týmy | Skládání puzzle na čas: stopky, žebříčky, soutěže, sbírka puzzle a bazar |
-| de | MySpeedPuzzling: Puzzle-Zeiten | Speedpuzzeln & Bestenlisten | puzzeln, speedpuzzle, stoppuhr, zeitmessung, sammlung, rangliste, meisterschaft, turnier, tauschen, teile | Speedpuzzeln: Puzzlezeiten stoppen & vergleichen, Ranglisten, Turniere, Sammlung |
-| es | MySpeedPuzzling: Puzzles | Cronómetro, ranking, colección | puzle, rompecabezas, tiempos, campeonato, intercambio, piezas, 1000, 500, código, barras, parejas, equipos | Cronometra tus puzzles: tiempos reales, rankings, campeonatos y tu colección |
-| fr | MySpeedPuzzling: Puzzle chrono | Temps, classement, collection | chronomètre, speed, vitesse, championnat, compétition, échange, pièces, 1000, 500, catalogue, duo, équipe | Chronométrez vos puzzles : temps réels, classements, championnats et collection |
+| en-GB (iOS only) | same | same | puzzle, timer, stopwatch, log, collection, leaderboard, championship, catalogue, results, pieces, pairs, team | - |
+| cs | MySpeedPuzzling: Puzzle na čas | Skládání puzzle, časy, soutěže | skládačka, stopky, časomíra, sbírka, žebříček, mistrovství, bazar, dvojice, dílků, 1000, týmy | Skládání puzzle na čas: stopky, žebříčky, soutěže, sbírka puzzle a bazar |
+| de | MySpeedPuzzling: Puzzle-Zeiten | Speedpuzzeln & Bestenlisten | puzzeln, speedpuzzle, stoppuhr, zeitmessung, sammlung, rangliste, meisterschaft, turnier, wettbewerb, teile | Speedpuzzeln: Puzzlezeiten stoppen & vergleichen, Ranglisten, Turniere, Sammlung |
+| es | MySpeedPuzzling: Puzzles | Cronómetro, ranking, colección | puzle, rompecabezas, tiempos, campeonato, contrarreloj, piezas, 1000, 500, código, barras, parejas, equipos | Cronometra tus puzzles: tiempos reales, rankings, campeonatos y tu colección |
+| fr | MySpeedPuzzling: Puzzle chrono | Temps, classement, collection | chronomètre, speed, vitesse, championnat, compétition, record, pièces, 1000, 500, catalogue, duo, équipe | Chronométrez vos puzzles : temps réels, classements, championnats et collection |
 | ja | MySpeedPuzzling ジグソーパズル記録 | スピードパズル大会・タイム・コレクション | パズル, タイマー, ランキング, 管理, ピース, 時間, ペア, チーム, 選手権 | ジグソーパズルのタイム記録・ランキング・大会結果・コレクション管理。スピードパズルに。 |
+
+**Not used on purpose**: swap words (swap, výměna, tauschen, intercambio, échange) - listing your own puzzle for a swap
+is members-only, so like 難易度 (difficulty) they would draw people to a feature they cannot use in the app; browsing the
+marketplace (bazar, second-hand) is free and stays. Uncertain: whether Apple matches ja keyword パズル separately from
+the name's ジグソーパズル記録 (CJK tokenisation is undocumented) - kept, cheap. The es-ES name leaves 6 characters
+unused: no natural Spanish word fits ("Puzzles" already carries the search term).
 
 Why the same name on both stores: one brand string in search results, reviews and links; "Jigsaw Tracker" covers the
 two strongest English phrases ("jigsaw puzzle tracker", "puzzle tracker" - Apple combines name + keyword "puzzle").

@@ -305,6 +305,41 @@ Design and as-built: [push-notifications.md](push-notifications.md).
   permission from the card, taps incl. cold start and a never-opened tab - two shell bugs found and fixed there
 - [ ] Device verification on real phones (iPhone via TestFlight = production APNs; an Android phone with the Play build)
 
+## Stream: widget (2026-12-02, branch `mobile-widget`)
+
+Home-screen widget with the community's last 24 hours: `widget.md` is the record.
+
+- [x] Server `GET /native/widget/community_v1.json` (`GetCommunityPulse`, `NativeWidgetCommunity`, 10-minute snapshot,
+  ETag). Public players nobody blocked are the only ones named. Pinned by `NativeWidgetCommunityTest` and the
+  blocklist / private-profile canaries
+- [x] iOS WidgetKit extension `MySpeedPuzzlingWidget` (small, medium, large, lock-screen rectangular + inline). A tap
+  opens the Community tab, cold and warm. Simulator: placed on the home screen, light + dark, tap checked
+- [x] Android Glance widget (2×2 / 4×2 / 4×4 responsive) + WorkManager 30-minute refresh. A tap opens the Community tab.
+  Emulator: placed and resized small → medium → large, light + dark, a worker refresh redraws the live widget. A tap on
+  the widget opened the Community tab, and the widget's intent was checked on Home → Community (running app,
+  `onNewIntent`) and after a force-stop (new process, `onCreate`)
+- [x] Review fixes (2026-12-02, review of PR #523):
+  - the fastest is only a plausible time: settled 30 min, at least 15:00, no open verification case, not under 0.75×
+    the fastest of a well-solved puzzle. Otherwise the most solved puzzle of the day is the highlight (`mostSolved`,
+    added to v1)
+  - the ETag leaves out `generatedAt`
+  - made-up brands in the iOS gallery preview
+  - iOS refuses a payload that is not version 1
+  - Android ignores the widget extra when re-created from Recents
+  - the global block rule is kept and its costs are written down (`widget.md`, `player-blocklist.md`)
+  - merge notes for the shared files are in `widget.md`
+  - the `mostSolved` card was built on both platforms but not yet seen on a screen
+- [x] Edge: the `/native/*` exemption live on production (D113) covers the endpoint
+- [x] Rebased onto main after #521, #522, #525 and #526 (2026-12-02). A tap now opens the live activity feed in the
+  Community tab (`/native/widget/open`) through the links' routing: iOS `openIncoming`, Android
+  `routeWhenTabSettled`. Built and unit-tested on both platforms; the tap after the rebase is not yet walked on a
+  simulator or emulator
+- [ ] Real phones (iPhone + the Android phone): place the widget, wait one refresh, tap it
+- [ ] First TestFlight run with the extension: automatic signing should register `com.myspeedpuzzling.app.widget`
+  itself (the App Store Connect key is Admin). If the archive step fails on the extension's profile, register the App ID
+  once in the developer portal (no capabilities)
+- [ ] Lock-screen accessories (iOS) checked in the build only, not placed on a lock screen
+
 ## Later phases
 
 See README.md phases 2-7.

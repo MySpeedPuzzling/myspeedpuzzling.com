@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The home-screen widget (docs/features/mobile-apps/widget.md) - all 6 locales together -->
+<resources>
+    <string name="widget_name">今日のコミュニティ</string>
+    <string name="widget_description">スピードパズルのコミュニティが過去24時間に完成させたパズル。</string>
+    <string name="widget_last24h">過去24時間</string>
+    <string name="widget_solved">完成したパズル</string>
+    <string name="widget_puzzlers">人のパズラー</string>
+    <string name="widget_pieces">ピース</string>
+    <string name="widget_fastest">今日の最速</string>
+    <string name="widget_pieces_count">%1$dピース</string>
+    <string name="widget_latest">たった今完成</string>
+    <string name="widget_quiet">まだ静かです。今日最初の記録を追加しよう！</string>
+    <string name="widget_unavailable">接続できません。数字は自動で戻ります。</string>
+    <string name="widget_all_time">MySpeedPuzzlingで完成したパズル：%1$s</string>
+    <string name="widget_most_solved">今日いちばん完成</string>
+    <string name="widget_solved_times">%1$d回完成</string>
+</resources>

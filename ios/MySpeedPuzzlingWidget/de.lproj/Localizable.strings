@@ -1,0 +1,15 @@
+/* The home-screen widget (docs/features/mobile-apps/widget.md) - all 6 locales together */
+"widget.name" = "Community heute";
+"widget.description" = "Was die Speed-Puzzle-Community in den letzten 24 Stunden gelöst hat.";
+"widget.last24h" = "Letzte 24 Stunden";
+"widget.solved" = "gelöste Puzzles";
+"widget.puzzlers" = "Puzzler";
+"widget.pieces" = "Teile";
+"widget.fastest" = "Schnellste heute";
+"widget.fastest_pieces %lld" = "%lld Teile";
+"widget.latest" = "Gerade gelöst";
+"widget.quiet" = "Noch ruhig – trag die erste Zeit des Tages ein!";
+"widget.unavailable" = "Keine Verbindung – die Zahlen kommen von selbst zurück.";
+"widget.all_time %@" = "%@ gelöste Puzzles auf MySpeedPuzzling";
+"widget.most_solved" = "Heute am meisten gelöst";
+"widget.solved_times %lld" = "%lld× gelöst";

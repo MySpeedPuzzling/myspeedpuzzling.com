@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The home-screen widget's ground: the Prism tint of the app icon (docs/features/mobile-apps/widget.md) -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <corners android:radius="22dp" />
+    <gradient android:angle="315" android:startColor="#FFE4EA" android:centerColor="#E2F4F9" android:endColor="#EAE0FF" />
+</shape>

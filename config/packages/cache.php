@@ -166,6 +166,12 @@ return App::config([
                     'adapters' => ['cache.app'],
                     'default_lifetime' => 180,
                 ],
+                // The apps' home-screen widget payload (NativeWidgetCommunity): one snapshot for everybody, 10 minutes -
+                // every installed widget asks every 30 minutes, the statements run once per snapshot. Disposable
+                'native_widget_cache' => [
+                    'adapters' => ['cache.app'],
+                    'default_lifetime' => 600,
+                ],
             ],
         ],
     ],

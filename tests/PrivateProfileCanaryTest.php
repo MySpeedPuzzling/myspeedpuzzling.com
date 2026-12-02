@@ -356,6 +356,34 @@ final class PrivateProfileCanaryTest extends WebTestCase
         self::assertStringContainsString(self::OWNER_NAME, $crawler->filter('body')->html());
     }
 
+    /**
+     * The apps' home-screen widget (docs/features/mobile-apps/widget.md) is one anonymous snapshot for everybody: it
+     * never names a private player, not even for the friend she allowed - whoever asks first fills the shared cache.
+     * John's solve beside hers proves the widget names players at all.
+     */
+    public function testTheWidgetNeverNamesHerEvenForTheFriend(): void
+    {
+        $browser = self::createClient();
+        $connection = self::getContainer()->get(Connection::class);
+        foreach ([[PlayerFixture::PLAYER_REGULAR, 2200], [self::OWNER, 1500]] as [$playerId, $seconds]) {
+            $connection->executeStatement(
+                "INSERT INTO puzzle_solving_time (id, player_id, puzzle_id, seconds_to_solve, tracked_at, finished_at, verified, first_attempt, puzzling_type, puzzlers_count)
+                 VALUES (:id, :player, :puzzle, :seconds, " . TestClock::SQL_NOW . " - INTERVAL '10 minutes', " . TestClock::SQL_NOW . " - INTERVAL '10 minutes', true, false, 'solo', 1)",
+                ['id' => Uuid::uuid7()->toString(), 'player' => $playerId, 'puzzle' => PuzzleFixture::PUZZLE_500_02, 'seconds' => $seconds],
+            );
+        }
+
+        foreach ([self::FRIEND, null, ...array_values(self::STRANGERS)] as $viewer) {
+            $browser->restart();
+            if ($viewer !== null) {
+                TestingLogin::asPlayer($browser, $viewer);
+            }
+            $content = $this->get($browser, '/native/widget/community_v1.json');
+            self::assertStringContainsString(PlayerFixture::PLAYER_REGULAR_NAME, $content, 'No canary: the widget names nobody.');
+            self::assertStringNotContainsString(self::OWNER_NAME, $content, 'The widget names a private player.');
+        }
+    }
+
     public function testRemovingTheFriendHidesThePlayerAgain(): void
     {
         $browser = self::createClient();

@@ -42,6 +42,7 @@ paths:
   - "templates/push/**"
   - "tests/**/PushNotifications*"
   - "tests/Services/Push/**"
+  - "src/Query/GetCommunityPulse.php"
 ---
 
 # Native apps (iOS + Android, Hotwire Native)
@@ -159,3 +160,11 @@ progress: `STATUS.md` there.
   bad message field). The page re-registers whenever the server does not know this installation for the player
   (`push_device_registered()`). Tests: `PushNotificationsTest`, `PushNotificationsHandlersTest` (`PushHttpMock`),
   `PushComposerTest` (every type × 6 locales).
+- **Home-screen widget** (`docs/features/mobile-apps/widget.md`): `GET /native/widget/community_v1.json`
+  (`NativeWidgetCommunityController` → `NativeWidgetCommunity`, one 10-minute snapshot for everybody, ETag) from
+  `GetCommunityPulse` + `HomepageStatistics`. It never depends on the viewer, so it names only public players whom
+  nobody blocked, solo results, not imported, not suspicious; the fastest only when plausible (settled, floor, no open
+  case, puzzle record ratio), else `mostSolved`. ETag without `generatedAt`. Version 1 is native contract: fields are only added.
+  iOS `ios/MySpeedPuzzlingWidget` (WidgetKit, no App Group), Android `app/.../widget/` (Glance + WorkManager). A tap
+  opens the Community tab on the live feed (`/native/widget/open` → `recent_activity`; iOS `WidgetLink` →
+  `openIncoming`, Android `openWidget` → `routeWhenTabSettled`).

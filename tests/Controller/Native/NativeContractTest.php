@@ -139,6 +139,24 @@ final class NativeContractTest extends WebTestCase
         }
     }
 
+    /**
+     * The home-screen widget (docs/features/mobile-apps/widget.md): installed widgets fetch the snapshot and open the
+     * tap's landing URL for years
+     */
+    public function testTheWidgetEndpointsStillAnswer(): void
+    {
+        $browser = self::createClient();
+
+        $browser->request('GET', '/native/widget/community_v1.json');
+        self::assertResponseIsSuccessful();
+        /** @var array<string, mixed> $payload */
+        $payload = json_decode((string) $browser->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
+        self::assertSame(1, $payload['version'] ?? null);
+
+        $browser->request('GET', '/native/widget/open');
+        self::assertResponseRedirects();
+    }
+
     public function testTheUserAgentFormat(): void
     {
         $ios = 'Mozilla/5.0 (iPhone) MySpeedPuzzling iOS/1.0.0; Hotwire Native iOS; Turbo Native iOS; bridge-components: [social-sign-in auth-state]';

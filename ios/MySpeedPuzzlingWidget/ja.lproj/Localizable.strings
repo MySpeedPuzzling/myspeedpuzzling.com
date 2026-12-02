@@ -1,0 +1,15 @@
+/* The home-screen widget (docs/features/mobile-apps/widget.md) - all 6 locales together */
+"widget.name" = "今日のコミュニティ";
+"widget.description" = "スピードパズルのコミュニティが過去24時間に完成させたパズル。";
+"widget.last24h" = "過去24時間";
+"widget.solved" = "完成したパズル";
+"widget.puzzlers" = "人のパズラー";
+"widget.pieces" = "ピース";
+"widget.fastest" = "今日の最速";
+"widget.fastest_pieces %lld" = "%lldピース";
+"widget.latest" = "たった今完成";
+"widget.quiet" = "まだ静かです。今日最初の記録を追加しよう！";
+"widget.unavailable" = "接続できません。数字は自動で戻ります。";
+"widget.all_time %@" = "MySpeedPuzzlingで完成したパズル：%@";
+"widget.most_solved" = "今日いちばん完成";
+"widget.solved_times %lld" = "%lld回完成";

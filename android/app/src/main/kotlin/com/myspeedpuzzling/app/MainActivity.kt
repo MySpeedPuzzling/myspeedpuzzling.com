@@ -11,6 +11,7 @@ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.Lifecycle
 import com.google.android.material.bottomnavigation.BottomNavigationView
 import dev.hotwire.core.config.Hotwire
+import com.myspeedpuzzling.app.widget.CommunityWidgetIntents
 import dev.hotwire.core.turbo.webview.WebViewInfo
 import dev.hotwire.core.turbo.webview.WebViewVersionCompatibility
 import dev.hotwire.navigation.activities.HotwireActivity
@@ -61,6 +62,7 @@ class MainActivity : HotwireActivity() {
         if (savedInstanceState == null && intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) {
             openPush(intent)
             openIncoming(intent)
+            openWidget(intent)
         }
 
         WebViewVersionCompatibility.displayUpdateDialogIfOutdated(
@@ -85,6 +87,25 @@ class MainActivity : HotwireActivity() {
         if (nativeSignIn.handleCallbackIntent(intent)) return
         openPush(intent)
         openIncoming(intent)
+        openWidget(intent)
+    }
+
+    /**
+     * A tap on the home-screen widget (docs/features/mobile-apps/widget.md): the community's live feed
+     * (`/native/widget/open` redirects to it in the player's language) in the tab the widget names - through the links'
+     * routeWhenTabSettled, like a push. The widget only names a tab, never a URL.
+     */
+    private fun openWidget(intent: Intent?) {
+        val tab = CommunityWidgetIntents.takeTab(intent) ?: return
+        val index = tabs.indexOfFirst { it.configuration.name == tab }
+        if (index < 0) return
+
+        val url = BuildConfig.BASE_URL + CommunityWidgetIntents.OPEN_PATH
+        val root = findViewById<View>(R.id.root)
+        root.post {
+            bottomNavigationController.selectTab(index)
+            routeWhenTabSettled(root, tab, url, attempt = 0)
+        }
     }
 
     /**

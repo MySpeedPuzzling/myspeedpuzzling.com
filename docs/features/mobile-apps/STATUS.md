@@ -243,15 +243,15 @@ Walked against the branch (a copy of the test fixtures database) as guest and as
   walked)
 - [x] iOS: web view controllers no longer extend under the bars (`edgesForExtendedLayout = []`) - the sticky header and
   the top of every page sat behind the navigation bar (also in the modal)
-- [ ] **Open: tabs after sign-out** keep their signed-in pages until refreshed or navigated (only the tab you signed out
+- [x] (closed by native-chrome WP14 `auth-state`; a switch to another account too since the polish stream) **Open: tabs after sign-out** keep their signed-in pages until refreshed or navigated (only the tab you signed out
   in starts over). Proper fix is in the shells: reset every tab to its start URL when the site signals an auth change
   (a bridge component or a path property) - needs a store release
-- [ ] Open: a 4xx/5xx visit shows Hotwire's native "Error loading page" (e.g. a deleted puzzle) - a native error view
+- [x] (closed by native-chrome WP12; a 404 walked on both 2026-12-02, polish) Open: a 4xx/5xx visit shows Hotwire's native "Error loading page" (e.g. a deleted puzzle) - a native error view
   with Retry / Back, or a rule that renders the site's own error page
 - [ ] Open: Android logs `bridgeLoadBlockedForUntrustedOrigin` on every page - the Hotwire Native bridge does not load
   on Android for the debug host (check the trusted-origin setting for the production host before relying on bridge
   components there)
-- [ ] Open: after "Add time" the result page is pushed over the form (Back = an empty form); a `replace` rule for
+- [x] (closed by native-chrome's add flow; iOS walked 2026-12-02, polish) Open: after "Add time" the result page is pushed over the form (Back = an empty form); a `replace` rule for
   `time_added` is an option
 - [ ] Open (dev only): the local `speedpuzzling` database lacks the artist tables, so puzzle detail and player profiles
   500 there - the walk used a copy of the test fixtures database
@@ -377,8 +377,8 @@ Home-screen widget with the community's last 24 hours: `widget.md` is the record
 - [x] Edge: the `/native/*` exemption live on production (D113) covers the endpoint
 - [x] Rebased onto main after #521, #522, #525 and #526 (2026-12-02). A tap now opens the live activity feed in the
   Community tab (`/native/widget/open`) through the links' routing: iOS `openIncoming`, Android
-  `routeWhenTabSettled`. Built and unit-tested on both platforms; the tap after the rebase is not yet walked on a
-  simulator or emulator
+  `routeWhenTabSettled`. Built and unit-tested on both platforms. Walked 2026-12-02 (polish stream): iOS simulator
+  cold + warm, Android emulator cold + warm (the widget's intent) - the live feed in the Community tab
 - [ ] Real phones (iPhone + the Android phone): place the widget, wait one refresh, tap it
 - [ ] First TestFlight run with the extension: automatic signing should register `com.myspeedpuzzling.app.widget`
   itself (the App Store Connect key is Admin). If the archive step fails on the extension's profile, register the App ID
@@ -619,6 +619,35 @@ Differences from H §15: `connect` sends the plan objects of §15.1 (not bare id
   the base template's live component id moved with it - checked against CI's "actual" output
 - [ ] An iOS purchase of a product with an intro offer needs our signed eligibility JWS - so the In-App Purchase key
   (`APP_STORE_SERVER_API_PRIVATE_KEY`) must be configured even while `STORE_BILLING_OFFER_TRIAL` is off
+
+## Stream: polish (2026-12-02, branch `mobile-polish`)
+
+Fixes from testing the release build on the Android emulator against production, then a walk of every open
+simulator/emulator item of the other streams. Root causes and what was walked: [polish.md](polish.md).
+
+- [x] **Blank page from a link while the app runs (Android)**: a link, quick action, push or widget tap into the tab
+  already in front re-selected it; the reselect listener popped the tab to its root while the link was routed - the
+  pushed page got no visit (blank) and the tab stayed broken. Now the tab is selected only when another one is in front
+  (`IncomingRouting`, JVM test). iOS was never affected (walked)
+- [x] **Community tab band / unpainted tiles (Android)**: a rendering artifact of the emulator's software GPU
+  (`-gpu swiftshader_indirect`), not the page - a host-GPU emulator draws it correctly; also seen on Leaderboards. No
+  code change; review visuals on a `-gpu host` emulator or a phone (development.md)
+- [x] **Long native titles**: short `native_title` for 23 pages (6 locales, `native_app.titles.*`); `NativeTitlesTest`
+  keeps every tab root and every More page link within 22 columns (CJK counts double) in all six languages
+- [x] Found on the way: the guest avatar on Android showed an "n" (JSON `null` read as text); signing in through
+  another account's e-mailed link left the other tabs on the previous account (`auth-state` now reports the account);
+  closing the "Set a fresh password?" sheet after a sign-in link put it up again in a loop (the link page now
+  redirects an already signed-in owner to the profile)
+- [x] Walked (iOS simulator iPhone 17e / iOS 27.2 + Android emulator API 36, local server, fixtures): links cold/warm
+  into a never-opened tab, the tab in front, the same link twice, Back; widget tap cold + warm; the four quick actions;
+  the 404 error screen; the Add-tab flow on iOS with real saves (recap pushed, Add new time, re-tap with the recap);
+  push permission card → OS prompt → on (iOS); the sign-in link guard (another account, and "Sign in to the app?");
+  the More page; one-time-ticket export page; the new titles
+- [ ] Needs a real device: everything in the links / push / widget "real device" lists; the Community / Leaderboards
+  painting on a real Android GPU (expected fine); quick actions from a real launcher (here: explicit intents and an
+  iOS test hook)
+- [ ] Shell changes (Android routing, avatar, `auth-state` account on both) reach users only with new builds - the
+  waiting Play bundle and the current TestFlight build still have the blank-page bug
 
 ## Later phases
 

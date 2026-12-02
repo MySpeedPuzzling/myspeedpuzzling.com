@@ -118,6 +118,9 @@ today's self-submitting page. Tests: `SignInLinkGuardTest`.
   `SignInLinkGuardTest`, `SandboxGateTest`. iOS: `MySpeedPuzzlingTests` (unit). Android: `IncomingLinksTest`,
   `SocialSignInUrlsTest`.
 - Android emulator: see STATUS.md "Stream: links".
+- Polish stream (2026-12-02, [polish.md](polish.md)): a link into the tab already in front left a blank page on Android
+  (fixed); links cold and warm, the same link twice, Back from a never-opened tab, quick actions and the sign-in link
+  guard walked on the iOS simulator (through a temporary hook) and the Android emulator.
 - Needs a real device: universal links from Mail / Messages / WhatsApp (iOS verifies through Apple's CDN), App Links
   verification against production (`adb shell pm get-app-links com.myspeedpuzzling.app` → `verified`), the quick actions
   on a real launcher / home screen, iOS warm links (`scene(_:continue:)`), Back from a link opened into a never-opened

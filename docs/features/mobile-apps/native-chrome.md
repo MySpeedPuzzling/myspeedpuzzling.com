@@ -261,6 +261,11 @@ outside the repo):
 Not verified on a device yet: a real iPhone / Android phone; the `confirm()` texts in `ja`; one camera prompt for the
 scanner and the video option of a photo field (iOS); the live entry page's open-in-browser button (PHP-tested);
 haptics (simulators have none); the 15-minute reload and the Mercure reconnect; the visit-error beacon from a 500;
-the "please update" page in an app; the result-image share; a link or quick action into the tab already in front
-(Android fires the reselect listener - the Add tab starts over, then the link is routed, as Hotwire's own clear did
-before; iOS selects the tab without the delegate, no reset).
+the "please update" page in an app; the result-image share. A link or quick action into the tab already in front:
+since the polish stream Android no longer re-selects it (the reselect listener's pop raced the link into a blank page -
+[polish.md](polish.md)); the link goes on top, as on iOS.
+
+**Walked again 2026-12-02 (polish stream, [polish.md](polish.md))**: on iOS the add flow after the review - a save
+from the Add tab's root form (recap pushed), its "Add new time" (the form as root, no Back), a second save, a re-tap
+of Add while the recap shows (the root form, no Back); the push permission card; the More page; a 404 error screen on
+both.

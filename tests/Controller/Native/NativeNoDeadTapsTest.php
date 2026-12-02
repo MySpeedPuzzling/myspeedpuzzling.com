@@ -42,6 +42,7 @@ final class NativeNoDeadTapsTest extends WebTestCase
             ...NativePathConfiguration::EXTERNAL_ROUTES,
             ...NativePathConfiguration::DOWNLOAD_ROUTES,
             ...array_keys(NativePathConfiguration::DOWNLOAD_QUERIES),
+            ...NativePathConfiguration::BROWSER_HANDOFF_ROUTES,
             ...array_keys(self::FILES_NOT_LINKED_IN_THE_APPS),
         ];
         $turboless = array_diff(array_keys(NativeSnapshotCacheTest::NOT_VISITED_IN_THE_APPS), array_keys(self::TURBOLESS_WITHOUT_A_ROUTE_OF_THEIR_OWN));

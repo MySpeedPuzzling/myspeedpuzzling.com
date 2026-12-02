@@ -273,7 +273,7 @@ final readonly class NativePathConfiguration
             }
         }
 
-        return $pattern === '' ? '/' : $pattern;
+        return $pattern;
     }
 
     /**

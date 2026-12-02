@@ -26,8 +26,6 @@ paths:
   - "assets/styles/_native-app.scss"
   - "src/EventSubscriber/NativeAppMinimumVersionSubscriber.php"
   - "src/Services/Sentry/NativeAppSentryTagger.php"
-  - "ios/**"
-  - "android/**"
 ---
 
 # Native apps (iOS + Android, Hotwire Native)

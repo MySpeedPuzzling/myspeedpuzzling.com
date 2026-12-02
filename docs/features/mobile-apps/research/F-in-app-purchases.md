@@ -22,25 +22,27 @@ This is not legal advice.
   - Android: Play Billing Library 9 + Real-time developer notifications + `purchases.subscriptionsv2`.
   - One `membership` row stays the entitlement, fed by a new `store_subscription` ledger.
   - No link-outs to web checkout yet (option C), until the US fee is settled.
-- **iOS v1 should ship with in-app purchase.** Shipping without it is no longer a "medium, probably fine" risk:
-  - A May 2026 developer-forum report shows an app with **no purchase UI at all** rejected under 3.1.1, because the
-    reviewer's account had a web-paid plan [P16].
-  - Apple's EU page now says outright: "Apps in the EU subject to Guideline 3.1.3(b) Multiplatform Services must offer
-    Apple In-App Purchase and/or alternative payment processing within the app" [P2].
-  - MSP's members-only features are exactly that case.
+- **iOS v1 should ship with in-app purchase.** C rated "no purchase UI" a medium risk; the new evidence points the
+  same way, a little more strongly:
+  - 3.1.3(b) covers web-bought access only "provided those items are also available as in-app purchases", C [A1].
+    MSP's members-only features are exactly that case.
+  - One May 2026 developer-forum report (unanswered, so a single data point) shows an app with **no purchase UI at all**
+    rejected under 3.1.1, because the reviewer's account had a web-paid plan [P16].
+  - Apple keeps tying 3.1.3(b) apps to IAP: in the EU, an app that offers any alternative "must offer Apple In-App
+    Purchase and/or alternative payment processing within the app" [P2].
 - **Android may launch without billing.** Consumption-only apps are explicitly allowed, C [G4]. Play Billing can follow in
   the first update.
   - Put the Play Billing Library into the **first closed-test build** anyway: Play lets you create subscription products
     only after a build containing the library is published to any track [Q3].
 - **Fees:**
-  - Apple: 15% (Small Business Program, from day one) [P3]. Google: 10% + 5% billing fee in the EEA/UK/US, C [G1].
+  - Apple: 15% (Small Business Program, from day one) C [A9], [P20]. Google: 10% + 5% billing fee in the EEA/UK/US, C [G1].
   - The stores collect and remit VAT [P21][Q13]. Stripe costs about 2-4% plus 6.50 Kč a payment [R10].
   - At the same headline price, an in-app sale nets roughly **7-12% less** than a web sale. At about **+1 €/$ a month
     (+15-17%)** it nets about the same or more (see the fee examples).
 - **Effort:** about **20-22 focused working days** for the in-house build:
   - server ~10-11 days, iOS ~3, Android ~3.5, store setup + end-to-end testing + review ~3-4;
   - calendar about 5-7 weeks including reviews.
-  - RevenueCat would save about 7-8 days, but brings a US-only sub-processor chain, a second source of subscription truth
+  - RevenueCat would save about 8 days, but brings a US-only sub-processor chain, a second source of subscription truth
     and lock-in. Our server would still need the same membership, web, deletion and guard work.
 - **D5 changes, it does not go away.**
   - Stripe checkout, billing portal, plan switch, vouchers, the free trial and referrals stay out of the apps.
@@ -55,7 +57,7 @@ This is not legal advice.
 | Storefront | IAP (StoreKit) | Link to the web checkout | Plain "membership is managed on the website" text | Nothing |
 |---|---|---|---|---|
 | **All** | Allowed, and 3.1.1 says unlocking features "must use in-app purchase" C [A1] | see rows below | Outside the US it counts as a "call to action ... to purchasing mechanisms other than in-app purchase" only if it directs users to buy. A neutral status line is fine; "buy it on the website" is not, C [A1] | Status only, no IAP = D5 today. **Rejection precedent in 2026 [P16]** (see below) |
-| **EU** (27 + EEA) | Allowed. EU IAP 26%, or 15% for small business, C [A4] | Allowed with the **StoreKit External Purchases or Offers entitlement**, but a 3.1.3(b) app must **also offer IAP and/or an in-app alternative processor** [P2]. IAP must be "displayed at least as prominently as any other payment option" [P2]. The choice is locked "for 12 months" [P2]. iOS 26.2+, system disclosure sheet (`ExternalPurchaseCustomLink`), parental gate 13-17 and no link-outs for under-13s, monthly reporting, 15%/10% on sales "within 7 days of the link tap" [P2] | as above | as above |
+| **EU storefronts** | Allowed. EU IAP 26%, or 15% for small business, C [A4] | Allowed with the **StoreKit External Purchases or Offers entitlement**. Under "Alternative payment option requirements", a 3.1.3(b) app that offers alternatives "must offer Apple In-App Purchase and/or alternative payment processing within the app" [P2], so a link alone is not enough. IAP must be "displayed at least as prominently as any other payment option" [P2]. The choice is locked "for 12 months" [P2]. iOS 26.2+, system disclosure sheet (`ExternalPurchaseCustomLink`), parental gate 13-17 and no link-outs for under-13s, monthly reporting, 15%/10% on sales "within 7 days of the link tap" [P2] | as above | as above |
 | **US** | Allowed | Buttons and links allowed ("not required ... in their United States storefront apps") C [A1]. Commission 0% while the Epic v. Apple remand runs. Apple proposed 15/10/5%; SCOTUS argument on 11 Jan 2027; no fee ruling in Nov-Dec 2026 [P19] (secondary) | allowed, even "cheaper on the web" | as above |
 | **Japan** | Allowed | Entitlement-based link-out, 15%/10%, C [A5] | | |
 | **Rest of world** | Allowed | **Not allowed** (3.1.1(a)) | only neutral | as above |
@@ -68,12 +70,14 @@ Two open questions stay open:
   under Attachment 14 was not found. Do not plan on it: it brings 20%/10% commission, our own VAT handling and reporting
   [P2].
 
-**Why "no purchase at all" is now weaker than C rated it:**
+**Why "no purchase at all" stays a real iOS risk (C: medium; F: medium to high):**
 - 3.1.3(b) only covers web-bought access "provided those items are also available as in-app purchases", C [A1].
-- Apple's EU page turns this into a plain "must" for 3.1.3(b) apps [P2].
-- Developer forum, May 2026 [P16] (F, secondary): a freemium SaaS whose iOS app had "NO purchase UI, NO prices, NO
-  plan/tier names, NO upgrade buttons" was rejected under 3.1.1 because the app lets users "access subscriptions or
-  premium content". The reviewer's account had a web-paid plan. The thread has no reply and no resolution.
+- Apple's EU page repeats the IAP condition for 3.1.3(b) apps that offer alternatives [P2]. It is a condition of the
+  alternative-payment terms, not a new standalone duty, but it shows how Apple reads 3.1.3(b).
+- Developer forum, May 2026 [P16] (F, secondary, a single report): a freemium SaaS whose iOS app had "NO purchase UI, NO
+  prices, NO plan/tier names, NO upgrade buttons" was rejected under 3.1.1 because the app lets users "access
+  subscriptions or premium content". The reviewer's account had a web-paid plan. The thread has no reply and no
+  resolution.
 - HEY (2020) was approved without IAP only after adding a free 14-day account [P22] (secondary).
 - MSP has members-only features in the app (Insights, members-only modal targets, benefits list), so the reviewer sees
   exactly this.
@@ -107,11 +111,11 @@ and 15% only in the rest of the world [Q15].
 
 | | A: no purchase in apps | B: store billing, in-house | C: B + link-outs (US, EU iOS) | D: store billing via RevenueCat |
 |---|---|---|---|---|
-| iOS review risk | **High-ish**: 3.1.1 / 3.1.3(b) [P2][P16] | Normal IAP review risks (§5) | B + entitlement and disclosure rules. US IAP-alongside question unresolved | as B |
+| iOS review risk | **Medium to high**: 3.1.1 / 3.1.3(b), C [A1], [P16] | Normal IAP review risks (§5) | B + entitlement and disclosure rules. US IAP-alongside question unresolved | as B |
 | Google policy | fine | fine | US enrolment + reporting; EEA programme | fine |
 | Fee per in-app sale | 0 | Apple 15%, Google 15% | link-out US: Apple 0% today (5-15% pending), Google 10% + Stripe; EU: Apple 10% + Stripe, 12-month lock | as B + RevenueCat 1% above US$2.5k MTR [R1] |
 | Conversion in app | none (players must remember the website) | one-tap purchase | as B, plus a web option where allowed | as B |
-| Build effort | 0 (done) | ~20-22 days | B + ~4-6 days (storefront detection, entitlement, disclosure sheet, Google reporting API, monthly reports) | ~12-14 days |
+| Build effort | 0 (done) | ~20-22 days | B + ~4-6 days (storefront detection, entitlement, disclosure sheet, Google reporting API, monthly reports) | ~12-13 days |
 | Running cost | 0 | store fees; Pub/Sub free tier [Q10] | B + monthly reports to Apple (EU) and Google (US) | B + 1% MTR (free under US$2.5k/month) |
 | Data / privacy | none new | purchases stay between the store and our server | as B | RevenueCat gets app user id, transactions, IP, device ids; all sub-processors in the USA; no EU residency mentioned [R3] |
 | Lock-in | none | none (store subscriptions are portable to any backend) | 12-month lock on the EU choice [P2] | leaving needs a support-prepared export, with a risk of a gap [R5]; avoidable if our server stores every transaction id and token from day one |
@@ -142,8 +146,9 @@ and 15% only in the rest of the world [Q15].
 - **Precedents and cost.**
   - Data points: one indie developer reported ~3 weeks for their own backend, of which ~2 days went on Apple JWS, ~1 day
     on the Google API and ~3 days on state mapping [R7] (secondary).
-  - Volume: the web has around a thousand paying members. In-app revenue will very likely stay under RevenueCat's free
-    threshold for a long time, so money is not the argument for RevenueCat. Ownership, privacy and one source of truth
+  - Volume: in-app revenue starts at zero, and RevenueCat's threshold counts only the revenue it tracks (store revenue,
+    as long as Stripe stays unconnected). It will likely stay under the free threshold for a long time, so money is not
+    the argument for RevenueCat. Ownership, privacy and one source of truth
     are the arguments against it.
 - **If Jan prefers speed:**
   - Use D with RevenueCat as a validator + webhook only. Our `store_subscription` ledger still stores every
@@ -154,11 +159,11 @@ and 15% only in the rest of the world [Q15].
 
 **Fee rules:**
 - **Apple:**
-  - Small Business Program members "receive 85% starting on the first day" [P3]. Jan qualifies (≤ US$1M proceeds), but
+  - Small Business Program members "receive 85% starting on the first day" [P20]. Jan qualifies (≤ US$1M proceeds), but
     must **enrol** (C [A9]; not recorded as done in STATUS).
   - Proceeds are the "purchase price minus the European Union's value added tax (VAT) and minus Apple's commission"
     [P21].
-  - Payout "within 45 days of the last day of the fiscal month" [P3].
+  - Payout "within 45 days of the last day of the fiscal month" [P20].
 - **Google:**
   - 10% + 5% billing fee in EEA/UK/US [Q15]. For EU buyers "Google is responsible for determining, charging, and
     remitting VAT" [Q13].
@@ -252,8 +257,9 @@ store_subscription (ledger)  ──projection──►  membership (entitlement;
     wrong.
   - It was never written except with its default, so dropping it needs no backfill.
   - `isManagedByAppStore/PlayStore/Stripe()` follow the new column.
-- **The projection writes the existing subscription columns, so the 11 read-side places that use
-  `GREATEST(COALESCE(ends_at, billing_period_ends_at), granted_until)` stay untouched.**
+- **The projection writes the existing subscription columns, so every read-side query and check that uses
+  `GREATEST(COALESCE(ends_at, billing_period_ends_at), granted_until)` stays untouched.** One writer at a time owns
+  them (§4.3).
 
   | Store state | `billing_period_ends_at` | `ends_at` |
   |---|---|---|
@@ -272,14 +278,41 @@ store_subscription (ledger)  ──projection──►  membership (entitlement;
 
 ### 4.3 Rules the server enforces (the store cannot see Stripe, Stripe cannot see the store)
 
+**One writer per membership row.** `ends_at`, `billing_period_ends_at` and `renewed_billing_period_end` are written by
+exactly one billing source at a time: Stripe while `membership.store` is null, the store projection while it is set.
+- **A store purchase is projected only when no Stripe subscription is alive.** "Alive" is decided the way checkout
+  decides it today:
+  - our row, plus `LiveSubscriptionGuard` for a row that looks ended but still names a `stripe_subscription_id`;
+  - a `past_due` subscription in its retry period counts as alive.
+  - Only then is `store` set and the projection takes over.
+- **When the store takes over:**
+  - Stripe display fields that would mislead are cleared: `stripe_price_lookup_key`, `scheduled_price_*`,
+    `stripe_discount_coupon_id`. That keeps `planSwitchTarget()` and the plan labels quiet.
+  - `stripe_subscription_id` stays as history.
+- **While `store` is set, Stripe webhooks for the old subscription do not touch the columns** (logged at info). This is
+  the same idea as today's "old subscription webhooks are ignored" rule. A late `customer.subscription.deleted` is
+  harmless that way.
+- **A Stripe `invoice.payment_succeeded` while `store` is set means two paid sources.** It is a warning, and the columns
+  are not touched.
+- **Double paid source** (both alive, by a race or a store purchase made outside our paywall):
+  - The current writer keeps the columns, so access follows that source. The other is recorded (a ledger row, or the
+    Stripe event in the log) with a warning, and Jan refunds or cancels one by hand.
+  - When the writer's subscription ends while the other is still alive, the daily reconcile (§4.6) hands the columns to
+    the remaining source.
+  - Until then, access can end early only if Jan cancels the writing source first. The runbook says: cancel the source
+    that is *not* writing.
+- **`MembershipManagement::getMembershipPaymentUrl()`** checks `store` before anything else and refuses with a
+  store-specific message, so a store subscriber is never sent to the Stripe portal. `PlayerMembership::planSwitchTarget()`
+  returns null while `store` is set.
+
 | Situation | Rule |
 |---|---|
-| Player with a living Stripe subscription opens the app | Status page only, no paywall |
+| Player with a living Stripe subscription opens the app (including `past_due` in the retry period, per `LiveSubscriptionGuard`) | Status page only, no paywall. A retrying payment shows a neutral "payment pending" status, with no link to the web |
 | Player with a lifetime grant | No paywall, ever |
 | Player in the web free trial or a voucher's free months (`granted_until` in the future, no paid sub) | Paywall shown, with "your free days run until …; a subscription bought here starts billing today". **Jan decides** (§7) whether to hide it instead. Stripe can turn remaining days into a trial; the stores cannot |
 | Store subscriber on the web | Membership page: status + "Billed by the App Store / Google Play - manage or cancel there", with the store's management link (`https://apps.apple.com/account/subscriptions` [P15]; `https://play.google.com/store/account/subscriptions?sku=…&package=com.myspeedpuzzling.app` [Q6]). No Stripe portal, no plan switch |
 | Store subscriber starts a Stripe checkout | Refused: `MembershipManagement::getMembershipPaymentUrl()` throws `PlayerAlreadyHaveMembership` while `membership.store` is set and the row is alive (extends today's guard) |
-| A store purchase arrives while a Stripe subscription is alive (race, or bought before the page refreshed) | Recorded (the player paid). Membership stays active. A **warning** goes to Sentry, and Jan refunds or cancels one by hand. No automatic cancellation |
+| A store purchase arrives while a Stripe subscription is alive (race, or bought before the page refreshed) | Recorded in the ledger (the player paid); Stripe stays the writer (see "One writer" above). A **warning** goes to Sentry, and Jan refunds or cancels one by hand. No automatic cancellation |
 | Purchase or restore whose account token belongs to **another** MSP account (one Apple ID / Google account, two MSP accounts) | Not moved. The page says "This subscription belongs to another MySpeedPuzzling account". The subscription stays with the account that bought it |
 | Purchase with no account token (offer code redeemed in iOS Settings, resubscribe from the store) | Apple: the ledger maps renewals by `originalTransactionId`. A truly new out-of-app purchase is attached at the next "Restore purchases" in the app, and the server then calls **Set App Account Token** (added 2025-06-09, "for a purchase the customer makes outside of your app") [P11]. Google: `outOfAppPurchaseContext` carries the previous `obfuscatedAccountId` [Q5] |
 | Free-months voucher claimed by a store subscriber | Adds to `granted_until` (days overlap; the store keeps billing). **Jan decides**: allow, or refuse while a store subscription is alive. Percentage vouchers: refused (no store equivalent) |
@@ -290,8 +323,10 @@ store_subscription (ledger)  ──projection──►  membership (entitlement;
 ### 4.4 Paywall (web-rendered, store-priced)
 
 - **Template.** A new `membership/native_store.html.twig` is rendered by `MembershipController` instead of `native.html.twig`
-  **only when the user agent advertises the `store-subscription` bridge component**. The same mechanism already gates
-  `barcode-scanner` (`assets/native_bridge.js`).
+  **only when the user agent advertises the `store-subscription` bridge component**. Both shells append
+  `bridge-components: [...]` to the user agent (V, row 2c).
+  - Today only the client side reads it (`assets/native_bridge.js` gates `barcode-scanner`).
+  - Reading it on the server is **new work**: a `PlatformDetector` method plus tests with both real user agents.
   - Older binaries keep the status page. Selling can never be switched on for a build that was reviewed without it.
   - Required: a new binary + Notes for Review (D7).
 - **Prices come from the store, never from our templates.** The Stimulus controller asks the native component for the
@@ -356,8 +391,10 @@ store_subscription (ledger)  ──projection──►  membership (entitlement;
     The App Store Server API has **no cancel endpoint** for ordinary apps (only the Advanced Commerce API, by
     application, for large catalogues) [P11]. `DeletePlayerHandler` therefore cannot stop Apple billing. It shows the
     notice and, after deletion, ignores further notifications for that ledger row (logged at info).
-  - **Google:** `subscriptionsv2:cancel` exists [Q8]. On deletion, cancel with `USER_REQUESTED_STOP_RENEWALS` (no refund,
-    the paid period runs out), like today's Stripe cancel. Google's deletion policy only asks that extra steps such as
+  - **Google:** `subscriptionsv2:cancel` exists [Q8]. On deletion, cancel with `DEVELOPER_REQUESTED_STOP_PAYMENTS`.
+    It "cannot be restored", which fits an account that no longer exists. `USER_REQUESTED_STOP_RENEWALS` can be undone
+    by the user. Check in testing that the paid period still runs out without a refund; [Q8] was read through a
+    summariser. This matches today's Stripe cancel on deletion. Google's deletion policy only asks that extra steps such as
     cancelling are "clearly outlined" [Q12].
 - **Sandbox transactions on production:**
   - "App Review evaluates your In-App Purchases in the same sandbox environment you use for testing" [P7].
@@ -460,9 +497,40 @@ estimates assume phase 1 of the README is done.
 | iOS component + Swift tests (StoreKitTest) + sandbox/TestFlight run | 3 | 1.5 |
 | Android component + tests + license-tester run (test cards, Play Billing Lab) | 3.5 | 1.5 |
 | End-to-end checklist, review notes, screenshots, one review round | 2 | 2 |
-| **Total** | **~20-22 days** | **~13-14 days** |
+| **Total** | **~20-22 days** | **~12-13 days** |
 
-### 6.2 Dependencies on the calendar
+### 6.2 Test strategy
+
+- **PHP (CI, no store access needed):**
+  - **Apple JWS verifier:** a test CA chain generated in the test (root → intermediate with OID
+    `1.2.840.113635.100.6.2.1` → leaf with `1.2.840.113635.100.6.11.1`), injected in place of the pinned Apple root.
+    Cases: valid; wrong root; missing OID; expired leaf; tampered payload.
+  - **State mapping:** one test per notification type and subtype [P10] and per `subscriptionState` [Q8]. Each checks
+    the resulting `membership` columns from the table in §4.2. Includes refund after cancel ("never hand back access")
+    and late or out-of-order notifications.
+  - **Google RTDN:** the OIDC check with a locally signed token (wrong `aud`, wrong `email`, `email_verified` false); a
+    duplicate `messageId` is processed once.
+  - **Handlers for the §4.3 rules:** Stripe alive + store purchase (no projection, warning); `store` set + late Stripe
+    webhook (columns untouched); token of another player (refused); store subscriber's Stripe checkout (refused);
+    deletion (Apple: notice only; Google: cancel called).
+  - **Canary** (`NativeAppPurchaseCanaryTest`, extended as in §4.6), plus a paywall-content test: terms, privacy and
+    restore present; no web price or Stripe URL.
+  - The store APIs are faked behind their service interfaces. Recorded JSON fixtures come from real sandbox calls made
+    once during P2/P3.
+- **Native unit tests:**
+  - iOS: `StoreKitTest` / `SKTestSession` with a StoreKit configuration file for the bridge component (product loading,
+    purchase, cancel, pending, restore).
+  - **Xcode-configuration transactions are "signed by Xcode", not by the App Store [P8].** They fail the server's
+    Apple-root check by design, so they test the UI and bridge only, never the server.
+  - Android: the component with a fake `BillingClient`.
+- **End to end:**
+  - iOS on TestFlight with sandbox Apple Accounts against `sandbox.myspeedpuzzling.com`, then against production before
+    review.
+  - Android with license testers on the closed track (test cards, Play Billing Lab).
+  - The checklist is in §6.4, phases P2 and P3. Apple's "Request a Test Notification" endpoint checks that the
+    notification URL and the verifier work in each environment (App Store Server API [P11]).
+
+### 6.3 Dependencies on the calendar
 
 - **Google: products need a published build with the library.** "you must publish a version of your app that includes
   the Google Play Billing Library" on any track (internal counts) before billing features are enabled [Q3]. License
@@ -476,7 +544,7 @@ estimates assume phase 1 of the README is done.
   submission. The Paid Apps agreement is active (STATUS); **Small Business Program enrolment** and tax/banking must be
   confirmed done before submission.
 
-### 6.3 Order options
+### 6.4 Order options
 
 | Order | Risk | Verdict |
 |---|---|---|
@@ -544,7 +612,7 @@ estimates assume phase 1 of the README is done.
 **Google (Play Console + Google Cloud):**
 - [ ] Play Console → Settings → Payments profile: create/link the merchant (payments) profile ("To sell paid apps and
   in-app purchases … set up a profile in the Google Payments Center … link that profile" [Q3]).
-- [ ] Upload a build containing `billing-ktx` to the internal or closed track (§6.2).
+- [ ] Upload a build containing `billing-ktx` to the internal or closed track (§6.3).
 - [ ] Google Cloud:
   - a project with the Google Play Android Developer API and Pub/Sub enabled;
   - a topic `play-rtdn`; grant `google-play-developer-notifications@system.gserviceaccount.com` **Pub/Sub Publisher**
@@ -610,9 +678,12 @@ Apple:
   processing", 12 months, prominence, entitlement, iOS 26.2, parental gates, reporting) -
   https://developer.apple.com/support/payment-options-on-the-app-store-in-the-eu/ (F, the key sentences re-read
   2026-12-02). The old `/support/storekit-external-entitlement-eu/` page is gone.
-- [P3] Apple Developer Program License Agreement, Schedule 2 (§3.8(b) disclosures, §3.11 subscriptions must use IAP, 85%
-  for Small Business Program members, payment within 45 days) -
+- [P3] Apple Developer Program License Agreement, Schedule 2 (§3.8(b) disclosures, §3.11 subscriptions must use IAP) -
   https://developer.apple.com/support/terms/apple-developer-program-license-agreement/ (F)
+- [P20] Small Business Program members "receive 85% starting on the first day"; payment "within 45 days of the last day
+  of the fiscal month" (F by the research agent; exact pages not recorded, and not found again in the saved copies of
+  the Small Business Program page. Re-check in Apple's Small Business Program page and Schedule 2 §3.4 before relying
+  on them)
 - [P4] Auto-renewable subscriptions (sign-up screen content, restore, billing retry 60 days, grace 3/16/28, Family Sharing
   opt-in, intro offers, refunds) - https://developer.apple.com/app-store/subscriptions/ (F)
 - [P5] Offer auto-renewable subscriptions ("first auto-renewable subscription must be submitted with a new app version") -

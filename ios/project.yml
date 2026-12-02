@@ -51,7 +51,9 @@ targets:
         LSRequiresIPhoneOS: true
         UILaunchScreen:
           UIColorName: AccentColor
-        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        # All four: App Store validation (2026 SDK) refuses a portrait-only list - "you need to include all of the
+        # UIInterfaceOrientation..." - the web content reflows on rotation anyway
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         # The web barcode scanner (getUserMedia) runs inside the WebView
         NSCameraUsageDescription: MySpeedPuzzling uses the camera to scan the barcode on a puzzle box.
         NSPhotoLibraryUsageDescription: MySpeedPuzzling lets you attach a photo of your finished puzzle.

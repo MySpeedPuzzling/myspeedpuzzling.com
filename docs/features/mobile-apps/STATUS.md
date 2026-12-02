@@ -8,6 +8,15 @@ Target: **both stores live Tue 2027-01-12**. Jan's rule (2026-12-02): testers ar
 review round**, which comes when **all implementation is finished**; that round is **visual feedback only, no new
 features**. The store screenshots are captured **after** the visual fixes (they must show the final UI).
 
+**Jan's two milestones (2026-12-02)**
+- **M1 - send the tester e-mails**: when Google approves the closed test (submitted 2026-12-02 19:07; release 1.0.0 (2),
+  39 testers + Jan). Claude says "READY"; Jan approves the 39 Mailordomo drafts (tag `android-closed-test-2026-12`).
+  The 14-day clock starts when testers opt in.
+- **M2 - Jan starts giving feedback**: when Claude says "RC READY FOR FEEDBACK" (target Dec 6): every PR merged
+  (purchases included), the polish stream's fixes in, fresh builds on both phones (TestFlight + the closed-test update),
+  Claude's own walk done, and a **known-issues list** published here so Jan does not report what is already being fixed.
+  Before M2, Jan's findings are not needed (but welcome if something is completely broken).
+
 **1. Finish implementation (Claude, now → ~Dec 5)**
 - [x] Merged + deployed: shells #520, links/verified callback/quick actions #525, native chrome #522, push #521, widget #523, no trial wait #526
 - [ ] Purchases #524 (rebasing onto main, last big PR) → merge

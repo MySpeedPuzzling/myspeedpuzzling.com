@@ -20,6 +20,13 @@ extension SceneController: UIWindowSceneDelegate {
 
         tabBarController.load(HotwireTab.all)
 
+        // Localized alert buttons, no second camera prompt on our own site (UIController)
+        for tab in HotwireTab.all {
+            if let navigator = tabBarController.navigator(for: tab) {
+                navigator.webkitUIDelegate = UIController(delegate: navigator)
+            }
+        }
+
         AuthStateComponent.onChange = { [weak self] in
             self?.startOtherTabsOver()
         }
@@ -81,4 +88,12 @@ extension SceneController: NavigatorDelegate {
         .accept
     }
 
+    /// Our own error screen (ErrorScreen, via Hotwire.config.makeCustomErrorView) - and a line on the server about it
+    func visitableDidFailRequest(_ visitable: Visitable, error: HotwireNativeError, retryHandler: RetryBlock?) {
+        VisitErrorBeacon.send(url: visitable.initialVisitableURL, error: error)
+
+        if let errorPresenter = visitable as? ErrorPresenter {
+            errorPresenter.presentError(error, retryHandler: retryHandler)
+        }
+    }
 }

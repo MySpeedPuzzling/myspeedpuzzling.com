@@ -31,9 +31,9 @@ return App::config([
                 'handler' => 'nested',
                 'excluded_http_codes' => [404, 405],
                 'buffer_size' => 50,
-                // internal_api_audit, service_worker, barcode_scanner, photo_upload and native_auth have their own
-                // handlers below
-                'channels' => ['!sentry_sdk', '!internal_api_audit', '!service_worker', '!barcode_scanner', '!photo_upload', '!native_auth'],
+                // internal_api_audit, service_worker, barcode_scanner, photo_upload, native_auth and native_app have
+                // their own handlers below
+                'channels' => ['!sentry_sdk', '!internal_api_audit', '!service_worker', '!barcode_scanner', '!photo_upload', '!native_auth', '!native_app'],
             ],
             'nested' => [
                 'type' => 'stream',
@@ -114,6 +114,15 @@ return App::config([
                 'path' => 'php://stderr',
                 'level' => 'info',
                 'channels' => ['native_auth'],
+                'formatter' => 'monolog.formatter.json',
+            ],
+            // Pages that did not load in the apps (NativeVisitErrorController, docs/features/mobile-apps/native-chrome.md):
+            // info lines to count in Loki, written as they come - never a Sentry issue
+            'native_app' => [
+                'type' => 'stream',
+                'path' => 'php://stderr',
+                'level' => 'info',
+                'channels' => ['native_app'],
                 'formatter' => 'monolog.formatter.json',
             ],
             // SDK send failures land in stderr logs only

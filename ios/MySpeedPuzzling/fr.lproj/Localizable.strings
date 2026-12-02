@@ -3,3 +3,20 @@
 "tab.add" = "Ajouter";
 "tab.community" = "Communauté";
 "tab.profile" = "Profil";
+/* native-chrome: generated, docs/features/mobile-apps/native-chrome.md */
+"error.offline.title" = "Pas de connexion";
+"error.offline.message" = "MySpeedPuzzling est injoignable pour le moment. Vérifiez votre connexion internet et réessayez.";
+"error.timeout.title" = "C'est trop long";
+"error.timeout.message" = "La page ne s'est pas chargée à temps. Réessayez dans un instant.";
+"error.not_found.title" = "Page introuvable";
+"error.not_found.message" = "Cette page n'existe pas ou a été supprimée.";
+"error.forbidden.title" = "Non disponible";
+"error.forbidden.message" = "Vous n'avez pas accès à cette page.";
+"error.server.title" = "Un problème est survenu";
+"error.server.message" = "Notre serveur a rencontré un problème avec cette page. Réessayez dans un instant - nous en sommes informés.";
+"error.generic.title" = "La page n'a pas pu être chargée";
+"error.generic.message" = "Réessayez dans un instant.";
+"error.retry" = "Réessayer";
+"alert.ok" = "OK";
+"alert.cancel" = "Annuler";
+/* native-chrome end */

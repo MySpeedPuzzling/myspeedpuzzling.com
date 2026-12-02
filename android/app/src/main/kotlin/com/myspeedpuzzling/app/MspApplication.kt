@@ -6,8 +6,10 @@ import dev.hotwire.core.bridge.BridgeComponentFactory
 import dev.hotwire.core.config.Hotwire
 import dev.hotwire.core.logging.HotwireLogLevel
 import dev.hotwire.core.turbo.config.PathConfiguration
+import dev.hotwire.navigation.config.defaultFragmentDestination
 import dev.hotwire.navigation.config.registerBridgeComponents
 import dev.hotwire.navigation.destinations.HotwireDestination
+import dev.hotwire.navigation.config.registerFragmentDestinations
 
 class MspApplication : Application() {
     override fun onCreate() {
@@ -30,6 +32,10 @@ class MspApplication : Application() {
             components += BridgeComponentFactory(SocialSignInHttpsCapability.NAME, ::SocialSignInHttpsCapability)
         }
         Hotwire.registerBridgeComponents(*components.toTypedArray())
+
+        // Hotwire's web screens with our error screen (MspWebFragments.kt), for the URIs the path configuration serves
+        Hotwire.defaultFragmentDestination = MspWebFragment::class
+        Hotwire.registerFragmentDestinations(MspWebFragment::class, MspWebBottomSheetFragment::class)
 
         // Per-URL behaviour (push/modal/refresh) comes from the server, so it changes without a release.
         // The bundled copy is only the first-launch fallback. It is a copy of what the server serves, pinned by

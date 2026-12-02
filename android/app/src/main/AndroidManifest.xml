@@ -28,12 +28,12 @@
         tools:ignore="GoogleAppIndexingWarning,UnusedAttribute">
 
         <!-- configChanges: rotating, folding, split screen or a keyboard must not recreate the activity - the WebViews
-             and a pending social sign-in (NativeSignIn) live in it. A dark-mode switch (uiMode) still recreates it
-             (the native colours follow the theme); a sign-in open across that switch is then dropped (STATUS.md). -->
+             and a pending social sign-in (NativeSignIn) live in it. Nor a dark-mode switch (uiMode): the app is light
+             only (MspTheme), so nothing changes with it. -->
         <activity
             android:name=".MainActivity"
             android:theme="@style/MspTheme.Starting"
-            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode"
             android:launchMode="singleTask"
             android:windowSoftInputMode="adjustResize"
             android:exported="true">

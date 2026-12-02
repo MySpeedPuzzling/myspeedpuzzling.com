@@ -3,3 +3,20 @@
 "tab.add" = "Přidat";
 "tab.community" = "Komunita";
 "tab.profile" = "Profil";
+/* native-chrome: generated, docs/features/mobile-apps/native-chrome.md */
+"error.offline.title" = "Bez připojení";
+"error.offline.message" = "MySpeedPuzzling teď není dostupné. Zkontrolujte připojení k internetu a zkuste to znovu.";
+"error.timeout.title" = "Trvá to příliš dlouho";
+"error.timeout.message" = "Stránka se nenačetla včas. Zkuste to za chvíli znovu.";
+"error.not_found.title" = "Stránka nenalezena";
+"error.not_found.message" = "Tato stránka neexistuje nebo byla odstraněna.";
+"error.forbidden.title" = "Nedostupné";
+"error.forbidden.message" = "K této stránce nemáte přístup.";
+"error.server.title" = "Něco se pokazilo";
+"error.server.message" = "Náš server měl s touto stránkou problém. Zkuste to za chvíli znovu - už o tom víme.";
+"error.generic.title" = "Stránku se nepodařilo načíst";
+"error.generic.message" = "Zkuste to za chvíli znovu.";
+"error.retry" = "Zkusit znovu";
+"alert.ok" = "OK";
+"alert.cancel" = "Zrušit";
+/* native-chrome end */

@@ -1,11 +1,15 @@
 import HotwireNative
 import UIKit
+import WebKit
 
 @main
 final class AppDelegate: UIResponder, UIApplicationDelegate {
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
         UINavigationBar.appearance().scrollEdgeAppearance = .init()
         UITabBar.appearance().scrollEdgeAppearance = .init()
+        // The brand colour on bar buttons and the selected tab (the app is light only - UIUserInterfaceStyle)
+        UIView.appearance(whenContainedInInstancesOf: [UINavigationBar.self]).tintColor = Brand.primaryUIColor
+        UITabBar.appearance().tintColor = Brand.primaryUIColor
         configureHotwire()
         return true
     }
@@ -36,6 +40,20 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
             return controller
         }
         Hotwire.config.showDoneButtonOnModals = true
+
+        // A friendly, localized error screen with "Try again" (ErrorScreen) instead of Hotwire's English one
+        Hotwire.config.makeCustomErrorView = { error, handler in
+            ErrorScreen(error: error, handler: handler)
+        }
+        // No Safari-style link preview on a long press: an app's links do not peek
+        Hotwire.config.makeCustomWebView = { configuration in
+            let webView = WKWebView(frame: .zero, configuration: configuration)
+            webView.allowsLinkPreview = false
+#if DEBUG
+            webView.isInspectable = true
+#endif
+            return webView
+        }
 
         // Native features the web asks for by name (assets/native_bridge.js); the names go into the user agent, so
         // the site shows e.g. the social sign-in buttons only to a shell that can run them

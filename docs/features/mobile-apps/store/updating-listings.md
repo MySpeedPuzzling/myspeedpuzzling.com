@@ -188,8 +188,9 @@ the checker cannot see a stray name or a price.
 What it never does: build or upload a binary, create an App Store version, set a release type, run precheck or submit
 for review (also pinned in `tools/store-metadata/Deliverfile`), change a Play track, rollout or release notes. The App
 Review details (notes, demo account) go up only when the optional `APP_REVIEW_DEMO_USER` / `APP_REVIEW_DEMO_PASSWORD`
-secrets exist - fastlane would otherwise switch "Sign-in required" off and wipe the demo account typed into App Store
-Connect; without them App Store Connect keeps what is there (type the notes from `notes.txt` by hand).
+secrets exist - without demo credentials fastlane switches "Sign-in required" off on the version (and App Review
+would then not get the demo account); without them App Store Connect keeps what is there (type the notes from
+`notes.txt` by hand).
 
 Always run **dry-run first**, read the diff in the job log (it shows exactly which fields of which locale change), then
 the same inputs with `upload`.
@@ -220,8 +221,10 @@ cd tools/store-metadata && bundle install          # Ruby 3.4 (.ruby-version); f
 ASC_API_KEY_JSON=/tmp/k.json bundle exec ruby app_store.rb promo            # dry run; --write to update
 bundle exec fastlane deliver download_metadata --api_key_path /tmp/k.json --metadata_path /tmp/asc --force true
 python3 diff_listing.py apple /tmp/asc
-bundle exec fastlane deliver --api_key_path /tmp/k.json --metadata_path ../../ios/fastlane/metadata --skip_screenshots true
-rm /tmp/k.json
+# a version upload from a copy without review_information (see above: it would switch "Sign-in required" off)
+rm -rf /tmp/asc-up && cp -R ../../ios/fastlane/metadata /tmp/asc-up && rm -rf /tmp/asc-up/review_information
+bundle exec fastlane deliver --api_key_path /tmp/k.json --metadata_path /tmp/asc-up --skip_screenshots true
+rm -rf /tmp/k.json /tmp/asc-up
 ```
 
 Or paste the texts into App Store Connect / Play Console - the files in the repo stay the source of truth either way.

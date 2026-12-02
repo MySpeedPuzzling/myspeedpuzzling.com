@@ -167,8 +167,8 @@ jobs:
                         --app_identifier com.myspeedpuzzling.app --metadata_path "$RUNNER_TEMP/app-store-now" \
                         --screenshots_path "$RUNNER_TEMP/unused-screenshots" --force true
                     python3 diff_listing.py apple "$RUNNER_TEMP/app-store-now"
-            # The review details: deliver sets "Sign-in required" to false unless it gets a demo account, which would wipe
-            # the one typed into App Store Connect - so review_information goes up only with the optional demo secrets
+            # The review details: deliver sets "Sign-in required" to false unless it gets a demo account (App Review would
+            # then not be asked to sign in) - so review_information goes up only with the optional demo secrets
             -   name: Stage the upload
                 if: inputs.apple_scope == 'version' && inputs.mode == 'upload'
                 env:

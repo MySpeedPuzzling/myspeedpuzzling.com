@@ -36,8 +36,8 @@ Why this order and these rules: [research/D-store-marketing.md](../research/D-st
 - **The first three frames carry the listing.** Search results show the first three portrait screenshots on the App
   Store; on Google Play nearly half of the visitors see only the first two (SplitMetrics 2024, ~3,500 tests). Frames
   1-3 therefore tell the whole story on their own: track (1), progress (2), compare (3). Frame 1's chart is
-  members-only (the time-distribution chart of a puzzle), so frames 1-3 all show membership features next to free
-  ones; the descriptions name them.
+  members-only (the time-distribution chart of a puzzle), so frames 1 and 2 both show a members' chart; the
+  descriptions name them.
 - **Members-only features may appear** (the apps sell the membership by in-app purchase, V1-PLAN WP10). Apple 2.3.2:
   the description must say which featured items need a purchase - every store description has a "Membership"
   section listing them, and `captions.json` marks such frames `"members_only": true`. The frames themselves carry no

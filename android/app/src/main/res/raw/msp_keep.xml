@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Resources the resource shrinker (isShrinkResources) must keep although no code names them: Firebase reads its client
+     config (resValue from google-services.json, app/build.gradle.kts) by name at start-up -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@string/google_app_id,@string/gcm_defaultSenderId,@string/google_api_key,@string/project_id" />

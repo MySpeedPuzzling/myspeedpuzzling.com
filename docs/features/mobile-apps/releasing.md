@@ -77,6 +77,13 @@ falls back to the custom scheme. Check on a phone: `adb shell pm get-app-links c
 **Run**: Actions → *Android* → *Run workflow* → track `internal` (up to 100 testers, minutes) or `alpha` (= closed
 testing) and status `draft` (until the app has been published once - Play refuses `completed` releases of a never-published app; you then roll the draft out in Play Console) or `completed`. Job `release`: signed `bundleRelease` → `r0adkll/upload-google-play`; the bundle is also kept as the workflow artifact `android-release-bundle` (30 days) for a manual upload.
 
+**R8 and the mapping file** (android-quality.md): release builds are minified, shrunk and obfuscated. The bundle carries
+the R8 mapping (`BUNDLE-METADATA/.../proguard.map`), so Play gets it with any upload, also a manual one; the workflow also
+sends it explicitly (`mappingFile`) and keeps it in the `android-release-bundle` artifact. Local build:
+`android/app/build/outputs/mapping/release/mapping.txt` - keep it per versionCode; `retrace` turns a release stack trace
+back into names and lines. The pull-request job builds the R8 release as a sanity check (R8 config, unresolved references); a missing keep rule for
+reflection still builds green and shows only on a device.
+
 **Upload key** (created 2026-12-02): `~/.config/myspeedpuzzling/android-upload.jks` on Jan's Mac, password in the macOS
 Keychain item `myspeedpuzzling-android-upload-keystore`, local build config `android/keystore.properties` (gitignored).
 Back the `.jks` up together with the password (password manager). Losing it is recoverable thanks to Play App Signing

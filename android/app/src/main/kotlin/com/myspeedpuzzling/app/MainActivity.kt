@@ -42,6 +42,7 @@ class MainActivity : HotwireActivity() {
 
         setContentView(R.layout.activity_main)
         findViewById<View>(R.id.root).applyDefaultImeWindowInsets()
+        SideInsets.applyToNavigatorHosts(findViewById(R.id.root))
 
         bottomNavigationController = HotwireBottomNavigationController(
             activity = this,

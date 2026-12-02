@@ -41,6 +41,7 @@ final class DeleteCollectionController extends AbstractController
             'de' => '/de/sammlung-loeschen/{collectionId}',
         ],
         name: 'delete_collection',
+        methods: ['POST'],
     )]
     public function __invoke(#[CurrentUser] UserInterface $user, string $collectionId): Response
     {

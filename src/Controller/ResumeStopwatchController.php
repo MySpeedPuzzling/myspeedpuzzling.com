@@ -8,6 +8,7 @@ use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Exceptions\StopwatchCouldNotBeResumed;
 use SpeedPuzzling\Web\Message\ResumeStopwatch;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Messenger\Exception\HandlerFailedException;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -34,12 +35,20 @@ final class ResumeStopwatchController extends AbstractController
             'de' => '/de/stoppuhr/{stopwatchId}/fortsetzen',
         ],
         name: 'resume_stopwatch',
+        methods: ['GET', 'POST'],
     )]
     public function __invoke(
+        Request $request,
         #[CurrentUser]
         UserInterface $user,
         string $stopwatchId,
     ): Response {
+        if (!$request->isMethod('POST')) {
+            // A GET only shows the stopwatch: an action behind a GET link runs again whenever the link is replayed (Hotwire
+            // Native iOS 1.3.1 #274 re-requests a fast redirect up to three times) - the page acts through POST /api/stopwatch/*
+            return $this->redirectToRoute('stopwatch', ['stopwatchId' => $stopwatchId]);
+        }
+
         try {
             $this->messageBus->dispatch(
                 new ResumeStopwatch(

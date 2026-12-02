@@ -8,6 +8,7 @@ use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Message\ResetStopwatch;
 use SpeedPuzzling\Web\Query\GetStopwatch;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Routing\Attribute\Route;
@@ -34,12 +35,20 @@ final class ResetStopwatchController extends AbstractController
             'de' => '/de/stoppuhr/{stopwatchId}/zuruecksetzen',
         ],
         name: 'reset_stopwatch',
+        methods: ['GET', 'POST'],
     )]
     public function __invoke(
+        Request $request,
         #[CurrentUser]
         UserInterface $user,
         string $stopwatchId,
     ): Response {
+        if (!$request->isMethod('POST')) {
+            // A GET only shows the stopwatch: an action behind a GET link runs again whenever the link is replayed (Hotwire
+            // Native iOS 1.3.1 #274 re-requests a fast redirect up to three times) - the page acts through POST /api/stopwatch/*
+            return $this->redirectToRoute('stopwatch', ['stopwatchId' => $stopwatchId]);
+        }
+
         $stopwatch = $this->getStopwatch->byId($stopwatchId);
 
         $this->messageBus->dispatch(

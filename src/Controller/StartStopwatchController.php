@@ -8,6 +8,7 @@ use SpeedPuzzling\Web\Services\SecretPuzzleAccess;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Message\StartStopwatch;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Routing\Attribute\Route;
@@ -34,12 +35,21 @@ final class StartStopwatchController extends AbstractController
             'de' => '/de/stoppuhr-starten/{puzzleId}',
         ],
         name: 'start_stopwatch',
+        methods: ['GET', 'POST'],
     )]
-    public function __invoke(#[CurrentUser] UserInterface $user, null|string $puzzleId = null): Response
+    public function __invoke(Request $request, #[CurrentUser] UserInterface $user, null|string $puzzleId = null): Response
     {
         // A puzzle a competition keeps secret answers 404 to everybody but its organisers (SecretPuzzleAccess)
         if ($puzzleId !== null) {
             $this->secretPuzzleAccess->assertVisible($puzzleId);
+        }
+
+        if (!$request->isMethod('POST')) {
+            // A GET only shows the stopwatch: an action behind a GET link runs again whenever the link is replayed (Hotwire
+            // Native iOS 1.3.1 #274 re-requests a fast redirect up to three times) - the page acts through POST /api/stopwatch/*
+            return $puzzleId !== null
+                ? $this->redirectToRoute('stopwatch_puzzle', ['puzzleId' => $puzzleId])
+                : $this->redirectToRoute('stopwatch');
         }
 
         $stopwatchId = Uuid::uuid7();

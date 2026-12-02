@@ -175,8 +175,10 @@
         and logged_user.profile.comparisonLineUp.hasOthers() %}
     {# Google Analytics stays off when the edge bot-blocker says this visitor comes from a datacenter / ISP-proxy
        network (`X-Bb-Analytics: off`, set via Traefik forwardAuth authResponseHeaders - the edge strips any copy the
-       client sends). Those exits solve the challenge for a living and were the 2026-11 GA spike (lily.srv D96). #}
-    {% set load_analytics = ga_tracking is not empty and app.request.headers.get('X-Bb-Analytics') != 'off' %}
+       client sends). Those exits solve the challenge for a living and were the 2026-11 GA spike (lily.srv D96).
+       Never inside the native apps: they send nothing to third-party analytics (store privacy labels,
+       docs/features/mobile-apps/store/privacy-answers.md P1) - the server-side activity analytics stay. #}
+    {% set load_analytics = ga_tracking is not empty and app.request.headers.get('X-Bb-Analytics') != 'off' and is_web() %}
     {# A page adds its own class with `{% set page_body_class = '…' %}` at its top (outside blocks) #}
     <body class="lang-{{ app.request.locale }}{{ comparison_launcher ? ' has-comparison-launcher' }}{{ page_body_class|default(null) ? ' ' ~ page_body_class }}"
           data-controller="pwa-lifecycle gallery file-drop-area datepicker global-search toast{% if load_analytics %} analytics{% endif %}"

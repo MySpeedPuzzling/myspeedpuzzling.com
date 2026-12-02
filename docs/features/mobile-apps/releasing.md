@@ -81,7 +81,8 @@ testing) and status `draft` (until the app has been published once - Play refuse
 the R8 mapping (`BUNDLE-METADATA/.../proguard.map`), so Play gets it with any upload, also a manual one; the workflow also
 sends it explicitly (`mappingFile`) and keeps it in the `android-release-bundle` artifact. Local build:
 `android/app/build/outputs/mapping/release/mapping.txt` - keep it per versionCode; `retrace` turns a release stack trace
-back into names and lines. A missing keep rule shows up in the pull-request job, which builds the R8 release too.
+back into names and lines. The pull-request job builds the R8 release as a sanity check (R8 config, unresolved references); a missing keep rule for
+reflection still builds green and shows only on a device.
 
 **Upload key** (created 2026-12-02): `~/.config/myspeedpuzzling/android-upload.jks` on Jan's Mac, password in the macOS
 Keychain item `myspeedpuzzling-android-upload-keystore`, local build config `android/keystore.properties` (gitignored).

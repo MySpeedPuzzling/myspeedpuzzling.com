@@ -14,7 +14,6 @@
     public <init>();
 }
 
-# The widget's 30-minute refresh is persisted by WorkManager under the worker's class name, and Glance remembers the
-# widget class per receiver: an update that renamed them would orphan the scheduled work / the placed widgets
--keepnames class com.myspeedpuzzling.app.widget.CommunityWidgetWorker
+# Glance remembers the widget class per receiver: an update that renamed it would orphan the placed widgets. (The
+# refresh worker's name, which WorkManager persists, is kept by WorkManager's own rule for every ListenableWorker.)
 -keepnames class com.myspeedpuzzling.app.widget.CommunityWidget

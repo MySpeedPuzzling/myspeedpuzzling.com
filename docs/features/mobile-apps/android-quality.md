@@ -21,8 +21,8 @@ renamed.
     reflection, no serialization models), so they need no rule
   - ours: `SourceFile,LineNumberTable` (retraced stack traces); the screens with `@HotwireDestinationDeepLink`
     (`MspWebFragment`, `MspWebBottomSheetFragment`), which Hotwire finds through kotlin-reflect by their annotation;
-    `-keepnames` for `CommunityWidgetWorker` and `CommunityWidget`, whose class names WorkManager and Glance store
-    across app updates
+    `-keepnames` for `CommunityWidget`, whose class name Glance stores across app updates (the refresh worker's name is
+    kept by WorkManager's own rule)
   - `res/raw/msp_keep.xml`: the four Firebase strings (generated from `google-services.json`) that Firebase reads by name
 - Measured on the R8 mapping: 56.7 % of the classes in the dex are renamed. Most of the rest is
   `com.google.android.*` (Material, Firebase, GMS), which Hotwire core's blanket rule keeps whole. Play computes its
@@ -55,8 +55,9 @@ is a recommendation, not a requirement, and nothing in that library is ours to s
 future library that ships symbols. Jan can ignore the note. Uploading the stripped `.so` files by hand as a "symbols" zip
 would hide the note but adds no information.
 
-**CI**: the pull-request job now also runs `bundleRelease assembleRelease` (unsigned, R8, no secrets), so a missing keep rule
-fails there and not first at a Play upload. It checks that the bundle carries the mapping, lists native symbols if there are any, and keeps
+**CI**: the pull-request job now also runs `bundleRelease assembleRelease` (unsigned, R8, no secrets, no
+`google-services.json`) as a build sanity check: R8 configuration errors and unresolved references fail there. A missing keep
+rule for something used by reflection still builds green and breaks only at runtime, so those gaps show only on a device. It checks that the bundle carries the mapping, lists native symbols if there are any, and keeps
 `mapping.txt` in the `android-debug` artifact.
 
 ## 2. "App uses deprecated APIs or parameters for edge-to-edge display" (Android 15+)
@@ -132,6 +133,11 @@ Signed release APK with R8, pointed at production, as a guest (read-only browsin
 - every signed-in flow: sign-in itself, the auth-state tab reset, the add-result form, photo upload, haptics
 - a `system-browser` / `open_externally` link (the guest-reachable ones are competition pages)
 - the `release` job's `mappingFile` step (runs only on a Play upload)
+- Android 9-15 (API 28-35): insets were walked on API 36 only. Older versions take the other branches of
+  `enableEdgeToEdge()` and report the cutout differently
+- landscape side padding on pages that pad with `env(safe-area-inset-left/right)` themselves (`assets/styles/compete.scss`,
+  `assets/styles/online_watch.scss`), inside the now padded host: possible double padding if the WebView still reports
+  side safe-area insets there
 
 These keep their own device checks (V1-PLAN §6). Play Billing, Firebase and the Custom Tabs/Auth Tab code are covered by
 their libraries' own consumer rules and by Hotwire's blanket `com.google.**` keep. A real-phone pass on the first R8 build

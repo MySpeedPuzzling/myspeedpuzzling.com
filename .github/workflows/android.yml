@@ -45,8 +45,9 @@ jobs:
                     java-version: '21'
             -   uses: gradle/actions/setup-gradle@v6
             -   run: ./gradlew --no-daemon assembleDebug testDebugUnitTest lintDebug
-            # The release build runs R8 (minify + resource shrinking): a missing keep rule fails here, not first at the
-            # Play upload. Unsigned - no secrets on pull requests
+            # Build sanity check of the R8 release (minify + resource shrinking): R8 config and unresolved references fail
+            # here. A missing keep rule for reflection still builds green - those gaps only show on a device. Unsigned, no
+            # secrets (and no google-services.json) on pull requests
             -   run: ./gradlew --no-daemon bundleRelease assembleRelease
             # Play reads the R8 mapping from the bundle's metadata (readable crash traces). Native symbol tables are
             # listed too: none today - the only native library (androidx.datastore) ships stripped (android-quality.md)

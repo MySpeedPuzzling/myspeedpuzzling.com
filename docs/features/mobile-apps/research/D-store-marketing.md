@@ -328,6 +328,7 @@ best, compare with others), rankings never lead. What changed in the fields of �
 | Description opening | tracker and timer for speed puzzling | track, see how much faster you get, beat your personal best, compare; then the verifiable claim with its numbers | the first sentence matters most [S4]; Google indexes it [S39] |
 | Description | - | **Membership** section naming the members-only features | Apple 2.3.2: say which featured items need a purchase; the apps sell the membership (V1-PLAN WP10) |
 | Play short description | …solve times, rankings, events… | Speed puzzling tracker & timer: log jigsaw times, see progress, compare, events | track/progress first |
+| Play short description (round 3, Jan 2026-12-02, en-US only so far) | Speed puzzling tracker & timer: log jigsaw times, see progress, compare, events | **Jigsaw puzzle timer & speed puzzling community: track progress, compare, events** | "jigsaw puzzle" is the standard term ("jigsaw" alone is British / the power saw in US English) and the title has no separate "puzzle"; community next to track; keeps "timer", which appears nowhere else in the Play listing; no accolades. Other locales and the App Store subtitle: open |
 
 **"Ultimate puzzling hub" / "Your puzzling home"** (Jan's ideas): neither store bans "ultimate" by name, but Apple's
 product page guidance says to avoid generic subtitle phrases such as "world's best app" [R1] and Play's metadata policy

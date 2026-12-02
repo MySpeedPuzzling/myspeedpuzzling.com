@@ -16,6 +16,10 @@ Why this order and these rules: [research/D-store-marketing.md](../research/D-st
   ranking and accolade claims in screenshots and the feature graphic; Apple bans unverifiable claims in creative
   assets, research D). The "largest" claim lives in the long description and Apple's promotional text only.
 - **The feature graphic headline is final:** "Track your puzzles. Join the community."
+- **Round 3 (Jan, 2026-12-02): community and timer join tracking up front.** The en-US Play short description now
+  leads with "Jigsaw puzzle timer & speed puzzling community". "Jigsaw puzzle" (never "jigsaw" alone) is the term to
+  use; community sits next to tracking, rankings still never lead. Whether the other locales and the App Store subtitle
+  follow is open (research D §14).
 
 ## Rules for every frame
 

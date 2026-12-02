@@ -1,0 +1,91 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\MessageHandler;
+
+use SpeedPuzzling\Web\Events\NotificationCreated;
+use SpeedPuzzling\Web\Query\GetNotifications;
+use SpeedPuzzling\Web\Query\GetPushTargets;
+use SpeedPuzzling\Web\Query\GetUserBlocks;
+use SpeedPuzzling\Web\Repository\PlayerRepository;
+use SpeedPuzzling\Web\Results\PlayerNotification;
+use SpeedPuzzling\Web\Services\Push\PushComposer;
+use SpeedPuzzling\Web\Services\Push\PushFanOut;
+use SpeedPuzzling\Web\Value\PushCategory;
+use Symfony\Component\Messenger\Attribute\AsMessageHandler;
+
+/**
+ * A bell notification's push (docs/features/mobile-apps/push-notifications.md). Most notifications belong to players
+ * without the app: the device lookup comes first and is all they cost.
+ */
+#[AsMessageHandler]
+readonly final class PushOnNotificationCreated
+{
+    public function __construct(
+        private GetPushTargets $getPushTargets,
+        private GetNotifications $getNotifications,
+        private GetUserBlocks $getUserBlocks,
+        private PlayerRepository $playerRepository,
+        private PushComposer $pushComposer,
+        private PushFanOut $pushFanOut,
+    ) {
+    }
+
+    public function __invoke(NotificationCreated $event): void
+    {
+        $playerId = $event->playerId->toString();
+        $deviceIds = $this->getPushTargets->devicesFor($playerId, PushCategory::ofNotificationType($event->type));
+
+        if ($deviceIds === []) {
+            return;
+        }
+
+        $notification = $this->getNotifications->oneForPlayer($playerId, $event->notificationId->toString());
+
+        // Its target is gone already (a withdrawn request, a deleted time), or it was read in the meantime
+        if ($notification === null || $notification->readAt !== null) {
+            return;
+        }
+
+        // The worker has no viewer, so the read model hid nobody: a push never names a player the reader blocks
+        $blocked = $this->getUserBlocks->blockedEitherWay($playerId, self::namedPlayerIds($notification));
+
+        if ($blocked !== []) {
+            return;
+        }
+
+        $message = $this->pushComposer->forNotification(
+            $notification,
+            $event->notificationId->toString(),
+            $this->playerRepository->get($playerId)->locale,
+        );
+
+        if ($message !== null) {
+            $this->pushFanOut->send($playerId, $deviceIds, $message);
+        }
+    }
+
+    /**
+     * Everybody the bell row may name.
+     *
+     * @return list<string>
+     */
+    private static function namedPlayerIds(PlayerNotification $notification): array
+    {
+        $ids = [
+            $notification->targetPlayerId,
+            $notification->fromPlayerId,
+            $notification->toPlayerId,
+            $notification->ownerPlayerId,
+            $notification->ratingOtherPlayerId,
+            $notification->conversationInitiatorId,
+        ];
+
+        foreach ($notification->players ?? [] as $puzzler) {
+            $ids[] = $puzzler->playerId;
+        }
+
+        return array_values(array_unique(array_filter($ids, static fn (null|string $id): bool => $id !== null)));
+    }
+}

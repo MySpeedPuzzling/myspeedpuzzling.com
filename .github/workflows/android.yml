@@ -72,6 +72,18 @@ jobs:
                 env:
                     MSP_UPLOAD_KEYSTORE_BASE64: ${{ secrets.MSP_UPLOAD_KEYSTORE_BASE64 }}
                 run: printf '%s' "$MSP_UPLOAD_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/upload.jks"
+            # Firebase client config for push (docs/features/mobile-apps/push-notifications.md): not in git (public repo),
+            # read by build.gradle.kts - without the secret the bundle builds but offers no push. Not secret by Google's
+            # docs, so no clean-up step
+            -   name: Firebase config
+                env:
+                    GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+                run: |
+                    if [ -n "$GOOGLE_SERVICES_JSON" ]; then
+                        printf '%s' "$GOOGLE_SERVICES_JSON" > app/google-services.json
+                    else
+                        echo "::warning::GOOGLE_SERVICES_JSON is not set - this bundle has no push notifications"
+                    fi
             -   name: Signed bundle
                 env:
                     MSP_UPLOAD_KEYSTORE_PATH: ${{ runner.temp }}/upload.jks

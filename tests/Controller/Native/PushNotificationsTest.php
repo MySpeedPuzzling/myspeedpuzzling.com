@@ -1,0 +1,303 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Tests\Controller\Native;
+
+use Doctrine\DBAL\Connection;
+use SpeedPuzzling\Web\Controller\Native\RegisterPushDeviceController;
+use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\TestingLogin;
+use SpeedPuzzling\Web\Value\PushInstallationCookie;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\BrowserKit\Cookie;
+use Symfony\Component\DomCrawler\Field\ChoiceFormField;
+use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
+
+/**
+ * The website side of push notifications (docs/features/mobile-apps/push-notifications.md): registering a phone, signing
+ * out, the switches page and the "Get notified on this phone" card.
+ */
+final class PushNotificationsTest extends WebTestCase
+{
+    private const string IOS_UA = 'Mozilla/5.0 (iPhone) MySpeedPuzzling iOS/1.1.0; Hotwire Native iOS; Turbo Native iOS; bridge-components: [social-sign-in push]';
+    private const string IOS_UA_WITHOUT_PUSH = 'Mozilla/5.0 (iPhone) MySpeedPuzzling iOS/1.0.0; Hotwire Native iOS; Turbo Native iOS; bridge-components: [social-sign-in]';
+    private const string ANDROID_UA = 'Mozilla/5.0 (Linux; Android 15) MySpeedPuzzling Android/1.1.0; Hotwire Native Android; Turbo Native Android; bridge-components: [social-sign-in push]';
+    private const string BROWSER_UA = 'Mozilla/5.0 (Macintosh) AppleWebKit/605.1.15 Safari/605.1.15';
+
+    private const string IOS_TOKEN = 'a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90';
+    private const string INSTALLATION = '6f1c2a5e-8d3b-4c7a-9e21-0b5d4f3a2c11';
+
+    private function signedInApp(string $userAgent = self::IOS_UA, string $playerId = PlayerFixture::PLAYER_REGULAR): KernelBrowser
+    {
+        $browser = self::createClient();
+        $browser->setServerParameter('HTTP_USER_AGENT', $userAgent);
+        TestingLogin::asPlayer($browser, $playerId);
+
+        return $browser;
+    }
+
+    /**
+     * @param array<string, mixed> $body
+     */
+    private function register(KernelBrowser $browser, array $body, null|string $csrfToken = null): void
+    {
+        $token = $csrfToken ?? self::getContainer()->get(CsrfTokenManagerInterface::class)->getToken(RegisterPushDeviceController::CSRF_TOKEN_ID)->getValue();
+
+        $browser->request('POST', '/native/push/register', server: [
+            'CONTENT_TYPE' => 'application/json',
+            'HTTP_X_CSRF_TOKEN' => $token,
+            'HTTP_ORIGIN' => 'http://localhost',
+        ], content: (string) json_encode($body));
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private static function iosDevice(string $token = self::IOS_TOKEN, string $installation = self::INSTALLATION): array
+    {
+        return [
+            'installationId' => $installation,
+            'token' => $token,
+            'environment' => 'sandbox',
+            'appVersion' => '1.1.0',
+        ];
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    private function devices(): array
+    {
+        return self::getContainer()->get(Connection::class)->fetchAllAssociative(
+            'SELECT player_id, installation_id, platform, token, environment, app_version FROM push_device ORDER BY created_at',
+        );
+    }
+
+    public function testTheAppRegistersThisPhoneForTheSignedInPlayer(): void
+    {
+        $browser = $this->signedInApp();
+        $this->register($browser, self::iosDevice());
+
+        self::assertResponseIsSuccessful();
+        self::assertSame([[
+            'player_id' => PlayerFixture::PLAYER_REGULAR,
+            'installation_id' => self::INSTALLATION,
+            'platform' => 'ios',
+            'token' => self::IOS_TOKEN,
+            'environment' => 'sandbox',
+            'app_version' => '1.1.0',
+        ]], $this->devices());
+
+        $cookie = $browser->getCookieJar()->get(PushInstallationCookie::NAME);
+        self::assertNotNull($cookie);
+        self::assertSame(self::INSTALLATION, $cookie->getValue());
+        self::assertTrue($cookie->isHttpOnly());
+
+        // A rotated token replaces the old one on the same installation - one row per phone
+        $newToken = str_repeat('f', 64);
+        $this->register($browser, self::iosDevice($newToken));
+        self::assertResponseIsSuccessful();
+        self::assertSame([$newToken], array_column($this->devices(), 'token'));
+    }
+
+    public function testAnotherPlayerSigningInOnThePhoneTakesItOver(): void
+    {
+        $browser = $this->signedInApp();
+        $this->register($browser, self::iosDevice());
+
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+        $this->register($browser, self::iosDevice());
+
+        self::assertSame([PlayerFixture::PLAYER_ADMIN], array_column($this->devices(), 'player_id'));
+    }
+
+    public function testATokenThatMovedToAnotherInstallationLeavesItsOldRow(): void
+    {
+        $browser = $this->signedInApp();
+        $this->register($browser, self::iosDevice());
+        // A restored backup: a new installation id, the same device token
+        $this->register($browser, self::iosDevice(installation: '0a1b2c3d-1111-2222-3333-444455556666'));
+
+        self::assertSame(['0a1b2c3d-1111-2222-3333-444455556666'], array_column($this->devices(), 'installation_id'));
+    }
+
+    public function testAndroidRegistersAnFcmToken(): void
+    {
+        $browser = $this->signedInApp(self::ANDROID_UA);
+        $fcmToken = 'dXyZ123:APA91b' . str_repeat('Ab_-', 35);
+        $this->register($browser, ['installationId' => self::INSTALLATION, 'token' => $fcmToken, 'environment' => 'production', 'appVersion' => '1.1.0']);
+
+        self::assertResponseIsSuccessful();
+        self::assertSame(['android'], array_column($this->devices(), 'platform'));
+
+        // FCM has no sandbox
+        $this->register($browser, ['installationId' => self::INSTALLATION, 'token' => $fcmToken, 'environment' => 'sandbox', 'appVersion' => '1.1.0']);
+        self::assertResponseStatusCodeSame(422);
+    }
+
+    public function testRegistrationIsRefusedOutsideTheAppsWithoutCsrfAndForMalformedDevices(): void
+    {
+        $browser = $this->signedInApp(self::BROWSER_UA);
+        $this->register($browser, self::iosDevice());
+        self::assertResponseStatusCodeSame(404);
+
+        $browser->setServerParameter('HTTP_USER_AGENT', self::IOS_UA);
+        $this->register($browser, self::iosDevice(), 'not-a-token');
+        self::assertResponseStatusCodeSame(403);
+
+        // An FCM token from the iOS app, a URL as installation id
+        $this->register($browser, self::iosDevice('not-hex-at-all'));
+        self::assertResponseStatusCodeSame(422);
+        $this->register($browser, self::iosDevice(installation: 'https://example.com/x'));
+        self::assertResponseStatusCodeSame(422);
+
+        self::assertSame([], $this->devices());
+    }
+
+    public function testAGuestCannotRegister(): void
+    {
+        $browser = self::createClient();
+        $browser->setServerParameter('HTTP_USER_AGENT', self::IOS_UA);
+        $this->register($browser, self::iosDevice());
+
+        self::assertNotSame(200, $browser->getResponse()->getStatusCode());
+        self::assertSame([], $this->devices());
+    }
+
+    public function testSigningOutInTheAppStopsThisPhonesPushes(): void
+    {
+        $browser = $this->signedInApp();
+        $this->register($browser, self::iosDevice());
+        self::assertCount(1, $this->devices());
+
+        $browser->request('GET', '/logout');
+
+        self::assertSame([], $this->devices());
+    }
+
+    public function testThePageKnowsWhetherThisPhoneIsRegisteredForThePlayer(): void
+    {
+        $browser = $this->signedInApp();
+        $crawler = $browser->request('GET', '/en/notifications');
+        self::assertSame('false', $crawler->filter('[data-native-push-mode-value="sync"]')->attr('data-native-push-registered-value'));
+
+        $this->register($browser, self::iosDevice());
+        $crawler = $browser->request('GET', '/en/notifications');
+        self::assertSame('true', $crawler->filter('[data-native-push-mode-value="sync"]')->attr('data-native-push-registered-value'));
+
+        // Signed out and in again on the same phone: the row is gone, the page must register again
+        $browser->request('GET', '/logout');
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        $crawler = $browser->request('GET', '/en/notifications');
+        self::assertSame('false', $crawler->filter('[data-native-push-mode-value="sync"]')->attr('data-native-push-registered-value'));
+    }
+
+    public function testSigningOutNeverRemovesAnotherPlayersPhone(): void
+    {
+        $browser = $this->signedInApp();
+        $this->register($browser, self::iosDevice());
+
+        // Another player signs in on this WebView without registering (an old cookie of the first player's installation)
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+        $browser->getCookieJar()->set(new Cookie(PushInstallationCookie::NAME, self::INSTALLATION));
+        $browser->request('GET', '/logout');
+
+        self::assertSame([PlayerFixture::PLAYER_REGULAR], array_column($this->devices(), 'player_id'));
+    }
+
+    public function testTheSwitchesPageSavesTheCategories(): void
+    {
+        $browser = $this->signedInApp();
+        $crawler = $browser->request('GET', '/en/push-notifications');
+
+        self::assertResponseIsSuccessful();
+        // Everything on but the followed players' times
+        self::assertCount(5, $crawler->filter('[data-testid="push-settings-form"] input[type="checkbox"][checked]'));
+        self::assertCount(0, $crawler->filter('#push-category-followed[checked]'));
+        self::assertCount(1, $crawler->filter('[data-testid="push-card"]'));
+
+        $form = $crawler->filter('[data-testid="push-settings-form"]')->form();
+        $marketplace = $form['categories[marketplace]'];
+        $followed = $form['categories[followed]'];
+        self::assertInstanceOf(ChoiceFormField::class, $marketplace);
+        self::assertInstanceOf(ChoiceFormField::class, $followed);
+        $marketplace->untick();
+        $followed->tick();
+        $browser->submit($form);
+
+        self::assertResponseStatusCodeSame(303);
+
+        $categories = self::getContainer()->get(Connection::class)->fetchOne(
+            'SELECT categories FROM push_settings WHERE player_id = :id',
+            ['id' => PlayerFixture::PLAYER_REGULAR],
+        );
+        self::assertIsString($categories);
+        $saved = json_decode($categories, true);
+        self::assertIsArray($saved);
+        ksort($saved);
+        self::assertSame(
+            ['catalogue' => true, 'events' => true, 'followed' => true, 'marketplace' => false, 'messages' => true, 'together' => true],
+            $saved,
+        );
+    }
+
+    public function testThePlayerSeesTheirPhonesAndRemovesOne(): void
+    {
+        $browser = $this->signedInApp();
+        $this->register($browser, self::iosDevice());
+
+        $crawler = $browser->request('GET', '/en/push-notifications');
+        self::assertResponseIsSuccessful();
+        self::assertCount(1, $crawler->filter('[data-testid="push-phone"]'));
+        self::assertStringContainsString('This phone', $crawler->filter('[data-testid="push-phone"]')->text());
+
+        // Somebody else's phone cannot be removed from here
+        $other = self::getContainer()->get(Connection::class)->fetchOne('SELECT id FROM push_device');
+        self::assertIsString($other);
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+        $crawler = $browser->request('GET', '/en/push-notifications');
+        self::assertCount(0, $crawler->filter('[data-testid="push-phone"]'));
+        $browser->request('POST', '/push-notifications/phones/' . $other . '/remove', [
+            '_token' => $crawler->filter('[data-testid="push-settings-form"] input[name="_token"]')->attr('value'),
+        ]);
+        self::assertCount(1, $this->devices());
+
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        $crawler = $browser->request('GET', '/en/push-notifications');
+        $browser->submit($crawler->filter('[data-testid="push-phone"] form')->form());
+        self::assertResponseStatusCodeSame(303);
+        self::assertSame([], $this->devices());
+    }
+
+    public function testTheCardIsOfferedOnlyByAnAppThatCanPush(): void
+    {
+        $browser = $this->signedInApp();
+        $crawler = $browser->request('GET', '/en/notifications');
+        self::assertResponseIsSuccessful();
+        self::assertCount(1, $crawler->filter('[data-testid="push-card"]'));
+        // The layout keeps a rotated token fresh on every page
+        self::assertCount(1, $crawler->filter('[data-controller="native-push"][data-native-push-mode-value="sync"]'));
+
+        $browser->setServerParameter('HTTP_USER_AGENT', self::IOS_UA_WITHOUT_PUSH);
+        $crawler = $browser->request('GET', '/en/notifications');
+        self::assertCount(0, $crawler->filter('[data-controller="native-push"]'));
+
+        $browser->setServerParameter('HTTP_USER_AGENT', self::BROWSER_UA);
+        $crawler = $browser->request('GET', '/en/notifications');
+        self::assertCount(0, $crawler->filter('[data-controller="native-push"]'));
+    }
+
+    public function testEditProfileLinksTheSwitchesInTheAppsOnly(): void
+    {
+        $browser = $this->signedInApp();
+        $crawler = $browser->request('GET', '/en/edit-profile');
+        self::assertResponseIsSuccessful();
+        self::assertCount(1, $crawler->filter('[data-testid="edit-profile-push-link"]'));
+
+        $browser->setServerParameter('HTTP_USER_AGENT', self::BROWSER_UA);
+        $crawler = $browser->request('GET', '/en/edit-profile');
+        self::assertCount(0, $crawler->filter('[data-testid="edit-profile-push-link"]'));
+    }
+}

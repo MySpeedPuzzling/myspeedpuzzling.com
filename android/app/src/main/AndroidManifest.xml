@@ -6,6 +6,8 @@
     <!-- The web barcode scanner (getUserMedia) runs inside the WebView -->
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <!-- Push notifications (docs/features/mobile-apps/push-notifications.md): asked for only from the page, Android 13+ -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <!-- Social sign-in asks which browser opens Custom Tabs and whether it has Auth Tab (NativeSignIn): on Android 11+
          the browser apps are visible to us only through this query -->
@@ -80,6 +82,11 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="com.myspeedpuzzling.app" />
             </intent-filter>
+            <!-- A tap on a push the system showed (FCM click_action, FcmClient on the server): path + tab as extras -->
+            <intent-filter>
+                <action android:name="com.myspeedpuzzling.app.OPEN_PUSH" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
         </activity>
         <!-- The result images the share sheet takes (ShareComponent) -->
         <provider
@@ -91,5 +98,32 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/share_paths" />
         </provider>
+
+        <service
+            android:name=".MspMessagingService"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
+
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_icon"
+            android:resource="@drawable/ic_notification" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="messages" />
+        <!-- No FCM token before the player turns notifications on (the card): Firebase creates none at app start; the
+             push component switches auto-init on when it asks for the token, and deletes the token on an opt-out -->
+        <meta-data
+            android:name="firebase_messaging_auto_init_enabled"
+            android:value="false" />
+        <!-- No Analytics, no automatic data collection: FCM only (docs/features/mobile-apps/push-notifications.md) -->
+        <meta-data
+            android:name="firebase_analytics_collection_deactivated"
+            android:value="true" />
+        <meta-data
+            android:name="google_analytics_adid_collection_enabled"
+            android:value="false" />
     </application>
 </manifest>

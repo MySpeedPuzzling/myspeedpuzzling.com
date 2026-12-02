@@ -2946,6 +2946,7 @@ recap_progress:
         <li>Aplikace se našemu serveru představují jako aplikace MySpeedPuzzling pro iOS nebo Android (v identifikaci prohlížeče, tzv. user agentu), abychom vám mohli zobrazit stránky v podobě pro aplikaci. Tato identifikace se ukládá do stejných serverových logů a bezpečnostního záznamu přihlášení jako identifikace prohlížeče.</li>
         <li>Aplikace neobsahují žádné reklamní, analytické ani sledovací nástroje a Google Analytics se v nich nenačítá. Nepoužívají reklamní identifikátor telefonu a nesledují vás napříč aplikacemi a weby jiných firem.</li>
         <li>Fotoaparát se používá jen ve chvíli, kdy používáte funkci, která ho potřebuje (například skenování čárového kódu), a vaše fotky jen tehdy, když nějakou sami vyberete k nahrání (například fotku složeného puzzle). Nic se neděje na pozadí. Tato oprávnění můžete kdykoli odebrat v nastavení telefonu.</li>
+        <li>Push notifikace jsou vypnuté, dokud si je v aplikaci nezapneš. Pak u tvého účtu uložíme technickou adresu tvého telefonu (push token od Applu nebo Googlu) – jen abychom ti mohli posílat notifikace, které sis vybral/a. Doručuje je služba Apple Push Notification service (iPhone) nebo Google Firebase Cloud Messaging (Android), které k tomu dostanou token a text notifikace a k ničemu jinému je nepoužijí. Token smažeme, když se v aplikaci odhlásíš, smažeš účet nebo aplikaci odinstaluješ. Co ti bude chodit, si vybereš na stránce Push notifikace a kdykoli je můžeš vypnout v nastavení telefonu.</li>
         <li>Předplatné zakoupené v aplikaci se platí a spravuje přes váš účet v App Store nebo Google Play. Platbu zpracovává Apple nebo Google; my dostáváme jen potvrzení o nákupu, nikdy vaše platební údaje.</li>
         <li>Aplikace distribuují Apple (App Store) a Google (Google Play). Při stažení aplikace zpracovávají Apple nebo Google údaje o stažení jako samostatní správci podle svých vlastních zásad: <a href="https://www.apple.com/legal/privacy/" target="_blank" rel="noopener">apple.com/legal/privacy</a> a <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">policies.google.com/privacy</a>. Od nich dostáváme jen souhrnné statistiky (například počet stažení) a – pokud jste s jejich sdílením souhlasili – hlášení o pádech aplikace.</li>
     </ul>
@@ -16687,6 +16688,64 @@ native_app:
         only_if_you: "Pokračuj, jen pokud se právě teď přihlašuješ do aplikace MySpeedPuzzling."
         continue: "Pokračovat"
         cancel: "Zrušit"
+    # Push notifications (docs/features/mobile-apps/push-notifications.md)
+    push:
+        someone: "Skládač"
+        followed_time: "%player% přidal/a čas: %puzzle%"
+        rate_transaction: "Ohodnoť transakci s %player% za %puzzle%"
+        settings_link: "Push notifikace"
+        title:
+            messages: "Zprávy"
+            marketplace: "Tržiště a půjčování"
+            together: "Skládání spolu"
+            events: "Akce a výsledky"
+            catalogue: "Katalog puzzlí"
+            followed: "Skládači, které sleduješ"
+        categories:
+            messages:
+                label: "Zprávy"
+                help: "Nové zprávy a žádosti o konverzaci"
+            marketplace:
+                label: "Tržiště a půjčování"
+                help: "Žádosti o tvoje puzzle, odpovědi na tvoje žádosti, půjčené a vrácené puzzle, hodnocení"
+            together:
+                label: "Skládání spolu"
+                help: "Hledání parťáka, dvojice a týmy, výsledky, které s tebou přidají ostatní"
+            events:
+                label: "Akce a výsledky"
+                help: "Oficiální výsledky, seznamy účastníků akcí a tvoje importy z tabulek"
+            catalogue:
+                label: "Katalog puzzlí"
+                help: "Tvoje navržené změny, nahlášené duplicity a novinky pro moderátory"
+            followed:
+                label: "Skládači, které sleduješ"
+                help: "Každý výsledek, který přidá skládač, kterého sleduješ - může jich být hodně"
+        settings:
+            title: "Push notifikace"
+            intro: "Vyber si, o čem ti má telefon dát vědět. Na stránce Notifikace zůstane všechno tak jako tak."
+            web_note: "Tato nastavení platí pro aplikaci MySpeedPuzzling v tvých telefonech."
+            save: "Uložit"
+            saved: "Nastavení push notifikací je uložené."
+            expired: "Formulář vypršel. Zkus to prosím znovu."
+        card:
+            title: "Upozornění v tomto telefonu"
+            text: "Nové zprávy, odpovědi na tvoje žádosti a tvoje výsledky - přímo do telefonu. Co přesně, si vybereš."
+            enable: "Zapnout upozornění"
+            denied: "Upozornění pro MySpeedPuzzling jsou vypnutá v nastavení telefonu."
+            open_settings: "Otevřít nastavení telefonu"
+            enabled: "Upozornění jsou v tomto telefonu zapnutá."
+            failed: "Upozornění se nepodařilo zapnout. Zkus to prosím znovu."
+            update_app: "Aktualizuj aplikaci MySpeedPuzzling, aby ti chodila upozornění i do tohoto telefonu."
+        phones:
+            title: "Telefony, kterým chodí upozornění"
+            empty: "Zatím ti upozornění nechodí do žádného telefonu."
+            ios: "iPhone"
+            android: "Android"
+            app_version: "aplikace %version%"
+            this_phone: "Tento telefon"
+            last_registered: "Naposledy registrován %date%"
+            remove: "Odebrat"
+            removed: "Telefon je odebraný a upozornění mu už chodit nebudou."
 native_chrome:
     # Native chrome of the apps (docs/features/mobile-apps/native-chrome.md)
     update:

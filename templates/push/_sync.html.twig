@@ -1,0 +1,16 @@
+{#
+    Keeps this phone's push token fresh (docs/features/mobile-apps/push-notifications.md): asks the shell for the
+    permission and the token on every page of a signed-in player and registers a changed token. Shows nothing, never asks
+    for the permission. Only in an app that advertises the `push` bridge component.
+#}
+{#- Included by a tag at the end of a line of base.html.twig: on the web this renders nothing at all (the golden pages
+    stay byte-identical) -#}
+{%- if is_native_app() and logged_user.profile is not null and native_bridge_component('push') %}
+    <div hidden
+         data-controller="native-push"
+         data-native-push-mode-value="sync"
+         data-native-push-register-url-value="{{ path('native_push_register') }}"
+         data-native-push-csrf-token-value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\Native\\RegisterPushDeviceController::CSRF_TOKEN_ID')) }}"
+         data-native-push-player-id-value="{{ logged_user.profile.playerId }}"
+         data-native-push-registered-value="{{ push_device_registered(logged_user.profile.playerId) ? 'true' : 'false' }}"></div>
+{% endif %}

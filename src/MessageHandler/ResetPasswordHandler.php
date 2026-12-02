@@ -9,6 +9,7 @@ use SpeedPuzzling\Web\Exceptions\PasswordResetTokenExpired;
 use SpeedPuzzling\Web\Message\RecordAuthAuditEvent;
 use SpeedPuzzling\Web\Message\ResetPassword;
 use SpeedPuzzling\Web\Repository\ResetPasswordRequestRepository;
+use SpeedPuzzling\Web\Services\Push\PushDeviceRevocation;
 use SpeedPuzzling\Web\Services\AuthAuditRecorder;
 use SpeedPuzzling\Web\Services\ValidatePasswordResetToken;
 use SpeedPuzzling\Web\Value\AuthAuditEventType;
@@ -23,6 +24,7 @@ final readonly class ResetPasswordHandler
         private ResetPasswordRequestRepository $resetPasswordRequestRepository,
         private UserPasswordHasherInterface $passwordHasher,
         private AuthAuditRecorder $authAuditRecorder,
+        private PushDeviceRevocation $pushDeviceRevocation,
     ) {
     }
 
@@ -42,6 +44,9 @@ final readonly class ResetPasswordHandler
 
         // Single use: consume this token and invalidate every other open request for the account
         $this->resetPasswordRequestRepository->removeAllForUserAccount($userAccount);
+
+        // Other phones signed in with the old password stop getting pushes (docs/features/mobile-apps/push-notifications.md)
+        $this->pushDeviceRevocation->forgetAllPhonesOf($userAccount->userId);
 
         $this->authAuditRecorder->record(new RecordAuthAuditEvent(
             eventType: AuthAuditEventType::PasswordResetCompleted,

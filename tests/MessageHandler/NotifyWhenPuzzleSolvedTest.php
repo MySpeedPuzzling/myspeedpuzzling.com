@@ -113,8 +113,9 @@ final class NotifyWhenPuzzleSolvedTest extends KernelTestCase
         // 4 dispatch RecalculateBadgesForPlayer + AwardXpForSolvingTime (async - a savepoint pair each, the
         // doctrine_transaction middleware wraps every dispatch inside the open transaction), 1 inserts the live
         // side-by-side prediction row in the same flush (solving_time_prediction, prediction model v3 - the fit's
-        // parameters ride on the ratio read, no statement of their own)
-        self::assertLessThanOrEqual(45, count($queries), implode("\n", $queries));
+        // parameters ride on the ratio read, no statement of their own), 2 dispatch PushFollowedPlayerTime (async - its
+        // savepoint pair; the push handler asks who of the followers has a phone, never here)
+        self::assertLessThanOrEqual(47, count($queries), implode("\n", $queries));
     }
 
     public function testTeamMemberFollowedTwiceIsNotifiedOnceAndPrivateMembersNotifyNobody(): void

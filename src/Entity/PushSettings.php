@@ -1,0 +1,57 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Entity;
+
+use Doctrine\DBAL\Types\Types;
+use Doctrine\ORM\Mapping\Column;
+use Doctrine\ORM\Mapping\Entity;
+use Doctrine\ORM\Mapping\Id;
+use Doctrine\ORM\Mapping\JoinColumn;
+use Doctrine\ORM\Mapping\OneToOne;
+use JetBrains\PhpStorm\Immutable;
+use SpeedPuzzling\Web\Value\PushCategory;
+
+/**
+ * The player's push switches, one per PushCategory (docs/features/mobile-apps/push-notifications.md). No row = every
+ * category at its default; a row is written the first time the player saves the Push notifications page. Separate from
+ * the e-mail switches on purpose.
+ */
+#[Entity]
+class PushSettings
+{
+    /**
+     * @param array<string, bool> $categories PushCategory value => on; a category missing here is at its default
+     */
+    public function __construct(
+        #[Id]
+        #[OneToOne]
+        #[JoinColumn(nullable: false, onDelete: 'CASCADE')]
+        #[Immutable]
+        public Player $player,
+        #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+        #[Column(type: Types::JSON, options: ['jsonb' => true])]
+        public array $categories = [],
+    ) {
+    }
+
+    public function isEnabled(PushCategory $category): bool
+    {
+        return $this->categories[$category->value] ?? $category->enabledByDefault();
+    }
+
+    /**
+     * @param array<string, bool> $categories
+     */
+    public function change(array $categories): void
+    {
+        $values = [];
+
+        foreach (PushCategory::cases() as $category) {
+            $values[$category->value] = $categories[$category->value] ?? $category->enabledByDefault();
+        }
+
+        $this->categories = $values;
+    }
+}

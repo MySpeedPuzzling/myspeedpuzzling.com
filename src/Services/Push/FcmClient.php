@@ -1,0 +1,226 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Services\Push;
+
+use DateTimeImmutable;
+use Firebase\JWT\JWT;
+use Psr\Clock\ClockInterface;
+use Psr\Log\LoggerInterface;
+use SpeedPuzzling\Web\Value\PushMessage;
+use Symfony\Contracts\Cache\CacheInterface;
+use Symfony\Contracts\Cache\ItemInterface;
+use Symfony\Contracts\HttpClient\Exception\ServerExceptionInterface;
+use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
+use Symfony\Contracts\HttpClient\HttpClientInterface;
+
+/**
+ * Firebase Cloud Messaging HTTP v1 (docs/features/mobile-apps/push-notifications.md): an OAuth2 access token from the
+ * service account (RS256 JWT bearer grant, an hour long, kept for 50 minutes), then one messages:send per device.
+ * Android only - the iOS app talks to APNs directly.
+ */
+final readonly class FcmClient
+{
+    private const string SCOPE = 'https://www.googleapis.com/auth/firebase.messaging';
+
+    public function __construct(
+        private HttpClientInterface $httpClient,
+        private PushCredentials $credentials,
+        private CacheInterface $pushProviderTokenCache,
+        private ClockInterface $clock,
+        private LoggerInterface $logger,
+        // The hosts - other only in the test of what reaches the logs (PushTokensNeverLoggedTest)
+        private string $fcmUrl = 'https://fcm.googleapis.com',
+        private null|string $tokenUrl = null,
+    ) {
+    }
+
+    public function send(string $token, PushMessage $message, DateTimeImmutable $expiresAt, string $deviceId): PushDeliveryResult
+    {
+        $account = $this->credentials->fcmServiceAccount;
+
+        if ($account === null) {
+            return PushDeliveryResult::NotConfigured;
+        }
+
+        $ttl = max(0, $expiresAt->getTimestamp() - $this->clock->now()->getTimestamp());
+
+        try {
+            $accessToken = $this->accessToken($account);
+        } catch (TransportExceptionInterface | ServerExceptionInterface $exception) {
+            $this->logger->info('FCM access token request failed', self::context($deviceId, $token, $exception));
+
+            return PushDeliveryResult::Transient;
+        } catch (\Throwable $exception) {
+            // The service account is refused (revoked key, wrong project) - a person must look
+            $this->logger->warning('FCM access token refused', self::context($deviceId, $token, $exception));
+
+            return PushDeliveryResult::Refused;
+        }
+
+        try {
+            $response = $this->httpClient->request(
+                'POST',
+                $this->fcmUrl . '/v1/projects/' . rawurlencode($account['project_id']) . '/messages:send',
+                [
+                    'timeout' => 10,
+                    'max_duration' => 20,
+                    'auth_bearer' => $accessToken,
+                    'json' => ['message' => self::message($token, $message, $ttl)],
+                ],
+            );
+
+            $status = $response->getStatusCode();
+            $body = $status === 200 ? [] : $response->toArray(false);
+        } catch (TransportExceptionInterface $exception) {
+            $this->logger->info('FCM request failed', self::context($deviceId, $token, $exception));
+
+            return PushDeliveryResult::Transient;
+        } catch (\Throwable $exception) {
+            $this->logger->info('FCM answered something unreadable', self::context($deviceId, $token, $exception));
+
+            return PushDeliveryResult::Transient;
+        }
+
+        if ($status === 200) {
+            return PushDeliveryResult::Delivered;
+        }
+
+        $error = is_array($body['error'] ?? null) ? $body['error'] : [];
+        $errorStatus = is_string($error['status'] ?? null) ? $error['status'] : 'unknown';
+        $errorCode = self::fcmErrorCode($error);
+        $errorMessage = is_string($error['message'] ?? null) ? $error['message'] : '';
+
+        // UNREGISTERED: the app is gone or the token expired. INVALID_ARGUMENT covers a bad message field too, so it
+        // counts only when Google says it is the registration token - a payload bug must never wipe all phones
+        $tokenRefused = $status === 400 && $errorStatus === 'INVALID_ARGUMENT' && stripos($errorMessage, 'registration token') !== false;
+
+        // A bare 404 without UNREGISTERED is a wrong URL or project - never a reason to remove a phone
+        if ($errorCode === 'UNREGISTERED' || $tokenRefused) {
+            $this->logger->info('FCM: dead device token', ['device' => $deviceId, 'status' => $status, 'reason' => $errorCode ?? $errorStatus]);
+
+            return PushDeliveryResult::DeadToken;
+        }
+
+        if ($status === 429 || $status >= 500) {
+            $this->logger->info('FCM busy', ['device' => $deviceId, 'status' => $status, 'reason' => $errorCode ?? $errorStatus]);
+
+            return PushDeliveryResult::Transient;
+        }
+
+        if ($status === 401) {
+            $this->pushProviderTokenCache->delete($this->cacheKey($account['client_email']));
+        }
+
+        $this->logger->warning('FCM refused a push', ['device' => $deviceId, 'status' => $status, 'reason' => $errorCode ?? $errorStatus]);
+
+        return PushDeliveryResult::Refused;
+    }
+
+    /**
+     * A notification message the system shows when the app is in the background, with the tap target as data (the app
+     * reads `path` / `tab` from the tap's intent) and the category's channel.
+     *
+     * @return array<string, mixed>
+     */
+    public static function message(string $token, PushMessage $message, int $ttlSeconds): array
+    {
+        return [
+            'token' => $token,
+            'notification' => [
+                'title' => $message->title,
+                'body' => $message->body,
+            ],
+            'data' => [
+                'path' => $message->path,
+                'tab' => $message->tab(),
+                'category' => $message->category->value,
+                'thread' => $message->threadId,
+            ],
+            'android' => [
+                'priority' => 'high',
+                'ttl' => $ttlSeconds . 's',
+                'collapse_key' => substr($message->threadId, 0, 64),
+                'notification' => [
+                    'channel_id' => $message->category->value,
+                    // A newer push of the same thread replaces the shown one
+                    'tag' => $message->threadId,
+                    'click_action' => 'com.myspeedpuzzling.app.OPEN_PUSH',
+                ],
+            ],
+        ];
+    }
+
+    /**
+     * @param array<mixed> $error
+     */
+    private static function fcmErrorCode(array $error): null|string
+    {
+        $details = is_array($error['details'] ?? null) ? $error['details'] : [];
+
+        foreach ($details as $detail) {
+            if (is_array($detail) && is_string($detail['errorCode'] ?? null)) {
+                return $detail['errorCode'];
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * @param array{project_id: string, client_email: string, private_key: string, token_uri: string} $account
+     */
+    private function accessToken(array $account): string
+    {
+        return $this->pushProviderTokenCache->get($this->cacheKey($account['client_email']), function (ItemInterface $item) use ($account): string {
+            $now = $this->clock->now()->getTimestamp();
+            $assertion = JWT::encode([
+                'iss' => $account['client_email'],
+                'scope' => self::SCOPE,
+                'aud' => $account['token_uri'],
+                'iat' => $now,
+                'exp' => $now + 3600,
+            ], $account['private_key'], 'RS256');
+
+            $answer = $this->httpClient->request('POST', $this->tokenUrl ?? $account['token_uri'], [
+                'timeout' => 10,
+                'body' => [
+                    'grant_type' => 'urn:ietf:params:oauth:grant-type:jwt-bearer',
+                    'assertion' => $assertion,
+                ],
+            ])->toArray();
+
+            $accessToken = $answer['access_token'] ?? null;
+
+            if (!is_string($accessToken) || $accessToken === '') {
+                throw new \RuntimeException('Google answered no access token for the FCM service account');
+            }
+
+            $expiresIn = is_int($answer['expires_in'] ?? null) ? $answer['expires_in'] : 3600;
+            $item->expiresAfter(max(60, min(50 * 60, $expiresIn - 300)));
+
+            return $accessToken;
+        });
+    }
+
+    private function cacheKey(string $clientEmail): string
+    {
+        return 'fcm_token_' . md5($clientEmail);
+    }
+
+    /**
+     * Never the exception object itself: a transport error's message carries the request URL, and an APNs URL ends in
+     * the device token (the token must never reach a log or Sentry)
+     *
+     * @return array<string, string>
+     */
+    private static function context(string $deviceId, string $token, \Throwable $exception): array
+    {
+        return [
+            'device' => $deviceId,
+            'error_class' => $exception::class,
+            'error' => str_replace([$token, rawurlencode($token)], '<token>', $exception->getMessage()),
+        ];
+    }
+}

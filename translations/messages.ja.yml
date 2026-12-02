@@ -2865,6 +2865,7 @@ badges:
         <li>アプリは、ページをアプリ向けに表示できるよう、当サイトのサーバーに対してiOSまたはAndroid向けMySpeedPuzzlingアプリであることを伝えます（ブラウザー識別情報、いわゆるユーザーエージェントの中で）。この識別情報は、ブラウザーのものと同じサーバーログおよびサインインのセキュリティログに記録されます。</li>
         <li>アプリには広告、分析、トラッキングのツールは一切含まれておらず、Googleアナリティクスも読み込まれません。端末の広告IDは使用せず、他社のアプリやウェブサイトをまたいでユーザーを追跡することもありません。</li>
         <li>カメラは、それを必要とする機能（バーコードのスキャンなど）を使っている間だけ使用し、写真はアップロードするためにご自身で選んだときだけ使用します（完成したパズルの写真など）。バックグラウンドでは何も行いません。これらの許可は端末の設定でいつでも取り消せます。</li>
+        <li>プッシュ通知は、アプリでオンにするまでオフのままです。オンにすると、選んだ通知を送るためだけに、お使いのスマートフォンの技術的なアドレス（AppleまたはGoogleのプッシュトークン）をアカウントと一緒に保存します。通知はApple Push Notification service（iPhone）またはGoogle Firebase Cloud Messaging（Android）が配信し、そのためだけにトークンと通知の本文を受け取ります。アプリでサインアウトしたとき、アカウントを削除したとき、またはアプリをアンインストールしたときにトークンは削除されます。受け取る内容は「プッシュ通知」ページで選べ、スマートフォンの設定でいつでもオフにできます。</li>
         <li>アプリ内で購入したサブスクリプションは、App StoreまたはGoogle Playのアカウントで支払い・管理されます。支払いはAppleまたはGoogleが処理し、当サイトが受け取るのは購入の確認のみで、支払い情報を受け取ることはありません。</li>
         <li>アプリはApple（App Store）とGoogle（Google Play）によって配信されます。アプリをダウンロードする際、AppleまたはGoogleはダウンロードに関するデータを独立した管理者として、それぞれのプライバシーポリシーに基づいて処理します：<a href="https://www.apple.com/legal/privacy/" target="_blank" rel="noopener">apple.com/legal/privacy</a>、<a href="https://policies.google.com/privacy" target="_blank" rel="noopener">policies.google.com/privacy</a>。当サイトがこれらから受け取るのは集計された統計（ダウンロード数など）と、共有に同意された場合のアプリのクラッシュレポートのみです。</li>
     </ul>
@@ -16645,6 +16646,64 @@ native_app:
         only_if_you: "いまMySpeedPuzzlingアプリでサインインしている場合のみ、続けてください。"
         continue: "続ける"
         cancel: "キャンセル"
+    # Push notifications (docs/features/mobile-apps/push-notifications.md)
+    push:
+        someone: "パズラー"
+        followed_time: "%player%さんがタイムを追加しました: %puzzle%"
+        rate_transaction: "%puzzle%の取引について%player%さんを評価してください"
+        settings_link: "プッシュ通知"
+        title:
+            messages: "メッセージ"
+            marketplace: "マーケットと貸し借り"
+            together: "一緒にパズル"
+            events: "イベントと結果"
+            catalogue: "パズルカタログ"
+            followed: "フォロー中のパズラー"
+        categories:
+            messages:
+                label: "メッセージ"
+                help: "新しいメッセージと会話リクエスト"
+            marketplace:
+                label: "マーケットと貸し借り"
+                help: "あなたのパズルへのリクエスト、あなたのリクエストへの返答、貸し出し・返却されたパズル、評価"
+            together:
+                label: "一緒にパズル"
+                help: "パートナー探し、ペアとチーム、他の人があなたと一緒に追加した結果"
+            events:
+                label: "イベントと結果"
+                help: "公式結果、イベントの参加者リスト、スプレッドシートのインポート"
+            catalogue:
+                label: "パズルカタログ"
+                help: "あなたの変更提案、重複報告、モデレーター向けのお知らせ"
+            followed:
+                label: "フォロー中のパズラー"
+                help: "フォロー中のパズラーが追加するすべての結果 - 多くなることがあります"
+        settings:
+            title: "プッシュ通知"
+            intro: "スマートフォンに知らせる内容を選んでください。通知ページにはどちらにしてもすべて残ります。"
+            web_note: "これらの設定は、お使いのスマートフォンのMySpeedPuzzlingアプリに適用されます。"
+            save: "保存"
+            saved: "プッシュ通知の設定を保存しました。"
+            expired: "フォームの有効期限が切れました。もう一度お試しください。"
+        card:
+            title: "このスマートフォンで通知を受け取る"
+            text: "新しいメッセージ、リクエストへの返答、あなたの結果をスマートフォンに直接お知らせします。内容は選べます。"
+            enable: "通知をオンにする"
+            denied: "スマートフォンの設定でMySpeedPuzzlingの通知がオフになっています。"
+            open_settings: "スマートフォンの設定を開く"
+            enabled: "このスマートフォンで通知がオンになっています。"
+            failed: "通知をオンにできませんでした。もう一度お試しください。"
+            update_app: "このスマートフォンで通知を受け取るには、MySpeedPuzzlingアプリを更新してください。"
+        phones:
+            title: "通知を受け取るスマートフォン"
+            empty: "まだ通知を受け取っているスマートフォンはありません。"
+            ios: "iPhone"
+            android: "Android"
+            app_version: "アプリ %version%"
+            this_phone: "このスマートフォン"
+            last_registered: "最終登録: %date%"
+            remove: "削除"
+            removed: "スマートフォンを削除しました。今後は通知が届きません。"
 native_chrome:
     # Native chrome of the apps (docs/features/mobile-apps/native-chrome.md)
     update:

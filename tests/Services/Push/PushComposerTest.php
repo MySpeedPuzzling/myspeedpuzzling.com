@@ -1,0 +1,174 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Tests\Services\Push;
+
+use DateTimeImmutable;
+use PHPUnit\Framework\Attributes\DataProvider;
+use SpeedPuzzling\Web\Results\PlayerNotification;
+use SpeedPuzzling\Web\Services\Push\PushComposer;
+use SpeedPuzzling\Web\Value\NotificationType;
+use SpeedPuzzling\Web\Value\PartnerKind;
+use SpeedPuzzling\Web\Value\PushCategory;
+use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+
+/**
+ * Every notification type composes a push in every locale (docs/features/mobile-apps/push-notifications.md): a text that
+ * is no translation key, has no placeholder left and no markup, and a path on our site. The composer runs in the async
+ * worker - a wrong key or route parameter would only show there.
+ */
+final class PushComposerTest extends KernelTestCase
+{
+    private const string ID = '018d0000-0000-7000-8000-0000000000aa';
+
+    /**
+     * @return iterable<string, array{NotificationType, string}>
+     */
+    public static function typesAndLocales(): iterable
+    {
+        foreach (NotificationType::cases() as $type) {
+            foreach (PushComposer::LOCALES as $locale) {
+                yield "{$type->value} {$locale}" => [$type, $locale];
+            }
+        }
+    }
+
+    #[DataProvider('typesAndLocales')]
+    public function testEveryTypeComposesAPushInEveryLocale(NotificationType $type, string $locale): void
+    {
+        self::bootKernel();
+        $composer = self::getContainer()->get(PushComposer::class);
+
+        $message = $composer->forNotification(self::notification($type), self::ID, $locale);
+
+        self::assertNotNull($message);
+        self::assertSame(PushCategory::ofNotificationType($type), $message->category);
+        self::assertStringStartsWith('/', $message->path);
+        self::assertStringStartsNotWith('//', $message->path);
+        self::assertNotSame('', trim($message->title));
+        self::assertNotSame('', trim($message->body));
+
+        foreach ([$message->title, $message->body] as $text) {
+            self::assertDoesNotMatchRegularExpression('/%[a-z_]+%/', $text, 'a placeholder is left');
+            self::assertDoesNotMatchRegularExpression('/<[a-z\/][^>]*>|&[a-z]+;/i', $text, 'markup is left');
+            self::assertDoesNotMatchRegularExpression('/\b[a-z_]+\.[a-z_]+\.[a-z_.]+\b/', $text, 'a translation key is left');
+        }
+    }
+
+    public function testAPrivatePlayerIsNeverNamed(): void
+    {
+        self::bootKernel();
+        $composer = self::getContainer()->get(PushComposer::class);
+        $notification = self::notification(NotificationType::BorrowRequested, targetIsPrivate: true);
+
+        $message = $composer->forNotification($notification, self::ID, 'en');
+
+        self::assertNotNull($message);
+        self::assertStringNotContainsString('Jane Example', $message->body);
+        self::assertStringStartsWith('A puzzler would like to borrow', $message->body);
+    }
+
+    public function testANameWithAnAngleBracketIsKeptWhole(): void
+    {
+        self::bootKernel();
+        $composer = self::getContainer()->get(PushComposer::class);
+        $notification = self::notification(NotificationType::PuzzlingTeamRenamed, teamName: 'Tom <3 puzzles & co');
+
+        $message = $composer->forNotification($notification, self::ID, 'en');
+
+        self::assertNotNull($message);
+        self::assertStringContainsString('“Tom <3 puzzles & co”', $message->body);
+    }
+
+    public function testAChatMessageIsShortenedForTheLockScreen(): void
+    {
+        self::bootKernel();
+        $composer = self::getContainer()->get(PushComposer::class);
+
+        $message = $composer->forChatMessage(self::ID, 'Jane Example', str_repeat('word ', 100), 'cs');
+
+        self::assertSame('Jane Example', $message->title);
+        self::assertLessThanOrEqual(180, mb_strlen($message->body));
+        self::assertStringEndsWith('…', $message->body);
+        self::assertSame('/cs/messages/' . self::ID, $message->path);
+    }
+
+    private static function notification(NotificationType $type, bool $targetIsPrivate = false, string $teamName = 'Speedsters'): PlayerNotification
+    {
+        return new PlayerNotification(
+            notifiedAt: new DateTimeImmutable('2026-10-14 12:00:00'),
+            readAt: null,
+            notificationType: $type,
+            targetPlayerId: self::ID,
+            targetPlayerName: $targetIsPrivate ? null : 'Jane Example',
+            targetPlayerAvatar: null,
+            targetPlayerCountry: null,
+            puzzleId: self::ID,
+            puzzleName: 'Night Sky',
+            manufacturerName: 'Ravensburger',
+            piecesCount: 1000,
+            time: 3600,
+            firstAttempt: true,
+            unboxed: false,
+            puzzleImage: null,
+            puzzleImageRatio: null,
+            teamId: self::ID,
+            players: null,
+            transferId: self::ID,
+            fromPlayerId: self::ID,
+            fromPlayerName: 'Jane Example',
+            toPlayerId: self::ID,
+            toPlayerName: 'John Example',
+            ownerPlayerId: self::ID,
+            ownerPlayerName: 'Jane Example',
+            lendingPuzzleId: self::ID,
+            lendingPuzzleName: 'Night Sky',
+            lendingManufacturerName: 'Ravensburger',
+            lendingPiecesCount: 1000,
+            changeRequestId: self::ID,
+            changeRequestPuzzleId: self::ID,
+            changeRequestPuzzleName: 'Night Sky',
+            mergeRequestId: self::ID,
+            mergeRequestPuzzleId: self::ID,
+            mergeRequestPuzzleName: 'Night Sky',
+            soldSwappedItemId: self::ID,
+            ratingPuzzleName: 'Night Sky',
+            ratingOtherPlayerName: 'Jane Example',
+            ratingOtherPlayerId: self::ID,
+            conversationId: self::ID,
+            conversationInitiatorId: self::ID,
+            conversationInitiatorName: 'Jane Example',
+            conversationIsMarketplace: true,
+            conversationPuzzleName: 'Night Sky',
+            targetPlayerIsPrivate: $targetIsPrivate,
+            teamName: $teamName,
+            guestLinkRequestId: self::ID,
+            guestLinkGuestName: 'Guest Puzzler',
+            roundId: self::ID,
+            roundName: 'Final',
+            roundSlug: 'final',
+            roundCompetitionName: 'Winter Cup',
+            roundCompetitionSlug: 'winter-cup',
+            roundSeriesSlug: null,
+            partnerRequestId: self::ID,
+            partnerRequestKind: PartnerKind::Pair,
+            partnerCompetitionName: 'Winter Cup',
+            partnerCompetitionSlug: 'winter-cup',
+            borrowRequestId: self::ID,
+            borrowItemsTotal: 3,
+            borrowItemsYes: 2,
+            listingRequestId: self::ID,
+            listingItemsTotal: 3,
+            listingItemsYes: 1,
+            importId: self::ID,
+            importFileName: 'times.xlsx',
+            importRowsAdded: 12,
+            importResultsTakenBack: 4,
+            participantLinkCompetitionId: self::ID,
+            participantLinkCompetitionName: 'Winter Cup',
+            participantLinkCompetitionSlug: 'winter-cup',
+            participantLinkParticipantName: 'Jane E.',
+        );
+    }
+}

@@ -1,0 +1,212 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Tests\Services\Push;
+
+use Monolog\Handler\TestHandler;
+use Monolog\Logger;
+use Monolog\LogRecord;
+use PHPUnit\Framework\TestCase;
+use Psr\Clock\ClockInterface;
+use Sentry\Breadcrumb;
+use Sentry\Event;
+use Sentry\ExceptionDataBag;
+use SpeedPuzzling\Web\Message\RegisterPushDevice;
+use SpeedPuzzling\Web\Message\RemovePushDevice;
+use SpeedPuzzling\Web\Services\Push\ApnsClient;
+use SpeedPuzzling\Web\Services\Push\FcmClient;
+use SpeedPuzzling\Web\Services\Push\PushDeliveryResult;
+use SpeedPuzzling\Web\Services\Sentry\GenericObjectSerializer;
+use SpeedPuzzling\Web\Services\Sentry\PushTokenSentryScrubber;
+use SpeedPuzzling\Web\Tests\TestClock;
+use SpeedPuzzling\Web\Tests\TestDouble\PushHttpMock;
+use SpeedPuzzling\Web\Value\PushCategory;
+use SpeedPuzzling\Web\Value\PushEnvironment;
+use SpeedPuzzling\Web\Value\PushMessage;
+use SpeedPuzzling\Web\Value\PushPlatform;
+use Symfony\Component\Cache\Adapter\ArrayAdapter;
+use Symfony\Component\HttpClient\HttpClient;
+use Symfony\Contracts\HttpClient\HttpClientInterface;
+use Symfony\Component\Process\Process;
+
+/**
+ * A phone's push token never reaches a log record or a Sentry event (docs/features/mobile-apps/push-notifications.md).
+ * The clients talk to a real HTTP server (`php -S`, tests/fixtures/push-provider-server.php) through a real Symfony
+ * HttpClient, with a real Monolog logger - the path a production push takes. The first test shows the test can see a
+ * leak: a client with the framework's logger does log the token.
+ */
+final class PushTokensNeverLoggedTest extends TestCase
+{
+    private const string APNS_TOKEN = 'a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f9011223344556677889900aabbccddeeff';
+    private const string FCM_TOKEN = 'dXyZ1234AbCd:APA91bHunTesTTokenForTheLogTestAbcdefghijklmnopqrstuvwxyz0123456789_-ABCDEFGHIJ';
+
+    private static null|Process $server = null;
+    private static string $baseUrl = '';
+
+    public static function setUpBeforeClass(): void
+    {
+        $port = self::freePort();
+        self::$server = new Process([PHP_BINARY, '-S', '127.0.0.1:' . $port, __DIR__ . '/../../fixtures/push-provider-server.php']);
+        self::$server->start();
+        self::$baseUrl = 'http://127.0.0.1:' . $port;
+
+        for ($i = 0; $i < 50; $i++) {
+            $socket = @fsockopen('127.0.0.1', $port);
+
+            if ($socket !== false) {
+                fclose($socket);
+
+                return;
+            }
+
+            usleep(100_000);
+        }
+
+        self::fail('The fake push provider did not start');
+    }
+
+    public static function tearDownAfterClass(): void
+    {
+        self::$server?->stop();
+    }
+
+    public function testAClientWithTheFrameworkLoggerWouldLogTheToken(): void
+    {
+        $handler = new TestHandler();
+        $client = HttpClient::create();
+        self::assertInstanceOf(\Psr\Log\LoggerAwareInterface::class, $client);
+        $client->setLogger(new Logger('http_client', [$handler]));
+
+        $result = $this->apns($client, new Logger('app', [new TestHandler()]))->send(self::APNS_TOKEN, PushEnvironment::Sandbox, self::message(), TestClock::now()->modify('+1 hour'), 'device-1');
+
+        self::assertSame(PushDeliveryResult::DeadToken, $result);
+        self::assertStringContainsString(self::APNS_TOKEN, self::everything($handler), 'the leak this test guards against is not visible here');
+    }
+
+    public function testApnsAsWiredLogsNoToken(): void
+    {
+        $handler = new TestHandler();
+        $logger = new Logger('app', [$handler]);
+
+        $result = $this->apns(self::productionClient(), $logger)->send(self::APNS_TOKEN, PushEnvironment::Sandbox, self::message(), TestClock::now()->modify('+1 hour'), 'device-1');
+
+        self::assertSame(PushDeliveryResult::DeadToken, $result);
+        self::assertNotSame([], $handler->getRecords(), 'a dead token is logged (without the token)');
+        self::assertStringNotContainsString(self::APNS_TOKEN, self::everything($handler));
+    }
+
+    public function testATransportFailureLogsNoToken(): void
+    {
+        $handler = new TestHandler();
+        // Nothing listens there: the exception message carries the URL, which ends in the token
+        $client = new ApnsClient(self::productionClient(), PushHttpMock::credentials(), new ArrayAdapter(), self::clock(), new Logger('app', [$handler]), 'http://127.0.0.1:' . self::freePort(), 'http://127.0.0.1:' . self::freePort());
+
+        $result = $client->send(self::APNS_TOKEN, PushEnvironment::Production, self::message(), TestClock::now()->modify('+1 hour'), 'device-1');
+
+        self::assertSame(PushDeliveryResult::Transient, $result);
+        self::assertNotSame([], $handler->getRecords());
+        self::assertStringNotContainsString(self::APNS_TOKEN, self::everything($handler));
+    }
+
+    public function testFcmAsWiredLogsNoToken(): void
+    {
+        $handler = new TestHandler();
+        $client = new FcmClient(self::productionClient(), PushHttpMock::credentials(), new ArrayAdapter(), self::clock(), new Logger('app', [$handler]), self::$baseUrl, self::$baseUrl . '/token');
+        $result = $client->send(self::FCM_TOKEN, self::message(), TestClock::now()->modify('+1 hour'), 'device-2');
+
+        self::assertSame(PushDeliveryResult::DeadToken, $result);
+        self::assertNotSame([], $handler->getRecords());
+        self::assertStringNotContainsString(self::FCM_TOKEN, self::everything($handler));
+    }
+
+    public function testMessagesCarryingATokenAreSerializedWithoutIt(): void
+    {
+        $serializer = new GenericObjectSerializer();
+
+        $register = (string) json_encode($serializer(new RegisterPushDevice('p', 'i', PushPlatform::Ios, self::APNS_TOKEN, PushEnvironment::Sandbox, '1.1.0')));
+        $remove = (string) json_encode($serializer(new RemovePushDevice('d', self::FCM_TOKEN)));
+
+        self::assertStringNotContainsString(self::APNS_TOKEN, $register);
+        self::assertStringNotContainsString(self::FCM_TOKEN, $remove);
+    }
+
+    public function testSentryEventsAndBreadcrumbsLoseTheToken(): void
+    {
+        $event = Event::createEvent();
+        $event->setRequest([
+            'url' => 'https://myspeedpuzzling.com/native/push/register',
+            'method' => 'POST',
+            'data' => ['installationId' => 'abc-123', 'token' => self::APNS_TOKEN, 'environment' => 'sandbox'],
+        ]);
+        $event->setExceptions([new ExceptionDataBag(new \RuntimeException('An exception occurred while executing a query: ... with params ["' . self::FCM_TOKEN . '"]'))]);
+        $event->setMessage('Push to %s failed', [self::APNS_TOKEN]);
+        $event->setBreadcrumb([
+            new Breadcrumb(Breadcrumb::LEVEL_INFO, Breadcrumb::TYPE_HTTP, 'http_client', 'Request: "POST https://api.push.apple.com/3/device/' . self::APNS_TOKEN . '"', ['url' => 'https://api.push.apple.com/3/device/' . self::APNS_TOKEN]),
+        ]);
+
+        $scrubbed = (new PushTokenSentryScrubber())->scrub($event);
+        $everything = (string) json_encode([
+            $scrubbed->getRequest(),
+            array_map(static fn (ExceptionDataBag $bag): string => $bag->getValue(), $scrubbed->getExceptions()),
+            $scrubbed->getMessage(),
+            $scrubbed->getMessageParams(),
+            array_map(static fn (Breadcrumb $crumb): array => [$crumb->getMessage(), $crumb->getMetadata()], $scrubbed->getBreadcrumbs()),
+        ], JSON_UNESCAPED_SLASHES);
+
+        self::assertStringNotContainsString(self::APNS_TOKEN, $everything);
+        self::assertStringNotContainsString(self::FCM_TOKEN, $everything);
+        // What helps to debug stays
+        self::assertStringContainsString('abc-123', $everything);
+        self::assertStringContainsString('/3/device/' . PushTokenSentryScrubber::WITHHELD, $everything);
+
+        $breadcrumb = PushTokenSentryScrubber::scrubBreadcrumb(new Breadcrumb(Breadcrumb::LEVEL_INFO, Breadcrumb::TYPE_DEFAULT, 'http_client', 'Response: "410 https://api.sandbox.push.apple.com/3/device/' . self::APNS_TOKEN . '"'));
+        self::assertStringNotContainsString(self::APNS_TOKEN, (string) $breadcrumb->getMessage());
+    }
+
+    /**
+     * The client the container builds for APNs and FCM (config/services.php `push.http_client`)
+     */
+    private static function productionClient(): HttpClientInterface
+    {
+        return HttpClient::create(['max_duration' => 20]);
+    }
+
+    private function apns(HttpClientInterface $client, Logger $logger): ApnsClient
+    {
+        return new ApnsClient($client, PushHttpMock::credentials(), new ArrayAdapter(), self::clock(), $logger, self::$baseUrl, self::$baseUrl);
+    }
+
+    private static function message(): PushMessage
+    {
+        return new PushMessage(PushCategory::Messages, 'Messages', 'Hi', '/en/notifications', 'thread-1');
+    }
+
+    private static function clock(): ClockInterface
+    {
+        return new class implements ClockInterface {
+            public function now(): \DateTimeImmutable
+            {
+                return TestClock::now();
+            }
+        };
+    }
+
+    private static function everything(TestHandler $handler): string
+    {
+        return implode("\n", array_map(
+            static fn (LogRecord $record): string => $record->message . ' ' . json_encode($record->context, JSON_UNESCAPED_SLASHES | JSON_PARTIAL_OUTPUT_ON_ERROR) . ' ' . json_encode($record->extra, JSON_UNESCAPED_SLASHES | JSON_PARTIAL_OUTPUT_ON_ERROR),
+            $handler->getRecords(),
+        ));
+    }
+
+    private static function freePort(): int
+    {
+        $socket = stream_socket_server('tcp://127.0.0.1:0');
+        self::assertNotFalse($socket);
+        $name = (string) stream_socket_get_name($socket, false);
+        fclose($socket);
+
+        return (int) substr($name, (int) strrpos($name, ':') + 1);
+    }
+}

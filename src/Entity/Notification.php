@@ -13,11 +13,14 @@ use Doctrine\ORM\Mapping\ManyToOne;
 use JetBrains\PhpStorm\Immutable;
 use Ramsey\Uuid\Doctrine\UuidType;
 use Ramsey\Uuid\UuidInterface;
+use SpeedPuzzling\Web\Events\NotificationCreated;
 use SpeedPuzzling\Web\Value\NotificationType;
 
 #[Entity]
-class Notification
+class Notification implements EntityWithEvents
 {
+    use HasEvents;
+
     #[Column(nullable: true)]
     public null|DateTimeImmutable $readAt = null;
 
@@ -121,5 +124,7 @@ class Notification
         #[Immutable]
         public null|CompetitionParticipant $targetCompetitionParticipant = null,
     ) {
+        // The phone's push (docs/features/mobile-apps/push-notifications.md) - after the flush, asynchronously
+        $this->recordThat(new NotificationCreated($this->id, $this->player->id, $this->type));
     }
 }

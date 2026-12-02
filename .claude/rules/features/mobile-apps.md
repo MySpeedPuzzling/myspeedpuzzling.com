@@ -26,6 +26,22 @@ paths:
   - "assets/styles/_native-app.scss"
   - "src/EventSubscriber/NativeAppMinimumVersionSubscriber.php"
   - "src/Services/Sentry/NativeAppSentryTagger.php"
+  - "src/Services/Push/**"
+  - "src/Value/Push*"
+  - "src/**/*PushDevice*"
+  - "src/**/*PushSettings*"
+  - "src/**/*DeliverPush*"
+  - "src/**/PushOn*"
+  - "src/**/PushFollowedPlayerTime*"
+  - "src/Query/GetPushTargets.php"
+  - "src/Twig/PushTwigExtension.php"
+  - "src/Services/Sentry/PushTokenSentryScrubber.php"
+  - "src/Controller/RemovePushDeviceController.php"
+  - "src/**/RemoveOwnPushDevice*"
+  - "src/Controller/PushNotificationSettingsController.php"
+  - "templates/push/**"
+  - "tests/**/PushNotifications*"
+  - "tests/Services/Push/**"
 ---
 
 # Native apps (iOS + Android, Hotwire Native)
@@ -124,3 +140,22 @@ progress: `STATUS.md` there.
   the web keeps the texts in force;
   "Report" on profiles, result comments and listings (`docs/features/content-reports.md`). `ContactControllerTest`
   pins them with both app user agents.
+- **Push notifications** (`docs/features/mobile-apps/push-notifications.md`, WP20): every bell `Notification`
+  (`NotificationCreated` event, recorded by the entity) and every chat message of an accepted conversation, plus the
+  followed players' times (bulk SQL → `PushFollowedPlayerTime` from `NotifyWhenPuzzleSolved`, off by default). Texts =
+  the bell row's keys via `GetNotifications::oneForPlayer()` + `PushComposer` (exhaustive `match`: a new
+  `NotificationType` needs a text/path there and a category in `PushCategory::ofNotificationType()`); a push never
+  names a player blocked either way. Device lookup first, then category (`PushSettings`, page
+  `push_notification_settings`), then the burst limit `push_per_player` (`PushFanOut`), one async `DeliverPush` per
+  device (`HandledOutsideTransaction`, APNs via ES256 JWT / FCM v1 via service-account token, both through Symfony
+  HttpClient, no SDK; retried by the transport, dropped after an hour; dead token → `RemovePushDevice`). **Never a
+  token in a log or Sentry**: the clients use `push.http_client` (no framework logger - the APNs URL ends in the
+  token), scrub exception messages, `GenericObjectSerializer` redacts the messages' `token`,
+  `PushTokenSentryScrubber` runs in `before_send` and `before_breadcrumb` - guarded by `PushTokensNeverLoggedTest`. A new
+  password removes all the player's phones (`PushDeviceRevocation`); the Push notifications page lists them with Remove. Devices: `POST /native/push/register` (bridge component `push`,
+  stateless CSRF `push_device`, HttpOnly `msp_push_installation` cookie) - sign-out removes that installation
+  (`PushDeviceSignOutSubscriber`), account deletion by the FK. Secrets `APNS_PRIVATE_KEY`, `FCM_SERVICE_ACCOUNT_JSON`
+  (empty = that platform does not push). Only an error naming the token removes a device (never a wrong topic or a
+  bad message field). The page re-registers whenever the server does not know this installation for the player
+  (`push_device_registered()`). Tests: `PushNotificationsTest`, `PushNotificationsHandlersTest` (`PushHttpMock`),
+  `PushComposerTest` (every type × 6 locales).

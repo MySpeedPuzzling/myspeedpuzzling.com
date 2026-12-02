@@ -9,6 +9,7 @@ use SpeedPuzzling\Web\Exceptions\UserAccountNotFound;
 use SpeedPuzzling\Web\Message\ChangeAccountPassword;
 use SpeedPuzzling\Web\Message\RecordAuthAuditEvent;
 use SpeedPuzzling\Web\Repository\ResetPasswordRequestRepository;
+use SpeedPuzzling\Web\Services\Push\PushDeviceRevocation;
 use SpeedPuzzling\Web\Repository\UserAccountRepository;
 use SpeedPuzzling\Web\Services\AuthAuditRecorder;
 use SpeedPuzzling\Web\Value\AuthAuditEventType;
@@ -32,6 +33,7 @@ final readonly class ChangeAccountPasswordHandler
         private ResetPasswordRequestRepository $resetPasswordRequestRepository,
         private UserPasswordHasherInterface $passwordHasher,
         private AuthAuditRecorder $authAuditRecorder,
+        private PushDeviceRevocation $pushDeviceRevocation,
     ) {
     }
 
@@ -65,6 +67,9 @@ final readonly class ChangeAccountPasswordHandler
         // Whatever was outstanding for the old password dies with it: reset requests
         // explicitly, sign-in links implicitly (their signature covers the password)
         $this->resetPasswordRequestRepository->removeAllForUserAccount($userAccount);
+
+        // Other phones signed in with the old password stop getting pushes (docs/features/mobile-apps/push-notifications.md)
+        $this->pushDeviceRevocation->forgetAllPhonesOf($userAccount->userId);
 
         $this->authAuditRecorder->record(new RecordAuthAuditEvent(
             eventType: AuthAuditEventType::PasswordChanged,

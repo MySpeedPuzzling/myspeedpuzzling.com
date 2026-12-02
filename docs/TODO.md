@@ -67,6 +67,11 @@ trial and the one-time offer modal at once. Watch for trial abuse for a month:
 - [ ] Social sign-in on a device (STATUS.md): one real provider round trip incl. the confirmation page's POST → 303 →
       custom scheme hop (iOS ASWebAuthenticationSession, Android Auth Tab + Custom Tab fallback); the claimed https
       callback (WP16) as the proper fix of the client-impersonation risk
+- [ ] Push notifications (`docs/features/mobile-apps/push-notifications.md`): the offer "after the first saved time"
+      (today: notifications page + Push notifications page); app icon badge count; team chat of competitions and
+      comments have no notification type yet; a dedicated `push` queue if pushes ever wait behind e-mails on `async`;
+      a "sign out everywhere" (when it comes) must call `PushDeviceRevocation`; after #525 merges, push taps go through
+      its tab-settle router (PR #521 body "Merge notes")
 
 ## Artists (`docs/features/artists/README.md`, P1 2026-12-01)
 

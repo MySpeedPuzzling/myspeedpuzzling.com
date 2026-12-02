@@ -10,5 +10,9 @@
 		<string>applinks:$(MSP_LINK_HOST)$(MSP_ASSOCIATED_DOMAINS_MODE)</string>
 		<string>webcredentials:$(MSP_LINK_HOST)$(MSP_ASSOCIATED_DOMAINS_MODE)</string>
 	</array>
+	<!-- Push notifications (docs/features/mobile-apps/push-notifications.md): development for Debug, production for
+	     Release - MSP_APS_ENVIRONMENT in project.yml -->
+	<key>aps-environment</key>
+	<string>$(MSP_APS_ENVIRONMENT)</string>
 </dict>
 </plist>

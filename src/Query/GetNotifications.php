@@ -87,6 +87,24 @@ SQL;
      */
     public function forPlayer(string $playerId, int $limit, int $offset = 0): array
     {
+        return $this->page($playerId, $limit, $offset, null);
+    }
+
+    /**
+     * One notification of the player, as its bell row shows it - for its push (docs/features/mobile-apps/push-notifications.md).
+     * Null when a branch drops it (its target vanished). Run without a viewer (the async worker), nobody is unmasked:
+     * private players come back without a name.
+     */
+    public function oneForPlayer(string $playerId, string $notificationId): null|PlayerNotification
+    {
+        return $this->page($playerId, 1, 0, $notificationId)[0] ?? null;
+    }
+
+    /**
+     * @return array<PlayerNotification>
+     */
+    private function page(string $playerId, int $limit, int $offset, null|string $notificationId): array
+    {
         // Lending and rating notifications are left alone: bilateral history stays readable
         // A private solver stays masked for a reader who is not on their allow list. The editor of a
         // shared time is named to the group on purpose (docs/features/group-time-editing.md)
@@ -98,6 +116,7 @@ SQL;
         $actorIsPrivate = $this->privateProfileAccess->sqlIsPrivate('actor');
 
         $notHidden = $this->notHidden();
+        $onlyOne = $notificationId !== null ? 'AND notification.id = :notificationId' : '';
 
         // The page is picked from the reader's notifications alone, then only its rows are joined: a branch never reads
         // the reader's whole history (up to 22k rows), and the planner never starts a branch from another index of the
@@ -107,6 +126,7 @@ WITH page AS MATERIALIZED (
     SELECT *
     FROM notification
     WHERE notification.player_id = :playerId
+        {$onlyOne}
         {$notHidden}
     ORDER BY notification.notified_at DESC, notification.id DESC
     LIMIT :limit
@@ -2089,13 +2109,19 @@ SELECT * FROM (
 ORDER BY notified_at DESC, notification_id DESC
 SQL;
 
+        $parameters = [
+            'playerId' => $playerId,
+            'limit' => $limit,
+            'offset' => $offset,
+            'now' => $this->clock->now()->format('Y-m-d H:i:s'),
+        ];
+
+        if ($notificationId !== null) {
+            $parameters['notificationId'] = $notificationId;
+        }
+
         $data = $this->database
-            ->executeQuery($query, [
-                'playerId' => $playerId,
-                'limit' => $limit,
-                'offset' => $offset,
-                'now' => $this->clock->now()->format('Y-m-d H:i:s'),
-            ])
+            ->executeQuery($query, $parameters)
             ->fetchAllAssociative();
 
         return array_map(static function (array $row): PlayerNotification {

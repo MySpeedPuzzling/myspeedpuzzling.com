@@ -103,6 +103,9 @@ return App::config([
                 // A competitor's "propose my time" / "Undo" (competition toolkit P1, TimeProposalApi): sent as the X-CSRF-Token
                 // header from the competitor page, which stays open for a whole round and resends from its outbox
                 'time_proposal',
+                // Registering the app's push token (RegisterPushDeviceController, X-CSRF-Token header): the layout of every
+                // page a signed-in player opens in the app re-checks the token - a session-backed one would write the session
+                'push_device',
             ],
         ],
     ],

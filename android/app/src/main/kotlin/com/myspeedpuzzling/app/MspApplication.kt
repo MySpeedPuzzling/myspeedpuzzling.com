@@ -35,6 +35,11 @@ class MspApplication : Application() {
             BridgeComponentFactory("share", ::ShareComponent),
             BridgeComponentFactory("haptic", ::HapticComponent),
         )
+        // Push notifications only with a Firebase config in the build (google-services.json) - else no push is offered
+        if (PushNotifications.isAvailable(this)) {
+            components += BridgeComponentFactory("push", ::PushComponent)
+            PushNotifications.createChannels(this)
+        }
 
         // Downloads, print sheets and Turbo-less pages go to the system browser (SystemBrowser.kt); the rest as Hotwire
         // does by default

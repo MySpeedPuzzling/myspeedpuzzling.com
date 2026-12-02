@@ -3476,6 +3476,7 @@ privacy_policy:
             <li>The apps identify themselves to our server as the MySpeedPuzzling app for iOS or Android (in the browser identification, the so-called user agent), so we can show you the app version of the pages. This identification ends up in the same server logs and sign-in security log as a browser's.</li>
             <li>The apps contain no advertising, analytics or tracking tools, and Google Analytics is not loaded in them. They do not use your phone's advertising identifier and do not track you across other companies' apps or websites.</li>
             <li>The camera is used only while you use a feature that needs it (such as scanning a barcode), and your photos only when you choose one to upload (for example a photo of a finished puzzle). Nothing happens in the background. You can withdraw these permissions at any time in your phone's settings.</li>
+            <li>Push notifications are off until you turn them on in the app. Then we store a technical address of your phone (a push token from Apple or Google) with your account – only to send you the notifications you chose. They are delivered by Apple Push Notification service (iPhone) or Google Firebase Cloud Messaging (Android), which receive the token and the text of the notification for that purpose only. The token is deleted when you sign out in the app, delete your account or uninstall the app. You choose what you get on the Push notifications page and can turn them off at any time in your phone's settings.</li>
             <li>Subscriptions bought in the app are paid through, and managed in, your App Store or Google Play account. Apple or Google handle the payment; we only receive a confirmation of the purchase, never your payment details.</li>
             <li>The apps are distributed by Apple (App Store) and Google (Google Play). When you download the app, Apple or Google process data about the download as independent controllers, under their own privacy policies: <a href="https://www.apple.com/legal/privacy/" target="_blank" rel="noopener">apple.com/legal/privacy</a> and <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">policies.google.com/privacy</a>. We only receive summary statistics from them (such as the number of downloads) and – if you agreed to share them – crash reports of the app.</li>
         </ul>
@@ -16944,6 +16945,64 @@ native_app:
         only_if_you: "Continue only if you are signing in to the MySpeedPuzzling app right now."
         continue: "Continue"
         cancel: "Cancel"
+    # Push notifications (docs/features/mobile-apps/push-notifications.md)
+    push:
+        someone: "A puzzler"
+        followed_time: "%player% added a time: %puzzle%"
+        rate_transaction: "Rate your transaction with %player% for %puzzle%"
+        settings_link: "Push notifications"
+        title:
+            messages: "Messages"
+            marketplace: "Marketplace and lending"
+            together: "Puzzling together"
+            events: "Events and results"
+            catalogue: "Puzzle catalogue"
+            followed: "Puzzlers you follow"
+        categories:
+            messages:
+                label: "Messages"
+                help: "New messages and conversation requests"
+            marketplace:
+                label: "Marketplace and lending"
+                help: "Requests for your puzzles, answers to yours, lent and returned puzzles, ratings"
+            together:
+                label: "Puzzling together"
+                help: "Partner finder, pairs and teams, results others add with you"
+            events:
+                label: "Events and results"
+                help: "Official results, event participant lists and your spreadsheet imports"
+            catalogue:
+                label: "Puzzle catalogue"
+                help: "Your suggested changes, duplicate reports and moderator news"
+            followed:
+                label: "Puzzlers you follow"
+                help: "Every result a puzzler you follow adds - this can be a lot"
+        settings:
+            title: "Push notifications"
+            intro: "Choose what your phone tells you about. Everything stays on the Notifications page either way."
+            web_note: "These switches are for the MySpeedPuzzling app on your phones."
+            save: "Save"
+            saved: "Your push notification settings are saved."
+            expired: "The form expired. Please try again."
+        card:
+            title: "Get notified on this phone"
+            text: "New messages, answers to your requests and your results - right on your phone. You choose what."
+            enable: "Turn on notifications"
+            denied: "Notifications for MySpeedPuzzling are turned off in your phone settings."
+            open_settings: "Open phone settings"
+            enabled: "Notifications are on for this phone."
+            failed: "Notifications could not be turned on. Please try again."
+            update_app: "Update the MySpeedPuzzling app to get notifications on this phone."
+        phones:
+            title: "Phones receiving notifications"
+            empty: "No phone receives your notifications yet."
+            ios: "iPhone"
+            android: "Android"
+            app_version: "app %version%"
+            this_phone: "This phone"
+            last_registered: "Last registered %date%"
+            remove: "Remove"
+            removed: "The phone was removed and gets no more notifications."
 native_chrome:
     # Native chrome of the apps (docs/features/mobile-apps/native-chrome.md)
     update:

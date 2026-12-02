@@ -1,0 +1,308 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Services\Push;
+
+use SpeedPuzzling\Web\Results\PlayerNotification;
+use SpeedPuzzling\Web\Services\PartnerFinder\PartnerFinderUrls;
+use SpeedPuzzling\Web\Value\NotificationType;
+use SpeedPuzzling\Web\Value\PushCategory;
+use SpeedPuzzling\Web\Value\PushMessage;
+use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
+use Symfony\Component\Translation\LocaleSwitcher;
+use Symfony\Contracts\Translation\TranslatorInterface;
+
+/**
+ * The text and tap target of a push - what the notification's bell row says (templates/notifications/_rows.html.twig:
+ * the same translation keys, plain names instead of links) and the page its row links to, in the reader's language
+ * (docs/features/mobile-apps/push-notifications.md).
+ *
+ * Runs in the async worker, without a viewer: a private player comes back from the read model without a name and is
+ * called "a puzzler" here, whoever reads it.
+ */
+final readonly class PushComposer
+{
+    public const array LOCALES = ['en', 'cs', 'de', 'es', 'fr', 'ja'];
+
+    // What fits a lock screen; the page has the rest
+    private const int BODY_MAX_LENGTH = 180;
+
+    public function __construct(
+        private TranslatorInterface $translator,
+        private UrlGeneratorInterface $urlGenerator,
+        private LocaleSwitcher $localeSwitcher,
+        private PartnerFinderUrls $partnerFinderUrls,
+    ) {
+    }
+
+    public function forNotification(PlayerNotification $notification, string $notificationId, null|string $locale): null|PushMessage
+    {
+        $type = $notification->notificationType;
+
+        if ($type === null) {
+            return null;
+        }
+
+        return $this->localeSwitcher->runWithLocale(
+            self::locale($locale),
+            fn (): PushMessage => $this->compose($type, $notification, $notificationId),
+        );
+    }
+
+    public function forChatMessage(string $conversationId, null|string $senderName, string $content, null|string $locale): PushMessage
+    {
+        return $this->localeSwitcher->runWithLocale(self::locale($locale), fn (): PushMessage => new PushMessage(
+            category: PushCategory::Messages,
+            title: $senderName ?? $this->someone(),
+            body: self::shorten($content),
+            path: $this->path('conversation_detail', ['conversationId' => $conversationId]),
+            threadId: 'conversation-' . $conversationId,
+        ));
+    }
+
+    public function forFollowedTime(null|string $playerName, string $puzzleName, null|string $locale): PushMessage
+    {
+        return $this->localeSwitcher->runWithLocale(self::locale($locale), fn (): PushMessage => new PushMessage(
+            category: PushCategory::Followed,
+            title: $this->trans('native_app.push.title.followed'),
+            body: self::shorten($this->trans('native_app.push.followed_time', ['%player%' => $playerName ?? $this->someone(), '%puzzle%' => $puzzleName])),
+            path: $this->path('notifications'),
+            // One slot on the lock screen for all of them - a busy evening of followed players is one push, replaced
+            threadId: 'followed-times',
+        ));
+    }
+
+    private function compose(NotificationType $type, PlayerNotification $n, string $notificationId): PushMessage
+    {
+        $actor = $n->targetPlayerIsPrivate ? $this->someone() : ($n->targetPlayerName ?? $this->someone());
+        $notifications = $this->path('notifications');
+
+        [$body, $path] = match ($type) {
+            NotificationType::SubscribedPlayerAddedTime => [
+                $this->trans('native_app.push.followed_time', ['%player%' => $actor, '%puzzle%' => $n->puzzleName ?? '']),
+                $notifications,
+            ],
+            NotificationType::GroupSolvingTimeEdited => [
+                $actor . ' ' . $this->trans('notifications.group_time_edited') . ' ' . ($n->puzzleName ?? ''),
+                $n->puzzleId !== null ? $this->path('puzzle_detail', ['puzzleId' => $n->puzzleId]) : $notifications,
+            ],
+            NotificationType::PuzzleLentToYou,
+            NotificationType::PuzzleBorrowedFromYou,
+            NotificationType::PuzzleReturnedToYou,
+            NotificationType::PuzzleTakenBack,
+            NotificationType::PuzzlePassedToYou,
+            NotificationType::PuzzlePassedFromYou,
+            NotificationType::YourPuzzleWasPassed => [
+                $this->lendingText($type, $n) . ' - ' . trim(($n->lendingManufacturerName ?? '') . ' ' . ($n->lendingPuzzleName ?? '')),
+                $n->lendingPuzzleId !== null ? $this->path('puzzle_detail', ['puzzleId' => $n->lendingPuzzleId]) : $notifications,
+            ],
+            NotificationType::PuzzleChangeRequestApproved,
+            NotificationType::PuzzleChangeRequestRejected => [
+                $this->trans($type === NotificationType::PuzzleChangeRequestApproved ? 'notifications.puzzle_report.change_approved' : 'notifications.puzzle_report.change_rejected')
+                    . ' - ' . ($n->changeRequestPuzzleName ?? ''),
+                $n->changeRequestPuzzleId !== null ? $this->path('puzzle_detail', ['puzzleId' => $n->changeRequestPuzzleId]) : $notifications,
+            ],
+            NotificationType::PuzzleMergeRequestApproved,
+            NotificationType::PuzzleMergeRequestRejected => [
+                $this->trans($type === NotificationType::PuzzleMergeRequestApproved ? 'notifications.puzzle_report.merge_approved' : 'notifications.puzzle_report.merge_rejected')
+                    . ' - ' . ($n->mergeRequestPuzzleName ?? ''),
+                $n->mergeRequestPuzzleId !== null ? $this->path('puzzle_detail', ['puzzleId' => $n->mergeRequestPuzzleId]) : $notifications,
+            ],
+            NotificationType::RateYourTransaction => [
+                $this->trans('native_app.push.rate_transaction', [
+                    '%player%' => $n->ratingOtherPlayerName ?? $this->someone(),
+                    '%puzzle%' => $n->ratingPuzzleName ?? '',
+                ]),
+                $n->soldSwappedItemId !== null ? $this->path('rate_transaction', ['soldSwappedItemId' => $n->soldSwappedItemId]) : $notifications,
+            ],
+            NotificationType::NewConversationRequest => [
+                $n->conversationIsMarketplace === true && $n->conversationPuzzleName !== null
+                    ? $this->trans('notifications.conversation_request.marketplace', ['%player%' => $n->conversationInitiatorName ?? $this->someone(), '%puzzle%' => $n->conversationPuzzleName])
+                    : $this->trans('notifications.conversation_request.general', ['%player%' => $n->conversationInitiatorName ?? $this->someone()]),
+                $n->conversationId !== null ? $this->path('conversation_detail', ['conversationId' => $n->conversationId]) : $notifications,
+            ],
+            NotificationType::ModeratorRoleGranted => [$this->trans('notifications.moderator_role.granted'), $notifications],
+            NotificationType::ModeratorRoleRevoked => [$this->trans('notifications.moderator_role.revoked'), $notifications],
+            NotificationType::ModeratorInvitationReceived => [$this->trans('notifications.moderator_role.invited'), $this->path('moderator_guide')],
+            NotificationType::PuzzlingTeamRenamed => [
+                $n->teamName !== null
+                    ? $this->trans('notifications.puzzling_team.renamed', ['%player%' => $actor, '%name%' => $n->teamName])
+                    : $this->trans('notifications.puzzling_team.name_removed', ['%player%' => $actor]),
+                $n->teamId !== null ? $this->path('puzzling_team_detail', ['teamId' => $n->teamId]) : $notifications,
+            ],
+            NotificationType::GuestLinkRequested => [
+                $this->trans('notifications.guest_link.requested', ['%player%' => $actor, '%guest%' => $n->guestLinkGuestName ?? '']),
+                $n->guestLinkRequestId !== null ? $this->path('pairs_and_teams_guest_link', ['requestId' => $n->guestLinkRequestId]) : $notifications,
+            ],
+            NotificationType::GuestLinkAccepted => [
+                $this->trans('notifications.guest_link.accepted', ['%player%' => $actor, '%guest%' => $n->guestLinkGuestName ?? '']),
+                $this->path('pairs_and_teams'),
+            ],
+            NotificationType::OfficialResultPublished => [
+                $this->trans('official_results.notification.published', ['%round%' => $n->roundName ?? '', '%competition%' => $n->roundCompetitionName ?? '']),
+                $this->officialResultsPath($n) ?? $notifications,
+            ],
+            NotificationType::PartnerRequest => [
+                $this->trans('partner_finder.notification.text_' . ($n->partnerRequestKind->value ?? 'pair'), ['%player%' => $actor, '%event%' => $n->partnerCompetitionName ?? '']),
+                $this->partnerFinderUrls->forSlugs($n->partnerCompetitionSlug, $n->partnerSeriesSlug) ?? $notifications,
+            ],
+            NotificationType::PartnerTeamedUp,
+            NotificationType::PartnerGroupMember => [
+                $this->trans('partner_finder.notification.text_' . ($type === NotificationType::PartnerTeamedUp ? 'teamed_up' : 'group_member'), ['%player%' => $actor, '%event%' => $n->partnerCompetitionName ?? '']),
+                $this->partnerFinderUrls->forSlugs($n->partnerCompetitionSlug, $n->partnerSeriesSlug) ?? $notifications,
+            ],
+            NotificationType::BorrowRequested,
+            NotificationType::BorrowRequestAnswered,
+            NotificationType::BorrowRequestExpired => [
+                match ($type) {
+                    NotificationType::BorrowRequested => $this->trans('borrow_request.notification.requested', ['%player%' => $actor, '%count%' => $n->borrowItemsTotal]),
+                    NotificationType::BorrowRequestAnswered => $this->trans('borrow_request.notification.answered', ['%player%' => $actor, '%count%' => $n->borrowItemsYes, '%total%' => $n->borrowItemsTotal]),
+                    default => $this->trans('borrow_request.notification.expired', ['%player%' => $actor, '%count%' => $n->borrowItemsTotal]),
+                },
+                $n->borrowRequestId !== null ? $this->path('borrow_request_detail', ['requestId' => $n->borrowRequestId]) : $notifications,
+            ],
+            NotificationType::ListingRequested,
+            NotificationType::ListingRequestAnswered,
+            NotificationType::ListingRequestExpired,
+            NotificationType::ListingRequestUnavailable => [
+                match ($type) {
+                    NotificationType::ListingRequested => $this->trans('listing_request.notification.requested', ['%player%' => $actor, '%count%' => $n->listingItemsTotal]),
+                    NotificationType::ListingRequestAnswered => $this->trans('listing_request.notification.answered', ['%player%' => $actor, '%count%' => $n->listingItemsYes, '%total%' => $n->listingItemsTotal]),
+                    NotificationType::ListingRequestUnavailable => $this->trans('listing_request.notification.unavailable', ['%player%' => $actor, '%count%' => $n->listingItemsYes]),
+                    default => $this->trans('listing_request.notification.expired', ['%player%' => $actor, '%count%' => $n->listingItemsTotal]),
+                },
+                $n->listingRequestId !== null ? $this->path('listing_request_detail', ['requestId' => $n->listingRequestId]) : $notifications,
+            ],
+            NotificationType::EventResultClaimed => [
+                $this->trans('event_result_claim.notification.claimed', ['%player%' => $actor, '%team%' => $n->teamName ?? '', '%event%' => $n->roundCompetitionName ?? '']),
+                $n->puzzleId !== null ? $this->path('puzzle_detail', ['puzzleId' => $n->puzzleId]) : $notifications,
+            ],
+            NotificationType::EventResultClaimRemoved => [
+                $n->teamName === null
+                    ? $this->trans('event_result_solo.claim_removed', ['%event%' => $n->roundCompetitionName ?? ''])
+                    : $this->trans('event_result_claim.notification.claim_removed', ['%team%' => $n->teamName, '%event%' => $n->roundCompetitionName ?? '']),
+                $n->puzzleId !== null ? $this->path('puzzle_detail', ['puzzleId' => $n->puzzleId]) : $notifications,
+            ],
+            NotificationType::ImportRowsAdded => [
+                $this->trans('data_import.notification.done', ['%file%' => $n->importFileName ?? ''])
+                    . ' ' . $this->trans('data_import.notification.added', ['%count%' => $n->importRowsAdded]),
+                $n->importId !== null ? $this->path('data_import_detail', ['importId' => $n->importId]) : $notifications,
+            ],
+            NotificationType::ImportRowsTakenBack => [
+                $this->trans('data_import.notification.taken_back', ['%count%' => $n->importResultsTakenBack, '%file%' => $n->importFileName ?? '']),
+                $n->importId !== null ? $this->path('data_import_detail', ['importId' => $n->importId]) : $notifications,
+            ],
+            NotificationType::ImportResultsAddedWithYou => [
+                $this->trans('data_import.notification.with_you', ['%player%' => $actor, '%count%' => max(1, $n->importRowsAdded)]),
+                $this->path('pairs_and_teams'),
+            ],
+            NotificationType::UnlistedPuzzlesFound => [$this->trans('unlisted_puzzles.notification.found'), $this->path('unlisted_puzzles')],
+            NotificationType::ParticipantLinkRequested,
+            NotificationType::ParticipantLinkApproved,
+            NotificationType::ParticipantLinkDeclined,
+            NotificationType::ParticipantListedYou => [
+                $this->trans(match ($type) {
+                    NotificationType::ParticipantLinkRequested => 'participant_linking.notification.requested',
+                    NotificationType::ParticipantLinkApproved => 'participant_linking.notification.approved',
+                    NotificationType::ParticipantLinkDeclined => 'participant_linking.notification.declined',
+                    default => 'participant_linking.notification.listed_you',
+                }, ['%event%' => $n->participantLinkCompetitionName ?? '', '%name%' => $n->participantLinkParticipantName ?? '']),
+                $type === NotificationType::ParticipantLinkRequested && $n->participantLinkCompetitionId !== null
+                    ? $this->path('participants_sheet', ['competitionId' => $n->participantLinkCompetitionId, 'tab' => 'people', 'filter' => 'asks'])
+                    : $this->eventPath($n->participantLinkCompetitionSlug, $n->participantLinkSeriesSlug),
+            ],
+        };
+
+        $category = PushCategory::ofNotificationType($type);
+
+        return new PushMessage(
+            category: $category,
+            title: $this->trans('native_app.push.title.' . $category->value),
+            body: self::shorten($body),
+            path: $path,
+            threadId: 'notification-' . $notificationId,
+        );
+    }
+
+    private function lendingText(NotificationType $type, PlayerNotification $n): string
+    {
+        $someone = $this->someone();
+
+        return match ($type) {
+            NotificationType::PuzzleLentToYou => $this->trans('notifications.lending.lent_to_you', ['%owner%' => $n->ownerPlayerName ?? $someone]),
+            NotificationType::PuzzleBorrowedFromYou => $this->trans('notifications.lending.borrowed_from_you', ['%borrower%' => $n->toPlayerName ?? $someone]),
+            NotificationType::PuzzleReturnedToYou => $this->trans('notifications.lending.returned_to_you', ['%holder%' => $n->fromPlayerName ?? $someone]),
+            NotificationType::PuzzleTakenBack => $this->trans('notifications.lending.taken_back', ['%owner%' => $n->ownerPlayerName ?? $someone]),
+            NotificationType::PuzzlePassedToYou => $this->trans('notifications.lending.passed_to_you', ['%from%' => $n->fromPlayerName ?? $someone]),
+            NotificationType::PuzzlePassedFromYou => $this->trans('notifications.lending.passed_from_you', ['%to%' => $n->toPlayerName ?? $someone]),
+            default => $this->trans('notifications.lending.your_puzzle_passed', ['%from%' => $n->fromPlayerName ?? $someone, '%to%' => $n->toPlayerName ?? $someone]),
+        };
+    }
+
+    private function officialResultsPath(PlayerNotification $n): null|string
+    {
+        if ($n->roundCompetitionSlug === null) {
+            return null;
+        }
+
+        if ($n->roundSlug === null) {
+            return $this->eventPath($n->roundCompetitionSlug, $n->roundSeriesSlug);
+        }
+
+        return $n->roundSeriesSlug !== null
+            ? $this->path('edition_round_results', ['seriesSlug' => $n->roundSeriesSlug, 'editionSlug' => $n->roundCompetitionSlug, 'roundSlug' => $n->roundSlug])
+            : $this->path('event_round_results', ['slug' => $n->roundCompetitionSlug, 'roundSlug' => $n->roundSlug]);
+    }
+
+    private function eventPath(null|string $competitionSlug, null|string $seriesSlug): string
+    {
+        if ($competitionSlug === null) {
+            return $this->path('events');
+        }
+
+        return $seriesSlug !== null
+            ? $this->path('edition_detail', ['seriesSlug' => $seriesSlug, 'editionSlug' => $competitionSlug])
+            : $this->path('event_detail', ['slug' => $competitionSlug]);
+    }
+
+    /**
+     * @param array<string, mixed> $parameters
+     */
+    private function path(string $route, array $parameters = []): string
+    {
+        return $this->urlGenerator->generate($route, $parameters, UrlGeneratorInterface::ABSOLUTE_PATH);
+    }
+
+    /**
+     * @param array<string, mixed> $parameters
+     */
+    private function trans(string $key, array $parameters = []): string
+    {
+        // The bell's texts are HTML-safe strings (an &nbsp;, a <b>) - a push is plain text. The values are escaped first,
+        // so stripping the template's tags never cuts a name like "Tom <3 puzzles"; decoding brings them back
+        $escaped = array_map(
+            static fn (mixed $value): mixed => is_string($value) ? htmlspecialchars($value, ENT_QUOTES | ENT_HTML5) : $value,
+            $parameters,
+        );
+
+        return html_entity_decode(strip_tags($this->translator->trans($key, $escaped)), ENT_QUOTES | ENT_HTML5);
+    }
+
+    private function someone(): string
+    {
+        return $this->trans('native_app.push.someone');
+    }
+
+    private static function locale(null|string $locale): string
+    {
+        return in_array($locale, self::LOCALES, true) ? $locale : 'en';
+    }
+
+    private static function shorten(string $text): string
+    {
+        $text = trim((string) preg_replace('/\s+/u', ' ', $text));
+
+        return mb_strlen($text) > self::BODY_MAX_LENGTH ? rtrim(mb_substr($text, 0, self::BODY_MAX_LENGTH - 1)) . '…' : $text;
+    }
+}

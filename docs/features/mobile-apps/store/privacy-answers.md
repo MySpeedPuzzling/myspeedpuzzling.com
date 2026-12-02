@@ -20,9 +20,13 @@ depending on it. Paths are relative to the repo root; "PP" = the English privacy
 
 ## What the apps themselves contain
 
-- **No third-party SDKs.** iOS: Hotwire Native only (`ios/project.yml:12-14`). Android: Hotwire, Material,
-  ConstraintLayout - no Google services, Firebase or Crashlytics (`android/app/build.gradle.kts:90-100`). No push, no
-  advertising ID, no native crash reporting.
+- **No third-party SDKs but FCM.** iOS: Hotwire Native only (`ios/project.yml`) - push goes through APNs directly, no
+  Firebase SDK. Android: Hotwire, Material, ConstraintLayout and **Firebase Cloud Messaging only** (`firebase-messaging`,
+  no Analytics - collection switched off in the manifest, no Crashlytics). No advertising ID, no native crash reporting.
+- **Push notifications** (docs/features/mobile-apps/push-notifications.md, from build 1.1 / when WP20 ships): off until
+  the player taps "Turn on notifications"; the app's push token is stored with the account (`push_device`) for app
+  functionality only, never shared or used for tracking, deleted on sign-out, account deletion or a dead-token answer.
+  Apple / Google deliver the notification (service providers for that purpose).
 - **Permissions**: camera (barcode scanner in the web view) on both; photo library on iOS (`ios/project.yml:58-59`,
   `AndroidManifest.xml`). No microphone, no location. Android `allowBackup=false`.
 - **HTTPS only** in release builds (Android `network_security_config.xml` `cleartextTrafficPermitted="false"`; iOS
@@ -51,7 +55,7 @@ So everything below is what the **website** collects through the app - which is 
 | User Content - Customer Support | Yes | Yes | App Functionality | Feedback form + up to 3 screenshots (`FeedbackController`) |
 | User Content - Other User Content | Yes | Yes | App Functionality; Product Personalization (difficulty, predictions) | Solve times (`PuzzleSolvingTime.php`), comments, bio, social handles, marketplace listings and ratings (`SellSwapListItem.php`, `TransactionRating.php`), feature requests, custom fields, imported spreadsheets (kept 30 days) |
 | Identifiers - User ID | Yes | Yes | App Functionality | Account id, player code |
-| Identifiers - Device ID | No | | | GA is off in the apps (P1); no advertising id, no native SDK |
+| Identifiers - Device ID | **Yes** once push ships (WP20) | Yes | App Functionality | The APNs push token, stored with the account to deliver the notifications the player turned on (`PushDevice`); no advertising id. Before push ships: No |
 | Purchases | **TODO (V1-PLAN.md - in-app purchase in v1)** | | | Today the app shows no purchase route (D5 guard). Once store billing ships: "Purchases - Purchase History - linked - App Functionality" (the app receives the store's purchase confirmation). WP10 settles it |
 | Usage Data - Product Interaction | Yes | Yes | Analytics | "Active on this day" (`docs/features/activity-analytics.md`) - first-party only, GA is off in the apps (P1) |
 | Usage Data - Advertising Data, Other Usage Data | No | | | No ads |
@@ -98,7 +102,7 @@ Privacy policy URL: `https://myspeedpuzzling.com/en/privacy-policy` (localised p
 | Web browsing | No | | |
 | App info and performance - Crash logs | No | | No native crash reporting |
 | App info and performance - Diagnostics | Yes | Required | App functionality, Analytics |
-| Device or other IDs | Yes (session cookie) | Required | App functionality, Fraud prevention, security and compliance |
+| Device or other IDs | Yes (session cookie; the FCM push token once push ships - WP20) | Required (the token: optional - only after the player turns notifications on) | App functionality, Fraud prevention, security and compliance. Not shared: Google delivers the push as our service provider |
 
 ## Age rating
 

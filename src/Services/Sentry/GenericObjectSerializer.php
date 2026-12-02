@@ -6,6 +6,8 @@ namespace SpeedPuzzling\Web\Services\Sentry;
 
 use DateTimeInterface;
 use Ramsey\Uuid\UuidInterface;
+use SpeedPuzzling\Web\Message\RegisterPushDevice;
+use SpeedPuzzling\Web\Message\RemovePushDevice;
 use SpeedPuzzling\Web\Message\SetCollectionItemCustomValues;
 use SpeedPuzzling\Web\Message\SetSolvingTimeCustomValues;
 use SpeedPuzzling\Web\Results\CustomFieldsForm;
@@ -38,6 +40,9 @@ final class GenericObjectSerializer
         CustomValues::class => ['values'],
         CustomFieldsForm::class => ['inputs'],
         OwnCustomColumns::class => ['valuesByRow'],
+        // A phone's push token (docs/features/mobile-apps/push-notifications.md) - never in Sentry
+        RegisterPushDevice::class => ['token'],
+        RemovePushDevice::class => ['token'],
     ];
 
     /**

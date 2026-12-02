@@ -1,0 +1,191 @@
+# Push notifications (APNs + FCM)
+
+V1-PLAN.md WP20 / D11, pulled into 1.0 by Jan on 2026-12-02 (ships in 1.0 only if device-verified by ~2027-01-05,
+else 1.1). Never needed for the app to work, never marketing.
+
+## What is pushed
+
+Every **in-app notification** (`Notification` entity, `NotificationType`) and every **chat message** - nothing else.
+A push says what the bell row says, in the player's language, and a tap opens the same page the row links to.
+
+| Category (`PushCategory`) | Types | Default |
+|---|---|---|
+| `messages` | chat messages of accepted conversations, `NewConversationRequest` | on |
+| `marketplace` | lending (`Puzzle*`), `RateYourTransaction`, borrow and listing requests | on |
+| `together` | partner finder, guest links, pair/team renamed, group time edited | on |
+| `events` | official results, event result claims, participant linking, spreadsheet imports, unlisted puzzles found | on |
+| `catalogue` | change/merge request decided, moderator role / invitation | on |
+| `followed` | "a puzzler you follow added a time" (`SubscribedPlayerAddedTime`, 99.7 % of all notifications) | **off** |
+
+The switches live on the page **Push notifications** (`push_notification_settings`, `/en/push-notifications`, linked
+from the notifications card and Edit profile in the apps; reachable on the web too - the switches are the player's).
+**Jan decided 2026-12-02**: own switches, not the e-mail settings (WP20's wording); chat pushes show sender + message
+text; bridge name `push`; the prompt on the notifications page; the shared `async` queue. They are separate from the e-mail switches on purpose: turning e-mails
+off is often *because* the phone tells you. No row = the defaults above (`PushSettings`, one row per player once they
+change anything).
+
+Not pushed: feature-request and collection comments (they have no notification type), team chat of competitions,
+newsletters, anything promotional.
+
+## How it flows
+
+1. `Notification` records `NotificationCreated` (an `EntityWithEvents`, so it reaches Messenger after the flush, `async`
+   like every `Events\*`). Followed-player times are inserted in bulk with SQL, so `NotifyWhenPuzzleSolved` dispatches
+   one `PushFollowedPlayerTime` itself. Chat: a second handler of `ChatMessageSent` (`PushOnChatMessageSent`).
+2. `PushOnNotificationCreated` / `PushOnChatMessageSent` / `PushFollowedPlayerTimeHandler` (async, read only): the
+   device lookup comes first (`GetPushTargets::devicesFor()` - most players have no app, that lookup is all they cost);
+   then skip when the category is off, the notification was read in the meantime, anyone the row names is blocked
+   either way (`GetUserBlocks::blockedEitherWay()` - the worker has no viewer, `HiddenPlayers` hides nobody there), or
+   the player's burst limit is used up (`PushFanOut`). The text comes from **the same read model and translation keys
+   as the bell row** (`GetNotifications::oneForPlayer()` - the page query with a one-row page; private players come
+   back without a name and are "a puzzler"), composed by `PushComposer` in the player's locale (exhaustive `match` on
+   `NotificationType` - a new type fails phpstan until it has a text, a path and a category). One `DeliverPush` per
+   device.
+3. `DeliverPush` (async, `HandledOutsideTransaction`): one HTTP/2 request to APNs or FCM. Transient errors (network, 429,
+   5xx) are retried by the `async` transport (30 s, 2 m, 8 m, 30 m); a push older than 1 h is dropped instead of sent
+   late. A dead token (APNs 410 / `BadDeviceToken` / `Unregistered`; FCM `UNREGISTERED` / 404 / `INVALID_ARGUMENT` whose
+   message names the registration token) removes the device (`RemovePushDevice`, its own transaction). Never on
+   `DeviceTokenNotForTopic` or another `INVALID_ARGUMENT`: a wrong `APNS_TOPIC` or a bad message field would answer that
+   for every phone - those are `Refused` (warning, a person looks).
+
+**Bursts**: a per-player limiter (`push_per_player`, 20 per 10 min, sliding window) drops the rest - the bell still has
+them. Pushes collapse per thread: a conversation's messages replace each other on the lock screen (APNs
+`apns-collapse-id` + `thread-id`, FCM `tag`), followed-player times share one slot.
+
+**Logging**: never a token. Logs carry the device id (our uuid), platform and the provider's reason. Failed deliveries
+are `info` (routine: uninstalled apps); a configuration error (403 from APNs, 401/403 from FCM, missing key) is
+`warning` - a person must look. A token is a long-lived address of one phone, so it is kept out of every route
+(review B1, 2026-12-02):
+
+- **HttpClient's own log lines**: APNs and FCM use `push.http_client` (config/services.php) - a client of their own
+  *without* the framework logger. The framework client logs `Request: "POST …/3/device/<token>"` at info on
+  `http_client`, which reaches Sentry breadcrumbs and, flushed by any warning, Loki.
+- **Exception messages**: the clients log the exception class and a message with the token replaced, never the object.
+- **Messenger serialization**: `GenericObjectSerializer` redacts `token` of `RegisterPushDevice` / `RemovePushDevice`.
+- **Sentry**: `PushTokenSentryScrubber` (in `SentryBeforeSend` and `before_breadcrumb`) withholds the register body's
+  `token` and replaces anything shaped like a token (`/3/device/<hex>`, 64-200 hex, `…:APA91…`) in exception values,
+  the message and breadcrumbs.
+- Guarded by `PushTokensNeverLoggedTest`: a real HttpClient against a real local server (`php -S`) with a real
+  Monolog logger - and a control case showing a client with the framework logger *does* log the token.
+
+## Devices
+
+`push_device`: id, player (FK, `ON DELETE CASCADE` - account deletion removes them), `installation_id` (a uuid the app
+makes once per install, unique), platform (`ios`/`android`), token (indexed, not unique - a moved token's new row is
+written before the old one is deleted in the same flush), APNs environment (`sandbox`/`production`, Debug builds are
+sandbox), app version, created / last registered (`last_seen_at` moves only on a registration).
+
+- **Register**: `POST /native/push/register` (signed-in, CSRF token from the page, JSON from the bridge reply) →
+  `RegisterPushDevice`: upsert by installation id; a token that moves to another installation or another player moves
+  with it (one player per phone - the one signed in). Sets the HttpOnly cookie `msp_push_installation`. Serialized per
+  installation (`SerializedByLock`): two pages registering at once never insert twice; and only one controller per page
+  registers (the layout's sync stands down where the card is). At most 10 phones per player - the oldest goes. An FCM
+  token is at most 1024 characters (the btree index refuses rows past ~2.7 kB).
+- **Sign-out**: `PushDeviceSignOutSubscriber` (LogoutEvent) reads the cookie and removes that installation's device.
+- **New password** (change or reset): every phone of the player is removed (`PushDeviceRevocation`) - a lost or sold
+  phone, or one of somebody who knew the old password, ends its session without a LogoutEvent. The player's own app
+  registers again on its next page. (There is no "sign out everywhere" on the site yet; it would call the same.)
+- **Phones receiving notifications**: the Push notifications page lists the player's phones (platform, app version,
+  last registered, "This phone") with **Remove** (`RemoveOwnPushDevice`, own phones only).
+- **Account deletion**: the foreign key.
+- **Dead tokens**: see above - the provider's answer is the only clean-up; FCM expires tokens inactive for 270 days and
+  then answers `UNREGISTERED`, which removes the row.
+
+## The bridge component `push`
+
+Shells that can push advertise `push` in the user agent (old builds don't - no card, nothing breaks; Android advertises
+it only when the build has a Firebase config). V1-PLAN.md WP20 called it `notification-token`; it is `push`. Web side:
+Stimulus `native-push` (`assets/controllers/native_push_controller.js`, lazy), in two places only:
+
+- the **"Get notified on this phone" card** (`push/_card.html.twig`) on the notifications page and the Push
+  notifications page - the meaningful moment: the player is looking at their notifications. Nothing is asked at first
+  launch. (WP20 said "after the first saved time"; the add-result form stays untouched - a card there is a later
+  option.)
+- a **silent re-sync** in the app layout for signed-in players (`push/_sync.html.twig`): `status` → if permission is
+  granted, register - skipped only when the server knows this installation as the player's phone
+  (`push_device_registered()`, the installation cookie + one indexed lookup) *and* the token is what this player last
+  sent from it (localStorage). Tokens rotate, and a sign-out, a dead token or another player on the phone removes the
+  row; this brings it back without a native HTTP client.
+
+Messages (web → native): `status` → `{permission: granted|denied|undetermined, token?, environment?, installationId}`;
+`request` → shows the OS prompt (Android 13+ `POST_NOTIFICATIONS`, iOS `UNUserNotificationCenter`), registers, same
+reply; `settings` → opens the OS notification settings for the app (when denied).
+
+**Tap**: payload carries `path` (a path on our site) and `tab` (`PushCategory::tab()`: messages, marketplace, together,
+followed → community; events → home; catalogue → puzzles). The shell selects the tab and routes `baseURL + path`;
+anything not starting with a single `/` is ignored. iOS: `PushNotifications.swift` (`UNUserNotificationCenterDelegate`,
+set before launch ends, so a cold-start tap waits until `SceneController` hands over the tab bar; foreground pushes
+show as banners). Android: FCM shows background pushes itself with `click_action` `com.myspeedpuzzling.app.OPEN_PUSH`
+→ `MainActivity` (`singleTask`; `onCreate` for a cold start, `onNewIntent` otherwise); foreground pushes are shown by
+`MspMessagingService`. A relaunch from Recents (`FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY`) does not open the old push
+again. The intent filter sits on an exported activity, so any app on the phone could ask the app to open a path of our
+site - like a deep link: the path check keeps it on our host and GETs change no state. **Both shells wait for a tab's
+first visit** before opening the page in a tab that was never opened (Android: the same conditions and timing as #525's
+`routeWhenTabSettled` - session ready, progress 100, current visit no longer `/native/tab/`, every 100 ms, 20 s at most;
+iOS: the top screen no longer at `/native/tab/`, same timing); the tab is found by its start URL, not a hard-coded
+order: its start URL `/native/tab/<name>` redirects and Hotwire finishes the redirect by *replacing* the top screen -
+a page routed earlier was replaced and the tab left blank (Android emulator, 2026-12-02). iOS uses the
+completion-handler delegate methods: with the async ones UIKit aborted on a tap (simulator, 2026-12-02). Android channels = categories, created at
+start (the player can silence one in the OS too; `followed` is low importance).
+
+## Delivery providers (no SDK on the server, no bundle)
+
+- **APNs**: token auth - ES256 JWT (`firebase/php-jwt`, already a dependency) with key id + team id, reused for 50 min
+  (cache pool). `POST https://api(.sandbox).push.apple.com/3/device/<token>` over HTTP/2 (Symfony HttpClient / curl),
+  `apns-topic: com.myspeedpuzzling.app`, `apns-push-type: alert`, `apns-expiration` +1 h. Sandbox vs production by the
+  device's `environment`.
+- **FCM HTTP v1**: OAuth2 access token from the service account (RS256 JWT → `oauth2.googleapis.com/token`, cached 50
+  min), `POST https://fcm.googleapis.com/v1/projects/<project>/messages:send`, `android.priority: high`, `ttl: 3600s`,
+  a notification + data message (`channel_id`, `tag`, `click_action` handled by the app).
+- iOS uses **no Firebase SDK** (APNs directly). Android uses `firebase-messaging` only (no Analytics, no
+  google-services Gradle plugin - see below), with **auto-init off** (`firebase_messaging_auto_init_enabled=false`):
+  no Firebase installation id and no token before the player taps "Turn on notifications"; the component switches it on
+  when it asks for the token and, when notifications are off for the app in the OS, switches it off and deletes the
+  token.
+
+## Secrets and config
+
+| Env var | What | Where |
+|---|---|---|
+| `APNS_KEY_ID` | `443ZBSVD6P` (not secret) | `.env` default |
+| `APNS_TEAM_ID` | `XBVR8YE2W6` (not secret) | `.env` default |
+| `APNS_TOPIC` | `com.myspeedpuzzling.app` | `.env` default |
+| `APNS_PRIVATE_KEY` | content of `AuthKey_443ZBSVD6P.p8` (PEM, newlines kept) | **secret** - Infisical (prod + sandbox) |
+| `FCM_SERVICE_ACCOUNT_JSON` | content of the Firebase Admin SDK service account JSON | **secret** - Infisical (prod + sandbox) |
+
+Empty secrets = push off for that platform (the device rows still register; delivery logs once and drops). Locally
+they go only into the worktree's gitignored `.env.local`, read from `~/.config/myspeedpuzzling/`.
+
+**`google-services.json`** (Android client config: API key, app id, sender id) is not a secret by Google's own docs, but
+the repo is public and the key would be scraped. So it is **not in git**: `android/app/google-services.json` is
+gitignored, CI writes it from the secret `GOOGLE_SERVICES_JSON`, locally it is copied from
+`~/.config/myspeedpuzzling/`. `build.gradle.kts` reads it itself (no Google plugin) into the four string resources
+Firebase's init provider expects; without the file the build still works and the app simply does not advertise
+`push`. The Debug build (`com.myspeedpuzzling.app.debug`) uses the release client's ids - fine for FCM tokens.
+
+## Privacy
+
+Device tokens are "Device or other IDs" (Play Data safety) / "Device ID" (App Privacy), collected for app functionality
+only, not shared, not used for tracking, deleted on sign-out / account deletion. `store/privacy-answers.md` says so;
+the privacy policy draft (`*_v2`, behind `LEGAL_TEXTS_V2`) gets a paragraph. The texts in force are not touched.
+
+## Verified (2026-12-02, local stack, scratch DB)
+
+- **iOS simulator** (iOS 26.1, Debug = APNs sandbox): sign-in → notifications page card → OS prompt → registered (real
+  160-hex sandbox token) → a real bell notification created on the server reached the simulator **through APNs
+  sandbox** (banner "Puzzle catalogue - You are now a community moderator…"); `simctl push` taps: from another tab to
+  Home + notifications page, and into the never-opened Puzzles tab (page over the tab root, Back works). XCUITest walk,
+  not committed.
+- **Android emulator** (`msp_pixel`, API 36, Google Play image, `.debug` package): Firebase init from the Gradle-read
+  config, FCM token issued for the debug package with the release client's ids, Android 13+ prompt from the card,
+  registered; real **FCM** deliveries shown in channel `catalogue` with the bell text; tap from a killed process
+  (cold start) → Puzzles tab, page over the root. A force-stopped app gets no FCM (Android rule).
+- Not verified: real phones, TestFlight / Play builds (production APNs), the Release `aps-environment` signing.
+
+## Tests
+
+`tests/Controller/Native/PushNotificationsTest.php` (register, take-over, moved token, refusals, sign-out, switches,
+card), `tests/MessageHandler/PushNotificationsHandlersTest.php` (no device, text + locale, category off, read, chat,
+blocked, burst limit, APNs JWT + payload, dead tokens on both, busy provider, an hour late) - APNs / FCM / Google answer
+from `PushHttpMock` with keys made for the run. Real delivery: iOS simulator through APNs sandbox (and `simctl push` for the tap route), Android
+emulator `msp_play` through FCM.

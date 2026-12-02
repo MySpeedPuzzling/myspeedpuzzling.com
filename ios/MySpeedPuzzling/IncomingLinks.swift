@@ -61,11 +61,14 @@ enum IncomingLinks {
 }
 
 extension HotwireTabBarController {
-    /// Opens a link or quick action URL (already on the app's own site) in its tab. Returns false when the URL is not
-    /// one the app routes.
+    /// Opens a link, quick action or push URL (already on the app's own site) in its tab: the one the path configuration
+    /// names for it, else `fallbackTab` (a push names its own - PushCategory::tab() on the server). Returns false when the
+    /// URL is not one the app routes.
     @discardableResult
-    func openIncoming(_ url: URL) -> Bool {
-        guard let index = IncomingLinks.tabIndex(for: url) else { return false }
+    func openIncoming(_ url: URL, fallbackTab: String? = nil) -> Bool {
+        let index = IncomingLinks.tabIndex(for: url)
+            ?? fallbackTab.flatMap { tab in HotwireTab.all.firstIndex { $0.url.lastPathComponent == tab } }
+        guard let index else { return false }
 
         // Close a modal (sign-in sheet) first: the link belongs on the tab's own stack
         presentedViewController?.dismiss(animated: false)
@@ -76,9 +79,29 @@ extension HotwireTabBarController {
             selectedIndex = index
         }
 
-        // A lazily loaded tab that was never opened has no page yet (start() does nothing on a started tab)
-        activeNavigator.start()
-        activeNavigator.route(url)
+        let navigator = activeNavigator
+
+        guard navigator.rootViewController.viewControllers.isEmpty else {
+            navigator.route(url)
+            return true
+        }
+
+        // A lazily loaded tab that was never opened gets its root first, so Back leads somewhere. Its start URL
+        // (/native/tab/<name>) redirects, and Hotwire finishes the redirect by replacing the top controller - a page
+        // routed before that is replaced (seen on the Android emulator 2026-12-02 for a push; the same wait as Android's
+        // routeWhenTabSettled): routed once the root shows its real page, checked every 100 ms, anyway after 20 s
+        navigator.start()
+        Task { @MainActor in
+            var settled = 0
+            for _ in 0..<200 {
+                try? await Task.sleep(nanoseconds: 100_000_000)
+                let top = navigator.rootViewController.viewControllers.last as? Visitable
+                let atRoot = top.map { !$0.currentVisitableURL.path.hasPrefix("/native/tab/") } ?? false
+                settled = atRoot ? settled + 1 : 0
+                if settled >= 3 { break }
+            }
+            navigator.route(url)
+        }
 
         return true
     }

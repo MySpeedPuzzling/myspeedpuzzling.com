@@ -2862,6 +2862,7 @@ badges:
         <li>Die Apps geben sich unserem Server als MySpeedPuzzling-App für iOS oder Android zu erkennen (in der Browserkennung, dem sogenannten User Agent), damit wir Ihnen die Seiten in der App-Fassung zeigen können. Diese Kennung landet in denselben Serverprotokollen und im selben Anmelde-Sicherheitsprotokoll wie die eines Browsers.</li>
         <li>Die Apps enthalten keine Werbe-, Analyse- oder Tracking-Werkzeuge, und Google Analytics wird in ihnen nicht geladen. Sie verwenden nicht die Werbe-ID Ihres Telefons und verfolgen Sie nicht über Apps oder Websites anderer Unternehmen hinweg.</li>
         <li>Die Kamera wird nur verwendet, solange Sie eine Funktion nutzen, die sie braucht (etwa das Scannen eines Barcodes), und Ihre Fotos nur, wenn Sie selbst eines zum Hochladen auswählen (zum Beispiel ein Foto eines fertigen Puzzles). Im Hintergrund geschieht nichts. Diese Berechtigungen können Sie jederzeit in den Einstellungen Ihres Telefons entziehen.</li>
+        <li>Push-Benachrichtigungen sind aus, bis du sie in der App einschaltest. Dann speichern wir zu deinem Konto eine technische Adresse deines Handys (ein Push-Token von Apple oder Google) – nur um dir die Benachrichtigungen zu schicken, die du ausgewählt hast. Zugestellt werden sie über den Apple Push Notification service (iPhone) oder Google Firebase Cloud Messaging (Android), die dafür das Token und den Text der Benachrichtigung erhalten und sie für nichts anderes verwenden. Das Token wird gelöscht, wenn du dich in der App abmeldest, dein Konto löschst oder die App deinstallierst. Was du bekommst, wählst du auf der Seite Push-Benachrichtigungen; ausschalten kannst du sie jederzeit in den Einstellungen deines Handys.</li>
         <li>Abonnements, die in der App gekauft werden, werden über Ihr App-Store- bzw. Google-Play-Konto bezahlt und verwaltet. Die Zahlung wickeln Apple bzw. Google ab; wir erhalten nur eine Bestätigung des Kaufs, nie Ihre Zahlungsdaten.</li>
         <li>Die Apps werden von Apple (App Store) und Google (Google Play) vertrieben. Wenn Sie die App herunterladen, verarbeiten Apple bzw. Google Daten über den Download als eigenständige Verantwortliche nach ihren eigenen Datenschutzerklärungen: <a href="https://www.apple.com/legal/privacy/" target="_blank" rel="noopener">apple.com/legal/privacy</a> und <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">policies.google.com/privacy</a>. Wir erhalten von ihnen nur zusammengefasste Statistiken (etwa die Zahl der Downloads) und – wenn Sie der Weitergabe zugestimmt haben – Absturzberichte der App.</li>
     </ul>
@@ -16683,6 +16684,64 @@ native_app:
         only_if_you: "Fahre nur fort, wenn du dich gerade jetzt in der MySpeedPuzzling-App anmeldest."
         continue: "Weiter"
         cancel: "Abbrechen"
+    # Push notifications (docs/features/mobile-apps/push-notifications.md)
+    push:
+        someone: "Ein Puzzler"
+        followed_time: "%player% hat eine Zeit eingetragen: %puzzle%"
+        rate_transaction: "Bewerte deine Transaktion mit %player% für %puzzle%"
+        settings_link: "Push-Benachrichtigungen"
+        title:
+            messages: "Nachrichten"
+            marketplace: "Marktplatz und Verleih"
+            together: "Gemeinsam puzzeln"
+            events: "Events und Ergebnisse"
+            catalogue: "Puzzle-Katalog"
+            followed: "Puzzler, denen du folgst"
+        categories:
+            messages:
+                label: "Nachrichten"
+                help: "Neue Nachrichten und Gesprächsanfragen"
+            marketplace:
+                label: "Marktplatz und Verleih"
+                help: "Anfragen zu deinen Puzzles, Antworten auf deine, verliehene und zurückgegebene Puzzles, Bewertungen"
+            together:
+                label: "Gemeinsam puzzeln"
+                help: "Partnersuche, Paare und Teams, Ergebnisse, die andere mit dir eintragen"
+            events:
+                label: "Events und Ergebnisse"
+                help: "Offizielle Ergebnisse, Teilnehmerlisten von Events und deine Tabellen-Importe"
+            catalogue:
+                label: "Puzzle-Katalog"
+                help: "Deine Änderungsvorschläge, Duplikatmeldungen und Neuigkeiten für Moderatoren"
+            followed:
+                label: "Puzzler, denen du folgst"
+                help: "Jedes Ergebnis eines Puzzlers, dem du folgst - das können viele sein"
+        settings:
+            title: "Push-Benachrichtigungen"
+            intro: "Wähle, worüber dein Handy dich informiert. Auf der Seite Benachrichtigungen bleibt ohnehin alles."
+            web_note: "Diese Schalter gelten für die MySpeedPuzzling-App auf deinen Handys."
+            save: "Speichern"
+            saved: "Deine Einstellungen für Push-Benachrichtigungen sind gespeichert."
+            expired: "Das Formular ist abgelaufen. Bitte versuche es noch einmal."
+        card:
+            title: "Benachrichtigungen auf diesem Handy"
+            text: "Neue Nachrichten, Antworten auf deine Anfragen und deine Ergebnisse - direkt aufs Handy. Du wählst, was."
+            enable: "Benachrichtigungen einschalten"
+            denied: "Benachrichtigungen für MySpeedPuzzling sind in den Einstellungen deines Handys ausgeschaltet."
+            open_settings: "Handy-Einstellungen öffnen"
+            enabled: "Benachrichtigungen sind auf diesem Handy eingeschaltet."
+            failed: "Benachrichtigungen konnten nicht eingeschaltet werden. Bitte versuche es noch einmal."
+            update_app: "Aktualisiere die MySpeedPuzzling-App, um Benachrichtigungen auf diesem Handy zu bekommen."
+        phones:
+            title: "Handys, die Benachrichtigungen bekommen"
+            empty: "Noch bekommt kein Handy deine Benachrichtigungen."
+            ios: "iPhone"
+            android: "Android"
+            app_version: "App %version%"
+            this_phone: "Dieses Handy"
+            last_registered: "Zuletzt registriert am %date%"
+            remove: "Entfernen"
+            removed: "Das Handy wurde entfernt und bekommt keine Benachrichtigungen mehr."
 native_chrome:
     # Native chrome of the apps (docs/features/mobile-apps/native-chrome.md)
     update:

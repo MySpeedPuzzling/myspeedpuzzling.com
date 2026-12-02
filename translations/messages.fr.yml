@@ -2938,6 +2938,7 @@ competition_referees:
         <li>Les applications s'identifient auprès de notre serveur comme l'application MySpeedPuzzling pour iOS ou Android (dans l'identification du navigateur, le « user agent »), afin que nous puissions vous afficher la version des pages pour l'application. Cette identification figure dans les mêmes journaux du serveur et le même journal de sécurité des connexions que celle d'un navigateur.</li>
         <li>Les applications ne contiennent aucun outil de publicité, d'analyse ou de suivi, et Google Analytics n'y est pas chargé. Elles n'utilisent pas l'identifiant publicitaire de votre téléphone et ne vous suivent pas à travers les applications ou sites d'autres entreprises.</li>
         <li>L'appareil photo n'est utilisé que pendant que vous utilisez une fonction qui en a besoin (par exemple scanner un code-barres), et vos photos uniquement lorsque vous en choisissez une à envoyer (par exemple la photo d'un puzzle terminé). Rien ne se passe en arrière-plan. Vous pouvez retirer ces autorisations à tout moment dans les réglages de votre téléphone.</li>
+        <li>Les notifications push sont désactivées tant que vous ne les activez pas dans l'application. Nous enregistrons alors avec votre compte une adresse technique de votre téléphone (un jeton push d'Apple ou de Google), uniquement pour vous envoyer les notifications que vous avez choisies. Elles sont acheminées par Apple Push Notification service (iPhone) ou Google Firebase Cloud Messaging (Android), qui reçoivent à cette seule fin le jeton et le texte de la notification. Le jeton est supprimé lorsque vous vous déconnectez dans l'application, supprimez votre compte ou désinstallez l'application. Vous choisissez ce que vous recevez sur la page Notifications push et pouvez les désactiver à tout moment dans les réglages de votre téléphone.</li>
         <li>Les abonnements achetés dans l'application sont payés et gérés via votre compte App Store ou Google Play. Apple ou Google traitent le paiement ; nous ne recevons qu'une confirmation de l'achat, jamais vos données de paiement.</li>
         <li>Les applications sont distribuées par Apple (App Store) et Google (Google Play). Lorsque vous téléchargez l'application, Apple ou Google traitent les données du téléchargement en tant que responsables de traitement indépendants, selon leurs propres politiques de confidentialité : <a href="https://www.apple.com/legal/privacy/" target="_blank" rel="noopener">apple.com/legal/privacy</a> et <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">policies.google.com/privacy</a>. Nous ne recevons d'eux que des statistiques globales (comme le nombre de téléchargements) et – si vous avez accepté leur partage – les rapports de plantage de l'application.</li>
     </ul>
@@ -16679,6 +16680,64 @@ native_app:
         only_if_you: "Ne continuez que si vous êtes en train de vous connecter à l'application MySpeedPuzzling."
         continue: "Continuer"
         cancel: "Annuler"
+    # Push notifications (docs/features/mobile-apps/push-notifications.md)
+    push:
+        someone: "Un puzzleur"
+        followed_time: "%player% a ajouté un temps : %puzzle%"
+        rate_transaction: "Évaluez votre transaction avec %player% pour %puzzle%"
+        settings_link: "Notifications push"
+        title:
+            messages: "Messages"
+            marketplace: "Marché et prêts"
+            together: "Puzzler ensemble"
+            events: "Événements et résultats"
+            catalogue: "Catalogue de puzzles"
+            followed: "Puzzleurs que vous suivez"
+        categories:
+            messages:
+                label: "Messages"
+                help: "Nouveaux messages et demandes de conversation"
+            marketplace:
+                label: "Marché et prêts"
+                help: "Demandes pour vos puzzles, réponses aux vôtres, puzzles prêtés et rendus, évaluations"
+            together:
+                label: "Puzzler ensemble"
+                help: "Recherche de partenaires, paires et équipes, résultats que d'autres ajoutent avec vous"
+            events:
+                label: "Événements et résultats"
+                help: "Résultats officiels, listes de participants des événements et vos imports de tableurs"
+            catalogue:
+                label: "Catalogue de puzzles"
+                help: "Vos modifications proposées, signalements de doublons et nouvelles pour les modérateurs"
+            followed:
+                label: "Puzzleurs que vous suivez"
+                help: "Chaque résultat ajouté par un puzzleur que vous suivez - cela peut faire beaucoup"
+        settings:
+            title: "Notifications push"
+            intro: "Choisissez ce que votre téléphone vous signale. Tout reste de toute façon sur la page Notifications."
+            web_note: "Ces réglages concernent l'application MySpeedPuzzling sur vos téléphones."
+            save: "Enregistrer"
+            saved: "Vos réglages de notifications push sont enregistrés."
+            expired: "Le formulaire a expiré. Veuillez réessayer."
+        card:
+            title: "Notifications sur ce téléphone"
+            text: "Nouveaux messages, réponses à vos demandes et vos résultats, directement sur votre téléphone. Vous choisissez quoi."
+            enable: "Activer les notifications"
+            denied: "Les notifications de MySpeedPuzzling sont désactivées dans les réglages de votre téléphone."
+            open_settings: "Ouvrir les réglages du téléphone"
+            enabled: "Les notifications sont activées sur ce téléphone."
+            failed: "Impossible d'activer les notifications. Veuillez réessayer."
+            update_app: "Mettez à jour l'application MySpeedPuzzling pour recevoir des notifications sur ce téléphone."
+        phones:
+            title: "Téléphones qui reçoivent les notifications"
+            empty: "Aucun téléphone ne reçoit encore vos notifications."
+            ios: "iPhone"
+            android: "Android"
+            app_version: "appli %version%"
+            this_phone: "Ce téléphone"
+            last_registered: "Dernier enregistrement le %date%"
+            remove: "Retirer"
+            removed: "Le téléphone a été retiré et ne recevra plus de notifications."
 native_chrome:
     # Native chrome of the apps (docs/features/mobile-apps/native-chrome.md)
     update:

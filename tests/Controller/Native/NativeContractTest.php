@@ -45,6 +45,9 @@ final class NativeContractTest extends WebTestCase
         'system-browser',
         'share',
         'haptic',
+        // Push notifications (docs/features/mobile-apps/push-notifications.md) - Android registers it only with a
+        // Firebase config in the build
+        'push',
     ];
 
     public function testEveryTabStartUrlStillAnswers(): void

@@ -9,6 +9,7 @@ use Psr\Log\LoggerInterface;
 use SpeedPuzzling\Web\Exceptions\MembershipNotFound;
 use SpeedPuzzling\Web\Message\TerminateMembershipDueToDispute;
 use SpeedPuzzling\Web\Repository\MembershipRepository;
+use SpeedPuzzling\Web\Services\StoreBilling\MembershipBillingWriter;
 use Stripe\Charge;
 use Stripe\Dispute;
 use Stripe\Exception\ApiErrorException;
@@ -37,6 +38,7 @@ readonly final class TerminateMembershipDueToDisputeHandler
         private ClockInterface $clock,
         private LockFactory $lockFactory,
         private LoggerInterface $logger,
+        private MembershipBillingWriter $billingWriter,
     ) {
     }
 
@@ -92,7 +94,21 @@ readonly final class TerminateMembershipDueToDisputeHandler
             return;
         }
 
+        $this->membershipRepository->lockForUpdate($membership);
         $now = $this->clock->now();
+
+        // An in-app store subscription writes the columns (H §13.1): the lost dispute is Stripe's money, the store
+        // subscription the player pays now is not touched - the Stripe subscription is still cancelled below
+        if ($membership->storeSubscription !== null) {
+            $this->logger->warning('Lost Stripe dispute for a membership billed by an in-app store now - membership left alone', [
+                'stripe_dispute_id' => $disputeId,
+                'stripe_subscription_id' => $subscriptionId,
+                'membership_id' => $membership->id->toString(),
+                'store_subscription_id' => $membership->storeSubscription->id->toString(),
+            ]);
+
+            return;
+        }
 
         // A membership cancelled at period end still has a future `endsAt` and is still fully active -
         // the player paid for those remaining days with the money that just went back to their bank.
@@ -101,6 +117,7 @@ readonly final class TerminateMembershipDueToDisputeHandler
         }
 
         $membership->cancel($now);
+        $this->billingWriter->afterStripeWrite($membership, stripeEnded: true, now: $now);
 
         $this->logger->warning('Membership terminated because a Stripe dispute was lost', [
             'stripe_dispute_id' => $disputeId,

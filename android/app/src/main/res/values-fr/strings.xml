@@ -11,4 +11,12 @@
     <string name="push_channel_events">Événements et résultats</string>
     <string name="push_channel_catalogue">Catalogue de puzzles</string>
     <string name="push_channel_followed">Puzzleurs que vous suivez</string>
+    <!-- Store billing failures (store-subscription bridge component), a fallback text for the page -->
+    <string name="store_billing_error_not_allowed">Les achats ne sont pas autorisés sur cet appareil ou ce compte.</string>
+    <string name="store_billing_error_network">Pas de connexion à Google Play. Vérifie ta connexion internet et réessaie.</string>
+    <string name="store_billing_error_store_unavailable">Google Play n\'est pas disponible pour le moment. Réessaie plus tard.</string>
+    <string name="store_billing_error_product_unavailable">Cette adhésion n\'est pas disponible pour le moment sur Google Play dans ton pays.</string>
+    <string name="store_billing_error_already_owned">Ton compte Google Play a déjà cette adhésion.</string>
+    <string name="store_billing_error_invalid_request">Une erreur s\'est produite. Recharge la page et réessaie.</string>
+    <string name="store_billing_error_unknown">L\'achat n\'a pas pu être finalisé. Réessaie.</string>
 </resources>

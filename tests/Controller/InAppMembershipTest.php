@@ -1,0 +1,482 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Tests\Controller;
+
+use Doctrine\DBAL\Connection;
+use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\DataProvider;
+use SpeedPuzzling\Web\Events\MembershipStarted;
+use SpeedPuzzling\Web\Events\MembershipSubscriptionCancelled;
+use SpeedPuzzling\Web\Message\NotifyAboutFailedPayment;
+use SpeedPuzzling\Web\MessageHandler\NotifyWhenMembershipStarted;
+use SpeedPuzzling\Web\Message\SyncStoreSubscription;
+use SpeedPuzzling\Web\Repository\PlayerRepository;
+use SpeedPuzzling\Web\Services\StoreBilling\Apple\AppStoreProducts;
+use SpeedPuzzling\Web\Services\StoreBilling\StoreBillingGateways;
+use SpeedPuzzling\Web\Services\StoreBilling\StoreTrialEligibility;
+use SpeedPuzzling\Web\Services\StoreBilling\StripeSubscriptionLiveness;
+use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\FreeTrialConditions;
+use SpeedPuzzling\Web\Tests\NativeAppPurchaseCanaryTest;
+use SpeedPuzzling\Web\Tests\OverridesFeatureFlagEnv;
+use SpeedPuzzling\Web\Tests\StoreBilling\StoreSnapshots;
+use SpeedPuzzling\Web\Tests\TestClock;
+use SpeedPuzzling\Web\Tests\TestDouble\FakeStoreBillingGateway;
+use SpeedPuzzling\Web\Tests\TestingLogin;
+use SpeedPuzzling\Web\Value\StoreKind;
+use SpeedPuzzling\Web\Value\StoreSubscriptionState;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Crawler;
+use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Mime\Email;
+use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
+
+/**
+ * In-app billing, the web side (H §13.6, §16, §17; WP4): the paywall only for a binary that advertises
+ * `store-subscription`, the status page by billing source, the web membership page of a store subscriber, the members
+ * locks that lead to the paywall, the account deletion notice and the Terms' store section. The stores are faked
+ * (FakeStoreBillingGateway) - store states come through the real sync, as a purchase would. What older binaries never
+ * see: NativeAppPurchaseCanaryTest.
+ */
+final class InAppMembershipTest extends WebTestCase
+{
+    use FreeTrialConditions;
+    use OverridesFeatureFlagEnv;
+
+    private KernelBrowser $browser;
+    private FakeStoreBillingGateway $apple;
+    private FakeStoreBillingGateway $google;
+
+    protected function setUp(): void
+    {
+        $this->browser = self::createClient();
+        $this->browser->disableReboot();
+
+        $container = $this->browser->getContainer();
+        $this->apple = new FakeStoreBillingGateway(StoreKind::AppStore);
+        $this->google = new FakeStoreBillingGateway(StoreKind::GooglePlay);
+        $container->set(StoreBillingGateways::class, new StoreBillingGateways([$this->apple, $this->google]));
+
+        // Every Stripe subscription of the fixtures that is asked about runs (fail-closed paths are unit tested)
+        $liveness = $this->createStub(StripeSubscriptionLiveness::class);
+        $liveness->method('isRunning')->willReturn(true);
+        $container->set(StripeSubscriptionLiveness::class, $liveness);
+    }
+
+    protected function tearDown(): void
+    {
+        $this->restoreFeatureFlagEnv();
+
+        parent::tearDown();
+    }
+
+    /**
+     * @return iterable<string, array{string, StoreKind}>
+     */
+    public static function sellingApps(): iterable
+    {
+        foreach (NativeAppPurchaseCanaryTest::SELLING_APP_USER_AGENTS as $app => $userAgent) {
+            yield $app => [$userAgent, str_contains($app, 'iOS') ? StoreKind::AppStore : StoreKind::GooglePlay];
+        }
+    }
+
+    #[DataProvider('sellingApps')]
+    public function testANonMemberGetsThePaywall(string $userAgent, StoreKind $store): void
+    {
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
+
+        $crawler = $this->browser->request('GET', '/en/membership', server: ['HTTP_USER_AGENT' => $userAgent]);
+        self::assertResponseIsSuccessful();
+
+        $paywall = $crawler->filter('[data-testid="native-store-paywall"]');
+        self::assertCount(1, $paywall);
+        self::assertSame('store-subscription', $paywall->attr('data-controller'));
+        self::assertSame($store->value, $paywall->attr('data-store-subscription-store-value'));
+        self::assertSame($store === StoreKind::AppStore ? '/native/store/apple/purchases' : '/native/store/google/purchases', $paywall->attr('data-store-subscription-attach-url-value'));
+        self::assertNotEmpty($paywall->attr('data-store-subscription-csrf-token-value'));
+        self::assertSame('false', $paywall->attr('data-store-subscription-trial-eligible-value'), 'the store trial is switched off by default');
+
+        $token = $this->browser->getContainer()->get(PlayerRepository::class)->get(PlayerFixture::PLAYER_REGULAR)->storeAccountToken;
+        self::assertNotNull($token, 'the account token is stored before the page hands it to the store');
+        self::assertSame($token->toString(), $paywall->attr('data-store-subscription-account-token-value'));
+
+        $products = json_decode((string) $paywall->attr('data-store-subscription-products-value'), true);
+        self::assertIsArray($products);
+        self::assertSame(['monthly', 'yearly'], array_column($products, 'plan'));
+        self::assertSame([AppStoreProducts::MONTHLY, AppStoreProducts::YEARLY], array_column($products, 'appleProductId'));
+        self::assertSame(['monthly', 'yearly'], array_column($products, 'googleBasePlanId'));
+
+        // Apple 3.1.2 / Google's subscription policy
+        self::assertCount(1, $crawler->filter('[data-testid="store-paywall-legal"] a[href="/en/terms-of-service"]'));
+        self::assertCount(1, $crawler->filter('[data-testid="store-paywall-legal"] a[href="/en/privacy-policy"]'));
+        self::assertCount(1, $crawler->filter('[data-testid="store-restore"]'));
+        self::assertStringContainsString($store === StoreKind::AppStore ? 'Apple Account' : 'Google Play', $crawler->filter('[data-testid="store-paywall-renewal"]')->text());
+
+        $html = (string) $this->browser->getResponse()->getContent();
+        self::assertStringNotContainsString('stripe.com', $html);
+        self::assertStringNotContainsString('/en/buy-membership', $html);
+        self::assertStringNotContainsString('/en/memberstip/billing-portal', $html);
+        self::assertStringNotContainsString('start-free-trial', $html);
+        self::assertStringNotContainsString('6.00', strip_tags($html), 'no web price - the store reports its own');
+        self::assertDoesNotMatchRegularExpression('/free.trial/i', strip_tags($html));
+
+        if ($store === StoreKind::AppStore) {
+            self::assertStringNotContainsString('Google Play', $html, 'App Store 2.3.10');
+        }
+    }
+
+    public function testNobodyIsEligibleForTheStoreTrialWhileItIsSwitchedOff(): void
+    {
+        // The same rule signs Apple's intro offer eligibility - off means `allowIntroductoryOffer: false`
+        $this->registeredDaysAgo($this->browser->getContainer()->get(Connection::class), PlayerFixture::PLAYER_REGULAR, 30);
+
+        self::assertFalse($this->browser->getContainer()->get(StoreTrialEligibility::class)->isEligible(PlayerFixture::PLAYER_REGULAR));
+    }
+
+    public function testTheTrialIsOfferedOnlyWhenSwitchedOnAndTheOneRuleAllowsIt(): void
+    {
+        $userAgent = NativeAppPurchaseCanaryTest::SELLING_APP_USER_AGENTS['iOS'];
+
+        // Read when the settings service is built - before the first request of this kernel
+        $this->overrideFeatureFlagEnv('STORE_BILLING_OFFER_TRIAL', true);
+        $this->registeredDaysAgo($this->browser->getContainer()->get(Connection::class), PlayerFixture::PLAYER_REGULAR, 30);
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
+
+        $crawler = $this->browser->request('GET', '/en/membership', server: ['HTTP_USER_AGENT' => $userAgent]);
+        self::assertSame('true', $crawler->filter('[data-testid="native-store-paywall"]')->attr('data-store-subscription-trial-eligible-value'));
+
+        // Jan 2026-12-02: no account-age condition for the store trial - a brand-new account gets it too
+        $this->registeredDaysAgo($this->browser->getContainer()->get(Connection::class), PlayerFixture::PLAYER_REGULAR, 0);
+        $crawler = $this->browser->request('GET', '/en/membership', server: ['HTTP_USER_AGENT' => $userAgent]);
+        self::assertSame('true', $crawler->filter('[data-testid="native-store-paywall"]')->attr('data-store-subscription-trial-eligible-value'), 'no 7-day account age');
+
+        // Anybody who ever had a membership (the web trial, a voucher, a subscription) never gets a store trial
+        self::assertFalse($this->browser->getContainer()->get(StoreTrialEligibility::class)->isEligible(PlayerFixture::PLAYER_WITH_STRIPE));
+    }
+
+    #[DataProvider('sellingApps')]
+    public function testAWebMemberSeesTheStatusOnly(string $userAgent, StoreKind $store): void
+    {
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_STRIPE);
+
+        $crawler = $this->browser->request('GET', '/en/membership', server: ['HTTP_USER_AGENT' => $userAgent]);
+        self::assertResponseIsSuccessful();
+        self::assertCount(0, $crawler->filter('[data-testid="native-store-paywall"]'));
+        self::assertCount(1, $crawler->filter('[data-testid="native-membership"] .membership-status-icon--ok'));
+        self::assertCount(1, $crawler->filter('[data-testid="store-billed-outside"]'));
+        self::assertCount(0, $crawler->filter('[data-testid="store-manage"]'), 'nothing of theirs to manage in a store');
+
+        $html = (string) $this->browser->getResponse()->getContent();
+        self::assertStringNotContainsString('billing-portal', $html);
+        self::assertStringNotContainsString('stripe.com', $html);
+        self::assertStringNotContainsString('website', strtolower($this->text($crawler->filter('[data-testid="native-membership"]'))), 'never names the website as a place to buy');
+    }
+
+    public function testAStoreSubscriberManagesInTheirOwnStoresAppOnly(): void
+    {
+        $this->storeSubscription(StoreKind::AppStore, PlayerFixture::PLAYER_REGULAR);
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
+
+        $crawler = $this->browser->request('GET', '/en/membership', server: ['HTTP_USER_AGENT' => NativeAppPurchaseCanaryTest::SELLING_APP_USER_AGENTS['iOS']]);
+        self::assertCount(0, $crawler->filter('[data-testid="native-store-paywall"]'));
+        self::assertCount(1, $crawler->filter('[data-testid="store-manage"][data-action="store-subscription#manage"]'));
+        self::assertStringContainsString('App Store', $crawler->filter('[data-testid="store-billing-line"]')->text());
+        self::assertCount(1, $crawler->filter('[data-testid="store-restore"]'));
+
+        $crawler = $this->browser->request('GET', '/en/membership', server: ['HTTP_USER_AGENT' => NativeAppPurchaseCanaryTest::SELLING_APP_USER_AGENTS['Android']]);
+        self::assertCount(0, $crawler->filter('[data-testid="native-store-paywall"]'), 'one living paid subscription per player');
+        self::assertCount(0, $crawler->filter('[data-testid="store-manage"]'));
+        self::assertCount(1, $crawler->filter('[data-testid="store-billed-outside"]'));
+    }
+
+    public function testTheOtherStoreIsNeverNamedInTheIosApp(): void
+    {
+        $this->storeSubscription(StoreKind::GooglePlay, PlayerFixture::PLAYER_REGULAR);
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
+
+        $this->browser->request('GET', '/en/membership', server: ['HTTP_USER_AGENT' => NativeAppPurchaseCanaryTest::SELLING_APP_USER_AGENTS['iOS']]);
+        self::assertStringNotContainsString('Google Play', (string) $this->browser->getResponse()->getContent());
+
+        $crawler = $this->browser->request('GET', '/en/edit-profile', server: ['HTTP_USER_AGENT' => NativeAppPurchaseCanaryTest::SELLING_APP_USER_AGENTS['iOS']]);
+        self::assertCount(1, $crawler->filter('[data-testid="deletion-store-notice"]'), 'the deletion notice is there, without the name');
+        self::assertStringNotContainsString('Google Play', (string) $this->browser->getResponse()->getContent());
+    }
+
+    public function testAPendingPurchaseIsNotBoughtASecondTime(): void
+    {
+        $this->storeSubscription(StoreKind::AppStore, PlayerFixture::PLAYER_REGULAR, StoreSubscriptionState::Pending);
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
+
+        $crawler = $this->browser->request('GET', '/en/membership', server: ['HTTP_USER_AGENT' => NativeAppPurchaseCanaryTest::SELLING_APP_USER_AGENTS['iOS']]);
+        self::assertCount(0, $crawler->filter('[data-testid="native-store-paywall"]'));
+        self::assertCount(1, $crawler->filter('[data-testid="store-notice-pending"]'));
+        self::assertCount(1, $crawler->filter('[data-testid="store-restore"]'));
+    }
+
+    public function testAnAppleSubscriptionNextToStripeIsShownAsASecondPayment(): void
+    {
+        $this->storeSubscription(StoreKind::AppStore, PlayerFixture::PLAYER_WITH_STRIPE);
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_STRIPE);
+
+        $crawler = $this->browser->request('GET', '/en/membership', server: ['HTTP_USER_AGENT' => NativeAppPurchaseCanaryTest::SELLING_APP_USER_AGENTS['iOS']]);
+        self::assertStringContainsString('reportaproblem.apple.com', $crawler->filter('[data-testid="store-notice-second"]')->text());
+
+        $crawler = $this->browser->request('GET', '/en/membership', server: ['HTTP_USER_AGENT' => self::WEB]);
+        self::assertStringContainsString('reportaproblem.apple.com', $crawler->filter('[data-testid="store-notice-second"]')->text(), 'the web page shows it too');
+    }
+
+    public function testTheWebPageOfAStoreSubscriberOffersNoStripeBilling(): void
+    {
+        $this->storeSubscription(StoreKind::AppStore, PlayerFixture::PLAYER_REGULAR);
+        // A former Stripe customer: the billing portal must not come back with it
+        $this->browser->getContainer()->get(Connection::class)->executeStatement(
+            "UPDATE player SET stripe_customer_id = 'cus_store_test' WHERE id = :id",
+            ['id' => PlayerFixture::PLAYER_REGULAR],
+        );
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
+
+        $crawler = $this->browser->request('GET', '/en/membership', server: ['HTTP_USER_AGENT' => self::WEB]);
+        self::assertResponseIsSuccessful();
+        self::assertCount(1, $crawler->filter('[data-testid="membership-store-manage"][href="https://apps.apple.com/account/subscriptions"]'));
+
+        $html = (string) $this->browser->getResponse()->getContent();
+        self::assertStringNotContainsString('/en/memberstip/billing-portal', $html);
+        self::assertStringNotContainsString('/en/buy-membership', $html);
+        self::assertStringNotContainsString('membership-plan-switch', $html);
+        self::assertStringContainsString('App Store', $crawler->filter('.membership-faq')->text(), 'cancelling happens in the store');
+    }
+
+    public function testABillingRetryOnTheWebShowsTheStoreNotThePlans(): void
+    {
+        $this->storeSubscription(StoreKind::GooglePlay, PlayerFixture::PLAYER_REGULAR);
+        $this->storeSubscription(StoreKind::GooglePlay, PlayerFixture::PLAYER_REGULAR, StoreSubscriptionState::BillingRetry);
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
+
+        $crawler = $this->browser->request('GET', '/en/membership', server: ['HTTP_USER_AGENT' => self::WEB]);
+        self::assertResponseIsSuccessful();
+        self::assertCount(1, $crawler->filter('[data-testid="membership-store-manage"]'));
+        self::assertStringNotContainsString('/en/buy-membership', (string) $this->browser->getResponse()->getContent(), 'a Stripe checkout would be refused anyway');
+        self::assertCount(0, $crawler->filter('.membership-sticky'));
+    }
+
+    #[DataProvider('sellingApps')]
+    public function testMembersLocksLeadToThePaywallInASellingApp(string $userAgent, StoreKind $store): void
+    {
+        $this->registeredDaysAgo($this->browser->getContainer()->get(Connection::class), PlayerFixture::PLAYER_REGULAR, 30);
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
+
+        $crawler = $this->browser->request('GET', '/en/faq', server: ['HTTP_USER_AGENT' => $userAgent]);
+        self::assertResponseIsSuccessful();
+        self::assertCount(1, $crawler->filter('#membersExclusiveModal a[href="/en/membership"]'));
+        self::assertCount(0, $crawler->filter('#membersExclusiveModal form'), 'never the web trial');
+
+        $crawler = $this->browser->request('GET', '/en/achievements', server: ['HTTP_USER_AGENT' => $userAgent]);
+        self::assertGreaterThan(0, $crawler->filter('.achievements-tease a[href="/en/membership"]')->count());
+    }
+
+    public function testTheDeletionPagesTellAnAppleSubscriberToCancelFirst(): void
+    {
+        $this->storeSubscription(StoreKind::AppStore, PlayerFixture::PLAYER_REGULAR);
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
+
+        $crawler = $this->browser->request('GET', '/en/edit-profile', server: ['HTTP_USER_AGENT' => self::WEB]);
+        $notice = $crawler->filter('[data-testid="deletion-store-notice"]');
+        self::assertCount(1, $notice);
+        self::assertCount(1, $notice->filter('a[href="https://apps.apple.com/account/subscriptions"]'));
+
+        $crawler = $this->browser->request('GET', '/en/edit-profile', server: ['HTTP_USER_AGENT' => NativeAppPurchaseCanaryTest::SELLING_APP_USER_AGENTS['iOS']]);
+        self::assertCount(1, $crawler->filter('[data-testid="deletion-store-notice"] [data-action="store-subscription#manage"]'), 'the App Store sheet through the bridge');
+    }
+
+    public function testAGooglePlaySubscriberIsToldTheDeletionCancelsIt(): void
+    {
+        $this->storeSubscription(StoreKind::GooglePlay, PlayerFixture::PLAYER_REGULAR);
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
+
+        $crawler = $this->browser->request('GET', '/en/edit-profile', server: ['HTTP_USER_AGENT' => self::WEB]);
+        self::assertStringContainsString('Google Play', $crawler->filter('[data-testid="deletion-store-notice"]')->text());
+        self::assertCount(0, $crawler->filter('[data-testid="deletion-store-notice"] a'));
+    }
+
+    public function testTheWelcomeMailOfAStorePurchaseCarriesTheStore(): void
+    {
+        $this->storeSubscription(StoreKind::GooglePlay, PlayerFixture::PLAYER_REGULAR);
+
+        // Domain events are queued (in memory in tests) - run the welcome mail's handler on what the purchase queued
+        $started = $this->queuedEvents(MembershipStarted::class);
+        self::assertCount(1, $started);
+        $this->browser->getContainer()->get(NotifyWhenMembershipStarted::class)($started[0]);
+
+        // The rendered welcome (the logged message is already rendered): the store's texts and its management link
+        $messages = self::getMailerMessages();
+        self::assertCount(1, $messages);
+        self::assertInstanceOf(Email::class, $messages[0]);
+        $html = $messages[0]->getHtmlBody();
+        self::assertIsString($html);
+        self::assertStringContainsString('billed by Google Play', $html);
+        self::assertStringContainsString('play.google.com/store/account/subscriptions', $html);
+        self::assertStringNotContainsString('download invoices', $html);
+    }
+
+    /**
+     * H §11.2 / row G10: a Google plan change (a new token linked to the old one) is no cancellation - no "cancelled"
+     * or "ended" mail. Pins the server's projection from the e-mail side.
+     */
+    public function testAGooglePlanChangeSendsNoEndedMail(): void
+    {
+        $this->storeSubscription(StoreKind::GooglePlay, PlayerFixture::PLAYER_REGULAR);
+        self::assertCount(1, $this->queuedEvents(MembershipStarted::class), 'control: the events of a purchase are seen');
+        $token = $this->browser->getContainer()->get(PlayerRepository::class)->get(PlayerFixture::PLAYER_REGULAR)->storeAccountToken?->toString();
+
+        $this->google->answer(StoreSnapshots::make(store: StoreKind::GooglePlay, storeKey: 'google-token-2', accountToken: $token, expiresAt: TestClock::now()->modify('+1 year'), linkedStoreKey: 'google-token-1', acknowledged: false));
+        $this->browser->getContainer()->get(MessageBusInterface::class)->dispatch(new SyncStoreSubscription(StoreKind::GooglePlay, 'google-token-2'));
+
+        self::assertSame([], $this->queuedEvents(MembershipSubscriptionCancelled::class), 'a plan change is no cancellation');
+    }
+
+    public function testAGuestInASellingAppIsAskedToSignInFirst(): void
+    {
+        $this->browser->request('GET', '/en/membership', server: ['HTTP_USER_AGENT' => NativeAppPurchaseCanaryTest::SELLING_APP_USER_AGENTS['iOS']]);
+
+        self::assertResponseRedirects();
+        $location = (string) $this->browser->getResponse()->headers->get('Location');
+        self::assertStringContainsString('/login', $location);
+        self::assertStringContainsString('membership', urldecode($location), 'and comes back to the paywall');
+    }
+
+    public function testEveryNewTextExistsInEveryLocale(): void
+    {
+        $this->storeSubscription(StoreKind::AppStore, PlayerFixture::PLAYER_WITH_STRIPE);
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
+        $paths = ['cs' => '/clenstvi/', 'en' => '/en/membership', 'es' => '/es/membresia', 'ja' => '/ja/メンバーシップ', 'fr' => '/fr/adhesion', 'de' => '/de/mitgliedschaft'];
+
+        foreach ($paths as $locale => $path) {
+            foreach (NativeAppPurchaseCanaryTest::SELLING_APP_USER_AGENTS as $userAgent) {
+                $this->browser->request('GET', $path, server: ['HTTP_USER_AGENT' => $userAgent]);
+                self::assertResponseIsSuccessful($locale);
+                $this->assertNoRawKeys((string) $this->browser->getResponse()->getContent(), $locale);
+            }
+        }
+
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_STRIPE);
+
+        foreach ($paths as $locale => $path) {
+            $this->browser->request('GET', $path, server: ['HTTP_USER_AGENT' => NativeAppPurchaseCanaryTest::SELLING_APP_USER_AGENTS['iOS']]);
+            $this->assertNoRawKeys((string) $this->browser->getResponse()->getContent(), "{$locale} status");
+            $this->browser->request('GET', $path, server: ['HTTP_USER_AGENT' => self::WEB]);
+            $this->assertNoRawKeys((string) $this->browser->getResponse()->getContent(), "{$locale} web");
+        }
+
+        foreach (['cs', 'de', 'en', 'es', 'fr', 'ja'] as $locale) {
+            $terms = $this->browser->getContainer()->get(\Symfony\Component\Routing\RouterInterface::class)->generate('terms_of_service', ['_locale' => $locale]);
+            $this->browser->request('GET', $terms, server: ['HTTP_USER_AGENT' => self::WEB]);
+            $this->assertNoRawKeys((string) $this->browser->getResponse()->getContent(), "{$locale} terms");
+        }
+    }
+
+    public function testNoFailedPaymentMailForAStoreBilledMembership(): void
+    {
+        // A former Stripe subscriber now billed by the App Store: the old Stripe id stays as history on the row
+        $this->storeSubscription(StoreKind::AppStore, PlayerFixture::PLAYER_REGULAR);
+        $this->browser->getContainer()->get(Connection::class)->executeStatement(
+            "UPDATE membership SET stripe_subscription_id = 'sub_history' WHERE player_id = :id",
+            ['id' => PlayerFixture::PLAYER_REGULAR],
+        );
+        $before = count(self::getMailerMessages());
+
+        $this->browser->getContainer()->get(MessageBusInterface::class)->dispatch(new NotifyAboutFailedPayment('sub_history'));
+
+        self::assertCount($before, self::getMailerMessages(), 'never "update your card" for a store subscriber (H §13.1)');
+    }
+
+    public function testNoDeletionNoticeWithoutAStoreSubscription(): void
+    {
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_STRIPE);
+
+        $crawler = $this->browser->request('GET', '/en/edit-profile', server: ['HTTP_USER_AGENT' => self::WEB]);
+        self::assertCount(0, $crawler->filter('[data-testid="deletion-store-notice"]'));
+    }
+
+    public function testTheTermsCoverStorePurchasesNamingTheAppsOwnStore(): void
+    {
+        // The store section is part of the Terms draft (LEGAL_TEXTS_V2, docs/features/feature_flags.md); the text in
+        // force stays as it is until Jan approves the drafts (ContactControllerTest pins that)
+        $this->overrideFeatureFlagEnv('LEGAL_TEXTS_V2', true);
+
+        $crawler = $this->browser->request('GET', '/en/terms-of-service', server: ['HTTP_USER_AGENT' => self::WEB]);
+        $section = $crawler->filter('[data-testid="terms-store-membership"]')->text();
+        self::assertStringContainsString('App Store or Google Play', $section);
+        self::assertCount(1, $crawler->filter('[data-testid="terms-membership"]'), 'the web keeps its Stripe part');
+
+        $crawler = $this->browser->request('GET', '/en/terms-of-service', server: ['HTTP_USER_AGENT' => NativeAppPurchaseCanaryTest::SELLING_APP_USER_AGENTS['iOS']]);
+        self::assertStringContainsString('App Store', $crawler->filter('[data-testid="terms-store-membership"]')->text());
+        self::assertStringNotContainsString('Google', $crawler->filter('[data-testid="terms-store-membership"]')->text());
+        self::assertCount(0, $crawler->filter('[data-testid="terms-membership"]'));
+
+        $crawler = $this->browser->request('GET', '/en/terms-of-service', server: ['HTTP_USER_AGENT' => NativeAppPurchaseCanaryTest::SELLING_APP_USER_AGENTS['Android']]);
+        self::assertStringContainsString('Google Play', $crawler->filter('[data-testid="terms-store-membership"]')->text());
+        self::assertStringNotContainsString('App Store', $crawler->filter('[data-testid="terms-store-membership"]')->text());
+    }
+
+    private const string WEB = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15';
+
+    /**
+     * A store purchase of the player as the real sync records it, with the store's answer faked
+     */
+    private function storeSubscription(StoreKind $store, string $playerId, StoreSubscriptionState $state = StoreSubscriptionState::Active): void
+    {
+        $container = $this->browser->getContainer();
+        $player = $container->get(PlayerRepository::class)->get($playerId);
+        $token = $player->ensureStoreAccountToken()->toString();
+        $container->get(EntityManagerInterface::class)->flush();
+
+        $storeKey = $store === StoreKind::AppStore ? '2000000000000001' : 'google-token-1';
+        $gateway = $store === StoreKind::AppStore ? $this->apple : $this->google;
+        $gateway->answer(StoreSnapshots::make(
+            state: $state,
+            store: $store,
+            storeKey: $storeKey,
+            accountToken: $token,
+            expiresAt: TestClock::now()->modify('+20 days'),
+        ));
+
+        $container->get(MessageBusInterface::class)->dispatch(new SyncStoreSubscription($store, $storeKey));
+        $container->get(EntityManagerInterface::class)->clear();
+    }
+
+    /**
+     * @template T of object
+     * @param class-string<T> $class
+     * @return list<T>
+     */
+    private function queuedEvents(string $class): array
+    {
+        $transport = $this->browser->getContainer()->get('messenger.transport.async');
+        self::assertInstanceOf(InMemoryTransport::class, $transport);
+
+        $events = [];
+
+        foreach ($transport->getSent() as $envelope) {
+            if ($envelope->getMessage() instanceof $class) {
+                $events[] = $envelope->getMessage();
+            }
+        }
+
+        return $events;
+    }
+
+    private function assertNoRawKeys(string $html, string $where): void
+    {
+        foreach (['native_app.', 'membership.store.', 'terms_of_service.store', 'account_deletion.store_notice'] as $prefix) {
+            self::assertStringNotContainsString($prefix, $html, "untranslated key in {$where}");
+        }
+    }
+
+    private function text(Crawler $crawler): string
+    {
+        return $crawler->count() > 0 ? $crawler->text() : '';
+    }
+}

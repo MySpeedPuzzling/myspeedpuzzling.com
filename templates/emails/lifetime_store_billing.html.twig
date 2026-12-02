@@ -1,0 +1,26 @@
+{% trans_default_domain 'emails' %}
+{# A lifetime voucher claimed next to a living in-app store subscription (review S1): the store keeps charging until the
+   player cancels there - we cannot. Variables: store ('app_store' | 'google_play'), storeManageUrl. #}
+{% apply inky_to_html|inline_css(source('@styles/foundation-emails.css'))|email_document %}
+    <wrapper>
+        <container>
+            {{ include('emails/_header.html.twig', {preheader: 'lifetime_store_billing.preheader'|trans}) }}
+
+            <row>
+                <columns>
+                    <spacer size-sm="24"></spacer>
+                    <h3>{{ 'lifetime_store_billing.title'|trans }}</h3>
+                    <spacer size-sm="8"></spacer>
+                </columns>
+            </row>
+
+            <row>
+                <columns>
+                    {{ ('lifetime_store_billing.content_' ~ store)|trans({'%manageUrl%': storeManageUrl})|raw }}
+                </columns>
+            </row>
+
+            {{ include('emails/_footer.html.twig') }}
+        </container>
+    </wrapper>
+{% endapply %}

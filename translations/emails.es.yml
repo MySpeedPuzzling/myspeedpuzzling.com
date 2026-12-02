@@ -11,6 +11,17 @@ membership_cancelled:
         <p>Si cambias de opinión, puedes gestionar tu membresía en cualquier momento en la <a href="%membershipUrl%">página de membresía</a>.</p>
         <p>Estamos trabajando constantemente para mejorar MySpeedPuzzling.com y apreciaríamos mucho cualquier comentario o idea que tengas.</p>
         <p>¡Gracias por ser parte de MySpeedPuzzling.com, y esperamos darte la bienvenida de vuelta algún día! :)</p>
+    content_store: |
+        <p>Lamentamos verte partir, pero apreciamos el tiempo que pasaste con MySpeedPuzzling.com.</p>
+        <p>No te preocupes, no se te cobrará más. Sin embargo, tu membresía permanecerá activa hasta el final del período de facturación actual, que termina el <b>%membershipExpiresAt%</b>.</p>
+        <p>Estamos trabajando constantemente para mejorar MySpeedPuzzling.com y apreciaríamos mucho cualquier comentario o idea que tengas.</p>
+        <p>¡Gracias por ser parte de MySpeedPuzzling.com, y esperamos darte la bienvenida de vuelta algún día! :)</p>
+    content_store_ended: |
+        <p>Tu suscripción de membresía ha terminado y no se cobrará nada más.</p>
+        <p>Si te sorprende – por ejemplo, porque un pago no se completó –, puedes volver a suscribirte cuando quieras.</p>
+        <p>Trabajamos constantemente para mejorar MySpeedPuzzling.com y agradeceríamos mucho tus comentarios o ideas.</p>
+        <p>Gracias por ser parte de MySpeedPuzzling.com, ¡esperamos darte la bienvenida de nuevo algún día! :)</p>
+    preheader_ended: "Tu membresía ha terminado y no se cobrará nada más."
 
 membership_granted:
     subject: "Felicitaciones por tu membresía en MySpeedPuzzling.com"
@@ -32,6 +43,11 @@ membership_subscribed:
         <p>Tu próximo período de facturación comienza el: <b>%nextBillingPeriod%</b>.</p>
         <p>Puedes gestionar tu suscripción, cancelar la membresía o descargar facturas en cualquier momento en la <a href="%membershipUrl%">página de membresía</a>.</p>
         <p>Gracias por ser parte de MySpeedPuzzling.com y por tu apoyo. ¡Te deseamos mucho speed puzzling rápido y resultados increíbles!</p>
+    content_store: |
+        <h4>Tu membresía ahora está activa.</h4>
+        <p>¡Valoramos profundamente tu apoyo y estamos emocionados de darte la bienvenida como miembro de MySpeedPuzzling.com!</p>
+        <p>Tu próximo período de facturación comienza el: <b>%nextBillingPeriod%</b>.</p>
+        <p>Gracias por ser parte de MySpeedPuzzling.com y por tu apoyo. ¡Te deseamos mucho speed puzzling rápido y resultados increíbles!</p>
 
 subscription_payment_failed:
     subject: "El pago de membresía en MySpeedPuzzling.com falló"
@@ -51,6 +67,11 @@ subscription_renewed:
         <p>¡Muchas gracias por quedarte con nosotros y ser parte de MySpeedPuzzling.com!</p>
         <p>Estamos emocionados de informarte que tu membresía ha sido renovada exitosamente. Tu próximo período de facturación comienza el: <b>%nextBillingPeriod%</b>.</p>
         <p>Si deseas actualizar o revisar los detalles de tu suscripción, puedes hacerlo en la <a href="%membershipUrl%">página de membresía</a>.</p>
+        <p>Estamos trabajando constantemente en mejorar y añadir nuevas características para nuestros miembros. Si hay algo que podemos hacer mejor, háznos saber.</p>
+        <p>Una vez más, gracias por tu apoyo. ¡Te deseamos mucho speed puzzling rápido y resultados increíbles!</p>
+    content_store: |
+        <p>¡Muchas gracias por quedarte con nosotros y ser parte de MySpeedPuzzling.com!</p>
+        <p>Estamos emocionados de informarte que tu membresía ha sido renovada exitosamente. Tu próximo período de facturación comienza el: <b>%nextBillingPeriod%</b>.</p>
         <p>Estamos trabajando constantemente en mejorar y añadir nuevas características para nuestros miembros. Si hay algo que podemos hacer mejor, háznos saber.</p>
         <p>Una vez más, gracias por tu apoyo. ¡Te deseamos mucho speed puzzling rápido y resultados increíbles!</p>
 
@@ -617,3 +638,24 @@ artist_claim_rejected:
     help: |
         <p>Si crees que es un error, escríbenos a <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a> y lo revisaremos de nuevo con gusto.</p>
     button: "Abrir «Para artistas»"
+
+store_billing:
+    manage_app_store: |
+        <p>Tu membresía se factura a través del App Store. Puedes gestionarla o cancelarla cuando quieras en tus <a href="%manageUrl%">suscripciones del App Store</a>.</p>
+    manage_google_play: |
+        <p>Tu membresía se factura a través de Google Play. Puedes gestionarla o cancelarla cuando quieras en tus <a href="%manageUrl%">suscripciones de Google Play</a>.</p>
+    resume_app_store: |
+        <p>Si cambias de opinión, puedes volver a activar la renovación en tus <a href="%manageUrl%">suscripciones del App Store</a>.</p>
+    resume_google_play: |
+        <p>Si cambias de opinión, puedes volver a activar la renovación en tus <a href="%manageUrl%">suscripciones de Google Play</a>.</p>
+
+lifetime_store_billing:
+    subject: "Tu membresía de por vida – cancela tu suscripción en la tienda"
+    preheader: "Membresía de por vida: cancela tu suscripción en la tienda"
+    title: "Eres miembro de por vida – cancela tu suscripción en la tienda"
+    content_app_store: |
+        <p>Tu cupón te ha convertido en miembro de por vida de MySpeedPuzzling. ¡Gracias por formar parte de la comunidad!</p>
+        <p>Tu membresía se facturaba a través de el App Store, que te la seguirá cobrando hasta que la canceles allí – no podemos detenerlo por ti. Cancélala en tus <a href="%manageUrl%">suscripciones de App Store</a>; tu membresía de por vida no se ve afectada.</p>
+    content_google_play: |
+        <p>Tu cupón te ha convertido en miembro de por vida de MySpeedPuzzling. ¡Gracias por formar parte de la comunidad!</p>
+        <p>Tu membresía se facturaba a través de Google Play, que te la seguirá cobrando hasta que la canceles allí – no podemos detenerlo por ti. Cancélala en tus <a href="%manageUrl%">suscripciones de Google Play</a>; tu membresía de por vida no se ve afectada.</p>

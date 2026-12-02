@@ -109,6 +109,9 @@ readonly final class NotifyWhenMembershipStarted
                 ->htmlTemplate('emails/membership_subscribed.html.twig')
                 ->context([
                     'nextBillingPeriod' => $membership->billingPeriodEndsAt->format('d.m.Y H:i'),
+                    // Billed by an in-app store: managed there, never on our membership page (H §13.1)
+                    'store' => $membership->storeSubscription?->store->value,
+                    'storeManageUrl' => $membership->storeSubscription?->store->managementUrl(),
                 ]);
             $email->getHeaders()->addTextHeader('X-Transport', 'transactional');
 

@@ -14,7 +14,8 @@ readonly final class GetRunningStripeSubscriptionIds
     }
 
     /**
-     * Web memberships whose Stripe subscription still runs (not cancelled, or cancelled with days left).
+     * Stripe-written memberships whose Stripe subscription still runs (not cancelled, or cancelled with days left) - a
+     * membership an in-app store subscription writes is left out (H §13.1).
      *
      * @return list<string>
      */
@@ -25,7 +26,7 @@ readonly final class GetRunningStripeSubscriptionIds
 SELECT stripe_subscription_id
 FROM membership
 WHERE stripe_subscription_id IS NOT NULL
-    AND platform = 'web'
+    AND store_subscription_id IS NULL
     AND (ends_at IS NULL OR ends_at > :now)
 ORDER BY created_at
 SQL, ['now' => $now->format('Y-m-d H:i:s')])->fetchFirstColumn();

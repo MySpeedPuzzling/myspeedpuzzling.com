@@ -18,6 +18,8 @@
                 }) }}
             </div>
 
+            {{ include('account/_store_subscription_deletion_notice.html.twig', {living_store_subscription: living_store_subscription|default(null)}) }}
+
             {% if summary is not null and not summary.isEmpty %}
                 {# The concrete stakes: what exactly disappears with the account #}
                 <p class="fw-bold mb-2">{{ 'account_deletion.confirm.summary_title'|trans }}</p>

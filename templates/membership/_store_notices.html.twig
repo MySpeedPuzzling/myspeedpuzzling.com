@@ -1,0 +1,21 @@
+{#
+    Store subscriptions that do not write the membership but matter to the player (GetStoreSubscriptionNotices, H §13.2):
+    a purchase waiting for approval, or a second paid subscription next to the one that gives membership.
+
+    Variables: notices (list<StoreSubscriptionNotice>), app_store (StoreKind of this app, null on the web). In an app a
+    store other than its own is never named (App Store 2.3.10) - "outside this app" instead.
+#}
+{% for notice in notices %}
+    {% set own_store = app_store is null or notice.store == app_store %}
+    {% if notice.pending %}
+        <div class="alert alert-info" data-testid="store-notice-pending">{{ 'native_app.membership.store_pending'|trans }}</div>
+    {% elseif notice.isSecondPaidSubscription %}
+        <div class="alert alert-warning" data-testid="store-notice-second">
+            {% if own_store %}
+                {{ ('native_app.membership.second_subscription_' ~ notice.store.value)|trans }}
+            {% else %}
+                {{ 'native_app.membership.second_subscription_elsewhere'|trans }}
+            {% endif %}
+        </div>
+    {% endif %}
+{% endfor %}

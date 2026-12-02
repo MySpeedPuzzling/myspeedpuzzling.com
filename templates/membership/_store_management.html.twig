@@ -1,0 +1,6 @@
+{# The web membership page for a subscriber of an in-app store (H §13.2): billed by the store, managed and cancelled
+   there - its own subscription page, never our billing portal. Variables: store (StoreKind). #}
+<p class="mt-3 mb-2" data-testid="membership-store-billed">{{ ('membership.store.billed_' ~ store.value)|trans }}</p>
+<a class="btn btn-outline-primary w-100 text-wrap" href="{{ store.managementUrl }}" target="_blank" rel="noopener" data-testid="membership-store-manage">
+    {{ 'membership.store.manage_button'|trans({'%store%': store.brandName}) }}<i class="bi bi-box-arrow-up-right ms-1 small" aria-hidden="true"></i>
+</a>

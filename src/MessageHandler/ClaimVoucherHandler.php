@@ -20,6 +20,7 @@ use SpeedPuzzling\Web\Exceptions\VoucherExpired;
 use SpeedPuzzling\Web\Exceptions\VoucherNotFound;
 use SpeedPuzzling\Web\Exceptions\VoucherUsageLimitReached;
 use SpeedPuzzling\Web\Message\ClaimVoucher;
+use SpeedPuzzling\Web\Message\NotifyStoreSubscriberAboutLifetime;
 use SpeedPuzzling\Web\Repository\MembershipRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Repository\VoucherClaimRepository;
@@ -27,11 +28,14 @@ use SpeedPuzzling\Web\Repository\VoucherRepository;
 use SpeedPuzzling\Web\Results\ClaimVoucherResult;
 use SpeedPuzzling\Web\Services\StripeCouponManager;
 use SpeedPuzzling\Web\Value\LifetimeMembership;
+use SpeedPuzzling\Web\Value\StoreKind;
 use SpeedPuzzling\Web\Value\VoucherType;
 use Stripe\StripeClient;
 use Stripe\Subscription;
 use Symfony\Component\Lock\LockFactory;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
+use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Messenger\Stamp\DispatchAfterCurrentBusStamp;
 
 #[AsMessageHandler]
 readonly final class ClaimVoucherHandler
@@ -46,6 +50,7 @@ readonly final class ClaimVoucherHandler
         private StripeClient $stripeClient,
         private StripeCouponManager $stripeCouponManager,
         private LoggerInterface $logger,
+        private MessageBusInterface $messageBus,
     ) {
     }
 
@@ -122,10 +127,15 @@ readonly final class ClaimVoucherHandler
             throw new VoucherAlreadyUsed();
         }
 
+        $billedByStore = null;
+
         try {
             $membership = $this->membershipRepository->getByPlayerId($player->id->toString());
+            $billedByStore = self::livingStoreBilling($membership);
 
-            if ($membership->stripeSubscriptionId !== null) {
+            // A store-billed row keeps the old Stripe id as history - never "cancel" that (review S1). The store keeps
+            // charging: we cannot stop it, the player is told to cancel there (flash + e-mail)
+            if ($membership->isManagedByStripe() && $membership->stripeSubscriptionId !== null) {
                 $this->stopSubscriptionBilling($membership->stripeSubscriptionId);
             }
 
@@ -143,6 +153,13 @@ readonly final class ClaimVoucherHandler
 
         $voucher->markAsUsed($player, $now);
 
+        if ($billedByStore !== null) {
+            $this->messageBus->dispatch(
+                new NotifyStoreSubscriberAboutLifetime($player->id->toString(), $billedByStore),
+                [new DispatchAfterCurrentBusStamp()],
+            );
+        }
+
         $this->logger->info('Lifetime voucher claimed successfully', [
             'voucher_id' => $voucher->id->toString(),
             'voucher_code' => $voucher->code,
@@ -154,6 +171,7 @@ readonly final class ClaimVoucherHandler
             success: true,
             voucherType: VoucherType::Lifetime,
             redirectToMembership: false,
+            billedByStore: $billedByStore,
         );
     }
 
@@ -205,10 +223,13 @@ readonly final class ClaimVoucherHandler
         assert($voucher->monthsValue !== null);
         $voucherEndDate = $now->add(new DateInterval('P' . $voucher->monthsValue . 'M'));
 
+        $billedByStore = null;
+
         try {
             $membership = $this->membershipRepository->getByPlayerId($player->id->toString());
+            $billedByStore = self::livingStoreBilling($membership);
 
-            if ($membership->stripeSubscriptionId !== null && $membership->endsAt === null) {
+            if ($membership->isManagedByStripe() && $membership->stripeSubscriptionId !== null && $membership->endsAt === null) {
                 // Active Stripe subscription: extend billing via trial_end (works for both monthly and yearly)
                 [$freePeriodStartsAt, $freePeriodEndsAt] = $this->applyFreeMonthsToSubscription($membership->stripeSubscriptionId, $voucher->monthsValue);
                 $membership->billingPeriodEndsAt = $freePeriodEndsAt;
@@ -243,6 +264,7 @@ readonly final class ClaimVoucherHandler
             voucherType: VoucherType::FreeMonths,
             redirectToMembership: false,
             freeMonths: $voucher->monthsValue,
+            billedByStore: $billedByStore,
         );
     }
 
@@ -272,7 +294,8 @@ readonly final class ClaimVoucherHandler
         try {
             $membership = $this->membershipRepository->getByPlayerId($player->id->toString());
 
-            if ($membership->stripeSubscriptionId !== null && $membership->endsAt === null) {
+            // Only a Stripe subscription takes a coupon - a store-billed row keeps its old Stripe id as history only
+            if ($membership->isManagedByStripe() && $membership->stripeSubscriptionId !== null && $membership->endsAt === null) {
                 $couponId = $this->stripeCouponManager->getOrCreateCoupon($voucher);
                 $this->stripeClient->subscriptions->update($membership->stripeSubscriptionId, [
                     'discounts' => [['coupon' => $couponId]],
@@ -324,17 +347,34 @@ readonly final class ClaimVoucherHandler
     private function extendMembership(Membership $membership, \DateTimeImmutable $now, int $months): array
     {
         // The free months are added after everything the player already has: an earlier grant, or the
-        // paid period a cancelled subscription still runs until - starting them today would eat that overlap
+        // paid period a cancelled subscription still runs until - starting them today would eat that overlap.
+        // An in-app store subscription: after its paid period (H §13.4 - Apple has no voucher-like extension, and the
+        // store keeps billing until the player turns renewal off; the claim page says so)
+        $storeBilling = $membership->storeSubscription;
+        $storePeriodEnd = $storeBilling !== null ? max($storeBilling->expiresAt ?? $now, $storeBilling->graceExpiresAt ?? $now) : $now;
+
         $baseDate = max(
             $now,
             $membership->grantedUntil ?? $now,
             $membership->endsAt ?? $now,
+            $storePeriodEnd,
         );
 
         $newGrantedUntil = $baseDate->add(new DateInterval('P' . $months . 'M'));
         $membership->grantedUntil = $newGrantedUntil;
 
         return [$baseDate, $newGrantedUntil];
+    }
+
+    /**
+     * The store that bills this membership while its subscription still runs or retries - null for Stripe, grants and
+     * an ended store chain
+     */
+    private static function livingStoreBilling(Membership $membership): null|StoreKind
+    {
+        $storeSubscription = $membership->storeSubscription;
+
+        return $storeSubscription !== null && $storeSubscription->state->isAliveSource() ? $storeSubscription->store : null;
     }
 
     /**

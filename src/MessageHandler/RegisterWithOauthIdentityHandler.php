@@ -101,7 +101,7 @@ final readonly class RegisterWithOauthIdentityHandler
 
         $this->playerRepository->save($player);
 
-        $this->oauthIdentityRepository->save(new OauthIdentity(
+        $oauthIdentity = new OauthIdentity(
             id: Uuid::uuid7(),
             userAccount: $userAccount,
             provider: $message->provider,
@@ -110,7 +110,9 @@ final readonly class RegisterWithOauthIdentityHandler
             linkedAt: $now,
             // Registering through the provider IS this identity's first use
             lastUsedAt: $now,
-        ));
+        );
+        $oauthIdentity->rememberAppleRefreshToken($message->appleRefreshToken);
+        $this->oauthIdentityRepository->save($oauthIdentity);
 
         $this->authAuditRecorder->record(new RecordAuthAuditEvent(
             eventType: AuthAuditEventType::OauthRegistration,

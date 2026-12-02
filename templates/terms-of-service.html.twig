@@ -13,13 +13,24 @@
             })|raw }}
 
             {# The website's membership terms (Stripe checkout, billing portal) - the apps keep those purchase routes hidden
-               (D5 guard, docs/features/mobile-apps/README.md). TODO (V1-PLAN.md, in-app purchase): the apps' own subscription
-               terms when store billing ships #}
+               (D5 guard, docs/features/mobile-apps/README.md) #}
             {% if is_web() %}
                 <div data-testid="terms-membership">
                     {{ 'terms_of_service.membership_v2'|trans|raw }}
                 </div>
             {% endif %}
+
+            {# Membership bought in the apps through the store's billing (H §13.1, the paywall links here - Apple 3.1.2 asks
+               for working Terms of Use). Everywhere, naming the store of the app that renders it - the iOS app never names
+               Google Play (2.3.10); the web (the App Store's EULA link opens it in a browser) names both #}
+            {% set store_key = is_ios() ? 'app_store' : (is_android() ? 'google_play' : 'both') %}
+            <div data-testid="terms-store-membership">
+                {{ 'terms_of_service.store_membership_v2'|trans({
+                    '%store%': ('terms_of_service.store.' ~ store_key)|trans,
+                    '%company%': ('terms_of_service.store_company.' ~ store_key)|trans,
+                    '%support_link%': path('contact'),
+                })|raw }}
+            </div>
 
             {{ 'terms_of_service.final_v2'|trans({'%privacyPolicyLink%': path('privacy_policy')})|raw }}
         {% else %}

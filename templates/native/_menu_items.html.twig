@@ -1,9 +1,10 @@
 {# The end of the site menu in the apps (base.html.twig): what the web topbar holds - the apps have no topbar
-   (docs/features/mobile-apps/README.md "Web chrome in the apps"). The membership link is a member's status page only
-   (membership/native.html.twig, D5). Uses currentRoute / routeParamsXx from base.html.twig. #}
+   (docs/features/mobile-apps/README.md "Web chrome in the apps"). The membership link is a member's status page
+   (membership/native.html.twig, D5); a binary with the store-subscription component (sells_membership()) links every
+   signed-in player to it - the paywall for a non-member (H §16.1). Uses currentRoute / routeParamsXx from base.html.twig. #}
 <li class="nav-item"><hr class="my-2"></li>
 
-{% if logged_user.profile is not null and logged_user.profile.activeMembership %}
+{% if logged_user.profile is not null and (logged_user.profile.activeMembership or sells_membership()) %}
     <li class="nav-item">
         <a class="nav-link {% if currentRoute == 'membership' %}active{% endif %}" href="{{ path('membership') }}">
             <i class="me-1 ci-user-circle"></i>

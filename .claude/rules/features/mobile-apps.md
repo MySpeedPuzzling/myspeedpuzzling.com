@@ -44,6 +44,19 @@ paths:
   - "tests/Services/Push/**"
   - "src/Query/GetCommunityPulse.php"
   - "src/**/*ReviewAccount*"
+  - "src/Attribute/OnlyInNativeApp.php"
+  - "src/Services/StoreBilling/**"
+  - "src/Controller/StoreBilling/**"
+  - "tests/StoreBilling/**"
+  - "config/store-billing/**"
+  - "templates/membership/native_store.html.twig"
+  - "templates/membership/_store_*.html.twig"
+  - "assets/controllers/store_subscription_controller.js"
+  - "tests/Controller/InAppMembershipTest.php"
+  - "src/Controller/Admin/StoreBilling/**"
+  - "templates/admin/store_subscriptions/**"
+  - "src/MessageHandler/*StoreSubscription*"
+  - "src/Query/*StoreSubscription*"
 ---
 
 # Native apps (iOS + Android, Hotwire Native)
@@ -57,9 +70,10 @@ progress: `STATUS.md` there.
   test the same markers - change them together. App HTML is never marked shared-cacheable.
 - **No purchase in the apps (D5, permanent, never a flag)**: a controller that sells, unlocks or rewards membership carries
   `#[NotInNativeApp]` → `NativeAppPurchaseGuardSubscriber` answers 404 to app user agents before security runs; live
-  components that only serve purchases go into `GUARDED_LIVE_COMPONENTS`. In templates every link to `membership` that
-  invites to buy, every voucher / trial / referral piece sits behind `is_web()`; the membership page renders
-  `membership/native.html.twig` (status only) in the apps. `NativeAppPurchaseCanaryTest` finds new purchase controllers by
+  components that only serve purchases go into `GUARDED_LIVE_COMPONENTS`. In templates a plain link to `membership`
+  from a members lock sits behind `sells_membership()` (web, or a binary with `store-subscription` → its paywall);
+  every voucher / web trial / referral / portal / price piece behind `is_web()`. The apps get `membership/native.html.twig`
+  (status) or, with the component, the paywall (next entry). `NativeAppPurchaseCanaryTest` finds new purchase controllers by
   their imports and new template links by `path('membership'…)` - guard them or give a reason in its lists. Showing the
   apps a new business or members-only behaviour needs a new binary + Notes for Review (D7).
 - **Endpoints** (all under `/native/`, robots.txt disallows it, `noindex`): path configuration
@@ -136,7 +150,8 @@ progress: `STATUS.md` there.
   deletion) at the end of the app menu (`native/_menu_items.html.twig`) and in Edit profile (apps only) - the footer
   is hidden in the apps; **no Google Analytics in the apps** (`load_analytics … and is_web()` in `base.html.twig`;
   server-side activity analytics stay, split web/iOS/Android - `docs/features/activity-analytics.md`); the Terms' Stripe membership part only on the web
-  (`terms_of_service.membership`; in-app subscription terms = TODO with store billing, V1-PLAN.md); no minimum
+  (`terms_of_service.membership_v2`; the in-app subscription section `terms_of_service.store_membership_v2` and
+  privacy §6 naming Apple and Google exist only in the drafts); no minimum
   age (Jan 2026-12-02: children with a parent's or guardian's permission, Art. 8 GDPR - in the drafts); the
   drafts (`*_v2` keys) render only with `LEGAL_TEXTS_V2` (off until Jan approves - `docs/features/feature_flags.md`),
   the web keeps the texts in force;
@@ -175,3 +190,35 @@ progress: `STATUS.md` there.
   registered e-mail or taken code; membership via nested `GrantMembership` - `"lifetime"` (2199, never 2099), a past date
   = ended (no trial, the page offers the subscription; `NotifyWhenMembershipStarted` skips an already-ended grant), null =
   none. Push stays at its defaults (no `PushSettings` row; a phone must opt in anyway). Four accounts: lifetime, expired, new, Play pre-launch robot. Credentials only in Jan's `~/Documents/myspeedpuzzling/`
+- **In-app store billing - server** (H spec, `STATUS.md` "In-app billing - server"; the shells' `store-subscription`
+  component and the paywall are WP4-WP6): `POST /webhooks/app-store` (Apple JWS, `AppStoreSignedDataVerifier` pins
+  `config/store-billing/AppleRootCA-G3.cer`) and `POST /webhooks/google-play` (Pub/Sub OIDC, `GooglePlayPushVerifier`)
+  on the `stateless` firewall - they only verify and dispatch `HandleStoreNotification`; 503 = the store retries.
+  App-only routes carry `#[OnlyInNativeApp(bridgeComponent: 'store-subscription')]` (404 to the web and to binaries
+  without the component): `POST /native/store/{apple,google}/purchases` (attach / restore, CSRF `store_purchase`,
+  answer `{"result": …}`), `GET /native/store/apple/intro-eligibility`. The canary pins that every
+  `Controller\StoreBilling` route is a webhook or app-only. Store product ids (`AppStoreProducts`, `GooglePlayProducts`)
+  are part of the frozen native contract. Tests fake the stores with `FakeStoreBillingGateway` /
+  `StoreBillingHttpMock` and sign with `tests/StoreBilling/Apple/AppStoreTestPki` - never weaken production verification.
+- **In-app store billing - web** (WP4, `STATUS.md` "In-app billing - web" = the bridge contract as built): paywall
+  `membership/native_store.html.twig` only when the UA advertises `store-subscription` and `InAppPaywall::offersTo()`
+  (nothing paid alive, Stripe asked fail-closed); prices only the store's `displayPrice`; Terms, Privacy, Restore;
+  trial line only when `StoreTrialEligibility` (switch `STORE_BILLING_OFFER_TRIAL`) and the component's `introOffer`
+  agree. Status page by billing source (Manage only for this app's own store). **iOS pages never name Google Play**
+  (2.3.10: notices, Terms section, deletion notice say "outside this app"). Web page / e-mails / deletion notice of a
+  store subscriber point to the store, never Stripe. Tests: `InAppMembershipTest`, canary `SELLING_APP_USER_AGENTS`.
+- **In-app store billing - operations** (`docs/features/mobile-apps/billing-runbook.md` = console checklist, env vars,
+  runbook): reconcile `myspeedpuzzling:store:reconcile` → `ReconcileStoreSubscriptions` (re-reads through
+  `SyncStoreSubscription` what `GetStoreSubscriptionsToReconcile` names - expiry ±3 days, pending / grace / retry,
+  unacknowledged Google, failed notifications - plus Apple's notification history; never fails on an outage, one summed
+  warning; 48 h warnings). `/admin/store-subscriptions` (+ detail, POST re-sync). Trial = 1-week intro offer,
+  `StoreTrialEligibility` (no membership row ever, no account age), `STORE_BILLING_OFFER_TRIAL` off until the
+  products exist. A reversed refund gives access back (the live state decides). Account deletion also revokes the
+  Sign in with Apple refresh token (`OauthIdentity::$appleRefreshToken`, stored at every Apple sign-in,
+  `RevokeAppleSignInTokens` after the commit, best effort). **Selling is switched per platform**
+  (`STORE_BILLING_ENABLED_IOS` / `_ANDROID`, default off): `PlatformDetector::sellsInApp()` = component + switch is the
+  one check for the paywall and `sells_membership()`; the guard 404s the store purchase routes while off; nothing sells
+  while `LEGAL_TEXTS_V2` is off. A ledger row moves to another living player whose account token the store's fresh
+  answer carries (Apple chains live for ever) - `owner_history`, admin "Assign to player". `SyncStoreSubscription` holds
+  the subscription's lock around the store read. `StorePurchaseGone` = final, never a retry. Vouchers touch Stripe only
+  for a Stripe-managed row (`isManagedByStripe()`).

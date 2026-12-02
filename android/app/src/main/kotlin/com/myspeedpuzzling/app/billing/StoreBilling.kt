@@ -1,0 +1,196 @@
+package com.myspeedpuzzling.app.billing
+
+import android.app.Activity
+import com.android.billingclient.api.BillingClient.BillingResponseCode
+import com.myspeedpuzzling.app.billing.StoreBillingContract.ConnectReply
+import com.myspeedpuzzling.app.billing.StoreBillingContract.IntroOffer
+import com.myspeedpuzzling.app.billing.StoreBillingContract.Owned
+import com.myspeedpuzzling.app.billing.StoreBillingContract.ProductInfo
+import com.myspeedpuzzling.app.billing.StoreBillingContract.PurchaseReply
+import com.myspeedpuzzling.app.billing.StoreBillingContract.PurchaseRequest
+import com.myspeedpuzzling.app.billing.StoreBillingContract.RestoreReply
+
+/**
+ * The process-wide Play Billing state behind the `store-subscription` component
+ * (docs/features/mobile-apps/store-billing-bridge.md): one billing client, the products of the last `connect`, the one
+ * running purchase. Bridge components come and go with their screens, so nothing of this lives in a component.
+ *
+ * The component only executes what the page asks and reports what Play says; it never decides eligibility or
+ * ownership, never talks to our server and **never acknowledges** a purchase (the server does, H section 12.6).
+ */
+class StoreBilling(private val gateway: PlayBillingGateway) {
+    private var product: StoreProduct? = null
+    private var owned: List<StorePurchase> = emptyList()
+    private var running: Running? = null
+
+    private class Running(val basePlanId: String, val onReply: (PurchaseReply) -> Unit)
+
+    init {
+        gateway.purchasesListener = ::onPurchasesUpdated
+    }
+
+    val isPurchaseRunning: Boolean get() = running != null
+
+    suspend fun connect(plans: List<String>): ConnectReply {
+        // A new paywall: a purchase Play never answered (sheet lost with its activity) must not block every later one
+        running = null
+
+        val connected = gateway.connect()
+        if (connected != BillingResponseCode.OK) {
+            return ConnectReply(false, emptyList(), emptyList(), connectError(connected))
+        }
+        val canMakePayments = gateway.subscriptionsSupported()
+
+        val (code, loaded) = gateway.queryProduct(StoreBillingContract.PRODUCT_ID)
+        if (loaded != null) product = loaded
+        refreshOwned()
+
+        val products = plans.mapNotNull { plan -> loaded?.let { productInfo(it, plan) } }
+        val error = when {
+            products.isNotEmpty() -> null
+            code != BillingResponseCode.OK -> connectError(code)
+            else -> "product_unavailable"
+        }
+
+        return ConnectReply(canMakePayments, products, ownedOfOurs(owned), error)
+    }
+
+    /**
+     * Starts the billing sheet; [onReply] is called once - at once when the sheet cannot open, otherwise from Play's
+     * purchases listener. A purchase while one is running is ignored (the page disables its buttons until the reply).
+     */
+    fun purchase(activity: Activity, request: PurchaseRequest?, onReply: (PurchaseReply) -> Unit) {
+        if (running != null) return
+
+        if (request == null) {
+            onReply(PurchaseReply.Failed("invalid_request"))
+            return
+        }
+
+        val offers = product?.offers.orEmpty().filter { it.basePlanId == request.basePlanId }
+        val baseOffer = offers.firstOrNull { it.offerId == null }
+        if (baseOffer == null) {
+            onReply(PurchaseReply.Failed("product_unavailable"))
+            return
+        }
+
+        // Only a token this app returned for that base plan: the base plan itself, or its trial offer
+        val trialOffer = trialOffer(offers)
+        val offerToken = when (request.offerToken) {
+            null, baseOffer.offerToken -> baseOffer.offerToken
+            trialOffer?.offerToken -> trialOffer.offerToken
+            else -> {
+                onReply(PurchaseReply.Failed("invalid_request"))
+                return
+            }
+        }
+
+        running = Running(request.basePlanId, onReply)
+        val code = gateway.launchBillingFlow(activity, StoreBillingContract.PRODUCT_ID, offerToken, request.accountToken)
+        if (code != BillingResponseCode.OK) {
+            finish(replyFor(code))
+        }
+    }
+
+    fun onPurchasesUpdated(responseCode: Int, purchases: List<StorePurchase>) {
+        val ours = purchases.filter { StoreBillingContract.PRODUCT_ID in it.productIds }
+        if (ours.isNotEmpty()) {
+            owned = (ours + owned).distinctBy { it.purchaseToken }
+        }
+
+        // An update nobody waits for (a pending purchase completing, a renewal): the server learns it from RTDN
+        val current = running ?: return
+
+        if (responseCode != BillingResponseCode.OK) {
+            finish(replyFor(responseCode))
+            return
+        }
+
+        val purchased = ours.firstOrNull { it.purchased }
+        finish(
+            when {
+                purchased != null -> PurchaseReply.Purchased(current.basePlanId, purchased.purchaseToken)
+                ours.isNotEmpty() -> PurchaseReply.Pending
+                else -> PurchaseReply.Failed("unknown")
+            }
+        )
+    }
+
+    suspend fun restore(): RestoreReply {
+        val connected = gateway.connect()
+        if (connected != BillingResponseCode.OK) return RestoreReply.Failed(StoreBillingContract.failureCode(connected))
+
+        val (code, purchases) = gateway.queryPurchases()
+        if (code != BillingResponseCode.OK) return RestoreReply.Failed(StoreBillingContract.failureCode(code))
+
+        owned = purchases
+        return RestoreReply.Ok(ownedOfOurs(purchases))
+    }
+
+    /** When the app comes to the foreground (H row G24): fills `owned` for the next `connect`. */
+    suspend fun refreshOwned() {
+        if (gateway.connect() != BillingResponseCode.OK) return
+        val (code, purchases) = gateway.queryPurchases()
+        if (code == BillingResponseCode.OK) owned = purchases
+    }
+
+    private var inAppMessagesShown = false
+
+    /**
+     * Play's fix-your-payment messages for a declined renewal (H row G26), once per process, from a resumed activity
+     * (Play needs its window) and only once the billing service is connected.
+     */
+    suspend fun showInAppMessagesOnce(activity: Activity) {
+        if (inAppMessagesShown || gateway.connect() != BillingResponseCode.OK) return
+        inAppMessagesShown = true
+        gateway.showInAppMessages(activity)
+    }
+
+    private fun finish(reply: PurchaseReply) {
+        val current = running ?: return
+        running = null
+        current.onReply(reply)
+    }
+
+    private fun replyFor(code: Int): PurchaseReply = when (code) {
+        BillingResponseCode.USER_CANCELED -> PurchaseReply.Cancelled
+        else -> PurchaseReply.Failed(StoreBillingContract.failureCode(code))
+    }
+
+    private fun connectError(code: Int): String = when (val failure = StoreBillingContract.failureCode(code)) {
+        "network", "product_unavailable" -> failure
+        else -> "store_unavailable"
+    }
+
+    private fun trialOffer(offers: List<StoreOffer>): StoreOffer? = offers.firstOrNull { offer ->
+        offer.offerId != null &&
+            StoreBillingContract.TRIAL_OFFER_TAG in offer.offerTags &&
+            offer.phases.firstOrNull()?.priceMicros == 0L
+    }
+
+    private fun productInfo(product: StoreProduct, plan: String): ProductInfo? {
+        val basePlanId = StoreBillingContract.BASE_PLANS[plan] ?: return null
+        val offers = product.offers.filter { it.basePlanId == basePlanId }
+        val base = offers.firstOrNull { it.offerId == null } ?: return null
+        // The recurring price is the base plan's last phase
+        val price = base.phases.lastOrNull() ?: return null
+
+        return ProductInfo(
+            plan = plan,
+            basePlanId = basePlanId,
+            displayName = product.name,
+            displayPrice = price.formattedPrice,
+            price = StoreBillingContract.priceFromMicros(price.priceMicros),
+            currency = price.currency,
+            period = StoreBillingContract.normalisePeriod(price.billingPeriod),
+            offerToken = base.offerToken,
+            introOffer = trialOffer(offers)?.let {
+                IntroOffer(StoreBillingContract.normalisePeriod(it.phases.first().billingPeriod), it.offerToken)
+            },
+        )
+    }
+
+    private fun ownedOfOurs(purchases: List<StorePurchase>): List<Owned> = purchases
+        .filter { StoreBillingContract.PRODUCT_ID in it.productIds }
+        .map { Owned(StoreBillingContract.PRODUCT_ID, it.purchaseToken, it.purchased) }
+}

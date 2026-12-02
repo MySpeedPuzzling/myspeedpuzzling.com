@@ -2241,8 +2241,16 @@ badges:
     "lifetime": "¡Cupón canjeado! Ahora eres miembro de por vida. Si tenías una suscripción, se ha cancelado y no se te volverá a cobrar."
     "discount_applied": "¡Cupón canjeado! Tu descuento del %discount% % se ha aplicado a tu suscripción."
     "discount_waiting": "¡Cupón canjeado! Tu descuento del %discount% % se aplicará automáticamente cuando te suscribas."
+    "lifetime_store": "¡Cupón canjeado! Ahora eres miembro de por vida. Tu membresía la sigue cobrando %store% – no podemos detenerlo por ti: cancela la suscripción en tus suscripciones de %store% para que no se te cobre de nuevo."
+    "free_months_store": "¡Cupón canjeado! %count% mes gratis empieza cuando termine el periodo que pagaste en %store%. Desactiva la renovación en tus suscripciones de %store% para que no se te cobre durante ese tiempo.|¡Cupón canjeado! %count% meses gratis empiezan cuando termine el periodo que pagaste en %store%. Desactiva la renovación en tus suscripciones de %store% para que no se te cobre durante ese tiempo."
     "already_claimed": "Buenas noticias: el cupón %code% ya está aplicado en tu cuenta. Todo está en orden, no tienes que hacer nada más."
 "membership":
+  store:
+    billed_app_store: "Tu membresía se factura a través del App Store. Puedes gestionarla o cancelarla en tus suscripciones del App Store."
+    billed_google_play: "Tu membresía se factura a través de Google Play. Puedes gestionarla o cancelarla en tus suscripciones de Google Play."
+    manage_button: "Abrir suscripciones de %store%"
+    payment_problem: "Hay un problema con el pago de tu membresía en %store%. Actualiza allí tu método de pago: la membresía continúa en cuanto el pago se complete."
+    faq_cancel: "Sí, en tus suscripciones de %store%. Sigues siendo miembro hasta el final del periodo pagado y no se cobra nada más."
   "meta":
     "title": "Membresía"
     "description": ""
@@ -2479,6 +2487,27 @@ badges:
   "membership_link": "Volver al resumen de membresía"
   "payment_link": "Reintentar pago"
 "terms_of_service":
+  store_membership_v2: |
+    <h2>Membresía comprada en la app</h2>
+    <p>Esta parte regula la membresía de pago (suscripción) comprada en la app de MySpeedPuzzling a través de %store%. La membresía desbloquea los extras para miembros en la web y en las apps; su contenido puede cambiar con el tiempo, ya que la seguimos mejorando.</p>
+    <ul>
+        <li><strong>Compra y pago:</strong> La compra se realiza y se paga a través de %store% según las condiciones de %company%. %company% carga el pago en tu cuenta con ellos; nunca recibimos tus datos de pago.</li>
+        <li><strong>Precio:</strong> Antes de confirmar la compra, la app muestra el precio y el periodo de cada plan tal como los indica %store%, en tu moneda e impuestos incluidos.</li>
+        <li><strong>Renovación automática:</strong> La suscripción se renueva automáticamente por el mismo precio y periodo, salvo que la canceles al menos 24 horas antes del final del periodo actual.</li>
+        <li><strong>Prueba gratuita:</strong> Si la app te ofrece una prueba gratuita, indica cuánto dura y el precio que se cobra después. Si no la cancelas al menos 24 horas antes de que termine, al terminar empieza la suscripción de pago.</li>
+        <li><strong>Cancelación:</strong> Puedes cancelar en cualquier momento en los ajustes de suscripciones de tu cuenta de %store%. Sigues siendo miembro hasta el final del periodo pagado y no se cobra nada más.</li>
+        <li><strong>Reembolsos:</strong> Los reembolsos de compras dentro de la app los decide %company% según sus normas; solicítalos a %company%.</li>
+        <li><strong>Tu cuenta:</strong> La membresía pertenece a la cuenta de MySpeedPuzzling con la que habías iniciado sesión al comprarla y funciona en la web y en las apps. Antes de eliminar tu cuenta, cancela la suscripción en %store%.</li>
+        <li><strong>Preguntas y reclamaciones:</strong> Si algo de la membresía no funciona, escríbenos; consulta la página <a href="%support_link%">Ayuda y soporte</a>.</li>
+    </ul>
+  store:
+    both: "App Store o Google Play"
+    app_store: "App Store"
+    google_play: "Google Play"
+  store_company:
+    both: "Apple o Google"
+    app_store: "Apple"
+    google_play: "Google"
   "meta":
     "title": "Términos de Servicio"
     "description": "Términos de Servicio para la plataforma MySpeedPuzzling.com"
@@ -2754,9 +2783,10 @@ badges:
     </ul>
     <h2>6. Información de Pago</h2>
     <ul>
-        <li>La plataforma MySpeedPuzzling.com <strong>no recolecta ningún dato sobre métodos de pago</strong> – todos los pagos son procesados exclusivamente a través de la compañía asociada Stripe.</li>
-        <li>Nunca tenemos acceso a los detalles de tu tarjeta de pago, información de cuenta bancaria o cualquier otro dato financiero.</li>
-        <li>Stripe conserva los registros de tus pagos (pagos, facturas y recibos) durante el tiempo que exige la normativa contable y fiscal, incluso después de que elimines tu cuenta.</li>
+        <li>La plataforma MySpeedPuzzling.com <strong>no recopila ningún dato sobre métodos de pago</strong>. Los pagos en la web los procesa la empresa colaboradora Stripe; la membresía comprada en la app de MySpeedPuzzling para iOS o Android se paga a través de Apple (App Store) o Google (Google Play), que procesan el pago como responsables independientes según sus propias políticas de privacidad.</li>
+        <li>Nunca tenemos acceso a los datos de tu tarjeta de pago, cuenta bancaria ni a ningún otro dato financiero.</li>
+        <li>En una membresía comprada en la app, la tienda solo nos comunica lo necesario para prestarla: el plan, cuándo termina el periodo pagado, si se renueva y el identificador de la compra en la tienda, vinculado a tu cuenta mediante un código derivado de ella (no tu nombre ni tu correo electrónico). Cuando eliminas tu cuenta, la compra se desvincula de ella.</li>
+        <li>Stripe, Apple y Google conservan los registros de tus pagos durante el tiempo que exige la normativa contable y fiscal, incluso después de que elimines tu cuenta.</li>
     </ul>
     <h2>7. Seguridad</h2>
     <ul>
@@ -6609,6 +6639,11 @@ account_activity:
         sign_in_code_failed: "Código de acceso incorrecto"
 
 account_deletion:
+    store_notice:
+        app_store: "Tu membresía la factura Apple y continúa hasta que la canceles: eliminar tu cuenta no detiene los cobros del App Store. Cancela primero la suscripción en tus suscripciones del App Store."
+        google_play: "Tu suscripción de membresía en Google Play se cancelará al eliminar tu cuenta. No se reembolsa el periodo actual."
+        elsewhere_cancelled: "Tu suscripción de membresía facturada fuera de esta app se cancelará al eliminar tu cuenta. No se reembolsa el periodo actual."
+        manage_app_store: "Abrir suscripciones del App Store"
     confirm:
         title: "Eliminar tu cuenta"
         headline: "Nos da pena que te vayas"
@@ -16646,6 +16681,48 @@ native_app:
         active: "Tu membresía está activa."
         active_until: "Tu membresía está activa hasta el %date%."
         inactive: "Tu cuenta no tiene una membresía activa."
+        billed_outside: "Tu membresía se factura fuera de esta app, así que aquí no hay nada que comprar ni gestionar."
+        store_renews: "Se renueva automáticamente. Puedes cancelarla cuando quieras en tus suscripciones de %store%."
+        store_ends: "No se renovará. Puedes volver a activar la renovación en tus suscripciones de %store%."
+        store_payment_problem: "Hay un problema con el pago de tu membresía. Actualiza tu método de pago en %store%: la membresía continúa en cuanto el pago se complete."
+        store_pending: "Tu compra está pendiente de aprobación (por ejemplo, del organizador familiar o de tu banco). Tu membresía empieza en cuanto se apruebe."
+        manage: "Gestionar suscripción"
+        restore: "Restaurar compras"
+        second_subscription_app_store: "Ya tienes una membresía y además pagas una suscripción de ella en el App Store. Cancélala en tus suscripciones del App Store y solicita el reembolso en reportaproblem.apple.com."
+        second_subscription_google_play: "Ya tienes una membresía y además compraste una suscripción en Google Play. Google Play te reembolsa esa compra automáticamente."
+        second_subscription_elsewhere: "Ya tienes una membresía y además pagas una segunda suscripción fuera de esta app. Cancela la segunda donde la compraste."
+    paywall:
+        title: "Hazte miembro"
+        lead: "Consigue los extras para miembros y apoya MySpeedPuzzling. Todo lo gratuito sigue siendo gratis."
+        ended: "Tu membresía ha terminado. Suscríbete de nuevo para recuperar los extras."
+        free_days: "Tus días gratis duran hasta el %date%. Una suscripción comprada aquí se cobra desde hoy."
+        choose: "Elige tu plan"
+        price_per_month: "%price% / mes"
+        price_per_year: "%price% / año"
+        trial_then_month: "%trial% gratis, después %price% al mes"
+        trial_then_year: "%trial% gratis, después %price% al año"
+        subscribe: "Suscribirme"
+        working: "Confirmando tu compra…"
+        store_unavailable: "La tienda no está disponible ahora mismo. Vuelve a intentarlo en un momento."
+        cannot_pay: "Las compras están desactivadas en este dispositivo (por ejemplo, en Tiempo de uso o en el control parental)."
+        retry: "Reintentar"
+        renewal_app_store: "El pago se carga a tu cuenta de Apple al confirmar la compra. La suscripción se renueva automáticamente por el mismo precio y periodo, salvo que la canceles al menos 24 horas antes del final del periodo actual. Puedes gestionarla o cancelarla cuando quieras en los ajustes de tu cuenta del App Store."
+        renewal_google_play: "La suscripción se renueva automáticamente por el mismo precio y periodo hasta que la canceles. Puedes cancelarla cuando quieras en tus suscripciones de Google Play:"
+        play_subscriptions: "Suscripciones de Google Play"
+        terms: "Condiciones de uso"
+        privacy: "Política de privacidad"
+        restore_nothing: "No se encontraron compras para restaurar."
+        result:
+            active: "¡Bienvenido, miembro! Tu membresía está activa."
+            inactive: "La tienda no informa de ninguna suscripción activa para esta compra."
+            other_account: "Esta suscripción pertenece a otra cuenta de MySpeedPuzzling. Inicia sesión con esa cuenta para usarla."
+            already_member_app_store: "Ya tienes una membresía, así que esta compra no añade nada. Cancélala en tus suscripciones del App Store y solicita el reembolso en reportaproblem.apple.com."
+            already_member_google_play: "Ya tienes una membresía, así que esta compra no añade nada. Google Play te la reembolsa automáticamente."
+            failed: "Tu compra se ha realizado, pero aún no hemos podido confirmarla. Aparecerá aquí en unos minutos."
+        error:
+            network: "No hay conexión con la tienda. Comprueba tu conexión a internet y vuelve a intentarlo."
+            product_unavailable: "Este plan no está disponible ahora mismo."
+            unknown: "La compra no se ha completado. Vuelve a intentarlo."
     welcome:
         meta_title: "Bienvenida"
         title: "Tus tiempos de puzzle, todos en un lugar"

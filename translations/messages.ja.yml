@@ -631,8 +631,16 @@
     "lifetime": "バウチャーを利用しました！永久メンバーになりました。サブスクリプションをお持ちだった場合は解約済みで、今後料金が請求されることはありません。"
     "discount_applied": "バウチャーを利用しました！%discount%%の割引がサブスクリプションに適用されました。"
     "discount_waiting": "バウチャーを利用しました！%discount%%の割引は、ご登録時に自動的に適用されます。"
+    "lifetime_store": "バウチャーを利用しました！生涯メンバーになりました。ただし、メンバーシップは引き続き%store%で請求されます。こちらで停止することはできないため、今後請求されないよう%store%のサブスクリプションから解約してください。"
+    "free_months_store": "バウチャーを利用しました！%count%か月の無料期間は、%store%で支払った期間の終了後に始まります。その間に請求されないよう、%store%のサブスクリプションで自動更新をオフにしてください。"
     "already_claimed": "ご安心ください。バウチャー %code% は既にあなたのアカウントに適用されています。これ以上の操作は必要ありません。"
 "membership":
+  store:
+    billed_app_store: "メンバーシップはApp Storeで請求されています。App Storeのサブスクリプションから管理・解約できます。"
+    billed_google_play: "メンバーシップはGoogle Playで請求されています。Google Playのサブスクリプションから管理・解約できます。"
+    manage_button: "%store%のサブスクリプションを開く"
+    payment_problem: "%store%でのメンバーシップのお支払いに問題があります。%store%でお支払い方法を更新してください。お支払いが完了すると、メンバーシップはそのまま続きます。"
+    faq_cancel: "はい、%store%のサブスクリプションから解約できます。お支払い済みの期間の終わりまではメンバーのままで、それ以上の請求はありません。"
   "meta":
     "title": "メンバーシップ"
     "description": ""
@@ -2475,6 +2483,27 @@ badges:
   "membership_link": "メンバーシップ概要に戻る"
   "payment_link": "支払いを再試行"
 "terms_of_service":
+  store_membership_v2: |
+    <h2>アプリで購入したメンバーシップ</h2>
+    <p>この項目は、MySpeedPuzzlingアプリで%store%を通じて購入した有料メンバーシップ（サブスクリプション）について定めます。メンバーシップでは、ウェブサイトとアプリでメンバー限定の機能を利用できます。内容は改善に伴い変更されることがあります。</p>
+    <ul>
+        <li><strong>購入と支払い：</strong>購入とお支払いは%company%の規約に基づき%store%を通じて行われます。お支払いは%company%のアカウントに請求され、当方がお支払い情報を受け取ることはありません。</li>
+        <li><strong>価格：</strong>購入を確定する前に、アプリは%store%が提示する各プランの価格と期間を、お客様の通貨・税込みで表示します。</li>
+        <li><strong>自動更新：</strong>現在の期間が終了する24時間前までに解約しない限り、サブスクリプションは同じ価格・同じ期間で自動更新されます。</li>
+        <li><strong>無料トライアル：</strong>アプリで無料トライアルが提供される場合は、その期間と終了後に請求される価格が表示されます。トライアル終了の24時間前までに解約しない限り、終了時に有料サブスクリプションが始まります。</li>
+        <li><strong>解約：</strong>%store%アカウントのサブスクリプション設定からいつでも解約できます。お支払い済みの期間の終わりまではメンバーのままで、それ以上の請求はありません。</li>
+        <li><strong>返金：</strong>アプリ内購入の返金は%company%が独自の規則に基づいて判断します。返金は%company%にリクエストしてください。</li>
+        <li><strong>アカウント：</strong>メンバーシップは購入時にサインインしていたMySpeedPuzzlingアカウントに属し、ウェブサイトとアプリの両方で利用できます。アカウントを削除する前に、%store%でサブスクリプションを解約してください。</li>
+        <li><strong>お問い合わせ・苦情：</strong>メンバーシップで問題がある場合は、<a href="%support_link%">ヘルプとサポート</a>ページをご覧のうえご連絡ください。</li>
+    </ul>
+  store:
+    both: "App StoreまたはGoogle Play"
+    app_store: "App Store"
+    google_play: "Google Play"
+  store_company:
+    both: "AppleまたはGoogle"
+    app_store: "Apple"
+    google_play: "Google"
   "meta":
     "title": "利用規約"
     "description": "MySpeedPuzzling.comプラットフォームの利用規約"
@@ -2747,9 +2776,10 @@ badges:
     </ul>
     <h2>6. 支払い情報</h2>
     <ul>
-        <li>MySpeedPuzzling.comプラットフォームは<strong>支払い方法に関するデータを一切収集しません</strong> - すべての支払いはパートナー会社Stripeを通じて独占的に処理されます。</li>
-        <li>支払いカードの詳細、銀行口座情報、またはその他の金融データにアクセスすることはありません。</li>
-        <li>Stripeは、会計法および税法で定められた期間、あなたの支払いの記録（支払い、請求書、領収書）を保管します。アカウントを削除した後も同様です。</li>
+        <li>MySpeedPuzzling.comプラットフォームは<strong>支払い方法に関するデータを一切収集しません</strong>。ウェブサイトでのお支払いは提携企業のStripeが処理します。iOSまたはAndroid版MySpeedPuzzlingアプリで購入したメンバーシップはApple（App Store）またはGoogle（Google Play）を通じて支払われ、各社が独立した管理者として独自のプライバシーポリシーに基づいて処理します。</li>
+        <li>当方がお客様のクレジットカード情報、銀行口座情報、その他の金融情報にアクセスすることは一切ありません。</li>
+        <li>アプリで購入したメンバーシップについて、ストアから当方に伝えられるのは提供に必要な情報のみです：プラン、支払い済み期間の終了日、自動更新の有無、そしてストアでの購入の識別子（お客様のアカウントから生成したコードでアカウントと紐づけられ、氏名やメールアドレスは含まれません）。アカウントを削除すると、購入はアカウントから切り離されます。</li>
+        <li>Stripe、Apple、Googleは、会計および税務法令で定められた期間、お支払いの記録を保管します（アカウント削除後も含みます）。</li>
     </ul>
     <h2>7. セキュリティ</h2>
     <ul>
@@ -6598,6 +6628,11 @@ account_activity:
         sign_in_code_failed: "誤ったサインインコードの入力"
 
 account_deletion:
+    store_notice:
+        app_store: "メンバーシップはAppleによって請求されており、解約するまで続きます。アカウントを削除してもApp Storeの請求は止まりません。先にApp Storeのサブスクリプションから解約してください。"
+        google_play: "アカウントを削除すると、Google Playのメンバーシップのサブスクリプションは解約されます。現在の期間の返金はありません。"
+        elsewhere_cancelled: "アカウントを削除すると、このアプリ以外で請求されているメンバーシップのサブスクリプションは解約されます。現在の期間の返金はありません。"
+        manage_app_store: "App Storeのサブスクリプションを開く"
     confirm:
         title: "アカウントの削除"
         headline: "お別れは寂しいですが"
@@ -16607,6 +16642,48 @@ native_app:
         active: "メンバーシップは有効です。"
         active_until: "メンバーシップは%date%まで有効です。"
         inactive: "このアカウントには有効なメンバーシップがありません。"
+        billed_outside: "メンバーシップはこのアプリ以外で請求されているため、ここで購入や管理を行う必要はありません。"
+        store_renews: "自動で更新されます。%store%のサブスクリプションからいつでも解約できます。"
+        store_ends: "自動更新はオフになっています。%store%のサブスクリプションから更新を再開できます。"
+        store_payment_problem: "メンバーシップのお支払いに問題があります。%store%でお支払い方法を更新してください。お支払いが完了すると、メンバーシップはそのまま続きます。"
+        store_pending: "ご購入は承認待ちです（ファミリー共有の管理者や銀行による承認など）。承認されるとすぐにメンバーシップが始まります。"
+        manage: "サブスクリプションを管理"
+        restore: "購入を復元"
+        second_subscription_app_store: "すでにメンバーシップをお持ちですが、App Storeのサブスクリプションも支払われています。App Storeのサブスクリプションから解約し、reportaproblem.apple.comで返金をリクエストしてください。"
+        second_subscription_google_play: "すでにメンバーシップをお持ちですが、Google Playのサブスクリプションも購入されています。この購入はGoogle Playにより自動的に返金されます。"
+        second_subscription_elsewhere: "すでにメンバーシップをお持ちですが、このアプリ以外で2つ目のサブスクリプションも支払われています。2つ目は購入した場所で解約してください。"
+    paywall:
+        title: "メンバーになる"
+        lead: "メンバー限定の機能を利用して、MySpeedPuzzlingを応援しましょう。無料の機能はこれからも無料です。"
+        ended: "メンバーシップは終了しました。もう一度登録すると、メンバー限定の機能が戻ります。"
+        free_days: "無料期間は%date%までです。ここで購入したサブスクリプションは本日から請求されます。"
+        choose: "プランを選択"
+        price_per_month: "%price% / 月"
+        price_per_year: "%price% / 年"
+        trial_then_month: "%trial%無料、その後は月額%price%"
+        trial_then_year: "%trial%無料、その後は年額%price%"
+        subscribe: "登録する"
+        working: "購入を確認しています…"
+        store_unavailable: "現在ストアを利用できません。しばらくしてからもう一度お試しください。"
+        cannot_pay: "この端末では購入が無効になっています（スクリーンタイムやペアレンタルコントロールなど）。"
+        retry: "もう一度試す"
+        renewal_app_store: "お支払いは購入の確定時にApple Accountに請求されます。現在の期間が終了する24時間前までに解約しない限り、サブスクリプションは同じ価格・同じ期間で自動更新されます。App Storeのアカウント設定からいつでも管理・解約できます。"
+        renewal_google_play: "サブスクリプションは解約するまで同じ価格・同じ期間で自動更新されます。Google Playのサブスクリプションからいつでも解約できます："
+        play_subscriptions: "Google Playのサブスクリプション"
+        terms: "利用規約"
+        privacy: "プライバシーポリシー"
+        restore_nothing: "復元できる購入は見つかりませんでした。"
+        result:
+            active: "ようこそ！メンバーシップが有効になりました。"
+            inactive: "ストアによると、この購入に有効なサブスクリプションはありません。"
+            other_account: "このサブスクリプションは別のMySpeedPuzzlingアカウントに属しています。利用するにはそのアカウントでサインインしてください。"
+            already_member_app_store: "すでにメンバーシップをお持ちのため、この購入で追加されるものはありません。App Storeのサブスクリプションから解約し、reportaproblem.apple.comで返金をリクエストしてください。"
+            already_member_google_play: "すでにメンバーシップをお持ちのため、この購入で追加されるものはありません。Google Playにより自動的に返金されます。"
+            failed: "購入は完了しましたが、まだ確認できていません。数分以内にここに表示されます。"
+        error:
+            network: "ストアに接続できません。インターネット接続を確認して、もう一度お試しください。"
+            product_unavailable: "このプランは現在ご利用いただけません。"
+            unknown: "購入が完了しませんでした。もう一度お試しください。"
     welcome:
         meta_title: "ようこそ"
         title: "パズルのタイムをひとつの場所に"

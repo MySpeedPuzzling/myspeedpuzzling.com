@@ -47,6 +47,14 @@ to buy. The purchase routes answer 404 to the apps (`#[NotInNativeApp]`), and ev
 invitation (Become a member, Unlock with membership, the members-only modal's button, Insights locks) is web-only;
 `NativeAppPurchaseCanaryTest` pins all of it.
 
+**In-app store billing (2026-12-02, WP4, `docs/features/mobile-apps/STATUS.md` "In-app billing - web").** A binary with
+the `store-subscription` component gets the store paywall `membership/native_store.html.twig` instead of the status page
+when nothing paid is alive. On the web, a membership billed by the App Store / Google Play
+(`PlayerMembership::billingStore()`) shows "billed by …" + the store's management link
+(`membership/_store_management.html.twig`) and no billing portal, plan switch, voucher link, plans, closing call or
+sticky bar - also while the store retries a payment or a purchase is pending; the FAQ's "cancel" answer names the store;
+a second paid subscription or a pending purchase shows as a notice (`membership/_store_notices.html.twig`).
+
 Styles: `assets/styles/_membership.scss` - icons in coral on a soft coral background (one colour, not one per group), benefit groups as cards with a shadow. Texts: `membership.hero|highlights_list|highlights|benefits|shortcuts|
 free_forever|closing|plans|faq|sticky|expired_info`. "Where does the money go?" tells Jan and Simona's story - their
 words, keep it that way.

@@ -45,6 +45,7 @@ readonly final class SendFreeTrialEndingReminderHandler
             || $membership->trialEndsAt <= $now
             || $membership->trialEndingReminderSentAt !== null
             || $membership->stripeSubscriptionId !== null
+            || $membership->isManagedByStripe() === false
             || $playerEmail === null
         ) {
             return;

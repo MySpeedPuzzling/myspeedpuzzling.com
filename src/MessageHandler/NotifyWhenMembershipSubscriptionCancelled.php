@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\MessageHandler;
 
+use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Events\MembershipSubscriptionCancelled;
 use SpeedPuzzling\Web\Repository\MembershipRepository;
 use SpeedPuzzling\Web\Services\PlayerAccountEmail;
@@ -20,6 +21,7 @@ readonly final class NotifyWhenMembershipSubscriptionCancelled
         private MailerInterface $mailer,
         private TranslatorInterface $translator,
         private PlayerAccountEmail $playerAccountEmail,
+        private ClockInterface $clock,
     ) {
     }
 
@@ -52,6 +54,11 @@ readonly final class NotifyWhenMembershipSubscriptionCancelled
             ->htmlTemplate('emails/membership_cancelled.html.twig')
             ->context([
                 'membershipExpiresAt' => $membership->endsAt?->format('d.m.Y H:i'),
+                // Billed by an in-app store: managed there (H §13.1). A store subscription also announces its end when
+                // it expired or was refunded without a cancellation first - then there is no "active until" left
+                'store' => $membership->storeSubscription?->store->value,
+                'storeManageUrl' => $membership->storeSubscription?->store->managementUrl(),
+                'alreadyEnded' => $membership->endsAt !== null && $membership->endsAt <= $this->clock->now(),
             ]);
         $email->getHeaders()->addTextHeader('X-Transport', 'transactional');
 

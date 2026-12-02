@@ -62,13 +62,17 @@ targets:
           MSP_APS_ENVIRONMENT: development
         Release:
           MSP_APS_ENVIRONMENT: production
+  # Unit tests hosted by the app: StoreKitTest (SKTestSession) needs the app process
   MySpeedPuzzlingTests:
     type: bundle.unit-test
     platform: iOS
     sources:
       - path: MySpeedPuzzlingTests
+      - path: StoreKit/MySpeedPuzzling.storekit
+        buildPhase: resources
     dependencies:
       - target: MySpeedPuzzling
+      - sdk: StoreKitTest.framework
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.myspeedpuzzling.app.tests
@@ -115,6 +119,8 @@ schemes:
         MySpeedPuzzling: all
     run:
       config: Debug
+      # Local StoreKit testing in Debug runs from Xcode (store-billing-bridge.md); never in an archive
+      storeKitConfiguration: StoreKit/MySpeedPuzzling.storekit
     test:
       config: Debug
       targets:

@@ -96,6 +96,57 @@ Jan: no flag - the event creation wizard (`docs/features/competitions-management
 - **Remove when:** both platforms run https with the scheme closed for a while - then the https switches go (always on)
   and the scheme switches stay as the policy.
 
+## In-app store billing: sandbox purchases (`STORE_BILLING_ACCEPT_SANDBOX`)
+
+- **Feature:** in-app store billing (`docs/features/mobile-apps/research/H-billing-verification.md`, as built in
+  `docs/features/mobile-apps/STATUS.md` "In-app billing - server"): App Review and TestFlight buy in Apple's sandbox
+  against production, Google license testers make test purchases - recorded as `store_subscription.environment =
+  sandbox`.
+- **Flag:** env var `STORE_BILLING_ACCEPT_SANDBOX` (bool, `.env` default `1`) → `StoreBillingSettings::$acceptSandbox`.
+  `1` = sandbox purchases give membership for their (compressed) sandbox life; `0` = refused: still recorded in the
+  ledger, never a membership's writer, a sandbox writer loses access at its next sync, an unacknowledged Google test
+  purchase is left to Google's automatic refund. Refuse-only - V1-PLAN §5.2 / §7 row 5, accepted by Jan 2026-12-02.
+- **Removal:** a permanent switch (App Review keeps buying in the sandbox for every release); not a Twig global.
+
+## In-app store billing: selling per app (`STORE_BILLING_ENABLED_IOS`, `STORE_BILLING_ENABLED_ANDROID`)
+
+- **Feature:** membership sold inside the apps through the App Store / Google Play (`docs/features/mobile-apps/STATUS.md`
+  "Stream: billing", runbook `docs/features/mobile-apps/billing-runbook.md`). The shells advertise the
+  `store-subscription` bridge component by default (`MSP_STORE_BILLING`, `-Pmsp.storeBilling`) - this server switch
+  decides whether that binary actually sells, so a build released before the store's products exist never shows an
+  empty paywall.
+- **Flag:** env vars `STORE_BILLING_ENABLED_IOS` / `STORE_BILLING_ENABLED_ANDROID` (bool, `.env` default `0`, `.env.test`
+  `1`) → `StoreBillingSettings::sellsIn(Platform)`, read by `PlatformDetector::sellsInApp()` (and so
+  `sells_membership()`, the membership page) and by `NativeAppPurchaseGuardSubscriber` for every
+  `#[OnlyInNativeApp(bridgeComponent: 'store-subscription')]` route. Not a Twig global.
+- **Off:** the app gets the members' status page as before billing - no paywall, no Manage / Restore, members-only locks
+  and teasers without a membership link (and never a web purchase link, D5); `POST /native/store/{apple,google}/purchases`
+  and `GET /native/store/apple/intro-eligibility` answer 404. Store notifications, the reconcile and `/admin` keep
+  working (server to server). Pinned by `NativeAppPurchaseCanaryTest::testASellingBinaryOfAPlatformSwitchedOffSellsNothing`
+  / `testAndroidHasItsOwnSwitch`.
+- **Needs `LEGAL_TEXTS_V2`** (review S5): `sellsIn()` is false while the Terms drafts with the in-app subscription
+  section are off - the reconcile warns when a selling switch is on without them. Tests count the drafts as published
+  for billing (`config/services_test.php`), the gate itself is unit tested (`StoreBillingSettingsTest`).
+- **Turn on** per platform only after that store's console products exist and a sandbox purchase passed against the
+  host (billing-runbook.md). A server gate only narrows (D7): switching it off again hides the paywall in a reviewed
+  binary, it never adds a capability the review did not see.
+- **Removal:** once both stores sell in production for a release - then the component alone decides again.
+
+## In-app store billing: the free trial in the apps (`STORE_BILLING_OFFER_TRIAL`)
+
+- **Feature:** the stores' free-trial intro offer on the in-app paywall (H §8 option (c), §13.3). **Decided by Jan
+  2026-12-02:** a 1-week store intro offer on both stores, eligibility decided by our server (`StoreTrialEligibility`:
+  never a store trial for a player who already had the web trial or any membership; no account-age condition - Jan
+  dropped the 7 days for the apps and the web). As built: `docs/features/mobile-apps/STATUS.md` "Stream: billing"; console steps:
+  `docs/features/mobile-apps/billing-runbook.md`.
+- **Flag:** env var `STORE_BILLING_OFFER_TRIAL` (bool, `.env` default `0`) → `StoreBillingSettings::$offerTrial`, read by
+  `StoreTrialEligibility::isEligible()` - off means nobody is eligible: the paywall shows no trial line, the Apple
+  intro offer eligibility JWS signs `allowIntroductoryOffer: false`, the Android page buys the base plan's offer.
+  Not a Twig global.
+- **Default:** OFF until the intro offers exist in both consoles and the Apple sandbox spike (H §13.3,
+  `allowIntroductoryOffer: false` really suppresses the trial on iOS 17/18) passed - then `1` on production.
+- **Removal:** after it has been on in production for a release: drop the flag, the one trial rule stays.
+
 ## Membership plan switch (`STRIPE_PLAN_SWITCH_PORTAL_CONFIGURATION`)
 
 - **Feature:** monthly <-> yearly switch on the membership page (`docs/features/stripe.md` "Switching plans")

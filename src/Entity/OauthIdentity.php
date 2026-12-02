@@ -37,6 +37,15 @@ class OauthIdentity implements EntityWithEvents
 {
     use HasEvents;
 
+    /**
+     * Sign in with Apple only (WP15): the refresh token Apple issued at the last sign-in with this identity - kept for
+     * one purpose, revoking our access at Apple when the account is deleted (RevokeAppleSignInTokens). It is useless
+     * without our client secret (signed with our key) and gives no access to any Apple data; never logged. Null for
+     * other providers and for identities whose last Apple sign-in predates storing it.
+     */
+    #[Column(type: Types::TEXT, nullable: true)]
+    public null|string $appleRefreshToken = null;
+
     public function __construct(
         #[Id]
         #[Immutable]
@@ -85,5 +94,15 @@ class OauthIdentity implements EntityWithEvents
     public function markUsed(DateTimeImmutable $now): void
     {
         $this->lastUsedAt = $now;
+    }
+
+    /**
+     * A newer token replaces the older one (Apple issues one per authorization); no token keeps the stored one.
+     */
+    public function rememberAppleRefreshToken(#[\SensitiveParameter] null|string $refreshToken): void
+    {
+        if ($this->provider === OauthProvider::Apple && $refreshToken !== null && $refreshToken !== '') {
+            $this->appleRefreshToken = $refreshToken;
+        }
     }
 }

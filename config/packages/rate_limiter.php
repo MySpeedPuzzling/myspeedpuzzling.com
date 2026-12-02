@@ -182,6 +182,14 @@ return App::config([
                 'limit' => 10,
                 'interval' => '1 hour',
             ],
+            // In-app store billing (review S3): attach / restore and the Apple intro eligibility, per player - every
+            // request is a store API call on our quota. The paywall sends a purchase, a restore and each owned item once
+            // per 30 minutes: far below this
+            'store_purchase' => [
+                'policy' => 'sliding_window',
+                'limit' => 20,
+                'interval' => '10 minutes',
+            ],
             // "I'd like to puzzle with you" in the partner finder (SendPartnerRequestHandler, docs/features/partner-finder.md
             // D6): every request is a notification and an e-mail to somebody else. Per sender, counted in the handler so
             // it holds for every way in - enough to ask everybody worth asking at an event, no inbox cannon.

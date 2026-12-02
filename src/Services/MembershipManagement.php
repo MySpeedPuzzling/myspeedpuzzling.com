@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Exceptions\PlayerAlreadyHaveMembership;
 use SpeedPuzzling\Web\Message\CreatePlayerStripeCustomer;
 use SpeedPuzzling\Web\Query\GetPlayerMembership;
 use SpeedPuzzling\Web\Query\GetPlayerProfile;
+use SpeedPuzzling\Web\Query\GetStoreSubscriptionNotices;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Services\Membership\LiveSubscriptionGuard;
 use SpeedPuzzling\Web\Value\BillingPeriod;
@@ -33,6 +34,7 @@ readonly final class MembershipManagement
         private PlayerRepository $playerRepository,
         private StripeCouponManager $stripeCouponManager,
         private LiveSubscriptionGuard $liveSubscriptionGuard,
+        private GetStoreSubscriptionNotices $getStoreSubscriptionNotices,
     ) {
     }
 
@@ -100,8 +102,22 @@ readonly final class MembershipManagement
             $checkoutData['discounts'] = [['coupon' => $couponId]];
         }
 
+        // An in-app purchase waiting for approval (Ask to Buy, SCA) has no membership row yet - when it is approved the
+        // store charges next to Stripe, and Apple cannot be refunded by us (review N7)
+        foreach ($this->getStoreSubscriptionNotices->forPlayer($userProfile->playerId) as $notice) {
+            if ($notice->pending) {
+                throw new PlayerAlreadyHaveMembership();
+            }
+        }
+
         try {
             $membership = $this->getPlayerMembership->byId($userProfile->playerId);
+
+            // Billed by the App Store / Google Play (an old tab, a purchase in the app meanwhile): one living paid
+            // subscription per player (H §13.1). A no-op for every player without an in-app subscription.
+            if ($membership->hasLivingStoreSubscription()) {
+                throw new PlayerAlreadyHaveMembership();
+            }
 
             if (
                 $membership->stripeSubscriptionId !== null

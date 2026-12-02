@@ -36,7 +36,7 @@
                     <div class="player-chart-placeholder text-center">
                         {# A link, not the #membersExclusiveModal button: no Bootstrap modal on top of this one. The apps: a
                            label, no way to membership (docs/features/mobile-apps/README.md D5) #}
-                        {% if is_web() %}
+                        {% if sells_membership() %}
                             <a class="btn btn-outline-secondary bg-white btn-sm px-3 fs-sm mt-5 shadow-custom"
                                data-turbo-frame="_top"
                                href="{{ path('membership') }}"

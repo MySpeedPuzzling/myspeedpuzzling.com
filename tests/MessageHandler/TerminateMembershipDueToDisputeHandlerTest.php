@@ -16,6 +16,9 @@ use SpeedPuzzling\Web\Exceptions\MembershipNotFound;
 use SpeedPuzzling\Web\Message\TerminateMembershipDueToDispute;
 use SpeedPuzzling\Web\MessageHandler\TerminateMembershipDueToDisputeHandler;
 use SpeedPuzzling\Web\Repository\MembershipRepository;
+use SpeedPuzzling\Web\Repository\StoreSubscriptionRepository;
+use SpeedPuzzling\Web\Services\StoreBilling\MembershipBillingWriter;
+use SpeedPuzzling\Web\Services\StoreBilling\StoreBillingSettings;
 use Stripe\Charge;
 use Stripe\Dispute;
 use Stripe\Invoice;
@@ -293,6 +296,7 @@ final class TerminateMembershipDueToDisputeHandlerTest extends TestCase
             clock: new MockClock($now ?? new DateTimeImmutable('2026-08-10 12:50:00')),
             lockFactory: new LockFactory(new InMemoryStore()),
             logger: new NullLogger(),
+            billingWriter: new MembershipBillingWriter($this->createStub(StoreSubscriptionRepository::class), $membershipRepository, new StoreBillingSettings(true), new NullLogger()),
         );
     }
 }

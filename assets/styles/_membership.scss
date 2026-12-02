@@ -225,6 +225,27 @@ $membership-coral-ink: #d63c42; // text-safe coral (4.58:1 on white), like the e
   s { font-size: $font-size-ms; font-weight: $font-weight-normal; color: $gray-600; }
 }
 
+// ---------- in-app paywall (membership/native_store.html.twig): the store's prices arrive after the page ----------
+.store-paywall {
+  .membership-plan[hidden] { display: none; }
+
+  // The billed amount is the most prominent price (Apple 3.1.2, Google's subscription policy)
+  .membership-plan-price { font-size: $font-size-lg; }
+
+  .membership-plan-note[hidden] { display: none; }
+}
+
+.store-paywall-price-skeleton {
+  display: inline-block;
+  width: 5rem;
+  min-height: 1.25em;
+}
+
+.store-paywall-trial {
+  color: $success;
+  font-weight: $font-weight-medium;
+}
+
 // ---------- sections ----------
 .membership-section {
   margin-top: 3rem;

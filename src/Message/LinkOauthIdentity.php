@@ -22,6 +22,9 @@ final readonly class LinkOauthIdentity
         // Rule-2 auto-link happens mid-login, so the fresh identity is also
         // being used right now; a settings link (rule 5) is not a sign-in
         public bool $usedForLogin = false,
+        /** Sign in with Apple: the refresh token of this authorization (WP15) */
+        #[\SensitiveParameter]
+        public null|string $appleRefreshToken = null,
     ) {
     }
 }

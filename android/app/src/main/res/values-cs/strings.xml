@@ -11,4 +11,12 @@
     <string name="push_channel_events">Akce a výsledky</string>
     <string name="push_channel_catalogue">Katalog puzzlí</string>
     <string name="push_channel_followed">Skládači, které sleduješ</string>
+    <!-- Store billing failures (store-subscription bridge component), a fallback text for the page -->
+    <string name="store_billing_error_not_allowed">Na tomto zařízení nebo účtu nejsou nákupy povolené.</string>
+    <string name="store_billing_error_network">Nepodařilo se spojit s Google Play. Zkontroluj připojení k internetu a zkus to znovu.</string>
+    <string name="store_billing_error_store_unavailable">Google Play teď není dostupný. Zkus to prosím později.</string>
+    <string name="store_billing_error_product_unavailable">Členství teď není v Google Play ve tvé zemi dostupné.</string>
+    <string name="store_billing_error_already_owned">Tvůj účet Google Play už toto členství má.</string>
+    <string name="store_billing_error_invalid_request">Něco se pokazilo. Obnov prosím stránku a zkus to znovu.</string>
+    <string name="store_billing_error_unknown">Nákup se nepodařilo dokončit. Zkus to prosím znovu.</string>
 </resources>

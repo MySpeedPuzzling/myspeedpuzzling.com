@@ -1,0 +1,156 @@
+# In-app billing - console setup, production configuration and runbook
+
+Spec: [research/H-billing-verification.md](research/H-billing-verification.md) (H). Contract: [store-billing-bridge.md](store-billing-bridge.md).
+As built: [STATUS.md](STATUS.md) "Stream: billing". Plan: [V1-PLAN.md](V1-PLAN.md) WP4-WP10.
+
+Jan's decisions (2026-12-02) this file follows: both stores sell in 1.0, in-house; in-app prices = web prices
+(150 Kč / 1,500 Kč, €6 / €60, $6 / $60, **£5 / £50**); the trial in the apps is a **1-week store intro offer**, the server
+decides eligibility (no trial for a player who already had the web trial or any membership); a **reversed refund gives
+the membership back**.
+
+## 1. Console checklist (Jan, earliest first)
+
+Hand the values marked → back to Claude / Infisical. Product ids are permanent - never rename.
+
+### Apple - App Store Connect
+
+1. Business → Agreements, Tax, and Banking: Paid Apps **Active**, tax forms and bank account complete.
+2. developer.apple.com/app-store/small-business-program → **Enroll** (15 % instead of 30 %).
+3. Users and Access → Integrations → **In-App Purchase** → Generate key. Download the `.p8` once.
+   → Infisical: `APP_STORE_SERVER_API_PRIVATE_KEY` (the file's content), `APP_STORE_SERVER_API_KEY_ID`,
+   `APP_STORE_SERVER_API_ISSUER_ID`. This one key signs the App Store Server API calls **and** the intro offer
+   eligibility JWS - an iOS purchase of a product that has an intro offer needs it even while the trial is off.
+4. Apps → MySpeedPuzzling → App Information: the numeric **Apple ID** → `APP_STORE_APP_APPLE_ID` (without it production
+   notifications are refused).
+5. Monetization → Subscriptions → new subscription group **"Membership"** (display name in en, cs, de, es, fr, ja).
+6. In the group, in this order (ranking: yearly level 1, monthly level 2):
+   - `com.myspeedpuzzling.membership.yearly` - reference name "Yearly", duration 1 year;
+   - `com.myspeedpuzzling.membership.monthly` - reference name "Monthly", duration 1 month.
+7. Each subscription:
+   - Availability: all countries/regions.
+   - Price: base United States **$6.00 / $60.00**, then edit by hand: Czechia **150 / 1,500 CZK**, every euro storefront
+     **€6.00 / €60.00**, United Kingdom **£5.00 / £50.00**. Check "See Additional Prices" for the exact points.
+   - Localization (6 locales): display name + description (Claude drafts them).
+   - Review information: screenshot of the paywall (Claude takes it on a simulator), note "Profile tab → Membership".
+   - Multiseat purchases **off**. Family Sharing **off** (cannot be undone).
+8. Subscriptions → Billing Grace Period: **on, 16 days, all renewals**.
+9. Each subscription → Subscription Prices → Introductory Offers → **Free trial, 1 week**, all countries, new
+   subscribers. (Who sees it is decided by our server; `STORE_BILLING_OFFER_TRIAL` stays `0` until the products exist
+   and the sandbox spike below passed.)
+10. App Information → **App Store Server Notifications**:
+    - Production Server URL: `https://myspeedpuzzling.com/webhooks/app-store`, **Version 2**;
+    - Sandbox Server URL: `https://sandbox.myspeedpuzzling.com/webhooks/app-store` while testing against the sandbox
+      host; switch it to the production URL before TestFlight testing against production (App Review buys in the
+      sandbox against production).
+    - V2 needs **no shared secret**: notifications are JWS signed by Apple and verified against the pinned Apple Root
+      CA - G3 (`config/store-billing/AppleRootCA-G3.cer`). Do not generate an app-specific shared secret.
+    - After deploying the keys: Claude sends a test notification (`AppStoreServerApi::requestTestNotification`) **for
+      Production** (a sandbox one carries no app Apple ID, so only Production proves `APP_STORE_APP_APPLE_ID`) and
+      checks it arrived (a `store_notification` row of type `TEST`, outcome `test` - it names no subscription, so it is not on the admin page).
+11. Users and Access → Sandbox → Test Accounts: 3 sandbox Apple Accounts (purchase, billing failure, refund).
+12. App Privacy: Purchases → Purchase History - linked to the user, not used for tracking.
+13. Version 1.0 at submission: add the group and both subscriptions to the version; Notes for Review (where the
+    paywall is, the demo account with an ended membership); the Terms of Use link (requires `LEGAL_TEXTS_V2=1`).
+
+### Google - Google Cloud + Play Console
+
+1. Play Console → **trader status** declaration (due 1 Feb 2027).
+2. Google Cloud: project `myspeedpuzzling-play`; enable **Google Play Android Developer API** and **Cloud Pub/Sub**.
+3. Pub/Sub → topic `play-rtdn`; grant `google-play-developer-notifications@system.gserviceaccount.com` the
+   **Pub/Sub Publisher** role on the topic.
+4. IAM → service accounts:
+   - `play-api` → create a JSON key → Infisical `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` (the file's content);
+   - `pubsub-push` (signs the push tokens, no key) → its e-mail → `GOOGLE_PLAY_PUSH_SERVICE_ACCOUNT_EMAIL`.
+5. Pub/Sub → subscription `play-rtdn-prod` on `play-rtdn`:
+   - delivery **Push** to `https://myspeedpuzzling.com/webhooks/google-play`;
+   - **Enable authentication** (OIDC): service account `pubsub-push`, audience
+     `https://myspeedpuzzling.com/webhooks/google-play` → `GOOGLE_PLAY_PUSH_AUDIENCE` (the same string);
+   - retry policy exponential 10 s - 600 s; expiration **never**; retention 7 days;
+   - its full name `projects/myspeedpuzzling-play/subscriptions/play-rtdn-prod` → `GOOGLE_PLAY_PUBSUB_SUBSCRIPTION`
+     (optional: then only this subscription is accepted).
+   - Optional for testing: `play-rtdn-sandbox` pushing to the sandbox host with its own audience.
+6. Play Console → Settings → **Payments profile** (when identity verification clears).
+7. Play Console → Users and permissions → invite the `play-api` e-mail with "View financial data, orders, and
+   cancellation survey responses" and "Manage orders and subscriptions".
+8. Monetize → Products → Subscriptions → **`membership`**:
+   - base plan `monthly` (auto-renewing, 1 month) and `yearly` (1 year); prices: CZ 150 / 1,500 Kč, every euro country
+     €6.00 / €60.00, US $6.00 / $60.00, **UK £5.00 / £50.00** - the buyer price in the preview must show exactly that
+     (Play enters prices without tax; adjust per country until the preview matches);
+   - grace period on (default), account hold default, pause **off**, resubscribe on;
+   - on **each** base plan an offer: eligibility **Developer determined**, tag **`trial`**, one phase **free trial,
+     1 week**;
+   - names and descriptions in 6 locales; **Activate** the base plans and the offers.
+9. Monetize → Monetization setup → Real-time developer notifications: topic
+   `projects/myspeedpuzzling-play/topics/play-rtdn`, content **subscriptions + voided purchases** → **Send test
+   notification** (lands as a `store_notification` row with outcome `test`; it names no subscription).
+10. Settings → **License testing**: Jan + every closed tester (otherwise their test purchases are real charges).
+11. Policy → App content → Data safety: Financial info → Purchase history (collected, linked, not shared).
+
+### Then, per store, before it sells
+
+- Products loaded on the sandbox host with the switch on there, one sandbox / license-tester purchase attached and
+  visible on `/admin/store-subscriptions` → then `STORE_BILLING_ENABLED_IOS=1` / `STORE_BILLING_ENABLED_ANDROID=1` on
+  production. Until then the apps show the members' status page as before.
+
+### Then, before the trial is switched on
+
+- **Apple sandbox spike (H §13.3)** on a real device with iOS 17/18: a purchase signed with
+  `allowIntroductoryOffer: false` is charged without the trial, one with `true` gets it. Only then
+  `STORE_BILLING_OFFER_TRIAL=1`. If `false` is ignored on iOS 17-18, keep the trial Android-only (Claude switches the
+  iOS paywall's trial line off).
+
+## 2. Production configuration
+
+| Env var | Value | Note |
+|---|---|---|
+| `APP_STORE_BUNDLE_ID` | `com.myspeedpuzzling.app` | default in `.env` |
+| `APP_STORE_APP_APPLE_ID` | numeric app id | Apple step 4 |
+| `APP_STORE_SERVER_API_KEY_ID`, `..._ISSUER_ID`, `..._PRIVATE_KEY` | In-App Purchase key | Apple step 3, Infisical, never print |
+| `GOOGLE_PLAY_PACKAGE_NAME` | `com.myspeedpuzzling.app` | default in `.env` |
+| `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` | `play-api` JSON key content | Google step 4, Infisical, never print |
+| `GOOGLE_PLAY_PUSH_AUDIENCE` | `https://myspeedpuzzling.com/webhooks/google-play` | must equal the subscription's audience |
+| `GOOGLE_PLAY_PUSH_SERVICE_ACCOUNT_EMAIL` | `pubsub-push@myspeedpuzzling-play.iam.gserviceaccount.com` | |
+| `GOOGLE_PLAY_PUBSUB_SUBSCRIPTION` | `projects/myspeedpuzzling-play/subscriptions/play-rtdn-prod` | optional |
+| `STORE_BILLING_ENABLED_IOS` | `0` → `1` after the App Store products exist and a sandbox purchase passed | off = no paywall in the iOS app, purchase endpoints 404 (feature_flags.md); sells only with `LEGAL_TEXTS_V2=1` |
+| `STORE_BILLING_ENABLED_ANDROID` | `0` → `1` after the Play products exist and a license-tester purchase passed | the same for Android |
+| `STORE_BILLING_ACCEPT_SANDBOX` | `1` | App Review and TestFlight buy in the sandbox; `0` refuses (refuse-only) |
+| `STORE_BILLING_OFFER_TRIAL` | `0` → `1` after the spike | `docs/features/feature_flags.md` |
+| `LEGAL_TEXTS_V2` | `1` before any selling build reaches review | the paywall links the Terms; the store section is in the draft |
+
+The sandbox host uses its own Apple sandbox URL / Pub/Sub subscription and the same variable names.
+
+**Edge (lily, Jan):** the bot-blocker and CrowdSec must let `POST /webhooks/app-store` (Apple, 17.0.0.0/8) and
+`POST /webhooks/google-play` (Google) through without a challenge.
+
+**Cron (lily, Jan adds the row):** `myspeedpuzzling:store:reconcile` - hourly for the first weeks after launch
+(`17 * * * *`), then daily (`17 4 * * *`). It never fails the run on a store outage; it sums failures into one Sentry
+warning.
+
+**Migrations on deploy:** `Version20261202014003` (the ledger), `Version20261202092117` (`oauth_identity.apple_refresh_token`)
+and `Version20261202131104` (ledger owner history, warn-once, longer store keys, the notification index).
+
+## 3. Where to look
+
+- `/admin/store-subscriptions` (admin menu "Store subscriptions"): counts per store × environment × state (sandbox
+  greyed), rows with player, state, plan, renewal, expiry, conflict, "not acknowledged" (Google), last notification;
+  filters conflict / production / sandbox. A row's page: all fields, its notifications with outcomes, the last raw
+  store snapshot, **Re-sync now** (reads the store's API again through the same path as a notification).
+- Sentry warnings (H §12.8): two paid sources (Stripe + store), Google purchase unacknowledged after 48 h (Google
+  refunds after 3 days), a paid subscription without a player after 48 h, pending after 48 h, the store API failing
+  after retries, Family Sharing / one-time charges / consent revoked.
+
+## 4. Runbook
+
+| Case | What to do |
+|---|---|
+| "I paid in the app but I am not a member" | Find the player's rows on `/admin/store-subscriptions` (newest first, with the player's name). No row: ask them to open Membership in the app and tap **Restore purchases** (attaches what the store account owns). A row with `other_account`: the subscription belongs to another MSP account of theirs - tell them which (it was bought while signed in there). A row in `pending`: the store has not charged yet (Ask to Buy, bank). Otherwise **Re-sync now**. |
+| Paid twice (Stripe + store) | The row shows `stripe_alive`. Google: refunded and revoked automatically. Apple: we cannot refund - they request it at reportaproblem.apple.com; or they cancel the Stripe subscription on the web and the store one takes over at once. |
+| Paid in both stores | `other_store_alive`: the second one is recorded, never gives access; Google's unacknowledged purchase is refunded by Google after 3 days; Apple: reportaproblem.apple.com. |
+| Refund | The store tells us (Apple REFUND, Google voided purchase) → access ends at the refund time. A refund Apple **reversed** (REFUND_REVERSED) gives the membership back (Jan 2026-12-02). |
+| Deleted account, Apple still bills | We cannot stop Apple's billing. The ledger row stays without a player; the person cancels in their Apple ID → Subscriptions, and asks Apple for a refund. A new account cannot claim the old row (`other_account`) - moving it is a manual admin case. |
+| Refuse sandbox purchases | `STORE_BILLING_ACCEPT_SANDBOX=0` + deploy: sandbox rows stop giving access at their next sync; new ones are recorded, never projected. |
+| Webhooks not arriving | Apple: the reconcile catches up from Apple's notification history (48 h window by default; `--history-hours=720` once for a long outage). Google: Pub/Sub redelivers for 7 days; the reconcile re-reads every row near its expiry. Check the edge first (bot-blocker / CrowdSec). |
+| Store subscriber in billing retry wants to pay on the web | The web checkout is refused while the store still retries (up to 60 days on Apple). The way out: cancel in the store, then subscribe on the web (Stripe takes over once the store row ended). |
+| Paid in the app with a second MySpeedPuzzling account on the same Apple Account | Handled by itself since review B1: a resubscribe carrying another living player's account token moves the ledger row to that player (`owner_history` on the detail page), the previous owner's access from it ends. A paid row of a deleted account with an unknown token raises a warning - use **Assign to player** on the row's page. |
+| "A genuine App Store notification failed our app check" (Sentry warning) | `APP_STORE_BUNDLE_ID` / `APP_STORE_APP_APPLE_ID` do not match the app - every production notification is refused until fixed. |
+| The reconcile warns "could not be read again" | A store API outage or wrong credentials. Nothing changed for those rows; the next run retries. Persisting for a day: check the keys in Infisical. |

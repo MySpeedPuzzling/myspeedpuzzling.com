@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\MessageHandler;
 
 use Doctrine\ORM\EntityManagerInterface;
+use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 use SpeedPuzzling\Web\Entity\Badge;
 use SpeedPuzzling\Web\Entity\ChatMessage;
@@ -48,7 +49,14 @@ use SpeedPuzzling\Web\Message\RemoveNewsletterSubscriberFromListmonk;
 use SpeedPuzzling\Web\Repository\NewsletterSubscriberRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Repository\SolvingTimeGraveyardRepository;
+use SpeedPuzzling\Web\Repository\StoreSubscriptionRepository;
+use SpeedPuzzling\Web\Services\StoreBilling\Google\GooglePlayDeveloperApi;
+use SpeedPuzzling\Web\Exceptions\StoreApiUnavailable;
+use SpeedPuzzling\Web\Value\StoreKind;
 use SpeedPuzzling\Web\Repository\UserAccountRepository;
+use SpeedPuzzling\Web\Repository\OauthIdentityRepository;
+use SpeedPuzzling\Web\Message\RevokeAppleSignInTokens;
+use SpeedPuzzling\Web\Value\OauthProvider;
 use SpeedPuzzling\Web\Services\PlayerAccountEmail;
 use SpeedPuzzling\Web\Services\EventResultsImport\EventResultSlotRelease;
 use SpeedPuzzling\Web\Repository\ResultClaimLogRepository;
@@ -81,6 +89,10 @@ final class DeletePlayerHandler
         private readonly EventResultSlotRelease $eventResultSlotRelease,
         private readonly ResultClaimLogRepository $resultClaimLogRepository,
         private readonly ParticipantLinksOfDeletedAccount $participantLinksOfDeletedAccount,
+        private readonly StoreSubscriptionRepository $storeSubscriptionRepository,
+        private readonly ClockInterface $clock,
+        private readonly GooglePlayDeveloperApi $googlePlayDeveloperApi,
+        private readonly OauthIdentityRepository $oauthIdentityRepository,
     ) {
     }
 
@@ -157,14 +169,33 @@ final class DeletePlayerHandler
         $this->hashEmailAuditLog($email);
         $this->cleanupNewsletter($email);
 
+        // In-app store subscriptions outlive the account (H §17): the ledger rows stay for the store's later
+        // notifications and support, without a person behind them. Apple's billing cannot be stopped by us.
+        foreach ($this->storeSubscriptionRepository->findOfPlayer($playerId) as $storeSubscription) {
+            if ($storeSubscription->store === StoreKind::GooglePlay && $storeSubscription->state->isAliveSource()) {
+                $this->cancelGooglePlaySubscription($playerId, $storeSubscription->storeKey, $storeSubscription->id->toString());
+            }
+
+            $storeSubscription->detachDeletedPlayer($this->clock->now());
+        }
+
         $membership = $this->entityManager->getRepository(Membership::class)->findOneBy(['player' => $player]);
 
         if ($membership !== null) {
             $this->entityManager->remove($membership);
         }
 
-        $this->deleteUserAccount($player);
+        $appleRefreshTokens = $this->deleteUserAccount($player);
         $this->entityManager->remove($player);
+
+        // WP15: Sign in with Apple's tokens are revoked at Apple once the deletion has committed (best effort, never
+        // blocking it - identities whose last Apple sign-in predates storing the token have nothing to revoke)
+        if ($appleRefreshTokens !== []) {
+            $this->messageBus->dispatch(
+                new RevokeAppleSignInTokens($playerId, $appleRefreshTokens),
+                [new DispatchAfterCurrentBusStamp()],
+            );
+        }
 
         // Files go only once the deletion has committed (the stamp holds the message until the
         // outermost dispatch - ConfirmAccountDeletion included - has finished, and drops it on a
@@ -177,6 +208,22 @@ final class DeletePlayerHandler
         $this->logger->info('Player deleted via GDPR request', [
             'player_id' => $playerId,
         ]);
+    }
+
+    /**
+     * Google lets us stop the renewals (H §17: DEVELOPER_REQUESTED_STOP_PAYMENTS, no refund) - Apple does not.
+     */
+    private function cancelGooglePlaySubscription(string $playerId, string $purchaseToken, string $storeSubscriptionId): void
+    {
+        try {
+            $this->googlePlayDeveloperApi->cancel($purchaseToken);
+        } catch (StoreApiUnavailable $e) {
+            $this->logger->warning('Failed to cancel the Google Play subscription during player deletion', [
+                'player_id' => $playerId,
+                'store_subscription_id' => $storeSubscriptionId,
+                'exception' => $e,
+            ]);
+        }
     }
 
     private function cancelStripeSubscription(string $playerId): void
@@ -604,17 +651,25 @@ final class DeletePlayerHandler
      * (auth_audit_log, reset/login-link requests) go with it via DB-level
      * ON DELETE CASCADE.
      */
-    private function deleteUserAccount(Player $player): void
+    /**
+     * @return list<string> the Sign in with Apple refresh tokens of the account's identities (which cascade with it)
+     */
+    private function deleteUserAccount(Player $player): array
     {
         if ($player->userId === null) {
-            return;
+            return [];
         }
 
         $userAccount = $this->userAccountRepository->findByUserId($player->userId);
 
-        if ($userAccount !== null) {
-            $this->entityManager->remove($userAccount);
+        if ($userAccount === null) {
+            return [];
         }
+
+        $appleIdentity = $this->oauthIdentityRepository->findForUserAccount($userAccount, OauthProvider::Apple);
+        $this->entityManager->remove($userAccount);
+
+        return $appleIdentity?->appleRefreshToken !== null ? [$appleIdentity->appleRefreshToken] : [];
     }
 
     private function hashEmailAuditLog(null|string $email): void

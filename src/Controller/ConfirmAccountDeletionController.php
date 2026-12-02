@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Exceptions\AccountDeletionTokenExpired;
 use SpeedPuzzling\Web\Exceptions\InvalidAccountDeletionToken;
 use SpeedPuzzling\Web\Message\ConfirmAccountDeletion;
 use SpeedPuzzling\Web\Query\GetAccountDeletionSummary;
+use SpeedPuzzling\Web\Query\GetLivingStoreSubscription;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Services\ValidateAccountDeletionToken;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -52,6 +53,7 @@ final class ConfirmAccountDeletionController extends AbstractController
         private readonly Security $security,
         private readonly TranslatorInterface $translator,
         private readonly LoggerInterface $logger,
+        private readonly GetLivingStoreSubscription $getLivingStoreSubscription,
     ) {
     }
 
@@ -134,6 +136,8 @@ final class ConfirmAccountDeletionController extends AbstractController
             // made against real times and puzzles rather than an abstract warning
             'summary' => $player === null ? null : $this->getAccountDeletionSummary->byPlayerId($player->id->toString()),
             'confirmation_missing' => $confirmationMissing,
+            // Apple keeps billing a deleted account's subscription, Google's is cancelled with it (H §17)
+            'living_store_subscription' => $player === null ? null : $this->getLivingStoreSubscription->storeOfPlayer($player->id->toString()),
         ]));
     }
 

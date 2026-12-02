@@ -11,6 +11,17 @@ membership_cancelled:
         <p>お気が変わりましたら、<a href="%membershipUrl%">メンバーシップページ</a>でいつでもメンバーシップを管理できます。</p>
         <p>私たちはMySpeedPuzzling.comの改善に常に取り組んでおり、フィードバックやアイデアがあればとても嬉しく思います。</p>
         <p>MySpeedPuzzling.comの一員でいてくださりありがとうございました。いつかまたお迎えできることを願っています！ :)</p>
+    content_store: |
+        <p>お別れは残念ですが、MySpeedPuzzling.comで過ごしていただいた時間に感謝いたします。</p>
+        <p>ご心配なく、今後請求されることはありません。ただし、メンバーシップは現在の請求期間の終了まで有効で、<b>%membershipExpiresAt%</b>まで続きます。</p>
+        <p>私たちはMySpeedPuzzling.comの改善に常に取り組んでおり、フィードバックやアイデアがあればとても嬉しく思います。</p>
+        <p>MySpeedPuzzling.comの一員でいてくださりありがとうございました。いつかまたお迎えできることを願っています！ :)</p>
+    content_store_ended: |
+        <p>メンバーシップのサブスクリプションは終了しました。今後の請求はありません。</p>
+        <p>心当たりがない場合（お支払いが完了しなかった場合など）は、いつでも再登録できます。</p>
+        <p>MySpeedPuzzling.comは常に改善を続けています。ご意見やアイデアをお寄せいただけると大変うれしいです。</p>
+        <p>MySpeedPuzzling.comの一員でいてくださりありがとうございました。またお会いできることを願っています！ :)</p>
+    preheader_ended: "メンバーシップは終了しました。今後の請求はありません。"
 
 membership_granted:
     subject: "MySpeedPuzzling.comでのメンバーシップおめでとうございます"
@@ -32,6 +43,11 @@ membership_subscribed:
         <p>次回請求期間の開始日: <b>%nextBillingPeriod%</b></p>
         <p><a href="%membershipUrl%">メンバーシップページ</a>で登録管理、メンバーシップキャンセル、請求書ダウンロードがいつでもできます。</p>
         <p>MySpeedPuzzling.comの一員でいてくださり、サポートしてくださりありがとうございます。高速スピードパズリングと素晴らしい結果をお祈りしています！</p>
+    content_store: |
+        <h4>メンバーシップがアクティブになりました。</h4>
+        <p>あなたのサポートを深く感謝し、MySpeedPuzzling.comのメンバーとしてお迎えできることを嬉しく思います！</p>
+        <p>次回請求期間の開始日: <b>%nextBillingPeriod%</b></p>
+        <p>MySpeedPuzzling.comの一員でいてくださり、サポートしてくださりありがとうございます。高速スピードパズリングと素晴らしい結果をお祈りしています！</p>
 
 subscription_payment_failed:
     subject: "MySpeedPuzzling.comのメンバーシップ支払いが失敗しました"
@@ -51,6 +67,11 @@ subscription_renewed:
         <p>引き続きご利用いただき、MySpeedPuzzling.comの一員でいてくださり本当にありがとうございます！</p>
         <p>メンバーシップが正常に更新されたことをお知らせします。次回請求期間の開始日: <b>%nextBillingPeriod%</b></p>
         <p>登録の詳細を更新または確認したい場合は、<a href="%membershipUrl%">メンバーシップページ</a>で行えます。</p>
+        <p>私たちはメンバーの皆様のために改善と新機能追加に常に取り組んでいます。改善できることがあればお知らせください。</p>
+        <p>再度、サポートしてくださりありがとうございます。高速スピードパズリングと素晴らしい結果をお祈りしています！</p>
+    content_store: |
+        <p>引き続きご利用いただき、MySpeedPuzzling.comの一員でいてくださり本当にありがとうございます！</p>
+        <p>メンバーシップが正常に更新されたことをお知らせします。次回請求期間の開始日: <b>%nextBillingPeriod%</b></p>
         <p>私たちはメンバーの皆様のために改善と新機能追加に常に取り組んでいます。改善できることがあればお知らせください。</p>
         <p>再度、サポートしてくださりありがとうございます。高速スピードパズリングと素晴らしい結果をお祈りしています！</p>
 
@@ -617,3 +638,24 @@ artist_claim_rejected:
     help: |
         <p>誤りだと思われる場合は、<a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a> までご連絡ください。もう一度確認いたします。</p>
     button: "「アーティスト向け」を開く"
+
+store_billing:
+    manage_app_store: |
+        <p>メンバーシップはApp Storeで請求されています。<a href="%manageUrl%">App Storeのサブスクリプション</a>からいつでも管理・解約できます。</p>
+    manage_google_play: |
+        <p>メンバーシップはGoogle Playで請求されています。<a href="%manageUrl%">Google Playのサブスクリプション</a>からいつでも管理・解約できます。</p>
+    resume_app_store: |
+        <p>気が変わった場合は、<a href="%manageUrl%">App Storeのサブスクリプション</a>から自動更新を再開できます。</p>
+    resume_google_play: |
+        <p>気が変わった場合は、<a href="%manageUrl%">Google Playのサブスクリプション</a>から自動更新を再開できます。</p>
+
+lifetime_store_billing:
+    subject: "生涯メンバーシップ – ストアのサブスクリプションを解約してください"
+    preheader: "生涯メンバーシップ：ストアのサブスクリプションの解約"
+    title: "生涯メンバーになりました – ストアのサブスクリプションを解約してください"
+    content_app_store: |
+        <p>バウチャーにより、MySpeedPuzzlingの生涯メンバーになりました。コミュニティにご参加いただきありがとうございます！</p>
+        <p>メンバーシップはApp Storeで請求されており、そちらで解約するまで請求が続きます。こちらで停止することはできません。<a href="%manageUrl%">App Storeのサブスクリプション</a>から解約してください。生涯メンバーシップには影響しません。</p>
+    content_google_play: |
+        <p>バウチャーにより、MySpeedPuzzlingの生涯メンバーになりました。コミュニティにご参加いただきありがとうございます！</p>
+        <p>メンバーシップはGoogle Playで請求されており、そちらで解約するまで請求が続きます。こちらで停止することはできません。<a href="%manageUrl%">Google Playのサブスクリプション</a>から解約してください。生涯メンバーシップには影響しません。</p>

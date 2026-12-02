@@ -2793,8 +2793,16 @@ claim_voucher:
         lifetime: "Voucher claimed! You are now a lifetime member. If you had a subscription, it has been cancelled and you will not be charged again."
         discount_applied: "Voucher claimed! Your %discount%% discount has been applied to your subscription."
         discount_waiting: "Voucher claimed! Your %discount%% discount will be applied automatically when you subscribe."
+        lifetime_store: "Voucher claimed! You are now a lifetime member. Your membership is still billed by %store% – we cannot stop that for you: please cancel the subscription in your %store% subscriptions so you are not charged again."
+        free_months_store: "Voucher claimed! %count% free month starts when your paid %store% period ends. Turn off renewal in your %store% subscriptions so you are not charged during it.|Voucher claimed! %count% free months start when your paid %store% period ends. Turn off renewal in your %store% subscriptions so you are not charged during them."
         already_claimed: "Good news – voucher %code% is already applied to your account. Everything is in order, there is nothing more to do."
 membership:
+    store:
+        billed_app_store: "Your membership is billed by the App Store. Manage or cancel it in your App Store subscriptions."
+        billed_google_play: "Your membership is billed by Google Play. Manage or cancel it in your Google Play subscriptions."
+        manage_button: "Open %store% subscriptions"
+        payment_problem: "There is a problem with the payment for your membership in %store%. Update your payment method there – the membership continues as soon as the payment goes through."
+        faq_cancel: "Yes, in your %store% subscriptions. You stay a member until the end of the period you paid for, and nothing more is charged."
     meta:
         title: "Membership"
         description: ""
@@ -3032,6 +3040,27 @@ membership_payment_cancelled:
     payment_link: "Retry payment"
 
 terms_of_service:
+    store_membership_v2: |
+        <h2>Membership bought in the app</h2>
+        <p>This part governs paid membership (subscription) bought in the MySpeedPuzzling app through %store%. The membership unlocks the extras for members on the website and in the apps; its content may change over time as we keep improving it.</p>
+        <ul>
+            <li><strong>Purchase and payment:</strong> The purchase is made and paid through %store% under the terms of %company%. %company% charges the payment to your account with them – we never receive your payment details.</li>
+            <li><strong>Price:</strong> Before you confirm the purchase, the app shows the price and period of each plan as reported by %store%, in your currency and including taxes.</li>
+            <li><strong>Automatic renewal:</strong> The subscription renews automatically for the same price and period unless you cancel it at least 24 hours before the end of the current period.</li>
+            <li><strong>Free trial:</strong> If the app offers you a free trial, it shows how long it lasts and the price charged after it. Unless you cancel it at least 24 hours before the end of the trial, the paid subscription starts when the trial ends.</li>
+            <li><strong>Cancellation:</strong> You can cancel at any time in the subscription settings of your %company% account. You stay a member until the end of the period you paid for, and nothing more is charged.</li>
+            <li><strong>Refunds:</strong> Refunds of in-app purchases are decided by %company% under their rules – request them from %company%.</li>
+            <li><strong>Your account:</strong> The membership belongs to the MySpeedPuzzling account you were signed in with when you bought it, and works on the website and in the apps. Before you delete your account, cancel the subscription in %store%.</li>
+            <li><strong>Questions and claims:</strong> If something about the membership does not work, write to us – see the <a href="%support_link%">Help and support</a> page.</li>
+        </ul>
+    store:
+        both: "the App Store or Google Play"
+        app_store: "the App Store"
+        google_play: "Google Play"
+    store_company:
+        both: "Apple or Google"
+        app_store: "Apple"
+        google_play: "Google"
     meta:
         title: "Terms of Service"
         description: "Terms of Service for the MySpeedPuzzling.com platform"
@@ -3358,9 +3387,10 @@ privacy_policy:
         </ul>
         <h2>6. Payment Information</h2>
         <ul>
-            <li>The MySpeedPuzzling.com platform <strong>does not collect any data about payment methods</strong> – all payments are processed exclusively through the partner company Stripe.</li>
+            <li>The MySpeedPuzzling.com platform <strong>does not collect any data about payment methods</strong>. Payments on the website are processed through the partner company Stripe; membership bought in the MySpeedPuzzling app for iOS or Android is paid through Apple (App Store) or Google (Google Play), who process the payment as independent controllers under their own privacy policies.</li>
             <li>We never have access to your payment card details, bank account information, or any other financial data.</li>
-            <li>Stripe keeps the records of your payments (payments, invoices and receipts) for as long as accounting and tax law requires – even after you delete your account.</li>
+            <li>For a membership bought in the app, the store tells us only what we need to provide it: the plan, when the paid period ends, whether it renews, and the store's identifier of the purchase, linked to your account by a code derived from it (not your name or e-mail address). When you delete your account, the purchase is disconnected from it.</li>
+            <li>Stripe, Apple and Google keep the records of your payments for as long as accounting and tax law requires – even after you delete your account.</li>
         </ul>
         <h2>7. Security</h2>
         <ul>
@@ -7124,6 +7154,11 @@ account_activity:
         sign_in_code_failed: "Wrong sign-in code entered"
 
 account_deletion:
+    store_notice:
+        app_store: "Your membership is billed by Apple and continues until you cancel it – deleting your account does not stop the App Store's billing. Please cancel the subscription in your App Store subscriptions first."
+        google_play: "Your Google Play subscription of membership will be cancelled when you delete your account. No refund is issued for the current period."
+        elsewhere_cancelled: "Your membership subscription billed outside this app will be cancelled when you delete your account. No refund is issued for the current period."
+        manage_app_store: "Open App Store subscriptions"
     confirm:
         title: "Delete your account"
         headline: "Sorry to see you go"
@@ -16906,6 +16941,48 @@ native_app:
         active: "Your membership is active."
         active_until: "Your membership is active until %date%."
         inactive: "Your account has no active membership."
+        billed_outside: "Your membership is billed outside this app, so there is nothing to buy or manage here."
+        store_renews: "It renews automatically. You can cancel it any time in your %store% subscriptions."
+        store_ends: "It will not renew. You can turn renewal back on in your %store% subscriptions."
+        store_payment_problem: "There is a problem with the payment for your membership. Please update your payment method in %store% – the membership continues as soon as the payment goes through."
+        store_pending: "Your purchase is waiting for approval (for example by a family organiser or your bank). Your membership starts as soon as it is approved."
+        manage: "Manage subscription"
+        restore: "Restore purchases"
+        second_subscription_app_store: "You already have a membership, and you also pay for an App Store subscription of it. Cancel that one in your App Store subscriptions and request a refund at reportaproblem.apple.com."
+        second_subscription_google_play: "You already have a membership, and you also bought a Google Play subscription of it. Google Play refunds that purchase automatically."
+        second_subscription_elsewhere: "You already have a membership, and you also pay for a second subscription of it outside this app. Please cancel the second one where you bought it."
+    paywall:
+        title: "Become a member"
+        lead: "Get the extras for members and support MySpeedPuzzling. Everything free stays free."
+        ended: "Your membership has ended. Subscribe again to get the extras back."
+        free_days: "Your free days run until %date%. A subscription bought here is billed from today."
+        choose: "Choose your plan"
+        price_per_month: "%price% / month"
+        price_per_year: "%price% / year"
+        trial_then_month: "%trial% free, then %price% a month"
+        trial_then_year: "%trial% free, then %price% a year"
+        subscribe: "Subscribe"
+        working: "Confirming your purchase…"
+        store_unavailable: "The store is not available right now. Please try again in a moment."
+        cannot_pay: "Purchases are turned off on this device (for example in Screen Time or parental controls)."
+        retry: "Try again"
+        renewal_app_store: "Payment is charged to your Apple Account when you confirm the purchase. The subscription renews automatically for the same price and period unless you cancel it at least 24 hours before the end of the current period. Manage or cancel it any time in your App Store account settings."
+        renewal_google_play: "The subscription renews automatically for the same price and period until you cancel it. You can cancel it any time in your Google Play subscriptions:"
+        play_subscriptions: "Google Play subscriptions"
+        terms: "Terms of Use"
+        privacy: "Privacy Policy"
+        restore_nothing: "No purchases to restore were found."
+        result:
+            active: "Welcome, member! Your membership is active."
+            inactive: "The store reports no active subscription for this purchase."
+            other_account: "This subscription belongs to another MySpeedPuzzling account. Sign in with that account to use it."
+            already_member_app_store: "You already have a membership, so this purchase adds nothing. Cancel it in your App Store subscriptions and request a refund at reportaproblem.apple.com."
+            already_member_google_play: "You already have a membership, so this purchase adds nothing. Google Play refunds it automatically."
+            failed: "Your purchase went through, but we could not confirm it yet. It will show here within a few minutes."
+        error:
+            network: "No connection to the store. Check your internet connection and try again."
+            product_unavailable: "This plan is not available right now."
+            unknown: "The purchase did not go through. Please try again."
     welcome:
         meta_title: "Welcome"
         title: "Your puzzle times, all in one place"

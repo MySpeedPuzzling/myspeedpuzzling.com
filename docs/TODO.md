@@ -37,14 +37,16 @@ trial and the one-time offer modal at once. Watch for trial abuse for a month:
       Switch the runner label (`macos-27`) or install Xcode 27 in the job before March 2027
 - [ ] Store review, website side (STATUS.md "Store review readiness"): Jan approves the privacy policy + Terms draft
       (children without a minimum age, report retention, "as soon as we can" - Jan's calls of 2026-12-02 are in; the
-      address `support@myspeedpuzzling.com` must receive mail before the deploy) → set `LEGAL_TEXTS_V2=1` on production **before any store review** (with it off the apps
-      show the old Stripe-only Terms), then the cleanup PR (`docs/features/feature_flags.md`); after the deploy switch every `support_url.txt` from `/en/faq` to `/en/contact`; once store
-      billing ships, privacy policy section 6 (payments "exclusively through Stripe") and the apps' subscription terms
+      address `support@myspeedpuzzling.com` must receive mail before the deploy; the drafts carry the in-app subscription
+      section of the Terms and privacy policy §6 naming Apple and Google - store billing WP4) → set `LEGAL_TEXTS_V2=1` on
+      production **before any store review** (with it off the apps show the old Stripe-only Terms), then the cleanup PR
+      (`docs/features/feature_flags.md`); after the deploy switch every `support_url.txt` from `/en/faq` to `/en/contact`
 - [ ] Reports (`docs/features/content-reports.md` "Open"): an admin action that clears an avatar / bio / result comment;
       report on ratings, partner-finder listings, pair/team names, organisation pages; a queue for feature-request
       comment reports; a key-menu badge for pending reports
-- [ ] Before the store submissions (branch review 2026-12-02, S5): Sign in with Apple token
-      revocation on account deletion (WP15); guideline 4.8 - check which providers production has configured (Google on
+- [ ] Before the store submissions (branch review 2026-12-02, S5): ~~Sign in with Apple token
+      revocation on account deletion (WP15)~~ done in #524 (best effort - identities whose last Apple sign-in predates it
+      have no token; disconnecting Apple in settings does not revoke); guideline 4.8 - check which providers production has configured (Google on
       without Apple = rejection); tabs keep signed-in pages after sign-out - fixed for builds with the `auth-state`
       component (native-chrome.md WP14)
 - [ ] Native chrome leftovers (`docs/features/mobile-apps/native-chrome.md`, 2026-12-02): a native share button on
@@ -72,6 +74,11 @@ trial and the one-time offer modal at once. Watch for trial abuse for a month:
       comments have no notification type yet; a dedicated `push` queue if pushes ever wait behind e-mails on `async`;
       a "sign out everywhere" (when it comes) must call `PushDeviceRevocation`; after #525 merges, push taps go through
       its tab-settle router (PR #521 body "Merge notes")
+- [ ] In-app store billing: drop the dead `membership.platform` column in the release after the billing server ships
+      (kept one release for the blue-green swap - `Membership::$platform`, STATUS.md "In-app billing - server")
+- [ ] In-app store billing leftovers: STATUS.md "Stream: billing" - admin assign / Google refund / cancel buttons,
+      voucher defer for store subscribers, member statistics by billing source, 400-day prune of `store_notification`
+      and deleted players' ledger rows, the store trial-ending reminder e-mail, README D5 / D6 text
 
 ## Artists (`docs/features/artists/README.md`, P1 2026-12-01)
 

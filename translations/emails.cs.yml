@@ -11,6 +11,17 @@ membership_cancelled:
         <p>Pokud změníte názor, můžete své členství kdykoli spravovat na <a href="%membershipUrl%">stránce členství</a>.</p>
         <p>Neustále se snažíme MySpeedPuzzling.com zlepšovat a velmi by nás potěšila jakákoli vaše zpětná vazba nebo nápady. </p>
         <p>Děkujeme, že jste byli součástí MySpeedPuzzling.com, a doufáme, že vás jednou opět přivítáme! :)</p>
+    content_store: |
+        <p>Mrzí nás, že odcházíte, ale vážíme si času, který jste strávili s MySpeedPuzzling.com</p>
+        <p>Nemusíte se obávat, další poplatky vám již nebudou účtovány. Vaše členství však zůstane aktivní až do konce aktuálního fakturačního období, které končí dne <b>%membershipExpiresAt%</b>.</p>
+        <p>Neustále se snažíme MySpeedPuzzling.com zlepšovat a velmi by nás potěšila jakákoli vaše zpětná vazba nebo nápady. </p>
+        <p>Děkujeme, že jste byli součástí MySpeedPuzzling.com, a doufáme, že vás jednou opět přivítáme! :)</p>
+    content_store_ended: |
+        <p>Vaše předplatné členství skončilo a nic dalšího se už neúčtuje.</p>
+        <p>Pokud vás to překvapilo – třeba proto, že neprošla platba – můžete si členství kdykoli předplatit znovu.</p>
+        <p>Neustále se snažíme MySpeedPuzzling.com zlepšovat a velmi by nás potěšila jakákoli vaše zpětná vazba nebo nápady.</p>
+        <p>Děkujeme, že jste součástí MySpeedPuzzling.com, a doufáme, že vás jednou opět přivítáme! :)</p>
+    preheader_ended: "Vaše členství skončilo a nic dalšího se už neúčtuje."
 
 membership_granted:
     subject: "Gratulujeme k členství na MySpeedPuzzling.com"
@@ -32,6 +43,11 @@ membership_subscribed:
         <p>Vaše další fakturační období začíná: <b>%nextBillingPeriod%</b>.</p>
         <p>Kdykoli můžete spravovat své předplatné, zrušit členství nebo stáhnout faktury na <a href="%membershipUrl%">stránce členství</a>.</p>
         <p>Děkujeme, že jste součástí MySpeedPuzzling.com! a také za vaši podporu. Přejeme spoustu rychle poskládaných puzzlí a skvělých výsledků!</p>
+    content_store: |
+        <h4>Vaše členství je nyní aktivní.</h4>
+        <p>Velmi si vážíme vaší podpory a jsme nadšeni, že vás můžeme přivítat jako člena MySpeedPuzzling.com!</p>
+        <p>Vaše další fakturační období začíná: <b>%nextBillingPeriod%</b>.</p>
+        <p>Děkujeme, že jste součástí MySpeedPuzzling.com! a také za vaši podporu. Přejeme spoustu rychle poskládaných puzzlí a skvělých výsledků!</p>
 
 subscription_payment_failed:
     subject: "Platba členství na MySpeedPuzzling.com selhala"
@@ -51,6 +67,11 @@ subscription_renewed:
         <p>Moc vám děkujeme, že zůstáváte s námi a jste součástí MySpeedPuzzling.com!</p>
         <p>S radostí vám oznamujeme, že vaše členství bylo úspěšně prodlouženo. Vaše další fakturační období začíná: <b>%nextBillingPeriod%</b>.</p>
         <p>Pokud budete chtít upravit nebo zkontrolovat podrobnosti o svém předplatném, můžete tak učinit na <a href="%membershipUrl%">stránce členství</a>.</p>
+        <p>Neustále pracujeme na vylepšování a přidávání nových funkcí pro naše členy. Pokud je něco, co bychom mohli udělat pro zlepšení, dejte nám vědět.</p>
+        <p>Ještě jednou děkujeme za vaši podporu. Přejeme spoustu rychle poskládaných puzzlí a skvělých výsledků!</p>
+    content_store: |
+        <p>Moc vám děkujeme, že zůstáváte s námi a jste součástí MySpeedPuzzling.com!</p>
+        <p>S radostí vám oznamujeme, že vaše členství bylo úspěšně prodlouženo. Vaše další fakturační období začíná: <b>%nextBillingPeriod%</b>.</p>
         <p>Neustále pracujeme na vylepšování a přidávání nových funkcí pro naše členy. Pokud je něco, co bychom mohli udělat pro zlepšení, dejte nám vědět.</p>
         <p>Ještě jednou děkujeme za vaši podporu. Přejeme spoustu rychle poskládaných puzzlí a skvělých výsledků!</p>
 
@@ -617,3 +638,24 @@ artist_claim_rejected:
     help: |
         <p>Pokud si myslíš, že jde o omyl, napiš nám na <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a> – rádi se na to podíváme znovu.</p>
     button: "Otevřít „Pro umělce“"
+
+store_billing:
+    manage_app_store: |
+        <p>Vaše členství se platí přes App Store. Spravovat nebo zrušit ho můžete kdykoli ve svých <a href="%manageUrl%">předplatných v App Store</a>.</p>
+    manage_google_play: |
+        <p>Vaše členství se platí přes Google Play. Spravovat nebo zrušit ho můžete kdykoli ve svých <a href="%manageUrl%">předplatných v Google Play</a>.</p>
+    resume_app_store: |
+        <p>Pokud si to rozmyslíte, obnovování můžete znovu zapnout ve svých <a href="%manageUrl%">předplatných v App Store</a>.</p>
+    resume_google_play: |
+        <p>Pokud si to rozmyslíte, obnovování můžete znovu zapnout ve svých <a href="%manageUrl%">předplatných v Google Play</a>.</p>
+
+lifetime_store_billing:
+    subject: "Vaše doživotní členství – zrušte předplatné v obchodě"
+    preheader: "Doživotní členství: zrušte předplatné v obchodě"
+    title: "Máte doživotní členství – zrušte prosím předplatné v obchodě"
+    content_app_store: |
+        <p>Díky voucheru máte doživotní členství v MySpeedPuzzling. Děkujeme, že jste součástí komunity!</p>
+        <p>Vaše členství se platilo přes App Store, který vám ho bude dál účtovat, dokud ho tam nezrušíte – za vás to zastavit nemůžeme. Zrušte ho prosím ve svých <a href="%manageUrl%">předplatných v App Store</a>; doživotního členství se to nijak nedotkne.</p>
+    content_google_play: |
+        <p>Díky voucheru máte doživotní členství v MySpeedPuzzling. Děkujeme, že jste součástí komunity!</p>
+        <p>Vaše členství se platilo přes Google Play, který vám ho bude dál účtovat, dokud ho tam nezrušíte – za vás to zastavit nemůžeme. Zrušte ho prosím ve svých <a href="%manageUrl%">předplatných v Google Play</a>; doživotního členství se to nijak nedotkne.</p>

@@ -87,6 +87,8 @@ final class SocialLinkFinishController extends AbstractController
                 provider: $oauthProvider,
                 providerUserId: $parked->profile->providerUserId,
                 emailAtLink: $parked->profile->email,
+                // `??`: a profile parked by the previous release (blue-green deploy) has no such property yet
+                appleRefreshToken: $parked->profile->appleRefreshToken ?? null, // @phpstan-ignore nullCoalesce.unnecessary (unset in a profile the previous release parked)
             ));
         } catch (HandlerFailedException | UniqueConstraintViolationException $exception) {
             // The unique (user_account_id, provider) index settles two racing

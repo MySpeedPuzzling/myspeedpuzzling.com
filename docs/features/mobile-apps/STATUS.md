@@ -385,6 +385,241 @@ Home-screen widget with the community's last 24 hours: `widget.md` is the record
   once in the developer portal (no capabilities)
 - [ ] Lock-screen accessories (iOS) checked in the build only, not placed on a lock screen
 
+## Stream: billing (branch `mobile-apps-billing`, 2026-12-02)
+
+Rebased onto `main` after #520 (the drafts' `*_v2` keys hold the store Terms section and privacy §6; the texts in force
+are untouched). Console checklist, production env vars and the runbook: [billing-runbook.md](billing-runbook.md).
+
+Done in this round (after the server / web parts below):
+- [x] **Jan's calls applied**: trial = 1-week store intro offer, eligibility by our one rule (`StoreTrialEligibility`:
+  no membership row ever - Jan dropped the 7-day account age on 2026-12-02), `STORE_BILLING_OFFER_TRIAL` stays off until the products exist and the
+  Apple spike passed; sandbox purchases accepted (`STORE_BILLING_ACCEPT_SANDBOX=1`); **a reversed refund gives the
+  membership back** (pinned end to end: `StoreSubscriptionSyncTest::testAReversedAppleRefundGivesTheMembershipBack`);
+  GBP £5 / £50 in the console checklist.
+- [x] **Reconcile** `myspeedpuzzling:store:reconcile` (H §12.7): re-reads expiry ±3 days, pending / grace / billing retry,
+  unacknowledged Google purchases (so the gateway acknowledges them), failed or stuck notifications (also ones whose
+  first sync never made a ledger row); Apple notification history catch-up (production, + sandbox while accepted);
+  warnings after 48 h: unacknowledged, unmapped, pending. A store outage is not a failed run - one summed warning.
+  `StoreReconcileTest`. **Jan: lily cron row** (hourly `17 * * * *` for the first weeks, then daily).
+- [x] **Per-platform server switch** `STORE_BILLING_ENABLED_IOS` / `STORE_BILLING_ENABLED_ANDROID` (default off,
+  feature_flags.md): a binary advertising `store-subscription` sells only while its platform's switch is on - off = the
+  members' status page as before, purchase endpoints 404. So a TestFlight / Play build after the merge shows no empty
+  paywall; each switch goes on after that store's products exist and a sandbox purchase passed.
+- [x] **Cancellation wording**: the Terms draft and the paywall both say "at least 24 hours before the end of the
+  (current) period" (Apple's standard); `ContactControllerTest` bans hours only in the report promise.
+- [x] **Review of PR #524 (fable-review-pr524.md), fixed 2026-12-02:**
+  - **B1** an existing ledger row moves to another living player when the store's fresh answer carries that player's
+    account token (Apple keeps `originalTransactionId` across a resubscribe): the previous owner's access from the
+    row ends (`MembershipBillingWriter::releaseMovedSubscription()`), the move is kept in `owner_history`; a paid row of
+    a deleted account with an unknown token stays unbound with a warning; admin **Assign to player** on the row's page
+    (Apple also gets the new account's token). Tests: deleted account → new account, shared Apple Account (A lapsed,
+    B buys), same player resubscribes, unknown token, admin assign.
+  - **S1** vouchers: the Stripe branches run only for a Stripe-managed row; free months for a store subscriber start
+    after the store period (`granted_until`), lifetime is granted and the player is told to cancel in the store (flash +
+    e-mail `lifetime_store_billing`), a percentage voucher waits for a web subscription; the web trial's reminder skips
+    store-billed memberships.
+  - **S2** `StorePurchaseGone` (Google 400 / 404 / 410, Apple not found in both environments): a notification about it
+    is final (`ignored_unknown`, 2xx), an attach answers `inactive`, the reconcile does not count it as failed.
+  - **S3** limiter `store_purchase` (20 per 10 minutes per player) on both attach routes and the intro eligibility → 429.
+  - **S4** a genuine Apple notification refused by our app check logs a warning (a wrong `APP_STORE_APP_APPLE_ID`).
+  - **S5** nothing sells while `LEGAL_TEXTS_V2` is off (`StoreBillingSettings::sellsIn()`); the reconcile warns when a
+    selling switch is on without it.
+  - **S6** the reconcile re-reads `active` rows long past expiry, warns about a row once (`warned_at`), treats an
+    in-flight history notification as nothing to do; index `store_notification (store, store_key)`.
+  - **S7** a store trial our rule did not allow that got access logs a warning (detection).
+  - **S8** `SyncStoreSubscription` takes the subscription's lock around the store read - read and record are one step.
+  - **Jan**: no account-age condition for the store trial (`StoreTrialEligibility`; the web follows in its own PR).
+  - Nits: N1 acknowledge / refund from the writer's status, N2 a stale Stripe row is no running subscription, N3 a
+    resubscribe after a lapse sends the welcome e-mail, N4 store keys up to 1024, N5 an authenticated push that is not
+    ours answers 204, N7 a pending in-app purchase blocks the web checkout, N8 Google line items compared as times,
+    N10 iOS logs only the verification error, N11 runbook line, N12 a hash instead of the purchase token in logs, N13
+    was already in place. Left: N6 (the Google cancel inside the deletion transaction follows the Stripe precedent),
+    N9 (privacy §6 names both stores inside the iOS app - Jan).
+  - Migration `Version20261202131104` (generated): `owner_history`, `warned_at`, store keys 1024, the index.
+- [x] **The paywall's bridge controller is lazy** (`stimulusFetch: 'lazy'`, like the social sign-in one): the
+  `@hotwired/hotwire-native-bridge` library is never loaded for web visitors.
+- [x] **Admin** `/admin/store-subscriptions`: counts per store × environment × state, rows (player, writer badge,
+  state, plan, renewal, expiry, conflict, not acknowledged, last notification), filters conflict / production /
+  sandbox; detail with notifications, last snapshot and **Re-sync now** (POST, CSRF, through `SyncStoreSubscription`).
+  `StoreSubscriptionsControllerTest`.
+- [x] **WP15 Sign in with Apple revocation**: refresh token stored at every Apple sign-in (link, register, rule-1 sign-in;
+  migration `Version20261202092117`), revoked after the deletion committed (`RevokeAppleSignInTokens`, best effort).
+  `AppleSignInTokenRevocationTest`. The rest of WP15: the store notice and Google cancel were built in WP4; the web
+  deletion URL exists (`data_deletion`); "two taps from the More page" belongs to WP11.
+
+#### Joint web ↔ native run (2026-12-02, iOS simulator + local server)
+
+The real paywall of this branch (own FrankenPHP container on :8091, `APP_ENV=dev`, assets built from the branch, a
+clone of the test fixtures DB, fixture player `player1`) inside the Debug iOS app (`MSP_BASE_URL` → :8091, own iPhone 17
+simulator, iOS 27.2), StoreKit from an `SKTestSession` on `ios/StoreKit/MySpeedPuzzling.storekit` (intro offers
+removed - see "Not exercised"), driven by a temporary XCUITest; a shell watcher on the DB did the wipe and ran
+`myspeedpuzzling:store:reconcile`. Harness pieces lived only in a dev-only service override and were deleted
+afterwards (never committed - the run cannot be replayed from the repo; a copy stayed in the session scratchpad): Xcode's StoreKit signs with a local certificate and its transactions are not on Apple's
+API, so a request listener re-signed the posted transaction with a test PKI that the **real** verifier was configured
+to trust, and a stand-in gateway answered the "API read" from that transaction. Controller, verifier checks, sync,
+record, projection, membership page, reconcile and the JS controller ran unchanged.
+
+| Step | Result |
+|---|---|
+| Sign in in the app, open Membership | paywall with StoreKit's prices **$6.00 / $60.00**, Subscribe enabled after `connect` |
+| Buy monthly | StoreKit purchase with our `appAccountToken` → `POST /native/store/apple/purchases` → ledger row `app_store / sandbox / active`, account token matched, membership writer set → page shows "Your membership is active" + Manage subscription **1-5 s** after the tap (four runs) |
+| Paid but never attached (ledger + membership rows deleted) | pull to refresh → paywall `connect` returns `owned` → silent attach → member again within seconds, new ledger row |
+| Restore purchases | inside the paid period: the attach and the page reload are in the dev log (the transient "Welcome" was not caught by the UI test, so `active` is inferred from the reload); right after the compressed period lapsed and before StoreKit produced the renewal: "No purchases to restore were found" (what the device reported) |
+| Expiry | auto-renew off in the session (monthly = 30 s), reconcile → ledger `expired`, membership `ends_at` = expiry, the app shows the paywall again on refresh |
+| Android | JVM tests (`testDebugUnitTest`, fake billing client) green; no device run - an emulator without a Play account answers `BILLING_UNAVAILABLE` (verified in the earlier round) |
+
+**Not exercised** (needs the real stores, WP8/WP9): Apple's certificate chain on a real JWS, the App Store Server API
+read, App Store notifications, the intro-offer eligibility JWS (StoreKit's local environment cannot verify our key, so
+the run used products without intro offers - the H §13.3 spike stays open), the real purchase sheet
+(`disableDialogs`), anything on Google Play.
+
+### In-app billing - server (WP1-WP3 of H §20, branch `mobile-apps-billing`, 2026-12-02)
+
+Spec: [research/H-billing-verification.md](research/H-billing-verification.md). Dark: nothing changes until a shell
+advertises the `store-subscription` bridge component (WP5/WP6) and the paywall exists (WP4).
+
+- [x] **WP1 core**: ledger `store_subscription` (one row per Apple chain / Google token, survives deletion) +
+  `store_notification` (idempotency, audit), `player.store_account_token` (UUIDv5 of the player id,
+  `StoreAccountToken`, filled by `EnsureStoreAccountToken` / on first use - no backfill), `membership.store_subscription_id`
+  = the one writer of the subscription columns (null = Stripe). Flow: notification / attach →
+  `HandleStoreNotification` (register once → sync → outcome, each its own message) → `SyncStoreSubscription`
+  (outside a transaction: store API read through a `StoreBillingGateway`, Stripe asked when it decides anything,
+  fails closed) → `RecordStoreSubscriptionState` (own transaction, subscription lock + **membership row lock**
+  `findByPlayerIdForUpdate()`, mapping H §12.5, `MembershipBillingWriter`, `Membership::projectStoreSubscription()`,
+  events by column diff) → after commit: gateway's acknowledge / revoke / Set App Account Token, Stripe re-projection on
+  a handover. Stripe guards: checkout refused next to a living store subscription, `UpdateMembershipSubscription` /
+  `CancelMembershipSubscription` / `TerminateMembershipDueToDispute` lock the row and leave a store-written row alone
+  (warning when two paid sources are alive), Stripe ending hands over to a waiting store row,
+  `GetRunningStripeSubscriptionIds` skips store-written rows, `planSwitchTarget()` null for them,
+  `isEndedFreeTrialOnly()` false after a store subscription. Account deletion detaches the ledger rows.
+  `STORE_BILLING_ACCEPT_SANDBOX` (default 1). Migration `Version20261202014003` (generated).
+- [x] **WP2 Apple**: `AppStoreSignedDataVerifier` (own port of Apple's verifier: ES256, exactly 3 certs, intermediate signed by the
+  pinned `config/store-billing/AppleRootCA-G3.cer`, both OIDs, CA flag, P-256, dates at `signedDate`, bundle id, environment
+  Production/Sandbox only, `appAppleId` in production), `AppStoreServerApi` (statuses, Set App Account Token,
+  notification history, test notification; JWT in `store_billing_token_cache`), `AppStoreBillingGateway` (production
+  first, sandbox on 4040010), `POST /webhooks/app-store`, `POST /native/store/apple/purchases`,
+  `GET /native/store/apple/intro-eligibility` (`AppleIntroOfferEligibilitySigner`, our one trial rule
+  `StoreTrialEligibility`).
+- [x] **WP3 Google**: `GooglePlayPushVerifier` (OIDC via `CachedJwks`: iss, aud, email, email_verified, exp),
+  `GooglePlayNotification` (all RTDN types), `GooglePlayDeveloperApi` (subscriptionsv2 get / revoke with full refund /
+  cancel, acknowledge; service-account token cached), `GooglePlayBillingGateway` (states, `linkedPurchaseToken` →
+  the old token `replaced` once the new one has access and the new one takes over as writer - a plan change is never a
+  second paid source, `testPurchase` → sandbox, `outOfAppPurchaseContext`), `POST /webhooks/google-play`,
+  `POST /native/store/google/purchases`; account deletion cancels a living Google subscription.
+- Attach answer `{"result": …}`: `active`, `pending`, `inactive`, `other_account`, `stripe_alive`, `other_store_alive`,
+  `failed` (H §15.3 listed five - `inactive` and `other_store_alive` added).
+
+**Deviations from H (and why)**
+- Store trials do **not** write `trial_*` (H §11.2/§13.3 win over the §8 table / §18.1 line).
+- One writer is guarded by the membership **row lock** (H §12.4), not the `membership-player-` lock key of §18.1/R4.
+- Access comes back when the store says alive again (H §11.2) - **confirmed by Jan 2026-12-02** ("a reversed refund
+  gives the membership back").
+- `membership.platform` is **unmapped from reading but kept as a dead column** for one release (blue-green: the old
+  container still maps it); dropped by the next release - docs/TODO.md.
+- The Apple chain is anchored on the pinned root: the intermediate must be signed by Apple Root CA - G3; `x5c[2]` is
+  not compared byte for byte (H §12.2 step 2) - Apple's own verifier never reads it, and Apple's library test vectors
+  carry an `x5c[2]` that differs from their test CA, so a byte comparison would reject data Apple's library accepts.
+- Intro eligibility JWS: header `typ` `JWT`, `aud` `introductory-offer-eligibility`, a nonce, **no `exp`** - Apple's
+  "Generating JWS to sign App Store requests"; H §13.3/§15.1 said typ "introductory-offer-eligibility" and exp 5 min.
+- Ledger `plan` uses the existing `MembershipPlan` enum (Stripe lookup keys) in a 32-character column; timestamps are
+  the project's `timestamp(0)` columns (UTC), not timestamptz; `expires_at` gets a plain index (the reconcile cron is WP7).
+- A renewal is announced only for an `active` row: Google moves `expiryTime` forward during the grace period (row G9),
+  which H §11.2's event table would announce as a renewal of a failed payment.
+- Google cancel on account deletion is built here (H puts it in WP7) - the API client exists, and it is one call.
+- Every store sync of a player whose membership names a Stripe subscription asks Stripe whether it runs, and fails
+  closed (the store retries) - a store purchase is never revoked or let in on a guess.
+- Extra ledger columns: `access_granted_at` (drives "had a store subscription"), `acknowledged_at` (the Google ack
+  retry), `shared_ownership` (Family Sharing recorded, never projected). Extra conflict `other_store_alive` (App Store
+  and Google Play both alive: the second is recorded, not projected, Google one not acknowledged → refunded by Google).
+- A row of a deleted account is never claimed by another account (V1-PLAN proposal 3 undecided): `other_account`.
+- Invalid / wrong-app Apple notifications answer 400 (Apple retries for 3 days - time to fix `APP_STORE_APP_APPLE_ID`);
+  an in-flight duplicate answers 503.
+
+**Jan decides / configures**
+- [x] Trial option (c), 1 week (Jan 2026-12-02) - switch on after the consoles and the spike (billing-runbook.md)
+- [x] Sandbox purchases on production: accepted (V1-PLAN §7 row 5)
+- [x] Access handed back after a reversed refund (Jan 2026-12-02)
+- [ ] Infisical: `APP_STORE_APP_APPLE_ID`, `APP_STORE_SERVER_API_KEY_ID`, `APP_STORE_SERVER_API_ISSUER_ID`,
+  `APP_STORE_SERVER_API_PRIVATE_KEY`, `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON`, `GOOGLE_PLAY_PUSH_AUDIENCE`,
+  `GOOGLE_PLAY_PUSH_SERVICE_ACCOUNT_EMAIL`, optionally `GOOGLE_PLAY_PUBSUB_SUBSCRIPTION` (`.env` documents each)
+- [ ] lily: bot-blocker / CrowdSec let `/webhooks/app-store` (Apple, 17.0.0.0/8) and `/webhooks/google-play` through
+- [ ] Migration on deploy (Jan runs it)
+
+**Open (other work packages)**
+- [x] WP4: see "In-app billing - web" below
+- [x] WP7: reconcile cron, Apple notification history pull, Google acknowledgement retry + 48 h warning,
+  unmapped-after-48 h warning, `/admin/store-subscriptions` (list, detail, re-sync) - "Stream: billing" above
+- [ ] Still open: admin "assign to player" and Google "refund and revoke" / "cancel" buttons (H §14), voucher defer /
+  grant for store subscribers (H §13.4), member statistics split by billing source, `store_notification` / deleted
+  players' ledger prune after 400 days (H §17), the store trial-ending reminder e-mail (H §8, optional)
+
+### In-app billing - web (WP4 of H §20, branch `mobile-apps-billing`, 2026-12-02)
+
+Dark like the server: nothing changes for a binary that does not advertise `store-subscription` (canary-pinned).
+
+- [x] **Paywall** `membership/native_store.html.twig` - `MembershipController` renders it in an app only when the user
+  agent advertises the component and `InAppPaywall::offersTo()` says nothing paid is alive (no lifetime, no living /
+  retried / pending store subscription, no running Stripe subscription - an ended-looking one is asked from Stripe,
+  fail closed; free days of a trial / voucher are no subscription → paywall + "billed from today"). A pending ledger
+  row → status page. Content: benefits (`_benefits`), monthly + yearly with the store's `displayPrice` only (skeleton
+  until `connect` answers, 8 s → "store not available" + retry), yearly's monthly equivalent small, auto-renew text per
+  store (Android + Play subscriptions link), Terms + Privacy links, Restore. Trial line only when the server says
+  eligible **and** the component reports an `introOffer`.
+- [x] **Status page** `membership/native.html.twig` for every other app request; with the component: billing line by
+  source (own store: renews / ends / payment problem / pending + **Manage**; Stripe or the other store: "billed outside
+  this app", never named), conflict notices (`GetStoreSubscriptionNotices`: pending, `stripe_alive`,
+  `other_store_alive`), **Restore**. Without the component: unchanged.
+- [x] **Trial switch** `STORE_BILLING_OFFER_TRIAL` (default 0, `feature_flags.md`) inside `StoreTrialEligibility` - off =
+  nobody eligible, so Apple's JWS signs `false` too.
+- [x] **Gating**: Twig `sells_membership()` (= web or `store-subscription`) on every plain link to `membership` from a
+  members lock (members modal, Insights locks, "Members exclusive", achievements / XP teasers, collections, lend /
+  borrow / sell, team stats, Picker, onboarding tile, app menu for non-members); web trial forms, vouchers, referral,
+  portal and prices stay `is_web()`. The 10 `#[NotInNativeApp]` routes unchanged.
+- [x] **Web page of a store subscriber**: "billed by the App Store / Google Play" + the store's management link, no
+  portal (even with a Stripe customer), plan switch, voucher link, plans or sticky bar; billing retry / pending shown as
+  the store's, never the Stripe plans; FAQ "cancel" names the store; conflict notices.
+- [x] **E-mails**: welcome / renewal / cancelled carry `store` + `storeManageUrl` → store texts
+  (`emails/_store_billing.html.twig`); a store subscription that expired or was refunded without a cancel first gets
+  "has ended" (`alreadyEnded`). Failed payment is skipped for a store-written row (Stripe id kept as history). There
+  is no "expired" membership e-mail.
+- [x] **Account deletion** (edit-profile danger zone + the last-chance page, `account/_store_subscription_deletion_notice`):
+  Apple → cancel first + App Store sheet (bridge `manage`) or its web page; Google → "cancelled by the deletion, no
+  refund"; in the iOS app the other store is not named.
+- [x] **Terms** `terms_of_service.store_membership` everywhere (web names both stores, iOS only the App Store, Android
+  only Google Play); privacy policy §6 names Apple and Google. 6 locales.
+
+**Bridge contract as built** (`assets/controllers/store_subscription_controller.js`; the native side's record is
+`store-billing-bridge.md` - both agree).
+Every message also carries `metadata: {url}` (added by `BridgeComponent`).
+
+| Event (web → native) | Data the page sends | Reply the page expects (native → web) |
+|---|---|---|
+| `connect` (on load of the paywall) | `{products: [{plan: "monthly"\|"yearly", appleProductId, googleProductId: "membership", googleBasePlanId: "monthly"\|"yearly", googleTrialOfferTag: "trial"}]}` | `{store, canMakePayments: bool, products: [{plan, productId, basePlanId? (Android), displayName, displayPrice, price: "6.00", currency: "EUR", period: "P1M"\|"P1Y", introOffer: {type: "free_trial", period: "P1W", eligible? (iOS: isEligibleForIntroOffer), offerToken? (Android)} \| null, offerToken? (Android base plan)}], appTransactionId? (iOS, digits)}` (`error` is ignored; `owned` - iOS `[{productId, jws}]`, Android `[{productId, purchaseToken, state}]` - is attached silently, once per item and tab for 30 min, `assets/store_owned_purchases.js`). Products matched by `plan`, else by Apple product id / Google base plan. The trial line needs the server's eligibility **and** `introOffer.eligible !== false`. No reply in 8 s, or no products → "store not available" |
+| `purchase` | iOS `{plan, productId, accountToken, introEligibilityJws?}` - the JWS (from `GET /native/store/apple/intro-eligibility`) is sent iff the product reported an `introOffer`; without it the purchase is not started (fail closed). Android `{plan, productId, basePlanId, accountToken, offerToken}` - the trial offer's token only when the server says eligible, else the base plan's | `{status: "purchased", jws (iOS) \| purchaseToken (Android), productId}` · `{status: "pending"}` · `{status: "cancelled"}` · `{status: "failed", code: not_allowed\|network\|store_unavailable\|product_unavailable\|already_owned\|eligibility_required\|invalid_request\|unknown}` (`already_owned` → the page runs `restore`; unknown codes read as "did not go through") |
+| `restore` | `{}` | iOS `{status: "ok", jws: [..]}` · Android `{status: "ok", purchases: [{purchaseToken, productId, state}]}` (only `purchased` is posted) · `{status: "cancelled"}` (silent) · `{status: "failed", code}` |
+| `manage` | `{}` | `{status: "closed"}` when the store's sheet / page closes → the page reloads the status |
+
+Then the page POSTs each item to the attach route (`{jws, csrfToken}` / `{purchaseToken, productId: "membership",
+csrfToken}`) and shows `result` (`active` → "Welcome" + reload; `pending`; `inactive` - on restore "nothing found";
+`other_account`; `stripe_alive` / `other_store_alive` → "you already have a membership" + Apple's refund link or
+"Google refunds it"; `failed` / network → "went through, shows within minutes" + retry).
+
+Differences from H §15: `connect` sends the plan objects of §15.1 (not bare ids); Android `purchase` also sends
+`basePlanId`; `manage` sends no `productId`.
+
+**Open (WP4 leftovers, need Jan or other WPs)**
+- [ ] Jan: the wording for a Stripe member in the apps - built as "billed outside this app" (H §13.6), not "member via
+  the website"; privacy policy §6 names both stores also inside the iOS app
+- [ ] Referral page "from subscriptions on the website", voucher claim page for store subscribers (H §13.4/§13.5, with
+  WP7's voucher defer), the store trial-ending reminder (H §8)
+- [ ] Device walk of the paywall with real components (WP5/WP6) - only rendered with a fake user agent so far
+- [ ] README D5 / D6 still carry the pre-billing text - H §21 has the proposed revision
+- [x] `OfficialRoundResultsGoldenTest` golden files regenerated (2026-12-02): the webpack vendor chunk now carries
+  `@hotwired/hotwire-native-bridge` (the paywall's bridge controller), the admin menu gained "Store subscriptions", and
+  the base template's live component id moved with it - checked against CI's "actual" output
+- [ ] An iOS purchase of a product with an intro offer needs our signed eligibility JWS - so the In-App Purchase key
+  (`APP_STORE_SERVER_API_PRIVATE_KEY`) must be configured even while `STORE_BILLING_OFFER_TRIAL` is off
+
 ## Later phases
 
 See README.md phases 2-7.

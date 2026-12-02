@@ -69,6 +69,7 @@ final readonly class LinkOauthIdentityHandler
         // Every link path (rule-2 auto-link, settings connect, interstitial
         // connect) ends here, so every one of them mails the owner a notice
         $oauthIdentity->linkedToExistingAccount();
+        $oauthIdentity->rememberAppleRefreshToken($message->appleRefreshToken);
 
         // Two racing link flows both pass the checks above; the unique
         // (user_account_id, provider) index lets exactly one of them commit and

@@ -3,3 +3,6 @@ MSP_BASE_URL = https:/$()/myspeedpuzzling.com
 // docs/features/mobile-apps/links-and-quick-actions.md). A sandbox TestFlight build overrides it (ios.yml).
 MSP_LINK_HOST = myspeedpuzzling.com
 MSP_ASSOCIATED_DOMAINS_MODE =
+// Store billing (the store-subscription bridge component): `xcodebuild ... MSP_STORE_BILLING=NO` builds without it
+// (docs/features/mobile-apps/store-billing-bridge.md)
+MSP_STORE_BILLING = YES

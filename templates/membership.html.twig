@@ -23,6 +23,10 @@
     {% set is_paying_member = is_active and not in_trial %}
     {% set can_start_trial = is_web() and logged_user.profile.canStartFreeTrial %}
     {% set player_id = logged_user.profile.playerId %}
+    {# Billed by the App Store / Google Play (H §13.2): status and the store's management link - no checkout, portal,
+       plan switch or voucher; paid, retried or pending counts (a billing retry is not active, but still the store's) #}
+    {% set store_billed = membership and membership.billingSource.isStore and membership.storeSubscriptionState is not null and not membership.storeSubscriptionState.isEnded %}
+    {% set store_living = membership and membership.hasLivingStoreSubscription %}
 
     <div class="membership-page pb-5">
         {# ============ Hero: pitch | the next step ============ #}
@@ -46,6 +50,8 @@
             <div class="col-lg-6">
                 <div class="card membership-offer" id="membership-offer">
                     <div class="card-body">
+                        {{ include('membership/_store_notices.html.twig', {notices: store_notices|default([]), app_store: null}) }}
+
                         {# Members with medallions they have not revealed yet - lifetime, free trial and paid alike #}
                         {% if is_active %}
                             <twig:XpRevealInvite playerId="{{ player_id }}" />
@@ -64,12 +70,22 @@
                                     <p class="text-muted small text-center mt-2 mb-0">{{ 'membership.billing_portal_info'|trans }}</p>
                                 {% endif %}
                             {% endif %}
+                        {% elseif store_living and not is_active %}
+                            {% set store = membership.billingStore %}
+                            {% if membership.storeSubscriptionState.value == 'pending' %}
+                                {{ m.status('wait', 'ci-time', 'native_app.membership.store_pending'|trans) }}
+                            {% else %}
+                                {{ m.status('warn', 'bi bi-exclamation-lg', 'membership.store.payment_problem'|trans({'%store%': store.brandName})) }}
+                            {% endif %}
+                            {{ include('membership/_store_management.html.twig', {store: store}) }}
                         {% elseif in_trial %}
                             {{ include('membership/_free_trial_status.html.twig', {membership: membership, now: now}) }}
 
                             {{ include('membership/_subscription_plans.html.twig') }}
                         {% elseif is_active %}
-                            {% if membership.billingPeriodEndsAt %}
+                            {% if store_billed and membership.storeSubscriptionState.value == 'grace' %}
+                                {{ m.status('warn', 'bi bi-exclamation-lg', 'membership.store.payment_problem'|trans({'%store%': membership.billingStore.brandName})) }}
+                            {% elseif membership.billingPeriodEndsAt %}
                                 {{ m.status('ok', 'bi bi-check-lg', 'membership.subscription_active'|trans) }}
 
                                 {% if voucher_free_periods is empty %}
@@ -89,7 +105,7 @@
                             {% endif %}
 
                             {# Without a Stripe customer there is nothing to manage - billing_portal would bounce back to this page #}
-                            {% set has_payment_portal = player.stripeCustomerId is not null %}
+                            {% set has_payment_portal = player.stripeCustomerId is not null and not store_billed %}
                             {% set has_management = has_payment_portal %}
                             {% set has_discount = membership.billingPeriodEndsAt and membership.discountPercent %}
 
@@ -122,12 +138,16 @@
                                 </dl>
                             {% endif %}
 
+                            {% if store_billed %}
+                                {{ include('membership/_store_management.html.twig', {store: membership.billingStore}) }}
+                            {% endif %}
+
                             {% if has_management %}
                                 <a data-turbo-prefetch="false" class="btn btn-outline-primary w-100 text-wrap" href="{{ path('billing_portal') }}">{{ 'membership.payment_portal_button'|trans }}<i class="bi bi-box-arrow-up-right ms-1 small" aria-hidden="true"></i></a>
                                 <p class="text-muted small text-center mt-2 mb-0">{{ 'membership.billing_portal_info'|trans }}</p>
                             {% endif %}
 
-                            {% if not membership.hasLifetimeGrant %}
+                            {% if not membership.hasLifetimeGrant and not store_billed %}
                                 <p class="text-center small mt-3 mb-0">
                                     <a href="{{ path('claim_voucher') }}" class="text-decoration-none"><i class="ci-gift me-1"></i> {{ 'membership.redeem_voucher'|trans }}</a>
                                 </p>
@@ -238,7 +258,7 @@
         {% endif %}
 
         {# ============ Closing call ============ #}
-        {% if not is_active %}
+        {% if not is_active and not store_living %}
             <section class="membership-section membership-closing">
                 {% if can_start_trial %}
                     <h2>{{ 'membership.closing.title_trial'|trans({'%days%': trial_days}) }}</h2>
@@ -269,7 +289,7 @@
                 {% endif %}
                 <details>
                     <summary>{{ 'membership.faq.cancel.question'|trans }}</summary>
-                    <div class="membership-faq-answer"><p>{{ 'membership.faq.cancel.answer'|trans }}</p></div>
+                    <div class="membership-faq-answer"><p>{{ store_billed ? 'membership.store.faq_cancel'|trans({'%store%': membership.billingStore.brandName}) : 'membership.faq.cancel.answer'|trans }}</p></div>
                 </details>
                 <details>
                     <summary>{{ 'membership.faq.data.question'|trans }}</summary>
@@ -305,7 +325,7 @@
         </section>
 
         {# ============ Phones: the next step stays a thumb away ============ #}
-        {% if not is_active and (can_start_trial or not logged_user.profile.freeTrialAvailable or not is_web()) %}
+        {% if not is_active and not store_living and (can_start_trial or not logged_user.profile.freeTrialAvailable or not is_web()) %}
             <div class="membership-sticky d-lg-none">
                 <div class="membership-sticky-text">
                     {% if can_start_trial %}

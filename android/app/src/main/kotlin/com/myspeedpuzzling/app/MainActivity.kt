@@ -9,6 +9,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.core.net.toUri
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
 import com.google.android.material.bottomnavigation.BottomNavigationView
 import dev.hotwire.core.config.Hotwire
 import com.myspeedpuzzling.app.widget.CommunityWidgetIntents
@@ -18,6 +19,7 @@ import dev.hotwire.navigation.activities.HotwireActivity
 import dev.hotwire.navigation.tabs.HotwireBottomNavigationController
 import dev.hotwire.navigation.tabs.navigatorConfigurations
 import dev.hotwire.navigation.util.applyDefaultImeWindowInsets
+import kotlinx.coroutines.launch
 
 class MainActivity : HotwireActivity() {
     private lateinit var bottomNavigationController: HotwireBottomNavigationController
@@ -78,6 +80,18 @@ class MainActivity : HotwireActivity() {
         if (resetPending) {
             resetPending = false
             startOtherTabsOver()
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // Purchases that completed while the app was away (H row G24) - kept for the paywall's next `connect`;
+        // Play's declined-payment messages once per process (H row G26)
+        storeBilling?.let { billing ->
+            lifecycleScope.launch {
+                billing.refreshOwned()
+                billing.showInAppMessagesOnce(this@MainActivity)
+            }
         }
     }
 
@@ -226,6 +240,8 @@ class MainActivity : HotwireActivity() {
     }
 
     override fun navigatorConfigurations() = tabs.navigatorConfigurations
+
+    private val storeBilling get() = (application as MspApplication).storeBilling
 
     private companion object {
         const val SELECTED_TAB = "selected_tab"

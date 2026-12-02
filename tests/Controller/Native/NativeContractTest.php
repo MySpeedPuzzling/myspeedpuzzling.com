@@ -48,6 +48,9 @@ final class NativeContractTest extends WebTestCase
         // Push notifications (docs/features/mobile-apps/push-notifications.md) - Android registers it only with a
         // Firebase config in the build
         'push',
+        // In-app purchases (docs/features/mobile-apps/store-billing-bridge.md) - registered only in a build with store
+        // billing on (MSP_STORE_BILLING / -Pmsp.storeBilling)
+        'store-subscription',
     ];
 
     public function testEveryTabStartUrlStillAnswers(): void
@@ -127,7 +130,8 @@ final class NativeContractTest extends WebTestCase
         $webNames = array_unique($matches[1]);
 
         $ios = '';
-        foreach (glob(self::ROOT . '/ios/MySpeedPuzzling/*.swift') ?: [] as $file) {
+        // The app's own folder and its feature folders (StoreBilling/)
+        foreach ([...(glob(self::ROOT . '/ios/MySpeedPuzzling/*.swift') ?: []), ...(glob(self::ROOT . '/ios/MySpeedPuzzling/*/*.swift') ?: [])] as $file) {
             $ios .= file_get_contents($file);
         }
         $android = (string) file_get_contents(self::ROOT . '/android/app/src/main/kotlin/com/myspeedpuzzling/app/MspApplication.kt');

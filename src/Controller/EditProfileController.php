@@ -26,6 +26,7 @@ use SpeedPuzzling\Web\Message\EditProfile;
 use SpeedPuzzling\Web\Query\GetOauthIdentities;
 use SpeedPuzzling\Web\Query\GetUserBlocks;
 use SpeedPuzzling\Web\Query\GetApiUsage;
+use SpeedPuzzling\Web\Query\GetLivingStoreSubscription;
 use SpeedPuzzling\Web\Query\GetOAuth2ClientRequests;
 use SpeedPuzzling\Web\Query\GetPlayerOAuth2Consents;
 use SpeedPuzzling\Web\Query\GetPlayerPersonalAccessTokens;
@@ -60,6 +61,7 @@ final class EditProfileController extends AbstractController
         readonly private GetApiUsage $getApiUsage,
         readonly private ClockInterface $clock,
         readonly private XpFeatureGate $xpFeatureGate,
+        readonly private GetLivingStoreSubscription $getLivingStoreSubscription,
     ) {
     }
 
@@ -247,6 +249,8 @@ final class EditProfileController extends AbstractController
             'account_has_password' => $user->password !== null,
             'connected_oauth_identities' => $this->getOauthIdentities->byUserId($user->userId),
             'blocked_users' => $this->getUserBlocks->forPlayer($player->playerId),
+            // The danger zone warns an in-app store subscriber (H §17)
+            'living_store_subscription' => $this->getLivingStoreSubscription->storeOfPlayer($player->playerId),
         ]);
     }
 

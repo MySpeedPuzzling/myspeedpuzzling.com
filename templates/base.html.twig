@@ -188,8 +188,9 @@
           data-controller="pwa-lifecycle gallery file-drop-area datepicker global-search toast{% if load_analytics %} analytics{% endif %}"
           {% if load_analytics %}data-analytics-tracking-id-value="{{ ga_tracking }}"{% endif %}>
         <a href="#main-content" class="visually-hidden-focusable">{{ 'forms.skip_to_content'|trans }}</a>
-        {% if is_native_app() and native_bridge_component('auth-state') %}
-            {# The shell starts the other tabs over when this changes (native_auth_state_controller.js) #}
+        {%~ if is_native_app() and native_bridge_component('auth-state') %}
+            {# The shell starts the other tabs over when this changes (native_auth_state_controller.js). `~`: the web's
+               output stays byte-identical (golden tests) #}
             <div hidden data-controller="native-auth-state" data-native-auth-state-signed-in-value="{{ logged_user.profile is not null ? 'true' : 'false' }}"></div>
         {% endif %}
         {% if sandbox %}

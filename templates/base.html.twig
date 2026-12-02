@@ -33,6 +33,10 @@
         <meta name="description" content="{%- block meta_description -%}{%- endblock -%}{% if block('meta_description') is empty %}{{ 'homepage.meta.description'|trans }}{% endif %}">
         <meta name="format-detection" content="telephone=no">
         <meta name="turbo-cache-control" content="no-cache">
+        {% if is_native_app() %}
+            {# Signed in or not, for the apps' other tabs (assets/app.js, native_auth_gate_controller.js) #}
+            <meta name="msp-native-auth" content="{{ logged_user.profile is not null ? 'in' : 'out' }}">
+        {% endif %}
         <meta name="turbo-prefetch" content="false">
 
         {# The sandbox (docs/features/sandbox/README.md) is never indexed, whatever a page's own robots block says #}
@@ -197,7 +201,7 @@
            What the tab bar already offers (logo/home, sign-in, register, add, my profile, hub, puzzles, players) is web
            only; the topbar's feedback, language and membership move into the site menu; the topbar stays only for
            moderators (their queues). Sign-in pages open as a native modal there - no header at all. #}
-        {% set native_modal_page = is_native_app() and (app.request.attributes.get('_canonical_route') ?? currentRoute) in constant('SpeedPuzzling\\Web\\Services\\Native\\NativePathConfiguration::MODAL_ROUTES') %}
+        {% set native_modal_page = is_native_app() and (app.request.attributes.get('_canonical_route') ?? currentRoute) in constant('SpeedPuzzling\\Web\\Services\\Native\\NativePathConfiguration::ALL_MODAL_ROUTES') %}
         {% if not native_modal_page %}
         <header class="sticky-top shadow-sm" data-controller="header-height">
             {% if is_web() or is_granted('PUZZLE_MODERATION_ACCESS') %}

@@ -5,8 +5,8 @@
     sign in, create an account, or browse without one. No membership, no prices (D5).
 #}
 
-{# Signing in or up comes back to /refresh_historical_location: the modal closes and this tab reloads into the hub #}
-{% set native_return = {'return': constant('SpeedPuzzling\\Web\\Controller\\Native\\NativeHistoricalLocationController::REFRESH')} %}
+{# Signing in or up comes back to /native/after-sign-in → /refresh_historical_location: the modal closes and this tab reloads into the hub #}
+{% set native_return = {'return': constant('SpeedPuzzling\\Web\\Controller\\Native\\NativeHistoricalLocationController::AFTER_SIGN_IN')} %}
 
 {% block title %}{{ 'native_app.welcome.meta_title'|trans }}{% endblock %}
 {% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}

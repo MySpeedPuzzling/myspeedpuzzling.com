@@ -89,6 +89,11 @@ final class NativeEndpointsTest extends WebTestCase
             self::assertSame('modal', $this->propertiesFor($configuration, $path)['context'], $path);
         }
 
+        // Terms and privacy too: from the sign-up modal they stack on it, Back returns to the form
+        foreach (['/en/terms-of-service', '/en/privacy-policy'] as $url) {
+            self::assertSame('modal', $this->propertiesFor($configuration, $url)['context'], $url);
+        }
+
         foreach (['/en/hub', '/', '/en/puzzle', '/login-link-x', '/login/social/google', '/en/membership', '/welcome', '/native/en/sign-in/add', '/native/ja/ログイン/profile'] as $url) {
             self::assertSame('default', $this->propertiesFor($configuration, $url)['context'], $url);
         }
@@ -197,9 +202,9 @@ final class NativeEndpointsTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSame('noindex', $browser->getResponse()->headers->get('X-Robots-Tag'));
         self::assertCount(1, $crawler->filter('meta[name="robots"][content="noindex, nofollow"]'));
-        // Back to /refresh_historical_location: the modal closes and the tab reloads into the hub
-        self::assertCount(1, $crawler->filter('a[data-testid="native-welcome-sign-in"][href="/login?return=/refresh_historical_location"]'));
-        self::assertCount(1, $crawler->filter('a[data-testid="native-welcome-register"][href="/register?return=/refresh_historical_location"]'));
+        // Back via /native/after-sign-in to /refresh_historical_location: the modal closes and the tab reloads into the hub
+        self::assertCount(1, $crawler->filter('a[data-testid="native-welcome-sign-in"][href="/login?return=/native/after-sign-in"]'));
+        self::assertCount(1, $crawler->filter('a[data-testid="native-welcome-register"][href="/register?return=/native/after-sign-in"]'));
         self::assertCount(1, $crawler->filter('[data-controller="native-auth-gate"]'));
         self::assertSame(
             $browser->getContainer()->get(RouterInterface::class)->generate('puzzles', ['_locale' => $locale]),
@@ -244,8 +249,8 @@ final class NativeEndpointsTest extends WebTestCase
         self::assertSame('noindex', $response->headers->get('X-Robots-Tag'));
         self::assertTrue($response->headers->hasCacheControlDirective('no-store'));
         self::assertCount(1, $crawler->filter('[data-testid="native-sign-in-gate"][data-controller="native-auth-gate"]'));
-        self::assertCount(1, $crawler->filter('a[data-testid="native-gate-sign-in"][href="/login?return=/refresh_historical_location"]'));
-        self::assertCount(1, $crawler->filter('a[data-testid="native-gate-register"][href="/register?return=/refresh_historical_location"]'));
+        self::assertCount(1, $crawler->filter('a[data-testid="native-gate-sign-in"][href="/login?return=/native/after-sign-in"]'));
+        self::assertCount(1, $crawler->filter('a[data-testid="native-gate-register"][href="/register?return=/native/after-sign-in"]'));
         self::assertStringNotContainsString('native_app.', (string) $response->getContent(), 'every text translated');
     }
 
@@ -281,8 +286,20 @@ final class NativeEndpointsTest extends WebTestCase
             self::assertResponseRedirects('/', 302, $path);
         }
 
-        // The sign-in form accepts it as its return URL
-        self::assertNotNull(ReturnUrl::tryFrom(NativeHistoricalLocationController::REFRESH));
+        // The sign-in return URL hops to the refresh - in the apps only
+        $browser->request('GET', NativeHistoricalLocationController::AFTER_SIGN_IN, server: ['HTTP_USER_AGENT' => NativeAppPurchaseCanaryTest::APP_USER_AGENTS['Android']]);
+        self::assertResponseRedirects(NativeHistoricalLocationController::REFRESH, 302);
+        $browser->request('GET', NativeHistoricalLocationController::AFTER_SIGN_IN);
+        self::assertResponseRedirects('/', 302);
+        self::assertNotNull(ReturnUrl::tryFrom(NativeHistoricalLocationController::AFTER_SIGN_IN));
+
+        // Never the historical URL itself in a link: both shells match their rules against the whole URL, query included
+        $configuration = $this->pathConfiguration($browser, 'android');
+        foreach (['/native/en/sign-in/add', '/native/en/welcome'] as $page) {
+            $html = (string) $browser->request('GET', $page, server: ['HTTP_USER_AGENT' => NativeAppPurchaseCanaryTest::APP_USER_AGENTS['iOS']])->html();
+            self::assertStringNotContainsString('_historical_location', $html, $page);
+        }
+        self::assertSame('modal', $this->propertiesFor($configuration, '/login?return=/native/after-sign-in')['context']);
     }
 
     public function testSigningInFromAGateComesBackToTheRefreshLocation(): void
@@ -296,14 +313,39 @@ final class NativeEndpointsTest extends WebTestCase
         $entityManager->persist($userAccount);
         $entityManager->flush();
 
-        $crawler = $browser->request('GET', '/login?return=' . NativeHistoricalLocationController::REFRESH, server: ['HTTP_USER_AGENT' => NativeAppPurchaseCanaryTest::APP_USER_AGENTS['Android']]);
+        $crawler = $browser->request('GET', '/login?return=' . NativeHistoricalLocationController::AFTER_SIGN_IN, server: ['HTTP_USER_AGENT' => NativeAppPurchaseCanaryTest::APP_USER_AGENTS['Android']]);
         $form = $crawler->filter('#login-form')->form([
             'email' => $email,
             'password' => 'native-gate-test',
         ]);
         $browser->submit($form, serverParameters: ['HTTP_USER_AGENT' => NativeAppPurchaseCanaryTest::APP_USER_AGENTS['Android']]);
 
-        self::assertResponseRedirects(NativeHistoricalLocationController::REFRESH);
+        self::assertResponseRedirects(NativeHistoricalLocationController::AFTER_SIGN_IN);
+    }
+
+    public function testSigningOutInTheAppsStartsTheTabOverOnTheWelcomePage(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        $browser->request('GET', '/logout', server: [
+            'HTTP_USER_AGENT' => NativeAppPurchaseCanaryTest::APP_USER_AGENTS['iOS'],
+            'HTTP_ACCEPT_LANGUAGE' => 'de-DE,de;q=0.9',
+        ]);
+        self::assertResponseRedirects('/native/de/abgemeldet');
+
+        $crawler = $browser->request('GET', '/native/de/abgemeldet', server: ['HTTP_USER_AGENT' => NativeAppPurchaseCanaryTest::APP_USER_AGENTS['iOS']]);
+        self::assertResponseIsSuccessful();
+        self::assertCount(1, $crawler->filter('[data-testid="native-welcome"]'));
+
+        // The path configuration makes it the tab's new root
+        $configuration = $this->pathConfiguration($browser, 'ios');
+        self::assertSame('replace_root', $this->propertiesFor($configuration, '/native/de/abgemeldet')['presentation']);
+        self::assertArrayNotHasKey('presentation', $this->propertiesFor($configuration, '/native/de/willkommen'));
+
+        // The web keeps its own target
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        $browser->request('GET', '/logout');
+        self::assertResponseRedirects('/');
     }
 
     /**

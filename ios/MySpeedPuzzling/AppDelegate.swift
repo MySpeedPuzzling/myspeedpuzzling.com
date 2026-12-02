@@ -27,6 +27,13 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0"
         Hotwire.config.applicationUserAgentPrefix = "MySpeedPuzzling iOS/\(version);"
         Hotwire.config.backButtonDisplayMode = .minimal
+        // The web page starts below the navigation bar and ends above the tab bar instead of running behind them:
+        // behind the bars the site's sticky header (search, menu) and the top of every page sat under the bar
+        Hotwire.config.defaultViewController = { url in
+            let controller = HotwireWebViewController(url: url)
+            controller.edgesForExtendedLayout = []
+            return controller
+        }
         Hotwire.config.showDoneButtonOnModals = true
 
         // Native features the web asks for by name (assets/native_bridge.js); the names go into the user agent, so

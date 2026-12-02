@@ -18,10 +18,12 @@ use Symfony\Component\Routing\Attribute\Route;
  *  - resume: dismiss the modal, nothing else;
  *  - refresh: dismiss the modal, then reload the screen under it.
  *
- * The sign-in gates and the guest welcome page send `?return=/refresh_historical_location` to /login and /register, so
- * after signing in the modal closes and the tab reloads itself - the gate then redirects to the real page
- * (docs/features/mobile-apps/README.md). A form submission reaches the app only through a 200 answer (Turbo proposes
- * the redirected URL), so the apps get an empty page here; a browser that somehow lands here goes home.
+ * The sign-in gates and the guest welcome page send `?return=/native/after-sign-in` to /login and /register, which
+ * redirects to /refresh_historical_location: after signing in the modal closes and the tab reloads itself - the gate then
+ * redirects to the real page (docs/features/mobile-apps/README.md). Never the historical URL itself in a query string:
+ * both shells match path rules against the whole URL, so `/login?return=/refresh_historical_location` would be taken for
+ * the refresh and the sign-in modal would never open. A form submission reaches the app only through a 200 answer (Turbo
+ * proposes the redirected URL), so the apps get an empty page here; a browser that somehow lands here goes home.
  */
 final class NativeHistoricalLocationController extends AbstractController
 {
@@ -31,6 +33,9 @@ final class NativeHistoricalLocationController extends AbstractController
 
     public const string REFRESH = '/refresh_historical_location';
 
+    public const string AFTER_SIGN_IN = '/native/after-sign-in';
+
+    #[Route(path: self::AFTER_SIGN_IN, name: 'native_after_sign_in', defaults: [UserLocaleListener::KEEPS_PLAYER_LOCALE => true], methods: ['GET'])]
     #[Route(path: self::RECEDE, name: 'native_recede_historical_location', defaults: [UserLocaleListener::KEEPS_PLAYER_LOCALE => true], methods: ['GET'])]
     #[Route(path: self::RESUME, name: 'native_resume_historical_location', defaults: [UserLocaleListener::KEEPS_PLAYER_LOCALE => true], methods: ['GET'])]
     #[Route(path: self::REFRESH, name: 'native_refresh_historical_location', defaults: [UserLocaleListener::KEEPS_PLAYER_LOCALE => true], methods: ['GET'])]
@@ -38,6 +43,8 @@ final class NativeHistoricalLocationController extends AbstractController
     {
         if (PlatformDetector::fromRequest($request)->isNativeApp() === false) {
             $response = $this->redirectToRoute('homepage');
+        } elseif ($request->getPathInfo() === self::AFTER_SIGN_IN) {
+            $response = $this->redirect(self::REFRESH);
         } else {
             $response = new Response('<!DOCTYPE html><html><head><meta name="robots" content="noindex"></head><body></body></html>');
         }

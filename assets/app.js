@@ -89,6 +89,27 @@ document.addEventListener('chartjs:init', function (event) {
     });
 });
 
+// The apps keep one WebView per tab: publish whether this page was rendered signed in (meta `msp-native-auth`, apps
+// only), so a guest page in another tab can follow a sign-in (controllers/native_auth_gate_controller.js listens for
+// the `storage` event the change fires in the other WebViews)
+if (window.isNativeApp) {
+    document.addEventListener('turbo:load', () => {
+        const state = document.querySelector('meta[name="msp-native-auth"]')?.content;
+
+        if (!state) {
+            return;
+        }
+
+        try {
+            if (window.localStorage.getItem('msp-native-auth') !== state) {
+                window.localStorage.setItem('msp-native-auth', state);
+            }
+        } catch {
+            // Storage unavailable: the other tabs catch up when they are shown or refreshed
+        }
+    });
+}
+
 // Service Worker registration (skip in native apps)
 if (!window.isNativeApp && 'serviceWorker' in navigator) {
     window.addEventListener('load', function () {

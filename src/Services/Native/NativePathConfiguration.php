@@ -38,11 +38,33 @@ final readonly class NativePathConfiguration
     ];
 
     /**
+     * Reading linked from the sign-up form (terms, privacy): a modal too, so from the sign-up modal it opens on the
+     * modal's own stack and Back returns to the half-filled form - as a default-context page it closed the modal and
+     * threw the form away.
+     */
+    public const array MODAL_READING_ROUTES = [
+        'terms_of_service',
+        'privacy_policy',
+    ];
+
+    /**
+     * Every page shown as a modal (base.html.twig renders them without the web header in the apps).
+     */
+    public const array ALL_MODAL_ROUTES = [...self::MODAL_ROUTES, ...self::MODAL_READING_ROUTES];
+
+    /**
      * Pages where pulling down would throw away what the player is typing or timing.
      */
     public const array NO_PULL_TO_REFRESH_ROUTES = [
         'puzzle_add',
         'stopwatch',
+    ];
+
+    /**
+     * Pages that start their tab over (`replace_root`): where signing out lands.
+     */
+    public const array REPLACE_ROOT_ROUTES = [
+        'native_signed_out',
     ];
 
     private const string ANDROID_DEFAULT_URI = 'hotwire://fragment/web';
@@ -74,7 +96,8 @@ final readonly class NativePathConfiguration
             'rules' => [
                 ['patterns' => ['.*'], 'properties' => $default],
                 ['patterns' => $this->patternsFor(self::NO_PULL_TO_REFRESH_ROUTES), 'properties' => ['pull_to_refresh_enabled' => false]],
-                ['patterns' => $this->patternsFor(self::MODAL_ROUTES), 'properties' => $modal],
+                ['patterns' => $this->patternsFor(self::ALL_MODAL_ROUTES), 'properties' => $modal],
+                ['patterns' => $this->patternsFor(self::REPLACE_ROOT_ROUTES), 'properties' => ['presentation' => 'replace_root']],
             ],
         ];
     }

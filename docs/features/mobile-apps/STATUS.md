@@ -54,7 +54,14 @@ The record of progress. Decisions and phases: [README.md](README.md).
   one redirect, sign-in/out hops are form/logout answers. **Reproduced** on the iOS simulator: one tap on the guest
   menu's Stopwatch (302 to /login) requested `/en/stopwatch` 3× and `/login` 2× (dev profiler index). Harmless today -
   no GET that changes something and then redirects sits on a tapped link in the apps (the notifications dropdown marks
-  read through a frame, idempotent) - but keep it that way until the upstream fix
+  read through a frame, idempotent) - but keep it that way until the upstream fix. 2026-12-02 follow-up (a screenshot
+  walk saw one tap start three stopwatches): the unlinked legacy GET routes `/start-stopwatch`,
+  `/stopwatch/{id}/stop|resume|reset` now only redirect to the stopwatch page (actions need a POST),
+  `delete_collection` is POST only, and `StateChangingGetRoutesTest` fails for any new GET route whose controller
+  dispatches without a method/form check unless it is listed with why a repeat is harmless (mark-read, callbacks,
+  favorites - idempotent, kept as GET for the guest sign-in continuation). Re-checked on the iOS simulator: one tap
+  on Start = one `POST /api/stopwatch/start` = one stopwatch; the triple start itself was not reproduced on the
+  branch's own links
 
 ## Phase 2 - first Play closed-test build
 

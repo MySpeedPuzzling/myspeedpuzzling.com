@@ -71,6 +71,9 @@ progress: `STATUS.md` there.
   string - both shells match path rules against path + query. Guest-only pages carry `data-controller="native-auth-gate"`
   (revalidates on the `msp-native-auth` storage event / visibility); sign-out in the apps → `native_signed_out`
   (`NativeSignOutSubscriber`, `replace_root`). Tests: `NativeEndpointsTest`, `NativeWebChromeTest`.
+- **No state change on GET**: Hotwire Native iOS 1.3.1 (#274) re-requests a tapped link with a fast redirect up to
+  three times - actions are POSTs (form, `data-turbo-method="post"` link, fetch). `StateChangingGetRoutesTest` lists
+  the reviewed exceptions (idempotent mark-read, callbacks).
 - **Store review pieces on the website** (2026-12-02): the Help and support page `contact` (`/en/contact` = the
   stores' support URL, addresses in `Value\SupportContact`); `_legal_links.html.twig` (support, privacy, terms, data
   deletion) at the end of the app menu (`native/_menu_items.html.twig`) and in Edit profile (apps only) - the footer

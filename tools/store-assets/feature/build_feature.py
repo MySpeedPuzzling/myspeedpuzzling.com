@@ -62,8 +62,8 @@ VARIANTS = {
         body=lambda hl: f"""
 <div class="deco" style="left:-70px;top:-110px;width:340px;height:340px;transform:rotate(-14deg)">{piece_svg('#FFFFFF', .09)}</div>
 <div class="deco" style="right:-40px;bottom:-140px;width:300px;height:300px;transform:rotate(20deg)">{piece_svg('#FFFFFF', .09)}</div>
-<div class="row" style="gap:40px"><h1 style="text-align:right">{hl}</h1>
-<div style="position:relative;flex:none">{mascot_img(430, 410, "rgba(60,10,30,.30)")}</div></div>"""),
+<div class="row" style="gap:36px"><h1 style="text-align:right">{hl}</h1>
+<div style="position:relative;flex:none">{mascot_img(400, 384, "rgba(60,10,30,.30)")}</div></div>"""),
     # refinement 2: headline left-aligned as a block on the left; the mascot (it runs to the left, towards the text)
     # bigger, its speed lines trailing behind it on the right
     "mascot-trail": dict(
@@ -95,6 +95,8 @@ def page(variant: str, headline: str, locale: str, work: Path) -> str:
     v = VARIANTS[variant]
     cjk = locale == "ja"
     family = '"MPR1c","Rubik",sans-serif' if cjk else '"Rubik","MPR1c",sans-serif'
+    # longer sentences ("Track your puzzles.") wrap to two lines each: smaller type keeps the block in the safe zone
+    longest = max(len(x) for x in headline.replace(". ", ".|").split("|"))
     hl = html.escape(headline)
     if not cjk:  # one phrase per line: "Time it. / Log it. / Rank it."
         hl = hl.replace(". ", ".<br>")
@@ -105,7 +107,7 @@ html,body{{width:{W}px;height:{H}px;overflow:hidden}}
 body{{background:{v['bg']};font-family:{family};position:relative;-webkit-font-smoothing:antialiased}}
 .deco{{position:absolute}}
 .row{{position:absolute;left:102px;right:102px;top:50px;bottom:50px;display:flex;align-items:center;justify-content:center;gap:44px}}
-h1{{color:{v['ink']};font-weight:{800 if cjk else 700};font-size:{round(v.get("size", 84) * (0.82 if cjk else 1))}px;line-height:1.08;letter-spacing:-0.01em;
+h1{{color:{v['ink']};font-weight:{800 if cjk else 700};font-size:{round(v.get("size", 84) * (0.82 if cjk else 1) * (0.70 if longest > 12 else 1))}px;line-height:1.08;letter-spacing:-0.01em;
   text-wrap:balance;word-break:{'auto-phrase' if cjk else 'normal'};max-width:{430 if cjk else 470}px;text-shadow:{v.get("shadow", "none")}}}
 .lines{{position:absolute}} .sl{{position:absolute;right:0;height:14px;border-radius:7px}}
 .glow{{position:absolute;inset:-20px;border-radius:50%;background:radial-gradient(circle,rgba(233,236,255,.85),rgba(233,236,255,.35) 45%,rgba(233,236,255,0) 70%)}}
@@ -121,6 +123,9 @@ def main():
     ap.add_argument("--locales", nargs="*")
     ap.add_argument("--captions", type=Path, default=CAPTIONS)
     ap.add_argument("--out", type=Path, default=TOOL / "out/feature")
+    ap.add_argument("--headline", help="override the caption (use with one --locales value)")
+    ap.add_argument("--install", action="store_true",
+                    help="write the first variant's EN render to android/fastlane/.../featureGraphic.png")
     a = ap.parse_args()
     caps = json.loads(a.captions.read_text(encoding="utf-8"))["feature_graphic"]["captions"]
     for variant in a.variants:
@@ -128,9 +133,14 @@ def main():
             if a.locales and locale not in a.locales:
                 continue
             out = a.out / variant / f"{STORE_LOCALE[locale]}.png"
-            render_html(page(variant, c["headline"], locale, a.out / ".work"), out, W, H, a.out / ".work")
+            render_html(page(variant, a.headline or c["headline"], locale, a.out / ".work"), out, W, H, a.out / ".work")
             assert_store_png(out, W, H)
             print("feature", out.relative_to(a.out))
+            if a.install and locale == "en" and variant == a.variants[0]:
+                dst = ROOT / "android/fastlane/metadata/android/en-US/images/featureGraphic.png"
+                dst.parent.mkdir(parents=True, exist_ok=True)
+                dst.write_bytes(out.read_bytes())
+                print("installed", dst)
 
 
 if __name__ == "__main__":

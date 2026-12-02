@@ -66,6 +66,9 @@ THEMES = {
     # soft tint of the brand coral (storyboard: one soft brand tint for every frame, so the set reads as one strip)
     "coral": dict(bg="linear-gradient(180deg,#FFF3F0 0%,#FFE4DF 100%)", ink="#2C3679", sub="#4B566B",
                   deco="#FE696A", deco_op=0.10, bezel="#1E2233"),
+    # matches the Prism tint app icon (Jan's pick, 2026-12-02): the logo's coral / cyan / violet as pastels
+    "prism": dict(bg="linear-gradient(160deg,#FFE4EA 0%,#E2F4F9 52%,#EAE0FF 100%)", ink="#2C3679", sub="#4B566B",
+                  deco="#7A5CE0", deco_op=0.08, bezel="#1E2233"),
     "indigo": dict(bg="linear-gradient(180deg,#F1F1FD 0%,#E2E3FA 100%)", ink="#2C3679", sub="#4B566B",
                    deco="#4E54C8", deco_op=0.09, bezel="#1E2233"),
     "navy": dict(bg="linear-gradient(180deg,#36418F 0%,#1D2354 100%)", ink="#FFFFFF", sub="#D7DBF5",

@@ -27,7 +27,8 @@ final class NativeContractTest extends WebTestCase
     public const array PATH_PROPERTIES = [
         'context' => ['default', 'modal'],
         'pull_to_refresh_enabled' => [true, false],
-        'presentation' => ['replace_root'],
+        'presentation' => ['replace_root', 'replace'],
+        'open_externally' => [true],
         'uri' => ['hotwire://fragment/web', 'hotwire://fragment/web/modal/sheet'],
     ];
 
@@ -39,6 +40,8 @@ final class NativeContractTest extends WebTestCase
         'social-sign-in',
         'auth-state',
         'button',
+        'system-browser',
+        'share',
     ];
 
     public function testEveryTabStartUrlStillAnswers(): void
@@ -98,13 +101,24 @@ final class NativeContractTest extends WebTestCase
 
     public function testEveryPinnedBridgeComponentExistsOnTheWebAndInBothShells(): void
     {
-        $webNames = [];
-
-        foreach (glob(self::ROOT . '/assets/controllers/*.js') ?: [] as $file) {
-            if (preg_match("/static component = '([a-z-]+)'/", (string) file_get_contents($file), $matches) === 1) {
-                $webNames[] = $matches[1];
+        // The web side asks for a component by a BridgeComponent controller, `sendToNative('<name>'`,
+        // `hasNativeBridgeComponent('<name>')` (assets) or `native_bridge_component('<name>')` (templates)
+        $web = '';
+        $files = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(self::ROOT . '/assets', \FilesystemIterator::SKIP_DOTS));
+        foreach ($files as $file) {
+            if ($file instanceof \SplFileInfo && str_ends_with($file->getFilename(), '.js')) {
+                $web .= file_get_contents($file->getPathname());
             }
         }
+        $templates = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(self::ROOT . '/templates', \FilesystemIterator::SKIP_DOTS));
+        foreach ($templates as $file) {
+            if ($file instanceof \SplFileInfo && str_ends_with($file->getFilename(), '.twig')) {
+                $web .= file_get_contents($file->getPathname());
+            }
+        }
+
+        preg_match_all("/(?:static component = |sendToNative\\(|hasNativeBridgeComponent\\(|native_bridge_component\\()'([a-z-]+)'/", $web, $matches);
+        $webNames = array_unique($matches[1]);
 
         $ios = '';
         foreach (glob(self::ROOT . '/ios/MySpeedPuzzling/*.swift') ?: [] as $file) {
@@ -113,7 +127,7 @@ final class NativeContractTest extends WebTestCase
         $android = (string) file_get_contents(self::ROOT . '/android/app/src/main/kotlin/com/myspeedpuzzling/app/MspApplication.kt');
 
         foreach (self::BRIDGE_COMPONENTS as $name) {
-            self::assertContains($name, $webNames, "No web controller declares the bridge component {$name}");
+            self::assertContains($name, $webNames, "Nothing on the web asks for the bridge component {$name}");
             self::assertStringContainsString('override class var name: String { "' . $name . '" }', $ios, "iOS lost the bridge component {$name}");
             self::assertStringContainsString('BridgeComponentFactory("' . $name . '"', $android, "Android lost the bridge component {$name}");
         }

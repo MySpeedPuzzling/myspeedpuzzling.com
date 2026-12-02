@@ -2530,7 +2530,12 @@ export default class extends Controller {
      */
     offlineReadyHtml() {
         if (isNativeApp()) {
-            return `<p class="small text-muted mt-3 mb-0" data-live-offline-ready="none">${escapeHtml(this.t('offlineNoWorker'))}</p>`;
+            // A shell with the system browser hand-off (native-chrome.md, E-native-feel S8): the offline copy lives there
+            const openInBrowser = this.messagesValue.openInBrowserUrl
+                ? `<a class="btn btn-sm btn-outline-primary mt-2" data-live-open-in-browser href="${escapeHtml(this.messagesValue.openInBrowserUrl)}"><i class="bi bi-box-arrow-up-right me-1" aria-hidden="true"></i>${escapeHtml(this.t('openInBrowser'))}</a>`
+                : '';
+
+            return `<p class="small text-muted mt-3 mb-0" data-live-offline-ready="none">${escapeHtml(this.t('offlineNoWorker'))}</p>${openInBrowser}`;
         }
 
         if (this.offlineReadyAt === null) {

@@ -62,6 +62,16 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
             SocialSignInHttpsCapability.self,
             AuthStateComponent.self,
             NavButtonComponent.self,
+            SystemBrowserComponent.self,
+            ShareComponent.self,
+        ])
+        // Downloads, print sheets and Turbo-less pages go to the system browser (SystemBrowser.swift); the rest as
+        // Hotwire does by default
+        Hotwire.registerRouteDecisionHandlers([
+            SystemBrowserRouteDecisionHandler(),
+            AppNavigationRouteDecisionHandler(),
+            SafariViewControllerRouteDecisionHandler(),
+            SystemNavigationRouteDecisionHandler(),
         ])
 #if DEBUG
         Hotwire.config.debugLoggingEnabled = true

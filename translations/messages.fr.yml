@@ -16696,3 +16696,8 @@ native_chrome:
     buttons:
         messages: "Messages"
         share: "Partager le profil"
+    browser:
+        used_title: "Ce lien a déjà été utilisé"
+        used_text: "Pour votre confidentialité, les liens que l'app MySpeedPuzzling ouvre dans le navigateur ne fonctionnent qu'une fois et pendant une minute. Ouvrez-le à nouveau depuis l'app."
+    live_entry:
+        open_in_browser: "Ouvrir dans le navigateur pour l'utiliser hors ligne"

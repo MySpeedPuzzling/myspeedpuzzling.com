@@ -16704,3 +16704,8 @@ native_chrome:
     buttons:
         messages: "Zprávy"
         share: "Sdílet profil"
+    browser:
+        used_title: "Tento odkaz už byl použit"
+        used_text: "Kvůli vašemu soukromí fungují odkazy, které aplikace MySpeedPuzzling otevře v prohlížeči, jen jednou a jen minutu. Otevřete ho znovu z aplikace."
+    live_entry:
+        open_in_browser: "Otevřít v prohlížeči pro práci offline"

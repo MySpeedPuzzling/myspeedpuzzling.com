@@ -1,8 +1,11 @@
 import { Controller } from '@hotwired/stimulus';
+import { sendToNative } from '../native_bridge.js';
 
 /**
  * Shares a link (the player header's Share button and "Share profile" menu items): the system share sheet where the
  * browser has one, otherwise the link is copied and the button says so for a moment. Texts come from data attributes.
+ * In an app whose shell has the `share` bridge component the native share sheet opens (Android's WebView has no
+ * navigator.share - docs/features/mobile-apps/native-chrome.md WP13).
  */
 export default class extends Controller {
     static targets = ['label', 'icon'];
@@ -19,6 +22,10 @@ export default class extends Controller {
     }
 
     async share(event) {
+        if (await sendToNative('share', 'share', { url: this.urlValue, title: this.titleValue })) {
+            return;
+        }
+
         if (typeof navigator.share === 'function') {
             try {
                 await navigator.share({ title: this.titleValue, url: this.urlValue });

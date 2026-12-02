@@ -16662,3 +16662,8 @@ native_chrome:
     buttons:
         messages: "メッセージ"
         share: "プロフィールを共有"
+    browser:
+        used_title: "このリンクはすでに使用されています"
+        used_text: "プライバシー保護のため、MySpeedPuzzlingアプリがブラウザで開くリンクは1回だけ、1分間のみ有効です。アプリからもう一度開いてください。"
+    live_entry:
+        open_in_browser: "オフラインで使うためにブラウザで開く"

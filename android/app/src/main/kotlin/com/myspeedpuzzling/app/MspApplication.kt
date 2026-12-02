@@ -10,6 +10,10 @@ import dev.hotwire.navigation.config.defaultFragmentDestination
 import dev.hotwire.navigation.config.registerBridgeComponents
 import dev.hotwire.navigation.destinations.HotwireDestination
 import dev.hotwire.navigation.config.registerFragmentDestinations
+import dev.hotwire.navigation.config.registerRouteDecisionHandlers
+import dev.hotwire.navigation.routing.AppNavigationRouteDecisionHandler
+import dev.hotwire.navigation.routing.BrowserTabRouteDecisionHandler
+import dev.hotwire.navigation.routing.SystemNavigationRouteDecisionHandler
 
 class MspApplication : Application() {
     override fun onCreate() {
@@ -27,6 +31,17 @@ class MspApplication : Application() {
             BridgeComponentFactory("social-sign-in", ::SocialSignInComponent),
             BridgeComponentFactory("auth-state", ::AuthStateComponent),
             BridgeComponentFactory("button", ::NavButtonComponent),
+            BridgeComponentFactory("system-browser", ::SystemBrowserComponent),
+            BridgeComponentFactory("share", ::ShareComponent),
+        )
+
+        // Downloads, print sheets and Turbo-less pages go to the system browser (SystemBrowser.kt); the rest as Hotwire
+        // does by default
+        Hotwire.registerRouteDecisionHandlers(
+            SystemBrowserRouteDecisionHandler(),
+            AppNavigationRouteDecisionHandler(),
+            BrowserTabRouteDecisionHandler(),
+            SystemNavigationRouteDecisionHandler()
         )
         // Only a shell whose browser has Auth Tab can receive the https callback; the server asks only those for it
         if (NativeSignIn.authTabBrowser(this) != null) {

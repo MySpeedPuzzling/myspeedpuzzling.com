@@ -68,6 +68,63 @@ final readonly class NativePathConfiguration
         'native_signed_out',
     ];
 
+    /**
+     * Pages with their own layout and no Turbo (venue screens, embeds, print sheets, the analytics studio, the asset
+     * recovery page): a WebView visit would hang into the error screen, and a WebView cannot print - the shells open
+     * them in the system browser (`open_externally`, docs/features/mobile-apps/native-chrome.md WP13).
+     */
+    public const array EXTERNAL_ROUTES = [
+        'competition_display',
+        'standing_embed',
+        'event_analytics_studio',
+        'edition_analytics_studio',
+        'asset_recovery',
+        'print_round_tables',
+        'round_seating_print',
+        'competition_name_tags',
+        'online_links_qr_sheet',
+    ];
+
+    /**
+     * Files (CSV exports, images): a WebView has nothing to show for them - the system browser downloads them. A
+     * signed-in one gets there with a one-time ticket (NativeBrowserTicketController).
+     */
+    public const array DOWNLOAD_ROUTES = [
+        'export_puzzler_data_download',
+        'export_puzzle_library_download',
+        'export_competition_participants',
+        'download_competition_participant_template',
+        'results_desk_export',
+        'online_links_csv',
+        'participants_claim_links_csv',
+        'result_image',
+        'xp_share_card',
+    ];
+
+    /**
+     * Pages that answer a file only for one query parameter: route => the parameter (`name=value`).
+     */
+    public const array DOWNLOAD_QUERIES = [
+        'online_accuracy' => 'format=csv',
+    ];
+
+    /**
+     * The apps' own system-browser hand-off (NativeBrowserTicketController): always outside the app.
+     */
+    public const array BROWSER_HANDOFF_ROUTES = [
+        'native_browser_ticket_open',
+        'native_browser_open',
+    ];
+
+    /**
+     * Where saving a time lands: shown in place of the form (`replace`), so Back never shows the form emptied after
+     * the save (V1-PLAN WP13). The recap pages have their own "Add a time".
+     */
+    public const array REPLACE_ROUTES = [
+        'added_time_recap',
+        'added_tracking_recap',
+    ];
+
     private const string ANDROID_DEFAULT_URI = 'hotwire://fragment/web';
 
     private const string ANDROID_MODAL_URI = 'hotwire://fragment/web/modal/sheet';
@@ -100,6 +157,14 @@ final readonly class NativePathConfiguration
                 ['patterns' => $this->patternsFor(self::NO_PULL_TO_REFRESH_ROUTES), 'properties' => ['pull_to_refresh_enabled' => false]],
                 ['patterns' => $this->patternsFor(self::ALL_MODAL_ROUTES), 'properties' => $modal],
                 ['patterns' => $this->patternsFor(self::REPLACE_ROOT_ROUTES), 'properties' => ['presentation' => 'replace_root']],
+                ['patterns' => $this->exactPatternsFor(self::REPLACE_ROUTES), 'properties' => ['presentation' => 'replace']],
+                [
+                    'patterns' => [
+                        ...$this->exactPatternsFor([...self::EXTERNAL_ROUTES, ...self::DOWNLOAD_ROUTES, ...self::BROWSER_HANDOFF_ROUTES]),
+                        ...$this->exactPatternsFor(array_keys(self::DOWNLOAD_QUERIES), self::DOWNLOAD_QUERIES),
+                    ],
+                    'properties' => ['open_externally' => true],
+                ],
                 ...$this->tabRules(),
             ],
         ];
@@ -154,6 +219,61 @@ final readonly class NativePathConfiguration
         }
 
         return array_values(array_unique($patterns));
+    }
+
+    /**
+     * Patterns of the whole path of each route - its variables as one path segment each - for rules that must not
+     * catch other pages under the same prefix (`/en/series/{slug}/…/analytics-studio` is not every series page).
+     *
+     * @param list<string> $routeNames canonical names - every locale of a localized route is included
+     * @param array<string, string> $requiredQueries canonical name => a query parameter (`name=value`) the URL must carry
+     * @return list<string>
+     */
+    private function exactPatternsFor(array $routeNames, array $requiredQueries = []): array
+    {
+        $patterns = [];
+
+        foreach ($this->router->getRouteCollection()->all() as $name => $route) {
+            $canonicalName = $route->getDefault('_canonical_route');
+            $canonicalName = is_string($canonicalName) ? $canonicalName : $name;
+
+            if (!in_array($canonicalName, $routeNames, true)) {
+                continue;
+            }
+
+            $query = isset($requiredQueries[$canonicalName])
+                ? '\\?(?:.*&)?' . self::escape($requiredQueries[$canonicalName]) . '(?:&.*)?$'
+                : '(?:\\?.*)?$';
+
+            foreach ([false, true] as $encoded) {
+                $patterns[] = '^' . $this->exactPath($route, $encoded) . $query;
+            }
+        }
+
+        return array_values(array_unique($patterns));
+    }
+
+    private function exactPath(Route $route, bool $encoded): string
+    {
+        $pattern = '';
+
+        foreach (explode('/', ltrim($route->getPath(), '/')) as $segment) {
+            if (preg_match('/^\{!?(\w+)[^}]*\}$/', $segment, $variable) === 1 && $route->hasDefault($variable[1])) {
+                $pattern .= '(?:/[^/?]+)?';
+
+                continue;
+            }
+
+            $pattern .= '/';
+
+            foreach (preg_split('/(\{[^}]+\})/', $segment, -1, PREG_SPLIT_DELIM_CAPTURE | PREG_SPLIT_NO_EMPTY) ?: [] as $part) {
+                $pattern .= str_starts_with($part, '{')
+                    ? '[^/?]+'
+                    : self::escape($encoded ? rawurlencode($part) : $part);
+            }
+        }
+
+        return $pattern === '' ? '/' : $pattern;
     }
 
     /**

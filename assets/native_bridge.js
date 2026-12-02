@@ -24,3 +24,24 @@ export function nativeBridgeComponents() {
 export function hasNativeBridgeComponent(name) {
     return window.isNativeApp === true && nativeBridgeComponents().includes(name);
 }
+
+/**
+ * Sends one message to a bridge component of the shell, outside a BridgeComponent controller (e.g. `share` from the
+ * share buttons). The bridge library loads only here, only in an app that has the component - never for web visitors.
+ * Returns false when the shell does not advertise the component (the caller keeps its web behaviour).
+ */
+export async function sendToNative(component, event, data = {}) {
+    if (!hasNativeBridgeComponent(component)) {
+        return false;
+    }
+
+    await import('@hotwired/hotwire-native-bridge');
+
+    if (!window.HotwireNative?.web) {
+        return false;
+    }
+
+    window.HotwireNative.web.send({ component, event, data: { ...data, metadata: { url: window.location.href } } });
+
+    return true;
+}

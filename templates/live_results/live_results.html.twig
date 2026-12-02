@@ -237,6 +237,15 @@
     missingTotal: 'competition_toolkit.round_format.missing.total'|trans,
     missingTypeAll: 'competition_toolkit.round_format.missing.type_all'|trans,
 } %}
+{# The apps (no service worker): the referee keeps an offline copy in the system browser instead - a shell that opens
+   `open_externally` URLs there (bridge component `system-browser`) gets the way to it (E-native-feel S8,
+   docs/features/mobile-apps/native-chrome.md). Never in the shared offline copy (the apps do not fetch it). #}
+{%~ if is_native_app() and native_bridge_component('system-browser') and not (live_entry_shell ?? false) %}
+    {% set live_messages = live_messages|merge({
+        openInBrowser: 'native_chrome.live_entry.open_in_browser'|trans,
+        openInBrowserUrl: path('native_browser_open', {to: app.request.requestUri}),
+    }) %}
+{% endif %}
 
 {% block title %}{{ 'live_results.title'|trans }}{% endblock %}
 

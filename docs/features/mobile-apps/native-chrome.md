@@ -131,3 +131,29 @@ from the event's own request headers - never kept between requests).
   about (feedback, support, privacy policy, terms, data deletion, Instagram, GitHub), language, sign out, app version.
   `NativeMorePageTest` fails when a link of the web header, footer or the old app menu is neither on it nor listed
   with a reason. No purchase path (D5).
+
+## WP13 - No dead taps
+
+- **System browser** for what a WebView cannot show: `NativePathConfiguration::EXTERNAL_ROUTES` (displays, embeds,
+  print sheets, the analytics studio, asset recovery), `DOWNLOAD_ROUTES` (exports, CSVs, result and XP card images),
+  `DOWNLOAD_QUERIES` (`online_accuracy?format=csv`) get `open_externally: true`; the shells' route decision handler
+  (iOS `SystemBrowser.swift`, Android `SystemBrowser.kt`, registered first, then Hotwire's three) opens them in Safari /
+  the default browser (Android with the browser selector, so a later App Link never sends it back into the app).
+  `NativeNoDeadTapsTest` fails when a controller answers a file or renders a Turbo-less layout and is not listed.
+- **One-time ticket** for a signed-in player (V1-PLAN §7 #7): the shell first posts the URL with the WebView's cookies
+  to `POST /native/browser-ticket` (app user agent + `X-MSP-Native: 1`); a player gets
+  `/native/browser/t/<ticket>` (`NativeBrowserTicketStore`: cache, sha256 key, single use, 60 seconds, bound to that
+  URL), a guest the URL itself. The browser redeems it on the stateless firewall `native_browser` -
+  `NativeBrowserTicketController` acts as the ticket's player for that one sub-request; the browser is never signed in.
+  A used ticket answers 410 with a short page. Pages that need more requests after loading (the analytics studio)
+  ask for a sign-in in the browser.
+- **`system-browser` component**: no messages - its presence tells the site that the shell has the handler. The live
+  entry page then offers "Open in the browser for offline use" (E S8): `/native/browser/open?to=<page>` (a
+  `ReturnUrl`-validated redirect, opened outside the app) - the referee signs in in the browser once and gets the
+  service worker's offline copy there.
+- **Share**: `share` component - a link (share profile, the profile button) or the result image (downloaded from a path
+  of this site only) in the native share sheet; Android's WebView has no `navigator.share`, so the result-image button
+  was hidden there. `share_link_controller.js` / `share_image_controller.js` use it when the shell has it, else the web.
+- **After saving a time** the recap replaces the form (`REPLACE_ROUTES`: `added_time_recap`, `added_tracking_recap`
+  → `presentation: replace`), so Back never shows the emptied form. The add form and its handlers are unchanged. On
+  the Add tab the recap becomes the tab's screen; its "Add a time" opens a fresh form.

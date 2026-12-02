@@ -1,4 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
+import { hasNativeBridgeComponent, sendToNative } from '../native_bridge.js';
 
 export default class extends Controller {
     static values = {
@@ -7,6 +8,11 @@ export default class extends Controller {
     }
 
     connect() {
+        // The apps' native share sheet takes the image itself (bridge component `share`, docs/features/mobile-apps/native-chrome.md)
+        if (hasNativeBridgeComponent('share')) {
+            return;
+        }
+
         // Check if navigator.canShare is supported
         const shareData = { files: [new File([], '')] }; // Dummy data to test support
         if (!(navigator.canShare && navigator.canShare(shareData))) {
@@ -15,6 +21,10 @@ export default class extends Controller {
     }
 
     async shareImageAsset() {
+        if (await sendToNative('share', 'share', { imageUrl: this.imageUrlValue, title: this.titleValue })) {
+            return;
+        }
+
         try {
             const response = await fetch(this.imageUrlValue);
             const blobImageAsset = await response.blob();

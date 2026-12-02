@@ -23,8 +23,9 @@ Per candidate:
                                       single-colour version is unavoidable)
   *.svg                 sources (they reference logo.svg / logo-outline.svg copied next to them)
 
---install writes the iOS asset catalog (Any + Dark + Tinted), the Android adaptive icon per density
-(+ legacy ic_launcher/_round PNGs, mipmap-anydpi-v26 XML, roundIcon in the manifest) and out/play-icon-512.png.
+--install writes the iOS asset catalog (Any + Tinted, + Dark with --dark), the Android adaptive icon per density
+(+ legacy ic_launcher/_round PNGs, mipmap-anydpi-v26 XML, roundIcon in the manifest) and the Play listing icon
+android/fastlane/metadata/android/en-US/images/icon.png.
 """
 
 from __future__ import annotations
@@ -69,12 +70,12 @@ def logo_outline_svg(dst: Path):
 class Place:
     """Logo box on a square canvas of `size`: width = frac * size, optical centre on the canvas centre (+ dy)."""
 
-    def __init__(self, size, frac, dy=0.0):
+    def __init__(self, size, frac, dy=0.0, cx=OPT_CX, cy=OPT_CY):
         self.size = size
         self.w = size * frac
         self.h = self.w * LOGO_ASPECT
-        self.x = size / 2 - OPT_CX * self.w
-        self.y = size / 2 - OPT_CY * self.h + dy * size
+        self.x = size / 2 - cx * self.w
+        self.y = size / 2 - cy * self.h + dy * size
 
     def image(self, href="logo.svg", extra=""):
         return (f'<image href="{href}" x="{self.x:.2f}" y="{self.y:.2f}" width="{self.w:.2f}" height="{self.h:.2f}" '
@@ -84,21 +85,32 @@ class Place:
         return self.x + DIAL_CX * self.w, self.y + DIAL_CY * self.w, DIAL_R * self.w
 
 
-_EXTENT = None
+_ALPHA = None
 
 
-def logo_extent_frac():
-    """Farthest opaque logo pixel from the optical centre, as a fraction of the logo width (for the 66 dp circle)."""
-    global _EXTENT
-    if _EXTENT is None:
+def logo_extent_frac(cx=OPT_CX, cy=OPT_CY):
+    """Farthest opaque logo pixel (its real silhouette, not the box) from (cx, cy) of the logo box, as a fraction of
+    the logo width - for fitting the logo into a circle."""
+    global _ALPHA
+    if _ALPHA is None:
         png = subprocess.run(["rsvg-convert", "-w", "1000", str(LOGO)], capture_output=True, check=True).stdout
         from io import BytesIO
-        a = np.array(Image.open(BytesIO(png)).convert("RGBA"))[..., 3] > 20
-        ys, xs = np.nonzero(a)
-        h = a.shape[0]
-        d = np.hypot(xs - OPT_CX * 1000, ys - OPT_CY * h)
-        _EXTENT = float(d.max()) / 1000
-    return _EXTENT
+        _ALPHA = np.array(Image.open(BytesIO(png)).convert("RGBA"))[..., 3] > 20
+    ys, xs = np.nonzero(_ALPHA)
+    h = _ALPHA.shape[0]
+    return float(np.hypot(xs - cx * 1000, ys - cy * h).max()) / 1000
+
+
+# Android adaptive icon: the visible part is the centre 72 dp of the 108 dp layer, cut by the launcher's mask (circle,
+# squircle, rounded square... - the circle is the tightest). Jan 2026-12-02: the logo looked too small inside the 66 dp
+# guideline circle, so it is fitted by its real silhouette into a 34 dp radius (2 dp air inside the 36 dp circle mask;
+# nothing is clipped, the outermost speed-dash tip is the closest point). Centred a little left of the optical centre,
+# because in a circle the enclosing-circle centre (x 0.50) buys size and the dashes are light.
+AND_CX, AND_CY, AND_R_DP = 0.51, 0.52, 34.0
+
+
+def android_frac():
+    return (AND_R_DP / 108) / logo_extent_frac(AND_CX, AND_CY)
 
 
 # --------------------------------------------------------------------------------------------- gloss pieces (1024 space)
@@ -194,6 +206,21 @@ CANDIDATES = {
                         '<rect width="1024" height="1024" fill="url(#g)"/>' + top_sheen(0.75)[1]),
         under=lambda P: logo_shadow(P, 0.18),
         over=lambda P: ("", ""),
+        # Jan 2026-12-02: no glow / halo / spotlight in dark. Three answers:
+        dark_options={
+            # a) the same three hues, dusk-dark; each stop keeps >= ~3:1 against the logo navy (#2C3679)
+            "dusk": dict(ground=lambda: (grad("dg", [(0, "#B47A90"), (0.5, "#6A9FAE"), (1, "#8A7AC0")], 0, 0, 1, 1),
+                                         '<rect width="1024" height="1024" fill="url(#dg)"/>')),
+            # b) the light tile itself, dimmed ~15 % (no sheen)
+            "dim": dict(ground=lambda: (grad("dg", [(0, "#D9B3BB"), (0.5, "#B3CDD3"), (1, "#BBADD9")], 0, 0, 1, 1),
+                                        '<rect width="1024" height="1024" fill="url(#dg)"/>')),
+            # c) a dark tile with the light prism tile as an inset plate under the logo - a frame, not a glow
+            "plate": dict(frac=0.70, ground=lambda: (
+                grad("dg", [(0, "#232845"), (1, "#121429")]) + grad("pl", [(0, "#FFD3DC"), (0.5, "#D2F1F8"),
+                                                                           (1, "#DCCBFF")], 0, 0, 1, 1),
+                '<rect width="1024" height="1024" fill="url(#dg)"/>'
+                '<rect x="102" y="102" width="820" height="820" rx="180" fill="url(#pl)"/>')),
+        },
     ),
     "navy": dict(
         title="Navy gloss", frac=0.84, bg_hex=NAVY,
@@ -239,15 +266,23 @@ def raster(svg: str, px: int, out: Path, flatten: str | None = None, rgba_opaque
         (bg if rgba_opaque else bg.convert("RGB")).save(out, optimize=True)
 
 
-def tile(spec, size, dark=False, parts=("ground", "under", "logo", "over"), dy=0.0, frac=None):
-    """Compose a tile. Ground pieces are drawn in 1024 space and scaled to `size`."""
-    P = Place(size, frac or spec["frac"], dy)
+def tile(spec, size, dark=False, parts=("ground", "under", "logo", "over"), dy=0.0, frac=None, centre=None):
+    """Compose a tile. Ground pieces are drawn in 1024 space and scaled to `size`. dark=True: the generic dark ground;
+    dark="<key>": one of the candidate's dark_options (ground + logo size), no glow."""
+    opt = spec.get("dark_options", {}).get(dark) if isinstance(dark, str) else None
+    if opt:
+        frac = frac or opt.get("frac")
+    P = Place(size, frac or spec["frac"], dy, *(centre or (OPT_CX, OPT_CY)))
     defs, body = [], []
     k = size / 1024
     if "ground" in parts:
-        gd, gb = (DARK_GROUND + halo(0.85, 470, "#E9ECFF")[0],
-                  '<rect width="1024" height="1024" fill="url(#dk)"/>' + halo(0.85, 470, "#E9ECFF")[1]) \
-            if dark else spec["ground"]()
+        if opt:
+            gd, gb = opt["ground"]()
+        elif dark:
+            gd, gb = (DARK_GROUND + halo(0.85, 470, "#E9ECFF")[0],
+                      '<rect width="1024" height="1024" fill="url(#dk)"/>' + halo(0.85, 470, "#E9ECFF")[1])
+        else:
+            gd, gb = spec["ground"]()
         defs.append(gd)
         body.append(f'<g transform="scale({k})">{gb}</g>')
     if "under" in parts and not dark:
@@ -273,18 +308,21 @@ def build(cid: str, out: Path):
     raster(tile(spec, 1024), 1024, out / "ios-1024.png", flatten=spec["bg_hex"])
     raster(tile(spec, 1024), 512, out / "play-512.png", flatten=spec["bg_hex"], rgba_opaque=True)
     raster(tile(spec, 1024, dark=True), 1024, out / "ios-dark-1024.png", flatten="#0E1024")
+    for key in spec.get("dark_options", {}):
+        raster(tile(spec, 1024, dark=key), 1024, out / f"ios-dark-{key}-1024.png", flatten="#0E1024")
     # tinted: the logo in grayscale on transparency (system applies luminance x tint on its dark ground)
     P = Place(1024, spec["frac"])
     raster(svg_doc(1024, '<filter id="gray"><feColorMatrix type="saturate" values="0"/></filter>',
                    P.image(extra='filter="url(#gray)"')), 1024, out / "ios-tinted-1024.png")
 
-    # Android: logo must fit the 66 dp safe circle -> extent radius <= 31 dp of the 108 dp layer
+    # Android: the logo's real silhouette inside a 34 dp radius (see AND_R_DP)
     A = 432
-    frac_a = min(spec["frac"] * 0.72, (31 / 108) / logo_extent_frac())
+    frac_a = android_frac()
     and_dir = out / "android"
     raster(tile(spec, A, parts=("ground",)), A, and_dir / "ic_launcher_background.png")
-    raster(tile(spec, A, parts=("under", "logo", "over"), frac=frac_a), A, and_dir / "ic_launcher_foreground.png")
-    Pm = Place(A, frac_a)
+    raster(tile(spec, A, parts=("under", "logo", "over"), frac=frac_a, centre=(AND_CX, AND_CY)), A,
+           and_dir / "ic_launcher_foreground.png")
+    Pm = Place(A, frac_a, 0.0, AND_CX, AND_CY)
     raster(svg_doc(A, "", Pm.image(href="logo-outline.svg")), A, and_dir / "ic_launcher_monochrome.png")
     for f in [and_dir / "ic_launcher_background.png", and_dir / "ic_launcher_foreground.png",
               and_dir / "ic_launcher_monochrome.png"]:
@@ -315,20 +353,31 @@ ADAPTIVE_XML = """<?xml version="1.0" encoding="utf-8"?>
 """
 
 
-def install(cid: str):
+PLAY_ICON = ROOT / "android/fastlane/metadata/android/en-US/images/icon.png"
+
+
+def install(cid: str, dark: str | None = None):
+    """dark: None = no dark appearance in the asset catalog (iOS then shows the light icon in dark mode),
+    "default" = the generic dark ground, or a key of the candidate's dark_options."""
     tmp = ROOT / "tools/store-assets/out/icon" / cid
     build(cid, tmp)
     check(tmp)
     cat = ROOT / "ios/MySpeedPuzzling/Assets.xcassets/AppIcon.appiconset"
     cat.mkdir(parents=True, exist_ok=True)
     shutil.copy(tmp / "ios-1024.png", cat / "AppIcon.png")
-    shutil.copy(tmp / "ios-dark-1024.png", cat / "AppIcon-dark.png")
     shutil.copy(tmp / "ios-tinted-1024.png", cat / "AppIcon-tinted.png")
     img = lambda f, app=None: {"filename": f, "idiom": "universal", "platform": "ios", "size": "1024x1024",
                                **({"appearances": [{"appearance": "luminosity", "value": app}]} if app else {})}
-    (cat / "Contents.json").write_text(json.dumps({"images": [img("AppIcon.png"), img("AppIcon-dark.png", "dark"),
-                                                              img("AppIcon-tinted.png", "tinted")],
-                                                   "info": {"author": "xcode", "version": 1}}, indent=2) + "\n")
+    images = [img("AppIcon.png")]
+    if dark:
+        shutil.copy(tmp / ("ios-dark-1024.png" if dark == "default" else f"ios-dark-{dark}-1024.png"),
+                    cat / "AppIcon-dark.png")
+        images.append(img("AppIcon-dark.png", "dark"))
+    else:
+        (cat / "AppIcon-dark.png").unlink(missing_ok=True)
+    images.append(img("AppIcon-tinted.png", "tinted"))
+    (cat / "Contents.json").write_text(json.dumps({"images": images, "info": {"author": "xcode", "version": 1}},
+                                                  indent=2) + "\n")
     res = ROOT / "android/app/src/main/res"
     for d, f in DENSITIES.items():
         px = round(108 * f)
@@ -356,10 +405,9 @@ def install(cid: str):
     if manifest.exists():
         manifest.write_text(manifest.read_text().replace('android:roundIcon="@mipmap/ic_launcher"',
                                                          'android:roundIcon="@mipmap/ic_launcher_round"'))
-    out = ROOT / "tools/store-assets/out"
-    out.mkdir(parents=True, exist_ok=True)
-    shutil.copy(tmp / "play-512.png", out / "play-icon-512.png")
-    print(f"installed {cid}: iOS asset catalog, Android mipmaps, Play icon -> {out / 'play-icon-512.png'}")
+    PLAY_ICON.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy(tmp / "play-512.png", PLAY_ICON)
+    print(f"installed {cid} (dark: {dark or 'none'}): iOS asset catalog, Android mipmaps, Play icon -> {PLAY_ICON}")
 
 
 def main():
@@ -367,9 +415,10 @@ def main():
     ap.add_argument("ids", nargs="*", help="candidate ids (default: all)")
     ap.add_argument("--out", type=Path, help="lab folder for candidates")
     ap.add_argument("--install", metavar="ID", help="write this candidate into the iOS/Android projects")
+    ap.add_argument("--dark", help="with --install: dark appearance (default | a dark_options key); none if omitted")
     a = ap.parse_args()
     if a.install:
-        install(a.install)
+        install(a.install, a.dark)
         return
     out = a.out or ROOT / "tools/store-assets/out/icon"
     for cid in a.ids or CANDIDATES:

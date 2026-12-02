@@ -49,8 +49,10 @@ targets:
         MSPBaseURL: $(MSP_BASE_URL)
         ITSAppUsesNonExemptEncryption: false
         LSRequiresIPhoneOS: true
-        UILaunchScreen:
-          UIColorName: AccentColor
+        UILaunchScreen: # the logo on the splash ground - tools/store-assets/icon/build_splash.py
+          UIColorName: LaunchBackground
+          UIImageName: LaunchMark
+          UIImageRespectsSafeAreaInsets: false
         # All four: App Store validation (2026 SDK) refuses a portrait-only list - "you need to include all of the
         # UIInterfaceOrientation..." - the web content reflows on rotation anyway
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]

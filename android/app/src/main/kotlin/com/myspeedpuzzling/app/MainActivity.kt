@@ -4,6 +4,7 @@ import android.content.Intent
 import android.os.Bundle
 import android.view.View
 import androidx.activity.enableEdgeToEdge
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import com.google.android.material.bottomnavigation.BottomNavigationView
 import dev.hotwire.core.turbo.webview.WebViewInfo
 import dev.hotwire.core.turbo.webview.WebViewVersionCompatibility
@@ -20,6 +21,7 @@ class MainActivity : HotwireActivity() {
     val nativeSignIn = NativeSignIn(this)
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        installSplashScreen() // before super.onCreate: switches MspTheme.Starting -> MspTheme
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
 

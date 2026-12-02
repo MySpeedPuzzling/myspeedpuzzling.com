@@ -90,6 +90,8 @@ dependencies {
     implementation("dev.hotwire:navigation-fragments:1.4.1")
     // Auth Tab for social sign-in (docs/features/mobile-apps/social-sign-in.md)
     implementation("androidx.browser:browser:1.9.0")
+    // Launch splash (Android 12+ API, backported below 12): tools/store-assets/icon/build_splash.py
+    implementation("androidx.core:core-splashscreen:1.2.0")
 
     implementation("com.google.android.material:material:1.12.0")
     implementation("androidx.constraintlayout:constraintlayout:2.2.1")

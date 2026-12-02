@@ -29,6 +29,15 @@ Guards (a store frame must come from a prod-env server through a release build, 
   2. Backstop: a capture showing the Symfony debug toolbar band is refused. A screen with a full-width dark area can
      trip it - then --no-pixel-guard for that run (the capture.json check stays).
   --placeholder (lab runs only) skips both and stamps PLACEHOLDER on every frame so it can never be uploaded.
+  --draft (review drafts from a local prod-mode server with real data) skips guard 1 only - the pixel guard stays on -
+          stamps a small "DRAFT - local data" mark on every frame and writes to out/screens-draft unless --out is
+          given. A draft is for Jan's review, never for upload; finals still need guard 1.
+
+Extras (frames.json, or --extras PATH for a lab file next to the captures):
+  "highlight": [[x, y, w, h], ...]   soft coral outline (capture pixels)
+  "mask":      [[x, y, w, h], ...]   blur + veil over a region - rows of players who have not consented (storyboard)
+--members-mark  a small localized "Membership" pill on frames with "members_only": true in captions.json (Apple
+                2.3.2: screenshots and the description say which featured items need a purchase). Jan decides.
 """
 
 from __future__ import annotations
@@ -86,6 +95,10 @@ def piece_svg(colour, opacity):
     return (f'<svg viewBox="0 0 320 320" xmlns="http://www.w3.org/2000/svg"><path d="{d}" fill="{colour}" '
             f'fill-opacity="{opacity}"/></svg>')
 
+
+# --members-mark pill text: the site's own word for the membership (translations/messages.*.yml)
+MEMBERS_MARK = {"en": "Membership", "cs": "Členství", "de": "Mitgliedschaft", "es": "Membresía", "fr": "Adhésion",
+                "ja": "メンバーシップ"}
 
 FONT_FILES = {
     # (cjk, role) -> font file used both for measuring (PIL) and rendering (Chrome @font-face)
@@ -188,7 +201,7 @@ class SetLayout:
 
 
 def frame_html(store, cap_path: Path, caption: dict, locale: str, theme: str, L: SetLayout, extra: dict,
-               placeholder: bool, subline=True) -> str:
+               placeholder: bool, subline=True, draft=False, members_mark=False) -> str:
     W, H = L.W, L.H
     t = THEMES[theme]
     cw, ch = Image.open(cap_path).size
@@ -210,6 +223,13 @@ def frame_html(store, cap_path: Path, caption: dict, locale: str, theme: str, L:
         else:
             cutout = f'<div class="punch" style="width:{sw * 0.035:.0f}px;top:{sw * 0.03:.0f}px"></div>'
     stamp = '<div class="stamp">PLACEHOLDER</div>' if placeholder else ""
+    masks = "".join(
+        f'<div class="mask" style="left:{x / cw * 100:.3f}%;top:{y / ch * 100:.3f}%;width:{w / cw * 100:.3f}%;'
+        f'height:{h / ch * 100:.3f}%"></div>' for x, y, w, h in extra.get("mask", []))
+    if draft:
+        stamp += '<div class="draft">DRAFT &#8211; local data</div>'
+    pill = (f'<div class="pill">{html.escape(MEMBERS_MARK.get(locale, MEMBERS_MARK["en"]))}</div>'
+            if members_mark else "")
     device_bg = t["bezel"] if L.bezel else "transparent"
     shadow = (f"0 {W * 0.02:.0f}px {W * 0.06:.0f}px rgba(30,34,51,.28)"
               + (f", inset 0 0 0 {max(2, round(L.bezel * 0.18))}px #3A4058" if L.bezel else ""))
@@ -235,13 +255,21 @@ p{{color:{t['sub']};font-weight:{500 if cjk else 400};font-size:{L.sl}px;line-he
 .punch{{position:absolute;left:50%;transform:translateX(-50%);aspect-ratio:1;background:#000;border-radius:50%}}
 .hl{{position:absolute;border:{max(4, round(W * 0.005))}px solid #FE696A;border-radius:{W * 0.012:.0f}px;
   box-shadow:0 0 0 {W * 0.008:.0f}px rgba(254,105,106,.22)}}
+.mask{{position:absolute;backdrop-filter:blur({W * 0.012:.0f}px);-webkit-backdrop-filter:blur({W * 0.012:.0f}px);
+  background:rgba(255,255,255,.55)}}
+.draft{{position:absolute;right:{W * 0.02:.0f}px;bottom:{H * 0.008:.0f}px;font:600 {W * 0.016:.0f}px Rubik,sans-serif;
+  color:rgba(44,54,121,.55);letter-spacing:.02em}}
+.pill{{position:absolute;right:{L.side * 0.55:.0f}px;top:{L.dev_top - W * 0.028:.0f}px;transform:translateY(-50%);
+  background:#FE696A;color:#fff;font:700 {W * 0.026:.0f}px {family};padding:{W * 0.007:.0f}px {W * 0.022:.0f}px;
+  border-radius:999px;box-shadow:0 {W * 0.004:.0f}px {W * 0.012:.0f}px rgba(254,105,106,.35);z-index:3}}
 .stamp{{position:absolute;left:50%;top:62%;transform:translate(-50%,-50%) rotate(-24deg);font:800 {W * 0.11:.0f}px Rubik;
   color:rgba(220,30,60,.30);border:{W * 0.008:.0f}px solid rgba(220,30,60,.30);padding:0 {W * 0.03:.0f}px;border-radius:{W * 0.02:.0f}px;white-space:nowrap}}
 </style></head><body>
 <div class="deco a">{piece_svg(t['deco'], t['deco_op'])}</div>
 <div class="deco b">{piece_svg(t['deco'], t['deco_op'] * 0.8)}</div>
 <div class="cap"><h1 id="h">{headline}</h1>{f'<p id="s">{sub}</p>' if sub else ''}</div>
-<div class="phone"><div class="screen"><img src="{cap_path.resolve().as_uri()}">{highlights}{cutout}</div></div>
+<div class="phone"><div class="screen"><img src="{cap_path.resolve().as_uri()}">{masks}{highlights}{cutout}</div></div>
+{pill}
 {stamp}
 <script>
 // Safety net only: the set layout already sized the type. The block is bottom-anchored, so a few px of extra line
@@ -287,12 +315,18 @@ def main():
     ap.add_argument("--no-subline", action="store_true", help="headline only (the caption block shrinks to match)")
     ap.add_argument("--placeholder", action="store_true",
                     help="lab run: allow dev captures and stamp PLACEHOLDER on every frame")
+    ap.add_argument("--draft", action="store_true",
+                    help="review draft from a local prod-mode server: no source guard, pixel guard on, DRAFT mark")
+    ap.add_argument("--extras", type=Path, default=FRAMES_EXTRA, help="per-frame extras JSON (highlight, mask)")
+    ap.add_argument("--members-mark", action="store_true", help="'Membership' pill on members_only frames")
     ap.add_argument("--no-pixel-guard", action="store_true",
                     help="skip the debug-toolbar pixel check (a dark full-width screen tripped it); capture.json still checked")
     a = ap.parse_args()
 
     data = json.loads(a.captions.read_text(encoding="utf-8"))
-    extras = json.loads(FRAMES_EXTRA.read_text()) if FRAMES_EXTRA.exists() else {}
+    extras = json.loads(a.extras.read_text()) if a.extras.exists() else {}
+    if a.draft and a.out == TOOL / "out/screens":
+        a.out = TOOL / "out/screens-draft"  # drafts never land where the upload tooling reads finals
     made, skipped = 0, []
     for store in a.stores:
         platform, W, H = STORES[store]
@@ -313,7 +347,7 @@ def main():
                 if not cap.exists():
                     skipped.append(f"{store}/{locale}/{f['id']}")
                     continue
-                if not a.placeholder:
+                if not (a.placeholder or a.draft):
                     check_capture_source(a.captures / platform)
                 band = None if (a.placeholder or a.no_pixel_guard) else debug_toolbar_band(cap)
                 if band:
@@ -322,7 +356,8 @@ def main():
                 name = f["id"] if f["id"][:2].isdigit() else f"{n:02d}-{f['id']}"  # ids carry the order already
                 out = a.out / store / STORE_LOCALE[store][locale] / f"{name}.png"
                 doc = frame_html(store, cap, f["captions"][locale], locale, a.theme, L, extras.get(f["id"], {}),
-                                 a.placeholder, subline=not a.no_subline)
+                                 a.placeholder, subline=not a.no_subline, draft=a.draft,
+                                 members_mark=a.members_mark and bool(f.get("members_only")))
                 render_html(doc, out, W, H, a.out / ".work" / store / locale)
                 assert_store_png(out, W, H)
                 made += 1

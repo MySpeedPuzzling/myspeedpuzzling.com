@@ -1,1 +1,1 @@
-puzle,rompecabezas,tiempos,campeonato,contrarreloj,piezas,1000,500,código,barras,parejas,equipos
+puzle,rompecabezas,cronómetro,ranking,campeonato,contrarreloj,piezas,1000,500,parejas,equipos

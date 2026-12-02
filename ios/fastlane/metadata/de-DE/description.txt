@@ -1,10 +1,16 @@
-MySpeedPuzzling ist die App fürs Speedpuzzeln: Puzzlezeiten stoppen, eintragen und vergleichen. Behalte jedes gelegte Puzzle im Blick und vergleiche dich mit mehr als 12.000 Puzzlern aus aller Welt.
+MySpeedPuzzling ist das Puzzle-Tagebuch fürs Speedpuzzeln. Erfasse jedes gelegte Puzzle, sieh, wie du schneller wirst, knack deine Bestzeiten und vergleiche dich mit mehr als 12.000 Puzzlern aus aller Welt. Mit mehr als 590.000 erfassten Zeiten zu mehr als 45.000 Puzzles ist es die weltweit größte öffentliche Datenbank für Puzzlezeiten.
 
-Jedes Puzzle messen und eintragen
+Jedes Puzzle erfassen und messen
 • Eingebaute Stoppuhr, oder trag eine selbst gemessene Zeit ein
 • Allein, zu zweit oder im Team
 • Füge ein Foto des fertigen Puzzles hinzu
 • Markiere deine ersten Versuche und sieh, wie du schneller wirst
+
+Sieh deinen Fortschritt
+• Deine Durchschnittszeit nach Monat und Teilezahl, als Grafik
+• Alle Versuche an einem Puzzle in einer Grafik, damit du jede Bestzeit siehst
+• Vergleiche deine Zeiten mit Freunden oder den Schnellsten, auf den Puzzles, die ihr beide gelegt habt
+• Der Verlauf deines MSP-Ratings, Tag für Tag
 
 Bestenlisten für jedes Puzzle
 • Die schnellste Zeit und den Median für jedes Puzzle, und wo deine Zeit landet
@@ -13,7 +19,7 @@ Bestenlisten für jedes Puzzle
 • Sammle XP und steig Level für Level auf
 
 Eine Puzzle-Datenbank mit echten Zeiten
-• Mehr als 45.000 Puzzles von fast 2.000 Marken
+• Mehr als 45.000 Puzzles von mehr als 1.900 Marken
 • Echte Zeiten der Community für jedes Puzzle, damit du weißt, wie lange es dauert, bevor du die Schachtel öffnest
 • Suche nach Name, Marke, Teilezahl oder Barcode
 • Ein Puzzle fehlt? Füge es für alle hinzu
@@ -29,6 +35,9 @@ Deine Puzzles und deine Leute
 • Folge anderen Puzzlern und sieh ihre neuesten Zeiten
 • Stöbere im Marktplatz nach gebrauchten Puzzles und Tauschangeboten und schreib den Anbietern
 • Frag Freunde, ob sie dir ein Puzzle von deiner Wunschliste leihen
+
+Mitgliedschaft
+Zeiten erfassen, Stoppuhr, Bestenlisten, die Puzzle-Datenbank und Events gibt es ohne Mitgliedschaft. Eine MySpeedPuzzling-Mitgliedschaft, in der App erhältlich, bringt dazu: ausführliche Statistiken und Fortschrittsgrafiken, Grafiken deiner Versuche und der Bestenliste jedes Puzzles, Vergleiche mit bis zu 10 Personen samt Grafiken, Schwierigkeit und vorhergesagte Zeiten, Erfolge, eigene Sammlungen und Puzzles zum Verkaufen, Tauschen oder Verleihen anbieten. Einige Screenshots zeigen diese Funktionen.
 
 Schon auf myspeedpuzzling.com? Melde dich mit deinem Konto an, und alles ist da. Umsehen kannst du dich auch ohne Konto.
 

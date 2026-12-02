@@ -1,1 +1,1 @@
-puzzle,timer,stopwatch,log,collection,leaderboard,competition,catalog,database,barcode,pairs,team
+puzzle,timer,stopwatch,log,collection,leaderboard,competition,ranking,database,progress,pairs,team

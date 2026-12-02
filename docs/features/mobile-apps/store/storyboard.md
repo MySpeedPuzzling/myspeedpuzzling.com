@@ -4,40 +4,53 @@ The brief for whoever produces the store visuals. Captions in all 6 locales: [ca
 source of truth for the texts; `python3 tools/store-metadata/check.py` checks their lengths and banned words).
 Why this order and these rules: [research/D-store-marketing.md](../research/D-store-marketing.md) §3 and §4.
 
+## Tone (Jan, 2026-12-02 - binding)
+
+- **"Track" leads.** The set opens with tracking and self-improvement: track your puzzles, see your progress, beat your
+  personal best, compare with others. Headlines never *lead* with ranking, competing or racing - that scares off the
+  many players who puzzle slowly and for fun. Leaderboards and the rating come later in the set.
+- **Charts sell it.** Progress over time, attempts on a puzzle, comparisons, the MSP Rating history: real charts from the
+  app, on real data, are the "wow" of the set.
+- **Big numbers, kept true.** Rounded-down floors ("590,000+ solve times"), refreshed before every release by
+  `tools/store-metadata/refresh_numbers.py`. In captions only the number - never "biggest", "#1", "best" (Play bans
+  ranking and accolade claims in screenshots and the feature graphic; Apple bans unverifiable claims in creative
+  assets, research D). The "largest" claim lives in the long description and Apple's promotional text only.
+- **The feature graphic headline is final:** "Track your puzzles. Join the community."
+
 ## Rules for every frame
 
 - **Portrait, real app UI.** Each frame is a real screen of the app (the native tab bar visible at the bottom), framed
-  by a short headline at the top. No device frame needed; if one is used, the same one for all frames.
+  by a short headline at the top. The compositor (`tools/store-assets/screens/compose.py`) draws one generic device
+  frame (layout A) or a rounded card (layout C) - the same for every frame of a set.
 - **The first three frames carry the listing.** Search results show the first three portrait screenshots on the App
-  Store; on Google Play most people see the first two or three before scrolling. They must say what the app is, on
-  their own, without the description.
-- **Only features that are free in the app.** Capture as a **signed-in player without a membership** (or as a guest
-  where noted). Nothing that is members-only (`templates/membership/_benefits.html.twig`): no difficulty icons or
-  difficulty filter, no predicted times, no statistics charts, no leaderboard chart, no achievements, no Insights, no
-  own collections beyond the default one, no "Sell" / "Lend" actions. A reviewer who sees a feature in the screenshots
-  and then finds it locked asks "how do I get this?" (D5, research C).
-- **Nothing about buying**: no membership badge, no "Become a member", no price, no trial. Prices of second-hand
-  puzzles on the marketplace are physical goods between players and are allowed, but keep them small (frame 8).
-- **Made-up people only.** Capture on the **sandbox** (`sandbox.myspeedpuzzling.com`, made-up players and results,
-  real catalogue pictures) or on local fixtures - never on production with real players' names and photos.
-  Sandbox accounts are members by default (sandbox README §1): use a sandbox account whose membership has been
-  removed, or check every frame for the members-only elements listed above. Hide the sandbox banner, if any.
-- **Puzzle pictures are other companies' artwork.** Prefer puzzles whose box picture is a landscape/illustration without
-  a big brand logo; never make a brand's logo the focus of a frame; no brand name in a caption. (Open question for Jan
-  whether to show branded box art at all - see the launch plan's questions.)
-- **Headline**: one line where possible, max two; ≤ 28 characters is the aim (captions.json). Big type: it has to be
-  readable at thumbnail size in search results (about 1/3 of the phone width). Subline optional, smaller, one line.
-- **Caption band ≤ 20 % of the image height** - Google Play's own rule for taglines on screenshots (research D §4); the
-  same layout is used for the App Store. Apple may read caption text as a search signal (unconfirmed, research D §1), so
-  the captions use the listing's words (puzzle, times, stopwatch, leaderboards).
+  Store; on Google Play nearly half of the visitors see only the first two (SplitMetrics 2024, ~3,500 tests). Frames
+  1-3 therefore tell the whole story on their own: track (1), progress (2), compare (3).
+- **Members-only features may appear** (the apps sell the membership by in-app purchase, V1-PLAN WP10). Apple 2.3.2:
+  the description must say which featured items need a purchase - every store description has a "Membership"
+  section listing them, and `captions.json` marks such frames `"members_only": true`. **Never a price**, a plan
+  name, a "Become a member" button, a trial or a discount in a frame. Marketplace prices are other players' prices
+  for physical puzzles, but a price is a price: no marketplace frame, and no "offers from $…" chip in any frame
+  (puzzle detail: crop or scroll past it).
+- **Real people only with consent.** Captures come from real accounts whose owners agreed (the hero accounts; the
+  list of who agreed is kept outside the repo, in the store lab, never here - the repo is public). **Every other
+  player visible in a frame needs consent too**: pick screens whose only subject is a consenting player (profile,
+  statistics, result detail, rating card, compare between two consenting players), and on a leaderboard show only
+  the consenting rows - mask or crop the rest. No chat, no private messages, no private profiles, no notifications
+  with other people's names.
+- **Box art is other companies' artwork.** Prefer puzzles whose picture is a landscape or illustration without a big
+  logo; never make a brand logo the hero of a frame; no brand name in a caption.
+- **Headline**: one line where possible, max two; ≤ 28 characters is the aim (captions.json). Big type, readable at
+  search-result size. Subline one line, smaller.
+- **Caption band ≤ 20 % of the image height** - Google Play's rule for taglines; the same layout serves both stores.
+  Apple may read caption text as a search signal (unconfirmed, research D §1), so captions use the listing's words
+  (track, puzzle, times, stopwatch, leaderboards).
 - **Alt text** (Google Play asks for it per screenshot): the frame's headline + subline from captions.json.
-- **Same structure in every locale**: the UI in the screenshot is in the caption's language (the site switches by
-  locale: `/en/…`, `/cs/…` (Czech has no prefix: `/…`), `/de/…`, `/es/…`, `/fr/…`, `/ja/…`). Re-capture per locale; do
-  not reuse English UI under a translated caption.
-- **Status bar**: clean (full battery, signal, time 9:41 on iOS simulator, `adb shell` demo mode on Android).
-- **Brand**: coral `#fe696a` (primary, the site's theme colour), indigo `#4e54c8` (accent), navy `#2C3679` (logo
-  outlines), light backgrounds. Caption band in a soft tint of one brand colour, the same across all frames, so the
-  set reads as one strip.
+- **Same structure in every locale**: the UI in the screenshot is in the caption's language (the app follows the
+  phone language; on the simulator `-AppleLanguages "(cs)"`). Re-capture per locale; never English UI under a
+  translated caption.
+- **Status bar**: 9:41, full battery, full signal (`xcrun simctl status_bar … override`, Android demo mode).
+- **Brand**: coral `#fe696a`, indigo `#4e54c8`, navy `#2C3679`. One background theme for the whole set: **prism**
+  (the pastel coral/cyan/violet of the chosen Prism tint icon) unless Jan picks another.
 
 ## Sizes (what to deliver)
 
@@ -50,69 +63,50 @@ Why this order and these rules: [research/D-store-marketing.md](../research/D-st
 
 ## The frames (conversion order)
 
-Captions below are English; all locales in captions.json. "Tab" = the native tab that is selected.
+**8 frames on both stores.** Play allows 2-8 phone screenshots and needs ≥ 4 at ≥ 1080 px for promotion; Apple allows
+10, but only the first three show in search and most visitors never scroll past the second (research D §3,
+SplitMetrics 2024). Eight full, distinct frames beat ten with fillers, and one set serves both stores. The order is the
+story Jan asked for: **track → progress → compare** (frames 1-3, the ones in search results), then the tools
+(stopwatch, personal best), then the sport (leaderboards), the numbers and the community.
 
-### 1 - Time and track your puzzles (`01-puzzle-times`)
-- **Message**: this is where your puzzle times live, and you see at once how you compare.
-- **Screen**: puzzle detail `/en/puzzle/{puzzleId}` of a popular 500-piece puzzle with many solve times, as a signed-in
-  non-member **who has solved it**. Tab: Puzzles.
-- **Show**: the big puzzle picture at the top, the fastest / median time, the start of the times table with the
-  player's own row visible (scroll so it is on screen, or pick a puzzle where they are in the top 10).
-- **Headline**: "Time and track your puzzles" - subline "Log every solve and see where you rank".
-- **Designer**: highlight the player's own row (soft coral outline); keep the puzzle picture large - it is the most
-  colourful thing in the whole set and makes frame 1 stand out in search results.
+Captions below are English; all locales in captions.json. "Hero A/B" = the consenting accounts (names in the store
+lab's draft notes only). "Members" = the hero feature needs a membership (listed in the description).
 
-### 2 - Built-in puzzle stopwatch (`02-stopwatch`)
-- **Message**: time a solve right in the app.
-- **Screen**: stopwatch `/en/puzzle-stopwatch/{puzzleId}` running (e.g. 0:47:12 - a believable 500-piece time),
-  signed-in non-member. Tab: Add.
-- **Headline**: "Built-in puzzle stopwatch" - subline "Solo, in pairs or as a team".
-- **Designer**: the big digits are the hero; crop away empty space below them.
+| # | id | Headline (EN) / subline | Screen | Who is visible | Members |
+|---|---|---|---|---|---|
+| 1 | `01-track` | **Track every puzzle you solve** / Times, photos and your whole puzzling history | Own profile (Profile tab): avatar, level, the latest solves with finish photos | the signed-in hero only | no |
+| 2 | `02-progress` | **See how much faster you get** / Your average time, month by month | Own profile scrolled to the average-time-by-month chart | hero only | yes |
+| 3 | `03-compare` | **Compare with others** / Your times next to friends and the fastest puzzlers | Compare (`/compare?with=…`, no write): hero A next to hero B, head to head on the puzzles both solved | heroes A and B only | no (1 person); charts tab yes |
+| 4 | `04-stopwatch` | **Time your solves in the app** / Solo, in pairs or as a team | Stopwatch running with a puzzle attached (Add tab) | nobody | no |
+| 5 | `05-personal-best` | **Beat your personal best** / Every attempt on a puzzle, charted | Result detail `/result/{timeId}`: one hero's attempts on one puzzle, best time, "#1 of N", the attempts chart | hero only | yes (chart) |
+| 6 | `06-leaderboards` | **Leaderboards on every puzzle** / See the fastest times and where yours lands | Puzzle detail of a popular landscape puzzle where heroes A and B hold places 1 and 2; rows below them masked | heroes A and B | no |
+| 7 | `07-solve-times` | **590,000+ solve times** / Know how long a puzzle takes before you start | Puzzles tab: the database list, pictures, piece counts, community times | nobody | no |
+| 8 | `08-community` | **Join the puzzling community** / Events, results and puzzle partners | Events agenda (`/events`) | organisers' event names (public events) | no |
 
-### 3 - Climb the leaderboards (`03-leaderboards`)
-- **Message**: speed puzzling is a sport with rankings - and you can be in them.
-- **Screen**: Leaderboards `/en/ladder/solo/500-pieces` (or `/en/msp-rating`), guest or non-member. No country filter
-  (members-only). Tab: Community.
-- **Headline**: "Climb the leaderboards" - subline "By piece count, plus the MSP Rating".
-- **Designer**: the top rows with avatars and flags; made-up names only (sandbox).
+Notes per frame:
 
-### 4 - 45,000+ puzzles, real times (`04-puzzle-database`)
-- **Message**: the biggest reason to install even before your first solve: every puzzle with real community times.
-- **Screen**: puzzle database `/en/puzzle` (Puzzles tab), guest is fine, list showing pictures, piece counts and times.
-  No difficulty column/icons (members-only).
-- **Headline**: "45,000+ puzzles, real times" - subline "See how long a puzzle takes before you start".
-- **Designer**: a grid/list with colourful, mixed pictures; avoid a screen full of one brand. The number must stay true:
-  the homepage counter showed 46,652 puzzles on 2026-12-02 - "45,000+" is safe; update only upward.
+- **1** is the only frame that must explain the app alone: a puzzler's own history. Use a hero with many solves and
+  finish photos; hide one-off hints ("Complete your profile", "Review first tries") by dismissing them before the
+  capture - never by editing the page.
+- **2** is the self-improvement promise. A long, falling line is the point - pick the hero and piece count whose
+  average time visibly drops.
+- **3** Jan's "Compare with others": the free head-to-head with one other puzzler. With a top speed puzzler as the other
+  side it doubles as "you vs the fastest". The members' Charts tab is the alternative capture.
+- **5** "#1 of N fastest" on the result detail is a fact about a player on one puzzle, not a claim about the app.
+- **6** is the "wow" frame: the two fastest players on a well-known puzzle, places 1 and 2. Mask every other row
+  (or get their consent). Scroll past the marketplace chip.
+- **7** carries the big number; `refresh_numbers.py` updates the caption, then re-render this frame.
+- **8** answers the feature graphic's "Join the community". Real events need Jan's OK (launch-plan question 3).
 
-### 5 - Find puzzle competitions (`05-events`)
-- **Message**: there is a real-world scene - competitions, results, people to puzzle with.
-- **Screen**: events agenda `/en/events`, guest is fine, showing upcoming events with dates and places.
-- **Headline**: "Find puzzle competitions" - subline "Events calendar, results and puzzle partners".
-- **Designer**: sandbox events with made-up names; if production is used, ask Jan first (questions in launch-plan.md).
-
-### 6 - All your solves in one place (`06-profile`)
-- **Message**: your own puzzling history and progress.
-- **Screen**: own player profile (Profile tab), signed-in non-member with ~30 solves: header with avatar, XP level,
-  the results list with photos. No achievements block, no statistics charts (members-only).
-- **Headline**: "All your solves in one place" - subline "Your profile, XP levels and puzzle collection".
-
-### 7 - Meet fellow puzzlers (`07-community`)
-- **Message**: a community, not just a timer.
-- **Screen**: Players page `/en/puzzlers` (Community tab) or the Hub's live activity feed with recent solves.
-- **Headline**: "Meet fellow puzzlers" - subline "Follow friends and their latest solves".
-
-### 8 - Find your next puzzle (`08-marketplace`)
-- **Message**: puzzles change hands between puzzlers.
-- **Screen**: marketplace `/en/marketplace`, guest or non-member, a list with pictures; prefer listings marked swap /
-  lend to keep prices out of focus.
-- **Headline**: "Find your next puzzle" - subline "Browse the marketplace and message sellers".
-- **Designer**: optional last frame - drop it if the set looks better with 7.
+Alternatives kept for A/B tests later (Apple product page optimisation, Play store listing experiments, research D §7):
+the MSP Rating card with "Place day by day" (free, a strong chart, but it shows the current ladder place, so only
+when that place is the story), the members' Compare charts, the puzzle's time-distribution chart.
 
 ## Google Play feature graphic (1024 × 500)
 
-- **Message**: "Speed puzzling in your pocket" as an image: the MSP mark (stopwatch on a puzzle piece) on the left,
-  one short line of text, and a cropped phone or a fan of 2-3 colourful puzzle pictures on the right.
-- **Text**: captions.json `feature_graphic` - EN "Time it. Log it. Rank it." Nothing else - Google bans "Best", "#1",
+- **Chosen (2026-12-02)**: the running mascot on coral, "Mascot, bolder headline" (`build_feature.py` variant
+  `mascot-bold`), with the final headline.
+- **Text**: captions.json `feature_graphic` - EN "Track your puzzles. Join the community." Nothing else - Google bans "Best", "#1",
   "Top", "New", "Free", "Discount", "Sale", "Million Downloads" on it (research D §4); no rating, no store badge, no
   price. The app name is shown by the store next to it. JPEG or 24-bit PNG without alpha.
 - **Where it shows**: as the cover of a promo video (none planned) and in large-format collections and ads.
@@ -121,6 +115,8 @@ Captions below are English; all locales in captions.json. "Tab" = the native tab
 - **Background**: brand gradient or a soft coral tint; no transparency.
 
 ## App icon brief
+
+**Chosen (2026-12-02): Prism tint** - the exact logo on a pastel coral/cyan/violet tile (`tools/store-assets/icon/build_icons.py --install prism`). The brief below is the round-1 brief, kept for reference.
 
 - **Start from the logo** `public/img/speedpuzzling-logo.svg`: a stopwatch whose body is a jigsaw puzzle piece, navy
   outlines, a coral → purple → cyan gradient fill, speed lines on the left.

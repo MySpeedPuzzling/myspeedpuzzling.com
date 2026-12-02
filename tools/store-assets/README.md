@@ -77,8 +77,8 @@ $PY -B tools/store-assets/screens/compose.py --locales en ja --stores appstore
 
 Output: `out/screens/{appstore,play}/<store-locale>/<frame-id>.png` (fastlane `deliver` / `supply` locale names).
 Frame ids and order come from `captions.json`. Optional `screens/frames.json`:
-`{"01-puzzle-times": {"highlight": [[x, y, w, h]]}}` (capture pixels) draws a soft coral outline, e.g. around the
-player's own row.
+`{"06-leaderboards": {"highlight": [[x, y, w, h]], "mask": [[x, y, w, h]]}}` (capture pixels): `highlight` draws a
+soft coral outline (e.g. around the player's own row), `mask` blurs a region (rows of players without consent).
 
 ### Captures
 
@@ -88,7 +88,23 @@ storyboard's rule) - never local dev: the dev server adds the Symfony debug tool
 `compose.py` refuses a missing file, a non-release build or a local/http base URL, and (backstop) any capture that
 shows the toolbar band (`--no-pixel-guard` if a dark full-width screen trips it). `--placeholder` (lab runs only)
 skips both and stamps PLACEHOLDER on every frame.
-Capture as a signed-in player **without membership**, in each locale, with the native tab bar visible.
+Capture as the consenting hero accounts (storyboard "Real people only with consent"), in each locale, with the native
+tab bar visible. Members-only screens are allowed; `--members-mark` adds a localized "Membership" pill to the frames
+marked `"members_only"` in captions.json.
+
+### Drafts from local real data (`--draft`)
+
+For Jan's review before the release builds exist: a local **prod-mode** server (no Symfony toolbar) on the dev
+database copy, a Release build of the app pointed at it, and
+
+```sh
+$PY -B tools/store-assets/screens/compose.py --draft --captures <lab>/captures --extras <lab>/frames.json \
+    --theme prism --layout framed --members-mark --stores appstore --locales en cs
+```
+
+`--draft` skips the capture.json source guard only (the pixel guard against the debug toolbar stays on), stamps a
+small "DRAFT - local data" mark on every frame and writes to `out/screens-draft/` unless `--out` is given. `mask`
+rectangles in the extras file blur rows of players who have not consented. Never upload a draft.
 
 - **iOS** - iPhone 6.9" simulator (1320 x 2868 screenshots), Release configuration (base URL = production; for
   sandbox pass `MSP_BASE_URL=https:/$()/sandbox.myspeedpuzzling.com` to `xcodebuild`). Clean status bar:

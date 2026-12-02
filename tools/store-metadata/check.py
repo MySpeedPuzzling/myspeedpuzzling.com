@@ -11,8 +11,10 @@ What it checks (docs/features/mobile-apps/research/D-store-marketing.md has the 
   upload. Only Japanese (3 bytes a character) and Czech (diacritics) pay for it; if Apple ever confirms characters,
   switch the unit below to "chars" and give ja more terms.
 - Apple keywords: comma separated, no space after commas, no duplicates, no word repeated from name/subtitle
-- banned terms per store and locale: purchase words (D5), the other platform, ranking claims, features the apps
-  do not have, "rival" (fixed wording, .claude/rules/translations.md)
+- banned terms per store and locale: purchase words, the other platform, ranking claims, features the apps
+  do not have, "rival" (fixed wording, .claude/rules/translations.md). Exceptions per field: membership words in the
+  long description (Apple 2.3.2: say which features need the in-app membership), a "largest" claim in the long
+  description and Apple's promotional text (ALLOW_MEMBERSHIP / ALLOW_LARGEST)
 - URLs are https; every locale has every file
 - Google Play files have no trailing newline (fastlane supply uploads them as read, research D §11)
 - docs/features/mobile-apps/store/captions.json: screenshot headline/subline lengths in every locale
@@ -60,6 +62,7 @@ ANDROID_CHANGELOG_MAX = 500
 
 HEADLINE_SOFT_MAX = 28  # aim
 HEADLINE_HARD_MAX = 34  # CJK headlines are counted in characters too, they are short anyway
+FEATURE_GRAPHIC_MAX = 46  # the feature graphic's one line wraps to two lines at 1024 x 500 (build_feature.py)
 SUBLINE_MAX = 60
 
 # Terms that must not appear in any listing text. Regexes, matched case-insensitively on the NFC text; \b works for
@@ -73,7 +76,7 @@ BANNED_COMMON = {
         W + r"trial", W + r"members?(hip)?" + W, W + r"vip" + W, W + r"unlock", W + r"discount", W + r"voucher",
         W + r"free" + W, W + r"sale" + W,
         r"#\s?1", W + r"no\.?\s?1" + W, W + r"number one", W + r"the best", W + r"best (app|puzzle app|tracker)",
-        W + r"largest", W + r"biggest", W + r"world'?s (largest|biggest|best|first|leading)", W + r"top[- ]rated",
+        W + r"largest", W + r"biggest", W + r"world'?s (biggest|best|first|leading)", W + r"top[- ]rated",
         W + r"leading", W + r"new" + W, W + r"popular" + W,
         W + r"rival", W + r"push notification", W + r"offline", W + r"widget", W + r"apple watch", W + r"ipad",
     ],
@@ -95,6 +98,34 @@ BANNED_COMMON = {
            "最高", "最大", "一番", "ナンバーワン", "no.1", "ライバル", "オフライン", "ウィジェット", "人気", "新着"],
 }
 BANNED_IOS = [W + r"android", W + r"google play", W + r"play store"]
+
+# The apps sell a membership by in-app purchase (V1-PLAN WP10). Apple 2.3.2 wants the description to say which
+# features need it, so the membership words are allowed in the long description (iOS description, Play full
+# description) - never in the name, subtitle, keywords, short description, promo text or captions, and prices,
+# "free", trials and discounts stay banned everywhere. A verifiable "largest" claim (with its number next to it,
+# research D §12, refresh_numbers.py keeps it true) is allowed in the long description and Apple's promotional
+# text only: Play bans superlatives in the title, short description, icon and screenshots.
+ALLOW_MEMBERSHIP = {
+    W + r"subscri", W + r"members?(hip)?" + W, W + r"purchas",
+    W + r"předplat", W + r"člen(stv|ov|ské)",
+    W + r"abo(nnement)?" + W, W + r"mitglied",
+    W + r"suscrip", W + r"miembro", W + r"membresía",
+    W + r"abonnement", W + r"adhési", W + r"adhérent", W + r"membre",
+    "サブスク", "メンバーシップ", "会員", "購入",
+}
+ALLOW_LARGEST = {W + r"largest", W + r"největší", W + r"größte", W + r"la mayor", W + r"el mayor", W + r"más grande",
+                 W + r"plus grand", "最大"}
+LONG_DESCRIPTIONS = {"description.txt", "full_description.txt"}
+CLAIM_FIELDS = LONG_DESCRIPTIONS | {"promotional_text.txt"}
+
+
+def allowed_for(field: str) -> set[str]:
+    allowed: set[str] = set()
+    if field in LONG_DESCRIPTIONS:
+        allowed |= ALLOW_MEMBERSHIP
+    if field in CLAIM_FIELDS:
+        allowed |= ALLOW_LARGEST
+    return allowed
 BANNED_ANDROID = [W + r"iphone", W + r"ios" + W, W + r"ipad", W + r"app store", W + r"apple" + W]
 
 SITE_LOCALE = {
@@ -120,10 +151,12 @@ def read(path: Path) -> str | None:
     return raw.strip()
 
 
-def lint(label: str, text: str, locale: str, platform_banned: list[str]) -> None:
+def lint(label: str, text: str, locale: str, platform_banned: list[str], allowed: set[str] | None = None) -> None:
     lowered = unicodedata.normalize("NFC", text).lower()
     patterns = BANNED_COMMON["en"] + (BANNED_COMMON[locale] if locale != "en" else []) + platform_banned
     for pattern in patterns:
+        if allowed and pattern in allowed:
+            continue
         match = re.search(pattern, lowered)
         if match:
             errors.append(f"{label}: banned term '{match.group(0).strip()}' (pattern {pattern})")
@@ -164,7 +197,7 @@ def check_ios() -> list[tuple]:
                 if any(ord(c) > 127 for c in text):
                     errors.append(f"{label}: non-ASCII URL, percent-encode it")
                 continue
-            lint(label, text, site, BANNED_IOS)
+            lint(label, text, site, BANNED_IOS, allowed_for(field))
             extra = ""
             if field == "keywords.txt":
                 extra = f" ({len(text)} chars)"
@@ -212,7 +245,7 @@ def check_android() -> list[tuple]:
             no_trailing_newline(ANDROID / loc / field)
             label = f"android/{loc}/{field}"
             n = check_field(label, text, limit, unit)
-            lint(label, text, site, BANNED_ANDROID)
+            lint(label, text, site, BANNED_ANDROID, allowed_for(field))
             rows.append(("android", loc, field, n, limit, unit))
         changelog = read(ANDROID / loc / "changelogs/default.txt")
         no_trailing_newline(ANDROID / loc / "changelogs/default.txt")
@@ -233,6 +266,8 @@ def check_captions() -> list[tuple]:
     items = list(data.get("frames", [])) + ([data["feature_graphic"]] if "feature_graphic" in data else [])
     for frame in items:
         fid = frame.get("id", "?")
+        is_feature = frame is data.get("feature_graphic")
+        soft, hard = (FEATURE_GRAPHIC_MAX, FEATURE_GRAPHIC_MAX) if is_feature else (HEADLINE_SOFT_MAX, HEADLINE_HARD_MAX)
         for loc in CAPTION_LOCALES:
             entry = frame.get("captions", {}).get(loc)
             label = f"captions/{fid}/{loc}"
@@ -241,16 +276,16 @@ def check_captions() -> list[tuple]:
                 continue
             headline = entry.get("headline", "")
             n = len(headline)
-            if n > HEADLINE_HARD_MAX:
-                errors.append(f"{label}: headline {n} chars > {HEADLINE_HARD_MAX}")
-            elif n > HEADLINE_SOFT_MAX:
-                warnings.append(f"{label}: headline {n} chars > {HEADLINE_SOFT_MAX} (aim)")
+            if n > hard:
+                errors.append(f"{label}: headline {n} chars > {hard}")
+            elif n > soft:
+                warnings.append(f"{label}: headline {n} chars > {soft} (aim)")
             sub = entry.get("subline", "")
             if len(sub) > SUBLINE_MAX:
                 errors.append(f"{label}: subline {len(sub)} chars > {SUBLINE_MAX}")
             # captions show on both stores: lint against both platform lists
             lint(label, headline + " " + sub, loc, BANNED_IOS + BANNED_ANDROID)
-            rows.append(("captions", loc, fid, n, HEADLINE_SOFT_MAX, "chars"))
+            rows.append(("captions", loc, fid, n, soft, "chars"))
     return rows
 
 

@@ -1,100 +1,108 @@
 {
-  "_about": "Screenshot captions for the App Store and Google Play, in conversion order. Storyboard and designer notes: storyboard.md. Checked by tools/store-metadata/check.py (headline aim <= 28 chars, subline <= 60). Locale codes are the site's; map to store folders: en=en-US, cs=cs/cs-CZ, de=de-DE, es=es-ES, fr=fr-FR, ja=ja/ja-JP.",
+  "_about": "Screenshot captions for the App Store and Google Play, in conversion order (frames 1-3 show in search results). Storyboard and designer notes: storyboard.md. Checked by tools/store-metadata/check.py (headline aim <= 28 chars, subline <= 60). Numbers (solve times, puzzles) are rounded-down floors kept true by tools/store-metadata/refresh_numbers.py - never type them by hand. 'members_only': the frame's hero feature needs a membership; the listing description names it (Apple 2.3.2). Locale codes are the site's; map to store folders: en=en-US (+ en-GB on iOS), cs=cs/cs-CZ, de=de-DE, es=es-ES, fr=fr-FR, ja=ja/ja-JP.",
   "frames": [
     {
-      "id": "01-puzzle-times",
-      "screen": "Puzzle detail, signed-in non-member who solved it",
+      "id": "01-track",
+      "screen": "Own player profile (Profile tab): header with avatar and level, the latest solves with photos",
+      "members_only": false,
       "captions": {
-        "en": {"headline": "Time and track your puzzles", "subline": "Log every solve and see where you rank"},
-        "cs": {"headline": "Měř si časy skládání", "subline": "Zapiš každé složené puzzle a uvidíš, kde stojíš"},
-        "de": {"headline": "Miss deine Puzzlezeiten", "subline": "Trag jedes Puzzle ein und sieh, wo du stehst"},
-        "es": {"headline": "Cronometra tus puzzles", "subline": "Registra cada puzzle y mira en qué puesto quedas"},
-        "fr": {"headline": "Chronométrez vos puzzles", "subline": "Notez chaque puzzle et voyez votre classement"},
-        "ja": {"headline": "パズルのタイムを記録", "subline": "完成したパズルを登録して、順位をチェック"}
+        "en": {"headline": "Track every puzzle you solve", "subline": "Times, photos and your whole puzzling history"},
+        "cs": {"headline": "Zapisuj každé složené puzzle", "subline": "Časy, fotky a celá tvoje puzzle historie"},
+        "de": {"headline": "Erfasse jedes gelegte Puzzle", "subline": "Zeiten, Fotos und deine ganze Puzzle-Geschichte"},
+        "es": {"headline": "Registra todos tus puzzles", "subline": "Tiempos, fotos y todo tu historial de puzzles"},
+        "fr": {"headline": "Suivez tous vos puzzles", "subline": "Temps, photos et tout votre historique"},
+        "ja": {"headline": "解いたパズルをすべて記録", "subline": "タイム、写真、これまでの記録をひとつに"}
       }
     },
     {
-      "id": "02-stopwatch",
-      "screen": "Stopwatch running with a puzzle attached",
+      "id": "02-progress",
+      "screen": "Own profile scrolled to the average-time-by-month chart (members)",
+      "members_only": true,
       "captions": {
-        "en": {"headline": "Built-in puzzle stopwatch", "subline": "Solo, in pairs or as a team"},
+        "en": {"headline": "See how much faster you get", "subline": "Your average time, month by month"},
+        "cs": {"headline": "Sleduj, jak se zrychluješ", "subline": "Tvůj průměrný čas měsíc po měsíci"},
+        "de": {"headline": "Sieh, wie du schneller wirst", "subline": "Deine Durchschnittszeit, Monat für Monat"},
+        "es": {"headline": "Mira cuánto mejoras", "subline": "Tu tiempo medio, mes a mes"},
+        "fr": {"headline": "Voyez vos progrès", "subline": "Votre temps moyen, mois après mois"},
+        "ja": {"headline": "速くなっていく自分が見える", "subline": "平均タイムを月ごとにグラフで"}
+      }
+    },
+    {
+      "id": "03-compare",
+      "screen": "Compare (Community): you and one other puzzler head to head on the puzzles you both solved",
+      "members_only": false,
+      "captions": {
+        "en": {"headline": "Compare with others", "subline": "Your times next to friends and the fastest puzzlers"},
+        "cs": {"headline": "Porovnej se s ostatními", "subline": "Tvoje časy vedle přátel i nejrychlejších puzzlerů"},
+        "de": {"headline": "Vergleiche dich mit anderen", "subline": "Deine Zeiten neben Freunden und den Schnellsten"},
+        "es": {"headline": "Compárate con los demás", "subline": "Tus tiempos junto a amigos y a los más rápidos"},
+        "fr": {"headline": "Comparez-vous aux autres", "subline": "Vos temps face à vos amis et aux plus rapides"},
+        "ja": {"headline": "ほかの人と比べてみよう", "subline": "友だちや速いパズラーとタイムを並べて"}
+      }
+    },
+    {
+      "id": "04-stopwatch",
+      "screen": "Stopwatch running with a puzzle attached (Add tab)",
+      "members_only": false,
+      "captions": {
+        "en": {"headline": "Time your solves in the app", "subline": "Solo, in pairs or as a team"},
         "cs": {"headline": "Stopky přímo v aplikaci", "subline": "Sám, ve dvojici nebo v týmu"},
-        "de": {"headline": "Stoppuhr direkt dabei", "subline": "Allein, zu zweit oder im Team"},
-        "es": {"headline": "Cronómetro integrado", "subline": "En solitario, en pareja o en equipo"},
+        "de": {"headline": "Stoppuhr direkt in der App", "subline": "Allein, zu zweit oder im Team"},
+        "es": {"headline": "Cronómetro en la app", "subline": "En solitario, en pareja o en equipo"},
         "fr": {"headline": "Chronomètre intégré", "subline": "En solo, en duo ou en équipe"},
         "ja": {"headline": "ストップウォッチ内蔵", "subline": "ソロでも、ペアでも、チームでも"}
       }
     },
     {
-      "id": "03-leaderboards",
-      "screen": "Leaderboards, solo 500 pieces",
+      "id": "05-personal-best",
+      "screen": "Result detail: one player's attempts on one puzzle, best time and the attempts chart (members)",
+      "members_only": true,
       "captions": {
-        "en": {"headline": "Climb the leaderboards", "subline": "By piece count, plus the MSP Rating"},
-        "cs": {"headline": "Stoupej v žebříčcích", "subline": "Podle počtu dílků i v MSP ratingu"},
-        "de": {"headline": "Klettere in den Bestenlisten", "subline": "Nach Teilezahl und im MSP-Rating"},
-        "es": {"headline": "Sube en las clasificaciones", "subline": "Por número de piezas y en el MSP rating"},
-        "fr": {"headline": "Grimpez dans les classements", "subline": "Par nombre de pièces et au MSP rating"},
-        "ja": {"headline": "ランキングで上を目指そう", "subline": "ピース数別ランキングとMSPレーティング"}
+        "en": {"headline": "Beat your personal best", "subline": "Every attempt on a puzzle, charted"},
+        "cs": {"headline": "Překonej svůj osobní rekord", "subline": "Každý pokus na stejném puzzle v grafu"},
+        "de": {"headline": "Knack deine Bestzeit", "subline": "Jeder Versuch an einem Puzzle als Grafik"},
+        "es": {"headline": "Supera tu récord personal", "subline": "Cada intento en un puzzle, en un gráfico"},
+        "fr": {"headline": "Battez votre record", "subline": "Chaque essai sur un puzzle, en graphique"},
+        "ja": {"headline": "自己ベストを更新しよう", "subline": "同じパズルへの挑戦をすべてグラフに"}
       }
     },
     {
-      "id": "04-puzzle-database",
-      "screen": "Puzzles tab: the puzzle database list",
+      "id": "06-leaderboards",
+      "screen": "Puzzle detail: the solo times table of a popular puzzle (the rows of consenting players only)",
+      "members_only": false,
       "captions": {
-        "en": {"headline": "45,000+ puzzles, real times", "subline": "See how long a puzzle takes before you start"},
-        "cs": {"headline": "Přes 45 000 puzzlí", "subline": "Zjisti, jak dlouho se skládají, než začneš"},
-        "de": {"headline": "45.000+ Puzzles mit Zeiten", "subline": "Sieh vorher, wie lange ein Puzzle dauert"},
-        "es": {"headline": "Más de 45.000 puzzles", "subline": "Descubre cuánto se tarda antes de empezar"},
-        "fr": {"headline": "Plus de 45 000 puzzles", "subline": "Sachez combien de temps il faut avant de commencer"},
-        "ja": {"headline": "45,000種類以上のパズル", "subline": "始める前に、完成までの目安がわかる"}
+        "en": {"headline": "Leaderboards on every puzzle", "subline": "See the fastest times and where yours lands"},
+        "cs": {"headline": "Žebříček u každého puzzle", "subline": "Nejrychlejší časy a kde je ten tvůj"},
+        "de": {"headline": "Bestenliste für jedes Puzzle", "subline": "Die schnellsten Zeiten und wo deine landet"},
+        "es": {"headline": "Clasificación de cada puzzle", "subline": "Los tiempos más rápidos y dónde queda el tuyo"},
+        "fr": {"headline": "Un classement par puzzle", "subline": "Les temps les plus rapides et où se place le vôtre"},
+        "ja": {"headline": "パズルごとのランキング", "subline": "最速タイムと、あなたの順位がわかる"}
       }
     },
     {
-      "id": "05-events",
-      "screen": "Events page (agenda)",
+      "id": "07-solve-times",
+      "screen": "Puzzles tab: the puzzle database list with pictures, piece counts and community times",
+      "members_only": false,
       "captions": {
-        "en": {"headline": "Find puzzle competitions", "subline": "Events calendar, results and puzzle partners"},
-        "cs": {"headline": "Najdi puzzle soutěže", "subline": "Kalendář akcí, výsledky a parťáci na skládání"},
-        "de": {"headline": "Finde Puzzle-Wettbewerbe", "subline": "Eventkalender, Ergebnisse und Puzzlepartner"},
-        "es": {"headline": "Encuentra competiciones", "subline": "Calendario de eventos, resultados y compañeros"},
-        "fr": {"headline": "Trouvez des compétitions", "subline": "Calendrier, résultats et partenaires de puzzle"},
-        "ja": {"headline": "パズル大会を探そう", "subline": "イベントカレンダー、結果、パートナー探し"}
+        "en": {"headline": "590,000+ solve times", "subline": "Know how long a puzzle takes before you start"},
+        "cs": {"headline": "Přes 590 000 časů skládání", "subline": "Zjisti, jak dlouho puzzle trvá, než začneš"},
+        "de": {"headline": "590.000+ Puzzlezeiten", "subline": "Sieh vorher, wie lange ein Puzzle dauert"},
+        "es": {"headline": "Más de 590.000 tiempos", "subline": "Descubre cuánto se tarda antes de empezar"},
+        "fr": {"headline": "Plus de 590 000 temps", "subline": "Sachez combien de temps il faut avant de commencer"},
+        "ja": {"headline": "590,000件以上の完成タイム", "subline": "始める前に、完成までの目安がわかる"}
       }
     },
     {
-      "id": "06-profile",
-      "screen": "Own player profile (Profile tab)",
+      "id": "08-community",
+      "screen": "Events page (agenda): upcoming competitions and meet-ups",
+      "members_only": false,
       "captions": {
-        "en": {"headline": "All your solves in one place", "subline": "Your profile, XP levels and puzzle collection"},
-        "cs": {"headline": "Tvůj puzzle profil", "subline": "Časy, XP úrovně a tvoje sbírka puzzlí"},
-        "de": {"headline": "Dein Puzzle-Profil", "subline": "Zeiten, XP-Level und deine Puzzlesammlung"},
-        "es": {"headline": "Tu perfil de puzzlero", "subline": "Tiempos, niveles de XP y tu colección"},
-        "fr": {"headline": "Votre profil de puzzleur", "subline": "Temps, niveaux XP et votre collection"},
-        "ja": {"headline": "あなたのパズル記録", "subline": "タイム、XPレベル、コレクションをひとまとめに"}
-      }
-    },
-    {
-      "id": "07-community",
-      "screen": "Community tab: Players page",
-      "captions": {
-        "en": {"headline": "Meet fellow puzzlers", "subline": "Follow friends and their latest solves"},
-        "cs": {"headline": "Poznej další puzzlery", "subline": "Sleduj přátele a jejich nejnovější časy"},
-        "de": {"headline": "Triff andere Puzzler", "subline": "Folge Freunden und sieh ihre neuesten Zeiten"},
-        "es": {"headline": "Conoce a otros puzzleros", "subline": "Sigue a tus amigos y sus últimos tiempos"},
-        "fr": {"headline": "Suivez d'autres puzzleurs", "subline": "Vos amis et leurs derniers temps en un coup d'œil"},
-        "ja": {"headline": "パズル仲間とつながろう", "subline": "友だちをフォローして最新タイムをチェック"}
-      }
-    },
-    {
-      "id": "08-marketplace",
-      "screen": "Marketplace list",
-      "captions": {
-        "en": {"headline": "Find your next puzzle", "subline": "Browse the marketplace and message sellers"},
-        "cs": {"headline": "Najdi další puzzle", "subline": "Procházej tržiště a napiš prodejcům"},
-        "de": {"headline": "Finde dein nächstes Puzzle", "subline": "Stöbere im Marktplatz und schreib Verkäufern"},
-        "es": {"headline": "Encuentra tu próximo puzzle", "subline": "Explora el mercado y escribe a los vendedores"},
-        "fr": {"headline": "Votre prochain puzzle", "subline": "Parcourez la place de marché, écrivez aux vendeurs"},
-        "ja": {"headline": "次のパズルを見つけよう", "subline": "マーケットを見て、出品者にメッセージ"}
+        "en": {"headline": "Join the puzzling community", "subline": "Events, results and puzzle partners"},
+        "cs": {"headline": "Přidej se ke komunitě", "subline": "Akce, výsledky a parťáci na skládání"},
+        "de": {"headline": "Werde Teil der Community", "subline": "Events, Ergebnisse und Puzzlepartner"},
+        "es": {"headline": "Únete a la comunidad", "subline": "Eventos, resultados y compañeros de puzzle"},
+        "fr": {"headline": "Rejoignez la communauté", "subline": "Événements, résultats et partenaires de puzzle"},
+        "ja": {"headline": "パズル仲間とつながろう", "subline": "イベント、大会結果、パートナー探し"}
       }
     }
   ],
@@ -102,12 +110,12 @@
     "id": "play-feature-graphic",
     "screen": "1024x500, no screenshot required",
     "captions": {
-      "en": {"headline": "Time it. Log it. Rank it.", "subline": ""},
-      "cs": {"headline": "Měř časy a porovnej se", "subline": ""},
-      "de": {"headline": "Puzzeln auf Zeit", "subline": ""},
-      "es": {"headline": "Cronometra y compárate", "subline": ""},
-      "fr": {"headline": "Chronométrez et comparez", "subline": ""},
-      "ja": {"headline": "計って、記録して、比べよう", "subline": ""}
+      "en": {"headline": "Track your puzzles. Join the community.", "subline": ""},
+      "cs": {"headline": "Zapisuj puzzle. Přidej se ke komunitě.", "subline": ""},
+      "de": {"headline": "Puzzles erfassen. Community finden.", "subline": ""},
+      "es": {"headline": "Registra tus puzzles. Únete a la comunidad.", "subline": ""},
+      "fr": {"headline": "Suivez vos puzzles. Rejoignez la communauté.", "subline": ""},
+      "ja": {"headline": "パズルを記録して、仲間とつながろう", "subline": ""}
     }
   }
 }

@@ -66,7 +66,11 @@ Use the official badges ("Download on the App Store", "Get it on Google Play"), 
 
 ## Posts (English drafts; other locales after Jan's OK)
 
-Plain, friendly, no hype words, no "free", no "best", no ranking claims about the app, nothing about membership.
+Tone (Jan, 2026-12-02): **track and community first**, then self-improvement (see your progress, beat your personal
+best, compare with others). Rankings and racing never lead - most puzzlers are not fast and should feel the app is
+for them. Plain and friendly; no "free", no "best", no ranking claims about the app, no prices. Numbers are the
+rounded floors from `tools/store-metadata/numbers.json` (refreshed by `refresh_numbers.py`). The membership is sold
+in the apps, but the posts do not advertise it.
 
 ### Tester call - Facebook groups / Discord (before B)
 
@@ -74,51 +78,54 @@ Plain, friendly, no hype words, no "free", no "best", no ranking claims about th
 >
 > We are bringing MySpeedPuzzling to Google Play and need about 20 Android users to test the app for 14 days before it
 > can go public. You need an Android phone and a Google account. You join a Google Group, install the test version
-> from Google Play and use it the way you use the site: add your times, browse puzzles, look at events. Tell us what
+> from Google Play and use it the way you use the site: track your puzzles, browse, look at events. Tell us what
 > breaks. Interested? Join here: <Google Group link>. Thank you - every tester counts, Google requires 12 who stay for
 > the full 14 days.
 
 ### Launch - Instagram (feed post + Story)
 
-> MySpeedPuzzling is now in the App Store and on Google Play.
+> Track your puzzles. Join the community. MySpeedPuzzling is now in the App Store and on Google Play.
 >
-> Time your solves, keep every puzzle you have done in one place, check how long a puzzle really takes before you
-> open the box, and see where you stand on the leaderboards - now with a proper app on your phone.
+> Log every puzzle you solve, time it with the built-in stopwatch, and watch yourself get faster - your times, photos
+> and progress in one place. Curious how you compare? Line up your times with friends, or with the fastest puzzlers in
+> the world, on the same puzzles.
 >
 > Already have an account? Just sign in, everything is there.
 >
 > Link in bio. Tell us what you think - an honest review in the store helps other puzzlers find us.
 
-Story: frame 1 screenshot + "Now on your phone" + link sticker to the Puzzle Tracker App page (one link that works for
-both platforms).
+Story: frame 1 screenshot + "Track your puzzles. Join the community." + link sticker to the Puzzle Tracker App page
+(one link that works for both platforms).
 
 ### Launch - Facebook groups (only where the group allows it; ask the admins first)
 
-> Hi all - Jan from MySpeedPuzzling here. MySpeedPuzzling now has apps for iPhone and Android. Same
-> account, same times, same leaderboards, just easier to use at the puzzle table: a big stopwatch, adding a time in a few
-> taps, and every puzzle's community times in your pocket. Links: <App Store> · <Google Play>. Happy to answer questions
-> here, and very grateful for honest feedback.
+> Hi all - Jan from MySpeedPuzzling here. MySpeedPuzzling now has apps for iPhone and Android. It is the same account
+> and the same times, made for the puzzle table: track every puzzle you finish in a few taps, keep the stopwatch one
+> tap away, see your progress over time, and check how long a puzzle really takes before you open the box. Links:
+> <App Store> · <Google Play>. Happy to answer questions here, and very grateful for honest feedback.
 
 ### Launch - Reddit (r/Jigsawpuzzles and similar; read each subreddit's self-promotion rule first, post as the maker)
 
-> **I built a speed puzzling tracker and it now has apps - feedback welcome**
+> **I built a jigsaw puzzle tracker and it now has apps - feedback welcome**
 >
-> Hi! Simona and I run MySpeedPuzzling, a site where puzzlers log how long their jigsaws took - solo, in pairs or as a
-> team - and compare times on the same puzzles. It has grown to 12,000+ puzzlers and 45,000+ puzzles with real solve
-> times, so you can see how long a puzzle takes before you start it. Today it is in the App Store and on Google Play.
-> I am a single developer, so honest feedback (what is confusing, what is missing) is exactly what I am after.
+> Hi! Simona and I run MySpeedPuzzling, a site where puzzlers track the jigsaws they finish - how long they took,
+> solo, in pairs or as a team - and watch themselves get faster over time. You don't have to be fast: most of our
+> puzzlers just like seeing their own progress, and comparing notes with others on the same puzzles. It has grown to
+> 12,000+ puzzlers and 590,000+ recorded solve times on 45,000+ puzzles, so you can see how long a puzzle takes
+> before you start it. Today it is in the App Store and on Google Play. I am a single developer, so honest feedback
+> (what is confusing, what is missing) is exactly what I am after.
 
 ### Launch - Discord (speed puzzling servers)
 
-> MySpeedPuzzling apps are live (iPhone + Android). Same account as the website. If you time your solves at
-> home, the stopwatch is now one tap away. Bugs and ideas → reply here or Send feedback
-> in the app.
+> MySpeedPuzzling apps are live (iPhone + Android). Same account as the website: track your solves, the stopwatch is
+> one tap away, and your progress charts and comparisons come along. Bugs and ideas → reply here or Send feedback in
+> the app.
 
 ### Newsletter item (feature news - the newsletter promises "no marketing, no promotions")
 
 > **MySpeedPuzzling on your phone.** The app is now in the App Store and on Google Play. It is the same
-> MySpeedPuzzling - your account, times, collection and leaderboards - with a tab bar at the bottom, a stopwatch that
-> is always one tap away, and adding a time right at the puzzle table. Sign in with the account you already have.
+> MySpeedPuzzling - your account, times, progress and the community - with a tab bar at the bottom, a stopwatch that
+> is always one tap away, and tracking a puzzle right at the puzzle table. Sign in with the account you already have.
 > If something does not work the way you expect, reply to this e-mail - it reaches us.
 
 ## Ratings and reviews

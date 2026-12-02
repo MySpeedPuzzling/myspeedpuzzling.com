@@ -1,1 +1,1 @@
-Speed puzzling tracker & timer: jigsaw solve times, rankings, events, collection
+Speed puzzling tracker & timer: log jigsaw times, see progress, compare, events

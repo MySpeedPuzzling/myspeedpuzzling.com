@@ -1,10 +1,16 @@
-MySpeedPuzzling est l'app du puzzle chrono, le speed puzzling. Chronométrez vos puzzles, gardez tous ceux que vous avez terminés au même endroit et comparez-vous à plus de 12 000 puzzleurs du monde entier.
+MySpeedPuzzling est le carnet de puzzles de tous ceux qui chronomètrent leurs puzzles. Suivez chaque puzzle terminé, voyez vos progrès, battez votre record personnel et comparez-vous à plus de 12 000 puzzleurs du monde entier. Avec plus de 590 000 temps enregistrés sur plus de 45 000 puzzles, c'est la plus grande base de données publique de temps de puzzle au monde.
 
-Chronométrez et notez chaque puzzle
+Suivez et chronométrez chaque puzzle
 • Chronomètre intégré, ou ajoutez un temps mesuré vous-même
 • En solo, en duo ou en équipe
 • Ajoutez une photo du puzzle terminé
 • Marquez vos premiers essais et voyez vos progrès
+
+Voyez vos progrès
+• Votre temps moyen par mois et par nombre de pièces, en graphiques
+• Tous vos essais sur un puzzle dans un seul graphique, pour voir chaque record personnel
+• Comparez vos temps avec un ami ou avec les plus rapides, sur les puzzles que vous avez faits tous les deux
+• L'historique de votre MSP rating, jour après jour
 
 Des classements pour chaque puzzle
 • Le temps le plus rapide et le temps médian de chaque puzzle, et la place de votre temps
@@ -13,7 +19,7 @@ Des classements pour chaque puzzle
 • Gagnez de l'XP et montez de niveau en faisant des puzzles
 
 Une base de données de puzzles avec de vrais temps
-• Plus de 45 000 puzzles de près de 2 000 marques
+• Plus de 45 000 puzzles de plus de 1 900 marques
 • Les vrais temps de la communauté sur chaque puzzle, pour savoir combien de temps il demande avant d'ouvrir la boîte
 • Recherche par nom, marque, nombre de pièces ou code-barres
 • Un puzzle manque ? Ajoutez-le pour tout le monde
@@ -29,6 +35,9 @@ Vos puzzles et votre communauté
 • Suivez d'autres puzzleurs et voyez leurs derniers temps
 • Parcourez la place de marché des puzzles d'occasion et d'échange et écrivez aux vendeurs
 • Demandez à vos amis de vous prêter un puzzle de votre liste de souhaits
+
+Adhésion
+Le suivi des temps, le chronomètre, les classements, la base de puzzles et les événements fonctionnent sans adhésion. L'adhésion MySpeedPuzzling, disponible dans l'app, ajoute : des statistiques détaillées et des graphiques de progression, les graphiques de vos essais et du classement de chaque puzzle, la comparaison jusqu'à 10 personnes avec graphiques, la difficulté et les temps prévus, les succès, vos propres collections, et la possibilité de proposer vos puzzles à la vente, à l'échange ou au prêt. Certaines captures d'écran montrent ces fonctions.
 
 Déjà sur myspeedpuzzling.com ? Connectez-vous avec votre compte et tout est là. Vous pouvez aussi explorer sans compte.
 

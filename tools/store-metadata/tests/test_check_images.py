@@ -1,0 +1,58 @@
+"""Tests for check.py's store image checks: python3 -m unittest discover -s tools/store-metadata/tests."""
+
+from __future__ import annotations
+
+import shutil
+import struct
+import sys
+import tempfile
+import unittest
+import zlib
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent))
+import check  # noqa: E402
+
+
+def png(path: Path, width: int, height: int, alpha: bool) -> Path:
+    def chunk(kind: bytes, body: bytes) -> bytes:
+        return struct.pack(">I", len(body)) + kind + body + struct.pack(">I", zlib.crc32(kind + body))
+    color_type, channels = (6, 4) if alpha else (2, 3)
+    raw = b"".join(b"\x00" + b"\x80" * (width * channels) for _ in range(height))
+    path.write_bytes(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, color_type, 0, 0, 0))
+                     + chunk(b"IDAT", zlib.compress(raw)) + chunk(b"IEND", b""))
+    return path
+
+
+class Images(unittest.TestCase):
+    def setUp(self) -> None:
+        self.tmp = Path(tempfile.mkdtemp())
+        check.errors.clear()
+        check.warnings.clear()
+
+    def tearDown(self) -> None:
+        shutil.rmtree(self.tmp)
+        check.errors.clear()
+        check.warnings.clear()
+
+    def test_reads_png_size_and_alpha(self) -> None:
+        self.assertEqual((40, 20, False), check.image_info(png(self.tmp / "a.png", 40, 20, alpha=False)))
+        self.assertEqual((40, 20, True), check.image_info(png(self.tmp / "b.png", 40, 20, alpha=True)))
+
+    def test_apple_screenshot_with_alpha_or_wrong_size_fails(self) -> None:
+        check.check_image("ok", png(self.tmp / "ok.png", 1320, 2868, False), check.APPLE_SCREENSHOT_SIZES, False)
+        self.assertEqual([], check.errors)
+        check.check_image("alpha", png(self.tmp / "al.png", 1320, 2868, True), check.APPLE_SCREENSHOT_SIZES, False)
+        check.check_image("size", png(self.tmp / "sz.png", 1080, 1920, False), check.APPLE_SCREENSHOT_SIZES, False)
+        self.assertEqual(2, len(check.errors), check.errors)
+
+    def test_play_screenshot_ratio_limit(self) -> None:
+        check.check_image("ok", png(self.tmp / "ok.png", 1080, 1920, False), None, False)
+        self.assertEqual([], check.errors)
+        check.check_image("tall", png(self.tmp / "tall.png", 1080, 2600, False), None, False)
+        self.assertEqual(1, len(check.errors), check.errors)
+
+
+if __name__ == "__main__":
+    unittest.main()

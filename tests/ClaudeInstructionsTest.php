@@ -24,7 +24,7 @@ final class ClaudeInstructionsTest extends TestCase
     private const string PROJECT_DIR = __DIR__ . '/..';
 
     /** Where rule globs point; the rest of the tree (vendor, node_modules, tools' model caches, builds) is never scanned. */
-    private const array SCANNED_DIRECTORIES = ['src', 'templates', 'assets', 'docs', 'tests', 'translations', 'migrations', 'config', 'public/barcode-scanner', '.docker', '.github', '.claude/skills', 'bin', 'tools/online-cv'];
+    private const array SCANNED_DIRECTORIES = ['src', 'templates', 'assets', 'docs', 'tests', 'translations', 'migrations', 'config', 'public/barcode-scanner', '.docker', '.github', '.claude/skills', 'bin', 'tools/online-cv', 'tools/store-metadata', 'ios/fastlane', 'android/fastlane'];
 
     /** @var list<string>|null */
     private static null|array $projectFiles = null;

@@ -3,16 +3,26 @@ name: Android
 permissions:
     contents: read
 
+# Only changes that reach the build: store texts (fastlane/metadata) and notes (*.md) are not build inputs. No branch
+# protection requires this check (docs/ci-pipeline.md "Mobile apps")
 on:
     pull_request:
         paths:
             - 'android/**'
+            - '!android/**/*.md'
+            # store listing texts and artwork (metadata, screenshots): store-listings.yml checks them, the app
+            # build does not read them
+            - '!android/fastlane/**'
             - '.github/workflows/android.yml'
     push:
         branches:
             - main
         paths:
             - 'android/**'
+            - '!android/**/*.md'
+            # store listing texts and artwork (metadata, screenshots): store-listings.yml checks them, the app
+            # build does not read them
+            - '!android/fastlane/**'
             - '.github/workflows/android.yml'
     # Signed build to a Play testing track (docs/features/mobile-apps/releasing.md).
     # Inert until the Play app exists and the secrets are set.
@@ -29,6 +39,12 @@ on:
                 options: [draft, completed]
                 default: draft
 
+# A newer push to the same branch or PR cancels the build in flight. A Play release run (workflow_dispatch) has a
+# group of its own: it is never cancelled and never cancels anything.
+concurrency:
+    group: ${{ github.workflow }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}
+    cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
+
 defaults:
     run:
         working-directory: android
@@ -37,20 +53,40 @@ jobs:
     build:
         name: build + unit tests + lint
         runs-on: ubuntu-latest
+        # ~1-2 min with a warm cache; a hung Gradle fails the job instead of holding a runner for 6 hours
+        timeout-minutes: 20
         steps:
             -   uses: actions/checkout@v7
             -   uses: actions/setup-java@v6
                 with:
                     distribution: temurin
                     java-version: '21'
-            -   uses: gradle/actions/setup-gradle@v6
+            # Caches the Gradle User Home (dependencies, wrapper, build cache) and checks the wrapper jar's checksum
+            # (validate-wrappers, on by default). Saved by main runs, read by PR runs - so a PR build downloads nothing
+            # from Maven Central once main has built. Not setup-java's `cache: gradle` as well: that would cache the
+            # same files a second time. Pinned to a commit like the Play action (it also runs in the release job, next to
+            # the upload key).
+            -   uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
             -   run: ./gradlew --no-daemon assembleDebug testDebugUnitTest lintDebug
+            # Build sanity check of the R8 release (minify + resource shrinking): R8 config and unresolved references fail
+            # here. A missing keep rule for reflection still builds green - those gaps only show on a device. Unsigned, no
+            # secrets (and no google-services.json) on pull requests
+            -   run: ./gradlew --no-daemon bundleRelease assembleRelease
+            # Play reads the R8 mapping from the bundle's metadata (readable crash traces). Native symbol tables are
+            # listed too: none today - the only native library (androidx.datastore) ships stripped (android-quality.md)
+            -   name: Bundle carries the R8 mapping
+                run: |
+                    unzip -l app/build/outputs/bundle/release/app-release.aab > "$RUNNER_TEMP/aab.txt"
+                    grep 'BUNDLE-METADATA/com.android.tools.build.obfuscation/' "$RUNNER_TEMP/aab.txt" \
+                        || { echo "::error::app-release.aab carries no R8 mapping"; exit 1; }
+                    grep 'BUNDLE-METADATA/com.android.tools.build.debugsymbols/' "$RUNNER_TEMP/aab.txt" || echo "no native symbol tables"
             -   if: always()
                 uses: actions/upload-artifact@v7
                 with:
                     name: android-debug
                     path: |
                         android/app/build/outputs/apk/debug/*.apk
+                        android/app/build/outputs/mapping/release/mapping.txt
                         android/app/build/reports/
                     retention-days: 7
 
@@ -59,6 +95,7 @@ jobs:
         if: github.event_name == 'workflow_dispatch'
         needs: build
         runs-on: ubuntu-latest
+        timeout-minutes: 30
         environment: play
         steps:
             -   uses: actions/checkout@v7
@@ -66,7 +103,7 @@ jobs:
                 with:
                     distribution: temurin
                     java-version: '21'
-            -   uses: gradle/actions/setup-gradle@v6
+            -   uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
             # Secrets reach the scripts only through env: (never pasted into the script text)
             -   name: Upload key
                 env:
@@ -93,10 +130,14 @@ jobs:
                     # versionCode must grow with every upload: the run number does
                     RUN_NUMBER: ${{ github.run_number }}
                 run: ./gradlew --no-daemon bundleRelease -Pmsp.versionCode=$((1000 + RUN_NUMBER))
+            # The mapping retraces Play's crash and ANR stack traces (R8 renames classes); keep it next to the bundle -
+            # the bundle also carries it in BUNDLE-METADATA, and the upload below sends it explicitly for this versionCode
             -   uses: actions/upload-artifact@v7
                 with:
                     name: android-release-bundle
-                    path: android/app/build/outputs/bundle/release/app-release.aab
+                    path: |
+                        android/app/build/outputs/bundle/release/app-release.aab
+                        android/app/build/outputs/mapping/release/mapping.txt
                     retention-days: 30
             # Pinned to a commit (v1.1.5, the commit tag v1 pointed to on 2026-12-02): this action receives the Play
             # service account key, which can publish the app - a moved tag must not change what runs with it
@@ -105,6 +146,7 @@ jobs:
                     serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
                     packageName: com.myspeedpuzzling.app
                     releaseFiles: android/app/build/outputs/bundle/release/app-release.aab
+                    mappingFile: android/app/build/outputs/mapping/release/mapping.txt
                     track: ${{ inputs.track }}
                     status: ${{ inputs.status }}
             -   if: always()

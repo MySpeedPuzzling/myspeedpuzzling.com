@@ -698,6 +698,30 @@ simulator/emulator item of the other streams. Root causes and what was walked: [
   menu sheet (the page pushes on the tab, the camera prompt shows); not checked on the old `/more` page; (c) landscape
   keyboard over the sign-in sheet's field and (d) the large widget's 11th Glance child - not done here
 
+## Stream: android-quality (2026-12-02, branch `android-quality`)
+
+Play Console's two warnings on 1.0.0 (2): `android-quality.md` is the record.
+
+- [x] "DEX code optimisation - obfuscation 1 %": R8 was off. Now `isMinifyEnabled` + `isShrinkResources` with
+  `proguard-rules.pro`; 56.7 % of the classes are renamed (Hotwire core's blanket `com.google.**` keep holds the rest).
+  APK 26.8 → 10.3 MB, bundle 11.0 → 9.5 MB. The mapping is in the bundle, explicit in the Play upload (`mappingFile`) and
+  in the CI artifacts. The pull-request job builds the R8 release
+- [x] Native debug symbols: the only `.so` (androidx.datastore) ships stripped, so there is nothing to extract and Play's note stays
+  (`debugSymbolLevel` set for future libraries)
+- [x] Edge-to-edge warning: every deprecated call is in androidx.activity (`enableEdgeToEdge()` itself, on Android < 15),
+  androidx.core and Material. There are none in our code, theme or Hotwire. Library bumps (Material 1.14, activity 1.13)
+  do not remove them. It cannot be cleared from our side; it is a warning only
+- [x] Real inset bug fixed: in landscape the 3-button nav bar and the camera cutout covered the top bar's buttons and the
+  page sides (`SideInsets.kt`, one line in `MainActivity`)
+- [x] Emulator walk (API 36, R8 release vs production, guest): see android-quality.md "Verified"
+- [ ] Real phone: install the first R8 build from the internal track. Check sign-in (e-mail code + social), a purchase,
+  the push card and a push, and App Links. Then confirm Play's obfuscation figure on that upload
+- [ ] Found, not fixed here (all also without R8):
+  - the search quick action on a warm start with a pushed Puzzles page → blank page (`mobile-polish`)
+  - the Scanning sheet stays blank on the emulator
+  - in landscape the keyboard covers the sign-in sheet's field
+  - the widget's large layout has 11 children in one Glance `Column` (widget)
+
 ## Later phases
 
 See README.md phases 2-7.

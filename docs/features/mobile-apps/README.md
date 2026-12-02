@@ -3,6 +3,8 @@
 Goal: MySpeedPuzzling in the App Store and Google Play with the least possible overhead for a single developer.
 One codebase (the website), thin native shells, new web features reach the apps without a store release.
 Started 2026-12-01. Progress and open items: [STATUS.md](STATUS.md). Research: [research/](research/).
+Releasing: [releasing.md](releasing.md). Store listings (numbers, texts, screenshots, upload):
+[store/updating-listings.md](store/updating-listings.md).
 
 ## Decisions (2026-12-01)
 

@@ -3,16 +3,26 @@ name: iOS
 permissions:
     contents: read
 
+# Only changes that reach the build: store texts (fastlane/metadata) and notes (*.md) are not build inputs, so they do
+# not take one of the few macOS runners. No branch protection requires this check (docs/ci-pipeline.md "Mobile apps")
 on:
     pull_request:
         paths:
             - 'ios/**'
+            - '!ios/**/*.md'
+            # store listing texts and artwork (metadata, screenshots): store-listings.yml checks them, the app
+            # build does not read them
+            - '!ios/fastlane/**'
             - '.github/workflows/ios.yml'
     push:
         branches:
             - main
         paths:
             - 'ios/**'
+            - '!ios/**/*.md'
+            # store listing texts and artwork (metadata, screenshots): store-listings.yml checks them, the app
+            # build does not read them
+            - '!ios/fastlane/**'
             - '.github/workflows/ios.yml'
     # Signed build uploaded to TestFlight (docs/features/mobile-apps/releasing.md)
     workflow_dispatch:
@@ -23,6 +33,18 @@ on:
                 options: [production, sandbox]
                 default: production
 
+# A newer push to the same branch or PR cancels the build in flight - macOS runners are few (5 at once on the free
+# plan) and a superseded build only holds one. A TestFlight run (workflow_dispatch) has a group of its own: it is never
+# cancelled and never cancels anything.
+concurrency:
+    group: ${{ github.workflow }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}
+    cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
+
+env:
+    # Pinned, with the sha256 of its release asset (GitHub releases API `digest`); was `brew install xcodegen`
+    XCODEGEN_VERSION: '2.48.0'
+    XCODEGEN_SHA256: '620c9f0dc10849f94728ab5df52d225ebab8187439dd6fee1925e59e80dff892'
+
 defaults:
     run:
         working-directory: ios
@@ -31,6 +53,9 @@ jobs:
     build:
         name: build + UI smoke test (simulator)
         runs-on: macos-26
+        # A green run takes ~5 min on the runner (queue time does not count): a stuck simulator fails the job instead
+        # of holding a macOS runner for the default 6 hours
+        timeout-minutes: 30
         steps:
             -   uses: actions/checkout@v7
             # The newest installed Xcode, preferably 27+: App Store Connect wants the iOS 27 SDK (ITMS-90725, mandatory
@@ -47,30 +72,95 @@ jobs:
                     fi
                     sudo xcode-select -s "$xcode/Contents/Developer"
                     xcodebuild -version
-            -   name: Xcode project from project.yml
-                run: brew install xcodegen && xcodegen generate
             -   name: Pick a simulator
                 id: sim
+                timeout-minutes: 5
                 run: |
                     udid=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print(next(x['udid'] for k,v in sorted(d.items(), reverse=True) if 'iOS' in k for x in v if x['name'].startswith('iPhone')))")
                     echo "udid=$udid" >> "$GITHUB_OUTPUT"
+            -   name: XcodeGen (cached)
+                id: xcodegen-cache
+                uses: actions/cache@v6
+                with:
+                    path: ~/.xcodegen/${{ env.XCODEGEN_VERSION }}
+                    key: xcodegen-${{ runner.os }}-${{ env.XCODEGEN_VERSION }}-${{ env.XCODEGEN_SHA256 }}
+            -   name: XcodeGen (download)
+                if: steps.xcodegen-cache.outputs.cache-hit != 'true'
+                run: |
+                    curl -fsSL --retry 3 -o "$RUNNER_TEMP/xcodegen.zip" \
+                        "https://github.com/yonaskolb/XcodeGen/releases/download/$XCODEGEN_VERSION/xcodegen.zip"
+                    echo "$XCODEGEN_SHA256  $RUNNER_TEMP/xcodegen.zip" | shasum -a 256 -c -
+                    mkdir -p "$HOME/.xcodegen/$XCODEGEN_VERSION"
+                    # The whole tree: bin/xcodegen reads its SettingPresets from share/ next to it
+                    unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$HOME/.xcodegen/$XCODEGEN_VERSION"
+            -   name: Xcode project from project.yml
+                run: |
+                    xcodegen="$HOME/.xcodegen/$XCODEGEN_VERSION/xcodegen/bin/xcodegen"
+                    "$xcodegen" --version
+                    "$xcodegen" generate
+            # Swift packages (Hotwire Native, pinned exactly in project.yml): the clones are kept between runs, so
+            # resolving does not fetch them again. No Package.resolved is in git (the .xcodeproj is generated), so the
+            # key is project.yml. DerivedData is not cached: a fresh checkout's file times make Xcode rebuild anyway, and
+            # the whole build is ~50 s (docs/ci-pipeline.md "Mobile apps").
+            -   name: Swift packages (cached)
+                uses: actions/cache@v6
+                with:
+                    path: ios/build/SourcePackages
+                    key: spm-${{ runner.os }}-${{ hashFiles('ios/project.yml') }}
+                    restore-keys: spm-${{ runner.os }}-
             # pipefail: a failing build must fail the job (the 2025 prototype's CI passed on broken builds).
-            # StoreKitBillingTests (SKTestSession) are skipped here: on the hosted runner (no Xcode 27 yet) StoreKit's local
-            # test service loads no products (2026-12-02); they pass locally with Xcode 27 (store-billing-bridge.md)
-            -   name: Build and test
+            # Built once here and never retried: a build error is real.
+            -   name: Build for testing
+                timeout-minutes: 15
                 run: |
                     set -o pipefail
-                    xcodebuild -version
                     xcodebuild -project MySpeedPuzzling.xcodeproj -scheme MySpeedPuzzling \
                         -destination "id=${{ steps.sim.outputs.udid }}" -derivedDataPath build/dd \
-                        -resultBundlePath build/Tests.xcresult \
-                        -skip-testing:MySpeedPuzzlingTests/StoreKitBillingTests \
-                        CODE_SIGNING_ALLOWED=NO test
+                        -clonedSourcePackagesDirPath build/SourcePackages \
+                        CODE_SIGNING_ALLOWED=NO build-for-testing
+            # Booted explicitly and waited for before the tests, so `xcodebuild test` never races a half-booted simulator
+            # (the launch timeouts of 2026-12-02). Not in parallel with the build: tried on #528, the boot starved the
+            # runner's CPU - XcodeGen 1 s -> 33 s, build ~50 s -> 6.5 min.
+            -   name: Boot the simulator
+                timeout-minutes: 10
+                run: |
+                    xcrun simctl boot "${{ steps.sim.outputs.udid }}"
+                    xcrun simctl bootstatus "${{ steps.sim.outputs.udid }}" -b
+            # Unit tests + the UI smoke test on the booted simulator, from the build above. A second attempt only when the
+            # first fails - the simulator sometimes times out launching the app on a busy runner; a real failure fails
+            # twice. Each attempt is capped at 8 min (perl alarm: macOS has no `timeout`), so a hung attempt still leaves
+            # time for the second.
+            # StoreKitBillingTests (SKTestSession) are skipped here: on the hosted runner (no Xcode 27 yet) StoreKit's local
+            # test service loads no products (2026-12-02); they pass locally with Xcode 27 (store-billing-bridge.md)
+            -   name: Test (unit + UI smoke, one retry)
+                timeout-minutes: 18
+                run: |
+                    set -o pipefail
+                    for attempt in 1 2; do
+                        if perl -e 'alarm shift; exec @ARGV' 480 \
+                            xcodebuild -project MySpeedPuzzling.xcodeproj -scheme MySpeedPuzzling \
+                                -destination "id=${{ steps.sim.outputs.udid }}" -derivedDataPath build/dd \
+                                -clonedSourcePackagesDirPath build/SourcePackages \
+                                -resultBundlePath "build/Tests-attempt-$attempt.xcresult" \
+                                -skip-testing:MySpeedPuzzlingTests/StoreKitBillingTests \
+                                CODE_SIGNING_ALLOWED=NO test-without-building; then
+                            [ "$attempt" = 1 ] || echo "::warning::Tests passed on the second attempt (the first failed - see Tests-attempt-1.xcresult in the job's artifacts if this repeats)"
+                            exit 0
+                        fi
+                        echo "::warning::Test attempt $attempt failed"
+                        if [ "$attempt" = 1 ]; then
+                            # A clean simulator for the second attempt
+                            xcrun simctl shutdown "${{ steps.sim.outputs.udid }}" || true
+                            xcrun simctl boot "${{ steps.sim.outputs.udid }}"
+                            xcrun simctl bootstatus "${{ steps.sim.outputs.udid }}" -b
+                        fi
+                    done
+                    exit 1
             -   if: failure()
                 uses: actions/upload-artifact@v7
                 with:
                     name: ios-test-results
-                    path: ios/build/Tests.xcresult
+                    path: ios/build/*.xcresult
                     retention-days: 7
 
     testflight:
@@ -78,6 +168,7 @@ jobs:
         if: github.event_name == 'workflow_dispatch'
         needs: build
         runs-on: macos-26
+        timeout-minutes: 45
         # The App Store Connect key is an Admin key: its three secrets belong in this environment, with a required
         # reviewer (releasing.md "Secrets")
         environment: app-store
@@ -97,8 +188,26 @@ jobs:
                     fi
                     sudo xcode-select -s "$xcode/Contents/Developer"
                     xcodebuild -version
+            # The same pinned XcodeGen as the build job (no build caches here: a release builds from scratch)
+            -   name: XcodeGen (cached)
+                id: xcodegen-cache
+                uses: actions/cache@v6
+                with:
+                    path: ~/.xcodegen/${{ env.XCODEGEN_VERSION }}
+                    key: xcodegen-${{ runner.os }}-${{ env.XCODEGEN_VERSION }}-${{ env.XCODEGEN_SHA256 }}
+            -   name: XcodeGen (download)
+                if: steps.xcodegen-cache.outputs.cache-hit != 'true'
+                run: |
+                    curl -fsSL --retry 3 -o "$RUNNER_TEMP/xcodegen.zip" \
+                        "https://github.com/yonaskolb/XcodeGen/releases/download/$XCODEGEN_VERSION/xcodegen.zip"
+                    echo "$XCODEGEN_SHA256  $RUNNER_TEMP/xcodegen.zip" | shasum -a 256 -c -
+                    mkdir -p "$HOME/.xcodegen/$XCODEGEN_VERSION"
+                    unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$HOME/.xcodegen/$XCODEGEN_VERSION"
             -   name: Xcode project from project.yml
-                run: brew install xcodegen && xcodegen generate
+                run: |
+                    xcodegen="$HOME/.xcodegen/$XCODEGEN_VERSION/xcodegen/bin/xcodegen"
+                    "$xcodegen" --version
+                    "$xcodegen" generate
             # Automatic signing in the cloud: the App Store Connect API key (Admin) lets xcodebuild create the
             # distribution certificate and profile itself - no certificates in the repo or in secrets
             # Secrets reach the scripts only through env: (never pasted into the script text)

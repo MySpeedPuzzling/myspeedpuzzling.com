@@ -188,11 +188,6 @@
           data-controller="pwa-lifecycle gallery file-drop-area datepicker global-search toast{% if load_analytics %} analytics{% endif %}"
           {% if load_analytics %}data-analytics-tracking-id-value="{{ ga_tracking }}"{% endif %}>
         <a href="#main-content" class="visually-hidden-focusable">{{ 'forms.skip_to_content'|trans }}</a>
-        {%~ if is_native_app() and native_bridge_component('auth-state') %}
-            {# The shell starts the other tabs over when this changes (native_auth_state_controller.js). `~`: the web's
-               output stays byte-identical (golden tests) #}
-            <div hidden data-controller="native-auth-state" data-native-auth-state-signed-in-value="{{ logged_user.profile is not null ? 'true' : 'false' }}"></div>
-        {% endif %}
         {% if sandbox %}
             {# Every page of the sandbox says what it is (docs/features/sandbox/README.md) #}
             <div class="bg-warning text-dark text-center small py-1 px-3" role="note" data-testid="sandbox-banner">
@@ -847,6 +842,14 @@
                  data-mercure-hub-mercure-url-value="{{ mercure_public_url }}"
                  data-mercure-hub-topics-value="{{ mercure_subscribe_topics(logged_user.profile.playerId)|json_encode|e('html_attr') }}"
                  style="display: none;"></div>
+        {% endif %}
+        {%~ if is_native_app() %}
+            {# The apps' bridge elements - at the end, so nothing above moves (the live components' ids follow their line).
+               `~` keeps the web's output byte-identical (golden tests).
+               auth-state: the shell starts the other tabs over when this changes (native_auth_state_controller.js). #}
+            {% if native_bridge_component('auth-state') %}
+                <div hidden data-controller="native-auth-state" data-native-auth-state-signed-in-value="{{ logged_user.profile is not null ? 'true' : 'false' }}"></div>
+            {% endif %}
         {% endif %}
 
     </body>

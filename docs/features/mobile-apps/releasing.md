@@ -22,11 +22,26 @@ console who gets the build (testers) and when it goes to review.
 sandbox.myspeedpuzzling.com, made-up data). Job `testflight`: archive + sign + upload, ~15 min. Apple then processes the
 build (5-30 min, e-mail when ready).
 
+**A sandbox build is named "MSP Sandbox"** (under the icon and in TestFlight; `MSP_DISPLAY_NAME`, `ios/project.yml`):
+it has the same bundle id, version and app record as a production build and differs otherwise only by the build
+number. **Never pick an "MSP Sandbox" build for an App Store version** - it opens sandbox.myspeedpuzzling.com. In App
+Store Connect, check the build's display name (TestFlight → the build → Build Metadata) before *Add for Review*.
+
 **How signing works**: cloud-managed. The App Store Connect API key (team key "GitHub Actions", Admin) lets `xcodebuild
 -allowProvisioningUpdates` create or reuse the distribution certificate and profile itself - nothing to renew by hand,
 no certificates in the repo.
 
-| Secret (repository) | What |
+The job runs in the GitHub **environment `app-store`** (created on its first run). **Jan:** Settings → Environments →
+`app-store` → add yourself as a *required reviewer*, then move the three secrets below from the repository into that
+environment (same names) - the key is an Admin key. The Android job does the same with the environment `play` (it
+holds the upload key secrets already; add the required reviewer there too).
+
+Secrets reach the workflow scripts only through `env:`, never pasted into the script text. Third-party actions that
+receive a secret are pinned to a commit SHA (`r0adkll/upload-google-play`, v1.1.5) - to update, resolve the new tag to
+its commit (`gh api repos/r0adkll/upload-google-play/git/ref/tags/<tag>`, dereference an annotated tag) and review the
+diff first.
+
+| Secret (now repository, move to `app-store`) | What |
 |---|---|
 | `APP_STORE_CONNECT_API_KEY_P8` | contents of `AuthKey_AZZBQWX749.p8` (downloadable only once - Jan keeps a copy in the password manager) |
 | `APP_STORE_CONNECT_KEY_ID` | `AZZBQWX749` |

@@ -37,37 +37,18 @@ targets:
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         CODE_SIGN_STYLE: Automatic
         GENERATE_INFOPLIST_FILE: NO
+        # Info.plist is kept by hand (no `info:` block here - xcodegen would rewrite it and drop the #if below).
+        # It is run through the C preprocessor so that NSAllowsLocalNetworking (http to the local Docker stack) is in
+        # the Debug build only: MSP_ALLOWS_LOCAL_NETWORKING is defined for Debug and nowhere else. Checked on the
+        # built products: `plutil -p <Release .app>/Info.plist` has no NSAppTransportSecurity
+        # (docs/features/mobile-apps/development.md).
         INFOPLIST_FILE: MySpeedPuzzling/Info.plist
-    info:
-      path: MySpeedPuzzling/Info.plist
-      properties:
-        CFBundleDisplayName: MySpeedPuzzling
-        CFBundleDevelopmentRegion: en
-        CFBundleLocalizations: [en, cs, de, es, fr, ja]
-        CFBundleShortVersionString: $(MARKETING_VERSION)
-        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
-        MSPBaseURL: $(MSP_BASE_URL)
-        ITSAppUsesNonExemptEncryption: false
-        LSRequiresIPhoneOS: true
-        UILaunchScreen: # the logo on the splash ground - tools/store-assets/icon/build_splash.py
-          UIColorName: LaunchBackground
-          UIImageName: LaunchMark
-          UIImageRespectsSafeAreaInsets: false
-        # All four: App Store validation (2026 SDK) refuses a portrait-only list - "you need to include all of the
-        # UIInterfaceOrientation..." - the web content reflows on rotation anyway
-        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
-        # The web barcode scanner (getUserMedia) runs inside the WebView
-        NSCameraUsageDescription: MySpeedPuzzling uses the camera to scan the barcode on a puzzle box.
-        NSPhotoLibraryUsageDescription: MySpeedPuzzling lets you attach a photo of your finished puzzle.
-        # Only the Debug build talks to the local Docker stack over http
-        NSAppTransportSecurity:
-          NSAllowsLocalNetworking: true
-        UIApplicationSceneManifest:
-          UIApplicationSupportsMultipleScenes: false
-          UISceneConfigurations:
-            UIWindowSceneSessionRoleApplication:
-              - UISceneConfigurationName: Default Configuration
-                UISceneDelegateClassName: $(PRODUCT_MODULE_NAME).SceneController
+        INFOPLIST_PREPROCESS: YES
+        # The name under the icon; a sandbox TestFlight build overrides it (ios.yml, releasing.md)
+        MSP_DISPLAY_NAME: MySpeedPuzzling
+      configs:
+        Debug:
+          INFOPLIST_PREPROCESSOR_DEFINITIONS: MSP_ALLOWS_LOCAL_NETWORKING=1
   MySpeedPuzzlingUITests:
     type: bundle.ui-testing
     platform: iOS

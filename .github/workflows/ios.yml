@@ -75,6 +75,9 @@ jobs:
         if: github.event_name == 'workflow_dispatch'
         needs: build
         runs-on: macos-26
+        # The App Store Connect key is an Admin key: its three secrets belong in this environment, with a required
+        # reviewer (releasing.md "Secrets")
+        environment: app-store
         steps:
             -   uses: actions/checkout@v7
             # The newest installed Xcode, preferably 27+: App Store Connect wants the iOS 27 SDK (ITMS-90725, mandatory
@@ -95,11 +98,20 @@ jobs:
                 run: brew install xcodegen && xcodegen generate
             # Automatic signing in the cloud: the App Store Connect API key (Admin) lets xcodebuild create the
             # distribution certificate and profile itself - no certificates in the repo or in secrets
+            # Secrets reach the scripts only through env: (never pasted into the script text)
             -   name: App Store Connect API key
-                run: echo "${{ secrets.APP_STORE_CONNECT_API_KEY_P8 }}" > "$RUNNER_TEMP/AuthKey.p8"
+                env:
+                    APP_STORE_CONNECT_API_KEY_P8: ${{ secrets.APP_STORE_CONNECT_API_KEY_P8 }}
+                run: printf '%s\n' "$APP_STORE_CONNECT_API_KEY_P8" > "$RUNNER_TEMP/AuthKey.p8"
             -   name: Archive
                 env:
                     BASE_URL: ${{ inputs.server == 'sandbox' && 'https:/$()/sandbox.myspeedpuzzling.com' || 'https:/$()/myspeedpuzzling.com' }}
+                    # A sandbox build shares the bundle id, version and app record with a production one: its name under
+                    # the icon (and in TestFlight) says so, so it is never submitted for review by mistake (releasing.md)
+                    DISPLAY_NAME: ${{ inputs.server == 'sandbox' && 'MSP Sandbox' || 'MySpeedPuzzling' }}
+                    APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+                    APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+                    RUN_NUMBER: ${{ github.run_number }}
                 run: |
                     set -o pipefail
                     xcodebuild -version
@@ -108,12 +120,16 @@ jobs:
                         -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/MySpeedPuzzling.xcarchive" \
                         -allowProvisioningUpdates \
                         -authenticationKeyPath "$RUNNER_TEMP/AuthKey.p8" \
-                        -authenticationKeyID "${{ secrets.APP_STORE_CONNECT_KEY_ID }}" \
-                        -authenticationKeyIssuerID "${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}" \
-                        CURRENT_PROJECT_VERSION=$((1000 + ${{ github.run_number }})) \
+                        -authenticationKeyID "$APP_STORE_CONNECT_KEY_ID" \
+                        -authenticationKeyIssuerID "$APP_STORE_CONNECT_ISSUER_ID" \
+                        CURRENT_PROJECT_VERSION=$((1000 + RUN_NUMBER)) \
                         MSP_BASE_URL="$BASE_URL" \
+                        MSP_DISPLAY_NAME="$DISPLAY_NAME" \
                         archive
             -   name: Upload to App Store Connect
+                env:
+                    APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+                    APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
                 run: |
                     set -o pipefail
                     # Apple's own rsync first: a Homebrew rsync in PATH breaks the export ("Copy failed")
@@ -122,7 +138,7 @@ jobs:
                         -exportOptionsPlist ExportOptions.plist -exportPath "$RUNNER_TEMP/export" \
                         -allowProvisioningUpdates \
                         -authenticationKeyPath "$RUNNER_TEMP/AuthKey.p8" \
-                        -authenticationKeyID "${{ secrets.APP_STORE_CONNECT_KEY_ID }}" \
-                        -authenticationKeyIssuerID "${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}"
+                        -authenticationKeyID "$APP_STORE_CONNECT_KEY_ID" \
+                        -authenticationKeyIssuerID "$APP_STORE_CONNECT_ISSUER_ID"
             -   if: always()
                 run: rm -f "$RUNNER_TEMP/AuthKey.p8"

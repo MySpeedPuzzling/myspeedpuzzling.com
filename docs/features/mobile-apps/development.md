@@ -11,7 +11,7 @@ Decisions behind all this: [README.md](README.md). Releasing to the stores: [rel
 | What | How |
 |---|---|
 | Xcode | App Store, then `sudo xcode-select -s /Applications/Xcode.app/Contents/Developer && sudo xcodebuild -license accept && xcodebuild -runFirstLaunch && xcodebuild -downloadPlatform iOS` |
-| XcodeGen | `brew install xcodegen` - the `.xcodeproj` is generated from `ios/project.yml` and is not in git |
+| XcodeGen | `brew install xcodegen` - the `.xcodeproj` is generated from `ios/project.yml` and is not in git. `ios/MySpeedPuzzling/Info.plist` is kept by hand (no `info:` block in project.yml) and preprocessed: `NSAllowsLocalNetworking` sits under `#if MSP_ALLOWS_LOCAL_NETWORKING`, defined for Debug only - a Release build's Info.plist has no ATS exception (`plutil -p <app>/Info.plist`) |
 | Java 21 | `brew install openjdk@21` |
 | Android SDK | `brew install --cask android-commandlinetools`, then `sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0" "emulator" "system-images;android-36;google_apis;arm64-v8a"` |
 | Android emulator | `avdmanager create avd -n msp_pixel -k "system-images;android-36;google_apis;arm64-v8a" -d pixel_8` |

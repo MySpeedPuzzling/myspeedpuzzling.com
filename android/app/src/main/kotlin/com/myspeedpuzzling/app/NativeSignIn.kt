@@ -5,6 +5,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
+import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.browser.auth.AuthTabIntent
 import androidx.lifecycle.DefaultLifecycleObserver
@@ -17,8 +18,9 @@ import androidx.lifecycle.LifecycleOwner
  * (intent filter in AndroidManifest.xml) and is accepted only while a sign-in is pending.
  *
  * "Cancelled" is decided when the activity is back in front with nothing delivered, not from the result code: the
- * Custom Tab fallback reports RESULT_CANCELED even when its redirect opened us, and MainActivity's singleInstance launch
- * mode makes that result arrive at once, while the tab is still open.
+ * Custom Tab fallback reports RESULT_CANCELED even when its redirect opened us. MainActivity is `singleTask`, not
+ * `singleInstance`: a singleInstance activity cannot receive activity results (the tab would run in another task and the
+ * result would be RESULT_CANCELED at once), and the Auth Tab answers only through that result.
  *
  * Created by MainActivity at construction: an Activity Result launcher must be registered before the activity starts.
  */
@@ -61,6 +63,7 @@ class NativeSignIn(activity: ComponentActivity) : DefaultLifecycleObserver {
     }
 
     private fun onAuthResult(result: AuthTabIntent.AuthResult) {
+        Log.d(TAG, "Auth Tab result ${result.resultCode}")
         if (result.resultCode == AuthTabIntent.RESULT_OK) {
             val reply = result.resultUri?.let { SocialSignInUrls.replyFor(it.toString()) }
             deliver(reply ?: SocialSignInUrls.Reply(error = "provider_error"))
@@ -77,5 +80,6 @@ class NativeSignIn(activity: ComponentActivity) : DefaultLifecycleObserver {
 
     private companion object {
         const val CANCEL_GRACE_MILLIS = 600L
+        const val TAG = "NativeSignIn"
     }
 }

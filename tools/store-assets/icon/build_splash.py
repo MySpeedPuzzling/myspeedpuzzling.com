@@ -35,13 +35,15 @@ from PIL import Image  # noqa: E402
 # "draw" = the icon's own mark, "dark" = its dark-appearance mark. Dark grounds are the logo navy, darker (the
 # Instagram house style: navy grounds, coral as the highlight).
 NIGHT = "#161A3D"
+# Light grounds stay light on purpose: the splash hands over to a white web page, so a full-screen coral or navy flash
+# would not be calm. The coral-field icons put their coral mark ("dark" style) on a soft coral tint instead.
 SPLASH = {
     "classic": ("#F6F7FC", "draw", NIGHT, "dark"),
-    "coral": ("#FE696A", "draw", NIGHT, "dark"),
-    "night": ("#252C6E", "draw", NIGHT, "draw"),
-    "prism": ("#8A72E8", "draw", NIGHT, "dark"),
+    "coral": ("#FFF3F0", "dark", NIGHT, "dark"),
+    "night": ("#F6F7FC", "draw", NIGHT, "draw"),
+    "prism": ("#F6F7FC", "dark", NIGHT, "dark"),
     "piece": ("#FFF0EC", "draw", NIGHT, "dark"),
-    "piece-coral": ("#FE696A", "draw", NIGHT, "dark"),
+    "piece-coral": ("#FFF3F0", "dark", NIGHT, "dark"),
 }
 IOS_PT = 128                       # launch mark size in points (the mark's extent fits this square)
 AND_CANVAS_DP, AND_CIRCLE_DP = 288, 192

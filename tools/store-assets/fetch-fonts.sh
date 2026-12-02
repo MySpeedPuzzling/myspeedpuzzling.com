@@ -4,7 +4,7 @@
 # hashes. Rubik itself comes from assets/fonts/Rubik.
 set -euo pipefail
 cd "$(dirname "$0")/fonts"
-BASE="https://github.com/google/fonts/raw/main/ofl/mplusrounded1c"
+BASE="https://github.com/google/fonts/raw/bc0a790ea62a542b47a4ba2478249c0625057ae4/ofl/mplusrounded1c"  # pinned commit
 while read -r sha file; do
   if [ ! -f "$file" ] || ! echo "$sha  $file" | shasum -a 256 -c --status; then
     curl -fsSL -o "$file" "$BASE/$file"

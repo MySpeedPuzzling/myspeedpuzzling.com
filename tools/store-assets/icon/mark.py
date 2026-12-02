@@ -21,9 +21,9 @@ from shapely.ops import unary_union
 RES = 96  # circle segments per quarter: smooth at 1024 px
 
 # One knob for every side of every piece - identical size everywhere.
-KNOB_R = 0.30        # knob circle radius
-KNOB_NECK = 0.17     # neck half-width (narrower than the knob, so it reads as die-cut)
-KNOB_DIST = 1.20     # knob centre distance from the body centre (body half side = 1)
+KNOB_R = 0.28        # knob circle radius
+KNOB_NECK = 0.15     # neck half-width: narrower than the knob, and the knob sits far enough out that the neck shows
+KNOB_DIST = 1.30     # knob centre distance from the body centre (body half side = 1)
 
 
 def rounded_box(x0, y0, x1, y1, r):
@@ -40,7 +40,7 @@ def knob(side: str):
 
 def socket(side: str):
     """The matching socket: exactly the knob shape mirrored into the body."""
-    neck = box(-KNOB_NECK, 0.55, KNOB_NECK, 1.01)
+    neck = box(-KNOB_NECK, 1.0 - (KNOB_DIST - 1.0), KNOB_NECK, 1.01)
     shape = unary_union([neck, Point(0, 1.0 - (KNOB_DIST - 1.0)).buffer(KNOB_R, quad_segs=RES)])
     angle = {"bottom": 0, "left": 90, "top": 180, "right": 270}[side]
     return affinity.rotate(shape, angle, origin=(0, 0))
@@ -53,8 +53,8 @@ def stroke(points, width):
 class Mark:
     """The logo idea: round watch case on top of a piece body, knobs left/right/bottom, crown + two pushers."""
 
-    CASE_R = 0.96
-    FACE_R = 0.70
+    CASE_R = 1.0   # = the body's half side, so the side knobs meet the same edge above and below their neck
+    FACE_R = 0.72
 
     def __init__(self, pushers: bool = True, ticks: int = 4, hand_w: float = 0.13):
         self.pushers = pushers

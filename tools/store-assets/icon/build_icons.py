@@ -10,7 +10,7 @@ Per candidate it writes:
   ios-1024.png          App Store / asset catalog "Any" icon, 1024x1024, no alpha (App Store Connect rejects alpha)
   ios-dark-1024.png     iOS 18+ dark appearance: the mark on transparency (the system supplies the dark backdrop)
   ios-tinted-1024.png   iOS 18+ tinted appearance: a grayscale glyph on transparency
-  play-512.png          Google Play listing icon, 512x512, full-bleed square (Play rounds the corners itself)
+  play-512.png          Google Play listing icon, 512x512 32-bit PNG (opaque), full-bleed (Play rounds the corners)
   android/ic_launcher_{background,foreground,monochrome}.png   adaptive icon layers, 108 dp at xxxhdpi (432 px);
                         the mark fits the 66 dp safe circle, monochrome = Android 13+ themed icon
   *.svg                 the sources
@@ -244,6 +244,9 @@ def build(cid: str, out: Path) -> dict:
     art = svg_doc(S, spec["defs"], spec["draw"](m, P), spec["bg"])
     raster(art, 1024, out / "ios-1024.png", opaque_bg=spec["bg_hex"])
     raster(art, 512, out / "play-512.png", opaque_bg=spec["bg_hex"])
+    # Play asks for a 32-bit PNG: keep it fully opaque but with an alpha channel
+    subprocess.run(["magick", str(out / "play-512.png"), "-alpha", "opaque", "-define", "png:color-type=6",
+                    str(out / "play-512.png")], check=True)
     files["ios"] = "ios-1024.png"
 
     # iOS 18+ dark + tinted (transparent; system supplies the backdrop / tint)
@@ -267,7 +270,7 @@ def check(out: Path):
         r = subprocess.run(["magick", "identify", "-format", "%w %h %[channels]", str(p)], capture_output=True,
                            text=True, check=True).stdout.split()
         return int(r[0]), int(r[1]), r[2]
-    for name, size, alpha in [("ios-1024.png", 1024, False), ("play-512.png", 512, False),
+    for name, size, alpha in [("ios-1024.png", 1024, False), ("play-512.png", 512, True),
                               ("ios-dark-1024.png", 1024, True), ("android/ic_launcher_foreground.png", 432, True)]:
         w, h, ch = ident(out / name)
         assert (w, h) == (size, size), (name, w, h)

@@ -20,8 +20,13 @@ Output  <out>/appstore/<store-locale>/NN-<id>.png  1320 x 2868 (App Store 6.9" i
         <out>/play/<store-locale>/NN-<id>.png      1080 x 1920 (Play phone, 9:16, inside the 2:1 limit)
 Both are RGB PNG without alpha.
 
-Guards: a capture showing the Symfony debug toolbar (= taken against a dev server) is refused; --placeholder lets
-lab captures through and stamps every frame PLACEHOLDER so it can never be uploaded by mistake.
+Guards (a store frame must come from a prod-env server through a release build, never local dev):
+  1. <captures>/<platform>/capture.json is required: {"base_url": "https://myspeedpuzzling.com", "build": "release"}
+     (written by whoever captures; README "Captures"). A missing file, build != release or a local base URL
+     (localhost, 127.0.0.1, 10.0.2.2, *.local, http://) is refused.
+  2. Backstop: a capture showing the Symfony debug toolbar band is refused. A screen with a full-width dark area can
+     trip it - then --no-pixel-guard for that run (the capture.json check stays).
+  --placeholder (lab runs only) skips both and stamps PLACEHOLDER on every frame so it can never be uploaded.
 """
 
 from __future__ import annotations
@@ -168,6 +173,25 @@ document.fonts.ready.then(() => {{
 </script></body></html>"""
 
 
+LOCAL_HOSTS = ("localhost", "127.0.0.1", "10.0.2.2", "0.0.0.0", ".local", ".test")
+
+
+def check_capture_source(platform_dir: Path):
+    """The captures of a platform must declare a release build against a public prod-env host (production/sandbox)."""
+    from urllib.parse import urlparse
+    meta = platform_dir / "capture.json"
+    if not meta.exists():
+        raise SystemExit(f"{meta} missing - say where the captures come from: "
+                         '{"base_url": "https://myspeedpuzzling.com", "build": "release"}')
+    info = json.loads(meta.read_text())
+    url = urlparse(info.get("base_url", ""))
+    host = url.hostname or ""
+    if info.get("build") != "release" or url.scheme != "https" or any(
+            host == h or host.endswith(h) for h in LOCAL_HOSTS):
+        raise SystemExit(f"{meta}: captures must come from a release build against https production or sandbox, "
+                         f"got {info}")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--captions", type=Path, default=CAPTIONS)
@@ -181,6 +205,8 @@ def main():
                     help="device = generic drawn phone bezel; crop = the capture with rounded corners only")
     ap.add_argument("--placeholder", action="store_true",
                     help="lab run: allow dev captures and stamp PLACEHOLDER on every frame")
+    ap.add_argument("--no-pixel-guard", action="store_true",
+                    help="skip the debug-toolbar pixel check (a dark full-width screen tripped it); capture.json still checked")
     a = ap.parse_args()
 
     data = json.loads(a.captions.read_text(encoding="utf-8"))
@@ -199,8 +225,10 @@ def main():
                 if not cap.exists():
                     skipped.append(f"{store}/{locale}/{f['id']}")
                     continue
-                band = debug_toolbar_band(cap)
-                if band and not a.placeholder:
+                if not a.placeholder:
+                    check_capture_source(a.captures / platform)
+                band = None if (a.placeholder or a.no_pixel_guard) else debug_toolbar_band(cap)
+                if band:
                     raise SystemExit(f"{cap}: Symfony debug toolbar at y={band} - capture from a release build "
                                      f"against production or sandbox (README 'Captures')")
                 name = f["id"] if f["id"][:2].isdigit() else f"{n:02d}-{f['id']}"  # ids carry the order already

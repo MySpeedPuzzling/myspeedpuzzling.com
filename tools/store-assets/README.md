@@ -74,8 +74,11 @@ player's own row.
 ### Captures
 
 Real screens from a **release build pointed at a prod-env server** - production, or sandbox for made-up players (the
-storyboard's rule) - never local dev: the dev server adds the Symfony debug toolbar. `compose.py` refuses a capture
-that shows the toolbar; `--placeholder` (lab runs only) lets it through and stamps PLACEHOLDER on every frame.
+storyboard's rule) - never local dev: the dev server adds the Symfony debug toolbar. Whoever captures writes
+`captures/<ios|android>/capture.json` = `{"base_url": "https://sandbox.myspeedpuzzling.com", "build": "release"}`;
+`compose.py` refuses a missing file, a non-release build or a local/http base URL, and (backstop) any capture that
+shows the toolbar band (`--no-pixel-guard` if a dark full-width screen trips it). `--placeholder` (lab runs only)
+skips both and stamps PLACEHOLDER on every frame.
 Capture as a signed-in player **without membership**, in each locale, with the native tab bar visible.
 
 - **iOS** - iPhone 6.9" simulator (1320 x 2868 screenshots), Release configuration (base URL = production; for

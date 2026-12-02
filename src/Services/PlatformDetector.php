@@ -58,6 +58,32 @@ final readonly class PlatformDetector
         return Platform::Web;
     }
 
+    /**
+     * Whether the app shell advertises a Hotwire Native bridge component - its user agent carries
+     * `bridge-components: [a b]` (assets/native_bridge.js reads the same list on the client). A web browser never does.
+     */
+    public function hasBridgeComponent(string $name): bool
+    {
+        $request = $this->requestStack->getCurrentRequest();
+
+        return $request !== null && self::requestHasBridgeComponent($request, $name);
+    }
+
+    public static function requestHasBridgeComponent(Request $request, string $name): bool
+    {
+        $userAgent = (string) $request->headers->get('User-Agent', '');
+
+        if (self::fromUserAgent($userAgent)->isNativeApp() === false) {
+            return false;
+        }
+
+        if (preg_match('/bridge-components: \[([^\]]*)\]/', $userAgent, $matches) !== 1) {
+            return false;
+        }
+
+        return in_array($name, preg_split('/\s+/', trim($matches[1])) ?: [], true);
+    }
+
     public function isNativeApp(): bool
     {
         return $this->detect()->isNativeApp();

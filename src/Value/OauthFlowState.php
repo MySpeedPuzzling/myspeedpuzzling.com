@@ -24,6 +24,9 @@ final readonly class OauthFlowState
         // arrives without SameSite=Lax cookies, so a session written at the
         // start of the flow is simply unreadable when the provider comes back.
         public null|string $returnUrl = null,
+        // NativeHandoff intent only: the S256 challenge of the verifier cookie in
+        // the app's WebView - the hand-off token is bound to it
+        public null|string $nativeChallenge = null,
     ) {
     }
 }

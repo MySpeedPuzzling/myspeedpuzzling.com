@@ -6154,6 +6154,7 @@ auth:
             have_account_title: "Schon ein Konto unter einer anderen E-Mail-Adresse?"
         last_used: "Zuletzt genutzt"
         existing_account_hint: "Dieselbe E-Mail-Adresse wie bei Ihrem MySpeedPuzzling-Konto? Dann landen Sie direkt darin."
+        native_failed: "Die Anmeldung hat nicht geklappt. Bitte versuchen Sie es erneut oder melden Sie sich mit Ihrer E-Mail-Adresse an."
     account_set_password:
         title: "Passwort hinzufügen"
         intro: "Sie melden sich über ein verbundenes Konto an. Wenn Sie ein Passwort hinzufügen, können Sie sich zusätzlich klassisch mit E-Mail + Passwort anmelden – praktisch als zusätzliche Anmeldemethode."

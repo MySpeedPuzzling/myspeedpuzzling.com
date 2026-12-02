@@ -19,19 +19,34 @@
 {% set returnParams = safe_return_url(app.request.query.get('return')) is null ? {} : {'return': safe_return_url(app.request.query.get('return'))} %}
 {% set in_app = in_app_browser() %}
 
-{# Not in the native apps until the system-browser hand-off exists (docs/features/mobile-apps/README.md D8): Google
-   refuses OAuth in an embedded WebView, and the others would leave the session in the wrong cookie jar #}
-{% if social_login.isAnyAvailable() and is_web() %}
+{# In the native apps Google refuses OAuth in the embedded WebView, so there the buttons run the provider flow in the
+   system browser session and hand the sign-in back (docs/features/mobile-apps/social-sign-in.md, Stimulus
+   native-social-sign-in) - only when the shell advertises the `social-sign-in` bridge component. An older app
+   without it gets no social buttons at all. #}
+{% set native_social = native_bridge_component('social-sign-in') %}
+
+{% if social_login.isAnyAvailable() and (is_web() or native_social) %}
     {% if divider_before|default(null) %}
         <div class="auth-divider">{{ divider_before }}</div>
     {% endif %}
 
-    <div class="auth-social">
+    <div class="auth-social"
+        {%- if native_social %}
+            data-controller="native-social-sign-in"
+            data-native-social-sign-in-begin-url-value="{{ path('native_auth_begin', {provider: '__provider__'}) }}"
+            data-native-social-sign-in-complete-url-value="{{ path('native_auth_complete') }}"
+            data-native-social-sign-in-return-path-value="{{ safe_return_url(app.request.query.get('return')) }}"
+            data-native-social-sign-in-failed-message-value="{{ 'auth.social.native_failed'|trans }}"
+        {%- endif %}>
+        {% if native_social %}
+            <div class="alert alert-danger fs-sm mb-0" role="alert" hidden data-native-social-sign-in-target="message"></div>
+        {% endif %}
+
         {% if social_login.isProviderAvailable('google') %}
-            {% if in_app is not null %}
+            {% if in_app is not null and not native_social %}
                 {{ include('_social_provider_button.html.twig', {provider: 'google', href: '#in-app-browser-notice', full_width: true, last_used: last_used|default(false), describedby: 'in-app-browser-notice'}) }}
             {% else %}
-                {{ include('_social_provider_button.html.twig', {provider: 'google', href: path('social_login_start', {provider: 'google'}|merge(returnParams)), full_width: true, last_used: last_used|default(false)}) }}
+                {{ include('_social_provider_button.html.twig', {provider: 'google', href: path('social_login_start', {provider: 'google'}|merge(returnParams)), full_width: true, last_used: last_used|default(false), native: native_social}) }}
             {% endif %}
         {% endif %}
 
@@ -39,20 +54,20 @@
            know their mailbox is a "Microsoft account", hence the hint #}
         {% if social_login.isProviderAvailable('microsoft') %}
             <div>
-                {{ include('_social_provider_button.html.twig', {provider: 'microsoft', href: path('social_login_start', {provider: 'microsoft'}|merge(returnParams)), full_width: true, last_used: last_used|default(false)}) }}
+                {{ include('_social_provider_button.html.twig', {provider: 'microsoft', href: path('social_login_start', {provider: 'microsoft'}|merge(returnParams)), full_width: true, last_used: last_used|default(false), native: native_social}) }}
                 <div class="text-muted text-center fs-xs mt-1">{{ 'auth.social.microsoft_hint'|trans }}</div>
             </div>
         {% endif %}
 
         {% if social_login.isProviderAvailable('apple') %}
-            {{ include('_social_provider_button.html.twig', {provider: 'apple', href: path('social_login_start', {provider: 'apple'}|merge(returnParams)), full_width: true, last_used: last_used|default(false)}) }}
+            {{ include('_social_provider_button.html.twig', {provider: 'apple', href: path('social_login_start', {provider: 'apple'}|merge(returnParams)), full_width: true, last_used: last_used|default(false), native: native_social}) }}
         {% endif %}
 
         {# Facebook Login is the only Meta sign-in open to us (Instagram's login
            API is business-only and shares no email), hence the Instagram hint. #}
         {% if social_login.isProviderAvailable('facebook') %}
             <div>
-                {{ include('_social_provider_button.html.twig', {provider: 'facebook', href: path('social_login_start', {provider: 'facebook'}|merge(returnParams)), full_width: true, last_used: last_used|default(false)}) }}
+                {{ include('_social_provider_button.html.twig', {provider: 'facebook', href: path('social_login_start', {provider: 'facebook'}|merge(returnParams)), full_width: true, last_used: last_used|default(false), native: native_social}) }}
                 <div class="text-muted text-center fs-xs mt-1">{{ 'auth.social.facebook_hint'|trans }}</div>
             </div>
         {% endif %}

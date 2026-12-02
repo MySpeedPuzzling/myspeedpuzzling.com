@@ -6229,6 +6229,7 @@ auth:
             have_account_title: "Máte už účet pod jiným e-mailem?"
         last_used: "Naposledy použito"
         existing_account_hint: "Stejný e-mail jako u vašeho účtu na MySpeedPuzzling? Přihlásíte se rovnou do něj."
+        native_failed: "Přihlášení se nepovedlo. Zkuste to prosím znovu, nebo se přihlaste e-mailem."
     account_set_password:
         title: "Přidat heslo"
         intro: "Přihlašujete se přes propojený účet. Přidáním hesla si otevřete i klasickou cestu e-mail + heslo — hodí se jako záložní způsob přihlášení."

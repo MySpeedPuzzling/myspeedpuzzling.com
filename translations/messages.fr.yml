@@ -6222,6 +6222,7 @@ edition:
       "have_account_title": "Déjà un compte avec une autre adresse e-mail ?"
     "last_used": "Dernier utilisé"
     "existing_account_hint": "Même adresse e-mail que votre compte MySpeedPuzzling ? Vous y arriverez directement."
+    "native_failed": "La connexion n'a pas fonctionné. Veuillez réessayer ou vous connecter avec votre adresse e-mail."
   "account_set_password":
     "title": "Ajouter un mot de passe"
     "intro": "Vous vous connectez avec un compte associé. Ajouter un mot de passe ouvre aussi la porte classique e-mail + mot de passe — utile comme méthode de connexion de secours."

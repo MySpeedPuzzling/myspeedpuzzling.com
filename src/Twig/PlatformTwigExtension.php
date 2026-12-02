@@ -29,6 +29,7 @@ final class PlatformTwigExtension extends AbstractExtension
             new TwigFunction('is_web', $this->platformDetector->isWeb(...)),
             new TwigFunction('is_ios', $this->platformDetector->isIos(...)),
             new TwigFunction('is_android', $this->platformDetector->isAndroid(...)),
+            new TwigFunction('native_bridge_component', $this->platformDetector->hasBridgeComponent(...)),
         ];
     }
 }

@@ -6155,6 +6155,7 @@ guides:
       "have_account_title": "¿Ya tienes una cuenta con otro correo?"
     "last_used": "Último usado"
     "existing_account_hint": "¿El mismo correo que tu cuenta de MySpeedPuzzling? Entrarás directamente en ella."
+    "native_failed": "No se pudo iniciar sesión. Inténtalo de nuevo o inicia sesión con tu correo electrónico."
   "account_set_password":
     "title": "Añadir una contraseña"
     "intro": "Inicias sesión con una cuenta conectada. Al añadir una contraseña se abre también la puerta clásica de correo electrónico + contraseña: útil como método de acceso de reserva."

@@ -20,6 +20,17 @@ return App::config([
                 'limit' => 100000,
                 'interval' => '1 minute',
             ],
+            // Per client IP, and every test request comes from the same one - a test of the limit sends its own address
+            'native_auth_ip' => [
+                'policy' => 'sliding_window',
+                'limit' => 100000,
+                'interval' => '15 minutes',
+            ],
+            'native_auth_complete_ip' => [
+                'policy' => 'sliding_window',
+                'limit' => 100000,
+                'interval' => '15 minutes',
+            ],
             // Per player, and the test players are the same in every run
             'feedback' => [
                 'policy' => 'sliding_window',

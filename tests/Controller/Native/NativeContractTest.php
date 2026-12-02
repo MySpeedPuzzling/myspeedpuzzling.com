@@ -136,6 +136,7 @@ final class NativeContractTest extends WebTestCase
 
     public function testTheSocialSignInCallback(): void
     {
-        self::assertSame('com.myspeedpuzzling.app:/native-auth', NativeAuthBinding::CALLBACK_URI);
+        // Read at run time: the constant is the thing pinned here
+        self::assertSame('com.myspeedpuzzling.app:/native-auth', constant(NativeAuthBinding::class . '::CALLBACK_URI'));
     }
 }

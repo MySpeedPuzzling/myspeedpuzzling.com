@@ -797,12 +797,6 @@ comparison:
         keep_line_up: "Ponechat moji sestavu"
         not_now: "Teď ne"
         members_text: "Dej všechny do jedné ligové tabulky – členové porovnávají až %count% hráčů, dvojic a týmů, i s grafy."
-"contact":
-  "email": "E-mail"
-  "message": "Zpráva"
-  "send": "Odeslat"
-  "thank_you": "Děkujeme za vaši zprávu!"
-  "title": "Kontakt"
 "recent_activity":
   "meta":
     "title": "Nejnovější speed puzzling časy"

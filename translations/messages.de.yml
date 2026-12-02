@@ -2990,12 +2990,6 @@ badges:
       \ wechselte und einen Node.js-Worker einrichtete, um eine Nachricht über den Ausfall anzuzeigen - nur damit es keine leere Seite gab...</p>\n<p>Für jetzt stelle ich die Mail-Server-Arbeit beiseite, und ich weiß, dass sie \"zur Seite\" sein wird, auf einem separaten Server, weg von MSP. Einerseits war es interessant, unseren \"Disaster Recovery\"-Prozess zu testen - an einem Punkt war ich so verzweifelt, dass ich bereit war, diesen Server in der Hölle brennen zu lassen, alles auf einem neuen aufzubauen und einfach die DNS-Einträge zu aktualisieren... Zum Glück erwies sich das am Ende als unnötig.</p>\n<p>PS. Es ist wirklich \"von selbst\" kaputtgegangen, dank des Mail-Servers, nach einer Woche ohne menschliches Eingreifen... Das ist schon etwas...</p>\n<p>PS2. Sie sind mutig, wenn Sie den ganzen Weg bis hierher gelesen haben :-).</p>\n"
 "navigation":
   "home": "Startseite"
-"contact":
-  "email": "E-Mail"
-  "message": "Nachricht"
-  "send": "Senden"
-  "thank_you": "Vielen Dank für Ihre Nachricht!"
-  "title": "Kontakt"
 "recent_activity":
   "meta":
     "title": "Neueste Speed Puzzle Zeiten"

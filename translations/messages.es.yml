@@ -1598,12 +1598,6 @@ competition_referees:
   "message": "Mensaje"
   "send": "Enviar"
   "thank_you": "¡Gracias por tus comentarios!"
-"contact":
-  "email": "Correo electrónico"
-  "message": "Mensaje"
-  "send": "Enviar"
-  "thank_you": "¡Gracias por contactarnos!"
-  "title": "Contacto"
 "recent_activity":
   "meta":
     "title": "Últimos tiempos de speed puzzling"

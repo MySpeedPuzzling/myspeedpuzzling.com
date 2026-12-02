@@ -1629,12 +1629,6 @@ competition_referees:
   "message": "Message"
   "send": "Envoyer"
   "thank_you": "Merci pour vos commentaires !"
-"contact":
-  "email": "E-mail"
-  "message": "Message"
-  "send": "Envoyer"
-  "thank_you": "Merci de nous avoir contactés !"
-  "title": "Contact"
 "recent_activity":
   "meta":
     "title": "Derniers temps de speed puzzling"

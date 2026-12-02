@@ -40,6 +40,7 @@ final class NativeMorePageTest extends WebTestCase
         'admin_oauth2_client_requests' => 'admins use the website for the admin tools',
         'admin_moderators' => 'admins use the website for the admin tools',
         'admin_free_trial' => 'admins use the website for the admin tools',
+        'admin_store_subscriptions' => 'admins use the website for the admin tools',
         'admin_api_usage' => 'admins use the website for the admin tools',
         'admin_event_claim_blocks' => 'admins use the website for the admin tools',
         'puzzle_tracker_app' => 'the landing page that advertises the app',

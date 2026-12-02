@@ -45,7 +45,8 @@ All sources were read on 2026-12-02 unless a row says otherwise.
   - the code needs store guards in more places than F listed.
 - **Jan's decisions are built in.** Same prices as the web, the free trial in the apps, the VAT position and the
   derived token:
-  - the in-app trial is the stores' **intro offer, granted by the web's own trial rule** (§8);
+  - recommended (**Jan decides**, §8): the in-app trial becomes the stores' **intro offer, granted by the web's own
+    trial rule**. That trial needs a card and converts on its own, unlike the cardless web trial;
   - at web prices a store sale nets about **25 % less in Europe** and **5-9 % less in the US** than a web sale (§6);
   - the one VAT duty that follows from the stores is the Czech *identifikovaná osoba* registration (§7).
 - **Spec:** §10-§18. **Jan's clicks:** §19. **Work packages:** §20, about **22.5 focused days**, roughly 3-4 calendar
@@ -76,7 +77,7 @@ Verdicts: **confirmed**, **wrong**, **partly**, **unverifiable**, **new** (F did
 | A14 | Get All Subscription Statuses is the truth | confirmed; accepts "Any originalTransactionId, transactionId or appTransactionId"; statuses 1-5 | API docs (F) | §11 |
 | A15 | (not in F) | **new**: sandbox notifications have no `appAppleId` (production requires it); Apple's own libraries lag the docs on new types | data object (F); Python library source (F) | §12.2 step 6; tolerant enum handling |
 | A16 | API base `api.storekit.itunes.apple.com` | **outdated**: since 2026-05-05 Apple recommends `api.storekit.apple.com` / `api.storekit-sandbox.apple.com` (old ones still work) | API changelog (F) | §12.4 |
-| A17 | Production must accept sandbox transactions (F: inference) | confirmed as necessity, no Apple guidance on gating: "App Review evaluates your In-App Purchases in the same sandbox environment"; TestFlight uses sandbox; API: call production, on `4040010` call sandbox | Configure IAP for review (R/F); environment page, API overview (F) | Production accepts and records `environment = sandbox` (§12.2); only our sandbox testers, TestFlight testers and App Review can produce such purchases |
+| A17 | Production must accept sandbox transactions (F: inference) | confirmed as a necessity; Apple gives **no guidance on gating** them: "App Review evaluates your In-App Purchases in the same sandbox environment"; TestFlight uses sandbox; API: call production, on `4040010` call sandbox | Configure IAP for review (R/F); environment page, API overview (F) | Production accepts and records `environment = sandbox` (§12.2). **Exposure (inf):** only people who can run a sandbox purchase against our production app can produce one - App Review, our sandbox Apple Accounts, and TestFlight testers. Each purchase gives membership for its compressed sandbox life (TestFlight: renews daily, at most 6 times, so about a week), and it can be repeated. **Jan decides** to accept this; then: no public TestFlight link, testers invited by e-mail only, sandbox rows visible in admin |
 | A18 | Set App Account Token (2025-06-09) for purchases outside the app | confirmed and broader: also "updates its value in an existing transaction"; not for `FAMILY_SHARED` | API changelog 1.16 (F) | Restore of a token-less purchase, admin "assign to player" |
 | A19 | One intro offer per group per person; offer codes | confirmed; free-trial durations "3 Days. 1 or 2 Weeks. 1, 2, 3, or 6 Months. 1 Year." (**no 10 days**); offer codes up to 1M redemptions per quarter | Intro offers / offer codes help (F); subscriptions page (R: "Customers can redeem one introductory offer per subscription group") | §8 |
 | A20 | No cancel endpoint for ordinary apps | confirmed: no refund or cancel endpoint (only Advanced Commerce API, for very large catalogues); `beginRefundRequest` in-app; `REFUND_REVERSED` → "needs to reinstate" | API topic list (F); notificationType page (R) | Deletion = notice only on Apple (§17); double payment on Apple = manual |
@@ -209,7 +210,7 @@ Most of F holds. These are the corrections, most important first.
 | When | Jan (consoles) | Build |
 |---|---|---|
 | Week 0 (now) | Apple: SBP enrolment, tax/bank check, In-App Purchase key, subscription group + 2 products, multiseat off, grace 16 d. Google: identity verification (waiting), payments profile, trader status, GCP project + Pub/Sub. Recruit testers | Android shell gets the `billing-ktx` dependency now (no component yet) |
-| As soon as Play identity clears | Internal track upload → create the subscription, base plans and trial offer → RTDN topic → license testers. Closed track: same build to 12+ testers → **14-day clock starts** | - |
+| As soon as Play identity clears | Internal track upload, and at once the same build to the closed track for 12+ testers → **14-day clock starts**. Then the subscription and base plans (+ trial offer if §8 (c)), the RTDN topic and the license testers | - |
 | Weeks 1-3 | - | WP1-WP7 (§20); server deployed to production **dark** (no shell advertises `store-subscription`, so nothing changes; canary proves it) |
 | Week 3-4 | Apple sandbox URL → production; sandbox testers; TestFlight | WP8: TestFlight sandbox run and Play license-tester run, both against production; closed-track update with billing |
 | Week 4 | Submit iOS v1 (version + group + 2 subscriptions, Notes for Review, demo account) | - |
@@ -226,12 +227,17 @@ everywhere else. `docs/features/stripe.md` names **$6** for the US, and referral
 the Stripe prices carry those three currencies. **There is no GBP price on the web**; the GBP row below is a proposal
 for Jan to confirm, not a copy of a web price.
 
-| Market | Web | App Store (per-storefront price, tax included except US) | Google Play (entered tax-exclusive; buyer sees) |
+| Market | Web | App Store (per-storefront price, tax included except US) | Google Play: **target = the price the buyer sees** |
 |---|---|---|---|
-| Czechia | 150 / 1,500 Kč | **150 / 1,500 Kč** (CZK points go in steps of 10 up to 2,000 with X0 endings, A30) | enter 123.97 / 1,239.67 Kč (= ÷ 1.21) → buyer **150 / 1,500 Kč** |
-| Euro countries | €6 / €60 | **€6.00 / €60.00** set by hand in every euro storefront (generated prices differ by VAT rate, A30) | enter €6 ÷ (1 + local VAT) per country, e.g. DE 5.04 / 50.42, AT and FR 5.00 / 50.00 → buyer **€6.00 / €60.00** |
-| United States | $6 / $60 | **$6.00 / $60.00** (sales tax added on top by the store, as everywhere in the US) | **$6.00 / $60.00** (US prices are tax-exclusive) |
-| United Kingdom | none (UK buyers pay €6) | proposal **£5.00 / £50.00** (round; ≈ €5.75) - Jan decides | same proposal (enter £4.17 / £41.67 = ÷ 1.20) |
+| Czechia | 150 / 1,500 Kč | **150 / 1,500 Kč** (CZK points go in steps of 10 up to 2,000 with X0 endings, A30) | **150 / 1,500 Kč** (likely entry 123.97 / 1,239.67 = ÷ 1.21) |
+| Euro countries | €6 / €60 | **€6.00 / €60.00** set by hand in every euro storefront (generated prices differ by VAT rate, A30) | **€6.00 / €60.00** in every euro country (likely entry €6 ÷ (1 + local VAT), e.g. DE 5.04 / 50.42, AT and FR 5.00 / 50.00) |
+| United States | $6 / $60 | **$6.00 / $60.00** (sales tax added on top by the store, as everywhere in the US) | **$6.00 / $60.00** before US sales tax |
+| United Kingdom | none (UK buyers pay €6) | proposal **£5.00 / £50.00** (round; ≈ €5.75) - Jan decides | same proposal (likely entry £4.17 / £41.67 = ÷ 1.20) |
+
+The Google "likely entry" values follow from Play's help text: the bulk price is entered "tax-exclusive", and for a
+single country "Taxes will be applied automatically after entering a price" (G21). Our Google check could **not**
+confirm whether that per-country field is net or gross. So the instruction is the target: set the country, save, read
+the buyer price in the preview, and adjust until it shows exactly the target.
 | Rest of world | € / $ via Stripe | Apple's generated prices from the US base ($6) | Play's conversion of the USD default (charmed) |
 
 - Exact point availability is confirmed only from Apple's published step rules (A30). Jan checks each value in App
@@ -329,10 +335,18 @@ Alternative: 2 weeks on Apple and 10 days on Google.
 | Lifetime / voucher / admin grant | as today | no paywall (lifetime) or no trial (row exists) |
 
 **Trial-ending reminder:**
-- Store trials get the existing 3-days-before reminder (cron `myspeedpuzzling:send-free-trial-ending-reminders`; the
-  row has `trial_ends_at`), with a store text: "Your trial becomes a paid subscription on {date} unless you cancel it in
-  your App Store / Google Play subscriptions."
+- Optional, recommended. It is a separate small message and query over ledger rows with `offer_phase = free_trial`
+  and `offer_ends_at` in 3 days. It does not reuse the web cron, whose query and texts are built on `trial_ends_at`.
+- Its own e-mail says: "Your trial becomes a paid subscription on {date} unless you cancel it in your App Store /
+  Google Play subscriptions."
 - No Czech rule requires it (L4). The EU Digital Fairness Act proposal of 11 Nov 2026 points this way (S).
+
+**This is Jan's decision, not settled.** (c) means the app trial needs a card and converts on its own, which differs
+from the cardless web trial he has today. If he prefers to keep the app trial cardless, the only path is (a), which on
+iOS carries the review risk described above.
+
+**Before building on (c):** the day-one sandbox spike of §13.3 confirms that `allowIntroductoryOffer: false` really
+suppresses the offer on iOS 17.
 
 ---
 
@@ -384,6 +398,10 @@ One row per store subscription chain (Apple) or per purchase token (Google). It 
 | `grace_expires_at` | timestamptz, nullable | Apple `gracePeriodExpiresDate`; Google: `expires_at` while `IN_GRACE_PERIOD` (the line item expiry moves to the grace end - verify with a test purchase) |
 | `revoked_at` | timestamptz, nullable | Apple `revocationDate`; Google voided purchase / `REVOKED` time |
 | `revocation_reason` | varchar(32), nullable | |
+| `ended_seen_at` | timestamptz, nullable | first sync that saw a no-access state; clamps `ends_at` (§11.2) |
+| `offer_phase` | varchar(24), nullable | `free_trial` while a store intro offer runs (Apple `offerType`/`offerDiscountType`; Google line item `offerPhase`) |
+| `offer_ends_at` | timestamptz, nullable | end of that offer phase |
+| `last_snapshot` | jsonb, nullable | the last decoded store state, for the admin detail page only |
 | `started_at` | timestamptz | Apple `originalPurchaseDate`; Google `startTime` |
 | `latest_transaction_id` | varchar(64), nullable | Apple `transactionId`; Google `latestOrderId` |
 | `last_event_signed_at` | timestamptz, nullable | ordering guard for logs only; the state always comes from a fresh API read |
@@ -457,10 +475,18 @@ same store state. Both stores tell us to do exactly this: Google calls `subscrip
 | `active`, auto-renew on | `expires_at` | null |
 | `active`, auto-renew off | null | `expires_at` |
 | `grace` | Apple: `grace_expires_at`; Google: `expires_at` (Google "dynamically extends the expiryTime value until the grace period has expired", row G9) | null |
-| `billing_retry`, `paused`, `pending` | unchanged | `max(expires_at, grace_expires_at)` - in the past, so access is off; resumes on its own when the store recovers |
-| `expired` | null | `max(expires_at, grace_expires_at)` |
-| `revoked` | null | `revoked_at` |
+| `billing_retry`, `paused` | unchanged | `min(max(expires_at, grace_expires_at), ended_seen_at)` - in the past, so access is off; resumes on its own when the store recovers |
+| `expired` | null | `min(max(expires_at, grace_expires_at), ended_seen_at)` |
+| `revoked` | null | `min(revoked_at, expires_at)` |
+| `pending` | never projected: a row that has never been `active`/`grace` creates no membership row, records no event and uses up no trial eligibility |
 | `replaced` | not projected - the newer row becomes the writer in the same transaction |
+
+- **`ended_seen_at`** (extra ledger column, timestamptz, nullable): set the first time a sync sees the row in a
+  no-access state, cleared when it is active again. It clamps access, because no source says that Google moves
+  `expiryTime` back when a subscription is revoked or charged back. Without the clamp, an `expiryTime` still in the
+  future would keep access running.
+- **`revoked_at`** is the store's revocation date (Apple `revocationDate`) or, on Google, the `eventTimeMillis` of the
+  first `SUBSCRIPTION_REVOKED` / voided-purchase notification for the token. It is never moved later.
 
 - **Deterministic, never "now".** Every value comes from the ledger row, so re-running a sync is a no-op.
 - **Difference to Stripe on purpose:** Stripe's `Membership::cancel()` never hands back access, because Stripe webhooks
@@ -470,9 +496,13 @@ same store state. Both stores tell us to do exactly this: Google calls `subscrip
   gives access back. The projection lives in its own entity method `Membership::projectStoreSubscription(
   StoreProjection $p, DateTimeImmutable $now)`; `cancel()` and `updateStripeSubscription()` stay Stripe-only.
 - `granted_until` is never written. `trial_converted_at` is set by the first projection when `trial_ends_at` is set and
-  `trial_converted_at` is null (the funnel counts store conversions too).
-- A store purchase for a player **without** a membership row creates one (`new Membership(...)`, which records
-  `MembershipStarted` as the Stripe path does) with `store_subscription_id` set.
+  `trial_converted_at` is null. That is a player who had the **web** trial; the funnel counts store conversions too.
+- A store purchase that reaches `active`/`grace` for a player **without** a membership row creates one
+  (`new Membership(...)`, which records `MembershipStarted` as the Stripe path does) with `store_subscription_id` set.
+- Store trials do **not** write the `trial_*` columns. Those columns feed `isInFreeTrial()`, `isEndedFreeTrialOnly()`,
+  the reminder cron, `GetFreeTrialStatistics`, the profile and the activity summary, all built for the cardless web
+  trial. The store trial lives on the ledger (`offer_phase` = `free_trial`, `offer_ends_at`, two extra columns). The
+  membership row's existence is what blocks a second trial anywhere (§13.3).
 
 **Domain events come from the state diff, not from the notification type** (one place, so a missed notification
 cannot lose an e-mail and a duplicate cannot send two):
@@ -513,7 +543,7 @@ libraries lag the docs (row A15).
 | `ONE_TIME_CHARGE` | - | consumable / non-consumable purchase | not sold; log **warning** (misconfiguration) | - |
 | `EXTERNAL_PURCHASE_TOKEN` | `CREATED`, `ACTIVE_TOKEN_REMINDER`, `UNREPORTED` | external-purchase APIs only | not used; log info | - |
 | `METADATA_UPDATE`, `MIGRATION` (changelog: `MIGRATE`), `PRICE_CHANGE` | - | Advanced Commerce API only | not used; log info | - |
-| `RESCIND_CONSENT` | - | parent withdrew consent for a child's app usage (`appData` payload, no transaction) | log **warning** (a person decides; MSP accounts are 13+?) - no automatic action in v1 | - |
+| `RESCIND_CONSENT` | - | parent withdrew consent for a child's app usage (`appData` payload, no transaction) | log **warning** (a person decides) - no automatic action in v1 | - |
 | `UNCLAIM_SEATS` | - | group subscription seats (developer-hosted invitations) | not used; log info | - |
 
 `inAppOwnershipType` other than `PURCHASED` (`FAMILY_SHARED`, `ASSIGNED`) is never projected (warning), because
@@ -609,29 +639,43 @@ server that accepts both needs two instances. Ours takes the environment from th
 ### 12.4 Processing (both stores)
 
 ```
-Webhook controller
+Webhook controller (only verifies and dispatches - CLAUDE.md: controllers contain no logic, no native SQL)
   verify (§12.2 / §12.3)             -- invalid → 401/400, log info, nothing stored
-  StoreNotificationRepository: insert (store, notification_id) ON CONFLICT → if outcome is not 'failed': answer 200, stop
+  dispatch ReceiveStoreNotification(store, notificationId, type, subtype, storeKey, signedAt, environment)
+     -- SerializedByLock 'store-notification-{store}-{notificationId}'; handler:
+        repository findOne(store, notificationId):
+          exists with outcome 'synced'/'ignored_*'/'test'  → done (duplicate), controller answers 200
+          exists with outcome 'failed', or outcome null and received_at older than 5 min (crashed mid-way) → retry
+          missing → persist a new row (outcome null)
   dispatch SyncStoreSubscription(store, storeKey, notificationId)      -- HandledOutsideTransaction
      → store API read (Apple: Get All Subscription Statuses by originalTransactionId;
                        Google: subscriptionsv2.get by token)
      → dispatch RecordStoreSubscriptionState(store, storeKey, StoreSnapshot, notificationId)
-          -- SerializedByLock: lockKey 'store-subscription-{store}-{storeKey}'; own transaction
-          → ledger upsert, mapping (§12.5), projection (§11.2), events, conflict flags, notification outcome
+          -- SerializedByLock 'store-subscription-{store}-{storeKey}'; own transaction
+          → ledger upsert, mapping (§12.5), membership row loaded FOR UPDATE, writer resolution (§13.2),
+            projection (§11.2), events, conflict flags, notification outcome
      → Google only, after the commit: acknowledge if needed (§12.6)
   answer 200 (Apple) / 204 (Google)
-On a store API failure (timeout, 5xx, 429): mark the notification 'failed', answer 503 → the store retries
+On a store API failure (timeout, 5xx, 429): the notification row gets outcome 'failed', answer 503 → the store retries
 (Apple 1/12/24/48/72 h, Pub/Sub backoff); the daily reconcile catches anything left.
 ```
 
 - **Why `HandledOutsideTransaction`:** the store call takes up to seconds; holding a transaction across it holds locks
   (CLAUDE.md, `CheckOnlineFinishPhoto` → `RecordOnlineMediaCheck`).
-- **Lock key** covers the ledger row; the membership row is also touched by Stripe handlers under
-  `stripe-subscription-{id}`. To keep "one writer" safe, `RecordStoreSubscriptionState` implements `SerializedByLocks`
-  with both `store-subscription-…` and `membership-player-{playerId}`, and the Stripe messages gain the
-  `membership-player-{playerId}` key too (they know the player only after reading the customer - so the Stripe handlers
-  take that second lock inside, via the same lock factory, before writing; detail for the implementer).
-- **Idempotency:** unique (`store`, `notification_id`); the API-read design makes a reprocessed notification a no-op.
+- **One writer, safely:** the Symfony lock keys are per subscription (`stripe-subscription-{id}`,
+  `store-subscription-…`), so a Stripe handler and a store handler of the **same player** do not serialize on them. A
+  lock taken inside a handler would not help either, because it is released before the middleware commits (the
+  `SerializedByLock` docblock).
+  - So every handler that writes the subscription columns loads the membership row with a **database row lock**:
+    a new repository method `MembershipRepository::getByPlayerIdForUpdate()` (Doctrine
+    `LockMode::PESSIMISTIC_WRITE`, ORM only, no native SQL).
+  - It is held until that handler's transaction commits, so the second writer waits and then reads the committed
+    state.
+  - The handlers that use it: `UpdateMembershipSubscriptionHandler`, `CancelMembershipSubscriptionHandler`,
+    `TerminateMembershipDueToDisputeHandler` and `RecordStoreSubscriptionState`.
+  - The "is the other source alive?" checks run after that lock is taken.
+- **Idempotency:** unique (`store`, `notification_id`) plus the per-notification lock; the API-read design makes a
+  reprocessed notification a no-op.
 - **Ordering:** irrelevant by design (live read). `last_event_signed_at` is stored for support only.
 - **Replay safety:** a replayed Apple payload is still a validly signed, old notification - harmless, because we never
   act on its contents, only on the live API read it triggers. Same for Google (the token is re-read).
@@ -713,6 +757,7 @@ player** and **one writer per membership row** (§10.4).
 | `Membership::isManagedByAppStore/PlayStore/Stripe()` | read `platform` | read the writer relation |
 | `GetRunningStripeSubscriptionIds` (`myspeedpuzzling:stripe:refresh-subscriptions`) | `AND platform = 'web'` | `AND store_subscription_id IS NULL` (the column is dropped) |
 | `PlayerMembership::planSwitchTarget()` | Stripe plan switch | null while a store row is the writer |
+| `PlayerMembership::isEndedFreeTrialOnly()` | "trial, never anything else" = `trialEndsAt` set and `stripeSubscriptionId` null | also requires that the player never had a store subscription (`billingSource` history: any ledger row that reached `active`) |
 | `DeletePlayerHandler` | removes the membership row, cancels Stripe | also detaches the ledger and cancels Google (§17) |
 | `CreateAffiliatePayoutHandler` | keyed on `stripe_invoice_id` | unchanged: no payouts for store revenue in v1 (§13.5) |
 | Terms of service (`terms_of_service` texts, 6 locales) | Stripe-only: "redirected to the Stripe payment gateway", refunds by us, Stripe portal | add a section "Membership bought in the iOS or Android app": billed by Apple / Google under their terms, cancel and refunds through the store, price shown in the app (needed because the paywall must link working Terms of Use, row A3) |
@@ -722,23 +767,30 @@ player** and **one writer per membership row** (§10.4).
 
 | Situation | Rule |
 |---|---|
-| Stripe subscription alive (incl. `past_due` in its retry period, `LiveSubscriptionGuard`) | no paywall in the app; status page. A store purchase that arrives anyway (race, Play Store outside the app): ledger row with `conflict = stripe_alive`, never the writer. **Google:** revoke with full refund at once (§12.6). **Apple:** no refund API (row A20): warning to Sentry; the page tells the player "You already have a membership; request a refund at reportaproblem.apple.com"; Jan answers support |
+| Stripe subscription alive (incl. `past_due` in its retry period, `LiveSubscriptionGuard`) | no paywall in the app; status page. A store purchase that arrives anyway (race, Play Store outside the app): ledger row with `conflict = stripe_alive`, not the writer while Stripe is alive (handover row below). **Google:** revoke with full refund at once (§12.6). **Apple:** no refund API (row A20): warning to Sentry; the page tells the player "You already have a membership; request a refund at reportaproblem.apple.com"; Jan answers support |
 | Store subscription alive, player opens the web membership page | status + "Billed by the App Store / Google Play - manage or cancel there" with the store's management link (`https://apps.apple.com/account/subscriptions`; `https://play.google.com/store/account/subscriptions?sku=membership&package=com.myspeedpuzzling.app`). No checkout, no portal, no plan switch |
 | Store subscription alive, player starts a Stripe checkout (old tab) | refused (§13.1) |
 | Store row ended (`expired`/`revoked`), player subscribes on the web | allowed; Stripe takes over the columns (handover) |
 | Stripe ended, player buys in the app | allowed; the projection takes over (`store_subscription_id` set; the Stripe display fields `stripe_price_lookup_key`, `scheduled_price_*`, `stripe_discount_coupon_id` cleared; `stripe_subscription_id` stays as history) |
+| **Writer handover, both directions** | One resolver, `MembershipBillingWriter::resolve()`, runs at the end of every store record, every Stripe update/cancel/dispute handler and the daily reconcile. It runs under the membership row lock (§12.4). If the current writer is ended (store row `expired`/`revoked`/`replaced`; Stripe row ended and `LiveSubscriptionGuard` finds nothing alive) and another source of the player is alive (a ledger row `active`/`grace`/`billing_retry`, including one flagged `stripe_alive`; or a living Stripe subscription), that source becomes the writer and the columns are re-projected. Example: an Apple subscription bought next to a living Stripe one starts giving access the moment Stripe ends. The player is never paying while having no access |
 | Lifetime grant | no paywall, ever |
 | One Apple ID / Google account, two MSP accounts | the subscription belongs to the account that bought it (`other_account`, §12.5). Moving it is an admin action |
 | Player in a web trial or voucher days (`granted_until` in the future) buys in the app | allowed; the store bills from today (stores cannot turn our days into a trial); `granted_until` stays, so access is `GREATEST(...)` and nothing is lost. The paywall says so: "Your free days run until {date}. A subscription bought here is billed from today." |
 
 ### 13.3 Free trial and store intro offers
 
-See §8 for the decision. Implementation rules for the recommended option:
+**Option (c) is a recommendation awaiting Jan's call** (§8). It changes the trial *inside the apps* from a cardless
+10-day trial to a card-backed one that converts on its own. Implementation rules if he picks it:
 - **Eligibility is one rule on both stores and the web: the player has no `membership` row** (the existing web rule)
   and the account is 7 days old (`FreeTrial::MINIMUM_ACCOUNT_AGE_DAYS`).
 - A store purchase that starts in a free-trial offer phase (Apple `offerType = 1` with a free-trial discount; Google
-  `offerPhase` = free trial) creates the membership row with `trial_started_at`, `trial_ends_at` (= offer end) and a new
-  `FreeTrialSource` case `app_store_offer` / `google_play_offer`. That one row then blocks a second trial everywhere.
+  `offerPhase` = free trial) creates the membership row when it becomes `active`, as any store purchase does (§11.2).
+  The trial facts stay on the ledger (`offer_phase`, `offer_ends_at`), not in `trial_*`. The row's existence blocks a
+  second trial everywhere.
+- **Day-one spike (WP5, before anything else is built on it):** in the Apple sandbox on an iOS 17 device, a purchase
+  with `allowIntroductoryOffer: false` must be charged without the trial, and one with `true` must get it. If `false`
+  is ignored on iOS 17-18, the fallback is to offer the store trial only through Google and to show no trial line on
+  iOS.
 - **Apple:** the paywall always passes `introductoryOfferEligibility(compactJWS:)` signed by our server with
   `allowIntroductoryOffer` = our rule (claims `productId`, `allowIntroductoryOffer`, `transactionId` = the device's
   `AppTransaction.appTransactionID`; header `typ` "introductory-offer-eligibility"; ES256 with the In-App Purchase key,
@@ -757,8 +809,9 @@ See §8 for the decision. Implementation rules for the recommended option:
   full access, no charge, `SUBSCRIPTION_DEFERRED` follows; row G20) - the exact equivalent of today's Stripe
   `trial_end` push. The voucher is marked used only after the defer call succeeded.
 - **Free-months voucher, App Store subscription alive:** Apple's Extend Subscription Renewal Date allows at most 90
-  days, twice a year, only after a paid period, and Apple documents it for outages (row A20 context) - not a voucher
-  tool. So the days are added *after* the paid store period: `granted_until = max(now, store expires_at) + N months`.
+  days, twice a year, only after a paid period, "doesn't count toward the one year of paid service", and Apple frames
+  it as compensation for outages (App Store Server API, "Extending the renewal date for auto-renewable subscriptions",
+  F) - not a voucher tool. So the days are added *after* the paid store period: `granted_until = max(now, store expires_at) + N months`.
   The claim page says "Your membership is billed by the App Store. The free months start when your paid period ends -
   turn off renewal in your Apple subscriptions so you are not charged during them." **Jan decides** (alternative:
   refuse free-months vouchers while an App Store subscription runs).
@@ -885,7 +938,7 @@ attach route → the page shows the result (`active`, nothing found, or `other_a
 | Subscription name and length; what members get | A3 ("Subscription name and duration, and the content or services") | G19 ("clearly and explicitly disclosing your offer terms") | Store `displayName` + period; `_benefits.html.twig` stays THE list (CLAUDE.md rule) |
 | Full price per period, localized, **the billed amount the most prominent price** | A3 | G19 (violation: annual plan shown most prominently as monthly cost) | `displayPrice` from the store, large; the yearly plan's monthly equivalent only small and below (L5 allows it) |
 | Auto-renewal and how to cancel | Schedule 2 §3.8(b) | G19 ("automatic renewal terms", "online method to cancel" incl. a link to Play's Subscription Center) | Fixed text: "Renews automatically until you cancel. Cancel any time in your App Store / Google Play subscriptions." + Manage link (Android: Play deep link) |
-| Free trial: length and the price after it | A3 ("clearly indicate how long the free trial lasts and the price billed once the free trial is over") | G19 (violation: trial without its end price) | "1 week free, then {displayPrice} per month" - only when eligible (§8) |
+| Free trial: length and the price after it | A3 ("clearly indicate how long the free trial lasts and the price billed once the free trial is over") | G19 (violation: trial without its end price) | "{trial length} free, then {displayPrice} per month" - only when eligible (§8, if a store trial is chosen) |
 | Restore | A3 ("sign in or restore") | G24 | "Restore purchases" button |
 | Terms of Use (EULA) and Privacy Policy links | A3 - in the app **and** in App Store metadata | - (policy asks for clear terms) | Links to `terms_of_service` (with the new store section) and `privacy_policy`; App Store description carries the Terms link (or set a custom EULA in App Store Connect) |
 | A way to dismiss the paywall | - | G19 (violation: missing dismiss) | Normal back/close navigation; the paywall is a page, not a modal trap |
@@ -1071,8 +1124,8 @@ Claude, if any.
    - review note: "Membership page in the Profile tab → Membership".
 8. Each subscription → **Multiseat purchases: off** (A23). Family Sharing: leave **off** (cannot be undone, A22).
 9. Subscriptions → Billing Grace Period: **on, 16 days, all renewals**.
-10. Each subscription → Subscription Prices → Introductory Offers → **Free trial, 1 week** (§8; Jan decides the length),
-    all storefronts, new subscribers.
+10. Only if Jan picks trial option (c), §8: each subscription → Subscription Prices → Introductory Offers → **Free
+    trial** (length per §8), all storefronts, new subscribers.
 11. App Information → App Store Server Notifications:
     - Production URL `https://myspeedpuzzling.com/webhooks/app-store`, Version 2;
     - Sandbox URL: `https://sandbox.myspeedpuzzling.com/webhooks/app-store` during development, switched to the
@@ -1111,22 +1164,27 @@ Claude, if any.
    orders, and cancellation survey responses" and "Manage orders and subscriptions".
 7. Testing → **Internal testing**: upload the first AAB that contains `billing-ktx` (built by Claude; the component may
    come later), testers = Jan only, **roll out** (do not leave it as a saved draft, G11 unverifiable).
-8. Monetize → Products → Subscriptions → create **`membership`**:
+   - Before uploading, Claude checks that the merged manifest (`build/intermediates/merged_manifests/…`) contains
+     `com.android.vending.BILLING`. The library normally adds it; Play Help 1153481 asks for it.
+8. Testing → **Closed testing**, right away (the clock should not wait for the product setup below):
+   - the same build to the 12+ testers;
+   - **not** the internal testers: an internal tester "is no longer eligible to receive an open or closed test", G12;
+   - this starts the 14-day clock;
+   - later builds with the billing component go to this track as updates.
+9. Monetize → Products → Subscriptions → create **`membership`**:
    - base plan `monthly`: auto-renewing, 1 month, prices per §5;
    - base plan `yearly`: auto-renewing, 1 year, prices per §5;
    - grace period on (default), account hold default, **pause off**, resubscribe on;
-   - an offer on each base plan: **Developer determined**, tag `trial`, phase free trial 1 week;
+   - only if Jan picks trial option (c): an offer on each base plan, **Developer determined**, tag `trial`, phase free
+     trial (length per §8);
    - names and descriptions in 6 locales;
    - **activate**.
-9. Monetize → Monetization setup:
-   - RTDN topic `projects/myspeedpuzzling-play/topics/play-rtdn`;
-   - notification content: subscriptions + voided purchases;
-   - **Send test notification**.
-10. Settings → **License testing**: Jan + every closed tester who should be able to buy (otherwise their purchases are
+10. Monetize → Monetization setup:
+    - RTDN topic `projects/myspeedpuzzling-play/topics/play-rtdn`;
+    - notification content: subscriptions + voided purchases;
+    - **Send test notification**.
+11. Settings → **License testing**: Jan + every closed tester who should be able to buy (otherwise their purchases are
     real charges, G14).
-11. Testing → **Closed testing**:
-    - the same build to the 12+ testers (not the internal testers, G12) → the 14-day clock starts;
-    - later builds with the billing component go to this track as updates.
 12. Policy → App content → **Data safety**: add Financial info → Purchase history (collected, linked to the user, not
     shared).
 13. After 14 days with ≥ 12 opted-in testers: apply for production access; the production release is the billing build.
@@ -1168,7 +1226,7 @@ The apps sell membership **only through the store's own billing**:
 - with Restore, Terms and Privacy links;
 - with no word about the web as a place to buy.
 
-The free trial in the apps is the store's intro offer, granted by the web's trial rule. Older binaries get the status
+If Jan picks §8 option (c), the free trial in the apps is the store's intro offer, granted by the web's trial rule. Older binaries get the status
 page. Members who paid on the web keep their benefits and never see a paywall. `NativeAppPurchaseCanaryTest` pins all
 of this.
 

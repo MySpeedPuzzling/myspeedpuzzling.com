@@ -1,9 +1,11 @@
 package com.myspeedpuzzling.app
 
 import android.app.Application
+import dev.hotwire.core.bridge.BridgeComponentFactory
 import dev.hotwire.core.config.Hotwire
 import dev.hotwire.core.logging.HotwireLogLevel
 import dev.hotwire.core.turbo.config.PathConfiguration
+import dev.hotwire.navigation.config.registerBridgeComponents
 
 class MspApplication : Application() {
     override fun onCreate() {
@@ -14,6 +16,12 @@ class MspApplication : Application() {
         Hotwire.config.applicationUserAgentPrefix = "MySpeedPuzzling Android/${BuildConfig.VERSION_NAME};"
         Hotwire.config.webViewDebuggingEnabled = BuildConfig.DEBUG
         Hotwire.config.logger.logLevel = if (BuildConfig.DEBUG) HotwireLogLevel.DEBUG else HotwireLogLevel.NONE
+
+        // Native features the web asks for by name (assets/native_bridge.js); the names go into the user agent, so
+        // the site shows e.g. the social sign-in buttons only to a shell that can run them
+        Hotwire.registerBridgeComponents(
+            BridgeComponentFactory("social-sign-in", ::SocialSignInComponent)
+        )
 
         // Per-URL behaviour (push/modal/refresh) comes from the server, so it changes without a release.
         // The bundled copy is only the first-launch fallback (CI refreshes it from the server).

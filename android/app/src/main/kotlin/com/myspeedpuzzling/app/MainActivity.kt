@@ -1,5 +1,6 @@
 package com.myspeedpuzzling.app
 
+import android.content.Intent
 import android.os.Bundle
 import android.view.View
 import androidx.activity.enableEdgeToEdge
@@ -14,6 +15,9 @@ import dev.hotwire.navigation.util.applyDefaultImeWindowInsets
 class MainActivity : HotwireActivity() {
     private lateinit var bottomNavigationController: HotwireBottomNavigationController
     private val tabs by lazy { mainTabs() }
+
+    // Social sign-in in the Auth Tab; its result launcher must exist before the activity starts
+    val nativeSignIn = NativeSignIn(this)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
@@ -33,6 +37,12 @@ class MainActivity : HotwireActivity() {
             activity = this,
             requiredVersion = WebViewInfo.REQUIRED_WEBVIEW_VERSION
         )
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        // The Custom Tab fallback of social sign-in comes back through the app's custom scheme
+        nativeSignIn.handleCallbackIntent(intent)
     }
 
     override fun onSaveInstanceState(outState: Bundle) {

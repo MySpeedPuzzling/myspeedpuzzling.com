@@ -28,6 +28,12 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         Hotwire.config.applicationUserAgentPrefix = "MySpeedPuzzling iOS/\(version);"
         Hotwire.config.backButtonDisplayMode = .minimal
         Hotwire.config.showDoneButtonOnModals = true
+
+        // Native features the web asks for by name (assets/native_bridge.js); the names go into the user agent, so
+        // the site shows e.g. the social sign-in buttons only to a shell that can run them
+        Hotwire.registerBridgeComponents([
+            SocialSignInComponent.self,
+        ])
 #if DEBUG
         Hotwire.config.debugLoggingEnabled = true
 #endif

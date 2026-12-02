@@ -88,6 +88,8 @@ kotlin {
 dependencies {
     implementation("dev.hotwire:core:1.4.1")
     implementation("dev.hotwire:navigation-fragments:1.4.1")
+    // Auth Tab for social sign-in (docs/features/mobile-apps/social-sign-in.md)
+    implementation("androidx.browser:browser:1.9.0")
 
     implementation("com.google.android.material:material:1.12.0")
     implementation("androidx.constraintlayout:constraintlayout:2.2.1")

@@ -29,6 +29,14 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- Social sign-in: the Custom Tab fallback returns through the app's custom scheme (NativeSignIn);
+                 the Auth Tab needs no filter. Ignored unless a sign-in is pending. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="com.myspeedpuzzling.app" />
+            </intent-filter>
         </activity>
     </application>
 </manifest>

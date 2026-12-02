@@ -29,6 +29,6 @@ readonly final class RecordPlayerActivityHandler
             return;
         }
 
-        $this->playerActivityDayRepository->recordActivity($player->id, $this->clock->now());
+        $this->playerActivityDayRepository->recordActivity($player->id, $this->clock->now(), $message->platform);
     }
 }

@@ -78,7 +78,7 @@ progress: `STATUS.md` there.
   stores' support URL, addresses in `Value\SupportContact`); `_legal_links.html.twig` (support, privacy, terms, data
   deletion) at the end of the app menu (`native/_menu_items.html.twig`) and in Edit profile (apps only) - the footer
   is hidden in the apps; **no Google Analytics in the apps** (`load_analytics … and is_web()` in `base.html.twig`;
-  server-side activity analytics stay); the Terms' Stripe membership part only on the web
+  server-side activity analytics stay, split web/iOS/Android - `docs/features/activity-analytics.md`); the Terms' Stripe membership part only on the web
   (`terms_of_service.membership`; in-app subscription terms = TODO with store billing, V1-PLAN.md); minimum age
   `Value\MinimumAge::YEARS` (`%min_age%` in the Terms and the privacy policy; placeholder until Jan decides);
   "Report" on profiles, result comments and listings (`docs/features/content-reports.md`). `ContactControllerTest`

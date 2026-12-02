@@ -20,6 +20,13 @@ Why this order and these rules: [research/D-store-marketing.md](../research/D-st
   leads with "Jigsaw puzzle timer & speed puzzling community". "Jigsaw puzzle" (never "jigsaw" alone) is the term to
   use; community sits next to tracking, rankings still never lead. Whether the other locales and the App Store subtitle
   follow is open (research D §14).
+- **Round 4 (Jan, 2026-12-02): screenshot captions.** Frame 1 is the puzzle detail with the time chart, "Track every
+  puzzle you finish" / "See where your time lands among N puzzlers" (N = the puzzle's solo puzzler count on the final
+  production capture). Rankings and leaderboards are fine further in (frame 6), never the opening frame's lead;
+  "Compare with others" is welcome. No "best", "#1" or "world's" in captions ("personal best" names a feature and
+  stays); the "largest public database of jigsaw puzzle solve times" claim stays in the long description and Apple's
+  promotional text, never in a caption. Czech says "Zapisuj" for Track. **No Membership pill** on the frames - the
+  descriptions' Membership section names the members-only features (Apple 2.3.2).
 
 ## Rules for every frame
 
@@ -28,10 +35,13 @@ Why this order and these rules: [research/D-store-marketing.md](../research/D-st
   frame (layout A) or a rounded card (layout C) - the same for every frame of a set.
 - **The first three frames carry the listing.** Search results show the first three portrait screenshots on the App
   Store; on Google Play nearly half of the visitors see only the first two (SplitMetrics 2024, ~3,500 tests). Frames
-  1-3 therefore tell the whole story on their own: track (1), progress (2), compare (3).
+  1-3 therefore tell the whole story on their own: track (1), progress (2), compare (3). Frame 1's chart is
+  members-only (the time-distribution chart of a puzzle), so frames 1-3 all show membership features next to free
+  ones; the descriptions name them.
 - **Members-only features may appear** (the apps sell the membership by in-app purchase, V1-PLAN WP10). Apple 2.3.2:
   the description must say which featured items need a purchase - every store description has a "Membership"
-  section listing them, and `captions.json` marks such frames `"members_only": true`. **Never a price**, a plan
+  section listing them, and `captions.json` marks such frames `"members_only": true`. The frames themselves carry no
+  "Membership" pill (Jan, round 4): render without `--members-mark`. **Never a price**, a plan
   name, a "Become a member" button, a trial or a discount in a frame. Marketplace prices are other players' prices
   for physical puzzles, but a price is a price: no marketplace frame, and no "offers from $…" chip in any frame
   (puzzle detail: crop or scroll past it).
@@ -78,33 +88,37 @@ lab's draft notes only). "Members" = the hero feature needs a membership (listed
 
 | # | id | Headline (EN) / subline | Screen | Who is visible | Members |
 |---|---|---|---|---|---|
-| 1 | `01-track` | **Track every puzzle you solve** / Times, photos and your whole puzzling history | Own profile (Profile tab): avatar, level, the latest solves with finish photos | the signed-in hero only | no |
+| 1 | `01-track` | **Track every puzzle you finish** / See where your time lands among N puzzlers | Puzzle detail of a well-known landscape puzzle as the hero sees it: solo stats with her best time, the time-distribution chart with "You" in the middle of the pack (lifted out as a magnified callout) | the signed-in hero only (her avatar, her time as "You"); the leaderboard rows stay below the fold | yes (chart) |
 | 2 | `02-progress` | **See how much faster you get** / Your average time, month by month | Own profile scrolled to the average-time-by-month chart | hero only | yes |
 | 3 | `03-compare` | **Compare with others** / Your times next to friends and the fastest puzzlers | Compare (`/compare?with=…`, no write): hero A next to hero B, head to head on the puzzles both solved | heroes A and B only | no (1 person); charts tab yes |
 | 4 | `04-stopwatch` | **Time your solves in the app** / Solo, in pairs or as a team | Stopwatch running with a puzzle attached (Add tab) | nobody | no |
 | 5 | `05-personal-best` | **Beat your personal best** / Every attempt on a puzzle, charted | Result detail `/result/{timeId}`: one hero's attempts on one puzzle, best time, "#1 of N", the attempts chart | hero only | yes (chart) |
-| 6 | `06-leaderboards` | **Leaderboards on every puzzle** / See the fastest times and where yours lands | Puzzle detail of a popular landscape puzzle where heroes A and B hold places 1 and 2: the time-distribution chart with "You" marked, then the table; rows below them masked | heroes A and B | yes (chart) |
+| 6 | `06-leaderboards` | **Leaderboards on every puzzle** / See who leads and how close you are | Puzzle detail of a landscape puzzle where heroes A and B hold places 1 and 2: the time-distribution chart with "You" marked, then the top four rows of the solo table | heroes A and B and places 3-4 (all four consented, nothing masked) | yes (chart) |
 | 7 | `07-solve-times` | **590,000+ solve times** / Know how long a puzzle takes before you start | Puzzles tab: the database list, pictures, piece counts, community times | nobody | no |
 | 8 | `08-community` | **Join the puzzling community** / Events, results and puzzle partners | Events agenda (`/events`) | organisers' event names (public events) | no |
 
 Notes per frame:
 
-- **1** is the only frame that must explain the app alone: a puzzler's own history. Use a hero with many solves and
-  finish photos; hide one-off hints ("Complete your profile", "Review first tries") by dismissing them before the
-  capture - never by editing the page.
+- **1** is the only frame that must explain the app alone: a real puzzle, how many people solved it and where *your*
+  time lands. "You" in the middle of the pack (not near the top) says the app is for every puzzler, not only the fast
+  ones. The subline's N is the solo puzzler count shown on the final production capture, typed to match the screen
+  in each locale's number format (not a floor, not touched by `refresh_numbers.py`). Hide one-off hints and moderator
+  bars by dismissing them before the capture - never by editing the page; scroll the price chip out of view.
 - **2** is the self-improvement promise. A long, falling line is the point - pick the hero and piece count whose
   average time visibly drops.
 - **3** Jan's "Compare with others": the free head-to-head with one other puzzler. With a top speed puzzler as the other
   side it doubles as "you vs the fastest". The members' Charts tab is the alternative capture.
 - **5** "#1 of N fastest" on the result detail is a fact about a player on one puzzle, not a claim about the app.
-- **6** is the "wow" frame: the two fastest players on a well-known puzzle, places 1 and 2. Mask every other row
-  (or get their consent). Scroll past the marketplace chip.
+- **6** the two fastest players on a well-known puzzle, places 1 and 2, with places 3 and 4 below them - all four
+  consented. Mask any further row that comes into view. Scroll past the marketplace chip. Its subline must not repeat
+  frame 1's "where your time lands".
 - **7** carries the big number; `refresh_numbers.py` updates the caption, then re-render this frame.
 - **8** answers the feature graphic's "Join the community". Real events need Jan's OK (launch-plan question 3).
 
 Alternatives kept for A/B tests later (Apple product page optimisation, Play store listing experiments, research D §7):
 the MSP Rating card with "Place day by day" (free, a strong chart, but it shows the current ladder place, so only
-when that place is the story), the members' Compare charts, the puzzle's time-distribution chart.
+when that place is the story), the members' Compare charts, the own profile with the latest solves and finish photos
+(round 3's frame 1: "Track every puzzle you solve" / "Times, photos and your whole puzzling history").
 
 ## Google Play feature graphic (1024 × 500)
 

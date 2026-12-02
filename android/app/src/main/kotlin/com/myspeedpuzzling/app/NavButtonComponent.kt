@@ -117,14 +117,14 @@ class NavButtonComponent(
         (toolbar as? MaterialToolbar)?.isTitleCentered = layout == "standard" && buttons.isNotEmpty()
 
         val logo = buttons.firstOrNull { it.style == "logo" && it.side == "left" }
-        if (logo != null && atTabRoot) {
+        if (logo != null && NavButtons.takesNavigationIcon(logo, atTabRoot)) {
             toolbar.navigationIcon = ContextCompat.getDrawable(context, R.drawable.bar_logo)
             toolbar.navigationContentDescription = logo.title
             toolbar.setNavigationOnClickListener { tap(logo) }
         }
 
         val avatar = buttons.firstOrNull { it.style == "avatar" }
-        if (avatar != null && avatar.side == "left" && atTabRoot) {
+        if (avatar != null && NavButtons.takesNavigationIcon(avatar, atTabRoot)) {
             toolbar.navigationContentDescription = avatar.title
             toolbar.setNavigationOnClickListener { tap(avatar) }
             loadAvatar(context, avatar) { toolbar.navigationIcon = it }
@@ -305,6 +305,13 @@ object NavButtons {
      * nor picture), and Android's optString() turns that into the text "null" - the guest avatar showed an "n".
      */
     fun text(json: JSONObject, name: String): String? = if (json.isNull(name)) null else json.optString(name).ifEmpty { null }
+
+    /**
+     * Only a tab's first screen trades Back for the avatar or the logo: on a pushed screen (a tab-root page opened from
+     * another page, the Search quick action) the toolbar keeps Up
+     */
+    fun takesNavigationIcon(button: Button, atTabRoot: Boolean) =
+        atTabRoot && button.side == "left" && (button.style == "avatar" || button.style == "logo")
 
     fun iconFor(name: String?): Int? = name?.let { icons[it] }
 

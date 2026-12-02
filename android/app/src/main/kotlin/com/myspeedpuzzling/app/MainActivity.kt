@@ -41,6 +41,8 @@ class MainActivity : HotwireActivity() {
         super.onCreate(savedInstanceState)
 
         setContentView(R.layout.activity_main)
+        // A new activity has a new bottom bar: the Profile tab's picture is set again by the next auth-state report
+        ProfileTabAvatar.forget()
         findViewById<View>(R.id.root).applyDefaultImeWindowInsets()
 
         bottomNavigationController = HotwireBottomNavigationController(
@@ -240,10 +242,14 @@ class MainActivity : HotwireActivity() {
         }
     }
 
-    /** The top bar's logo goes Home (TopBar.kt): a tab by its name, as a tap on it would */
+    /** The top bar's logo goes Home (TopBar.kt): that tab, back on its first screen (the Hub) */
     fun selectTabNamed(name: String) {
         val index = tabs.indexOfFirst { it.configuration.name == name }
-        if (index >= 0) bottomNavigationController.selectTab(index)
+        if (index < 0) return
+        if (IncomingRouting.needsTabSelection(tabs.indexOf(bottomNavigationController.currentTab), index)) {
+            bottomNavigationController.selectTab(index)
+        }
+        delegate.findNavigatorHost(tabs[index].configuration.navigatorHostId)?.navigator?.takeIf { it.isReady() }?.clearAll()
     }
 
     /** The Profile tab's icon = the signed-in player's picture (TopBar.kt ProfileTabAvatar) */

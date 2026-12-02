@@ -28,6 +28,12 @@ html.native-app {
         -webkit-touch-callout: none;
     }
 
+    // "Skip to content" (base.html.twig) is for keyboards: in the apps it only showed up after a sheet closed and the
+    // focus fell back onto it
+    body > a.visually-hidden-focusable {
+        display: none !important;
+    }
+
     // The menu sheet's "Your account" (native/more.html.twig): the web dropdown's own items (_account_menu_items) drawn
     // as the page's list rows
     .native-account-menu {

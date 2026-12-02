@@ -129,7 +129,7 @@
         <div class="d-flex flex-wrap gap-2 mb-4" data-controller="locale-preference" data-testid="native-more-language">
             {% for locale, language in {en: ['us', 'English'], cs: ['cz', 'Čeština'], de: ['de', 'Deutsch'], fr: ['fr', 'Français'], es: ['es', 'Español'], ja: ['jp', '日本語']} %}
                 <a class="btn btn-sm {{ app.request.locale == locale ? 'btn-primary' : 'btn-outline-secondary' }}"
-                   href="{{ path('native_more', {'_locale': locale}) }}" data-turbo-action="replace"
+                   href="{{ path(app.request.attributes.get('_route') == 'native_menu' ? 'native_menu' : 'native_more', {'_locale': locale}) }}" data-turbo-action="replace"
                    {% if app.request.locale == locale %}aria-current="true"{% endif %}
                    data-action="click->locale-preference#save" data-locale-preference-locale-param="{{ locale }}" lang="{{ locale }}">
                     <span class="fi shadow-custom fi-{{ language[0] }} me-1"></span>{{ language[1] }}

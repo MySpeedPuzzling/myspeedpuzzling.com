@@ -666,16 +666,30 @@ simulator/emulator item of the other streams. Root causes and what was walked: [
 | Back on a pushed page (system back / toolbar Up; swipe-back / Back button) | ✓ the previous page, scroll kept | ✓ the previous page, **scroll lost** on a long list (open, see below) |
 | Back on a tab's first screen | ✓ leaves the app (by design) | nothing to go back to (by design) |
 | A pushed tab-root page (Puzzles list from Home, Search quick action) | **fixed**: Back/Up was replaced by the avatar | ✓ Back kept (left items supplement it) |
-| After a form that redirects: Edit profile → profile | ✓ the redirect pops back to the profile (Hotwire: target = previous page) | not walked |
+| After a form that redirects: Edit profile → profile | ✓ the redirect pops back to the profile (Hotwire: target = previous page) | not walked (edit/delete time not walked on either) |
 | After saving a time (recap) | ✓ native-chrome add flow (both walked) | ✓ |
 | After a modal (sign-in sheet, menu sheet) | ✓ Back closes the sheet; links in the menu sheet close it and push on the tab | ✓ swipe-down closes |
 | After a link / quick action / push into a never-opened tab | ✓ Back → the tab's root | ✓ |
 | A link into the tab already in front | **fixed** (was a blank page + broken tab) | ✓ |
-| After a tab reset (sign-in/out) | ✓ the other tabs start at their root | ✓ |
-| After `/native/after-sign-in` → `refresh_historical_location` | ✓ Back leaves the app from the Profile root (no gate or login in the history) | ✓ (sign-in walks) |
+| After a tab reset (sign-in/out) | ✓ the other tabs start at their root | ✓ tabs reset (walked); Back on them not tried |
+| After `/native/after-sign-in` → `refresh_historical_location` | ✓ Back leaves the app from the Profile root (no gate or login in the history) | by inference from the sign-in walks (no Back tried) |
 | After the sign-in link's "Set a fresh password?" sheet | **fixed** (closing it put it up again) | **fixed** (same server fix) |
 | After a `replace` visit (add flow, sign-in link) | ✓ | ✓ |
 
+- Walked after the review (Android, host-GPU emulator): sign-in and sign-out from inside the menu sheet (sign-out:
+  the welcome page in the current tab, the other tabs start over, the Profile icon back to the person); a language
+  switch keeps the sheet (`native_menu` in the new language); Send feedback opens over the sheet, Back closes the
+  sheet; the logo from another tab lands on the Hub root of Home (a pushed Home page is popped); a pushed Puzzles list
+  in Home keeps Back (JVM-tested `NavButtons.takesNavigationIcon`). Fixed on the way: "Skip to content" showed up
+  after a sheet closed (focus fell on it) - hidden in the apps; the Profile tab picture is set again for a new
+  activity / scene (`ProfileTabAvatar.forget`). Not walked: iOS sign-out from the sheet, the avatar after an
+  activity recreation, edit/delete time and Back, VoiceOver/TalkBack, the guest bar in es/fr/de at 360 dp / on the SE
+- [ ] Open: signing out from the menu sheet leaves the welcome page as the root of the tab that was in front (e.g.
+  Puzzles) until that tab is restarted - switch to Home on sign-out, or reset that tab too (the Android visible-tab
+  reset blank page of Hotwire 1.4.1 is why it is not done blindly)
+- Pages without a visible `<h1>` in the apps (top bar without titles): Stopwatch got one (apps only); the Hub keeps
+  its screen-reader-only greeting (Jan 2026-10-02: a visible one pushed the feed down); Activity calendar, Puzzle
+  library and Achievements are named by the player header and its active tab
 - [ ] **Open - iOS loses the scroll position on Back** on a long page (Puzzles list scrolled, a puzzle, Back → near
   the top; Android keeps it). Likely Turbo's restore visit without a snapshot (`turbo-cache-control: no-cache`)
   restoring before the page has its full height - needs its own look (Hotwire iOS restore + `no-cache`)

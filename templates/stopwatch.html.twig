@@ -5,6 +5,8 @@
 {% block title %}{{ 'stopwatch.meta.title'|trans }}{% endblock %}
 
 {% block content %}
+    {# The apps' bar shows no title (native-chrome.md "Top bar"): the page names itself #}
+    {% if is_native_app() %}<h1 class="h3 mb-3">{{ 'menu.stopwatch'|trans }}</h1>{% endif %}
     <div
         class="stopwatch-page"
         data-controller="stopwatch"

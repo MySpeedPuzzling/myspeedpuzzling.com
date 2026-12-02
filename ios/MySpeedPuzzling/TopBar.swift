@@ -12,7 +12,7 @@ final class TopBarCapability: BridgeComponent {
 }
 
 extension HotwireTabBarController {
-    /// Selects a tab by its name (`home`, `puzzles`, ...): the top bar's logo goes Home natively
+    /// Selects a tab by its name (`home`, `puzzles`, ...) back on its first screen: the top bar's logo goes to the Hub
     func selectTab(named name: String) {
         guard let index = HotwireTab.all.firstIndex(where: { $0.url.lastPathComponent == name }) else { return }
 
@@ -21,6 +21,7 @@ extension HotwireTabBarController {
         } else {
             selectedIndex = index
         }
+        navigator(for: HotwireTab.all[index])?.rootViewController.popToRootViewController(animated: true)
     }
 }
 
@@ -31,6 +32,11 @@ enum ProfileTabAvatar {
     private static let cache = NSCache<NSString, UIImage>()
     private static let size: CGFloat = 28
     private static var shown: String?
+
+    /// A new scene has a new tab bar: the picture is set again by the next auth-state report
+    static func forget() {
+        shown = nil
+    }
 
     static func apply(signedIn: Bool, avatarURL: String?, initials: String?, to controller: HotwireTabBarController) {
         guard let index = HotwireTab.all.firstIndex(where: { $0.url.lastPathComponent == "profile" }) else { return }

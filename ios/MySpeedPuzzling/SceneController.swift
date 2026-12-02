@@ -32,6 +32,7 @@ extension SceneController: UIWindowSceneDelegate {
         AuthStateComponent.onChange = { [weak self] in
             self?.startOtherTabsOver()
         }
+        ProfileTabAvatar.forget()
         AuthStateComponent.onAvatar = { [weak self] signedIn, avatar, initials in
             // A server without the top bar sends no picture data: leave the icon alone
             guard let self, !signedIn || initials != nil else { return }

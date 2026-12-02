@@ -68,7 +68,7 @@ object ProfileTabAvatar {
         Avatars.load(context, url) { drawable -> drawable?.let { show(it) } }
     }
 
-    internal fun forget() {
+    fun forget() {
         shown = null
     }
 }

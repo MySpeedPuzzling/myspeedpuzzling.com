@@ -78,7 +78,8 @@ return App::config([
             'traces_sampler' => 'sentry.traces_sampler',
             // No personal link's token of an online competition in anything sent (OnlineTokenSentryScrubber), and
             // nothing a player typed into their own fields - the request body is attached to every event
-            // (OwnFieldsSentryScrubber; both through SentryBeforeSend)
+            // (OwnFieldsSentryScrubber), and no hand-off token / verifier of the apps' social sign-in
+            // (NativeAuthSentryScrubber; all three through SentryBeforeSend)
             'before_send' => 'sentry.before_send',
             'before_send_transaction' => 'sentry.before_send',
             'before_breadcrumb' => 'sentry.before_breadcrumb',

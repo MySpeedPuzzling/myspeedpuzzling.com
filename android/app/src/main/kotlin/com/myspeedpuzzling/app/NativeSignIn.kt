@@ -1,11 +1,14 @@
 package com.myspeedpuzzling.app
 
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import androidx.activity.ComponentActivity
 import androidx.browser.auth.AuthTabIntent
+import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.LifecycleOwner
 
 /**
  * Runs the provider flow of the apps' social sign-in in Chrome's Auth Tab (docs/features/mobile-apps/social-sign-in.md):
@@ -13,19 +16,31 @@ import androidx.browser.auth.AuthTabIntent
  * Auth Tab (Chrome < 137, others) gets a Custom Tab instead; then the redirect arrives as an intent on MainActivity
  * (intent filter in AndroidManifest.xml) and is accepted only while a sign-in is pending.
  *
+ * "Cancelled" is decided when the activity is back in front with nothing delivered, not from the result code: the
+ * Custom Tab fallback reports RESULT_CANCELED even when its redirect opened us, and MainActivity's singleInstance launch
+ * mode makes that result arrive at once, while the tab is still open.
+ *
  * Created by MainActivity at construction: an Activity Result launcher must be registered before the activity starts.
  */
-class NativeSignIn(activity: ComponentActivity) {
+class NativeSignIn(activity: ComponentActivity) : DefaultLifecycleObserver {
     private val launcher = AuthTabIntent.registerActivityResultLauncher(activity, ::onAuthResult)
     private val handler = Handler(Looper.getMainLooper())
     private var pending: ((SocialSignInUrls.Reply) -> Unit)? = null
+
+    init {
+        activity.lifecycle.addObserver(this)
+    }
 
     fun start(url: Uri, onResult: (SocialSignInUrls.Reply) -> Unit) {
         // One sign-in at a time - a second tap while the tab is open is ignored by the page as well
         if (pending != null) return
 
         pending = onResult
-        AuthTabIntent.Builder().build().launch(launcher, url, SocialSignInUrls.CALLBACK_SCHEME)
+        try {
+            AuthTabIntent.Builder().build().launch(launcher, url, SocialSignInUrls.CALLBACK_SCHEME)
+        } catch (e: ActivityNotFoundException) {
+            deliver(SocialSignInUrls.Reply(error = "provider_error"))
+        }
     }
 
     /** The Custom Tab fallback's redirect. Returns true when the intent was ours (handled or ignored). */
@@ -37,21 +52,26 @@ class NativeSignIn(activity: ComponentActivity) {
         return true
     }
 
+    override fun onResume(owner: LifecycleOwner) {
+        if (pending == null) return
+
+        // Back in front: a redirect delivers through onNewIntent / the result right before this; give it a moment,
+        // then the tab was closed without signing in
+        handler.postDelayed({ deliver(SocialSignInUrls.Reply(cancelled = true)) }, CANCEL_GRACE_MILLIS)
+    }
+
     private fun onAuthResult(result: AuthTabIntent.AuthResult) {
-        when (result.resultCode) {
-            AuthTabIntent.RESULT_OK -> {
-                val reply = result.resultUri?.let { SocialSignInUrls.replyFor(it.toString()) }
-                deliver(reply ?: SocialSignInUrls.Reply(error = "provider_error"))
-            }
-            // The fallback Custom Tab also ends with "cancelled" when its redirect opened us - give that redirect a
-            // moment to arrive through handleCallbackIntent() before calling it a cancel
-            else -> handler.postDelayed({ deliver(SocialSignInUrls.Reply(cancelled = true)) }, CANCEL_GRACE_MILLIS)
+        if (result.resultCode == AuthTabIntent.RESULT_OK) {
+            val reply = result.resultUri?.let { SocialSignInUrls.replyFor(it.toString()) }
+            deliver(reply ?: SocialSignInUrls.Reply(error = "provider_error"))
         }
+        // Anything else: decided in onResume (see the class comment)
     }
 
     private fun deliver(reply: SocialSignInUrls.Reply) {
         val callback = pending ?: return
         pending = null
+        handler.removeCallbacksAndMessages(null)
         callback(reply)
     }
 

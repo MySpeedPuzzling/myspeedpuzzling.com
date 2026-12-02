@@ -51,3 +51,7 @@ Signed-in players only (the form is `IS_AUTHENTICATED_REMEMBERED`); guests find 
 - `FeatureRequestCommentReport` rows are written but no page lists them - fold them into this queue
   (`subjectType` `feature_request_comment`) or give them a section.
 - No key-menu badge for pending reports (`GetAdminQueueCounts`) - the e-mail is the signal for now.
+- Other surfaces with one player's text that have no Report yet: ratings, partner-finder listings, pair/team names,
+  organisation page sections.
+- Trade-off for Jan: deleting the account deletes the reports about it (privacy promise), so a reported player can wipe
+  the record by leaving; the e-mail copy stays in the moderation mailbox.

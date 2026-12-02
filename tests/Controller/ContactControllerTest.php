@@ -110,6 +110,8 @@ final class ContactControllerTest extends WebTestCase
     public function testGoogleAnalyticsNeverLoadsInTheApps(string $userAgent): void
     {
         $browser = self::createClient();
+        // One kernel for both requests - a reboot would drop the global set here
+        $browser->disableReboot();
         $twig = self::getContainer()->get(Environment::class);
         // Empty in the test environment - set, so the app's "no analytics" cannot pass by itself
         $twig->addGlobal('ga_tracking', 'G-TESTING');

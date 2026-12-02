@@ -101,7 +101,8 @@ The record of progress. Decisions and phases: [README.md](README.md).
   ([../content-reports.md](../content-reports.md)); migration `Version20261202010348` (new table only)
 - [ ] **Jan approves** the privacy policy + Terms draft (all 6 locales): apps section 19, minimum age section 20,
   Seznam removed, Turnstile + jsDelivr added; Terms split into general (account, minimum age, community rules
-  with "usually within 24 hours", your content) / membership (web only) / final - minimum age placeholder **15**
+  with "usually within 24 hours", your content) / the Stripe membership terms (shown on the web only) / final -
+  minimum age placeholder **15**
   (`Value\MinimumAge`)
 - [x] Reviewer URLs on production (GET, Safari desktop + iPhone UA, 2026-12-02): `/en/contact`,
   `/en/privacy-policy`, `/en/puzzle-tracker-app`, `/en/faq` all 200 (plain curl too, that day)

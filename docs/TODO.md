@@ -9,6 +9,13 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] iOS CI on Xcode 27+: GitHub's `macos-26` image has no Xcode 27 yet, so `ios.yml` falls back to the newest Xcode
       26.x with a warning. Apple refuses uploads built with an older SDK than iOS 27 from **April 2027** (ITMS-90725).
       Switch the runner label (`macos-27`) or install Xcode 27 in the job before March 2027
+- [ ] Store review, website side (STATUS.md "Store review readiness"): Jan approves the privacy policy + Terms draft
+      (minimum age placeholder 15 in `Value\MinimumAge`, the contact addresses in `Value\SupportContact`, "usually within
+      24 hours" in the Terms); after the deploy switch every `support_url.txt` from `/en/faq` to `/en/contact`; once store
+      billing ships, privacy policy section 6 (payments "exclusively through Stripe") and the apps' subscription terms
+- [ ] Reports (`docs/features/content-reports.md` "Open"): an admin action that clears an avatar / bio / result comment;
+      report on ratings, partner-finder listings, pair/team names, organisation pages; a queue for feature-request
+      comment reports; a key-menu badge for pending reports
 
 ## Artists (`docs/features/artists/README.md`, P1 2026-12-01)
 

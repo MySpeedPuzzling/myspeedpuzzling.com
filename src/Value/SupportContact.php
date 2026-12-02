@@ -5,13 +5,11 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Value;
 
 /**
- * The addresses the Support page (`contact` route, also the stores' support URL) and the legal texts give people.
- * Split as in the FAQ: general questions to the footer's address, account / sign-in / personal data to the one the
- * privacy policy names. Jan to confirm (2026-12-02) - one line each to change.
+ * The one public support address (Jan 2026-12-02): the Help and support page (`contact` route, also the stores' support
+ * URL), the legal texts, the e-mails' contact lines, the store listings, and the recipient of the "Report" e-mails.
+ * Personal addresses are never shown publicly.
  */
 final class SupportContact
 {
-    public const string GENERAL_EMAIL = 'simona@speedpuzzling.cz';
-
-    public const string ACCOUNT_EMAIL = 'jan@myspeedpuzzling.com';
+    public const string EMAIL = 'support@myspeedpuzzling.com';
 }

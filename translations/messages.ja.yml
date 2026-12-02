@@ -1022,7 +1022,7 @@
   "get_started_app_button": "APIアクセスをリクエスト"
   "sign_in": "サインイン"
   "sign_in_to_request": "サインインしてリクエスト"
-  "questions": "ご質問がありましたら <a href=\"mailto:jan@myspeedpuzzling.com\">jan@myspeedpuzzling.com</a> までお気軽にどうぞ。"
+  "questions": "ご質問がありましたら <a href=\"mailto:support@myspeedpuzzling.com\">support@myspeedpuzzling.com</a> までお気軽にどうぞ。"
 competition_referees:
   title: "審判"
   button: "審判"
@@ -1138,7 +1138,7 @@ competition_referees:
     "title": "スピードパズルFAQ – 記録と競争"
     "description": "スピードパズリングについてのよくある質問と回答。ルール、参加方法、プラットフォームの使い方について学びましょう。"
   "title": "よくある質問"
-  "intro_block": "<p>あなたのフィードバックは私たちにとって非常に重要で、とても感謝しています！何かお伝えしたいことがございましたら、<a href=\"mailto:simona@speedpuzzling.cz\">simona@speedpuzzling.cz</a>（サインイン、アカウント、データなど技術的な問題については<a href=\"mailto:jan@myspeedpuzzling.com\">jan@myspeedpuzzling.com</a>）または<a href=\"https://www.instagram.com/myspeedpuzzling/\" target=\"_blank\">Instagram</a>でご連絡ください。</p>\n<p>私たちのソースコードはすべてオープンソースで、<a href=\"https://github.com/MySpeedPuzzling\">GitHub SpeedPuzzling</a>で公開されています。私たちは「シェアリングはケアリング」の哲学に従い、myspeedpuzzling.comに関するすべてをオープンに共有するよう努めています。</p>\n"
+  "intro_block": "<p>あなたのフィードバックは私たちにとって非常に重要で、とても感謝しています！何かお伝えしたいことがございましたら、<a href=\"mailto:support@myspeedpuzzling.com\">support@myspeedpuzzling.com</a>または<a href=\"https://www.instagram.com/myspeedpuzzling/\" target=\"_blank\">Instagram</a>でご連絡ください。</p>\n<p>私たちのソースコードはすべてオープンソースで、<a href=\"https://github.com/MySpeedPuzzling\">GitHub SpeedPuzzling</a>で公開されています。私たちは「シェアリングはケアリング」の哲学に従い、myspeedpuzzling.comに関するすべてをオープンに共有するよう努めています。</p>\n"
   "question_fair_play": "タイムを入力する際に不正をしていないことをどのように知るのですか？"
   "answer_fair_play": "<p>正直に言うと - おそらくわからないでしょう。パズラーが自分でタイムを入力する公開リーダーボードでは、各パズラーの正直さと誠実さに依存しています。不正に入力された結果を本当に楽しめるでしょうか？</p>\n<p>私たちと同じように、他のパズラーも主に楽しみのために組み立てており、このタイプの組み立てからのタイムは、他の人と比較し、競技会での成績を測るための大まかな目安として示されると想定しています。プラットフォームでは20分のタイムがあるのに、競技会では3時間かかったとしたら、疑わしく見えませんか？</p>\n<p>将来的には、ビデオ録画などによるタイム検証が必要なレーティングリーグも計画しています。</p>\n<p class=\"text-danger mb-0\"><small>私たちのコミュニティには世界ジグソーパズル選手権のファイナリストで上位に入った方々が含まれているため、彼らのタイムを参考にできます。疑わしいタイムは監視され、不正が証明されれば容赦なく削除されます。不正行為を繰り返した場合、プレイヤーのプラットフォームへのアクセスが制限されます。</small></p>\n"
   "question_qr": "QRコードとmyspeedpuzzling.comのロゴが付いたパズルを受け取りました。どうすればよいですか？"
@@ -1167,7 +1167,7 @@ competition_referees:
   "answer_duplicate_accounts": |
     <p>MySpeedPuzzlingのアカウントとは別のメールアドレス（たとえばAppleの「メールを非公開」で作られたアドレス）でGoogle・Microsoft・Apple・Facebookにサインインすると、このようなことが起こります。その場合、当サイトにはあなたご本人だと判断する手段がないため、別の新しいアカウントが作成されてしまいます。</p>
     <p><strong>防ぐには：</strong>まず既存のアカウントに（メールアドレスとパスワード、またはサインイン用リンクで）サインインし、<a href="%edit_profile_link%">プロフィール編集</a>の<strong>接続済みのサインイン方法</strong>でプロバイダーを接続してください。以降は、プロバイダー側のメールアドレスが異なっていても、Google・Microsoft・Apple・Facebookでのサインインで直接あなたのアカウントに入れます。</p>
-    <p class="mb-0"><strong>すでに作ってしまった場合：</strong>ご安心ください、何も失われません。両方のアカウントのメールアドレス（またはプレイヤーコード）と、どちらを残したいかを添えて <a href="mailto:jan@myspeedpuzzling.com">jan@myspeedpuzzling.com</a> までご連絡ください。管理者が手動でアカウントを統合します。</p>
+    <p class="mb-0"><strong>すでに作ってしまった場合：</strong>ご安心ください、何も失われません。両方のアカウントのメールアドレス（またはプレイヤーコード）と、どちらを残したいかを添えて <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a> までご連絡ください。管理者が手動でアカウントを統合します。</p>
   "question_instagram_sign_in": "Instagramでサインインできますか？"
   "answer_instagram_sign_in": |
     <p>直接はできません。ただし、InstagramアカウントがMetaアカウントセンターでFacebookアカウントとリンクされていれば、<strong>Facebookで続ける</strong>を選んで、そのFacebookアカウントでサインインできます。</p>
@@ -2479,9 +2479,9 @@ badges:
     "title": "利用規約"
     "description": "MySpeedPuzzling.comプラットフォームの利用規約"
   # The text in force. The *_v2 draft below waits for Jan's approval (LEGAL_TEXTS_V2, docs/features/feature_flags.md)
-  "content": "<h1>利用規約</h1>\n<p>この利用規約は、MySpeedPuzzling.comプラットフォームでのサブスクリプション（メンバーシップ）の提供を規定します。重要な情報をすべて一箇所にまとめて、簡単に確認できるようにしたいと思います。</p>\n<h2>1. 私たちについて</h2>\n<ul>\n    <li><strong>提供者:</strong> Simona Mikešová（個人事業主）</li>\n    <li><strong>住所:</strong> Františka Formana 237/31, 700 30 Ostrava, Czech Republic</li>\n    <li><strong>ID番号:</strong> 06868878</li>\n    <li><strong>連絡先メール:</strong> <a href=\"mailto:simona@speedpuzzling.cz\">simona@speedpuzzling.cz</a></li>\n</ul>\n<p>MySpeedPuzzling.comプラットフォームの運営者として、有料メンバーシップの購入と使用についてあなたの契約パートナーです。</p>\n<h2>2. サービスの仕組み</h2>\n<p>MySpeedPuzzling.comはジグソーパズル愛好家のためのオンラインプラットフォームです。さまざまな機能を提供していますが、アプリケーションのプレミアム部分はアクティブなメンバーシップを持つユーザーのみがアクセスできます。</p>\n<ul>\n    <li>メンバーシップは仮想（デジタル）製品です - 支払い後、すぐに独占的な機能へのアクセスを得られます。</li>\n    <li>電子サービスであるため、物理的な配送や発送条件は適用されません。</li>\n    <li>メンバーシップの一部として利用できるコンテンツと機能は、時間の経過とともに変更される可能性があります - 継続的に改善しています。</li>\n</ul>\n<h2>3. 注文と契約の締結</h2>\n<p>有料メンバーシップの購入を決定した場合、「メンバーシップ」セクションで月額サブスクリプションを選択するだけです。その後、Stripe支払いゲートウェイにリダイレクトされます。</p>\n\
+  "content": "<h1>利用規約</h1>\n<p>この利用規約は、MySpeedPuzzling.comプラットフォームでのサブスクリプション（メンバーシップ）の提供を規定します。重要な情報をすべて一箇所にまとめて、簡単に確認できるようにしたいと思います。</p>\n<h2>1. 私たちについて</h2>\n<ul>\n    <li><strong>提供者:</strong> Simona Mikešová（個人事業主）</li>\n    <li><strong>住所:</strong> Františka Formana 237/31, 700 30 Ostrava, Czech Republic</li>\n    <li><strong>ID番号:</strong> 06868878</li>\n    <li><strong>連絡先メール:</strong> <a href=\"mailto:support@myspeedpuzzling.com\">support@myspeedpuzzling.com</a></li>\n</ul>\n<p>MySpeedPuzzling.comプラットフォームの運営者として、有料メンバーシップの購入と使用についてあなたの契約パートナーです。</p>\n<h2>2. サービスの仕組み</h2>\n<p>MySpeedPuzzling.comはジグソーパズル愛好家のためのオンラインプラットフォームです。さまざまな機能を提供していますが、アプリケーションのプレミアム部分はアクティブなメンバーシップを持つユーザーのみがアクセスできます。</p>\n<ul>\n    <li>メンバーシップは仮想（デジタル）製品です - 支払い後、すぐに独占的な機能へのアクセスを得られます。</li>\n    <li>電子サービスであるため、物理的な配送や発送条件は適用されません。</li>\n    <li>メンバーシップの一部として利用できるコンテンツと機能は、時間の経過とともに変更される可能性があります - 継続的に改善しています。</li>\n</ul>\n<h2>3. 注文と契約の締結</h2>\n<p>有料メンバーシップの購入を決定した場合、「メンバーシップ」セクションで月額サブスクリプションを選択するだけです。その後、Stripe支払いゲートウェイにリダイレクトされます。</p>\n\
     <ul>\n    <li><strong>支払い詳細:</strong> すべての支払い詳細は暗号化通信を使用してStripe経由で処理されます - 私たちはこの情報にアクセスできません。</li>\n    <li><strong>注文確認:</strong> 支払いが成功した瞬間に、あなたと私たちの間の契約が締結されます。その後、メンバーシップが即座にアクティブ化されます。</li>\n    <li><strong>請求書:</strong> 有料サブスクリプションの請求書は、Stripe支払いポータルから直接ダウンロードできます。</li>\n    <li><strong>さらなるメンバーシップ管理:</strong> 支払い方法の変更、キャンセル、または延長も、アカウントの「メンバーシップ」セクションからアクセスできるStripe支払いポータル経由で管理されます。</li>\n</ul>\n<h2>4. 価格と支払い条件</h2>\n<ul>\n    <li><strong>メンバーシップ価格:</strong> すべての価格は付加価値税を含んで表示されています。支払いに使用する通貨によって、価格は多少変動する場合があります。</li>\n    <li><strong>支払い方法:</strong> Stripeはカード支払い、Apple Pay、Link をサポートしています（時間の経過とともに他の方法が追加される可能性があります）。</li>\n    <li><strong>定期支払い:</strong> これは月額サブスクリプションです。つまり、メンバーシップをキャンセルするまで毎月支払いが発生します。</li>\n</ul>\n<h2>5. キャンセルと返金</h2>\n<ul>\n    <li><strong>いつでもメンバーシップをキャンセルできます:</strong> キャンセル後、前払い期間の終了まではアクセスを保持します。その期間が終了すると、それ以上の支払いは発生しません。</li>\n    <li><strong>返金:</strong> 現在の請求期間の返金を要求した場合、支払いに使用したのと同じ方法で返金し、メンバーシップは即座に終了します。</li>\n    <li><strong>処理速度:</strong>\
-    \ 返金と請求を迅速に処理します（通常次の営業日以内）、法律で要求される30日以内です。</li>\n    <li><strong>返金費用:</strong> 返金の手数料は私たちが負担します - あなたに満足していただきたいからです。</li>\n</ul>\n<h2>6. 請求</h2>\n<p>サービスが適切な品質で提供されていないと感じたり、技術的な問題が発生した場合は、\n    <a href=\"mailto:simona@speedpuzzling.cz\">simona@speedpuzzling.cz</a>までお問い合わせください。\n</p>\n<ul>\n    <li>請求は可能な限り迅速に処理し、通常1〜2営業日以内に対応します。</li>\n    <li>請求の最大解決時間は30日です。</li>\n</ul>\n<h2>7. 個人データ保護</h2>\n<p>個人データの処理に関する情報は、プライバシー保護専用の<a href=\"%privacyPolicyLink%\">別ページ</a>で提供しています。そこで、収集するデータ、処理する理由、処理方法についてのすべての詳細を確認できます。</p>\n<h2>8. 最終規定</h2>\n<ul>\n    <li>これらの条件はチェコ法に準拠し、争議はチェコ共和国の管轄裁判所によって解決されるものとします。</li>\n    <li>争議は発生しないと信じていますが、発生した場合は、チェコ貿易検査局（ČOI）に連絡するか、ヨーロッパオンライン争議解決（ODR）プラットフォームを使用できます。</li>\n    <li>条項の現在のバージョンは常にMySpeedPuzzling.comで利用できます。法律や運営上のニーズに合わせるために、合理的な変更を加える権利を留保します。</li>\n</ul>\n<p><em><small>最終更新: 2025年1月</small></em></p>\n"
+    \ 返金と請求を迅速に処理します（通常次の営業日以内）、法律で要求される30日以内です。</li>\n    <li><strong>返金費用:</strong> 返金の手数料は私たちが負担します - あなたに満足していただきたいからです。</li>\n</ul>\n<h2>6. 請求</h2>\n<p>サービスが適切な品質で提供されていないと感じたり、技術的な問題が発生した場合は、\n    <a href=\"mailto:support@myspeedpuzzling.com\">support@myspeedpuzzling.com</a>までお問い合わせください。\n</p>\n<ul>\n    <li>請求は可能な限り迅速に処理し、通常1〜2営業日以内に対応します。</li>\n    <li>請求の最大解決時間は30日です。</li>\n</ul>\n<h2>7. 個人データ保護</h2>\n<p>個人データの処理に関する情報は、プライバシー保護専用の<a href=\"%privacyPolicyLink%\">別ページ</a>で提供しています。そこで、収集するデータ、処理する理由、処理方法についてのすべての詳細を確認できます。</p>\n<h2>8. 最終規定</h2>\n<ul>\n    <li>これらの条件はチェコ法に準拠し、争議はチェコ共和国の管轄裁判所によって解決されるものとします。</li>\n    <li>争議は発生しないと信じていますが、発生した場合は、チェコ貿易検査局（ČOI）に連絡するか、ヨーロッパオンライン争議解決（ODR）プラットフォームを使用できます。</li>\n    <li>条項の現在のバージョンは常にMySpeedPuzzling.comで利用できます。法律や運営上のニーズに合わせるために、合理的な変更を加える権利を留保します。</li>\n</ul>\n<p><em><small>最終更新: 2025年1月</small></em></p>\n"
   "general_v2": |
     <h1>利用規約</h1>
     <p>本利用規約は、MySpeedPuzzling（ウェブサイトMySpeedPuzzling.com、およびiOS・Android向けMySpeedPuzzlingアプリ）の利用について定めるものです。大切な情報を一か所にまとめ、簡単に確認できるようにしています。</p>
@@ -2490,11 +2490,11 @@ badges:
         <li><strong>提供者:</strong> Simona Mikešová（個人事業主）</li>
         <li><strong>住所:</strong> Františka Formana 237/31, 700 30 Ostrava, Czech Republic</li>
         <li><strong>ID番号:</strong> 06868878</li>
-        <li><strong>連絡先メール:</strong> <a href="mailto:simona@speedpuzzling.cz">simona@speedpuzzling.cz</a></li>
+        <li><strong>連絡先メール:</strong> <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a></li>
     </ul>
     <h2>アカウント</h2>
     <ul>
-        <li>アカウントを作成できるのは%min_age%歳以上の方です。</li>
+        <li>お住まいの国で、オンラインサービスへの同意を自分でできる年齢（チェコでは15歳、EUの一部の国では16歳、米国では13歳）に達していないお子様は、保護者の許可を得てMySpeedPuzzlingをご利用ください。保護者がお子様のためにアカウントを作成し、管理することもできます。</li>
         <li>サインイン情報は他人に教えないでください。アカウントで行われたことの責任はご本人にあります。</li>
         <li>登録する結果は実際のもの（ご自身、またはペアやチームのもの）にしてください。</li>
         <li>アカウントはいつでも削除できます（<a href="%data_deletion_link%">データの削除方法</a>をご覧ください）。</li>
@@ -2506,7 +2506,7 @@ badges:
         <li>他のプレイヤーへの嫌がらせやいじめ、なりすまし、スパム、詐欺</li>
         <li>違法なコンテンツ、または公開する権利のないコンテンツ（他人の写真など）</li>
     </ul>
-    <p>ルールに反するものを見つけたら<strong>報告</strong>でお知らせください。見たくないプレイヤーはブロックできます。方法は<a href="%support_link%">ヘルプとサポート</a>のページで説明しています。すべての報告をできるだけ早く、通常24時間以内に確認します。ルールに反するコンテンツは削除し、そのプレイヤーへの警告、メッセージやマーケットプレイスの利用制限、アカウントの停止を行うことがあります。</p>
+    <p>ルールに反するものを見つけたら<strong>報告</strong>でお知らせください。見たくないプレイヤーはブロックできます。方法は<a href="%support_link%">ヘルプとサポート</a>のページで説明しています。すべての報告をできるだけ早く確認します。ルールに反するコンテンツは削除し、そのプレイヤーへの警告、メッセージやマーケットプレイスの利用制限、アカウントの停止を行うことがあります。</p>
     <h2>あなたのコンテンツ</h2>
     <p>公開したコンテンツはあなたのものです。公開することで、公開されている間、MySpeedPuzzling（ウェブサイト、アプリ、当サイトのAPIで接続されたアプリケーション）上でそれを表示することを当サイトに許可したことになります。コンテンツやアカウントを削除すると、コンテンツも削除されます。</p>
   "membership_v2": |
@@ -2543,7 +2543,7 @@ badges:
     </ul>
     <h3 class="h5">請求</h3>
     <p>サービスが適切な品質で提供されていないと感じたり、技術的な問題が発生した場合は、
-        <a href="mailto:simona@speedpuzzling.cz">simona@speedpuzzling.cz</a>までお問い合わせください。
+        <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a>までお問い合わせください。
     </p>
     <ul>
         <li>請求は可能な限り迅速に処理し、通常1〜2営業日以内に対応します。</li>
@@ -2574,7 +2574,7 @@ badges:
         <li>Františka Formana 237/31, 700 30 Ostrava, Czech Republic</li>
         <li>事業者番号（IČO）: 06868878</li>
     </ul>
-    <p>個人データ、アカウント、サインイン、技術的な問題に関することは、<a href="mailto:jan@myspeedpuzzling.com">jan@myspeedpuzzling.com</a>までご連絡ください。ご本人であることを確認できるよう、できるだけアカウントのメールアドレスからお送りください。</p>
+    <p>個人データ、アカウント、サインイン、技術的な問題に関することは、<a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a>までご連絡ください。ご本人であることを確認できるよう、できるだけアカウントのメールアドレスからお送りください。</p>
     <h2>2. 公開名</h2>
     <p>MySpeedPuzzling.comに登録する際、<strong>公開名</strong>を選択できます - ニックネーム、略称、またはイニシャルでも構いません。この名前はウェブサイトのすべての訪問者に表示されます。より匿名でいたい場合は、名前を選択する際に注意してください。</p>
     <h2>3. メール</h2>
@@ -2707,10 +2707,10 @@ badges:
         <li>当サイトの正当な利益に基づく処理への異議申し立て</li>
         <li>同意（ニュースレターなど）のいつでもの撤回 - 撤回前に行われた処理には影響しません</li>
     </ul>
-    <p>これらの権利を行使するには、<a href="mailto:jan@myspeedpuzzling.com">jan@myspeedpuzzling.com</a>までご連絡ください。当サイトによるデータの取り扱いが違法であるとお考えの場合は、監督機関に苦情を申し立てることもできます。チェコ共和国では、チェコ個人情報保護局（Úřad pro ochranu osobních údajů、<a href="https://uoou.gov.cz" target="_blank" rel="noopener">uoou.gov.cz</a>）です。</p>
+    <p>これらの権利を行使するには、<a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a>までご連絡ください。当サイトによるデータの取り扱いが違法であるとお考えの場合は、監督機関に苦情を申し立てることもできます。チェコ共和国では、チェコ個人情報保護局（Úřad pro ochranu osobních údajů、<a href="https://uoou.gov.cz" target="_blank" rel="noopener">uoou.gov.cz</a>）です。</p>
     <h2>18. データの削除</h2>
     <p>アカウントは個人データも含めて、いつでもご自身で削除できます。詳しい手順は<a href="%data_deletion_link%">データの削除方法</a>のページをご覧ください。</p>
-    <p>個人データ保護について質問がある場合や、何かが十分に明確でないと思われる場合は、<a href="mailto:jan@myspeedpuzzling.com">jan@myspeedpuzzling.com</a>までお問い合わせください。</p>
+    <p>個人データ保護について質問がある場合や、何かが十分に明確でないと思われる場合は、<a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a>までお問い合わせください。</p>
     <p><em><small>最終更新: 2026年9月30日</small></em></p>
   "content_v2": |
     <h1>プライバシーポリシー</h1>
@@ -2722,7 +2722,7 @@ badges:
         <li>Františka Formana 237/31, 700 30 Ostrava, Czech Republic</li>
         <li>事業者番号（IČO）: 06868878</li>
     </ul>
-    <p>個人データ、アカウント、サインイン、技術的な問題に関することは、<a href="mailto:jan@myspeedpuzzling.com">jan@myspeedpuzzling.com</a>までご連絡ください。ご本人であることを確認できるよう、できるだけアカウントのメールアドレスからお送りください。</p>
+    <p>個人データ、アカウント、サインイン、技術的な問題に関することは、<a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a>までご連絡ください。ご本人であることを確認できるよう、できるだけアカウントのメールアドレスからお送りください。</p>
     <h2>2. 公開名</h2>
     <p>MySpeedPuzzling.comに登録する際、<strong>公開名</strong>を選択できます - ニックネーム、略称、またはイニシャルでも構いません。この名前はウェブサイトのすべての訪問者に表示されます。より匿名でいたい場合は、名前を選択する際に注意してください。</p>
     <h2>3. メール</h2>
@@ -2855,9 +2855,10 @@ badges:
         <li>当サイトの正当な利益に基づく処理への異議申し立て</li>
         <li>同意（ニュースレターなど）のいつでもの撤回 - 撤回前に行われた処理には影響しません</li>
     </ul>
-    <p>これらの権利を行使するには、<a href="mailto:jan@myspeedpuzzling.com">jan@myspeedpuzzling.com</a>までご連絡ください。当サイトによるデータの取り扱いが違法であるとお考えの場合は、監督機関に苦情を申し立てることもできます。チェコ共和国では、チェコ個人情報保護局（Úřad pro ochranu osobních údajů、<a href="https://uoou.gov.cz" target="_blank" rel="noopener">uoou.gov.cz</a>）です。</p>
+    <p>これらの権利を行使するには、<a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a>までご連絡ください。当サイトによるデータの取り扱いが違法であるとお考えの場合は、監督機関に苦情を申し立てることもできます。チェコ共和国では、チェコ個人情報保護局（Úřad pro ochranu osobních údajů、<a href="https://uoou.gov.cz" target="_blank" rel="noopener">uoou.gov.cz</a>）です。</p>
     <h2>18. データの削除</h2>
     <p>アカウントは個人データも含めて、いつでもご自身で削除できます。詳しい手順は<a href="%data_deletion_link%">データの削除方法</a>のページをご覧ください。</p>
+    <p>報告は例外です。報告されたプレイヤーが後でアカウントを削除した場合でも、報告（理由、報告者が書いた内容、報告されたコンテンツのコピー）は、削除されたアカウントとの紐付けを外したうえで保持されます。これはコミュニティの安全を守り、繰り返される迷惑行為を見分けるためです（当社の正当な利益、GDPR第6条1項(f)）。あなた自身が送った報告も、あなたとの紐付けを外したうえで保持されます。</p>
     <h2>19. iOS・Android向けMySpeedPuzzlingアプリ</h2>
     <p>MySpeedPuzzlingアプリはアプリ内でこのウェブサイトを表示するため、本ポリシーの内容はすべてアプリにも同じように適用されます。アプリが収集するデータはウェブサイトと同じです。</p>
     <ul>
@@ -2867,9 +2868,11 @@ badges:
         <li>アプリ内で購入したサブスクリプションは、App StoreまたはGoogle Playのアカウントで支払い・管理されます。支払いはAppleまたはGoogleが処理し、当サイトが受け取るのは購入の確認のみで、支払い情報を受け取ることはありません。</li>
         <li>アプリはApple（App Store）とGoogle（Google Play）によって配信されます。アプリをダウンロードする際、AppleまたはGoogleはダウンロードに関するデータを独立した管理者として、それぞれのプライバシーポリシーに基づいて処理します：<a href="https://www.apple.com/legal/privacy/" target="_blank" rel="noopener">apple.com/legal/privacy</a>、<a href="https://policies.google.com/privacy" target="_blank" rel="noopener">policies.google.com/privacy</a>。当サイトがこれらから受け取るのは集計された統計（ダウンロード数など）と、共有に同意された場合のアプリのクラッシュレポートのみです。</li>
     </ul>
-    <h2>20. 最低年齢</h2>
-    <p>MySpeedPuzzlingでアカウントを作成できるのは%min_age%歳以上の方です。それより年少のお子様の個人データを故意に収集することはありません。%min_age%歳未満のお子様がアカウントを作成したと思われる場合は、<a href="mailto:jan@myspeedpuzzling.com">jan@myspeedpuzzling.com</a>までご連絡ください。アカウントを削除します。</p>
-    <p>個人データ保護について質問がある場合や、何かが十分に明確でないと思われる場合は、<a href="mailto:jan@myspeedpuzzling.com">jan@myspeedpuzzling.com</a>までお問い合わせください。</p>
+    <h2>20. お子様について</h2>
+    <p>MySpeedPuzzlingはあらゆる年齢の方のためのパズルコミュニティです。お子様を対象とした広告やマーケティングは行わず、お子様のデータをマーケティングに利用することもありません。</p>
+    <p>EUでは、GDPR第8条がデジタル同意年齢を定めています。この年齢に満たないお子様の同意は、同意に基づく処理の場合、保護者が同意または承認したときにのみ有効です。この年齢は国ごとに定められており、チェコでは15歳、EUの一部の国では16歳、米国では13歳が基準です。お住まいの国の基準年齢に満たないお子様は、保護者の許可を得てMySpeedPuzzlingをご利用ください。保護者がお子様のためにアカウントを作成し、管理することもできます。</p>
+    <p>保護者の方で、お子様が許可なくMySpeedPuzzlingを利用していると思われる場合は、<a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a>までご連絡ください。アカウントを削除するか、保護者の方が管理を引き継げるようお手伝いします。</p>
+    <p>個人データ保護について質問がある場合や、何かが十分に明確でないと思われる場合は、<a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a>までお問い合わせください。</p>
     <p><em><small>最終更新: 2026年12月2日</small></em></p>
 
 "support":
@@ -2885,8 +2888,7 @@ badges:
     "guide_link": "はじめに"
   "write":
     "title": "お問い合わせ"
-    "general": "ご質問、アイデア、その他のことは："
-    "account": "アカウント、サインイン、個人データ、技術的な問題については："
+    "general": "ご質問、アイデア、アカウント、サインイン、個人データ、技術的な問題など、すべてこちらのアドレスへ："
     "account_hint": "ご本人であることを確認できるよう、できるだけアカウントのメールアドレスからお送りください。"
     "feedback": "サイトから直接フィードバックを送ることもできます。どのページから送られたかがわかります。"
     "feedback_link": "フィードバックを送る"
@@ -2971,7 +2973,7 @@ badges:
     </ul>
     <p>プロバイダー側でアプリを削除しても、MySpeedPuzzlingのアカウントは削除されません。アカウントを削除するには、手順1に従ってください。</p>
     <h2>6. サインインできない場合</h2>
-    <p>アカウントを削除するには、サインインしている必要があります。パスワードを忘れた場合や、Google・Microsoft・Apple・Facebookをもう使っていない場合は、サインインページでアカウントのメールアドレス宛にサインイン用リンクを送ることができます。それでも解決しない場合は、できればアカウントのメールアドレスから <a href="mailto:jan@myspeedpuzzling.com">jan@myspeedpuzzling.com</a> までご連絡ください。アカウントに再びサインインできるようお手伝いします。</p>
+    <p>アカウントを削除するには、サインインしている必要があります。パスワードを忘れた場合や、Google・Microsoft・Apple・Facebookをもう使っていない場合は、サインインページでアカウントのメールアドレス宛にサインイン用リンクを送ることができます。それでも解決しない場合は、できればアカウントのメールアドレスから <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a> までご連絡ください。アカウントに再びサインインできるようお手伝いします。</p>
     <p>個人データの取り扱いについて詳しくは、<a href="%privacy_link%">プライバシーポリシー</a>をご覧ください。</p>
 
 "countdown":
@@ -4425,7 +4427,7 @@ qr_code:
     "tell_us_title": "開発中のものを教えてください"
     "tell_us_p1": "あなたが何に取り組んでいるかを本当に知りたいと思っています。コミュニティプロジェクトについて聞くことは私たちに刺激を与え、皆のためにAPIを改善するのに役立ちます。"
     "tell_us_p2": "APIキーの取得時に、簡単なユースケースの説明をお願いしています。クールなコミュニティプロジェクトは当社ウェブサイトで紹介する場合があります（もちろん、あなたの許可を得た上で）。"
-    "tell_us_p3": "質問、アイデア、フィードバックがあれば、jan@myspeedpuzzling.comまでご連絡ください。"
+    "tell_us_p3": "質問、アイデア、フィードバックがあれば、support@myspeedpuzzling.comまでご連絡ください。"
     "updates_title": "ポリシーの更新"
     "updates_notice": "合理的な予告（30日）をもってこのポリシーを更新する権利を留保します。変更後の継続的な使用は承認とみなされます。"
     "updates_email": "重要な変更は、登録済みデベロッパーにメールで通知されます。"

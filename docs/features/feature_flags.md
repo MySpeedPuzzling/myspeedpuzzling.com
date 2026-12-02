@@ -28,20 +28,23 @@ Jan: no flag - the event creation wizard (`docs/features/competitions-management
 
 - **Feature:** the privacy policy and Terms of Service drafts written for the store submissions
   (`docs/features/mobile-apps/STATUS.md` "Store review readiness"): a section about the iOS / Android apps (in-app
-  subscriptions through the stores), the **minimum age** (`Value\MinimumAge::YEARS`, a placeholder), community rules
-  with "we review every report, usually within 24 hours", Seznam removed, Turnstile + jsDelivr added; the Terms split into
+  subscriptions through the stores), **children** (no minimum age - Jan 2026-12-02: below their country's age of
+  digital consent with a parent's or guardian's permission, Art. 8 GDPR, no marketing to children), community rules
+  ("we review every report as soon as we can" - no hour promise), reports kept when the reported player deletes the
+  account (section 18), Seznam removed, Turnstile + jsDelivr added; the Terms split into
   general / the Stripe membership part (web only) / final. **Jan has not approved them yet** - the merge of `mobile-apps`
   must not publish them.
 - **Flag:** env var `LEGAL_TEXTS_V2` → parameter `legalTextsV2` (`config/services.php`, default `0` as the parameter
   `env(LEGAL_TEXTS_V2)` - no `.env` line needed), injected into `PrivacyPolicyController` and
   `TermsOfServiceController`, passed to the templates as `legal_texts_v2`. Not a Twig global.
 - **Default:** **OFF** (`0`): both pages render the texts in force (`privacy_policy.content`, `terms_of_service.content`
-  - byte for byte the ones on main before the apps work) in all 6 locales. `1` renders the drafts
-  (`privacy_policy.content_v2`, `terms_of_service.general_v2` / `membership_v2` / `final_v2`, `%min_age%` filled in).
+  - the ones on main before the apps work, only the contact address is the one support address since 2026-12-02) in
+  all 6 locales. `1` renders the drafts
+  (`privacy_policy.content_v2`, `terms_of_service.general_v2` / `membership_v2` / `final_v2`).
 - **Gated files:** `templates/privacy-policy.html.twig`, `templates/terms-of-service.html.twig` - the only places that
-  use `MinimumAge` or the drafts' keys (no sign-up text, report form or support page names the age or the 24 hours).
+  use the drafts' keys (no sign-up text, report form or support page carries draft content).
   Tests: `ContactControllerTest::testWithTheFlagOffTheLegalPagesKeepTheTextsInForce` (every locale: the text in force,
-  no minimum-age sentence, no "24 hours", no apps section); the apps' Terms tests switch it on.
+  no heading only the drafts have, no "24 hours", no apps section); the drafts' own tests switch it on.
 - **Caveat while off:** the apps show the old Terms too, which are all about the Stripe membership - fine for the closed
   test, but **turn it on before any store review** (G-B privacy policy, G-TF terms; V1-PLAN.md).
 - **Remove when:** Jan approves the six texts and the age → set `1` on production, then a cleanup PR: the `*_v2` keys

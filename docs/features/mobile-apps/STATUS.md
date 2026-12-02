@@ -97,9 +97,9 @@ The record of progress. Decisions and phases: [README.md](README.md).
 
 ## Store review readiness (website side, 2026-12-02)
 
-- [x] Help and support page `/en/contact` (+ 5 locales; was a Czech prototype): FAQ, two addresses
-  (`Value\SupportContact`: general = the footer's `simona@speedpuzzling.cz`, account/data = `jan@myspeedpuzzling.com`
-  as in the privacy policy - **Jan confirms**), report/block, account deletion, ideas, legal links. Not deployed:
+- [x] Help and support page `/en/contact` (+ 5 locales; was a Czech prototype): FAQ, **one address**
+  `support@myspeedpuzzling.com` (`Value\SupportContact::EMAIL`, Jan 2026-12-02 - also the legal texts, e-mails, store
+  listings and the report e-mails' recipient; no personal address in public, `ContactControllerTest` guards it), report/block, account deletion, ideas, legal links. Not deployed:
   production still serves the prototype; switch every `support_url.txt` (now `/en/faq`) after the deploy
 - [x] Privacy / Terms / Data deletion / Support reachable in the apps: end of the app menu + Edit profile
   (`_legal_links.html.twig`)
@@ -107,11 +107,10 @@ The record of progress. Decisions and phases: [README.md](README.md).
 - [x] "Report" on profiles, result comments, marketplace listings + admin section + e-mail
   ([../content-reports.md](../content-reports.md)); migration `Version20261202010348` (new table only)
 - [ ] **Jan approves** the privacy policy + Terms draft (all 6 locales; until then behind `LEGAL_TEXTS_V2`, off - turn
-  it on before any store review): apps section 19, minimum age section 20,
-  Seznam removed, Turnstile + jsDelivr added; Terms split into general (account, minimum age, community rules
-  with "usually within 24 hours", your content) / the Stripe membership terms (shown on the web only) / final -
-  minimum age placeholder **15**
-  (`Value\MinimumAge`)
+  it on before any store review): apps section 19, children section 20 (no minimum age), reports kept after the
+  reported player's deletion (section 18), Seznam removed, Turnstile + jsDelivr added; Terms split into general
+  (account, children, community rules with "as soon as we can", your content) / the Stripe membership terms (shown on
+  the web only) / final
 - [x] Reviewer URLs on production (GET, Safari desktop + iPhone UA, 2026-12-02): `/en/contact`,
   `/en/privacy-policy`, `/en/puzzle-tracker-app`, `/en/faq` all 200 (plain curl too, that day)
 - [ ] Open: an admin action that clears an avatar / bio / result comment; report on ratings; feature-request
@@ -119,8 +118,21 @@ The record of progress. Decisions and phases: [README.md](README.md).
 
 ## Branch review fixes (2026-12-02, review of PR #520 before the merge)
 
-- [x] **B1** privacy policy + Terms drafts behind `LEGAL_TEXTS_V2` (off): the web keeps the texts in force (byte for
-  byte main's) until Jan approves; drafts in `*_v2` keys, `MinimumAge` used only by them (`docs/features/feature_flags.md`)
+- [x] **B1** privacy policy + Terms drafts behind `LEGAL_TEXTS_V2` (off): the web keeps the texts in force (main's,
+  only the contact address is the one support address) until Jan approves; drafts in `*_v2` keys
+  (`docs/features/feature_flags.md`)
+- [x] **Jan's calls of 2026-12-02** (in the drafts, still behind the flag until he approves them as a whole):
+  **no minimum age** - children below their country's age of digital consent (15 CZ, 16 some EU, 13 US) use
+  MySpeedPuzzling with a parent's or guardian's permission, a parent may create and manage the account (Terms "Your
+  account", privacy section 20 "Children", Art. 8 GDPR, no marketing to children; `Value\MinimumAge` removed);
+  reports: **"as soon as we can"**, no hour promise in public (the App Review notes say 24 hours); **reports about a
+  player are kept** when that player deletes the account, without the link (`DeletePlayerHandler`, privacy section 18,
+  `ReportContentHandlerTest`); **one public address** `support@myspeedpuzzling.com` everywhere (pages, legal texts,
+  e-mails, store listings, report e-mails) - **the mailbox must receive mail before this deploys**
+- [ ] **MUST before the public launch (Jan 2026-12-02): the verified https callback for social sign-in** (Android App
+  Links + the Auth Tab's https redirect, iOS ASWebAuthenticationSession `.https` callback - the WP16 part for sign-in),
+  **not cut to 1.1** - the apps must never lose social sign-in. The confirmation page is the interim for the closed
+  test only.
 - [x] **B2** social sign-in: our confirmation page in the system browser before the hand-off (only Continue mints the
   token), Google `prompt=select_account` in the apps' flow ([social-sign-in.md](social-sign-in.md) "Confirmation page")
 - [x] **B3** gate G-M: bundled path configuration = the server's (`BundledPathConfigurationTest`);
@@ -134,7 +146,7 @@ The record of progress. Decisions and phases: [README.md](README.md).
   builds named "MSP Sandbox" ([releasing.md](releasing.md)); **S4** `NativeAuthSentryScrubber`
 - [ ] **S5** (planned, before the store submissions) - in `docs/TODO.md` "Mobile apps": report on ratings / partner
   finder / pair-team names / organisation pages + the feature-request comment queue; an admin action that removes an
-  avatar / bio / result comment; account deletion deletes the reports about it (Jan's call); Sign in with Apple token
+  avatar / bio / result comment; Sign in with Apple token
   revocation (WP15); guideline 4.8 provider check on production; tabs after sign-out (below)
 - [ ] **Jan:** GitHub → Settings → Environments: `app-store` (created on the TestFlight job's first run) and `play` -
   add yourself as required reviewer; move the three `APP_STORE_CONNECT_*` repository secrets into `app-store`

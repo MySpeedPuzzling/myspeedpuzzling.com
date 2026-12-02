@@ -7,7 +7,6 @@ paths:
   - "assets/controllers/native_social_sign_in_controller.js"
   - "src/Twig/PlatformTwigExtension.php"
   - "src/Value/SupportContact.php"
-  - "src/Value/MinimumAge.php"
   - "src/Value/NativeAuthPendingConfirmation.php"
   - "templates/contact.html.twig"
   - "templates/_legal_links.html.twig"
@@ -79,12 +78,13 @@ progress: `STATUS.md` there.
   three times - actions are POSTs (form, `data-turbo-method="post"` link, fetch). `StateChangingGetRoutesTest` lists
   the reviewed exceptions (idempotent mark-read, callbacks).
 - **Store review pieces on the website** (2026-12-02): the Help and support page `contact` (`/en/contact` = the
-  stores' support URL, addresses in `Value\SupportContact`); `_legal_links.html.twig` (support, privacy, terms, data
+  stores' support URL, the one public address `Value\SupportContact::EMAIL` = support@myspeedpuzzling.com, used by
+  every page, e-mail, legal text and store listing - never a personal address in public, `ContactControllerTest` guards it); `_legal_links.html.twig` (support, privacy, terms, data
   deletion) at the end of the app menu (`native/_menu_items.html.twig`) and in Edit profile (apps only) - the footer
   is hidden in the apps; **no Google Analytics in the apps** (`load_analytics … and is_web()` in `base.html.twig`;
   server-side activity analytics stay, split web/iOS/Android - `docs/features/activity-analytics.md`); the Terms' Stripe membership part only on the web
-  (`terms_of_service.membership`; in-app subscription terms = TODO with store billing, V1-PLAN.md); minimum age
-  `Value\MinimumAge::YEARS` (`%min_age%` in the Terms and privacy policy drafts; placeholder until Jan decides); the
+  (`terms_of_service.membership`; in-app subscription terms = TODO with store billing, V1-PLAN.md); no minimum
+  age (Jan 2026-12-02: children with a parent's or guardian's permission, Art. 8 GDPR - in the drafts); the
   drafts (`*_v2` keys) render only with `LEGAL_TEXTS_V2` (off until Jan approves - `docs/features/feature_flags.md`),
   the web keeps the texts in force;
   "Report" on profiles, result comments and listings (`docs/features/content-reports.md`). `ContactControllerTest`

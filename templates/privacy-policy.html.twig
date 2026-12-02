@@ -10,7 +10,6 @@
             {{ 'privacy_policy.content_v2'|trans({
                 '%edit_profile_link%': path('edit_profile'),
                 '%data_deletion_link%': path('data_deletion'),
-                '%min_age%': constant('SpeedPuzzling\\Web\\Value\\MinimumAge::YEARS'),
             })|raw }}
         {% else %}
             {{ 'privacy_policy.content'|trans({

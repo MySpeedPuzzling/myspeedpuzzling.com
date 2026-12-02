@@ -1,12 +1,11 @@
 {#
     Help and support - the stores' support URL (docs/features/mobile-apps/store/launch-plan.md), so it works for guests,
-    in the apps and on the web, and shows nothing about buying (D5). The addresses: SupportContact.
+    in the apps and on the web, and shows nothing about buying (D5). The one address: SupportContact.
 #}
 {% extends 'base.html.twig' %}
 
 {% set hide_comparison_launcher = true %}
-{% set general_email = constant('SpeedPuzzling\\Web\\Value\\SupportContact::GENERAL_EMAIL') %}
-{% set account_email = constant('SpeedPuzzling\\Web\\Value\\SupportContact::ACCOUNT_EMAIL') %}
+{% set support_email = constant('SpeedPuzzling\\Web\\Value\\SupportContact::EMAIL') %}
 
 {% block title %}{{ 'support.meta.title'|trans }}{% endblock %}
 {% block meta_description %}{{ 'support.meta.description'|trans }}{% endblock %}
@@ -28,9 +27,7 @@
         <section class="card card-body shadow-sm mb-3" aria-labelledby="support-write">
             <h2 class="h5" id="support-write"><i class="ci-mail me-2 text-primary" aria-hidden="true"></i>{{ 'support.write.title'|trans }}</h2>
             <p class="mb-1">{{ 'support.write.general'|trans }}</p>
-            <p class="mb-3"><a class="fw-medium" href="mailto:{{ general_email }}" data-testid="support-general-email">{{ general_email }}</a></p>
-            <p class="mb-1">{{ 'support.write.account'|trans }}</p>
-            <p class="mb-1"><a class="fw-medium" href="mailto:{{ account_email }}" data-testid="support-account-email">{{ account_email }}</a></p>
+            <p class="mb-1"><a class="fw-medium" href="mailto:{{ support_email }}" data-testid="support-email">{{ support_email }}</a></p>
             <p class="text-muted small mb-3">{{ 'support.write.account_hint'|trans }}</p>
             {% if logged_user.profile is not null %}
                 <p class="mb-0">

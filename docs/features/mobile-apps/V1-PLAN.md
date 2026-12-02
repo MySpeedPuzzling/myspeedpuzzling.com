@@ -301,7 +301,7 @@ H is the spec. This plan adds **one requirement** and **three proposals for H to
   after deletion, the stale items of `privacy-answers.md` P7; rewrite `privacy-answers.md` (Purchases = Yes, Play
   Purchase history = Yes, digital purchases = Yes, the SDK list, P6 live), the review notes, `storyboard.md` (Jan's
   hero accounts; what may show membership), `launch-plan.md` (billing sets the pace; rejection reasoning),
-  `releasing.md`, and the README checklist. Decide the minimum age with Jan and state it.
+  `releasing.md`, and the README checklist. Minimum age: decided 2026-12-02 - none (children section in the drafts).
 - **Files:** docs and store lane; `translations/*` (terms, privacy - 6 locales).
 - **Depends on:** WP0 committed. **Parallel:** everything.
 - **Acceptance:** no file under `docs/features/mobile-apps/` or `*/fastlane/metadata/` still says the apps sell
@@ -388,6 +388,11 @@ H is the spec. This plan adds **one requirement** and **three proposals for H to
   selected tab; four quick actions through `/native/shortcut/{name}` redirects.
 - **Cut line:** it ships in 1.0 only if it is device-verified when WP9 ends. Otherwise 1.1. It never delays a
   submission.
+- **Except the social sign-in callback (Jan 2026-12-02): MUST before the public launch, never cut to 1.1.** The
+  verified https callback of the social sign-in hand-off (the App Links / Associated Domains part above + the Auth
+  Tab's https redirect + ASWebAuthenticationSession `.https`) closes the client-impersonation risk
+  (`social-sign-in.md` threat model); the confirmation page covers the closed test only. The apps must never lose
+  social sign-in.
 - **Acceptance:** a link from Mail and from a messenger opens the right screen in the app; a voucher link and a
   checkout link stay in the browser; the e-mailed sign-in link signs the app in exactly once and shows no error;
   `adb shell pm get-app-links` shows the domain verified; both association files are fetched through the bot-blocker.
@@ -522,10 +527,10 @@ Real iPhone and real Android phone, release builds, signed out and signed in, En
 | 9 | Keep rotation enabled (landscape tested) instead of locking portrait? | **Keep** | Wide tables read better; the upload validation wanted all orientations anyway |
 | 10 | Links into the app and quick actions: in 1.0 only if device-verified when billing is, else 1.1? | **Yes, with that cut line** | Nice to have; never worth a delayed submission |
 | 11 | Bar buttons per tab and the More page as in E §9 (Home: search + bell; Puzzles: scan; Community: messages; Profile: share + More)? | **Yes** | Changing them later is a web change |
-| 12 | Minimum age for accounts (the placeholder in code says 15)? | **Ask a lawyer; pick before WP10** | Both stores ask; it sets the Play target audience and the Apple rating answer |
+| 12 | Minimum age for accounts (the placeholder in code says 15)? | **Ask a lawyer; pick before WP10** - **decided 2026-12-02: no minimum age**, children with a parent's or guardian's permission (Art. 8 GDPR, the drafts) | Both stores ask; it sets the Play target audience and the Apple rating answer |
 | 13 | Screenshots with production hero accounts: frames show only consenting players (others cropped or replaced)? | **Yes** | The hero's consent does not cover the other names on a leaderboard |
 | 14 | Box art of real puzzles in screenshots? | **Only brands that said yes, or pictures without a visible logo** | Other companies' artwork in store marketing |
-| 15 | Support addresses (the placeholders name two mailboxes)? | **One address for the stores and the app** | It becomes public through the trader disclosure and gets every billing question |
+| 15 | Support addresses (the placeholders name two mailboxes)? | **One address for the stores and the app** - **decided 2026-12-02: support@myspeedpuzzling.com everywhere** (`SupportContact::EMAIL`) | It becomes public through the trader disclosure and gets every billing question |
 | 16 | A voucher's free months for a player with a live store subscription? | **Allow** (the grant adds days; the store keeps billing) - or as H §13 says | Simplest rule; nobody loses what they paid for |
 | 17 | Referral payouts for store revenue? | **None in v1** | Payouts are keyed on Stripe invoices |
 | 18 | Apple billing grace period 16 days, yearly ranked above monthly, Family Sharing off, no in-app plan switch? | **Yes** (F's defaults, unless H says otherwise) | Mirrors the web's behaviour with the least code |

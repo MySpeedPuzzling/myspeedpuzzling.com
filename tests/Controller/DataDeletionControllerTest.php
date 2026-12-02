@@ -32,7 +32,7 @@ final class DataDeletionControllerTest extends WebTestCase
         self::assertStringNotContainsString('data_deletion.content', $content);
         self::assertGreaterThan(0, $crawler->filter(sprintf('a[href="%s"]', $router->generate('edit_profile', ['_locale' => $locale])))->count());
         self::assertGreaterThan(0, $crawler->filter(sprintf('a[href="%s"]', $router->generate('privacy_policy', ['_locale' => $locale])))->count());
-        self::assertGreaterThan(0, $crawler->filter('a[href="mailto:jan@myspeedpuzzling.com"]')->count());
+        self::assertGreaterThan(0, $crawler->filter('a[href="mailto:support@myspeedpuzzling.com"]')->count());
     }
 
     public function testLoggedInUserCanAccessPage(): void

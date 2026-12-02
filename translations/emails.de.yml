@@ -1,5 +1,5 @@
 footer_tagline: "Die Speed Puzzling Community"
-footer: 'Vielen Dank, dass du Teil von <a href="%homepageLink%">MySpeedPuzzling.com</a> bist.<br>Wenn du Fragen hast, zögere nicht, uns jederzeit unter <a href="mailto:simona@speedpuzzling.cz">simona@speedpuzzling.cz</a> zu kontaktieren.'
+footer: 'Vielen Dank, dass du Teil von <a href="%homepageLink%">MySpeedPuzzling.com</a> bist.<br>Wenn du Fragen hast, zögere nicht, uns jederzeit unter <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a> zu kontaktieren.'
 
 membership_cancelled:
     subject: "Mitgliedschafts-Abonnement auf MySpeedPuzzling.com wurde gekündigt"
@@ -95,7 +95,7 @@ oauth2_client_rejected:
     content: |
         <p>Leider wurde deine OAuth2-Anwendungsanfrage für <strong>%clientName%</strong> nicht genehmigt.</p>
         <p><strong>Grund:</strong> %reason%</p>
-        <p>Wenn du Fragen hast oder dies weiter besprechen möchtest, kontaktiere uns bitte unter <a href="mailto:jan@myspeedpuzzling.com">jan@myspeedpuzzling.com</a>.</p>
+        <p>Wenn du Fragen hast oder dies weiter besprechen möchtest, kontaktiere uns bitte unter <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a>.</p>
 
 competition_submitted:
     subject: "Neue Veranstaltung eingereicht: %competitionName%"
@@ -178,7 +178,7 @@ competition_rejected:
     content: |
         <p>Leider wurde Ihre Veranstaltung <strong>%competitionName%</strong> nicht genehmigt.</p>
         <p><strong>Grund:</strong> %reason%</p>
-        <p>Bei Fragen oder wenn Sie dies besprechen möchten, kontaktieren Sie uns unter <a href="mailto:jan@myspeedpuzzling.com">jan@myspeedpuzzling.com</a>.</p>
+        <p>Bei Fragen oder wenn Sie dies besprechen möchten, kontaktieren Sie uns unter <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a>.</p>
 
 feature_request_completed:
     subject: "Dein Feature-Wunsch wurde veröffentlicht: %title%"
@@ -404,7 +404,7 @@ organization_rejected:
     content: |
         <p>Leider wurde Ihre Organisation <strong>%organizationName%</strong> nicht genehmigt.</p>
         <p><strong>Grund:</strong> %reason%</p>
-        <p>Bei Fragen oder wenn Sie dies besprechen möchten, kontaktieren Sie uns unter <a href="mailto:jan@myspeedpuzzling.com">jan@myspeedpuzzling.com</a>.</p>
+        <p>Bei Fragen oder wenn Sie dies besprechen möchten, kontaktieren Sie uns unter <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a>.</p>
     button: "„Von Ihnen organisiert“ öffnen"
 
 activity_digest:
@@ -615,5 +615,5 @@ artist_claim_rejected:
         <p>Leider konnten wir deine Anfrage für die Seite von <strong>%artistName%</strong> nicht freigeben.</p>
     reason_label: "Grund:"
     help: |
-        <p>Wenn du glaubst, dass das ein Irrtum ist, schreib uns an <a href="mailto:jan@myspeedpuzzling.com">jan@myspeedpuzzling.com</a> – wir sehen es uns gern noch einmal an.</p>
+        <p>Wenn du glaubst, dass das ein Irrtum ist, schreib uns an <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a> – wir sehen es uns gern noch einmal an.</p>
     button: "„Für Künstler“ öffnen"

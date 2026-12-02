@@ -920,7 +920,7 @@
   "get_started_app_button": "API-Zugang beantragen"
   "sign_in": "Anmelden"
   "sign_in_to_request": "Anmelden, um zu beantragen"
-  "questions": "Fragen? Schreiben Sie uns an <a href=\"mailto:jan@myspeedpuzzling.com\">jan@myspeedpuzzling.com</a>."
+  "questions": "Fragen? Schreiben Sie uns an <a href=\"mailto:support@myspeedpuzzling.com\">support@myspeedpuzzling.com</a>."
 competition_referees:
   title: "Schiedsrichter"
   button: "Schiedsrichter"
@@ -1036,7 +1036,7 @@ competition_referees:
     "title": "Speed Puzzling FAQ – Verfolgen & Konkurrieren"
     "description": "Speed Puzzling FAQ zu Themen wie Puzzle-Zeiten verfolgen, mit anderen konkurrieren und Ihre Lösungsfähigkeiten verbessern. Starten Sie heute!"
   "title": "Häufig gestellte Fragen"
-  "intro_block": "<p>Ihr Feedback ist uns sehr wichtig und wir schätzen es sehr! Wenn Sie uns etwas mitteilen möchten, schreiben Sie uns bitte an <a href=\"mailto:simona@speedpuzzling.cz\">simona@speedpuzzling.cz</a> (oder an <a href=\"mailto:jan@myspeedpuzzling.com\">jan@myspeedpuzzling.com</a> für technische Angelegenheiten – Anmeldung, Ihr Konto oder Ihre Daten) oder auf <a href=\"https://www.instagram.com/myspeedpuzzling/\" target=\"_blank\">Instagram</a>.</p>\n<p>Alle unsere Quellcodes sind Open-Source und öffentlich auf <a href=\"https://github.com/MySpeedPuzzling\">GitHub SpeedPuzzling</a>. Wir folgen der Philosophie \"Teilen ist Fürsorge\" und bemühen uns, alles über myspeedpuzzling.com offen zu teilen.</p>\n"
+  "intro_block": "<p>Ihr Feedback ist uns sehr wichtig und wir schätzen es sehr! Wenn Sie uns etwas mitteilen möchten, schreiben Sie uns bitte an <a href=\"mailto:support@myspeedpuzzling.com\">support@myspeedpuzzling.com</a> oder auf <a href=\"https://www.instagram.com/myspeedpuzzling/\" target=\"_blank\">Instagram</a>.</p>\n<p>Alle unsere Quellcodes sind Open-Source und öffentlich auf <a href=\"https://github.com/MySpeedPuzzling\">GitHub SpeedPuzzling</a>. Wir folgen der Philosophie \"Teilen ist Fürsorge\" und bemühen uns, alles über myspeedpuzzling.com offen zu teilen.</p>\n"
   "question_fair_play": "Woher wissen Sie, dass ich nicht beim Eingeben der Zeiten betrüge?"
   "answer_fair_play": "<p>Ehrlich gesagt - wir werden es wahrscheinlich nicht wissen. In der öffentlichen Bestenliste, wo Puzzler selbst Zeiten eingeben, verlassen wir uns auf die Ehrlichkeit und Integrität jedes einzelnen Puzzlers. Würden Sie wirklich ein unehrlich eingegebenes Ergebnis genießen?</p>\n<p>Wir nehmen an, dass andere Puzzler, wie wir auch, hauptsächlich aus Freude puzzeln, und die Zeiten aus dieser Art des Zusammensetzens sind indikativ für eine grobe Vorstellung davon, wie wir uns mit anderen vergleichen und bei einem Wettbewerb abschneiden werden. Sagen Sie mir, würde es nicht verdächtig aussehen, wenn ich 20 Minuten auf der Plattform hätte, aber 3 Stunden bei einem Wettbewerb bräuchte?</p>\n<p>In Zukunft planen wir auch bewertete Ligen, wo eine Zeitverifikation erforderlich sein könnte, zum Beispiel durch Videoaufzeichnung.</p>\n<p class=\"text-danger mb-0\"><small>Da unsere Community\
     \ Finalisten der Puzzle-Weltmeisterschaft einschließt, die Spitzenplätze erreicht haben, können wir ihre Zeiten als Referenz nehmen. Verdächtige Zeiten werden überwacht und bei erwiesenem Betrug gnadenlos gelöscht. Bei wiederholtem Betrug wird der Zugang des Spielers zur Plattform eingeschränkt.</small></p>\n"
@@ -1066,7 +1066,7 @@ competition_referees:
   "answer_duplicate_accounts": |
     <p>Das kann passieren, wenn Sie sich bei Google, Microsoft, Apple oder Facebook mit einer anderen E-Mail-Adresse anmelden als der, die Ihr MySpeedPuzzling-Konto verwendet (zum Beispiel mit einer Adresse aus Apples „E-Mail-Adresse verbergen“). Wir können dann nicht erkennen, dass Sie es sind, und es entsteht ein neues, separates Konto.</p>
     <p><strong>So vermeiden Sie es:</strong> Melden Sie sich zuerst bei Ihrem bestehenden Konto an (mit E-Mail und Passwort oder einem Anmeldelink), öffnen Sie <a href="%edit_profile_link%">Profil bearbeiten</a> und verknüpfen Sie den Anbieter unter <strong>Verbundene Anmeldemethoden</strong>. Ab dann führt Sie die Anmeldung mit Google, Microsoft, Apple oder Facebook direkt in Ihr Konto – auch wenn der Anbieter eine andere E-Mail-Adresse verwendet.</p>
-    <p class="mb-0"><strong>Wenn es schon passiert ist:</strong> Keine Sorge, es geht nichts verloren. Schreiben Sie uns an <a href="mailto:jan@myspeedpuzzling.com">jan@myspeedpuzzling.com</a>, nennen Sie uns die E-Mail-Adressen (oder Spielercodes) beider Konten und welches Sie behalten möchten. Ein Administrator führt die Konten dann manuell zusammen.</p>
+    <p class="mb-0"><strong>Wenn es schon passiert ist:</strong> Keine Sorge, es geht nichts verloren. Schreiben Sie uns an <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a>, nennen Sie uns die E-Mail-Adressen (oder Spielercodes) beider Konten und welches Sie behalten möchten. Ein Administrator führt die Konten dann manuell zusammen.</p>
   "question_instagram_sign_in": "Kann ich mich mit Instagram anmelden?"
   "answer_instagram_sign_in": |
     <p>Nicht direkt – aber wenn Ihr Instagram-Konto in der Meta-Kontenübersicht mit einem Facebook-Konto verknüpft ist, wählen Sie einfach <strong>Weiter mit Facebook</strong> und melden Sie sich mit diesem Facebook-Konto an.</p>
@@ -2473,11 +2473,11 @@ badges:
     "title": "Nutzungsbedingungen"
     "description": "Nutzungsbedingungen für die MySpeedPuzzling.com Plattform"
   # The text in force. The *_v2 draft below waits for Jan's approval (LEGAL_TEXTS_V2, docs/features/feature_flags.md)
-  "content": "<h1>Nutzungsbedingungen</h1>\n<p>Diese Nutzungsbedingungen regeln die Bereitstellung von Abonnements (Mitgliedschaft) auf der MySpeedPuzzling.com Plattform. Wir möchten, dass Sie alle wichtigen Informationen an einem Ort haben, damit Sie sie leicht überprüfen können.</p>\n<h2>1. Wer wir sind</h2>\n<ul>\n    <li><strong>Anbieter:</strong> Simona Mikešová (Einzelunternehmerin)</li>\n    <li><strong>Adresse:</strong> Františka Formana 237/31, 700 30 Ostrava, Tschechische Republik</li>\n    <li><strong>ID-Nr.:</strong> 06868878</li>\n    <li><strong>Kontakt-E-Mail:</strong> <a href=\"mailto:simona@speedpuzzling.cz\">simona@speedpuzzling.cz</a></li>\n</ul>\n<p>Als Betreiber der MySpeedPuzzling.com Plattform sind wir Ihr Vertragspartner für den Kauf und die Nutzung der kostenpflichtigen Mitgliedschaft.</p>\n<h2>2. Wie der Service funktioniert</h2>\n<p>MySpeedPuzzling.com ist eine Online-Plattform für Puzzle-Enthusiasten. Wir bieten verschiedene Funktionen, während Premium-Teile der\
+  "content": "<h1>Nutzungsbedingungen</h1>\n<p>Diese Nutzungsbedingungen regeln die Bereitstellung von Abonnements (Mitgliedschaft) auf der MySpeedPuzzling.com Plattform. Wir möchten, dass Sie alle wichtigen Informationen an einem Ort haben, damit Sie sie leicht überprüfen können.</p>\n<h2>1. Wer wir sind</h2>\n<ul>\n    <li><strong>Anbieter:</strong> Simona Mikešová (Einzelunternehmerin)</li>\n    <li><strong>Adresse:</strong> Františka Formana 237/31, 700 30 Ostrava, Tschechische Republik</li>\n    <li><strong>ID-Nr.:</strong> 06868878</li>\n    <li><strong>Kontakt-E-Mail:</strong> <a href=\"mailto:support@myspeedpuzzling.com\">support@myspeedpuzzling.com</a></li>\n</ul>\n<p>Als Betreiber der MySpeedPuzzling.com Plattform sind wir Ihr Vertragspartner für den Kauf und die Nutzung der kostenpflichtigen Mitgliedschaft.</p>\n<h2>2. Wie der Service funktioniert</h2>\n<p>MySpeedPuzzling.com ist eine Online-Plattform für Puzzle-Enthusiasten. Wir bieten verschiedene Funktionen, während Premium-Teile der\
     \ Anwendung nur Benutzern mit aktiver Mitgliedschaft zugänglich sind.</p>\n<ul>\n    <li>Die Mitgliedschaft ist ein virtuelles (digitales) Produkt - sobald Sie bezahlen, erhalten Sie sofort Zugang zu exklusiven Funktionen.</li>\n    <li>Da es sich um einen elektronischen Service handelt, gelten keine physische Lieferung oder Versandbedingungen.</li>\n    <li>Die Inhalte und Funktionen, die als Teil der Mitgliedschaft verfügbar sind, können sich im Laufe der Zeit ändern - wir verbessern sie kontinuierlich.</li>\n</ul>\n<h2>3. Bestellung und Vertragsabschluss</h2>\n<p>Wenn Sie sich entscheiden, eine kostenpflichtige Mitgliedschaft zu kaufen, wählen Sie einfach das Monatsabonnement im Bereich \"Mitgliedschaft\". Sie werden dann zum Stripe-Zahlungsgateway weitergeleitet.</p>\n<ul>\n    <li><strong>Zahlungsdetails:</strong> Alle Zahlungsdetails werden über Stripe mit verschlüsselter Kommunikation verarbeitet - wir haben keinen Zugang zu diesen Informationen.</li>\n    <li><strong>Bestellbestätigung:</strong>\
     \ Der Vertrag zwischen Ihnen und uns wird zum Zeitpunkt der erfolgreichen Zahlung geschlossen. Ihre Mitgliedschaft wird danach sofort aktiviert.</li>\n    <li><strong>Rechnung:</strong> Sie können die Rechnung für Ihr bezahltes Abonnement direkt aus dem Stripe-Zahlungsportal herunterladen.</li>\n    <li><strong>Weitere Mitgliedschaftsverwaltung:</strong> Änderungen der Zahlungsmethode, Kündigung oder Verlängerung werden ebenfalls über das Stripe-Zahlungsportal verwaltet, das über den Bereich \"Mitgliedschaft\" in Ihrem Konto zugänglich ist.</li>\n</ul>\n<h2>4. Preise und Zahlungsbedingungen</h2>\n<ul>\n    <li><strong>Mitgliedschaftspreis:</strong> Alle Preise sind inklusive Mehrwertsteuer angegeben. Je nach der Währung, die Sie für die Zahlung verwenden, können die Preise leicht variieren.</li>\n    <li><strong>Zahlungsmethoden:</strong> Stripe unterstützt Kartenzahlungen, Apple Pay und Link (andere Methoden können im Laufe der Zeit hinzugefügt werden).</li>\n    <li><strong>Wiederkehrende\
     \ Zahlung:</strong> Dies ist ein Monatsabonnement, was bedeutet, dass die Zahlung jeden Monat wiederkehrt, bis Sie Ihre Mitgliedschaft kündigen.</li>\n</ul>\n<h2>5. Kündigung und Rückerstattungen</h2>\n<ul>\n    <li><strong>Sie können Ihre Mitgliedschaft jederzeit kündigen:</strong> Nach der Kündigung behalten Sie den Zugang bis zum Ende der vorausbezahlten Periode. Sobald diese Periode endet, werden keine weiteren Zahlungen vorgenommen.</li>\n    <li><strong>Rückerstattungen:</strong> Wenn Sie eine Rückerstattung für die aktuelle Abrechnungsperiode beantragen, erstatten wir die Zahlung mit derselben Methode zurück, mit der Sie bezahlt haben, und Ihre Mitgliedschaft endet sofort.</li>\n    <li><strong>Bearbeitungsgeschwindigkeit:</strong> Wir bearbeiten Rückerstattungen und Beschwerden umgehend (normalerweise innerhalb des nächsten Geschäftstages), spätestens innerhalb von 30 Tagen, wie gesetzlich vorgeschrieben.</li>\n    <li><strong>Rückerstattungskosten:</strong> Wir übernehmen alle\
-    \ Gebühren für Rückerstattungen - wir möchten, dass Sie zufrieden sind.</li>\n</ul>\n<h2>6. Beschwerden</h2>\n<p>Wenn Sie das Gefühl haben, dass der Service nicht mit angemessener Qualität erbracht wurde oder Sie technische Probleme haben, kontaktieren Sie uns bitte unter\n    <a href=\"mailto:simona@speedpuzzling.cz\">simona@speedpuzzling.cz</a>.\n</p>\n<ul>\n    <li>Wir bearbeiten Beschwerden so schnell wie möglich, normalerweise innerhalb von 1-2 Werktagen.</li>\n    <li>Die maximale Lösungszeit für Beschwerden beträgt 30 Tage.</li>\n</ul>\n<h2>7. Schutz personenbezogener Daten</h2>\n<p>Wir stellen Informationen zur Verarbeitung personenbezogener Daten auf <a href=\"%privacyPolicyLink%\">einer separaten Seite</a> zum Datenschutz zur Verfügung. Dort finden Sie alle Details darüber, welche Daten wir sammeln, warum wir sie verarbeiten und wie wir damit umgehen.</p>\n<h2>8. Schlussbestimmungen</h2>\n<ul>\n    <li>Diese Bedingungen unterliegen tschechischem Recht, und alle Streitigkeiten\
+    \ Gebühren für Rückerstattungen - wir möchten, dass Sie zufrieden sind.</li>\n</ul>\n<h2>6. Beschwerden</h2>\n<p>Wenn Sie das Gefühl haben, dass der Service nicht mit angemessener Qualität erbracht wurde oder Sie technische Probleme haben, kontaktieren Sie uns bitte unter\n    <a href=\"mailto:support@myspeedpuzzling.com\">support@myspeedpuzzling.com</a>.\n</p>\n<ul>\n    <li>Wir bearbeiten Beschwerden so schnell wie möglich, normalerweise innerhalb von 1-2 Werktagen.</li>\n    <li>Die maximale Lösungszeit für Beschwerden beträgt 30 Tage.</li>\n</ul>\n<h2>7. Schutz personenbezogener Daten</h2>\n<p>Wir stellen Informationen zur Verarbeitung personenbezogener Daten auf <a href=\"%privacyPolicyLink%\">einer separaten Seite</a> zum Datenschutz zur Verfügung. Dort finden Sie alle Details darüber, welche Daten wir sammeln, warum wir sie verarbeiten und wie wir damit umgehen.</p>\n<h2>8. Schlussbestimmungen</h2>\n<ul>\n    <li>Diese Bedingungen unterliegen tschechischem Recht, und alle Streitigkeiten\
     \ werden von den zuständigen Gerichten der Tschechischen Republik gelöst.</li>\n    <li>Wir glauben, dass keine Streitigkeiten entstehen werden, aber falls doch, können Sie sich an die Tschechische Handelsinspektion (ČOI) wenden oder die Europäische Online-Streitbeilegungsplattform (ODR) nutzen.</li>\n    <li>Die aktuelle Version der Bedingungen ist immer auf MySpeedPuzzling.com verfügbar. Wir behalten uns das Recht vor, angemessene Änderungen vorzunehmen, um sie im Einklang mit der Gesetzgebung oder operativen Bedürfnissen zu halten.</li>\n</ul>\n<p><em><small>Zuletzt aktualisiert: Januar 2025</small></em></p>\n"
   "general_v2": |
     <h1>Nutzungsbedingungen</h1>
@@ -2487,11 +2487,11 @@ badges:
         <li><strong>Anbieter:</strong> Simona Mikešová (Einzelunternehmerin)</li>
         <li><strong>Adresse:</strong> Františka Formana 237/31, 700 30 Ostrava, Tschechische Republik</li>
         <li><strong>ID-Nr.:</strong> 06868878</li>
-        <li><strong>Kontakt-E-Mail:</strong> <a href="mailto:simona@speedpuzzling.cz">simona@speedpuzzling.cz</a></li>
+        <li><strong>Kontakt-E-Mail:</strong> <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a></li>
     </ul>
     <h2>Ihr Konto</h2>
     <ul>
-        <li>Sie müssen mindestens %min_age% Jahre alt sein, um ein Konto anzulegen.</li>
+        <li>Kinder unter dem Alter, ab dem sie in ihrem Land selbst in Online-Dienste einwilligen können (in Tschechien 15, in einigen EU-Ländern 16, in den USA 13 Jahre), nutzen MySpeedPuzzling mit der Erlaubnis eines Elternteils oder Erziehungsberechtigten. Ein Elternteil oder Erziehungsberechtigter kann das Konto auch für sein Kind anlegen und verwalten.</li>
         <li>Behalten Sie Ihre Anmeldedaten für sich – Sie sind dafür verantwortlich, was mit Ihrem Konto geschieht.</li>
         <li>Die Ergebnisse, die Sie eintragen, sollen echt sein – Ihre eigenen oder die Ihres Paares oder Teams.</li>
         <li>Sie können Ihr Konto jederzeit löschen (siehe <a href="%data_deletion_link%">So löschen Sie Ihre Daten</a>).</li>
@@ -2503,7 +2503,7 @@ badges:
         <li>Belästigung oder Mobbing anderer Spieler, das Ausgeben als jemand anderes, Spam und Betrug,</li>
         <li>Inhalte, die rechtswidrig sind oder die Sie nicht veröffentlichen dürfen (zum Beispiel fremde Fotos).</li>
     </ul>
-    <p>Melden Sie uns mit <strong>Melden</strong> alles, was gegen diese Regeln verstößt, und blockieren Sie Spieler, die Sie nicht sehen möchten – wie das geht, steht auf der Seite <a href="%support_link%">Hilfe und Support</a>. Wir prüfen jede Meldung so schnell wie möglich, in der Regel innerhalb von 24 Stunden. Inhalte, die gegen die Regeln verstoßen, entfernen wir, und wir können den Spieler verwarnen, seine Nachrichten oder seine Nutzung des Marketplace einschränken oder sein Konto schließen.</p>
+    <p>Melden Sie uns mit <strong>Melden</strong> alles, was gegen diese Regeln verstößt, und blockieren Sie Spieler, die Sie nicht sehen möchten – wie das geht, steht auf der Seite <a href="%support_link%">Hilfe und Support</a>. Wir prüfen jede Meldung so schnell wie möglich. Inhalte, die gegen die Regeln verstoßen, entfernen wir, und wir können den Spieler verwarnen, seine Nachrichten oder seine Nutzung des Marketplace einschränken oder sein Konto schließen.</p>
     <h2>Ihre Inhalte</h2>
     <p>Was Sie veröffentlichen, bleibt Ihres. Mit der Veröffentlichung erlauben Sie uns, es auf MySpeedPuzzling zu zeigen – auf der Website, in den Apps und in Anwendungen, die über unsere API angebunden sind –, solange es veröffentlicht ist. Wenn Sie es oder Ihr Konto löschen, wird es entfernt.</p>
   "membership_v2": |
@@ -2540,7 +2540,7 @@ badges:
     </ul>
     <h3 class="h5">Beschwerden</h3>
     <p>Wenn Sie das Gefühl haben, dass der Service nicht mit angemessener Qualität erbracht wurde oder Sie technische Probleme haben, kontaktieren Sie uns bitte unter
-        <a href="mailto:simona@speedpuzzling.cz">simona@speedpuzzling.cz</a>.
+        <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a>.
     </p>
     <ul>
         <li>Wir bearbeiten Beschwerden so schnell wie möglich, normalerweise innerhalb von 1-2 Werktagen.</li>
@@ -2571,7 +2571,7 @@ badges:
         <li>Františka Formana 237/31, 700 30 Ostrava, Tschechische Republik</li>
         <li>ID-Nr. (IČO): 06868878</li>
     </ul>
-    <p>Bei allen Fragen zu Ihren personenbezogenen Daten, Ihrem Konto, der Anmeldung oder technischen Problemen schreiben Sie an <a href="mailto:jan@myspeedpuzzling.com">jan@myspeedpuzzling.com</a>. Schreiben Sie nach Möglichkeit von der E-Mail-Adresse Ihres Kontos, damit wir erkennen, dass Sie es wirklich sind.</p>
+    <p>Bei allen Fragen zu Ihren personenbezogenen Daten, Ihrem Konto, der Anmeldung oder technischen Problemen schreiben Sie an <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a>. Schreiben Sie nach Möglichkeit von der E-Mail-Adresse Ihres Kontos, damit wir erkennen, dass Sie es wirklich sind.</p>
     <h2>2. Öffentlicher Name</h2>
     <p>Bei der Registrierung auf MySpeedPuzzling.com können Sie einen <strong>öffentlichen Namen</strong> wählen - das kann ein Spitzname, eine Abkürzung oder Initialen sein. Dieser Name wird allen Besuchern der Website angezeigt. Bitte seien Sie vorsichtig bei der Namenswahl, wenn Sie anonymer bleiben möchten.</p>
     <h2>3. E-Mail</h2>
@@ -2704,10 +2704,10 @@ badges:
         <li>einer Verarbeitung, die auf unserem berechtigten Interesse beruht, zu widersprechen,</li>
         <li>Ihre Einwilligung (zum Beispiel zum Newsletter) jederzeit zu widerrufen – das berührt nicht die Verarbeitung, die bis dahin stattgefunden hat.</li>
     </ul>
-    <p>Um eines dieser Rechte auszuüben, schreiben Sie an <a href="mailto:jan@myspeedpuzzling.com">jan@myspeedpuzzling.com</a>. Wenn Sie der Meinung sind, dass wir Ihre Daten rechtswidrig verarbeiten, können Sie sich auch bei der Aufsichtsbehörde beschweren – in der Tschechischen Republik ist das das Amt für den Schutz personenbezogener Daten (Úřad pro ochranu osobních údajů, <a href="https://uoou.gov.cz" target="_blank" rel="noopener">uoou.gov.cz</a>).</p>
+    <p>Um eines dieser Rechte auszuüben, schreiben Sie an <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a>. Wenn Sie der Meinung sind, dass wir Ihre Daten rechtswidrig verarbeiten, können Sie sich auch bei der Aufsichtsbehörde beschweren – in der Tschechischen Republik ist das das Amt für den Schutz personenbezogener Daten (Úřad pro ochranu osobních údajů, <a href="https://uoou.gov.cz" target="_blank" rel="noopener">uoou.gov.cz</a>).</p>
     <h2>18. Löschung Ihrer Daten</h2>
     <p>Sie können Ihr Konto samt Ihren personenbezogenen Daten jederzeit selbst löschen. Eine Schritt-für-Schritt-Anleitung finden Sie auf der Seite <a href="%data_deletion_link%">So löschen Sie Ihre Daten</a>.</p>
-    <p>Wenn Sie Fragen zum Schutz personenbezogener Daten haben oder unsicher sind, ob etwas ausreichend klar ist, kontaktieren Sie uns bitte unter <a href="mailto:jan@myspeedpuzzling.com">jan@myspeedpuzzling.com</a>.</p>
+    <p>Wenn Sie Fragen zum Schutz personenbezogener Daten haben oder unsicher sind, ob etwas ausreichend klar ist, kontaktieren Sie uns bitte unter <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a>.</p>
     <p><em><small>Zuletzt aktualisiert: 30. September 2026</small></em></p>
   "content_v2": |
     <h1>Datenschutzerklärung</h1>
@@ -2719,7 +2719,7 @@ badges:
         <li>Františka Formana 237/31, 700 30 Ostrava, Tschechische Republik</li>
         <li>ID-Nr. (IČO): 06868878</li>
     </ul>
-    <p>Bei allen Fragen zu Ihren personenbezogenen Daten, Ihrem Konto, der Anmeldung oder technischen Problemen schreiben Sie an <a href="mailto:jan@myspeedpuzzling.com">jan@myspeedpuzzling.com</a>. Schreiben Sie nach Möglichkeit von der E-Mail-Adresse Ihres Kontos, damit wir erkennen, dass Sie es wirklich sind.</p>
+    <p>Bei allen Fragen zu Ihren personenbezogenen Daten, Ihrem Konto, der Anmeldung oder technischen Problemen schreiben Sie an <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a>. Schreiben Sie nach Möglichkeit von der E-Mail-Adresse Ihres Kontos, damit wir erkennen, dass Sie es wirklich sind.</p>
     <h2>2. Öffentlicher Name</h2>
     <p>Bei der Registrierung auf MySpeedPuzzling.com können Sie einen <strong>öffentlichen Namen</strong> wählen - das kann ein Spitzname, eine Abkürzung oder Initialen sein. Dieser Name wird allen Besuchern der Website angezeigt. Bitte seien Sie vorsichtig bei der Namenswahl, wenn Sie anonymer bleiben möchten.</p>
     <h2>3. E-Mail</h2>
@@ -2852,9 +2852,10 @@ badges:
         <li>einer Verarbeitung, die auf unserem berechtigten Interesse beruht, zu widersprechen,</li>
         <li>Ihre Einwilligung (zum Beispiel zum Newsletter) jederzeit zu widerrufen – das berührt nicht die Verarbeitung, die bis dahin stattgefunden hat.</li>
     </ul>
-    <p>Um eines dieser Rechte auszuüben, schreiben Sie an <a href="mailto:jan@myspeedpuzzling.com">jan@myspeedpuzzling.com</a>. Wenn Sie der Meinung sind, dass wir Ihre Daten rechtswidrig verarbeiten, können Sie sich auch bei der Aufsichtsbehörde beschweren – in der Tschechischen Republik ist das das Amt für den Schutz personenbezogener Daten (Úřad pro ochranu osobních údajů, <a href="https://uoou.gov.cz" target="_blank" rel="noopener">uoou.gov.cz</a>).</p>
+    <p>Um eines dieser Rechte auszuüben, schreiben Sie an <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a>. Wenn Sie der Meinung sind, dass wir Ihre Daten rechtswidrig verarbeiten, können Sie sich auch bei der Aufsichtsbehörde beschweren – in der Tschechischen Republik ist das das Amt für den Schutz personenbezogener Daten (Úřad pro ochranu osobních údajů, <a href="https://uoou.gov.cz" target="_blank" rel="noopener">uoou.gov.cz</a>).</p>
     <h2>18. Löschung Ihrer Daten</h2>
     <p>Sie können Ihr Konto samt Ihren personenbezogenen Daten jederzeit selbst löschen. Eine Schritt-für-Schritt-Anleitung finden Sie auf der Seite <a href="%data_deletion_link%">So löschen Sie Ihre Daten</a>.</p>
+    <p>Eine Ausnahme sind Meldungen: Wenn ein Spieler gemeldet wurde und später sein Konto löscht, bleibt die Meldung – der Grund, was der Meldende geschrieben hat, und die Kopie des gemeldeten Inhalts – erhalten, ohne Verbindung zum gelöschten Konto. So können wir die Community schützen und wiederholten Missbrauch erkennen (unser berechtigtes Interesse, Art. 6 Abs. 1 lit. f DSGVO). Meldungen, die Sie selbst gesendet haben, bleiben ebenfalls erhalten, ohne Verbindung zu Ihnen.</p>
     <h2>19. Die MySpeedPuzzling-Apps für iOS und Android</h2>
     <p>Die MySpeedPuzzling-Apps zeigen diese Website innerhalb der App an, daher gilt alles in dieser Erklärung für sie ebenso – sie erheben dieselben Daten wie die Website.</p>
     <ul>
@@ -2864,9 +2865,11 @@ badges:
         <li>Abonnements, die in der App gekauft werden, werden über Ihr App-Store- bzw. Google-Play-Konto bezahlt und verwaltet. Die Zahlung wickeln Apple bzw. Google ab; wir erhalten nur eine Bestätigung des Kaufs, nie Ihre Zahlungsdaten.</li>
         <li>Die Apps werden von Apple (App Store) und Google (Google Play) vertrieben. Wenn Sie die App herunterladen, verarbeiten Apple bzw. Google Daten über den Download als eigenständige Verantwortliche nach ihren eigenen Datenschutzerklärungen: <a href="https://www.apple.com/legal/privacy/" target="_blank" rel="noopener">apple.com/legal/privacy</a> und <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">policies.google.com/privacy</a>. Wir erhalten von ihnen nur zusammengefasste Statistiken (etwa die Zahl der Downloads) und – wenn Sie der Weitergabe zugestimmt haben – Absturzberichte der App.</li>
     </ul>
-    <h2>20. Mindestalter</h2>
-    <p>Ein Konto bei MySpeedPuzzling können Sie anlegen, wenn Sie mindestens %min_age% Jahre alt sind. Wir erheben wissentlich keine personenbezogenen Daten jüngerer Kinder. Wenn Sie glauben, dass ein Kind unter %min_age% Jahren ein Konto angelegt hat, schreiben Sie uns an <a href="mailto:jan@myspeedpuzzling.com">jan@myspeedpuzzling.com</a>, und wir löschen es.</p>
-    <p>Wenn Sie Fragen zum Schutz personenbezogener Daten haben oder unsicher sind, ob etwas ausreichend klar ist, kontaktieren Sie uns bitte unter <a href="mailto:jan@myspeedpuzzling.com">jan@myspeedpuzzling.com</a>.</p>
+    <h2>20. Kinder</h2>
+    <p>MySpeedPuzzling ist eine Puzzle-Community für alle Altersgruppen. Wir richten keine Werbung und kein Marketing an Kinder und verwenden Daten von Kindern nicht für Marketing.</p>
+    <p>In der EU legt Art. 8 DSGVO ein Alter der digitalen Einwilligung fest: Darunter ist die Einwilligung eines Kindes in eine Verarbeitung, die auf einer Einwilligung beruht, nur wirksam, wenn ein Elternteil oder Erziehungsberechtigter sie erteilt oder ihr zustimmt. Dieses Alter legt jedes Land selbst fest – in Tschechien 15 Jahre, in einigen EU-Ländern 16 Jahre; in den USA gilt die Grenze von 13 Jahren. Kinder unter der in ihrem Land geltenden Grenze nutzen MySpeedPuzzling mit Erlaubnis eines Elternteils oder Erziehungsberechtigten, der das Konto für sein Kind auch anlegen und verwalten kann.</p>
+    <p>Wenn Sie Elternteil oder Erziehungsberechtigter sind und glauben, dass Ihr Kind MySpeedPuzzling ohne Ihre Erlaubnis nutzt, schreiben Sie uns an <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a> – wir löschen das Konto oder helfen Ihnen, es zu übernehmen.</p>
+    <p>Wenn Sie Fragen zum Schutz personenbezogener Daten haben oder unsicher sind, ob etwas ausreichend klar ist, kontaktieren Sie uns bitte unter <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a>.</p>
     <p><em><small>Zuletzt aktualisiert: 2. Dezember 2026</small></em></p>
 
 "support":
@@ -2882,8 +2885,7 @@ badges:
     "guide_link": "Erste Schritte"
   "write":
     "title": "Schreiben Sie uns"
-    "general": "Fragen, Ideen und alles andere:"
-    "account": "Ihr Konto, die Anmeldung, Ihre personenbezogenen Daten oder ein technisches Problem:"
+    "general": "Fragen, Ideen, Ihr Konto, die Anmeldung, Ihre personenbezogenen Daten oder ein technisches Problem - eine Adresse für alles:"
     "account_hint": "Schreiben Sie nach Möglichkeit von der E-Mail-Adresse Ihres Kontos, damit wir wissen, dass Sie es wirklich sind."
     "feedback": "Oder schicken Sie uns direkt von der Website Feedback - dann sehen wir, auf welcher Seite Sie waren."
     "feedback_link": "Feedback senden"
@@ -2968,7 +2970,7 @@ badges:
     </ul>
     <p>Wenn Sie die App beim Anbieter entfernen, wird Ihr MySpeedPuzzling-Konto nicht gelöscht – dafür folgen Sie Schritt 1.</p>
     <h2>6. Sie können sich nicht anmelden?</h2>
-    <p>Um Ihr Konto zu löschen, müssen Sie angemeldet sein. Sie haben Ihr Passwort vergessen oder nutzen Google, Microsoft, Apple oder Facebook nicht mehr? Auf der Anmeldeseite können Sie sich einen Anmeldelink an die E-Mail-Adresse Ihres Kontos schicken lassen. Hilft auch das nicht, schreiben Sie uns an <a href="mailto:jan@myspeedpuzzling.com">jan@myspeedpuzzling.com</a>, am besten von der E-Mail-Adresse Ihres Kontos, und wir helfen Ihnen, wieder in Ihr Konto zu kommen.</p>
+    <p>Um Ihr Konto zu löschen, müssen Sie angemeldet sein. Sie haben Ihr Passwort vergessen oder nutzen Google, Microsoft, Apple oder Facebook nicht mehr? Auf der Anmeldeseite können Sie sich einen Anmeldelink an die E-Mail-Adresse Ihres Kontos schicken lassen. Hilft auch das nicht, schreiben Sie uns an <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a>, am besten von der E-Mail-Adresse Ihres Kontos, und wir helfen Ihnen, wieder in Ihr Konto zu kommen.</p>
     <p>Mehr darüber, wie wir mit personenbezogenen Daten umgehen, lesen Sie in unserer <a href="%privacy_link%">Datenschutzerklärung</a>.</p>
 
 "countdown":
@@ -4435,7 +4437,7 @@ qr_code:
     "tell_us_title": "Erzählen Sie uns, was Sie entwickeln"
     "tell_us_p1": "Wir würden wirklich gerne wissen, woran Sie arbeiten. Von Community-Projekten zu hören inspiriert uns und hilft uns, die API für alle zu verbessern."
     "tell_us_p2": "Eine kurze Beschreibung des Anwendungsfalls wird bei der Beantragung eines API-Schlüssels erbeten. Wir könnten coole Community-Projekte auf unserer Website vorstellen (natürlich mit Ihrer Erlaubnis)."
-    "tell_us_p3": "Fragen, Ideen oder Feedback? Schreiben Sie uns an jan@myspeedpuzzling.com."
+    "tell_us_p3": "Fragen, Ideen oder Feedback? Schreiben Sie uns an support@myspeedpuzzling.com."
     "updates_title": "Richtlinienaktualisierungen"
     "updates_notice": "Wir behalten uns das Recht vor, diese Richtlinie mit angemessener Vorankündigung (30 Tage) zu aktualisieren. Die weitere Nutzung nach Änderungen gilt als Zustimmung."
     "updates_email": "Wesentliche Änderungen werden registrierten Entwicklern per E-Mail mitgeteilt."

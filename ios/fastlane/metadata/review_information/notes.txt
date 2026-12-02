@@ -8,7 +8,7 @@ Purchases: the app sells the MySpeedPuzzling membership as an auto-renewable sub
 
 Account deletion (5.1.1(v)): Profile tab > Edit profile > "Delete my account" at the bottom; the deletion is confirmed with a link sent by e-mail and is permanent.
 
-User-generated content (1.2): players can report a conversation or a comment on a feature request, block any other player from that player's profile or from a conversation (the blocked player disappears for them everywhere and can no longer message them). Reports reach us and we act on them; we can also mute a player's messaging or exclude them from the marketplace. Contact: jan@myspeedpuzzling.com.
+User-generated content (1.2): players can report a conversation or a comment on a feature request, block any other player from that player's profile or from a conversation (the blocked player disappears for them everywhere and can no longer message them). Reports reach us and we act on them within 24 hours; we can also mute a player's messaging or exclude them from the marketplace. Contact: support@myspeedpuzzling.com.
 
 Marketplace: players can list their own used physical jigsaw puzzles and contact each other; payment and shipping happen between the players outside the app. We do not process any payments.
 

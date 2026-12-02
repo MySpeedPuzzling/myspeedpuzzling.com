@@ -8,7 +8,6 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\NativeAppPurchaseCanaryTest;
 use SpeedPuzzling\Web\Tests\TestingLogin;
-use SpeedPuzzling\Web\Value\MinimumAge;
 use SpeedPuzzling\Web\Value\SupportContact;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Twig\Environment;
@@ -40,7 +39,8 @@ final class ContactControllerTest extends WebTestCase
     }
 
     /**
-     * Until Jan approves the drafts the web keeps the texts in force: no minimum age, no "24 hours", no apps section
+     * Until Jan approves the drafts the web keeps the texts in force: no draft-only section (the apps, children), no
+     * report-time promise, no age
      */
     #[DataProvider('legalPagesInForce')]
     public function testWithTheFlagOffTheLegalPagesKeepTheTextsInForce(string $locale, string $route, string $key): void
@@ -54,11 +54,9 @@ final class ContactControllerTest extends WebTestCase
         $this->assertResponseIsSuccessful();
         $html = (string) $browser->getResponse()->getContent();
 
-        // The first heading of the text in force, as it was on main
+        // The first heading of the text in force
         self::assertSame(1, preg_match('/<h1>(.*?)<\/h1>/su', $inForce, $heading));
         self::assertStringContainsString($heading[1], $html);
-        self::assertStringNotContainsString('%min_age%', $html);
-        self::assertStringNotContainsString('%min_age%', $inForce);
 
         $drafts = $route === 'privacy_policy'
             ? ['privacy_policy.content_v2']
@@ -66,18 +64,48 @@ final class ContactControllerTest extends WebTestCase
 
         foreach ($drafts as $draft) {
             $text = $container->get('translator')->trans($draft, [], 'messages', $locale);
-            // Every draft sentence that names the minimum age must be absent
-            foreach (preg_split('/(?<=<\\/li>|<\\/p>)/u', $text) ?: [] as $fragment) {
-                if (str_contains($fragment, '%min_age%')) {
-                    $sentence = trim(strip_tags(str_replace('%min_age%', (string) MinimumAge::YEARS, $fragment)));
-                    self::assertStringNotContainsString($sentence, strip_tags($html), "{$draft} leaks its minimum age");
+            // Every heading only the draft has (the apps, children, account, community rules ...) is absent
+            preg_match_all('/<h[23][^>]*>(.*?)<\/h[23]>/su', $text, $headings);
+
+            foreach ($headings[1] as $draftHeading) {
+                if (!str_contains($inForce, $draftHeading)) {
+                    self::assertStringNotContainsString($draftHeading, $html, "{$draft} leaks its section \"{$draftHeading}\"");
                 }
             }
         }
 
-        self::assertStringNotContainsString('at least ' . MinimumAge::YEARS . ' years old', $html);
-        self::assertStringNotContainsString('usually within 24 hours', $html);
+        self::assertStringNotContainsString('%min_age%', $html);
+        self::assertStringNotContainsString('24 hours', $html);
         self::assertStringNotContainsString('MySpeedPuzzling apps for iOS and Android', $html);
+    }
+
+    /**
+     * Jan 2026-12-02: one public support address - no personal address in anything a visitor, a player or a store
+     * reviewer reads (templates, translations, e-mails, store listings). Internal routing may keep one.
+     */
+    public function testNoPersonalAddressIsShownPublicly(): void
+    {
+        $root = dirname(__DIR__, 2);
+        $files = [
+            ...glob($root . '/translations/*.yml') ?: [],
+            ...glob($root . '/ios/fastlane/metadata/*/*.txt') ?: [],
+            ...glob($root . '/android/fastlane/metadata/android/*/*.txt') ?: [],
+        ];
+        $templates = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($root . '/templates', \FilesystemIterator::SKIP_DOTS));
+
+        foreach ($templates as $template) {
+            if ($template instanceof \SplFileInfo && $template->getExtension() === 'twig') {
+                $files[] = $template->getPathname();
+            }
+        }
+
+        foreach ($files as $file) {
+            $content = (string) file_get_contents($file);
+
+            foreach (['simona@speedpuzzling.cz', 'jan@myspeedpuzzling.com'] as $personal) {
+                self::assertStringNotContainsString($personal, $content, sprintf('%s shows a personal address - use %s (SupportContact)', substr($file, strlen($root) + 1), SupportContact::EMAIL));
+            }
+        }
     }
 
     private static function legalDraftsOn(): void
@@ -110,8 +138,7 @@ final class ContactControllerTest extends WebTestCase
         $page = $crawler->filter('[data-testid="support-page"]');
         self::assertCount(1, $page);
         self::assertStringNotContainsString('nefunguje', $page->text(), 'the old Czech prototype is gone');
-        self::assertCount(1, $page->filter('a[href="mailto:' . SupportContact::GENERAL_EMAIL . '"]'));
-        self::assertCount(1, $page->filter('a[href="mailto:' . SupportContact::ACCOUNT_EMAIL . '"]'));
+        self::assertCount(1, $page->filter('a[href="mailto:' . SupportContact::EMAIL . '"]'));
         self::assertCount(1, $page->filter('[data-testid="legal-link-privacy"]'));
         self::assertCount(1, $page->filter('[data-testid="legal-link-terms"]'));
         self::assertCount(1, $page->filter('[data-testid="legal-link-data-deletion"]'));
@@ -209,10 +236,14 @@ final class ContactControllerTest extends WebTestCase
         self::assertCount(0, $crawler->filter('[data-testid="terms-membership"]'));
         $text = $crawler->filter('.terms-of-service')->text();
         self::assertStringNotContainsString('Stripe', $text);
-        self::assertStringContainsString('at least ' . MinimumAge::YEARS . ' years old', $text);
+        self::assertStringContainsString('with the permission of a parent or guardian', $text);
     }
 
-    public function testThePrivacyPolicyStatesTheMinimumAgeAndTheApps(): void
+    /**
+     * Jan 2026-12-02: no minimum age - children below their country's age of digital consent use the site with a
+     * parent's or guardian's permission (Art. 8 GDPR); no hour promise for reports anywhere
+     */
+    public function testTheDraftsStateTheChildrenRuleWithoutAnAgeLimitOrAReportDeadline(): void
     {
         self::legalDraftsOn();
         $browser = self::createClient();
@@ -222,8 +253,22 @@ final class ContactControllerTest extends WebTestCase
             $this->assertResponseIsSuccessful();
             $text = $crawler->filter('.terms-of-service')->text();
             self::assertStringNotContainsString('%min_age%', $text);
-            self::assertStringContainsString((string) MinimumAge::YEARS, $text);
+            self::assertStringContainsString('GDPR', $text);
             self::assertStringNotContainsString('Seznam.cz', $text);
+        }
+
+        $crawler = $browser->request('GET', '/en/privacy-policy');
+        $text = $crawler->filter('.terms-of-service')->text();
+        self::assertStringContainsString('20. Children', $text);
+        self::assertStringContainsString('Art. 8 GDPR', $text);
+        self::assertStringContainsString('We do not direct advertising or marketing at children', $text);
+        self::assertStringContainsString('the report – the reason, what the reporter wrote and the copy of the reported content – is kept', $text);
+        self::assertStringNotContainsString('years old', $text);
+
+        foreach (['en', 'cs', 'de', 'es', 'fr', 'ja'] as $locale) {
+            $crawler = $browser->request('GET', $browser->getContainer()->get('router')->generate('terms_of_service', ['_locale' => $locale]));
+            $text = $crawler->filter('.terms-of-service')->text();
+            self::assertStringNotContainsString('24', $text, "{$locale}: no hour promise for reports");
         }
     }
 }

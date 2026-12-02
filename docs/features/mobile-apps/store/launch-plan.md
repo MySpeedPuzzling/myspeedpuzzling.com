@@ -163,8 +163,8 @@ then the icon; Play's store listing experiments can A/B test this once there is 
    Also: the bot-blocker answered 403 to plain `curl` for `/en/contact` and `/en/puzzle-tracker-app` while the privacy
    policy answered 200 - make sure the support, marketing and privacy URLs open for Apple's and Google's reviewers
    (allow-list them at the edge).
-2. **Support e-mail** in the listings and review notes: `jan@myspeedpuzzling.com` (as on the site) or a dedicated
-   address such as support@?
+2. **Support e-mail** in the listings and review notes: **decided 2026-12-02 - `support@myspeedpuzzling.com`**, the one
+   public address everywhere (`Value\SupportContact`).
 3. **Real events and organisations** in screenshots and posts (e.g. a real championship by name) - yes, or made-up
    sandbox events only? The listings name none today.
 4. **Puzzle box art** in screenshots: real puzzles' pictures (other companies' artwork and logos) - OK, or only
@@ -178,8 +178,8 @@ then the icon; Play's store listing experiments can A/B test this once there is 
 9. **Launch timing** vs. the monthly newsletter date.
 10. **Google Analytics inside the apps** (privacy-answers.md P1): switch it off in the apps (`is_web()`), or keep it and
     confirm Google Signals / Ads linking are off? This changes the privacy labels.
-11. **Minimum age** for accounts (privacy-answers.md P5): 13, or 15 (Czech age of digital consent)? Neither the Terms nor
-    the privacy policy state one; both stores ask.
+11. **Minimum age** for accounts (privacy-answers.md P5): **decided 2026-12-02 - none**; children below their country's
+    age of digital consent use the app with a parent's or guardian's permission (the drafts, Art. 8 GDPR).
 12. **Report button** on profiles, photos and marketplace listings before the first review (privacy-answers.md P3) -
     build it now, or risk a 1.2 question?
 13. **Name**: "MySpeedPuzzling Jigsaw Tracker" (EN) / localised suffixes (research D §13) - OK to rename the App Store

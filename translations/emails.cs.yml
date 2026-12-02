@@ -1,5 +1,5 @@
 footer_tagline: "Speed Puzzling komunita"
-footer: 'Děkujeme, že jste součástí <a href="%homepageLink%">MySpeedPuzzling.com</a>.<br>Pokud máte jakékoli dotazy, neváhejte nás kdykoli kontaktovat na <a href="mailto:simona@speedpuzzling.cz">simona@speedpuzzling.cz</a>.'
+footer: 'Děkujeme, že jste součástí <a href="%homepageLink%">MySpeedPuzzling.com</a>.<br>Pokud máte jakékoli dotazy, neváhejte nás kdykoli kontaktovat na <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a>.'
 
 membership_cancelled:
     subject: "Předplatné členství na MySpeedPuzzling.com bylo zrušeno"
@@ -150,7 +150,7 @@ competition_rejected:
     content: |
         <p>Bohužel vaše událost <strong>%competitionName%</strong> nebyla schválena.</p>
         <p><strong>Důvod:</strong> %reason%</p>
-        <p>Pokud máte dotazy nebo byste to chtěli probrat, kontaktujte nás na <a href="mailto:jan@myspeedpuzzling.com">jan@myspeedpuzzling.com</a>.</p>
+        <p>Pokud máte dotazy nebo byste to chtěli probrat, kontaktujte nás na <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a>.</p>
 
 oauth2_client_request:
     subject: "Nová žádost o OAuth2 klienta: %clientName%"
@@ -178,7 +178,7 @@ oauth2_client_rejected:
     content: |
         <p>Bohužel vaše žádost o OAuth2 aplikaci <strong>%clientName%</strong> nebyla schválena.</p>
         <p><strong>Důvod:</strong> %reason%</p>
-        <p>Máte-li dotazy nebo byste chtěli toto dále prodiskutovat, kontaktujte nás prosím na <a href="mailto:jan@myspeedpuzzling.com">jan@myspeedpuzzling.com</a>.</p>
+        <p>Máte-li dotazy nebo byste chtěli toto dále prodiskutovat, kontaktujte nás prosím na <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a>.</p>
 
 feature_request_completed:
     subject: "Váš návrh na funkci byl vydán: %title%"
@@ -404,7 +404,7 @@ organization_rejected:
     content: |
         <p>Bohužel vaše organizace <strong>%organizationName%</strong> nebyla schválena.</p>
         <p><strong>Důvod:</strong> %reason%</p>
-        <p>Pokud máte dotazy nebo byste to chtěli probrat, kontaktujte nás na <a href="mailto:jan@myspeedpuzzling.com">jan@myspeedpuzzling.com</a>.</p>
+        <p>Pokud máte dotazy nebo byste to chtěli probrat, kontaktujte nás na <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a>.</p>
     button: "Otevřít „Pořádáte“"
 
 activity_digest:
@@ -615,5 +615,5 @@ artist_claim_rejected:
         <p>Bohužel jsme tvou žádost o stránku autora <strong>%artistName%</strong> nemohli schválit.</p>
     reason_label: "Důvod:"
     help: |
-        <p>Pokud si myslíš, že jde o omyl, napiš nám na <a href="mailto:jan@myspeedpuzzling.com">jan@myspeedpuzzling.com</a> – rádi se na to podíváme znovu.</p>
+        <p>Pokud si myslíš, že jde o omyl, napiš nám na <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a> – rádi se na to podíváme znovu.</p>
     button: "Otevřít „Pro umělce“"

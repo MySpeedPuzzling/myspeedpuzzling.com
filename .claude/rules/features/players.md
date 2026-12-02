@@ -144,7 +144,7 @@ Loaded automatically when you read or edit files of this area (the player header
 - **Report (profiles, result comments, marketplace listings)**: `docs/features/content-reports.md` — `report_content`
   (`/{_locale}/report/{player|result|listing}/{id}`, signed in, form in `modal-frame` or a full page) → `ReportContent`
   → a `content_report` row holding a plain-text copy of what was reported (no FK to the subject - listings get
-  sold), one pending per reporter + subject, ≤ 20 a day, an e-mail to `SupportContact::ACCOUNT_EMAIL` per report;
+  sold), one pending per reporter + subject, ≤ 20 a day, an e-mail to `SupportContact::EMAIL` per report;
   never on your own content (404). Admins: section under the chat reports on `/admin/moderation` (`GetContentReports`,
   `ResolveContentReport`, the existing warn / mute / marketplace ban / remove listing). Entry points: the player ⋯
   menu (next to Block), under somebody else's result comment, the marketplace and seller-list cards. Account

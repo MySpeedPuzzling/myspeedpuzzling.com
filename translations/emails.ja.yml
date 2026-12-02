@@ -1,5 +1,5 @@
 footer_tagline: "スピードパズリングコミュニティ"
-footer: '<a href="%homepageLink%">MySpeedPuzzling.com</a>の一員でいてくださりありがとうございます。<br>ご質問がございましたら、いつでも<a href="mailto:simona@speedpuzzling.cz">simona@speedpuzzling.cz</a>までお気軽にお問い合わせください。'
+footer: '<a href="%homepageLink%">MySpeedPuzzling.com</a>の一員でいてくださりありがとうございます。<br>ご質問がございましたら、いつでも<a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a>までお気軽にお問い合わせください。'
 
 membership_cancelled:
     subject: "MySpeedPuzzling.comのメンバーシップ登録がキャンセルされました"
@@ -95,7 +95,7 @@ oauth2_client_rejected:
     content: |
         <p>残念ながら、OAuth2アプリケーション<strong>%clientName%</strong>のリクエストは承認されませんでした。</p>
         <p><strong>理由:</strong> %reason%</p>
-        <p>ご質問がある場合やさらに詳しく話し合いたい場合は、<a href="mailto:jan@myspeedpuzzling.com">jan@myspeedpuzzling.com</a>までお問い合わせください。</p>
+        <p>ご質問がある場合やさらに詳しく話し合いたい場合は、<a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a>までお問い合わせください。</p>
 
 competition_submitted:
     subject: "新しいイベントが送信されました: %competitionName%"
@@ -178,7 +178,7 @@ competition_rejected:
     content: |
         <p>残念ながら、イベント <strong>%competitionName%</strong> は承認されませんでした。</p>
         <p><strong>理由:</strong> %reason%</p>
-        <p>ご質問がある場合やさらに話し合いたい場合は、<a href="mailto:jan@myspeedpuzzling.com">jan@myspeedpuzzling.com</a> までご連絡ください。</p>
+        <p>ご質問がある場合やさらに話し合いたい場合は、<a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a> までご連絡ください。</p>
 
 feature_request_completed:
     subject: "ご提案の機能リクエストがリリースされました: %title%"
@@ -404,7 +404,7 @@ organization_rejected:
     content: |
         <p>残念ながら、団体 <strong>%organizationName%</strong> は承認されませんでした。</p>
         <p><strong>理由:</strong> %reason%</p>
-        <p>ご質問がある場合やさらに話し合いたい場合は、<a href="mailto:jan@myspeedpuzzling.com">jan@myspeedpuzzling.com</a> までご連絡ください。</p>
+        <p>ご質問がある場合やさらに話し合いたい場合は、<a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a> までご連絡ください。</p>
     button: "「主催イベント」を開く"
 
 activity_digest:
@@ -615,5 +615,5 @@ artist_claim_rejected:
         <p>申し訳ありませんが、<strong>%artistName%</strong> のページへの申請を承認できませんでした。</p>
     reason_label: "理由："
     help: |
-        <p>誤りだと思われる場合は、<a href="mailto:jan@myspeedpuzzling.com">jan@myspeedpuzzling.com</a> までご連絡ください。もう一度確認いたします。</p>
+        <p>誤りだと思われる場合は、<a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a> までご連絡ください。もう一度確認いたします。</p>
     button: "「アーティスト向け」を開く"

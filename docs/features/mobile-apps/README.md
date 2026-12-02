@@ -75,5 +75,5 @@ unchanged):
 - [ ] Apple account type (Individual vs Organization) confirmed; EU trader status in both stores
 - [ ] Privacy nutrition labels / Play data safety, privacy policy URL, age rating, export compliance (`ITSAppUsesNonExemptEncryption = NO`)
   - 2026-12-02: support page `/en/contact`, privacy/terms/support reachable in the apps, GA off in the apps,
-    privacy policy + Terms draft (apps, processors, minimum age) **waiting for Jan** - STATUS.md "Store review readiness"
+    privacy policy + Terms draft (apps, processors, children) **waiting for Jan** - STATUS.md "Store review readiness"
 - [ ] Guests can use the app without signing in (5.1.1)

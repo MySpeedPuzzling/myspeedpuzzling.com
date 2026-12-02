@@ -92,7 +92,7 @@ readonly final class ReportContentHandler
         $this->contentReportRepository->save($report);
 
         $email = (new TemplatedEmail())
-            ->to(SupportContact::ACCOUNT_EMAIL)
+            ->to(SupportContact::EMAIL)
             ->subject(sprintf('MySpeedPuzzling report: %s (%s)', $message->subjectType->value, $message->reason->value))
             ->htmlTemplate('emails/content_report.html.twig')
             ->context([

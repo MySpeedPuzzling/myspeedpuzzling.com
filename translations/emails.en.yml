@@ -1,5 +1,5 @@
 footer_tagline: "The Speed Puzzling Community"
-footer: 'Thank you for being part of <a href="%homepageLink%">MySpeedPuzzling.com</a>.<br>If you have any questions, feel free to contact us anytime at <a href="mailto:simona@speedpuzzling.cz">simona@speedpuzzling.cz</a>.'
+footer: 'Thank you for being part of <a href="%homepageLink%">MySpeedPuzzling.com</a>.<br>If you have any questions, feel free to contact us anytime at <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a>.'
 
 membership_cancelled:
     subject: "Membership subscription on MySpeedPuzzling.com has been canceled"
@@ -95,7 +95,7 @@ oauth2_client_rejected:
     content: |
         <p>Unfortunately, your OAuth2 application request for <strong>%clientName%</strong> was not approved.</p>
         <p><strong>Reason:</strong> %reason%</p>
-        <p>If you have questions or would like to discuss this further, please contact us at <a href="mailto:jan@myspeedpuzzling.com">jan@myspeedpuzzling.com</a>.</p>
+        <p>If you have questions or would like to discuss this further, please contact us at <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a>.</p>
 
 competition_submitted:
     subject: "New event submitted: %competitionName%"
@@ -182,7 +182,7 @@ competition_rejected:
     content: |
         <p>Unfortunately, your event <strong>%competitionName%</strong> was not approved.</p>
         <p><strong>Reason:</strong> %reason%</p>
-        <p>If you have questions or would like to discuss this further, please contact us at <a href="mailto:jan@myspeedpuzzling.com">jan@myspeedpuzzling.com</a>.</p>
+        <p>If you have questions or would like to discuss this further, please contact us at <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a>.</p>
 
 feature_request_completed:
     subject: "Your feature request has been released: %title%"
@@ -411,7 +411,7 @@ organization_rejected:
     content: |
         <p>Unfortunately, your organization <strong>%organizationName%</strong> was not approved.</p>
         <p><strong>Reason:</strong> %reason%</p>
-        <p>If you have questions or would like to discuss this further, please contact us at <a href="mailto:jan@myspeedpuzzling.com">jan@myspeedpuzzling.com</a>.</p>
+        <p>If you have questions or would like to discuss this further, please contact us at <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a>.</p>
     button: "Open \"You organize\""
 
 activity_digest:
@@ -624,5 +624,5 @@ artist_claim_rejected:
         <p>Unfortunately, we could not approve your request for the page of <strong>%artistName%</strong>.</p>
     reason_label: "Reason:"
     help: |
-        <p>If you think this is a mistake, write to us at <a href="mailto:jan@myspeedpuzzling.com">jan@myspeedpuzzling.com</a> – we are happy to take another look.</p>
+        <p>If you think this is a mistake, write to us at <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a> – we are happy to take another look.</p>
     button: "Open “For artists”"

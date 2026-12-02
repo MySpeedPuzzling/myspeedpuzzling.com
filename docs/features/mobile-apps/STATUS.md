@@ -106,7 +106,8 @@ The record of progress. Decisions and phases: [README.md](README.md).
 - [x] Google Analytics off in the apps (`is_web()`; Jan can veto) - privacy-answers.md updated (Tracking: No)
 - [x] "Report" on profiles, result comments, marketplace listings + admin section + e-mail
   ([../content-reports.md](../content-reports.md)); migration `Version20261202010348` (new table only)
-- [ ] **Jan approves** the privacy policy + Terms draft (all 6 locales): apps section 19, minimum age section 20,
+- [ ] **Jan approves** the privacy policy + Terms draft (all 6 locales; until then behind `LEGAL_TEXTS_V2`, off - turn
+  it on before any store review): apps section 19, minimum age section 20,
   Seznam removed, Turnstile + jsDelivr added; Terms split into general (account, minimum age, community rules
   with "usually within 24 hours", your content) / the Stripe membership terms (shown on the web only) / final -
   minimum age placeholder **15**
@@ -115,6 +116,42 @@ The record of progress. Decisions and phases: [README.md](README.md).
   `/en/privacy-policy`, `/en/puzzle-tracker-app`, `/en/faq` all 200 (plain curl too, that day)
 - [ ] Open: an admin action that clears an avatar / bio / result comment; report on ratings; feature-request
   comment reports have no queue (content-reports.md "Open")
+
+## Branch review fixes (2026-12-02, review of PR #520 before the merge)
+
+- [x] **B1** privacy policy + Terms drafts behind `LEGAL_TEXTS_V2` (off): the web keeps the texts in force (byte for
+  byte main's) until Jan approves; drafts in `*_v2` keys, `MinimumAge` used only by them (`docs/features/feature_flags.md`)
+- [x] **B2** social sign-in: our confirmation page in the system browser before the hand-off (only Continue mints the
+  token), Google `prompt=select_account` in the apps' flow ([social-sign-in.md](social-sign-in.md) "Confirmation page")
+- [x] **B3** gate G-M: bundled path configuration = the server's (`BundledPathConfigurationTest`);
+  `NSAllowsLocalNetworking` Debug only (preprocessed Info.plist, checked on built products)
+- [x] **B3 waiver - Play Billing library:** WAIVED on this branch (orchestrator, 2026-12-02). The first Play bundle was
+  built from `mobile-apps-billing`, which carries `com.android.billingclient`; that branch brings the library to main.
+  `mobile-apps` itself has no billing dependency.
+- [x] **S1** social buttons check that the bridge is attached (`this.enabled`) before begin - a message instead of dead
+  buttons; **S2** Android: a crafted `com.myspeedpuzzling.app:` link with a broken escape no longer crashes the app;
+  **S3** `upload-google-play` pinned to a SHA, secrets through `env:`, TestFlight job in environment `app-store`, sandbox
+  builds named "MSP Sandbox" ([releasing.md](releasing.md)); **S4** `NativeAuthSentryScrubber`
+- [ ] **S5** (planned, before the store submissions) - in `docs/TODO.md` "Mobile apps": report on ratings / partner
+  finder / pair-team names / organisation pages + the feature-request comment queue; an admin action that removes an
+  avatar / bio / result comment; account deletion deletes the reports about it (Jan's call); Sign in with Apple token
+  revocation (WP15); guideline 4.8 provider check on production; tabs after sign-out (below)
+- [ ] **Jan:** GitHub → Settings → Environments: `app-store` (created on the TestFlight job's first run) and `play` -
+  add yourself as required reviewer; move the three `APP_STORE_CONNECT_*` repository secrets into `app-store`
+- [ ] **Open, device:** the confirmation page's Continue → 303 → custom scheme hop in ASWebAuthenticationSession and
+  the Auth Tab / Custom Tab is not verified on a device (no real provider round trip locally; the page itself was
+  checked in iOS Safari). Also confirm on a release build against production that the Android bridge attaches
+  (`bridgeLoadBlockedForUntrustedOrigin` below) - S1 now shows a message when it does not
+- Nits: **N1** collection delete = a POST form; **N2** the bridge library loads lazily (not in the web's vendor chunk,
+  golden files back to main's chunk name); **N3** a rate-limited start goes back to the app with a message; **N4**
+  `MainActivity` handles fold / split screen / keyboard changes - **not** `uiMode`: a dark-mode switch while the sign-in
+  tab is open still recreates the activity and drops the pending sign-in (handling uiMode ourselves would leave the native
+  colours on the old theme; a sign-in open across a theme switch is rare - tap again); **N5** dead `contact.*` keys
+  removed; **N6** ASWebAuthenticationSession Callback API on iOS 17.4+; **N7 skipped**: the report form opens for any
+  id and fails only on submit - the handler refuses wrong and own ids, the cost is one useless form, not worth a lookup
+  per subject type now; **N8 confirmed**: `/en/contact` and its 5 siblings stay indexable on purpose (the stores' support
+  URL); **N9 skipped**: `StateChangingGetRoutesTest`'s method/form check is a tripwire by design (its own comment),
+  a stricter parse would need per-controller reasoning
 
 ## App UX in the shells (2026-12-02)
 

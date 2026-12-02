@@ -46,9 +46,13 @@ The record of progress. Decisions and phases: [README.md](README.md).
   `Hotwire Native iOS/Android`; barcode scanner = web scanner unless the shell advertises the bridge component
   **`barcode-scanner`** (`assets/native_bridge.js`, `NATIVE_SCANNER_COMPONENT`); app HTML is never marked shared-cacheable
   (`AnonymousCacheHeadersSubscriber`)
-- [ ] iOS shell on simulator
-- [ ] Android shell on emulator
-- [ ] Hotwire iOS #274 / #276 checked against our forms
+- [x] iOS shell on simulator, Android shell on emulator - walked 2026-12-02 as guest and signed in ("App UX in the
+  shells" below)
+- [x] Hotwire iOS #274 / #276 checked against our forms (2026-12-02): #276 needs a cached Turbo snapshot - the site sends
+  `turbo-cache-control: no-cache` on every page (apps included), and the forms walked (add time 422 + success, sign-in,
+  sign-up, code) render their answers on both platforms. #274 (a fast redirect re-requested): the tab start URLs are
+  one redirect, sign-in/out hops are form/logout answers; no GET that changes something and then redirects sits on a
+  tapped link in the apps (the notifications dropdown marks read through a frame, idempotent) - still open upstream
 
 ## Phase 2 - first Play closed-test build
 
@@ -66,9 +70,43 @@ The record of progress. Decisions and phases: [README.md](README.md).
     unguarded controller; templates linking a purchase page need `is_web()` or a listed reason
 - [ ] Deploy the guard to production before the first upload
 - [ ] Social sign-in buttons hidden in the apps until the hand-off exists (D8) - not done
-- [ ] Device check: guest Add / Profile tabs start on the sign-in modal as a tab root - does Hotwire present it well?
+- [x] Device check: guest Add / Profile tabs - they did not (empty root, "Turbo Not Present"); now a sign-in gate page, see below
 - [ ] Open: a shared HTML edge cache (none today) could still hand a stored web variant to an app - add `Vary` / skip
   app UAs at the edge before HTML caching is switched on
+
+## App UX in the shells (2026-12-02)
+
+Walked on the Android emulator (Pixel, API 36) and the iOS simulator (iOS 26) against the branch, as guest and as a
+fresh account: all five tabs, puzzle detail, a player profile, Back, pull to refresh, add time (422 + success), sign-up,
+password sign-in (wrong password 422), e-mailed code sign-in, sign-out. Screenshots: before/after, outside the repo.
+
+- [x] Guest Add / Profile tabs start on a **sign-in gate** (`native_sign_in_gate`, illustration + one line + Sign in +
+  Create an account, 6 locales) instead of a redirect to `/login` (a modal cannot be a tab root)
+- [x] Signing in / up from a gate or the guest welcome page returns to `/native/after-sign-in` → (apps only) 302
+  `/refresh_historical_location`: Hotwire closes the modal and reloads the tab, the gate / welcome page redirects once
+  to the real page. Never the historical URL in a query string - both shells match rules against path + query. Sign-up
+  shows the onboarding welcome on top; Back reloads the gate into the real page
+- [x] Other tabs follow a sign-in: `msp-native-auth` meta → localStorage → `storage` event in every other WebView →
+  `native-auth-gate` revalidates the guest page (Android keeps hidden tabs "visible", visibilitychange never fires)
+- [x] Sign-out in the apps lands on `native_signed_out` (the welcome page) with `presentation: replace_root`
+- [x] Native titles: no site name, the part before the first " – "; tab roots titled like their tab
+  (`native_title` block)
+- [x] Web chrome slimmed in the apps (README "Web chrome in the apps"); no header on modal pages; terms + privacy open
+  as modals (Back from them returns to the half-filled sign-up form - as pushed pages they closed it)
+- [x] iOS: web view controllers no longer extend under the bars (`edgesForExtendedLayout = []`) - the sticky header and
+  the top of every page sat behind the navigation bar (also in the modal)
+- [ ] **Open: tabs after sign-out** keep their signed-in pages until refreshed or navigated (only the tab you signed out
+  in starts over). Proper fix is in the shells: reset every tab to its start URL when the site signals an auth change
+  (a bridge component or a path property) - needs a store release
+- [ ] Open: a 4xx/5xx visit shows Hotwire's native "Error loading page" (e.g. a deleted puzzle) - a native error view
+  with Retry / Back, or a rule that renders the site's own error page
+- [ ] Open: Android logs `bridgeLoadBlockedForUntrustedOrigin` on every page - the Hotwire Native bridge does not load
+  on Android for the debug host (check the trusted-origin setting for the production host before relying on bridge
+  components there)
+- [ ] Open: after "Add time" the result page is pushed over the form (Back = an empty form); a `replace` rule for
+  `time_added` is an option
+- [ ] Open (dev only): the local `speedpuzzling` database lacks the artist tables, so puzzle detail and player profiles
+  500 there - the walk used a copy of the test fixtures database
 
 ## Later phases
 

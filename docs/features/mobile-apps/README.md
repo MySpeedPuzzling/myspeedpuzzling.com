@@ -45,6 +45,25 @@ Android is the long pole (14-day closed test), iOS is blocked until Xcode is set
 7. **Native extras** - push notifications, share, native scanner only if the web scanner is not good enough.
 8. **Payments** (later, Jan decides) - IAP + Play Billing or US link-out; `membership.platform`/source field.
 
+## Web chrome in the apps (2026-12-02)
+
+Until native chrome exists (phase 5) the apps show the website's header, slimmed (`base.html.twig`, web output
+unchanged):
+
+- **Title**: the native bar shows `<title>`: in the apps without " – MySpeedPuzzling" and only the part before the first
+  " – "; a page can give its own `native_title` (tab roots: the tab's word). Hotwire Native convention - the bar is the
+  page's title, short.
+- **Removed where the tab bar already does it**: logo (Home tab), guest Sign in / Register icons (Profile tab gate),
+  "+" add (Add tab), My profile in the avatar menu (Profile tab), guest bell, Hub / Puzzles / Players in the menu.
+- **Kept**: search, messages, notifications bell, the avatar menu (statistics, library, edit profile, sign out…), the
+  site menu - native buttons for them are phase 5.
+- **Moved into the site menu** (the topbar is gone): Send feedback, the language switcher, a member's Membership link
+  (status only, D5). Moderators and admins keep the topbar for their queue menu.
+- **Modal pages** (sign-in funnel, terms, privacy) render without any header - the native sheet has its own bar.
+- Guest tabs that need an account start on a sign-in gate; signing in returns through `/native/after-sign-in` →
+  `/refresh_historical_location` (Hotwire's historical locations) so the modal closes and the tab reloads into the real
+  page; sign-out lands on the welcome page as a new tab root. Details: STATUS.md "App UX in the shells".
+
 ## App Store / Play pre-submission checklist
 
 - [ ] No purchase UI or purchase route reachable in the apps (D5 canary green)

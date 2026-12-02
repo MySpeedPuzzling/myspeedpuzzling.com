@@ -9,6 +9,8 @@ paths:
   - "templates/native/**"
   - "templates/membership/native.html.twig"
   - "assets/native_bridge.js"
+  - "assets/controllers/native_auth_gate_controller.js"
+  - "src/EventSubscriber/NativeSignOutSubscriber.php"
   - "tests/NativeAppPurchaseCanaryTest.php"
   - "tests/Controller/Native/**"
   - "docs/features/mobile-apps/**"
@@ -37,5 +39,18 @@ progress: `STATUS.md` there.
   `UserLocaleListener::KEEPS_PLAYER_LOCALE`, or its fallback `en` overwrites the signed-in player's language.
 - **Native features only through bridge components** advertised by the shell (`assets/native_bridge.js`): the barcode
   scanner uses the web scanner unless the shell advertises `barcode-scanner`.
-- **The apps render the web header** (sign-in, menu, language, search) until native chrome exists (phase 5); the footer is
-  hidden in the apps.
+- **The apps render a slimmed web header** until native chrome exists (phase 5; README "Web chrome in the apps"): no
+  topbar (feedback, language and a member's Membership link live at the end of the site menu, `native/_menu_items`;
+  moderators keep the topbar), no logo / sign-in / register / add icons / guest bell / My profile / Hub-Puzzles-Players
+  items (the tab bar has them); no header at all on modal pages (`NativePathConfiguration::ALL_MODAL_ROUTES`); no
+  footer. Web output must stay unchanged - every change sits behind `is_native_app()` / `is_web()`, server-side (never
+  the JS `html.native-app` class, it flashes).
+- **Native titles**: `<title>` in the apps = `native_title` block, default the part of `title` before the first " – ",
+  without the site name; tab roots override it with `native_app.titles.*` (same words as the tab bar).
+- **Auth in the tabs**: a tab root must be an ordinary page, never a modal - guest Add / Profile start on
+  `native_sign_in_gate`. Sign-in / sign-up started there or on the welcome page carries `return=/native/after-sign-in`
+  (`NativeHistoricalLocationController`), which sends the apps to `/refresh_historical_location` (modal closes, tab
+  reloads; the gate redirects a signed-in player once). Never put `*_historical_location` itself into a link or query
+  string - both shells match path rules against path + query. Guest-only pages carry `data-controller="native-auth-gate"`
+  (revalidates on the `msp-native-auth` storage event / visibility); sign-out in the apps → `native_signed_out`
+  (`NativeSignOutSubscriber`, `replace_root`). Tests: `NativeEndpointsTest`, `NativeWebChromeTest`.

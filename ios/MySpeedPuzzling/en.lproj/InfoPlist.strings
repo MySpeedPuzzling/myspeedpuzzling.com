@@ -7,4 +7,4 @@
 /* The permission prompts (Info.plist keeps the English default) - native-chrome, generated */
 "NSCameraUsageDescription" = "MySpeedPuzzling uses the camera to scan the barcode on a puzzle box and to take photos of your finished puzzles.";
 "NSPhotoLibraryUsageDescription" = "MySpeedPuzzling lets you attach a photo of your finished puzzle.";
-"NSMicrophoneUsageDescription" = "MySpeedPuzzling uses the microphone only when you record a video of your puzzle.";
+"NSMicrophoneUsageDescription" = "The photo picker also offers to record a video; the microphone records its sound.";

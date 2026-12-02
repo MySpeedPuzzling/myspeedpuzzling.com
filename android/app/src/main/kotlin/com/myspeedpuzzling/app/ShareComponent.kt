@@ -6,6 +6,7 @@ import androidx.core.content.FileProvider
 import dev.hotwire.core.bridge.BridgeComponent
 import dev.hotwire.core.bridge.BridgeDelegate
 import dev.hotwire.core.bridge.Message
+import dev.hotwire.core.config.Hotwire
 import dev.hotwire.navigation.destinations.HotwireDestination
 import java.io.File
 import java.net.HttpURLConnection
@@ -66,6 +67,7 @@ class ShareComponent(
         val connection = URL(BuildConfig.BASE_URL.trimEnd('/') + path).openConnection() as HttpURLConnection
         connection.connectTimeout = 10_000
         connection.readTimeout = 20_000
+        connection.setRequestProperty("User-Agent", Hotwire.config.userAgent)
         val file = if (connection.responseCode == 200) {
             val extension = if (connection.contentType?.startsWith("image/png") == true) "png" else "jpg"
             File(cacheDir, "shared").apply { mkdirs() }.resolve("MySpeedPuzzling.$extension").also { target ->

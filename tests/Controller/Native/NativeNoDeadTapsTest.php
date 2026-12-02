@@ -9,6 +9,7 @@ use SpeedPuzzling\Web\Services\Native\NativePathConfiguration;
 use SpeedPuzzling\Web\Tests\DataFixtures\OfficialResultsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\TestingLogin;
+use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Routing\RouterInterface;
@@ -75,7 +76,7 @@ final class NativeNoDeadTapsTest extends WebTestCase
         self::assertSame([], array_values(array_unique($unlisted)), 'Routes answering a file or a page without Turbo must be in NativePathConfiguration::EXTERNAL_ROUTES / DOWNLOAD_ROUTES / DOWNLOAD_QUERIES');
     }
 
-    public function testThePathConfigurationSendsThemOutAndTheRecapReplacesTheForm(): void
+    public function testThePathConfigurationSendsThemOutAndMarksTheAddFlow(): void
     {
         $browser = self::createClient();
 
@@ -90,7 +91,11 @@ final class NativeNoDeadTapsTest extends WebTestCase
             self::assertTrue($this->property($configuration, '/en/online-rounds/x/accuracy?format=csv', 'open_externally'));
             self::assertNull($this->property($configuration, '/en/online-rounds/x/accuracy', 'open_externally'), 'the page itself stays in the app');
             self::assertNull($this->property($configuration, '/en/puzzle', 'open_externally'));
-            self::assertSame('replace', $this->property($configuration, '/en/time-added/0190', 'presentation'));
+            // The add flow (AddFlow.swift / .kt): the installed 1.0.0 build sees no presentation change
+            self::assertTrue($this->property($configuration, '/en/time-added/0190', 'form_result'));
+            self::assertNull($this->property($configuration, '/en/time-added/0190', 'presentation'));
+            self::assertTrue($this->property($configuration, '/en/puzzle-add', 'add_form'));
+            self::assertTrue($this->property($configuration, '/en/puzzle-add/018d0002-0000-0000-0000-000000000001', 'add_form'));
         }
     }
 
@@ -186,6 +191,62 @@ final class NativeNoDeadTapsTest extends WebTestCase
             self::assertResponseIsSuccessful();
             self::assertStringNotContainsString('openInBrowserUrl', (string) $browser->getResponse()->getContent());
         }
+    }
+
+    public function testAskingForATicketKeepsThePlayersLanguage(): void
+    {
+        $browser = self::createClient();
+        $connection = $browser->getContainer()->get(Connection::class);
+        $connection->executeStatement("UPDATE player SET locale = 'cs' WHERE id = :id", ['id' => PlayerFixture::PLAYER_REGULAR]);
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+
+        $this->askTicket($browser, '/en/export-puzzler-data/' . PlayerFixture::PLAYER_REGULAR . '/download/csv', NativeChromeTest::ios());
+        self::assertResponseIsSuccessful();
+
+        self::assertSame('cs', $connection->fetchOne('SELECT locale FROM player WHERE id = :id', ['id' => PlayerFixture::PLAYER_REGULAR]));
+    }
+
+    public function testAPublicPageOpensAtItsOwnAddressAndAnotherPlayersExportStaysClosed(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+
+        // A venue display needs no session: its own URL, so a reload or a copied address keeps working
+        $display = '/display/' . str_repeat('1', 22);
+        $this->askTicket($browser, $display, NativeChromeTest::ios());
+        self::assertResponseIsSuccessful();
+        self::assertSame($display, $this->answeredUrl($browser));
+
+        // My ticket for somebody else's export is minted (the list check passes) but the export refuses me
+        $this->askTicket($browser, '/en/export-puzzler-data/' . PlayerFixture::PLAYER_PRIVATE . '/download/csv', NativeChromeTest::ios());
+        $ticketUrl = $this->answeredUrl($browser);
+        $browser->getCookieJar()->clear();
+        $browser->request('GET', $ticketUrl, server: ['HTTP_USER_AGENT' => NativeChromeTest::WEB]);
+        self::assertResponseStatusCodeSame(403);
+    }
+
+    public function testALinkPreviewsHeadDoesNotBurnTheTicket(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        $this->askTicket($browser, '/en/export-puzzler-data/' . PlayerFixture::PLAYER_REGULAR . '/download/csv', NativeChromeTest::ios());
+        $ticketUrl = $this->answeredUrl($browser);
+        $browser->getCookieJar()->clear();
+
+        $browser->request('HEAD', $ticketUrl, server: ['HTTP_USER_AGENT' => NativeChromeTest::WEB]);
+        self::assertResponseStatusCodeSame(405);
+
+        $browser->request('GET', $ticketUrl, server: ['HTTP_USER_AGENT' => NativeChromeTest::WEB]);
+        self::assertResponseIsSuccessful();
+    }
+
+    public function testAUsedTicketSaysSoInTheBrowsersLanguage(): void
+    {
+        $browser = self::createClient();
+        $browser->request('GET', '/native/browser/t/' . str_repeat('a', 64), server: ['HTTP_ACCEPT_LANGUAGE' => 'cs-CZ']);
+
+        self::assertResponseStatusCodeSame(410);
+        self::assertSelectorTextContains('h1', 'Tento odkaz už byl použit');
     }
 
     public function testTheBrowserOpensOnlyPagesOfThisSite(): void

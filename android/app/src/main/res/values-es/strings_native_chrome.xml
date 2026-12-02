@@ -14,8 +14,6 @@
     <string name="msp_error_generic_title">No se pudo cargar la página</string>
     <string name="msp_error_generic_message">Inténtalo de nuevo en un momento.</string>
     <string name="msp_error_retry">Reintentar</string>
-    <string name="msp_alert_ok">Aceptar</string>
-    <string name="msp_alert_cancel">Cancelar</string>
     <string name="hotwire_dialog_ok">Aceptar</string>
     <string name="hotwire_dialog_cancel">Cancelar</string>
     <string name="hotwire_error_message">No se pudo cargar la página</string>

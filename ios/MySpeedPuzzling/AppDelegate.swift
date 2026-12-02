@@ -70,6 +70,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         // Hotwire does by default
         Hotwire.registerRouteDecisionHandlers([
             SystemBrowserRouteDecisionHandler(),
+            AddFlowRouteDecisionHandler(),
             AppNavigationRouteDecisionHandler(),
             SafariViewControllerRouteDecisionHandler(),
             SystemNavigationRouteDecisionHandler(),

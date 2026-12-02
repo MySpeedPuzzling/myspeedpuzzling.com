@@ -88,6 +88,10 @@ final readonly class NativePathConfiguration
     /**
      * Files (CSV exports, images): a WebView has nothing to show for them - the system browser downloads them. A
      * signed-in one gets there with a one-time ticket (NativeBrowserTicketController).
+     *
+     * A route listed here or in EXTERNAL_ROUTES is answered to the ticket's player in a sub-request, which skips
+     * `access_control`: it must protect itself (#[IsGranted], a voter or an own-player check), must not stream its body
+     * (the player's token is gone by then) and runs with a fully authenticated token even after a remember-me sign-in.
      */
     public const array DOWNLOAD_ROUTES = [
         'export_puzzler_data_download',
@@ -117,12 +121,18 @@ final readonly class NativePathConfiguration
     ];
 
     /**
-     * Where saving a time lands: shown in place of the form (`replace`), so Back never shows the form emptied after
-     * the save (V1-PLAN WP13). The recap pages have their own "Add a time".
+     * Where saving a time lands (`form_result`) and the add form itself (`add_form`): the shells that know these
+     * properties (AddFlow.swift / AddFlow.kt) replace a pushed form by its result, keep the Add tab's root a form and
+     * never stack form → result → form there (Jan 2026-12-02). Shells without them push as before - the presentation
+     * of these pages does not change for the installed 1.0.0 build.
      */
-    public const array REPLACE_ROUTES = [
+    public const array FORM_RESULT_ROUTES = [
         'added_time_recap',
         'added_tracking_recap',
+    ];
+
+    public const array ADD_FORM_ROUTES = [
+        'puzzle_add',
     ];
 
     private const string ANDROID_DEFAULT_URI = 'hotwire://fragment/web';
@@ -157,7 +167,8 @@ final readonly class NativePathConfiguration
                 ['patterns' => $this->patternsFor(self::NO_PULL_TO_REFRESH_ROUTES), 'properties' => ['pull_to_refresh_enabled' => false]],
                 ['patterns' => $this->patternsFor(self::ALL_MODAL_ROUTES), 'properties' => $modal],
                 ['patterns' => $this->patternsFor(self::REPLACE_ROOT_ROUTES), 'properties' => ['presentation' => 'replace_root']],
-                ['patterns' => $this->exactPatternsFor(self::REPLACE_ROUTES), 'properties' => ['presentation' => 'replace']],
+                ['patterns' => $this->exactPatternsFor(self::FORM_RESULT_ROUTES), 'properties' => ['form_result' => true]],
+                ['patterns' => $this->patternsFor(self::ADD_FORM_ROUTES), 'properties' => ['add_form' => true]],
                 [
                     'patterns' => [
                         ...$this->exactPatternsFor([...self::EXTERNAL_ROUTES, ...self::DOWNLOAD_ROUTES, ...self::BROWSER_HANDOFF_ROUTES]),

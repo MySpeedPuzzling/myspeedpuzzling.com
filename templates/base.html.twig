@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="{{ app.request.locale }}"{% if is_native_app() %} class="native-app"{% endif %}>
+<html lang="{{ app.request.locale }}"{% if is_native_app() %} class="native-app"{% if native_bridge_component('button') %} style="--header-height:0px"{% endif %}{% endif %}>
     <head>
         <meta charset="UTF-8">
         {# A page whose title says it all drops the site name (puzzle pages - Google shows the site name on its own) #}
@@ -853,7 +853,6 @@
                 <div hidden data-controller="native-auth-state" data-native-auth-state-signed-in-value="{{ logged_user.profile is not null ? 'true' : 'false' }}"></div>
             {% endif %}
             {% if native_bridge_component('button') %}
-                <style>:root{--header-height:0px}</style>
                 {{ include('native/_nav_buttons.html.twig') }}
             {% endif %}
         {% endif %}

@@ -4,7 +4,7 @@ import UIKit
 final class SceneController: UIResponder {
     var window: UIWindow?
 
-    private lazy var tabBarController = HotwireTabBarController(
+    private lazy var tabBarController = MspTabBarController(
         navigatorDelegate: self,
         lazyLoadTabs: true
     )

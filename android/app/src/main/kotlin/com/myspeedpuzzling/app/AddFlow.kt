@@ -1,0 +1,94 @@
+package com.myspeedpuzzling.app
+
+import dev.hotwire.core.config.Hotwire
+import dev.hotwire.core.turbo.config.PathConfigurationProperties
+import dev.hotwire.core.turbo.visit.VisitAction
+import dev.hotwire.core.turbo.visit.VisitOptions
+import dev.hotwire.core.turbo.visit.VisitProposal
+import dev.hotwire.navigation.activities.HotwireActivity
+import dev.hotwire.navigation.navigator.Navigator
+import dev.hotwire.navigation.navigator.NavigatorConfiguration
+import dev.hotwire.navigation.routing.Router
+
+/**
+ * The add-a-time flow in the apps (docs/features/mobile-apps/native-chrome.md WP13, Jan 2026-12-02): after saving,
+ * Back never shows the emptied form, and the Add tab never strands on a result page. Mirrors
+ * ios/MySpeedPuzzling/AddFlow.swift:
+ *
+ * - a result page (path property `form_result`) replaces the form it came from - unless that form is the tab's root
+ *   (the Add tab): then it is pushed, so the tab's root stays a form;
+ * - the form (path property `add_form`) opened inside the Add tab starts the tab over with it as the root; elsewhere a
+ *   form opened from a result page replaces it;
+ * - re-tapping the Add tab always starts it over (MainActivity).
+ *
+ * Old shells ignore both properties and push as before.
+ */
+class AddFlowRouteDecisionHandler : Router.RouteDecisionHandler {
+    override val name = "add-flow"
+
+    override fun matches(proposal: VisitProposal, configuration: NavigatorConfiguration): Boolean =
+        AddFlow.consumeBypass(proposal.location).not() &&
+            proposal.options.action == VisitAction.ADVANCE &&
+            (proposal.properties.isTrue("form_result") || proposal.properties.isTrue("add_form"))
+
+    override fun handle(proposal: VisitProposal, configuration: NavigatorConfiguration, activity: HotwireActivity): Router.Decision {
+        val navigator = activity.delegate.currentNavigator ?: return Router.Decision.NAVIGATE
+        val topLocation = navigator.currentDestination?.location
+        val topIsResult = topLocation != null && Hotwire.config.pathConfiguration.properties(topLocation).isTrue("form_result")
+
+        when (AddFlow.decide(
+            isAddForm = proposal.properties.isTrue("add_form"),
+            isAddTab = AddFlow.isAddTab(configuration.startLocation),
+            atRoot = navigator.isAtStartDestination(),
+            topIsResult = topIsResult
+        )) {
+            AddFlow.Move.NEW_ROOT -> navigator.clearAll {
+                navigator.route(proposal.location, VisitOptions(action = VisitAction.REPLACE))
+            }
+            AddFlow.Move.REPLACE -> navigator.route(proposal.location, VisitOptions(action = VisitAction.REPLACE))
+            AddFlow.Move.PUSH -> {
+                AddFlow.bypass(proposal.location)
+                navigator.route(proposal.location, proposal.options)
+            }
+        }
+
+        return Router.Decision.CANCEL
+    }
+
+    private fun PathConfigurationProperties.isTrue(name: String) = this[name] == true
+}
+
+/** The decisions of the add flow (JVM-tested). */
+object AddFlow {
+    enum class Move { PUSH, REPLACE, NEW_ROOT }
+
+    private var bypassLocation: String? = null
+
+    fun isAddTab(startLocation: String) = startLocation.trimEnd('/').endsWith("/native/tab/add")
+
+    fun decide(isAddForm: Boolean, isAddTab: Boolean, atRoot: Boolean, topIsResult: Boolean): Move = when {
+        isAddForm && isAddTab -> Move.NEW_ROOT
+        isAddForm && topIsResult -> Move.REPLACE
+        isAddForm -> Move.PUSH
+        atRoot -> Move.PUSH
+        else -> Move.REPLACE
+    }
+
+    /** The next proposal of this location is ours (routed by the handler itself): let it through once. */
+    @Synchronized
+    fun bypass(location: String) {
+        bypassLocation = location
+    }
+
+    @Synchronized
+    fun consumeBypass(location: String): Boolean {
+        if (bypassLocation != location) return false
+        bypassLocation = null
+        return true
+    }
+}
+
+/** Re-tapping the Add tab starts it over from its start URL (a fresh form); other tabs pop to their root as before. */
+fun Navigator.reselect(startLocation: String) {
+    if (AddFlow.isAddTab(startLocation)) reset() else clearAll()
+}

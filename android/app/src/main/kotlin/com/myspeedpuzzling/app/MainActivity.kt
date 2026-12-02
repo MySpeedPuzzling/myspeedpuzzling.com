@@ -8,6 +8,7 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.core.net.toUri
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.lifecycle.Lifecycle
 import com.google.android.material.bottomnavigation.BottomNavigationView
 import dev.hotwire.core.config.Hotwire
 import dev.hotwire.core.turbo.webview.WebViewInfo
@@ -42,6 +43,11 @@ class MainActivity : HotwireActivity() {
             lazyLoadTabs = true
         )
         bottomNavigationController.load(tabs, savedInstanceState?.getInt(SELECTED_TAB) ?: 0)
+        // Replaces Hotwire's own reselect listener (it clears the tab): the Add tab starts over (AddFlow.kt)
+        findViewById<BottomNavigationView>(R.id.bottom_nav).setOnItemReselectedListener { item ->
+            val tab = tabs[item.itemId]
+            delegate.findNavigatorHost(tab.configuration.navigatorHostId)?.navigator?.reselect(tab.configuration.startLocation)
+        }
 
         // Quick actions (long press on the icon) and a link or quick action that launched the app
         // (docs/features/mobile-apps/links-and-quick-actions.md)
@@ -56,6 +62,16 @@ class MainActivity : HotwireActivity() {
             activity = this,
             requiredVersion = WebViewInfo.REQUIRED_WEBVIEW_VERSION
         )
+    }
+
+    private var resetPending = false
+
+    override fun onStart() {
+        super.onStart()
+        if (resetPending) {
+            resetPending = false
+            startOtherTabsOver()
+        }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -136,6 +152,13 @@ class MainActivity : HotwireActivity() {
      * URL - the server redirects it to the right page for the new state. Tabs never opened have nothing to reset.
      */
     fun startOtherTabsOver() {
+        // Navigation is ignored once the state is saved (the player pressed Home while the page finished loading):
+        // remember it and run it when the activity is in front again
+        if (!lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
+            resetPending = true
+            return
+        }
+
         val current = bottomNavigationController.currentTab
 
         tabs.filter { it != current }.forEach { tab ->

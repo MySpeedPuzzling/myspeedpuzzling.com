@@ -40,6 +40,7 @@ class MspApplication : Application() {
         // does by default
         Hotwire.registerRouteDecisionHandlers(
             SystemBrowserRouteDecisionHandler(),
+            AddFlowRouteDecisionHandler(),
             AppNavigationRouteDecisionHandler(),
             BrowserTabRouteDecisionHandler(),
             SystemNavigationRouteDecisionHandler()

@@ -46,12 +46,13 @@
 		<true/>
 	</dict>
 #endif
-	<!-- The web barcode scanner (getUserMedia) runs inside the WebView; the photo fields of the site offer the camera
-	     and, without an accept attribute, video - which records sound. Translations: <locale>.lproj/InfoPlist.strings -->
+	<!-- The web barcode scanner (getUserMedia) runs inside the WebView; the photo fields of the site have no accept
+	     attribute, so the system picker offers to take a photo or record a video - a video records sound, and without
+	     the microphone string that crashed the app. Translations: <locale>.lproj/InfoPlist.strings -->
 	<key>NSCameraUsageDescription</key>
 	<string>MySpeedPuzzling uses the camera to scan the barcode on a puzzle box and to take photos of your finished puzzles.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>MySpeedPuzzling uses the microphone only when you record a video of your puzzle.</string>
+	<string>The photo picker also offers to record a video; the microphone records its sound.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>MySpeedPuzzling lets you attach a photo of your finished puzzle.</string>
 	<key>UIApplicationSceneManifest</key>

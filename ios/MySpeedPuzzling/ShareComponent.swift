@@ -38,8 +38,12 @@ final class ShareComponent: BridgeComponent {
     private static func downloadImage(path: String, title: String?) async -> URL? {
         guard path.hasPrefix("/"), !path.hasPrefix("//"),
               let url = URL(string: path, relativeTo: Environment.baseURL)?.absoluteURL,
-              url.host == Environment.baseURL.host,
-              let (data, response) = try? await URLSession.shared.data(from: url),
+              url.host == Environment.baseURL.host else { return nil }
+
+        var request = URLRequest(url: url, timeoutInterval: 15)
+        request.setValue(Hotwire.config.userAgent, forHTTPHeaderField: "User-Agent")
+
+        guard let (data, response) = try? await URLSession.shared.data(for: request),
               (response as? HTTPURLResponse)?.statusCode == 200 else { return nil }
 
         let fileExtension = (response as? HTTPURLResponse)?.mimeType == "image/png" ? "png" : "jpg"

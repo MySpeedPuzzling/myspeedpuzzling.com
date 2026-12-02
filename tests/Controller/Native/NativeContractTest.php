@@ -27,8 +27,10 @@ final class NativeContractTest extends WebTestCase
     public const array PATH_PROPERTIES = [
         'context' => ['default', 'modal'],
         'pull_to_refresh_enabled' => [true, false],
-        'presentation' => ['replace_root', 'replace'],
+        'presentation' => ['replace_root'],
         'open_externally' => [true],
+        'form_result' => [true],
+        'add_form' => [true],
         'uri' => ['hotwire://fragment/web', 'hotwire://fragment/web/modal/sheet'],
     ];
 

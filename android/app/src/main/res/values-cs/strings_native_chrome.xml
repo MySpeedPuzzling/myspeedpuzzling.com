@@ -14,8 +14,6 @@
     <string name="msp_error_generic_title">Stránku se nepodařilo načíst</string>
     <string name="msp_error_generic_message">Zkuste to za chvíli znovu.</string>
     <string name="msp_error_retry">Zkusit znovu</string>
-    <string name="msp_alert_ok">OK</string>
-    <string name="msp_alert_cancel">Zrušit</string>
     <string name="hotwire_dialog_ok">OK</string>
     <string name="hotwire_dialog_cancel">Zrušit</string>
     <string name="hotwire_error_message">Stránku se nepodařilo načíst</string>

@@ -26,7 +26,8 @@ struct ErrorScreen: ErrorPresentableView {
                 .foregroundColor(.secondary)
                 .multilineTextAlignment(.center)
 
-            if let handler {
+            // Trying again cannot help a missing page or a refused one
+            if let handler, kind.canRetry {
                 Button(action: handler) {
                     Text(NSLocalizedString("error.retry", comment: "Error screen button"))
                         .font(.headline)
@@ -52,7 +53,14 @@ enum ErrorKind: String {
     init(_ error: HotwireNativeError) {
         switch error {
         case .web(let webError):
-            self = webError.isTimeout ? .timeout : .offline
+            // Offline only when the device or the network says so; a TLS failure or an odd status is ours to fix
+            if webError.isTimeout {
+                self = .timeout
+            } else if webError.isOffline || webError.isConnectionError || webError.errorCode == 0 {
+                self = .offline
+            } else {
+                self = .generic
+            }
         case .http(let httpError):
             switch httpError.statusCode {
             case 404, 410: self = .notFound
@@ -63,6 +71,10 @@ enum ErrorKind: String {
         case .load:
             self = .generic
         }
+    }
+
+    var canRetry: Bool {
+        self != .notFound && self != .forbidden
     }
 
     var symbol: String {

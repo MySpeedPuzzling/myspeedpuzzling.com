@@ -33,10 +33,11 @@ enum class ErrorKind(val key: String) {
             else -> GENERIC
         }
 
+        // Offline only when the network says so; a TLS failure or anything else is ours to fix (and reported)
         fun of(error: VisitError): ErrorKind = of(
             statusCode = (error as? HttpError)?.statusCode,
             isTimeout = error is WebError.Timeout,
-            isNetwork = error is WebError && error !is WebError.Timeout
+            isNetwork = error is WebError.HostLookup || error is WebError.Connect || error is WebError.IO
         )
     }
 }
@@ -74,7 +75,11 @@ object ErrorScreen {
                 ErrorKind.GENERIC -> R.string.msp_error_generic_message
             }
         )
-        view.findViewById<Button>(R.id.msp_error_retry).setOnClickListener { retry() }
+        view.findViewById<Button>(R.id.msp_error_retry).apply {
+            // Trying again cannot help a missing page or a refused one
+            visibility = if (kind == ErrorKind.NOT_FOUND || kind == ErrorKind.FORBIDDEN) View.GONE else View.VISIBLE
+            setOnClickListener { retry() }
+        }
 
         return view
     }

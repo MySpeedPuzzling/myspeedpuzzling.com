@@ -14,8 +14,6 @@
     <string name="msp_error_generic_title">La page n\'a pas pu être chargée</string>
     <string name="msp_error_generic_message">Réessayez dans un instant.</string>
     <string name="msp_error_retry">Réessayer</string>
-    <string name="msp_alert_ok">OK</string>
-    <string name="msp_alert_cancel">Annuler</string>
     <string name="hotwire_dialog_ok">OK</string>
     <string name="hotwire_dialog_cancel">Annuler</string>
     <string name="hotwire_error_message">La page n\'a pas pu être chargée</string>

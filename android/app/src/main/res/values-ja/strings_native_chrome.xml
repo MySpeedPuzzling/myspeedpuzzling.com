@@ -14,8 +14,6 @@
     <string name="msp_error_generic_title">ページを読み込めませんでした</string>
     <string name="msp_error_generic_message">しばらくしてからもう一度お試しください。</string>
     <string name="msp_error_retry">再試行</string>
-    <string name="msp_alert_ok">OK</string>
-    <string name="msp_alert_cancel">キャンセル</string>
     <string name="hotwire_dialog_ok">OK</string>
     <string name="hotwire_dialog_cancel">キャンセル</string>
     <string name="hotwire_error_message">ページを読み込めませんでした</string>

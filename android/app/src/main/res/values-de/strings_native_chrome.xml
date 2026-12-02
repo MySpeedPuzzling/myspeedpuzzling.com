@@ -14,8 +14,6 @@
     <string name="msp_error_generic_title">Die Seite konnte nicht geladen werden</string>
     <string name="msp_error_generic_message">Versuche es gleich noch einmal.</string>
     <string name="msp_error_retry">Erneut versuchen</string>
-    <string name="msp_alert_ok">OK</string>
-    <string name="msp_alert_cancel">Abbrechen</string>
     <string name="hotwire_dialog_ok">OK</string>
     <string name="hotwire_dialog_cancel">Abbrechen</string>
     <string name="hotwire_error_message">Die Seite konnte nicht geladen werden</string>

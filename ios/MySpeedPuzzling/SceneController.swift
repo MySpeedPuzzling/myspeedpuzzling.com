@@ -4,7 +4,7 @@ import UIKit
 final class SceneController: UIResponder {
     var window: UIWindow?
 
-    private lazy var tabBarController = HotwireTabBarController(
+    private lazy var tabBarController = MspTabBarController(
         navigatorDelegate: self,
         lazyLoadTabs: true
     )
@@ -19,6 +19,17 @@ extension SceneController: UIWindowSceneDelegate {
         window?.makeKeyAndVisible()
 
         tabBarController.load(HotwireTab.all)
+
+        // Localized alert buttons, no second camera prompt on our own site (UIController)
+        for tab in HotwireTab.all {
+            if let navigator = tabBarController.navigator(for: tab) {
+                navigator.webkitUIDelegate = UIController(delegate: navigator)
+            }
+        }
+
+        AuthStateComponent.onChange = { [weak self] in
+            self?.startOtherTabsOver()
+        }
 
         // Launched by a link or a quick action (IncomingLinks.swift)
         connectionOptions.userActivities.forEach { open(userActivity: $0) }
@@ -52,10 +63,37 @@ extension SceneController: UIWindowSceneDelegate {
 
         return tabBarController.openIncoming(url)
     }
+
+    /// After a sign-in or sign-out every tab except the one in front starts over from its start URL (the server
+    /// redirects it to the right page for the new state). Tabs never opened have nothing to reset.
+    private func startOtherTabsOver() {
+        let active = tabBarController.activeNavigator
+
+        for tab in HotwireTab.all {
+            guard let navigator = tabBarController.navigator(for: tab),
+                  navigator !== active,
+                  !navigator.rootViewController.viewControllers.isEmpty else { continue }
+
+            navigator.route(VisitProposal(
+                url: tab.url,
+                options: VisitOptions(action: .replace),
+                properties: ["context": "default", "presentation": "replace_root", "animated": false]
+            ))
+        }
+    }
 }
 
 extension SceneController: NavigatorDelegate {
     func handle(proposal: VisitProposal, from navigator: Navigator) -> ProposalResult {
         .accept
+    }
+
+    /// Our own error screen (ErrorScreen, via Hotwire.config.makeCustomErrorView) - and a line on the server about it
+    func visitableDidFailRequest(_ visitable: Visitable, error: HotwireNativeError, retryHandler: RetryBlock?) {
+        VisitErrorBeacon.send(url: visitable.initialVisitableURL, error: error)
+
+        if let errorPresenter = visitable as? ErrorPresenter {
+            errorPresenter.presentError(error, retryHandler: retryHandler)
+        }
     }
 }

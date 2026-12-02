@@ -16687,3 +16687,25 @@ native_app:
         only_if_you: "Pokračuj, jen pokud se právě teď přihlašuješ do aplikace MySpeedPuzzling."
         continue: "Pokračovat"
         cancel: "Zrušit"
+native_chrome:
+    # Native chrome of the apps (docs/features/mobile-apps/native-chrome.md)
+    update:
+        title: "Aktualizujte prosím aplikaci"
+        text: "Tato verze MySpeedPuzzling je příliš stará, aby dál fungovala. Aktualizace je zdarma a všechna vaše data zůstanou."
+        button: "Aktualizovat"
+    more:
+        title: "Další"
+        account: "Váš účet"
+        moderation: "Moderování"
+        explore: "Objevujte"
+        about: "Pomoc a informace"
+        delete_account: "Smazat účet"
+        app_version: "verze aplikace %version%"
+    buttons:
+        messages: "Zprávy"
+        share: "Sdílet profil"
+    browser:
+        used_title: "Tento odkaz už byl použit"
+        used_text: "Kvůli vašemu soukromí fungují odkazy, které aplikace MySpeedPuzzling otevře v prohlížeči, jen jednou a jen minutu. Otevřete ho znovu z aplikace."
+    live_entry:
+        open_in_browser: "Otevřít v prohlížeči pro práci offline"

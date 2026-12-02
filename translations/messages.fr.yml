@@ -16679,3 +16679,25 @@ native_app:
         only_if_you: "Ne continuez que si vous êtes en train de vous connecter à l'application MySpeedPuzzling."
         continue: "Continuer"
         cancel: "Annuler"
+native_chrome:
+    # Native chrome of the apps (docs/features/mobile-apps/native-chrome.md)
+    update:
+        title: "Veuillez mettre à jour l'application"
+        text: "Cette version de MySpeedPuzzling est trop ancienne pour continuer à fonctionner. La mise à jour est gratuite et conserve toutes vos données."
+        button: "Mettre à jour"
+    more:
+        title: "Plus"
+        account: "Votre compte"
+        moderation: "Modération"
+        explore: "Explorer"
+        about: "Aide et infos"
+        delete_account: "Supprimer le compte"
+        app_version: "version de l'app %version%"
+    buttons:
+        messages: "Messages"
+        share: "Partager le profil"
+    browser:
+        used_title: "Ce lien a déjà été utilisé"
+        used_text: "Pour votre confidentialité, les liens que l'app MySpeedPuzzling ouvre dans le navigateur ne fonctionnent qu'une fois et pendant une minute. Ouvrez-le à nouveau depuis l'app."
+    live_entry:
+        open_in_browser: "Ouvrir dans le navigateur pour l'utiliser hors ligne"

@@ -103,6 +103,14 @@ return App::config([
                 'stateless' => true,
                 'security' => false,
             ],
+            // The system browser redeeming a one-time ticket of the apps (NativeBrowserTicketController,
+            // docs/features/mobile-apps/native-chrome.md WP13): never a session, nothing remembered - the controller
+            // acts as the ticket's player for that one request only. /native/browser/open only redirects.
+            'native_browser' => [
+                'pattern' => '^/native/browser/',
+                'stateless' => true,
+                'security' => false,
+            ],
             'api' => [
                 'pattern' => '^/api/v1/',
                 'stateless' => true,

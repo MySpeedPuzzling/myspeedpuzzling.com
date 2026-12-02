@@ -6,8 +6,14 @@ import dev.hotwire.core.bridge.BridgeComponentFactory
 import dev.hotwire.core.config.Hotwire
 import dev.hotwire.core.logging.HotwireLogLevel
 import dev.hotwire.core.turbo.config.PathConfiguration
+import dev.hotwire.navigation.config.defaultFragmentDestination
 import dev.hotwire.navigation.config.registerBridgeComponents
 import dev.hotwire.navigation.destinations.HotwireDestination
+import dev.hotwire.navigation.config.registerFragmentDestinations
+import dev.hotwire.navigation.config.registerRouteDecisionHandlers
+import dev.hotwire.navigation.routing.AppNavigationRouteDecisionHandler
+import dev.hotwire.navigation.routing.BrowserTabRouteDecisionHandler
+import dev.hotwire.navigation.routing.SystemNavigationRouteDecisionHandler
 
 class MspApplication : Application() {
     override fun onCreate() {
@@ -22,13 +28,32 @@ class MspApplication : Application() {
         // Native features the web asks for by name (assets/native_bridge.js); the names go into the user agent, so
         // the site shows e.g. the social sign-in buttons only to a shell that can run them
         val components = mutableListOf<BridgeComponentFactory<HotwireDestination, BridgeComponent<HotwireDestination>>>(
-            BridgeComponentFactory("social-sign-in", ::SocialSignInComponent)
+            BridgeComponentFactory("social-sign-in", ::SocialSignInComponent),
+            BridgeComponentFactory("auth-state", ::AuthStateComponent),
+            BridgeComponentFactory("button", ::NavButtonComponent),
+            BridgeComponentFactory("system-browser", ::SystemBrowserComponent),
+            BridgeComponentFactory("share", ::ShareComponent),
+            BridgeComponentFactory("haptic", ::HapticComponent),
+        )
+
+        // Downloads, print sheets and Turbo-less pages go to the system browser (SystemBrowser.kt); the rest as Hotwire
+        // does by default
+        Hotwire.registerRouteDecisionHandlers(
+            SystemBrowserRouteDecisionHandler(),
+            AddFlowRouteDecisionHandler(),
+            AppNavigationRouteDecisionHandler(),
+            BrowserTabRouteDecisionHandler(),
+            SystemNavigationRouteDecisionHandler()
         )
         // Only a shell whose browser has Auth Tab can receive the https callback; the server asks only those for it
         if (NativeSignIn.authTabBrowser(this) != null) {
             components += BridgeComponentFactory(SocialSignInHttpsCapability.NAME, ::SocialSignInHttpsCapability)
         }
         Hotwire.registerBridgeComponents(*components.toTypedArray())
+
+        // Hotwire's web screens with our error screen (MspWebFragments.kt), for the URIs the path configuration serves
+        Hotwire.defaultFragmentDestination = MspWebFragment::class
+        Hotwire.registerFragmentDestinations(MspWebFragment::class, MspWebBottomSheetFragment::class)
 
         // Per-URL behaviour (push/modal/refresh) comes from the server, so it changes without a release.
         // The bundled copy is only the first-launch fallback. It is a copy of what the server serves, pinned by

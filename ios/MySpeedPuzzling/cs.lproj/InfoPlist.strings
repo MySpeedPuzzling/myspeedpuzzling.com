@@ -3,3 +3,8 @@
 "Stopwatch" = "Stopky";
 "Scan a puzzle" = "Naskenovat puzzle";
 "Search puzzles" = "Hledat puzzle";
+
+/* The permission prompts (Info.plist keeps the English default) - native-chrome, generated */
+"NSCameraUsageDescription" = "MySpeedPuzzling používá fotoaparát ke skenování čárového kódu na krabici puzzle a k focení složených puzzle.";
+"NSPhotoLibraryUsageDescription" = "MySpeedPuzzling vám umožní přiložit fotku složeného puzzle.";
+"NSMicrophoneUsageDescription" = "Výběr fotky nabízí i natočení videa; mikrofon nahrává jeho zvuk.";

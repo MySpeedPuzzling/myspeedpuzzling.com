@@ -1,0 +1,186 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Tests\Controller\Native;
+
+use SpeedPuzzling\Web\EventSubscriber\NativeAppMinimumVersionSubscriber;
+use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\TestingLogin;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+
+/**
+ * The apps' native chrome on the server side (docs/features/mobile-apps/native-chrome.md): what a shell advertising a
+ * component gets, what an older shell (TestFlight 1.0.0: `social-sign-in` only) keeps, and the web unchanged.
+ */
+final class NativeChromeTest extends WebTestCase
+{
+    public const string WEB = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1';
+
+    /** The first TestFlight build */
+    public const string IOS_1_0_0 = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 MySpeedPuzzling iOS/1.0.0; Hotwire Native iOS; Turbo Native iOS; bridge-components: [social-sign-in]';
+
+    public static function ios(string ...$components): string
+    {
+        return 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 MySpeedPuzzling iOS/1.1.0; Hotwire Native iOS; Turbo Native iOS; bridge-components: [' . implode(' ', $components) . ']';
+    }
+
+    public static function android(string ...$components): string
+    {
+        return 'MySpeedPuzzling Android/1.1.0; Hotwire Native Android; Turbo Native Android; bridge-components: [' . implode(' ', $components) . ']; Mozilla/5.0 (Linux; Android 15; Pixel 8; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/131.0.0.0 Mobile Safari/537.36';
+    }
+
+    public function testTheAuthStateIsReportedOnlyToAShellThatListens(): void
+    {
+        $browser = self::createClient();
+
+        $browser->request('GET', '/en/faq', server: ['HTTP_USER_AGENT' => self::WEB]);
+        self::assertSelectorNotExists('[data-controller="native-auth-state"]');
+
+        $browser->request('GET', '/en/faq', server: ['HTTP_USER_AGENT' => self::IOS_1_0_0]);
+        self::assertSelectorNotExists('[data-controller="native-auth-state"]');
+
+        foreach ([self::ios('social-sign-in', 'auth-state'), self::android('auth-state')] as $userAgent) {
+            $crawler = $browser->request('GET', '/en/faq', server: ['HTTP_USER_AGENT' => $userAgent]);
+            self::assertSame('false', $crawler->filter('[data-controller="native-auth-state"]')->attr('data-native-auth-state-signed-in-value'));
+        }
+
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        $crawler = $browser->request('GET', '/en/faq', server: ['HTTP_USER_AGENT' => self::ios('auth-state')]);
+        self::assertSame('true', $crawler->filter('[data-controller="native-auth-state"]')->attr('data-native-auth-state-signed-in-value'));
+    }
+
+    public function testTheUpdatePageIsOffByDefault(): void
+    {
+        $browser = self::createClient();
+        $browser->request('GET', '/en/faq', server: ['HTTP_USER_AGENT' => self::IOS_1_0_0]);
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorNotExists('[data-testid="native-update-required"]');
+    }
+
+    public function testVersionComparison(): void
+    {
+        self::assertTrue(NativeAppMinimumVersionSubscriber::isTooOld('1.0.0', '1.1.0'));
+        self::assertTrue(NativeAppMinimumVersionSubscriber::isTooOld('1.9', '1.10'));
+        self::assertTrue(NativeAppMinimumVersionSubscriber::isTooOld(null, '1.0.0'));
+        self::assertFalse(NativeAppMinimumVersionSubscriber::isTooOld('1.1.0', '1.1.0'));
+        self::assertFalse(NativeAppMinimumVersionSubscriber::isTooOld('2.0.0', '1.1.0'));
+    }
+
+    public function testAnOldAppGetsTheUpdatePageAndKeepsTheLegalPages(): void
+    {
+        $previous = $_SERVER['NATIVE_APP_MIN_VERSION_IOS'] ?? null;
+        $_SERVER['NATIVE_APP_MIN_VERSION_IOS'] = '1.1.0';
+
+        try {
+            $browser = self::createClient();
+
+            $browser->request('GET', '/en/faq', server: ['HTTP_USER_AGENT' => self::IOS_1_0_0]);
+            self::assertResponseIsSuccessful();
+            self::assertSelectorExists('[data-testid="native-update-required"]');
+            self::assertSelectorExists('a[href="itms-apps://apps.apple.com/app/id6841723655"]');
+
+            $browser->request('GET', '/en/privacy-policy', server: ['HTTP_USER_AGENT' => self::IOS_1_0_0]);
+            self::assertSelectorNotExists('[data-testid="native-update-required"]');
+
+            // A current version, Android (no minimum set) and the web are untouched
+            foreach ([self::ios('auth-state'), self::android(), self::WEB] as $userAgent) {
+                $browser->request('GET', '/en/faq', server: ['HTTP_USER_AGENT' => $userAgent]);
+                self::assertSelectorNotExists('[data-testid="native-update-required"]');
+            }
+        } finally {
+            if ($previous === null) {
+                unset($_SERVER['NATIVE_APP_MIN_VERSION_IOS']);
+            } else {
+                $_SERVER['NATIVE_APP_MIN_VERSION_IOS'] = $previous;
+            }
+        }
+    }
+    public function testAShellWithNativeButtonsGetsNoWebHeader(): void
+    {
+        $browser = self::createClient();
+
+        $web = $browser->request('GET', '/en/faq', server: ['HTTP_USER_AGENT' => self::WEB]);
+        self::assertCount(1, $web->filter('header.sticky-top'), 'control: the web header');
+        self::assertCount(0, $web->filter('[data-testid="native-nav-buttons"]'));
+        self::assertNull($web->filter('html')->attr('class'), 'the web has no app class');
+
+        $old = $browser->request('GET', '/en/faq', server: ['HTTP_USER_AGENT' => self::IOS_1_0_0]);
+        self::assertCount(1, $old->filter('header.sticky-top'), 'an older shell keeps the slim header');
+        self::assertCount(0, $old->filter('[data-testid="native-nav-buttons"]'));
+
+        foreach ([self::ios('button'), self::android('button')] as $userAgent) {
+            $app = $browser->request('GET', '/en/faq', server: ['HTTP_USER_AGENT' => $userAgent]);
+            self::assertCount(0, $app->filter('header'));
+            // A page without buttons still sends its (empty) list
+            self::assertCount(1, $app->filter('[data-testid="native-nav-buttons"]'));
+            self::assertCount(0, $app->filter('[data-native-nav-buttons-target="button"]'));
+        }
+    }
+
+    public function testTheTabRootsHaveTheirButtons(): void
+    {
+        $browser = self::createClient();
+        $app = ['HTTP_USER_AGENT' => self::ios('button')];
+
+        self::assertSame(['account', 'search'], $this->buttons($browser->request('GET', '/native/en/welcome', server: $app)));
+        self::assertSame(['account', 'scan'], $this->buttons($browser->request('GET', '/en/puzzle', server: $app)));
+        self::assertSame(['account'], $this->buttons($browser->request('GET', '/en/puzzlers', server: $app)), 'a guest has no messages');
+        self::assertSame(['account', 'more'], $this->buttons($browser->request('GET', '/native/en/sign-in/profile', server: $app)));
+        self::assertSame([], $this->buttons($browser->request('GET', '/en/faq', server: $app)), 'a pushed page: Back, no avatar');
+
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        $hub = $browser->request('GET', '/en/hub', server: $app);
+        self::assertSame(['account', 'search', 'notifications'], $this->buttons($hub));
+        self::assertSame('standard', $hub->filter('[data-testid="native-nav-buttons"]')->attr('data-native-nav-buttons-layout-value'));
+        self::assertSame('left', $hub->filter('[data-id="account"]')->attr('data-side'));
+        self::assertSame('J', $hub->filter('[data-id="account"]')->attr('data-initials'));
+        self::assertSame(['account', 'messages'], $this->buttons($browser->request('GET', '/en/puzzlers', server: $app)));
+        self::assertSame(['account', 'share'], $this->buttons($browser->request('GET', '/en/player-profile/' . PlayerFixture::PLAYER_REGULAR, server: $app)));
+        self::assertSame([], $this->buttons($browser->request('GET', '/en/player-profile/' . PlayerFixture::PLAYER_WITH_FAVORITES, server: $app)), 'someone else\'s profile');
+    }
+
+    public function testTheOtherTopBarLayoutsAreOneSwitchAway(): void
+    {
+        $previous = $_SERVER['NATIVE_TOP_BAR_VARIANT'] ?? null;
+
+        try {
+            $_SERVER['NATIVE_TOP_BAR_VARIANT'] = '2';
+            $browser = self::createClient();
+            TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+            $hub = $browser->request('GET', '/en/hub', server: ['HTTP_USER_AGENT' => self::ios('button')]);
+            self::assertSame('search', $hub->filter('[data-testid="native-nav-buttons"]')->attr('data-native-nav-buttons-layout-value'));
+            self::assertSame(['account', 'search', 'notifications'], $this->buttons($hub));
+            self::assertSame('center', $hub->filter('[data-id="search"]')->attr('data-side'));
+            self::ensureKernelShutdown();
+
+            $_SERVER['NATIVE_TOP_BAR_VARIANT'] = '3';
+            $browser = self::createClient();
+            TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+            $hub = $browser->request('GET', '/en/hub', server: ['HTTP_USER_AGENT' => self::ios('button')]);
+            self::assertSame('large-title', $hub->filter('[data-testid="native-nav-buttons"]')->attr('data-native-nav-buttons-layout-value'));
+            self::assertSame(['search', 'notifications', 'account'], $this->buttons($hub), 'the avatar last');
+            self::assertSame('right', $hub->filter('[data-id="account"]')->attr('data-side'));
+        } finally {
+            if ($previous === null) {
+                unset($_SERVER['NATIVE_TOP_BAR_VARIANT']);
+            } else {
+                $_SERVER['NATIVE_TOP_BAR_VARIANT'] = $previous;
+            }
+        }
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function buttons(\Symfony\Component\DomCrawler\Crawler $crawler): array
+    {
+        self::assertResponseIsSuccessful();
+
+        return array_values(array_map(
+            static fn (\DOMNode $node): string => $node instanceof \DOMElement ? $node->getAttribute('data-id') : '',
+            iterator_to_array($crawler->filter('[data-native-nav-buttons-target="button"]')),
+        ));
+    }
+}

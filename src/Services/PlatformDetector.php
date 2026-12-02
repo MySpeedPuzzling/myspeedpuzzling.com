@@ -59,6 +59,19 @@ final readonly class PlatformDetector
     }
 
     /**
+     * The app's own version from our user-agent prefix (`MySpeedPuzzling iOS/1.0.0;`), null for a browser or a shell
+     * without it (the prototype builds). The format is part of the native contract (V1-PLAN.md §5.3).
+     */
+    public static function appVersion(string $userAgent): null|string
+    {
+        if (preg_match('~MySpeedPuzzling (?:iOS|Android)/([0-9][0-9A-Za-z.+-]{0,30})~', $userAgent, $matches) !== 1) {
+            return null;
+        }
+
+        return rtrim($matches[1], '.');
+    }
+
+    /**
      * Whether the app shell advertises a Hotwire Native bridge component - its user agent carries
      * `bridge-components: [a b]` (assets/native_bridge.js reads the same list on the client). A web browser never does.
      */

@@ -1,0 +1,56 @@
+// The native apps only (docs/features/mobile-apps/native-chrome.md, E-native-feel.md M8): small things that separate an
+// app screen from a web page. Everything sits under html.native-app - the server renders that class for an app's user
+// agent (base.html.twig) and assets/app.js sets it too - so the web never sees any of it.
+
+html.native-app {
+    // No grey flash on every tap: buttons and links get an :active state instead
+    -webkit-tap-highlight-color: transparent;
+
+    .btn:active,
+    .nav-link:active,
+    .list-group-item-action:active,
+    .dropdown-item:active {
+        opacity: .7;
+    }
+
+    // Chrome is not text: no selection or "Copy / Look up" callout on a long press of buttons, tabs and menus.
+    // Never on content - names, times, codes stay selectable.
+    .btn,
+    .nav-link,
+    .nav-tabs,
+    .nav-pills,
+    .dropdown-item,
+    .navbar-tool,
+    .form-check-label,
+    .page-link {
+        -webkit-user-select: none;
+        user-select: none;
+        -webkit-touch-callout: none;
+    }
+
+    // Bootstrap modals as bottom sheets on a phone: full width, rounded top, above the home indicator
+    @media (max-width: 575.98px) {
+        .modal-dialog:not(.modal-fullscreen):not(.modal-dialog-scrollable) {
+            display: flex;
+            align-items: flex-end;
+            min-height: 100%;
+            max-width: none;
+            margin: 0;
+        }
+
+        .modal-dialog:not(.modal-fullscreen):not(.modal-dialog-scrollable) > .modal-content {
+            width: 100%;
+            border: 0;
+            border-radius: 1rem 1rem 0 0;
+            padding-bottom: env(safe-area-inset-bottom);
+        }
+
+        .modal.fade .modal-dialog:not(.modal-fullscreen):not(.modal-dialog-scrollable) {
+            transform: translateY(2rem);
+        }
+
+        .modal.show .modal-dialog:not(.modal-fullscreen):not(.modal-dialog-scrollable) {
+            transform: none;
+        }
+    }
+}

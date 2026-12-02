@@ -180,6 +180,9 @@
     scroll-margin-top: calc(var(--header-height, 101px) + 1rem);
 }
 
+// The native apps only: tap feedback, no selection on chrome, bottom-sheet modals (docs/features/mobile-apps/native-chrome.md)
+@import "native-app";
+
 @import "flag-icons/sass/flag-icons";
 
 // Text grows one step on tablets and one more on desktops - there is the room, and people sit further from the screen

@@ -7,11 +7,27 @@ const PULL_RESISTANCE = 2.8; // damping factor — increases resistance as you p
 const INDICATOR_SIZE = 36; // px — diameter of the circular indicator
 // Layers with their own scrolling over the page: while one is open, a finger moving down scrolls it, never the page
 const OVERLAY_SELECTOR = '.modal.show, .offcanvas.show, .offcanvas.showing, dialog[open]';
+// Pages whose clock runs in the page: never reloaded under a running stopwatch, round, competition or live entry
+const CLOCK_SELECTOR = '[data-controller~="stopwatch"], [data-controller~="round-stopwatch"], [data-controller~="round-stopwatch-reveal"], [data-controller~="compete"], [data-controller~="live-results"]';
 
 export default class extends Controller {
     connect() {
         this._isPwa = window.matchMedia('(display-mode: standalone)').matches
             || window.navigator.standalone === true;
+        // The native apps (docs/features/mobile-apps/native-chrome.md): the same stale reload as an installed PWA, as a
+        // Turbo replace visit (the shell shows it in place), never the web pull-to-refresh - the shells have their own
+        this._isNativeApp = window.isNativeApp === true;
+        // The apps only: any form the player touched on this page (typed, picked a photo, ticked a box) blocks the reload
+        this._formTouched = false;
+        this._onFormTouched = (event) => {
+            if (event.target instanceof Element && event.target.closest('form')) {
+                this._formTouched = true;
+            }
+        };
+        if (this._isNativeApp) {
+            document.addEventListener('input', this._onFormTouched, true);
+            document.addEventListener('change', this._onFormTouched, true);
+        }
 
         this._lastHiddenAt = null;
         this._onVisibilityChange = this._handleVisibilityChange.bind(this);
@@ -26,6 +42,8 @@ export default class extends Controller {
     }
 
     disconnect() {
+        document.removeEventListener('input', this._onFormTouched, true);
+        document.removeEventListener('change', this._onFormTouched, true);
         document.removeEventListener('visibilitychange', this._onVisibilityChange);
         window.removeEventListener('pageshow', this._onPageShow);
 
@@ -43,6 +61,15 @@ export default class extends Controller {
         if (this._isPwa && this._lastHiddenAt !== null && (Date.now() - this._lastHiddenAt) >= STALE_THRESHOLD_MS) {
             if (!this._hasActiveFormInput()) {
                 window.location.reload();
+            }
+        }
+
+        if (this._isNativeApp && this._lastHiddenAt !== null && (Date.now() - this._lastHiddenAt) >= STALE_THRESHOLD_MS) {
+            this._lastHiddenAt = null;
+
+            if (!this._formTouched && !this._hasActiveFormInput() && !this._hasChangedFormState()
+                && document.querySelector(CLOCK_SELECTOR) === null && window.Turbo) {
+                window.Turbo.visit(window.location.href, { action: 'replace' });
             }
         }
     }
@@ -64,6 +91,22 @@ export default class extends Controller {
                     const defaultSelected = [...el.options].find(o => o.defaultSelected);
                     if (defaultSelected && el.value !== defaultSelected.value) return true;
                 }
+            }
+        }
+
+        return false;
+    }
+
+    // The apps: what _hasActiveFormInput() does not see - a picked file (the add form's photos), a ticked box or radio,
+    // a hidden value a script changed (a photo uploaded in the background), a select
+    _hasChangedFormState() {
+        for (const form of document.querySelectorAll('form')) {
+            for (const el of form.elements) {
+                if (el.tagName !== 'INPUT' && el.tagName !== 'SELECT') continue;
+                if (el.type === 'file' && el.files && el.files.length > 0) return true;
+                if ((el.type === 'checkbox' || el.type === 'radio') && el.checked !== el.defaultChecked) return true;
+                if (el.type === 'hidden' && el.value !== el.defaultValue) return true;
+                if (el.tagName === 'SELECT' && [...el.options].some((option) => option.selected !== option.defaultSelected)) return true;
             }
         }
 

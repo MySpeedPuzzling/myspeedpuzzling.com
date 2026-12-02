@@ -26,6 +26,17 @@ return App::config([
                 'limit' => 100000,
                 'interval' => '15 minutes',
             ],
+            // Per account, and the fixture players sign in again in every test and every run
+            'native_browser_ticket' => [
+                'policy' => 'sliding_window',
+                'limit' => 100000,
+                'interval' => '15 minutes',
+            ],
+            'native_visit_error_ip' => [
+                'policy' => 'sliding_window',
+                'limit' => 100000,
+                'interval' => '15 minutes',
+            ],
             'native_auth_complete_ip' => [
                 'policy' => 'sliding_window',
                 'limit' => 100000,

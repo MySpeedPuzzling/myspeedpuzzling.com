@@ -2,10 +2,19 @@
 <resources>
     <!-- Brand red of the site ($primary in assets/styles/_variables.scss) -->
     <color name="msp_primary">#FE696A</color>
+    <!-- The selected tab's pill in the bottom bar: a light tint of the brand red instead of Material You lilac -->
+    <color name="msp_primary_container">#FFE1E1</color>
+    <!-- The site's secondary text grey: the top bar's search field placeholder -->
+    <color name="msp_text_secondary">#7D879C</color>
 
-    <style name="MspTheme" parent="Theme.Material3.DayNight.NoActionBar">
+    <!-- Light only (the site has no dark mode): a phone in dark mode still gets light bars around the light page -->
+    <style name="MspTheme" parent="Theme.Material3.Light.NoActionBar">
         <item name="colorPrimary">@color/msp_primary</item>
         <item name="colorSecondary">@color/msp_primary</item>
+        <item name="colorOnPrimary">@android:color/white</item>
+        <item name="colorSecondaryContainer">@color/msp_primary_container</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
     </style>
 
     <!-- Launch splash: the logo on the splash ground (tools/store-assets/icon/build_splash.py), then MspTheme -->

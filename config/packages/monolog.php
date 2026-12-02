@@ -20,6 +20,7 @@ return App::config([
         // (PhotoUploadReportController) - info lines meant to be counted
         // native_auth: the apps' social sign-in hand-offs (https vs custom scheme, fallbacks, the https callback page
         // loaded = a sign-in that did not reach the app) - info lines meant to be counted
-        'channels' => ['sentry_sdk', 'object_storage', 'internal_api_audit', 'service_worker', 'barcode_scanner', 'photo_upload', 'native_auth'],
+        // native_app: pages that did not load in the apps (NativeVisitErrorController) - info lines meant to be counted
+        'channels' => ['sentry_sdk', 'object_storage', 'internal_api_audit', 'service_worker', 'barcode_scanner', 'photo_upload', 'native_auth', 'native_app'],
     ],
 ]);

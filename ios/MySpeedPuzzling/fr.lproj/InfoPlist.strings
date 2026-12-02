@@ -3,3 +3,8 @@
 "Stopwatch" = "Chronomètre";
 "Scan a puzzle" = "Scanner un puzzle";
 "Search puzzles" = "Chercher des puzzles";
+
+/* The permission prompts (Info.plist keeps the English default) - native-chrome, generated */
+"NSCameraUsageDescription" = "MySpeedPuzzling utilise l'appareil photo pour scanner le code-barres d'une boîte de puzzle et photographier vos puzzles terminés.";
+"NSPhotoLibraryUsageDescription" = "MySpeedPuzzling vous permet de joindre une photo de votre puzzle terminé.";
+"NSMicrophoneUsageDescription" = "Le sélecteur de photos permet aussi d'enregistrer une vidéo ; le micro en enregistre le son.";

@@ -1,0 +1,28 @@
+import Foundation
+import HotwireNative
+
+/// Tells our server that a page failed to load in the app (docs/features/mobile-apps/native-chrome.md, V1-PLAN WP12 -
+/// no crash-reporting SDK in v1): the URL, the kind of failure, the HTTP status, the app version (in the user agent).
+/// Fire and forget; offline it cannot arrive and is not retried.
+enum VisitErrorBeacon {
+    static func send(url: URL, error: HotwireNativeError) {
+        let kind = ErrorKind(error)
+        guard kind != .offline,
+              var components = URLComponents(url: Environment.baseURL, resolvingAgainstBaseURL: false) else { return }
+        components.path = "/native/visit-error"
+        guard let endpoint = components.url else { return }
+
+        var request = URLRequest(url: endpoint, timeoutInterval: 10)
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.setValue(Hotwire.config.userAgent, forHTTPHeaderField: "User-Agent")
+        request.httpBody = try? JSONSerialization.data(withJSONObject: [
+            "url": url.absoluteString,
+            "kind": kind.rawValue,
+            "status": error.statusCode ?? 0,
+        ])
+        request.httpShouldHandleCookies = false
+
+        URLSession.shared.dataTask(with: request).resume()
+    }
+}

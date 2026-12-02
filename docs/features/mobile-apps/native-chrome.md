@@ -1,0 +1,266 @@
+# Native chrome, error screens, no dead taps, tab reset
+
+The "it must not feel like a website in a frame" work of the v1 plan ([V1-PLAN.md](V1-PLAN.md) WP11-WP14, WP17;
+spec [research/E-native-feel.md](research/E-native-feel.md) M1-M12, S8, §8-§9). Branch `mobile-native-chrome`.
+Progress: [STATUS.md](STATUS.md) "Stream: native-chrome".
+
+Rules that hold for everything here (README D3, V1-PLAN §5):
+
+- **Native features only through bridge components the shell advertises.** The server reads the shell's
+  `bridge-components: [...]` from the user agent (`native_bridge_component('name')` in Twig) and renders a feature's
+  markup only for a shell that has it. An older shell (the TestFlight 1.0.0 build advertises only `social-sign-in`)
+  keeps exactly what it had: the slim web header, the web menu, the localStorage sign-in follow-up.
+- **The web stays unchanged**: every change sits behind `is_native_app()` + a component check, server-side; the
+  golden tests guard the web output.
+- One new file per platform per component; the only shared edit is its registration line. The route decision handlers
+  and the fragment destinations are lists that a registration REPLACES (`Hotwire.registerRouteDecisionHandlers`,
+  `registerFragmentDestinations`): another feature adds its entry to the same call in `AppDelegate.swift` /
+  `MspApplication.kt`, never a second call.
+- `/native/` holds the apps' plumbing only - never a content page (the More page is a list of links of the app).
+  The production edge lets the apps' `/native/` requests through (live since 2026-12-02); a ticket URL opened by a
+  browser with no site cookie reaches the page.
+
+**What reaches the installed 1.0.0 build** (the TestFlight build advertises only `social-sign-in`) with the deploy,
+because it is not gated on a component:
+
+| What | Effect on 1.0.0 | Walked on 1.0.0 |
+|---|---|---|
+| `html.native-app` from the server + `_native-app.scss` | tap feedback, no selection on chrome, bottom-sheet modals | no (on the new build only) |
+| the 15-minute reload (`pwa_lifecycle_controller.js`) | a page hidden 15+ min reloads - never with a touched form or a running clock | no |
+| the Mercure reconnect (`mercure_hub_controller.js`) | a closed stream reopens when the page is shown | no |
+| `turbo-cache-control: no-cache` on the live entry layout | no snapshot of that page | no |
+| path properties `open_externally`, `form_result`, `add_form` | ignored by the old shell (it pushes the recap over the form as before) | - |
+
+## Contract (frozen from 1.0 - V1-PLAN §5.3)
+
+Pinned by `tests/Controller/Native/NativeContractTest.php` (each pinned item must still exist; other streams add
+beside them). A breaking change gets a new name, never a changed meaning.
+
+### Bridge components
+
+Every message the web sends carries `metadata.url` (the bridge library adds it).
+
+| Component | Web controller | Event (web → native) | Data | Reply (native → web) |
+|---|---|---|---|---|
+| `auth-state` | `native_auth_state_controller.js` (in `base.html.twig`) | `connect` | `{signedIn: bool}` | none |
+| `button` | `native_nav_buttons_controller.js` (`native/_nav_buttons.html.twig`, every page) | `connect` | `{layout: standard\|search\|large-title, title, searchPlaceholder, buttons: [{id, title, side: left\|center\|right, style: icon\|avatar\|search-field, iosImage: SF Symbol\|null, androidImage: name\|null, imageUrl: the avatar's picture\|null, initials}]}` (an empty list clears the bar) | `connect` → `{id}` of the tapped button |
+| `system-browser` | none (its presence is the signal) | - | - | - |
+| `share` | `native_bridge.js` `sendToNative()` (share_link / share_image controllers) | `share` | `{url?, title?, imageUrl?}` - `imageUrl` a path of this site | none |
+| `haptic` | `assets/haptics.js` `haptic(kind)` | `feedback` | `{kind: success\|warning\|error\|light\|selection}` | none |
+
+### Path-configuration properties
+
+`context` (`default` / `modal`), `presentation` (`replace_root`), `pull_to_refresh_enabled`, Android
+`uri`, `open_externally` (`true`: the shell opens the URL in the system browser - WP13), `form_result` and `add_form`
+(`true`: the add flow, WP13).
+
+### Endpoints
+
+`/native/tab/{home,puzzles,add,community,profile}`, `/native/path-configuration/{ios,android}_v1.json`,
+`/native/{locale}/more`, `POST /native/visit-error`, `POST /native/browser-ticket` (+ `X-MSP-Native: 1`),
+`/native/browser/t/{ticket}`, `/native/browser/open?to=`.
+
+Android icon names the `button` component knows (`NavButtons.icons`): `search`, `notifications`,
+`notifications_unread`, `scan`, `messages`, `messages_unread`, `share`, `more`, `account` - any other name shows the
+title.
+
+## WP14 - Tab reset, freshness, old versions
+
+**After a sign-in or sign-out every other tab starts over** (Jan 2026-12-02). Each tab keeps its own WebView, so
+before this the other tabs kept the old account's pages after a sign-out. Now:
+
+1. `base.html.twig` renders `<div hidden data-controller="native-auth-state" data-native-auth-state-signed-in-value>`
+   for a shell that advertises `auth-state`; on every page it sends `connect {signedIn}`.
+2. The shell keeps the last value in memory for the process (iOS `AuthStateComponent.record`, Android
+   `AuthStateTracker`). The first report after launch is only the baseline. When the value changes, every tab
+   **except the one in front** starts over from its start URL `/native/tab/<name>` - the server redirects it to the
+   right page for the new state (guest gate / welcome, or the real page). iOS: a `replace_root` proposal of the tab's
+   start URL on each started navigator (`SceneController.startOtherTabsOver`; `clearAll()` would re-visit the old
+   signed-in URL); Android: `Navigator.reset()` on each ready navigator host (`MainActivity.startOtherTabsOver`).
+   Tabs never opened (lazy) have nothing to reset.
+3. The tab in front is already right: sign-out lands on `native_signed_out` (`replace_root`), a sign-in closes the
+   modal and refreshes the screen under it. A sign-in flow that goes on inside the modal (set a password after the
+   e-mailed code) is not interrupted - only other tabs are touched.
+4. The reset tabs load and report the same state: no second reset (tested on Android: `AuthStateTrackerTest`).
+
+Old shells keep the earlier mechanism (the `msp-native-auth` meta + localStorage + `native-auth-gate` on guest
+pages), which follows a sign-in only.
+
+**Repeated redirects (Hotwire iOS 1.3.1 #274)**: done in the main branch (`StateChangingGetRoutesTest`: actions are
+POSTs). **Snapshot cache (#276)**: `NativeSnapshotCacheTest` - every layout the apps can visit carries
+`turbo-cache-control: no-cache` (the live entry layout got it for the apps), the others are listed with the reason no
+app WebView visits them.
+
+**Fresh after the background**: `pwa_lifecycle_controller.js` reloads a page hidden for 15+ minutes in the apps too
+(as a Turbo `replace` visit), never when a clock runs (stopwatch, round stopwatch, compete, live entry) and never on a
+page with a form the player touched: any `input` / `change` inside a form counts, and so does a picked file (the add
+form's photos), a ticked box or radio, a changed select or a hidden value a script changed (a photo uploaded in the
+background) - the add form must never lose what was entered. `mercure_hub_controller.js` reopens its EventSource when the app comes back and the stream was closed
+(apps only), so the bell and the chat stay live.
+
+**Old versions**: `NativeAppMinimumVersionSubscriber` - env `NATIVE_APP_MIN_VERSION_IOS` / `_ANDROID` (empty = off,
+the default; `docs/features/feature_flags.md`). An app below the version gets `native/update_required.html.twig` (a
+200 page with the store link) instead of every GET page except the path configuration, legal pages, support and
+sign-out.
+
+**Sentry**: events from app requests carry the tags `app.platform` and `app.version` (`NativeAppSentryTagger`, read
+from the event's own request headers - never kept between requests).
+
+## WP12 - Native basics and crash hardening
+
+- **Error screen** instead of Hotwire's English "Error loading page / Turbo Not Present": a friendly, localized
+  message per kind (no connection, too slow, page not found, not available, server problem, other) with "Try again".
+  iOS `ErrorScreen.swift` (`Hotwire.config.makeCustomErrorView`), Android `ErrorScreen.kt` in our own web fragments
+  `MspWebFragment` / `MspWebBottomSheetFragment` (registered for the two URIs the path configuration serves). Texts in
+  the 6 locales: iOS `Localizable.strings`, Android `strings_native_chrome.xml` (the block between the markers and the
+  files are generated by the stream's script - edit them by hand like any other strings now).
+- **Visit-error beacon** (no crash SDK in v1, V1-PLAN §7 #8): when the error screen shows (not for offline), the shell
+  posts `{url, kind, status}` with its user agent to `POST /native/visit-error` (`NativeVisitErrorController`: apps
+  only, 2 KB cap, 60 per 15 min per IP, the path without the query string). One info line on the `native_app` channel
+  - its own prod handler, counted in Loki, never a Sentry issue (a 500 behind it is one already).
+- **Alerts**: `alert()` / `confirm()` / `data-turbo-confirm` are native alerts with localized buttons - iOS
+  `UIController.swift` (a `WKUIController` subclass set on every tab's navigator), Android overrides Hotwire's
+  `hotwire_dialog_ok/cancel` (and the file chooser titles) in every locale.
+- **Camera**: iOS grants WebKit's own per-site camera prompt for our host (`requestMediaCapturePermissionFor`), so the
+  scanner asks once (the system prompt). **Permission strings** in 6 locales (`InfoPlist.strings`), including
+  `NSMicrophoneUsageDescription`: the site's photo fields have no `accept`, so iOS offers video, which records sound -
+  without the string that crashed the app. The add-result form itself is unchanged.
+- **Light only**: iOS `UIUserInterfaceStyle = Light`, Android `Theme.Material3.Light` with the brand red (and the
+  bottom bar's pill a light tint of it instead of Material You lilac); a dark-mode phone gets light bars. Android no
+  longer recreates the activity on a dark-mode switch (`uiMode` in `configChanges`).
+- **iOS** link previews off (`allowsLinkPreview`), brand tint on bar buttons and the selected tab,
+  `PrivacyInfo.xcprivacy` (no tracking, no required-reason API - Hotwire 1.3.1 uses none either).
+- **App-only CSS** (`assets/styles/_native-app.scss`, under `html.native-app`, which the server now renders for app
+  user agents): no tap flash, `:active` feedback, no selection / callout on buttons, tabs and menus (never on
+  content), Bootstrap modals as bottom sheets on a phone.
+
+## WP11 - Native bar buttons and the More page
+
+- **No web header** for a shell that advertises `button` (`base.html.twig`: `native_chrome`); `--header-height` is 0
+  there. A shell without it (TestFlight 1.0.0) keeps the slim web header and its menu (`native/_menu_items.html.twig`).
+- **Bar buttons** per tab root (Jan's decision, V1-PLAN §7 #11; `templates/native/_nav_buttons.html.twig`): Home (hub,
+  guest welcome, signed-out page) = search (opens the site's search bar) + notifications (signed in; `bell.badge` /
+  `notifications_unread` when unread); Puzzles = scan (Multiscan); Community = messages (signed in; filled when unread);
+  Profile (own profile) = share profile; the guest Profile gate = More. Every tab root also has the player's avatar
+  (see "Top bar"). The server decides the buttons and their
+  icons, so they change without a release. Each button clicks the page's own element (`native_nav_buttons_controller.js`).
+  iOS `NavButtonComponent.swift` (bar button items, Back kept, the modal's Done kept), Android `NavButtonComponent.kt`
+  (toolbar actions, all on the right, bundled icons).
+- **More page** `/native/{locale}/more` (`NativeMoreController`, `native/more.html.twig`): your account (statistics,
+  insights, calendar, favourites, achievements, XP, pairs and teams, collections, my data, import, export, membership
+  status for a member, edit profile, **delete account** - two taps from the Profile tab, Apple 5.1.1(v)), moderation
+  queues (moderators; admin tools stay on the website), explore (events, marketplace, ladder, stopwatch, scan,
+  compare, picker, partner finder, latest times, artists, badges, brands, improvements, guides, FAQ, …), help and
+  about (feedback, support, privacy policy, terms, data deletion, Instagram, GitHub), language, sign out, app version.
+  `NativeMorePageTest` fails when a link of the web header, footer or the old app menu is neither on it nor listed
+  with a reason. No purchase path (D5).
+
+## Top bar (Jan 2026-12-02)
+
+The bar uses its whole width. Three layouts, one env switch `NATIVE_TOP_BAR_VARIANT` (Twig global
+`native_top_bar_variant`, default `1`) - the shells draw whichever the page sends, so switching needs no release:
+
+1. `standard` (default, Jan's pick): the player's avatar on the far left (a guest: a person icon that opens sign-in),
+   the title in the middle, the tab's actions on the right.
+2. `search`: the avatar left, a search field filling the middle (opens the site's search), the other actions right.
+3. `large-title`: a large title left, every action on the right with the avatar last.
+
+The avatar opens the More page. Its picture comes from the page (`imageUrl`, only from the site's own or image host),
+cached per URL for the process, with the initial on the brand colour until then or without a picture. Only tab roots
+get the avatar; a pushed page keeps Back on the left. iOS: `NavButtonComponent.swift` (`AvatarButton`,
+`SearchFieldButton`, large titles per page); Android: `NavButtonComponent.kt` (the avatar as the navigation icon or the
+last action, the search field in the toolbar, the title centred for `standard`).
+
+## WP13 - No dead taps
+
+- **System browser** for what a WebView cannot show: `NativePathConfiguration::EXTERNAL_ROUTES` (displays, embeds,
+  print sheets, the analytics studio, asset recovery), `DOWNLOAD_ROUTES` (exports, CSVs, result and XP card images),
+  `DOWNLOAD_QUERIES` (`online_accuracy?format=csv`) get `open_externally: true`; the shells' route decision handler
+  (iOS `SystemBrowser.swift`, Android `SystemBrowser.kt`, registered first, then Hotwire's three) opens them in Safari /
+  the default browser (Android with the browser selector, so a later App Link never sends it back into the app).
+  `NativeNoDeadTapsTest` fails when a controller answers a file or renders a Turbo-less layout and is not listed.
+- **One-time ticket** for a signed-in player (V1-PLAN §7 #7): the shell first posts the URL with the WebView's cookies
+  to `POST /native/browser-ticket` (`NativeBrowserTicketController`; app user agent + `X-MSP-Native: 1`; keeps the
+  player's language; 60 per 15 min per account); a player gets `/native/browser/t/<ticket>` (`NativeBrowserTicketStore`:
+  cache, sha256 key, single use, 60 seconds, bound to that URL), a guest - and anyone for a public page
+  (`NativeBrowserTargets::SESSIONLESS_ROUTES`: displays, embeds, asset recovery, the result and XP images) - the URL
+  itself, so its address stays usable. The browser redeems it on the stateless firewall `native_browser`
+  (`NativeBrowserTicketOpenController`, a real GET only - a HEAD would burn it): it acts as the ticket's player for one
+  sub-request; the browser is never signed in. A used ticket answers 410 with a short page in the browser's language.
+  Pages that need more requests after loading (the analytics studio) ask for a sign-in in the browser. A listed route
+  protects itself (`#[IsGranted]`, voters - the sub-request skips `access_control`) and must not stream its body.
+- **`system-browser` component**: no messages - its presence tells the site that the shell has the handler. The live
+  entry page then offers "Open in the browser for offline use" (E S8): `/native/browser/open?to=<page>`
+  (`NativeBrowserOpenController`, a `ReturnUrl`-validated redirect, opened outside the app) - the referee signs in in the browser once and gets the
+  service worker's offline copy there.
+- **Share**: `share` component - a link (share profile, the profile button) or the result image (downloaded from a path
+  of this site only) in the native share sheet; Android's WebView has no `navigator.share`, so the result-image button
+  was hidden there. `share_link_controller.js` / `share_image_controller.js` use it when the shell has it, else the web.
+- **The add flow** (Jan 2026-12-02: re-tapping the Add tab ALWAYS gives a fresh form, its root; the recap never
+  becomes the tab's root nor stacks). Path properties `form_result` (`added_time_recap`, `added_tracking_recap`) and
+  `add_form` (`puzzle_add`), handled by `AddFlow.swift` / `AddFlow.kt` (route decision handler after the system
+  browser's):
+  - a result page replaces a pushed form (Back from it → the puzzle page, never the emptied form); over the tab's
+    root form (the Add tab) it is pushed, so the root stays a form;
+  - the form opened inside the Add tab (the recap's "Add new time") goes back to the tab's root form, loaded fresh (a
+    form for one puzzle goes on top of it) - no form → result → form stack; elsewhere a form opened from a result page
+    replaces the result;
+  - re-tapping the Add tab goes back to its root form and loads it fresh, also when it already shows it (iOS
+    `MspTabBarController`: `clearAll`; Android the reselect listener in `MainActivity`); other tabs pop to their root
+    as before. Never a replace of the visible tab's root and never `Navigator.reset()` there: in Hotwire Android 1.4.1
+    both leave the visible tab blank (seen on the emulator).
+  The add form and its handlers are unchanged. Shells without the properties (1.0.0) push the recap over the form, as
+  before.
+
+## WP17 - Haptics
+
+`haptic` component (iOS `HapticComponent.swift`: notification / impact / selection generators; Android
+`HapticComponent.kt`: the view's haptic feedback, CONFIRM / REJECT from Android 11, no VIBRATE permission). Web:
+`assets/haptics.js` `haptic(kind)` - only for a shell with the component, the web is untouched. Used on the recap
+after a saved time (`native_haptic_controller.js`, rendered for such a shell only - the add form is unchanged), the
+scanner's read / duplicate / unknown / invalid (instead of `navigator.vibrate`, which iOS lacks), and the stopwatch's
+start, pause and resume.
+
+## Verified
+
+**iOS simulator** (iPhone 17, iOS 26.1, Debug build against a local server on fixtures data, 2026-12-02; screenshots
+outside the repo):
+
+- dark-mode simulator → light bars; Home (guest) with the native search button, no web header; search opens the
+  site's search bar; Puzzles with the scan button; Profile gate with More; the More page (guest)
+- sign-in from the Profile gate → Profile with share + More; **Home, a guest page before, started over signed in**
+  (hub with the bell) - the tab reset; sign-out from More → the signed-out page, **Home started over as a guest**
+- server unreachable, `cs` → "Bez připojení" + "Zkusit znovu"; server back, Try again → the page loads
+- share profile → a share sheet (whether through the `share` component or WKWebView's own `navigator.share` was
+  not told apart); More → Export data → CSV → **Safari opens with the download of the signed-in player's export**
+  (one-time ticket)
+- a real save from the form pushed off a puzzle page → the recap **replaces the form**, Back → the puzzle page (with
+  the new time)
+- Send feedback (signed in) → the bottom-sheet modal; the textarea focused stays above the keyboard
+- after the review: something typed into the Add tab's root form, then a re-tap of Add → the form loads fresh; the top
+  bar variants 1, 2 and 3 on Home, Puzzles and Profile. **Not walked on iOS** after the review's add-flow change: a save
+  from the Add tab's root form, its "Add new time", a re-tap of Add while the recap shows (Android only; the same rules
+  in `AddFlow.swift`)
+
+**Android emulator** (Pixel, API 36, Debug build against the same server, 2026-12-02):
+
+- dark-mode emulator → light bars with dark status-bar icons (after a fix: `enableEdgeToEdge` with light system bar
+  styles), the brand pill on the selected tab; Home search, Puzzles scan, Profile More, the More page, no web header
+- sign-in in the bottom sheet → Profile with share + More; **Home started over signed in** (search + bell); sign-out from
+  More → **Home started over as a guest**
+- share profile → the system share sheet ("Sharing link")
+- Export data → Download CSV → **Chrome opens the one-time ticket URL and downloads**
+- the server unreachable at a cold start → "No connection" + "Try again"; back online, Try again loads the page
+- the add flow (after the review, Jan's call): a save from a form pushed off a puzzle page → the recap replaces the
+  form, Back → the puzzle page; a save from the Add tab's root form → the recap is pushed (the root stays the form);
+  its "Add new time" → the root form again, Brand, Puzzle and Time empty, no Back; a second save → recap, then a
+  re-tap of Add → the root form, empty, and Back leaves the app (no recap underneath); something typed into the root
+  form, then a re-tap of Add → the form loads fresh, the typed text gone (all on the build rebased on the links stream)
+- the top bar: variants 1, 2 and 3 on Home and Puzzles
+
+Not verified on a device yet: a real iPhone / Android phone; the `confirm()` texts in `ja`; one camera prompt for the
+scanner and the video option of a photo field (iOS); the live entry page's open-in-browser button (PHP-tested);
+haptics (simulators have none); the 15-minute reload and the Mercure reconnect; the visit-error beacon from a 500;
+the "please update" page in an app; the result-image share; a link or quick action into the tab already in front
+(Android fires the reselect listener - the Add tab starts over, then the link is routed, as Hotwire's own clear did
+before; iOS selects the tab without the delegate, no reset).

@@ -5,6 +5,18 @@ export default class extends Controller {
     static values = { mercureUrl: String, topics: Array };
 
     connect() {
+        // The native apps (docs/features/mobile-apps/native-chrome.md): iOS suspends a WebView in the background and
+        // its EventSource can come back closed - reopen it when the page is shown again (bell and chat stay live)
+        if (window.isNativeApp === true && !this._onVisible) {
+            this._onVisible = () => {
+                if (document.visibilityState === 'visible' && this._eventSource && this._eventSource.readyState === EventSource.CLOSED) {
+                    this.disconnect();
+                    this.connect();
+                }
+            };
+            document.addEventListener('visibilitychange', this._onVisible);
+        }
+
         if (!this.mercureUrlValue || !this.topicsValue.length) return;
 
         const url = new URL(this.mercureUrlValue);
@@ -44,6 +56,10 @@ export default class extends Controller {
     }
 
     disconnect() {
+        if (this._onVisible && !this.element.isConnected) {
+            document.removeEventListener('visibilitychange', this._onVisible);
+            this._onVisible = null;
+        }
         if (this._streamSource) {
             disconnectStreamSource(this._streamSource);
             this._streamSource = null;

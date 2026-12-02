@@ -1,0 +1,152 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Tests\Controller\Native;
+
+use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\TestingLogin;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Crawler;
+use Symfony\Component\Routing\Exception\ExceptionInterface as RoutingException;
+use Symfony\Component\Routing\RouterInterface;
+
+/**
+ * The apps' More page (docs/features/mobile-apps/native-chrome.md, V1-PLAN WP11): it replaces the web header's menus,
+ * the moderators' top bar and the footer in a shell with native bar buttons, so every link of those is on it - or
+ * listed here with the reason it is not.
+ */
+final class NativeMorePageTest extends WebTestCase
+{
+    private const string ROOT = __DIR__ . '/../../..';
+
+    /** Route => why the More page does not link it */
+    private const array NOT_ON_THE_MORE_PAGE = [
+        'homepage' => 'the Home tab',
+        'hub' => 'the Home tab',
+        'puzzles' => 'the Puzzles tab',
+        'puzzle_add' => 'the Add tab',
+        'players' => 'the Community tab',
+        'my_profile' => 'the Profile tab',
+        'register' => 'the sign-in buttons of the More page and the gates (with the apps\' return)',
+        'notifications' => 'the bell button of the Home tab',
+        'notifications_dropdown' => 'a frame of the web bell, not a page',
+        'unlisted_puzzles' => 'shown only to a player who has unlisted puzzles (the same condition as the web menu) - the test admin has none',
+        'membership' => 'members only, linked for a member (the status page, D5) - the test signs in a non-member',
+        'affiliate_dashboard' => 'referral program - a web purchase path (D5)',
+        'admin_vouchers' => 'admins use the website for the admin tools',
+        'admin_referrals' => 'admins use the website for the admin tools',
+        'admin_email_audit_list' => 'admins use the website for the admin tools',
+        'admin_oauth2_client_requests' => 'admins use the website for the admin tools',
+        'admin_moderators' => 'admins use the website for the admin tools',
+        'admin_free_trial' => 'admins use the website for the admin tools',
+        'admin_api_usage' => 'admins use the website for the admin tools',
+        'admin_event_claim_blocks' => 'admins use the website for the admin tools',
+        'puzzle_tracker_app' => 'the landing page that advertises the app',
+        'newsletter_turn_on' => 'a form of the footer; the newsletter is in Edit profile',
+        // The footer's "popular searches" for search engines; the catalogue is the Puzzles tab
+        'brand_pieces_puzzles' => 'a search-engine link of the footer',
+        'brand_puzzles' => 'a search-engine link of the footer',
+        'pieces_puzzles' => 'a search-engine link of the footer',
+        'pieces_hardest_puzzles' => 'a search-engine link of the footer',
+        'guide_puzzle_time_by_pieces' => 'a search-engine link of the footer (in Guides)',
+        'guide_average_puzzle_time' => 'a search-engine link of the footer (in Guides)',
+        'event_detail' => 'a search-engine link of the footer (World Championship editions, in its hub)',
+    ];
+
+    public function testEveryMenuAndFooterLinkIsOnTheMorePage(): void
+    {
+        $browser = self::createClient();
+        $guest = $this->linkedRoutes($browser->request('GET', '/native/en/more', server: ['HTTP_USER_AGENT' => NativeChromeTest::ios('button')])->filter('[data-testid="native-more"]'));
+
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+        $signedIn = $this->linkedRoutes($browser->request('GET', '/native/en/more', server: ['HTTP_USER_AGENT' => NativeChromeTest::ios('button')])->filter('[data-testid="native-more"]'));
+
+        $onThePage = array_unique([...$signedIn, ...$guest]);
+        $missing = [];
+
+        foreach ($this->routesOfTheWebChrome() as $route) {
+            if (!in_array($route, $onThePage, true) && !array_key_exists($route, self::NOT_ON_THE_MORE_PAGE)) {
+                $missing[] = $route;
+            }
+        }
+
+        self::assertSame([], $missing, 'Links of the web header / footer / app menu missing on the More page (add them or give a reason in NOT_ON_THE_MORE_PAGE)');
+    }
+
+    public function testDeletionPrivacyAndTermsAreOneTapAway(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        $crawler = $browser->request('GET', '/native/cs/more', server: ['HTTP_USER_AGENT' => NativeChromeTest::android('button')]);
+
+        self::assertResponseIsSuccessful();
+        self::assertSame('noindex', $browser->getResponse()->headers->get('X-Robots-Tag'));
+        self::assertStringEndsWith('#danger-zone', (string) $crawler->filter('[data-testid="native-more-delete-account"]')->attr('href'));
+        self::assertCount(1, $crawler->filter('[data-testid="native-more-sign-out"]'));
+        $about = $this->linkedRoutes($crawler->filter('[data-testid="native-more-about"]'));
+        self::assertContains('privacy_policy', $about);
+        self::assertContains('terms_of_service', $about);
+        self::assertContains('contact', $about);
+        self::assertStringContainsString('1.1.0', $crawler->filter('[data-testid="native-more-version"]')->text());
+        // No moderation for a player
+        self::assertCount(0, $crawler->filter('[data-testid="native-more-moderation"]'));
+        // Nothing to buy (D5)
+        self::assertStringNotContainsString('checkout', (string) $browser->getResponse()->getContent());
+    }
+
+    public function testAModeratorFindsTheQueues(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+        $crawler = $browser->request('GET', '/native/en/more', server: ['HTTP_USER_AGENT' => NativeChromeTest::ios('button')]);
+
+        self::assertGreaterThan(5, $crawler->filter('[data-testid="native-more-moderation"] a')->count());
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function linkedRoutes(Crawler $crawler): array
+    {
+        self::assertResponseIsSuccessful();
+        $router = self::getContainer()->get(RouterInterface::class);
+        $routes = [];
+
+        foreach ($crawler->filter('a[href^="/"]') as $link) {
+            assert($link instanceof \DOMElement);
+            $path = (string) parse_url($link->getAttribute('href'), PHP_URL_PATH);
+
+            try {
+                $match = $router->match(rawurldecode($path));
+            } catch (RoutingException) {
+                continue;
+            }
+
+            $name = $match['_canonical_route'] ?? $match['_route'];
+            $routes[] = is_string($name) ? $name : '';
+        }
+
+        return $routes;
+    }
+
+    /**
+     * The routes linked by the web header (menus, top bar), the footer and the apps' old menu.
+     *
+     * @return list<string>
+     */
+    private function routesOfTheWebChrome(): array
+    {
+        $base = (string) file_get_contents(self::ROOT . '/templates/base.html.twig');
+        $header = (string) preg_replace('~^.*?(<header class="sticky-top.*?</header>).*$~s', '$1', $base);
+
+        $sources = $header
+            . file_get_contents(self::ROOT . '/templates/_footer.html.twig')
+            . file_get_contents(self::ROOT . '/templates/native/_menu_items.html.twig');
+
+        preg_match_all("/path\\('([a-z0-9_]+)'/", $sources, $paths);
+        preg_match_all("/route: '([a-z0-9_]+)'/", (string) file_get_contents(self::ROOT . '/templates/_legal_links.html.twig'), $legal);
+
+        return array_values(array_unique([...$paths[1], ...$legal[1]]));
+    }
+}

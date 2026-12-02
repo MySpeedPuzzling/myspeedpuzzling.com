@@ -93,6 +93,18 @@ return App::config([
                 'limit' => 30,
                 'interval' => '15 minutes',
             ],
+            // One-time browser tickets of the apps (NativeBrowserTicketController), per account - each is a cache entry
+            'native_browser_ticket' => [
+                'policy' => 'sliding_window',
+                'limit' => 60,
+                'interval' => '15 minutes',
+            ],
+            // The apps' visit-error beacon (NativeVisitErrorController): one post per error screen shown
+            'native_visit_error_ip' => [
+                'policy' => 'sliding_window',
+                'limit' => 60,
+                'interval' => '15 minutes',
+            ],
             // "Resend the verification email" - authenticated, so the account is the key
             'email_verification_resend' => [
                 'policy' => 'sliding_window',

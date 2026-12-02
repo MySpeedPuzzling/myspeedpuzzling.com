@@ -1,4 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
+import { haptic } from '../haptics.js';
 
 // Milestone labels are player names: whatever a player typed is escaped before it goes into innerHTML
 const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({
@@ -90,6 +91,9 @@ export default class extends Controller {
     // --- Actions ---
 
     async start() {
+        // The apps' haptic tap (native-chrome.md WP17) - nothing on the web
+        haptic('light');
+
         if (!navigator.onLine || this._starting) return;
         this._starting = true;
 
@@ -125,6 +129,9 @@ export default class extends Controller {
     }
 
     async pause() {
+        // The apps' haptic tap (native-chrome.md WP17) - nothing on the web
+        haptic('light');
+
         if (!this.stopwatchIdValue) return;
 
         const elapsedMs = this._getElapsedMs();
@@ -147,6 +154,9 @@ export default class extends Controller {
     }
 
     async resume() {
+        // The apps' haptic tap (native-chrome.md WP17) - nothing on the web
+        haptic('light');
+
         if (!this.stopwatchIdValue) return;
 
         const tappedAt = Date.now();

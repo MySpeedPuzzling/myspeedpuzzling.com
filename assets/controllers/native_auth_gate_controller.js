@@ -1,4 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
+import { hasNativeBridgeComponent } from '../native_bridge.js';
 
 /* stimulusFetch: 'lazy' */
 /**
@@ -12,6 +13,11 @@ import { Controller } from '@hotwired/stimulus';
  */
 export default class extends Controller {
     connect() {
+        // A shell with `auth-state` starts this tab over by itself (native_auth_state_controller.js)
+        if (hasNativeBridgeComponent('auth-state')) {
+            return;
+        }
+
         this.check = this.check.bind(this);
         this.signedInElsewhere = this.signedInElsewhere.bind(this);
         document.addEventListener('visibilitychange', this.check);
@@ -19,6 +25,10 @@ export default class extends Controller {
     }
 
     disconnect() {
+        if (!this.check) {
+            return;
+        }
+
         document.removeEventListener('visibilitychange', this.check);
         window.removeEventListener('storage', this.signedInElsewhere);
     }

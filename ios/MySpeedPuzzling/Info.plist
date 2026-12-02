@@ -46,9 +46,13 @@
 		<true/>
 	</dict>
 #endif
-	<!-- The web barcode scanner (getUserMedia) runs inside the WebView -->
+	<!-- The web barcode scanner (getUserMedia) runs inside the WebView; the photo fields of the site have no accept
+	     attribute, so the system picker offers to take a photo or record a video - a video records sound, and without
+	     the microphone string that crashed the app. Translations: <locale>.lproj/InfoPlist.strings -->
 	<key>NSCameraUsageDescription</key>
-	<string>MySpeedPuzzling uses the camera to scan the barcode on a puzzle box.</string>
+	<string>MySpeedPuzzling uses the camera to scan the barcode on a puzzle box and to take photos of your finished puzzles.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>The photo picker also offers to record a video; the microphone records its sound.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>MySpeedPuzzling lets you attach a photo of your finished puzzle.</string>
 	<key>UIApplicationSceneManifest</key>
@@ -115,6 +119,9 @@
 			<string>magnifyingglass</string>
 		</dict>
 	</array>
+	<!-- The site is light only: light native bars on a dark-mode phone too (no dark bars around a light page) -->
+	<key>UIUserInterfaceStyle</key>
+	<string>Light</string>
 	<!-- All four: App Store validation (2026 SDK) refuses a portrait-only list; the web content reflows on rotation -->
 	<key>UISupportedInterfaceOrientations</key>
 	<array>

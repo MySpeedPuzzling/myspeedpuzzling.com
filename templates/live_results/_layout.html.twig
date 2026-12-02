@@ -38,7 +38,9 @@
         {{ encore_entry_script_tags('live_entry') }}
         {% if is_native_app() and not (live_entry_shell ?? false) %}
             {# The native apps (Hotwire Native) finish a visit only on a page that runs Turbo - assets/live_entry_native.js.
-               Never in the offline copy: the apps run no service worker, and that copy is the same for everybody. #}
+               Never in the offline copy: the apps run no service worker, and that copy is the same for everybody.
+               No snapshot of it either: Back must never show an older copy of the referee's page (V1-PLAN WP14, #276) #}
+            <meta name="turbo-cache-control" content="no-cache">
             {{ encore_entry_script_tags('live_entry_native') }}
         {% endif %}
         {% if live_entry_shell ?? false %}

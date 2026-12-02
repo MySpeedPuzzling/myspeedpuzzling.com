@@ -3,3 +3,8 @@
 "Stopwatch" = "ストップウォッチ";
 "Scan a puzzle" = "パズルをスキャン";
 "Search puzzles" = "パズルを検索";
+
+/* The permission prompts (Info.plist keeps the English default) - native-chrome, generated */
+"NSCameraUsageDescription" = "MySpeedPuzzlingは、パズルの箱のバーコードを読み取ったり、完成したパズルを撮影したりするためにカメラを使用します。";
+"NSPhotoLibraryUsageDescription" = "MySpeedPuzzlingでは、完成したパズルの写真を添付できます。";
+"NSMicrophoneUsageDescription" = "写真の選択画面では動画も撮影できます。マイクはその音声を録音します。";

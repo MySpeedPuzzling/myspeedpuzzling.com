@@ -22,6 +22,10 @@ paths:
   - "tests/NativeAppPurchaseCanaryTest.php"
   - "tests/Controller/Native/**"
   - "docs/features/mobile-apps/**"
+  - "assets/controllers/native_*"
+  - "assets/styles/_native-app.scss"
+  - "src/EventSubscriber/NativeAppMinimumVersionSubscriber.php"
+  - "src/Services/Sentry/NativeAppSentryTagger.php"
 ---
 
 # Native apps (iOS + Android, Hotwire Native)
@@ -77,7 +81,20 @@ progress: `STATUS.md` there.
   too) or, in the apps, when this WebView did not ask for it (`SignInLinkCheckController`). Log channel `native_auth`
   counts hand-offs. Quick actions `/native/shortcut/{add,stopwatch,scan,search}` (`NativeShortcutController`); the tab for
   a link or quick action = path configuration property `tab` - regenerate the bundled path configurations after a change.
-- **The apps render a slimmed web header** until native chrome exists (phase 5; README "Web chrome in the apps"): no
+- **Native chrome** (`docs/features/mobile-apps/native-chrome.md` - WP11-WP14; contract pinned by
+  `NativeContractTest`, never rename a pinned name): components `auth-state` (a sign-in/out starts every OTHER tab
+  over from its start URL), `button` (native bar buttons per tab root from `native/_nav_buttons.html.twig`; a shell with
+  it gets **no web header**, `/native/{locale}/more` holds every menu/footer link - `NativeMorePageTest`),
+  `system-browser` + path property `open_externally` (files, print sheets, Turbo-less pages open in the system browser;
+  a signed-in one via `POST /native/browser-ticket` → `/native/browser/t/{ticket}`, single use, 60 s, stateless
+  firewall `native_browser` - a new download or Turbo-less layout must go into `NativePathConfiguration::EXTERNAL_ROUTES`
+  / `DOWNLOAD_ROUTES`, `NativeNoDeadTapsTest`), `share` (`native_bridge.js` `sendToNative()`). The apps' bridge
+  elements sit at the END of `base.html.twig` with `{%~` (the web output and the live components' line-based ids stay
+  byte-identical - golden tests). Native error screen + `POST /native/visit-error` beacon (`native_app` log channel),
+  localized alerts, light only. `NATIVE_APP_MIN_VERSION_IOS/_ANDROID` = the "please update" page (off). Sentry tags
+  `app.platform` / `app.version`. Every layout the apps visit has `turbo-cache-control: no-cache`
+  (`NativeSnapshotCacheTest`).
+- **The apps render a slimmed web header** (only shells without the `button` component, e.g. TestFlight 1.0.0) until native chrome exists (phase 5; README "Web chrome in the apps"): no
   topbar (feedback, language and a member's Membership link live at the end of the site menu, `native/_menu_items`;
   moderators keep the topbar), no logo / sign-in / register / add icons / guest bell / My profile / Hub-Puzzles-Players
   items (the tab bar has them); no header at all on modal pages (`NativePathConfiguration::ALL_MODAL_ROUTES`); no

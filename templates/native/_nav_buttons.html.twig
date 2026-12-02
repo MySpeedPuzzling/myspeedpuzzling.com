@@ -1,0 +1,81 @@
+{#
+    The native top bar of a page (bridge component `button`, native_nav_buttons_controller.js,
+    docs/features/mobile-apps/native-chrome.md "Top bar"). Rendered on every page for a shell that advertises the
+    component - a page without buttons sends an empty list, so a screen never keeps an older page's buttons. Each button
+    is a hidden link (or a wrapper of the page's own control) that the controller clicks when the native button is
+    tapped; the server picks the icons (unread counts included) and the layout.
+
+    Tab roots (Jan's decision V1-PLAN §7 #11): Home (hub, guest welcome) = search + notifications; Puzzles = scan;
+    Community (players) = messages; Profile (own profile) = share; and on every tab root the player's avatar (a guest:
+    a person icon that opens sign-in) - it opens the More page. The guest Profile gate keeps a More button.
+    Layout (`native_top_bar_variant`, Twig global from NATIVE_TOP_BAR_VARIANT):
+      1 = `standard`: avatar left, title, actions right (default);
+      2 = `search`: avatar left, a search field filling the middle (opens the site's search), the other actions right;
+      3 = `large-title`: a large title left, every action right with the avatar last.
+    Uses currentRoute / routeParams from base.html.twig.
+#}
+{% set nav_route = app.request.attributes.get('_canonical_route') ?? currentRoute %}
+{% set nav_profile = logged_user.profile %}
+{% set nav_variant = native_top_bar_variant|default('1') %}
+{% set nav_layout = {'2': 'search', '3': 'large-title'}[nav_variant] ?? 'standard' %}
+{% set nav_own_profile = nav_route == 'player_profile' and nav_profile is not null and routeParams.playerId|default(null) == nav_profile.playerId %}
+{% set nav_profile_gate = nav_route == 'native_sign_in_gate' and routeParams.tab|default(null) == 'profile' %}
+{% set nav_tab_root = nav_route in ['hub', 'native_welcome', 'native_signed_out', 'puzzles', 'players'] or nav_own_profile or nav_profile_gate %}
+{% set nav_avatar_side = nav_layout == 'large-title' ? 'right' : 'left' %}
+
+{% macro avatar(profile, side) %}
+    {% if profile is not null %}
+        <a href="{{ path('native_more') }}" data-native-nav-buttons-target="button" data-id="account" data-side="{{ side }}" data-style="avatar"
+           data-title="{{ 'native_chrome.more.title'|trans }}"
+           data-image-url="{{ profile.avatar ? absolute_url(profile.avatar|thumbnail('puzzle_small')) }}"
+           data-initials="{{ (profile.playerName ?? profile.code)|default('?')|first|upper }}"
+           data-ios-image="person.crop.circle" data-android-image="account"></a>
+    {% else %}
+        <a href="{{ path('login', {'return': constant('SpeedPuzzling\\Web\\Controller\\Native\\NativeHistoricalLocationController::AFTER_SIGN_IN')}) }}"
+           data-native-nav-buttons-target="button" data-id="account" data-side="{{ side }}" data-style="avatar"
+           data-title="{{ 'native_app.welcome.sign_in'|trans }}" data-ios-image="person.crop.circle" data-android-image="account"></a>
+    {% endif %}
+{% endmacro %}
+
+<div hidden data-controller="native-nav-buttons" data-native-nav-buttons-layout-value="{{ nav_tab_root ? nav_layout : 'standard' }}"
+     data-native-nav-buttons-search-placeholder-value="{{ 'forms.global_search_placeholder'|trans }}" data-testid="native-nav-buttons">
+    {% if nav_tab_root and nav_layout != 'large-title' %}{{ _self.avatar(nav_profile, nav_avatar_side) }}{% endif %}
+
+    {% if nav_tab_root and nav_layout == 'search' %}
+        {# The search field in the middle of the bar #}
+        <a href="#" data-native-nav-buttons-target="button" data-id="search" data-side="center" data-style="search-field" data-title="{{ 'menu.search'|trans }}"
+           data-action="click->global-search#toggleSearchBar"></a>
+    {% endif %}
+
+    {% if nav_route in ['hub', 'native_welcome', 'native_signed_out'] %}
+        {% if nav_layout != 'search' %}
+            <a href="#" data-native-nav-buttons-target="button" data-id="search" data-side="right" data-title="{{ 'menu.search'|trans }}"
+               data-ios-image="magnifyingglass" data-android-image="search" data-action="click->global-search#toggleSearchBar"></a>
+        {% endif %}
+        {% if nav_profile is not null %}
+            {% set nav_unread = get_notifications.countUnreadForPlayer(nav_profile.playerId) %}
+            <a href="{{ path('notifications') }}" data-native-nav-buttons-target="button" data-id="notifications" data-side="right" data-title="{{ 'notifications.title'|trans }}"
+               data-ios-image="{{ nav_unread > 0 ? 'bell.badge' : 'bell' }}" data-android-image="{{ nav_unread > 0 ? 'notifications_unread' : 'notifications' }}"></a>
+        {% endif %}
+    {% elseif nav_route == 'puzzles' %}
+        <a href="{{ path('multiscan') }}" data-native-nav-buttons-target="button" data-id="scan" data-side="right" data-title="{{ 'multiscan.title'|trans }}"
+           data-ios-image="barcode.viewfinder" data-android-image="scan"></a>
+    {% elseif nav_route == 'players' %}
+        {% if nav_profile is not null %}
+            {% set nav_unread_messages = get_conversations.countUnreadForPlayer(nav_profile.playerId) %}
+            <a href="{{ path('conversations_list') }}" data-native-nav-buttons-target="button" data-id="messages" data-side="right" data-title="{{ 'native_chrome.buttons.messages'|trans }}"
+               data-ios-image="{{ nav_unread_messages > 0 ? 'bubble.left.and.bubble.right.fill' : 'bubble.left.and.bubble.right' }}" data-android-image="{{ nav_unread_messages > 0 ? 'messages_unread' : 'messages' }}"></a>
+        {% endif %}
+    {% elseif nav_own_profile %}
+        <span data-native-nav-buttons-target="button" data-id="share" data-side="right" data-title="{{ 'native_chrome.buttons.share'|trans }}"
+              data-ios-image="square.and.arrow.up" data-android-image="share">
+            {{- include('player/_share_profile_button.html.twig', {player: nav_profile, class: 'd-none', label: 'native_chrome.buttons.share'|trans}) -}}
+        </span>
+    {% elseif nav_profile_gate %}
+        {# A guest's way to the legal pages, support and language (the avatar opens sign-in) #}
+        <a href="{{ path('native_more') }}" data-native-nav-buttons-target="button" data-id="more" data-side="right" data-title="{{ 'native_chrome.more.title'|trans }}"
+           data-ios-image="ellipsis.circle" data-android-image="more"></a>
+    {% endif %}
+
+    {% if nav_tab_root and nav_layout == 'large-title' %}{{ _self.avatar(nav_profile, 'right') }}{% endif %}
+</div>

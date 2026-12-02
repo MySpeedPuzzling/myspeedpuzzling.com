@@ -36,6 +36,10 @@ final readonly class SocialUserProfile
         // Apple "Hide My Email": the address is an @privaterelay.appleid.com
         // forwarder (`is_private_email` claim). Always false for other providers.
         public bool $isPrivateRelay = false,
+        // Apple only: the refresh token of this authorization, stored on the identity so that deleting the account
+        // can revoke it at Apple (WP15, OauthIdentity::$appleRefreshToken)
+        #[\SensitiveParameter]
+        public null|string $appleRefreshToken = null,
     ) {
     }
 

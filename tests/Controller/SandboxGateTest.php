@@ -122,6 +122,18 @@ final class SandboxGateTest extends WebTestCase
         }
 
         self::assertFalse(SandboxGate::isOpenPath('/.well-known/other.json'));
+
+        // The stores' billing notifications: Apple and Google POST without any cookie - their own answer (a body that is
+        // not theirs: 400 / 401), never the welcome page
+        $client->request('POST', '/webhooks/app-store', server: ['CONTENT_TYPE' => 'application/json'], content: '{}');
+        self::assertResponseStatusCodeSame(400);
+        self::assertSelectorNotExists('[data-testid="sandbox-gate"]');
+
+        $client->request('POST', '/webhooks/google-play', server: ['CONTENT_TYPE' => 'application/json'], content: '{}');
+        self::assertResponseStatusCodeSame(401);
+        self::assertSelectorNotExists('[data-testid="sandbox-gate"]');
+
+        self::assertFalse(SandboxGate::isOpenPath('/webhooks/other'));
     }
 
     public function testProductionHasNoWelcomePage(): void

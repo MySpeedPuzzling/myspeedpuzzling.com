@@ -323,6 +323,10 @@ return static function (ContainerConfigurator $configurator): void {
             __DIR__ . '/../src/Services/SuspiciousTimes/SuspiciousTimeScanTally.php',
             // one key of a rate limit, made by its factory; the factories are set up per limit below (online_rate_limiter.*)
             __DIR__ . '/../src/Services/RateLimiting/',
+            // in-app store billing: decoded store data, values - not services
+            __DIR__ . '/../src/Services/StoreBilling/Apple/AppStoreNotification.php',
+            __DIR__ . '/../src/Services/StoreBilling/Apple/AppStoreTransaction.php',
+            __DIR__ . '/../src/Services/StoreBilling/Google/GooglePlayNotification.php',
             // the prediction model's in-memory data of one batch run or evaluation, and the priors' values - not services
             __DIR__ . '/../src/Services/PuzzleIntelligence/Model/FirstAttemptSet.php',
             __DIR__ . '/../src/Services/PuzzleIntelligence/Model/PriorLookup.php',
@@ -573,6 +577,41 @@ return static function (ContainerConfigurator $configurator): void {
         ->args([
             param('stripeWebhookSecret'),
         ]);
+
+    // In-app store billing (docs/features/mobile-apps/research/H-billing-verification.md): the stores' server APIs
+    // through one client (tests swap it, config/services_test.php); credentials from env, empty = every call fails
+    $services->set('store_billing.http_client', HttpClientInterface::class)
+        ->factory([HttpClient::class, 'create'])
+        ->args([['max_redirects' => 0]]);
+
+    $services->set(\SpeedPuzzling\Web\Services\StoreBilling\Apple\AppStoreSignedDataVerifier::class)
+        ->arg('$bundleId', '%env(trim:string:APP_STORE_BUNDLE_ID)%')
+        ->arg('$appAppleId', '%env(trim:string:APP_STORE_APP_APPLE_ID)%')
+        ->arg('$trustedRootsDer', null);
+
+    $services->set(\SpeedPuzzling\Web\Services\StoreBilling\Apple\AppStoreServerApi::class)
+        ->arg('$httpClient', service('store_billing.http_client'))
+        ->arg('$cache', service('store_billing_token_cache'))
+        ->arg('$keyId', '%env(trim:string:APP_STORE_SERVER_API_KEY_ID)%')
+        ->arg('$issuerId', '%env(trim:string:APP_STORE_SERVER_API_ISSUER_ID)%')
+        ->arg('$privateKey', '%env(string:APP_STORE_SERVER_API_PRIVATE_KEY)%')
+        ->arg('$bundleId', '%env(trim:string:APP_STORE_BUNDLE_ID)%');
+
+    $services->set(\SpeedPuzzling\Web\Services\StoreBilling\Apple\AppleIntroOfferEligibilitySigner::class)
+        ->arg('$keyId', '%env(trim:string:APP_STORE_SERVER_API_KEY_ID)%')
+        ->arg('$issuerId', '%env(trim:string:APP_STORE_SERVER_API_ISSUER_ID)%')
+        ->arg('$privateKey', '%env(string:APP_STORE_SERVER_API_PRIVATE_KEY)%')
+        ->arg('$bundleId', '%env(trim:string:APP_STORE_BUNDLE_ID)%');
+
+    $services->set(\SpeedPuzzling\Web\Services\StoreBilling\Google\GooglePlayDeveloperApi::class)
+        ->arg('$httpClient', service('store_billing.http_client'))
+        ->arg('$cache', service('store_billing_token_cache'))
+        ->arg('$packageName', '%env(trim:string:GOOGLE_PLAY_PACKAGE_NAME)%')
+        ->arg('$serviceAccountJson', '%env(string:GOOGLE_PLAY_SERVICE_ACCOUNT_JSON)%');
+
+    $services->set(\SpeedPuzzling\Web\Services\StoreBilling\Google\GooglePlayPushVerifier::class)
+        ->arg('$audience', '%env(trim:string:GOOGLE_PLAY_PUSH_AUDIENCE)%')
+        ->arg('$serviceAccountEmail', '%env(trim:string:GOOGLE_PLAY_PUSH_SERVICE_ACCOUNT_EMAIL)%');
 
     // Dedicated Guzzle client for the league social-login providers: a named
     // service so tests can swap in a MockHandler-backed client and no real

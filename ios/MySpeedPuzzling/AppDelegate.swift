@@ -14,6 +14,11 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         configureHotwire()
         // Before launch ends, so a tap that launched the app reaches it (PushNotifications)
         UNUserNotificationCenter.current().delegate = PushNotifications.shared
+        // Renewals, Ask to Buy approvals and interrupted purchases are finished from launch on (H section 15.3).
+        // Not while hosting unit tests: StoreKit would connect before the tests' SKTestSession exists
+        if Environment.storeBillingEnabled && ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil {
+            StoreKitBilling.shared.startObservingTransactions()
+        }
         return true
     }
 
@@ -68,7 +73,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
 
         // Native features the web asks for by name (assets/native_bridge.js); the names go into the user agent, so
         // the site shows e.g. the social sign-in buttons only to a shell that can run them
-        Hotwire.registerBridgeComponents([
+        var components: [BridgeComponent.Type] = [
             SocialSignInComponent.self,
             SocialSignInHttpsCapability.self,
             AuthStateComponent.self,
@@ -77,7 +82,13 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
             ShareComponent.self,
             HapticComponent.self,
             PushComponent.self,
-        ])
+        ]
+        // In-app purchases (store-billing-bridge.md) only in a build with store billing on - `MSP_STORE_BILLING=NO`
+        // builds without them, and its user agent must not offer them
+        if Environment.storeBillingEnabled {
+            components.append(StoreSubscriptionComponent.self)
+        }
+        Hotwire.registerBridgeComponents(components)
         // Downloads, print sheets and Turbo-less pages go to the system browser (SystemBrowser.swift); the rest as
         // Hotwire does by default
         Hotwire.registerRouteDecisionHandlers([

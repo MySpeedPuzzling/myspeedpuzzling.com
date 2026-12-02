@@ -11,4 +11,12 @@
     <string name="push_channel_events">Events und Ergebnisse</string>
     <string name="push_channel_catalogue">Puzzle-Katalog</string>
     <string name="push_channel_followed">Puzzler, denen du folgst</string>
+    <!-- Store billing failures (store-subscription bridge component), a fallback text for the page -->
+    <string name="store_billing_error_not_allowed">Käufe sind auf diesem Gerät oder Konto nicht erlaubt.</string>
+    <string name="store_billing_error_network">Keine Verbindung zu Google Play. Prüfe deine Internetverbindung und versuche es erneut.</string>
+    <string name="store_billing_error_store_unavailable">Google Play ist gerade nicht erreichbar. Bitte versuche es später erneut.</string>
+    <string name="store_billing_error_product_unavailable">Diese Mitgliedschaft ist bei Google Play in deinem Land gerade nicht verfügbar.</string>
+    <string name="store_billing_error_already_owned">Dein Google-Play-Konto hat diese Mitgliedschaft bereits.</string>
+    <string name="store_billing_error_invalid_request">Etwas ist schiefgelaufen. Bitte lade die Seite neu und versuche es erneut.</string>
+    <string name="store_billing_error_unknown">Der Kauf konnte nicht abgeschlossen werden. Bitte versuche es erneut.</string>
 </resources>

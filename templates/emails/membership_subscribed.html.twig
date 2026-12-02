@@ -14,7 +14,13 @@
 
             <row>
                 <columns>
-                    {{ 'membership_subscribed.content'|trans({'%nextBillingPeriod%': nextBillingPeriod, '%membershipUrl%': url('membership')})|raw }}
+                    {# Billed by an in-app store (H §13.1): managed and cancelled there, no invoices from us #}
+                    {% if store|default(null) %}
+                        {{ 'membership_subscribed.content_store'|trans({'%nextBillingPeriod%': nextBillingPeriod})|raw }}
+                        {{ include('emails/_store_billing.html.twig', {store: store, storeManageUrl: storeManageUrl, kind: 'manage'}) }}
+                    {% else %}
+                        {{ 'membership_subscribed.content'|trans({'%nextBillingPeriod%': nextBillingPeriod, '%membershipUrl%': url('membership')})|raw }}
+                    {% endif %}
                 </columns>
             </row>
 

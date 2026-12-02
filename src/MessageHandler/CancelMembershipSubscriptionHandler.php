@@ -10,10 +10,13 @@ use SpeedPuzzling\Web\Exceptions\MembershipNotFound;
 use SpeedPuzzling\Web\Message\CancelMembershipSubscription;
 use SpeedPuzzling\Web\Repository\MembershipRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
+use SpeedPuzzling\Web\Services\StoreBilling\MembershipBillingWriter;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
 /**
- * Serialized per subscription by the message lock (CancelMembershipSubscription is SerializedByLock).
+ * Serialized per subscription by the message lock (CancelMembershipSubscription is SerializedByLock), and per player by
+ * the membership row's lock that every writer of the subscription columns takes (H §12.4). While an in-app store
+ * subscription writes the columns, they are left alone (H §13.1).
  */
 #[AsMessageHandler]
 readonly final class CancelMembershipSubscriptionHandler
@@ -23,6 +26,7 @@ readonly final class CancelMembershipSubscriptionHandler
         private PlayerRepository $playerRepository,
         private ClockInterface $clock,
         private LoggerInterface $logger,
+        private MembershipBillingWriter $billingWriter,
     ) {
     }
 
@@ -38,6 +42,8 @@ readonly final class CancelMembershipSubscriptionHandler
             return;
         }
 
+        $this->membershipRepository->lockForUpdate($membership);
+
         // Validate that this subscription is the current one for this membership
         if ($membership->stripeSubscriptionId !== $message->stripeSubscriptionId) {
             $this->logger->warning('Subscription deletion webhook received for membership with different subscription', [
@@ -49,7 +55,16 @@ readonly final class CancelMembershipSubscriptionHandler
             return;
         }
 
-        $membership->cancel($this->clock->now());
+        if ($membership->storeSubscription !== null) {
+            $this->logger->info('Stripe subscription deletion left the membership alone - an in-app store subscription writes it', [
+                'subscription_id' => $message->stripeSubscriptionId,
+                'store_subscription_id' => $membership->storeSubscription->id->toString(),
+            ]);
+        } else {
+            $now = $this->clock->now();
+            $membership->cancel($now);
+            $this->billingWriter->afterStripeWrite($membership, stripeEnded: true, now: $now);
+        }
 
         // Clear any claimed discount voucher so future subscriptions start fresh
         $player = $this->playerRepository->get($membership->player->id->toString());

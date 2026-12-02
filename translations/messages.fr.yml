@@ -2307,8 +2307,16 @@ competition_referees:
     "lifetime": "Bon utilisé ! Vous êtes désormais membre à vie. Si vous aviez un abonnement, il a été résilié et vous ne serez plus débité."
     "discount_applied": "Bon utilisé ! Votre réduction de %discount% % a été appliquée à votre abonnement."
     "discount_waiting": "Bon utilisé ! Votre réduction de %discount% % sera appliquée automatiquement lors de votre abonnement."
+    "lifetime_store": "Bon utilisé ! Vous êtes désormais membre à vie. Votre adhésion reste facturée par %store% – nous ne pouvons pas l’arrêter à votre place : résiliez l’abonnement dans vos abonnements %store% pour ne plus être débité."
+    "free_months_store": "Bon utilisé ! %count% mois gratuit commence à la fin de votre période payée via %store%. Désactivez le renouvellement dans vos abonnements %store% pour ne pas être débité pendant ce temps.|Bon utilisé ! %count% mois gratuits commencent à la fin de votre période payée via %store%. Désactivez le renouvellement dans vos abonnements %store% pour ne pas être débité pendant ce temps."
     "already_claimed": "Bonne nouvelle – le bon %code% est déjà appliqué à votre compte. Tout est en ordre, vous n'avez rien d'autre à faire."
 "membership":
+  store:
+    billed_app_store: "Votre adhésion est facturée par l’App Store. Gérez-la ou résiliez-la dans vos abonnements App Store."
+    billed_google_play: "Votre adhésion est facturée par Google Play. Gérez-la ou résiliez-la dans vos abonnements Google Play."
+    manage_button: "Ouvrir les abonnements %store%"
+    payment_problem: "Le paiement de votre adhésion dans %store% rencontre un problème. Mettez-y à jour votre moyen de paiement : l’adhésion reprend dès que le paiement aboutit."
+    faq_cancel: "Oui, dans vos abonnements %store%. Vous restez membre jusqu’à la fin de la période payée, et rien d’autre n’est prélevé."
   "meta":
     "title": "Adhésion"
     "description": ""
@@ -2545,6 +2553,27 @@ competition_referees:
   "membership_link": "Retour à l'aperçu de l'adhésion"
   "payment_link": "Réessayer le paiement"
 "terms_of_service":
+  store_membership_v2: |
+    <h2>Adhésion achetée dans l’application</h2>
+    <p>Cette partie régit l’adhésion payante (abonnement) achetée dans l’application MySpeedPuzzling via %store%. L’adhésion débloque les avantages réservés aux membres sur le site et dans les applications ; son contenu peut évoluer au fil du temps, car nous continuons à l’améliorer.</p>
+    <ul>
+        <li><strong>Achat et paiement :</strong> L’achat est effectué et payé via %store% selon les conditions de %company%. %company% prélève le paiement sur votre compte chez eux – nous ne recevons jamais vos données de paiement.</li>
+        <li><strong>Prix :</strong> Avant que vous confirmiez l’achat, l’application affiche le prix et la durée de chaque formule tels que %store% les indique, dans votre devise et toutes taxes comprises.</li>
+        <li><strong>Renouvellement automatique :</strong> L’abonnement se renouvelle automatiquement au même prix et pour la même durée, sauf résiliation au moins 24 heures avant la fin de la période en cours.</li>
+        <li><strong>Essai gratuit :</strong> Si l’application vous propose un essai gratuit, elle indique sa durée et le prix facturé ensuite. Sauf résiliation au moins 24 heures avant la fin de l’essai, l’abonnement payant commence à son terme.</li>
+        <li><strong>Résiliation :</strong> Vous pouvez résilier à tout moment dans les réglages d’abonnement de votre compte %company%. Vous restez membre jusqu’à la fin de la période payée, et rien d’autre n’est prélevé.</li>
+        <li><strong>Remboursements :</strong> Les remboursements des achats intégrés sont décidés par %company% selon ses propres règles – demandez-les à %company%.</li>
+        <li><strong>Votre compte :</strong> L’adhésion appartient au compte MySpeedPuzzling avec lequel vous étiez connecté lors de l’achat, et elle vaut sur le site et dans les applications. Avant de supprimer votre compte, résiliez l’abonnement dans %store%.</li>
+        <li><strong>Questions et réclamations :</strong> Si quelque chose ne fonctionne pas dans l’adhésion, écrivez-nous – voir la page <a href="%support_link%">Aide et assistance</a>.</li>
+    </ul>
+  store:
+    both: "l’App Store ou Google Play"
+    app_store: "l’App Store"
+    google_play: "Google Play"
+  store_company:
+    both: "Apple ou Google"
+    app_store: "Apple"
+    google_play: "Google"
   "meta":
     "title": "Conditions d'utilisation"
     "description": "Conditions d'utilisation de la plateforme MySpeedPuzzling.com"
@@ -2820,9 +2849,10 @@ competition_referees:
     </ul>
     <h2>6. Informations de paiement</h2>
     <ul>
-        <li>La plateforme MySpeedPuzzling.com <strong>ne collecte aucune donnée sur les méthodes de paiement</strong> – tous les paiements sont traités exclusivement par la société partenaire Stripe.</li>
-        <li>Nous n'avons jamais accès aux détails de votre carte de paiement, informations de compte bancaire, ou toute autre donnée financière.</li>
-        <li>Stripe conserve l'historique de vos paiements (paiements, factures et reçus) aussi longtemps que l'exige la législation comptable et fiscale – même après la suppression de votre compte.</li>
+        <li>La plateforme MySpeedPuzzling.com <strong>ne collecte aucune donnée sur les moyens de paiement</strong>. Les paiements sur le site sont traités par la société partenaire Stripe ; l’adhésion achetée dans l’application MySpeedPuzzling pour iOS ou Android est payée via Apple (App Store) ou Google (Google Play), qui traitent le paiement en tant que responsables indépendants selon leurs propres politiques de confidentialité.</li>
+        <li>Nous n’avons jamais accès aux données de votre carte de paiement, de votre compte bancaire ni à aucune autre donnée financière.</li>
+        <li>Pour une adhésion achetée dans l’application, la boutique nous communique uniquement ce dont nous avons besoin pour la fournir : la formule, la fin de la période payée, si elle se renouvelle, et l’identifiant de l’achat dans la boutique, relié à votre compte par un code qui en est dérivé (et non par votre nom ou votre adresse e-mail). Lorsque vous supprimez votre compte, l’achat en est détaché.</li>
+        <li>Stripe, Apple et Google conservent les enregistrements de vos paiements aussi longtemps que l’exigent les règles comptables et fiscales – même après la suppression de votre compte.</li>
     </ul>
     <h2>7. Sécurité</h2>
     <ul>
@@ -6676,6 +6706,11 @@ account_activity:
         sign_in_code_failed: "Code de connexion erroné saisi"
 
 account_deletion:
+    store_notice:
+        app_store: "Votre adhésion est facturée par Apple et continue jusqu’à ce que vous la résiliiez : supprimer votre compte n’arrête pas la facturation de l’App Store. Résiliez d’abord l’abonnement dans vos abonnements App Store."
+        google_play: "Votre abonnement Google Play sera résilié lors de la suppression de votre compte. La période en cours n’est pas remboursée."
+        elsewhere_cancelled: "Votre abonnement facturé en dehors de cette application sera résilié lors de la suppression de votre compte. La période en cours n’est pas remboursée."
+        manage_app_store: "Ouvrir les abonnements App Store"
     confirm:
         title: "Supprimer votre compte"
         headline: "Désolés de vous voir partir"
@@ -16641,6 +16676,48 @@ native_app:
         active: "Votre adhésion est active."
         active_until: "Votre adhésion est active jusqu'au %date%."
         inactive: "Votre compte n'a pas d'adhésion active."
+        billed_outside: "Votre adhésion est facturée en dehors de cette application : il n’y a rien à acheter ni à gérer ici."
+        store_renews: "Elle se renouvelle automatiquement. Vous pouvez la résilier à tout moment dans vos abonnements %store%."
+        store_ends: "Elle ne sera pas renouvelée. Vous pouvez réactiver le renouvellement dans vos abonnements %store%."
+        store_payment_problem: "Le paiement de votre adhésion rencontre un problème. Mettez à jour votre moyen de paiement dans %store% : l’adhésion reprend dès que le paiement aboutit."
+        store_pending: "Votre achat est en attente d’approbation (par exemple par l’organisateur du partage familial ou par votre banque). Votre adhésion commence dès qu’il est approuvé."
+        manage: "Gérer l’abonnement"
+        restore: "Restaurer les achats"
+        second_subscription_app_store: "Vous avez déjà une adhésion et vous payez en plus un abonnement App Store. Résiliez-le dans vos abonnements App Store et demandez un remboursement sur reportaproblem.apple.com."
+        second_subscription_google_play: "Vous avez déjà une adhésion et vous avez aussi acheté un abonnement Google Play. Google Play rembourse cet achat automatiquement."
+        second_subscription_elsewhere: "Vous avez déjà une adhésion et vous payez en plus un second abonnement en dehors de cette application. Résiliez le second là où vous l’avez acheté."
+    paywall:
+        title: "Devenez membre"
+        lead: "Profitez des avantages réservés aux membres et soutenez MySpeedPuzzling. Tout ce qui est gratuit le reste."
+        ended: "Votre adhésion a pris fin. Abonnez-vous à nouveau pour retrouver les avantages."
+        free_days: "Vos jours gratuits courent jusqu’au %date%. Un abonnement acheté ici est facturé dès aujourd’hui."
+        choose: "Choisissez votre formule"
+        price_per_month: "%price% / mois"
+        price_per_year: "%price% / an"
+        trial_then_month: "%trial% gratuit, puis %price% par mois"
+        trial_then_year: "%trial% gratuit, puis %price% par an"
+        subscribe: "S’abonner"
+        working: "Confirmation de votre achat…"
+        store_unavailable: "La boutique n’est pas disponible pour le moment. Réessayez dans un instant."
+        cannot_pay: "Les achats sont désactivés sur cet appareil (par exemple dans Temps d’écran ou le contrôle parental)."
+        retry: "Réessayer"
+        renewal_app_store: "Le paiement est prélevé sur votre compte Apple à la confirmation de l’achat. L’abonnement se renouvelle automatiquement au même prix et pour la même durée, sauf résiliation au moins 24 heures avant la fin de la période en cours. Gérez-le ou résiliez-le à tout moment dans les réglages de votre compte App Store."
+        renewal_google_play: "L’abonnement se renouvelle automatiquement au même prix et pour la même durée jusqu’à ce que vous le résiliiez. Vous pouvez le résilier à tout moment dans vos abonnements Google Play :"
+        play_subscriptions: "Abonnements Google Play"
+        terms: "Conditions d’utilisation"
+        privacy: "Politique de confidentialité"
+        restore_nothing: "Aucun achat à restaurer n’a été trouvé."
+        result:
+            active: "Bienvenue parmi les membres ! Votre adhésion est active."
+            inactive: "La boutique n’indique aucun abonnement actif pour cet achat."
+            other_account: "Cet abonnement appartient à un autre compte MySpeedPuzzling. Connectez-vous avec ce compte pour l’utiliser."
+            already_member_app_store: "Vous avez déjà une adhésion : cet achat n’ajoute rien. Résiliez-le dans vos abonnements App Store et demandez un remboursement sur reportaproblem.apple.com."
+            already_member_google_play: "Vous avez déjà une adhésion : cet achat n’ajoute rien. Google Play le rembourse automatiquement."
+            failed: "Votre achat a bien été effectué, mais nous n’avons pas encore pu le confirmer. Il apparaîtra ici d’ici quelques minutes."
+        error:
+            network: "Impossible de joindre la boutique. Vérifiez votre connexion internet et réessayez."
+            product_unavailable: "Cette formule n’est pas disponible pour le moment."
+            unknown: "L’achat n’a pas abouti. Veuillez réessayer."
     welcome:
         meta_title: "Bienvenue"
         title: "Tous vos temps de puzzle au même endroit"

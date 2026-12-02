@@ -5,8 +5,11 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Results;
 
 use DateTimeImmutable;
+use SpeedPuzzling\Web\Value\BillingSource;
 use SpeedPuzzling\Web\Value\LifetimeMembership;
 use SpeedPuzzling\Web\Value\MembershipPlan;
+use SpeedPuzzling\Web\Value\StoreKind;
+use SpeedPuzzling\Web\Value\StoreSubscriptionState;
 
 readonly final class PlayerMembership
 {
@@ -25,7 +28,36 @@ readonly final class PlayerMembership
         /** A switch booked on the subscription (to the monthly plan at the end of the paid year) */
         public null|MembershipPlan $scheduledPlan = null,
         public null|DateTimeImmutable $scheduledPlanChangeAt = null,
+        /** Who writes the subscription columns: Stripe or an in-app store (H §10.4) - picks the page's and e-mails' texts */
+        public BillingSource $billingSource = BillingSource::None,
+        /** The state of the in-app store subscription that writes the membership, when one does */
+        public null|StoreSubscriptionState $storeSubscriptionState = null,
+        /** The player ever had access through an in-app store subscription */
+        public bool $hadStoreSubscription = false,
     ) {
+    }
+
+    /**
+     * An in-app store subscription bills the membership and is still paid for, retried or pending - a Stripe checkout
+     * must be refused (H §13.1), the web shows "billed by the App Store / Google Play".
+     */
+    public function hasLivingStoreSubscription(): bool
+    {
+        return $this->billingSource->isStore()
+            && $this->storeSubscriptionState !== null
+            && $this->storeSubscriptionState->blocksOtherPurchase();
+    }
+
+    /**
+     * The in-app store that bills the membership, null for Stripe or nothing
+     */
+    public function billingStore(): null|StoreKind
+    {
+        return match ($this->billingSource) {
+            BillingSource::AppStore => StoreKind::AppStore,
+            BillingSource::GooglePlay => StoreKind::GooglePlay,
+            default => null,
+        };
     }
 
     /**
@@ -39,6 +71,8 @@ readonly final class PlayerMembership
             // Any booked change, even to a price that is no plan here
             || $this->scheduledPlanChangeAt !== null
             || $this->stripeSubscriptionId === null
+            // An in-app store subscription writes the columns - plans change in the store (H §13.1)
+            || $this->billingSource->isStore()
             || $this->endsAt !== null
             || $this->billingPeriodEndsAt === null
             // Days of a trial or a voucher run on the subscription - prorating them is no switch anybody expects
@@ -86,6 +120,7 @@ readonly final class PlayerMembership
     {
         return $this->trialEndsAt !== null
             && $this->stripeSubscriptionId === null
+            && $this->hadStoreSubscription === false
             && $this->isActive($now) === false;
     }
 
@@ -140,6 +175,9 @@ readonly final class PlayerMembership
      *     stripe_price_lookup_key?: null|string,
      *     scheduled_price_lookup_key?: null|string,
      *     scheduled_price_change_at?: null|string,
+     *     store?: null|string,
+     *     store_state?: null|string,
+     *     had_store_subscription?: null|bool|int|string,
      * } $row
      */
     public static function fromDatabaseRow(array $row): self
@@ -174,6 +212,13 @@ readonly final class PlayerMembership
             assert($scheduledPlanChangeAt instanceof DateTimeImmutable);
         }
 
+        $store = StoreKind::tryFrom($row['store'] ?? '');
+        $billingSource = match (true) {
+            $store !== null => $store->billingSource(),
+            $row['stripe_subscription_id'] !== null => BillingSource::Stripe,
+            default => BillingSource::None,
+        };
+
         return new self(
             stripeSubscriptionId: $row['stripe_subscription_id'],
             endsAt: $endsAt,
@@ -185,6 +230,9 @@ readonly final class PlayerMembership
             plan: MembershipPlan::fromLookupKey($row['stripe_price_lookup_key'] ?? null),
             scheduledPlan: $scheduledPlanChangeAt !== null ? MembershipPlan::fromLookupKey($row['scheduled_price_lookup_key'] ?? null) : null,
             scheduledPlanChangeAt: $scheduledPlanChangeAt,
+            billingSource: $billingSource,
+            storeSubscriptionState: StoreSubscriptionState::tryFrom($row['store_state'] ?? ''),
+            hadStoreSubscription: in_array($row['had_store_subscription'] ?? false, [true, 1, '1', 't'], true),
         );
     }
 }

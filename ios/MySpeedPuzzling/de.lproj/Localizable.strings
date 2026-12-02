@@ -20,3 +20,13 @@
 "alert.ok" = "OK";
 "alert.cancel" = "Abbrechen";
 /* native-chrome end */
+
+/* Store billing failures (store-subscription bridge component), a fallback text for the page */
+"store_billing.error.not_allowed" = "Käufe sind auf diesem Gerät nicht erlaubt.";
+"store_billing.error.network" = "Keine Verbindung zum App Store. Prüfe deine Internetverbindung und versuche es erneut.";
+"store_billing.error.store_unavailable" = "Der App Store ist gerade nicht erreichbar. Bitte versuche es später erneut.";
+"store_billing.error.product_unavailable" = "Diese Mitgliedschaft ist im App Store deines Landes gerade nicht verfügbar.";
+"store_billing.error.already_owned" = "Dein Apple Account hat diese Mitgliedschaft bereits.";
+"store_billing.error.eligibility_required" = "Das Angebot konnte nicht geprüft werden. Bitte versuche es erneut.";
+"store_billing.error.invalid_request" = "Etwas ist schiefgelaufen. Bitte lade die Seite neu und versuche es erneut.";
+"store_billing.error.unknown" = "Der Kauf konnte nicht abgeschlossen werden. Bitte versuche es erneut.";

@@ -128,6 +128,8 @@ final class SocialRegisterConfirmController extends AbstractController
                 newsletter: $request->request->getBoolean('newsletter'),
                 termsAccepted: true,
                 timezone: is_string($timezone) ? $timezone : null,
+                // `??`: a profile parked by the previous release (blue-green deploy) has no such property yet
+                appleRefreshToken: $parked->profile->appleRefreshToken ?? null, // @phpstan-ignore nullCoalesce.unnecessary (unset in a profile the previous release parked)
             ));
         } catch (HandlerFailedException $exception) {
             $reason = $exception->getPrevious();

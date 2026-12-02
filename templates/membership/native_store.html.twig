@@ -1,0 +1,152 @@
+{% extends 'base.html.twig' %}
+
+{#
+    The paywall inside the apps (H §16, docs/features/mobile-apps/research/H-billing-verification.md): rendered by
+    MembershipController only for a binary whose user agent advertises the `store-subscription` bridge component, to a
+    signed-in player with nothing paid alive (InAppPaywall). Everything about buying goes through the store's own billing:
+    the prices are the store's `displayPrice` (never ours), the purchase runs in the component, the page posts the
+    result to the attach route (store_subscription_controller.js, contract in H §15 / STATUS.md "In-app billing - web").
+
+    Apple 3.1.2 / Schedule 2 §3.8(b) and Google's subscription policy: plan name and period, the billed price as the most
+    prominent number, auto-renewal and how to cancel, the trial's length and the price after it (only when eligible),
+    Restore, Terms of Use and Privacy Policy links. Never a web price, the website as a place to buy, a voucher, a
+    referral or the web trial; on iOS never the name of the other store (2.3.10). NativeAppPurchaseCanaryTest pins it.
+#}
+
+{% block title %}{{ 'membership.meta.title'|trans }}{% endblock %}
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+
+{% block content %}
+    {% set store_name = app_store.brandName %}
+    {% set is_app_store = app_store.value == 'app_store' %}
+    {% set has_ended = membership is not null and not membership.isActive(now) %}
+    {% set messages = {
+        price_per_month: 'native_app.paywall.price_per_month'|trans,
+        price_per_year: 'native_app.paywall.price_per_year'|trans,
+        yearly_note: 'membership.plans.yearly_note'|trans,
+        trial_then_month: 'native_app.paywall.trial_then_month'|trans,
+        trial_then_year: 'native_app.paywall.trial_then_year'|trans,
+        subscribe: 'native_app.paywall.subscribe'|trans,
+        working: 'native_app.paywall.working'|trans,
+        store_unavailable: 'native_app.paywall.store_unavailable'|trans,
+        cannot_pay: 'native_app.paywall.cannot_pay'|trans,
+        result_active: 'native_app.paywall.result.active'|trans,
+        result_pending: 'native_app.membership.store_pending'|trans,
+        result_inactive: 'native_app.paywall.result.inactive'|trans,
+        result_other_account: 'native_app.paywall.result.other_account'|trans,
+        result_already_member: ('native_app.paywall.result.already_member_' ~ app_store.value)|trans,
+        result_failed: 'native_app.paywall.result.failed'|trans,
+        restore_nothing: 'native_app.paywall.restore_nothing'|trans,
+        error_network: 'native_app.paywall.error.network'|trans,
+        error_product_unavailable: 'native_app.paywall.error.product_unavailable'|trans,
+        error_unknown: 'native_app.paywall.error.unknown'|trans,
+    } %}
+
+    <div class="membership-page store-paywall pb-5" data-testid="native-store-paywall"
+         data-controller="store-subscription"
+         data-store-subscription-store-value="{{ app_store.value }}"
+         data-store-subscription-account-token-value="{{ account_token }}"
+         data-store-subscription-products-value="{{ products|json_encode }}"
+         data-store-subscription-trial-eligible-value="{{ trial_eligible ? 'true' : 'false' }}"
+         data-store-subscription-intro-eligibility-url-value="{{ path('native_store_apple_intro_eligibility') }}"
+         data-store-subscription-attach-url-value="{{ path(is_app_store ? 'native_store_apple_attach' : 'native_store_google_attach') }}"
+         data-store-subscription-csrf-token-value="{{ csrf_token('store_purchase') }}"
+         data-store-subscription-return-url-value="{{ path('membership') }}"
+         data-store-subscription-messages-value="{{ messages|json_encode }}">
+        <h1 class="membership-title">{{ 'native_app.paywall.title'|trans }}</h1>
+        <p class="membership-lead">{{ 'native_app.paywall.lead'|trans }}</p>
+
+        {% if has_ended %}
+            <div class="membership-status">
+                <span class="membership-status-icon membership-status-icon--wait" aria-hidden="true"><i class="bi bi-arrow-counterclockwise"></i></span>
+                <p class="membership-status-title">{{ 'native_app.paywall.ended'|trans }}</p>
+            </div>
+        {% endif %}
+
+        {% if free_days_until %}
+            <div class="alert alert-info" data-testid="store-paywall-free-days">{{ 'native_app.paywall.free_days'|trans({'%date%': free_days_until|format_date('long')}) }}</div>
+        {% endif %}
+
+        {{ include('membership/_store_notices.html.twig', {notices: notices, app_store: app_store}) }}
+
+        <div class="card membership-offer mb-4">
+            <div class="card-body">
+                <h2 class="h5 mb-3">{{ 'native_app.paywall.choose'|trans }}</h2>
+
+                <div class="membership-plans">
+                    <fieldset class="membership-plan-options">
+                        <legend class="visually-hidden">{{ 'native_app.paywall.choose'|trans }}</legend>
+
+                        {% for product in products %}
+                            <label class="membership-plan" data-store-subscription-target="plan" data-plan="{{ product.plan }}">
+                                <input type="radio" name="store_plan" value="{{ product.plan }}"{% if loop.first %} checked{% endif %}
+                                       data-action="store-subscription#pick">
+                                <span class="membership-plan-radio" aria-hidden="true"></span>
+                                <span class="membership-plan-name">
+                                    {{ ('membership.plans.' ~ product.plan)|trans }}
+                                    <span class="membership-plan-note" data-role="name"></span>
+                                    <span class="membership-plan-note" data-role="note">{{ product.plan == 'monthly' ? 'membership.plans.monthly_note'|trans : '' }}</span>
+                                    <span class="membership-plan-note store-paywall-trial" data-role="trial" hidden></span>
+                                </span>
+                                <span class="membership-plan-price" data-role="price">
+                                    <span class="placeholder-glow"><span class="placeholder store-paywall-price-skeleton"></span></span>
+                                </span>
+                            </label>
+                        {% endfor %}
+                    </fieldset>
+
+                    <button type="button" class="btn btn-dark btn-lg w-100 text-wrap" disabled
+                            data-store-subscription-target="buyButton"
+                            data-action="store-subscription#purchase">
+                        {{ 'native_app.paywall.subscribe'|trans }}
+                    </button>
+                </div>
+
+                <div class="alert alert-warning mt-3 mb-0" role="status" hidden data-store-subscription-target="message"></div>
+
+                <div class="text-center mt-3" hidden data-store-subscription-target="retry">
+                    <button type="button" class="btn btn-outline-primary btn-sm" data-action="store-subscription#retry">{{ 'native_app.paywall.retry'|trans }}</button>
+                </div>
+
+                <p class="text-muted small mt-3 mb-2" data-testid="store-paywall-renewal">
+                    {{ ('native_app.paywall.renewal_' ~ app_store.value)|trans }}
+                    {% if not is_app_store %}
+                        <a href="{{ app_store.managementUrl }}" target="_blank" rel="noopener">{{ 'native_app.paywall.play_subscriptions'|trans }}</a>
+                    {% endif %}
+                </p>
+
+                <div class="d-flex flex-wrap gap-2 align-items-center justify-content-between">
+                    <button type="button" class="btn btn-link btn-sm px-0" data-testid="store-restore"
+                            data-store-subscription-target="restoreButton"
+                            data-action="store-subscription#restore">
+                        <i class="bi bi-arrow-repeat me-1" aria-hidden="true"></i>{{ 'native_app.membership.restore'|trans }}
+                    </button>
+
+                    <p class="small mb-0" data-testid="store-paywall-legal">
+                        <a href="{{ path('terms_of_service') }}">{{ 'native_app.paywall.terms'|trans }}</a>
+                        <span aria-hidden="true">·</span>
+                        <a href="{{ path('privacy_policy') }}">{{ 'native_app.paywall.privacy'|trans }}</a>
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <section class="membership-section">
+            <header class="membership-section-head">
+                <h2>{{ 'membership.benefits.title'|trans }}</h2>
+                <p>{{ 'membership.benefits.lead'|trans }}</p>
+            </header>
+
+            {{ include('membership/_benefits.html.twig', {mode: 'groups', player_id: logged_user.profile.playerId, show_links: false}) }}
+        </section>
+
+        <section class="membership-section membership-free">
+            <h2>{{ 'membership.free_forever.title'|trans }}</h2>
+            <ul>
+                {% for key in ['stopwatch', 'leaderboards', 'xp', 'events', 'teams', 'wishlist', 'marketplace', 'compare', 'scanner'] %}
+                    <li><i class="bi bi-check2" aria-hidden="true"></i> {{ ('membership.free_forever.items.' ~ key)|trans }}</li>
+                {% endfor %}
+            </ul>
+        </section>
+    </div>
+{% endblock %}

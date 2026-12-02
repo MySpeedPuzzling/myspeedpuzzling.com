@@ -146,9 +146,9 @@
                     </ul>
                 {% else %}
                     <p class="mb-2" data-testid="my-activity-achievement-teaser">
-                        {{ (is_web() ? 'my_activity.achievements_teaser' : 'native_app.achievements_earned')|trans({'%count%': activity.achievementsEarned|length}) }}
+                        {{ (sells_membership() ? 'my_activity.achievements_teaser' : 'native_app.achievements_earned')|trans({'%count%': activity.achievementsEarned|length}) }}
                     </p>
-                    {% if is_web() %}
+                    {% if sells_membership() %}
                         <a class="btn btn-primary btn-sm align-self-start" href="{{ path('membership') }}">{{ 'my_activity.become_member'|trans }}</a>
                     {% endif %}
                 {% endif %}

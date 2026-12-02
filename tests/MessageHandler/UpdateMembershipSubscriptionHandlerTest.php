@@ -14,6 +14,9 @@ use SpeedPuzzling\Web\Message\UpdateMembershipSubscription;
 use SpeedPuzzling\Web\MessageHandler\UpdateMembershipSubscriptionHandler;
 use SpeedPuzzling\Web\Repository\MembershipRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
+use SpeedPuzzling\Web\Repository\StoreSubscriptionRepository;
+use SpeedPuzzling\Web\Services\StoreBilling\MembershipBillingWriter;
+use SpeedPuzzling\Web\Services\StoreBilling\StoreBillingSettings;
 use Stripe\Customer;
 use Stripe\Service\CustomerService;
 use Stripe\Service\SubscriptionScheduleService;
@@ -74,6 +77,8 @@ final class UpdateMembershipSubscriptionHandlerTest extends TestCase
             logger: new NullLogger(),
             playerRepository: $playerRepository,
             clock: new MockClock(TestClock::now()),
+            billingWriter: new MembershipBillingWriter($this->createStub(StoreSubscriptionRepository::class), $membershipRepository, new StoreBillingSettings(true), new NullLogger()),
+            storeBillingSettings: new StoreBillingSettings(true),
         );
 
         $handler(new UpdateMembershipSubscription($subscriptionId));
@@ -154,6 +159,8 @@ final class UpdateMembershipSubscriptionHandlerTest extends TestCase
             logger: new NullLogger(),
             playerRepository: $playerRepository,
             clock: new MockClock(TestClock::now()),
+            billingWriter: new MembershipBillingWriter($this->createStub(StoreSubscriptionRepository::class), $membershipRepository, new StoreBillingSettings(true), new NullLogger()),
+            storeBillingSettings: new StoreBillingSettings(true),
         );
 
         $handler(new UpdateMembershipSubscription($subscriptionId, isPaymentConfirmed: true));
@@ -240,6 +247,8 @@ final class UpdateMembershipSubscriptionHandlerTest extends TestCase
             logger: new NullLogger(),
             playerRepository: $playerRepository,
             clock: new MockClock(TestClock::now()),
+            billingWriter: new MembershipBillingWriter($this->createStub(StoreSubscriptionRepository::class), $membershipRepository, new StoreBillingSettings(true), new NullLogger()),
+            storeBillingSettings: new StoreBillingSettings(true),
         );
 
         $handler(new UpdateMembershipSubscription($subscriptionId, isPaymentConfirmed: false));
@@ -353,6 +362,8 @@ final class UpdateMembershipSubscriptionHandlerTest extends TestCase
             logger: new NullLogger(),
             playerRepository: $this->createStub(PlayerRepository::class),
             clock: new MockClock(TestClock::now()),
+            billingWriter: new MembershipBillingWriter($this->createStub(StoreSubscriptionRepository::class), $membershipRepository, new StoreBillingSettings(true), new NullLogger()),
+            storeBillingSettings: new StoreBillingSettings(true),
         );
 
         $handler(new UpdateMembershipSubscription($subscriptionId));
@@ -484,6 +495,8 @@ final class UpdateMembershipSubscriptionHandlerTest extends TestCase
             logger: new NullLogger(),
             playerRepository: $this->createStub(PlayerRepository::class),
             clock: new MockClock(TestClock::now()),
+            billingWriter: new MembershipBillingWriter($this->createStub(StoreSubscriptionRepository::class), $membershipRepository, new StoreBillingSettings(true), new NullLogger()),
+            storeBillingSettings: new StoreBillingSettings(true),
         );
 
         return [$membership, $handler];

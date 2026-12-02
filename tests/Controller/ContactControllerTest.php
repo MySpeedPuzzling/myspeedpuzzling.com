@@ -10,6 +10,7 @@ use SpeedPuzzling\Web\Tests\NativeAppPurchaseCanaryTest;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Value\SupportContact;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Crawler;
 use Twig\Environment;
 
 /**
@@ -269,10 +270,21 @@ final class ContactControllerTest extends WebTestCase
         self::assertStringContainsString('the report – the reason, what the reporter wrote and the copy of the reported content – is kept', $text);
         self::assertStringNotContainsString('years old', $text);
 
+        // The report promise lives in the community rules' paragraph that sends people to the Help and support page;
+        // other sections may name hours (the store subscription's "at least 24 hours before the end of the period")
+        $router = $browser->getContainer()->get('router');
+
         foreach (['en', 'cs', 'de', 'es', 'fr', 'ja'] as $locale) {
-            $crawler = $browser->request('GET', $browser->getContainer()->get('router')->generate('terms_of_service', ['_locale' => $locale]));
-            $text = $crawler->filter('.terms-of-service')->text();
-            self::assertStringNotContainsString('24', $text, "{$locale}: no hour promise for reports");
+            $crawler = $browser->request('GET', $router->generate('terms_of_service', ['_locale' => $locale]));
+            $contactPath = $router->generate('contact', ['_locale' => $locale]);
+            $reportParagraphs = $crawler->filter('.terms-of-service p')->reduce(
+                static fn (Crawler $paragraph): bool => $paragraph->filter(sprintf('a[href="%s"]', $contactPath))->count() > 0,
+            );
+
+            self::assertGreaterThan(0, $reportParagraphs->count(), "{$locale}: the community rules' report paragraph");
+            $reportParagraphs->each(static function (Crawler $paragraph) use ($locale): void {
+                self::assertStringNotContainsString('24', $paragraph->text(), "{$locale}: no hour promise for reports");
+            });
         }
     }
 }

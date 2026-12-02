@@ -11,6 +11,17 @@ membership_cancelled:
         <p>Si vous changez d'avis, vous pouvez gérer votre adhésion à tout moment sur la <a href="%membershipUrl%">page adhésion</a>.</p>
         <p>Nous travaillons constamment pour améliorer MySpeedPuzzling.com et apprécierions grandement tous commentaires ou idées que vous pourriez avoir.</p>
         <p>Merci de faire partie de MySpeedPuzzling.com, et nous espérons vous accueillir de nouveau un jour ! :)</p>
+    content_store: |
+        <p>Nous sommes désolés de vous voir partir, mais nous apprécions le temps que vous avez passé avec MySpeedPuzzling.com.</p>
+        <p>Ne vous inquiétez pas, vous ne serez plus facturé. Cependant, votre adhésion restera active jusqu'à la fin de la période de facturation actuelle, qui se termine le <b>%membershipExpiresAt%</b>.</p>
+        <p>Nous travaillons constamment pour améliorer MySpeedPuzzling.com et apprécierions grandement tous commentaires ou idées que vous pourriez avoir.</p>
+        <p>Merci de faire partie de MySpeedPuzzling.com, et nous espérons vous accueillir de nouveau un jour ! :)</p>
+    content_store_ended: |
+        <p>Votre abonnement d’adhésion a pris fin et plus rien ne sera prélevé.</p>
+        <p>Si cela vous surprend – par exemple parce qu’un paiement n’est pas passé –, vous pouvez vous réabonner à tout moment.</p>
+        <p>Nous travaillons constamment à améliorer MySpeedPuzzling.com et serions ravis de recevoir vos retours ou vos idées.</p>
+        <p>Merci de faire partie de MySpeedPuzzling.com, nous espérons vous revoir un jour ! :)</p>
+    preheader_ended: "Votre adhésion a pris fin et plus rien ne sera prélevé."
 
 membership_granted:
     subject: "Félicitations pour votre adhésion à MySpeedPuzzling.com"
@@ -32,6 +43,11 @@ membership_subscribed:
         <p>Votre prochaine période de facturation commence le : <b>%nextBillingPeriod%</b>.</p>
         <p>Vous pouvez gérer votre abonnement, annuler l'adhésion ou télécharger les factures à tout moment sur la <a href="%membershipUrl%">page adhésion</a>.</p>
         <p>Merci de faire partie de MySpeedPuzzling.com et pour votre soutien. Nous vous souhaitons beaucoup de speed puzzling rapide et d'excellents résultats !</p>
+    content_store: |
+        <h4>Votre adhésion est maintenant active.</h4>
+        <p>Nous apprécions profondément votre soutien et sommes ravis de vous accueillir en tant que membre de MySpeedPuzzling.com !</p>
+        <p>Votre prochaine période de facturation commence le : <b>%nextBillingPeriod%</b>.</p>
+        <p>Merci de faire partie de MySpeedPuzzling.com et pour votre soutien. Nous vous souhaitons beaucoup de speed puzzling rapide et d'excellents résultats !</p>
 
 subscription_payment_failed:
     subject: "Le paiement de l'adhésion sur MySpeedPuzzling.com a échoué"
@@ -51,6 +67,11 @@ subscription_renewed:
         <p>Merci beaucoup de rester avec nous et de faire partie de MySpeedPuzzling.com !</p>
         <p>Nous sommes ravis de vous informer que votre adhésion a été renouvelée avec succès. Votre prochaine période de facturation commence le : <b>%nextBillingPeriod%</b>.</p>
         <p>Si vous souhaitez mettre à jour ou réviser les détails de votre abonnement, vous pouvez le faire sur la <a href="%membershipUrl%">page adhésion</a>.</p>
+        <p>Nous travaillons constamment à l'amélioration et à l'ajout de nouvelles fonctionnalités pour nos membres. S'il y a quelque chose que nous pouvons faire mieux, faites-le nous savoir.</p>
+        <p>Encore une fois, merci pour votre soutien. Nous vous souhaitons beaucoup de speed puzzling rapide et d'excellents résultats !</p>
+    content_store: |
+        <p>Merci beaucoup de rester avec nous et de faire partie de MySpeedPuzzling.com !</p>
+        <p>Nous sommes ravis de vous informer que votre adhésion a été renouvelée avec succès. Votre prochaine période de facturation commence le : <b>%nextBillingPeriod%</b>.</p>
         <p>Nous travaillons constamment à l'amélioration et à l'ajout de nouvelles fonctionnalités pour nos membres. S'il y a quelque chose que nous pouvons faire mieux, faites-le nous savoir.</p>
         <p>Encore une fois, merci pour votre soutien. Nous vous souhaitons beaucoup de speed puzzling rapide et d'excellents résultats !</p>
 
@@ -617,3 +638,24 @@ artist_claim_rejected:
     help: |
         <p>Si tu penses que c'est une erreur, écris-nous à <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a> – nous y jetterons volontiers un nouveau coup d'œil.</p>
     button: "Ouvrir « Pour les artistes »"
+
+store_billing:
+    manage_app_store: |
+        <p>Votre adhésion est facturée par l’App Store. Vous pouvez la gérer ou la résilier à tout moment dans vos <a href="%manageUrl%">abonnements App Store</a>.</p>
+    manage_google_play: |
+        <p>Votre adhésion est facturée par Google Play. Vous pouvez la gérer ou la résilier à tout moment dans vos <a href="%manageUrl%">abonnements Google Play</a>.</p>
+    resume_app_store: |
+        <p>Si vous changez d’avis, vous pouvez réactiver le renouvellement dans vos <a href="%manageUrl%">abonnements App Store</a>.</p>
+    resume_google_play: |
+        <p>Si vous changez d’avis, vous pouvez réactiver le renouvellement dans vos <a href="%manageUrl%">abonnements Google Play</a>.</p>
+
+lifetime_store_billing:
+    subject: "Votre adhésion à vie – résiliez votre abonnement en boutique"
+    preheader: "Adhésion à vie : résiliez votre abonnement en boutique"
+    title: "Vous êtes membre à vie – résiliez votre abonnement en boutique"
+    content_app_store: |
+        <p>Votre bon a fait de vous un membre à vie de MySpeedPuzzling. Merci de faire partie de la communauté !</p>
+        <p>Votre adhésion était facturée par l’App Store, qui continuera à vous débiter jusqu’à ce que vous la résiliiez là-bas – nous ne pouvons pas l’arrêter à votre place. Résiliez-la dans vos <a href="%manageUrl%">abonnements App Store</a> ; votre adhésion à vie n’est pas concernée.</p>
+    content_google_play: |
+        <p>Votre bon a fait de vous un membre à vie de MySpeedPuzzling. Merci de faire partie de la communauté !</p>
+        <p>Votre adhésion était facturée par Google Play, qui continuera à vous débiter jusqu’à ce que vous la résiliiez là-bas – nous ne pouvons pas l’arrêter à votre place. Résiliez-la dans vos <a href="%manageUrl%">abonnements Google Play</a> ; votre adhésion à vie n’est pas concernée.</p>

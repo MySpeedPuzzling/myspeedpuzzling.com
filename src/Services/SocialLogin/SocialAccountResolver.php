@@ -55,7 +55,7 @@ final readonly class SocialAccountResolver
         if ($oauthIdentity !== null) {
             $userAccount = $oauthIdentity->userAccount;
 
-            $this->messageBus->dispatch(new MarkOauthIdentityUsed($provider, $profile->providerUserId));
+            $this->messageBus->dispatch(new MarkOauthIdentityUsed($provider, $profile->providerUserId, $profile->appleRefreshToken));
 
             return $userAccount;
         }
@@ -89,6 +89,7 @@ final readonly class SocialAccountResolver
                         providerUserId: $profile->providerUserId,
                         emailAtLink: $profile->email,
                         usedForLogin: true,
+                        appleRefreshToken: $profile->appleRefreshToken,
                     ));
                 } catch (HandlerFailedException | UniqueConstraintViolationException $exception) {
                     // E.g. the account already carries a DIFFERENT identity of

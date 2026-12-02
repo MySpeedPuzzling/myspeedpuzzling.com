@@ -24,6 +24,18 @@ readonly class PlayerRepository
     }
 
     /**
+     * The player whose store account token a store purchase echoed (H §12.5).
+     */
+    public function findByStoreAccountToken(string $token): null|Player
+    {
+        if (!Uuid::isValid($token)) {
+            return null;
+        }
+
+        return $this->entityManager->getRepository(Player::class)->findOneBy(['storeAccountToken' => strtolower($token)]);
+    }
+
+    /**
      * @throws PlayerNotFound
      */
     public function get(string $playerId): Player

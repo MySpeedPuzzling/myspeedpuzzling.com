@@ -11,6 +11,17 @@ membership_cancelled:
         <p>Wenn du deine Meinung änderst, kannst du deine Mitgliedschaft jederzeit auf der <a href="%membershipUrl%">Mitgliedschaftsseite</a> verwalten.</p>
         <p>Wir arbeiten ständig daran, MySpeedPuzzling.com zu verbessern, und würden uns sehr über Feedback oder Ideen von dir freuen.</p>
         <p>Vielen Dank, dass du Teil von MySpeedPuzzling.com warst, und wir hoffen, dich eines Tages wieder begrüßen zu können! :)</p>
+    content_store: |
+        <p>Es tut uns leid, dich gehen zu sehen, aber wir schätzen die Zeit, die du mit MySpeedPuzzling.com verbracht hast.</p>
+        <p>Keine Sorge, dir werden keine weiteren Kosten berechnet. Deine Mitgliedschaft bleibt jedoch aktiv bis zum Ende der aktuellen Abrechnungsperiode, die am <b>%membershipExpiresAt%</b> endet.</p>
+        <p>Wir arbeiten ständig daran, MySpeedPuzzling.com zu verbessern, und würden uns sehr über Feedback oder Ideen von dir freuen.</p>
+        <p>Vielen Dank, dass du Teil von MySpeedPuzzling.com warst, und wir hoffen, dich eines Tages wieder begrüßen zu können! :)</p>
+    content_store_ended: |
+        <p>Dein Abo der Mitgliedschaft ist beendet, es wird nichts mehr berechnet.</p>
+        <p>Falls dich das überrascht – zum Beispiel, weil eine Zahlung nicht durchgegangen ist –, kannst du jederzeit wieder abonnieren.</p>
+        <p>Wir arbeiten ständig daran, MySpeedPuzzling.com zu verbessern, und freuen uns sehr über dein Feedback und deine Ideen.</p>
+        <p>Danke, dass du Teil von MySpeedPuzzling.com bist – wir hoffen, dich eines Tages wieder begrüßen zu dürfen! :)</p>
+    preheader_ended: "Deine Mitgliedschaft ist beendet, es wird nichts mehr berechnet."
 
 membership_granted:
     subject: "Herzlichen Glückwunsch zu deiner Mitgliedschaft bei MySpeedPuzzling.com"
@@ -32,6 +43,11 @@ membership_subscribed:
         <p>Deine nächste Abrechnungsperiode beginnt am: <b>%nextBillingPeriod%</b>.</p>
         <p>Du kannst dein Abonnement verwalten, die Mitgliedschaft kündigen oder Rechnungen jederzeit auf der <a href="%membershipUrl%">Mitgliedschaftsseite</a> herunterladen.</p>
         <p>Vielen Dank, dass du Teil von MySpeedPuzzling.com bist und für deine Unterstützung. Wir wünschen dir viel schnelles Speed Puzzling und fantastische Ergebnisse!</p>
+    content_store: |
+        <h4>Deine Mitgliedschaft ist jetzt aktiv.</h4>
+        <p>Wir schätzen deine Unterstützung sehr und freuen uns, dich als Mitglied von MySpeedPuzzling.com willkommen zu heißen!</p>
+        <p>Deine nächste Abrechnungsperiode beginnt am: <b>%nextBillingPeriod%</b>.</p>
+        <p>Vielen Dank, dass du Teil von MySpeedPuzzling.com bist und für deine Unterstützung. Wir wünschen dir viel schnelles Speed Puzzling und fantastische Ergebnisse!</p>
 
 subscription_payment_failed:
     subject: "Mitgliedschafts-Zahlung auf MySpeedPuzzling.com fehlgeschlagen"
@@ -51,6 +67,11 @@ subscription_renewed:
         <p>Vielen Dank, dass du bei uns bleibst und Teil von MySpeedPuzzling.com bist!</p>
         <p>Wir freuen uns, dir mitteilen zu können, dass deine Mitgliedschaft erfolgreich erneuert wurde. Deine nächste Abrechnungsperiode beginnt am: <b>%nextBillingPeriod%</b>.</p>
         <p>Wenn du die Details deines Abonnements aktualisieren oder überprüfen möchtest, kannst du dies auf der <a href="%membershipUrl%">Mitgliedschaftsseite</a> tun.</p>
+        <p>Wir arbeiten ständig daran, neue Funktionen für unsere Mitglieder zu verbessern und hinzuzufügen. Wenn es etwas gibt, was wir besser machen können, lass es uns wissen.</p>
+        <p>Nochmals vielen Dank für deine Unterstützung. Wir wünschen dir viel schnelles Speed Puzzling und fantastische Ergebnisse!</p>
+    content_store: |
+        <p>Vielen Dank, dass du bei uns bleibst und Teil von MySpeedPuzzling.com bist!</p>
+        <p>Wir freuen uns, dir mitteilen zu können, dass deine Mitgliedschaft erfolgreich erneuert wurde. Deine nächste Abrechnungsperiode beginnt am: <b>%nextBillingPeriod%</b>.</p>
         <p>Wir arbeiten ständig daran, neue Funktionen für unsere Mitglieder zu verbessern und hinzuzufügen. Wenn es etwas gibt, was wir besser machen können, lass es uns wissen.</p>
         <p>Nochmals vielen Dank für deine Unterstützung. Wir wünschen dir viel schnelles Speed Puzzling und fantastische Ergebnisse!</p>
 
@@ -617,3 +638,24 @@ artist_claim_rejected:
     help: |
         <p>Wenn du glaubst, dass das ein Irrtum ist, schreib uns an <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a> – wir sehen es uns gern noch einmal an.</p>
     button: "„Für Künstler“ öffnen"
+
+store_billing:
+    manage_app_store: |
+        <p>Deine Mitgliedschaft wird über den App Store abgerechnet. Verwalten oder kündigen kannst du sie jederzeit in deinen <a href="%manageUrl%">App-Store-Abos</a>.</p>
+    manage_google_play: |
+        <p>Deine Mitgliedschaft wird über Google Play abgerechnet. Verwalten oder kündigen kannst du sie jederzeit in deinen <a href="%manageUrl%">Google-Play-Abos</a>.</p>
+    resume_app_store: |
+        <p>Wenn du es dir anders überlegst, kannst du die Verlängerung in deinen <a href="%manageUrl%">App-Store-Abos</a> wieder einschalten.</p>
+    resume_google_play: |
+        <p>Wenn du es dir anders überlegst, kannst du die Verlängerung in deinen <a href="%manageUrl%">Google-Play-Abos</a> wieder einschalten.</p>
+
+lifetime_store_billing:
+    subject: "Deine lebenslange Mitgliedschaft – kündige dein Store-Abo"
+    preheader: "Lebenslange Mitgliedschaft: Store-Abo kündigen"
+    title: "Du bist lebenslanges Mitglied – bitte kündige dein Abo im Store"
+    content_app_store: |
+        <p>Dein Gutschein hat dich zum lebenslangen Mitglied von MySpeedPuzzling gemacht. Danke, dass du Teil der Community bist!</p>
+        <p>Deine Mitgliedschaft wurde über den App Store abgerechnet, und das läuft weiter, bis du sie dort kündigst – wir können das nicht für dich beenden. Bitte kündige sie in deinen <a href="%manageUrl%">App Store-Abos</a>; deine lebenslange Mitgliedschaft bleibt davon unberührt.</p>
+    content_google_play: |
+        <p>Dein Gutschein hat dich zum lebenslangen Mitglied von MySpeedPuzzling gemacht. Danke, dass du Teil der Community bist!</p>
+        <p>Deine Mitgliedschaft wurde über Google Play abgerechnet, und das läuft weiter, bis du sie dort kündigst – wir können das nicht für dich beenden. Bitte kündige sie in deinen <a href="%manageUrl%">Google Play-Abos</a>; deine lebenslange Mitgliedschaft bleibt davon unberührt.</p>

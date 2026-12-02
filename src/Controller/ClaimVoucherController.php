@@ -120,10 +120,13 @@ final class ClaimVoucherController extends AbstractController
                     $result->redirectToMembership ? 'claim_voucher.claimed.discount_waiting' : 'claim_voucher.claimed.discount_applied',
                     ['%discount%' => $result->percentageDiscount],
                 ),
-                VoucherType::Lifetime => $this->translator->trans('claim_voucher.claimed.lifetime'),
-                VoucherType::FreeMonths => $this->translator->trans('claim_voucher.claimed.free_months', [
-                    '%count%' => $result->freeMonths,
-                ]),
+                VoucherType::Lifetime => $result->billedByStore !== null
+                    ? $this->translator->trans('claim_voucher.claimed.lifetime_store', ['%store%' => $result->billedByStore->brandName()])
+                    : $this->translator->trans('claim_voucher.claimed.lifetime'),
+                VoucherType::FreeMonths => $this->translator->trans(
+                    $result->billedByStore !== null ? 'claim_voucher.claimed.free_months_store' : 'claim_voucher.claimed.free_months',
+                    ['%count%' => $result->freeMonths, '%store%' => $result->billedByStore?->brandName()],
+                ),
             });
 
             return $this->redirectToRoute('membership');

@@ -34,6 +34,8 @@ WHERE membership.trial_ends_at > :now
     AND membership.trial_ends_at <= :remindBefore
     AND membership.trial_ending_reminder_sent_at IS NULL
     AND membership.stripe_subscription_id IS NULL
+    -- Subscribed in an app during the trial: the store bills from today - no "your trial ends" (review S1)
+    AND membership.store_subscription_id IS NULL
     AND membership.granted_until <= membership.trial_ends_at
 ORDER BY membership.trial_ends_at
 SQL;

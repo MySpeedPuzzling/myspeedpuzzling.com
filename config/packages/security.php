@@ -68,6 +68,8 @@ return App::config([
                 // clients - beacons carry no cookies-worth of context and must never start a session.
                 // /api/v0/wjpf-pairing: server-to-server call from worldjigsawpuzzle.org,
                 // authenticated by its own static token in the request - no user, no session.
+                // /webhooks/app-store, /webhooks/google-play: the stores' in-app billing notifications (H §12.1), server
+                // to server - Apple's JWS signature / Google's Pub/Sub OIDC token is the authentication.
                 // /webhook/apple-sign-in: Sign in with Apple server-to-server notifications,
                 // authenticated by Apple's signature on the posted token.
                 // /-/time: the server's time for the clock sync of the online competitions' pages
@@ -92,7 +94,7 @@ return App::config([
                 // (StandingEmbedController, real events L3) - the same for everybody, never a session or a cookie.
                 // /native/widget/community_v1.json: the apps' home-screen widget snapshot (docs/features/mobile-apps/widget.md) -
                 // public, shared-cached, the same for everybody: it must never refresh a signed-in visitor's session cookie.
-                'pattern' => '^(/native/widget/community_v1\\.json$|/api/competition-standings/[0-9a-fA-F-]{36}$|/embed/standing/[0-9a-fA-F-]{36}(/(en|cs|es|ja|fr|de))?$|/(en|es|ja|fr|de)/live-results-shell$|/analytics-studio/[0-9a-fA-F-]{36}/(state|analytics|predictions|round-predictions|entrant/[0-9a-fA-F-]{36})$|/display/[1-9A-HJ-NP-Za-km-z]{22}(/state|/design)?$|/zadavani-vysledku-shell$|/-/health-check|/-/asset-load-failure$|/-/stale-document$|/-/time$|/-/competitor-heartbeat$|/-/livekit-webhook$|/media/cache|/sitemap|/homepage-stats$|/api/v0/wjpf-pairing$|/webhook/apple-sign-in$)',
+                'pattern' => '^(/native/widget/community_v1\\.json$|/api/competition-standings/[0-9a-fA-F-]{36}$|/embed/standing/[0-9a-fA-F-]{36}(/(en|cs|es|ja|fr|de))?$|/(en|es|ja|fr|de)/live-results-shell$|/analytics-studio/[0-9a-fA-F-]{36}/(state|analytics|predictions|round-predictions|entrant/[0-9a-fA-F-]{36})$|/display/[1-9A-HJ-NP-Za-km-z]{22}(/state|/design)?$|/zadavani-vysledku-shell$|/-/health-check|/-/asset-load-failure$|/-/stale-document$|/-/time$|/-/competitor-heartbeat$|/-/livekit-webhook$|/media/cache|/sitemap|/homepage-stats$|/api/v0/wjpf-pairing$|/webhook/apple-sign-in$|/webhooks/app-store$|/webhooks/google-play$)',
                 'stateless' => true,
                 'security' => false,
             ],

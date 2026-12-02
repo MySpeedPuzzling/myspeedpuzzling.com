@@ -2231,8 +2231,16 @@ badges:
     "lifetime": "Gutschein eingelöst! Sie sind jetzt lebenslanges Mitglied. Falls Sie ein Abonnement hatten, wurde es gekündigt und Ihnen wird nichts mehr berechnet."
     "discount_applied": "Gutschein eingelöst! Ihr Rabatt von %discount% % wurde auf Ihr Abonnement angewendet."
     "discount_waiting": "Gutschein eingelöst! Ihr Rabatt von %discount% % wird beim Abschluss eines Abonnements automatisch angewendet."
+    "lifetime_store": "Gutschein eingelöst! Sie sind jetzt lebenslanges Mitglied. Ihre Mitgliedschaft wird aber weiter über %store% abgerechnet – das können wir nicht für Sie beenden: Bitte kündigen Sie das Abo in Ihren %store%-Abos, damit Ihnen nichts mehr berechnet wird."
+    "free_months_store": "Gutschein eingelöst! %count% Gratismonat beginnt, wenn Ihr über %store% bezahlter Zeitraum endet. Schalten Sie die Verlängerung in Ihren %store%-Abos aus, damit Ihnen währenddessen nichts berechnet wird.|Gutschein eingelöst! %count% Gratismonate beginnen, wenn Ihr über %store% bezahlter Zeitraum endet. Schalten Sie die Verlängerung in Ihren %store%-Abos aus, damit Ihnen währenddessen nichts berechnet wird."
     "already_claimed": "Gute Nachricht – der Gutschein %code% ist bereits auf Ihrem Konto eingelöst. Alles ist in Ordnung, Sie müssen nichts weiter tun."
 "membership":
+  store:
+    billed_app_store: "Deine Mitgliedschaft wird über den App Store abgerechnet. Verwalten oder kündigen kannst du sie in deinen App-Store-Abos."
+    billed_google_play: "Deine Mitgliedschaft wird über Google Play abgerechnet. Verwalten oder kündigen kannst du sie in deinen Google-Play-Abos."
+    manage_button: "%store%-Abos öffnen"
+    payment_problem: "Bei der Zahlung für deine Mitgliedschaft bei %store% gibt es ein Problem. Aktualisiere dort deine Zahlungsmethode – die Mitgliedschaft läuft weiter, sobald die Zahlung durchgeht."
+    faq_cancel: "Ja, in deinen %store%-Abos. Du bleibst bis zum Ende des bezahlten Zeitraums Mitglied, und es wird nichts mehr berechnet."
   "meta":
     "title": "Mitgliedschaft"
     "description": ""
@@ -2469,6 +2477,27 @@ badges:
   "membership_link": "Zurück zur Mitgliedschafts-Übersicht"
   "payment_link": "Zahlung erneut versuchen"
 "terms_of_service":
+  store_membership_v2: |
+    <h2>In der App gekaufte Mitgliedschaft</h2>
+    <p>Dieser Teil regelt die kostenpflichtige Mitgliedschaft (Abo), die in der MySpeedPuzzling-App über %store% gekauft wird. Die Mitgliedschaft schaltet die Extras für Mitglieder auf der Website und in den Apps frei; ihr Inhalt kann sich mit der Zeit ändern, da wir sie laufend verbessern.</p>
+    <ul>
+        <li><strong>Kauf und Zahlung:</strong> Der Kauf erfolgt und wird bezahlt über %store% zu den Bedingungen von %company%. %company% belastet die Zahlung deinem dortigen Konto – deine Zahlungsdaten erhalten wir nie.</li>
+        <li><strong>Preis:</strong> Vor der Bestätigung des Kaufs zeigt die App Preis und Zeitraum jedes Tarifs so, wie sie über %store% gemeldet werden, in deiner Währung und inklusive Steuern.</li>
+        <li><strong>Automatische Verlängerung:</strong> Das Abo verlängert sich automatisch zum gleichen Preis und für den gleichen Zeitraum, wenn du es nicht mindestens 24 Stunden vor Ende des laufenden Zeitraums kündigst.</li>
+        <li><strong>Kostenloser Testzeitraum:</strong> Bietet dir die App einen kostenlosen Testzeitraum an, nennt sie seine Dauer und den danach berechneten Preis. Kündigst du nicht mindestens 24 Stunden vor seinem Ende, beginnt danach das kostenpflichtige Abo.</li>
+        <li><strong>Kündigung:</strong> Du kannst jederzeit in den Abo-Einstellungen deines Kontos bei %company% kündigen. Du bleibst bis zum Ende des bezahlten Zeitraums Mitglied, und es wird nichts mehr berechnet.</li>
+        <li><strong>Erstattungen:</strong> Über Erstattungen von In-App-Käufen entscheidet %company% nach den eigenen Regeln – beantrage sie bei %company%.</li>
+        <li><strong>Dein Konto:</strong> Die Mitgliedschaft gehört zu dem MySpeedPuzzling-Konto, mit dem du beim Kauf angemeldet warst, und gilt auf der Website und in den Apps. Bevor du dein Konto löschst, kündige das Abo über %store%.</li>
+        <li><strong>Fragen und Reklamationen:</strong> Wenn bei der Mitgliedschaft etwas nicht funktioniert, schreib uns – siehe die Seite <a href="%support_link%">Hilfe und Support</a>.</li>
+    </ul>
+  store:
+    both: "den App Store oder Google Play"
+    app_store: "den App Store"
+    google_play: "Google Play"
+  store_company:
+    both: "Apple oder Google"
+    app_store: "Apple"
+    google_play: "Google"
   "meta":
     "title": "Nutzungsbedingungen"
     "description": "Nutzungsbedingungen für die MySpeedPuzzling.com Plattform"
@@ -2744,9 +2773,10 @@ badges:
     </ul>
     <h2>6. Zahlungsinformationen</h2>
     <ul>
-        <li>Die MySpeedPuzzling.com Plattform <strong>sammelt keine Daten über Zahlungsmethoden</strong> - alle Zahlungen werden ausschließlich über das Partnerunternehmen Stripe abgewickelt.</li>
-        <li>Wir haben niemals Zugang zu Ihren Zahlungskarten-Details, Bankkontoinformationen oder anderen Finanzdaten.</li>
-        <li>Stripe bewahrt die Aufzeichnungen über Ihre Zahlungen (Zahlungen, Rechnungen und Belege) so lange auf, wie es das Buchhaltungs- und Steuerrecht verlangt – auch nachdem Sie Ihr Konto gelöscht haben.</li>
+        <li>Die Plattform MySpeedPuzzling.com <strong>erhebt keine Daten über Zahlungsmethoden</strong>. Zahlungen auf der Website werden über das Partnerunternehmen Stripe abgewickelt; eine in der MySpeedPuzzling-App für iOS oder Android gekaufte Mitgliedschaft wird über Apple (App Store) oder Google (Google Play) bezahlt, die die Zahlung als eigenständige Verantwortliche nach ihren eigenen Datenschutzerklärungen verarbeiten.</li>
+        <li>Wir haben niemals Zugriff auf Ihre Kartendaten, Bankverbindung oder andere Finanzdaten.</li>
+        <li>Bei einer in der App gekauften Mitgliedschaft teilt uns der Store nur mit, was wir für ihre Bereitstellung brauchen: den Tarif, das Ende des bezahlten Zeitraums, ob sie sich verlängert, und die Kennung des Kaufs im Store, die über einen davon abgeleiteten Code (nicht Ihren Namen oder Ihre E-Mail-Adresse) mit Ihrem Konto verknüpft ist. Wenn Sie Ihr Konto löschen, wird der Kauf davon getrennt.</li>
+        <li>Stripe, Apple und Google bewahren die Aufzeichnungen Ihrer Zahlungen so lange auf, wie es das Buchhaltungs- und Steuerrecht verlangt – auch nachdem Sie Ihr Konto gelöscht haben.</li>
     </ul>
     <h2>7. Sicherheit</h2>
     <ul>
@@ -6608,6 +6638,11 @@ account_activity:
         sign_in_code_failed: "Falscher Anmeldecode eingegeben"
 
 account_deletion:
+    store_notice:
+        app_store: "Deine Mitgliedschaft wird von Apple abgerechnet und läuft weiter, bis du sie kündigst – das Löschen deines Kontos stoppt die Abrechnung im App Store nicht. Bitte kündige das Abo zuerst in deinen App-Store-Abos."
+        google_play: "Dein Google-Play-Abo der Mitgliedschaft wird beim Löschen deines Kontos gekündigt. Für den laufenden Zeitraum gibt es keine Erstattung."
+        elsewhere_cancelled: "Dein außerhalb dieser App abgerechnetes Abo der Mitgliedschaft wird beim Löschen deines Kontos gekündigt. Für den laufenden Zeitraum gibt es keine Erstattung."
+        manage_app_store: "App-Store-Abos öffnen"
     confirm:
         title: "Konto löschen"
         headline: "Schade, dass Sie gehen"
@@ -16645,6 +16680,48 @@ native_app:
         active: "Deine Mitgliedschaft ist aktiv."
         active_until: "Deine Mitgliedschaft ist aktiv bis %date%."
         inactive: "Dein Konto hat keine aktive Mitgliedschaft."
+        billed_outside: "Deine Mitgliedschaft wird außerhalb dieser App abgerechnet, daher gibt es hier nichts zu kaufen oder zu verwalten."
+        store_renews: "Sie verlängert sich automatisch. Du kannst sie jederzeit in deinen %store%-Abos kündigen."
+        store_ends: "Sie wird nicht verlängert. Du kannst die Verlängerung in deinen %store%-Abos wieder einschalten."
+        store_payment_problem: "Bei der Zahlung für deine Mitgliedschaft gibt es ein Problem. Bitte aktualisiere deine Zahlungsmethode bei %store% – die Mitgliedschaft läuft weiter, sobald die Zahlung durchgeht."
+        store_pending: "Dein Kauf wartet auf eine Bestätigung (zum Beispiel durch die Familienorganisation oder deine Bank). Deine Mitgliedschaft beginnt, sobald er bestätigt ist."
+        manage: "Abo verwalten"
+        restore: "Käufe wiederherstellen"
+        second_subscription_app_store: "Du hast bereits eine Mitgliedschaft und bezahlst zusätzlich ein App-Store-Abo dafür. Kündige es in deinen App-Store-Abos und beantrage die Erstattung unter reportaproblem.apple.com."
+        second_subscription_google_play: "Du hast bereits eine Mitgliedschaft und hast zusätzlich ein Google-Play-Abo gekauft. Google Play erstattet diesen Kauf automatisch."
+        second_subscription_elsewhere: "Du hast bereits eine Mitgliedschaft und bezahlst außerhalb dieser App ein zweites Abo dafür. Bitte kündige das zweite dort, wo du es gekauft hast."
+    paywall:
+        title: "Werde Mitglied"
+        lead: "Hol dir die Extras für Mitglieder und unterstütze MySpeedPuzzling. Alles Kostenlose bleibt kostenlos."
+        ended: "Deine Mitgliedschaft ist abgelaufen. Abonniere sie erneut, um die Extras zurückzubekommen."
+        free_days: "Deine kostenlosen Tage laufen bis %date%. Ein hier gekauftes Abo wird ab heute abgerechnet."
+        choose: "Wähle deinen Tarif"
+        price_per_month: "%price% / Monat"
+        price_per_year: "%price% / Jahr"
+        trial_then_month: "%trial% kostenlos, danach %price% pro Monat"
+        trial_then_year: "%trial% kostenlos, danach %price% pro Jahr"
+        subscribe: "Abonnieren"
+        working: "Dein Kauf wird bestätigt…"
+        store_unavailable: "Der Store ist gerade nicht erreichbar. Bitte versuche es gleich noch einmal."
+        cannot_pay: "Käufe sind auf diesem Gerät deaktiviert (zum Beispiel in der Bildschirmzeit oder der Kindersicherung)."
+        retry: "Erneut versuchen"
+        renewal_app_store: "Die Zahlung wird bei der Bestätigung des Kaufs deinem Apple Account belastet. Das Abo verlängert sich automatisch zum gleichen Preis und für den gleichen Zeitraum, wenn du es nicht mindestens 24 Stunden vor Ende des laufenden Zeitraums kündigst. Verwalten oder kündigen kannst du es jederzeit in den Einstellungen deines App-Store-Accounts."
+        renewal_google_play: "Das Abo verlängert sich automatisch zum gleichen Preis und für den gleichen Zeitraum, bis du es kündigst. Kündigen kannst du jederzeit in deinen Google-Play-Abos:"
+        play_subscriptions: "Google-Play-Abos"
+        terms: "Nutzungsbedingungen"
+        privacy: "Datenschutzerklärung"
+        restore_nothing: "Es wurden keine Käufe zum Wiederherstellen gefunden."
+        result:
+            active: "Willkommen als Mitglied! Deine Mitgliedschaft ist aktiv."
+            inactive: "Der Store meldet für diesen Kauf kein aktives Abo."
+            other_account: "Dieses Abo gehört zu einem anderen MySpeedPuzzling-Konto. Melde dich mit diesem Konto an, um es zu nutzen."
+            already_member_app_store: "Du hast bereits eine Mitgliedschaft, dieser Kauf bringt dir nichts zusätzlich. Kündige ihn in deinen App-Store-Abos und beantrage die Erstattung unter reportaproblem.apple.com."
+            already_member_google_play: "Du hast bereits eine Mitgliedschaft, dieser Kauf bringt dir nichts zusätzlich. Google Play erstattet ihn automatisch."
+            failed: "Dein Kauf ist durchgegangen, aber wir konnten ihn noch nicht bestätigen. Er erscheint hier in wenigen Minuten."
+        error:
+            network: "Keine Verbindung zum Store. Prüfe deine Internetverbindung und versuche es erneut."
+            product_unavailable: "Dieser Tarif ist gerade nicht verfügbar."
+            unknown: "Der Kauf hat nicht geklappt. Bitte versuche es erneut."
     welcome:
         meta_title: "Willkommen"
         title: "Deine Puzzlezeiten an einem Ort"

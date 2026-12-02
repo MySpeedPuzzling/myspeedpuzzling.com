@@ -54,6 +54,11 @@ return App::config([
                 'interval' => '15 minutes',
             ],
             // Per player, and the test players are the same in every run
+            'store_purchase' => [
+                'policy' => 'sliding_window',
+                'limit' => 100000,
+                'interval' => '10 minutes',
+            ],
             'feedback' => [
                 'policy' => 'sliding_window',
                 'limit' => 100000,

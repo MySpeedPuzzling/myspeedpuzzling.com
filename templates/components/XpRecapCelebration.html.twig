@@ -57,12 +57,12 @@
                     <span class="recap-row-icon recap-icon-achievement" aria-hidden="true"><i class="bi bi-award"></i></span>
                     <span class="recap-row-body">
                         <span class="recap-row-title">{{ 'recap_progress.tease.title'|trans }}</span>
-                        {# The apps: no way to membership (docs/features/mobile-apps/README.md D5) #}
-                        {% if is_web() %}
+                        {# The apps: a way to membership only from a binary that sells (docs/features/mobile-apps/README.md D5) #}
+                        {% if sells_membership() %}
                             <span class="recap-row-sub">{{ 'recap_progress.tease.text'|trans }}</span>
                         {% endif %}
                     </span>
-                    {% if is_web() %}
+                    {% if sells_membership() %}
                         <a href="{{ path('membership') }}" class="btn btn-sm btn-primary recap-tease-button">{{ 'recap_progress.tease.button'|trans }}</a>
                     {% endif %}
                 </div>

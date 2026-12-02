@@ -1,20 +1,54 @@
 {% extends 'base.html.twig' %}
 
 {#
-    The membership page inside the native apps (docs/features/mobile-apps/README.md D5): status only - no prices,
-    plans, checkout, billing portal, voucher, free trial or referral, and no word about where to buy. MembershipController
-    renders it for an app user agent instead of membership.html.twig. NativeAppPurchaseCanaryTest pins what it leaves out.
+    The membership status page inside the native apps (docs/features/mobile-apps/README.md D5, H §16.1 step 3): no
+    prices, plans, checkout, billing portal, voucher, free trial or referral, and no word about where to buy.
+    MembershipController renders it for an app user agent instead of membership.html.twig whenever the paywall
+    (membership/native_store.html.twig) is not shown: older binaries without the `store-subscription` component, members,
+    Stripe subscribers, lifetime. NativeAppPurchaseCanaryTest pins what it leaves out.
+
+    Only for a binary WITH the component (store_component): where the membership is billed, "Manage subscription" (bridge
+    `manage`) for a subscriber of this app's own store, and "Restore purchases". The other store is never named (2.3.10).
 #}
 
 {% block title %}{{ 'membership.meta.title'|trans }}{% endblock %}
 {% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
 
 {% block content %}
+    {% set store_component = store_component|default(false) %}
     {% set is_active = membership and membership.isActive(now) %}
     {% set active_until = is_active ? membership.activeUntil(now) : null %}
+    {% set store_billed = membership and membership.billingSource.isStore %}
+    {% set own_store_billed = store_billed and store_component and membership.billingSource.value == app_store.value %}
+    {% set store_state = store_billed ? membership.storeSubscriptionState : null %}
+    {% set payment_problem = own_store_billed and store_state is not null and store_state.value in ['grace', 'billing_retry'] %}
 
-    <div class="membership-page pb-5" data-testid="native-membership">
+    <div class="membership-page pb-5" data-testid="native-membership"
+        {%- if store_component %}
+            data-controller="store-subscription"
+            data-store-subscription-store-value="{{ app_store.value }}"
+            data-store-subscription-attach-url-value="{{ path(app_store.value == 'app_store' ? 'native_store_apple_attach' : 'native_store_google_attach') }}"
+            data-store-subscription-csrf-token-value="{{ csrf_token('store_purchase') }}"
+            data-store-subscription-return-url-value="{{ path('membership') }}"
+            data-store-subscription-messages-value="{{ {
+                working: 'native_app.paywall.working'|trans,
+                store_unavailable: 'native_app.paywall.store_unavailable'|trans,
+                result_active: 'native_app.paywall.result.active'|trans,
+                result_pending: 'native_app.membership.store_pending'|trans,
+                result_inactive: 'native_app.paywall.result.inactive'|trans,
+                result_other_account: 'native_app.paywall.result.other_account'|trans,
+                result_already_member: ('native_app.paywall.result.already_member_' ~ app_store.value)|trans,
+                result_failed: 'native_app.paywall.result.failed'|trans,
+                restore_nothing: 'native_app.paywall.restore_nothing'|trans,
+                error_network: 'native_app.paywall.error.network'|trans,
+                error_unknown: 'native_app.paywall.error.unknown'|trans,
+            }|json_encode }}"
+        {%- endif %}>
         <h1 class="membership-title">{{ 'native_app.membership.title'|trans }}</h1>
+
+        {% if store_component %}
+            {{ include('membership/_store_notices.html.twig', {notices: notices|default([]), app_store: app_store}) }}
+        {% endif %}
 
         <div class="card membership-offer mb-4">
             <div class="card-body">
@@ -35,6 +69,42 @@
                         <p class="membership-status-title">{{ 'native_app.membership.inactive'|trans }}</p>
                     {% endif %}
                 </div>
+
+                {% if store_component and membership and not membership.hasLifetimeGrant %}
+                    {% if own_store_billed %}
+                        {% if payment_problem %}
+                            <div class="alert alert-warning mt-3 mb-0" data-testid="store-payment-problem">{{ 'native_app.membership.store_payment_problem'|trans({'%store%': app_store.brandName}) }}</div>
+                        {% elseif store_state is not null and store_state.value == 'pending' %}
+                            <p class="mt-3 mb-0">{{ 'native_app.membership.store_pending'|trans }}</p>
+                        {% elseif is_active and membership.endsAt is null %}
+                            <p class="mt-3 mb-0" data-testid="store-billing-line">{{ 'native_app.membership.store_renews'|trans({'%store%': app_store.brandName}) }}</p>
+                        {% elseif is_active %}
+                            <p class="mt-3 mb-0" data-testid="store-billing-line">{{ 'native_app.membership.store_ends'|trans({'%store%': app_store.brandName}) }}</p>
+                        {% endif %}
+                    {% elseif membership.billingSource.value != 'none' and (is_active or store_billed) %}
+                        {# Stripe, or the other app's store: a status, never where or how to buy or manage it #}
+                        <p class="mt-3 mb-0 text-muted" data-testid="store-billed-outside">{{ 'native_app.membership.billed_outside'|trans }}</p>
+                    {% endif %}
+                {% endif %}
+
+                {% if store_component %}
+                    <div class="alert alert-warning mt-3 mb-0" role="status" hidden data-store-subscription-target="message"></div>
+
+                    <div class="d-flex flex-column gap-2 mt-3">
+                        {% if own_store_billed %}
+                            <button type="button" class="btn btn-outline-primary w-100" data-testid="store-manage"
+                                    data-action="store-subscription#manage">
+                                {{ 'native_app.membership.manage'|trans }}
+                            </button>
+                        {% endif %}
+
+                        <button type="button" class="btn btn-link btn-sm" data-testid="store-restore"
+                                data-store-subscription-target="restoreButton"
+                                data-action="store-subscription#restore">
+                            <i class="bi bi-arrow-repeat me-1" aria-hidden="true"></i>{{ 'native_app.membership.restore'|trans }}
+                        </button>
+                    </div>
+                {% endif %}
             </div>
         </div>
 

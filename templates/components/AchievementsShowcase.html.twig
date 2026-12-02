@@ -54,7 +54,7 @@
     <p {{ attributes.defaults({class: 'achievements-teaser'}) }}>
         <i class="bi bi-award" aria-hidden="true"></i>
         {% if this.hasEarned %}
-            <span>{{ 'player_progress.showcase.teaser'|trans }}{% if is_web() %} <a href="{{ path('membership') }}">{{ 'player_progress.showcase.teaser_link'|trans }}</a>{% endif %}</span>
+            <span>{{ 'player_progress.showcase.teaser'|trans }}{% if sells_membership() %} <a href="{{ path('membership') }}">{{ 'player_progress.showcase.teaser_link'|trans }}</a>{% endif %}</span>
         {% else %}
             <span>{{ 'player_progress.showcase.teaser_none'|trans }} <a href="{{ path('badges_overview') }}">{{ 'player_progress.showcase.teaser_none_link'|trans }}</a></span>
         {% endif %}

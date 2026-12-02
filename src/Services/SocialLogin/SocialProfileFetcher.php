@@ -303,6 +303,7 @@ final readonly class SocialProfileFetcher
             emailVerified: $email !== null && in_array($claims['email_verified'] ?? null, [true, 'true'], true),
             name: self::appleName($userPayload),
             isPrivateRelay: in_array($claims['is_private_email'] ?? null, [true, 'true'], true),
+            appleRefreshToken: $accessToken->getRefreshToken(),
         );
     }
 

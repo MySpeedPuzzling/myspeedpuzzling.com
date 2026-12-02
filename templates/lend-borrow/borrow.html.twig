@@ -18,7 +18,7 @@
                     </div>
                     <h5 class="text-muted">{{ 'lend_borrow.membership_required.title'|trans }}</h5>
                     <p class="text-muted small">{{ 'lend_borrow.membership_required.message'|trans }}</p>
-                    {% if is_web() %}
+                    {% if sells_membership() %}
                         <a href="{{ path('membership') }}" class="btn btn-outline-primary">
                             <i class="ci-locked me-1"></i>{{ 'membership.members_exclusive_button'|trans }}
                         </a>

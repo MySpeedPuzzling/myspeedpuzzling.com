@@ -19,7 +19,7 @@
                     </h6>
                     <p class="mb-0">{{ 'collections.already_in_system_message'|trans }}</p>
                 </div>
-                {% if is_web() %}
+                {% if sells_membership() %}
                     <a href="{{ path('membership') }}" class="btn btn-outline-primary">
                         <i class="ci-locked me-1"></i>{{ 'collections.membership_required.unlock_link'|trans }}
                     </a>

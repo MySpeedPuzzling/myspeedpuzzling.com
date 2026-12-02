@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Services;
 
+use SpeedPuzzling\Web\Services\StoreBilling\StoreBillingSettings;
 use SpeedPuzzling\Web\Value\Platform;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
@@ -20,8 +21,15 @@ final readonly class PlatformDetector
 
     private const array ANDROID_MARKERS = ['Hotwire Native Android', 'Turbo Native Android', 'MySpeedPuzzling Android'];
 
+    /**
+     * The bridge component of in-app membership purchases (H §15): only a binary that carries it gets the paywall and
+     * the links to it - a reviewed binary without it can never start selling (D5, D7).
+     */
+    public const string STORE_SUBSCRIPTION_COMPONENT = 'store-subscription';
+
     public function __construct(
         private RequestStack $requestStack,
+        private StoreBillingSettings $storeBillingSettings,
     ) {
     }
 
@@ -95,6 +103,25 @@ final readonly class PlatformDetector
         }
 
         return in_array($name, preg_split('/\s+/', trim($matches[1])) ?: [], true);
+    }
+
+    /**
+     * Whether this shell can lead a player to buying membership: the web (Stripe), or an app that sells in the app.
+     * Members-only locks link to the membership page only then.
+     */
+    public function sellsMembership(): bool
+    {
+        return $this->isWeb() || $this->sellsInApp();
+    }
+
+    /**
+     * An app whose binary carries the `store-subscription` component (its paywall) on a platform whose store billing is
+     * switched on (StoreBillingSettings::sellsIn() - off until that store's products exist).
+     */
+    public function sellsInApp(): bool
+    {
+        return $this->hasBridgeComponent(self::STORE_SUBSCRIPTION_COMPONENT)
+            && $this->storeBillingSettings->sellsIn($this->detect());
     }
 
     public function isNativeApp(): bool

@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Tests\MessageHandler;
 
 use SpeedPuzzling\Web\Tests\TestClock;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Clock\MockClock;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\Membership;
 use SpeedPuzzling\Web\Entity\Player;
@@ -54,6 +55,7 @@ final class NotifyWhenMembershipSubscriptionCancelledTest extends TestCase
             mailer: $mailer,
             translator: $this->createStub(TranslatorInterface::class),
             playerAccountEmail: $playerAccountEmail,
+            clock: new MockClock(TestClock::now()),
         );
     }
 

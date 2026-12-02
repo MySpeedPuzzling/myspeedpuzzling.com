@@ -3,6 +3,9 @@ package com.myspeedpuzzling.app
 import android.app.Application
 import dev.hotwire.core.bridge.BridgeComponent
 import dev.hotwire.core.bridge.BridgeComponentFactory
+import com.myspeedpuzzling.app.billing.PlayBillingClientGateway
+import com.myspeedpuzzling.app.billing.StoreBilling
+import com.myspeedpuzzling.app.billing.StoreSubscriptionComponent
 import dev.hotwire.core.config.Hotwire
 import dev.hotwire.core.logging.HotwireLogLevel
 import dev.hotwire.core.turbo.config.PathConfiguration
@@ -16,6 +19,11 @@ import dev.hotwire.navigation.routing.BrowserTabRouteDecisionHandler
 import dev.hotwire.navigation.routing.SystemNavigationRouteDecisionHandler
 
 class MspApplication : Application() {
+    /** One Play Billing client per process (H section 15.4); null in a library-only build (BuildConfig.STORE_BILLING). */
+    val storeBilling: StoreBilling? by lazy {
+        if (BuildConfig.STORE_BILLING) StoreBilling(PlayBillingClientGateway(this)) else null
+    }
+
     override fun onCreate() {
         super.onCreate()
 
@@ -35,6 +43,11 @@ class MspApplication : Application() {
             BridgeComponentFactory("share", ::ShareComponent),
             BridgeComponentFactory("haptic", ::HapticComponent),
         )
+        // In-app purchases (store-billing-bridge.md) only in a build with store billing on - `-Pmsp.storeBilling=false`
+        // makes the library-only bundle, whose user agent must not offer them
+        if (BuildConfig.STORE_BILLING) {
+            components += BridgeComponentFactory("store-subscription", ::StoreSubscriptionComponent) // = StoreBillingContract.COMPONENT_NAME
+        }
         // Push notifications only with a Firebase config in the build (google-services.json) - else no push is offered
         if (PushNotifications.isAvailable(this)) {
             components += BridgeComponentFactory("push", ::PushComponent)

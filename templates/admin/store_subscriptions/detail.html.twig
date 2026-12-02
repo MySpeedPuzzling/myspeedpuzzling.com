@@ -1,0 +1,105 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Store subscription{% endblock %}
+
+{% block content %}
+    <p class="mb-2"><a href="{{ path('admin_store_subscriptions') }}">&larr; Store subscriptions</a></p>
+    <h1 class="h3 mb-3">
+        {{ subscription.store }} · {{ subscription.state }}
+        {% if subscription.environment == 'sandbox' %}<span class="badge bg-secondary">sandbox</span>{% endif %}
+        {% if subscription.conflict %}<span class="badge bg-warning text-dark">{{ subscription.conflict }}</span>{% endif %}
+    </h1>
+
+    <form method="post" action="{{ path('admin_store_subscription_resync', {storeSubscriptionId: subscription.id}) }}" class="mb-4">
+        <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\Admin\\StoreBilling\\ResyncStoreSubscriptionController::CSRF_TOKEN_ID')) }}">
+        <button type="submit" class="btn btn-primary btn-sm" data-testid="store-subscription-resync">Re-sync now</button>
+        <span class="text-muted fs-sm ms-2">Reads the subscription from the store's API, like a notification would.</span>
+    </form>
+
+    <form method="post" action="{{ path('admin_store_subscription_assign', {storeSubscriptionId: subscription.id}) }}" class="row g-2 align-items-center mb-4" data-testid="store-subscription-assign">
+        <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\Admin\\StoreBilling\\AssignStoreSubscriptionController::CSRF_TOKEN_ID')) }}">
+        <div class="col-auto"><label class="col-form-label" for="assign-player">Assign to player</label></div>
+        <div class="col-auto"><input type="text" class="form-control form-control-sm" id="assign-player" name="player" placeholder="player code or id" required></div>
+        <div class="col-auto"><button type="submit" class="btn btn-outline-secondary btn-sm">Assign</button></div>
+        <div class="col-12 text-muted fs-sm">Moves the subscription to that account: the previous owner's access from it ends, the store is read again, Apple gets the new account's token.</div>
+    </form>
+
+    <div class="table-responsive mb-4">
+        <table class="table table-sm w-auto" data-testid="store-subscription-detail">
+            <tbody>
+                <tr><th>Player</th><td>
+                    {% if subscription.player_id is not null %}
+                        <a href="{{ path('player_profile', {playerId: subscription.player_id}) }}">{{ subscription.player_name ?? ('#' ~ subscription.player_code) }}</a>
+                        {{ subscription.writes_membership ? '(writes the membership)' : '(does not write the membership)' }}
+                    {% else %}
+                        none {{ subscription.conflict == 'unknown_account' ? '- no player matches its account token' : '- the account was deleted' }}
+                    {% endif %}
+                </td></tr>
+                {% for label, value in {
+                    'Store key': subscription.store_key,
+                    'Product': subscription.product_id ~ (subscription.base_plan_id ? ' / ' ~ subscription.base_plan_id : ''),
+                    'Plan': subscription.plan,
+                    'Auto-renew': subscription.auto_renew ? 'on' : 'off',
+                    'Started': subscription.started_at,
+                    'Expires': subscription.expires_at,
+                    'Grace until': subscription.grace_expires_at,
+                    'Offer': subscription.offer_phase ? subscription.offer_phase ~ ' until ' ~ subscription.offer_ends_at : null,
+                    'Revoked': subscription.revoked_at ? subscription.revoked_at ~ ' (' ~ (subscription.revocation_reason ?? '?') ~ ')' : null,
+                    'Access first granted': subscription.access_granted_at,
+                    'Acknowledged (Google)': subscription.acknowledged_at,
+                    'Family Sharing': subscription.shared_ownership ? 'yes - never gives access' : 'no',
+                    'Linked (older) token': subscription.linked_store_key,
+                    'Replaced by': subscription.replaced_by_id,
+                    'First seen': subscription.created_at,
+                    'Last synced': subscription.last_synced_at,
+                } %}
+                    <tr><th class="text-nowrap">{{ label }}</th><td>
+                        {% if value is null or value == '' %}<span class="text-muted">-</span>
+                        {% elseif label == 'Replaced by' %}<a href="{{ path('admin_store_subscription_detail', {storeSubscriptionId: value}) }}"><code>{{ value }}</code></a>
+                        {% else %}<code class="text-body">{{ value }}</code>{% endif %}
+                    </td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <p class="text-muted fs-sm">Times are UTC.</p>
+
+    {% if owner_history is not empty %}
+        <h2 class="h5">Owner history</h2>
+        <ul class="mb-4" data-testid="store-subscription-owner-history">
+            {% for move in owner_history %}
+                <li><code>{{ move.at }}</code>: {{ move.from_player_id ?? 'nobody (deleted / unmapped)' }} &rarr; {{ move.to_player_id }} <small class="text-muted">({{ move.reason }})</small></li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+
+    <h2 class="h5">Notifications</h2>
+    {% if notifications is empty %}
+        <p class="text-muted">None recorded.</p>
+    {% else %}
+        <div class="table-responsive mb-4">
+            <table class="table table-sm align-middle" data-testid="store-subscription-notifications">
+                <thead><tr><th>Type</th><th>Environment</th><th>Signed</th><th>Received</th><th>Processed</th><th>Outcome</th></tr></thead>
+                <tbody>
+                    {% for notification in notifications %}
+                        <tr>
+                            <td>{{ notification.type }}{% if notification.subtype %} <small class="text-muted">{{ notification.subtype }}</small>{% endif %}</td>
+                            <td>{{ notification.environment ?? '-' }}</td>
+                            <td>{{ notification.signed_at ?? '-' }}</td>
+                            <td>{{ notification.received_at }}</td>
+                            <td>{{ notification.processed_at ?? '-' }}</td>
+                            <td>{{ notification.outcome ?? 'processing' }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endif %}
+
+    <h2 class="h5">Last store snapshot</h2>
+    {% if snapshot %}
+        <pre class="bg-body-tertiary p-3 rounded fs-sm" data-testid="store-subscription-snapshot">{{ snapshot }}</pre>
+    {% else %}
+        <p class="text-muted">None stored.</p>
+    {% endif %}
+{% endblock %}

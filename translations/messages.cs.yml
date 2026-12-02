@@ -2315,8 +2315,16 @@ recap_progress:
     "lifetime": "Voucher uplatněn! Teď máte doživotní členství. Pokud jste měli předplatné, bylo zrušeno a už vám nebude nic strženo."
     "discount_applied": "Voucher uplatněn! Sleva %discount% % byla použita na vaše předplatné."
     "discount_waiting": "Voucher uplatněn! Sleva %discount% % se automaticky uplatní, až si předplatné pořídíte."
+    "lifetime_store": "Voucher uplatněn! Teď máte doživotní členství. Vaše předplatné ale dál účtuje %store% – to za vás zastavit nemůžeme: zrušte prosím předplatné ve svých předplatných v %store%, ať vám nic dalšího nestrhne."
+    "free_months_store": "{1}Voucher uplatněn! %count% měsíc zdarma začne, až skončí období zaplacené přes %store%. Vypněte obnovování ve svých předplatných v %store%, ať vám během něj nic nestrhne.|[2,4]Voucher uplatněn! %count% měsíce zdarma začnou, až skončí období zaplacené přes %store%. Vypněte obnovování ve svých předplatných v %store%, ať vám během nich nic nestrhne.|[0,Inf[Voucher uplatněn! %count% měsíců zdarma začne, až skončí období zaplacené přes %store%. Vypněte obnovování ve svých předplatných v %store%, ať vám během nich nic nestrhne."
     "already_claimed": "Dobrá zpráva – voucher %code% už máte na svém účtu uplatněný. Vše je v pořádku, nemusíte nic dalšího dělat."
 "membership":
+  store:
+    billed_app_store: "Tvoje členství se platí přes App Store. Spravovat nebo zrušit ho můžeš v předplatných v App Store."
+    billed_google_play: "Tvoje členství se platí přes Google Play. Spravovat nebo zrušit ho můžeš v předplatných v Google Play."
+    manage_button: "Otevřít předplatná v %store%"
+    payment_problem: "S platbou za tvoje členství v %store% je problém. Uprav tam platební metodu – členství bude pokračovat, jakmile platba projde."
+    faq_cancel: "Ano, v předplatných v %store%. Členem zůstaneš do konce zaplaceného období a nic dalšího se neplatí."
   "meta":
     "title": "Členství"
     "description": ""
@@ -2553,6 +2561,27 @@ recap_progress:
   "membership_link": "Zpět na přehled o členství"
   "payment_link": "Opakovat platbu"
 "terms_of_service":
+  store_membership_v2: |
+    <h2>Členství koupené v aplikaci</h2>
+    <p>Tato část upravuje placené členství (předplatné) koupené v aplikaci MySpeedPuzzling přes %store%. Členství odemyká výhody pro členy na webu i v aplikacích; jeho obsah se může časem měnit, jak ho dál vylepšujeme.</p>
+    <ul>
+        <li><strong>Nákup a platba:</strong> Nákup probíhá a platí se přes %store% podle podmínek společnosti %company%. Platbu vám strhne %company% z vašeho účtu u ní – vaše platební údaje nikdy nedostáváme.</li>
+        <li><strong>Cena:</strong> Před potvrzením nákupu vám aplikace ukáže cenu a období každého tarifu tak, jak je hlásí %store%, ve vaší měně a včetně daní.</li>
+        <li><strong>Automatické obnovení:</strong> Předplatné se automaticky obnovuje za stejnou cenu a na stejné období, pokud ho nezrušíte nejpozději 24 hodin před koncem aktuálního období.</li>
+        <li><strong>Zkušební období zdarma:</strong> Pokud vám aplikace nabídne zkušební období zdarma, uvede jeho délku a cenu, která se účtuje po něm. Pokud ho nezrušíte nejpozději 24 hodin před jeho koncem, začne po něm placené předplatné.</li>
+        <li><strong>Zrušení:</strong> Předplatné můžete kdykoli zrušit v nastavení předplatných svého účtu v %store%. Členem zůstáváte do konce zaplaceného období a nic dalšího se neplatí.</li>
+        <li><strong>Vrácení peněz:</strong> O vrácení peněz za nákupy v aplikaci rozhoduje %company% podle svých pravidel – žádejte o ně u společnosti %company%.</li>
+        <li><strong>Váš účet:</strong> Členství patří k účtu MySpeedPuzzling, ke kterému jste byli při nákupu přihlášeni, a platí na webu i v aplikacích. Než svůj účet smažete, zrušte předplatné v %store%.</li>
+        <li><strong>Dotazy a reklamace:</strong> Pokud vám něco v členství nefunguje, napište nám – viz stránka <a href="%support_link%">Nápověda a podpora</a>.</li>
+    </ul>
+  store:
+    both: "App Store nebo Google Play"
+    app_store: "App Store"
+    google_play: "Google Play"
+  store_company:
+    both: "Apple nebo Google"
+    app_store: "Apple"
+    google_play: "Google"
   "meta":
     "title": "Obchodní podmínky"
     "description": "Obchodní podmínky platformy MySpeedPuzzling.com"
@@ -2828,9 +2857,10 @@ recap_progress:
     </ul>
     <h2>6. Platební údaje</h2>
     <ul>
-        <li>Platforma MySpeedPuzzling.com <strong>neshromažďuje žádné údaje o platebních metodách</strong> – všechny platby jsou zpracovávány výhradně přes partnerskou společnost Stripe.</li>
+        <li>Platforma MySpeedPuzzling.com <strong>neshromažďuje žádné údaje o platebních metodách</strong>. Platby na webu zpracovává partnerská společnost Stripe; členství koupené v aplikaci MySpeedPuzzling pro iOS nebo Android se platí přes Apple (App Store) nebo Google (Google Play), kteří platbu zpracovávají jako samostatní správci podle svých zásad ochrany osobních údajů.</li>
         <li>Nikdy nemáme přístup k vašim platebním kartám, bankovním údajům ani jiným finančním údajům.</li>
-        <li>Stripe uchovává záznamy o vašich platbách (platby, faktury a účtenky) po dobu, kterou vyžadují účetní a daňové předpisy – a to i poté, co svůj účet smažete.</li>
+        <li>U členství koupeného v aplikaci nám obchod sděluje jen to, co potřebujeme k jeho poskytování: tarif, konec zaplaceného období, zda se obnovuje, a identifikátor nákupu v obchodě, propojený s vaším účtem kódem z něj odvozeným (ne vaším jménem ani e-mailem). Když svůj účet smažete, nákup se od něj odpojí.</li>
+        <li>Stripe, Apple a Google uchovávají záznamy o vašich platbách po dobu, kterou vyžadují účetní a daňové předpisy – a to i poté, co svůj účet smažete.</li>
     </ul>
     <h2>7. Zabezpečení</h2>
     <ul>
@@ -6684,6 +6714,11 @@ account_activity:
         sign_in_code_failed: "Zadán špatný přihlašovací kód"
 
 account_deletion:
+    store_notice:
+        app_store: "Tvoje členství účtuje Apple a poběží, dokud ho nezrušíš – smazání účtu platby v App Store nezastaví. Nejdřív prosím zruš předplatné v předplatných v App Store."
+        google_play: "Tvoje předplatné členství v Google Play se smazáním účtu zruší. Za aktuální období se peníze nevracejí."
+        elsewhere_cancelled: "Tvoje předplatné členství placené mimo tuto aplikaci se smazáním účtu zruší. Za aktuální období se peníze nevracejí."
+        manage_app_store: "Otevřít předplatná v App Store"
     confirm:
         title: "Smazání účtu"
         headline: "Mrzí nás, že odcházíte"
@@ -16649,6 +16684,48 @@ native_app:
         active: "Tvoje členství je aktivní."
         active_until: "Tvoje členství je aktivní do %date%."
         inactive: "Tvůj účet nemá aktivní členství."
+        billed_outside: "Tvoje členství se platí mimo tuto aplikaci, takže tady není co kupovat ani spravovat."
+        store_renews: "Obnovuje se automaticky. Zrušit ho můžeš kdykoli v předplatných v %store%."
+        store_ends: "Už se neobnoví. Obnovování můžeš znovu zapnout v předplatných v %store%."
+        store_payment_problem: "S platbou za tvoje členství je problém. Uprav prosím platební metodu v %store% – členství bude pokračovat, jakmile platba projde."
+        store_pending: "Tvůj nákup čeká na schválení (třeba organizátorem rodinného sdílení nebo bankou). Členství začne, jakmile bude schválen."
+        manage: "Spravovat předplatné"
+        restore: "Obnovit nákupy"
+        second_subscription_app_store: "Členství už máš, a k tomu ještě platíš předplatné v App Store. To zruš v předplatných v App Store a o vrácení peněz požádej na reportaproblem.apple.com."
+        second_subscription_google_play: "Členství už máš, a k tomu sis koupil(a) ještě předplatné v Google Play. Google Play ti tento nákup automaticky vrátí."
+        second_subscription_elsewhere: "Členství už máš, a k tomu ještě platíš druhé předplatné mimo tuto aplikaci. Zruš ho prosím tam, kde jsi ho koupil(a)."
+    paywall:
+        title: "Staň se členem"
+        lead: "Získej výhody pro členy a podpoř MySpeedPuzzling. Vše, co je zdarma, zůstane zdarma."
+        ended: "Tvoje členství skončilo. Předplať si ho znovu a výhody se vrátí."
+        free_days: "Tvoje dny zdarma platí do %date%. Předplatné koupené tady se účtuje od dneška."
+        choose: "Vyber si tarif"
+        price_per_month: "%price% / měsíc"
+        price_per_year: "%price% / rok"
+        trial_then_month: "%trial% zdarma, pak %price% měsíčně"
+        trial_then_year: "%trial% zdarma, pak %price% ročně"
+        subscribe: "Předplatit"
+        working: "Potvrzujeme tvůj nákup…"
+        store_unavailable: "Obchod teď není dostupný. Zkus to prosím za chvíli znovu."
+        cannot_pay: "Nákupy jsou na tomto zařízení vypnuté (například v Čase u obrazovky nebo v rodičovské kontrole)."
+        retry: "Zkusit znovu"
+        renewal_app_store: "Platba se strhne z tvého Apple účtu po potvrzení nákupu. Předplatné se automaticky obnovuje za stejnou cenu a na stejné období, pokud ho nezrušíš nejpozději 24 hodin před koncem aktuálního období. Spravovat nebo zrušit ho můžeš kdykoli v nastavení účtu v App Store."
+        renewal_google_play: "Předplatné se automaticky obnovuje za stejnou cenu a na stejné období, dokud ho nezrušíš. Zrušit ho můžeš kdykoli v předplatných v Google Play:"
+        play_subscriptions: "Předplatná v Google Play"
+        terms: "Podmínky použití"
+        privacy: "Ochrana osobních údajů"
+        restore_nothing: "Nenašli jsme žádné nákupy k obnovení."
+        result:
+            active: "Vítej mezi členy! Tvoje členství je aktivní."
+            inactive: "Obchod u tohoto nákupu nehlásí žádné aktivní předplatné."
+            other_account: "Toto předplatné patří jinému účtu na MySpeedPuzzling. Pro jeho použití se přihlas tím účtem."
+            already_member_app_store: "Členství už máš, takže tento nákup nic nepřidá. Zruš ho v předplatných v App Store a o vrácení peněz požádej na reportaproblem.apple.com."
+            already_member_google_play: "Členství už máš, takže tento nákup nic nepřidá. Google Play ti ho automaticky vrátí."
+            failed: "Nákup proběhl, ale zatím se nám ho nepodařilo potvrdit. Do pár minut se tu objeví."
+        error:
+            network: "Nepodařilo se spojit s obchodem. Zkontroluj připojení k internetu a zkus to znovu."
+            product_unavailable: "Tento tarif teď není dostupný."
+            unknown: "Nákup neproběhl. Zkus to prosím znovu."
     welcome:
         meta_title: "Vítej"
         title: "Tvoje časy skládání na jednom místě"

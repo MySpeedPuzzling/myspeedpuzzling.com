@@ -5,4 +5,7 @@ MSP_BASE_URL = http:/$()/localhost:8080
 // test against a tunnel set it in Local.xcconfig together with MSP_ASSOCIATED_DOMAINS_MODE = ?mode=developer
 MSP_LINK_HOST = myspeedpuzzling.com
 MSP_ASSOCIATED_DOMAINS_MODE =
+// Store billing (the store-subscription bridge component): NO builds without it, e.g. the library-only build
+// (docs/features/mobile-apps/store-billing-bridge.md). Override in Local.xcconfig or on the command line.
+MSP_STORE_BILLING = YES
 #include? "Local.xcconfig"

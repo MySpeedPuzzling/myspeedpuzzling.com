@@ -2,7 +2,8 @@
 {% apply inky_to_html|inline_css(source('@styles/foundation-emails.css'))|email_document %}
     <wrapper>
         <container>
-            {{ include('emails/_header.html.twig', {preheader: 'membership_cancelled.preheader'|trans({'%membershipExpiresAt%': membershipExpiresAt})}) }}
+            {% set ended = store|default(null) and alreadyEnded|default(false) %}
+            {{ include('emails/_header.html.twig', {preheader: ended ? 'membership_cancelled.preheader_ended'|trans : 'membership_cancelled.preheader'|trans({'%membershipExpiresAt%': membershipExpiresAt})}) }}
 
             <row>
                 <columns>
@@ -14,7 +15,16 @@
 
             <row>
                 <columns>
-                    {{ 'membership_cancelled.content'|trans({'%membershipExpiresAt%': membershipExpiresAt, '%membershipUrl%': url('membership')})|raw }}
+                    {# Billed by an in-app store (H §13.1): renewal is turned back on there. A store subscription that expired or
+                       was refunded without a cancellation first has no "active until" left (alreadyEnded) #}
+                    {% if ended %}
+                        {{ 'membership_cancelled.content_store_ended'|trans|raw }}
+                    {% elseif store|default(null) %}
+                        {{ 'membership_cancelled.content_store'|trans({'%membershipExpiresAt%': membershipExpiresAt})|raw }}
+                        {{ include('emails/_store_billing.html.twig', {store: store, storeManageUrl: storeManageUrl, kind: 'resume'}) }}
+                    {% else %}
+                        {{ 'membership_cancelled.content'|trans({'%membershipExpiresAt%': membershipExpiresAt, '%membershipUrl%': url('membership')})|raw }}
+                    {% endif %}
                 </columns>
             </row>
 

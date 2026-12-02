@@ -31,6 +31,7 @@ final class StateChangingGetRoutesTest extends KernelTestCase
         'xp_launch_reveal' => 'claims the one-time announcement impression - idempotent',
         'membership_plan_switched' => 'Stripe portal return, syncs the subscription - idempotent, web only (D5 guard)',
         'stripe_checkout_success' => 'Stripe Checkout return - idempotent, web only (D5 guard)',
+        'membership' => 'the in-app paywall fills the player\'s store account token the first time it renders it (EnsureStoreAccountToken) - a value derived from the player id, idempotent',
         'social_link_finish' => 'OAuth callback from the provider - single-use state',
         'verify_email' => 'e-mailed verification link - idempotent',
         'api_v0_wjpf_pairing' => 'API endpoint for a partner server, never a page link',

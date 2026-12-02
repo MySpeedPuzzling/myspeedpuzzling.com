@@ -13,6 +13,8 @@ use SpeedPuzzling\Web\Exceptions\MembershipNotFound;
 use SpeedPuzzling\Web\Message\UpdateMembershipSubscription;
 use SpeedPuzzling\Web\Repository\MembershipRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
+use SpeedPuzzling\Web\Services\StoreBilling\MembershipBillingWriter;
+use SpeedPuzzling\Web\Services\StoreBilling\StoreBillingSettings;
 use Stripe\Exception\ApiErrorException;
 use Stripe\StripeClient;
 use Stripe\Subscription;
@@ -22,6 +24,10 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
  * Serialized per subscription by the message lock (UpdateMembershipSubscription is
  * SerializedByLock): a new subscription is announced by several webhooks and the
  * checkout-success page at once.
+ *
+ * One writer per membership row (docs/features/mobile-apps/research/H-billing-verification.md §10.4, §13): the row is
+ * locked before anything is read from it (the in-app store records of the same player take the same row lock), and
+ * while an in-app store subscription writes the columns, Stripe leaves them alone.
  */
 #[AsMessageHandler]
 readonly final class UpdateMembershipSubscriptionHandler
@@ -32,6 +38,8 @@ readonly final class UpdateMembershipSubscriptionHandler
         private LoggerInterface $logger,
         private PlayerRepository $playerRepository,
         private ClockInterface $clock,
+        private MembershipBillingWriter $billingWriter,
+        private StoreBillingSettings $storeBillingSettings,
     ) {
     }
 
@@ -80,9 +88,11 @@ readonly final class UpdateMembershipSubscriptionHandler
             try {
                 // First try to search the stripe subscription membership
                 $membership = $this->membershipRepository->getByStripeSubscriptionId($subscriptionId);
+                $this->membershipRepository->lockForUpdate($membership);
             } catch (MembershipNotFound) {
                 // Then try to find by player - there can be free membership without stripe
                 $membership = $this->membershipRepository->getByPlayerId($playerId);
+                $this->membershipRepository->lockForUpdate($membership);
 
                 // Validate that this membership doesn't belong to a different subscription
                 if ($membership->stripeSubscriptionId !== null && $membership->stripeSubscriptionId !== $subscriptionId) {
@@ -110,6 +120,42 @@ readonly final class UpdateMembershipSubscriptionHandler
                 }
             }
 
+            $storeWriter = $membership->storeSubscription;
+
+            if ($storeWriter !== null) {
+                $stripeAlive = in_array($subscriptionStatus, [
+                    Subscription::STATUS_ACTIVE,
+                    Subscription::STATUS_TRIALING,
+                    Subscription::STATUS_PAST_DUE,
+                ], true);
+
+                if ($stripeAlive === false) {
+                    // A late webhook of a subscription that ended before the store took over - nothing to write
+                    $this->logger->info('Stripe webhook ignored - an in-app store subscription writes this membership', [
+                        'stripe_subscription_id' => $subscriptionId,
+                        'store_subscription_id' => $storeWriter->id->toString(),
+                        'webhook_status' => $subscriptionStatus,
+                    ]);
+
+                    return;
+                }
+
+                if ($storeWriter->isAliveSource($this->storeBillingSettings->acceptSandbox)) {
+                    $this->logger->warning('Two paid sources: a Stripe subscription is alive next to the in-app store subscription that writes the membership', [
+                        'player_id' => $playerId,
+                        'stripe_subscription_id' => $subscriptionId,
+                        'store' => $storeWriter->store->value,
+                        'store_subscription_id' => $storeWriter->id->toString(),
+                        'webhook_status' => $subscriptionStatus,
+                    ]);
+
+                    return;
+                }
+
+                // The store chain ended - Stripe takes the columns back (H §13.1 handover)
+                $membership->releaseStoreWriter();
+            }
+
             $membership->stripeDiscountCouponId = $this->discountCouponId($subscription);
             $this->rememberPrice($membership, $subscription, $now);
 
@@ -118,6 +164,16 @@ readonly final class UpdateMembershipSubscriptionHandler
             } else {
                 $membership->updateStripeSubscription($subscriptionId, $billingPeriodEnd, $subscriptionStatus, $now, $message->isPaymentConfirmed);
             }
+
+            $this->billingWriter->afterStripeWrite(
+                $membership,
+                stripeEnded: in_array($subscriptionStatus, [
+                    Subscription::STATUS_CANCELED,
+                    Subscription::STATUS_INCOMPLETE_EXPIRED,
+                    Subscription::STATUS_UNPAID,
+                ], true),
+                now: $now,
+            );
         } catch (MembershipNotFound) {
             if (
                 $subscriptionStatus === Subscription::STATUS_ACTIVE ||

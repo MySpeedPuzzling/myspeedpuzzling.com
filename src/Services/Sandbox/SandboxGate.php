@@ -50,6 +50,11 @@ final class SandboxGate
         // Google's verifier without any cookie - closed, a sandbox build had no links and no https sign-in callback
         '/.well-known/apple-app-site-association',
         '/.well-known/assetlinks.json',
+        // The stores' in-app billing notifications (docs/features/mobile-apps/billing-runbook.md): POSTs from Apple and
+        // Google, never a person - closed, the sandbox host never heard of a sandbox purchase's renewal or refund. They
+        // authenticate themselves (Apple's signed JWS, Google's OIDC token)
+        '/webhooks/app-store',
+        '/webhooks/google-play',
     ];
 
     public static function hasEntered(Request $request): bool

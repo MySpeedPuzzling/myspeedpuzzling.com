@@ -20,3 +20,13 @@
 "alert.ok" = "OK";
 "alert.cancel" = "キャンセル";
 /* native-chrome end */
+
+/* Store billing failures (store-subscription bridge component), a fallback text for the page */
+"store_billing.error.not_allowed" = "このデバイスでは購入が許可されていません。";
+"store_billing.error.network" = "App Store に接続できません。インターネット接続を確認して、もう一度お試しください。";
+"store_billing.error.store_unavailable" = "現在 App Store を利用できません。しばらくしてからもう一度お試しください。";
+"store_billing.error.product_unavailable" = "このメンバーシップは現在、お住まいの国の App Store では利用できません。";
+"store_billing.error.already_owned" = "お使いの Apple アカウントは既にこのメンバーシップをお持ちです。";
+"store_billing.error.eligibility_required" = "オファーを確認できませんでした。もう一度お試しください。";
+"store_billing.error.invalid_request" = "問題が発生しました。ページを再読み込みして、もう一度お試しください。";
+"store_billing.error.unknown" = "購入を完了できませんでした。もう一度お試しください。";

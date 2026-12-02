@@ -128,6 +128,12 @@ return App::config([
                     'adapters' => ['cache.app'],
                 ],
                 // Amazon SNS signing certificates (SnsMessageVerifier), keyed by their URL
+                // In-app store billing: the App Store Server API JWT and Google's OAuth access token, each a few
+                // minutes under its expiry (docs/features/mobile-apps/research/H-billing-verification.md §12.4) - a pool,
+                // never an instance property (worker mode)
+                'store_billing_token_cache' => [
+                    'adapters' => ['cache.app'],
+                ],
                 'sns_certificate_cache' => [
                     'adapters' => ['cache.app'],
                 ],

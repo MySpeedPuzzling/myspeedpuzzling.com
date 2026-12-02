@@ -501,6 +501,7 @@
                 </h3>
 
                 <p class="mb-2">{{ 'edit_profile.danger_zone.intro'|trans }}</p>
+                {{ include('account/_store_subscription_deletion_notice.html.twig', {living_store_subscription: living_store_subscription|default(null)}) }}
                 <p class="mb-2">{{ 'edit_profile.danger_zone.export_hint'|trans }}</p>
                 <p class="text-muted fs-sm mb-3">
                     {{ 'edit_profile.danger_zone.how_it_works'|trans({'%email%': account_email}) }}

@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Repository;
 
+use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\NoResultException;
+use Doctrine\ORM\Query;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\Membership;
 use SpeedPuzzling\Web\Exceptions\MembershipNotFound;
@@ -81,6 +83,41 @@ readonly class MembershipRepository
         } catch (NoResultException) {
             throw new MembershipNotFound();
         }
+    }
+
+    /**
+     * The player's membership read again with its row locked until the transaction ends - every writer of the
+     * subscription columns (the Stripe handlers and RecordStoreSubscriptionState) takes this lock first, so a second
+     * writer waits and then sees the committed state (H §12.4). Null when the player has no membership row yet: then
+     * the unique `player_id` index is the backstop - a second concurrent creation fails and its message is retried.
+     */
+    public function findByPlayerIdForUpdate(string $playerId): null|Membership
+    {
+        if (!Uuid::isValid($playerId)) {
+            return null;
+        }
+
+        /** @var null|Membership $membership */
+        $membership = $this->entityManager->createQueryBuilder()
+            ->select('membership')
+            ->from(Membership::class, 'membership')
+            ->where('membership.player = :playerId')
+            ->setParameter('playerId', $playerId)
+            ->getQuery()
+            ->setLockMode(LockMode::PESSIMISTIC_WRITE)
+            ->setHint(Query::HINT_REFRESH, true)
+            ->getOneOrNullResult();
+
+        return $membership;
+    }
+
+    /**
+     * Locks a membership already loaded and reads it again (see findByPlayerIdForUpdate()). Call it before changing
+     * anything on the entity - the refresh drops unsaved changes.
+     */
+    public function lockForUpdate(Membership $membership): void
+    {
+        $this->entityManager->refresh($membership, LockMode::PESSIMISTIC_WRITE);
     }
 
     public function save(Membership $membership): void

@@ -27,5 +27,6 @@ final readonly class MarkOauthIdentityUsedHandler
 
         // Racing an unlink is benign - there is nothing left to stamp
         $oauthIdentity?->markUsed($this->clock->now());
+        $oauthIdentity?->rememberAppleRefreshToken($message->appleRefreshToken);
     }
 }

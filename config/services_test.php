@@ -148,6 +148,21 @@ return static function (ContainerConfigurator $configurator): void {
     $services->set(\SpeedPuzzling\Web\Tests\TestDouble\FixedXpLaunchReadiness::class);
     $services->alias(\SpeedPuzzling\Web\Services\Xp\XpLaunchReadiness::class, \SpeedPuzzling\Web\Tests\TestDouble\FixedXpLaunchReadiness::class);
 
+    // In-app store billing: the tests replace the stores' gateways with fakes (FakeStoreBillingGateway) and Stripe's
+    // liveness answer - both public so a test can set() them
+    $services->set(\SpeedPuzzling\Web\Services\StoreBilling\StoreBillingGateways::class)->public();
+    $services->set('store_billing.http_client', \Symfony\Component\HttpClient\MockHttpClient::class)
+        ->factory([\SpeedPuzzling\Web\Tests\TestDouble\StoreBillingHttpMock::class, 'client']);
+    $services->set(\SpeedPuzzling\Web\Services\StoreBilling\StripeSubscriptionLiveness::class)->public();
+    // The billing tests sell (STORE_BILLING_ENABLED_* in .env.test) - the Terms drafts count as published for them, while
+    // the legal pages keep reading LEGAL_TEXTS_V2 itself (ContactControllerTest); the gate is unit tested
+    // (StoreBillingSettingsTest)
+    $services->set(\SpeedPuzzling\Web\Services\StoreBilling\StoreBillingSettings::class)->autowire()
+        ->arg('$legalTextsV2', true);
+    $services->alias('test.store_billing.settings', \SpeedPuzzling\Web\Services\StoreBilling\StoreBillingSettings::class)->public();
+    // The App Store verifier trusts a test PKI in the endpoint tests (production always pins Apple's root)
+    $services->alias('test.store_billing.app_store_verifier', \SpeedPuzzling\Web\Services\StoreBilling\Apple\AppStoreSignedDataVerifier::class)->public();
+
     // Mercure test double
     $services->set(NullMercureHub::class);
     $services->alias(HubInterface::class, NullMercureHub::class);

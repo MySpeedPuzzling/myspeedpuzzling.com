@@ -11,4 +11,12 @@
     <string name="push_channel_events">イベントと結果</string>
     <string name="push_channel_catalogue">パズルカタログ</string>
     <string name="push_channel_followed">フォロー中のパズラー</string>
+    <!-- Store billing failures (store-subscription bridge component), a fallback text for the page -->
+    <string name="store_billing_error_not_allowed">このデバイスまたはアカウントでは購入が許可されていません。</string>
+    <string name="store_billing_error_network">Google Play に接続できません。インターネット接続を確認して、もう一度お試しください。</string>
+    <string name="store_billing_error_store_unavailable">現在 Google Play を利用できません。しばらくしてからもう一度お試しください。</string>
+    <string name="store_billing_error_product_unavailable">このメンバーシップは現在、お住まいの国の Google Play では利用できません。</string>
+    <string name="store_billing_error_already_owned">お使いの Google Play アカウントは既にこのメンバーシップをお持ちです。</string>
+    <string name="store_billing_error_invalid_request">問題が発生しました。ページを再読み込みして、もう一度お試しください。</string>
+    <string name="store_billing_error_unknown">購入を完了できませんでした。もう一度お試しください。</string>
 </resources>

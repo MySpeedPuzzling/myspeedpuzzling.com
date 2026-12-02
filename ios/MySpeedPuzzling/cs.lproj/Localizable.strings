@@ -20,3 +20,13 @@
 "alert.ok" = "OK";
 "alert.cancel" = "Zrušit";
 /* native-chrome end */
+
+/* Store billing failures (store-subscription bridge component), a fallback text for the page */
+"store_billing.error.not_allowed" = "Na tomto zařízení nejsou nákupy povolené.";
+"store_billing.error.network" = "Nepodařilo se spojit s App Storem. Zkontroluj připojení k internetu a zkus to znovu.";
+"store_billing.error.store_unavailable" = "App Store teď není dostupný. Zkus to prosím později.";
+"store_billing.error.product_unavailable" = "Členství teď není v App Storu ve tvé zemi dostupné.";
+"store_billing.error.already_owned" = "Tvůj Apple účet už toto členství má.";
+"store_billing.error.eligibility_required" = "Nabídku se nepodařilo ověřit. Zkus to prosím znovu.";
+"store_billing.error.invalid_request" = "Něco se pokazilo. Obnov prosím stránku a zkus to znovu.";
+"store_billing.error.unknown" = "Nákup se nepodařilo dokončit. Zkus to prosím znovu.";

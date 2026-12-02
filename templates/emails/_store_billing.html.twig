@@ -1,0 +1,5 @@
+{% trans_default_domain 'emails' %}
+{# The membership e-mails' paragraph for a membership billed by an in-app store (H §13.1): where it is managed - the
+   store's own subscription page; an e-mail may name both stores (it is read outside the apps).
+   Variables: store ('app_store' | 'google_play'), storeManageUrl (StoreKind::managementUrl()), kind ('manage' | 'resume'). #}
+{{ ('store_billing.' ~ kind ~ '_' ~ store)|trans({'%manageUrl%': storeManageUrl})|raw }}

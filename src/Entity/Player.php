@@ -28,6 +28,7 @@ use SpeedPuzzling\Web\Value\FeatureRequestEmails;
 use SpeedPuzzling\Web\Value\LeaderboardChartView;
 use SpeedPuzzling\Web\Value\MyDataColumns;
 use SpeedPuzzling\Web\Value\SellSwapListSettings;
+use SpeedPuzzling\Web\Value\StoreAccountToken;
 use SpeedPuzzling\Web\Value\TimezoneIdentifier;
 use DateTimeImmutable;
 
@@ -331,6 +332,15 @@ class Player
     #[Column(type: Types::BOOLEAN, options: ['default' => false])]
     public bool $achievementsOptedOut = false;
 
+    /**
+     * The account token of in-app store purchases (StoreAccountToken, H §10.1): a UUIDv5 of the player id, stored so the
+     * stores' notifications go token → player by this unique index. Filled by EnsureStoreAccountToken on first use,
+     * never by a backfill.
+     */
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(type: UuidType::NAME, unique: true, nullable: true)]
+    public null|UuidInterface $storeAccountToken = null;
+
     public function __construct(
         #[Id]
         #[Immutable]
@@ -349,6 +359,14 @@ class Player
         #[Column(type: Types::DATETIME_IMMUTABLE)]
         public \DateTimeImmutable $registeredAt,
     ) {
+    }
+
+    /**
+     * Idempotent: the token is derived from the id, so it never changes once set.
+     */
+    public function ensureStoreAccountToken(): UuidInterface
+    {
+        return $this->storeAccountToken ??= StoreAccountToken::forPlayer($this->id);
     }
 
     public function changeProfile(

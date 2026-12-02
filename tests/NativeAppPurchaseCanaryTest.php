@@ -8,6 +8,7 @@ use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
 use ReflectionClass;
 use SpeedPuzzling\Web\Attribute\NotInNativeApp;
+use SpeedPuzzling\Web\Attribute\OnlyInNativeApp;
 use SpeedPuzzling\Web\EventSubscriber\NativeAppPurchaseGuardSubscriber;
 use SpeedPuzzling\Web\EventSubscriber\ReferralCookieSubscriber;
 use SpeedPuzzling\Web\Services\PlatformDetector;
@@ -30,6 +31,11 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * vouchers, free trial, referrals, membership management) and fails unless each one carries #[NotInNativeApp] or is
  * exempted below with its reason; testEveryGuardedRouteIsRequested fails when a guarded route is missing from
  * GUARDED_REQUESTS. Templates: testEveryTemplateLinkingToAPurchaseGatesIt.
+ *
+ * In-app store billing (H §16): a binary that advertises the `store-subscription` bridge component sells through its
+ * store - the paywall, and members locks that lead to it (sells_membership()). No APP_USER_AGENTS / MORE_APP_USER_AGENTS
+ * shell has the component (one carries another component), so every test here proves an older binary never sees a buy
+ * button; the selling shells are SELLING_APP_USER_AGENTS (tests/Controller/InAppMembershipTest.php).
  */
 final class NativeAppPurchaseCanaryTest extends WebTestCase
 {
@@ -43,10 +49,18 @@ final class NativeAppPurchaseCanaryTest extends WebTestCase
         'Android' => 'Hotwire Native Android; Turbo Native Android; bridge-components: []; Mozilla/5.0 (Linux; Android 15; Pixel 8; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/131.0.0.0 Mobile Safari/537.36',
     ];
 
+    /** Binaries with the store-subscription component (H §15): the only ones that get the paywall */
+    public const array SELLING_APP_USER_AGENTS = [
+        'iOS' => 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 MySpeedPuzzling iOS; Hotwire Native iOS; Turbo Native iOS; bridge-components: [social-sign-in store-subscription]',
+        'Android' => 'MySpeedPuzzling Android; Hotwire Native Android; Turbo Native Android; bridge-components: [store-subscription social-sign-in]; Mozilla/5.0 (Linux; Android 15; Pixel 8; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/131.0.0.0 Mobile Safari/537.36',
+    ];
+
     public const array MORE_APP_USER_AGENTS = [
         'iOS without our prefix' => 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Hotwire Native iOS; Turbo Native iOS; bridge-components: []',
         'Android with our prefix' => 'MySpeedPuzzling Android; Hotwire Native Android; Turbo Native Android; bridge-components: []; Mozilla/5.0 (Linux; Android 15; Pixel 8; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/131.0.0.0 Mobile Safari/537.36',
         'prototype iOS' => 'Mozilla/5.0 (iPhone) MySpeedPuzzling iOS; Turbo Native iOS',
+        // A binary with other bridge components but without store-subscription sells nothing either
+        'iOS with social sign-in only' => 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 MySpeedPuzzling iOS; Hotwire Native iOS; Turbo Native iOS; bridge-components: [social-sign-in]',
     ];
 
     private const string WEB_USER_AGENT = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1';
@@ -102,6 +116,8 @@ final class NativeAppPurchaseCanaryTest extends WebTestCase
      */
     private const array WEB_ONLY_TEMPLATES = [
         'membership.html.twig' => 'MembershipController renders membership/native.html.twig in the apps',
+        'membership/native.html.twig' => 'the apps\' status page - links membership only as its own reload target (store-subscription return URL)',
+        'membership/native_store.html.twig' => 'the in-app paywall, rendered only for a binary with store-subscription (testThePaywallNeedsTheComponent…); links membership only as its reload target',
         'membership/_subscription_plans.html.twig' => 'included by membership.html.twig only',
         'membership/_free_trial_offer.html.twig' => 'included by membership.html.twig only',
         'membership/_plan_switch.html.twig' => 'included by membership.html.twig only',
@@ -264,6 +280,45 @@ final class NativeAppPurchaseCanaryTest extends WebTestCase
         self::assertSame([], $unguarded, 'Add them to NativeAppPurchaseGuardSubscriber::GUARDED_LIVE_COMPONENTS');
     }
 
+    /**
+     * In-app store billing (H §12.1, §16.1): every store billing route is either a store's webhook (server to server)
+     * or exists only for an app that advertises `store-subscription` - never a page the web or an older binary reaches.
+     * The routes themselves: tests/StoreBilling/StoreBillingEndpointsTest.
+     */
+    public function testEveryStoreBillingRouteIsAWebhookOrAppOnly(): void
+    {
+        self::bootKernel();
+        $webhooks = [
+            'SpeedPuzzling\\Web\\Controller\\StoreBilling\\AppStoreNotificationController',
+            'SpeedPuzzling\\Web\\Controller\\StoreBilling\\GooglePlayNotificationController',
+        ];
+        $found = [];
+
+        foreach (self::getContainer()->get(RouterInterface::class)->getRouteCollection()->all() as $route) {
+            $controller = $route->getDefault('_controller');
+            $class = is_string($controller) ? explode('::', $controller)[0] : '';
+
+            if (!str_starts_with($class, 'SpeedPuzzling\\Web\\Controller\\StoreBilling\\')) {
+                continue;
+            }
+
+            $found[] = $class;
+            self::assertTrue(class_exists($class), $class);
+
+            if (in_array($class, $webhooks, true)) {
+                self::assertStringStartsWith('/webhooks/', $route->getPath(), $class);
+                continue;
+            }
+
+            $attributes = (new ReflectionClass($class))->getAttributes(OnlyInNativeApp::class);
+            self::assertCount(1, $attributes, $class . ' must carry #[OnlyInNativeApp]');
+            self::assertSame('store-subscription', $attributes[0]->newInstance()->bridgeComponent, $class);
+            self::assertStringStartsWith('/native/store/', $route->getPath(), $class);
+        }
+
+        self::assertCount(5, $found, 'two webhooks, two attach routes, the Apple intro offer eligibility');
+    }
+
     public function testTheReferralCodeComponentIsRefusedInTheApps(): void
     {
         $browser = $this->browser(PlayerFixture::PLAYER_REGULAR);
@@ -319,8 +374,95 @@ final class NativeAppPurchaseCanaryTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/membership', server: ['HTTP_USER_AGENT' => $userAgent]);
         self::assertResponseIsSuccessful();
         self::assertCount(1, $crawler->filter('[data-testid="native-membership"]'));
+        self::assertCount(0, $crawler->filter('[data-controller~="store-subscription"]'), 'an older binary never gets the store markup');
         // The page itself (its language switcher links it in every locale)
         $this->assertNoPurchaseMarkup($browser, (string) $browser->getResponse()->getContent(), allowMembershipLink: true);
+    }
+
+    /**
+     * H §16.1/§16.2: the paywall exists only for a binary with the component - and even there it carries no web price,
+     * Stripe, web plan, web trial, voucher or referral; a member of any kind gets no paywall.
+     */
+    public function testThePaywallNeedsTheComponentAndSellsOnlyThroughTheStore(): void
+    {
+        $browser = $this->browser(PlayerFixture::PLAYER_REGULAR, registeredDaysAgo: 30);
+
+        foreach (self::SELLING_APP_USER_AGENTS as $app => $userAgent) {
+            $crawler = $browser->request('GET', '/en/membership', server: ['HTTP_USER_AGENT' => $userAgent]);
+            self::assertResponseIsSuccessful($app);
+            self::assertCount(1, $crawler->filter('[data-testid="native-store-paywall"]'), $app);
+            self::assertCount(1, $crawler->filter('[data-testid="native-store-paywall"] a[href="/en/terms-of-service"]'), $app);
+            self::assertCount(1, $crawler->filter('[data-testid="native-store-paywall"] a[href="/en/privacy-policy"]'), $app);
+            self::assertCount(1, $crawler->filter('[data-testid="store-restore"]'), $app);
+            $this->assertNoPurchaseMarkup($browser, (string) $browser->getResponse()->getContent(), allowMembershipLink: true, allowInvitation: true);
+        }
+
+        foreach (self::APP_USER_AGENTS + self::MORE_APP_USER_AGENTS as $app => $userAgent) {
+            $crawler = $browser->request('GET', '/en/membership', server: ['HTTP_USER_AGENT' => $userAgent]);
+            self::assertCount(0, $crawler->filter('[data-testid="native-store-paywall"]'), $app);
+            self::assertCount(0, $crawler->filter('[data-controller~="store-subscription"]'), $app);
+        }
+
+        $member = $browser;
+        TestingLogin::asPlayer($member, PlayerFixture::PLAYER_WITH_STRIPE);
+
+        foreach (self::SELLING_APP_USER_AGENTS as $app => $userAgent) {
+            $crawler = $member->request('GET', '/en/membership', server: ['HTTP_USER_AGENT' => $userAgent]);
+            self::assertCount(0, $crawler->filter('[data-testid="native-store-paywall"]'), "a member never sees a paywall: {$app}");
+            $this->assertNoPurchaseMarkup($member, (string) $member->getResponse()->getContent(), allowMembershipLink: true, allowInvitation: true);
+        }
+    }
+
+    /**
+     * STORE_BILLING_ENABLED_IOS / _ANDROID (docs/features/feature_flags.md): until a store's products exist, a binary that
+     * advertises the component behaves like one without it - the members' status page, no store markup, locks without a
+     * membership link, purchase endpoints 404. Each platform has its own switch.
+     */
+    public function testASellingBinaryOfAPlatformSwitchedOffSellsNothing(): void
+    {
+        $this->overrideFeatureFlagEnv('STORE_BILLING_ENABLED_IOS', false);
+        $browser = $this->browser(PlayerFixture::PLAYER_REGULAR, registeredDaysAgo: 30);
+        $ios = self::SELLING_APP_USER_AGENTS['iOS'];
+
+        $crawler = $browser->request('GET', '/en/membership', server: ['HTTP_USER_AGENT' => $ios]);
+        self::assertResponseIsSuccessful();
+        self::assertCount(1, $crawler->filter('[data-testid="native-membership"]'));
+        self::assertCount(0, $crawler->filter('[data-controller~="store-subscription"]'));
+        self::assertCount(0, $crawler->filter('[data-testid="store-restore"], [data-testid="store-manage"]'));
+        $this->assertNoPurchaseMarkup($browser, (string) $browser->getResponse()->getContent(), allowMembershipLink: true);
+
+        $browser->request('GET', '/en/faq', server: ['HTTP_USER_AGENT' => $ios]);
+        self::assertResponseIsSuccessful();
+        $this->assertNoPurchaseMarkup($browser, (string) $browser->getResponse()->getContent(), allowMembershipLink: false);
+
+        foreach (['/native/store/apple/purchases', '/native/store/google/purchases'] as $path) {
+            $browser->request('POST', $path, server: ['HTTP_USER_AGENT' => $ios, 'CONTENT_TYPE' => 'application/json'], content: '{}');
+            self::assertResponseStatusCodeSame(404, $path);
+        }
+
+        $browser->request('GET', '/native/store/apple/intro-eligibility', server: ['HTTP_USER_AGENT' => $ios]);
+        self::assertResponseStatusCodeSame(404);
+
+        // Android keeps selling with its own switch on
+        $crawler = $browser->request('GET', '/en/membership', server: ['HTTP_USER_AGENT' => self::SELLING_APP_USER_AGENTS['Android']]);
+        self::assertCount(1, $crawler->filter('[data-testid="native-store-paywall"]'));
+    }
+
+    public function testAndroidHasItsOwnSwitch(): void
+    {
+        $this->overrideFeatureFlagEnv('STORE_BILLING_ENABLED_ANDROID', false);
+        $browser = $this->browser(PlayerFixture::PLAYER_REGULAR, registeredDaysAgo: 30);
+        $android = self::SELLING_APP_USER_AGENTS['Android'];
+
+        $crawler = $browser->request('GET', '/en/membership', server: ['HTTP_USER_AGENT' => $android]);
+        self::assertCount(0, $crawler->filter('[data-controller~="store-subscription"]'));
+        self::assertCount(1, $crawler->filter('[data-testid="native-membership"]'));
+
+        $browser->request('POST', '/native/store/google/purchases', server: ['HTTP_USER_AGENT' => $android, 'CONTENT_TYPE' => 'application/json'], content: '{}');
+        self::assertResponseStatusCodeSame(404);
+
+        $crawler = $browser->request('GET', '/en/membership', server: ['HTTP_USER_AGENT' => self::SELLING_APP_USER_AGENTS['iOS']]);
+        self::assertCount(1, $crawler->filter('[data-testid="native-store-paywall"]'));
     }
 
     #[DataProvider('apps')]
@@ -423,7 +565,11 @@ final class NativeAppPurchaseCanaryTest extends WebTestCase
                 continue;
             }
 
-            if (!str_contains($source, 'is_web()')) {
+            // A plain link to the membership page may lead to the in-app paywall (sells_membership(): the web, or a binary
+            // with store-subscription); every other purchase piece stays web-only
+            $linksOnlyMembership = preg_match(str_replace("membership|buy_membership", "buy_membership", $pattern), $source) !== 1;
+
+            if (!str_contains($source, 'is_web()') && !($linksOnlyMembership && str_contains($source, 'sells_membership()'))) {
                 $ungated[] = $template;
             }
         }
@@ -431,7 +577,11 @@ final class NativeAppPurchaseCanaryTest extends WebTestCase
         self::assertSame([], $ungated, 'These templates link to membership, a purchase or a referral without an is_web() gate (or a WEB_ONLY_TEMPLATES reason)');
     }
 
-    private function assertNoPurchaseMarkup(KernelBrowser $browser, string $html, bool $allowMembershipLink): void
+    /**
+     * @param bool $allowInvitation a binary with store-subscription may invite to membership ("Become a member" leads to
+     *                              its paywall) - never to a web price, plan, checkout, trial, voucher or referral
+     */
+    private function assertNoPurchaseMarkup(KernelBrowser $browser, string $html, bool $allowMembershipLink, bool $allowInvitation = false): void
     {
         $router = $browser->getContainer()->get(RouterInterface::class);
         $translator = $browser->getContainer()->get(TranslatorInterface::class);
@@ -466,9 +616,6 @@ final class NativeAppPurchaseCanaryTest extends WebTestCase
             $translator->trans('membership.have_voucher_code', [], null, 'en'),
             $translator->trans('membership.redeem_voucher', [], null, 'en'),
             $translator->trans('membership.choose_your_subscription', [], null, 'en'),
-            $translator->trans('membership.modal.cta', [], null, 'en'),
-            $translator->trans('badges.catalogue.become_member', [], null, 'en'),
-            $translator->trans('collections.membership_required.unlock_link', [], null, 'en'),
             $translator->trans('free_trial.modal.button', ['%days%' => 10], null, 'en'),
             $translator->trans('menu.referral_program', [], null, 'en'),
             $translator->trans('referral.know_someone', [], null, 'en'),
@@ -478,6 +625,12 @@ final class NativeAppPurchaseCanaryTest extends WebTestCase
             ] as $marker
         ) {
             self::assertStringNotContainsString($marker, $html);
+        }
+
+        if ($allowInvitation === false) {
+            foreach (['membership.modal.cta', 'badges.catalogue.become_member', 'collections.membership_required.unlock_link'] as $key) {
+                self::assertStringNotContainsString($translator->trans($key, [], null, 'en'), $html);
+            }
         }
 
         self::assertDoesNotMatchRegularExpression('/free.trial/i', strip_tags($html), 'no free trial offer');

@@ -29,6 +29,13 @@ readonly final class NotifyAboutFailedPaymentHandler
         try {
             $membership = $this->membershipRepository->getByStripeSubscriptionId($message->stripeSubscriptionId);
             $player = $membership->player;
+
+            // An in-app store writes this membership now and the Stripe subscription is history: the store tells its
+            // customer about its own payments - never "update your card" here (H §13.1)
+            if ($membership->isManagedByStripe() === false) {
+                return;
+            }
+
             $playerEmail = $this->playerAccountEmail->ofPlayer($player);
 
             if ($playerEmail === null) {

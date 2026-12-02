@@ -28,6 +28,9 @@ final readonly class RegisterWithOauthIdentity
         public bool $termsAccepted = false,
         // What the browser reported on the confirmation page (docs/features/player-timezone.md) - stored only when listed
         public null|string $timezone = null,
+        /** Sign in with Apple: the refresh token of this authorization (WP15) */
+        #[\SensitiveParameter]
+        public null|string $appleRefreshToken = null,
     ) {
     }
 }

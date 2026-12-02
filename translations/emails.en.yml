@@ -11,6 +11,17 @@ membership_cancelled:
         <p>If you change your mind, you can manage your membership anytime on the <a href="%membershipUrl%">membership page</a>.</p>
         <p>We're constantly working to improve MySpeedPuzzling.com and would greatly appreciate any feedback or ideas you have.</p>
         <p>Thank you for being part of MySpeedPuzzling.com, and we hope to welcome you back someday! :)</p>
+    content_store: |
+        <p>We're sorry to see you go, but we appreciate the time you spent with MySpeedPuzzling.com.</p>
+        <p>Don't worry, you won't be charged any further. However, your membership will remain active until the end of the current billing period, which ends on <b>%membershipExpiresAt%</b>.</p>
+        <p>We're constantly working to improve MySpeedPuzzling.com and would greatly appreciate any feedback or ideas you have.</p>
+        <p>Thank you for being part of MySpeedPuzzling.com, and we hope to welcome you back someday! :)</p>
+    content_store_ended: |
+        <p>Your membership subscription has ended, and nothing more will be charged.</p>
+        <p>If that is a surprise – for example because a payment did not go through – you can subscribe again any time.</p>
+        <p>We're constantly working to improve MySpeedPuzzling.com and would greatly appreciate any feedback or ideas you have.</p>
+        <p>Thank you for being part of MySpeedPuzzling.com, and we hope to welcome you back someday! :)</p>
+    preheader_ended: "Your membership has ended and nothing more will be charged."
 
 membership_granted:
     subject: "Congratulations on your membership at MySpeedPuzzling.com"
@@ -32,6 +43,11 @@ membership_subscribed:
         <p>Your next billing period begins on: <b>%nextBillingPeriod%</b>.</p>
         <p>You can manage your subscription, cancel membership, or download invoices anytime on the <a href="%membershipUrl%">membership page</a>.</p>
         <p>Thank you for being part of MySpeedPuzzling.com and for your support. We wish you lots of fast speed puzzling and amazing results!</p>
+    content_store: |
+        <h4>Your membership is now active.</h4>
+        <p>We deeply value your support and are excited to welcome you as a member of MySpeedPuzzling.com!</p>
+        <p>Your next billing period begins on: <b>%nextBillingPeriod%</b>.</p>
+        <p>Thank you for being part of MySpeedPuzzling.com and for your support. We wish you lots of fast speed puzzling and amazing results!</p>
 
 subscription_payment_failed:
     subject: "Membership payment on MySpeedPuzzling.com failed"
@@ -51,6 +67,11 @@ subscription_renewed:
         <p>Thank you so much for staying with us and being part of MySpeedPuzzling.com!</p>
         <p>We're excited to inform you that your membership has been successfully renewed. Your next billing period begins on: <b>%nextBillingPeriod%</b>.</p>
         <p>If you'd like to update or review the details of your subscription, you can do so on the <a href="%membershipUrl%">membership page</a>.</p>
+        <p>We're constantly working on improving and adding new features for our members. If there's anything we can do better, let us know.</p>
+        <p>Once again, thank you for your support. We wish you lots of fast speed puzzling and amazing results!</p>
+    content_store: |
+        <p>Thank you so much for staying with us and being part of MySpeedPuzzling.com!</p>
+        <p>We're excited to inform you that your membership has been successfully renewed. Your next billing period begins on: <b>%nextBillingPeriod%</b>.</p>
         <p>We're constantly working on improving and adding new features for our members. If there's anything we can do better, let us know.</p>
         <p>Once again, thank you for your support. We wish you lots of fast speed puzzling and amazing results!</p>
 
@@ -626,3 +647,24 @@ artist_claim_rejected:
     help: |
         <p>If you think this is a mistake, write to us at <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a> – we are happy to take another look.</p>
     button: "Open “For artists”"
+
+store_billing:
+    manage_app_store: |
+        <p>Your membership is billed by the App Store. You can manage or cancel it any time in your <a href="%manageUrl%">App Store subscriptions</a>.</p>
+    manage_google_play: |
+        <p>Your membership is billed by Google Play. You can manage or cancel it any time in your <a href="%manageUrl%">Google Play subscriptions</a>.</p>
+    resume_app_store: |
+        <p>If you change your mind, you can turn renewal back on in your <a href="%manageUrl%">App Store subscriptions</a>.</p>
+    resume_google_play: |
+        <p>If you change your mind, you can turn renewal back on in your <a href="%manageUrl%">Google Play subscriptions</a>.</p>
+
+lifetime_store_billing:
+    subject: "Your lifetime membership – cancel your store subscription"
+    preheader: "Lifetime membership: cancel your store subscription"
+    title: "You are a lifetime member – please cancel your subscription in the store"
+    content_app_store: |
+        <p>Your voucher made you a lifetime member of MySpeedPuzzling. Thank you for being part of the community!</p>
+        <p>Your membership was billed by the App Store, which keeps charging you until you cancel it there – we cannot stop it for you. Please cancel it in your <a href="%manageUrl%">App Store subscriptions</a>; your lifetime membership is not affected.</p>
+    content_google_play: |
+        <p>Your voucher made you a lifetime member of MySpeedPuzzling. Thank you for being part of the community!</p>
+        <p>Your membership was billed by Google Play, which keeps charging you until you cancel it there – we cannot stop it for you. Please cancel it in your <a href="%manageUrl%">Google Play subscriptions</a>; your lifetime membership is not affected.</p>

@@ -1,0 +1,96 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Store subscriptions{% endblock %}
+
+{% block content %}
+    <h1 class="h3 mb-2">Store subscriptions</h1>
+    <p class="text-muted mb-4">
+        Memberships bought in the apps through the App Store and Google Play (the ledger, H §14). Sandbox rows are App
+        Review, TestFlight and license testers - never revenue. The reconcile runs <code>myspeedpuzzling:store:reconcile</code>;
+        runbook: <code>docs/features/mobile-apps/billing-runbook.md</code>.
+    </p>
+
+    <h2 class="h5">Counts</h2>
+    {% if counts is empty %}
+        <p class="text-muted" data-testid="store-subscriptions-empty">No store subscription yet.</p>
+    {% else %}
+        <div class="table-responsive mb-4">
+            <table class="table table-sm align-middle w-auto" data-testid="store-subscription-counts">
+                <thead>
+                    <tr><th>Store</th><th>Environment</th><th>State</th><th class="text-end">Subscriptions</th></tr>
+                </thead>
+                <tbody>
+                    {% for count in counts %}
+                        <tr class="{{ count.environment == 'sandbox' ? 'text-muted' : '' }}">
+                            <td>{{ count.store }}</td>
+                            <td>{{ count.environment }}</td>
+                            <td>{{ count.state }}</td>
+                            <td class="text-end fw-medium">{{ count.subscriptions }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endif %}
+
+    <div class="d-flex flex-wrap gap-2 mb-3">
+        <a class="btn btn-sm {{ not only_conflicts and environment is null ? 'btn-primary' : 'btn-outline-secondary' }}" href="{{ path('admin_store_subscriptions') }}">All</a>
+        <a class="btn btn-sm {{ only_conflicts ? 'btn-primary' : 'btn-outline-secondary' }}" href="{{ path('admin_store_subscriptions', {conflicts: 1}) }}">With a conflict</a>
+        <a class="btn btn-sm {{ environment == 'production' ? 'btn-primary' : 'btn-outline-secondary' }}" href="{{ path('admin_store_subscriptions', {environment: 'production'}) }}">Production</a>
+        <a class="btn btn-sm {{ environment == 'sandbox' ? 'btn-primary' : 'btn-outline-secondary' }}" href="{{ path('admin_store_subscriptions', {environment: 'sandbox'}) }}">Sandbox</a>
+    </div>
+
+    {% if rows is not empty %}
+        <div class="table-responsive">
+            <table class="table table-sm align-middle" data-testid="store-subscription-rows">
+                <thead>
+                    <tr>
+                        <th>Player</th>
+                        <th>Store</th>
+                        <th>State</th>
+                        <th>Plan</th>
+                        <th>Renews</th>
+                        <th>Expires (UTC)</th>
+                        <th>Conflict</th>
+                        <th>Last notification</th>
+                        <th>Synced (UTC)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in rows %}
+                        <tr>
+                            <td>
+                                {% if row.player_id is not null %}
+                                    <a href="{{ path('player_profile', {playerId: row.player_id}) }}">{{ row.player_name ?? ('#' ~ row.player_code) }}</a>
+                                {% else %}
+                                    <span class="text-muted">none</span>
+                                {% endif %}
+                                {% if row.writes_membership %}<span class="badge bg-success ms-1" title="Writes the membership">writer</span>{% endif %}
+                            </td>
+                            <td>
+                                <a href="{{ path('admin_store_subscription_detail', {storeSubscriptionId: row.id}) }}">{{ row.store }}</a>
+                                {% if row.environment == 'sandbox' %}<span class="badge bg-secondary ms-1">sandbox</span>{% endif %}
+                            </td>
+                            <td>{{ row.state }}</td>
+                            <td>{{ row.plan ?? row.product_id }}</td>
+                            <td>{{ row.auto_renew ? 'yes' : 'no' }}</td>
+                            <td>{{ row.expires_at ? row.expires_at|date('Y-m-d H:i', 'UTC') : '-' }}</td>
+                            <td>
+                                {% if row.conflict %}<span class="badge bg-warning text-dark">{{ row.conflict }}</span>{% endif %}
+                                {% if row.shared_ownership %}<span class="badge bg-info text-dark">family sharing</span>{% endif %}
+                                {% if row.store == 'google_play' and row.acknowledged_at is null and row.state in ['active', 'grace'] %}<span class="badge bg-danger">not acknowledged</span>{% endif %}
+                            </td>
+                            <td>
+                                {% if row.last_notification_type %}
+                                    {{ row.last_notification_type }} <small class="text-muted">{{ row.last_notification_at|date('Y-m-d H:i', 'UTC') }} · {{ row.last_notification_outcome ?? 'processing' }}</small>
+                                {% else %}-{% endif %}
+                            </td>
+                            <td>{{ row.last_synced_at|date('Y-m-d H:i', 'UTC') }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% if rows|length == limit %}<p class="text-muted fs-sm">The newest {{ limit }} rows.</p>{% endif %}
+    {% endif %}
+{% endblock %}

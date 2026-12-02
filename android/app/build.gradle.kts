@@ -18,6 +18,11 @@ val releaseBaseUrl = (findProperty("msp.releaseBaseUrl") as String?) ?: "https:/
 val releaseLinkHost: String = URI(releaseBaseUrl).host
 val debugLinkHost = (findProperty("msp.linkHost") as String?) ?: "myspeedpuzzling.com"
 
+// Store billing: the `store-subscription` bridge component (docs/features/mobile-apps/store-billing-bridge.md).
+// -Pmsp.storeBilling=false builds the library-only bundle (V1-PLAN WP1): billing-ktx and its BILLING permission stay in,
+// no component is registered (so the user agent does not advertise it) and nothing creates a BillingClient.
+val storeBilling = ((findProperty("msp.storeBilling") as String?) ?: "true").toBoolean()
+
 // Release signing: android/keystore.properties locally, environment variables in CI. Never in git.
 val keystoreProperties = Properties().apply {
     val file = rootProject.file("keystore.properties")
@@ -60,6 +65,7 @@ android {
         versionName = (findProperty("msp.versionName") as String?) ?: "1.0.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         firebaseResources.forEach { (name, value) -> resValue("string", name, value) }
+        buildConfigField("boolean", "STORE_BILLING", "$storeBilling")
     }
 
     signingConfigs {
@@ -142,12 +148,19 @@ dependencies {
     implementation("androidx.glance:glance-appwidget:1.2.0")
     implementation("androidx.work:work-runtime-ktx:2.12.0")
 
+    // Store billing (docs/features/mobile-apps/store-billing-bridge.md). Always in the bundle, also in a library-only
+    // build (-Pmsp.storeBilling=false): Play creates subscription products only after a build with the library is
+    // published to a track (H section 4)
+    implementation("com.android.billingclient:billing-ktx:9.1.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
+
     implementation("com.google.android.material:material:1.12.0")
     implementation("androidx.constraintlayout:constraintlayout:2.2.1")
 
     testImplementation("junit:junit:4.13.2")
-    // The real org.json for JVM tests (android.jar's is a stub)
+    // The real org.json (android.jar only has stubs that return defaults in JVM tests) and runTest
     testImplementation("org.json:json:20250517")
+    testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.10.2")
     androidTestImplementation("androidx.test.ext:junit:1.2.1")
     androidTestImplementation("androidx.test:runner:1.6.2")
     androidTestImplementation("androidx.test.espresso:espresso-core:3.6.1")

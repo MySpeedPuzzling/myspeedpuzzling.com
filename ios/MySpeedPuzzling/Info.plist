@@ -38,6 +38,8 @@
 	<!-- Links from this host open the app (IncomingLinks.swift, MySpeedPuzzling.entitlements) -->
 	<key>MSPLinkHost</key>
 	<string>$(MSP_LINK_HOST)</string>
+	<key>MSPStoreBilling</key>
+	<string>$(MSP_STORE_BILLING)</string>
 	<!-- Only the Debug build talks to the local Docker stack over http (project.yml: MSP_ALLOWS_LOCAL_NETWORKING) -->
 #if MSP_ALLOWS_LOCAL_NETWORKING
 	<key>NSAppTransportSecurity</key>

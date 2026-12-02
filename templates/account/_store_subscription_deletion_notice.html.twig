@@ -1,0 +1,26 @@
+{#
+    Account deletion with a living in-app store subscription (H §17): Apple keeps billing a deleted account until the
+    player cancels (no API can stop it), so they are asked to cancel first - with the way there (the App Store's own
+    sheet through the bridge in an app that has the component, else its web page). Google Play's subscription is
+    cancelled by the deletion, without a refund. In the iOS app Google Play is never named (2.3.10).
+
+    Variables: living_store_subscription (null|StoreKind).
+#}
+{% if living_store_subscription is not null %}
+    <div class="alert alert-warning" role="alert" data-testid="deletion-store-notice">
+        {% if living_store_subscription.value == 'app_store' %}
+            <p class="mb-2">{{ 'account_deletion.store_notice.app_store'|trans }}</p>
+            {% if is_ios() and native_bridge_component(constant('SpeedPuzzling\\Web\\Services\\PlatformDetector::STORE_SUBSCRIPTION_COMPONENT')) %}
+                <div data-controller="store-subscription" data-store-subscription-store-value="app_store">
+                    <button type="button" class="btn btn-outline-dark btn-sm" data-action="store-subscription#manage">{{ 'account_deletion.store_notice.manage_app_store'|trans }}</button>
+                </div>
+            {% else %}
+                <a class="btn btn-outline-dark btn-sm" href="{{ living_store_subscription.managementUrl }}" target="_blank" rel="noopener">{{ 'account_deletion.store_notice.manage_app_store'|trans }}<i class="bi bi-box-arrow-up-right ms-1 small" aria-hidden="true"></i></a>
+            {% endif %}
+        {% elseif is_ios() %}
+            <p class="mb-0">{{ 'account_deletion.store_notice.elsewhere_cancelled'|trans }}</p>
+        {% else %}
+            <p class="mb-0">{{ 'account_deletion.store_notice.google_play'|trans }}</p>
+        {% endif %}
+    </div>
+{% endif %}

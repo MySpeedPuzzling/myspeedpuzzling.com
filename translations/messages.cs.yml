@@ -2562,7 +2562,13 @@ recap_progress:
   "meta":
     "title": "Obchodní podmínky"
     "description": "Obchodní podmínky platformy MySpeedPuzzling.com"
-  "general": |
+  # The text in force. The *_v2 draft below waits for Jan's approval (LEGAL_TEXTS_V2, docs/features/feature_flags.md)
+  "content": "<h1>Obchodní podmínky</h1>\n<p>Tyto obchodní podmínky upravují poskytování předplatného (členství) na platformě MySpeedPuzzling.com. Chceme, abyste měli všechny důležité informace na jednom místě a mohli si je jednoduše projít.</p>\n<h2>1. Kdo jsme</h2>\n<ul>\n    <li><strong>Provozovatel:</strong> Simona Mikešová (OSVČ)</li>\n    <li><strong>Sídlo:</strong> Františka Formana 237/31, 700 30 Ostrava, Česká republika</li>\n    <li><strong>IČ:</strong> 06868878</li>\n    <li><strong>Kontaktní e-mail:</strong> <a href=\"mailto:simona@speedpuzzling.cz\">simona@speedpuzzling.cz</a></li>\n</ul>\n<p>Jako provozovatel platformy MySpeedPuzzling.com jsme vaším smluvním partnerem pro nákup a využívání placeného členství.</p>\n<h2>2. Jak služba funguje</h2>\n<p>MySpeedPuzzling.com je online platforma pro nadšence do skládání puzzlí. Nabízíme různé funkce, přičemž prémiové části aplikace jsou přístupné pouze uživatelům s aktivním členstvím.</p>\n<ul>\n    <li>Členství je virtuální (digitální)\
+    \ produkt – po zaplacení získáte okamžitý přístup k exkluzivním funkcím.</li>\n    <li>Protože jde o elektronickou službu, nevztahují se na ni žádné fyzické dodací či přepravní podmínky.</li>\n    <li>Obsah a funkce dostupné v rámci členství se mohou v čase měnit – snažíme se je průběžně vylepšovat.</li>\n</ul>\n<h2>3. Objednávka a uzavření smlouvy</h2>\n<p>Pokud se rozhodnete pro placené členství, stačí v sekci „Členství“ vybrat měsíční předplatné. Poté budete přesměrováni na platební bránu Stripe.</p>\n<ul>\n    <li><strong>Platební údaje:</strong> Veškeré platební údaje zpracovává za šifrovaného spojení služba Stripe – my k těmto údajům nemáme přístup.</li>\n    <li><strong>Potvrzení objednávky:</strong> Ke uzavření smlouvy mezi vámi a námi dojde v okamžiku úspěšného provedení platby. Poté vám bude okamžitě aktivováno členství.</li>\n    <li><strong>Faktura:</strong> Fakturu za zaplacené předplatné si můžete stáhnout přímo v platebním portále Stripe.</li>\n    <li><strong>Další správa\
+    \ členství:</strong> Změny platební metody, zrušení nebo prodloužení probíhá rovněž přes platební portál Stripe. Na tento portál se dostanete přes sekci „Členství“ ve vašem účtu.</li>\n</ul>\n<h2>4. Ceny a platební podmínky</h2>\n<ul>\n    <li><strong>Cena členství:</strong> Cena je vždy uvedena včetně DPH. V závislosti na měně, ve které platbu provádíte, se mohou ceny mírně lišit.</li>\n    <li><strong>Platební metody:</strong> Stripe podporuje platby kartou, Apple Pay a Link (další metody se mohou postupně přidávat).</li>\n    <li><strong>Opakovaná platba:</strong> Jde o měsíční předplatné, což znamená, že se platba opakuje každý měsíc, dokud členství nezrušíte.</li>\n</ul>\n<h2>5. Zrušení a vrácení peněz</h2>\n<ul>\n    <li><strong>Kdykoliv můžete své předplatné zrušit:</strong> Po zrušení předplatného vám zůstává přístup do konce předplaceného období. Po jeho uplynutí už se vám nic nestrhává.</li>\n    <li><strong>Vracení peněz:</strong> Pokud požádáte o vrácení peněz za aktuální\
+    \ běžící období, vrátíme vám platbu stejným způsobem, jakým jste ji uhradili, a vaše členství se ihned ukončí.</li>\n    <li><strong>Rychlost vyřízení:</strong> Vrácení a reklamace zpracováváme obratem (obvykle do druhého pracovního dne), nejpozději do 30 dnů, jak stanovuje zákon.</li>\n    <li><strong>Náklady na vrácení:</strong> Jakékoliv poplatky za vrácení neseme my – chceme, abyste byli spokojení.</li>\n</ul>\n<h2>6. Reklamace</h2>\n<p>V případě, že máte pocit, že vám služba nebyla poskytnuta v odpovídající kvalitě nebo máte technické potíže, ozvěte se nám na e-mail\n    <a href=\"mailto:simona@speedpuzzling.cz\">simona@speedpuzzling.cz</a>.\n</p>\n<ul>\n    <li>Reklamace vyřizujeme co nejdříve, typicky do 1–2 pracovních dnů.</li>\n    <li>Maximální lhůta k vyřízení reklamace je 30 dní.</li>\n</ul>\n\n<h2>7. Ochrana osobních údajů</h2>\n<p>O zpracování osobních údajů informujeme na <a href=\"%privacyPolicyLink%\">samostatné stránce</a>, která se věnuje ochraně soukromí. Tam najdete\
+    \ všechny podrobnosti o tom, jaké údaje shromažďujeme, proč je zpracováváme a jak s nimi nakládáme.</p>\n\n<h2>8. Závěrečná ustanovení</h2>\n<ul>\n    <li>Tyto podmínky se řídí českým právem a případné spory se řeší u příslušných soudů České republiky.</li>\n    <li>Věříme, že žádné spory nebudou, ale pokud by přece jen nastaly, můžete se obrátit na Českou obchodní inspekci (ČOI) nebo využít evropskou platformu pro mimosoudní řešení sporů (ODR).</li>\n    <li>Aktuální znění podmínek je vždy dostupné na MySpeedPuzzling.com. Vyhrazujeme si právo je v přiměřeném rozsahu měnit, abychom je udrželi v souladu s legislativou nebo provozními potřebami.</li>\n</ul>\n<p><em><small>Poslední aktualizace: leden 2025</small></em></p>\n"
+  "general_v2": |
     <h1>Obchodní podmínky</h1>
     <p>Tyto obchodní podmínky upravují používání MySpeedPuzzling – webu MySpeedPuzzling.com a aplikací MySpeedPuzzling pro iOS a Android. Chceme, abyste měli všechny důležité informace na jednom místě a mohli si je jednoduše projít.</p>
     <h2>Kdo jsme</h2>
@@ -2589,7 +2595,7 @@ recap_progress:
     <p>Pomocí <strong>Nahlásit</strong> nám dejte vědět o čemkoli, co tato pravidla porušuje, a hráče, které nechcete vidět, si zablokujte – jak na to, najdete na stránce <a href="%support_link%">Nápověda a podpora</a>. Každé nahlášení posoudíme co nejdříve, obvykle do 24 hodin. Obsah porušující pravidla odstraníme a hráče můžeme varovat, omezit mu zprávy nebo Marketplace, případně jeho účet zrušit.</p>
     <h2>Váš obsah</h2>
     <p>To, co zveřejníte, zůstává vaše. Zveřejněním nám dovolujete obsah zobrazovat na MySpeedPuzzling – na webu, v našich aplikacích a v aplikacích připojených přes naše API – po dobu, kdy je zveřejněný. Když ho smažete, nebo smažete účet, zmizí.</p>
-  "membership": |
+  "membership_v2": |
     <h2>Členství</h2>
     <p>Tato část upravuje placené členství (předplatné) zakoupené na webu MySpeedPuzzling.com. Předplatné zakoupené v aplikaci se spravuje ve vašem účtu App Store nebo Google Play.</p>
     <p>Jako provozovatel platformy MySpeedPuzzling.com jsme vaším smluvním partnerem pro nákup a využívání placeného členství.</p>
@@ -2629,7 +2635,7 @@ recap_progress:
         <li>Reklamace vyřizujeme co nejdříve, typicky do 1–2 pracovních dnů.</li>
         <li>Maximální lhůta k vyřízení reklamace je 30 dní.</li>
     </ul>
-  "final": |
+  "final_v2": |
     <h2>Ochrana osobních údajů</h2>
     <p>O zpracování osobních údajů informujeme na <a href="%privacyPolicyLink%">samostatné stránce</a>, která se věnuje ochraně soukromí. Tam najdete všechny podrobnosti o tom, jaké údaje shromažďujeme, proč je zpracováváme a jak s nimi nakládáme.</p>
 
@@ -2644,7 +2650,156 @@ recap_progress:
   "meta":
     "title": "Zásady ochrany osobních údajů"
     "description": "Zásady ochrany osobních údajů platformy MySpeedPuzzling.com"
+  # The text in force. The *_v2 draft below waits for Jan's approval (LEGAL_TEXTS_V2, docs/features/feature_flags.md)
   "content": |
+    <h1>Zásady ochrany osobních údajů</h1>
+    <p>Cílem tohoto dokumentu je informovat vás o tom, jakým způsobem na MySpeedPuzzling.com nakládáme s vašimi osobními údaji, které nám svěříte. Velmi si vážíme vaší důvěry a soukromí.</p>
+    <h2>1. Kdo za vaše údaje odpovídá</h2>
+    <p>Správcem vašich osobních údajů je provozovatel MySpeedPuzzling.com:</p>
+    <ul>
+        <li><strong>Simona Mikešová</strong> (fyzická osoba podnikající)</li>
+        <li>Františka Formana 237/31, 700 30 Ostrava, Česká republika</li>
+        <li>IČO: 06868878</li>
+    </ul>
+    <p>Se vším, co se týká vašich osobních údajů, vašeho účtu, přihlašování nebo technických potíží, nám napište na <a href="mailto:jan@myspeedpuzzling.com">jan@myspeedpuzzling.com</a>. Pokud můžete, pište z e-mailové adresy svého účtu, ať poznáme, že jste to opravdu vy.</p>
+    <h2>2. Veřejné jméno</h2>
+    <p>Při registraci na MySpeedPuzzling.com si můžete zvolit své <strong>veřejné jméno</strong> – může to být přezdívka, zkratka nebo iniciály. Toto jméno se zobrazí všem návštěvníkům webové stránky. Proto buďte prosím opatrní při výběru jména, pokud si přejete zůstat více v anonymitě.</p>
+    <h2>3. E-mail</h2>
+    <ul>
+        <li>E-mail zadáváte pro účely přihlašování a komunikace s administrátory platformy.</li>
+        <li><strong>E-mail je neveřejný</strong> – nezobrazuje se nikde v profilu a ostatní hráči ho nevidí.</li>
+        <li>Váš e-mail nikdy neprodáváme ani ho nikomu nepředáváme pro jeho vlastní marketing. Pracují s ním jen poskytovatelé služeb, kteří nám pomáhají platformu provozovat (viz bod 13), a – pokud máte účet u Světové federace skládání puzzle – použijeme ho k propojení obou účtů (viz bod 11).</li>
+        <li>Když si založíte účet pomocí e-mailu a hesla, pošleme vám jednorázovou zprávu s odkazem, kterým potvrdíte, že adresa opravdu patří vám. Jinak vám posíláme jen e-maily, které váš účet nezbytně potřebuje (např. odkazy pro přihlášení, obnovení hesla nebo potvrzení smazání účtu), a zprávy, jejichž odběr jste si sami zapnuli v nastavení.</li>
+    </ul>
+    <h2>4. Heslo</h2>
+    <ul>
+        <li>Heslo je v naší databázi uloženo pouze ve formě <strong>hashe</strong> – jde o jednosměrnou, nevratnou úpravu, takže nikdo z administrátorů ani z vývojářů nemůže zjistit jeho původní znění.</li>
+        <li>Při přihlašování se váš zadaný údaj pouze porovnává s hashem uloženým v databázi.</li>
+        <li>Z bezpečnostních důvodů proto nikdy nezasíláme původní heslo e-mailem; v případě potřeby si jej můžete obnovit pomocí procesu „Zapomenuté heslo“.</li>
+    </ul>
+    <h2>5. Volitelné veřejné údaje</h2>
+    <p>Uživatel má možnost vyplnit na svém profilu další <strong>veřejné informace</strong> (např. město, stát, odkazy na sociální sítě, popisek, avatar), které slouží k lepší interakci v komunitě.</p>
+    <ul>
+        <li>Tyto údaje se zobrazují všem návštěvníkům, proto vyplňte jen to, co chcete veřejně sdílet.</li>
+        <li>Při vyplňování jste upozorněni, že se jedná o veřejné informace.</li>
+        <li>Totéž platí pro vaše časy skládání, sbírky a další obsah, který na platformě zveřejníte. Pokud si nastavíte soukromý profil, uvidíte ho jen vy a hráči, které si sami vyberete.</li>
+    </ul>
+    <h2>6. Platební údaje</h2>
+    <ul>
+        <li>Platforma MySpeedPuzzling.com <strong>neshromažďuje žádné údaje o platebních metodách</strong> – všechny platby jsou zpracovávány výhradně přes partnerskou společnost Stripe.</li>
+        <li>Nikdy nemáme přístup k vašim platebním kartám, bankovním údajům ani jiným finančním údajům.</li>
+        <li>Stripe uchovává záznamy o vašich platbách (platby, faktury a účtenky) po dobu, kterou vyžadují účetní a daňové předpisy – a to i poté, co svůj účet smažete.</li>
+    </ul>
+    <h2>7. Zabezpečení</h2>
+    <ul>
+        <li>Bezpečí našich uživatelů je pro nás prioritou – servery a databáze jsou chráněny proti neoprávněným přístupům, únikům dat a jiným kybernetickým hrozbám.</li>
+        <li>Veškerá komunikace s webem je šifrovaná (HTTPS) a k databázi mají přístup jen lidé, kteří platformu provozují.</li>
+        <li>Zachováváme všechny běžné bezpečnostní standardy a na zabezpečení neustále pracujeme.</li>
+    </ul>
+    <h2>8. Přihlášení přes Google, Microsoft, Apple a Facebook (Meta)</h2>
+    <p>Místo hesla se můžete přihlásit svým účtem Google, Microsoft, Apple nebo Facebook. Pokud používáte Instagram, můžete se přihlásit přes facebookový účet, který je s ním propojený v Centru účtů Meta. Tyto způsoby přihlášení jsou zcela dobrovolné – vždy se můžete přihlásit i e-mailem a heslem, případně odkazem, který vám pošleme e-mailem.</p>
+    <h3 class="h5">Co od poskytovatele dostáváme</h3>
+    <ul>
+        <li>jedinečný identifikátor vašeho účtu u daného poskytovatele – řetězec znaků, který sám o sobě o vás nic neprozrazuje,</li>
+        <li>vaši e-mailovou adresu, pokud s jejím sdílením souhlasíte – Apple vám umožňuje skutečnou adresu skrýt a poskytnout nám místo ní soukromou přeposílací adresu (…@privaterelay.appleid.com), přes kterou vám naše zprávy doručí; e-mailová adresa od Microsoftu, která nepatří ke schránce Outlook.com, Hotmail, Live ani MSN, se považuje za nepotvrzenou – nikdy ji nepoužijeme k automatickému propojení se stávajícím účtem a nově založený účet s ní dostane potvrzovací e-mail,</li>
+        <li>vaše jméno – použijeme ho jen k předvyplnění veřejného jména nově založeného účtu a kdykoli si ho můžete změnit (Apple jméno posílá pouze při úplně prvním přihlášení).</li>
+    </ul>
+    <p>Poskytovatel nám může poslat i základní profilové údaje, například profilovou fotku. Ty nepoužíváme ani neukládáme.</p>
+    <h3 class="h5">Co ukládáme</h3>
+    <ul>
+        <li>o kterého poskytovatele jde a váš identifikátor u něj,</li>
+        <li>e-mailovou adresu, kterou nám poskytovatel sdělil v okamžiku propojení – pro potřeby podpory, abychom poznali, který účet je propojený,</li>
+        <li>kdy jste poskytovatele propojili a kdy jste se přes něj naposledy přihlásili.</li>
+    </ul>
+    <h3 class="h5">Co nikdy nedostáváme</h3>
+    <ul>
+        <li>Vaše heslo ke Googlu, Microsoftu, Applu ani Facebooku nikdy neuvidíme.</li>
+        <li>Nemáme přístup k vašim příspěvkům, fotkám, přátelům, kontaktům, zprávám ani k ničemu dalšímu ve vašem účtu u poskytovatele a nikdy za vás nic nezveřejňujeme.</li>
+        <li>Přístupové tokeny, které poskytovatel vydá, neuchováváme – při přihlášení se jednou použijí k načtení výše uvedených údajů a poté se zahodí.</li>
+    </ul>
+    <h3 class="h5">Účel a právní základ</h3>
+    <p>Tyto údaje používáme výhradně k tomu, abychom vás přihlásili a ochránili váš účet. Právním základem je plnění smlouvy – poskytování služby, ke které jste se zaregistrovali (čl. 6 odst. 1 písm. b) GDPR). Nepoužíváme je k marketingu a nikomu je nepředáváme.</p>
+    <h3 class="h5">Jak poskytovatele odpojit</h3>
+    <p>Poskytovatele můžete kdykoli odpojit v <a href="%edit_profile_link%">Upravit profil</a> → <strong>Propojené způsoby přihlášení</strong>, pokud vám zůstane jiný způsob přihlášení (například heslo). Odpojením se uložené propojení okamžitě smaže. Chcete-li nám odebrat přístup i na straně poskytovatele, odeberte MySpeedPuzzling v jeho nastavení:</p>
+    <ul>
+        <li><strong>Facebook:</strong> Nastavení a soukromí → Nastavení → Aplikace a weby</li>
+        <li><strong>Google:</strong> <a href="https://myaccount.google.com/connections" target="_blank" rel="noopener">myaccount.google.com</a> → Zabezpečení → Vaše propojení s aplikacemi a službami třetích stran</li>
+        <li><strong>Microsoft:</strong> <a href="https://account.live.com/consent/Manage" target="_blank" rel="noopener">account.live.com/consent/Manage</a> → Aplikace a služby, kterým jste udělili přístup → MySpeedPuzzling → Upravit → Odebrat tato oprávnění</li>
+        <li><strong>Apple:</strong> na iPhonu nebo iPadu Nastavení → vaše jméno (Apple účet) → Přihlašování a zabezpečení → Přihlašování přes Apple; na webu na <a href="https://account.apple.com" target="_blank" rel="noopener">account.apple.com</a></li>
+    </ul>
+    <h3 class="h5">Poskytovatelé jsou samostatní správci</h3>
+    <p>Když se přihlásíte přes Google, Microsoft, Apple nebo Facebook, zpracovávají tyto společnosti vaše údaje jako samostatní správci, podle vlastních podmínek a zásad ochrany osobních údajů, které nemůžeme ovlivnit:</p>
+    <ul>
+        <li>Google (Google Ireland Limited): <a href="https://policies.google.com/privacy?hl=cs" target="_blank" rel="noopener">policies.google.com/privacy</a></li>
+        <li>Microsoft (Microsoft Ireland Operations Limited): <a href="https://privacy.microsoft.com/privacystatement" target="_blank" rel="noopener">privacy.microsoft.com/privacystatement</a></li>
+        <li>Meta (Meta Platforms Ireland Limited): <a href="https://www.facebook.com/privacy/policy/" target="_blank" rel="noopener">facebook.com/privacy/policy</a></li>
+        <li>Apple (Apple Distribution International Limited): <a href="https://www.apple.com/cz/legal/privacy/" target="_blank" rel="noopener">apple.com/legal/privacy</a></li>
+    </ul>
+    <h2>9. Bezpečnostní záznam přihlášení</h2>
+    <p>Abychom ochránili váš účet, zaznamenáváme události, které souvisejí s jeho zabezpečením: úspěšná i neúspěšná přihlášení, odhlášení, žádosti o odkaz pro přihlášení nebo pro obnovení hesla, změny hesla a e-mailové adresy, registraci, propojení a odpojení účtu Google, Microsoft, Apple nebo Facebook a žádosti o smazání účtu.</p>
+    <ul>
+        <li>Každý záznam obsahuje druh události, kdy nastala, použitý způsob přihlášení, dotčenou e-mailovou adresu, IP adresu a identifikaci vašeho prohlížeče a zařízení (tzv. user agent).</li>
+        <li>Záznam nám slouží k odhalení a prošetření neoprávněného přístupu k účtům a vám k přehledu o vlastní historii – kdykoli si ji můžete prohlédnout na stránce <strong>Nedávná aktivita na účtu</strong> v nastavení profilu.</li>
+        <li>Právním základem je náš oprávněný zájem na zabezpečení vašeho účtu i celé platformy (čl. 6 odst. 1 písm. f) GDPR).</li>
+        <li>Záznamy se automaticky mažou po 24 měsících; ty, které patří k vašemu účtu, se smažou okamžitě spolu s ním. Záznamy, které nejsou spojené s žádným účtem (například pokus o přihlášení s adresou, pod kterou u nás žádný účet není), se smažou až po uplynutí 24 měsíců.</li>
+    </ul>
+    <h2>10. Newsletter</h2>
+    <p>Pokud se přihlásíte k odběru našeho newsletteru (v nastavení nebo formulářem v patičce webu, kde odběr ještě potvrdíte e-mailem), použijeme k jeho rozesílání vaši e-mailovou adresu a zvolený jazyk. Právním základem je váš souhlas (čl. 6 odst. 1 písm. a) GDPR). Odhlásit se můžete kdykoli odkazem v každém newsletteru nebo v nastavení; posílat ho pak okamžitě přestaneme. Seznam odběratelů běží na našem vlastním serveru.</p>
+    <h2>11. Propojení se Světovou federací skládání puzzle</h2>
+    <p>Světová federace skládání puzzle (World Jigsaw Puzzle Federation, WJPF, worldjigsawpuzzle.org) spravuje mezinárodní databázi hráčů, která se používá pro oficiální soutěže. Abychom zjistili, jestli máte hráčský účet i u WJPF, pošleme WJPF vaši e-mailovou adresu. Pokud u nich existuje hráčský účet se stejnou adresou, obě strany si uloží hráčský identifikátor té druhé, takže obě platformy vědí, že oba účty patří stejnému hráči. Účty si můžete propojit i sami ze svého účtu u WJPF.</p>
+    <h2>12. Statistiky používání, logy a hlášení chyb</h2>
+    <ul>
+        <li><strong>Aktivita:</strong> zaznamenáváme, ve které dny jste byli na webu aktivní jako přihlášení, abychom rozuměli tomu, jak se platforma používá. Tyto záznamy se mažou po 24 měsících, případně okamžitě spolu s vaším účtem.</li>
+        <li><strong>Serverové logy:</strong> naše servery zaznamenávají technické údaje o požadavcích (například IP adresu, adresu stránky a identifikaci prohlížeče), abychom udrželi službu v chodu a v bezpečí. Logy se mažou po 30 dnech.</li>
+        <li><strong>Hlášení chyb:</strong> když se něco pokazí, odešlou se podrobnosti o chybě – mohou obsahovat IP adresu, identifikátor vašeho účtu a údaje z požadavku, který selhal – do služby Sentry, která nám pomáhá chyby najít a opravit.</li>
+        <li><strong>Google Analytics:</strong> pomocí Google Analytics sledujeme, kolik lidí web navštěvuje a které stránky používají. Načte se až poté, co se stránkou začnete pracovat, a ukládá do vašeho prohlížeče cookies (viz bod 14). Zablokovat ho můžete blokátorem reklam či sledování nebo <a href="https://tools.google.com/dlpage/gaoptout" target="_blank" rel="noopener">doplňkem prohlížeče od Googlu</a>.</li>
+    </ul>
+    <p>Právním základem pro záznamy o aktivitě, serverové logy a hlášení chyb je náš oprávněný zájem na provozu bezpečné a funkční služby a na tom, abychom rozuměli, jak se používá (čl. 6 odst. 1 písm. f) GDPR).</p>
+    <h2>13. Kdo pro nás údaje zpracovává</h2>
+    <p>Osobní údaje neprodáváme. K provozu platformy využíváme tyto poskytovatele služeb, kteří údaje zpracovávají jen naším jménem a podle našich pokynů:</p>
+    <ul>
+        <li><strong>Hetzner Online GmbH</strong> (Německo) – servery, databáze a úložiště nahraných obrázků, v datových centrech v EU,</li>
+        <li><strong>Seznam.cz, a.s.</strong> (Česká republika) – doručování našich e-mailů,</li>
+        <li><strong>Amazon Web Services EMEA SARL</strong> (Lucembursko) – doručování našich e-mailů z datového centra v EU (Švédsko); uchovává adresy, na které se naše e-maily nepodařilo doručit, aby se na ně už neposílaly,</li>
+        <li><strong>Stripe</strong> (Stripe Payments Europe, Limited, Irsko) – platby za členství,</li>
+        <li><strong>Functional Software, Inc. (Sentry)</strong> (USA) – hlášení chyb,</li>
+        <li><strong>Google Ireland Limited</strong> (Google Analytics) – statistiky návštěvnosti webu,</li>
+        <li><strong>Cloudflare, Inc.</strong> (USA) – rychlé doručování obrázků (img.myspeedpuzzling.com).</li>
+    </ul>
+    <p>Google, Microsoft, Apple a Meta (když se přes ně přihlašujete) a Světová federace skládání puzzle (když si propojíte účty) zpracovávají údaje jako samostatní správci. Pokud přes naše API povolíte přístup ke svému účtu aplikaci třetí strany, dostane údaje, které jste v té žádosti schválili; přístup jí můžete kdykoli odebrat v nastavení profilu.</p>
+    <h2>14. Cookies</h2>
+    <p>Cookies a podobné úložiště ve vašem prohlížeči používáme k těmto účelům:</p>
+    <ul>
+        <li><strong>Nezbytné cookies</strong> vás drží přihlášené (až 30 dní od poslední návštěvy), chrání formuláře před zneužitím a pomáhají nám rozlišit skutečné návštěvníky od robotů. Bez nich web fungovat nemůže.</li>
+        <li><strong>Doporučovací cookie:</strong> pokud otevřete odkaz s doporučovacím kódem některého hráče, zapamatujeme si tento kód na 30 dní, aby se mu doporučení započítalo, pokud se stanete členem.</li>
+        <li><strong>Cookies Google Analytics</strong> (<code>_ga</code>, <code>_ga_*</code>) počítají návštěvy; ukládají se až na 2 roky.</li>
+    </ul>
+    <p>Cookies můžete kdykoli smazat nebo zablokovat v nastavení prohlížeče; zablokováním nezbytných cookies ale přestane fungovat přihlášení.</p>
+    <h2>15. Předávání mimo EU</h2>
+    <p>Někteří poskytovatelé (Sentry, Cloudflare a v rámci svých skupin také Amazon Web Services, Stripe nebo Google) mohou údaje zpracovávat v USA. Takové předávání se opírá o rámec pro ochranu osobních údajů mezi EU a USA (EU–US Data Privacy Framework) nebo o standardní smluvní doložky Evropské komise.</p>
+    <h2>16. Jak dlouho údaje uchováváme</h2>
+    <ul>
+        <li>Váš účet a vše v něm uchováváme, dokud účet máte.</li>
+        <li>Když svůj účet smažete, vaše osobní údaje se okamžitě smažou (podrobnosti na stránce <a href="%data_deletion_link%">Jak smazat svá data</a>). Poté si o vás nic neponecháváme – jedinou výjimkou jsou záznamy o vašich platbách (platby, faktury a účtenky), které Stripe uchovává po dobu, kterou vyžadují účetní a daňové předpisy.</li>
+        <li>Naše zálohy se do 7 dní přepíšou, takže smazané údaje z nich do té doby zmizí také.</li>
+        <li>Lhůty pro bezpečnostní záznam přihlášení, záznamy o aktivitě a serverové logy najdete v bodech 9 a 12.</li>
+    </ul>
+    <h2>17. Vaše práva</h2>
+    <p>Podle GDPR máte právo:</p>
+    <ul>
+        <li>na přístup ke svým osobním údajům a na jejich kopii – své časy skládání si můžete sami exportovat v nastavení profilu,</li>
+        <li>na opravu nepřesných údajů – většinu z nich si můžete sami upravit v <a href="%edit_profile_link%">Upravit profil</a>,</li>
+        <li>na výmaz údajů – svůj účet můžete kdykoli sami smazat,</li>
+        <li>na omezení zpracování a na přenositelnost údajů,</li>
+        <li>vznést námitku proti zpracování založenému na našem oprávněném zájmu,</li>
+        <li>kdykoli odvolat svůj souhlas (například s odběrem newsletteru) – na zpracování, které proběhlo předtím, to nemá vliv.</li>
+    </ul>
+    <p>Chcete-li kterékoli z těchto práv uplatnit, napište na <a href="mailto:jan@myspeedpuzzling.com">jan@myspeedpuzzling.com</a>. Pokud máte za to, že s vašimi údaji nakládáme v rozporu se zákonem, můžete také podat stížnost u dozorového úřadu – v Česku je jím Úřad pro ochranu osobních údajů (ÚOOÚ, <a href="https://uoou.gov.cz" target="_blank" rel="noopener">uoou.gov.cz</a>).</p>
+    <h2>18. Smazání vašich údajů</h2>
+    <p>Svůj účet včetně osobních údajů můžete kdykoli smazat sami. Podrobný postup najdete na stránce <a href="%data_deletion_link%">Jak smazat svá data</a>.</p>
+    <p>Pokud máte jakékoliv dotazy k ochraně osobních údajů nebo si nejste jisti, zda je něco dostatečně srozumitelné, kontaktujte nás na <a href="mailto:jan@myspeedpuzzling.com">jan@myspeedpuzzling.com</a>.</p>
+    <p><em><small>Poslední aktualizace: 30. září 2026</small></em></p>
+  "content_v2": |
     <h1>Zásady ochrany osobních údajů</h1>
     <p>Cílem tohoto dokumentu je informovat vás o tom, jakým způsobem na MySpeedPuzzling.com nakládáme s vašimi osobními údaji, které nám svěříte. Velmi si vážíme vaší důvěry a soukromí.</p>
     <h2>1. Kdo za vaše údaje odpovídá</h2>

@@ -24,6 +24,29 @@ Jan: no flag - every organiser of an event (`COMPETITION_EDIT`) gets the competi
 
 Jan: no flag - the event creation wizard (`docs/features/competitions-management/toolkit/W-creation-wizard-research.md`, delivery record `toolkit/STATUS.md` "Creation wizard") is the way every signed-in player creates an event. Since 2026-11-18 the classic create forms are retired (`creation-wizard.md` "Classic create retired"): `add_competition` (`?classic=1` too) redirects to `event_wizard` (`?organization=` kept, `?recurring=1` → the series path), `add_edition` / `add_editions` to "Add the next dates" - a POST with 303, creating nothing; the classic form remains the edit form only. `EventCreationWizardFeature`, the env var, parameter and binding are gone; the wizard's routes ask only for a signed-in player (`EventWizardAccess`, `EventWizardSeriesAccess`) and `COMPETITION_EDIT` / `COMPETITION_SERIES_EDIT` on a draft; the "Get ready" checklist and "Continue setting up" show for whoever edits the event. `EditPageWithoutWizardGoldenTest` (the edit page byte-identical without the wizard) went with the flag - that page no longer exists. A box `.env` that still sets the flag is harmless - nothing reads it.
 
+## Privacy policy + Terms drafts of the mobile apps (`LEGAL_TEXTS_V2`)
+
+- **Feature:** the privacy policy and Terms of Service drafts written for the store submissions
+  (`docs/features/mobile-apps/STATUS.md` "Store review readiness"): a section about the iOS / Android apps (in-app
+  subscriptions through the stores), the **minimum age** (`Value\MinimumAge::YEARS`, a placeholder), community rules
+  with "we review every report, usually within 24 hours", Seznam removed, Turnstile + jsDelivr added; the Terms split into
+  general / the Stripe membership part (web only) / final. **Jan has not approved them yet** - the merge of `mobile-apps`
+  must not publish them.
+- **Flag:** env var `LEGAL_TEXTS_V2` → parameter `legalTextsV2` (`config/services.php`, default `0` as the parameter
+  `env(LEGAL_TEXTS_V2)` - no `.env` line needed), injected into `PrivacyPolicyController` and
+  `TermsOfServiceController`, passed to the templates as `legal_texts_v2`. Not a Twig global.
+- **Default:** **OFF** (`0`): both pages render the texts in force (`privacy_policy.content`, `terms_of_service.content`
+  - byte for byte the ones on main before the apps work) in all 6 locales. `1` renders the drafts
+  (`privacy_policy.content_v2`, `terms_of_service.general_v2` / `membership_v2` / `final_v2`, `%min_age%` filled in).
+- **Gated files:** `templates/privacy-policy.html.twig`, `templates/terms-of-service.html.twig` - the only places that
+  use `MinimumAge` or the drafts' keys (no sign-up text, report form or support page names the age or the 24 hours).
+  Tests: `ContactControllerTest::testWithTheFlagOffTheLegalPagesKeepTheTextsInForce` (every locale: the text in force,
+  no minimum-age sentence, no "24 hours", no apps section); the apps' Terms tests switch it on.
+- **Caveat while off:** the apps show the old Terms too, which are all about the Stripe membership - fine for the closed
+  test, but **turn it on before any store review** (G-B privacy policy, G-TF terms; V1-PLAN.md).
+- **Remove when:** Jan approves the six texts and the age → set `1` on production, then a cleanup PR: the `*_v2` keys
+  become `privacy_policy.content` / `terms_of_service.*`, the old `content` keys, the parameter and this entry go.
+
 ## Membership plan switch (`STRIPE_PLAN_SWITCH_PORTAL_CONFIGURATION`)
 
 - **Feature:** monthly <-> yearly switch on the membership page (`docs/features/stripe.md` "Switching plans")

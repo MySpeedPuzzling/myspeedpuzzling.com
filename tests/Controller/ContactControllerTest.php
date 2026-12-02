@@ -19,6 +19,73 @@ use Twig\Environment;
  */
 final class ContactControllerTest extends WebTestCase
 {
+    /** docs/features/feature_flags.md "LEGAL_TEXTS_V2" */
+    private const string LEGAL_FLAG = 'LEGAL_TEXTS_V2';
+
+    protected function tearDown(): void
+    {
+        parent::tearDown();
+        unset($_ENV[self::LEGAL_FLAG], $_SERVER[self::LEGAL_FLAG]);
+    }
+
+    /**
+     * @return iterable<string, array{string, string, string}>
+     */
+    public static function legalPagesInForce(): iterable
+    {
+        foreach (['en', 'cs', 'de', 'es', 'fr', 'ja'] as $locale) {
+            yield "privacy policy {$locale}" => [$locale, 'privacy_policy', 'privacy_policy.content'];
+            yield "terms {$locale}" => [$locale, 'terms_of_service', 'terms_of_service.content'];
+        }
+    }
+
+    /**
+     * Until Jan approves the drafts the web keeps the texts in force: no minimum age, no "24 hours", no apps section
+     */
+    #[DataProvider('legalPagesInForce')]
+    public function testWithTheFlagOffTheLegalPagesKeepTheTextsInForce(string $locale, string $route, string $key): void
+    {
+        $browser = self::createClient();
+        $container = $browser->getContainer();
+        $url = $container->get('router')->generate($route, ['_locale' => $locale]);
+        $inForce = $container->get('translator')->trans($key, [], 'messages', $locale);
+
+        $browser->request('GET', $url);
+        $this->assertResponseIsSuccessful();
+        $html = (string) $browser->getResponse()->getContent();
+
+        // The first heading of the text in force, as it was on main
+        self::assertSame(1, preg_match('/<h1>(.*?)<\/h1>/su', $inForce, $heading));
+        self::assertStringContainsString($heading[1], $html);
+        self::assertStringNotContainsString('%min_age%', $html);
+        self::assertStringNotContainsString('%min_age%', $inForce);
+
+        $drafts = $route === 'privacy_policy'
+            ? ['privacy_policy.content_v2']
+            : ['terms_of_service.general_v2', 'terms_of_service.membership_v2', 'terms_of_service.final_v2'];
+
+        foreach ($drafts as $draft) {
+            $text = $container->get('translator')->trans($draft, [], 'messages', $locale);
+            // Every draft sentence that names the minimum age must be absent
+            foreach (preg_split('/(?<=<\\/li>|<\\/p>)/u', $text) ?: [] as $fragment) {
+                if (str_contains($fragment, '%min_age%')) {
+                    $sentence = trim(strip_tags(str_replace('%min_age%', (string) MinimumAge::YEARS, $fragment)));
+                    self::assertStringNotContainsString($sentence, strip_tags($html), "{$draft} leaks its minimum age");
+                }
+            }
+        }
+
+        self::assertStringNotContainsString('at least ' . MinimumAge::YEARS . ' years old', $html);
+        self::assertStringNotContainsString('usually within 24 hours', $html);
+        self::assertStringNotContainsString('MySpeedPuzzling apps for iOS and Android', $html);
+    }
+
+    private static function legalDraftsOn(): void
+    {
+        self::ensureKernelShutdown();
+        $_ENV[self::LEGAL_FLAG] = $_SERVER[self::LEGAL_FLAG] = '1';
+    }
+
     /**
      * @return iterable<string, array{string}>
      */
@@ -130,6 +197,7 @@ final class ContactControllerTest extends WebTestCase
     #[DataProvider('appUserAgents')]
     public function testTheAppsShowTheTermsWithoutTheMembershipPart(string $userAgent): void
     {
+        self::legalDraftsOn();
         $browser = self::createClient();
 
         $crawler = $browser->request('GET', '/en/terms-of-service');
@@ -146,6 +214,7 @@ final class ContactControllerTest extends WebTestCase
 
     public function testThePrivacyPolicyStatesTheMinimumAgeAndTheApps(): void
     {
+        self::legalDraftsOn();
         $browser = self::createClient();
 
         foreach (['/en/privacy-policy', '/zasady-ochrany-osobnich-udaju'] as $path) {

@@ -3035,7 +3035,64 @@ terms_of_service:
     meta:
         title: "Terms of Service"
         description: "Terms of Service for the MySpeedPuzzling.com platform"
-    general: |
+    # The text in force. The *_v2 draft below waits for Jan's approval (LEGAL_TEXTS_V2, docs/features/feature_flags.md)
+    content: |
+        <h1>Terms of Service</h1>
+        <p>These Terms of Service govern the provision of subscription (membership) on the MySpeedPuzzling.com platform. We want you to have all the important information in one place so you can easily review it.</p>
+        <h2>1. Who We Are</h2>
+        <ul>
+            <li><strong>Provider:</strong> Simona Mikešová (Sole Proprietor)</li>
+            <li><strong>Address:</strong> Františka Formana 237/31, 700 30 Ostrava, Czech Republic</li>
+            <li><strong>ID No.:</strong> 06868878</li>
+            <li><strong>Contact Email:</strong> <a href="mailto:simona@speedpuzzling.cz">simona@speedpuzzling.cz</a></li>
+        </ul>
+        <p>As the operator of the MySpeedPuzzling.com platform, we are your contractual partner for purchasing and using paid membership.</p>
+        <h2>2. How the Service Works</h2>
+        <p>MySpeedPuzzling.com is an online platform for jigsaw puzzle enthusiasts. We offer various features, while premium parts of the application are accessible only to users with an active membership.</p>
+        <ul>
+            <li>Membership is a virtual (digital) product – once you pay, you immediately gain access to exclusive features.</li>
+            <li>Since it is an electronic service, no physical delivery or shipping conditions apply.</li>
+            <li>The content and features available as part of the membership may change over time – we are continuously improving them.</li>
+        </ul>
+        <h2>3. Ordering and Conclusion of the Contract</h2>
+        <p>If you decide to purchase a paid membership, simply choose the monthly subscription in the “Membership” section. You will then be redirected to the Stripe payment gateway.</p>
+        <ul>
+            <li><strong>Payment Details:</strong> All payment details are processed via Stripe using encrypted communication – we do not have access to this information.</li>
+            <li><strong>Order Confirmation:</strong> The contract between you and us is concluded at the moment of successful payment. Your membership is immediately activated afterward.</li>
+            <li><strong>Invoice:</strong> You can download the invoice for your paid subscription directly from the Stripe payment portal.</li>
+            <li><strong>Further Membership Management:</strong> Changes to the payment method, cancellation, or extension are also managed through the Stripe payment portal, accessible via the “Membership” section in your account.</li>
+        </ul>
+        <h2>4. Prices and Payment Terms</h2>
+        <ul>
+            <li><strong>Membership Price:</strong> All prices are stated including VAT. Depending on the currency you use for payment, prices may vary slightly.</li>
+            <li><strong>Payment Methods:</strong> Stripe supports card payments, Apple Pay, and Link (other methods may be added over time).</li>
+            <li><strong>Recurring Payment:</strong> This is a monthly subscription, which means the payment recurs each month until you cancel your membership.</li>
+        </ul>
+        <h2>5. Cancellation and Refunds</h2>
+        <ul>
+            <li><strong>You can cancel your membership at any time:</strong> After cancellation, you will retain access until the end of the prepaid period. No further payments will be taken once that period ends.</li>
+            <li><strong>Refunds:</strong> If you request a refund for the current billing period, we will refund the payment using the same method you used to pay, and your membership will end immediately.</li>
+            <li><strong>Processing Speed:</strong> We process refunds and claims promptly (usually within the next business day), no later than within 30 days as required by law.</li>
+            <li><strong>Refund Costs:</strong> We cover any fees for refunds – we want you to be satisfied.</li>
+        </ul>
+        <h2>6. Claims</h2>
+        <p>If you feel the service has not been provided with the appropriate quality or you experience technical issues, please contact us at
+            <a href="mailto:simona@speedpuzzling.cz">simona@speedpuzzling.cz</a>.
+        </p>
+        <ul>
+            <li>We handle claims as quickly as possible, typically within 1–2 business days.</li>
+            <li>The maximum resolution time for claims is 30 days.</li>
+        </ul>
+        <h2>7. Personal Data Protection</h2>
+        <p>We provide information on the processing of personal data on <a href="%privacyPolicyLink%">a separate page</a> dedicated to privacy protection. There you will find all the details about what data we collect, why we process it, and how we handle it.</p>
+        <h2>8. Final Provisions</h2>
+        <ul>
+            <li>These terms are governed by Czech law, and any disputes shall be resolved by the competent courts of the Czech Republic.</li>
+            <li>We believe no disputes will arise, but if they do, you can contact the Czech Trade Inspection Authority (ČOI) or use the European Online Dispute Resolution (ODR) platform.</li>
+            <li>The current version of the terms is always available at MySpeedPuzzling.com. We reserve the right to make reasonable changes to keep them in line with legislation or operational needs.</li>
+        </ul>
+        <p><em><small>Last updated: January 2025</small></em></p>
+    general_v2: |
         <h1>Terms of Service</h1>
         <p>These Terms of Service govern the use of MySpeedPuzzling – the website MySpeedPuzzling.com and the MySpeedPuzzling apps for iOS and Android. We want you to have all the important information in one place so you can easily review it.</p>
         <h2>Who We Are</h2>
@@ -3062,7 +3119,7 @@ terms_of_service:
         <p>Use <strong>Report</strong> to tell us about anything that breaks these rules, and block players you do not want to see – how is described on the <a href="%support_link%">Help and support</a> page. We review every report as soon as we can, usually within 24 hours. Content that breaks the rules is removed, and we can warn the player, restrict their messages or marketplace use, or close their account.</p>
         <h2>Your content</h2>
         <p>What you publish stays yours. By publishing it, you allow us to show it on MySpeedPuzzling – on the website, in the apps and in applications connected through our API – for as long as it is published. When you delete it, or your account, it is removed.</p>
-    membership: |
+    membership_v2: |
         <h2>Membership</h2>
         <p>This part governs paid membership (subscription) bought on the website MySpeedPuzzling.com. A subscription bought in the app is managed in your App Store or Google Play account.</p>
         <p>As the operator of the MySpeedPuzzling.com platform, we are your contractual partner for purchasing and using paid membership.</p>
@@ -3102,7 +3159,7 @@ terms_of_service:
             <li>We handle claims as quickly as possible, typically within 1–2 business days.</li>
             <li>The maximum resolution time for claims is 30 days.</li>
         </ul>
-    final: |
+    final_v2: |
         <h2>Personal Data Protection</h2>
         <p>We provide information on the processing of personal data on <a href="%privacyPolicyLink%">a separate page</a> dedicated to privacy protection. There you will find all the details about what data we collect, why we process it, and how we handle it.</p>
         <h2>Final Provisions</h2>
@@ -3117,7 +3174,156 @@ privacy_policy:
     meta:
         title: "Privacy Policy"
         description: "Privacy Policy of the MySpeedPuzzling.com platform"
+    # The text in force. The *_v2 draft below waits for Jan's approval (LEGAL_TEXTS_V2, docs/features/feature_flags.md)
     content: |
+        <h1>Privacy Policy</h1>
+        <p>The purpose of this document is to inform you about how we handle your personal data on MySpeedPuzzling.com. We greatly value your trust and privacy.</p>
+        <h2>1. Who is responsible for your data</h2>
+        <p>The controller of your personal data is the operator of MySpeedPuzzling.com:</p>
+        <ul>
+            <li><strong>Simona Mikešová</strong> (sole proprietor)</li>
+            <li>Františka Formana 237/31, 700 30 Ostrava, Czech Republic</li>
+            <li>ID No.: 06868878</li>
+        </ul>
+        <p>For anything concerning your personal data, your account, signing in or technical problems, write to <a href="mailto:jan@myspeedpuzzling.com">jan@myspeedpuzzling.com</a>. If possible, write from the e-mail address of your account, so we can tell it is really you.</p>
+        <h2>2. Public Name</h2>
+        <p>When registering on MySpeedPuzzling.com, you can choose a <strong>public name</strong> – it can be a nickname, abbreviation, or initials. This name is displayed to all visitors of the website. Please be cautious when choosing a name if you wish to remain more anonymous.</p>
+        <h2>3. Email</h2>
+        <ul>
+            <li>You provide your email address for logging in and communicating with the platform administrators.</li>
+            <li><strong>The email address is not public</strong> – it does not appear anywhere in your profile and other players cannot see it.</li>
+            <li>We never sell your e-mail address or pass it on for anyone else's marketing. Only the service providers who help us run the platform (see section 13) work with it, and – if you have an account with the World Jigsaw Puzzle Federation – we use it to pair the two accounts (see section 11).</li>
+            <li>When you create an account with an e-mail address and password, we send you a one-off message with a link to confirm that the address really belongs to you. Apart from that, we only send e-mails your account needs (such as sign-in links, password resets or the confirmation of an account deletion) and the messages you have chosen to receive in your settings.</li>
+        </ul>
+        <h2>4. Password</h2>
+        <ul>
+            <li>Your password is stored in our database only as a <strong>hash</strong> – a one-way transformation, so no administrator or developer can discover its original form.</li>
+            <li>When you log in, the information you enter is compared against the hash stored in the database.</li>
+            <li>For security reasons, we never email the original password; if necessary, you can reset it using the “Forgot Password” process.</li>
+        </ul>
+        <h2>5. Optional Public Information</h2>
+        <p>Users have the option to provide additional <strong>public information</strong> on their profile (e.g., city, country, social media links, description, avatar) for better community interaction.</p>
+        <ul>
+            <li>This information is visible to all visitors, so please only fill in what you are happy to share publicly.</li>
+            <li>You will be notified that this information is public when filling it in.</li>
+            <li>The same applies to your solving times, collections and other content you publish on the platform. If you make your profile private, only you and the players you choose can see it.</li>
+        </ul>
+        <h2>6. Payment Information</h2>
+        <ul>
+            <li>The MySpeedPuzzling.com platform <strong>does not collect any data about payment methods</strong> – all payments are processed exclusively through the partner company Stripe.</li>
+            <li>We never have access to your payment card details, bank account information, or any other financial data.</li>
+            <li>Stripe keeps the records of your payments (payments, invoices and receipts) for as long as accounting and tax law requires – even after you delete your account.</li>
+        </ul>
+        <h2>7. Security</h2>
+        <ul>
+            <li>The security of our users is our priority – servers and databases are protected against unauthorized access, data leaks, and other cyber threats.</li>
+            <li>All communication with the website is encrypted (HTTPS), and only the people who run the platform have access to the database.</li>
+            <li>We uphold all standard security measures and continually work to improve our security.</li>
+        </ul>
+        <h2>8. Signing in with Google, Microsoft, Apple and Facebook (Meta)</h2>
+        <p>Instead of a password, you can sign in with your Google, Microsoft, Apple or Facebook account. If you use Instagram, you can sign in through the Facebook account connected to it in Meta Accounts Center. These sign-in methods are entirely optional – you can always sign in with your e-mail address and password, or with a sign-in link sent by e-mail, instead.</p>
+        <h3 class="h5">What we receive from the provider</h3>
+        <ul>
+            <li>a unique identifier of your account with that provider – a string of characters that says nothing about you on its own,</li>
+            <li>your e-mail address, if you agree to share it – Apple lets you hide your real address and give us a private relay address (…@privaterelay.appleid.com) instead, which forwards our messages to you; an e-mail address from Microsoft that is not an Outlook.com, Hotmail, Live or MSN mailbox is treated as unconfirmed – we never use it to connect to an existing account automatically, and a new account created with it gets a confirmation e-mail,</li>
+            <li>your name – we only use it to pre-fill the public name of a newly created account, and you can change it at any time (Apple sends the name only the very first time you sign in).</li>
+        </ul>
+        <p>A provider may also send basic profile details, such as a profile picture. We neither use nor store them.</p>
+        <h3 class="h5">What we store</h3>
+        <ul>
+            <li>which provider it is and your identifier with that provider,</li>
+            <li>the e-mail address the provider reported when you connected it – for support purposes, so we can tell which account is connected,</li>
+            <li>when you connected the provider and when you last signed in with it.</li>
+        </ul>
+        <h3 class="h5">What we never get</h3>
+        <ul>
+            <li>We never see your Google, Microsoft, Apple or Facebook password.</li>
+            <li>We have no access to your posts, photos, friends, contacts, messages or anything else in your account with the provider, and we never post anything on your behalf.</li>
+            <li>We do not keep the access tokens issued by the provider – they are used once during sign-in to read the details above, and then discarded.</li>
+        </ul>
+        <h3 class="h5">Purpose and legal basis</h3>
+        <p>We use this data solely to sign you in and to keep your account secure. The legal basis is the performance of a contract – providing the service you have registered for (Art. 6(1)(b) GDPR). We do not use it for marketing and do not pass it on to anyone.</p>
+        <h3 class="h5">Disconnecting a provider</h3>
+        <p>You can disconnect a provider at any time in <a href="%edit_profile_link%">Edit profile</a> → <strong>Connected sign-in methods</strong>, as long as you still have another way to sign in (for example a password). Disconnecting deletes the stored link immediately. To also withdraw our access on the provider's side, remove MySpeedPuzzling in its settings:</p>
+        <ul>
+            <li><strong>Facebook:</strong> Settings &amp; privacy → Settings → Apps and websites</li>
+            <li><strong>Google:</strong> <a href="https://myaccount.google.com/connections" target="_blank" rel="noopener">myaccount.google.com</a> → Security → Your connections to third-party apps &amp; services</li>
+            <li><strong>Microsoft:</strong> <a href="https://account.live.com/consent/Manage" target="_blank" rel="noopener">account.live.com/consent/Manage</a> → Apps and services you've given access → MySpeedPuzzling → Edit → Remove these permissions</li>
+            <li><strong>Apple:</strong> on iPhone or iPad, Settings → your name (Apple Account) → Sign-In &amp; Security → Sign in with Apple; on the web at <a href="https://account.apple.com" target="_blank" rel="noopener">account.apple.com</a></li>
+        </ul>
+        <h3 class="h5">The providers are independent controllers</h3>
+        <p>When you sign in with Google, Microsoft, Apple or Facebook, these companies process your data as independent controllers, under their own terms and privacy policies, which we have no influence over:</p>
+        <ul>
+            <li>Google (Google Ireland Limited): <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">policies.google.com/privacy</a></li>
+            <li>Microsoft (Microsoft Ireland Operations Limited): <a href="https://privacy.microsoft.com/privacystatement" target="_blank" rel="noopener">privacy.microsoft.com/privacystatement</a></li>
+            <li>Meta (Meta Platforms Ireland Limited): <a href="https://www.facebook.com/privacy/policy/" target="_blank" rel="noopener">facebook.com/privacy/policy</a></li>
+            <li>Apple (Apple Distribution International Limited): <a href="https://www.apple.com/legal/privacy/" target="_blank" rel="noopener">apple.com/legal/privacy</a></li>
+        </ul>
+        <h2>9. Sign-in security log</h2>
+        <p>To protect your account, we keep a log of security-related events: successful and failed sign-ins, sign-outs, requests for sign-in and password reset links, changes of password and e-mail address, registration, connecting and disconnecting Google, Microsoft, Apple or Facebook, and requests to delete the account.</p>
+        <ul>
+            <li>Each record contains the type of event, when it happened, the sign-in method used, the e-mail address concerned, the IP address and the identification of your browser and device (the so-called user agent).</li>
+            <li>We use it to detect and investigate unauthorised access to accounts, and to show you your own history – you can review it at any time on the <strong>Recent account activity</strong> page in your profile settings.</li>
+            <li>The legal basis is our legitimate interest in keeping your account and the whole platform secure (Art. 6(1)(f) GDPR).</li>
+            <li>Records are deleted automatically after 24 months; those belonging to your account are deleted immediately together with the account. Records that are not linked to any account (for example a sign-in attempt with an address that has no account here) are only deleted after the 24 months.</li>
+        </ul>
+        <h2>10. Newsletter</h2>
+        <p>If you subscribe to our newsletter (in your settings, or with the form in the footer, which asks you to confirm the subscription by e-mail), we use your e-mail address and preferred language to send it. The legal basis is your consent (Art. 6(1)(a) GDPR). You can unsubscribe at any time with the link in every newsletter or in your settings; we then stop sending it straight away. The subscriber list runs on our own server.</p>
+        <h2>11. Pairing with the World Jigsaw Puzzle Federation</h2>
+        <p>The World Jigsaw Puzzle Federation (WJPF, worldjigsawpuzzle.org) runs the international player database used for official competitions. To find out whether you also have a WJPF player account, we send the WJPF your e-mail address. If they have a player account with the same address, both sides store the other's player identifier, so both platforms know the two accounts belong to the same player. You can also connect the accounts yourself from your WJPF account.</p>
+        <h2>12. Usage statistics, logs and error reports</h2>
+        <ul>
+            <li><strong>Activity:</strong> we record on which days you were active on the site while signed in, to understand how the platform is used. These records are deleted after 24 months, or immediately together with your account.</li>
+            <li><strong>Server logs:</strong> our servers log technical information about requests (such as the IP address, the address of the page and the browser identification) to keep the service running and secure. The logs are deleted after 30 days.</li>
+            <li><strong>Error reports:</strong> when something goes wrong, the details of the error – which may include the IP address, your account identifier and the data of the request that failed – are sent to Sentry, a service that helps us find and fix bugs.</li>
+            <li><strong>Google Analytics:</strong> we use Google Analytics to see how many people visit the website and which pages they use. It only loads after you interact with the page and stores cookies in your browser (see section 14). You can block it with an ad or tracking blocker or with Google's <a href="https://tools.google.com/dlpage/gaoptout" target="_blank" rel="noopener">opt-out browser add-on</a>.</li>
+        </ul>
+        <p>The legal basis for the activity records, server logs and error reports is our legitimate interest in running a secure, working service and understanding how it is used (Art. 6(1)(f) GDPR).</p>
+        <h2>13. Who processes data for us</h2>
+        <p>We do not sell personal data. To run the platform, we use these service providers, who process data only on our behalf and according to our instructions:</p>
+        <ul>
+            <li><strong>Hetzner Online GmbH</strong> (Germany) – servers, database and storage of uploaded images, in data centres in the EU,</li>
+            <li><strong>Seznam.cz, a.s.</strong> (Czech Republic) – delivery of our e-mails,</li>
+            <li><strong>Amazon Web Services EMEA SARL</strong> (Luxembourg) – delivery of our e-mails, from a data centre in the EU (Sweden); it keeps addresses our e-mails could not be delivered to, so they are not tried again,</li>
+            <li><strong>Stripe</strong> (Stripe Payments Europe, Limited, Ireland) – payments for membership,</li>
+            <li><strong>Functional Software, Inc. (Sentry)</strong> (USA) – error reports,</li>
+            <li><strong>Google Ireland Limited</strong> (Google Analytics) – website traffic statistics,</li>
+            <li><strong>Cloudflare, Inc.</strong> (USA) – fast delivery of images (img.myspeedpuzzling.com).</li>
+        </ul>
+        <p>Google, Microsoft, Apple and Meta (when you sign in with them) and the World Jigsaw Puzzle Federation (when you pair your accounts) process data as independent controllers. If you allow a third-party application to access your account through our API, it receives the data you approved in that request; you can revoke the access at any time in your profile settings.</p>
+        <h2>14. Cookies</h2>
+        <p>We use cookies and similar storage in your browser for these purposes:</p>
+        <ul>
+            <li><strong>Necessary cookies</strong> keep you signed in (for up to 30 days since your last visit), protect forms against abuse and help us tell real visitors from bots. The website cannot work without them.</li>
+            <li><strong>Referral cookie:</strong> if you open a link with a player's referral code, we remember that code for 30 days, so the player gets credit if you become a member.</li>
+            <li><strong>Google Analytics cookies</strong> (<code>_ga</code>, <code>_ga_*</code>) count visits; they are stored for up to 2 years.</li>
+        </ul>
+        <p>You can delete or block cookies in your browser settings at any time; blocking the necessary ones will stop signing in from working.</p>
+        <h2>15. Transfers outside the EU</h2>
+        <p>Some providers (Sentry, Cloudflare, and Amazon Web Services, Stripe or Google within their groups) may process data in the USA. Such transfers rely on the EU–US Data Privacy Framework or on the European Commission's standard contractual clauses.</p>
+        <h2>16. How long we keep your data</h2>
+        <ul>
+            <li>Your account and everything in it are kept for as long as you have the account.</li>
+            <li>When you delete your account, your personal data is deleted immediately (details on the page <a href="%data_deletion_link%">How to delete your data</a>). We keep nothing about you after that – the only exception are the records of your payments (payments, invoices and receipts), which Stripe keeps for as long as accounting and tax law requires.</li>
+            <li>Our backups are overwritten within 7 days, so deleted data also disappears from them by then.</li>
+            <li>The time limits for the security log, activity records and server logs are given in sections 9 and 12.</li>
+        </ul>
+        <h2>17. Your rights</h2>
+        <p>Under the GDPR, you have the right to:</p>
+        <ul>
+            <li>access your personal data and get a copy of it – you can export your solving times yourself in your profile settings,</li>
+            <li>have inaccurate data corrected – most of it you can edit yourself in <a href="%edit_profile_link%">Edit profile</a>,</li>
+            <li>have your data deleted – you can delete your account yourself at any time,</li>
+            <li>restrict processing, and receive your data in a portable format,</li>
+            <li>object to processing based on our legitimate interest,</li>
+            <li>withdraw your consent (for example to the newsletter) at any time – this does not affect processing that took place before.</li>
+        </ul>
+        <p>To exercise any of these rights, write to <a href="mailto:jan@myspeedpuzzling.com">jan@myspeedpuzzling.com</a>. If you believe we are handling your data unlawfully, you can also lodge a complaint with the supervisory authority – in the Czech Republic that is the Office for Personal Data Protection (Úřad pro ochranu osobních údajů, <a href="https://uoou.gov.cz" target="_blank" rel="noopener">uoou.gov.cz</a>).</p>
+        <h2>18. Deleting your data</h2>
+        <p>You can delete your account, including your personal data, yourself at any time. Step-by-step instructions are on the page <a href="%data_deletion_link%">How to delete your data</a>.</p>
+        <p>If you have any questions about personal data protection or if you are unsure whether something is sufficiently clear, please contact us at <a href="mailto:jan@myspeedpuzzling.com">jan@myspeedpuzzling.com</a>.</p>
+        <p><em><small>Last updated: 30 September 2026</small></em></p>
+    content_v2: |
         <h1>Privacy Policy</h1>
         <p>The purpose of this document is to inform you about how we handle your personal data on MySpeedPuzzling.com. We greatly value your trust and privacy.</p>
         <h2>1. Who is responsible for your data</h2>

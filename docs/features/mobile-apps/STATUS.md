@@ -2,6 +2,42 @@
 
 The record of progress. Decisions and phases: [README.md](README.md).
 
+## Road to launch (reconciled 2026-12-02 evening - read this first)
+
+Target: **both stores live Tue 2027-01-12**. Jan's rule (2026-12-02): testers are invited only **after Jan's own
+review round**, which comes when **all implementation is finished**; that round is **visual feedback only, no new
+features**. The store screenshots are captured **after** the visual fixes (they must show the final UI).
+
+**1. Finish implementation (Claude, now → ~Dec 5)**
+- [x] Merged + deployed: shells #520, links/verified callback/quick actions #525, native chrome #522, push #521, widget #523, no trial wait #526
+- [ ] Purchases #524 (rebasing onto main, last big PR) → merge
+- [ ] Review demo accounts #527 → merge → create the 4 accounts on production (credentials: Jan's `~/Documents/myspeedpuzzling/review-accounts.md`)
+- [ ] CI caching/reliability PR, store-listing runbook + metadata upload workflow PR → merge
+- [ ] Production secrets in Infisical (prod + sandbox): `APNS_PRIVATE_KEY`, `FCM_SERVICE_ACCOUNT_JSON`, then the store billing ones (billing-runbook.md)
+- [ ] lily (needs Jan's OK, asked 2026-12-02): sandbox `.well-known` passthrough, `/webhooks/` router without the bot-blocker, `myspeedpuzzling:store:reconcile` cron
+- [ ] Store consoles (Claude in Chrome, Jan only for passwords/approvals): Play subscription `membership` (monthly/yearly, trial offer, prices incl. £5/£50) + RTDN Pub/Sub; App Store Connect subscription group + products + intro offer + Server Notifications V2 URLs; sandbox purchase on both → then `STORE_BILLING_ENABLED_IOS/_ANDROID=1`
+- [ ] Fresh builds with everything: TestFlight (workflow_dispatch `ios.yml`, Jan approves the `app-store` environment) + Play internal (`android.yml`, `play` environment)
+- [ ] Claude's device walks (V1-PLAN §6) on simulator/emulator + the open device-only checks of each stream (STATUS stream sections): iOS Add-tab re-tap, push permission card, widget tap, links via Apple/Google association, social sign-in https callback round trip → then `NATIVE_AUTH_HTTPS_CALLBACK_*` on
+
+**2. Jan's review round (~Dec 6-8)** - on his iPhone (TestFlight) and Android phone (Play internal): visual feedback only,
+including the top bar variant (`NATIVE_TOP_BAR_VARIANT`, default 1). Also before testers: **approve the legal drafts**
+(`LEGAL_TEXTS_V2=1` - nothing sells and no store review without it).
+
+**3. Fixes + final store assets (~Dec 8-10)** - visual fixes; final screenshots from production in the release build
+(frame 1 = Evening in Pisa chart; consent: Simona, Wiktor, Tereza, Riina + Puzzl__inge pending Jan's outreach), 6 locales,
+replace the 2 DRAFT screenshots in Play; App Store listing + App Privacy answers; refresh numbers.
+
+**4. Testers (~Dec 10)** - Play **closed test** with the testers from `~/Documents/MSP Android testers.csv` (12+ needed,
+~30 ready; Google requires **14 days** of closed testing before production access) + TestFlight for iOS testers. Jan
+says go before anyone is invited.
+
+**5. Store submissions** - Play: apply for production access ~Dec 24 (after 14 days), Google review up to ~7 days;
+App Store: submit ~Jan 4-5 (review notes + demo accounts `app-review@…` member, `app-review-expired@…` for the purchase
+test). Launch Tue 2027-01-12.
+
+**Not in 1.0** (docs/TODO.md): "Rate this app" prompt, Xcode Cloud, Insights frames (Insights not public), Simona's
+App Store Connect invite loop (retry with a fresh invite later).
+
 ## Jan's to-dos (long lead time first)
 
 - [x] Google Play Console personal developer account created 2026-12-02 (developer name "Jan Mikes" - "Jan Mikeš" was taken)

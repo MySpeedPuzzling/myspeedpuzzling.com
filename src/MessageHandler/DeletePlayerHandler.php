@@ -481,9 +481,11 @@ final class DeletePlayerHandler
             ->setParameter('p', $playerId)->execute();
         $em->createQuery('UPDATE ' . FeatureRequestCommentReport::class . ' r SET r.resolvedBy = NULL WHERE r.resolvedBy = :p')
             ->setParameter('p', $playerId)->execute();
-        // "Report" on a profile, result or listing (docs/features/content-reports.md): reports about the player hold a
-        // copy of their content (name, bio, comments) - it goes with the account, as the privacy policy promises
-        $em->createQuery('DELETE FROM ' . ContentReport::class . ' r WHERE r.reportedPlayer = :p')
+        // "Report" on a profile, result or listing (docs/features/content-reports.md): reports ABOUT the player stay -
+        // with their reason, details and content snapshot - so a reported player cannot wipe the record by leaving and
+        // a returning offender is recognised (Jan 2026-12-02; legitimate interest, privacy policy draft section 18). Only
+        // the link to the deleted account goes. The player's own reports lose their reporter the same way.
+        $em->createQuery('UPDATE ' . ContentReport::class . ' r SET r.reportedPlayer = NULL WHERE r.reportedPlayer = :p')
             ->setParameter('p', $playerId)->execute();
         $em->createQuery('UPDATE ' . ContentReport::class . ' r SET r.reporter = NULL WHERE r.reporter = :p')
             ->setParameter('p', $playerId)->execute();

@@ -34,15 +34,16 @@ Signed-in players only (the form is `IS_AUTHENTICATED_REMEMBERED`); guests find 
   links, puzzle + time + comment + photo path, listing type/price/comment) - no foreign key to the subject, so a sold or
   deleted listing still shows what was wrong. The same reporter + subject while pending = nothing new; more than
   `MAX_REPORTS_PER_DAY` (20) from one player in 24 h = ignored (info log). Every new report **e-mails
-  `SupportContact::ACCOUNT_EMAIL`** (`emails/content_report.html.twig`, async like every mail).
+  `SupportContact::EMAIL`** (`emails/content_report.html.twig`, async like every mail).
 - Admins: section "Profiles, results and listings" on `/admin/moderation` (`GetContentReports`, pending / all tabs as
   the chat reports): the copy, links to the profile / result / seller's list, "Moderation history & actions" (warn,
   mute, marketplace ban - the existing tools), "Remove listing" for a listing (the existing `admin_remove_listing`,
   without `report_id` - that one is a chat report id), then Resolved / Dismiss with a note
   (`ResolveContentReport`, CSRF `resolve_content_report`).
-- Account deletion (`DeletePlayerHandler::anonymizeReportsAndModeration()`): reports **about** the player are deleted
-  (their copy holds the player's content - the privacy policy promises nothing stays), the reporter / resolver become
-  null on the others.
+- Account deletion (`DeletePlayerHandler::anonymizeReportsAndModeration()`): reports **about** the player are **kept**
+  (Jan 2026-12-02: safety and repeat offenders - a reported player must not wipe the record by leaving; legitimate
+  interest, stated in the privacy policy draft section 18) with their reason, details and content snapshot - only
+  `reported_player_id` becomes null. On every other report the deleted player's reporter / resolver link becomes null.
 
 ## Open
 
@@ -53,5 +54,5 @@ Signed-in players only (the form is `IS_AUTHENTICATED_REMEMBERED`); guests find 
 - No key-menu badge for pending reports (`GetAdminQueueCounts`) - the e-mail is the signal for now.
 - Other surfaces with one player's text that have no Report yet: ratings, partner-finder listings, pair/team names,
   organisation page sections.
-- Trade-off for Jan: deleting the account deletes the reports about it (privacy promise), so a reported player can wipe
-  the record by leaving; the e-mail copy stays in the moderation mailbox.
+- (Decided 2026-12-02) Reports about a deleted account are kept without the link; no retention limit is set yet - a
+  prune after N years would be the next step if Jan wants one.

@@ -165,14 +165,18 @@ final class ReportContentHandlerTest extends KernelTestCase
         self::assertNotNull($resolved[0]->resolvedAt);
     }
 
-    public function testDeletingAnAccountTakesTheReportsAboutItAndKeepsTheirOwnReportsAnonymous(): void
+    /**
+     * Jan 2026-12-02: reports ABOUT a player stay when the player deletes the account (safety, repeat offenders) - only
+     * the link to the account goes; the player's own reports stay without their reporter
+     */
+    public function testDeletingAnAccountKeepsTheReportsAboutItWithoutTheLinkAndTheirOwnReportsAnonymous(): void
     {
         $this->messageBus->dispatch(new ReportContent(
             reporterId: PlayerFixture::PLAYER_WITH_FAVORITES,
             subjectType: ReportedContentType::Player,
             subjectId: PlayerFixture::PLAYER_REGULAR,
             reason: ContentReportReason::Offensive,
-            details: null,
+            details: 'Rude bio',
         ));
         $this->messageBus->dispatch(new ReportContent(
             reporterId: PlayerFixture::PLAYER_REGULAR,
@@ -184,11 +188,13 @@ final class ReportContentHandlerTest extends KernelTestCase
 
         $this->messageBus->dispatch(new DeletePlayer(PlayerFixture::PLAYER_REGULAR));
 
-        $pending = $this->getContentReports->pending();
-        self::assertSame([], array_values(array_filter(
-            $pending,
-            static fn (ContentReportOverview $row): bool => $row->subjectId === PlayerFixture::PLAYER_REGULAR,
-        )), 'the copy of their profile goes with the account');
+        $about = $this->only(ReportedContentType::Player, PlayerFixture::PLAYER_REGULAR);
+        self::assertNull($about->reportedPlayerId, 'the link to the deleted account goes');
+        self::assertSame(ContentReportReason::Offensive, $about->reason);
+        self::assertSame('Rude bio', $about->details);
+        self::assertStringContainsString(PlayerFixture::PLAYER_REGULAR_NAME, $about->contentSnapshot, 'what was reported stays on record');
+        self::assertNotNull($about->reporterCode, 'the reporter is untouched');
+
         $listing = $this->only(ReportedContentType::Listing, SellSwapListItemFixture::SELLSWAP_01);
         self::assertNull($listing->reporterCode);
     }

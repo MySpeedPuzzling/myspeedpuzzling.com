@@ -3,16 +3,22 @@ name: Android
 permissions:
     contents: read
 
+# Only changes that reach the build: store texts (fastlane/metadata) and notes (*.md) are not build inputs. No branch
+# protection requires this check (docs/ci-pipeline.md "Mobile apps")
 on:
     pull_request:
         paths:
             - 'android/**'
+            - '!android/**/*.md'
+            - '!android/fastlane/metadata/**'
             - '.github/workflows/android.yml'
     push:
         branches:
             - main
         paths:
             - 'android/**'
+            - '!android/**/*.md'
+            - '!android/fastlane/metadata/**'
             - '.github/workflows/android.yml'
     # Signed build to a Play testing track (docs/features/mobile-apps/releasing.md).
     # Inert until the Play app exists and the secrets are set.
@@ -29,6 +35,12 @@ on:
                 options: [draft, completed]
                 default: draft
 
+# A newer push to the same branch or PR cancels the build in flight. A Play release run (workflow_dispatch) has a
+# group of its own: it is never cancelled and never cancels anything.
+concurrency:
+    group: ${{ github.workflow }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}
+    cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
+
 defaults:
     run:
         working-directory: android
@@ -37,13 +49,20 @@ jobs:
     build:
         name: build + unit tests + lint
         runs-on: ubuntu-latest
+        # ~1-2 min with a warm cache; a hung Gradle fails the job instead of holding a runner for 6 hours
+        timeout-minutes: 20
         steps:
             -   uses: actions/checkout@v7
             -   uses: actions/setup-java@v6
                 with:
                     distribution: temurin
                     java-version: '21'
-            -   uses: gradle/actions/setup-gradle@v6
+            # Caches the Gradle User Home (dependencies, wrapper, build cache) and checks the wrapper jar's checksum
+            # (validate-wrappers, on by default). Saved by main runs, read by PR runs - so a PR build downloads nothing
+            # from Maven Central once main has built. Not setup-java's `cache: gradle` as well: that would cache the
+            # same files a second time. Pinned to a commit like the Play action (it also runs in the release job, next to
+            # the upload key).
+            -   uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
             -   run: ./gradlew --no-daemon assembleDebug testDebugUnitTest lintDebug
             -   if: always()
                 uses: actions/upload-artifact@v7
@@ -59,6 +78,7 @@ jobs:
         if: github.event_name == 'workflow_dispatch'
         needs: build
         runs-on: ubuntu-latest
+        timeout-minutes: 30
         environment: play
         steps:
             -   uses: actions/checkout@v7
@@ -66,7 +86,7 @@ jobs:
                 with:
                     distribution: temurin
                     java-version: '21'
-            -   uses: gradle/actions/setup-gradle@v6
+            -   uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
             # Secrets reach the scripts only through env: (never pasted into the script text)
             -   name: Upload key
                 env:

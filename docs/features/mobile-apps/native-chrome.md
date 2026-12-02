@@ -42,7 +42,7 @@ Every message the web sends carries `metadata.url` (the bridge library adds it).
 
 | Component | Web controller | Event (web → native) | Data | Reply (native → web) |
 |---|---|---|---|---|
-| `auth-state` | `native_auth_state_controller.js` (in `base.html.twig`) | `connect` | `{signedIn: bool}` | none |
+| `auth-state` | `native_auth_state_controller.js` (in `base.html.twig`) | `connect` | `{signedIn: bool, account: string}` (`account` = the player's id, empty for a guest; since the polish stream) | none |
 | `button` | `native_nav_buttons_controller.js` (`native/_nav_buttons.html.twig`, every page) | `connect` | `{layout: standard\|search\|large-title, title, searchPlaceholder, buttons: [{id, title, side: left\|center\|right, style: icon\|avatar\|search-field, iosImage: SF Symbol\|null, androidImage: name\|null, imageUrl: the avatar's picture\|null, initials}]}` (an empty list clears the bar) | `connect` → `{id}` of the tapped button |
 | `system-browser` | none (its presence is the signal) | - | - | - |
 | `share` | `native_bridge.js` `sendToNative()` (share_link / share_image controllers) | `share` | `{url?, title?, imageUrl?}` - `imageUrl` a path of this site | none |
@@ -70,9 +70,10 @@ title.
 before this the other tabs kept the old account's pages after a sign-out. Now:
 
 1. `base.html.twig` renders `<div hidden data-controller="native-auth-state" data-native-auth-state-signed-in-value>`
-   for a shell that advertises `auth-state`; on every page it sends `connect {signedIn}`.
+   for a shell that advertises `auth-state`; on every page it sends `connect {signedIn, account}`.
 2. The shell keeps the last value in memory for the process (iOS `AuthStateComponent.record`, Android
-   `AuthStateTracker`). The first report after launch is only the baseline. When the value changes, every tab
+   `AuthStateTracker`). The first report after launch is only the baseline. When the value changes - or the account
+   does while signed in (both reports name one; the e-mailed link of another address swaps accounts) - every tab
    **except the one in front** starts over from its start URL `/native/tab/<name>` - the server redirects it to the
    right page for the new state (guest gate / welcome, or the real page). iOS: a `replace_root` proposal of the tab's
    start URL on each started navigator (`SceneController.startOtherTabsOver`; `clearAll()` would re-visit the old

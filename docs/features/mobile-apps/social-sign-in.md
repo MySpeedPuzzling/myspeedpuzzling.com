@@ -63,8 +63,8 @@ HTTP client), ends with their own T and V, and gets a victim to open `complete?t
 message inside the app). The server cannot tell that request from the real app, and the victim's app is now signed in to
 the attacker's account. Binding to an HttpOnly cookie that only our server sets, in the WebView that started the flow,
 closes both: a scheme hijacker has T but not V, a session-swap attacker cannot plant their V in the victim's WebView.
-It also keeps crypto out of the native code (the native side only passes C through) and survives the app process being
-killed while the browser sheet is open (the cookie is persistent for 10 minutes).
+It also keeps crypto out of the native code (the native side only passes C through). If the app process is killed while
+the sheet is open, the pending bridge reply is gone with it: the player taps the button again (a fresh begin).
 
 ### Registration (rule 4)
 
@@ -149,6 +149,11 @@ Twig `native_bridge_component()`). A shell without it keeps the stop-gap: no soc
 **No change needed**: the system browser uses the existing web callback URLs `/login/social/{provider}/callback`.
 
 ## Not covered (follow-ups)
+
+- A new player (rule 4) lands on the registration welcome page after the interstitial, not on the `return` page - the
+  same as on the web (the parked registration carries no return URL).
+- Android debug (`.debug`) and release builds on one device claim the same scheme; only the Custom Tab fallback can
+  then show a chooser (the Auth Tab returns to the launching app).
 
 - "Connect" buttons in edit-profile (link flow, rule 5) in the apps: still the web flow → hidden in the apps.
 - Native Sign in with Apple sheet (`ASAuthorizationAppleIDProvider`) instead of Apple's web flow: needs the app id as an

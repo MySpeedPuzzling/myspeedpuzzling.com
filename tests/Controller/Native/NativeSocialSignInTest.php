@@ -233,6 +233,19 @@ final class NativeSocialSignInTest extends WebTestCase
             'SELECT 1 FROM user_account WHERE email = :email',
             ['email' => $email],
         ));
+
+        // Confirming in the WebView creates the account and signs THIS WebView in
+        $crawler = $browser->request('GET', $result['location']);
+        $form = $crawler->filter('form[action="/register/social"]')->form();
+        $form['terms']->tick();
+        $browser->submit($form);
+        self::assertResponseRedirects();
+        $this->assertRememberMeCookieIssued($browser);
+        $this->assertWebViewSignedIn($browser);
+        self::assertSame(1, (int) $browser->getContainer()->get(Connection::class)->fetchOne(
+            'SELECT COUNT(*) FROM user_account WHERE email = :email',
+            ['email' => $email],
+        ));
     }
 
     public function testCancelAtTheProviderLeavesTheSheetWithItsReason(): void

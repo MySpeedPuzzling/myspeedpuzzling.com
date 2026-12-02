@@ -95,8 +95,10 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            // The bundle carries native code (androidx.datastore's libdatastore_shared_counter.so): its symbol table goes
-            // into the bundle's metadata, so Play stops asking for native debug symbols
+            // Native symbol tables into the bundle's metadata for Play. Today the only native code is androidx.datastore's
+            // libdatastore_shared_counter.so, which ships already stripped - nothing to extract, so Play's "no debug
+            // symbols" note stays (docs/features/mobile-apps/android-quality.md); this picks up any future library that
+            // ships symbols (needs an NDK: CI has one)
             ndk { debugSymbolLevel = "SYMBOL_TABLE" }
             buildConfigField("String", "BASE_URL", "\"$releaseBaseUrl\"")
             buildConfigField("String", "LINK_HOST", "\"$releaseLinkHost\"")

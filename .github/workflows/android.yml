@@ -48,15 +48,14 @@ jobs:
             # The release build runs R8 (minify + resource shrinking): a missing keep rule fails here, not first at the
             # Play upload. Unsigned - no secrets on pull requests
             -   run: ./gradlew --no-daemon bundleRelease assembleRelease
-            # Play reads both from the bundle's metadata: the R8 mapping (readable crash traces) and the native symbol
-            # tables (ndk.debugSymbolLevel - needs the runner's NDK)
-            -   name: Bundle carries the R8 mapping and native symbols
+            # Play reads the R8 mapping from the bundle's metadata (readable crash traces). Native symbol tables are
+            # listed too: none today - the only native library (androidx.datastore) ships stripped (android-quality.md)
+            -   name: Bundle carries the R8 mapping
                 run: |
                     unzip -l app/build/outputs/bundle/release/app-release.aab > "$RUNNER_TEMP/aab.txt"
                     grep 'BUNDLE-METADATA/com.android.tools.build.obfuscation/' "$RUNNER_TEMP/aab.txt" \
                         || { echo "::error::app-release.aab carries no R8 mapping"; exit 1; }
-                    grep 'BUNDLE-METADATA/com.android.tools.build.debugsymbols/' "$RUNNER_TEMP/aab.txt" \
-                        || echo "::warning::app-release.aab carries no native debug symbols (NDK missing on the runner?)"
+                    grep 'BUNDLE-METADATA/com.android.tools.build.debugsymbols/' "$RUNNER_TEMP/aab.txt" || echo "no native symbol tables"
             -   if: always()
                 uses: actions/upload-artifact@v7
                 with:

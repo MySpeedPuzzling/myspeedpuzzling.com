@@ -91,4 +91,8 @@
         </div>
     {% endif %}
 
+    {%~ if is_native_app() and native_bridge_component('haptic') %}
+        {# The apps' haptic tap for the saved time (native_haptic_controller.js, docs/features/mobile-apps/native-chrome.md WP17) #}
+        <div hidden data-controller="native-haptic" data-native-haptic-kind-value="success"></div>
+    {% endif %}
 {% endblock %}

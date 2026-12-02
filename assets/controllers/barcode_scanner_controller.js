@@ -1,6 +1,7 @@
 import { Controller } from '@hotwired/stimulus';
 import { HelperBudget, ReadAcceptance, canonicalCode } from '../barcode_acceptance.js';
 import { NATIVE_SCANNER_COMPONENT, hasNativeBridgeComponent } from '../native_bridge.js';
+import { haptic } from '../haptics.js';
 
 // docs/features/barcode-scanner/README.md (§5.2 camera, §5.3 frames and acceptance)
 const DEFAULT_ZOOM = 1.5;
@@ -1594,7 +1595,11 @@ export default class extends Controller {
         };
 
         const pattern = patterns[kind] || [];
-        if (pattern.length && typeof navigator.vibrate === 'function') {
+        // The apps: a native haptic instead (iOS has no navigator.vibrate) - native-chrome.md WP17
+        const nativeHaptic = { read: 'success', duplicate: 'warning', unknown: 'warning', invalid: 'error' }[kind];
+        if (nativeHaptic && haptic(nativeHaptic)) {
+            // done
+        } else if (pattern.length && typeof navigator.vibrate === 'function') {
             try { navigator.vibrate(pattern); } catch (e) { /* not supported */ }
         }
 

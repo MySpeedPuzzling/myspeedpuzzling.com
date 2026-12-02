@@ -42,6 +42,7 @@ final class NativeContractTest extends WebTestCase
         'button',
         'system-browser',
         'share',
+        'haptic',
     ];
 
     public function testEveryTabStartUrlStillAnswers(): void

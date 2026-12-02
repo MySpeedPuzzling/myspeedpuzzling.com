@@ -64,6 +64,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
             NavButtonComponent.self,
             SystemBrowserComponent.self,
             ShareComponent.self,
+            HapticComponent.self,
         ])
         // Downloads, print sheets and Turbo-less pages go to the system browser (SystemBrowser.swift); the rest as
         // Hotwire does by default

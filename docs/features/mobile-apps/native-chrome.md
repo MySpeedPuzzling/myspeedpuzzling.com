@@ -29,6 +29,7 @@ Every message the web sends carries `metadata.url` (the bridge library adds it).
 | `button` | `native_nav_buttons_controller.js` (`native/_nav_buttons.html.twig`, every page) | `connect` | `{buttons: [{id, title, side: left\|right, iosImage: SF Symbol\|null, androidImage: name\|null}]}` (an empty list clears the bar) | `connect` → `{id}` of the tapped button |
 | `system-browser` | none (its presence is the signal) | - | - | - |
 | `share` | `native_bridge.js` `sendToNative()` (share_link / share_image controllers) | `share` | `{url?, title?, imageUrl?}` - `imageUrl` a path of this site | none |
+| `haptic` | `assets/haptics.js` `haptic(kind)` | `feedback` | `{kind: success\|warning\|error\|light\|selection}` | none |
 
 ### Path-configuration properties
 
@@ -157,3 +158,12 @@ from the event's own request headers - never kept between requests).
 - **After saving a time** the recap replaces the form (`REPLACE_ROUTES`: `added_time_recap`, `added_tracking_recap`
   → `presentation: replace`), so Back never shows the emptied form. The add form and its handlers are unchanged. On
   the Add tab the recap becomes the tab's screen; its "Add a time" opens a fresh form.
+
+## WP17 - Haptics
+
+`haptic` component (iOS `HapticComponent.swift`: notification / impact / selection generators; Android
+`HapticComponent.kt`: the view's haptic feedback, CONFIRM / REJECT from Android 11, no VIBRATE permission). Web:
+`assets/haptics.js` `haptic(kind)` - only for a shell with the component, the web is untouched. Used on the recap
+after a saved time (`native_haptic_controller.js`, rendered for such a shell only - the add form is unchanged), the
+scanner's read / duplicate / unknown / invalid (instead of `navigator.vibrate`, which iOS lacks), and the stopwatch's
+start, pause and resume.

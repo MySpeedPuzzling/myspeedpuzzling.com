@@ -33,6 +33,7 @@ class MspApplication : Application() {
             BridgeComponentFactory("button", ::NavButtonComponent),
             BridgeComponentFactory("system-browser", ::SystemBrowserComponent),
             BridgeComponentFactory("share", ::ShareComponent),
+            BridgeComponentFactory("haptic", ::HapticComponent),
         )
 
         // Downloads, print sheets and Turbo-less pages go to the system browser (SystemBrowser.kt); the rest as Hotwire

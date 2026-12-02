@@ -128,7 +128,11 @@ Rules that matter:
 |---|---|
 | `test.yml` (every PR) | PHP tests incl. `NativeAppPurchaseCanaryTest`, `NativeEndpointsTest` |
 | `android.yml` (changes in `android/`) | `assembleDebug testDebugUnitTest lintDebug` |
-| `ios.yml` (changes in `ios/`) | build + UI smoke test on a simulator (`MySpeedPuzzlingUITests`) |
+| `ios.yml` (changes in `ios/`) | build + unit tests + UI smoke test on a simulator (`MySpeedPuzzlingUITests`), one retry of the tests |
+
+A change to only `*.md` or `fastlane/**` (store listings) under `ios/`/`android/` builds nothing. A newer push to
+the same branch cancels the app build in flight. Caching, retries, timeouts and the pinned XcodeGen:
+[docs/ci-pipeline.md "Mobile apps"](../../ci-pipeline.md#mobile-apps-iosyml-androidyml).
 
 Locally: `cd android && ./gradlew testDebugUnitTest lintDebug`;
 `cd ios && xcodebuild -scheme MySpeedPuzzling -destination 'platform=iOS Simulator,name=iPhone 16' test`.

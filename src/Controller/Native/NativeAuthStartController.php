@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Controller\Native;
 
 use SpeedPuzzling\Web\EventSubscriber\NativeAuthPageSubscriber;
 use SpeedPuzzling\Web\Services\Native\NativeAuthBinding;
+use SpeedPuzzling\Web\Services\Native\NativeSocialSignInCallback;
 use SpeedPuzzling\Web\Services\SocialLogin\SocialLoginProviders;
 use SpeedPuzzling\Web\Services\SocialLogin\SocialLoginSettings;
 use SpeedPuzzling\Web\Services\SocialLogin\SocialLoginStateStore;
@@ -13,6 +14,7 @@ use SpeedPuzzling\Web\Value\OauthFlowIntent;
 use SpeedPuzzling\Web\Value\OauthFlowState;
 use SpeedPuzzling\Web\Value\OauthProvider;
 use SpeedPuzzling\Web\Value\ReturnUrl;
+use SpeedPuzzling\Web\Value\SocialLoginFailureReason;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -63,12 +65,13 @@ final class NativeAuthStartController extends AbstractController
         assert(is_string($challenge));
 
         if ($this->nativeAuthIpLimiter->create($request->getClientIp() ?? 'unknown')->consume()->isAccepted() === false) {
-            return new Response('', Response::HTTP_TOO_MANY_REQUESTS);
+            // Back to the app with a message instead of an empty page in the sign-in sheet
+            return NativeSocialSignInCallback::toApp(['error' => SocialLoginFailureReason::ProviderError->value, 'provider' => $oauthProvider->value]);
         }
 
         $leagueProvider = $this->socialLoginProviders->create($oauthProvider);
         $authorizationUrl = $leagueProvider->getAuthorizationUrl(
-            $this->socialLoginProviders->authorizationOptions($oauthProvider),
+            $this->socialLoginProviders->nativeAuthorizationOptions($oauthProvider),
         );
 
         $this->stateStore->storeState($leagueProvider->getState(), new OauthFlowState(

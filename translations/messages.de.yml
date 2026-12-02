@@ -16664,3 +16664,12 @@ native_app:
             text: "Melde dich an und sieh deine Zeiten, Statistiken und deine Puzzlesammlung an einem Ort."
     menu:
         language: "Sprache"
+    # The system browser's confirmation page of the apps' social sign-in (NativeAuthConfirmController)
+    confirm_sign_in:
+        meta_title: "In der App fortfahren"
+        sign_in_title: "Mit diesem Konto in der MySpeedPuzzling-App anmelden?"
+        register_title: "Mit dieser E-Mail-Adresse ein MySpeedPuzzling-Konto in der App erstellen?"
+        provider_line: "%provider% hat bestätigt, dass du es bist."
+        only_if_you: "Fahre nur fort, wenn du dich gerade jetzt in der MySpeedPuzzling-App anmeldest."
+        continue: "Weiter"
+        cancel: "Abbrechen"

@@ -340,6 +340,157 @@ final class NativeSocialSignInTest extends WebTestCase
         self::assertStringContainsString('my-profile', $result['location']);
     }
 
+    public function testConfirmationPageNamesTheAccountAndMintsNothingBeforeContinue(): void
+    {
+        $this->enableSocialLoginProvider(OauthProvider::Google);
+        $browser = self::createClient();
+
+        $suffix = bin2hex(random_bytes(4));
+        $userAccount = $this->seedAccount($browser, "native-c1+{$suffix}@example.com");
+        $this->seedIdentity($browser, $userAccount, "g-native-c1-{$suffix}");
+
+        $challenge = $this->begin($browser);
+        $this->toConfirmationPage($browser, $challenge, "g-native-c1-{$suffix}");
+
+        $crawler = $browser->getCrawler();
+        // The seeded player has no name: its code stands in
+        self::assertStringStartsWith('#NS', $crawler->filter('[data-testid="native-confirm-name"]')->text());
+        self::assertSame('na•••@example.com', $crawler->filter('[data-testid="native-confirm-email"]')->text());
+
+        // Reloading the page still mints nothing and keeps the same pending sign-in
+        $browser->request('GET', '/native/auth/google/confirm');
+        self::assertResponseIsSuccessful();
+        $this->assertNoHandOffToken($browser);
+    }
+
+    public function testContinueNeedsTheFormNonceAndAWrongOneEndsTheSignIn(): void
+    {
+        $this->enableSocialLoginProvider(OauthProvider::Google);
+        $browser = self::createClient();
+
+        $suffix = bin2hex(random_bytes(4));
+        $userAccount = $this->seedAccount($browser, "native-c2+{$suffix}@example.com");
+        $this->seedIdentity($browser, $userAccount, "g-native-c2-{$suffix}");
+
+        $challenge = $this->begin($browser);
+        $nonce = $this->toConfirmationPage($browser, $challenge, "g-native-c2-{$suffix}");
+
+        $browser->request('POST', '/native/auth/google/confirm', ['action' => 'continue']);
+        self::assertSame($this->schemeError('state_invalid'), $browser->getResponse()->headers->get('Location'));
+
+        // The pending sign-in is gone: even the right nonce mints nothing now
+        $this->withJar($browser, 'browser');
+        $browser->request('POST', '/native/auth/google/confirm', ['_nonce' => $nonce, 'action' => 'continue']);
+        self::assertSame($this->schemeError('state_invalid'), $browser->getResponse()->headers->get('Location'));
+    }
+
+    public function testContinueFromAnotherBrowserIsRefused(): void
+    {
+        $this->enableSocialLoginProvider(OauthProvider::Google);
+        $browser = self::createClient();
+
+        $suffix = bin2hex(random_bytes(4));
+        $userAccount = $this->seedAccount($browser, "native-c3+{$suffix}@example.com");
+        $this->seedIdentity($browser, $userAccount, "g-native-c3-{$suffix}");
+
+        $challenge = $this->begin($browser);
+        $nonce = $this->toConfirmationPage($browser, $challenge, "g-native-c3-{$suffix}");
+
+        // Somebody who learnt the nonce but does not hold this browser's cookie (another app, a cross-site form)
+        $this->withJar($browser, 'other-browser');
+        $browser->request('POST', '/native/auth/google/confirm', ['_nonce' => $nonce, 'action' => 'continue']);
+        self::assertSame($this->schemeError('state_invalid'), $browser->getResponse()->headers->get('Location'));
+
+        // The player's own Continue still works
+        $this->withJar($browser, 'browser');
+        $browser->request('POST', '/native/auth/google/confirm', ['_nonce' => $nonce, 'action' => 'continue']);
+        $token = $this->tokenFromTheScheme($browser);
+
+        self::assertArrayHasKey('location', $this->complete($browser, $token));
+        $this->assertWebViewSignedIn($browser);
+    }
+
+    public function testCancelOnTheConfirmationPageLeavesForTheAppAndMintsNothing(): void
+    {
+        $this->enableSocialLoginProvider(OauthProvider::Google);
+        $browser = self::createClient();
+
+        $suffix = bin2hex(random_bytes(4));
+        $userAccount = $this->seedAccount($browser, "native-c4+{$suffix}@example.com");
+        $this->seedIdentity($browser, $userAccount, "g-native-c4-{$suffix}");
+
+        $challenge = $this->begin($browser);
+        $nonce = $this->toConfirmationPage($browser, $challenge, "g-native-c4-{$suffix}");
+
+        $browser->request('POST', '/native/auth/google/confirm', ['_nonce' => $nonce, 'action' => 'cancel']);
+        self::assertResponseStatusCodeSame(303);
+        self::assertSame($this->schemeError('provider_cancelled'), $browser->getResponse()->headers->get('Location'));
+
+        $this->withJar($browser, 'browser');
+        $browser->request('POST', '/native/auth/google/confirm', ['_nonce' => $nonce, 'action' => 'continue']);
+        self::assertSame($this->schemeError('state_invalid'), $browser->getResponse()->headers->get('Location'));
+
+        self::assertSame(
+            ['message' => 'You cancelled signing in with Google. Nothing was changed.'],
+            $this->complete($browser, null, error: 'provider_cancelled'),
+        );
+        $this->assertNotSignedIn($browser, 'webview');
+    }
+
+    public function testSecondContinueMintsNothing(): void
+    {
+        $this->enableSocialLoginProvider(OauthProvider::Google);
+        $browser = self::createClient();
+
+        $suffix = bin2hex(random_bytes(4));
+        $userAccount = $this->seedAccount($browser, "native-c5+{$suffix}@example.com");
+        $this->seedIdentity($browser, $userAccount, "g-native-c5-{$suffix}");
+
+        $challenge = $this->begin($browser);
+        $nonce = $this->toConfirmationPage($browser, $challenge, "g-native-c5-{$suffix}");
+        $cookies = array_values($browser->getCookieJar()->all());
+
+        $browser->request('POST', '/native/auth/google/confirm', ['_nonce' => $nonce, 'action' => 'continue']);
+        $this->tokenFromTheScheme($browser);
+
+        // The same POST again, with the cookie put back (the answer cleared it)
+        foreach ($cookies as $cookie) {
+            $browser->getCookieJar()->set($cookie);
+        }
+        $browser->request('POST', '/native/auth/google/confirm', ['_nonce' => $nonce, 'action' => 'continue']);
+        self::assertSame($this->schemeError('state_invalid'), $browser->getResponse()->headers->get('Location'));
+    }
+
+    public function testNewPlayerConfirmsWithTheMaskedEmail(): void
+    {
+        $this->enableSocialLoginProvider(OauthProvider::Google);
+        $browser = self::createClient();
+
+        $suffix = bin2hex(random_bytes(4));
+        $challenge = $this->begin($browser);
+        $this->toConfirmationPage($browser, $challenge, "g-new-c6-{$suffix}", email: "native-new-c6+{$suffix}@gmail.com");
+
+        $crawler = $browser->getCrawler();
+        self::assertCount(0, $crawler->filter('[data-testid="native-confirm-name"]'));
+        self::assertSame('na•••@gmail.com', $crawler->filter('[data-testid="native-confirm-email"]')->text());
+    }
+
+    public function testGoogleAlwaysShowsItsAccountChooserInTheAppsOnly(): void
+    {
+        $this->enableSocialLoginProvider(OauthProvider::Google);
+        $browser = self::createClient();
+
+        $challenge = $this->begin($browser);
+        $this->start($browser, $challenge);
+        parse_str((string) parse_url((string) $browser->getResponse()->headers->get('Location'), PHP_URL_QUERY), $native);
+        self::assertSame('select_account', $native['prompt'] ?? null);
+
+        $browser->request('GET', '/login/social/google');
+        self::assertResponseRedirects();
+        parse_str((string) parse_url((string) $browser->getResponse()->headers->get('Location'), PHP_URL_QUERY), $web);
+        self::assertArrayNotHasKey('prompt', $web, 'The web flow keeps its options');
+    }
+
     public function testBeginAndCompleteAnswerOnlyTheApps(): void
     {
         $this->enableSocialLoginProvider(OauthProvider::Google);
@@ -439,7 +590,8 @@ final class NativeSocialSignInTest extends WebTestCase
     }
 
     /**
-     * start + provider + callback in the system browser; returns the token the custom scheme carries
+     * start + provider + callback + our confirmation page (Continue) in the system browser; returns the token the
+     * custom scheme carries
      */
     private function systemBrowserLeg(
         KernelBrowser $browser,
@@ -449,20 +601,67 @@ final class NativeSocialSignInTest extends WebTestCase
         null|string $email = null,
         string $webViewJar = 'webview',
     ): string {
+        $nonce = $this->toConfirmationPage($browser, $challenge, $sub, $returnPath, $email);
+
+        $browser->request('POST', '/native/auth/google/confirm', ['_nonce' => $nonce, 'action' => 'continue']);
+        $token = $this->tokenFromTheScheme($browser);
+
+        $this->withJar($browser, $webViewJar);
+
+        return $token;
+    }
+
+    /**
+     * start + provider + callback in the system browser, then the confirmation page it lands on; returns the page's
+     * form nonce. Nothing in any answer up to here carries a hand-off token.
+     */
+    private function toConfirmationPage(
+        KernelBrowser $browser,
+        string $challenge,
+        string $sub,
+        null|string $returnPath = null,
+        null|string $email = null,
+    ): string {
         $state = $this->start($browser, $challenge, $returnPath);
 
         $this->queueGoogleExchange($sub, $email ?? "whatever+{$sub}@gmail.com", emailVerified: true);
         $browser->request('GET', "/login/social/google/callback?state={$state}&code=fake-code");
         self::assertResponseStatusCodeSame(303);
+        self::assertSame('/native/auth/google/confirm', $browser->getResponse()->headers->get('Location'), 'The callback must not go to the app before the player confirms');
+        $this->assertNoHandOffToken($browser);
 
+        $crawler = $browser->request('GET', '/native/auth/google/confirm');
+        self::assertResponseIsSuccessful();
+        $this->assertNoHandOffToken($browser);
+        self::assertStringContainsString('no-store', (string) $browser->getResponse()->headers->get('Cache-Control'));
+        self::assertSame("frame-ancestors 'none'", $browser->getResponse()->headers->get('Content-Security-Policy'));
+        self::assertCount(1, $crawler->filter('[data-testid="native-confirm-continue"]'));
+        self::assertCount(1, $crawler->filter('[data-testid="native-confirm-cancel"]'));
+        self::assertCount(0, $crawler->filter('script[src]'), 'No app.js / Turbo on the page: a fetch submission cannot follow the redirect to the app');
+
+        $nonce = $crawler->filter('input[name="_nonce"]')->attr('value');
+        self::assertIsString($nonce);
+        self::assertNotSame('', $nonce);
+
+        return $nonce;
+    }
+
+    private function tokenFromTheScheme(KernelBrowser $browser): string
+    {
+        self::assertResponseStatusCodeSame(303);
         $location = (string) $browser->getResponse()->headers->get('Location');
         self::assertStringStartsWith(NativeAuthBinding::CALLBACK_URI . '?token=', $location);
         parse_str((string) parse_url($location, PHP_URL_QUERY), $query);
         self::assertIsString($query['token'] ?? null);
 
-        $this->withJar($browser, $webViewJar);
-
         return $query['token'];
+    }
+
+    private function assertNoHandOffToken(KernelBrowser $browser): void
+    {
+        $response = $browser->getResponse();
+        self::assertStringNotContainsString('token=', (string) $response->headers->get('Location'));
+        self::assertDoesNotMatchRegularExpression('/[a-f0-9]{64}/', (string) $response->getContent(), 'No hand-off token may exist before Continue');
     }
 
     /**
@@ -565,6 +764,11 @@ final class NativeSocialSignInTest extends WebTestCase
         }
 
         self::fail('The hand-off must give the WebView the always-on remember-me cookie');
+    }
+
+    private function schemeError(string $code): string
+    {
+        return NativeAuthBinding::CALLBACK_URI . '?error=' . $code . '&provider=google';
     }
 
     private function stateInvalidMessage(): string

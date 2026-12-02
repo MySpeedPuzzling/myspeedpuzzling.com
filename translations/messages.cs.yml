@@ -16668,3 +16668,12 @@ native_app:
             text: "Přihlas se a měj své časy, statistiky a sbírku puzzle na jednom místě."
     menu:
         language: "Jazyk"
+    # The system browser's confirmation page of the apps' social sign-in (NativeAuthConfirmController)
+    confirm_sign_in:
+        meta_title: "Pokračovat v aplikaci"
+        sign_in_title: "Přihlásit se do aplikace MySpeedPuzzling tímto účtem?"
+        register_title: "Založit v aplikaci účet MySpeedPuzzling s tímto e-mailem?"
+        provider_line: "%provider% potvrdil, že jsi to ty."
+        only_if_you: "Pokračuj, jen pokud se právě teď přihlašuješ do aplikace MySpeedPuzzling."
+        continue: "Pokračovat"
+        cancel: "Zrušit"

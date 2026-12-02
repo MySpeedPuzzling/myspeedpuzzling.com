@@ -85,6 +85,22 @@ final readonly class SocialLoginProviders
         };
     }
 
+    /**
+     * The options of a sign-in started by one of the apps (NativeAuthStartController): the web's, plus Google's
+     * `prompt=select_account` - the provider always shows its account chooser in the sign-in sheet, so it never
+     * answers silently for whoever happens to be signed in to Google in the system browser
+     * (docs/features/mobile-apps/social-sign-in.md, threat model). The web and connect flows keep theirs.
+     *
+     * @return array<string, string>
+     */
+    public function nativeAuthorizationOptions(OauthProvider $provider): array
+    {
+        return match ($provider) {
+            OauthProvider::Google => ['prompt' => 'select_account'] + $this->authorizationOptions($provider),
+            default => $this->authorizationOptions($provider),
+        };
+    }
+
     public function create(OauthProvider $provider): AbstractProvider
     {
         $redirectUri = $this->urlGenerator->generate(

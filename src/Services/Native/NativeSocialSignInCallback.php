@@ -7,14 +7,16 @@ namespace SpeedPuzzling\Web\Services\Native;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 use SpeedPuzzling\Web\Exceptions\SocialProviderUnavailable;
+use SpeedPuzzling\Web\Exceptions\PlayerNotFound;
 use SpeedPuzzling\Web\Message\RecordAuthAuditEvent;
+use SpeedPuzzling\Web\Query\GetPlayerProfile;
 use SpeedPuzzling\Web\Security\SocialLoginFailed;
 use SpeedPuzzling\Web\Security\SocialRegistrationRequired;
 use SpeedPuzzling\Web\Services\AuthAuditRecorder;
 use SpeedPuzzling\Web\Services\SocialLogin\SocialAccountResolver;
 use SpeedPuzzling\Web\Services\SocialLogin\SocialProfileFetcher;
 use SpeedPuzzling\Web\Value\AuthAuditEventType;
-use SpeedPuzzling\Web\Value\NativeAuthHandoff;
+use SpeedPuzzling\Web\Value\NativeAuthPendingConfirmation;
 use SpeedPuzzling\Web\Value\OauthFlowState;
 use SpeedPuzzling\Web\Value\OauthProvider;
 use SpeedPuzzling\Web\Value\SocialLoginFailureReason;
@@ -22,12 +24,18 @@ use SpeedPuzzling\Web\Value\SocialUserProfile;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 /**
  * The OAuth callback of a sign-in started by one of the apps (intent NativeHandoff), running in the system browser
  * (docs/features/mobile-apps/social-sign-in.md). The same code exchange and the same account rules 1-4 as the web
  * authenticators - but the browser is never signed in: the result becomes a single-use hand-off bound to the app
  * WebView's verifier, and the browser is sent to the app's custom scheme, which closes the sign-in sheet.
+ *
+ * A success does not mint the hand-off here: it is parked as a pending confirmation and the browser is sent to our own
+ * confirmation page (NativeAuthConfirmController) - only the player's Continue there mints the token. An app that starts
+ * the flow by itself would otherwise get a signed-in account without a single click of the player (the provider often
+ * answers silently when its user is signed in there already).
  *
  * Every outcome leaves the sheet: failures travel as a SocialLoginFailureReason code (the app maps it back with
  * tryFrom(), never echoes text) and are audited like the web ones (the web gets that from LoginFailureEvent, which no
@@ -40,6 +48,8 @@ final readonly class NativeSocialSignInCallback
         private SocialAccountResolver $accountResolver,
         private NativeAuthHandoffStore $handoffStore,
         private AuthAuditRecorder $authAuditRecorder,
+        private GetPlayerProfile $getPlayerProfile,
+        private UrlGeneratorInterface $urlGenerator,
         private ClockInterface $clock,
         private LoggerInterface $logger,
     ) {
@@ -99,28 +109,53 @@ final readonly class NativeSocialSignInCallback
 
         try {
             $userAccount = $this->accountResolver->resolve($profile, $request->getLocale());
-            $handoff = new NativeAuthHandoff(
+            $pending = new NativeAuthPendingConfirmation(
                 provider: $provider,
                 challenge: $challenge,
-                expiresAt: $this->expiresAt(),
+                expiresAt: $this->clock->now()->modify('+' . NativeAuthHandoffStore::CONFIRMATION_TTL_SECONDS . ' seconds'),
+                csrfNonce: NativeAuthBinding::newCsrfNonce(),
                 userId: $userAccount->userId,
                 returnUrl: $flowState->returnUrl,
+                displayName: $this->displayNameOf($userAccount->userId),
+                maskedEmail: NativeAuthPendingConfirmation::maskEmail($userAccount->email),
             );
         } catch (SocialRegistrationRequired $registration) {
             // Rule 4: the interstitial runs in the app's WebView after the hand-off, where its cookies belong
-            $handoff = new NativeAuthHandoff(
+            $pending = new NativeAuthPendingConfirmation(
                 provider: $provider,
                 challenge: $challenge,
-                expiresAt: $this->expiresAt(),
+                expiresAt: $this->clock->now()->modify('+' . NativeAuthHandoffStore::CONFIRMATION_TTL_SECONDS . ' seconds'),
+                csrfNonce: NativeAuthBinding::newCsrfNonce(),
                 registrationToken: $registration->registrationToken,
+                maskedEmail: NativeAuthPendingConfirmation::maskEmail($profile->email),
             );
         } catch (SocialLoginFailed $failure) {
             return $this->failure($request, $provider, $failure->reason, $profile);
         }
 
-        $token = $this->handoffStore->issue($handoff);
+        $id = $this->handoffStore->parkConfirmation($pending);
 
-        return self::toApp(['token' => $token]);
+        // 303: Apple's callback is a POST; the confirmation page is a GET
+        $response = new RedirectResponse(
+            $this->urlGenerator->generate('native_auth_confirm', ['provider' => $provider->value]),
+            Response::HTTP_SEE_OTHER,
+        );
+        $response->setPrivate();
+        $response->headers->addCacheControlDirective('no-store');
+        $response->headers->setCookie(NativeAuthBinding::confirmationCookie($request, $id, NativeAuthHandoffStore::CONFIRMATION_TTL_SECONDS));
+
+        return $response;
+    }
+
+    private function displayNameOf(string $userId): null|string
+    {
+        try {
+            $player = $this->getPlayerProfile->byUserId($userId);
+        } catch (PlayerNotFound) {
+            return null;
+        }
+
+        return $player->playerName ?? ('#' . $player->code);
     }
 
     private function failure(
@@ -149,7 +184,7 @@ final readonly class NativeSocialSignInCallback
     /**
      * @param array<string, string> $query
      */
-    private static function toApp(array $query): Response
+    public static function toApp(array $query): Response
     {
         // 303: Apple's callback is a POST; the custom scheme is fetched with a GET either way
         $response = new RedirectResponse(NativeAuthBinding::callbackUrl($query), Response::HTTP_SEE_OTHER);
@@ -157,11 +192,6 @@ final readonly class NativeSocialSignInCallback
         $response->headers->addCacheControlDirective('no-store');
 
         return $response;
-    }
-
-    private function expiresAt(): \DateTimeImmutable
-    {
-        return $this->clock->now()->modify('+' . NativeAuthHandoffStore::TTL_SECONDS . ' seconds');
     }
 
     private static function appleUserPayload(Request $request, OauthProvider $provider): null|string

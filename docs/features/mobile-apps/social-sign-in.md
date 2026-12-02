@@ -1,6 +1,6 @@
 # Social sign-in in the apps (D8)
 
-Status: built on branch `mobile-apps` (2026-12-02). Decision of record: [README.md](README.md) D8. Web social login it
+Status: built on branch `mobile-apps` (2026-12-02); confirmation page added the same day after the branch review (B2). Decision of record: [README.md](README.md) D8. Web social login it
 builds on: `docs/features/auth-hardening/README.md` (rules 1-5, cache-backed OAuth state, rule-4 interstitial).
 
 ## Problem
@@ -31,11 +31,24 @@ WebView, where the session that matters lives.
                                                                            authenticators skip it (intent ≠ Login),
                                                                            SocialLoginCallbackController → native branch:
                                                                            code exchange + rules 1-4 (no browser login)
-                                                                           hand-off H (cache, 2 min) =
+                                                                           pending P (cache, 5 min, single-use) =
                                                                              {login: userId | register: parked token,
-                                                                              challenge C, provider, return R, expiresAt}
+                                                                              challenge C, provider, return R, nonce N,
+                                                                              name / masked e-mail to show}
+                                                                           303 /native/auth/google/confirm
+                                                                             + Set-Cookie msp_native_confirm (id of P,
+                                                                               HttpOnly, SameSite=Lax)
+                                                                           failures: 303 straight to the scheme,
+                                                                             ?error=<reason>&provider=google
+                                                                           ④b our confirmation page: "Sign in to the
+                                                                           MySpeedPuzzling app with this account?"
+                                                                           <name, ja•••@gmail.com>  [Continue] Cancel
+                                                                           POST Continue {N} + cookie → P consumed,
+                                                                           hand-off H (cache, 2 min) minted only now =
+                                                                             {P's account, challenge C, provider,
+                                                                              return R, expiresAt}
                                             ◄── 303 com.myspeedpuzzling.app:/native-auth?token=T  (T = 256-bit random,
-                                                 cache key = sha256(T))      failures: ?error=<reason>&provider=google
+                                                 cache key = sha256(T))      Cancel: ?error=provider_cancelled
  ⑤ bridge reply {token T} / {error} / {cancelled}
  ⑥ Turbo form POST /native/auth/complete {provider, token T, return} + cookie V   (always answered with a 303)
    server: H by sha256(T), unexpired, sha256(V) == C, then consume H, clear cookie V
@@ -66,6 +79,39 @@ closes both: a scheme hijacker has T but not V, a session-swap attacker cannot p
 It also keeps crypto out of the native code (the native side only passes C through). If the app process is killed while
 the sheet is open, the pending bridge reply is gone with it: the player taps the button again (a fresh begin).
 
+### Confirmation page
+
+The callback no longer answers with the hand-off. It parks what it proved as a **pending confirmation** and sends the
+system browser to our own page, `/native/auth/{provider}/confirm` (`NativeAuthConfirmController`,
+`templates/native/confirm_sign_in.html.twig`): "Sign in to the MySpeedPuzzling app with this account?" with the
+player's name and masked e-mail (rule 4: "Create a MySpeedPuzzling account in the app with this e-mail?" and the masked
+address), a **Continue** button and a **Cancel** button styled as a link. Only the Continue POST mints the hand-off token
+- with the same two minutes, single use and verifier binding as before - and answers the 303 to the custom scheme.
+
+- **Why** (RFC 8252 §8.6, client impersonation): without it, an app on the phone that starts the flow by itself could
+  open our start URL in a Custom Tab, the provider could answer without asking (its user is signed in there already)
+  and our callback would redirect to the custom scheme with a token - no click of the player anywhere. The verifier
+  binding does not help: the attacker *is* the client that started the flow. Now the sheet stops on our page until the
+  player taps Continue, and Google also always shows its account chooser in the apps' flow (`prompt=select_account`,
+  `SocialLoginProviders::nativeAuthorizationOptions()`, the web and connect flows unchanged).
+- **Binding to the browser:** the pending sign-in lives in the cache (pool of `SocialLoginStateStore`), keyed by sha256
+  of a random 256-bit id that only this browser holds in the HttpOnly cookie `msp_native_confirm` (`__Host-` on https),
+  5 minutes, single-use. **SameSite=Lax**, not Strict: the browser arrives through a redirect chain that started at the
+  provider, and a Strict cookie set on that chain would be withheld from the page itself. No Symfony session: Apple's
+  callback is a cross-site POST, a session cookie would not come with it and a new session would replace the browser's
+  web session.
+- **CSRF:** a synchronizer token - a random nonce stored with the pending sign-in, rendered as a hidden field, compared
+  with `hash_equals` - plus the cookie. It does not depend on Origin / Referer (auth sheets may send them differently
+  from a tab). Any POST - Continue, Cancel, a wrong or missing nonce - uses the pending sign-in up: a second Continue
+  mints nothing. A POST without the cookie (another browser, a cross-site form) finds nothing.
+- **The page:** standalone (the site's stylesheet, the logo, a card - no `app.js`, no Turbo: a fetch-based submission
+  could not follow the 303 to the custom scheme; no header, footer or analytics in the sheet), `no-store`,
+  `noindex`, `frame-ancestors 'none'` + `X-Frame-Options: DENY` (no click-jacking of Continue), 6 locales
+  (`native_app.confirm_sign_in.*`, locale negotiated like every auth page).
+- **Failures** (provider error, rule-3 refusal, …) still go straight to the scheme - they carry no token.
+- **Not verified on a device yet:** the POST → 303 → custom scheme hop in ASWebAuthenticationSession and the Auth Tab /
+  Custom Tab (a real provider round trip is not possible locally; STATUS.md "Open").
+
 ### Registration (rule 4)
 
 The resolver parks the provider profile and throws `SocialRegistrationRequired`. The native branch turns that into a
@@ -85,8 +131,9 @@ return location (the buttons are only shown on the sign-in pages, which signed-i
 | Route | Where | Method | Guard |
 |---|---|---|---|
 | `native_auth_begin` `/native/auth/{provider}/begin` | WebView | POST, JSON | app user agent only (404 otherwise), provider available, rate limit `native_auth_ip` |
-| `native_auth_start` `/native/auth/{provider}/start` | system browser | GET | provider available, challenge format, rate limit `native_auth_ip`, `return` → `ReturnUrl::tryFrom()` |
+| `native_auth_start` `/native/auth/{provider}/start` | system browser | GET | provider available, challenge format, rate limit `native_auth_ip` (over it: 303 to the scheme with `provider_error`, the sheet closes with a message), `return` → `ReturnUrl::tryFrom()`; Google with `prompt=select_account` |
 | `social_login_callback` (existing) | system browser | GET/POST | state (single-use), intent `NativeHandoff` |
+| `native_auth_confirm` `/native/auth/{provider}/confirm` | system browser | GET (page) / POST (Continue, Cancel) | pending sign-in by the `msp_native_confirm` cookie, form nonce, single-use; mints the hand-off only on Continue |
 | `native_auth_complete` `/native/auth/complete` | WebView | POST (Turbo form), always 303 | app user agent only, rate limit `native_auth_complete_ip`, hand-off + cookie binding |
 
 All `no-store`, under `/native/` (robots.txt disallows it), `_auth_page` (locale negotiation of the auth funnel).
@@ -129,7 +176,8 @@ Twig `native_bridge_component()`). A shell without it keeps the stop-gap: no soc
 | **Open redirect** | `return` validated by `ReturnUrl::tryFrom()` at start (before it enters the state) and again at complete (point of use). Native opens only its own base URL with an allowlisted provider - never a URL from page JS. Error codes from the scheme are mapped with `SocialLoginFailureReason::tryFrom()`, never echoed. |
 | **CSRF on begin** | Can only rotate the victim's own V (aborts an in-flight sign-in), reveals nothing cross-origin. |
 | **Account-linking rules** | Unchanged: the native branch calls the same `SocialAccountResolver` (rules 1-4, rule-3 refusals with the same generic messages and audit codes). |
-| **Malicious app on the device starts its own flow** | Out of scope (RFC 8252 §8.11): such an app could open our start URL itself; on iOS the system prompt names the app that asks to sign in. The hand-off still lands only in the app that holds V. |
+| **Malicious app on the device starts its own flow** (RFC 8252 §8.6, client impersonation: it calls `begin` itself, holds its own V and C, opens our start URL in a Custom Tab; the provider answers silently for the player signed in there; the scheme redirect reaches the attacker, who completes with its own V) | **Our confirmation page** (above): no token exists until the player taps Continue on our page in the sheet, which names the account; Google always shows its account chooser in this flow (`prompt=select_account`). On iOS the system prompt also names the app that asks. Remaining risk: a player who taps Continue in a sheet some other app opened. **The proper fix is a claimed https callback** (Android App Links + the Auth Tab's https redirect, iOS ASWebAuthenticationSession `.https` callback, 17.4+), so that only our app can receive T - V1-PLAN.md WP16. |
+| **CSRF / click-jacking on the confirmation page** | Continue needs the HttpOnly cookie of the browser that came back from the provider and the page's nonce (synchronizer token); never framed (`frame-ancestors 'none'`, `X-Frame-Options: DENY`). |
 | **Logging in the system browser** | Never happens: the native branch does not authenticate the browser; the start route does not bail out when Safari happens to hold a web session. |
 
 ## Failure paths

@@ -16665,3 +16665,12 @@ native_app:
             text: "Inicia sesión para ver tus tiempos, estadísticas y tu colección de puzzles en un solo lugar."
     menu:
         language: "Idioma"
+    # The system browser's confirmation page of the apps' social sign-in (NativeAuthConfirmController)
+    confirm_sign_in:
+        meta_title: "Continuar en la app"
+        sign_in_title: "¿Iniciar sesión en la app MySpeedPuzzling con esta cuenta?"
+        register_title: "¿Crear una cuenta de MySpeedPuzzling en la app con este correo?"
+        provider_line: "%provider% ha confirmado que eres tú."
+        only_if_you: "Continúa solo si estás iniciando sesión ahora mismo en la app MySpeedPuzzling."
+        continue: "Continuar"
+        cancel: "Cancelar"

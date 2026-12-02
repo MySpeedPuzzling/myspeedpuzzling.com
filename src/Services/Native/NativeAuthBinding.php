@@ -31,7 +31,32 @@ final class NativeAuthBinding
 
     private const int COOKIE_LIFETIME_SECONDS = 600;
 
+    /**
+     * The SYSTEM browser's handle on a sign-in waiting for the player's click on the confirmation page
+     * (NativeAuthConfirmController). SameSite=Lax, not Strict: the browser reaches the page through a redirect chain
+     * that started at the provider (a cross-site navigation), and a Strict cookie set on that chain would be withheld
+     * from the page itself. A cross-site POST (the only thing Lax lets through less than Strict would matter for) never
+     * carries it either way.
+     */
+    private const string SECURE_CONFIRMATION_COOKIE_NAME = '__Host-msp_native_confirm';
+
+    private const string PLAIN_CONFIRMATION_COOKIE_NAME = 'msp_native_confirm';
+
+    /** Every cookie of the apps' social sign-in - kept out of Sentry (NativeAuthSentryScrubber). */
+    public const array COOKIE_NAMES = [
+        self::SECURE_COOKIE_NAME,
+        self::PLAIN_COOKIE_NAME,
+        self::SECURE_CONFIRMATION_COOKIE_NAME,
+        self::PLAIN_CONFIRMATION_COOKIE_NAME,
+    ];
+
     public static function newVerifier(): string
+    {
+        return self::base64Url(random_bytes(32));
+    }
+
+    /** The confirmation form's synchronizer token (43 base64url characters - never mistaken for a hand-off token). */
+    public static function newCsrfNonce(): string
     {
         return self::base64Url(random_bytes(32));
     }
@@ -73,6 +98,39 @@ final class NativeAuthBinding
         );
     }
 
+    public static function confirmationCookie(Request $request, string $id, int $lifetimeSeconds): Cookie
+    {
+        return Cookie::create(
+            name: self::confirmationCookieName($request),
+            value: $id,
+            // @phpstan-ignore clock.systemTime (cookie expiry: the browser judges it on its own real clock)
+            expire: time() + $lifetimeSeconds,
+            path: '/',
+            secure: $request->isSecure(),
+            httpOnly: true,
+            sameSite: Cookie::SAMESITE_LAX,
+        );
+    }
+
+    public static function clearConfirmationCookie(Request $request, Response $response): void
+    {
+        $response->headers->clearCookie(
+            self::confirmationCookieName($request),
+            '/',
+            null,
+            $request->isSecure(),
+            true,
+            Cookie::SAMESITE_LAX,
+        );
+    }
+
+    public static function confirmationIdFrom(Request $request): null|string
+    {
+        $id = $request->cookies->get(self::confirmationCookieName($request));
+
+        return is_string($id) && $id !== '' ? $id : null;
+    }
+
     /**
      * Whether this request carries the verifier whose challenge the hand-off was bound to.
      */
@@ -93,6 +151,11 @@ final class NativeAuthBinding
     public static function callbackUrl(array $query): string
     {
         return self::CALLBACK_URI . '?' . http_build_query($query, '', '&', PHP_QUERY_RFC3986);
+    }
+
+    private static function confirmationCookieName(Request $request): string
+    {
+        return $request->isSecure() ? self::SECURE_CONFIRMATION_COOKIE_NAME : self::PLAIN_CONFIRMATION_COOKIE_NAME;
     }
 
     private static function cookieName(Request $request): string

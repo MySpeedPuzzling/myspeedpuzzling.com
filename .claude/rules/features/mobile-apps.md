@@ -8,6 +8,7 @@ paths:
   - "src/Twig/PlatformTwigExtension.php"
   - "src/Value/SupportContact.php"
   - "src/Value/MinimumAge.php"
+  - "src/Value/NativeAuthPendingConfirmation.php"
   - "templates/contact.html.twig"
   - "templates/_legal_links.html.twig"
   - "src/Attribute/NotInNativeApp.php"
@@ -51,7 +52,10 @@ progress: `STATUS.md` there.
   advertises `social-sign-in` (else none - old binaries). `POST /native/auth/{provider}/begin` (WebView: HttpOnly
   SameSite=Strict verifier cookie, `__Host-` on https) → shell opens `/native/auth/{provider}/start?challenge=…` in
   ASWebAuthenticationSession / Auth Tab → the shared web callback branches on intent `NativeHandoff`
-  (`NativeSocialSignInCallback`: rules 1-4, never signs the browser in, failures audited) → 303
+  (`NativeSocialSignInCallback`: rules 1-4, never signs the browser in, failures audited, Google with
+  `prompt=select_account`) → **our confirmation page** `/native/auth/{provider}/confirm` (`NativeAuthConfirmController`:
+  pending sign-in in the cache by a SameSite=Lax cookie of the system browser + form nonce, single-use, standalone page
+  without Turbo; only the Continue POST mints the token - never mint it in the callback, RFC 8252 §8.6) → 303
   `com.myspeedpuzzling.app:/native-auth?token=…|error=<SocialLoginFailureReason>` → `POST /native/auth/complete`
   (`NativeAuthHandoffStore`, 2 min, single-use, needs the matching verifier cookie; `Security::login` with the
   provider's authenticator). Never accept a hand-off without the cookie binding, never let a shell open a URL the page
@@ -80,6 +84,8 @@ progress: `STATUS.md` there.
   is hidden in the apps; **no Google Analytics in the apps** (`load_analytics … and is_web()` in `base.html.twig`;
   server-side activity analytics stay, split web/iOS/Android - `docs/features/activity-analytics.md`); the Terms' Stripe membership part only on the web
   (`terms_of_service.membership`; in-app subscription terms = TODO with store billing, V1-PLAN.md); minimum age
-  `Value\MinimumAge::YEARS` (`%min_age%` in the Terms and the privacy policy; placeholder until Jan decides);
+  `Value\MinimumAge::YEARS` (`%min_age%` in the Terms and privacy policy drafts; placeholder until Jan decides); the
+  drafts (`*_v2` keys) render only with `LEGAL_TEXTS_V2` (off until Jan approves - `docs/features/feature_flags.md`),
+  the web keeps the texts in force;
   "Report" on profiles, result comments and listings (`docs/features/content-reports.md`). `ContactControllerTest`
   pins them with both app user agents.

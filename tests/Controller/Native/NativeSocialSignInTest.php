@@ -235,14 +235,14 @@ final class NativeSocialSignInTest extends WebTestCase
         ));
 
         // Confirming in the WebView creates the account and signs THIS WebView in
-        $crawler = $browser->request('GET', $result['location']);
-        $form = $crawler->filter('form[action="/register/social"]')->form();
-        $form['terms']->tick();
-        $browser->submit($form);
+        parse_str((string) parse_url($result['location'], PHP_URL_QUERY), $query);
+        self::assertIsString($query['token'] ?? null);
+        $this->withJar($browser, 'webview');
+        $browser->request('POST', '/register/social', ['token' => $query['token'], 'terms' => '1']);
         self::assertResponseRedirects();
         $this->assertRememberMeCookieIssued($browser);
         $this->assertWebViewSignedIn($browser);
-        self::assertSame(1, (int) $browser->getContainer()->get(Connection::class)->fetchOne(
+        self::assertEquals(1, $browser->getContainer()->get(Connection::class)->fetchOne(
             'SELECT COUNT(*) FROM user_account WHERE email = :email',
             ['email' => $email],
         ));

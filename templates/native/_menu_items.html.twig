@@ -36,3 +36,7 @@
         {% endfor %}
     </div>
 </li>
+
+{# Help and support + the legal pages - the apps have no footer (_legal_links.html.twig) #}
+<li class="nav-item"><hr class="my-2"></li>
+{{ include('_legal_links.html.twig', {variant: 'nav'}) }}

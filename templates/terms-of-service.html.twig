@@ -5,7 +5,21 @@
 
 {% block content %}
     <section class="terms-of-service">
+        {{ 'terms_of_service.general'|trans({
+            '%min_age%': constant('SpeedPuzzling\\Web\\Value\\MinimumAge::YEARS'),
+            '%data_deletion_link%': path('data_deletion'),
+            '%support_link%': path('contact'),
+        })|raw }}
 
-        {{ 'terms_of_service.content'|trans({ '%privacyPolicyLink%': path('privacy_policy') })|raw }}
+        {# The website's membership terms (Stripe checkout, billing portal) - the apps keep those purchase routes hidden
+           (D5 guard, docs/features/mobile-apps/README.md). TODO (V1-PLAN.md, in-app purchase): the apps' own subscription
+           terms when store billing ships #}
+        {% if is_web() %}
+            <div data-testid="terms-membership">
+                {{ 'terms_of_service.membership'|trans|raw }}
+            </div>
+        {% endif %}
+
+        {{ 'terms_of_service.final'|trans({'%privacyPolicyLink%': path('privacy_policy')})|raw }}
     </section>
 {% endblock %}

@@ -519,4 +519,11 @@
             </div>
         </div>
     </div>
+
+    {# The apps have no footer: help and the legal pages next to the account settings (_legal_links.html.twig) #}
+    {% if is_native_app() %}
+        <div class="mt-4" data-testid="edit-profile-legal-links">
+            {{ include('_legal_links.html.twig', {variant: 'inline'}) }}
+        </div>
+    {% endif %}
 {% endblock %}

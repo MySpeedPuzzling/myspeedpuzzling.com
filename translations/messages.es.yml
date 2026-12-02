@@ -2488,12 +2488,83 @@ badges:
   "meta":
     "title": "Términos de Servicio"
     "description": "Términos de Servicio para la plataforma MySpeedPuzzling.com"
-  "content": "<h1>Términos de Servicio</h1>\n<p>Estos Términos de Servicio rigen la provisión de suscripción (membresía) en la plataforma MySpeedPuzzling.com. Queremos que tengas toda la información importante en un lugar para que puedas revisarla fácilmente.</p>\n<h2>1. Quiénes Somos</h2>\n<ul>\n    <li><strong>Proveedor:</strong> Simona Mikešová (Propietario Único)</li>\n    <li><strong>Dirección:</strong> Františka Formana 237/31, 700 30 Ostrava, República Checa</li>\n    <li><strong>No. de ID:</strong> 06868878</li>\n    <li><strong>Email de Contacto:</strong> <a href=\"mailto:simona@speedpuzzling.cz\">simona@speedpuzzling.cz</a></li>\n</ul>\n<p>Como operador de la plataforma MySpeedPuzzling.com, somos tu socio contractual para comprar y usar la membresía paga.</p>\n<h2>2. Cómo Funciona el Servicio</h2>\n<p>MySpeedPuzzling.com es una plataforma en línea para entusiastas de los rompecabezas. Ofrecemos varias características, mientras que las partes premium de la aplicación son accesibles\
-    \ solo para usuarios con una membresía activa.</p>\n<ul>\n    <li>La membresía es un producto virtual (digital) – una vez que pagas, inmediatamente obtienes acceso a características exclusivas.</li>\n    <li>Dado que es un servicio electrónico, no se aplican condiciones de entrega física o envío.</li>\n    <li>El contenido y las características disponibles como parte de la membresía pueden cambiar con el tiempo – las estamos mejorando continuamente.</li>\n</ul>\n<h2>3. Pedido y Conclusión del Contrato</h2>\n<p>Si decides comprar una membresía paga, simplemente elige la suscripción mensual en la sección \"Membresía\". Luego serás redirigido a la pasarela de pago de Stripe.</p>\n<ul>\n    <li><strong>Detalles de Pago:</strong> Todos los detalles de pago son procesados vía Stripe usando comunicación encriptada – no tenemos acceso a esta información.</li>\n    <li><strong>Confirmación de Pedido:</strong> El contrato entre tú y nosotros se concluye en el momento del pago exitoso. Tu membresía\
-    \ se activa inmediatamente después.</li>\n    <li><strong>Factura:</strong> Puedes descargar la factura de tu suscripción paga directamente desde el portal de pago de Stripe.</li>\n    <li><strong>Gestión Adicional de Membresía:</strong> Los cambios al método de pago, cancelación o extensión también se gestionan a través del portal de pago de Stripe, accesible vía la sección \"Membresía\" en tu cuenta.</li>\n</ul>\n<h2>4. Precios y Términos de Pago</h2>\n<ul>\n    <li><strong>Precio de Membresía:</strong> Todos los precios están indicados incluyendo IVA. Dependiendo de la moneda que uses para el pago, los precios pueden variar ligeramente.</li>\n    <li><strong>Métodos de Pago:</strong> Stripe soporta pagos con tarjeta, Apple Pay y Link (otros métodos pueden añadirse con el tiempo).</li>\n    <li><strong>Pago Recurrente:</strong> Esta es una suscripción mensual, lo que significa que el pago se repite cada mes hasta que canceles tu membresía.</li>\n</ul>\n<h2>5. Cancelación y Reembolsos</h2>\n\
-    <ul>\n    <li><strong>Puedes cancelar tu membresía en cualquier momento:</strong> Después de la cancelación, mantendrás el acceso hasta el final del período prepagado. No se tomarán más pagos una vez que termine ese período.</li>\n    <li><strong>Reembolsos:</strong> Si solicitas un reembolso para el período de facturación actual, reembolsaremos el pago usando el mismo método que usaste para pagar, y tu membresía terminará inmediatamente.</li>\n    <li><strong>Velocidad de Procesamiento:</strong> Procesamos reembolsos y reclamos prontamente (usualmente dentro del siguiente día hábil), no más tarde de 30 días como lo requiere la ley.</li>\n    <li><strong>Costos de Reembolso:</strong> Cubrimos cualquier tarifa por reembolsos – queremos que estés satisfecho.</li>\n</ul>\n<h2>6. Reclamos</h2>\n<p>Si sientes que el servicio no ha sido proporcionado con la calidad apropiada o experimentas problemas técnicos, por favor contáctanos en\n    <a href=\"mailto:simona@speedpuzzling.cz\">simona@speedpuzzling.cz</a>.\n\
-    </p>\n<ul>\n    <li>Manejamos reclamos tan rápido como sea posible, típicamente dentro de 1–2 días hábiles.</li>\n    <li>El tiempo máximo de resolución para reclamos es de 30 días.</li>\n</ul>\n<h2>7. Protección de Datos Personales</h2>\n<p>Proporcionamos información sobre el procesamiento de datos personales en <a href=\"%privacyPolicyLink%\">una página separada</a> dedicada a la protección de privacidad. Ahí encontrarás todos los detalles sobre qué datos recolectamos, por qué los procesamos y cómo los manejamos.</p>\n<h2>8. Disposiciones Finales</h2>\n<ul>\n    <li>Estos términos se rigen por la ley checa, y cualquier disputa será resuelta por los tribunales competentes de la República Checa.</li>\n    <li>Creemos que no surgirán disputas, pero si surgen, puedes contactar a la Autoridad de Inspección Comercial Checa (ČOI) o usar la plataforma europea de Resolución de Disputas en Línea (ODR).</li>\n    <li>La versión actual de los términos siempre está disponible en MySpeedPuzzling.com.\
-    \ Nos reservamos el derecho de hacer cambios razonables para mantenerlos en línea con la legislación o necesidades operacionales.</li>\n</ul>\n<p><em><small>Última actualización: Enero 2025</small></em></p>\n"
+  "general": |
+    <h1>Términos de Servicio</h1>
+    <p>Estos Términos de Servicio regulan el uso de MySpeedPuzzling: el sitio web MySpeedPuzzling.com y las apps de MySpeedPuzzling para iOS y Android. Queremos que tengas toda la información importante en un solo lugar para que puedas revisarla fácilmente.</p>
+    <h2>Quiénes Somos</h2>
+    <ul>
+        <li><strong>Proveedor:</strong> Simona Mikešová (Propietario Único)</li>
+        <li><strong>Dirección:</strong> Františka Formana 237/31, 700 30 Ostrava, República Checa</li>
+        <li><strong>No. de ID:</strong> 06868878</li>
+        <li><strong>Email de Contacto:</strong> <a href="mailto:simona@speedpuzzling.cz">simona@speedpuzzling.cz</a></li>
+    </ul>
+    <h2>Tu cuenta</h2>
+    <ul>
+        <li>Debes tener al menos %min_age% años para crear una cuenta.</li>
+        <li>Guarda tus datos de inicio de sesión para ti: eres responsable de lo que se haga con tu cuenta.</li>
+        <li>Los resultados que añadas deben ser reales: tuyos, o de tu pareja o equipo.</li>
+        <li>Puedes eliminar tu cuenta en cualquier momento (consulta <a href="%data_deletion_link%">Cómo eliminar tus datos</a>).</li>
+    </ul>
+    <h2>Normas de la comunidad</h2>
+    <p>MySpeedPuzzling es una comunidad amistosa. Todo lo que publicas (tu nombre público, foto de perfil y descripción, resultados y sus comentarios, fotos, anuncios en el Marketplace, valoraciones y mensajes) debe cumplir estas normas. No toleramos:</p>
+    <ul>
+        <li>contenido ofensivo, de odio, discriminatorio, amenazante o sexualmente explícito,</li>
+        <li>acosar o intimidar a otros jugadores, hacerse pasar por otra persona, el spam ni las estafas,</li>
+        <li>contenido ilegal o que no tienes derecho a publicar (por ejemplo, fotos de otras personas).</li>
+    </ul>
+    <p>Usa <strong>Reportar</strong> para avisarnos de cualquier cosa que incumpla estas normas, y bloquea a los jugadores que no quieras ver; cómo hacerlo se explica en la página <a href="%support_link%">Ayuda y soporte</a>. Revisamos cada reporte lo antes posible, normalmente en menos de 24 horas. Eliminamos el contenido que incumple las normas y podemos advertir al jugador, limitar sus mensajes o su uso del Marketplace, o cerrar su cuenta.</p>
+    <h2>Tu contenido</h2>
+    <p>Lo que publicas sigue siendo tuyo. Al publicarlo, nos permites mostrarlo en MySpeedPuzzling (en el sitio web, en las apps y en las aplicaciones conectadas a través de nuestra API) mientras esté publicado. Cuando lo eliminas, o eliminas tu cuenta, desaparece.</p>
+  "membership": |
+    <h2>Membresía</h2>
+    <p>Esta parte regula la membresía de pago (suscripción) comprada en el sitio web MySpeedPuzzling.com. Una suscripción comprada en la app se gestiona en tu cuenta de App Store o Google Play.</p>
+    <p>Como operador de la plataforma MySpeedPuzzling.com, somos tu socio contractual para comprar y usar la membresía paga.</p>
+    <h3 class="h5">Cómo Funciona el Servicio</h3>
+    <p>MySpeedPuzzling.com es una plataforma en línea para entusiastas de los rompecabezas. Ofrecemos varias características, mientras que las partes premium de la aplicación son accesibles solo para usuarios con una membresía activa.</p>
+    <ul>
+        <li>La membresía es un producto virtual (digital) – una vez que pagas, inmediatamente obtienes acceso a características exclusivas.</li>
+        <li>Dado que es un servicio electrónico, no se aplican condiciones de entrega física o envío.</li>
+        <li>El contenido y las características disponibles como parte de la membresía pueden cambiar con el tiempo – las estamos mejorando continuamente.</li>
+    </ul>
+    <h3 class="h5">Pedido y Conclusión del Contrato</h3>
+    <p>Si decides comprar una membresía paga, simplemente elige la suscripción mensual en la sección "Membresía". Luego serás redirigido a la pasarela de pago de Stripe.</p>
+    <ul>
+        <li><strong>Detalles de Pago:</strong> Todos los detalles de pago son procesados vía Stripe usando comunicación encriptada – no tenemos acceso a esta información.</li>
+        <li><strong>Confirmación de Pedido:</strong> El contrato entre tú y nosotros se concluye en el momento del pago exitoso. Tu membresía se activa inmediatamente después.</li>
+        <li><strong>Factura:</strong> Puedes descargar la factura de tu suscripción paga directamente desde el portal de pago de Stripe.</li>
+        <li><strong>Gestión Adicional de Membresía:</strong> Los cambios al método de pago, cancelación o extensión también se gestionan a través del portal de pago de Stripe, accesible vía la sección "Membresía" en tu cuenta.</li>
+    </ul>
+    <h3 class="h5">Precios y Términos de Pago</h3>
+    <ul>
+        <li><strong>Precio de Membresía:</strong> Todos los precios están indicados incluyendo IVA. Dependiendo de la moneda que uses para el pago, los precios pueden variar ligeramente.</li>
+        <li><strong>Métodos de Pago:</strong> Stripe soporta pagos con tarjeta, Apple Pay y Link (otros métodos pueden añadirse con el tiempo).</li>
+        <li><strong>Pago Recurrente:</strong> Esta es una suscripción mensual, lo que significa que el pago se repite cada mes hasta que canceles tu membresía.</li>
+    </ul>
+    <h3 class="h5">Cancelación y Reembolsos</h3>
+    <ul>
+        <li><strong>Puedes cancelar tu membresía en cualquier momento:</strong> Después de la cancelación, mantendrás el acceso hasta el final del período prepagado. No se tomarán más pagos una vez que termine ese período.</li>
+        <li><strong>Reembolsos:</strong> Si solicitas un reembolso para el período de facturación actual, reembolsaremos el pago usando el mismo método que usaste para pagar, y tu membresía terminará inmediatamente.</li>
+        <li><strong>Velocidad de Procesamiento:</strong> Procesamos reembolsos y reclamos prontamente (usualmente dentro del siguiente día hábil), no más tarde de 30 días como lo requiere la ley.</li>
+        <li><strong>Costos de Reembolso:</strong> Cubrimos cualquier tarifa por reembolsos – queremos que estés satisfecho.</li>
+    </ul>
+    <h3 class="h5">Reclamos</h3>
+    <p>Si sientes que el servicio no ha sido proporcionado con la calidad apropiada o experimentas problemas técnicos, por favor contáctanos en
+        <a href="mailto:simona@speedpuzzling.cz">simona@speedpuzzling.cz</a>.
+    </p>
+    <ul>
+        <li>Manejamos reclamos tan rápido como sea posible, típicamente dentro de 1–2 días hábiles.</li>
+        <li>El tiempo máximo de resolución para reclamos es de 30 días.</li>
+    </ul>
+  "final": |
+    <h2>Protección de Datos Personales</h2>
+    <p>Proporcionamos información sobre el procesamiento de datos personales en <a href="%privacyPolicyLink%">una página separada</a> dedicada a la protección de privacidad. Ahí encontrarás todos los detalles sobre qué datos recolectamos, por qué los procesamos y cómo los manejamos.</p>
+    <h2>Disposiciones Finales</h2>
+    <ul>
+        <li>Estos términos se rigen por la ley checa, y cualquier disputa será resuelta por los tribunales competentes de la República Checa.</li>
+        <li>Creemos que no surgirán disputas, pero si surgen, puedes contactar a la Autoridad de Inspección Comercial Checa (ČOI) o usar la plataforma europea de Resolución de Disputas en Línea (ODR).</li>
+        <li>La versión actual de los términos siempre está disponible en MySpeedPuzzling.com. Nos reservamos el derecho de hacer cambios razonables para mantenerlos en línea con la legislación o necesidades operacionales.</li>
+    </ul>
+    <p><em><small>Última actualización: diciembre de 2026</small></em></p>
 "privacy_policy":
   "meta":
     "title": "Política de Privacidad"
@@ -2599,19 +2670,19 @@ badges:
         <li><strong>Actividad:</strong> registramos qué días has estado activo en el sitio con la sesión iniciada, para entender cómo se usa la plataforma. Estos registros se eliminan a los 24 meses, o de inmediato junto con tu cuenta.</li>
         <li><strong>Registros del servidor:</strong> nuestros servidores registran información técnica sobre las solicitudes (como la dirección IP, la dirección de la página y la identificación del navegador) para mantener el servicio en funcionamiento y seguro. Estos registros se eliminan a los 30 días.</li>
         <li><strong>Informes de errores:</strong> cuando algo falla, los detalles del error (que pueden incluir la dirección IP, el identificador de tu cuenta y los datos de la solicitud fallida) se envían a Sentry, un servicio que nos ayuda a encontrar y corregir fallos.</li>
-        <li><strong>Google Analytics:</strong> usamos Google Analytics para saber cuántas personas visitan el sitio web y qué páginas usan. Solo se carga cuando interactúas con la página y guarda cookies en tu navegador (ver sección 14). Puedes bloquearlo con un bloqueador de anuncios o de rastreo, o con el <a href="https://tools.google.com/dlpage/gaoptout" target="_blank" rel="noopener">complemento de inhabilitación para navegadores</a> de Google.</li>
+        <li><strong>Google Analytics:</strong> usamos Google Analytics para saber cuántas personas visitan el sitio web y qué páginas usan. Solo se carga cuando interactúas con la página y guarda cookies en tu navegador (ver sección 14). Puedes bloquearlo con un bloqueador de anuncios o de rastreo, o con el <a href="https://tools.google.com/dlpage/gaoptout" target="_blank" rel="noopener">complemento de inhabilitación para navegadores</a> de Google. Nunca se carga en las apps de MySpeedPuzzling para iOS y Android.</li>
     </ul>
     <p>La base jurídica de los registros de actividad, los registros del servidor y los informes de errores es nuestro interés legítimo en ofrecer un servicio seguro y que funcione, y en entender cómo se usa (art. 6.1.f del RGPD).</p>
     <h2>13. Quién trata datos por encargo nuestro</h2>
     <p>No vendemos datos personales. Para gestionar la plataforma usamos estos proveedores de servicios, que tratan los datos solo por encargo nuestro y siguiendo nuestras instrucciones:</p>
     <ul>
         <li><strong>Hetzner Online GmbH</strong> (Alemania): servidores, base de datos y almacenamiento de las imágenes subidas, en centros de datos de la UE,</li>
-        <li><strong>Seznam.cz, a.s.</strong> (República Checa): envío de nuestros correos electrónicos,</li>
         <li><strong>Amazon Web Services EMEA SARL</strong> (Luxemburgo): envío de nuestros correos electrónicos desde un centro de datos en la UE (Suecia); guarda las direcciones a las que no se pudieron entregar nuestros correos, para no volver a intentarlo,</li>
         <li><strong>Stripe</strong> (Stripe Payments Europe, Limited, Irlanda): pagos de la membresía,</li>
         <li><strong>Functional Software, Inc. (Sentry)</strong> (EE. UU.): informes de errores,</li>
         <li><strong>Google Ireland Limited</strong> (Google Analytics): estadísticas de tráfico del sitio web,</li>
-        <li><strong>Cloudflare, Inc.</strong> (EE. UU.): entrega rápida de imágenes (img.myspeedpuzzling.com).</li>
+        <li><strong>Cloudflare, Inc.</strong> (EE. UU.): entrega rápida de imágenes (img.myspeedpuzzling.com) y la comprobación de que una suscripción al boletín en el sitio web la hace una persona y no un bot (Turnstile),</li>
+        <li><strong>jsDelivr</strong> (una red pública para código abierto): solo cuando no se puede cargar nuestra propia copia, el lector de códigos de barras descarga de ella su biblioteca de código, y las competiciones online descargan de ella y de Google los archivos para detectar la mano levantada; tu dispositivo se conecta entonces directamente a ellos y ven su dirección IP.</li>
     </ul>
     <p>Google, Microsoft, Apple y Meta (cuando inicias sesión con ellos) y la World Jigsaw Puzzle Federation (cuando vinculas tus cuentas) tratan los datos como responsables independientes. Si permites que una aplicación de terceros acceda a tu cuenta a través de nuestra API, recibe los datos que aprobaste en esa solicitud; puedes revocar el acceso en cualquier momento en la configuración de tu perfil.</p>
     <h2>14. Cookies</h2>
@@ -2644,9 +2715,81 @@ badges:
     <p>Para ejercer cualquiera de estos derechos, escribe a <a href="mailto:jan@myspeedpuzzling.com">jan@myspeedpuzzling.com</a>. Si crees que tratamos tus datos de forma ilícita, también puedes presentar una reclamación ante la autoridad de control; en la República Checa es la Oficina para la Protección de Datos Personales (Úřad pro ochranu osobních údajů, <a href="https://uoou.gov.cz" target="_blank" rel="noopener">uoou.gov.cz</a>).</p>
     <h2>18. Eliminación de tus datos</h2>
     <p>Puedes eliminar tu cuenta, junto con tus datos personales, tú mismo y en cualquier momento. Encontrarás las instrucciones paso a paso en la página <a href="%data_deletion_link%">Cómo eliminar tus datos</a>.</p>
+    <h2>19. Las apps de MySpeedPuzzling para iOS y Android</h2>
+    <p>Las apps de MySpeedPuzzling muestran este sitio web dentro de la app, así que todo lo que dice esta política se aplica a ellas de la misma manera: recogen los mismos datos que el sitio web.</p>
+    <ul>
+        <li>Las apps se identifican ante nuestro servidor como la app de MySpeedPuzzling para iOS o Android (en la identificación del navegador, el llamado user agent), para que podamos mostrarte la versión de las páginas para la app. Esta identificación queda en los mismos registros del servidor y en el mismo registro de seguridad de inicio de sesión que la de un navegador.</li>
+        <li>Las apps no contienen herramientas de publicidad, analítica ni seguimiento, y Google Analytics no se carga en ellas. No usan el identificador publicitario de tu teléfono ni te siguen a través de apps o sitios web de otras empresas.</li>
+        <li>La cámara solo se usa mientras utilizas una función que la necesita (por ejemplo, escanear un código de barras), y tus fotos solo cuando eliges una para subirla (por ejemplo, la foto de un puzzle terminado). No ocurre nada en segundo plano. Puedes retirar estos permisos en cualquier momento en los ajustes del teléfono.</li>
+        <li>Las suscripciones compradas en la app se pagan y se gestionan a través de tu cuenta de App Store o Google Play. Apple o Google procesan el pago; nosotros solo recibimos una confirmación de la compra, nunca tus datos de pago.</li>
+        <li>Las apps las distribuyen Apple (App Store) y Google (Google Play). Cuando descargas la app, Apple o Google tratan los datos de la descarga como responsables independientes, según sus propias políticas de privacidad: <a href="https://www.apple.com/legal/privacy/" target="_blank" rel="noopener">apple.com/legal/privacy</a> y <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">policies.google.com/privacy</a>. De ellos solo recibimos estadísticas agregadas (como el número de descargas) y, si aceptaste compartirlos, informes de fallos de la app.</li>
+    </ul>
+    <h2>20. Edad mínima</h2>
+    <p>Para crear una cuenta en MySpeedPuzzling debes tener al menos %min_age% años. No recogemos conscientemente datos personales de niños más pequeños. Si crees que un niño menor de %min_age% años ha creado una cuenta, escríbenos a <a href="mailto:jan@myspeedpuzzling.com">jan@myspeedpuzzling.com</a> y la eliminaremos.</p>
     <p>Si tienes alguna pregunta sobre la protección de datos personales o si no estás seguro de si algo está suficientemente claro, por favor contáctanos en <a href="mailto:jan@myspeedpuzzling.com">jan@myspeedpuzzling.com</a>.</p>
-    <p><em><small>Última actualización: 30 de septiembre de 2026</small></em></p>
+    <p><em><small>Última actualización: 2 de diciembre de 2026</small></em></p>
 
+"support":
+  "meta":
+    "title": "Ayuda y soporte"
+    "description": "Cómo obtener ayuda con MySpeedPuzzling: preguntas frecuentes, cómo contactarnos, reportar un problema o contenido ofensivo y eliminar tu cuenta."
+  "title": "Ayuda y soporte"
+  "intro": "MySpeedPuzzling lo gestiona un equipo pequeño. Aquí verás cómo obtener ayuda, avisarnos de un problema o ponerte en contacto con nosotros."
+  "faq":
+    "title": "Preguntas frecuentes"
+    "text": "La mayoría de las preguntas tienen respuesta en las preguntas frecuentes. ¿Eres nuevo? La guía de primeros pasos te acompaña en tu primer puzzle."
+    "faq_link": "Leer las preguntas frecuentes"
+    "guide_link": "Primeros pasos"
+  "write":
+    "title": "Escríbenos"
+    "general": "Preguntas, ideas y cualquier otra cosa:"
+    "account": "Tu cuenta, el inicio de sesión, tus datos personales o un problema técnico:"
+    "account_hint": "Si puedes, escríbenos desde la dirección de correo de tu cuenta, para que sepamos que eres tú."
+    "feedback": "O envíanos tus comentarios directamente desde el sitio: así sabremos en qué página estabas."
+    "feedback_link": "Enviar comentarios"
+  "report":
+    "title": "Reportar un problema o contenido ofensivo"
+    "text": "¿Algo ofensivo, abusivo o spam en el perfil de un jugador, en el comentario de un resultado, en un anuncio del Marketplace o en un chat? Usa <strong>Reportar</strong> justo al lado: el icono de la bandera, o el menú ⋯ en el perfil de un jugador. Revisamos cada reporte y eliminamos lo que incumple las normas."
+    "block": "También puedes bloquear a un jugador: abre el menú ⋯ en su perfil y elige Bloquear a este jugador. Desaparecerá de todo lo que ves, no podrá escribirte y nunca se enterará."
+    "bug": "¿Has encontrado un error? Envíanos tus comentarios o escríbenos; una captura de pantalla ayuda mucho."
+  "delete":
+    "title": "Eliminar tu cuenta"
+    "text": "Puedes eliminar tu cuenta, con todos tus datos personales, tú mismo en cualquier momento: Editar perfil → Zona de peligro. Te enviaremos por correo un enlace para confirmarlo."
+    "link": "Cómo eliminar tus datos"
+  "ideas":
+    "title": "Ideas para nuevas funciones"
+    "text": "Vota las ideas de otros jugadores o propón las tuyas."
+    "link": "Sugerencias"
+  "legal":
+    "title": "Información legal"
+  "menu_label": "Ayuda y soporte"
+"content_report":
+  "action":
+    "player": "Reportar"
+    "result": "Reportar"
+    "listing": "Reportar anuncio"
+  "title":
+    "player": "Reportar a este jugador"
+    "result": "Reportar este resultado"
+    "listing": "Reportar este anuncio"
+  "intro":
+    "player": "Cuéntanos qué está mal en el perfil de este jugador: su nombre, imagen, descripción o enlaces."
+    "result": "Cuéntanos qué está mal en este resultado o en su comentario."
+    "listing": "Cuéntanos qué está mal en este anuncio."
+  "form":
+    "reason": "¿Por qué lo reportas?"
+    "details": "¿Algo más que debamos saber? (opcional)"
+    "details_help": "El jugador nunca sabrá quién lo reportó."
+  "reason":
+    "offensive": "Ofensivo o de odio"
+    "harassment": "Acoso o intimidación"
+    "inappropriate_photo": "Imagen inapropiada"
+    "spam": "Spam o estafa"
+    "impersonation": "Se hace pasar por otra persona"
+    "other": "Otra cosa"
+  "what_happens": "Revisamos cada reporte. Si algo incumple nuestras normas, lo eliminamos y podemos limitar o cerrar la cuenta. ¿No quieres ver más a este jugador? También puedes bloquearlo desde su perfil."
+  "submit": "Enviar reporte"
+  "sent": "Gracias, tu reporte se ha enviado. Lo revisaremos pronto."
 "data_deletion":
   "meta":
     "title": "Cómo eliminar tus datos"

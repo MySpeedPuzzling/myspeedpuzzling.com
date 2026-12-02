@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\Entity\CompetitionSeries;
 use SpeedPuzzling\Web\Entity\Organization;
 use SpeedPuzzling\Web\Entity\ComparisonSubject;
 use SpeedPuzzling\Web\Entity\Conversation;
+use SpeedPuzzling\Web\Entity\ContentReport;
 use SpeedPuzzling\Web\Entity\ConversationReport;
 use SpeedPuzzling\Web\Entity\CustomField;
 use SpeedPuzzling\Web\Entity\DigestEmailLog;
@@ -479,6 +480,14 @@ final class DeletePlayerHandler
         $em->createQuery('UPDATE ' . FeatureRequestCommentReport::class . ' r SET r.reporter = NULL WHERE r.reporter = :p')
             ->setParameter('p', $playerId)->execute();
         $em->createQuery('UPDATE ' . FeatureRequestCommentReport::class . ' r SET r.resolvedBy = NULL WHERE r.resolvedBy = :p')
+            ->setParameter('p', $playerId)->execute();
+        // "Report" on a profile, result or listing (docs/features/content-reports.md): reports about the player hold a
+        // copy of their content (name, bio, comments) - it goes with the account, as the privacy policy promises
+        $em->createQuery('DELETE FROM ' . ContentReport::class . ' r WHERE r.reportedPlayer = :p')
+            ->setParameter('p', $playerId)->execute();
+        $em->createQuery('UPDATE ' . ContentReport::class . ' r SET r.reporter = NULL WHERE r.reporter = :p')
+            ->setParameter('p', $playerId)->execute();
+        $em->createQuery('UPDATE ' . ContentReport::class . ' r SET r.resolvedBy = NULL WHERE r.resolvedBy = :p')
             ->setParameter('p', $playerId)->execute();
         $em->createQuery('UPDATE ' . ModerationAction::class . ' m SET m.targetPlayer = NULL WHERE m.targetPlayer = :p')
             ->setParameter('p', $playerId)->execute();

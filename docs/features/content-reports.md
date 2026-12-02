@@ -1,0 +1,53 @@
+# Reporting profiles, results and listings ("Report")
+
+Built 2026-12-02 for the app store reviews (Apple 1.2 user-generated content, Google Play UGC policy): people can report
+offensive content, block abusive players, and we act on reports. Together with the player blocklist
+(`docs/features/player-blocklist.md`) and the chat reports this covers every place where one player's content reaches
+another.
+
+## What can be reported, where
+
+| What | Where the action is | Reported against |
+|---|---|---|
+| A player's profile (name, avatar, bio, links) | the ⋯ menu of the player header (`player/_header_actions_menu.html.twig`), next to "Block this player" | the player |
+| A result's comment | under the comment in the result detail (`puzzle_result/_body.html.twig`), only for somebody else's result | whoever tracked it (null for an imported event result) |
+| A marketplace listing | the flag on the marketplace card (`marketplace/_listing_card.html.twig`) and on the seller's list (`sell-swap/_item_card.html.twig`) | the seller |
+| A chat | unchanged: `ConversationReport` ("Report conversation") | |
+| A feature-request comment | unchanged: `FeatureRequestCommentReport` (no admin queue yet - see Open) | |
+
+Finish photos are **not** a surface: they are shown only to whoever may edit the time (`_player_solvings.html.twig`
+`is_owner`, `puzzle_result/_body.html.twig` `isEditableBy`). Avatars are covered by the profile report. Puzzle box
+pictures go through the catalogue's own review ("Suggest a change" → wrong picture).
+
+Signed-in players only (the form is `IS_AUTHENTICATED_REMEMBERED`); guests find the e-mail on the Help and support page
+(`contact` route).
+
+## Flow
+
+- `GET|POST /{_locale}/report/{player|result|listing}/{id}` (`ReportContentController`, route `report_content`): the form
+  opens in the shared modal (`modal-frame`) - links need no id, so the player menu works in the header and the compact
+  bar; a full page otherwise (`?return=` through `ReturnUrl`). Reason (`ContentReportReason`; "Inappropriate picture"
+  only for a profile) + optional details ≤ 1000. Valid → `ReportContent`; modal = toast + modal closed, page = flash +
+  redirect; invalid = 422.
+- `ReportContentHandler`: loads the reported thing (404 `ReportedContentNotFound` when it is gone **or the reporter's
+  own**), stores a `content_report` row with a **plain-text copy of what was reported** (`contentSnapshot`: name/bio/
+  links, puzzle + time + comment + photo path, listing type/price/comment) - no foreign key to the subject, so a sold or
+  deleted listing still shows what was wrong. The same reporter + subject while pending = nothing new; more than
+  `MAX_REPORTS_PER_DAY` (20) from one player in 24 h = ignored (info log). Every new report **e-mails
+  `SupportContact::ACCOUNT_EMAIL`** (`emails/content_report.html.twig`, async like every mail).
+- Admins: section "Profiles, results and listings" on `/admin/moderation` (`GetContentReports`, pending / all tabs as
+  the chat reports): the copy, links to the profile / result / seller's list, "Moderation history & actions" (warn,
+  mute, marketplace ban - the existing tools), "Remove listing" for a listing (the existing `admin_remove_listing`,
+  without `report_id` - that one is a chat report id), then Resolved / Dismiss with a note
+  (`ResolveContentReport`, CSRF `resolve_content_report`).
+- Account deletion (`DeletePlayerHandler::anonymizeReportsAndModeration()`): reports **about** the player are deleted
+  (their copy holds the player's content - the privacy policy promises nothing stays), the reporter / resolver become
+  null on the others.
+
+## Open
+
+- No admin tool removes a profile's avatar/bio or a result's comment - today an admin warns/mutes or edits by SQL.
+  Apple expects offending content gone within about a day: worth a "Clear avatar / bio / comment" admin action.
+- `FeatureRequestCommentReport` rows are written but no page lists them - fold them into this queue
+  (`subjectType` `feature_request_comment`) or give them a section.
+- No key-menu badge for pending reports (`GetAdminQueueCounts`) - the e-mail is the signal for now.

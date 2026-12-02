@@ -1,0 +1,14 @@
+{# To the moderation address for every new "Report" (ReportContentHandler) - admins only, English #}
+<p>
+    <b>Reported:</b> {{ type }}{% if reportedName is not null %} of {{ reportedName }}{% endif %}<br>
+    <b>Reason:</b> {{ reason }}<br>
+    <b>Reported by:</b> {{ reporterName }} (#{{ reporterCode }})
+</p>
+
+{% if details is not null %}
+    <p><b>What they wrote:</b><br>{{ details|nl2br }}</p>
+{% endif %}
+
+<p><b>What was reported (copy taken when it was sent):</b><br>{{ snapshot|nl2br }}</p>
+
+<p><a href="{{ adminUrl }}">Open the moderation dashboard</a></p>

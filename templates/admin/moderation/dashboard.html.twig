@@ -93,4 +93,85 @@
             </div>
         </div>
     {% endif %}
+
+    {# "Report" on profiles, results and marketplace listings (docs/features/content-reports.md). Each new one is also
+       e-mailed (ReportContentHandler); act with the player's moderation tools, then mark it resolved or dismissed. #}
+    <h2 class="h5 mt-5 mb-3" id="content-reports">
+        Profiles, results and listings
+        {% if content_reports_pending > 0 %}<span class="badge bg-warning text-dark" data-testid="content-reports-pending">{{ content_reports_pending }} pending</span>{% endif %}
+    </h2>
+
+    {% if content_reports is empty %}
+        <div class="alert alert-info">No {{ active_tab }} reports of profiles, results or listings.</div>
+    {% else %}
+        <div class="d-flex flex-column gap-3" data-testid="content-reports">
+            {% for report in content_reports %}
+                {% set status_class = report.status.value == 'pending' ? 'warning text-dark' : (report.status.value == 'resolved' ? 'success' : (report.status.value == 'dismissed' ? 'secondary' : 'info')) %}
+                <div class="card shadow-sm" data-testid="content-report-{{ report.reportId }}">
+                    <div class="card-body">
+                        <div class="d-flex flex-wrap justify-content-between gap-2 mb-2">
+                            <div>
+                                <span class="badge bg-dark">{{ report.subjectType.value }}</span>
+                                <span class="badge bg-danger">{{ report.reason.value }}</span>
+                                <span class="badge bg-{{ status_class }}">{{ report.status.value|capitalize }}</span>
+                            </div>
+                            <small class="text-muted">{{ report.reportedAt|ago }}</small>
+                        </div>
+
+                        <p class="mb-1 small">
+                            <strong>Reported:</strong>
+                            {% if report.reportedPlayerId is not null %}
+                                {{ report.reportedPlayerName }} <span class="text-muted">#{{ report.reportedPlayerCode }}</span>
+                                &middot; <a href="{{ path('admin_moderation_history', {playerId: report.reportedPlayerId}) }}">Moderation history &amp; actions</a>
+                            {% else %}
+                                <span class="text-muted">account deleted / nobody</span>
+                            {% endif %}
+                        </p>
+                        <p class="mb-2 small">
+                            <strong>By:</strong>
+                            {% if report.reporterCode is not null %}{{ report.reporterName }} <span class="text-muted">#{{ report.reporterCode }}</span>{% else %}<span class="text-muted">account deleted</span>{% endif %}
+                        </p>
+
+                        {% if report.details is not null %}
+                            <p class="mb-2 small"><strong>They wrote:</strong> {{ report.details }}</p>
+                        {% endif %}
+
+                        <pre class="small bg-light p-2 rounded mb-2" style="white-space: pre-wrap;">{{ report.contentSnapshot }}</pre>
+
+                        <p class="small mb-2">
+                            {% if report.subjectType.value == 'player' %}
+                                <a href="{{ path('player_profile', {playerId: report.subjectId}) }}" target="_blank" rel="noopener">Open the profile</a>
+                            {% elseif report.subjectType.value == 'result' %}
+                                <a href="{{ path('puzzle_result_detail', {timeId: report.subjectId}) }}" target="_blank" rel="noopener">Open the result</a>
+                            {% elseif report.subjectType.value == 'listing' and report.reportedPlayerId is not null %}
+                                <a href="{{ path('sell_swap_list_detail', {playerId: report.reportedPlayerId}) }}" target="_blank" rel="noopener">Open the seller's list</a>
+                            {% endif %}
+                        </p>
+
+                        {% if report.status.value == 'pending' %}
+                            <div class="d-flex flex-wrap gap-2 align-items-end">
+                                {% if report.subjectType.value == 'listing' %}
+                                    <form action="{{ path('admin_remove_listing', {itemId: report.subjectId}) }}" method="post" onsubmit="return confirm('Remove this listing?')">
+                                        <input type="hidden" name="reason" value="Reported: {{ report.reason.value }}">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">Remove listing</button>
+                                    </form>
+                                {% endif %}
+                                <form action="{{ path('admin_resolve_content_report', {reportId: report.reportId}) }}" method="post" class="d-flex flex-wrap gap-2 align-items-end">
+                                    <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\Admin\\ResolveContentReportController::CSRF_TOKEN_ID')) }}">
+                                    <input type="hidden" name="tab" value="{{ active_tab }}">
+                                    <input type="text" name="admin_note" class="form-control form-control-sm" style="max-width: 16rem;" placeholder="Admin note (optional)">
+                                    <button type="submit" name="status" value="resolved" class="btn btn-sm btn-success">Resolved</button>
+                                    <button type="submit" name="status" value="dismissed" class="btn btn-sm btn-outline-secondary">Dismiss</button>
+                                </form>
+                            </div>
+                        {% else %}
+                            <p class="small text-muted mb-0">
+                                {{ report.status.value|capitalize }}{% if report.resolvedByName is not null %} by {{ report.resolvedByName }}{% endif %}{% if report.resolvedAt is not null %} {{ report.resolvedAt|ago }}{% endif %}{% if report.adminNote is not null %} - {{ report.adminNote }}{% endif %}
+                            </p>
+                        {% endif %}
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    {% endif %}
 {% endblock %}

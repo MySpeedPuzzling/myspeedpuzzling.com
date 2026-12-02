@@ -1,0 +1,9 @@
+<turbo-frame id="modal-frame">
+    <div class="modal-header">
+        <h5 class="modal-title">{{ ('content_report.title.' ~ subject_type.value)|trans }}</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ 'forms.close'|trans }}"></button>
+    </div>
+    <div class="modal-body">
+        {{ include('report_content/_form.html.twig', {in_modal: true}) }}
+    </div>
+</turbo-frame>

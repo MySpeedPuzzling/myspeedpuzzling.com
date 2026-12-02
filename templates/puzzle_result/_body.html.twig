@@ -156,6 +156,12 @@
 
                 {% if attempt.comment %}
                     <p class="fs-xs text-muted fst-italic text-break mb-0 mt-1">{{ attempt.comment }}</p>
+                    {# Somebody else's words: report them (docs/features/content-reports.md) - the report form takes the modal #}
+                    {% if viewer_id is not null and not attempt.isEditableBy(viewer_id) %}
+                        <a class="fs-xs text-muted" href="{{ path('report_content', {type: 'result', subjectId: attempt.timeId}) }}" data-turbo-frame="modal-frame" rel="nofollow" data-testid="report-result">
+                            <i class="bi bi-flag me-1" aria-hidden="true"></i>{{ 'content_report.action.result'|trans }}
+                        </a>
+                    {% endif %}
                 {% endif %}
 
                 {# The viewer's own fields on an attempt they are on - theirs alone (docs/features/custom-fields.md) #}

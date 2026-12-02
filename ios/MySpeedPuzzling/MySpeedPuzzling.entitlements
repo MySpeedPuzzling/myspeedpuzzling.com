@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- docs/features/mobile-apps/links-and-quick-actions.md: applinks = links that open the app; webcredentials =
+	     the host whose https callback ASWebAuthenticationSession may catch for the social sign-in (social-sign-in.md).
+	     Both checked against https://<host>/.well-known/apple-app-site-association (AppleAppSiteAssociationController). -->
+	<key>com.apple.developer.associated-domains</key>
+	<array>
+		<string>applinks:$(MSP_LINK_HOST)$(MSP_ASSOCIATED_DOMAINS_MODE)</string>
+		<string>webcredentials:$(MSP_LINK_HOST)$(MSP_ASSOCIATED_DOMAINS_MODE)</string>
+	</array>
+</dict>
+</plist>

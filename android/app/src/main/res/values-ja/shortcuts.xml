@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Home-screen quick actions (long press on the icon): AppShortcuts.kt. Short label up to 10 characters. -->
+<resources>
+    <string name="shortcut_add_short">タイム追加</string>
+    <string name="shortcut_add_long">タイムを追加</string>
+    <string name="shortcut_stopwatch_short">ストップウォッチ</string>
+    <string name="shortcut_stopwatch_long">ストップウォッチを開始</string>
+    <string name="shortcut_scan_short">スキャン</string>
+    <string name="shortcut_scan_long">パズルをスキャン</string>
+    <string name="shortcut_search_short">検索</string>
+    <string name="shortcut_search_long">パズルを検索</string>
+</resources>

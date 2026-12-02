@@ -6,8 +6,8 @@ namespace SpeedPuzzling\Web\Services\Native;
 
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
-use SpeedPuzzling\Web\Exceptions\SocialProviderUnavailable;
 use SpeedPuzzling\Web\Exceptions\PlayerNotFound;
+use SpeedPuzzling\Web\Exceptions\SocialProviderUnavailable;
 use SpeedPuzzling\Web\Message\RecordAuthAuditEvent;
 use SpeedPuzzling\Web\Query\GetPlayerProfile;
 use SpeedPuzzling\Web\Security\SocialLoginFailed;
@@ -16,6 +16,7 @@ use SpeedPuzzling\Web\Services\AuthAuditRecorder;
 use SpeedPuzzling\Web\Services\SocialLogin\SocialAccountResolver;
 use SpeedPuzzling\Web\Services\SocialLogin\SocialProfileFetcher;
 use SpeedPuzzling\Web\Value\AuthAuditEventType;
+use SpeedPuzzling\Web\Value\NativeAuthCallback;
 use SpeedPuzzling\Web\Value\NativeAuthPendingConfirmation;
 use SpeedPuzzling\Web\Value\OauthFlowState;
 use SpeedPuzzling\Web\Value\OauthProvider;
@@ -30,7 +31,8 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
  * The OAuth callback of a sign-in started by one of the apps (intent NativeHandoff), running in the system browser
  * (docs/features/mobile-apps/social-sign-in.md). The same code exchange and the same account rules 1-4 as the web
  * authenticators - but the browser is never signed in: the result becomes a single-use hand-off bound to the app
- * WebView's verifier, and the browser is sent to the app's custom scheme, which closes the sign-in sheet.
+ * WebView's verifier, and the browser is sent to the app's callback (the claimed https URL or the custom scheme,
+ * NativeAuthCallback), which closes the sign-in sheet.
  *
  * A success does not mint the hand-off here: it is parked as a pending confirmation and the browser is sent to our own
  * confirmation page (NativeAuthConfirmController) - only the player's Continue there mints the token. An app that starts
@@ -50,18 +52,22 @@ final readonly class NativeSocialSignInCallback
         private AuthAuditRecorder $authAuditRecorder,
         private GetPlayerProfile $getPlayerProfile,
         private UrlGeneratorInterface $urlGenerator,
+        private NativeAuthAppRedirect $appRedirect,
         private ClockInterface $clock,
         private LoggerInterface $logger,
     ) {
     }
 
-    public function handle(Request $request, OauthProvider $provider, OauthFlowState $flowState): Response
+    public function handle(Request $request, OauthProvider $provider, OauthFlowState $flowState, string $oauthState): Response
     {
+        // How the shell wants the result back - chosen at the start, kept by the OAuth state (NativeAuthHandoffStore)
+        $callback = $this->handoffStore->modeFor($oauthState);
+
         $challenge = $flowState->nativeChallenge;
 
         if ($challenge === null || !NativeAuthBinding::isChallenge($challenge)) {
             // The start route never stores one without it - fail closed
-            return $this->failure($request, $provider, SocialLoginFailureReason::StateInvalid);
+            return $this->failure($request, $callback, $provider, SocialLoginFailureReason::StateInvalid);
         }
 
         $providerError = $request->query->get('error') ?? $request->request->get('error');
@@ -77,13 +83,13 @@ final readonly class NativeSocialSignInCallback
                 ]);
             }
 
-            return $this->failure($request, $provider, $reason);
+            return $this->failure($request, $callback, $provider, $reason);
         }
 
         $code = $request->query->get('code') ?? $request->request->get('code');
 
         if (!is_string($code) || $code === '') {
-            return $this->failure($request, $provider, SocialLoginFailureReason::CodeMissing);
+            return $this->failure($request, $callback, $provider, SocialLoginFailureReason::CodeMissing);
         }
 
         try {
@@ -96,7 +102,7 @@ final readonly class NativeSocialSignInCallback
                 'native' => true,
             ]);
 
-            return $this->failure($request, $provider, SocialLoginFailureReason::ProviderUnavailable);
+            return $this->failure($request, $callback, $provider, SocialLoginFailureReason::ProviderUnavailable);
         } catch (\Throwable $exception) {
             $this->logger->error('Social login code exchange failed.', [
                 'exception' => $exception,
@@ -104,7 +110,7 @@ final readonly class NativeSocialSignInCallback
                 'native' => true,
             ]);
 
-            return $this->failure($request, $provider, SocialLoginFailureReason::CodeExchangeFailed);
+            return $this->failure($request, $callback, $provider, SocialLoginFailureReason::CodeExchangeFailed);
         }
 
         try {
@@ -118,6 +124,7 @@ final readonly class NativeSocialSignInCallback
                 returnUrl: $flowState->returnUrl,
                 displayName: $this->displayNameOf($userAccount->userId),
                 maskedEmail: NativeAuthPendingConfirmation::maskEmail($userAccount->email),
+                callback: $callback,
             );
         } catch (SocialRegistrationRequired $registration) {
             // Rule 4: the interstitial runs in the app's WebView after the hand-off, where its cookies belong
@@ -128,16 +135,21 @@ final readonly class NativeSocialSignInCallback
                 csrfNonce: NativeAuthBinding::newCsrfNonce(),
                 registrationToken: $registration->registrationToken,
                 maskedEmail: NativeAuthPendingConfirmation::maskEmail($profile->email),
+                callback: $callback,
             );
         } catch (SocialLoginFailed $failure) {
-            return $this->failure($request, $provider, $failure->reason, $profile);
+            return $this->failure($request, $callback, $provider, $failure->reason, $profile);
         }
 
         $id = $this->handoffStore->parkConfirmation($pending);
 
         // 303: Apple's callback is a POST; the confirmation page is a GET
         $response = new RedirectResponse(
-            $this->urlGenerator->generate('native_auth_confirm', ['provider' => $provider->value]),
+            // The mode rides in the URL too, for the one exit that has no pending sign-in to read it from (expired)
+            $this->urlGenerator->generate('native_auth_confirm', [
+                'provider' => $provider->value,
+                'callback' => $callback->value,
+            ]),
             Response::HTTP_SEE_OTHER,
         );
         $response->setPrivate();
@@ -160,6 +172,7 @@ final readonly class NativeSocialSignInCallback
 
     private function failure(
         Request $request,
+        NativeAuthCallback $callback,
         OauthProvider $provider,
         SocialLoginFailureReason $reason,
         null|SocialUserProfile $profile = null,
@@ -178,20 +191,7 @@ final readonly class NativeSocialSignInCallback
             metadata: ['reason' => SocialLoginFailed::class, 'code' => $reason->value, 'native' => true],
         ));
 
-        return self::toApp(['error' => $reason->value, 'provider' => $provider->value]);
-    }
-
-    /**
-     * @param array<string, string> $query
-     */
-    public static function toApp(array $query): Response
-    {
-        // 303: Apple's callback is a POST; the custom scheme is fetched with a GET either way
-        $response = new RedirectResponse(NativeAuthBinding::callbackUrl($query), Response::HTTP_SEE_OTHER);
-        $response->setPrivate();
-        $response->headers->addCacheControlDirective('no-store');
-
-        return $response;
+        return $this->appRedirect->to($callback, ['error' => $reason->value, 'provider' => $provider->value]);
     }
 
     private static function appleUserPayload(Request $request, OauthProvider $provider): null|string

@@ -7,9 +7,11 @@ namespace SpeedPuzzling\Web\Controller\Native;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 use SpeedPuzzling\Web\EventSubscriber\NativeAuthPageSubscriber;
+use SpeedPuzzling\Web\Services\Native\NativeAuthAppRedirect;
 use SpeedPuzzling\Web\Services\Native\NativeAuthBinding;
 use SpeedPuzzling\Web\Services\Native\NativeAuthHandoffStore;
-use SpeedPuzzling\Web\Services\Native\NativeSocialSignInCallback;
+use SpeedPuzzling\Web\Services\UserLocaleListener;
+use SpeedPuzzling\Web\Value\NativeAuthCallback;
 use SpeedPuzzling\Web\Value\NativeAuthPendingConfirmation;
 use SpeedPuzzling\Web\Value\OauthProvider;
 use SpeedPuzzling\Web\Value\SocialLoginFailureReason;
@@ -25,7 +27,8 @@ use Symfony\Component\Routing\Attribute\Route;
  *
  * - GET shows the page for the sign-in this browser holds (the `msp_native_confirm` cookie the callback set).
  * - POST Continue: only here the single-use hand-off token is minted (two minutes, bound to the WebView's verifier, as
- *   before) and the browser is sent to the app's custom scheme with it. POST Cancel leaves for the app with
+ *   before) and the browser is sent to the app's callback with it (claimed https URL or custom scheme -
+ *   NativeAuthCallback, as the shell asked at the start). POST Cancel leaves for the app with
  *   "provider_cancelled". Both need the cookie AND the form's nonce (a synchronizer token kept with the pending sign-in,
  *   independent of Origin / Referer), and both use the pending sign-in up - a second Continue mints nothing.
  * - Anything missing, expired or wrong ends in the app with "state_invalid" (took too long or was opened twice).
@@ -43,13 +46,15 @@ final class NativeAuthConfirmController extends AbstractController
         private readonly NativeAuthHandoffStore $handoffStore,
         private readonly ClockInterface $clock,
         private readonly LoggerInterface $logger,
+        private readonly NativeAuthAppRedirect $appRedirect,
     ) {
     }
 
     #[Route(
         path: '/native/auth/{provider}/confirm',
         name: 'native_auth_confirm',
-        defaults: [NativeAuthPageSubscriber::ROUTE_DEFAULT => true],
+        // The system browser may hold a web session: its negotiated locale must not overwrite that player's language
+        defaults: [NativeAuthPageSubscriber::ROUTE_DEFAULT => true, UserLocaleListener::KEEPS_PLAYER_LOCALE => true],
         methods: ['GET', 'POST'],
     )]
     public function __invoke(Request $request, string $provider): Response
@@ -64,8 +69,14 @@ final class NativeAuthConfirmController extends AbstractController
         $pending = $this->handoffStore->peekConfirmation($id);
 
         if ($pending === null || $pending->provider !== $oauthProvider || $pending->expiresAt <= $this->clock->now()) {
-            return $this->toApp($request, ['error' => SocialLoginFailureReason::StateInvalid->value, 'provider' => $oauthProvider->value]);
+            // Nothing to read the callback mode from: the URL carries it (an error has no token to lose)
+            $callback = NativeAuthCallback::fromQueryValue($request->query->get('callback'));
+
+            return $this->toApp($request, $callback, ['error' => SocialLoginFailureReason::StateInvalid->value, 'provider' => $oauthProvider->value]);
         }
+
+        // The pending sign-in is authoritative - never the URL - for where a token goes
+        $callback = $pending->callback ?? NativeAuthCallback::Scheme;
 
         if ($request->isMethod('POST') === false) {
             return $this->page($pending);
@@ -80,18 +91,18 @@ final class NativeAuthConfirmController extends AbstractController
                 'provider' => $oauthProvider->value,
             ]);
 
-            return $this->toApp($request, ['error' => SocialLoginFailureReason::StateInvalid->value, 'provider' => $oauthProvider->value]);
+            return $this->toApp($request, $callback, ['error' => SocialLoginFailureReason::StateInvalid->value, 'provider' => $oauthProvider->value]);
         }
 
         if ($request->request->getString('action') !== self::CONTINUE) {
-            return $this->toApp($request, ['error' => SocialLoginFailureReason::ProviderCancelled->value, 'provider' => $oauthProvider->value]);
+            return $this->toApp($request, $callback, ['error' => SocialLoginFailureReason::ProviderCancelled->value, 'provider' => $oauthProvider->value]);
         }
 
         $token = $this->handoffStore->issue($pending->toHandoff(
             $this->clock->now()->modify('+' . NativeAuthHandoffStore::TTL_SECONDS . ' seconds'),
         ));
 
-        return $this->toApp($request, ['token' => $token]);
+        return $this->toApp($request, $callback, ['token' => $token]);
     }
 
     private function page(NativeAuthPendingConfirmation $pending): Response
@@ -101,6 +112,7 @@ final class NativeAuthConfirmController extends AbstractController
             'provider_label' => $pending->provider->displayName(),
             'continue_action' => self::CONTINUE,
             'cancel_action' => self::CANCEL,
+            'callback' => ($pending->callback ?? NativeAuthCallback::Scheme)->value,
         ]);
 
         $response->setPrivate();
@@ -117,9 +129,9 @@ final class NativeAuthConfirmController extends AbstractController
     /**
      * @param array<string, string> $query
      */
-    private function toApp(Request $request, array $query): Response
+    private function toApp(Request $request, NativeAuthCallback $callback, array $query): Response
     {
-        $response = NativeSocialSignInCallback::toApp($query);
+        $response = $this->appRedirect->to($callback, $query);
         NativeAuthBinding::clearConfirmationCookie($request, $response);
 
         return $response;

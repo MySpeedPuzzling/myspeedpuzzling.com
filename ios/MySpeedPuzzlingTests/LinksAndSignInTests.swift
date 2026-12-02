@@ -1,0 +1,95 @@
+import AuthenticationServices
+import XCTest
+@testable import MySpeedPuzzling
+
+/// The pure helpers of links, quick actions and the social sign-in (docs/features/mobile-apps/links-and-quick-actions.md,
+/// social-sign-in.md) - the same cases as Android's IncomingLinksTest and SocialSignInUrlsTest.
+@MainActor
+final class LinksAndSignInTests: XCTestCase {
+    private let id = "018f0d2c-6a4e-7b3c-9d2e-1f2a3b4c5d6e"
+    private let production = URL(string: "https://myspeedpuzzling.com")!
+    private let local = URL(string: "http://localhost:8080")!
+
+    func testALinkOpensTheSamePathOnTheAppsOwnSite() {
+        XCTAssertEqual(
+            IncomingLinks.appURL(for: URL(string: "https://myspeedpuzzling.com/en/puzzle/\(id)?return=%2Fen%2Fhub#top")!, linkHost: "myspeedpuzzling.com", baseURL: local),
+            URL(string: "http://localhost:8080/en/puzzle/\(id)?return=%2Fen%2Fhub")
+        )
+        XCTAssertEqual(
+            IncomingLinks.appURL(for: URL(string: "https://myspeedpuzzling.com/ja/%E3%83%91%E3%82%BA%E3%83%AB/\(id)")!, linkHost: "myspeedpuzzling.com", baseURL: production),
+            URL(string: "https://myspeedpuzzling.com/ja/%E3%83%91%E3%82%BA%E3%83%AB/\(id)")
+        )
+    }
+
+    func testForeignHostsSchemesAndTheAppsMachineryAreNotOpened() {
+        for link in [
+            "https://evil.example.com/en/puzzle/\(id)",
+            "http://myspeedpuzzling.com/en/puzzle/\(id)",
+            "https://myspeedpuzzling.com/native/auth/callback?token=x",
+            "https://myspeedpuzzling.com/native/tab/home",
+        ] {
+            XCTAssertNil(IncomingLinks.appURL(for: URL(string: link)!, linkHost: "myspeedpuzzling.com", baseURL: production), link)
+        }
+    }
+
+    func testASignInLinkNeverTravelsToAnotherHost() {
+        let link = URL(string: "https://myspeedpuzzling.com/login-link/check?user=u&expires=1&hash=h")!
+        XCTAssertNil(IncomingLinks.appURL(for: link, linkHost: "myspeedpuzzling.com", baseURL: local))
+        XCTAssertNotNil(IncomingLinks.appURL(for: link, linkHost: "myspeedpuzzling.com", baseURL: production))
+    }
+
+    func testOnlyTheFourQuickActionsExist() {
+        XCTAssertEqual(
+            IncomingLinks.shortcutURL(type: "com.myspeedpuzzling.app.shortcut.scan", baseURL: production),
+            URL(string: "https://myspeedpuzzling.com/native/shortcut/scan")
+        )
+        XCTAssertNil(IncomingLinks.shortcutURL(type: "com.myspeedpuzzling.app.shortcut.membership", baseURL: production))
+        XCTAssertNil(IncomingLinks.shortcutURL(type: "com.example.shortcut.scan", baseURL: production))
+    }
+
+    func testTheHttpsCallbackOnlyWhenAskedForAndOnAnHttpsSite() {
+        XCTAssertEqual(SocialSignInComponent.httpsCallbackHost(requested: "https", baseURL: production), "myspeedpuzzling.com")
+        XCTAssertNil(SocialSignInComponent.httpsCallbackHost(requested: "scheme", baseURL: production))
+        XCTAssertNil(SocialSignInComponent.httpsCallbackHost(requested: nil, baseURL: production))
+        XCTAssertNil(SocialSignInComponent.httpsCallbackHost(requested: "https", baseURL: local))
+    }
+
+    func testTheStartUrlIsBuiltFromValidatedPartsOnly() {
+        let challenge = String(repeating: "A", count: 43)
+        XCTAssertEqual(
+            SocialSignInComponent.startURL(baseURL: production, provider: "google", challenge: challenge, returnPath: "/en/marketplace", httpsCallback: true),
+            URL(string: "https://myspeedpuzzling.com/native/auth/google/start?challenge=\(challenge)&return=/en/marketplace&callback=https")
+        )
+        XCTAssertNil(SocialSignInComponent.startURL(baseURL: production, provider: "evil.example.com", challenge: challenge, returnPath: nil))
+        XCTAssertNil(SocialSignInComponent.startURL(baseURL: production, provider: "google", challenge: "short", returnPath: nil))
+        XCTAssertEqual(
+            SocialSignInComponent.startURL(baseURL: production, provider: "apple", challenge: challenge, returnPath: "//evil.example.com"),
+            URL(string: "https://myspeedpuzzling.com/native/auth/apple/start?challenge=\(challenge)")
+        )
+    }
+
+    /// Review B1: a missing association ends as canceledLogin - at once, with a reason - and must fall back
+    func testAMissingAssociationFallsBackAndARealCancelDoesNot() {
+        let associationMissing = NSError(
+            domain: ASWebAuthenticationSessionErrorDomain,
+            code: ASWebAuthenticationSessionError.canceledLogin.rawValue,
+            userInfo: [NSLocalizedFailureReasonErrorKey: "Application with identifier X is not associated with domain myspeedpuzzling.com"]
+        )
+        XCTAssertEqual(SocialSignInComponent.outcomeOfFailedHttpsAttempt(error: associationMissing, elapsed: 5), .retryWithScheme)
+
+        let instantCancel = NSError(domain: ASWebAuthenticationSessionErrorDomain, code: ASWebAuthenticationSessionError.canceledLogin.rawValue)
+        XCTAssertEqual(SocialSignInComponent.outcomeOfFailedHttpsAttempt(error: instantCancel, elapsed: 0.2), .retryWithScheme)
+
+        XCTAssertEqual(SocialSignInComponent.outcomeOfFailedHttpsAttempt(error: instantCancel, elapsed: 8), .cancelled)
+
+        let other = NSError(domain: ASWebAuthenticationSessionErrorDomain, code: ASWebAuthenticationSessionError.presentationContextInvalid.rawValue)
+        XCTAssertEqual(SocialSignInComponent.outcomeOfFailedHttpsAttempt(error: other, elapsed: 8), .retryWithScheme)
+    }
+
+    func testTheCallbackPassesOnOnlyAWellFormedTokenOrCode() {
+        let token = String(repeating: "a", count: 64)
+        XCTAssertEqual(SocialSignInComponent.reply(for: URL(string: "https://myspeedpuzzling.com/native/auth/callback?token=\(token)")!), .init(token: token))
+        XCTAssertEqual(SocialSignInComponent.reply(for: URL(string: "com.myspeedpuzzling.app:/native-auth?error=provider_cancelled")!), .init(error: "provider_cancelled"))
+        XCTAssertEqual(SocialSignInComponent.reply(for: URL(string: "com.myspeedpuzzling.app:/native-auth?error=%3Cscript%3E")!), .init(error: "provider_error"))
+    }
+}

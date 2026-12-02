@@ -1,11 +1,13 @@
 package com.myspeedpuzzling.app
 
 import android.app.Application
+import dev.hotwire.core.bridge.BridgeComponent
 import dev.hotwire.core.bridge.BridgeComponentFactory
 import dev.hotwire.core.config.Hotwire
 import dev.hotwire.core.logging.HotwireLogLevel
 import dev.hotwire.core.turbo.config.PathConfiguration
 import dev.hotwire.navigation.config.registerBridgeComponents
+import dev.hotwire.navigation.destinations.HotwireDestination
 
 class MspApplication : Application() {
     override fun onCreate() {
@@ -19,9 +21,14 @@ class MspApplication : Application() {
 
         // Native features the web asks for by name (assets/native_bridge.js); the names go into the user agent, so
         // the site shows e.g. the social sign-in buttons only to a shell that can run them
-        Hotwire.registerBridgeComponents(
+        val components = mutableListOf<BridgeComponentFactory<HotwireDestination, BridgeComponent<HotwireDestination>>>(
             BridgeComponentFactory("social-sign-in", ::SocialSignInComponent)
         )
+        // Only a shell whose browser has Auth Tab can receive the https callback; the server asks only those for it
+        if (NativeSignIn.authTabBrowser(this) != null) {
+            components += BridgeComponentFactory(SocialSignInHttpsCapability.NAME, ::SocialSignInHttpsCapability)
+        }
+        Hotwire.registerBridgeComponents(*components.toTypedArray())
 
         // Per-URL behaviour (push/modal/refresh) comes from the server, so it changes without a release.
         // The bundled copy is only the first-launch fallback. It is a copy of what the server serves, pinned by

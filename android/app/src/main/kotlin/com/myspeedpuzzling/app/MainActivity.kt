@@ -4,8 +4,10 @@ import android.content.Intent
 import android.os.Bundle
 import android.view.View
 import androidx.activity.enableEdgeToEdge
+import androidx.core.net.toUri
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import com.google.android.material.bottomnavigation.BottomNavigationView
+import dev.hotwire.core.config.Hotwire
 import dev.hotwire.core.turbo.webview.WebViewInfo
 import dev.hotwire.core.turbo.webview.WebViewVersionCompatibility
 import dev.hotwire.navigation.activities.HotwireActivity
@@ -35,6 +37,15 @@ class MainActivity : HotwireActivity() {
         )
         bottomNavigationController.load(tabs, savedInstanceState?.getInt(SELECTED_TAB) ?: 0)
 
+        // Quick actions (long press on the icon) and a link or quick action that launched the app
+        // (docs/features/mobile-apps/links-and-quick-actions.md)
+        AppShortcuts.publish(this)
+        // Not when restored, and not when started again from Recents: that relaunch carries the old intent, and a
+        // sign-in link opened twice says "already used" (review S6)
+        if (savedInstanceState == null && intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) {
+            openIncoming(intent)
+        }
+
         WebViewVersionCompatibility.displayUpdateDialogIfOutdated(
             activity = this,
             requiredVersion = WebViewInfo.REQUIRED_WEBVIEW_VERSION
@@ -44,7 +55,74 @@ class MainActivity : HotwireActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         // The Custom Tab fallback of social sign-in comes back through the app's custom scheme
-        nativeSignIn.handleCallbackIntent(intent)
+        if (nativeSignIn.handleCallbackIntent(intent)) return
+        openIncoming(intent)
+    }
+
+    /**
+     * A link (App Links) or a quick action: opened on the app's own site in the tab the path configuration names for it
+     * (property `tab`). Anything without a tab is not ours to open and is ignored.
+     */
+    private fun openIncoming(intent: Intent?) {
+        val url = when (intent?.action) {
+            AppShortcuts.ACTION -> intent.getStringExtra(AppShortcuts.EXTRA_NAME)?.let { IncomingLinks.shortcutUrl(it, BuildConfig.BASE_URL) }
+            Intent.ACTION_VIEW -> intent.dataString?.let { IncomingLinks.appUrl(it, BuildConfig.LINK_HOST, BuildConfig.BASE_URL) }
+            else -> null
+        } ?: return
+
+        // Used up: a recreation of the activity must not open it again
+        setIntent(Intent(Intent.ACTION_MAIN))
+
+        val tab = Hotwire.config.pathConfiguration.properties(url)["tab"] as? String
+        val index = tabs.indexOfFirst { it.configuration.name == tab }
+        if (index < 0 || tab == null) {
+            // A link on our host that the app does not open (an explicit intent from another app): the browser shows it
+            if (intent?.action == Intent.ACTION_VIEW) openInBrowser(intent.data)
+            return
+        }
+
+        val root = findViewById<View>(R.id.root)
+        root.post {
+            bottomNavigationController.selectTab(index)
+            routeWhenTabSettled(root, tab, url, attempt = 0)
+        }
+    }
+
+    private fun openInBrowser(uri: android.net.Uri?) {
+        uri ?: return
+        val browser = packageManager.resolveActivity(
+            Intent(Intent.ACTION_VIEW, "https://example.com".toUri()),
+            android.content.pm.PackageManager.MATCH_DEFAULT_ONLY
+        )?.activityInfo?.packageName ?: return
+        if (browser == packageName) return
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW, uri).setPackage(browser))
+        } catch (e: android.content.ActivityNotFoundException) {
+            // No browser: nothing to show it in
+        }
+    }
+
+    /**
+     * A tab opened for the first time loads `/native/tab/<name>`, whose redirect REPLACEs the top page and then cold
+     * boots the real page: a visit routed before that is replaced or left blank (seen on the emulator). So the URL waits
+     * until the tab's session shows a finished real page - checked every 100 ms, routed anyway after 20 s if that tab is
+     * still in front (the player may have moved on: then the link is dropped).
+     */
+    private fun routeWhenTabSettled(root: View, tab: String, url: String, attempt: Int) {
+        val navigator = delegate.currentNavigator
+        val session = navigator?.session
+        val settled = navigator != null && session != null &&
+            navigator.configuration.name == tab &&
+            navigator.isReady() &&
+            session.isReady &&
+            session.webView.progress == 100 &&
+            session.currentVisit?.location?.contains("/native/tab/") == false
+
+        when {
+            settled -> navigator?.route(url)
+            attempt < 200 -> root.postDelayed({ routeWhenTabSettled(root, tab, url, attempt + 1) }, 100)
+            navigator?.configuration?.name == tab -> navigator?.route(url)
+        }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {

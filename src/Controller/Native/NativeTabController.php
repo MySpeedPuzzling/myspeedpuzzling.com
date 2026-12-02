@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller\Native;
 
+use SpeedPuzzling\Web\Results\PlayerProfile;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Services\UserLocaleListener;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -37,9 +38,7 @@ final class NativeTabController extends AbstractController
     public function __invoke(string $tab, Request $request): RedirectResponse
     {
         $profile = $this->retrieveLoggedUserProfile->getProfile();
-        $locale = $profile !== null && in_array($profile->locale, self::LOCALES, true)
-            ? $profile->locale
-            : ($request->getPreferredLanguage(self::LOCALES) ?? 'en');
+        $locale = self::localeFor($profile, $request);
 
         $url = match ($tab) {
             'home' => $profile !== null
@@ -64,5 +63,15 @@ final class NativeTabController extends AbstractController
         $response->headers->set('X-Robots-Tag', 'noindex');
 
         return $response;
+    }
+
+    /**
+     * The player's language, else the WebView's Accept-Language, else English (also NativeShortcutController).
+     */
+    public static function localeFor(null|PlayerProfile $profile, Request $request): string
+    {
+        return $profile !== null && in_array($profile->locale, self::LOCALES, true)
+            ? $profile->locale
+            : ($request->getPreferredLanguage(self::LOCALES) ?? 'en');
     }
 }

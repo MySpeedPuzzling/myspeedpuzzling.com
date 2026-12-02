@@ -50,6 +50,29 @@ Jan: no flag - the event creation wizard (`docs/features/competitions-management
 - **Remove when:** Jan approves the six texts and the age → set `1` on production, then a cleanup PR: the `*_v2` keys
   become `privacy_policy.content` / `terms_of_service.*`, the old `content` keys, the parameter and this entry go.
 
+## The apps' social sign-in callback, per platform (`NATIVE_AUTH_HTTPS_CALLBACK_*`, `NATIVE_AUTH_SCHEME_FALLBACK_*`)
+
+- **Feature:** `docs/features/mobile-apps/social-sign-in.md` "Verified https callback" and "Callback policy":
+  `NativeAuthCallbackPolicy`, read by `NativeAuthBeginController` (https offered?) and `NativeAuthStartController`
+  (custom scheme allowed?).
+- **Flags** (env → bound parameters, `config/services.php`, defaults there and in `.env`):
+  - `NATIVE_AUTH_HTTPS_CALLBACK_IOS`, `NATIVE_AUTH_HTTPS_CALLBACK_ANDROID` - `begin` asks shells that advertise
+    `social-sign-in-https` to use the claimed https callback. **Default off** (`0`).
+  - `NATIVE_AUTH_SCHEME_FALLBACK_IOS`, `NATIVE_AUTH_SCHEME_FALLBACK_ANDROID` - whether `start` accepts the custom-scheme
+    mode at all on that platform (judged by the system browser's user agent). `0` closes the downgrade: no token ever goes
+    through the custom scheme there, our shells' fallback included. **Default on** (`1`).
+  - Tests: `.env.test` switches the https callback on; `NativeSocialSignInTest` swaps the policy service for the rest.
+- **Rollout:**
+  1. First deploy: https `0`/`0`, scheme `1`/`1` = exactly today's behaviour (custom scheme + confirmation page).
+  2. After the association files are reachable from outside (sandbox gate, bot-blocker, CrowdSec) and the device walk
+     passed on a platform: that platform's `NATIVE_AUTH_HTTPS_CALLBACK_*=1`. Watch `native_auth` in Loki
+     (`https_callback_page` with `has_token`, `start` with `fallback: true`).
+  3. iOS, once https works there: `NATIVE_AUTH_SCHEME_FALLBACK_IOS=0`. Android: keep `1` until Auth Tab coverage is known
+     (`begin` with `offered: scheme` on Android) - residual risk documented in social-sign-in.md.
+- **Kill switch:** any of them back without a release; flows already started keep their mode.
+- **Remove when:** both platforms run https with the scheme closed for a while - then the https switches go (always on)
+  and the scheme switches stay as the policy.
+
 ## Membership plan switch (`STRIPE_PLAN_SWITCH_PORTAL_CONFIGURATION`)
 
 - **Feature:** monthly <-> yearly switch on the membership page (`docs/features/stripe.md` "Switching plans")

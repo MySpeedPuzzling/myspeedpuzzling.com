@@ -6,10 +6,10 @@ namespace SpeedPuzzling\Web\Controller;
 
 use Psr\Log\LoggerInterface;
 use SpeedPuzzling\Web\EventSubscriber\NativeAuthPageSubscriber;
+use SpeedPuzzling\Web\Exceptions\SocialProviderUnavailable;
 use SpeedPuzzling\Web\Services\Native\NativeSocialSignInCallback;
 use SpeedPuzzling\Web\Services\SocialLogin\SocialLoginSettings;
 use SpeedPuzzling\Web\Services\SocialLogin\SocialLoginStateStore;
-use SpeedPuzzling\Web\Exceptions\SocialProviderUnavailable;
 use SpeedPuzzling\Web\Services\SocialLogin\SocialProfileFetcher;
 use SpeedPuzzling\Web\Value\OauthFlowIntent;
 use SpeedPuzzling\Web\Value\OauthProvider;
@@ -72,7 +72,7 @@ final class SocialLoginCallbackController extends AbstractController
         $flowState = $this->stateStore->consumeState(is_string($state) ? $state : null);
 
         if ($flowState !== null && $flowState->provider === $oauthProvider && $flowState->intent === OauthFlowIntent::NativeHandoff) {
-            return $this->nativeSocialSignInCallback->handle($request, $oauthProvider, $flowState);
+            return $this->nativeSocialSignInCallback->handle($request, $oauthProvider, $flowState, is_string($state) ? $state : '');
         }
 
         if ($flowState === null || $flowState->provider !== $oauthProvider || $flowState->intent !== OauthFlowIntent::Link || $flowState->userId === null) {

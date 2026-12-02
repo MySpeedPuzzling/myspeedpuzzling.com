@@ -6432,6 +6432,13 @@ auth:
         check_intro: "Chviličku — právě vás přihlašujeme. Pokud se během několika sekund nic nestane, stiskněte tlačítko."
         check_submit: "Přihlásit mě"
         check_request_new: "Odkaz nefunguje? Vyžádejte si nový"
+        check_switch_title: "Jste přihlášeni jako %current%"
+        check_switch_intro: "Tento odkaz přihlašuje účet %target%. Když ho použijete, %current% se tady odhlásí."
+        check_switch_submit: "Přihlásit se raději jako %target%"
+        check_switch_stay: "Zůstat přihlášen jako %current%"
+        check_app_title: "Přihlásit se do aplikace?"
+        check_app_intro: "Tento odkaz přihlásí aplikaci jako %target%. Pokračujte, jen pokud jste si ho vyžádali."
+        check_app_submit: "Přihlásit se jako %target%"
     set_password:
         title: "Nastavit si nové heslo?"
         intro: "Jste přihlášeni! Když si teď nastavíte nové heslo, váš správce hesel ho uloží pod doménou myspeedpuzzling.com — a příště ho vyplní automaticky, jak má."
@@ -16664,6 +16671,13 @@ native_app:
             text: "Přihlas se a měj své časy, statistiky a sbírku puzzle na jednom místě."
     menu:
         language: "Jazyk"
+    # The claimed https callback of the apps' social sign-in, shown only when a browser did not hand it to the app
+    auth_callback:
+        meta_title: "Zpět do aplikace"
+        title: "Přihlášení se do aplikace nedostalo"
+        text: "Zavři tuto stránku, vrať se do aplikace MySpeedPuzzling a zkus se přihlásit znovu."
+        refused_title: "Pro přihlášení aktualizuj aplikaci"
+        refused_text: "Tahle verze aplikace MySpeedPuzzling se už přes tuto službu přihlásit neumí. Zavři tuto stránku a aktualizuj aplikaci - nebo se přihlas e-mailem."
     # The system browser's confirmation page of the apps' social sign-in (NativeAuthConfirmController)
     confirm_sign_in:
         meta_title: "Pokračovat v aplikaci"

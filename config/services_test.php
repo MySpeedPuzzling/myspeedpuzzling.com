@@ -27,6 +27,16 @@ return static function (ContainerConfigurator $configurator): void {
     $services->set('clock', MockClock::class)
         ->args([TestClock::FROZEN_NOW, 'UTC']);
 
+    // The apps' social sign-in callback policy, public so a test can swap it to try a closed scheme
+    // (NativeSocialSignInTest); .env.test switches the https callback on (production default: off)
+    $services->set(\SpeedPuzzling\Web\Services\Native\NativeAuthCallbackPolicy::class)
+        ->args([
+            '%env(bool:NATIVE_AUTH_HTTPS_CALLBACK_IOS)%',
+            '%env(bool:NATIVE_AUTH_HTTPS_CALLBACK_ANDROID)%',
+            '%env(bool:NATIVE_AUTH_SCHEME_FALLBACK_IOS)%',
+            '%env(bool:NATIVE_AUTH_SCHEME_FALLBACK_ANDROID)%',
+        ]);
+
     // Data fixtures
     $services->load('SpeedPuzzling\\Web\\Tests\\DataFixtures\\', __DIR__ . '/../tests/DataFixtures/{*.php}');
 

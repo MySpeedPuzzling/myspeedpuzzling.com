@@ -1,0 +1,39 @@
+{#
+    The claimed https callback of the apps' social sign-in when a browser did NOT hand it to the app
+    (NativeAuthCallbackController, docs/features/mobile-apps/social-sign-in.md "Verified https callback"). Standalone like
+    the confirmation page: no app.js, no Turbo, no header, footer or analytics; nothing from the URL is shown.
+#}
+<!DOCTYPE html>
+<html lang="{{ app.request.locale }}" data-turbo="false">
+    <head>
+        <meta charset="UTF-8">
+        <title>{{ 'native_app.auth_callback.meta_title'|trans }} | MySpeedPuzzling</title>
+        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+        <meta name="robots" content="noindex, nofollow">
+        <meta name="referrer" content="no-referrer">
+        <meta name="theme-color" content="#fe696a">
+        {{ encore_entry_link_tags('app') }}
+    </head>
+    <body class="bg-light">
+        <main class="container py-4 py-sm-5" data-testid="native-auth-callback">
+            <div class="auth-page mx-auto">
+                <div class="text-center mb-4">
+                    <img width="72" height="72" src="{{ asset('img/speedpuzzling-logo.svg') }}" alt="MySpeedPuzzling">
+                </div>
+
+                <div class="card border-0 shadow-sm">
+                    <div class="card-body p-4 text-center">
+                        {# refused = NativeAuthStartController: the custom scheme is closed on this platform #}
+                        {% if refused|default(false) %}
+                            <h1 class="auth-title mb-3" data-testid="native-auth-scheme-refused">{{ 'native_app.auth_callback.refused_title'|trans }}</h1>
+                            <p class="text-muted mb-0">{{ 'native_app.auth_callback.refused_text'|trans }}</p>
+                        {% else %}
+                            <h1 class="auth-title mb-3">{{ 'native_app.auth_callback.title'|trans }}</h1>
+                            <p class="text-muted mb-0">{{ 'native_app.auth_callback.text'|trans }}</p>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </main>
+    </body>
+</html>

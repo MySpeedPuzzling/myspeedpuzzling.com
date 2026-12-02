@@ -1,3 +1,4 @@
+import java.net.URI
 import java.util.Properties
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
@@ -10,6 +11,11 @@ plugins {
 // (docs/features/mobile-apps/development.md); release: production. Override with -Pmsp.baseUrl=...
 val debugBaseUrl = (findProperty("msp.baseUrl") as String?) ?: "http://localhost:8080"
 val releaseBaseUrl = (findProperty("msp.releaseBaseUrl") as String?) ?: "https://myspeedpuzzling.com"
+// The host whose links open the app (App Links) and that receives the social sign-in's https callback: the release
+// site's host. A debug build claims production links too (unverified - approve by hand: development.md) and opens them
+// on its own base URL
+val releaseLinkHost: String = URI(releaseBaseUrl).host
+val debugLinkHost = (findProperty("msp.linkHost") as String?) ?: "myspeedpuzzling.com"
 
 // Release signing: android/keystore.properties locally, environment variables in CI. Never in git.
 val keystoreProperties = Properties().apply {
@@ -49,10 +55,14 @@ android {
             isDebuggable = true
             applicationIdSuffix = ".debug"
             buildConfigField("String", "BASE_URL", "\"$debugBaseUrl\"")
+            buildConfigField("String", "LINK_HOST", "\"$debugLinkHost\"")
+            manifestPlaceholders["linkHost"] = debugLinkHost
         }
         release {
             isMinifyEnabled = false
             buildConfigField("String", "BASE_URL", "\"$releaseBaseUrl\"")
+            buildConfigField("String", "LINK_HOST", "\"$releaseLinkHost\"")
+            manifestPlaceholders["linkHost"] = releaseLinkHost
             if (signingValue("storeFile", "MSP_UPLOAD_KEYSTORE_PATH") != null) {
                 signingConfig = signingConfigs.getByName("release")
             }

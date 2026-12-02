@@ -1,10 +1,27 @@
 {% extends '_auth_layout.html.twig' %}
 
-{% block title %}{{ 'auth.sign_in_link.check_title'|trans }}{% endblock %}
+{% block title %}
+    {%- if confirm is null -%}
+        {{ 'auth.sign_in_link.check_title'|trans }}
+    {%- elseif confirm.kind == 'switch' -%}
+        {{ 'auth.sign_in_link.check_switch_title'|trans({'%current%': confirm.current}) }}
+    {%- else -%}
+        {{ 'auth.sign_in_link.check_app_title'|trans }}
+    {%- endif -%}
+{% endblock %}
 
 {% block auth_content %}
-    <h1 class="auth-title">{{ 'auth.sign_in_link.check_title'|trans }}</h1>
-    <p class="auth-lead">{{ 'auth.sign_in_link.check_intro'|trans }}</p>
+    {# confirm = SignInLinkCheckController::confirmation(): ask before signing in instead of submitting at once #}
+    {% if confirm is null %}
+        <h1 class="auth-title">{{ 'auth.sign_in_link.check_title'|trans }}</h1>
+        <p class="auth-lead">{{ 'auth.sign_in_link.check_intro'|trans }}</p>
+    {% elseif confirm.kind == 'switch' %}
+        <h1 class="auth-title" data-testid="sign-in-link-switch">{{ 'auth.sign_in_link.check_switch_title'|trans({'%current%': confirm.current}) }}</h1>
+        <p class="auth-lead">{{ 'auth.sign_in_link.check_switch_intro'|trans({'%current%': confirm.current, '%target%': confirm.target}) }}</p>
+    {% else %}
+        <h1 class="auth-title" data-testid="sign-in-link-app-confirm">{{ 'auth.sign_in_link.check_app_title'|trans }}</h1>
+        <p class="auth-lead">{{ 'auth.sign_in_link.check_app_intro'|trans({'%target%': confirm.target}) }}</p>
+    {% endif %}
 
     {# Plain full-page POST, no Turbo: the response sets the session and the
        30-day remember-me cookie, and a native navigation is the one path
@@ -16,10 +33,22 @@
         <input type="hidden" name="expires" value="{{ expires }}">
         <input type="hidden" name="hash" value="{{ hash }}">
 
-        <button type="submit" class="btn btn-primary w-100">
-            {{ 'auth.sign_in_link.check_submit'|trans }}
+        <button type="submit" class="btn btn-primary w-100" data-testid="sign-in-link-submit">
+            {% if confirm is null %}
+                {{ 'auth.sign_in_link.check_submit'|trans }}
+            {% elseif confirm.kind == 'switch' %}
+                {{ 'auth.sign_in_link.check_switch_submit'|trans({'%target%': confirm.target}) }}
+            {% else %}
+                {{ 'auth.sign_in_link.check_app_submit'|trans({'%target%': confirm.target}) }}
+            {% endif %}
         </button>
     </form>
+
+    {% if confirm is not null and confirm.kind == 'switch' %}
+        <p class="mt-3 mb-0 text-center">
+            <a class="auth-inline-link" href="{{ path('my_profile') }}" data-testid="sign-in-link-stay">{{ 'auth.sign_in_link.check_switch_stay'|trans({'%current%': confirm.current}) }}</a>
+        </p>
+    {% endif %}
 
     {# Submits the form the moment the page is parsed, so a person sees at
        most a flash of this page and lands where the link always took them.
@@ -28,9 +57,11 @@
        audit log arrived without a User-Agent - so for them the link stays
        unused. Inline and dependency-free on purpose: it must work before
        and without the app bundle, and with Turbo out of the picture. #}
-    <script>
-        document.getElementById('sign-in-link-check-form').submit();
-    </script>
+    {% if confirm is null %}
+        <script>
+            document.getElementById('sign-in-link-check-form').submit();
+        </script>
+    {% endif %}
 
     <p class="mt-4 mb-0">
         <a class="auth-inline-link" href="{{ path('sign_in_link_request') }}">{{ 'auth.sign_in_link.check_request_new'|trans }}</a>

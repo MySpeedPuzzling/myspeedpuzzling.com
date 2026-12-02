@@ -31,6 +31,8 @@ final readonly class NativeAuthPendingConfirmation
         // What the page shows, so the player sees which account the app is about to get
         public null|string $displayName = null,
         public null|string $maskedEmail = null,
+        // How the confirmation page hands the result to the app (`?? Scheme` for a payload cached before the field)
+        public null|NativeAuthCallback $callback = null,
     ) {
         if (($userId === null) === ($registrationToken === null)) {
             throw new \InvalidArgumentException('A pending native sign-in carries either an account or a parked registration.');
@@ -46,6 +48,7 @@ final readonly class NativeAuthPendingConfirmation
             userId: $this->userId,
             registrationToken: $this->registrationToken,
             returnUrl: $this->returnUrl,
+            callback: $this->callback,
         );
     }
 

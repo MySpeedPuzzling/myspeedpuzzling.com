@@ -7,6 +7,14 @@
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
 
+    <!-- Social sign-in asks which browser opens Custom Tabs and whether it has Auth Tab (NativeSignIn): on Android 11+
+         the browser apps are visible to us only through this query -->
+    <queries>
+        <intent>
+            <action android:name="android.support.customtabs.action.CustomTabsService" />
+        </intent>
+    </queries>
+
     <application
         android:name=".MspApplication"
         android:allowBackup="false"
@@ -32,6 +40,37 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <!-- Links that open the app (App Links, docs/features/mobile-apps/links-and-quick-actions.md): exactly the
+                 shapes of NativeAppLinks::ROUTES on the server - a puzzle, a result, a player profile (each id = a UUID,
+                 nothing below it) and the e-mailed sign-in link. Pinned to the server's list by NativeAppLinksTest:
+                 regenerate the pathPattern lines from NativeAppLinks::androidPathPatterns() after a deliberate change.
+                 Verified against https://<linkHost>/.well-known/assetlinks.json. Never a purchase page (D5). -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" />
+                <data android:host="${linkHost}" />
+                <data android:pathPattern="/de/ergebnis/........-....-....-....-............" />
+                <data android:pathPattern="/de/puzzle/........-....-....-....-............" />
+                <data android:pathPattern="/de/spieler-profil/........-....-....-....-............" />
+                <data android:pathPattern="/en/player-profile/........-....-....-....-............" />
+                <data android:pathPattern="/en/puzzle/........-....-....-....-............" />
+                <data android:pathPattern="/en/result/........-....-....-....-............" />
+                <data android:pathPattern="/es/perfil-jugador/........-....-....-....-............" />
+                <data android:pathPattern="/es/puzzle/........-....-....-....-............" />
+                <data android:pathPattern="/es/resultado/........-....-....-....-............" />
+                <data android:pathPattern="/fr/profil-joueur/........-....-....-....-............" />
+                <data android:pathPattern="/fr/puzzle/........-....-....-....-............" />
+                <data android:pathPattern="/fr/resultat/........-....-....-....-............" />
+                <data android:pathPattern="/ja/パズル/........-....-....-....-............" />
+                <data android:pathPattern="/ja/プレイヤー-プロフィール/........-....-....-....-............" />
+                <data android:pathPattern="/ja/結果/........-....-....-....-............" />
+                <data android:pathPattern="/profil-hrace/........-....-....-....-............" />
+                <data android:pathPattern="/puzzle/........-....-....-....-............" />
+                <data android:pathPattern="/vysledek/........-....-....-....-............" />
+                <data android:path="/login-link/check" />
             </intent-filter>
             <!-- Social sign-in: the Custom Tab fallback returns through the app's custom scheme (NativeSignIn);
                  the Auth Tab needs no filter. Ignored unless a sign-in is pending. -->

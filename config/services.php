@@ -147,6 +147,16 @@ return static function (ContainerConfigurator $configurator): void {
     $parameters->set('env(LEGAL_TEXTS_V2)', '0');
     $parameters->set('legalTextsV2', '%env(bool:LEGAL_TEXTS_V2)%');
 
+    // The apps' links and the verified https callback of their social sign-in (docs/features/mobile-apps/
+    // links-and-quick-actions.md): defaults here as well as in .env, so a missing variable never breaks sign-in.
+    // Per platform: the https callback off and the custom scheme allowed until the device walk
+    // (docs/features/feature_flags.md, NativeAuthCallbackPolicy)
+    $parameters->set('env(NATIVE_AUTH_HTTPS_CALLBACK_IOS)', '0');
+    $parameters->set('env(NATIVE_AUTH_HTTPS_CALLBACK_ANDROID)', '0');
+    $parameters->set('env(NATIVE_AUTH_SCHEME_FALLBACK_IOS)', '1');
+    $parameters->set('env(NATIVE_AUTH_SCHEME_FALLBACK_ANDROID)', '1');
+    $parameters->set('env(ANDROID_APP_CERT_SHA256)', '');
+
     // The new puzzle's artists in the add-result form (docs/features/feature_flags.md): the kill switch, on by default -
     // 0 = the form never shows the artist picker nor saves artists (the moderators' forms keep theirs)
     $parameters->set('env(ARTISTS_IN_ADD_FORM)', '1');
@@ -232,6 +242,11 @@ return static function (ContainerConfigurator $configurator): void {
         ->bind('$microsoftClientId', '%env(trim:string:MICROSOFT_CLIENT_ID)%')
         ->bind('$microsoftClientSecret', '%env(trim:string:MICROSOFT_CLIENT_SECRET)%')
         ->bind('$microsoftClientSecretExpiresAt', '%env(trim:string:MICROSOFT_CLIENT_SECRET_EXPIRES_AT)%')
+        ->bind('$androidAppCertSha256', '%env(trim:string:ANDROID_APP_CERT_SHA256)%')
+        ->bind('$nativeAuthHttpsCallbackIos', '%env(bool:NATIVE_AUTH_HTTPS_CALLBACK_IOS)%')
+        ->bind('$nativeAuthHttpsCallbackAndroid', '%env(bool:NATIVE_AUTH_HTTPS_CALLBACK_ANDROID)%')
+        ->bind('$nativeAuthSchemeFallbackIos', '%env(bool:NATIVE_AUTH_SCHEME_FALLBACK_IOS)%')
+        ->bind('$nativeAuthSchemeFallbackAndroid', '%env(bool:NATIVE_AUTH_SCHEME_FALLBACK_ANDROID)%')
         ->bind('$listmonkApiUrl', '%listmonkApiUrl%')
         ->bind('$listmonkApiUser', '%listmonkApiUser%')
         ->bind('$listmonkApiToken', '%listmonkApiToken%')

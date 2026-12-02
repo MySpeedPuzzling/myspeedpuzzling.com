@@ -1,0 +1,5 @@
+/* Home-screen quick actions (Info.plist UIApplicationShortcutItems): the key is the English title */
+"Add time" = "タイムを追加";
+"Stopwatch" = "ストップウォッチ";
+"Scan a puzzle" = "パズルをスキャン";
+"Search puzzles" = "パズルを検索";

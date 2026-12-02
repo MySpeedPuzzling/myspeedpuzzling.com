@@ -6356,6 +6356,13 @@ auth:
         check_intro: "Einen Moment – Sie werden gerade angemeldet. Falls innerhalb weniger Sekunden nichts passiert, drücken Sie die Schaltfläche."
         check_submit: "Jetzt anmelden"
         check_request_new: "Link funktioniert nicht? Neuen anfordern"
+        check_switch_title: "Du bist als %current% angemeldet"
+        check_switch_intro: "Dieser Link meldet %target% an. Wenn du ihn verwendest, wird %current% hier abgemeldet."
+        check_switch_submit: "Stattdessen als %target% anmelden"
+        check_switch_stay: "Als %current% angemeldet bleiben"
+        check_app_title: "In der App anmelden?"
+        check_app_intro: "Dieser Link meldet die App als %target% an. Fahre nur fort, wenn du ihn angefordert hast."
+        check_app_submit: "Als %target% anmelden"
     set_password:
         title: "Neues Passwort festlegen?"
         intro: "Sie sind angemeldet! Wenn Sie jetzt ein neues Passwort festlegen, speichert Ihr Passwort-Manager es unter myspeedpuzzling.com – und füllt es beim nächsten Mal automatisch aus, wie es sein soll."
@@ -16660,6 +16667,13 @@ native_app:
             text: "Melde dich an und sieh deine Zeiten, Statistiken und deine Puzzlesammlung an einem Ort."
     menu:
         language: "Sprache"
+    # The claimed https callback of the apps' social sign-in, shown only when a browser did not hand it to the app
+    auth_callback:
+        meta_title: "Zurück zur App"
+        title: "Die Anmeldung ist nicht in der App angekommen"
+        text: "Schließe diese Seite, kehre zur MySpeedPuzzling-App zurück und melde dich erneut an."
+        refused_title: "Aktualisiere die App, um dich anzumelden"
+        refused_text: "Diese Version der MySpeedPuzzling-App kann sich bei diesem Anbieter nicht mehr anmelden. Schließe diese Seite und aktualisiere die App - oder melde dich mit deiner E-Mail an."
     # The system browser's confirmation page of the apps' social sign-in (NativeAuthConfirmController)
     confirm_sign_in:
         meta_title: "In der App fortfahren"

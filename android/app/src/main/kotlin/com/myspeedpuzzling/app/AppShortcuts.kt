@@ -1,0 +1,47 @@
+package com.myspeedpuzzling.app
+
+import android.content.Context
+import android.content.Intent
+import androidx.core.content.pm.ShortcutInfoCompat
+import androidx.core.content.pm.ShortcutManagerCompat
+import androidx.core.graphics.drawable.IconCompat
+
+/**
+ * Home-screen quick actions (long press on the icon - docs/features/mobile-apps/links-and-quick-actions.md): Add time,
+ * Stopwatch, Scan, Search. Dynamic shortcuts, set at every start so the labels follow the phone's language; each opens
+ * MainActivity, which routes `/native/shortcut/<name>` into the tab the path configuration names.
+ */
+object AppShortcuts {
+    const val ACTION = "com.myspeedpuzzling.app.SHORTCUT"
+    const val EXTRA_NAME = "shortcut"
+
+    private class Item(val name: String, val shortLabel: Int, val longLabel: Int, val icon: Int)
+
+    private val items = listOf(
+        Item("add", R.string.shortcut_add_short, R.string.shortcut_add_long, R.drawable.ic_shortcut_add),
+        Item("stopwatch", R.string.shortcut_stopwatch_short, R.string.shortcut_stopwatch_long, R.drawable.ic_shortcut_stopwatch),
+        Item("scan", R.string.shortcut_scan_short, R.string.shortcut_scan_long, R.drawable.ic_shortcut_scan),
+        Item("search", R.string.shortcut_search_short, R.string.shortcut_search_long, R.drawable.ic_shortcut_search),
+    )
+
+    fun publish(context: Context) {
+        val shortcuts = items.map { item ->
+            ShortcutInfoCompat.Builder(context, item.name)
+                .setShortLabel(context.getString(item.shortLabel))
+                .setLongLabel(context.getString(item.longLabel))
+                .setIcon(IconCompat.createWithResource(context, item.icon))
+                .setIntent(
+                    Intent(context, MainActivity::class.java)
+                        .setAction(ACTION)
+                        .putExtra(EXTRA_NAME, item.name)
+                )
+                .build()
+        }
+
+        try {
+            ShortcutManagerCompat.setDynamicShortcuts(context, shortcuts)
+        } catch (e: IllegalStateException) {
+            // Rate-limited or a launcher without shortcuts: quick actions are a nicety, never a crash
+        }
+    }
+}

@@ -31,8 +31,9 @@ return App::config([
                 'handler' => 'nested',
                 'excluded_http_codes' => [404, 405],
                 'buffer_size' => 50,
-                // internal_api_audit, service_worker, barcode_scanner and photo_upload have their own handlers below
-                'channels' => ['!sentry_sdk', '!internal_api_audit', '!service_worker', '!barcode_scanner', '!photo_upload'],
+                // internal_api_audit, service_worker, barcode_scanner, photo_upload and native_auth have their own
+                // handlers below
+                'channels' => ['!sentry_sdk', '!internal_api_audit', '!service_worker', '!barcode_scanner', '!photo_upload', '!native_auth'],
             ],
             'nested' => [
                 'type' => 'stream',
@@ -103,6 +104,16 @@ return App::config([
                 'path' => 'php://stderr',
                 'level' => 'info',
                 'channels' => ['photo_upload'],
+                'formatter' => 'monolog.formatter.json',
+            ],
+            // The apps' social sign-in hand-offs (docs/features/mobile-apps/social-sign-in.md "Counting"): which
+            // callback each completion used, fallbacks to the custom scheme, loads of the https callback page (a
+            // sign-in that did not reach the app) - info lines to count in Loki, written as they come
+            'native_auth' => [
+                'type' => 'stream',
+                'path' => 'php://stderr',
+                'level' => 'info',
+                'channels' => ['native_auth'],
                 'formatter' => 'monolog.formatter.json',
             ],
             // SDK send failures land in stderr logs only

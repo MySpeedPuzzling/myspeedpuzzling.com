@@ -35,6 +35,9 @@
 	<true/>
 	<key>MSPBaseURL</key>
 	<string>$(MSP_BASE_URL)</string>
+	<!-- Links from this host open the app (IncomingLinks.swift, MySpeedPuzzling.entitlements) -->
+	<key>MSPLinkHost</key>
+	<string>$(MSP_LINK_HOST)</string>
 	<!-- Only the Debug build talks to the local Docker stack over http (project.yml: MSP_ALLOWS_LOCAL_NETWORKING) -->
 #if MSP_ALLOWS_LOCAL_NETWORKING
 	<key>NSAppTransportSecurity</key>
@@ -75,6 +78,43 @@
 		<key>UIImageRespectsSafeAreaInsets</key>
 		<false/>
 	</dict>
+	<!-- Home-screen quick actions (long press on the icon): IncomingLinks.swift opens /native/shortcut/<name>.
+	     Titles translated in <lang>.lproj/InfoPlist.strings (the key is the English title). -->
+	<key>UIApplicationShortcutItems</key>
+	<array>
+		<dict>
+			<key>UIApplicationShortcutItemType</key>
+			<string>com.myspeedpuzzling.app.shortcut.add</string>
+			<key>UIApplicationShortcutItemTitle</key>
+			<string>Add time</string>
+			<key>UIApplicationShortcutItemIconSymbolName</key>
+			<string>plus.circle</string>
+		</dict>
+		<dict>
+			<key>UIApplicationShortcutItemType</key>
+			<string>com.myspeedpuzzling.app.shortcut.stopwatch</string>
+			<key>UIApplicationShortcutItemTitle</key>
+			<string>Stopwatch</string>
+			<key>UIApplicationShortcutItemIconSymbolName</key>
+			<string>stopwatch</string>
+		</dict>
+		<dict>
+			<key>UIApplicationShortcutItemType</key>
+			<string>com.myspeedpuzzling.app.shortcut.scan</string>
+			<key>UIApplicationShortcutItemTitle</key>
+			<string>Scan a puzzle</string>
+			<key>UIApplicationShortcutItemIconSymbolName</key>
+			<string>barcode.viewfinder</string>
+		</dict>
+		<dict>
+			<key>UIApplicationShortcutItemType</key>
+			<string>com.myspeedpuzzling.app.shortcut.search</string>
+			<key>UIApplicationShortcutItemTitle</key>
+			<string>Search puzzles</string>
+			<key>UIApplicationShortcutItemIconSymbolName</key>
+			<string>magnifyingglass</string>
+		</dict>
+	</array>
 	<!-- All four: App Store validation (2026 SDK) refuses a portrait-only list; the web content reflows on rotation -->
 	<key>UISupportedInterfaceOrientations</key>
 	<array>

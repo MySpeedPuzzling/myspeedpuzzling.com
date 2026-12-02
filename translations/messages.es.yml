@@ -6357,6 +6357,13 @@ guides:
     "check_intro": "Un momento: estamos iniciando tu sesión. Si no ocurre nada en unos segundos, pulsa el botón."
     "check_submit": "Iniciar sesión"
     "check_request_new": "¿El enlace no funciona? Solicita uno nuevo"
+    "check_switch_title": "Has iniciado sesión como %current%"
+    "check_switch_intro": "Este enlace inicia sesión con %target%. Si lo usas, %current% cerrará sesión aquí."
+    "check_switch_submit": "Iniciar sesión como %target%"
+    "check_switch_stay": "Seguir con la sesión de %current%"
+    "check_app_title": "¿Iniciar sesión en la app?"
+    "check_app_intro": "Este enlace inicia sesión en la app como %target%. Continúa solo si lo has pedido tú."
+    "check_app_submit": "Iniciar sesión como %target%"
   "set_password":
     "title": "¿Quieres establecer una contraseña nueva?"
     "intro": "¡Ya has iniciado sesión! Si estableces ahora una contraseña nueva, tu gestor de contraseñas la guardará bajo myspeedpuzzling.com, así la próxima vez se rellenará sola como debe ser."
@@ -16661,6 +16668,13 @@ native_app:
             text: "Inicia sesión para ver tus tiempos, estadísticas y tu colección de puzzles en un solo lugar."
     menu:
         language: "Idioma"
+    # The claimed https callback of the apps' social sign-in, shown only when a browser did not hand it to the app
+    auth_callback:
+        meta_title: "Volver a la app"
+        title: "El inicio de sesión no llegó a la app"
+        text: "Cierra esta página, vuelve a la app MySpeedPuzzling e intenta iniciar sesión de nuevo."
+        refused_title: "Actualiza la app para iniciar sesión"
+        refused_text: "Esta versión de la app MySpeedPuzzling ya no puede iniciar sesión con este proveedor. Cierra esta página y actualiza la app, o inicia sesión con tu correo."
     # The system browser's confirmation page of the apps' social sign-in (NativeAuthConfirmController)
     confirm_sign_in:
         meta_title: "Continuar en la app"

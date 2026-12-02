@@ -211,6 +211,47 @@ Walked against the branch (a copy of the test fixtures database) as guest and as
 - [ ] Open (dev only): the local `speedpuzzling` database lacks the artist tables, so puzzle detail and player profiles
   500 there - the walk used a copy of the test fixtures database
 
+## Stream: links (2026-12-02, branch `mobile-links`)
+
+Verified sign-in callback (WP16 MUST), links that open the apps, quick actions - [links-and-quick-actions.md](links-and-quick-actions.md),
+[social-sign-in.md](social-sign-in.md) "Verified https callback".
+
+- [x] Server: `/.well-known/apple-app-site-association` (applinks + webcredentials), `/.well-known/assetlinks.json`
+  (`ANDROID_APP_CERT_SHA256`, default = upload key), `/native/shortcut/{name}`, path configuration `tab`, https
+  callback mode through every exit + its fallback page, kill switch `NATIVE_AUTH_HTTPS_CALLBACK` (on). Tests:
+  `NativeAppLinksTest`, `NativeSocialSignInTest` (https mode), `BundledPathConfigurationTest` (regenerated)
+- [x] iOS: Associated Domains entitlement (`MSP_LINK_HOST`, sandbox in `ios.yml`), `.https(host:path:)` session on
+  17.4+, universal links + quick actions routed into their tab (`IncomingLinks.swift`), titles in 6 locales
+- [x] Android: App Links filter (`autoVerify`, exact path patterns), Auth Tab https redirect with automatic fallback to
+  the custom scheme on a failed verification, links + dynamic shortcuts (6 locales) routed into their tab
+- [x] Emulator (2026-12-02, debug build on the local test-fixtures site, domain approved by hand): a puzzle link from
+  a cold start opens Puzzles → the puzzle pushed over the list; a player link while running opens Community → the
+  profile; membership, voucher, puzzle list and QR-code URLs do not resolve to the app; a Japanese link does; the four
+  dynamic shortcuts are published; the Stopwatch shortcut opens the Add tab. Found and fixed on the way: a link routed
+  into a never-opened tab was replaced by the tab's start redirect (now waits until the tab's first page settled)
+- [x] iOS simulator (own simulator, a temporary launch-argument hook - not committed): cold start with a puzzle link →
+  Puzzles → the puzzle; a Japanese player link → Community → the profile; the Add time quick action → Add tab; an
+  e-mailed sign-in link (fixture account) → Profile tab, signed in once, "Set a fresh password?" - no error
+- [x] iOS https attempt that cannot start or fails (not a cancel) starts over once with the custom scheme; Android does
+  the same on a failed Auth Tab verification
+- [x] Review fixes (Fable review of #525, 2026-12-02): iOS fallback also for a missing association reported as
+  `canceledLogin` (B1, unit-tested); iOS deployment target 17.4, shells advertise `social-sign-in-https`, per-platform
+  `NATIVE_AUTH_HTTPS_CALLBACK_*` (default off) and `NATIVE_AUTH_SCHEME_FALLBACK_*` (closes the downgrade where off,
+  judged by the system browser) (B2, S2); association files open in the sandbox gate (S1); Auth Tab pinned to the
+  checked browser (S3); the sign-in link asks first when signed in to another account or not asked for in this WebView
+  (S4); tests (S5); Android sign-in link walked on the emulator (link from outside → "Sign in to the app?" → one tap →
+  signed in once, "Set a fresh password?" sheet, no error) and a relaunch from Recents no longer re-opens it (S6); log
+  channel `native_auth`; nits N1, N2, N4, N6-N9, N13. Custom Tab + https researched: not reliable, Android keeps the scheme
+  (social-sign-in.md)
+- [ ] **Needs a real device**: first of all that the sign-in's start URL carries `callback=https` (page → shell → server,
+  never run in a shell yet); universal links through Apple's CDN (links from Mail / Messages / WhatsApp), App Links
+  verified against production (`pm get-app-links` → verified - after the Play App Signing fingerprint is added), the
+  social sign-in round trip through the https callback (iOS 17.4+, Chrome 137+) and its fallback, quick actions from
+  the real home screen / launcher, iOS warm links, Back from a link opened into a never-opened tab
+- [ ] Jan: add the Play App Signing SHA-256 to `ANDROID_APP_CERT_SHA256` after the first upload (releasing.md); open the
+  two `.well-known` paths on lily (sandbox edge router, bot-blocker/CrowdSec); then the switches in order
+  (feature_flags.md "The apps' social sign-in callback")
+
 ## Later phases
 
 See README.md phases 2-7.

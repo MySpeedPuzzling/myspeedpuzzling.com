@@ -12,12 +12,26 @@ object SocialSignInUrls {
     /** Matches NativeAuthBinding::CALLBACK_SCHEME on the server and the intent filter in AndroidManifest.xml. */
     const val CALLBACK_SCHEME = "com.myspeedpuzzling.app"
 
+    /** The claimed https callback (NativeAuthCallback::HTTPS_PATH on the server), caught by the Auth Tab. */
+    const val HTTPS_CALLBACK_PATH = "/native/auth/callback"
+
     private val providers = setOf("google", "microsoft", "apple", "facebook")
     private val challengePattern = Regex("^[A-Za-z0-9_-]{43}$")
     private val tokenPattern = Regex("^[a-f0-9]{64}$")
     private val errorPattern = Regex("^[a-z_]{1,40}$")
 
-    fun startUrl(baseUrl: String, provider: String, challenge: String, returnPath: String?): String? {
+    /**
+     * The host for the claimed https callback when the page asked for it (`callback: "https"`, the server's switch), the
+     * site is https and the browser has Auth Tab (only the Auth Tab catches an https redirect for us) - else null: the
+     * custom scheme, which the server guards with its confirmation page.
+     */
+    fun httpsCallbackHost(requested: String?, baseUrl: String, authTabSupported: Boolean): String? {
+        if (requested != "https" || !authTabSupported) return null
+        val uri = try { java.net.URI(baseUrl) } catch (e: java.net.URISyntaxException) { return null }
+        return if (uri.scheme == "https" && !uri.host.isNullOrEmpty()) uri.host else null
+    }
+
+    fun startUrl(baseUrl: String, provider: String, challenge: String, returnPath: String?, httpsCallback: Boolean = false): String? {
         if (provider !in providers || !challengePattern.matches(challenge)) return null
 
         val query = StringBuilder("challenge=").append(challenge)
@@ -25,13 +39,21 @@ object SocialSignInUrls {
         if (returnPath != null && returnPath.startsWith("/") && !returnPath.startsWith("//")) {
             query.append("&return=").append(URLEncoder.encode(returnPath, "UTF-8"))
         }
+        // The server answers with the https callback from then on (NativeAuthCallback)
+        if (httpsCallback) query.append("&callback=https")
 
         return "${baseUrl.trimEnd('/')}/native/auth/$provider/start?$query"
     }
 
-    /** What came back through the custom scheme, or null when the URI is not our sign-in callback at all. */
-    fun replyFor(callbackUri: String): Reply? {
-        if (!callbackUri.startsWith("$CALLBACK_SCHEME:")) return null
+    /**
+     * What came back through the custom scheme or the claimed https callback on [httpsHost], or null when the URI is not
+     * our sign-in callback at all.
+     */
+    fun replyFor(callbackUri: String, httpsHost: String? = null): Reply? {
+        val isScheme = callbackUri.startsWith("$CALLBACK_SCHEME:")
+        val isHttps = httpsHost != null &&
+            (callbackUri == "https://$httpsHost$HTTPS_CALLBACK_PATH" || callbackUri.startsWith("https://$httpsHost$HTTPS_CALLBACK_PATH?"))
+        if (!isScheme && !isHttps) return null
 
         val query = callbackUri.substringAfter('?', "")
         val parameters = try {

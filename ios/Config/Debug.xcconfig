@@ -1,3 +1,8 @@
 // The site the Debug build shows: the local Docker stack (docs/features/mobile-apps/development.md)
 MSP_BASE_URL = http:/$()/localhost:8080
+// The host whose links open the app and that receives the social sign-in's https callback (Associated Domains,
+// docs/features/mobile-apps/links-and-quick-actions.md). Debug: production's links open the local site; for a device
+// test against a tunnel set it in Local.xcconfig together with MSP_ASSOCIATED_DOMAINS_MODE = ?mode=developer
+MSP_LINK_HOST = myspeedpuzzling.com
+MSP_ASSOCIATED_DOMAINS_MODE =
 #include? "Local.xcconfig"

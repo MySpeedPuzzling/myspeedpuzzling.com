@@ -638,8 +638,11 @@ Play Console's two warnings on 1.0.0 (2): `android-quality.md` is the record.
 - [x] Emulator walk (API 36, R8 release vs production, guest): see android-quality.md "Verified"
 - [ ] Real phone: install the first R8 build from the internal track. Check sign-in (e-mail code + social), a purchase,
   the push card and a push, and App Links. Then confirm Play's obfuscation figure on that upload
-- [ ] Found, not fixed here: search quick action on a warm start with a pushed Puzzles page → blank page
-  (`mobile-polish`); widget large layout has 11 children in one Glance `Column` (widget)
+- [ ] Found, not fixed here (all also without R8):
+  - the search quick action on a warm start with a pushed Puzzles page → blank page (`mobile-polish`)
+  - the Scanning sheet stays blank on the emulator
+  - in landscape the keyboard covers the sign-in sheet's field
+  - the widget's large layout has 11 children in one Glance `Column` (widget)
 
 ## Later phases
 

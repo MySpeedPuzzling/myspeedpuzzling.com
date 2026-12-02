@@ -97,10 +97,12 @@ at the sides by `systemBars | displayCutout` and passes the reduced insets on. T
 ## Verified (emulator `msp_pixel`, Android 16 / API 36, 2026-12-02)
 
 Signed release APK with R8, pointed at production, as a guest (read-only browsing):
-- **Insets**: portrait + landscape (both sides, 90° and 270°) in both gesture and 3-button navigation. Before/after
+- **Insets**: portrait + landscape (both sides, 90° and 270°) in both gesture and 3-button navigation. The "before" shots
+  are of the build that was already on the emulator, 1.0.0 (2) without this change. Before/after
   screenshots of the Puzzles page in landscape with 3-button navigation: before, the page was under the cutout and the nav
   bar; after, it is clear of both. Status bar icons are dark on the light bars. The keyboard pushes the WebView up on the
-  Puzzles search field and in the sign-in bottom sheet's e-mail field (live search returned results).
+  Puzzles search field (portrait; live search returned results) and on the pieces field in landscape, and in the sign-in
+  bottom sheet in portrait.
 - **R8 (nothing missing at runtime)**:
   - all 5 tabs; the native bar buttons (`button`: avatar / Search / More / Scanning) and their taps
   - a puzzle page (push navigation) and Back
@@ -116,25 +118,29 @@ Signed release APK with R8, pointed at production, as a guest (read-only browsin
   - Firebase: `FirebaseApp initialization successful` (so `push` is registered); the four Firebase strings are in the
     shrunk resource table
   - a Glance stack trace retraced with `retrace` + `mapping.txt` to the original names and lines
-- The same walk with a non-R8 build of the same code shows the same logcat lines as the R8 build:
-  - `Invalid resource ID 0x00000000` × 12 on a player profile
-  - Glance "Column container cannot have more than 10 elements", from both the debug and the release widget
-  - `BillingClient` unbind warnings: this AVD has no Play Store
+- **Logs that are not from R8.** Each was checked against a build without R8, and the blank quick action and the
+  profile lines also against an R8 build without `SideInsets`:
+  - `Invalid resource ID 0x00000000` × 12 on a player profile (all three builds)
+  - Glance "Column container cannot have more than 10 elements" (debug widget too)
+  - `BillingClient` unbind warnings on start (non-R8 too; this AVD has no Play Store)
 
-  None of them comes from R8.
-
-**Not verifiable here**:
-- the push permission card (only signed in)
-- a purchase (Play Billing needs the Play Store image and a tester account)
+**Not verified here** (they need a signed-in player, the Play Store image or a Play upload):
+- the push permission card and a push; `push` in the user agent is inferred from the Firebase init log, not observed
+- a purchase (Play Billing)
 - social sign-in completion (Auth Tab against production)
-- App Links verification (needs the Play App Signing fingerprint)
+- App Links verification
+- every signed-in flow: sign-in itself, the auth-state tab reset, the add-result form, photo upload, haptics
+- a `system-browser` / `open_externally` link (the guest-reachable ones are competition pages)
+- the `release` job's `mappingFile` step (runs only on a Play upload)
 
-These keep their own device checks (V1-PLAN §6). Play Billing, Firebase and the Custom Tabs/Auth Tab code are
-covered by their libraries' own consumer rules and by Hotwire's blanket `com.google.**` keep. A real-phone pass on the
-first R8 build from Play (internal track) is still the final check.
+These keep their own device checks (V1-PLAN §6). Play Billing, Firebase and the Custom Tabs/Auth Tab code are covered by
+their libraries' own consumer rules and by Hotwire's blanket `com.google.**` keep. A real-phone pass on the first R8 build
+from Play (internal track) is still the final check.
 
 **Pre-existing bugs found on the way** (not caused by this stream, also in the non-R8 build):
 - the search quick action while the Puzzles tab shows a pushed page (warm start, `onNewIntent`) leaves a blank page with
   a Back arrow. From a cold start it works. Routing is `mobile-polish`'s area.
+- the Scanning button opens a bottom sheet that stays blank (no camera prompt) on the emulator, with or without R8.
+- in landscape the keyboard covers the focused field of the sign-in bottom sheet (Material's dialog; tab pages are fine).
 - the widget's large layout puts 11 children into one Glance `Column`. Glance allows 10 and drops the last one (logged
   as an error on every redraw). Widget stream.

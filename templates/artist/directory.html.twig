@@ -5,6 +5,8 @@
 {% set directory_meta_description = 'artists.directory.meta.description'|trans %}
 
 {% block title %}{{ 'artists.directory.meta.title'|trans }}{% endblock %}
+{# The apps' top bar: the long title would be cut off (NativeTitlesTest) #}
+{% block native_title %}{{ 'native_app.titles.artists'|trans }}{% endblock %}
 {% block meta_description %}{{ directory_meta_description }}{% endblock %}
 {% block robots %}
     {# A name search, and the list while it lists nobody (no sitemap entry either - SitemapArtistsController) #}

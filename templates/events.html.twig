@@ -5,6 +5,8 @@
    filters it (EventsSearchTwigExtension), so a reload or a link with a query never flashes the whole list. #}
 
 {% block title %}{{ 'events.meta.title'|trans }}{% endblock %}
+{# The apps' top bar: the long title would be cut off (NativeTitlesTest) #}
+{% block native_title %}{{ 'native_app.titles.events'|trans }}{% endblock %}
 
 {% block meta_description %}{{ 'events.meta.description'|trans }}{% endblock %}
 

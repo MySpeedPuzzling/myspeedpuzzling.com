@@ -5,6 +5,8 @@
    the personal tool after sign-in. Personal filters render disabled in the modal. #}
 
 {% block title %}{{ 'puzzle_picker.meta.title'|trans }}{% endblock %}
+{# The apps' top bar: the long title would be cut off (NativeTitlesTest) #}
+{% block native_title %}{{ 'native_app.titles.puzzle_picker'|trans }}{% endblock %}
 {% block meta_description %}{{ 'puzzle_picker.meta.description'|trans }}{% endblock %}
 {% block robots %}
     {% if app.request.query.count > 0 %}

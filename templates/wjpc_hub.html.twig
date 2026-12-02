@@ -3,6 +3,8 @@
 {% set linked_editions = editions|filter(edition => edition.slug is not null) %}
 
 {% block title %}{{ 'wjpc_hub.meta.title'|trans }}{% endblock %}
+{# The apps' top bar: the long title would be cut off (NativeTitlesTest) #}
+{% block native_title %}{{ 'native_app.titles.wjpc'|trans }}{% endblock %}
 {% block meta_description %}{{ 'wjpc_hub.meta.description'|trans }}{% endblock %}
 
 {% block json_ld %}

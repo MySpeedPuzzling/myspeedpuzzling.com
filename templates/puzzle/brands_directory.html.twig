@@ -6,6 +6,8 @@
 }) %}
 
 {% block title %}{{ 'brand_directory.meta.title'|trans }}{% endblock %}
+{# The apps' top bar: the long title would be cut off (NativeTitlesTest) #}
+{% block native_title %}{{ 'native_app.titles.brands'|trans }}{% endblock %}
 {% block meta_description %}{{ directory_meta_description }}{% endblock %}
 
 {% block json_ld %}

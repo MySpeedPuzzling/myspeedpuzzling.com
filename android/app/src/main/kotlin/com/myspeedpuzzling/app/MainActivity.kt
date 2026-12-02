@@ -115,11 +115,7 @@ class MainActivity : HotwireActivity() {
         if (index < 0) return
 
         val url = BuildConfig.BASE_URL + CommunityWidgetIntents.OPEN_PATH
-        val root = findViewById<View>(R.id.root)
-        root.post {
-            bottomNavigationController.selectTab(index)
-            routeWhenTabSettled(root, tab, url, attempt = 0)
-        }
+        openInTab(index, tab, url)
     }
 
     /**
@@ -139,11 +135,7 @@ class MainActivity : HotwireActivity() {
         val index = tabs.indexOfFirst { it.configuration.name == tab }
         if (index < 0 || tab == null) return
 
-        val root = findViewById<View>(R.id.root)
-        root.post {
-            bottomNavigationController.selectTab(index)
-            routeWhenTabSettled(root, tab, url, attempt = 0)
-        }
+        openInTab(index, tab, url)
     }
 
     /**
@@ -168,11 +160,7 @@ class MainActivity : HotwireActivity() {
             return
         }
 
-        val root = findViewById<View>(R.id.root)
-        root.post {
-            bottomNavigationController.selectTab(index)
-            routeWhenTabSettled(root, tab, url, attempt = 0)
-        }
+        openInTab(index, tab, url)
     }
 
     private fun openInBrowser(uri: android.net.Uri?) {
@@ -190,6 +178,22 @@ class MainActivity : HotwireActivity() {
     }
 
     /**
+     * Opens a URL from outside (link, quick action, push, widget) in its tab - IncomingRouting has the why: the tab is
+     * selected only when another one is in front (re-selecting the front tab pops it to its root, and that pop raced
+     * the routed page into a blank screen), and the URL waits until the tab shows a finished real page.
+     */
+    private fun openInTab(index: Int, tab: String, url: String) {
+        val root = findViewById<View>(R.id.root)
+        root.post {
+            val current = tabs.indexOf(bottomNavigationController.currentTab)
+            if (IncomingRouting.needsTabSelection(current, index)) {
+                bottomNavigationController.selectTab(index)
+            }
+            routeWhenTabSettled(root, tab, url, attempt = 0)
+        }
+    }
+
+    /**
      * A tab opened for the first time loads `/native/tab/<name>`, whose redirect REPLACEs the top page and then cold
      * boots the real page: a visit routed before that is replaced or left blank (seen on the emulator). So the URL waits
      * until the tab's session shows a finished real page - checked every 100 ms, routed anyway after 20 s if that tab is
@@ -198,17 +202,19 @@ class MainActivity : HotwireActivity() {
     private fun routeWhenTabSettled(root: View, tab: String, url: String, attempt: Int) {
         val navigator = delegate.currentNavigator
         val session = navigator?.session
-        val settled = navigator != null && session != null &&
-            navigator.configuration.name == tab &&
-            navigator.isReady() &&
-            session.isReady &&
-            session.webView.progress == 100 &&
-            session.currentVisit?.location?.contains("/native/tab/") == false
 
-        when {
-            settled -> navigator?.route(url)
-            attempt < 200 -> root.postDelayed({ routeWhenTabSettled(root, tab, url, attempt + 1) }, 100)
-            navigator?.configuration?.name == tab -> navigator?.route(url)
+        when (IncomingRouting.step(
+            frontTab = navigator?.configuration?.name,
+            targetTab = tab,
+            navigatorReady = navigator?.isReady() == true,
+            sessionReady = session?.isReady == true,
+            progress = session?.webView?.progress ?: 0,
+            visitLocation = session?.currentVisit?.location,
+            attempt = attempt
+        )) {
+            IncomingRouting.Step.ROUTE -> navigator?.route(url)
+            IncomingRouting.Step.WAIT -> root.postDelayed({ routeWhenTabSettled(root, tab, url, attempt + 1) }, IncomingRouting.POLL_MS)
+            IncomingRouting.Step.DROP -> Unit
         }
     }
 

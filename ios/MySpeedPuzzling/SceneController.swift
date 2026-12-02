@@ -29,8 +29,8 @@ extension SceneController: UIWindowSceneDelegate {
             }
         }
 
-        AuthStateComponent.onChange = { [weak self] in
-            self?.startOtherTabsOver()
+        AuthStateComponent.onChange = { [weak self] signedIn in
+            self?.startOtherTabsOver(signedOut: !signedIn)
         }
         ProfileTabAvatar.forget()
         AuthStateComponent.onAvatar = { [weak self] signedIn, avatar, initials in
@@ -81,20 +81,32 @@ extension SceneController: UIWindowSceneDelegate {
 
     /// After a sign-in or sign-out every tab except the one in front starts over from its start URL (the server
     /// redirects it to the right page for the new state). Tabs never opened have nothing to reset.
-    private func startOtherTabsOver() {
+    private func startOtherTabsOver(signedOut: Bool = false) {
         let active = tabBarController.activeNavigator
+        let home = HotwireTab.all.first { $0.url.lastPathComponent == "home" }
 
         for tab in HotwireTab.all {
-            guard let navigator = tabBarController.navigator(for: tab),
-                  navigator !== active,
-                  !navigator.rootViewController.viewControllers.isEmpty else { continue }
-
-            navigator.route(VisitProposal(
-                url: tab.url,
-                options: VisitOptions(action: .replace),
-                properties: ["context": "default", "presentation": "replace_root", "animated": false]
-            ))
+            guard let navigator = tabBarController.navigator(for: tab), navigator !== active else { continue }
+            startOver(tab, navigator)
         }
+
+        // Signed out somewhere else than Home (the menu sheet is on every tab): the welcome page belongs to Home - go
+        // there, and the tab that showed it starts over too
+        if signedOut, let home, let homeNavigator = tabBarController.navigator(for: home), active !== homeNavigator,
+           let activeTab = HotwireTab.all.first(where: { tabBarController.navigator(for: $0) === active }) {
+            tabBarController.selectTab(named: "home")
+            startOver(activeTab, active)
+        }
+    }
+
+    private func startOver(_ tab: HotwireTab, _ navigator: Navigator) {
+        guard !navigator.rootViewController.viewControllers.isEmpty else { return }
+
+        navigator.route(VisitProposal(
+            url: tab.url,
+            options: VisitOptions(action: .replace),
+            properties: ["context": "default", "presentation": "replace_root", "animated": false]
+        ))
     }
 }
 

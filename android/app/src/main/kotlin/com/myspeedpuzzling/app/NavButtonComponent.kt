@@ -117,13 +117,20 @@ class NavButtonComponent(
         (toolbar as? MaterialToolbar)?.isTitleCentered = layout == "standard" && buttons.isNotEmpty()
 
         val logo = buttons.firstOrNull { it.style == "logo" && it.side == "left" }
+        val avatar = buttons.firstOrNull { it.style == "avatar" }
+        // A tab's first screen whose page no longer brings a logo or avatar (replaced by another page): clear what an
+        // earlier page set there - a pushed screen keeps Hotwire's Up, which this never touches
+        if (atTabRoot && listOfNotNull(logo, avatar).none { NavButtons.takesNavigationIcon(it, atTabRoot) }) {
+            toolbar.navigationIcon = null
+            toolbar.navigationContentDescription = null
+            toolbar.setNavigationOnClickListener(null)
+        }
         if (logo != null && NavButtons.takesNavigationIcon(logo, atTabRoot)) {
             toolbar.navigationIcon = ContextCompat.getDrawable(context, R.drawable.bar_logo)
             toolbar.navigationContentDescription = logo.title
             toolbar.setNavigationOnClickListener { tap(logo) }
         }
 
-        val avatar = buttons.firstOrNull { it.style == "avatar" }
         if (avatar != null && NavButtons.takesNavigationIcon(avatar, atTabRoot)) {
             toolbar.navigationContentDescription = avatar.title
             toolbar.setNavigationOnClickListener { tap(avatar) }

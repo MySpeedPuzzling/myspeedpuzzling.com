@@ -10,7 +10,7 @@ final class AuthStateComponent: BridgeComponent {
     override class var name: String { "auth-state" }
 
     /// Set by SceneController: start the other tabs over.
-    @MainActor static var onChange: (() -> Void)?
+    @MainActor static var onChange: ((_ signedIn: Bool) -> Void)?
 
     /// Set by SceneController: the Profile tab's icon (TopBar.swift ProfileTabAvatar) - never a reason to reset tabs
     @MainActor static var onAvatar: ((_ signedIn: Bool, _ avatar: String?, _ initials: String?) -> Void)?
@@ -24,7 +24,7 @@ final class AuthStateComponent: BridgeComponent {
         Task { @MainActor in
             Self.onAvatar?(data.signedIn, data.avatar, data.initials)
             if Self.record(signedIn: data.signedIn, account: data.account.flatMap { $0.isEmpty ? nil : $0 }) {
-                Self.onChange?()
+                Self.onChange?(data.signedIn)
             }
         }
     }

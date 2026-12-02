@@ -1,6 +1,9 @@
 package com.myspeedpuzzling.app
 
 import android.view.View
+import android.view.WindowManager
+import com.google.android.material.bottomsheet.BottomSheetBehavior
+import com.google.android.material.bottomsheet.BottomSheetDialog
 import dev.hotwire.core.turbo.errors.VisitError
 import dev.hotwire.navigation.destinations.HotwireDestinationDeepLink
 import dev.hotwire.navigation.fragments.HotwireWebBottomSheetFragment
@@ -28,6 +31,17 @@ class MspWebFragment : HotwireWebFragment() {
 
 @HotwireDestinationDeepLink(uri = "hotwire://fragment/web/modal/sheet")
 class MspWebBottomSheetFragment : HotwireWebBottomSheetFragment() {
+    // A sheet with a form (sign-in) opens fully and follows the keyboard: in landscape its half-height peek left the
+    // focused field under the keyboard (reported by the android-quality stream, #531 item c)
+    override fun onStart() {
+        super.onStart()
+        val sheet = dialog as? BottomSheetDialog ?: return
+        @Suppress("DEPRECATION")
+        sheet.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+        sheet.behavior.skipCollapsed = true
+        sheet.behavior.state = BottomSheetBehavior.STATE_EXPANDED
+    }
+
     override fun createErrorView(error: VisitError): View =
         ErrorScreen.create(layoutInflater, error) { refresh(displayProgress = true) }
 

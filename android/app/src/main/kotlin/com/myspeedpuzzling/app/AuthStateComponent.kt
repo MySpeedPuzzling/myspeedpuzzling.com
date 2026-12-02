@@ -45,8 +45,9 @@ class AuthStateComponent(
         if (AuthStateTracker.record(signedIn, account)) {
             // The WebView writes its cookies to disk on its own schedule: an app closed right after signing in came
             // back signed out (seen on the emulator) - store the new session now
-            android.webkit.CookieManager.getInstance().flush()
-            (delegate.destination.fragment.activity as? MainActivity)?.startOtherTabsOver()
+            // flush() writes to disk: off the main thread
+            Thread { android.webkit.CookieManager.getInstance().flush() }.start()
+            (delegate.destination.fragment.activity as? MainActivity)?.startOtherTabsOver(signedOut = !signedIn)
         }
     }
 }

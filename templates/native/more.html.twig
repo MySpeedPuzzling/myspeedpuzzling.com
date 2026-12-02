@@ -25,7 +25,8 @@
 {% block content %}
     {% import _self as more %}
     <div class="native-more mx-auto" style="max-width: 40rem;" data-testid="native-more">
-        <h1 class="h3 mb-3">{{ 'native_chrome.more.title'|trans }}</h1>
+        {# A top-bar shell shows no title in its bar (native-chrome.md "Top bar"): the page names itself #}
+        {% if native_bridge_component('top-bar') %}<h1 class="h3 mb-3">{{ 'native_chrome.more.title'|trans }}</h1>{% endif %}
 
         {% if profile is null %}
             {% set native_return = {'return': constant('SpeedPuzzling\\Web\\Controller\\Native\\NativeHistoricalLocationController::AFTER_SIGN_IN')} %}
@@ -90,21 +91,26 @@
             {{ more.row(path('stopwatch'), 'bi-stopwatch', 'menu.stopwatch'|trans) }}
             {{ more.row(path('multiscan'), 'bi-upc-scan', 'multiscan.title'|trans) }}
             {{ more.row(path('comparison'), 'bi-bar-chart-steps', 'comparison.title'|trans) }}
-            {{ more.row(path('puzzle_picker'), 'bi-shuffle', 'puzzle_picker.title'|trans) }}
+            {# What next?, How progress works and Getting started are in "Your account" for a signed-in player #}
+            {% if profile is null %}
+                {{ more.row(path('puzzle_picker'), 'bi-shuffle', 'puzzle_picker.title'|trans) }}
+            {% endif %}
             {{ more.row(path('partner_finder'), 'bi-person-plus', 'partner_finder.gate.footer_link'|trans) }}
             {{ more.row(path('recent_activity'), 'bi-clock-history', 'footer.latest_puzzle_times'|trans) }}
             {{ more.row(path('artists'), 'bi-palette', 'artists.footer.artists'|trans) }}
             {% if xp_system_visible() %}
                 {{ more.row(path('badges_overview'), 'bi-award', 'badges.overview_title'|trans) }}
-                {{ more.row(path('progression_hub'), 'bi-question-circle', 'progression_hub.menu_label'|trans) }}
+                {% if profile is null %}
+                    {{ more.row(path('progression_hub'), 'bi-question-circle', 'progression_hub.menu_label'|trans) }}
+                {% endif %}
             {% endif %}
             {{ more.row(path('puzzle_brands'), 'bi-tags', 'brand_directory.all_brands_link'|trans) }}
             {{ more.row(path('puzzles_needing_improvement'), 'bi-wrench', 'puzzles_needing_improvement.footer_link'|trans) }}
             {{ more.row(path('wjpc_hub'), 'bi-globe', 'footer.wjpc'|trans) }}
             {% if profile is null %}
                 {{ more.row(path('import_guide'), 'bi-file-earmark-spreadsheet', 'data_import.home.import_button'|trans) }}
+                {{ more.row(path('getting_started'), 'bi-signpost-2', 'onboarding.guide.link'|trans) }}
             {% endif %}
-            {{ more.row(path('getting_started'), 'bi-signpost-2', 'onboarding.guide.link'|trans) }}
             {{ more.row(path('guides'), 'bi-journal-text', 'footer.guides'|trans) }}
             {{ more.row(path('faq'), 'bi-patch-question', 'menu.faq'|trans) }}
             {{ more.row(path('methodology'), 'bi-calculator', 'footer.methodology'|trans) }}

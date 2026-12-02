@@ -145,7 +145,7 @@ final class NativeChromeTest extends WebTestCase
     /**
      * The top bar of Jan's decision (2026-12-02) for shells advertising `top-bar`: no title text anywhere; on the five
      * tab roots the logo (to Home, natively), Search, Messages + Notifications (signed in) or Sign in (a guest), and
-     * the menu ☰ rightmost - the More page as a sheet. Every other page: Back only.
+     * the menu ☰ rightmost - the More page as a sheet. Every other page: Back + the same actions (v5); sheets none.
      */
     public function testTheTopBarOfShellsThatAdvertiseIt(): void
     {
@@ -161,17 +161,21 @@ final class NativeChromeTest extends WebTestCase
             self::assertStringEndsWith('/native/en/menu', (string) $crawler->filter('[data-id="menu"]')->attr('href'));
         }
 
+        // v5: a pushed page has the same actions - only the left differs (the shell's Back instead of the logo)
         $faq = $browser->request('GET', '/en/faq', server: $app);
-        self::assertSame([], $this->buttons($faq), 'a pushed page: Back only');
+        self::assertSame(['search', 'account', 'menu'], $this->buttons($faq), 'a pushed page: Back + the same actions');
         self::assertSame('no-title', $faq->filter('[data-testid="native-nav-buttons"]')->attr('data-native-nav-buttons-layout-value'));
+        // Sheets keep their own close control and no actions
+        self::assertSame([], $this->buttons($browser->request('GET', '/login', server: $app)), 'the sign-in sheet');
+        self::assertSame([], $this->buttons($browser->request('GET', '/native/en/menu', server: $app)), 'the menu sheet');
 
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
         foreach (['/en/hub', '/en/puzzle', '/en/puzzlers', '/en/player-profile/' . PlayerFixture::PLAYER_REGULAR, '/en/puzzle-add'] as $tabRoot) {
             $crawler = $browser->request('GET', $tabRoot, server: $app);
             self::assertSame(['home', 'search', 'messages', 'notifications', 'menu'], $this->buttons($crawler), $tabRoot);
         }
-        self::assertSame([], $this->buttons($browser->request('GET', '/en/player-profile/' . PlayerFixture::PLAYER_WITH_FAVORITES, server: $app)), 'someone else\'s profile');
-        self::assertSame([], $this->buttons($browser->request('GET', '/en/puzzle-add/' . PuzzleFixture::PUZZLE_500_01, server: $app)), 'a form for one puzzle is pushed');
+        self::assertSame(['search', 'messages', 'notifications', 'menu'], $this->buttons($browser->request('GET', '/en/player-profile/' . PlayerFixture::PLAYER_WITH_FAVORITES, server: $app)), 'someone else\'s profile');
+        self::assertSame(['search', 'messages', 'notifications', 'menu'], $this->buttons($browser->request('GET', '/en/puzzle-add/' . PuzzleFixture::PUZZLE_500_01, server: $app)), 'a form for one puzzle is pushed');
 
         // The Profile tab's icon: the player's initial (and picture) through auth-state - only for such a shell
         $hub = $browser->request('GET', '/en/hub', server: $app);

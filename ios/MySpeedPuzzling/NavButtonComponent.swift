@@ -38,7 +38,10 @@ final class NavButtonComponent: BridgeComponent {
 
         let layout = data.layout ?? "standard"
 
-        var left = data.buttons.filter { $0.side == "left" }.map(barItem)
+        // The logo only on a tab's first screen: a pushed one keeps Back (a tab-root page can be pushed - the Puzzles
+        // list from Home, the Search quick action)
+        let atTabRoot = viewController.navigationController?.viewControllers.first === viewController
+        var left = data.buttons.filter { $0.side == "left" && ($0.style != "logo" || atTabRoot) }.map(barItem)
 
         // A large title on the left (the bar's own large titles do not show above a WebView laid out under the bar):
         // the page's title as the leading item, nothing in the middle

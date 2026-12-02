@@ -49,8 +49,12 @@
 <div hidden data-controller="native-nav-buttons" data-native-nav-buttons-layout-value="{{ nav_top_bar ? 'no-title' : (nav_tab_root ? nav_layout : 'standard') }}"
      data-native-nav-buttons-search-placeholder-value="{{ 'forms.global_search_placeholder'|trans }}" data-testid="native-nav-buttons">
 {% if nav_top_bar %}
+    {# Jan 2026-12-02 (v5): the same actions on every page; only the left changes - the logo on a tab's first page, the
+       shell's Back on a pushed one. Sheets keep their own close control and no actions #}
     {% if nav_top_bar_root %}
         <a href="{{ path('hub') }}" data-native-nav-buttons-target="button" data-id="home" data-side="left" data-style="logo" data-tab="home" data-title="{{ 'native_app.titles.home'|trans }}"></a>
+    {% endif %}
+    {% if nav_route not in constant('SpeedPuzzling\\Web\\Services\\Native\\NativePathConfiguration::ALL_MODAL_ROUTES') %}
         <a href="#" data-native-nav-buttons-target="button" data-id="search" data-side="right" data-title="{{ 'menu.search'|trans }}"
            data-ios-image="magnifyingglass" data-android-image="search" data-action="click->global-search#toggleSearchBar"></a>
         {% if nav_profile is not null %}

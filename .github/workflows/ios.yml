@@ -33,6 +33,15 @@ jobs:
         runs-on: macos-26
         steps:
             -   uses: actions/checkout@v7
+            # The newest installed Xcode, at least 27: App Store Connect wants the iOS 27 SDK (ITMS-90725, mandatory
+            # from April 2027) and the runner image's default can lag behind
+            -   name: Select Xcode
+                run: |
+                    ls -d /Applications/Xcode*.app
+                    xcode=$(ls -d /Applications/Xcode_2[7-9]*.app 2>/dev/null | sort -V | tail -1)
+                    test -n "$xcode" || { echo "::error::No Xcode 27+ on this runner image"; exit 1; }
+                    sudo xcode-select -s "$xcode/Contents/Developer"
+                    xcodebuild -version
             -   name: Xcode project from project.yml
                 run: brew install xcodegen && xcodegen generate
             -   name: Pick a simulator
@@ -63,6 +72,15 @@ jobs:
         runs-on: macos-26
         steps:
             -   uses: actions/checkout@v7
+            # The newest installed Xcode, at least 27: App Store Connect wants the iOS 27 SDK (ITMS-90725, mandatory
+            # from April 2027) and the runner image's default can lag behind
+            -   name: Select Xcode
+                run: |
+                    ls -d /Applications/Xcode*.app
+                    xcode=$(ls -d /Applications/Xcode_2[7-9]*.app 2>/dev/null | sort -V | tail -1)
+                    test -n "$xcode" || { echo "::error::No Xcode 27+ on this runner image"; exit 1; }
+                    sudo xcode-select -s "$xcode/Contents/Developer"
+                    xcodebuild -version
             -   name: Xcode project from project.yml
                 run: brew install xcodegen && xcodegen generate
             # Automatic signing in the cloud: the App Store Connect API key (Admin) lets xcodebuild create the

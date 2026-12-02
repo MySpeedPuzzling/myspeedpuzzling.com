@@ -68,15 +68,12 @@ jobs:
                     fi
                     sudo xcode-select -s "$xcode/Contents/Developer"
                     xcodebuild -version
-            # Booting a simulator takes minutes on a fresh runner (most of this job's time before 2026-12-02): it starts
-            # here and boots while XcodeGen and the build run. `simctl boot` returns once the boot has started.
-            -   name: Pick a simulator and start booting it
+            -   name: Pick a simulator
                 id: sim
                 timeout-minutes: 5
                 run: |
                     udid=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print(next(x['udid'] for k,v in sorted(d.items(), reverse=True) if 'iOS' in k for x in v if x['name'].startswith('iPhone')))")
                     echo "udid=$udid" >> "$GITHUB_OUTPUT"
-                    xcrun simctl boot "$udid"
             -   name: XcodeGen (cached)
                 id: xcodegen-cache
                 uses: actions/cache@v6
@@ -117,9 +114,14 @@ jobs:
                         -destination "id=${{ steps.sim.outputs.udid }}" -derivedDataPath build/dd \
                         -clonedSourcePackagesDirPath build/SourcePackages \
                         CODE_SIGNING_ALLOWED=NO build-for-testing
-            -   name: Wait for the simulator
+            # Booted explicitly and waited for before the tests, so `xcodebuild test` never races a half-booted simulator
+            # (the launch timeouts of 2026-12-02). Not in parallel with the build: tried on #528, the boot starved the
+            # runner's CPU - XcodeGen 1 s -> 33 s, build ~50 s -> 6.5 min.
+            -   name: Boot the simulator
                 timeout-minutes: 10
-                run: xcrun simctl bootstatus "${{ steps.sim.outputs.udid }}" -b
+                run: |
+                    xcrun simctl boot "${{ steps.sim.outputs.udid }}"
+                    xcrun simctl bootstatus "${{ steps.sim.outputs.udid }}" -b
             # Unit tests + the UI smoke test on the booted simulator, from the build above. A second attempt only when the
             # first fails - the simulator sometimes times out launching the app on a busy runner; a real failure fails
             # twice. Each attempt is capped at 8 min (perl alarm: macOS has no `timeout`), so a hung attempt still leaves

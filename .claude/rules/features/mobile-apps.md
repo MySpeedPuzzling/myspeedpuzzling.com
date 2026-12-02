@@ -6,6 +6,10 @@ paths:
   - "src/Value/NativeAuthHandoff.php"
   - "assets/controllers/native_social_sign_in_controller.js"
   - "src/Twig/PlatformTwigExtension.php"
+  - "src/Value/SupportContact.php"
+  - "src/Value/MinimumAge.php"
+  - "templates/contact.html.twig"
+  - "templates/_legal_links.html.twig"
   - "src/Attribute/NotInNativeApp.php"
   - "src/EventSubscriber/NativeAppPurchaseGuardSubscriber.php"
   - "templates/native/**"
@@ -67,3 +71,12 @@ progress: `STATUS.md` there.
   string - both shells match path rules against path + query. Guest-only pages carry `data-controller="native-auth-gate"`
   (revalidates on the `msp-native-auth` storage event / visibility); sign-out in the apps → `native_signed_out`
   (`NativeSignOutSubscriber`, `replace_root`). Tests: `NativeEndpointsTest`, `NativeWebChromeTest`.
+- **Store review pieces on the website** (2026-12-02): the Help and support page `contact` (`/en/contact` = the
+  stores' support URL, addresses in `Value\SupportContact`); `_legal_links.html.twig` (support, privacy, terms, data
+  deletion) at the end of the app menu (`native/_menu_items.html.twig`) and in Edit profile (apps only) - the footer
+  is hidden in the apps; **no Google Analytics in the apps** (`load_analytics … and is_web()` in `base.html.twig`;
+  server-side activity analytics stay); the Terms' Stripe membership part only on the web
+  (`terms_of_service.membership`; in-app subscription terms = TODO with store billing, V1-PLAN.md); minimum age
+  `Value\MinimumAge::YEARS` (`%min_age%` in the Terms and the privacy policy; placeholder until Jan decides);
+  "Report" on profiles, result comments and listings (`docs/features/content-reports.md`). `ContactControllerTest`
+  pins them with both app user agents.

@@ -86,6 +86,26 @@ The record of progress. Decisions and phases: [README.md](README.md).
 - [ ] Open: a shared HTML edge cache (none today) could still hand a stored web variant to an app - add `Vary` / skip
   app UAs at the edge before HTML caching is switched on
 
+## Store review readiness (website side, 2026-12-02)
+
+- [x] Help and support page `/en/contact` (+ 5 locales; was a Czech prototype): FAQ, two addresses
+  (`Value\SupportContact`: general = the footer's `simona@speedpuzzling.cz`, account/data = `jan@myspeedpuzzling.com`
+  as in the privacy policy - **Jan confirms**), report/block, account deletion, ideas, legal links. Not deployed:
+  production still serves the prototype; switch every `support_url.txt` (now `/en/faq`) after the deploy
+- [x] Privacy / Terms / Data deletion / Support reachable in the apps: end of the app menu + Edit profile
+  (`_legal_links.html.twig`)
+- [x] Google Analytics off in the apps (`is_web()`; Jan can veto) - privacy-answers.md updated (Tracking: No)
+- [x] "Report" on profiles, result comments, marketplace listings + admin section + e-mail
+  ([../content-reports.md](../content-reports.md)); migration `Version20261202010348` (new table only)
+- [ ] **Jan approves** the privacy policy + Terms draft (all 6 locales): apps section 19, minimum age section 20,
+  Seznam removed, Turnstile + jsDelivr added; Terms split into general (account, minimum age, community rules
+  with "usually within 24 hours", your content) / membership (web only) / final - minimum age placeholder **15**
+  (`Value\MinimumAge`)
+- [x] Reviewer URLs on production (GET, Safari desktop + iPhone UA, 2026-12-02): `/en/contact`,
+  `/en/privacy-policy`, `/en/puzzle-tracker-app`, `/en/faq` all 200 (plain curl too, that day)
+- [ ] Open: an admin action that clears an avatar / bio / result comment; report on ratings; feature-request
+  comment reports have no queue (content-reports.md "Open")
+
 ## App UX in the shells (2026-12-02)
 
 Walked on the Android emulator (Pixel, API 36) and the iOS simulator (iOS 26) against the branch, as guest and as a

@@ -123,4 +123,6 @@ rectangles in the extras file blur rows of players who have not consented. Never
   `... -e command notifications -e visible false`. Language: `adb shell cmd locale set-app-locales com.myspeedpuzzling.app --locales ja`.
   Shot: `adb exec-out screencap -p > tools/store-assets/captures/android/ja/03-leaderboards.png`.
 
-`captures/` and `out/` are gitignored; the chosen final store images are committed where the upload tooling reads them.
+`captures/` and `out/` are gitignored; the chosen final store images are committed where the upload tooling reads them
+(`ios/fastlane/screenshots/<locale>/`, `android/fastlane/metadata/android/<locale>/images/` - install commands and
+upload: [docs/features/mobile-apps/store/updating-listings.md](../../docs/features/mobile-apps/store/updating-listings.md)).

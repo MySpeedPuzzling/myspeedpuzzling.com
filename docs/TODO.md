@@ -23,6 +23,11 @@ trial and the one-time offer modal at once. Watch for trial abuse for a month:
 
 ## Mobile apps (`docs/features/mobile-apps/README.md`, 2026-12-02)
 
+- [ ] Store listing uploads (`store/updating-listings.md` "Setup"): a Play CI service account with the store
+      listing permission, its JSON as `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` in the `play` environment (the bundle upload
+      reads `PLAY_SERVICE_ACCOUNT_JSON` - one account can serve both); optional `APP_REVIEW_DEMO_USER` /
+      `APP_REVIEW_DEMO_PASSWORD` in `app-store`. First real runs of `store-listings.yml` (dry-run, then upload) on
+      both stores - never exercised against the stores yet.
 - [ ] Links + verified sign-in callback (`links-and-quick-actions.md`, branch `mobile-links`): device walk on a real
       iPhone and Android phone (links from Mail / Messages / WhatsApp, `pm get-app-links` verified, the social sign-in
       through the https callback on iOS 17.4+ and Chrome 137+, quick actions on the home screen); add the Play App

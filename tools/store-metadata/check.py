@@ -2,7 +2,8 @@
 """
 Checks the App Store / Google Play listing texts before fastlane uploads them.
 
-    python3 tools/store-metadata/check.py          # from the repo root; exit code 1 on any error
+    python3 tools/store-metadata/check.py                # from the repo root; exit code 1 on any error
+    python3 tools/store-metadata/check.py --screenshots apple|play|both  # + a full screenshot set in every locale
 
 What it checks (docs/features/mobile-apps/research/D-store-marketing.md has the sources):
 - lengths, counted the way each store counts: characters (Unicode code points) for every text field.
@@ -18,6 +19,9 @@ What it checks (docs/features/mobile-apps/research/D-store-marketing.md has the 
 - URLs are https; every locale has every file
 - Google Play files have no trailing newline (fastlane supply uploads them as read, research D §11)
 - docs/features/mobile-apps/store/captions.json: screenshot headline/subline lengths in every locale
+- store images that are committed (ios/fastlane/screenshots/<locale>/, android .../<locale>/images/): sizes, no alpha
+  where the store refuses it; with --screenshots (the upload workflow's screenshot mode) every locale must have the
+  full set - one image per captions.json frame - so an upload never replaces a store set with a partial one
 
 Files are read stripped of surrounding whitespace (fastlane uploads the trimmed text).
 Standard library only.
@@ -25,6 +29,7 @@ Standard library only.
 
 from __future__ import annotations
 
+import argparse
 import json
 import re
 import sys
@@ -35,6 +40,7 @@ ROOT = Path(__file__).resolve().parents[2]
 IOS = ROOT / "ios/fastlane/metadata"
 ANDROID = ROOT / "android/fastlane/metadata/android"
 CAPTIONS = ROOT / "docs/features/mobile-apps/store/captions.json"
+IOS_SCREENSHOTS = ROOT / "ios/fastlane/screenshots"
 
 IOS_LOCALES = ["en-US", "en-GB", "cs", "de-DE", "es-ES", "fr-FR", "ja"]
 ANDROID_LOCALES = ["en-US", "cs-CZ", "de-DE", "es-ES", "fr-FR", "ja-JP"]
@@ -289,8 +295,89 @@ def check_captions() -> list[tuple]:
     return rows
 
 
+# Store images (research D §3, §4; storyboard.md "Sizes"). Apple: the 6.9" iPhone set, no alpha. Play: phone
+# screenshots 1080 x 1920 (sides 320-3840, long side <= 2.3 x short), feature graphic 1024 x 500 without alpha,
+# icon 512 x 512 (32-bit PNG allowed).
+IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg"}
+APPLE_SCREENSHOT_SIZES = {(1320, 2868), (1290, 2796), (1260, 2736)}
+
+
+def image_info(path: Path) -> tuple[int, int, bool] | None:
+    """(width, height, has_alpha) of a PNG or JPEG, read from its header; None when unreadable."""
+    data = path.read_bytes()
+    if data[:8] == b"\x89PNG\r\n\x1a\n" and data[12:16] == b"IHDR":
+        width, height = int.from_bytes(data[16:20], "big"), int.from_bytes(data[20:24], "big")
+        return width, height, data[25] in (4, 6) or b"tRNS" in data[:data.find(b"IDAT")]
+    if data[:2] == b"\xff\xd8":
+        i = 2
+        while i + 9 < len(data):
+            if data[i] != 0xFF:
+                return None
+            marker, size = data[i + 1], int.from_bytes(data[i + 2:i + 4], "big")
+            if marker in (0xC0, 0xC1, 0xC2):
+                return int.from_bytes(data[i + 7:i + 9], "big"), int.from_bytes(data[i + 5:i + 7], "big"), False
+            i += 2 + size
+    return None
+
+
+def images_in(folder: Path) -> list[Path]:
+    return sorted(p for p in folder.iterdir() if p.suffix.lower() in IMAGE_SUFFIXES) if folder.is_dir() else []
+
+
+def check_image(label: str, path: Path, sizes: set[tuple[int, int]] | None, alpha_ok: bool) -> None:
+    info = image_info(path)
+    if info is None:
+        errors.append(f"{label}: not a readable PNG/JPEG")
+        return
+    width, height, alpha = info
+    if sizes is not None and (width, height) not in sizes:
+        errors.append(f"{label}: {width} x {height}, expected " + " or ".join(f"{w} x {h}" for w, h in sorted(sizes)))
+    if sizes is None:  # Play phone screenshot rules
+        short, long = sorted((width, height))
+        if short < 320 or long > 3840 or long > 2.3 * short:
+            errors.append(f"{label}: {width} x {height} breaks Play's screenshot limits (320-3840 px, 2.3:1)")
+        elif short < 1080:
+            warnings.append(f"{label}: under 1080 px - not eligible for Play promotion")
+    if alpha and not alpha_ok:
+        errors.append(f"{label}: has an alpha channel - the store refuses transparency here")
+    if path.stat().st_size > 8 * 1024 * 1024:
+        errors.append(f"{label}: over 8 MB")
+
+
+def check_images(require: set[str]) -> None:
+    frames = len(json.loads(CAPTIONS.read_text(encoding="utf-8")).get("frames", [])) if CAPTIONS.exists() else 0
+    for loc in IOS_LOCALES:
+        shots = images_in(IOS_SCREENSHOTS / loc)
+        if not shots and loc == "en-GB":
+            continue  # the workflow uploads the en-US set for en-GB (storyboard "Sizes")
+        for shot in shots:
+            check_image(f"ios/screenshots/{loc}/{shot.name}", shot, APPLE_SCREENSHOT_SIZES, alpha_ok=False)
+        if "apple" in require and len(shots) != frames:
+            errors.append(f"ios/screenshots/{loc}: {len(shots)} image(s), the set has {frames} frames")
+        elif len(shots) > 10:
+            errors.append(f"ios/screenshots/{loc}: {len(shots)} images, Apple takes at most 10")
+    for loc in ANDROID_LOCALES:
+        images = ANDROID / loc / "images"
+        shots = images_in(images / "phoneScreenshots")
+        for shot in shots:
+            check_image(f"android/{loc}/phoneScreenshots/{shot.name}", shot, None, alpha_ok=False)
+        if "play" in require and len(shots) != frames:
+            errors.append(f"android/{loc}/images/phoneScreenshots: {len(shots)} image(s), the set has {frames} frames")
+        elif len(shots) > 8:
+            errors.append(f"android/{loc}/images/phoneScreenshots: {len(shots)} images, Play takes at most 8")
+        for name, size, alpha_ok in (("featureGraphic", (1024, 500), False), ("icon", (512, 512), True)):
+            for path in images_in(images):
+                if path.stem == name:
+                    check_image(f"android/{loc}/images/{path.name}", path, {size}, alpha_ok)
+
+
 def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--screenshots", choices=["apple", "play", "both"],
+                    help="require a full screenshot set in every locale of that store (before uploading them)")
+    a = ap.parse_args()
     rows = check_ios() + check_android() + check_captions()
+    check_images({"apple", "play"} if a.screenshots == "both" else {a.screenshots} if a.screenshots else set())
     width = max((len(f"{r[0]}/{r[1]}/{r[2]}") for r in rows), default=20)
     for store, loc, field, n, limit, unit in rows:
         flag = "  " if n <= limit else "!!"

@@ -57,6 +57,10 @@ paths:
   - "templates/admin/store_subscriptions/**"
   - "src/MessageHandler/*StoreSubscription*"
   - "src/Query/*StoreSubscription*"
+  - "tools/store-metadata/**"
+  - "ios/fastlane/**"
+  - "android/fastlane/**"
+  - ".github/workflows/store-listings.yml"
 ---
 
 # Native apps (iOS + Android, Hotwire Native)
@@ -224,3 +228,10 @@ progress: `STATUS.md` there.
   answer carries (Apple chains live for ever) - `owner_history`, admin "Assign to player". `SyncStoreSubscription` holds
   the subscription's lock around the store read. `StorePurchaseGone` = final, never a retry. Vouchers touch Stripe only
   for a Stripe-managed row (`isManagedByStripe()`).
+- **Store listings** (`docs/features/mobile-apps/store/updating-listings.md` = the runbook): texts in
+  `ios/fastlane/metadata` + `android/fastlane/metadata/android` (all locales in one change, `check.py` limits and banned
+  words), numbers = rounded-down floors of the homepage counters kept by `tools/store-metadata/refresh_numbers.py`
+  (monthly + before a release; `--verify` = same numbers in every locale; never type a number by hand in another
+  format). Upload only through `.github/workflows/store-listings.yml` (dry-run first; App Store between versions =
+  promotional text only, everything else with a version; never submits, never creates a version; Play inert until
+  `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON`).

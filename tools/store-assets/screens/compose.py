@@ -36,8 +36,11 @@ Guards (a store frame must come from a prod-env server through a release build, 
 Extras (frames.json, or --extras PATH for a lab file next to the captures):
   "highlight": [[x, y, w, h], ...]   soft coral outline (capture pixels)
   "mask":      [[x, y, w, h], ...]   blur + veil over a region - rows of players who have not consented (storyboard)
-  "callout":   [{"crop": [x, y, w, h], "at": [cx, cy], "width": fw}, ...]   a magnified piece of the capture (crop in
-               capture pixels) floating over the device as a card: centre `at` and `width` as fractions of the frame
+  "callout":   [{"crop": [x, y, w, h], "width": fw}, ...]   a magnified piece of the capture (crop in capture pixels)
+               floating over the device as a card, centred on where the crop sits on the device (so it follows the
+               set's device position in every locale and caption set); `width` a fraction of the frame, optional
+               "shift": [dx, dy] to nudge it (the bigger card can cut a line of text) or "at": [cx, cy] to place it
+               elsewhere (frame fractions)
   "overlay":   [{"src": "img.png", "at": [cx, cy], "width": fw, "rotate": deg}, ...]   an image (relative to the extras
                file) floating over the device, e.g. a scanner viewfinder over a result screen - the same placement
 --members-mark  a small localized "Membership" pill on frames with "members_only": true in captions.json (Apple
@@ -204,14 +207,22 @@ class SetLayout:
                 f"device top {self.dev_top}px, screen {self.screen_w}x{self.screen_h}")
 
 
-def floating_html(extra: dict, cap_path: Path, cw: int, ch: int, W: int, H: int, base: Path) -> str:
-    """The extras' callouts (magnified crops of the capture) and overlays (images), placed in frame fractions."""
+def floating_html(extra: dict, cap_path: Path, cw: int, ch: int, W: int, H: int, base: Path,
+                  screen: tuple[float, float, float, float]) -> str:
+    """The extras' callouts (magnified crops of the capture) and overlays (images). `screen` = the capture's
+    left, top, width, height in the frame - a callout pops out of its own place on the device unless "at" says."""
     out = []
+    sx, sy, sw, sh = screen
     for c in extra.get("callout", []):
         x, y, w, h = c["crop"]
         fw = c.get("width", 0.6) * W
         fh = fw * h / w
-        cx, cy = c["at"][0] * W, c["at"][1] * H
+        if "at" in c:
+            cx, cy = c["at"][0] * W, c["at"][1] * H
+        else:
+            cx, cy = sx + (x + w / 2) / cw * sw, sy + (y + h / 2) / cw * sw
+            dx, dy = c.get("shift", (0, 0))  # nudge off a line of text the bigger card would cut (frame fractions)
+            cx, cy = cx + dx * W, cy + dy * H
         scale = fw / w
         out.append(f'<div class="callout" style="left:{cx - fw / 2:.0f}px;top:{cy - fh / 2:.0f}px;width:{fw:.0f}px;'
                    f'height:{fh:.0f}px;background-image:url(\'{cap_path.resolve().as_uri()}\');'
@@ -300,7 +311,7 @@ p{{color:{t['sub']};font-weight:{500 if cjk else 400};font-size:{L.sl}px;line-he
 <div class="deco b">{piece_svg(t['deco'], t['deco_op'] * 0.8)}</div>
 <div class="cap"><h1 id="h">{headline}</h1>{f'<p id="s">{sub}</p>' if sub else ''}</div>
 <div class="phone"><div class="screen"><img src="{cap_path.resolve().as_uri()}">{masks}{highlights}{cutout}</div></div>
-{floating_html(extra, cap_path, cw, ch, W, H, extras_dir)}
+{floating_html(extra, cap_path, cw, ch, W, H, extras_dir, ((W - sw) / 2, L.dev_top + L.bezel, sw, sh))}
 {pill}
 {stamp}
 <script>

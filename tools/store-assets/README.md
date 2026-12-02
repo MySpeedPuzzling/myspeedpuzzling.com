@@ -79,10 +79,11 @@ Output: `out/screens/{appstore,play}/<store-locale>/<frame-id>.png` (fastlane `d
 Frame ids and order come from `captions.json`. Optional `screens/frames.json`:
 `{"06-leaderboards": {"highlight": [[x, y, w, h]], "mask": [[x, y, w, h]]}}` (capture pixels): `highlight` draws a
 soft coral outline (e.g. around the player's own row), `mask` blurs a region (rows of players without consent).
-Two more extras float over the device: `callout` = `[{"crop": [x, y, w, h], "at": [cx, cy], "width": fw}]` lifts a
-piece of the capture out as a magnified card (a chart that must read at store size), `overlay` =
+Two more extras float over the device: `callout` = `[{"crop": [x, y, w, h], "width": fw}]` lifts a piece of the
+capture out as a magnified card centred on its own place on the device (a chart that must read at store size; it follows
+the set's device position, `"shift": [dx, dy]` nudges it off a line of text it would cut), `overlay` =
 `[{"src": "img.png", "at": [cx, cy], "width": fw, "rotate": deg}]` places an image (path relative to the extras file),
-e.g. a scanner viewfinder over the result screen; `at` and `width` are fractions of the frame.
+e.g. a scanner viewfinder over the result screen; `at`, `shift` and `width` are fractions of the frame.
 
 ### Captures
 

@@ -51,11 +51,15 @@ def render_html(html: str, out: Path, w: int, h: int, work: Path) -> Path:
     src = (work / (out.stem + ".html")).resolve()  # a relative --out still makes a valid file:// URI
     src.write_text(html, encoding="utf-8")
     raw = work / (out.stem + ".raw.png")
+    raw.unlink(missing_ok=True)
     # --virtual-time-budget lets web fonts and images finish before the shot; scale factor 1 = 1 CSS px per pixel.
     subprocess.run([chrome(), "--headless=new", "--disable-gpu", "--hide-scrollbars", "--force-device-scale-factor=1",
                     "--allow-file-access-from-files", "--virtual-time-budget=4000",
-                    f"--window-size={w},{h}", f"--screenshot={raw}", src.as_uri()],
-                   check=True, capture_output=True)
+                    f"--window-size={w},{h}", f"--screenshot={raw.resolve()}", src.as_uri()],
+                   check=False, capture_output=True)
+    # Chrome sometimes exits non-zero after writing the shot ("Teardown watchdog expired") - the file decides
+    if not raw.exists():
+        raise SystemExit(f"{out}: Chrome wrote no screenshot")
     im = Image.open(raw).convert("RGB")
     if im.size != (w, h):
         raise SystemExit(f"{out}: Chrome produced {im.size}, wanted {w}x{h}")

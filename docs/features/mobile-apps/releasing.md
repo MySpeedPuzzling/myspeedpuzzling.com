@@ -123,7 +123,8 @@ The membership is an ordinary grant (`GrantMembership`, no Stripe): `"lifetime"`
 grant the pages show as "Lifetime membership" - **not** `2099-12-31`, which would read "member until 2099"; a past date
 = a membership row that has ended: not a member, no free trial, the membership page offers the subscription
 (`ReviewAccountMembershipPageTest`); `null` = no row, the free trial is offered. A lifetime grant sends the "membership
-granted" e-mail; a grant that has ended already sends nothing.
+granted" e-mail; a grant that has ended already sends nothing. The offers (subscription, free trial) exist on the web
+only for now: in the apps both non-member accounts see "no active membership" (D5) until store billing lands.
 
 **Before creating them**: the four addresses must receive mail (aliases on myspeedpuzzling.com). A hard bounce puts
 the address on the suppression list and the account then shows the "we can't deliver your e-mails" banner to the

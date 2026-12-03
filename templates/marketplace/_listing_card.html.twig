@@ -47,8 +47,8 @@
     {% if logged_user.profile is not null and logged_user.profile.playerId is same as item.sellerId %}
         <div class="dropdown position-absolute" style="top: 0.25rem; right: 0.25rem;">
             <button class="btn btn-outline-primary shadow btn-xs dropdown-toggle"
-                    type="button" data-bs-toggle="dropdown" data-bs-strategy="fixed">
-                <i class="ci-menu"></i>
+                    type="button" data-bs-toggle="dropdown" aria-label="{{ 'accessibility.actions_menu'|trans }}" data-bs-strategy="fixed">
+                <i class="ci-menu" aria-hidden="true"></i>
             </button>
             <ul class="dropdown-menu dropdown-menu-end">
                 <li>

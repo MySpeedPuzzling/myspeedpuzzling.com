@@ -63,20 +63,21 @@ fixed for 1.0, **low** = cosmetic or rare. Simulator/emulator walk 2026-12-03 (r
 |---|---|---|---|---|
 | 1 | **E-mailed sign-in link** (an account that has a password, so no "Set a fresh password?" step): signs in, but the Profile tab never settles - Android loops `/native/after-sign-in` → `/refresh_historical_location` → cold boot again (endless spinner, ~20 requests a second until the app is closed), iOS re-visits the (now used) link page after the refresh and ends on "No connection"; the other tabs stay signed out until re-tapped. Control: an Auth0-legacy fixture account ("Set a fresh password?" path) signs in through the same link and lands on its profile. The link's booked return path is `/native/after-sign-in` (it was asked for from the sign-in sheet), but the link opens as a pushed page, not in the sheet. Likely fix: a link sign-in in the apps lands on the profile (as `SignInLinkCheckController` already does for an account that is signed in), the 6-digit code (in the sheet, same `LoginLinkSuccessHandler`) keeps `/native/after-sign-in`. Found against a local server; check once on a phone after the fix | both | **high** | open - needs a fix PR (rc-walk found it) |
 | 2 | Landscape: the keyboard covers the e-mail field of the sign-in sheet | Android | medium | fixed in #540 (merged 2026-12-03; in the next build), real-phone keyboards open (keyboard.md) |
-| 3 | Scanner: after "Don't allow" for the camera the Barcode reader sheet stays empty - no message how to allow it (V1-PLAN §6.6; `barcode_scanner_controller.js` only stops on the error, so the web and iOS likely too) | Android (seen) | medium | open |
-| 4 | System Back on a tab root closes the app even while a web overlay is open (the search bar, the Barcode reader) - it should close the overlay first | Android | medium | open |
-| 5 | A larger text size (iOS Dynamic Type, accessibility sizes) enlarges only the native bars, not the page text; Android follows the system font scale | iOS | medium | open (V1-PLAN §6.12 "200% font") |
-| 6 | After sign-out the other tabs start over on the guest page but with one extra Back (Back shows the same guest page) | iOS | low | open |
-| 7 | A page opened from the menu sheet (e.g. Stopwatch) replaces the tab's page with neither Back nor the logo; Android pushes it with Back | iOS | low | open |
+| 3 | Scanner: after "Don't allow" for the camera the Barcode reader sheet stays empty - no message how to allow it (V1-PLAN §6.6; `barcode_scanner_controller.js` only stops on the error, so the web and iOS likely too) | Android (seen) | medium | fixed in #545 (rc-fixes): message + Open settings (`app-settings`) + Try again + type instead; verified Android (add form, multiscan, search), iOS with a forced refusal - the real prompt needs an iPhone |
+| 4 | System Back on a tab root closes the app even while a web overlay is open (the search bar, the Barcode reader) - it should close the overlay first | Android | medium | fixed in #545 (rc-fixes): bridge component `overlay`, predictive back kept; verified on the emulator (search, scanner, dropdown, tab switch) |
+| 5 | A larger text size (iOS Dynamic Type, accessibility sizes) enlarges only the native bars, not the page text; Android follows the system font scale | iOS | medium | fixed in #545 (rc-fixes): text follows Dynamic Type up to 200 % (`PageTextSize`); verified simulator XXXL + AX5 |
+| 6 | After sign-out the other tabs start over on the guest page but with one extra Back (Back shows the same guest page) | iOS | low | not reproduced in #545 (iOS 26.1 simulator, local) - check on a phone (the walk saw it on iOS 27.2) |
+| 7 | A page opened from the menu sheet (e.g. Stopwatch) replaces the tab's page with neither Back nor the logo; Android pushes it with Back | iOS | low | fixed in #545 (rc-fixes): redirect waits for the push (`RedirectAfterTransition`); verified simulator |
 | 8 | After signing in from the Profile tab's gate, the own profile shows Back (stacked on the gate) until the tab is re-tapped (seen once; iOS lands on the root) | Android | low | open |
 | 9 | After the connection returns, every tab that showed "No connection" stays there until its own "Try again" (no retry on reconnect or tab switch) | Android (iOS needs a phone) | low | open |
-| 10 | Guest quick actions Stopwatch / Scan land on the Add tab's gate "Add your puzzle times"; on iOS Add / Stopwatch stack a second gate (Back) | both | low | open (polish.md "Small things") |
+| 10 | Guest quick actions Stopwatch / Scan land on the Add tab's gate "Add your puzzle times"; on iOS Add / Stopwatch stack a second gate (Back) | both | low | wording fixed in #545 (`?for=stopwatch|scan`, then the page after sign-in); the iOS second gate (Back) stays open |
 | 11 | "Browse puzzles without an account" on the guest Home opens the puzzle list inside the Home tab, not the Puzzles tab | iOS (seen) | low | open |
-| 12 | The stopwatch wraps 4-digit hours onto two lines (a stopwatch left running for 42+ days) | both | low | open |
+| 12 | The stopwatch wraps 4-digit hours onto two lines (a stopwatch left running for 42+ days) | both | low | fixed in #545 (rc-fixes), also the digits at the largest text size (both); verified simulator + emulator |
 | 13 | Landscape: top bar + labelled tab bar leave about 40 % of the height for the page | Android | low | part of the tab bar redesign |
 | 14 | Hotwire Native iOS 1.3.1 (#274) re-requests a tapped link up to 3 times on a fast redirect | iOS | low | mitigated: no state change on GET (`StateChangingGetRoutesTest`); upstream fix pending |
 | 15 | Rare crash when the screen density changes while a page loads (Hotwire Native Android) | Android | low | upstream (`Navigator.route` without `isReady()`, keyboard.md §2); not reproduced, watching Play vitals |
-| 16 | Small: the puzzle list's ☰ action button has no accessible name; the 200 % font cuts the "From" filter placeholder; the welcome page counts mix "12779+" and "618 995+"; the Search quick action does not focus the search field | both | low | open |
+| 16 | Small: the puzzle list's ☰ action button has no accessible name; the 200 % font cuts the "From" filter placeholder; the welcome page counts mix "12779+" and "618 995+"; the Search quick action does not focus the search field | both | low | #545: ☰ named "Actions"; the counts follow the site's number rule (not a bug); "From" at 200 % and the Search focus stay open (rc-fixes.md) |
+| 17 | The scanner's camera picture played in iOS's full-screen player (no sheet, no hint) - WKWebView needs `allowsInlineMediaPlayback` | iOS | medium | fixed (#541 legal-code added the line, #545 found it independently); verified on the simulator: the picture sits in the sheet |
 | - | Bottom tab bar redesign | both | - | waiting for Jan's pick |
 
 Not issues: empty bands / half-drawn lists on the shared emulator (software GL, polish.md); a non-app link (e.g.
@@ -857,6 +858,19 @@ issues (RC)" above.
 
 Walked in English only (no `cs` / `ja` pass). Screenshots: kept locally with the session (not in the repo - they
 show real players).
+
+## Stream: rc-fixes (2026-12-03, branch `rc-fixes`, PR #545)
+
+Fixes for Known issues #3, #4, #5, #7, #10, #12, #16 and the new #17 (iOS scanner picture full screen - its fix `allowsInlineMediaPlayback` also came with #541 legal-code; this branch keeps main's line and the simulator confirms the picture sits in the sheet) - design, what was verified and what was left: [rc-fixes.md](rc-fixes.md). New bridge
+components `app-settings` (both shells) and `overlay` (Android) - pinned in `NativeContractTest`, rows in
+native-chrome.md "Contract". Verified on an own iOS simulator (iPhone 17, iOS 26.1) and the shared Android emulator
+against a local server on fixtures; screenshots kept locally with the session.
+
+| Needs a real phone | Why |
+|---|---|
+| iPhone: "Don't Allow" the camera → message → Open settings → allow → back; the camera picture inline | the simulator's camera ignores a refused permission |
+| Android phone: Back with the keyboard up in the search bar (first Back hides the keyboard) | the emulator has a hardware keyboard |
+| iPhone: #6 (extra Back after sign-out) | not reproduced on iOS 26.1 |
 
 ## Stream: legal-code (2026-12-03, branch `legal-code`)
 

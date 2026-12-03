@@ -45,15 +45,50 @@ final class NativeShortcutTest extends WebTestCase
     {
         $browser = self::createClient();
         $router = $browser->getContainer()->get(RouterInterface::class);
-        $gate = $router->generate('native_sign_in_gate', ['_locale' => 'fr', 'tab' => 'add']);
+        $gates = [
+            'add' => $router->generate('native_sign_in_gate', ['_locale' => 'fr', 'tab' => 'add']),
+            'stopwatch' => $router->generate('native_sign_in_gate', ['_locale' => 'fr', 'tab' => 'add', 'for' => 'stopwatch']),
+            'scan' => $router->generate('native_sign_in_gate', ['_locale' => 'fr', 'tab' => 'add', 'for' => 'scan']),
+        ];
 
-        foreach (['add', 'stopwatch', 'scan'] as $name) {
+        foreach ($gates as $name => $gate) {
             $browser->request('GET', '/native/shortcut/' . $name, server: ['HTTP_ACCEPT_LANGUAGE' => 'fr-FR,fr;q=0.9']);
             self::assertResponseRedirects($gate, 302, $name);
         }
 
         $browser->request('GET', '/native/shortcut/search', server: ['HTTP_ACCEPT_LANGUAGE' => 'fr-FR,fr;q=0.9']);
         self::assertResponseRedirects($router->generate('puzzles', ['_locale' => 'fr']));
+    }
+
+    /** RC known issue #10: the gate says what the quick action was for, and goes there once signed in */
+    public function testTheGateOfAQuickActionSpeaksOfItAndLeadsThereAfterSignIn(): void
+    {
+        $browser = self::createClient();
+        $router = $browser->getContainer()->get(RouterInterface::class);
+
+        $expected = [
+            'stopwatch' => ['Time your puzzles', 'stopwatch'],
+            'scan' => ['Scan your puzzle boxes', 'multiscan'],
+        ];
+
+        foreach ($expected as $for => [$title]) {
+            $crawler = $browser->request('GET', $router->generate('native_sign_in_gate', ['_locale' => 'en', 'tab' => 'add', 'for' => $for]));
+            self::assertResponseIsSuccessful();
+            self::assertSame($title, trim($crawler->filter('h1')->text()), $for);
+        }
+
+        // Anything else keeps the Add tab's own words; `for` means nothing on the Profile tab
+        $crawler = $browser->request('GET', $router->generate('native_sign_in_gate', ['_locale' => 'en', 'tab' => 'add', 'for' => 'membership']));
+        self::assertSame('Add your puzzle times', trim($crawler->filter('h1')->text()));
+        $crawler = $browser->request('GET', $router->generate('native_sign_in_gate', ['_locale' => 'en', 'tab' => 'profile', 'for' => 'stopwatch']));
+        self::assertSame('Your puzzling profile', trim($crawler->filter('h1')->text()));
+
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+
+        foreach ($expected as $for => [, $route]) {
+            $browser->request('GET', $router->generate('native_sign_in_gate', ['_locale' => 'en', 'tab' => 'add', 'for' => $for]));
+            self::assertResponseRedirects($router->generate($route), 302, $for);
+        }
     }
 
     public function testOnlyTheFourNamesExist(): void

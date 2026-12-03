@@ -124,7 +124,9 @@ progress: `STATUS.md` there.
   `system-browser` + path property `open_externally` (files, print sheets, Turbo-less pages open in the system browser;
   a signed-in one via `POST /native/browser-ticket` → `/native/browser/t/{ticket}`, single use, 60 s, stateless
   firewall `native_browser` - a new download or Turbo-less layout must go into `NativePathConfiguration::EXTERNAL_ROUTES`
-  / `DOWNLOAD_ROUTES`, `NativeNoDeadTapsTest`), `share` (`native_bridge.js` `sendToNative()`). The apps' bridge
+  / `DOWNLOAD_ROUTES`, `NativeNoDeadTapsTest`), `share` (`native_bridge.js` `sendToNative()`). `app-settings` (the app's page in the system settings - the scanner's "camera not allowed"
+  message) and, Android only, `overlay` (system Back closes the page's open search bar / modal / dropdown first; the
+  shell's callback is enabled only while one is open, so predictive back stays) - docs/features/mobile-apps/rc-fixes.md. The apps' bridge
   elements sit at the END of `base.html.twig` with `{%~` (the web output and the live components' line-based ids stay
   byte-identical - golden tests). Native error screen + `POST /native/visit-error` beacon (`native_app` log channel),
   localized alerts, light only. `NATIVE_APP_MIN_VERSION_IOS/_ANDROID` = the "please update" page (off). Sentry tags

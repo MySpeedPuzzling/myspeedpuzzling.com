@@ -34,7 +34,19 @@ class MspWebFragment : HotwireWebFragment() {
 
     override fun onVisitErrorReceived(location: String, error: VisitError) {
         VisitErrorBeacon.send(location, error)
+        OverlayComponent.releaseFor(this)
         super.onVisitErrorReceived(location, error)
+    }
+
+    // A new page (or none, on an error) has nothing open over it yet: system Back is not held for the old one
+    override fun onVisitStarted(location: String) {
+        OverlayComponent.releaseFor(this)
+        super.onVisitStarted(location)
+    }
+
+    override fun onColdBootPageStarted(location: String) {
+        OverlayComponent.releaseFor(this)
+        super.onColdBootPageStarted(location)
     }
 }
 

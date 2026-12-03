@@ -34,6 +34,7 @@
 "accessibility":
   "toggle_navigation": "Navigation umschalten"
   "barcode_scanner": "Barcode scannen"
+  "actions_menu": "Aktionen"
   "notifications_count": "Benachrichtigungen (%count%)"
 "form":
   "visibility": "Sichtbarkeit"
@@ -2149,6 +2150,15 @@ badges:
   "zoom_level": "Zoom %zoom%×"
   "zoom_in": "Vergrößern"
   "zoom_out": "Verkleinern"
+  "camera_problem":
+    "denied_title": "Kamera nicht erlaubt"
+    "denied_app": "Um Barcodes zu scannen, erlaube MySpeedPuzzling in den Einstellungen deines Telefons den Zugriff auf die Kamera."
+    "denied_web": "Um Barcodes zu scannen, erlaube dieser Website in den Einstellungen deines Browsers den Zugriff auf die Kamera und versuche es erneut."
+    "failed_title": "Die Kamera ist nicht gestartet"
+    "failed_text": "Vielleicht nutzt eine andere App sie gerade. Schließe sie und versuche es erneut."
+    "open_settings": "Einstellungen öffnen"
+    "try_again": "Erneut versuchen"
+    "type_instead": "Code stattdessen eintippen"
   "puzzle_form":
     "multiple_brands": "Mehrere Marken für EAN %ean% gefunden. Bitte wählen Sie eine aus der Liste."
     "multiple_puzzles": "Mehrere Puzzles für EAN %ean% gefunden. Bitte wählen Sie eines aus der Liste."
@@ -16863,6 +16873,12 @@ native_app:
         membership:
             title: "Deine Mitgliedschaft"
             text: "Die Mitgliedschaft gehört zu deinem MySpeedPuzzling-Konto. Melde dich an oder erstelle ein Konto, um fortzufahren."
+        stopwatch:
+            title: "Stopp deine Puzzlezeit"
+            text: "Melde dich an, um deine Legezeit mit der Stoppuhr zu messen und jede Zeit in deinem Profil zu behalten."
+        scan:
+            title: "Scanne deine Puzzleschachteln"
+            text: "Melde dich an, um den Barcode auf einer Puzzleschachtel zu scannen und den Überblick über deine Puzzles zu behalten."
     menu:
         language: "Sprache"
     # The claimed https callback of the apps' social sign-in, shown only when a browser did not hand it to the app

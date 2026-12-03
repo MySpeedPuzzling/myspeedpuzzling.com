@@ -4,7 +4,7 @@
     The guest root of the apps' Add and Profile tabs (NativeSignInGateController, docs/features/mobile-apps/README.md):
     one line on why, "Sign in" (the sign-in modal), "Create an account". Both come back to
     /native/after-sign-in → /refresh_historical_location: the modal closes and this tab reloads into the real page. No membership, no prices (D5).
-    `reason` = the tab, or `membership` for an App Store purchase intent (`?next=membership`, the reload then leads to
+    `reason` = the tab, `stopwatch` / `scan` for a quick action (`?for=`), or `membership` for an App Store purchase intent (`?next=membership`, the reload then leads to
     the membership page) - only the "why" text changes, never a price.
 #}
 

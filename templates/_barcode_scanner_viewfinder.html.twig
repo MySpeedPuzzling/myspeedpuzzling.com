@@ -6,6 +6,9 @@
     - hidden: d-none until the toggle button starts the camera
     - class: the host's own frame around it (the global search's floating box)
     data-live-ignore: inside a Live Component (global search) a re-render must never touch what the controller set up
+    The camera problem below the picture: shown instead of it when the camera is refused (`denied` - how to allow it; in
+    an app whose shell advertises `app-settings`, a button to the app's settings) or does not start (`failed`). "Type the
+    code instead" appears only where the scanner fills a visible text field (the global search).
 #}
 <div data-barcode-scanner-target="wrapper"
      data-live-ignore
@@ -20,4 +23,25 @@
     {% endif %}
 
     {{ include('_barcode_scanner_hud.html.twig') }}
+</div>
+<div data-barcode-scanner-target="cameraProblem"
+     data-live-ignore
+     class="barcode-scanner-problem text-center d-none"
+     role="alert">
+    <i class="bi-camera-video-off fs-2 text-body-secondary" aria-hidden="true"></i>
+    <div data-reason="denied">
+        <p class="fw-semibold mb-1">{{ 'scan.camera_problem.denied_title'|trans }}</p>
+        <p class="small text-body-secondary mb-3">{{ (is_native_app() ? 'scan.camera_problem.denied_app' : 'scan.camera_problem.denied_web')|trans }}</p>
+    </div>
+    <div data-reason="failed">
+        <p class="fw-semibold mb-1">{{ 'scan.camera_problem.failed_title'|trans }}</p>
+        <p class="small text-body-secondary mb-3">{{ 'scan.camera_problem.failed_text'|trans }}</p>
+    </div>
+    <div class="d-flex flex-wrap justify-content-center gap-2">
+        {% if native_bridge_component('app-settings') %}
+            <button type="button" class="btn btn-primary btn-sm" data-reason="denied" data-action="barcode-scanner#openAppSettings">{{ 'scan.camera_problem.open_settings'|trans }}</button>
+        {% endif %}
+        <button type="button" class="btn btn-outline-primary btn-sm" data-action="barcode-scanner#retryCamera">{{ 'scan.camera_problem.try_again'|trans }}</button>
+        <button type="button" class="btn btn-outline-secondary btn-sm d-none" data-barcode-scanner-type-instead data-action="barcode-scanner#typeInstead">{{ 'scan.camera_problem.type_instead'|trans }}</button>
+    </div>
 </div>

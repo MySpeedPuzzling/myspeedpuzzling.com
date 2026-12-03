@@ -34,6 +34,7 @@
 "accessibility":
   "toggle_navigation": "Alternar navegación"
   "barcode_scanner": "Escanear código de barras"
+  "actions_menu": "Acciones"
   "notifications_count": "Notificaciones (%count%)"
 "navigation":
   "home": "Inicio"
@@ -2159,6 +2160,15 @@ badges:
   "zoom_level": "Zoom %zoom%×"
   "zoom_in": "Acercar"
   "zoom_out": "Alejar"
+  "camera_problem":
+    "denied_title": "La cámara no está permitida"
+    "denied_app": "Para escanear códigos de barras, permite que MySpeedPuzzling use la cámara en los ajustes de tu teléfono."
+    "denied_web": "Para escanear códigos de barras, permite que este sitio use la cámara en los ajustes de tu navegador y vuelve a intentarlo."
+    "failed_title": "La cámara no se ha iniciado"
+    "failed_text": "Puede que otra app la esté usando. Ciérrala y vuelve a intentarlo."
+    "open_settings": "Abrir ajustes"
+    "try_again": "Reintentar"
+    "type_instead": "Escribir el código"
   "puzzle_form":
     "not_found": "Puzzle con EAN %ean% no encontrado. Intente buscar por nombre o añádalo como nuevo puzzle."
     "multiple_brands": "Se encontraron varias marcas para el EAN %ean%. Por favor, seleccione una de la lista."
@@ -16864,6 +16874,12 @@ native_app:
         membership:
             title: "Tu membresía"
             text: "La membresía va unida a tu cuenta de MySpeedPuzzling. Inicia sesión o crea una cuenta para continuar."
+        stopwatch:
+            title: "Cronometra tus puzzles"
+            text: "Inicia sesión para cronometrar tus montajes y guardar cada tiempo en tu perfil."
+        scan:
+            title: "Escanea tus cajas de puzzles"
+            text: "Inicia sesión para escanear el código de barras de una caja de puzzle y llevar el control de tus puzzles."
     menu:
         language: "Idioma"
     # The claimed https callback of the apps' social sign-in, shown only when a browser did not hand it to the app

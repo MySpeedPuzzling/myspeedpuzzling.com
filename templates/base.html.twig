@@ -741,6 +741,10 @@
             {% if native_bridge_component('button') %}
                 {{ include('native/_nav_buttons.html.twig') }}
             {% endif %}
+            {# overlay: system Back (Android) closes the search bar, a modal or a dropdown first (native_overlay_controller.js) #}
+            {% if native_bridge_component('overlay') %}
+                <div hidden data-controller="native-overlay"></div>
+            {% endif %}
         {% endif %}
 
     </body>

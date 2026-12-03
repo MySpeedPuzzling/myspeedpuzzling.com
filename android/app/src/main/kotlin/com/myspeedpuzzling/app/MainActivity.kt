@@ -53,6 +53,8 @@ class MainActivity : HotwireActivity() {
             lazyLoadTabs = true
         )
         bottomNavigationController.load(tabs, savedInstanceState?.getInt(SELECTED_TAB) ?: 0)
+        // Back closes a page's open overlay only on the tab in front (OverlayComponent)
+        bottomNavigationController.setOnTabSelectedListener { _, _ -> OverlayComponent.refreshAll() }
         // Replaces Hotwire's own reselect listener (it clears the tab): the Add tab starts over (AddFlow.kt)
         findViewById<BottomNavigationView>(R.id.bottom_nav).setOnItemReselectedListener { item ->
             val tab = tabs[item.itemId]

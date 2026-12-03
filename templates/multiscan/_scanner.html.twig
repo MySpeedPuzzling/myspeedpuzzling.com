@@ -6,6 +6,7 @@
      data-controller="barcode-scanner"
      data-barcode-scanner-continuous-value="true"
      data-barcode-scanner-autostart-value="true"
+     data-barcode-scanner-type-instead-selector-value="[data-multiscan-target~='typedToggle']"
      data-multiscan-target="scanner">
 
     {{ include('_barcode_scanner_viewfinder.html.twig', {class: 'multiscan-viewfinder', flash: true}) }}

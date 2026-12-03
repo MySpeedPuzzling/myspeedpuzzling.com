@@ -69,6 +69,8 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
             configuration.allowsInlineMediaPlayback = true
             let webView = WKWebView(frame: .zero, configuration: configuration)
             webView.allowsLinkPreview = false
+            // The page text follows the player's text size (PageTextSize.swift)
+            PageTextSize.install(on: webView)
 #if DEBUG
             webView.isInspectable = true
 #endif
@@ -87,6 +89,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
             ShareComponent.self,
             HapticComponent.self,
             PushComponent.self,
+            AppSettingsComponent.self,
         ]
         // In-app purchases (store-billing-bridge.md) only in a build with store billing on - `MSP_STORE_BILLING=NO`
         // builds without them, and its user agent must not offer them

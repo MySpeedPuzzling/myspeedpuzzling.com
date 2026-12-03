@@ -86,6 +86,12 @@ final class MultiscanTray
     use DefaultActionTrait;
 
     public const int MAX_ROWS = 50;
+
+    /** Move's target not chosen yet - never the system collection (whose marker is Collection::SYSTEM_ID) */
+    public const string NO_TARGET = '';
+
+    /** What Move's eligibility compares against while no target is chosen: no collection is it */
+    private const string ANY_OTHER_COLLECTION = '__any_other_collection__';
     private const int SEARCH_LIMIT = 8;
 
     /**
@@ -131,8 +137,16 @@ final class MultiscanTray
     #[LiveProp]
     public bool $notesOpen = false;
 
-    #[LiveProp(writable: true)]
+    /**
+     * The collection the puzzles go into (Add, Move): an id, Collection::SYSTEM_ID, a typed new name - or
+     * self::NO_TARGET while Move waits for the player to choose (Move never inherits Add's target).
+     */
+    #[LiveProp(writable: true, onUpdated: 'onCollectionUpdated')]
     public string $collectionId = Collection::SYSTEM_ID;
+
+    /** The player chose the target collection themselves (picked or typed), not a preset or default */
+    #[LiveProp]
+    public bool $collectionPicked = false;
 
     /**
      * The collection "Move to collection" / "Remove from collection" take the puzzles out of: an id or the system
@@ -275,6 +289,8 @@ final class MultiscanTray
 
         if ($presetCollectionId !== null && $this->collectionBelongsToPlayer($presetCollectionId)) {
             $this->collectionId = $presetCollectionId;
+            // A link naming the target on purpose (?collection=) - unless it is the page's own collection (Move empties that)
+            $this->collectionPicked = $presetCollectionId !== $this->context;
         } elseif ($this->context !== '' && $presetSourceCollectionId === null) {
             // Scanning from a collection's page: what is added goes there
             $this->collectionId = $this->context;
@@ -292,6 +308,72 @@ final class MultiscanTray
         if ($presetSourceCollectionId !== null && $this->collectionBelongsToPlayer($presetSourceCollectionId)) {
             $this->sourceCollectionId = $presetSourceCollectionId;
         }
+
+        $this->alignTargetWithAction();
+    }
+
+    public function onCollectionUpdated(): void
+    {
+        $this->collectionPicked = true;
+    }
+
+    /**
+     * Move never inherits a target: from a collection's page it almost always means moving out of it, and a guessed
+     * target invites a wrong move. When the action is Move and the target is the page's collection or was never
+     * chosen by the player, it is emptied (the picker asks "Choose a collection", Apply waits). Back on Add, an
+     * emptied target gets Add's default again: the page's collection, else the member's default.
+     */
+    private function alignTargetWithAction(): void
+    {
+        $action = $this->effectiveAction();
+
+        if ($action === MultiscanAction::MoveToCollection) {
+            if (!$this->collectionPicked || ($this->context !== '' && $this->collectionId === $this->context)) {
+                $this->collectionId = self::NO_TARGET;
+                $this->collectionPicked = false;
+            }
+
+            return;
+        }
+
+        if ($action === MultiscanAction::AddToLibrary && $this->collectionId === self::NO_TARGET) {
+            $this->collectionId = $this->addDefaultCollectionId();
+        }
+    }
+
+    private function addDefaultCollectionId(): string
+    {
+        if ($this->contextCollectionId() !== null) {
+            return $this->context;
+        }
+
+        $profile = $this->retrieveLoggedUserProfile->getProfile();
+        $default = $profile !== null ? CollectionPreselection::defaultOf($profile) : Collection::SYSTEM_ID;
+
+        return $this->collectionBelongsToPlayer($default) ? $default : Collection::SYSTEM_ID;
+    }
+
+    /**
+     * The target Move is checked against - also for the action menu's counts while another action is current. A target
+     * Move would not keep (alignTargetWithAction) counts as none chosen: every puzzle in some collection can go.
+     */
+    private function moveTargetForReport(): null|string
+    {
+        $keeps = $this->effectiveAction() === MultiscanAction::MoveToCollection
+            ? trim($this->collectionId) !== self::NO_TARGET
+            : $this->collectionPicked && !($this->context !== '' && $this->collectionId === $this->context);
+
+        if (!$keeps) {
+            return self::ANY_OTHER_COLLECTION;
+        }
+
+        return self::nullForSystem($this->collectionId);
+    }
+
+    /** Move without a chosen target: Apply waits, the bar says so */
+    public function needsMoveTarget(): bool
+    {
+        return $this->effectiveAction() === MultiscanAction::MoveToCollection && trim($this->collectionId) === self::NO_TARGET;
     }
 
     /**
@@ -303,6 +385,7 @@ final class MultiscanTray
     {
         $this->actionSheetOpen = false;
         $this->confirmingSkips = false;
+        $this->alignTargetWithAction();
 
         if ($this->sourceCollectionId === '' && $this->pickedAction()?->needsSourceCollection() === true) {
             $this->sourceCollectionId = $this->effectiveSourceCollectionId() ?? '';
@@ -575,7 +658,11 @@ final class MultiscanTray
 
         if (is_string($data['collectionId'] ?? null) && ($data['collectionId'] === Collection::SYSTEM_ID || $this->collectionBelongsToPlayer($data['collectionId']))) {
             $this->collectionId = $data['collectionId'];
+            // Only a target the player chose stays one for Move; a restored default is still a default
+            $this->collectionPicked = ($data['collectionPicked'] ?? false) === true;
         }
+
+        $this->alignTargetWithAction();
 
         // A quick-add that was being filled in comes back with what was typed (the photo is retaken)
         $sheet = $data['sheet'] ?? null;
@@ -733,6 +820,11 @@ final class MultiscanTray
 
         if ($report->eligible === []) {
             $this->error = 'multiscan.error.nothing_to_apply';
+            return;
+        }
+
+        if ($this->needsMoveTarget()) {
+            $this->error = 'multiscan.error.move_target_required';
             return;
         }
 
@@ -1572,7 +1664,7 @@ final class MultiscanTray
             $action,
             $puzzleIds,
             $statuses,
-            self::nullForSystem($this->collectionId),
+            $action === MultiscanAction::MoveToCollection ? $this->moveTargetForReport() : self::nullForSystem($this->collectionId),
             // Remove: the one "from"; Move: the collection a puzzle held by several leaves when it is one of them
             $action === MultiscanAction::MoveToCollection ? $this->contextCollectionId() : $this->effectiveSourceCollectionId(),
             $this->moveSources,

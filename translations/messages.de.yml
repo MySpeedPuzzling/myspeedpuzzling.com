@@ -7593,6 +7593,7 @@ multiscan:
         move_to_collection: "Verschieben nach…"
         remove_from_collection: "Entfernen aus…"
     bar:
+        move_target_required: "Wähle, wohin sie sollen"
         suggested: "Vorschlag"
         choose_action: "Aktion wählen"
         apply: "Anwenden"
@@ -7631,6 +7632,7 @@ multiscan:
         move_to_collection: "%count% verschieben"
         remove_from_collection: "%count% entfernen"
     field:
+        collection_choose: "Sammlung wählen"
         person_placeholder: "Spieler suchen oder Namen eingeben"
         person_create: "Als Namen verwenden"
         person_no_results: "Kein Spieler gefunden – gib einen Namen für jemanden ohne Konto ein"
@@ -7651,6 +7653,7 @@ multiscan:
         remove_from_collection: "{1}Ein Puzzle aus %name% entfernt.|[0,Inf[%count% Puzzles aus %name% entfernt."
         already_there: "{1}Eines war schon dort.|[0,Inf[%count% waren schon dort."
     error:
+        move_target_required: "Wähle die Sammlung, in die sie verschoben werden."
         nothing_to_apply: "Nichts anzuwenden - keines der gescannten Puzzles passt zu dieser Aktion."
         person_required: "Sag uns, wer: ein #Spielercode oder ein Name."
         player_not_found: "Kein Spieler mit diesem Code. Prüfe den Code oder gib stattdessen einen Namen ein."

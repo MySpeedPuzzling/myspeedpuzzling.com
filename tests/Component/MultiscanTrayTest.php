@@ -663,6 +663,60 @@ final class MultiscanTrayTest extends WebTestCase
         );
     }
 
+    public function testMoveFromACollectionPageNeverInheritsTheTarget(): void
+    {
+        $client = self::createClient();
+
+        // Opened from "My Ravensburger Collection" (PUZZLE_300 is in it): Add's target is that collection
+        $tray = $this->tray($client, data: ['context' => CollectionFixture::COLLECTION_PUBLIC]);
+        $tray->call('scan', ['ean' => PuzzleFixture::EAN_PUZZLE_300]);
+        $component = $tray->component();
+        assert($component instanceof MultiscanTray);
+        self::assertSame(CollectionFixture::COLLECTION_PUBLIC, $component->collectionId);
+
+        // Move: no target until the player chooses one - not the page's collection, not the system collection
+        $tray->set('action', 'move_to_collection');
+        $component = $tray->component();
+        assert($component instanceof MultiscanTray);
+        self::assertSame(MultiscanTray::NO_TARGET, $component->collectionId);
+        $crawler = $tray->render()->crawler();
+        self::assertCount(1, $crawler->filter('.multiscan-apply[disabled]'));
+        self::assertStringContainsString('Choose where to move them', $crawler->filter('.multiscan-move-target-required')->text());
+        self::assertSame('Choose a collection', $crawler->filter('#multiscan-collection option[selected]')->text());
+        self::assertStringContainsString('My Ravensburger Collection → …', $tray->render()->toString());
+
+        // Applying anyway changes nothing
+        $tray->call('apply');
+        self::assertStringContainsString('Choose the collection to move them to.', $tray->render()->toString());
+
+        // Back on Add: Add's default (the page's collection) again
+        $tray->set('action', 'add_to_library');
+        $component = $tray->component();
+        assert($component instanceof MultiscanTray);
+        self::assertSame(CollectionFixture::COLLECTION_PUBLIC, $component->collectionId);
+
+        // Move again, and the player picks a target: the row reads A → B and Apply is on
+        $tray->set('action', 'move_to_collection');
+        $tray->set('collectionId', CollectionFixture::COLLECTION_STRIPE_TREFL);
+        $crawler = $tray->render()->crawler();
+        self::assertCount(0, $crawler->filter('.multiscan-apply[disabled]'));
+        self::assertCount(0, $crawler->filter('.multiscan-move-target-required'));
+        self::assertStringContainsString('My Ravensburger Collection → My Trefl Collection', $tray->render()->toString());
+
+        // A target the player chose survives switching actions
+        $tray->set('action', 'add_to_library');
+        $tray->set('action', 'move_to_collection');
+        $component = $tray->component();
+        assert($component instanceof MultiscanTray);
+        self::assertSame(CollectionFixture::COLLECTION_STRIPE_TREFL, $component->collectionId);
+
+        // ?action=move from the collection's page: starts without a target as well
+        $tray = $this->tray($client, data: ['context' => CollectionFixture::COLLECTION_PUBLIC, 'presetAction' => 'move_to_collection']);
+        $component = $tray->component();
+        assert($component instanceof MultiscanTray);
+        self::assertSame(MultiscanTray::NO_TARGET, $component->collectionId);
+    }
+
     public function testSuggestionFollowsTheScannedPuzzlesAndThePage(): void
     {
         $client = self::createClient();

@@ -121,7 +121,20 @@ Move takes each puzzle out of the collection it is in (`MultiscanEligibility`, r
 it besides the target; of several, the one the player picked on its row (`pickSource`, LiveProp `moveSources`), else
 the page's collection when it is one of them, else the row asks with buttons of only its own collections (reason
 `pick_source`). The row shows "A → B". `MoveScannedPuzzlesToCollection` groups the puzzles by source and runs
-`MovePuzzlesToCollectionHandler` per group inside its one handler - one transaction. Remove reuses
+`MovePuzzlesToCollectionHandler` per group inside its one handler - one transaction.
+
+Move never inherits a target (2026-12-03, from a browser check): from a collection's page Move almost always means
+moving out of it, and a guessed target invites a wrong move. When the action becomes Move (picked, `?action=` preset
+or restored) and the target is the page's collection or was never chosen by the player (LiveProp `collectionPicked`:
+set by the picker's `onUpdated`, a `?collection=` preset other than the page's collection, or a restored tray that
+had it), the target becomes `MultiscanTray::NO_TARGET` ('' - distinct from `Collection::SYSTEM_ID`): the picker shows
+"Choose a collection", Apply is off and the bar says "Choose where to move them"; rows read "A → …". Back on Add an
+emptied target gets Add's default again (the page's collection, else the member's default). The picker sits in
+`data-live-ignore`, so `multiscan_controller.js` puts a target the server changed into Tom Select after each render
+(`data-multiscan-collection-id`, silently). The action menu counts Move against "any other collection" while its
+target would not survive the switch (`moveTargetForReport()`).
+
+Remove reuses
 `RemovePuzzlesFromCollection`; its "from" not picked = the page's collection while it holds scanned puzzles, else
 the collection holding most of them, pinned when the action is chosen (`MultiscanTray::onActionUpdated()` - a select
 showing another value than its prop is re-sent by Live) and kept after Apply.

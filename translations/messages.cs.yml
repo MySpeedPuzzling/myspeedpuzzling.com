@@ -7669,6 +7669,7 @@ multiscan:
         move_to_collection: "Přesunout do…"
         remove_from_collection: "Odebrat z…"
     bar:
+        move_target_required: "Vyber, kam je přesunout"
         suggested: "Návrh"
         choose_action: "Vyber akci"
         apply: "Použít"
@@ -7707,6 +7708,7 @@ multiscan:
         move_to_collection: "Přesunout %count%"
         remove_from_collection: "Odebrat %count%"
     field:
+        collection_choose: "Vyber sbírku"
         person_placeholder: "Hledej hráče nebo napiš jméno"
         person_create: "Použít jako jméno"
         person_no_results: "Žádný hráč nenalezen – napiš jméno někoho bez účtu"
@@ -7727,6 +7729,7 @@ multiscan:
         remove_from_collection: "{1}Jedno puzzle odebráno z %name%.|[2,4]%count% puzzle odebrána z %name%.|[0,Inf[%count% puzzlí odebráno z %name%."
         already_there: "{1}Jedno už tam bylo.|{2,3,4}%count% už tam byla.|[0,Inf[%count% už tam bylo."
     error:
+        move_target_required: "Vyber sbírku, do které je přesunout."
         nothing_to_apply: "Není co použít - na žádné z naskenovaných puzzlí tahle akce nesedí."
         person_required: "Napiš komu: #kód hráče nebo jméno."
         player_not_found: "Hráč s tímto kódem neexistuje. Zkontroluj kód, nebo místo něj napiš jméno."

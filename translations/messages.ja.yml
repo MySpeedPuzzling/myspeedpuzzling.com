@@ -7583,6 +7583,7 @@ multiscan:
         move_to_collection: "移動…"
         remove_from_collection: "削除…"
     bar:
+        move_target_required: "移動先を選んでください"
         suggested: "おすすめ"
         choose_action: "操作を選ぶ"
         apply: "適用"
@@ -7621,6 +7622,7 @@ multiscan:
         move_to_collection: "%count%件を移動"
         remove_from_collection: "%count%件を削除"
     field:
+        collection_choose: "コレクションを選ぶ"
         person_placeholder: "プレイヤーを検索するか名前を入力"
         person_create: "名前として使う"
         person_no_results: "プレイヤーが見つかりません – アカウントのない人の名前を入力してください"
@@ -7641,6 +7643,7 @@ multiscan:
         remove_from_collection: "[0,Inf[%count%件のパズルを%name%から削除しました。"
         already_there: "%count%個はすでに入っていました。"
     error:
+        move_target_required: "移動先のコレクションを選んでください。"
         nothing_to_apply: "適用できるものがありません - スキャンしたパズルのどれもこの操作の対象になりません。"
         person_required: "相手を入力してください：#プレイヤーコードまたは名前。"
         player_not_found: "このコードのプレイヤーは見つかりません。コードを確認するか、代わりに名前を入力してください。"

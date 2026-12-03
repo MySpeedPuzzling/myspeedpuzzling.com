@@ -24,6 +24,7 @@ export default class extends Controller {
         optionsUrl: String,
         createLabel: String,
         noResultsLabel: String,
+        placeholder: String,
     };
 
     connect() {
@@ -32,6 +33,8 @@ export default class extends Controller {
 
         this.tomSelect = new TomSelect(this.element, {
             maxItems: 1,
+            // Move's "no target yet": the empty option is the placeholder, never an item to pick
+            ...(this.hasPlaceholderValue && this.placeholderValue !== '' ? { placeholder: this.placeholderValue, allowEmptyOption: false } : {}),
             create: (input) => (brand ? this.createBrand(input) : { value: input.trim(), text: input.trim(), created: true }),
             createOnBlur: true,
             persist: true,
@@ -44,8 +47,8 @@ export default class extends Controller {
             maxOptions: brand ? 60 : 50,
             // Pre-rendered suggestions keep their order (most useful first)
             sortField: [{ field: '$order' }, { field: '$score' }],
-            // The collection always has a value (cleared = the system collection anyway): no ×, which sat far from the
-            // name at the right edge (a member's report, 2026-11-24)
+            // No × on the collection: a target is changed by picking another one (Move's empty start shows the
+            // placeholder); the × sat far from the name at the right edge (a member's report, 2026-11-24)
             plugins: this.modeValue === 'collection' ? {} : { clear_button: { title: '' } },
             render: {
                 option: (data, escape) => (brand ? this.renderBrand(data, escape) : this.renderPerson(data, escape)),

@@ -18,6 +18,7 @@
      data-multiscan-unknown-count="{{ unresolved|length }}"
      data-multiscan-eans="{{ this.rows|map(r => r.ean)|join(' ') }}"
      data-multiscan-open-eans="{{ this.openSharedCodes|join(' ') }}"
+     data-multiscan-collection-id="{{ this.collectionId }}"
      data-loading="addClass(is-loading)">
 
     {% if this.error %}
@@ -109,7 +110,7 @@
                                         {% if row.moveFrom %}
                                             {% set target_name = this.targetCollectionName %}
                                             <span class="small text-body-secondary multiscan-move-path">
-                                                <i class="bi-arrow-left-right me-1"></i>{{ row.moveFrom.name ?? 'collections.system_name'|trans }} → {{ target_name ?? 'collections.system_name'|trans }}
+                                                <i class="bi-arrow-left-right me-1"></i>{{ row.moveFrom.name ?? 'collections.system_name'|trans }} → {{ this.needsMoveTarget ? '…' : (target_name ?? 'collections.system_name'|trans) }}
                                             </span>
                                         {% elseif row.reason == 'pick_source' %}
                                             <span class="small text-warning-emphasis"><i class="bi-signpost-split me-1"></i>{{ 'multiscan.row.pick_source'|trans }}</span>
@@ -219,7 +220,7 @@
                         data-action="live#action"
                         data-live-action-param="apply"
                         data-loading="addAttribute(disabled)"
-                        {% if action is null or eligibleCount == 0 %}disabled{% endif %}>
+                        {% if action is null or eligibleCount == 0 or this.needsMoveTarget %}disabled{% endif %}>
                     <i class="bi-check2-all me-1"></i>
                     {% if action is null %}
                         {{ 'multiscan.bar.apply'|trans }}
@@ -261,7 +262,10 @@
                                 data-controller="multiscan-picker"
                                 data-multiscan-picker-mode-value="collection"
                                 data-multiscan-picker-create-label-value="{{ 'multiscan.field.collection_create'|trans }}"
-                                data-multiscan-picker-no-results-label-value="{{ 'multiscan.field.no_results'|trans }}">
+                                data-multiscan-picker-no-results-label-value="{{ 'multiscan.field.no_results'|trans }}"
+                                data-multiscan-picker-placeholder-value="{{ 'multiscan.field.collection_choose'|trans }}">
+                            {# Move's "no target yet" (MultiscanTray::NO_TARGET): the picker shows the placeholder #}
+                            <option value="" {% if this.collectionId == '' %}selected{% endif %}>{{ 'multiscan.field.collection_choose'|trans }}</option>
                             <option value="{{ system_id }}" {% if this.collectionId == system_id %}selected{% endif %}>{{ 'collections.system_name'|trans }}</option>
                             {% for collection in this.collectionOptions %}
                                 <option value="{{ collection.collectionId }}" {% if this.collectionId == collection.collectionId %}selected{% endif %}>{{ collection.name }}</option>
@@ -318,7 +322,11 @@
                        placeholder="{{ 'multiscan.field.notes'|trans }}" aria-label="{{ 'multiscan.field.notes'|trans }}">
             {% endif %}
 
-            {% if nothing and scanned > 0 %}
+            {% if this.needsMoveTarget %}
+                <div class="small text-muted mt-1 multiscan-move-target-required">
+                    <i class="bi-info-circle me-1"></i>{{ 'multiscan.bar.move_target_required'|trans }}
+                </div>
+            {% elseif nothing and scanned > 0 %}
                 <div class="small text-muted mt-1 multiscan-nothing">
                     <i class="bi-info-circle me-1"></i>{{ 'multiscan.bar.nothing'|trans({'%reason%': ('multiscan.reason.' ~ nothing.reason)|trans(nothing.params)}) }}
                 </div>

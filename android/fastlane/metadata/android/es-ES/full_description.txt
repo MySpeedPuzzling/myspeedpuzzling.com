@@ -13,9 +13,9 @@ Mira tu progreso
 • La evolución de tu MSP rating, día a día
 
 Tu biblioteca de puzzles
-• Todos los puzzles que tienes en tu colección, con tus tiempos en cada uno y a la vista los que aún no has hecho
+• Todos los puzzles que tienes en tu colección, con tus tiempos en cada uno y la lista de los que aún no has hecho
 • Añade notas y campos propios a cualquier puzzle, como de dónde viene o si le falta una pieza
-• Trae tu lista de siempre desde una hoja de cálculo
+• Importa la lista que ya tienes desde una hoja de cálculo
 • Ten una lista de deseos y mira cuáles de sus puzzles se ofrecen en el mercado
 • Explora el mercado de puzzles de segunda mano y de intercambio y escribe a los vendedores
 • Pide a tus amigos que te presten puzzles de tu lista de deseos y lleva la cuenta de los que prestas tú

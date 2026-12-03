@@ -1,1 +1,1 @@
-puzle,rompecabezas,cronómetro,colección,intercambio,deseos,campeonato,contrarreloj,piezas,1000
+puzle,cronómetro,colección,intercambio,deseos,campeonato,contrarreloj,piezas,1000,parejas,equipos

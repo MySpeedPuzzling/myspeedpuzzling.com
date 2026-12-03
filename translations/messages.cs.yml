@@ -394,6 +394,9 @@ puzzle_result:
     "show_all": "Všechny moje časy (%count%)"
     "behind_fastest": "%time% za nejrychlejším"
     "behind_top": "%time% do top %rank%"
+    "relax_solve": "Relax · bez času"
+    "relax_count": "%count%× relax"
+    "show_all_results": "Všechny moje výsledky (%count%)"
   "leaderboard":
     "show_more": "Zobrazit další %count%|Zobrazit další %count%|Zobrazit dalších %count%"
     "show_all": "Zobrazit všechny (%count%)"
@@ -1606,6 +1609,11 @@ competition_referees:
   "longest_streak_help": "Max po sobě jdoucích dní puzzlování"
   "most_solved_brand": "Nejskládanější značka"
   "all_brands": "Všechny značky"
+  "timed_count": "%count% na čas"
+  "relax_count": "%count% relax"
+  "relax_only": "Jen relax · bez času"
+  "plus_relax": "+ %count% relax (bez času)"
+  "time_spent_relax_note": "%count% relax složení nemá čas, proto v tomto součtu není.|%count% relax složení nemají čas, proto v tomto součtu nejsou.|%count% relax složení nemá čas, proto v tomto součtu nejsou."
   "change_in_settings": "Změnit v nastavení"
   "no_results": "Víme, že miluješ skládání puzzlí — jsi v podstatě zašeptávač puzzlí. Ale za vybrané časové období… nic. Nula. Prázdno. Nicota.<br>\nBuď jsi žádné puzzle neskládal, nebo jsi ho zapomněl přidat na platformu (což je možná ještě větší záhada).<br>\nJe čas vzít nějaké puzzle a napravit tenhle tragický dějový zvrat! Tvoje statistiky pláčou v rohu — dopřej jim trochu lásky.\n"
 "dates":

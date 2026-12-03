@@ -415,6 +415,9 @@ puzzle_times:
         show_all: "All my times (%count%)"
         behind_fastest: "%time% behind the fastest"
         behind_top: "%time% from the top %rank%"
+        relax_solve: "Relax · no time"
+        relax_count: "%count%× relax"
+        show_all_results: "All my results (%count%)"
     leaderboard:
         show_more: "Show %count% more"
         show_all: "Show all (%count%)"
@@ -2074,6 +2077,11 @@ statistics:
     change_in_settings: "Change in settings"
     most_solved_brand: "Most solved brand"
     all_brands: "All Brands"
+    timed_count: "%count% timed"
+    relax_count: "%count% relax"
+    relax_only: "Relax only · no time"
+    plus_relax: "+ %count% relax (no time)"
+    time_spent_relax_note: "%count% relax solve has no time, so it is not in this total.|%count% relax solves have no time, so they are not in this total."
     no_results: |
         We know you love solving puzzles — you're basically a puzzle whisperer. But for the selected time period… nothing. Zero. Zilch. Nada.<br>
         Either you didn't solve any, or you forgot to add them to the platform (which is even more puzzling, honestly).<br>

@@ -13,7 +13,11 @@ readonly final class PerCategoryStatistics
 
     public TimeSpentSolvingStatistics $timeSpentSolving;
 
-    /** @var array<PiecesStatistics> */
+    /**
+     * One entry per puzzle size with a timed or relax solve
+     *
+     * @var array<PiecesStatistics>
+     */
     public array $perPieces;
 
     public int $totalPieces;
@@ -31,8 +35,9 @@ readonly final class PerCategoryStatistics
         /** @var array<SolvedPuzzle> */
         private array $results,
     ) {
-        /** @var non-empty-array<int, array<int>> $piecesGroups */
+        /** @var array<int, array{count: int, times: list<int>}> $piecesGroups */
         $piecesGroups = [];
+        $relaxCount = 0;
         $timePerDay = [];
         /** @var array<string, true> $activeDays */
         $activeDays = [];
@@ -71,12 +76,19 @@ readonly final class PerCategoryStatistics
                 continue;
             }
 
-            if ($time !== null) {
-                if (!isset($piecesGroups[$piecesCount])) {
-                    $piecesGroups[$piecesCount] = [];
-                }
+            // Every timed and relax solve counts for its puzzle size; the fastest and average times come from the timed
+            // ones only. A relay team's result (no time of its own) is neither (IsRelayResult)
+            if ($time !== null || $result->isRelax()) {
+                $piecesGroups[$piecesCount] ??= ['count' => 0, 'times' => []];
+                $piecesGroups[$piecesCount]['count']++;
+            }
 
-                $piecesGroups[$piecesCount][] = $time;
+            if ($result->isRelax()) {
+                $relaxCount++;
+            }
+
+            if ($time !== null) {
+                $piecesGroups[$piecesCount]['times'][] = $time;
 
                 // Grouping time spent per day
                 if ($hasDay) {
@@ -97,22 +109,22 @@ readonly final class PerCategoryStatistics
 
         // Creating PiecesStatistics objects
         $perPieces = [];
-        foreach ($piecesGroups as $pieces => $times) {
-            /** @var non-empty-array<int> $times */
-
-            $fastestTime = (int) min($times);
-            $averageTime = (int) round(array_sum($times) / count($times));
+        foreach ($piecesGroups as $pieces => $group) {
+            $times = $group['times'];
 
             $perPieces[] = new PiecesStatistics(
                 pieces: $pieces,
-                count: count($times),
-                fastestTime: $fastestTime,
-                averageTime: $averageTime,
+                count: $group['count'],
+                timedCount: count($times),
+                fastestTime: $times !== [] ? min($times) : null,
+                averageTime: $times !== [] ? (int) round(array_sum($times) / count($times)) : null,
             );
         }
 
-        // Sorting perPieces by count
-        usort($perPieces, static fn (PiecesStatistics $a, PiecesStatistics $b) => $b->count <=> $a->count);
+        // Most solved size first; a tie by the number of timed solves, then the bigger size
+        usort($perPieces, static fn (PiecesStatistics $a, PiecesStatistics $b): int => $b->count <=> $a->count
+            ?: $b->timedCount <=> $a->timedCount
+            ?: $b->pieces <=> $a->pieces);
 
         // Sorting manufacturers, keep keys
         arsort($countPerManufacturer);
@@ -124,6 +136,7 @@ readonly final class PerCategoryStatistics
         $this->solvedPuzzle = new SolvedPuzzleStatistics(
             count(array_filter($counted, static fn (SolvedPuzzle $result): bool => $result->isSolve())),
             $countPerManufacturer,
+            $relaxCount,
         );
     }
 }

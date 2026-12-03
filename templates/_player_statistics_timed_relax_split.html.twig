@@ -1,0 +1,11 @@
+{#
+    Under "Puzzle solved": how many of the solves were timed and how many relax (no time) - only when there is a relax
+    solve, a page of timed solves only stays as it was. Parameters: solved (SolvedPuzzleStatistics)
+#}
+{% if solved.relaxCount > 0 %}
+    <div class="fs-sm text-muted" data-testid="timed-relax-split">
+        <span class="text-nowrap"><i class="bi bi-stopwatch me-1" aria-hidden="true"></i>{{ 'statistics.timed_count'|trans({'%count%': solved.count - solved.relaxCount}) }}</span>
+        <span aria-hidden="true">·</span>
+        <span class="text-nowrap"><i class="bi bi-cup-hot me-1" aria-hidden="true"></i>{{ 'statistics.relax_count'|trans({'%count%': solved.relaxCount}) }}</span>
+    </div>
+{% endif %}

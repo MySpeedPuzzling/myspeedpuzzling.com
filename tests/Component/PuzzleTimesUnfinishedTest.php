@@ -93,8 +93,8 @@ final class PuzzleTimesUnfinishedTest extends WebTestCase
 
         $html = $this->render('solo');
 
-        // Two times + the unfinished result; the latest time line stays about times
-        self::assertStringContainsString('All my times (3)', $html);
+        // Two times, the unfinished result and the relax solve (TIME_46); the latest time line stays about times
+        self::assertStringContainsString('All my results (4)', $html);
         self::assertSame(1, substr_count($html, 'data-testid="my-unfinished-attempt"'));
         self::assertStringContainsString('900 / 1', $html);
         self::assertStringContainsString('Latest time:', $html);

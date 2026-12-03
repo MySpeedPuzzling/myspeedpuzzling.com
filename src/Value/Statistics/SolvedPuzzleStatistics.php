@@ -10,6 +10,8 @@ readonly final class SolvedPuzzleStatistics
         public int $count,
         /** @var array<string, int> */
         public array $countPerManufacturer,
+        // Solves without a time (SolvedPuzzle::isRelax()) - part of $count
+        public int $relaxCount,
     ) {
     }
 }

@@ -27,7 +27,8 @@ features**. The store screenshots are captured **after** the visual fixes (they 
 - [x] Store consoles configured on both stores: Play subscription `membership` (monthly/yearly, trial offer, prices incl. £5/£50) + RTDN Pub/Sub (project `myspeedpuzzling-a161d`); App Store Connect subscription group + products + intro offer + Server Notifications V2 URLs (billing-runbook.md "As configured")
 - [x] Fresh builds with everything: TestFlight (run 47012322325) + Play internal (run 47012326722)
 - [x] `LEGAL_TEXTS_V2=1` live on production (legal V2 + review fixes #536)
-- [ ] Claude's simulator/emulator walk (V1-PLAN §6, 2026-12-03, in progress) - findings in "Known issues (RC)" below
+- [x] Claude's simulator/emulator walk (V1-PLAN §6, 2026-12-03) - findings in "Known issues (RC)" below, coverage in "Stream: rc-walk"
+- [ ] **Fix the e-mailed sign-in link in the apps** (Known issues #1, high) before testers
 - [ ] **Sandbox purchase test on both phones** (Jan, 2026-12-03) → then decide `STORE_BILLING_ENABLED_IOS` / `_ANDROID`
 - [ ] **Device-only checks** (a simulator/emulator cannot do them): push permission card + a real push on both phones, widget on the home screen + its tap, links opening the app through Apple's / Google's association (Associated Domains, App Links), the social sign-in https callback round trip → then `NATIVE_AUTH_HTTPS_CALLBACK_*` on, a purchase intent started from the App Store page
 - [ ] App Store: **Streamlined Purchasing OFF** once 1.0 is approved (billing-runbook.md Apple step 12)
@@ -57,12 +58,28 @@ App Store Connect invite loop (retry with a fresh invite later).
 Already known - no need to report them in the review round. Severity: **high** = blocks launch, **medium** = should be
 fixed for 1.0, **low** = cosmetic or rare. Simulator/emulator walk 2026-12-03 (rc-walk stream).
 
-| Issue | Platform | Severity | Status / owner |
-|---|---|---|---|
-| Landscape: the keyboard covers the e-mail field of the sign-in sheet | Android | medium | fixing now (stream android-keyboard) |
-| Rare crash when the screen density changes while a page loads (Hotwire Native Android) | Android | low | known upstream behaviour, watching Play vitals |
-| Bottom tab bar redesign | both | - | waiting for Jan's pick |
-| Hotwire Native iOS 1.3.1 (#274) re-requests a tapped link up to 3 times on a fast redirect | iOS | low | mitigated: no state change on GET (`StateChangingGetRoutesTest`); upstream fix pending |
+| # | Issue | Platform | Severity | Status / owner |
+|---|---|---|---|---|
+| 1 | **E-mailed sign-in link** (an account that has a password, so no "Set a fresh password?" step): signs in, but the Profile tab never settles - Android loops `/native/after-sign-in` → `/refresh_historical_location` → cold boot again (endless spinner, ~20 requests a second until the app is closed), iOS shows "No connection"; the other tabs stay signed out until re-tapped. The link's booked return path is `/native/after-sign-in` (it was asked for from the sign-in sheet), but the link opens as a pushed page, not in the sheet. Likely fix: a link sign-in in the apps lands on the profile (as `SignInLinkCheckController` already does for an account that is signed in), the 6-digit code (in the sheet, same `LoginLinkSuccessHandler`) keeps `/native/after-sign-in`. Found against a local server; check once on a phone after the fix | both | **high** | open - needs a fix PR (rc-walk found it) |
+| 2 | Landscape: the keyboard covers the e-mail field of the sign-in sheet | Android | medium | fixed in #540 (merged 2026-12-03; in the next build), real-phone keyboards open (keyboard.md) |
+| 3 | Scanner: after "Don't allow" for the camera the Barcode reader sheet stays empty - no message how to allow it (V1-PLAN §6.6; `barcode_scanner_controller.js` only stops on the error; the web too) | both | medium | open |
+| 4 | System Back on a tab root closes the app even while a web overlay is open (the search bar, the Barcode reader) - it should close the overlay first | Android | medium | open |
+| 5 | A larger text size (iOS Dynamic Type, accessibility sizes) enlarges only the native bars, not the page text; Android follows the system font scale | iOS | medium | open (V1-PLAN §6.12 "200% font") |
+| 6 | After sign-out the other tabs start over on the guest page but with one extra Back (Back shows the same guest page) | iOS | low | open |
+| 7 | A page opened from the menu sheet (e.g. Stopwatch) replaces the tab's page with neither Back nor the logo; Android pushes it with Back | iOS | low | open |
+| 8 | After signing in from the Profile tab's gate, the own profile shows Back (stacked on the gate) until the tab is re-tapped | Android | low | open |
+| 9 | After the connection returns, every tab that showed "No connection" stays there until its own "Try again" (no retry on reconnect or tab switch) | both | low | open |
+| 10 | Guest quick actions Stopwatch / Scan land on the Add tab's gate "Add your puzzle times"; on iOS Add / Stopwatch stack a second gate (Back) | both | low | open (polish.md "Small things") |
+| 11 | "Browse puzzles without an account" on the guest Home opens the puzzle list inside the Home tab, not the Puzzles tab | both | low | open |
+| 12 | The stopwatch wraps 4-digit hours onto two lines (a stopwatch left running for 42+ days) | both | low | open |
+| 13 | Landscape: top bar + labelled tab bar leave about 40 % of the height for the page | Android | low | part of the tab bar redesign |
+| 14 | Hotwire Native iOS 1.3.1 (#274) re-requests a tapped link up to 3 times on a fast redirect | iOS | low | mitigated: no state change on GET (`StateChangingGetRoutesTest`); upstream fix pending |
+| 15 | Rare crash when the screen density changes while a page loads (Hotwire Native Android) | Android | low | upstream (`Navigator.route` without `isReady()`, keyboard.md §2); not reproduced, watching Play vitals |
+| 16 | Small: the puzzle list's ☰ action button has no accessible name; the 200 % font cuts the "From" filter placeholder; the welcome page counts mix "12779+" and "618 995+"; the Search quick action does not focus the search field | both | low | open |
+| - | Bottom tab bar redesign | both | - | waiting for Jan's pick |
+
+Not issues: empty bands / half-drawn lists on the shared emulator (software GL, polish.md); a non-app link (e.g.
+Membership) opening in the browser is by design.
 
 ## Jan's to-dos (long lead time first)
 
@@ -813,6 +830,31 @@ Record: [keyboard.md](keyboard.md).
 - [ ] Density-change crash (polish stream, above): the trace from that session is all Hotwire Native
   (`Navigator.route` reads the graph without `isReady()`), so it is upstream. Not reproduced here, and no upstream issue
   exists. No code change and no fork. The trace is in keyboard.md §2, for an upstream report if Jan wants one
+## Stream: rc-walk (2026-12-03, branch `rc-walk`)
+
+Claude's walk for M2 (V1-PLAN §6) on an own iOS simulator (iPhone 17, iOS 27.2) and the shared Android emulator
+(Pixel, API 36, software GL). Guest flows against **production** (iOS Release build, Android debug build with the
+production base URL), signed-in flows against a **local server** on a fixtures copy (fixture accounts, never
+production). Simulator-only hooks (a URL-scheme debug link, an XCUITest walk) were not committed. Findings: "Known
+issues (RC)" above.
+
+| §6 item | Verified on simulator / emulator | Needs a real phone |
+|---|---|---|
+| 1 Cold start, tabs, re-tap | ✓ both (prod); first launch offline → "No connection" + Try again ✓ Android | iOS offline (no airplane mode in the simulator) |
+| 2 Sign-in | password ✓ both (local), e-mailed code request ✓, e-mailed link ✗ (#1), sign-out resets tabs ✓ Android, iOS with #6 | Google / Apple / Microsoft / Facebook round trip, https callback |
+| 3-4 Add a result | form, scan button, Add re-tap ✓ | photo from camera / library, the oldest iPhone, real save on prod |
+| 5 Stopwatch | page, "Display always on" ✓ | lock 2 min / unlock, screen stays on |
+| 6 Scanner | opens, camera prompt (Android), deny ✗ (#3) | 10 real boxes per phone |
+| 7 Membership | non-member status page, no purchase markup (selling off) ✓ | sandbox purchase, restore, manage (Jan) |
+| 9, 13 Share, external links | - | share sheet, in-app browser |
+| 10 Airplane mode | ✓ Android (#9) | iOS |
+| 11 Background 20 min, bell/chat | - | ✓ needed |
+| 12 Dark mode → light bars, large text, landscape | ✓ both; large text #5; landscape #2, #13 | - |
+| 14 More page | menu sheet guest + signed in, legal/support/language/log out ✓ | - |
+| 15 iPad | - | iPad simulator run (not done) |
+| 16 Links, quick actions, widget | debug-hook link → right tab with Back ✓; non-app link → browser ✓; quick actions ✓ (iOS from the home-screen icon, warm; Android by intent); widget tap (its URL) → Community live feed ✓ | Associated Domains / App Links verification, widget on the home screen, push |
+
+Screenshots: kept locally with the session (not in the repo - they show real players).
 
 ## Later phases
 

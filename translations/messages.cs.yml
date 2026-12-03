@@ -16978,6 +16978,18 @@ native_app:
             last_registered: "Naposledy registrován %date%"
             remove: "Odebrat"
             removed: "Telefon je odebraný a upozornění mu už chodit nebudou."
+        ask:
+            allow: "Povolit upozornění"
+            not_now: "Teď ne"
+            chat_sent:
+                title: "Chceš vědět, až ti odpoví?"
+                text: "Povol upozornění a telefon ti dá vědět, jakmile přijde nová zpráva."
+            conversation_opened:
+                title: "Ať ti neuteče žádná zpráva"
+                text: "Povol upozornění a nové zprávy uvidíš přímo v telefonu."
+            result_saved:
+                title: "Dáme ti vědět, až kamarád přidá čas"
+                text: "Povol upozornění a dozvíš se, když skládač, kterého sleduješ, přidá čas. Změnit to můžeš kdykoli v Push notifikacích."
 native_chrome:
     # Native chrome of the apps (docs/features/mobile-apps/native-chrome.md)
     update:

@@ -1,2 +1,11 @@
 {{ include('_modal_close_stream.html.twig') }}
 {{ include('_toast_stream.html.twig', {message: message}) }}
+{# Push soft ask after the first message (apps only, docs/features/mobile-apps/push-notifications.md "Asking for
+   permission") - waits until the closing modal is gone #}
+{% if is_native_app() and logged_user.profile is not null and native_bridge_component('push') %}
+<turbo-stream action="append" targets="body">
+    <template>
+        {{ include('push/_soft_ask.html.twig', {moment: 'chat_sent', trigger: 'now'}) }}
+    </template>
+</turbo-stream>
+{% endif %}

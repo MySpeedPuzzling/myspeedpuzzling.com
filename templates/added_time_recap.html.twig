@@ -125,5 +125,9 @@
     {%~ if is_native_app() and native_bridge_component('haptic') %}
         {# The apps' haptic tap for the saved time (native_haptic_controller.js, docs/features/mobile-apps/native-chrome.md WP17) #}
         <div hidden data-controller="native-haptic" data-native-haptic-kind-value="success"></div>
+    {% endif %}{% if is_native_app() and celebrate and solved_puzzle.playerId == viewer_player_id and player.favoritePlayers is not empty %}
+        {# Push soft ask right after the save (docs/features/mobile-apps/push-notifications.md "Asking for permission"):
+           only for the solver who follows someone - after the XP celebration had its moment #}
+        {{ include('push/_soft_ask.html.twig', {moment: 'result_saved', trigger: 'now', delay: 3000}) }}
     {% endif %}
 {% endblock %}

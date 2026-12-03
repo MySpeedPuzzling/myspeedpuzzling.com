@@ -16970,6 +16970,18 @@ native_app:
             last_registered: "Dernier enregistrement le %date%"
             remove: "Retirer"
             removed: "Le téléphone a été retiré et ne recevra plus de notifications."
+        ask:
+            allow: "Autoriser les notifications"
+            not_now: "Pas maintenant"
+            chat_sent:
+                title: "Vous voulez savoir quand on vous répond ?"
+                text: "Autorisez les notifications et votre téléphone vous prévient dès qu’un nouveau message arrive."
+            conversation_opened:
+                title: "Ne manquez aucun message"
+                text: "Autorisez les notifications et les nouveaux messages s’affichent directement sur votre téléphone."
+            result_saved:
+                title: "On vous prévient quand un ami publie un temps"
+                text: "Autorisez les notifications pour savoir quand un puzzleur que vous suivez ajoute un temps. Vous pouvez le changer à tout moment dans Notifications push."
 native_chrome:
     # Native chrome of the apps (docs/features/mobile-apps/native-chrome.md)
     update:

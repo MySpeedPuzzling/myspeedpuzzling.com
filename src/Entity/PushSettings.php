@@ -54,4 +54,19 @@ class PushSettings
 
         $this->categories = $values;
     }
+
+    /**
+     * One switch on, the others as they are - the soft ask after a saved time: the player said yes to "we'll tell you
+     * when a puzzler you follow adds a time" (push/_soft_ask.html.twig)
+     */
+    public function switchOn(PushCategory $category): void
+    {
+        $values = [];
+
+        foreach (PushCategory::cases() as $case) {
+            $values[$case->value] = $case === $category ? true : $this->isEnabled($case);
+        }
+
+        $this->categories = $values;
+    }
 }

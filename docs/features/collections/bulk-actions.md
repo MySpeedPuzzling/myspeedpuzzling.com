@@ -2,7 +2,8 @@
 
 Asked by a puzzler (MSP #107, follow-up F50, 2026-10): move many puzzles between collections without scanning the
 boxes again. Before this, a puzzle moved one at a time (card ⋯ → Move, `MovePuzzleToCollectionController`), and
-multiscan's "Scan into collection" only adds and refuses a batch with a puzzle already in the target.
+multiscan's "Scan into collection" (today one "Scan" button, docs/features/multiscan/README.md) only added and refused a
+batch with a puzzle already in the target.
 
 ## Decisions (Jan, 2026-10-08)
 

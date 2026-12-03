@@ -19,7 +19,7 @@
                 <a href="{{ path('puzzle_add') }}?mode=collection" class="btn btn-sm btn-outline-primary">
                     <i class="bi bi-puzzle me-1"></i>{{ 'collections.add_puzzle_form.button'|trans }}
                 </a>
-                {{ include('multiscan/_entry_button.html.twig', {label: 'multiscan.entry.library', title: 'multiscan.entry.library_title'}) }}
+                {{ include('multiscan/_entry_button.html.twig', {}) }}
                 <a href="{{ path('export_puzzler_data', {playerId: player.playerId}) }}#puzzle-library" class="btn btn-sm btn-outline-secondary" title="{{ 'export.library.heading'|trans }}">
                     <i class="bi bi-download me-1"></i>{{ 'collections.export_button'|trans }}
                 </a>

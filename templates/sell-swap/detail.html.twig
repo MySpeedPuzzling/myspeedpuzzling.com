@@ -51,7 +51,7 @@
 
         <div class="d-flex flex-wrap align-items-center justify-content-sm-end gap-2">
             {% if isOwnProfile %}
-                {{ include('multiscan/_entry_button.html.twig', {params: {}, label: 'multiscan.entry.library', title: 'multiscan.entry.library_title'}) }}
+                {{ include('multiscan/_entry_button.html.twig', {}) }}
             {% endif %}
             {% if isOwnProfile %}
                 {{ include('_share_button.html.twig', {share_url: url('sell_swap_list_detail', {playerId: player.playerId})}) }}

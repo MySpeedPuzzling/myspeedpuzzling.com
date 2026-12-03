@@ -29,14 +29,31 @@ enum MultiscanAction: string
         return $this === self::AddToLibrary || $this === self::MoveToCollection;
     }
 
-    /** The collection the puzzles leave */
+    /**
+     * The one collection the puzzles leave (a "from" picker). Move needs none: each puzzle leaves the collection it is
+     * in (MultiscanEligibility).
+     */
     public function needsSourceCollection(): bool
     {
-        return $this === self::MoveToCollection || $this === self::RemoveFromCollection;
+        return $this === self::RemoveFromCollection;
     }
 
-    public function isCollectionAction(): bool
+    /** The bar's second row: what the action goes to or comes from */
+    public function needsTarget(): bool
     {
-        return $this->needsTargetCollection() || $this->needsSourceCollection();
+        return $this->needsTargetCollection() || $this->needsSourceCollection() || $this->needsPerson();
+    }
+
+    public function icon(): string
+    {
+        return match ($this) {
+            self::AddToLibrary => 'bi-collection',
+            self::MoveToCollection => 'bi-arrow-left-right',
+            self::RemoveFromCollection => 'bi-folder-minus',
+            self::AddToWishlist => 'bi-heart',
+            self::Lend => 'bi-box-arrow-up-right',
+            self::Borrow => 'bi-box-arrow-in-down-left',
+            self::Return => 'bi-box-arrow-in-left',
+        };
     }
 }

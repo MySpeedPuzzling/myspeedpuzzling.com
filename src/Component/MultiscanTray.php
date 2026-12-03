@@ -18,7 +18,7 @@ use SpeedPuzzling\Web\Exceptions\PuzzleNotFound;
 use SpeedPuzzling\Web\Exceptions\PuzzleNotRevealedYet;
 use SpeedPuzzling\Web\Message\AddPuzzle;
 use SpeedPuzzling\Web\Message\AddPuzzlesToCollection;
-use SpeedPuzzling\Web\Message\MovePuzzlesToCollection;
+use SpeedPuzzling\Web\Message\MoveScannedPuzzlesToCollection;
 use SpeedPuzzling\Web\Message\RemovePuzzlesFromCollection;
 use SpeedPuzzling\Web\Message\AddPuzzlesToWishList;
 use SpeedPuzzling\Web\Message\BorrowPuzzlesFromPlayer;
@@ -86,6 +86,12 @@ final class MultiscanTray
     use DefaultActionTrait;
 
     public const int MAX_ROWS = 50;
+
+    /** Move's target not chosen yet - never the system collection (whose marker is Collection::SYSTEM_ID) */
+    public const string NO_TARGET = '';
+
+    /** What Move's eligibility compares against while no target is chosen: no collection is it */
+    private const string ANY_OTHER_COLLECTION = '__any_other_collection__';
     private const int SEARCH_LIMIT = 8;
 
     /**
@@ -98,11 +104,49 @@ final class MultiscanTray
     #[LiveProp]
     public array $rows = [];
 
+    /**
+     * The action the player picked, '' = none picked yet: then the tray suggests one from the scanned puzzles and the
+     * page it was opened from (suggestedAction()), recomputed after every scan.
+     */
     #[LiveProp(writable: true, onUpdated: 'onActionUpdated')]
-    public string $action = 'add_to_library';
+    public string $action = '';
 
-    #[LiveProp(writable: true)]
+    /** The collection whose page the scan was started from ('' = none): Add's target, Move's tie-breaker, Remove's "from" */
+    #[LiveProp]
+    public string $context = '';
+
+    /** What the page the scan was started from is about: 'wishlist', 'return' or '' */
+    #[LiveProp]
+    public string $hint = '';
+
+    /**
+     * Move: puzzleId => the collection the player picked for a puzzle several collections hold
+     *
+     * @var array<string, string>
+     */
+    #[LiveProp]
+    public array $moveSources = [];
+
+    #[LiveProp]
+    public bool $actionSheetOpen = false;
+
+    /** Apply found puzzles it cannot take: the sheet naming them, with "Skip and continue" / "Cancel" */
+    #[LiveProp]
+    public bool $confirmingSkips = false;
+
+    #[LiveProp]
+    public bool $notesOpen = false;
+
+    /**
+     * The collection the puzzles go into (Add, Move): an id, Collection::SYSTEM_ID, a typed new name - or
+     * self::NO_TARGET while Move waits for the player to choose (Move never inherits Add's target).
+     */
+    #[LiveProp(writable: true, onUpdated: 'onCollectionUpdated')]
     public string $collectionId = Collection::SYSTEM_ID;
+
+    /** The player chose the target collection themselves (picked or typed), not a preset or default */
+    #[LiveProp]
+    public bool $collectionPicked = false;
 
     /**
      * The collection "Move to collection" / "Remove from collection" take the puzzles out of: an id or the system
@@ -132,7 +176,7 @@ final class MultiscanTray
     public int $noticeSeq = 0;
 
     /**
-     * @var null|array{action: string, puzzleIds: list<string>, person: null|string, names: array<string, string>}
+     * @var null|array{action: string, puzzleIds: list<string>, person: null|string, names: array<string, string>, alreadyThere?: int}
      */
     #[LiveProp]
     public null|array $recap = null;
@@ -215,21 +259,45 @@ final class MultiscanTray
     ) {
     }
 
-    public function mount(null|string $presetAction = null, null|string $presetCollectionId = null, null|string $presetSourceCollectionId = null): void
-    {
+    /**
+     * The entry points pass the page only as context (`?context=` a collection, `?hint=` wishlist / return); an
+     * explicit `?action=` of an older link counts as an action the player picked.
+     */
+    public function mount(
+        null|string $presetAction = null,
+        null|string $presetCollectionId = null,
+        null|string $presetSourceCollectionId = null,
+        null|string $context = null,
+        null|string $hint = null,
+    ): void {
         $action = $presetAction !== null ? MultiscanAction::tryFrom($presetAction) : null;
 
         if ($action !== null) {
             $this->action = $action->value;
         }
 
+        if ($hint === 'wishlist' || $hint === 'return') {
+            $this->hint = $hint;
+        }
+
+        // An older "Scan to move or remove" link names the collection the puzzles leave: that is the context too
+        $context ??= $presetSourceCollectionId;
+
+        if ($context !== null && $this->collectionBelongsToPlayer($context)) {
+            $this->context = $context;
+        }
+
         if ($presetCollectionId !== null && $this->collectionBelongsToPlayer($presetCollectionId)) {
             $this->collectionId = $presetCollectionId;
+            // A link naming the target on purpose (?collection=) - unless it is the page's own collection (Move empties that)
+            $this->collectionPicked = $presetCollectionId !== $this->context;
+        } elseif ($this->context !== '' && $presetSourceCollectionId === null) {
+            // Scanning from a collection's page: what is added goes there
+            $this->collectionId = $this->context;
         } elseif ($this->currentAction() !== MultiscanAction::MoveToCollection && ($profile = $this->retrieveLoggedUserProfile->getProfile()) !== null) {
-            // No ?collection= preset: the member's default collection (CollectionPreselection) - a restored tray
-            // (restoreState) still puts its own collection over this one. Not as a Move target: "Scan to move" of the
-            // default collection's page would start with the target = the source (MultiscanEligibility skips those as
-            // same_collection) - the Move pickers are left without a default on purpose
+            // No preset: the member's default collection (CollectionPreselection) - a restored tray (restoreState)
+            // still puts its own collection over this one. Not as a Move target: an older "Scan to move" link of the
+            // default collection's page would start with the target = the source
             $default = CollectionPreselection::defaultOf($profile);
 
             if ($this->collectionBelongsToPlayer($default)) {
@@ -240,15 +308,86 @@ final class MultiscanTray
         if ($presetSourceCollectionId !== null && $this->collectionBelongsToPlayer($presetSourceCollectionId)) {
             $this->sourceCollectionId = $presetSourceCollectionId;
         }
+
+        $this->alignTargetWithAction();
+    }
+
+    public function onCollectionUpdated(): void
+    {
+        $this->collectionPicked = true;
     }
 
     /**
-     * Switching to Move / Remove pins the collection holding most of the scanned puzzles as "From", so the select
-     * shows what its model holds (a select showing another value than its prop is re-sent by Live with every request)
+     * Move never inherits a target: from a collection's page it almost always means moving out of it, and a guessed
+     * target invites a wrong move. When the action is Move and the target is the page's collection or was never
+     * chosen by the player, it is emptied (the picker asks "Choose a collection", Apply waits). Back on Add, an
+     * emptied target gets Add's default again: the page's collection, else the member's default.
+     */
+    private function alignTargetWithAction(): void
+    {
+        $action = $this->effectiveAction();
+
+        if ($action === MultiscanAction::MoveToCollection) {
+            if (!$this->collectionPicked || ($this->context !== '' && $this->collectionId === $this->context)) {
+                $this->collectionId = self::NO_TARGET;
+                $this->collectionPicked = false;
+            }
+
+            return;
+        }
+
+        if ($action === MultiscanAction::AddToLibrary && $this->collectionId === self::NO_TARGET) {
+            $this->collectionId = $this->addDefaultCollectionId();
+        }
+    }
+
+    private function addDefaultCollectionId(): string
+    {
+        if ($this->contextCollectionId() !== null) {
+            return $this->context;
+        }
+
+        $profile = $this->retrieveLoggedUserProfile->getProfile();
+        $default = $profile !== null ? CollectionPreselection::defaultOf($profile) : Collection::SYSTEM_ID;
+
+        return $this->collectionBelongsToPlayer($default) ? $default : Collection::SYSTEM_ID;
+    }
+
+    /**
+     * The target Move is checked against - also for the action menu's counts while another action is current. A target
+     * Move would not keep (alignTargetWithAction) counts as none chosen: every puzzle in some collection can go.
+     */
+    private function moveTargetForReport(): null|string
+    {
+        $keeps = $this->effectiveAction() === MultiscanAction::MoveToCollection
+            ? trim($this->collectionId) !== self::NO_TARGET
+            : $this->collectionPicked && !($this->context !== '' && $this->collectionId === $this->context);
+
+        if (!$keeps) {
+            return self::ANY_OTHER_COLLECTION;
+        }
+
+        return self::nullForSystem($this->collectionId);
+    }
+
+    /** Move without a chosen target: Apply waits, the bar says so */
+    public function needsMoveTarget(): bool
+    {
+        return $this->effectiveAction() === MultiscanAction::MoveToCollection && trim($this->collectionId) === self::NO_TARGET;
+    }
+
+    /**
+     * Picking an action closes the action sheet. Remove pins the collection the scanned puzzles leave as "from", so
+     * the select shows what its model holds (a select showing another value than its prop is re-sent by Live with
+     * every request).
      */
     public function onActionUpdated(): void
     {
-        if ($this->sourceCollectionId === '' && $this->currentAction()->needsSourceCollection()) {
+        $this->actionSheetOpen = false;
+        $this->confirmingSkips = false;
+        $this->alignTargetWithAction();
+
+        if ($this->sourceCollectionId === '' && $this->pickedAction()?->needsSourceCollection() === true) {
             $this->sourceCollectionId = $this->effectiveSourceCollectionId() ?? '';
         }
     }
@@ -444,6 +583,7 @@ final class MultiscanTray
         $this->clearTransient();
         $this->rows = [];
         $this->recap = null;
+        $this->moveSources = [];
         $this->closeResolveSheet();
     }
 
@@ -518,7 +658,11 @@ final class MultiscanTray
 
         if (is_string($data['collectionId'] ?? null) && ($data['collectionId'] === Collection::SYSTEM_ID || $this->collectionBelongsToPlayer($data['collectionId']))) {
             $this->collectionId = $data['collectionId'];
+            // Only a target the player chose stays one for Move; a restored default is still a default
+            $this->collectionPicked = ($data['collectionPicked'] ?? false) === true;
         }
+
+        $this->alignTargetWithAction();
 
         // A quick-add that was being filled in comes back with what was typed (the photo is retaken)
         $sheet = $data['sheet'] ?? null;
@@ -610,15 +754,88 @@ final class MultiscanTray
     #[LiveAction]
     public function apply(): void
     {
+        $this->applyAction(skipBlocked: false);
+    }
+
+    /** "Skip N and continue" of the sheet naming the puzzles the action cannot take */
+    #[LiveAction]
+    public function applySkippingBlocked(): void
+    {
+        $this->applyAction(skipBlocked: true);
+    }
+
+    #[LiveAction]
+    public function cancelSkips(): void
+    {
+        $this->confirmingSkips = false;
+    }
+
+    #[LiveAction]
+    public function toggleActionSheet(): void
+    {
+        $this->clearTransient();
+        $this->actionSheetOpen = !$this->actionSheetOpen;
+    }
+
+    #[LiveAction]
+    public function openNotes(): void
+    {
+        $this->notesOpen = true;
+    }
+
+    /**
+     * Move: the collection a puzzle held by several collections leaves - asked on its row.
+     */
+    #[LiveAction]
+    public function pickSource(#[LiveArg] string $puzzleId, #[LiveArg] string $collectionId): void
+    {
+        $this->clearTransient();
+        $this->requireMember();
+
+        if (!in_array($puzzleId, $this->resolvedPuzzleIds(), true)) {
+            return;
+        }
+
+        if (!isset($this->statuses()->puzzleCollections[$puzzleId][$collectionId])) {
+            return;
+        }
+
+        $this->moveSources[$puzzleId] = $collectionId;
+    }
+
+    private function applyAction(bool $skipBlocked): void
+    {
         $this->clearTransient();
         $profile = $this->requireMember();
 
-        $action = $this->currentAction();
+        $action = $this->effectiveAction();
         $this->replaceVanishedPuzzles();
+
+        if ($action === null) {
+            $this->actionSheetOpen = true;
+            return;
+        }
+
         $report = $this->report();
 
         if ($report->eligible === []) {
             $this->error = 'multiscan.error.nothing_to_apply';
+            return;
+        }
+
+        if ($this->needsMoveTarget()) {
+            $this->error = 'multiscan.error.move_target_required';
+            return;
+        }
+
+        if ($action->needsPerson() && trim($this->person) === '') {
+            $this->error = 'multiscan.error.person_required';
+            return;
+        }
+
+        // Puzzles left out for a reason the player should see: asked first, "already there" ones are skipped quietly
+        if ($report->blocked() !== [] && !$skipBlocked) {
+            $this->confirmingSkips = true;
             return;
         }
 
@@ -652,11 +869,6 @@ final class MultiscanTray
             $participant = null;
 
             if ($action->needsPerson()) {
-                if (trim($this->person) === '') {
-                    $this->error = 'multiscan.error.person_required';
-                    return;
-                }
-
                 $participant = $this->participantParser->parse($this->person, $profile->playerId);
                 $personName = $participant->displayName;
             }
@@ -665,10 +877,9 @@ final class MultiscanTray
 
             $message = match ($action) {
                 MultiscanAction::AddToLibrary => new AddPuzzlesToCollection($profile->playerId, $report->eligible, $collectionId),
-                MultiscanAction::MoveToCollection => new MovePuzzlesToCollection(
+                MultiscanAction::MoveToCollection => new MoveScannedPuzzlesToCollection(
                     $profile->playerId,
-                    $report->eligible,
-                    self::nullForSystem($sourceCollectionId),
+                    array_map(self::nullForSystem(...), array_intersect_key($report->sources, array_flip($report->eligible))),
                     $collectionId,
                 ),
                 MultiscanAction::RemoveFromCollection => new RemovePuzzlesFromCollection($profile->playerId, $report->eligible, self::nullForSystem($sourceCollectionId)),
@@ -710,16 +921,21 @@ final class MultiscanTray
             $this->sourceCollectionId = $sourceCollectionId;
         }
 
+        // What was applied stays the action: the suggestion would now point elsewhere (the puzzles moved)
+        $this->action = $action->value;
+
         $this->recap = [
             'action' => $action->value,
             'puzzleIds' => $report->eligible,
             'person' => $personName,
             'names' => $names,
+            'alreadyThere' => count($report->alreadyDone()),
         ];
 
         // The pile stays: "add to library, then lend them" is the everyday sequence, so every
         // row keeps its place and only its chip changes; "Clear all" empties the tray.
         $this->notes = '';
+        $this->notesOpen = false;
         $this->getUserPuzzleStatuses->reset();
         $this->hydratedRows = null;
     }
@@ -919,9 +1135,178 @@ final class MultiscanTray
 
     // ------------------------------------------------------------------ rendering helpers
 
+    /**
+     * The action the bar shows: the one picked, else the suggestion; Add to library when there is neither (only for
+     * code that needs some action - the template asks effectiveAction()).
+     */
     public function currentAction(): MultiscanAction
     {
-        return MultiscanAction::tryFrom($this->action) ?? MultiscanAction::AddToLibrary;
+        return $this->effectiveAction() ?? MultiscanAction::AddToLibrary;
+    }
+
+    public function pickedAction(): null|MultiscanAction
+    {
+        return MultiscanAction::tryFrom($this->action);
+    }
+
+    /** Null = nothing picked and no good guess: the bar says "Choose action", Apply stays off */
+    public function effectiveAction(): null|MultiscanAction
+    {
+        return $this->pickedAction() ?? $this->suggestedAction();
+    }
+
+    public function isSuggestion(): bool
+    {
+        return $this->pickedAction() === null && $this->suggestedAction() !== null;
+    }
+
+    /**
+     * What the scanned puzzles and the page the scan started from say should happen (docs/features/multiscan/README.md
+     * "Suggested action"). Only ever preselects - nothing is applied without Apply.
+     */
+    public function suggestedAction(): null|MultiscanAction
+    {
+        if ($this->hint === 'return') {
+            return MultiscanAction::Return;
+        }
+
+        if ($this->hint === 'wishlist') {
+            return MultiscanAction::AddToWishlist;
+        }
+
+        $ids = array_values(array_unique($this->resolvedPuzzleIds()));
+
+        if ($ids === []) {
+            return null;
+        }
+
+        $statuses = $this->statuses();
+        $lending = array_filter($ids, static fn (string $id): bool => isset($statuses->lentPuzzleIds[$id]) || isset($statuses->borrowedPuzzleIds[$id]));
+
+        if (count($lending) === count($ids)) {
+            return MultiscanAction::Return;
+        }
+
+        $context = $this->contextCollectionId();
+
+        foreach ($ids as $puzzleId) {
+            if (isset($statuses->borrowedPuzzleIds[$puzzleId])) {
+                continue;
+            }
+
+            $missing = $context !== null
+                ? !isset($statuses->puzzleCollections[$puzzleId][$context])
+                : !in_array($puzzleId, $statuses->collection, true);
+
+            if ($missing) {
+                return MultiscanAction::AddToLibrary;
+            }
+        }
+
+        return null;
+    }
+
+    /** The collection whose page the scan started from, while it is still the player's own */
+    public function contextCollectionId(): null|string
+    {
+        return $this->context !== '' && $this->collectionBelongsToPlayer($this->context) ? $this->context : null;
+    }
+
+    /**
+     * The action sheet: every action with how many scanned puzzles it fits, grouped all / some / none (in that
+     * order, the sheet's order within a group); a "none" action carries the reason of its first skipped puzzle.
+     *
+     * @return list<array{action: MultiscanAction, count: int, group: string, reason: null|string, reasonParams: array<string, string>}>
+     */
+    public function actionMenu(): array
+    {
+        $ids = $this->resolvedPuzzleIds();
+        $total = count(array_unique($ids));
+        $statuses = $this->statuses();
+        $entries = ['all' => [], 'some' => [], 'none' => []];
+
+        foreach (MultiscanAction::cases() as $action) {
+            $report = $this->reportFor($action, $ids, $statuses);
+            $count = count($report->eligible);
+            $group = match (true) {
+                $total === 0 => 'all',
+                $count === $total => 'all',
+                $count > 0 => 'some',
+                default => 'none',
+            };
+            $firstSkipped = array_key_first($report->skipped);
+            $reason = $group === 'none' && $firstSkipped !== null ? $report->skipped[$firstSkipped] : null;
+            $reasonParams = $firstSkipped !== null && isset($report->counterpartyNames[$firstSkipped]) ? ['%name%' => $report->counterpartyNames[$firstSkipped]] : [];
+
+            if ($reason === 'already_lent' && $reasonParams === []) {
+                $reason = 'already_lent_unnamed';
+            }
+
+            $entries[$group][] = ['action' => $action, 'count' => $count, 'group' => $group, 'reason' => $reason, 'reasonParams' => $reasonParams];
+        }
+
+        return [...$entries['all'], ...$entries['some'], ...$entries['none']];
+    }
+
+    public function scannedCount(): int
+    {
+        return count(array_unique($this->resolvedPuzzleIds()));
+    }
+
+    /**
+     * Why nothing can be applied, for the bar: the first skipped puzzle's reason (null while something can be).
+     *
+     * @return null|array{reason: string, params: array<string, string>}
+     */
+    public function nothingEligibleReason(): null|array
+    {
+        if ($this->effectiveAction() === null) {
+            return null;
+        }
+
+        $report = $this->report();
+
+        if ($report->eligible !== [] || $report->skipped === []) {
+            return null;
+        }
+
+        $puzzleId = (string) array_key_first($report->skipped);
+        $reason = $report->skipped[$puzzleId];
+        $params = isset($report->counterpartyNames[$puzzleId]) ? ['%name%' => $report->counterpartyNames[$puzzleId]] : [];
+
+        return ['reason' => $reason === 'already_lent' && $params === [] ? 'already_lent_unnamed' : $reason, 'params' => $params];
+    }
+
+    /**
+     * The confirm sheet: the scanned puzzles the action cannot take, with why.
+     *
+     * @return list<array{row: MultiscanRow, reason: string, params: array<string, string>}>
+     */
+    public function blockedRows(): array
+    {
+        $blocked = $this->report()->blocked();
+        $rows = [];
+
+        foreach ($this->trayRows() as $row) {
+            if ($row->puzzle !== null && isset($blocked[$row->puzzle->puzzleId]) && $row->reason !== null) {
+                $rows[] = ['row' => $row, 'reason' => $row->reason, 'params' => $row->reasonParams];
+            }
+        }
+
+        return $rows;
+    }
+
+    /** Move / Add: the target's name for "A → B" and the bar; null = the system collection (translated by the template) */
+    public function targetCollectionName(): null|string
+    {
+        if ($this->collectionId === Collection::SYSTEM_ID || trim($this->collectionId) === '') {
+            return null;
+        }
+
+        $label = $this->collectionLabel($this->collectionId);
+
+        // Not one of the player's collections: a name typed into the picker, created on Apply
+        return $label === Collection::SYSTEM_ID ? $this->collectionId : $label;
     }
 
     /**
@@ -995,8 +1380,12 @@ final class MultiscanTray
             }
 
             $state = in_array($row['state'], ['resolved', 'ambiguous'], true) ? $row['state'] : 'unknown';
+            $held = $puzzle !== null ? ($statuses->puzzleCollections[$puzzle->puzzleId] ?? []) : [];
+            $collectionRef = static fn (string $id): array => ['id' => $id, 'name' => $id === Collection::SYSTEM_ID ? null : ($held[$id] ?? null)];
+            $moveFrom = $puzzle !== null && $eligible && isset($report->sources[$puzzle->puzzleId]) ? $collectionRef($report->sources[$puzzle->puzzleId]) : null;
+            $sourceOptions = $puzzle !== null ? array_map($collectionRef, $report->sourceOptions[$puzzle->puzzleId] ?? []) : [];
 
-            $rows[] = new MultiscanRow($row['key'], $row['ean'], $state, $puzzle, $candidates, $chip, $chipParams, $eligible, $reason, $reasonParams);
+            $rows[] = new MultiscanRow($row['key'], $row['ean'], $state, $puzzle, $candidates, $chip, $chipParams, $eligible, $reason, $reasonParams, $moveFrom, $sourceOptions);
         }
 
         return $this->hydratedRows = $rows;
@@ -1028,15 +1417,10 @@ final class MultiscanTray
      */
     public function actionCounts(): array
     {
-        $ids = $this->resolvedPuzzleIds();
-        $statuses = $this->statuses();
         $counts = [];
 
-        $collectionId = self::nullForSystem($this->collectionId);
-        $sourceCollectionId = $this->effectiveSourceCollectionId();
-
-        foreach (MultiscanAction::cases() as $action) {
-            $counts[$action->value] = count($this->eligibility->check($action, $ids, $statuses, $collectionId, $sourceCollectionId)->eligible);
+        foreach ($this->actionMenu() as $entry) {
+            $counts[$entry['action']->value] = $entry['count'];
         }
 
         return $counts;
@@ -1266,19 +1650,31 @@ final class MultiscanTray
 
     private function report(): MultiscanEligibilityReport
     {
+        $action = $this->effectiveAction();
+
+        return $action === null ? MultiscanEligibilityReport::none() : $this->reportFor($action, $this->resolvedPuzzleIds(), $this->statuses());
+    }
+
+    /**
+     * @param list<string> $puzzleIds
+     */
+    private function reportFor(MultiscanAction $action, array $puzzleIds, UserPuzzleStatuses $statuses): MultiscanEligibilityReport
+    {
         return $this->eligibility->check(
-            $this->currentAction(),
-            $this->resolvedPuzzleIds(),
-            $this->statuses(),
-            self::nullForSystem($this->collectionId),
-            $this->effectiveSourceCollectionId(),
+            $action,
+            $puzzleIds,
+            $statuses,
+            $action === MultiscanAction::MoveToCollection ? $this->moveTargetForReport() : self::nullForSystem($this->collectionId),
+            // Remove: the one "from"; Move: the collection a puzzle held by several leaves when it is one of them
+            $action === MultiscanAction::MoveToCollection ? $this->contextCollectionId() : $this->effectiveSourceCollectionId(),
+            $this->moveSources,
         );
     }
 
     /**
-     * The collection "Move" / "Remove" take the scanned puzzles out of: the one picked, otherwise the collection
-     * holding most of them (ties: the first in the picker's order) - scanning a pile from one shelf needs no picking.
-     * Null while none of the scanned puzzles is in any collection.
+     * The collection "Remove" takes the scanned puzzles out of: the one picked, otherwise the page's collection while
+     * it holds some of them, otherwise the collection holding most of them (ties: the first in the picker's order) -
+     * scanning a pile from one shelf needs no picking. Null while none of the scanned puzzles is in any collection.
      */
     public function effectiveSourceCollectionId(): null|string
     {
@@ -1288,6 +1684,13 @@ final class MultiscanTray
 
         $best = null;
         $bestCount = 0;
+        $context = $this->contextCollectionId();
+
+        foreach ($this->sourceCollectionOptions() as $option) {
+            if ($option['id'] === $context && $option['count'] > 0) {
+                return $context;
+            }
+        }
 
         foreach ($this->sourceCollectionOptions() as $option) {
             if ($option['count'] > $bestCount) {
@@ -1300,8 +1703,8 @@ final class MultiscanTray
     }
 
     /**
-     * The "From collection" picker: the system collection and every own collection, each with how many of the
-     * scanned puzzles it holds.
+     * The "From collection" counts: the system collection and every own collection, each with how many of the
+     * scanned puzzles it holds. The picker lists only those holding some (removeSourceOptions()).
      *
      * @return list<array{id: string, name: null|string, count: int}> name null = the system collection
      */
@@ -1325,6 +1728,21 @@ final class MultiscanTray
         }
 
         return $options;
+    }
+
+    /**
+     * Remove's "from" picker: the collections holding scanned puzzles, and the one picked even when it holds none now.
+     *
+     * @return list<array{id: string, name: null|string, count: int}>
+     */
+    public function removeSourceOptions(): array
+    {
+        $selected = $this->effectiveSourceCollectionId();
+
+        return array_values(array_filter(
+            $this->sourceCollectionOptions(),
+            static fn (array $option): bool => $option['count'] > 0 || $option['id'] === $selected,
+        ));
     }
 
     /**
@@ -1506,6 +1924,7 @@ final class MultiscanTray
 
     private function clearTransient(): void
     {
+        $this->confirmingSkips = false;
         $this->notice = null;
         $this->error = null;
         $this->errorParams = [];

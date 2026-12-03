@@ -20,10 +20,20 @@ use SpeedPuzzling\Web\Value\MultiscanAction;
 readonly final class MultiscanEligibility
 {
     /**
+     * Skips that mean "already done" (the puzzle already is where the action would put it): the tray skips them
+     * quietly and counts them in the recap. Every other reason blocks the puzzle, and the tray asks before it applies
+     * the action to the rest.
+     */
+    public const array ALREADY_DONE_REASONS = ['already_in_collection', 'already_in_library', 'already_on_wishlist', 'same_collection'];
+
+    /**
      * @param list<string> $puzzleIds
      * @param null|string $collectionId the target collection (add, move), null = the system collection
-     * @param null|string $sourceCollectionId the collection the puzzles leave (move, remove): an id or
-     *                                        Collection::SYSTEM_ID, null = none picked
+     * @param null|string $sourceCollectionId Remove: the collection the puzzles leave. Move: the collection a puzzle
+     *                                        held by several collections leaves when it is one of them (the page the
+     *                                        scan was started from). An id or Collection::SYSTEM_ID, null = none
+     * @param array<string, string> $chosenSources Move: puzzleId => the collection the player picked for a puzzle held
+     *                                             by several collections (wins over $sourceCollectionId)
      */
     public function check(
         MultiscanAction $action,
@@ -31,6 +41,7 @@ readonly final class MultiscanEligibility
         UserPuzzleStatuses $statuses,
         null|string $collectionId = null,
         null|string $sourceCollectionId = null,
+        array $chosenSources = [],
     ): MultiscanEligibilityReport {
         // Collections are keyed by id, the system collection by its marker (GetUserPuzzleStatuses)
         $target = $collectionId ?? Collection::SYSTEM_ID;
@@ -38,6 +49,8 @@ readonly final class MultiscanEligibility
         $skipped = [];
         $names = [];
         $lentIds = [];
+        $sources = [];
+        $sourceOptions = [];
 
         foreach (array_values(array_unique($puzzleIds)) as $puzzleId) {
             // A lent_puzzle row IS an open lend (a return deletes the row); the holder may have no name
@@ -50,12 +63,9 @@ readonly final class MultiscanEligibility
                 MultiscanAction::AddToLibrary => isset($statuses->puzzleCollections[$puzzleId][$target])
                     ? 'already_in_collection'
                     : null,
-                // One the target already holds is eligible too: it only leaves the source (MovePuzzlesToCollectionHandler)
-                MultiscanAction::MoveToCollection => match (true) {
-                    $sourceCollectionId === null || !isset($statuses->puzzleCollections[$puzzleId][$sourceCollectionId]) => 'not_in_collection',
-                    $sourceCollectionId === $target => 'same_collection',
-                    default => null,
-                },
+                // Each puzzle leaves the collection it is in - no "from" to pick. One the target also holds is eligible
+                // too: it only leaves the other one (MovePuzzlesToCollectionHandler)
+                MultiscanAction::MoveToCollection => $this->moveSource($puzzleId, $statuses, $target, $sourceCollectionId, $chosenSources, $sources, $sourceOptions),
                 MultiscanAction::RemoveFromCollection => $sourceCollectionId === null || !isset($statuses->puzzleCollections[$puzzleId][$sourceCollectionId])
                     ? 'not_in_collection'
                     : null,
@@ -87,6 +97,60 @@ readonly final class MultiscanEligibility
             }
         }
 
-        return new MultiscanEligibilityReport($eligible, $skipped, $names, $lentIds);
+        return new MultiscanEligibilityReport($eligible, $skipped, $names, $lentIds, $sources, $sourceOptions);
+    }
+
+    public static function isAlreadyDone(string $reason): bool
+    {
+        return in_array($reason, self::ALREADY_DONE_REASONS, true);
+    }
+
+    /**
+     * The collection a puzzle leaves when it moves to $target: the only one holding it besides the target; of several,
+     * the one the player picked for it, else the preferred one (the page the scan started from). Null = eligible with
+     * its source written to $sources, else the skip reason.
+     *
+     * @param array<string, string> $chosenSources
+     * @param array<string, string> $sources
+     * @param array<string, list<string>> $sourceOptions
+     */
+    private function moveSource(
+        string $puzzleId,
+        UserPuzzleStatuses $statuses,
+        string $target,
+        null|string $preferred,
+        array $chosenSources,
+        array &$sources,
+        array &$sourceOptions,
+    ): null|string {
+        $held = array_map('strval', array_keys($statuses->puzzleCollections[$puzzleId] ?? []));
+
+        if ($held === []) {
+            return 'not_in_any_collection';
+        }
+
+        $from = array_values(array_filter($held, static fn (string $collection): bool => $collection !== $target));
+
+        $source = match (true) {
+            $from === [] => null,
+            count($from) === 1 => $from[0],
+            isset($chosenSources[$puzzleId]) && in_array($chosenSources[$puzzleId], $from, true) => $chosenSources[$puzzleId],
+            $preferred !== null && in_array($preferred, $from, true) => $preferred,
+            default => null,
+        };
+
+        if ($from === []) {
+            return 'same_collection';
+        }
+
+        if ($source === null) {
+            $sourceOptions[$puzzleId] = $from;
+
+            return 'pick_source';
+        }
+
+        $sources[$puzzleId] = $source;
+
+        return null;
     }
 }

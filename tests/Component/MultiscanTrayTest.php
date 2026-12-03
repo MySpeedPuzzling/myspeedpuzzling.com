@@ -110,12 +110,13 @@ final class MultiscanTrayTest extends WebTestCase
         self::assertStringContainsString('data-multiscan-notice="ambiguous"', $html);
         self::assertStringContainsString('2 puzzles share the code', $html);
         self::assertSame('ambiguous', self::rows($tray)[0]['state']);
-        self::assertStringContainsString('Add 0 to library', $html, 'an unresolved row never counts');
+        self::assertStringContainsString('Choose action', $html, 'an unresolved row never counts, so nothing is suggested');
 
         $tray->call('choose', ['row' => self::rows($tray)[0]['key'], 'puzzleId' => PuzzleFixture::PUZZLE_5000]);
         $html = $tray->render()->toString();
         self::assertSame(PuzzleFixture::PUZZLE_5000, self::rows($tray)[0]['puzzleId']);
-        self::assertStringContainsString('Add 1 to library', $html);
+        self::assertStringContainsString('Add 1', $html);
+        self::assertStringContainsString('Suggested', $html, 'a puzzle not in the library suggests adding it');
     }
 
     public function testSharedCodeScannedAgainAddsTheNextPuzzleUntilAllAreIn(): void
@@ -141,7 +142,7 @@ final class MultiscanTrayTest extends WebTestCase
         self::assertStringContainsString('data-multiscan-notice="found"', $html);
         self::assertStringContainsString('data-multiscan-notice-row="' . $rows[1]['key'] . '"', $html);
         self::assertStringContainsString('data-multiscan-open-eans=""', $html, 'both puzzles are in');
-        self::assertStringContainsString('Add 2 to library', $html);
+        self::assertStringContainsString('Add 2', $html);
 
         $tray->call('scan', ['ean' => PuzzleFixture::EAN_SHARED_4000_5000]);
         self::assertCount(2, self::rows($tray));
@@ -558,6 +559,12 @@ final class MultiscanTrayTest extends WebTestCase
         $tray->call('apply');
         $html = $tray->render()->toString();
 
+        // The lent one blocks: named first, nothing applied until "Skip and continue"
+        self::assertStringContainsString('Only 2 of 3 puzzles can go ahead', $html);
+        self::assertStringContainsString('Skip one and continue', $html);
+        $tray->call('applySkippingBlocked');
+        $html = $tray->render()->toString();
+
         self::assertStringContainsString('2 puzzles lent to ' . PlayerFixture::PLAYER_WITH_FAVORITES_NAME, $html);
         self::assertStringContainsString('Puzzle 18', $html);
         self::assertStringContainsString('Puzzle 11', $html);
@@ -588,9 +595,15 @@ final class MultiscanTrayTest extends WebTestCase
         $html = $tray->render()->toString();
 
         self::assertStringContainsString('not lent or borrowed', $html);
-        self::assertStringContainsString('Close 2 lends', $html);
+        self::assertStringContainsString('Close 2', $html);
 
         $tray->call('apply');
+        self::assertStringContainsString('Only 2 of 3 puzzles can go ahead', $tray->render()->toString(), 'the one not lent blocks');
+        $tray->call('cancelSkips');
+        self::assertStringNotContainsString('can go ahead', $tray->render()->toString());
+
+        $tray->call('apply');
+        $tray->call('applySkippingBlocked');
         $html = $tray->render()->toString();
 
         self::assertStringContainsString('2 lends closed', $html);
@@ -617,7 +630,7 @@ final class MultiscanTrayTest extends WebTestCase
         ));
     }
 
-    public function testMoveTakesThePuzzlesOutOfTheCollectionHoldingMostOfThemIntoAnother(): void
+    public function testMoveTakesEachPuzzleOutOfTheCollectionItIsIn(): void
     {
         $client = self::createClient();
         $tray = $this->tray($client);
@@ -626,17 +639,16 @@ final class MultiscanTrayTest extends WebTestCase
         $tray->call('scan', ['ean' => PuzzleFixture::EAN_PUZZLE_300]);
         $tray->call('scan', ['ean' => PuzzleFixture::EAN_PUZZLE_6000]);
         $tray->set('action', 'move_to_collection');
-
-        $component = $tray->component();
-        assert($component instanceof MultiscanTray);
-        self::assertSame(CollectionFixture::COLLECTION_PUBLIC, $component->sourceCollectionId, 'the collection holding the scanned puzzles is "From"');
-
         $tray->set('collectionId', CollectionFixture::COLLECTION_STRIPE_TREFL);
         $html = $tray->render()->toString();
+
+        self::assertStringNotContainsString('multiscan-source-collection', $html, 'Move has no "from" field');
         self::assertStringContainsString('Move 1', $html);
-        self::assertStringContainsString('not in that collection', $html);
+        self::assertStringContainsString('My Ravensburger Collection → My Trefl Collection', $html);
+        self::assertStringContainsString('not in any of your collections', $html);
 
         $tray->call('apply');
+        $tray->call('applySkippingBlocked');
         $html = $tray->render()->toString();
         self::assertStringContainsString('One puzzle moved to My Trefl Collection.', $html);
 
@@ -649,6 +661,119 @@ final class MultiscanTrayTest extends WebTestCase
                 ['p' => PlayerFixture::PLAYER_WITH_STRIPE, 'z' => PuzzleFixture::PUZZLE_300, 'public' => CollectionFixture::COLLECTION_PUBLIC, 'trefl' => CollectionFixture::COLLECTION_STRIPE_TREFL],
             ),
         );
+    }
+
+    public function testMoveFromACollectionPageNeverInheritsTheTarget(): void
+    {
+        $client = self::createClient();
+
+        // Opened from "My Ravensburger Collection" (PUZZLE_300 is in it): Add's target is that collection
+        $tray = $this->tray($client, data: ['context' => CollectionFixture::COLLECTION_PUBLIC]);
+        $tray->call('scan', ['ean' => PuzzleFixture::EAN_PUZZLE_300]);
+        $component = $tray->component();
+        assert($component instanceof MultiscanTray);
+        self::assertSame(CollectionFixture::COLLECTION_PUBLIC, $component->collectionId);
+
+        // Move: no target until the player chooses one - not the page's collection, not the system collection
+        $tray->set('action', 'move_to_collection');
+        $component = $tray->component();
+        assert($component instanceof MultiscanTray);
+        self::assertSame(MultiscanTray::NO_TARGET, $component->collectionId);
+        $crawler = $tray->render()->crawler();
+        self::assertCount(1, $crawler->filter('.multiscan-apply[disabled]'));
+        self::assertStringContainsString('Choose where to move them', $crawler->filter('.multiscan-move-target-required')->text());
+        self::assertSame('Choose a collection', $crawler->filter('#multiscan-collection option[selected]')->text());
+        self::assertStringContainsString('My Ravensburger Collection → …', $tray->render()->toString());
+
+        // Applying anyway changes nothing
+        $tray->call('apply');
+        self::assertStringContainsString('Choose the collection to move them to.', $tray->render()->toString());
+
+        // Back on Add: Add's default (the page's collection) again
+        $tray->set('action', 'add_to_library');
+        $component = $tray->component();
+        assert($component instanceof MultiscanTray);
+        self::assertSame(CollectionFixture::COLLECTION_PUBLIC, $component->collectionId);
+
+        // Move again, and the player picks a target: the row reads A → B and Apply is on
+        $tray->set('action', 'move_to_collection');
+        $tray->set('collectionId', CollectionFixture::COLLECTION_STRIPE_TREFL);
+        $crawler = $tray->render()->crawler();
+        self::assertCount(0, $crawler->filter('.multiscan-apply[disabled]'));
+        self::assertCount(0, $crawler->filter('.multiscan-move-target-required'));
+        self::assertStringContainsString('My Ravensburger Collection → My Trefl Collection', $tray->render()->toString());
+
+        // A target the player chose survives switching actions
+        $tray->set('action', 'add_to_library');
+        $tray->set('action', 'move_to_collection');
+        $component = $tray->component();
+        assert($component instanceof MultiscanTray);
+        self::assertSame(CollectionFixture::COLLECTION_STRIPE_TREFL, $component->collectionId);
+
+        // ?action=move from the collection's page: starts without a target as well
+        $tray = $this->tray($client, data: ['context' => CollectionFixture::COLLECTION_PUBLIC, 'presetAction' => 'move_to_collection']);
+        $component = $tray->component();
+        assert($component instanceof MultiscanTray);
+        self::assertSame(MultiscanTray::NO_TARGET, $component->collectionId);
+    }
+
+    public function testSuggestionFollowsTheScannedPuzzlesAndThePage(): void
+    {
+        $client = self::createClient();
+
+        // Opened from a collection page: nothing scanned yet = no guess; a puzzle not in it suggests adding it there
+        $tray = $this->tray($client, data: ['context' => CollectionFixture::COLLECTION_STRIPE_TREFL]);
+        self::assertSame('Choose action', self::actionToggle($tray));
+
+        $tray->call('scan', ['ean' => PuzzleFixture::EAN_PUZZLE_300]);
+        self::assertSame('Add to library Suggested', self::actionToggle($tray));
+        $component = $tray->component();
+        assert($component instanceof MultiscanTray);
+        self::assertSame(CollectionFixture::COLLECTION_STRIPE_TREFL, $component->collectionId);
+        self::assertSame('', $component->action, 'a suggestion is not a pick');
+
+        // Every scanned puzzle lent out or borrowed: return them
+        $tray = $this->tray($client);
+        $tray->call('scan', ['ean' => PuzzleFixture::EAN_PUZZLE_2000]);
+        $tray->call('scan', ['ean' => PuzzleFixture::EAN_PUZZLE_1500_02]);
+        self::assertSame('Returned / give back Suggested', self::actionToggle($tray));
+
+        // Everything already in the library and no page: no guess, Apply off
+        $tray = $this->tray($client);
+        $tray->call('scan', ['ean' => PuzzleFixture::EAN_PUZZLE_300]);
+        self::assertSame('Choose action', self::actionToggle($tray));
+        self::assertCount(1, $tray->render()->crawler()->filter('.multiscan-apply[disabled]'));
+
+        // The wishlist page
+        $tray = $this->tray($client, data: ['hint' => 'wishlist']);
+        self::assertSame('Wishlist Suggested', self::actionToggle($tray));
+
+        // A picked action stays, whatever is scanned
+        $tray = $this->tray($client);
+        $tray->set('action', 'lend');
+        $tray->call('scan', ['ean' => PuzzleFixture::EAN_PUZZLE_6000]);
+        self::assertSame('Lend to…', self::actionToggle($tray));
+    }
+
+    private static function actionToggle(TestLiveComponent $tray): string
+    {
+        return trim((string) preg_replace('/\s+/', ' ', $tray->render()->crawler()->filter('.multiscan-action-toggle')->text()));
+    }
+
+    public function testAlreadyThereIsSkippedQuietlyAndCountedInTheRecap(): void
+    {
+        $client = self::createClient();
+        $tray = $this->tray($client, data: ['context' => CollectionFixture::COLLECTION_PUBLIC]);
+
+        // PUZZLE_300 is already in "My Ravensburger Collection", PUZZLE_6000 is not
+        $tray->call('scan', ['ean' => PuzzleFixture::EAN_PUZZLE_300]);
+        $tray->call('scan', ['ean' => PuzzleFixture::EAN_PUZZLE_6000]);
+        $tray->call('apply');
+        $html = $tray->render()->toString();
+
+        self::assertStringNotContainsString('can go ahead', $html, 'no question for a puzzle already there');
+        self::assertStringContainsString('One puzzle added to your library.', $html);
+        self::assertStringContainsString('One was already there.', $html);
     }
 
     public function testRemoveFromTheCollectionTheScanWasStartedFrom(): void

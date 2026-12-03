@@ -268,11 +268,36 @@ export default class extends Controller {
         this.scannerFeedback('error');
     }
 
+    /**
+     * The collection picker sits in data-live-ignore (Tom Select survives re-renders), so a target the server changes
+     * (Move empties an inherited one, Add gets its default back) is put into it here - silently, no change event, so
+     * the model is not sent back.
+     */
+    syncCollectionPicker(wanted) {
+        const tomSelect = this.element.querySelector('#multiscan-collection')?.tomselect;
+
+        if (!tomSelect || tomSelect.getValue() === wanted) {
+            return;
+        }
+
+        if (wanted === '') {
+            tomSelect.clear(true);
+            return;
+        }
+
+        if (!tomSelect.options[wanted]) {
+            tomSelect.addOption({ value: wanted, text: wanted, created: true });
+        }
+
+        tomSelect.setValue(wanted, true);
+    }
+
     onRendered() {
         this.saveToStorage();
         this.syncPhotos();
 
         const tray = this.trayTarget;
+        this.syncCollectionPicker(tray.getAttribute('data-multiscan-collection-id') ?? '');
         const notice = tray.getAttribute('data-multiscan-notice') || '';
         const ean = tray.getAttribute('data-multiscan-notice-ean') || '';
         const name = tray.getAttribute('data-multiscan-notice-name') || '';
@@ -764,6 +789,7 @@ export default class extends Controller {
                 rows,
                 action: this.component.getData('action'),
                 collectionId: this.component.getData('collectionId'),
+                collectionPicked: this.component.getData('collectionPicked'),
                 sheet: sheetEan === '' ? null : {
                     ean: sheetEan,
                     quickAddOpen: tray.getAttribute('data-multiscan-quick-add-open') === '1',

@@ -2,7 +2,7 @@
 {% set actionable = this.actionableRows %}
 {% set unresolved = this.unresolvedRows %}
 {% set counts = this.actionCounts %}
-{% set action = this.currentAction %}
+{% set action = this.effectiveAction %}
 {% set eligibleCount = this.eligibleCount %}
 {% set returnFace = this.returnFace %}
 <div {{ attributes.defaults({class: 'multiscan-tray'}) }}
@@ -18,6 +18,7 @@
      data-multiscan-unknown-count="{{ unresolved|length }}"
      data-multiscan-eans="{{ this.rows|map(r => r.ean)|join(' ') }}"
      data-multiscan-open-eans="{{ this.openSharedCodes|join(' ') }}"
+     data-multiscan-collection-id="{{ this.collectionId }}"
      data-loading="addClass(is-loading)">
 
     {% if this.error %}
@@ -43,6 +44,9 @@
                     <div class="fw-medium">
                         {% set recap_name = this.recap.person == constant('SpeedPuzzling\\Web\\Entity\\Collection::SYSTEM_ID') ? 'collections.system_name'|trans : (this.recap.person ?? '') %}
                         {{ ('multiscan.recap.' ~ this.recap.action)|trans({'%count%': this.recap.puzzleIds|length, '%name%': recap_name}) }}
+                        {% if (this.recap.alreadyThere ?? 0) > 0 %}
+                            <span class="fw-normal">{{ 'multiscan.recap.already_there'|trans({'%count%': this.recap.alreadyThere}) }}</span>
+                        {% endif %}
                     </div>
                     <ul class="small mb-0 mt-1 ps-3">
                         {% for puzzle in recapPuzzles %}
@@ -103,10 +107,28 @@
                                         {% if row.chip %}
                                             <span class="badge rounded-pill multiscan-chip multiscan-chip-{{ row.chip }}">{{ ('multiscan.chip.' ~ row.chip)|trans(row.chipParams) }}</span>
                                         {% endif %}
-                                        {% if row.reason %}
+                                        {% if row.moveFrom %}
+                                            {% set target_name = this.targetCollectionName %}
+                                            <span class="small text-body-secondary multiscan-move-path">
+                                                <i class="bi-arrow-left-right me-1"></i>{{ row.moveFrom.name ?? 'collections.system_name'|trans }} → {{ this.needsMoveTarget ? '…' : (target_name ?? 'collections.system_name'|trans) }}
+                                            </span>
+                                        {% elseif row.reason == 'pick_source' %}
+                                            <span class="small text-warning-emphasis"><i class="bi-signpost-split me-1"></i>{{ 'multiscan.row.pick_source'|trans }}</span>
+                                        {% elseif row.reason %}
                                             <span class="small text-warning-emphasis"><i class="bi-skip-forward me-1"></i>{{ ('multiscan.reason.' ~ row.reason)|trans(row.reasonParams) }}</span>
                                         {% endif %}
                                     </div>
+                                    {% if row.sourceOptions is not empty %}
+                                        <div class="d-flex flex-wrap gap-1 mt-1 multiscan-source-pick">
+                                            {% for option in row.sourceOptions %}
+                                                <button type="button" class="btn btn-outline-primary btn-sm py-0 px-2"
+                                                        data-action="live#action" data-live-action-param="pickSource"
+                                                        data-live-puzzle-id-param="{{ row.puzzle.puzzleId }}" data-live-collection-id-param="{{ option.id }}">
+                                                    {{ option.name ?? 'collections.system_name'|trans }}
+                                                </button>
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
                                 </div>
                                 <button type="button" class="btn btn-sm btn-link text-muted px-1" data-action="live#action" data-live-action-param="reopen" data-live-row-param="{{ row.key }}" title="{{ 'multiscan.row.change'|trans }}" aria-label="{{ 'multiscan.row.change'|trans }}">
                                     <i class="bi-arrow-repeat"></i>
@@ -163,60 +185,88 @@
         {% endif %}
     </div>
 
-    {# ---- action bar: always visible, pinned to the bottom on phones ---- #}
-    {% set suggestions = action.needsPerson ? this.personSuggestions : null %}
+    {# ---- action bar: two rows, pinned to the bottom on phones (docs/features/multiscan/README.md "Action bar") ----
+       Row 1: the action (picked, or suggested from the scanned puzzles) opening the action sheet, and Apply.
+       Row 2: what the action needs - the collection, the person, Remove's "from". #}
+    {% set suggestions = action and action.needsPerson ? this.personSuggestions : null %}
+    {% set menu = this.actionMenu %}
+    {% set scanned = this.scannedCount %}
+    {% set nothing = this.nothingEligibleReason %}
+    {% set system_id = constant('SpeedPuzzling\\Web\\Entity\\Collection::SYSTEM_ID') %}
     <div class="multiscan-action-bar card shadow-lg">
         <div class="card-body p-2">
-            <div class="multiscan-action-switch d-flex flex-wrap gap-1" role="radiogroup" aria-label="{{ 'multiscan.action.label'|trans }}">
-                {% for candidateAction in this.actions %}
-                    {% set slug = candidateAction.value %}
-                    <input type="radio" class="btn-check" name="multiscan-action" id="multiscan-action-{{ slug }}" value="{{ slug }}" data-model="action" autocomplete="off" {% if action.value == slug %}checked{% endif %}>
-                    {% set actionIcons = {add_to_library: 'bi-collection', move_to_collection: 'bi-arrow-left-right', remove_from_collection: 'bi-folder-minus', add_to_wishlist: 'bi-heart', lend: 'bi-box-arrow-up-right', borrow: 'bi-box-arrow-in-down-left', return: 'bi-box-arrow-in-left'} %}
-                    <label class="btn btn-sm {% if action.value == slug %}btn-primary{% else %}btn-outline-secondary{% endif %} text-nowrap px-2" for="multiscan-action-{{ slug }}">
-                        <i class="{{ actionIcons[slug] }} me-1"></i>
-                        {% if slug == 'return' %}
-                            {{ ('multiscan.action.return_' ~ returnFace)|trans }}
-                        {% else %}
-                            {{ ('multiscan.action.' ~ slug)|trans }}
+            <div class="d-flex gap-2 align-items-stretch">
+                <button type="button"
+                        class="btn btn-sm btn-outline-secondary multiscan-action-toggle flex-grow-1 d-flex align-items-center gap-1 text-start"
+                        data-action="live#action" data-live-action-param="toggleActionSheet"
+                        aria-haspopup="dialog" aria-expanded="{{ this.actionSheetOpen ? 'true' : 'false' }}" aria-controls="multiscan-action-sheet">
+                    {% if action %}
+                        <i class="{{ action.icon }} flex-shrink-0"></i>
+                        <span class="text-truncate">
+                            {% if action.value == 'return' %}{{ ('multiscan.action.return_' ~ returnFace)|trans }}{% else %}{{ ('multiscan.action.' ~ action.value)|trans }}{% endif %}
+                        </span>
+                        {% if this.isSuggestion %}
+                            <span class="badge rounded-pill multiscan-suggested flex-shrink-0">{{ 'multiscan.bar.suggested'|trans }}</span>
                         {% endif %}
-                        <span class="badge rounded-pill {% if action.value == slug %}text-bg-light{% else %}text-bg-secondary{% endif %} ms-1">{{ counts[slug] }}</span>
-                    </label>
-                {% endfor %}
+                    {% else %}
+                        <i class="bi-list-check flex-shrink-0"></i>
+                        <span class="text-truncate">{{ 'multiscan.bar.choose_action'|trans }}</span>
+                    {% endif %}
+                    <i class="bi-chevron-up ms-auto flex-shrink-0 small"></i>
+                </button>
+
+                <button type="button"
+                        class="btn {{ action and action.value == 'remove_from_collection' ? 'btn-danger' : 'btn-primary' }} btn-sm flex-shrink-0 multiscan-apply"
+                        data-action="live#action"
+                        data-live-action-param="apply"
+                        data-loading="addClass(disabled)"
+                        {% if action is null or eligibleCount == 0 or this.needsMoveTarget %}disabled{% endif %}>
+                    <i class="bi-check2-all me-1"></i>
+                    {% if action is null %}
+                        {{ 'multiscan.bar.apply'|trans }}
+                    {% elseif action.value == 'return' %}
+                        {{ ('multiscan.apply.return_' ~ returnFace)|trans({'%count%': eligibleCount}) }}
+                    {% else %}
+                        {{ ('multiscan.apply.' ~ action.value)|trans({'%count%': eligibleCount}) }}
+                    {% endif %}
+                </button>
             </div>
 
-            <div class="d-flex flex-wrap gap-2 align-items-end mt-2">
-                {# "From collection" of Move / Remove: re-rendered (each collection says how many of the scanned puzzles
-                   it holds); not picked = the one holding most of them #}
-                {% if action.needsSourceCollection %}
+            {% set target_row = action is not null and action.needsTarget %}
+            <div class="d-flex gap-2 align-items-center mt-2 multiscan-target-row {% if not target_row %}d-none{% endif %}">
+                {# "from" of Remove: re-rendered (each collection says how many of the scanned puzzles it holds);
+                   not picked = the page's collection, else the one holding most of them #}
+                {% if action and action.needsSourceCollection %}
                     {% set source_id = this.effectiveSourceCollectionId %}
-                    <div class="flex-grow-1" style="min-width: 180px;">
-                        <label class="form-label small mb-1" for="multiscan-source-collection">{{ 'multiscan.field.collection_from'|trans }}</label>
-                        <select id="multiscan-source-collection" class="form-select form-select-sm" data-model="on(change)|sourceCollectionId">
-                            {% if source_id is null %}
-                                <option value="" selected>{{ 'multiscan.field.collection_from_none'|trans }}</option>
-                            {% endif %}
-                            {% for option in this.sourceCollectionOptions %}
-                                <option value="{{ option.id }}" {% if option.id == source_id %}selected{% endif %}>
-                                    {{ option.name ?? 'collections.system_name'|trans }} ({{ 'multiscan.field.collection_holds'|trans({'%count%': option.count}) }})
-                                </option>
-                            {% endfor %}
-                        </select>
-                    </div>
+                    <label class="small text-muted flex-shrink-0 mb-0" for="multiscan-source-collection">{{ 'multiscan.bar.from'|trans }}</label>
+                    <select id="multiscan-source-collection" class="form-select form-select-sm flex-grow-1" data-model="on(change)|sourceCollectionId">
+                        {% if source_id is null %}
+                            <option value="" selected>{{ 'multiscan.field.collection_from_none'|trans }}</option>
+                        {% endif %}
+                        {% for option in this.removeSourceOptions %}
+                            <option value="{{ option.id }}" {% if option.id == source_id %}selected{% endif %}>
+                                {{ option.name ?? 'collections.system_name'|trans }} ({{ 'multiscan.field.collection_holds'|trans({'%count%': option.count}) }})
+                            </option>
+                        {% endfor %}
+                    </select>
                 {% endif %}
 
                 {# Collection picker: rendered once and kept by data-live-ignore (Tom Select must survive re-renders);
                    only its visibility follows the action #}
-                <div class="flex-grow-1 {% if not action.needsTargetCollection %}d-none{% endif %}" style="min-width: 180px;">
-                    <label class="form-label small mb-1" for="multiscan-collection">{{ (action.value == 'move_to_collection' ? 'multiscan.field.collection_to' : 'multiscan.field.collection')|trans }}</label>
-                    <div data-live-ignore>
+                <div class="flex-grow-1 d-flex align-items-center gap-2 {% if action is null or not action.needsTargetCollection %}d-none{% endif %}">
+                    <label class="small text-muted flex-shrink-0 mb-0" for="multiscan-collection">{{ 'multiscan.bar.to'|trans }}</label>
+                    <div data-live-ignore class="flex-grow-1">
                         <select id="multiscan-collection"
                                 class="form-select form-select-sm"
                                 data-model="on(change)|collectionId"
                                 data-controller="multiscan-picker"
                                 data-multiscan-picker-mode-value="collection"
                                 data-multiscan-picker-create-label-value="{{ 'multiscan.field.collection_create'|trans }}"
-                                data-multiscan-picker-no-results-label-value="{{ 'multiscan.field.no_results'|trans }}">
-                            <option value="{{ constant('SpeedPuzzling\\Web\\Entity\\Collection::SYSTEM_ID') }}" {% if this.collectionId == constant('SpeedPuzzling\\Web\\Entity\\Collection::SYSTEM_ID') %}selected{% endif %}>{{ 'collections.system_name'|trans }}</option>
+                                data-multiscan-picker-no-results-label-value="{{ 'multiscan.field.no_results'|trans }}"
+                                data-multiscan-picker-placeholder-value="{{ 'multiscan.field.collection_choose'|trans }}">
+                            {# Move's "no target yet" (MultiscanTray::NO_TARGET): the picker shows the placeholder #}
+                            <option value="" {% if this.collectionId == '' %}selected{% endif %}>{{ 'multiscan.field.collection_choose'|trans }}</option>
+                            <option value="{{ system_id }}" {% if this.collectionId == system_id %}selected{% endif %}>{{ 'collections.system_name'|trans }}</option>
                             {% for collection in this.collectionOptions %}
                                 <option value="{{ collection.collectionId }}" {% if this.collectionId == collection.collectionId %}selected{% endif %}>{{ collection.name }}</option>
                             {% endfor %}
@@ -224,9 +274,9 @@
                     </div>
                 </div>
 
-                <div class="flex-grow-1 {% if not action.needsPerson %}d-none{% endif %}" style="min-width: 180px;">
-                    <label class="form-label small mb-1" for="multiscan-person">{{ ('multiscan.field.person_' ~ (action.value == 'borrow' ? 'borrow' : 'lend'))|trans }}</label>
-                    <div data-live-ignore>
+                <div class="flex-grow-1 d-flex align-items-center gap-2 {% if action is null or not action.needsPerson %}d-none{% endif %}">
+                    <label class="small text-muted flex-shrink-0 mb-0" for="multiscan-person">{{ (action and action.value == 'borrow' ? 'multiscan.bar.from' : 'multiscan.bar.to')|trans }}</label>
+                    <div data-live-ignore class="flex-grow-1">
                         <select id="multiscan-person"
                                 class="form-select form-select-sm"
                                 data-model="on(change)|person"
@@ -259,28 +309,104 @@
                             {% endif %}
                         </select>
                     </div>
-                </div>
-                <div class="flex-grow-1 {% if not action.needsPerson %}d-none{% endif %}" style="min-width: 140px;">
-                    <label class="form-label small mb-1" for="multiscan-notes">{{ 'multiscan.field.notes'|trans }}</label>
-                    <input type="text" id="multiscan-notes" class="form-control form-control-sm" data-model="on(change)|notes" value="{{ this.notes }}" maxlength="500" autocomplete="off">
-                </div>
-
-                <button type="button"
-                        class="btn {{ action.value == 'remove_from_collection' ? 'btn-danger' : 'btn-primary' }} btn-sm flex-shrink-0 {% if not action.needsPerson and not action.isCollectionAction %}ms-auto{% endif %}"
-                        data-action="live#action"
-                        data-live-action-param="apply"
-                        data-loading="addAttribute(disabled)"
-                        {% if eligibleCount == 0 %}disabled{% endif %}>
-                    <i class="bi-check2-all me-1"></i>
-                    {% if action.value == 'return' %}
-                        {{ ('multiscan.apply.return_' ~ returnFace)|trans({'%count%': eligibleCount}) }}
-                    {% else %}
-                        {{ ('multiscan.apply.' ~ action.value)|trans({'%count%': eligibleCount}) }}
+                    {% if not this.notesOpen and this.notes == '' %}
+                        <button type="button" class="btn btn-sm btn-outline-secondary flex-shrink-0 px-2" data-action="live#action" data-live-action-param="openNotes" title="{{ 'multiscan.bar.add_note'|trans }}" aria-label="{{ 'multiscan.bar.add_note'|trans }}">
+                            <i class="bi-chat-left-text"></i>
+                        </button>
                     {% endif %}
+                </div>
+            </div>
+
+            {% if action and action.needsPerson and (this.notesOpen or this.notes != '') %}
+                <input type="text" id="multiscan-notes" class="form-control form-control-sm mt-2" data-model="on(change)|notes" value="{{ this.notes }}" maxlength="500" autocomplete="off"
+                       placeholder="{{ 'multiscan.field.notes'|trans }}" aria-label="{{ 'multiscan.field.notes'|trans }}">
+            {% endif %}
+
+            {% if this.needsMoveTarget %}
+                <div class="small text-muted mt-1 multiscan-move-target-required">
+                    <i class="bi-info-circle me-1"></i>{{ 'multiscan.bar.move_target_required'|trans }}
+                </div>
+            {% elseif nothing and scanned > 0 %}
+                <div class="small text-muted mt-1 multiscan-nothing">
+                    <i class="bi-info-circle me-1"></i>{{ 'multiscan.bar.nothing'|trans({'%reason%': ('multiscan.reason.' ~ nothing.reason)|trans(nothing.params)}) }}
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    {# ---- action sheet: every action with how many scanned puzzles it fits; the radios carry the model ---- #}
+    <div class="multiscan-sheet-backdrop {% if not this.actionSheetOpen %}d-none{% endif %}" data-action="click->live#action" data-live-action-param="toggleActionSheet"></div>
+    <div class="multiscan-sheet multiscan-action-sheet card shadow-lg {% if not this.actionSheetOpen %}d-none{% endif %}" id="multiscan-action-sheet" role="dialog" aria-modal="true" aria-labelledby="multiscan-action-sheet-title">
+        <div class="card-header d-flex align-items-center justify-content-between gap-2 py-2 px-3">
+            <div class="fw-medium" id="multiscan-action-sheet-title">
+                {% if scanned > 0 %}
+                    {{ 'multiscan.sheet.title'|trans({'%count%': scanned}) }}
+                {% else %}
+                    {{ 'multiscan.sheet.title_empty'|trans }}
+                {% endif %}
+            </div>
+            <button type="button" class="btn-close" data-action="live#action" data-live-action-param="toggleActionSheet" aria-label="{{ 'forms.close'|trans }}"></button>
+        </div>
+        <div class="multiscan-sheet-body py-1" role="radiogroup" aria-label="{{ 'multiscan.action.label'|trans }}">
+            {% set previous_group = null %}
+            {% for entry in menu %}
+                {% set slug = entry.action.value %}
+                {% if scanned > 0 and entry.group != previous_group %}
+                    <div class="multiscan-sheet-group small text-muted px-3 pt-2 pb-1">
+                        {{ ('multiscan.sheet.group_' ~ entry.group)|trans({'%count%': scanned}) }}
+                    </div>
+                    {% set previous_group = entry.group %}
+                {% endif %}
+                <input type="radio" class="btn-check" name="multiscan-action" id="multiscan-action-{{ slug }}" value="{{ slug }}" data-model="action" autocomplete="off" {% if this.action == slug %}checked{% endif %}>
+                <label class="multiscan-sheet-option d-flex align-items-center gap-2 px-3 py-2 {% if action and action.value == slug %}is-current{% endif %} {% if scanned > 0 and entry.group == 'none' %}is-none{% endif %}" for="multiscan-action-{{ slug }}">
+                    <i class="{{ entry.action.icon }} flex-shrink-0"></i>
+                    <span class="flex-grow-1 min-w-0">
+                        <span class="d-block">
+                            {% if slug == 'return' %}{{ ('multiscan.action_menu.return_' ~ returnFace)|trans }}{% else %}{{ ('multiscan.action_menu.' ~ slug)|trans }}{% endif %}
+                            {% if this.isSuggestion and action and action.value == slug %}
+                                <span class="badge rounded-pill multiscan-suggested ms-1">{{ 'multiscan.bar.suggested'|trans }}</span>
+                            {% endif %}
+                        </span>
+                        {% if entry.reason %}
+                            <span class="d-block small text-muted">{{ ('multiscan.reason.' ~ entry.reason)|trans(entry.reasonParams) }}</span>
+                        {% endif %}
+                    </span>
+                    {% if scanned > 0 %}
+                        <span class="small text-muted flex-shrink-0">
+                            {% if entry.group == 'some' %}{{ 'multiscan.sheet.count_of'|trans({'%count%': entry.count, '%total%': scanned}) }}{% elseif entry.group == 'all' %}{{ entry.count }}{% endif %}
+                        </span>
+                    {% endif %}
+                </label>
+            {% endfor %}
+        </div>
+    </div>
+
+    {# ---- some scanned puzzles cannot take part: named, then "Skip N and continue" or "Cancel" ---- #}
+    {% if this.confirmingSkips %}
+        {% set blocked = this.blockedRows %}
+        <div class="multiscan-sheet-backdrop" data-action="click->live#action" data-live-action-param="cancelSkips"></div>
+        <div class="multiscan-sheet multiscan-confirm-sheet card shadow-lg" role="dialog" aria-modal="true" aria-labelledby="multiscan-confirm-title">
+            <div class="card-header py-2 px-3">
+                <div class="fw-medium" id="multiscan-confirm-title">{{ 'multiscan.confirm.title'|trans({'%count%': eligibleCount, '%total%': scanned}) }}</div>
+            </div>
+            <div class="multiscan-sheet-body px-3 py-2">
+                <ul class="list-unstyled mb-0">
+                    {% for item in blocked %}
+                        <li class="d-flex gap-2 align-items-start py-1 small">
+                            <i class="bi-skip-forward text-warning-emphasis mt-1"></i>
+                            <span><span class="fw-medium">{{ item.row.puzzle.puzzleName }}</span> · {{ item.row.puzzle.manufacturerName }}<br><span class="text-muted">{{ ('multiscan.reason.' ~ item.reason)|trans(item.params) }}</span></span>
+                        </li>
+                    {% endfor %}
+                </ul>
+            </div>
+            <div class="card-footer d-flex gap-2 py-2 px-3">
+                <button type="button" class="btn btn-outline-secondary btn-sm flex-grow-1" data-action="live#action" data-live-action-param="cancelSkips">{{ 'forms.cancel'|trans }}</button>
+                <button type="button" class="btn btn-primary btn-sm flex-grow-1" data-action="live#action" data-live-action-param="applySkippingBlocked" data-loading="addAttribute(disabled)">
+                    {{ 'multiscan.confirm.skip'|trans({'%count%': blocked|length}) }}
                 </button>
             </div>
         </div>
-    </div>
+    {% endif %}
 
     {# ---- "not found" resolve sheet ---- #}
     {% if this.resolvingEan %}

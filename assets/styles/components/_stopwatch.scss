@@ -41,11 +41,12 @@
 // --stopwatch-columns: digits on the line (6 = hh:mm:ss). Longer hours shrink everything in proportion, so a stopwatch
 // left running for weeks (4-digit hours) stays on one line instead of wrapping its hours
 .stopwatch-digits {
-    --stopwatch-scale: calc(6 / var(--stopwatch-columns, 6));
+    --stopwatch-scale: calc(6 / var(--stopwatch-columns, 6) / var(--stopwatch-text-zoom, 1));
     display: flex;
     white-space: nowrap;
     // Already as large as the width allows: the iOS app's larger text size (PageTextSize.swift sets the adjust on
-    // <body>) must not push them past the card
+    // <body>) must not push them past the card; Android scales every font - stopwatch_controller.js measures that
+    // and sets --stopwatch-text-zoom
     -webkit-text-size-adjust: 100%;
     align-items: center;
     justify-content: center;

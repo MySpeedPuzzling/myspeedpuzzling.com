@@ -47,6 +47,7 @@ export default class extends Controller {
 
         this._updateButtons();
         this._hideWakeLockIfUnsupported();
+        this._undoTextZoom();
         this._initRankDisplay();
 
         if (this.statusValue === 'running') {
@@ -347,6 +348,25 @@ export default class extends Controller {
         }
         this.minutesTarget.textContent = this._pad(minutes);
         this.secondsTarget.textContent = this._pad(seconds);
+    }
+
+    /**
+     * The digits are already as large as the width allows. A phone's larger text size (Android's WebView scales every
+     * font by the system font scale) pushed them past the card: measure the scale once and size the digits back
+     * (--stopwatch-text-zoom, _stopwatch.scss). The iOS app's text size is kept off them by CSS, so it measures 1 there.
+     */
+    _undoTextZoom() {
+        const digits = this.hoursTarget.parentElement;
+        const probe = document.createElement('span');
+        probe.style.cssText = 'position:absolute;visibility:hidden;font-size:100px;line-height:1;';
+        probe.textContent = '0';
+        digits.appendChild(probe);
+        const zoom = probe.getBoundingClientRect().height / 100;
+        probe.remove();
+
+        if (zoom > 1.05) {
+            digits.style.setProperty('--stopwatch-text-zoom', zoom.toFixed(3));
+        }
     }
 
     _pad(n) {

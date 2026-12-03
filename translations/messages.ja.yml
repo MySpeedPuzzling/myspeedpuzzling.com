@@ -2411,6 +2411,15 @@ badges:
   "zoom_level": "ズーム %zoom%×"
   "zoom_in": "ズームイン"
   "zoom_out": "ズームアウト"
+  "camera_problem":
+    "denied_title": "カメラが許可されていません"
+    "denied_app": "バーコードをスキャンするには、端末の設定でMySpeedPuzzlingにカメラの使用を許可してください。"
+    "denied_web": "バーコードをスキャンするには、ブラウザの設定でこのサイトにカメラの使用を許可してから、もう一度お試しください。"
+    "failed_title": "カメラを起動できませんでした"
+    "failed_text": "別のアプリが使用している可能性があります。そのアプリを閉じて、もう一度お試しください。"
+    "open_settings": "設定を開く"
+    "try_again": "再試行"
+    "type_instead": "コードを入力する"
   "puzzle_form":
     "not_found": "EAN %ean% のパズルが見つかりません。名前で検索するか、新しいパズルとして追加してください。"
     "multiple_brands": "EAN %ean% に複数のブランドが見つかりました。ドロップダウンから選択してください。"

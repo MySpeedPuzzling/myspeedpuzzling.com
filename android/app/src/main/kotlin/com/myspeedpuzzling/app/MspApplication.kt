@@ -43,6 +43,7 @@ class MspApplication : Application() {
             BridgeComponentFactory("system-browser", ::SystemBrowserComponent),
             BridgeComponentFactory("share", ::ShareComponent),
             BridgeComponentFactory("haptic", ::HapticComponent),
+            BridgeComponentFactory("app-settings", ::AppSettingsComponent), // = AppSettingsComponent.NAME
         )
         // In-app purchases (store-billing-bridge.md) only in a build with store billing on - `-Pmsp.storeBilling=false`
         // makes the library-only bundle, whose user agent must not offer them

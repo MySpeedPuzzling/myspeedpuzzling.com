@@ -846,6 +846,24 @@
 </div>
 
 </div>
+<div data-barcode-scanner-target="cameraProblem"
+     data-live-ignore
+     class="barcode-scanner-problem text-center d-none"
+     role="alert">
+    <i class="bi-camera-video-off fs-2 text-body-secondary" aria-hidden="true"></i>
+    <div data-reason="denied">
+        <p class="fw-semibold mb-1">The camera is not allowed</p>
+        <p class="small text-body-secondary mb-3">To scan barcodes, allow this site to use the camera in your browser&#039;s settings, then try again.</p>
+    </div>
+    <div data-reason="failed">
+        <p class="fw-semibold mb-1">The camera did not start</p>
+        <p class="small text-body-secondary mb-3">Another app may be using it. Close that app and try again.</p>
+    </div>
+    <div class="d-flex flex-wrap justify-content-center gap-2">
+                <button type="button" class="btn btn-outline-primary btn-sm" data-action="barcode-scanner#retryCamera">Try again</button>
+        <button type="button" class="btn btn-outline-secondary btn-sm d-none" data-barcode-scanner-type-instead data-action="barcode-scanner#typeInstead">Type the code instead</button>
+    </div>
+</div>
 
 
         

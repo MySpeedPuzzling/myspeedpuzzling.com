@@ -2194,6 +2194,15 @@ badges:
   "zoom_level": "Přiblížení %zoom%×"
   "zoom_in": "Přiblížit"
   "zoom_out": "Oddálit"
+  "camera_problem":
+    "denied_title": "Kamera není povolená"
+    "denied_app": "Pro skenování čárových kódů povol aplikaci MySpeedPuzzling přístup ke kameře v nastavení telefonu."
+    "denied_web": "Pro skenování čárových kódů povol tomuto webu přístup ke kameře v nastavení prohlížeče a zkus to znovu."
+    "failed_title": "Kamera se nespustila"
+    "failed_text": "Možná ji používá jiná aplikace. Zavři ji a zkus to znovu."
+    "open_settings": "Otevřít nastavení"
+    "try_again": "Zkusit znovu"
+    "type_instead": "Napsat kód ručně"
   "puzzle_form":
     "not_found": "Puzzle s EAN %ean% nebylo nalezeno. Zkuste hledat podle názvu nebo přidejte nové puzzle."
     "multiple_brands": "Pro EAN %ean% bylo nalezeno více značek. Vyberte jednu z nabídky."

@@ -53,6 +53,8 @@ final class NativeContractTest extends WebTestCase
         'store-subscription',
         // The top bar of Jan's decision (native-chrome.md "Top bar"): only a name, the server sends that bar to it
         'top-bar',
+        // The app's page in the system settings - the camera refused once (docs/features/mobile-apps/rc-fixes.md)
+        'app-settings',
     ];
 
     public function testEveryTabStartUrlStillAnswers(): void

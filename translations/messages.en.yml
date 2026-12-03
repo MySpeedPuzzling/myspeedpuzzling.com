@@ -2667,6 +2667,15 @@ scan:
     zoom_level: "Zoom %zoom%×"
     zoom_in: "Zoom in"
     zoom_out: "Zoom out"
+    camera_problem:
+        denied_title: "The camera is not allowed"
+        denied_app: "To scan barcodes, allow MySpeedPuzzling to use the camera in your phone's settings."
+        denied_web: "To scan barcodes, allow this site to use the camera in your browser's settings, then try again."
+        failed_title: "The camera did not start"
+        failed_text: "Another app may be using it. Close that app and try again."
+        open_settings: "Open settings"
+        try_again: "Try again"
+        type_instead: "Type the code instead"
     puzzle_form:
         not_found: "Puzzle with EAN %ean% not found. Try searching by name, or add it as a new puzzle."
         multiple_brands: "Multiple brands found for EAN %ean%. Please select one from the dropdown."

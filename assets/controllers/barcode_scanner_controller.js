@@ -1,6 +1,6 @@
 import { Controller } from '@hotwired/stimulus';
 import { HelperBudget, ReadAcceptance, canonicalCode } from '../barcode_acceptance.js';
-import { NATIVE_SCANNER_COMPONENT, hasNativeBridgeComponent } from '../native_bridge.js';
+import { NATIVE_SCANNER_COMPONENT, hasNativeBridgeComponent, sendToNative } from '../native_bridge.js';
 import { haptic } from '../haptics.js';
 
 // docs/features/barcode-scanner/README.md (§5.2 camera, §5.3 frames and acceptance)
@@ -43,6 +43,9 @@ const ZBAR_SOURCES = [
 // A source that has not answered by then is given up for the next one
 const ZBAR_SOURCE_TIMEOUT_MS = 8000;
 
+// getUserMedia's answers for a camera the player or the settings refused (PermissionDeniedError: old Chrome)
+const CAMERA_REFUSED = ['NotAllowedError', 'PermissionDeniedError', 'SecurityError'];
+
 const STORAGE_CAMERA = 'msp-scan-camera';
 const STORAGE_ZOOM = 'msp-scan-zoom';
 const STORAGE_SOUND = 'msp-scan-sound';
@@ -64,6 +67,7 @@ export default class extends Controller {
         "hint",
         "flash",
         "soundButton",
+        "cameraProblem",
     ];
 
     // Continuous mode (multiscan): keep the camera running after a read, ignore the
@@ -73,6 +77,9 @@ export default class extends Controller {
         continuous: { type: Boolean, default: false },
         autostart: { type: Boolean, default: false },
         cooldownMs: { type: Number, default: 2500 },
+        // "Type the code instead" on the camera problem: the host's own way to type (multiscan's keyboard toggle);
+        // without it the button shows only when the scanner fills a visible text field (the global search)
+        typeInsteadSelector: { type: String, default: '' },
     };
 
     connect() {
@@ -181,6 +188,8 @@ export default class extends Controller {
 
         this.toggleButtonTarget.classList.add('active');
 
+        this._hideCameraProblem();
+
         if (this.inputTarget.value !== '') {
             this.inputTarget.value = '';
         }
@@ -218,6 +227,15 @@ export default class extends Controller {
 
         if (this.resumeWhenVisible) {
             this.resumeWhenVisible = false;
+            this.initCamera();
+            return;
+        }
+
+        // Back from the settings after the camera was refused: try once more (Android keeps the app running when the
+        // camera is allowed there; iOS restarts it). Refused again = the same message, never a loop - it waits for the
+        // next return to the page.
+        if (this.retryWhenVisible) {
+            this.retryWhenVisible = false;
             this.initCamera();
         }
     }
@@ -266,6 +284,7 @@ export default class extends Controller {
             console.error('Error accessing the camera:', error);
             if (session === this.cameraSession) {
                 this.stopScanning();
+                this._showCameraProblem(error);
             }
             return;
         }
@@ -1235,6 +1254,7 @@ export default class extends Controller {
         // A camera still opening is closed as soon as it arrives
         this.cameraSession = (this.cameraSession || 0) + 1;
         this.wrapperTarget.classList.add('d-none');
+        this._hideCameraProblem();
         this.toggleButtonTarget.classList.remove('active');
         this._stopDebug();
 
@@ -1261,6 +1281,72 @@ export default class extends Controller {
         this._updateHud();
         this.paused = false;
         this.acceptedAt = new Map();
+    }
+
+    // --- The camera refused or not started: say so instead of an empty box (mobile-apps STATUS.md known issue #3) ---
+
+    /**
+     * Refused (the player said "Don't allow", or the phone's / browser's settings block it): how to allow it, in an app
+     * with a button to its settings. Anything else (in use by another app, no camera): try again. Both offer typing.
+     */
+    _showCameraProblem(error) {
+        if (!this.hasCameraProblemTarget) {
+            return;
+        }
+
+        const reason = CAMERA_REFUSED.includes(error && error.name) ? 'denied' : 'failed';
+        this.retryWhenVisible = reason === 'denied';
+
+        const problem = this.cameraProblemTarget;
+        problem.querySelectorAll('[data-reason]').forEach(element => {
+            element.classList.toggle('d-none', element.dataset.reason !== reason);
+        });
+        problem.querySelector('[data-barcode-scanner-type-instead]')?.classList.toggle('d-none', this._typeInsteadTarget() === null);
+        problem.classList.remove('d-none');
+    }
+
+    _hideCameraProblem() {
+        if (this.hasCameraProblemTarget) {
+            this.cameraProblemTarget.classList.add('d-none');
+        }
+    }
+
+    openAppSettings(event) {
+        event?.preventDefault();
+        sendToNative('app-settings', 'open');
+    }
+
+    retryCamera(event) {
+        event?.preventDefault();
+        this.retryWhenVisible = false;
+        this.initCamera();
+    }
+
+    typeInstead(event) {
+        event?.preventDefault();
+        const target = this._typeInsteadTarget();
+        this.retryWhenVisible = false;
+        this._hideCameraProblem();
+
+        if (target === null) {
+            return;
+        }
+
+        if (target.matches('button') && target.getAttribute('aria-expanded') !== 'true') {
+            target.click();
+        } else if (!target.matches('button')) {
+            target.focus();
+        }
+    }
+
+    _typeInsteadTarget() {
+        if (this.typeInsteadSelectorValue) {
+            return this.element.querySelector(this.typeInsteadSelectorValue);
+        }
+
+        const input = this.inputTarget;
+
+        return input.type !== 'hidden' && input.matches('input') ? input : null;
     }
 
     // --- ?scan-debug=1: what the camera and the decoder do, for a screenshot (README §5.1) ---

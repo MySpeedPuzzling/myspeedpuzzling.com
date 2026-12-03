@@ -1754,6 +1754,24 @@ canvas {
     box-shadow: 0 4px 6px rgba(0, 0, 0, 0.4);
 }
 
+// The camera refused or not started (barcode_scanner_controller.js _showCameraProblem) - where the picture would be
+.barcode-scanner-problem {
+    background: #fff;
+    padding: 1rem;
+    border-radius: 8px;
+}
+
+.global-search-barcode-scan ~ .barcode-scanner-problem {
+    position: relative;
+    z-index: 20;
+    margin: 15px 0 0;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.4);
+}
+
+.multiscan-scanner .barcode-scanner-problem:not(.d-none) ~ .multiscan-scanner-idle {
+    display: none !important;
+}
+
 // Scrolling inside a modal must never chain to the page: in the installed PWA the first
 // upward swipe at the top of a long modal body otherwise triggers pull-to-refresh.
 .modal,

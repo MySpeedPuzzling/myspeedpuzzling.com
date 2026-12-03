@@ -2783,8 +2783,8 @@ badges:
     <ul>
         <li>Die Plattform MySpeedPuzzling.com <strong>erhebt keine Daten über Zahlungsmethoden</strong>. Zahlungen auf der Website werden über das Partnerunternehmen Stripe abgewickelt; eine in der MySpeedPuzzling-App für iOS oder Android gekaufte Mitgliedschaft wird über Apple (App Store) oder Google (Google Play) bezahlt, die die Zahlung als eigenständige Verantwortliche nach ihren eigenen Datenschutzerklärungen verarbeiten.</li>
         <li>Wir haben niemals Zugriff auf Ihre Kartendaten, Bankverbindung oder andere Finanzdaten.</li>
-        <li>Bei einer in der App gekauften Mitgliedschaft teilt uns der Store mit, was wir für ihre Bereitstellung und Verwaltung brauchen: den Tarif, Beginn und Ende des bezahlten Zeitraums, ob sie sich verlängert, einen kostenlosen Testzeitraum oder eine Erstattung, die Kennungen des Kaufs und seiner Zahlungen im Store sowie die weiteren Angaben, die der Store dazu übermittelt (zum Beispiel das Land des Stores). Der Kauf ist über einen von Ihrem Konto abgeleiteten Code (nicht Ihren Namen oder Ihre E-Mail-Adresse) mit Ihrem Konto verknüpft.</li>
-        <li>Wenn Sie Ihr Konto löschen, bleibt die Aufzeichnung über den Kauf erhalten, ohne Namen oder E-Mail-Adresse und keinem Konto mehr zugeordnet – um Erstattungen und Streitfälle zu bearbeiten und unsere Buchhaltungspflichten zu erfüllen (Art. 6 Abs. 1 lit. c und f DSGVO), so lange, wie sie für diese Zwecke erforderlich ist oder das Gesetz es verlangt.</li>
+        <li>Bei einer in der App gekauften Mitgliedschaft teilt uns der Store mit, was wir für ihre Bereitstellung und Verwaltung brauchen: den Tarif, Beginn und Ende des bezahlten Zeitraums, ob sie sich verlängert, einen kostenlosen Testzeitraum oder eine Erstattung, die Kennungen des Kaufs und seiner Zahlungen im Store sowie die weiteren Angaben, die der Store dazu übermittelt (zum Beispiel das Land des Stores). Der Kauf ist über einen von Ihrem Konto abgeleiteten Code (nicht Ihren Namen oder Ihre E-Mail-Adresse) mit Ihrem Konto verknüpft. Wir verwenden diese Angaben, um die Mitgliedschaft bereitzustellen (Vertragserfüllung, Art. 6 Abs. 1 lit. b DSGVO).</li>
+        <li>Wenn Sie Ihr Konto löschen, bleibt die Aufzeichnung über den Kauf erhalten, ohne Namen oder E-Mail-Adresse und keinem Konto mehr zugeordnet – um spätere Mitteilungen des Stores dazu zu verarbeiten und Erstattungen und Streitfälle zu bearbeiten (unser berechtigtes Interesse, Art. 6 Abs. 1 lit. f DSGVO), so lange, wie sie für diese Zwecke erforderlich ist oder das Gesetz es verlangt.</li>
         <li>Stripe, Apple und Google bewahren die Aufzeichnungen Ihrer Zahlungen so lange auf, wie es das Buchhaltungs- und Steuerrecht verlangt – auch nachdem Sie Ihr Konto gelöscht haben.</li>
     </ul>
     <h2>7. Sicherheit</h2>
@@ -2885,7 +2885,7 @@ badges:
         <li>Wenn Sie Ihr Konto löschen, werden Ihr Konto und Ihre personenbezogenen Daten sofort gelöscht; was Sie mit anderen Spielern geteilt haben, bleibt für diese erhalten und zeigt Ihren Namen nur noch als reinen Text (Einzelheiten auf der Seite <a href="%data_deletion_link%">So löschen Sie Ihre Daten</a>). Außerdem bewahren wir diese Aufzeichnungen auf:
             <ul>
                 <li>Meldungen und Aufzeichnungen über Moderationsmaßnahmen (Abschnitt 18) – um die Community zu schützen und wiederholten Missbrauch zu erkennen,</li>
-                <li>die Aufzeichnung über eine in der App gekaufte Mitgliedschaft (Abschnitt 6) – um Erstattungen und Streitfälle zu bearbeiten und unsere Buchhaltungspflichten zu erfüllen,</li>
+                <li>die Aufzeichnung über eine in der App gekaufte Mitgliedschaft (Abschnitt 6) – um Erstattungen, Streitfälle und spätere Mitteilungen des Stores zu bearbeiten,</li>
                 <li>die Aufzeichnungen über Ihre Zahlungen (Zahlungen, Rechnungen und Belege), die Stripe, Apple und Google so lange aufbewahren, wie es das Buchhaltungs- und Steuerrecht verlangt.</li>
             </ul>
             Die ersten beiden bewahren wir so lange auf, wie sie für diese Zwecke erforderlich sind oder das Gesetz es verlangt.
@@ -3012,7 +3012,7 @@ badges:
     <p>Außerdem bleiben diese Aufzeichnungen erhalten, ohne Verbindung zu Ihrem Konto:</p>
     <ul>
         <li>Meldungen über Sie und Meldungen, die Sie gesendet haben, sowie Aufzeichnungen über Moderationsmaßnahmen (etwa eine Verwarnung oder Einschränkung) – um die Community zu schützen und wiederholten Missbrauch zu erkennen,</li>
-        <li>wenn Sie in der App eine Mitgliedschaft gekauft haben, die Aufzeichnung über diesen Kauf, ohne Namen oder E-Mail-Adresse – um Erstattungen und Streitfälle zu bearbeiten und unsere Buchhaltungspflichten zu erfüllen.</li>
+        <li>wenn Sie in der App eine Mitgliedschaft gekauft haben, die Aufzeichnung über diesen Kauf, ohne Namen oder E-Mail-Adresse – um Erstattungen, Streitfälle und spätere Mitteilungen des Stores zu bearbeiten.</li>
     </ul>
     <p>Wir bewahren sie so lange auf, wie sie für diese Zwecke erforderlich sind oder das Gesetz es verlangt. Die Aufzeichnungen über Ihre Zahlungen (Zahlungen, Rechnungen und Belege) bewahrt Stripe, das unsere Zahlungen auf der Website abwickelt, oder bei einem Kauf in der App Apple bzw. Google so lange auf, wie es das Buchhaltungs- und Steuerrecht verlangt. Unsere Backups werden innerhalb von 7 Tagen überschrieben, sodass die gelöschten Daten bis dahin auch aus ihnen verschwinden.</p>
     <h2>4. Nur Google, Microsoft, Apple oder Facebook trennen</h2>

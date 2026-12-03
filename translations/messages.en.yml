@@ -3397,8 +3397,8 @@ privacy_policy:
         <ul>
             <li>The MySpeedPuzzling.com platform <strong>does not collect any data about payment methods</strong>. Payments on the website are processed through the partner company Stripe; membership bought in the MySpeedPuzzling app for iOS or Android is paid through Apple (App Store) or Google (Google Play), who process the payment as independent controllers under their own privacy policies.</li>
             <li>We never have access to your payment card details, bank account information, or any other financial data.</li>
-            <li>For a membership bought in the app, the store tells us what we need to provide and manage it: the plan, when the paid period starts and ends, whether it renews, a free trial or a refund, the store's identifiers of the purchase and its payments, and the other details the store sends with them (for example the country of the store). The purchase is linked to your account by a code derived from your account (not your name or e-mail address).</li>
-            <li>When you delete your account, the record of the purchase is kept, with no name or e-mail address and no longer attached to an account – to handle refunds, disputes and our accounting obligations (Art. 6(1)(c) and (f) GDPR), for as long as it is needed for these purposes, or as long as the law requires.</li>
+            <li>For a membership bought in the app, the store tells us what we need to provide and manage it: the plan, when the paid period starts and ends, whether it renews, a free trial or a refund, the store's identifiers of the purchase and its payments, and the other details the store sends with them (for example the country of the store). The purchase is linked to your account by a code derived from your account (not your name or e-mail address). We use this to provide the membership (performance of a contract, Art. 6(1)(b) GDPR).</li>
+            <li>When you delete your account, the record of the purchase is kept, with no name or e-mail address and no longer attached to an account – to process the store's later notices about it and to handle refunds and disputes (our legitimate interest, Art. 6(1)(f) GDPR), for as long as it is needed for these purposes, or as long as the law requires.</li>
             <li>Stripe, Apple and Google keep the records of your payments for as long as accounting and tax law requires – even after you delete your account.</li>
         </ul>
         <h2>7. Security</h2>
@@ -3499,7 +3499,7 @@ privacy_policy:
             <li>When you delete your account, your account and personal data are deleted immediately; what you shared with other players stays for them, with your name only as plain text (details on the page <a href="%data_deletion_link%">How to delete your data</a>). We also keep these records:
                 <ul>
                     <li>reports and records of moderation (section 18) – to protect the community and recognise repeated abuse,</li>
-                    <li>the record of a membership bought in the app (section 6) – to handle refunds, disputes and our accounting obligations,</li>
+                    <li>the record of a membership bought in the app (section 6) – to handle refunds, disputes and the store's later notices,</li>
                     <li>the records of your payments (payments, invoices and receipts), which Stripe, Apple and Google keep for as long as accounting and tax law requires.</li>
                 </ul>
                 We keep the first two for as long as they are needed for these purposes, or as long as the law requires.
@@ -3628,7 +3628,7 @@ data_deletion:
         <p>These records also stay, without the link to your account:</p>
         <ul>
             <li>reports about you and reports you sent, and records of moderation (such as a warning or a restriction) – to protect the community and recognise repeated abuse,</li>
-            <li>if you bought membership in the app, the record of that purchase, with no name or e-mail address – to handle refunds, disputes and our accounting obligations.</li>
+            <li>if you bought membership in the app, the record of that purchase, with no name or e-mail address – to handle refunds, disputes and the store's later notices.</li>
         </ul>
         <p>We keep them for as long as they are needed for these purposes, or as long as the law requires. The records of your payments (payments, invoices and receipts) are kept by Stripe, which processes our payments on the website, or by Apple or Google for a purchase in the app, for as long as accounting and tax law requires. Our backups are overwritten within 7 days, so the deleted data disappears from them by then too.</p>
         <h2>4. Only disconnect Google, Microsoft, Apple or Facebook</h2>

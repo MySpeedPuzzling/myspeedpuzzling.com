@@ -2793,8 +2793,8 @@ badges:
     <ul>
         <li>La plataforma MySpeedPuzzling.com <strong>no recopila ningún dato sobre métodos de pago</strong>. Los pagos en la web los procesa la empresa colaboradora Stripe; la membresía comprada en la app de MySpeedPuzzling para iOS o Android se paga a través de Apple (App Store) o Google (Google Play), que procesan el pago como responsables independientes según sus propias políticas de privacidad.</li>
         <li>Nunca tenemos acceso a los datos de tu tarjeta de pago, cuenta bancaria ni a ningún otro dato financiero.</li>
-        <li>En una membresía comprada en la app, la tienda nos comunica lo necesario para prestarla y gestionarla: el plan, cuándo empieza y termina el periodo pagado, si se renueva, una prueba gratuita o un reembolso, los identificadores de la compra y de sus pagos en la tienda y los demás datos que la tienda envía con ellos (por ejemplo, el país de la tienda). La compra está vinculada a tu cuenta mediante un código derivado de tu cuenta (no tu nombre ni tu correo electrónico).</li>
-        <li>Cuando eliminas tu cuenta, el registro de la compra se conserva, sin nombre ni correo electrónico y ya sin asignar a ninguna cuenta, para gestionar reembolsos y disputas y cumplir nuestras obligaciones contables (art. 6.1.c y 6.1.f del RGPD), durante el tiempo que sea necesario para estos fines o el que exija la ley.</li>
+        <li>En una membresía comprada en la app, la tienda nos comunica lo necesario para prestarla y gestionarla: el plan, cuándo empieza y termina el periodo pagado, si se renueva, una prueba gratuita o un reembolso, los identificadores de la compra y de sus pagos en la tienda y los demás datos que la tienda envía con ellos (por ejemplo, el país de la tienda). La compra está vinculada a tu cuenta mediante un código derivado de tu cuenta (no tu nombre ni tu correo electrónico). Usamos estos datos para prestar la membresía (ejecución de un contrato, art. 6.1.b del RGPD).</li>
+        <li>Cuando eliminas tu cuenta, el registro de la compra se conserva, sin nombre ni correo electrónico y ya sin asignar a ninguna cuenta, para tramitar los avisos posteriores de la tienda sobre ella y gestionar reembolsos y disputas (nuestro interés legítimo, art. 6.1.f del RGPD), durante el tiempo que sea necesario para estos fines o el que exija la ley.</li>
         <li>Stripe, Apple y Google conservan los registros de tus pagos durante el tiempo que exige la normativa contable y fiscal, incluso después de que elimines tu cuenta.</li>
     </ul>
     <h2>7. Seguridad</h2>
@@ -2895,7 +2895,7 @@ badges:
         <li>Cuando eliminas tu cuenta, tu cuenta y tus datos personales se eliminan de inmediato; lo que compartiste con otros jugadores se conserva para ellos y muestra tu nombre solo como texto sin enlace (detalles en la página <a href="%data_deletion_link%">Cómo eliminar tus datos</a>). Además, conservamos estos registros:
             <ul>
                 <li>los reportes y los registros de moderación (sección 18), para proteger a la comunidad y reconocer abusos repetidos,</li>
-                <li>el registro de una membresía comprada en la app (sección 6), para gestionar reembolsos y disputas y cumplir nuestras obligaciones contables,</li>
+                <li>el registro de una membresía comprada en la app (sección 6), para gestionar reembolsos, disputas y los avisos posteriores de la tienda,</li>
                 <li>los registros de tus pagos (pagos, facturas y recibos), que Stripe, Apple y Google conservan durante el tiempo que exige la normativa contable y fiscal.</li>
             </ul>
             Los dos primeros los conservamos durante el tiempo que sean necesarios para estos fines o el que exija la ley.
@@ -3022,7 +3022,7 @@ badges:
     <p>Además, se conservan estos registros, sin vínculo con tu cuenta:</p>
     <ul>
         <li>los reportes sobre ti y los que enviaste, y los registros de moderación (como una advertencia o una restricción), para proteger a la comunidad y reconocer abusos repetidos,</li>
-        <li>si compraste la membresía en la app, el registro de esa compra, sin nombre ni correo electrónico, para gestionar reembolsos y disputas y cumplir nuestras obligaciones contables.</li>
+        <li>si compraste la membresía en la app, el registro de esa compra, sin nombre ni correo electrónico, para gestionar reembolsos, disputas y los avisos posteriores de la tienda.</li>
     </ul>
     <p>Los conservamos durante el tiempo que sean necesarios para estos fines o el que exija la ley. Los registros de tus pagos (pagos, facturas y recibos) los conserva Stripe, que procesa nuestros pagos en la web, o Apple o Google en el caso de una compra en la app, durante el tiempo que exige la normativa contable y fiscal. Nuestras copias de seguridad se sobrescriben en un plazo de 7 días, así que para entonces los datos eliminados también desaparecen de ellas.</p>
     <h2>4. Desconectar solo Google, Microsoft, Apple o Facebook</h2>

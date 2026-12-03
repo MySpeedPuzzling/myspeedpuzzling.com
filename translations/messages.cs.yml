@@ -2867,8 +2867,8 @@ recap_progress:
     <ul>
         <li>Platforma MySpeedPuzzling.com <strong>neshromažďuje žádné údaje o platebních metodách</strong>. Platby na webu zpracovává partnerská společnost Stripe; členství koupené v aplikaci MySpeedPuzzling pro iOS nebo Android se platí přes Apple (App Store) nebo Google (Google Play), kteří platbu zpracovávají jako samostatní správci podle svých zásad ochrany osobních údajů.</li>
         <li>Nikdy nemáme přístup k vašim platebním kartám, bankovním údajům ani jiným finančním údajům.</li>
-        <li>U členství koupeného v aplikaci nám obchod sděluje to, co potřebujeme k jeho poskytování a správě: tarif, začátek a konec zaplaceného období, zda se obnovuje, zkušební období zdarma nebo vrácení peněz, identifikátory nákupu a jeho plateb v obchodě a další údaje, které k nim obchod posílá (například zemi obchodu). Nákup je s vaším účtem propojený kódem odvozeným z vašeho účtu (ne vaším jménem ani e-mailem).</li>
-        <li>Když svůj účet smažete, záznam o nákupu zůstane zachován, bez jména a e-mailu a už nepřiřazený k žádnému účtu – abychom mohli vyřizovat vrácení peněz a spory a plnit své účetní povinnosti (čl. 6 odst. 1 písm. c) a f) GDPR), a to po dobu, po kterou je k těmto účelům potřebujeme, nebo po dobu, kterou vyžaduje zákon.</li>
+        <li>U členství koupeného v aplikaci nám obchod sděluje to, co potřebujeme k jeho poskytování a správě: tarif, začátek a konec zaplaceného období, zda se obnovuje, zkušební období zdarma nebo vrácení peněz, identifikátory nákupu a jeho plateb v obchodě a další údaje, které k nim obchod posílá (například zemi obchodu). Nákup je s vaším účtem propojený kódem odvozeným z vašeho účtu (ne vaším jménem ani e-mailem). Tyto údaje používáme k poskytování členství (plnění smlouvy, čl. 6 odst. 1 písm. b) GDPR).</li>
+        <li>Když svůj účet smažete, záznam o nákupu zůstane zachován, bez jména a e-mailu a už nepřiřazený k žádnému účtu – abychom mohli zpracovat pozdější oznámení obchodu o něm a vyřizovat vrácení peněz a spory (náš oprávněný zájem, čl. 6 odst. 1 písm. f) GDPR), a to po dobu, po kterou je k těmto účelům potřebujeme, nebo po dobu, kterou vyžaduje zákon.</li>
         <li>Stripe, Apple a Google uchovávají záznamy o vašich platbách po dobu, kterou vyžadují účetní a daňové předpisy – a to i poté, co svůj účet smažete.</li>
     </ul>
     <h2>7. Zabezpečení</h2>
@@ -2969,7 +2969,7 @@ recap_progress:
         <li>Když svůj účet smažete, váš účet a osobní údaje se okamžitě smažou; co jste sdíleli s dalšími hráči, jim zůstane a vaše jméno se u toho zobrazuje jen jako prostý text (podrobnosti na stránce <a href="%data_deletion_link%">Jak smazat svá data</a>). Ponecháváme si také tyto záznamy:
             <ul>
                 <li>nahlášení a záznamy o moderaci (bod 18) – abychom chránili komunitu a rozpoznali opakované zneužívání,</li>
-                <li>záznam o členství koupeném v aplikaci (bod 6) – abychom mohli vyřizovat vrácení peněz a spory a plnit své účetní povinnosti,</li>
+                <li>záznam o členství koupeném v aplikaci (bod 6) – abychom mohli vyřizovat vrácení peněz, spory a pozdější oznámení obchodu,</li>
                 <li>záznamy o vašich platbách (platby, faktury a účtenky), které Stripe, Apple a Google uchovávají po dobu, kterou vyžadují účetní a daňové předpisy.</li>
             </ul>
             První dva uchováváme po dobu, po kterou je k těmto účelům potřebujeme, nebo po dobu, kterou vyžaduje zákon.
@@ -3096,7 +3096,7 @@ recap_progress:
     <p>Zůstanou také tyto záznamy, bez vazby na váš účet:</p>
     <ul>
         <li>nahlášení, která se vás týkají, a nahlášení, která jste odeslali, a záznamy o moderaci (například o varování nebo omezení) – abychom chránili komunitu a rozpoznali opakované zneužívání,</li>
-        <li>pokud jste si koupili členství v aplikaci, záznam o tomto nákupu, bez jména a e-mailu – abychom mohli vyřizovat vrácení peněz a spory a plnit své účetní povinnosti.</li>
+        <li>pokud jste si koupili členství v aplikaci, záznam o tomto nákupu, bez jména a e-mailu – abychom mohli vyřizovat vrácení peněz, spory a pozdější oznámení obchodu.</li>
     </ul>
     <p>Uchováváme je po dobu, po kterou je k těmto účelům potřebujeme, nebo po dobu, kterou vyžaduje zákon. Záznamy o vašich platbách (platby, faktury a účtenky) uchovává Stripe, který pro nás zpracovává platby na webu, nebo u nákupu v aplikaci Apple či Google, a to po dobu, kterou vyžadují účetní a daňové předpisy. Naše zálohy se do 7 dní přepíšou, takže smazané údaje z nich do té doby zmizí také.</p>
     <h2>4. Jen odpojení Googlu, Microsoftu, Applu nebo Facebooku</h2>

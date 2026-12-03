@@ -2859,8 +2859,8 @@ competition_referees:
     <ul>
         <li>La plateforme MySpeedPuzzling.com <strong>ne collecte aucune donnée sur les moyens de paiement</strong>. Les paiements sur le site sont traités par la société partenaire Stripe ; l’adhésion achetée dans l’application MySpeedPuzzling pour iOS ou Android est payée via Apple (App Store) ou Google (Google Play), qui traitent le paiement en tant que responsables indépendants selon leurs propres politiques de confidentialité.</li>
         <li>Nous n’avons jamais accès aux données de votre carte de paiement, de votre compte bancaire ni à aucune autre donnée financière.</li>
-        <li>Pour une adhésion achetée dans l’application, la boutique nous communique ce dont nous avons besoin pour la fournir et la gérer : la formule, le début et la fin de la période payée, si elle se renouvelle, un essai gratuit ou un remboursement, les identifiants de l’achat et de ses paiements dans la boutique, ainsi que les autres informations que la boutique envoie avec eux (par exemple le pays de la boutique). L’achat est relié à votre compte par un code dérivé de votre compte (et non par votre nom ou votre adresse e-mail).</li>
-        <li>Lorsque vous supprimez votre compte, l’enregistrement de l’achat est conservé, sans nom ni adresse e-mail et sans plus être rattaché à aucun compte – pour traiter les remboursements et les litiges et remplir nos obligations comptables (art. 6, par. 1, points c et f, du RGPD), aussi longtemps qu’il est nécessaire à ces fins ou que la loi l’exige.</li>
+        <li>Pour une adhésion achetée dans l’application, la boutique nous communique ce dont nous avons besoin pour la fournir et la gérer : la formule, le début et la fin de la période payée, si elle se renouvelle, un essai gratuit ou un remboursement, les identifiants de l’achat et de ses paiements dans la boutique, ainsi que les autres informations que la boutique envoie avec eux (par exemple le pays de la boutique). L’achat est relié à votre compte par un code dérivé de votre compte (et non par votre nom ou votre adresse e-mail). Nous utilisons ces informations pour fournir l’adhésion (exécution d’un contrat, art. 6, par. 1, point b, du RGPD).</li>
+        <li>Lorsque vous supprimez votre compte, l’enregistrement de l’achat est conservé, sans nom ni adresse e-mail et sans plus être rattaché à aucun compte – pour traiter les notifications ultérieures de la boutique à son sujet ainsi que les remboursements et les litiges (notre intérêt légitime, art. 6, par. 1, point f, du RGPD), aussi longtemps qu’il est nécessaire à ces fins ou que la loi l’exige.</li>
         <li>Stripe, Apple et Google conservent les enregistrements de vos paiements aussi longtemps que l’exigent les règles comptables et fiscales – même après la suppression de votre compte.</li>
     </ul>
     <h2>7. Sécurité</h2>
@@ -2961,7 +2961,7 @@ competition_referees:
         <li>Lorsque vous supprimez votre compte, votre compte et vos données personnelles sont supprimés immédiatement ; ce que vous avez partagé avec d'autres joueurs reste visible pour eux et n'affiche plus votre nom qu'en simple texte (détails sur la page <a href="%data_deletion_link%">Comment supprimer vos données</a>). Nous conservons en outre ces enregistrements :
             <ul>
                 <li>les signalements et les enregistrements de modération (section 18) – pour protéger la communauté et reconnaître les abus répétés,</li>
-                <li>l'enregistrement d'une adhésion achetée dans l'application (section 6) – pour traiter les remboursements et les litiges et remplir nos obligations comptables,</li>
+                <li>l'enregistrement d'une adhésion achetée dans l'application (section 6) – pour traiter les remboursements, les litiges et les notifications ultérieures de la boutique,</li>
                 <li>l'historique de vos paiements (paiements, factures et reçus), que Stripe, Apple et Google conservent aussi longtemps que l'exige la législation comptable et fiscale.</li>
             </ul>
             Nous conservons les deux premiers aussi longtemps qu'ils sont nécessaires à ces fins ou que la loi l'exige.
@@ -3088,7 +3088,7 @@ competition_referees:
     <p>Ces enregistrements restent également, sans lien avec votre compte :</p>
     <ul>
         <li>les signalements vous concernant et ceux que vous avez envoyés, ainsi que les enregistrements de modération (par exemple un avertissement ou une restriction) – pour protéger la communauté et reconnaître les abus répétés,</li>
-        <li>si vous avez acheté l'adhésion dans l'application, l'enregistrement de cet achat, sans nom ni adresse e-mail – pour traiter les remboursements et les litiges et remplir nos obligations comptables.</li>
+        <li>si vous avez acheté l'adhésion dans l'application, l'enregistrement de cet achat, sans nom ni adresse e-mail – pour traiter les remboursements, les litiges et les notifications ultérieures de la boutique.</li>
     </ul>
     <p>Nous les conservons aussi longtemps qu'ils sont nécessaires à ces fins ou que la loi l'exige. L'historique de vos paiements (paiements, factures et reçus) est conservé par Stripe, qui traite nos paiements sur le site, ou par Apple ou Google pour un achat dans l'application, aussi longtemps que l'exige la législation comptable et fiscale. Nos sauvegardes sont écrasées en 7 jours ; les données supprimées en disparaissent donc aussi dans ce délai.</p>
     <h2>4. Dissocier uniquement Google, Microsoft, Apple ou Facebook</h2>

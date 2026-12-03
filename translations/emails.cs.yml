@@ -119,7 +119,7 @@ moderator_role_granted:
             <li><a href="%mergeRequestsUrl%">Žádosti o sloučení puzzlí</a> - hlášení, že dva záznamy jsou stejné puzzle</li>
         </ul>
         <p>Obojí najdete po přihlášení pod ikonou klíče v horní liště.</p>
-        <p><strong>Pozor na slučování:</strong> schválením sloučení se duplicitní záznamy smažou a časy i kolekce všech hráčů se přesunou na záznam, který zůstává. Nelze to vrátit zpět, takže v případě pochybností - jiný počet dílků, jiný obrázek, jiná edice - to raději nechte být nebo zamítněte. Jedno puzzle může mít několik EAN kódů; to je v pořádku.</p>
+        <p><strong>Pozor na slučování:</strong> schválením sloučení se duplicitní záznamy smažou a časy i sbírky všech hráčů se přesunou na záznam, který zůstává. Nelze to vrátit zpět, takže v případě pochybností - jiný počet dílků, jiný obrázek, jiná edice - to raději nechte být nebo zamítněte. Jedno puzzle může mít několik EAN kódů; to je v pořádku.</p>
         <p>Pokud by cokoli nebylo jasné, napište nám přes odkaz Zpětná vazba v horní části webu.</p>
     guide: "<p>K <a href=\"%guideUrl%\">průvodci pro moderátory</a> se můžete kdykoli vrátit - najdete ho i v menu pod ikonou klíče.</p>"
 
@@ -332,7 +332,7 @@ free_trial_started:
             <li><a href="%profileUrl%">Přehledy na tvém profilu</a> - tvoje výkonnostní úroveň, obtížnost puzzle a předpovědi časů</li>
             <li><a href="%statisticsUrl%">Podrobné statistiky a grafy</a> - jak se tvoje časy vyvíjejí</li>
             <li><a href="%pickerUrl%">Co mám skládat příště?</a> - s filtry pro členy</li>
-            <li><a href="%collectionsUrl%">Vlastní kolekce</a> - s tvými časy a předpověďmi</li>
+            <li><a href="%collectionsUrl%">Vlastní sbírky</a> - s tvými časy a předpověďmi</li>
         </ul>
         <p>Když se ti členství zalíbí, můžeš se kdykoli stát členem na <a href="%membershipUrl%">stránce členství</a> - zbytek zkušebního období ti zůstane.</p>
 free_trial_ending:

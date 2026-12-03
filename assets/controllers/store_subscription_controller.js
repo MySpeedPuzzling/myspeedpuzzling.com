@@ -113,6 +113,8 @@ export default class extends BridgeComponent {
             this.fill(plan, 'trial', trial || '');
         });
 
+        this.reportTrialDiagnostic();
+
         // A store answer without a selectable plan reads as "not available", never as a silent dead button
         if (!this.planTargets.some((plan) => !plan.hidden)) {
             this.storeUnavailable();
@@ -416,6 +418,36 @@ export default class extends BridgeComponent {
             return body && typeof body.result === 'string' ? body.result : 'failed';
         } catch (error) {
             return 'failed';
+        }
+    }
+
+    // TEMPORARY diagnostic (purchase test 2026-12-03, remove after): what the store answered about the intro offer
+    // per plan, to the server log (NativePaywallReportController). No ids, tokens or prices. Never breaks the page.
+    reportTrialDiagnostic() {
+        try {
+            const plans = this.planTargets.map((plan) => {
+                const product = this.storeProduct(plan.dataset.plan);
+                const intro = product && product.introOffer ? product.introOffer : null;
+
+                return {
+                    plan: plan.dataset.plan,
+                    period: product ? product.period : null,
+                    intro: intro !== null,
+                    introType: intro ? intro.type : null,
+                    introPeriod: intro ? intro.period : null,
+                    introEligible: intro && typeof intro.eligible === 'boolean' ? intro.eligible : null,
+                    trialLine: product ? this.offersTrial(product) === true : false,
+                };
+            });
+
+            fetch('/native/paywall-report', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ trialEligible: this.trialEligibleValue === true, plans }),
+                keepalive: true,
+            }).catch(() => {});
+        } catch (error) {
+            // diagnostic only
         }
     }
 

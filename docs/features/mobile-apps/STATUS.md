@@ -872,7 +872,7 @@ Code the privacy policy review (PR #539) depends on - the app-side part (F6); th
   `WebViewPermissionDelegate` already grants WebView camera/microphone to our own origin (registered origins = the
   tabs' start locations, `NavigatorHost` → `registerStartLocation()`) after the runtime prompt, but denies the whole request when a needed permission is not in
   the manifest - every microphone request (the studio's talk-back) was refused. No shell code needed
-- [x] `store/privacy-answers.md`: "Console changes after the legal review" C1-C10 (C9 = Jan decides)
+- [x] `store/privacy-answers.md`: "Console changes after the legal review" C1-C10 (C9 decided by Jan 2026-12-03: live audio/video = collected, processed ephemerally)
 - [ ] Real phones: the compete page (camera preview inline, evidence photos upload) and the studio (camera + microphone,
   one prompt each) on an iPhone and an Android phone; the scanner preview stays inline on the iPhone
 - [ ] Consoles (Claude in Chrome): C1-C10 in App Store Connect / Play Console

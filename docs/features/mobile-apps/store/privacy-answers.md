@@ -34,7 +34,7 @@ Each item names the row; ✱ = a change against what the consoles say now.
 | C6 ✱ | Google | Device or other IDs | Yes, Required, App functionality + Fraud prevention, security and compliance | session cookie, FCM token (push shipped), the online-competition device id |
 | C7 | Google | Messages - Other in-app messages | Yes, Optional, App functionality (keep) | chat |
 | C8 | Google | Files and docs | Yes, Optional, App functionality (keep) | spreadsheet import (`data_import.file_key`, 30 days) |
-| C9 ✱ | Google | Audio - Voice or sound recordings, Photos and videos - Videos | **Decide (Jan):** Google's help page is inconsistent - "data processed ephemerally needs to be included in your form response" (then hidden on the listing) vs. an FAQ "you do not need to include it". Recommended: **Yes, collected, "processed ephemerally: Yes", Optional, App functionality** for both (conservative, invisible on the listing); the alternative "No" follows Jan's reading "never stored = not collected" | the studio's live talk and the live camera of an online competition pass our LiveKit in memory, never stored (no recording) |
+| C9 ✱ | Google | Audio - Voice or sound recordings, Photos and videos - Videos | **Decided 2026-12-03 (Jan): Yes, collected, "processed ephemerally: Yes", Optional, App functionality** for both - never stored, the stream is only processed and dropped (Google: ephemerally processed data goes into the form and is not shown on the listing) | the studio's live talk and the live camera of an online competition pass our LiveKit in memory, never stored (no recording) |
 | C10 ✱ | both | App permissions | Android now declares `RECORD_AUDIO` + `MODIFY_AUDIO_SETTINGS` (next bundle) - Play shows "Microphone" in the listing's permissions; no Play declaration form exists for it. iOS asks with the new camera/microphone texts | the studio's microphone was refused on Android before (see "What the apps themselves contain") |
 
 ## What the apps themselves contain
@@ -118,8 +118,8 @@ Privacy policy URL: `https://myspeedpuzzling.com/en/privacy-policy` (localised p
 | Messages - Other in-app messages | Yes | Optional | App functionality |
 | Messages - Emails, SMS | No | | |
 | Photos and videos - Photos | Yes (incl. online-competition evidence photos - C5) | Optional | App functionality |
-| Photos and videos - Videos | **Decide - C9** (recommended: Yes, processed ephemerally) | Optional | Online-competition live video passes our LiveKit in memory and is never stored; its snapshots are photos |
-| Audio - Voice or sound recordings | **Decide - C9** (recommended: Yes, processed ephemerally) | Optional | The live studio's talk, never stored |
+| Photos and videos - Videos | **Yes, processed ephemerally** (C9, decided 2026-12-03) | Optional | Online-competition live video passes our LiveKit in memory and is never stored; its snapshots are photos |
+| Audio - Voice or sound recordings | **Yes, processed ephemerally** (C9, decided 2026-12-03) | Optional | The live studio's talk, never stored |
 | Audio - Music, Other audio | No | | |
 | Files and docs | Yes (spreadsheet import, kept 30 days) | Optional | App functionality |
 | Calendar, Contacts | No | | |

@@ -199,7 +199,7 @@ progress: `STATUS.md` there.
   `PushComposerTest` (every type × 6 locales). **Soft ask** (push-notifications.md "Asking for permission"):
   `push/_soft_ask.html.twig` (`native-push` mode `ask`) after a sent chat message, in a conversation with replies, on a
   fresh `added_time_recap` of a player with favorites (never in the add form) - only while `status` is `undetermined`,
-  30 days after it was shown (localStorage, `assets/push_soft_ask.js`); its Allow after a saved time also switches on
+  30 days after it was shown (localStorage, `assets/push_soft_ask.js`); its Allow after a saved time also switches on (never over a stored off)
   `followed` (`SwitchOnPushCategory`). One `native-push` sender per page: the shells reply by event name.
 - **Home-screen widget** (`docs/features/mobile-apps/widget.md`): `GET /native/widget/community_v1.json`
   (`NativeWidgetCommunityController` → `NativeWidgetCommunity`, one 10-minute snapshot for everybody, ETag) from

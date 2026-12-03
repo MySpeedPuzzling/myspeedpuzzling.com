@@ -177,7 +177,26 @@ final class PushSoftAskTest extends WebTestCase
     {
         $browser = $this->signedIn(self::IOS_UA, PlayerFixture::PLAYER_WITH_FAVORITES);
 
-        // The player had turned the marketplace off before
+        // The player had turned the marketplace off; nothing stored about the followed times (= its default, off)
+        self::getContainer()->get(Connection::class)->executeStatement(
+            'INSERT INTO push_settings (player_id, categories) VALUES (:player, :categories)',
+            ['player' => PlayerFixture::PLAYER_WITH_FAVORITES, 'categories' => '{"marketplace": false}'],
+        );
+
+        $this->switchOnFollowed($browser);
+
+        self::assertResponseIsSuccessful();
+        $settings = self::getContainer()->get(GetPushTargets::class)->settingsOf(PlayerFixture::PLAYER_WITH_FAVORITES);
+        self::assertTrue($settings['followed']);
+        self::assertFalse($settings['marketplace']);
+        self::assertTrue($settings['messages']);
+    }
+
+    public function testFollowedTimesTheyTurnedOffStayOff(): void
+    {
+        $browser = $this->signedIn(self::IOS_UA, PlayerFixture::PLAYER_WITH_FAVORITES);
+
+        // Saved on the Push notifications page with the followed times off
         self::getContainer()->get(MessageBusInterface::class)->dispatch(new EditPushSettings(PlayerFixture::PLAYER_WITH_FAVORITES, [
             'messages' => true,
             'marketplace' => false,
@@ -191,7 +210,7 @@ final class PushSoftAskTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         $settings = self::getContainer()->get(GetPushTargets::class)->settingsOf(PlayerFixture::PLAYER_WITH_FAVORITES);
-        self::assertTrue($settings['followed']);
+        self::assertFalse($settings['followed']);
         self::assertFalse($settings['marketplace']);
         self::assertTrue($settings['messages']);
     }

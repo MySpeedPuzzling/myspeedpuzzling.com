@@ -57,10 +57,15 @@ class PushSettings
 
     /**
      * One switch on, the others as they are - the soft ask after a saved time: the player said yes to "we'll tell you
-     * when a puzzler you follow adds a time" (push/_soft_ask.html.twig)
+     * when a puzzler you follow adds a time" (push/_soft_ask.html.twig). A switch the player turned off (stored false)
+     * stays off: the sheet never overrides their own choice.
      */
-    public function switchOn(PushCategory $category): void
+    public function switchOnUnlessTurnedOff(PushCategory $category): void
     {
+        if (($this->categories[$category->value] ?? null) === false) {
+            return;
+        }
+
         $values = [];
 
         foreach (PushCategory::cases() as $case) {

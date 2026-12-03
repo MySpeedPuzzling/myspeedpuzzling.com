@@ -21,9 +21,10 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 /**
  * "Allow" on the soft ask after a saved time (push/_soft_ask.html.twig, moment `result_saved`): the sheet promised "we'll
- * tell you when a puzzler you follow adds a time", a category that is off by default - so the yes switches it on, the
- * other switches untouched (docs/features/mobile-apps/push-notifications.md "Asking for permission"). Posted by
- * native_push_controller.js after the OS said granted, with the `push_device` CSRF token of the page.
+ * tell you when a puzzler you follow adds a time", a category that is off by default - so the yes switches it on, unless
+ * the player turned it off themselves (a stored false), the other switches untouched
+ * (docs/features/mobile-apps/push-notifications.md "Asking for permission"). Posted by native_push_controller.js after
+ * the OS said granted, with the `push_device` CSRF token of the page.
  */
 #[IsGranted('IS_AUTHENTICATED_REMEMBERED')]
 #[OnlyInNativeApp(bridgeComponent: 'push')]

@@ -32,6 +32,6 @@ readonly final class SwitchOnPushCategoryHandler
             $this->pushSettingsRepository->save($settings);
         }
 
-        $settings->switchOn($message->category);
+        $settings->switchOnUnlessTurnedOff($message->category);
     }
 }

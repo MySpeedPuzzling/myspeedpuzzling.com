@@ -4,6 +4,12 @@ import { BridgeComponent } from '@hotwired/hotwire-native-bridge';
 import { Modal } from 'bootstrap';
 import { ASK_SNOOZE_KEY, askAllowed } from '../push_soft_ask.js';
 
+// The page's one `status` exchange with the shell (both shells answer by event name - two `status` messages in flight
+// would cross their replies). Shared by every instance of this controller (one module): a second asker on the same
+// page joins the exchange in flight or reuses its answer. Keyed by the page's <body> - Turbo renders a new one per
+// visit, so nothing leaks into the next page (and an exchange the old page never got an answer to is not waited for).
+let statusExchange = null; // {page, data: null|object, waiting: [callback]}
+
 /*
  * Push notifications on this phone (docs/features/mobile-apps/push-notifications.md, bridge component `push`).
  *
@@ -65,7 +71,38 @@ export default class extends BridgeComponent {
             document.addEventListener('turbo:before-cache', this.closeNow);
         }
 
-        this.send('status', {}, (message) => this.handle(message.data || {}));
+        this.askStatus((data, ownExchange) => {
+            // A soft ask added later (a stream after the first message) reuses the layout sync's answer: the sync already
+            // registered a granted phone - the ask only decides whether to offer itself
+            if (ownExchange || this.modeValue !== 'ask') {
+                this.handle(data);
+            } else {
+                this.offerIfUndetermined(data);
+            }
+        });
+    }
+
+    askStatus(callback) {
+        const page = document.body;
+
+        if (statusExchange !== null && statusExchange.page === page) {
+            if (statusExchange.data !== null) {
+                callback(statusExchange.data, false);
+            } else {
+                statusExchange.waiting.push((data) => callback(data, false));
+            }
+
+            return;
+        }
+
+        const exchange = { page, data: null, waiting: [] };
+        statusExchange = exchange;
+
+        this.send('status', {}, (message) => {
+            exchange.data = message.data || {};
+            callback(exchange.data, true);
+            exchange.waiting.splice(0).forEach((waiting) => waiting(exchange.data));
+        });
     }
 
     disconnect() {
@@ -87,6 +124,7 @@ export default class extends BridgeComponent {
         this.busy = true;
         this.send('request', {}, (message) => {
             this.busy = false;
+            this.constructor.remember(message.data || {});
             this.handle(message.data || {});
         });
     }
@@ -99,8 +137,19 @@ export default class extends BridgeComponent {
         }
     }
 
+    static permissionOf(data) {
+        return ['granted', 'denied', 'undetermined'].includes(data.permission) ? data.permission : 'undetermined';
+    }
+
+    // A `request` answer is the newest word on the permission - a later asker on this page must not reuse the old one
+    static remember(data) {
+        if (statusExchange !== null && statusExchange.page === document.body && statusExchange.data !== null) {
+            statusExchange.data = data;
+        }
+    }
+
     async handle(data) {
-        const permission = ['granted', 'denied', 'undetermined'].includes(data.permission) ? data.permission : 'undetermined';
+        const permission = this.constructor.permissionOf(data);
 
         if (permission === 'granted' && typeof data.token === 'string' && data.token !== '') {
             const registered = await this.register(data);
@@ -110,14 +159,19 @@ export default class extends BridgeComponent {
         }
 
         this.show(permission);
+        this.offerIfUndetermined(data);
+    }
 
-        // Granted or denied is never asked again - only the OS knows, so it is never stored here
-        if (this.modeValue === 'ask' && permission === 'undetermined' && this.askAllowed()) {
-            if (this.triggerValue === 'load') {
-                this.offer();
-            } else {
-                this.armed = true;
-            }
+    // Granted or denied is never asked again - only the OS knows, so it is never stored here
+    offerIfUndetermined(data) {
+        if (this.modeValue !== 'ask' || this.constructor.permissionOf(data) !== 'undetermined' || !this.askAllowed()) {
+            return;
+        }
+
+        if (this.triggerValue === 'load') {
+            this.offer();
+        } else {
+            this.armed = true;
         }
     }
 
@@ -172,6 +226,7 @@ export default class extends BridgeComponent {
 
         this.send('request', {}, async (message) => {
             const data = message.data || {};
+            this.constructor.remember(data);
             await this.handle(data);
             this.busy = false;
 

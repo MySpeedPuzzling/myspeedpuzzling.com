@@ -154,11 +154,17 @@ registration exactly like the card) and **Not now**.
      follow someone (`favoritePlayers`); 3 s after the page so the XP celebration plays first. The add-result form and its
      handlers are untouched. **Allow there also switches on the `followed` category** (off by default - the sheet
      promised it): `POST /native/push/followed-on` (`SwitchOnFollowedPushController`, `#[OnlyInNativeApp('push')]`, the
-     page's `push_device` CSRF token) → `SwitchOnPushCategory` → `PushSettings::switchOn()` (the other switches stay).
+     page's `push_device` CSRF token) → `SwitchOnPushCategory` → `PushSettings::switchOnUnlessTurnedOff()` (the other
+     switches stay; a `followed` the player stored as off stays off - saving the Push notifications page stores every
+     switch, so a player who ever saved it keeps their `followed` choice). Jan confirmed the switch-on 2026-12-03.
 - **"Not now"**: localStorage `msp-push-ask-snoozed-at` (per installation, every access in try/catch), stamped when the
   sheet is **shown** - every way out (Not now, backdrop, swipe, leaving the page) counts, and nothing shows again for 30
   days (`assets/push_soft_ask.js`, tests `PushSoftAskScriptTest`). Granted / denied is never stored - `status` says it.
   Nothing is stored on the server, no counting (no endpoint for it).
+- **One `status` per page**, also when a stream adds the sheet later (the first message of a new conversation, after
+  the layout's sync already asked): the controller instances share the page's exchange (module state keyed by the
+  page's `<body>`) - a later asker joins the one in flight or reuses its answer, and only decides whether to offer
+  itself (the sync already registered a granted phone).
 - Turbo never caches the page with the sheet open (`turbo:before-cache` closes it at once).
 - Texts: `native_app.push.ask.*`, 6 locales. Tests: `PushSoftAskTest` (markup only for push apps, only at the
   moments; the followed switch), `PushSoftAskScriptTest` (the 30-day rule). Server/web only - **no new app build**.

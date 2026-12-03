@@ -1146,6 +1146,8 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
       ones plus "+ N relax (no time)", a relax-only size "Relax only · no time" - and a note under Time spent solving
       when the period has relax solves; all 6 locales. Pair/team pieces stay full (not divided). Reply to Feifei waits
       as draft MSP #519 - it says the fix is live, approve it once shipped.
+- [ ] Puzzle page (Insights): show the time this puzzle would take at the player's next skill tier (e.g. Proficient →
+      Advanced), so they know what to aim for. Promised to Brittany (MSP #524, follow-up F239).
 
 ## Participants spreadsheet (`docs/features/competitions-management/participants-spreadsheet.md` §13)
 

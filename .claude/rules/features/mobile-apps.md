@@ -212,6 +212,9 @@ progress: `STATUS.md` there.
   `Controller\StoreBilling` route is a webhook or app-only. Store product ids (`AppStoreProducts`, `GooglePlayProducts`)
   are part of the frozen native contract. Tests fake the stores with `FakeStoreBillingGateway` /
   `StoreBillingHttpMock` and sign with `tests/StoreBilling/Apple/AppStoreTestPki` - never weaken production verification.
+  App Store-initiated purchases (iOS `PurchaseIntent`) are never bought by the shell: it opens `/native/membership/open?plan=`
+  (`NativeMembershipOpenController`, `#[OnlyInNativeApp]` without the component so it works with the switch off) →
+  `membership?plan=` (paywall preselects) or, for a guest, the Profile gate with `next=membership` (store-billing-bridge.md).
 - **In-app store billing - web** (WP4, `STATUS.md` "In-app billing - web" = the bridge contract as built): paywall
   `membership/native_store.html.twig` only when the UA advertises `store-subscription` and `InAppPaywall::offersTo()`
   (nothing paid alive, Stripe asked fail-closed); prices only the store's `displayPrice`; Terms, Privacy, Restore;

@@ -20,6 +20,10 @@ final class StoreKitBilling {
     /// Called after a transaction was finished (tests watch the launch listener with it).
     var onFinish: ((Transaction) -> Void)?
 
+    /// An App Store-initiated purchase (`PurchaseIntent`): only routed to the paywall, never bought here - a purchase
+    /// needs the signed-in player's appAccountToken, which only the page has (PurchaseIntentRouter).
+    var onPurchaseIntent: (String) -> Void = { PurchaseIntentRouter.shared.open(productId: $0) }
+
     private let logger = Logger(subsystem: "com.myspeedpuzzling.app", category: "StoreBilling")
     private var products: [String: Product] = [:]
     private var purchaseRunning = false
@@ -31,6 +35,7 @@ final class StoreKitBilling {
 
     /// From app launch (H section 15.3 "Updates outside the page"): renewals, Ask to Buy approvals, offer codes and
     /// purchases interrupted by a kill are finished here; the server learns of them from App Store notifications.
+    /// App Store-initiated purchases (promoted subscriptions, `PurchaseIntent`) arrive here too and open the paywall.
     func startObservingTransactions() {
         guard listeners.isEmpty else { return }
 
@@ -43,6 +48,11 @@ final class StoreKitBilling {
             Task { [weak self] in
                 for await result in Transaction.unfinished {
                     await self?.finishIfVerified(result)
+                }
+            },
+            Task { [weak self] in
+                for await intent in PurchaseIntent.intents {
+                    self?.onPurchaseIntent(intent.product.id)
                 }
             },
         ]

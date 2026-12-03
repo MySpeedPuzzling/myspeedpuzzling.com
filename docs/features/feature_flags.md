@@ -57,16 +57,29 @@ Jan: no flag - the event creation wizard (`docs/features/competitions-management
   subscriptions through the stores), **children** (no minimum age - Jan 2026-12-02: below their country's age of
   digital consent with a parent's or guardian's permission, Art. 8 GDPR, no marketing to children), community rules
   ("we review every report as soon as we can" - no hour promise), reports kept when the reported player deletes the
-  account (section 18), Seznam removed, Turnstile + jsDelivr added; the Terms split into
-  general / the Stripe membership part (web only) / final. **Jan has not approved them yet** - the merge of `mobile-apps`
-  must not publish them.
+  account (section 18), Turnstile + jsDelivr added; the Terms split into general / the Stripe membership part (web
+  only) / **membership bought in the app** (`terms_of_service.store_membership_v2` with `terms_of_service.store.*` and
+  `store_company.*`, added by #524, which also rewrote privacy section 6) / final.
+  **Review fixes of 2026-12-03** (Jan's decisions that day): Simona Mikešová stays the operator and controller, the
+  apps are published by Jan Mikeš on her behalf (privacy section 1, Terms "Who We Are"), in-app subscriptions are
+  bought from and billed by Apple or Google; what stays after an account deletion is named (reports and moderation
+  records, the store purchase record, Stripe/Apple/Google payment records - "as long as needed for these purposes, or
+  as required by law", no fixed period); the Apple refresh token kept for revocation (section 8); processors: Seznam
+  back as the **inbound mailbox** (MX on Seznam Email Profi - sending is SES only), APNs, FCM + Google Cloud Pub/Sub,
+  CrowdSec's shared blocklist, Apple and Google as independent controllers for in-app purchases; the EU ODR platform
+  (closed 20 July 2025) dropped, ČOI kept; web membership monthly or yearly, no "including VAT" (no VAT is added on
+  the web); push token removal as the code does it; register fixed (cs/de "vy"/"Sie" everywhere). **Jan has not
+  approved them yet** - the merge of `mobile-apps` must not publish them.
 - **Flag:** env var `LEGAL_TEXTS_V2` → parameter `legalTextsV2` (`config/services.php`, default `0` as the parameter
   `env(LEGAL_TEXTS_V2)` - no `.env` line needed), injected into `PrivacyPolicyController` and
   `TermsOfServiceController`, passed to the templates as `legal_texts_v2`. Not a Twig global.
 - **Default:** **OFF** (`0`): both pages render the texts in force (`privacy_policy.content`, `terms_of_service.content`
   - the ones on main before the apps work, only the contact address is the one support address since 2026-12-02) in
   all 6 locales. `1` renders the drafts
-  (`privacy_policy.content_v2`, `terms_of_service.general_v2` / `membership_v2` / `final_v2`).
+  (`privacy_policy.content_v2`, `terms_of_service.general_v2` / `membership_v2` / `store_membership_v2` / `final_v2`).
+  The texts in force got only the fixes of statements that were already false (2026-12-03): the Apple refresh token
+  (section 8), what is kept after a deletion (section 16 - reports and moderation records), monthly or yearly, the
+  closed ODR platform; `data_deletion.content` (not gated) names the same exceptions.
 - **Gated files:** `templates/privacy-policy.html.twig`, `templates/terms-of-service.html.twig` - the only places that
   use the drafts' keys (no sign-up text, report form or support page carries draft content).
   Tests: `ContactControllerTest::testWithTheFlagOffTheLegalPagesKeepTheTextsInForce` (every locale: the text in force,
@@ -74,7 +87,8 @@ Jan: no flag - the event creation wizard (`docs/features/competitions-management
 - **Caveat while off:** the apps show the old Terms too, which are all about the Stripe membership - fine for the closed
   test, but **turn it on before any store review** (G-B privacy policy, G-TF terms; V1-PLAN.md).
 - **Remove when:** Jan approves the six texts and the age → set `1` on production, then a cleanup PR: the `*_v2` keys
-  become `privacy_policy.content` / `terms_of_service.*`, the old `content` keys, the parameter and this entry go.
+  become `privacy_policy.content` / `terms_of_service.*` (general, membership, store membership with `store.*` /
+  `store_company.*`, final), the old `content` keys, the parameter and this entry go.
 
 ## The apps' social sign-in callback, per platform (`NATIVE_AUTH_HTTPS_CALLBACK_*`, `NATIVE_AUTH_SCHEME_FALLBACK_*`)
 

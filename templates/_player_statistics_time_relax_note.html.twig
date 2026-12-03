@@ -1,0 +1,7 @@
+{#
+    Under "Time spent solving": a relax solve has no time, so the total cannot include it - said only when the period
+    has one. Parameters: relax_count (int)
+#}
+{% if relax_count > 0 %}
+    <p class="fs-sm text-muted mb-0 mt-2" data-testid="time-relax-note"><i class="bi bi-cup-hot me-1" aria-hidden="true"></i>{{ 'statistics.time_spent_relax_note'|trans({'%count%': relax_count}) }}</p>
+{% endif %}

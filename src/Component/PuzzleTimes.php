@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Component;
 
 use SpeedPuzzling\Web\Message\ChangeLeaderboardChartView;
+use SpeedPuzzling\Web\Query\GetMyRelaxSolves;
 use SpeedPuzzling\Web\Query\GetPuzzleSolvers;
+use SpeedPuzzling\Web\Results\MyRelaxSolve;
 use SpeedPuzzling\Web\Results\PlayersPerCountry;
 use SpeedPuzzling\Web\Results\PuzzleSolver;
 use SpeedPuzzling\Web\Results\PuzzleSolversGroup;
@@ -181,6 +183,14 @@ final class PuzzleTimes
      */
     public array $myUnfinishedAttempts = [];
 
+    /**
+     * The viewer's own relax solves (no time) of the tab, newest first - in "My attempts" only, like the unfinished ones:
+     * never in $myAttempts (the best / latest / new PB and the chart are about times)
+     *
+     * @var list<MyRelaxSolve>
+     */
+    public array $myRelaxAttempts = [];
+
     /** @var array<PuzzleSolver|PuzzleSolversGroup> */
     public array $myAttempts = [];
 
@@ -214,6 +224,7 @@ final class PuzzleTimes
         readonly private UnfinishedResultsBoard $unfinishedResultsBoard,
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         readonly private MessageBusInterface $messageBus,
+        readonly private GetMyRelaxSolves $getMyRelaxSolves,
     ) {
     }
 
@@ -445,6 +456,8 @@ final class PuzzleTimes
                 ? [...array_values($loggedProfile->favoritePlayers), ...($loggedPlayerId !== null ? [$loggedPlayerId] : [])]
                 : null,
         );
+
+        $this->populateMyRelaxAttempts($loggedPlayerId);
 
         $this->myAttempts = [];
         $this->myLastAttempt = null;
@@ -782,11 +795,42 @@ final class PuzzleTimes
     }
 
     /**
+     * The viewer's relax solves of the tab: loaded only when the tab counts a relax solve (the relax count under the
+     * table) - no statement more for a visitor or a puzzle without one
+     */
+    private function populateMyRelaxAttempts(null|string $loggedPlayerId): void
+    {
+        $this->myRelaxAttempts = [];
+
+        $tabRelaxCount = match ($this->category) {
+            'duo' => $this->duoRelaxCount,
+            'group' => $this->groupRelaxCount,
+            default => $this->soloRelaxCount,
+        };
+
+        if ($loggedPlayerId === null || $tabRelaxCount === 0) {
+            return;
+        }
+
+        assert($this->puzzleId !== null);
+        $tabType = match ($this->category) {
+            'duo' => PuzzlingType::Duo,
+            'group' => PuzzlingType::Team,
+            default => PuzzlingType::Solo,
+        };
+
+        $this->myRelaxAttempts = array_values(array_filter(
+            $this->getMyRelaxSolves->forPuzzle($loggedPlayerId, $this->puzzleId),
+            static fn (MyRelaxSolve $solve): bool => $solve->puzzlingType === $tabType,
+        ));
+    }
+
+    /**
      * Every attempt of the viewer in this tab, newest first: times with the change against the previous time and the
-     * best one marked, and unfinished results (`kind` = unfinished) in between by their date - they never take part in
-     * the best, the previous time or a new PB
+     * best one marked, and unfinished results (`kind` = unfinished) and relax solves (`kind` = relax) in between by their
+     * date - they never take part in the best, the previous time or a new PB
      *
-     * @return list<array{kind: 'timed', attempt: PuzzleSolver|PuzzleSolversGroup, prevTime: null|int, isBest: bool}|array{kind: 'unfinished', attempt: UnfinishedPuzzleResult, prevTime: null, isBest: false}>
+     * @return list<array{kind: 'timed', attempt: PuzzleSolver|PuzzleSolversGroup, prevTime: null|int, isBest: bool}|array{kind: 'unfinished', attempt: UnfinishedPuzzleResult, prevTime: null, isBest: false}|array{kind: 'relax', attempt: MyRelaxSolve, prevTime: null, isBest: false}>
      */
     public function getMyAttemptsWithContext(): array
     {
@@ -806,6 +850,15 @@ final class PuzzleTimes
         foreach ($this->myUnfinishedAttempts as $attempt) {
             $rows[] = [
                 'kind' => 'unfinished',
+                'attempt' => $attempt,
+                'prevTime' => null,
+                'isBest' => false,
+            ];
+        }
+
+        foreach ($this->myRelaxAttempts as $attempt) {
+            $rows[] = [
+                'kind' => 'relax',
                 'attempt' => $attempt,
                 'prevTime' => null,
                 'isBest' => false,

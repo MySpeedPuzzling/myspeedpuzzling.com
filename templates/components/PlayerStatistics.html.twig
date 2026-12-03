@@ -55,6 +55,7 @@
                             </h4>
                             <div class="text-end">
                                 {{ 'statistics.puzzle_solved'|trans }}
+                                {{ include('_player_statistics_timed_relax_split.html.twig', {solved: overallStatistics.solvedPuzzle}) }}
                             </div>
                         </div>
 
@@ -100,6 +101,8 @@
                                 {{ render_chart(overallPuzzlingTimeChart) }}
                             </div>
                         {% endif %}
+
+                        {{ include('_player_statistics_time_relax_note.html.twig', {relax_count: overallStatistics.solvedPuzzle.relaxCount}) }}
                     </div>
 
                     {% if logged_user.profile is null or not logged_user.profile.activeMembership %}

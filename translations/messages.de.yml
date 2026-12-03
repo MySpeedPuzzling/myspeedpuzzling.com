@@ -356,6 +356,9 @@
     "show_all": "Alle meine Zeiten (%count%)"
     "behind_fastest": "%time% hinter der schnellsten Zeit"
     "behind_top": "%time% bis zu den Top %rank%"
+    "relax_solve": "Relax · keine Zeit"
+    "relax_count": "%count%× Relax"
+    "show_all_results": "Alle meine Ergebnisse (%count%)"
   "leaderboard":
     "show_more": "%count% weitere anzeigen"
     "show_all": "Alle anzeigen (%count%)"
@@ -1561,6 +1564,11 @@ competition_referees:
   "longest_streak_help": "Max. aufeinanderfolgende Tage mit Puzzeln"
   "most_solved_brand": "Meist gelöste Marke"
   "all_brands": "Alle Marken"
+  "timed_count": "%count% mit Zeit"
+  "relax_count": "%count% Relax"
+  "relax_only": "Nur Relax · keine Zeit"
+  "plus_relax": "+ %count% Relax (keine Zeit)"
+  "time_spent_relax_note": "%count% Relax-Lösung hat keine Zeit und ist deshalb nicht in dieser Summe.|%count% Relax-Lösungen haben keine Zeit und sind deshalb nicht in dieser Summe."
   "no_results": "Wir wissen, dass Sie es lieben, Puzzles zu lösen - Sie sind im Grunde ein Puzzle-Flüsterer. Aber für den ausgewählten Zeitraum... nichts. Null. Nada.<br> \nEntweder haben Sie keine gelöst, oder Sie haben vergessen, sie zur Plattform hinzuzufügen (was noch puzzlender ist, ehrlich gesagt).<br>\nZeit, ein Puzzle zu schnappen und diese tragische Wendung zu korrigieren! Ihre Statistiken weinen in der Ecke - gehen Sie und zeigen Sie ihnen etwas Liebe.\n"
   "change_in_settings": "In den Einstellungen ändern"
 "dates":

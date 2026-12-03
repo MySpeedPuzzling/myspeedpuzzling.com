@@ -82,11 +82,12 @@
        attempt with its chart behind a toggle #}
     {#~ Unfinished results (docs/features/competitions-management/unfinished-results-plan.md) count as attempts here, but
         the latest / best / new PB lines are about times only #}
-    {% if logged_user.profile is not null and (this.myAttempts|length > 0 or this.myUnfinishedAttempts|length > 0) %}
+    {% if logged_user.profile is not null and (this.myAttempts|length > 0 or this.myUnfinishedAttempts|length > 0 or this.myRelaxAttempts|length > 0) %}
         {% set myLast = this.myLastAttempt %}
         {% set myBest = this.myFastestAttempt %}
         {% set timedCount = this.myAttempts|length %}
-        {% set attemptsCount = timedCount + this.myUnfinishedAttempts|length %}
+        {% set relaxCount = this.myRelaxAttempts|length %}
+        {% set attemptsCount = timedCount + this.myUnfinishedAttempts|length + relaxCount %}
         {% set isNewPb = timedCount > 1 and myLast.time == myBest.time %}
         {% set collapseId = 'my-attempts-collapse-' ~ this.category %}
 
@@ -97,7 +98,16 @@
                 <div class="lb-parts">
                     <div class="lb-parts-inner" data-testid="my-position">
                         <span>
-                            {%- if timedCount == 0 -%}
+                            {%- if timedCount == 0 and this.myUnfinishedAttempts|length == 0 -%}
+                                {#- Relax solves only: the newest one, no time to show -#}
+                                {%- set myRelax = this.myRelaxAttempts|first -%}
+                                <span class="text-muted">{{ 'unfinished_result.your_result'|trans }}</span>
+                                <span data-testid="my-relax-summary"><i class="bi bi-cup-hot me-1" aria-hidden="true"></i>{{ 'puzzle_times.my_attempts.relax_solve'|trans }}</span>
+                                {%- if myRelax.finishedAt is not null %} <span class="text-muted">({{ result_date(myRelax.finishedAt, myRelax.datePrecision) }})</span>{% endif -%}
+                                {%- if myRelax.editable %}
+                                    {{ include('_edit_time_button.html.twig', {timeId: myRelax.timeId, context: 'puzzle-detail'}) }}
+                                {%- endif -%}
+                            {%- elseif timedCount == 0 -%}
                                 {%- set myUnfinished = this.myUnfinishedAttempts|first -%}
                                 <span class="text-muted">{{ 'unfinished_result.your_result'|trans }}</span>
                                 {{ include('_unfinished_result_badge.html.twig', {placed: myUnfinished.piecesPlaced, total: this.piecesCount, finished_later: myUnfinished.finishedLaterSeconds, limit_seconds: myUnfinished.timeLimitSeconds, people: myUnfinished.players|length}) }}
@@ -120,6 +130,9 @@
                                 {{ include('_edit_time_button.html.twig', {timeId: myLast.timeId, context: 'puzzle-detail'}) }}
                             {%- endif -%}
                         </span>
+                        {% if relaxCount > 0 and (timedCount > 0 or this.myUnfinishedAttempts|length > 0) %}
+                            <span class="text-muted text-nowrap" data-testid="my-relax-count"><i class="bi bi-cup-hot me-1" aria-hidden="true"></i>{{ 'puzzle_times.my_attempts.relax_count'|trans({'%count%': relaxCount}) }}</span>
+                        {% endif %}
                         {% if this.myTargetRank is not null %}
                             <span>
                                 {%- if this.myTargetRank == 1 -%}
@@ -141,7 +154,7 @@
                         aria-expanded="false"
                         aria-controls="{{ collapseId }}"
                     >
-                        {{ 'puzzle_times.my_attempts.show_all'|trans({'%count%': attemptsCount}) }}
+                        {{ (attemptsCount > timedCount ? 'puzzle_times.my_attempts.show_all_results' : 'puzzle_times.my_attempts.show_all')|trans({'%count%': attemptsCount}) }}
                         <i class="bi bi-chevron-down ms-1 collapse-chevron"></i>
                     </button>
                 {% endif %}
@@ -151,7 +164,7 @@
             <div class="collapse mt-2" id="{{ collapseId }}">
                 <div class="attempts-history-list">
                     {% for row in this.myAttemptsWithContext %}
-                        <div class="attempts-history-entry {% if not loop.first %}border-top pt-2 mt-2{% endif %}"{% if row.kind == 'unfinished' %} data-testid="my-unfinished-attempt"{% endif %}>
+                        <div class="attempts-history-entry {% if not loop.first %}border-top pt-2 mt-2{% endif %}"{% if row.kind == 'unfinished' %} data-testid="my-unfinished-attempt"{% elseif row.kind == 'relax' %} data-testid="my-relax-attempt"{% endif %}>
                             <div class="d-flex justify-content-between align-items-center">
                                 <span>
                                     <i class="bi bi-calendar3 text-muted me-1"></i>
@@ -161,8 +174,15 @@
                                         <span class="text-muted">&mdash;</span>
                                     {% endif %}
                                 </span>
-                                {# An unfinished result has no time: no stopwatch, no change against the previous time #}
-                                {% if row.kind == 'unfinished' %}
+                                {# An unfinished result and a relax solve have no time: no stopwatch, no change against the previous time #}
+                                {% if row.kind == 'relax' %}
+                                <span class="text-muted">
+                                    <i class="bi bi-cup-hot me-1" aria-hidden="true"></i>{{ 'puzzle_times.my_attempts.relax_solve'|trans }}
+                                    {% if row.attempt.editable %}
+                                        {{ include('_edit_time_button.html.twig', {timeId: row.attempt.timeId, context: 'puzzle-detail'}) }}
+                                    {% endif %}
+                                </span>
+                                {% elseif row.kind == 'unfinished' %}
                                 <span>
                                     {{ include('_unfinished_result_badge.html.twig', {placed: row.attempt.piecesPlaced, total: this.piecesCount, finished_later: row.attempt.finishedLaterSeconds, limit_seconds: row.attempt.timeLimitSeconds, people: row.attempt.players|length}) }}
                                     {% if row.attempt.isEditableBy(logged_user.profile.playerId) %}

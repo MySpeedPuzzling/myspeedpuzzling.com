@@ -45,6 +45,7 @@ final class ComputeStatisticsTest extends KernelTestCase
 
         $piecesAfter = $this->piecesOf($after, $fastest['pieces_count']);
 
+        // The size keeps its card while a relax solve of it is left (PiecesStatistics counts them too)
         if ($piecesBefore->count === 1) {
             self::assertNull($piecesAfter);
 
@@ -53,7 +54,11 @@ final class ComputeStatisticsTest extends KernelTestCase
 
         self::assertNotNull($piecesAfter);
         self::assertSame($piecesBefore->count - 1, $piecesAfter->count);
-        self::assertGreaterThanOrEqual($fastest['seconds_to_solve'], $piecesAfter->fastestTime);
+        self::assertSame($piecesBefore->timedCount - 1, $piecesAfter->timedCount);
+
+        if ($piecesAfter->fastestTime !== null) {
+            self::assertGreaterThanOrEqual($fastest['seconds_to_solve'], $piecesAfter->fastestTime);
+        }
     }
 
     private function solo(ComputeStatistics $computeStatistics): PerCategoryStatistics

@@ -25,10 +25,12 @@ readonly final class OverallStatistics
         $activeDays = [];
         $totalPieces = 0;
         $totalSolvedPuzzleCount = 0;
+        $relaxCount = 0;
 
         foreach ($statistics as $statistic) {
             $totalPieces += $statistic->totalPieces;
             $totalSolvedPuzzleCount += $statistic->solvedPuzzle->count;
+            $relaxCount += $statistic->solvedPuzzle->relaxCount;
 
             foreach ($statistic->activeDays as $day) {
                 $activeDays[$day] = true;
@@ -92,6 +94,6 @@ readonly final class OverallStatistics
         $this->totalPieces = $totalPieces;
         $this->timeSpentSolving = new TimeSpentSolvingStatistics($timePerDay);
         $this->longestStreak = $longestStreak;
-        $this->solvedPuzzle = new SolvedPuzzleStatistics($totalSolvedPuzzleCount, $countPerManufacturer);
+        $this->solvedPuzzle = new SolvedPuzzleStatistics($totalSolvedPuzzleCount, $countPerManufacturer, $relaxCount);
     }
 }

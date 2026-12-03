@@ -8,6 +8,7 @@
                 </h4>
                 <div class="text-end">
                     {{ 'statistics.puzzle_solved'|trans }}
+                    {{ include('_player_statistics_timed_relax_split.html.twig', {solved: statistics.solvedPuzzle}) }}
                 </div>
             </div>
 
@@ -32,6 +33,8 @@
             <div style="width: 100%;height: 200px;" data-controller="time-chart" class="position-relative mt-2 mx-auto text-center">
                 {{ render_chart(puzzling_time_chart) }}
             </div>
+
+            {{ include('_player_statistics_time_relax_note.html.twig', {relax_count: statistics.solvedPuzzle.relaxCount}) }}
         </div>
     </div>
 
@@ -55,9 +58,11 @@
 </div>
 
 <div class="row mt-4">
+    {# A card per puzzle size: every solve counts, the times come from the timed ones - relax solves are counted on top,
+       a size solved only relaxed says so instead of a time #}
     {% for pieces_statistics in statistics.perPieces %}
         <div class="col-md-6 col-lg-4 my-2">
-            <div class="card card-body shadow">
+            <div class="card card-body shadow" data-testid="pieces-card-{{ pieces_statistics.pieces }}">
                 <div class="d-flex justify-content-between">
                     <h4 class="mb-0 text-center">
                         <i class="bi-puzzle"></i>
@@ -65,7 +70,9 @@
                         <small>{{ pieces_statistics.count }}&times;</small>
                     </h4>
                     <div class="text-end">
-                        {% if pieces_statistics.count > 1 %}
+                        {% if pieces_statistics.timedCount == 0 %}
+                            <span class="text-muted"><i class="bi bi-cup-hot me-1" aria-hidden="true"></i>{{ 'statistics.relax_only'|trans }}</span>
+                        {% elseif pieces_statistics.timedCount > 1 %}
                             {{ 'fastest_time'|trans }} {{ pieces_statistics.fastestTime|puzzlingTime }}<br>
                             <span class="d-inline-flex align-items-center gap-1">
                                 <svg class="stat-icon" width="18" height="18"><use href="/stat-icons-sprite.svg#stat-avg"/></svg>
@@ -73,6 +80,9 @@
                             </span>
                         {% else %}
                             {{ 'time'|trans }} {{ pieces_statistics.fastestTime|puzzlingTime }}<br>
+                        {% endif %}
+                        {% if pieces_statistics.timedCount > 0 and pieces_statistics.relaxCount > 0 %}
+                            <div class="fs-sm text-muted"><i class="bi bi-cup-hot me-1" aria-hidden="true"></i>{{ 'statistics.plus_relax'|trans({'%count%': pieces_statistics.relaxCount}) }}</div>
                         {% endif %}
                     </div>
                 </div>

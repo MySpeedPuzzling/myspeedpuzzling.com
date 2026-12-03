@@ -10,31 +10,34 @@ enum TabBarStyle {
     /// Idle icons (and labels where the bar honours it - not the Liquid Glass bar): the site's $gray-700, 7.4:1 on white
     static let idle = UIColor(red: 0x4B / 255, green: 0x56 / 255, blue: 0x6B / 255, alpha: 1)
 
-    /// The selected icon and label: 3.2:1 on the lozenge (brand coral is 2.3:1); with Increase Contrast 4.6:1
-    static let selected = UIColor { traits in
-        traits.accessibilityContrast == .high
-            ? UIColor(red: 0xC2 / 255, green: 0x2B / 255, blue: 0x2F / 255, alpha: 1)
-            : UIColor(red: 0xE5 / 255, green: 0x48 / 255, blue: 0x4D / 255, alpha: 1)
+    /// The selected icon (and the picture's ring): 3.2:1 on the lozenge - graphics need 3:1 (brand coral is 2.3:1); with
+    /// Increase Contrast the label's colour
+    static let selectedIcon = UIColor { traits in
+        traits.accessibilityContrast == .high ? selectedLabel : UIColor(red: 0xE5 / 255, green: 0x48 / 255, blue: 0x4D / 255, alpha: 1)
     }
 
+    /// The selected label: 4.6:1 on the lozenge, AA for its 10 pt text (Jan 2026-12-03: darker than the icon). It is the
+    /// bar's tint, so the system draws the label in it; the selected glyphs carry their own colour (TabIcons)
+    static let selectedLabel = UIColor(red: 0xC2 / 255, green: 0x2B / 255, blue: 0x2F / 255, alpha: 1)
+
     static func applyAppearance() {
-        UITabBar.appearance().tintColor = selected
+        UITabBar.appearance().tintColor = selectedLabel
         // The classic bar (iOS 17-18) greys idle icons and labels by these; the Liquid Glass bar ignores both (seen in
         // the simulator, iOS 26.1 and 27.2), so there the idle glyph carries the grey itself (TabIcons) and the idle
         // label stays the system's
         UITabBar.appearance().unselectedItemTintColor = idle
         UITabBarItem.appearance().setTitleTextAttributes([.foregroundColor: idle], for: .normal)
-        UITabBarItem.appearance().setTitleTextAttributes([.foregroundColor: selected], for: .selected)
+        UITabBarItem.appearance().setTitleTextAttributes([.foregroundColor: selectedLabel], for: .selected)
     }
 }
 
 /// Which image each tab shows. Pure, so the choice is unit-tested (TabBarTests); MspTabBarController applies it.
 enum TabIcons {
     /// What this iOS can do with a selected image:
-    /// - `selectedImage` (26.1+): UITab.selectedImage - outline in grey when idle, fill in the tint when selected;
+    /// - `selectedImage` (26.1+): UITab.selectedImage - outline in grey when idle, fill in the icon coral when selected;
     /// - `tintOnly` (18.0-26.0): UITab has no selected image there - the outline in both states, tinted by the bar
-    ///   (coral when selected);
-    /// - `tabBarItem` (17): UITabBarItem.selectedImage - outline / fill, both tinted by the bar.
+    ///   (the label's darker coral when selected);
+    /// - `tabBarItem` (17): UITabBarItem.selectedImage - outline tinted by the bar, fill in the icon coral.
     enum Strategy: Equatable {
         case selectedImage, tintOnly, tabBarItem
 
@@ -48,9 +51,10 @@ enum TabIcons {
         }
     }
 
-    /// How an image is drawn: a template the bar tints, the glyph already in the idle grey, or its own colours
+    /// How an image is drawn: a template the bar tints, the glyph already in the idle grey or the selected icon coral
+    /// (the bar's tint is the label's darker coral), or its own colours
     enum Rendering: Hashable {
-        case template, idleGrey, original
+        case template, idleGrey, selectedCoral, original
     }
 
     struct Choice: Hashable {
@@ -69,11 +73,11 @@ enum TabIcons {
         }
         switch strategy {
         case .selectedImage:
-            return (Choice(asset: base, rendering: .idleGrey), Choice(asset: base + "Selected", rendering: .template))
+            return (Choice(asset: base, rendering: .idleGrey), Choice(asset: base + "Selected", rendering: .selectedCoral))
         case .tintOnly:
             return (Choice(asset: base, rendering: .template), nil)
         case .tabBarItem:
-            return (Choice(asset: base, rendering: .template), Choice(asset: base + "Selected", rendering: .template))
+            return (Choice(asset: base, rendering: .template), Choice(asset: base + "Selected", rendering: .selectedCoral))
         }
     }
 
@@ -86,6 +90,7 @@ enum TabIcons {
         let image = switch choice.rendering {
         case .template: asset.withRenderingMode(.alwaysTemplate)
         case .idleGrey: asset.withTintColor(TabBarStyle.idle, renderingMode: .alwaysOriginal)
+        case .selectedCoral: asset.withTintColor(TabBarStyle.selectedIcon, renderingMode: .alwaysOriginal)
         case .original: asset.withRenderingMode(.alwaysOriginal)
         }
         cache[choice] = image

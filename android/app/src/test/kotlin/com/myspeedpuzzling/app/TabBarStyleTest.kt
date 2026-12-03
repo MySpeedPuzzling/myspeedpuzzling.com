@@ -52,6 +52,26 @@ class TabBarStyleTest {
         assertTrue(geometry.ringRadius + 0.75f <= 18f)
     }
 
+    @Test
+    fun theTileFitsANarrowItemAndStays71dpOnAWideOne() {
+        val density = 3f
+        // 411 dp phone: an 82 dp item keeps the 71 x 64 dp tile
+        assertEquals(Pair(71f * density, 64f * density), TabTileDrawable.tileSize(82f * density, 80f * density, density))
+        // 360 dp: a 72 dp item - 71 dp, half a dp of air each side
+        assertEquals(71f * density, TabTileDrawable.tileSize(72f * density, 80f * density, density).first, 0.01f)
+        // 320 dp: a 64 dp item - the tile shrinks to 63 dp instead of being clipped
+        assertEquals(63f * density, TabTileDrawable.tileSize(64f * density, 80f * density, density).first, 0.01f)
+    }
+
+    @Test
+    fun theSelectedLabelMeetsAAOnTheTile() {
+        val colors = Regex("""<color name="(\w+)">#([0-9A-Fa-f]{6})</color>""")
+            .findAll(File(res, "values/tab_bar.xml").readText())
+            .associate { it.groupValues[1] to it.groupValues[2] }
+        // Jan 2026-12-03: confirm the dark label on the tile (10.2:1)
+        assertTrue(contrast(colors.getValue("msp_tab_label_selected"), colors.getValue("msp_tab_tile")) >= 10.0)
+    }
+
     private fun contrast(a: String, b: String): Double {
         val la = luminance(a)
         val lb = luminance(b)

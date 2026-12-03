@@ -219,19 +219,22 @@ tab's fresh form, predictive back, tab reset after sign-in/out) is untouched.
   licences screen and need none for MIT.
 - **Colours**: idle #4B566B (the site's $gray-700, 7.4:1 on white), selected glyph #E5484D (3.2:1 on the iOS lozenge
   and the Android tile - graphics ≥ 3:1; brand coral would be 2.3:1), Android selected label #2B3445 on the tile
-  #FFE1E1 (10.2:1), hairline #E3E9EF. iOS with Increase Contrast: selected #C22B2F (4.6:1).
+  #FFE1E1 (10.2:1), hairline #E3E9EF. **iOS selected label #C22B2F** (4.6:1 on the lozenge, AA for its 10 pt text -
+  Jan 2026-12-03: darker than the icon, which stays #E5484D); with Increase Contrast the icon takes #C22B2F too.
 - **iOS** (`TabBar.swift`, `MspTabBarController.tabs` override in `AddFlow.swift`, `ProfileTabAvatar` in `TopBar.swift`):
   the system UITabBar - Liquid Glass on iOS 26+, the classic bar on 17.4-18. Glyph images 26.25 pt (Phosphor's box
   at 30 pt without its empty margin), the disc 30 pt with a 16 pt plus, the picture 28 pt on a 34 pt canvas (room for
   the ring). Per iOS generation (`TabIcons.Strategy`, unit-tested in `TabBarTests`):
   - 26.1+: `UITab.selectedImage` (set by name - the iOS 26.5 SDK of CI's Xcode 26.6 does not declare it) - the outline drawn grey into the image (the glass bar ignores
-    `unselectedItemTintColor` and `UITabBarAppearance` item colours - seen on 26.1 and 27.2), the fill a template in
-    the selected tint;
-  - 18.0-26.0: UITab has no selected image there - the outline in both states, tinted by the bar (coral selected; the
+    `unselectedItemTintColor` and `UITabBarAppearance` item colours - seen on 26.1 and 27.2), the fill drawn in the icon
+    coral #E5484D; the bar's tint is the label's #C22B2F (it colours the selected label);
+  - 18.0-26.0: UITab has no selected image there - the outline in both states, tinted by the bar (the label's #C22B2F when selected; the
     classic bar of iOS 18 should grey idle icons and labels by `unselectedItemTintColor` - not seen: no iOS 17/18
     runtime on the Mac, CI's simulator is the newest);
-  - 17: `UITabBarItem.selectedImage` (Hotwire passes it) - outline / fill, tinted (not seen either).
-  Images go into Hotwire's tabs **before** they reach the bar (`MspTabBarController.tabs` setter, called by Hotwire's
+  - 17: `UITabBarItem.selectedImage` (Hotwire passes it) - the outline tinted, the fill in the icon coral (not seen
+    either).
+  A picture whose download failed is tried again by a later auth-state report (every page sends one) after 1 minute,
+  then 2, 4 … 16 (`ProfileTabAvatar.nextRetryDelay`). Images go into Hotwire's tabs **before** they reach the bar (`MspTabBarController.tabs` setter, called by Hotwire's
   `load()`): setting `image` / `selectedImage` of all five tabs after load pushed every label down and cut it to
   "Puz…" on the iOS 26.1 glass bar (simulator; 27.2 coped). A later picture change (`refreshProfileImage`) goes
   through the Profile tab's `UITabBarItem` on 26.1+ (shown without that, also after a cold start signed in) and
@@ -243,11 +246,12 @@ tab's fresh form, predictive back, tab reset after sign-in/out) is untouched.
     circle at the right edge, without its label - not the mockup.
   - The tab bar does not grow with Dynamic Type (checked at the largest accessibility size); long press shows the
     Large Content Viewer (vector assets; not walked).
-- **Android** (`TabBarStyle.kt`, `activity_main.xml`, `res/values/tab_bar.xml`, `res/drawable/tab_*`, `res/color/tab_label.xml`):
+- **Android** (`TabBarStyle.kt`, `TabTileDrawable.kt`, `activity_main.xml`, `res/values/tab_bar.xml`, `res/drawable/tab_*`, `res/color/tab_label.xml`):
   BottomNavigationView, 80 dp, white with a 1 dp hairline (no Material You lilac, no elevation). Material's active
-  indicator (a pill around the icon only) is off; `itemBackground` = a ripple around a 71 x 64 dp tile with 20 dp corners
-  in #FFE1E1 behind icon and label when checked (fixed size, centred - on wider phones the items are wider, the tile
-  stays). Labels 11 sp medium in both states (no bold jump), dark on the tile. Icons 36 dp (`itemIconSize`, room for
+  indicator (a pill around the icon only) is off; the items' background (`TabTileDrawable`, set in code) = a ripple
+  around a tile with 20 dp corners in #FFE1E1 behind icon and label when checked: 71 x 64 dp, centred, but never wider
+  than its item minus half a dp each side (a phone under ~355 dp has items under 72 dp; at 320 dp the tile is 63 dp - walked; there "Communauté" is cut to
+  "Communa…" by Material, the only label that does not fit). Labels 11 sp medium in both states (no bold jump), dark on the tile. Icons 36 dp (`itemIconSize`, room for
   the disc): the glyphs are drawn 24 dp in the middle, the picture 24 dp; colours are baked into the drawables
   (`ic_tab_<tab>.xml` = a selector checked → fill, else outline; `itemIconTintList = null`), so the picture needs no
   per-item tint hack any more. `itemPaddingTop` 10 dp / `itemPaddingBottom` 16 dp put the icon centre at 28 dp and the

@@ -32,6 +32,9 @@ extension HotwireTabBarController {
 enum ProfileTabAvatar {
     private static let cache = NSCache<NSString, UIImage>()
     private static var shown: String?
+    /// A failed download of the shown key's picture: tried again by a later auth-state report (every page sends one),
+    /// not before this time; the wait doubles after each failure (1 min … 16 min) so a dead image host is not hammered
+    private static var retry: (at: Date, delay: TimeInterval)?
 
     /// The picture's diameter as the research drew it (proposal C), and the ring outside it: a 1.5 pt gap, a 1.5 pt line
     static let size: CGFloat = 28
@@ -43,19 +46,30 @@ enum ProfileTabAvatar {
     /// A new scene has a new tab bar: the picture is set again by the next auth-state report
     static func forget() {
         shown = nil
+        retry = nil
     }
 
-    static func apply(signedIn: Bool, avatarURL: String?, initials: String?, to controller: MspTabBarController) {
+    /// Pure (TabBarTests): the next wait after a failure - 1 minute, then doubled, at most 16 minutes
+    static func nextRetryDelay(after previous: TimeInterval?) -> TimeInterval {
+        min((previous ?? 30) * 2, 16 * 60)
+    }
+
+    static func apply(signedIn: Bool, avatarURL: String?, initials: String?, to controller: MspTabBarController, now: Date = Date()) {
         let key = signedIn ? "\(avatarURL ?? "")|\(initials ?? "")" : "guest"
-        guard key != shown else { return }
-        shown = key
+        let isRetry = key == shown && retry.map { now >= $0.at } == true
+        guard key != shown || isRetry else { return }
 
-        guard signedIn else {
-            controller.profileImages = nil
-            return
+        if !isRetry {
+            shown = key
+            retry = nil
+
+            guard signedIn else {
+                controller.profileImages = nil
+                return
+            }
+
+            controller.profileImages = states(of: round(initialsImage(initials ?? "?")))
         }
-
-        controller.profileImages = states(of: round(initialsImage(initials ?? "?")))
 
         guard let avatarURL, let url = URL(string: avatarURL), AvatarButton.isOwnHost(url) else { return }
 
@@ -64,21 +78,30 @@ enum ProfileTabAvatar {
             return
         }
 
+        // Until this attempt ends, no report starts another one
+        let delay = nextRetryDelay(after: retry?.delay)
+        retry = (.distantFuture, retry?.delay ?? 30)
+
         Task {
             var request = URLRequest(url: url, timeoutInterval: 15)
             request.setValue(Hotwire.config.userAgent, forHTTPHeaderField: "User-Agent")
-            guard let (data, _) = try? await URLSession.shared.data(for: request), let image = UIImage(data: data) else { return }
-            let rounded = round(image)
-            cache.setObject(rounded, forKey: avatarURL as NSString)
+            let loaded = try? await URLSession.shared.data(for: request)
             // Only if the player has not changed meanwhile
             guard shown == key else { return }
+            guard let data = loaded?.0, let image = UIImage(data: data) else {
+                retry = (Date().addingTimeInterval(delay), delay)
+                return
+            }
+            let rounded = round(image)
+            cache.setObject(rounded, forKey: avatarURL as NSString)
+            retry = nil
             controller.profileImages = states(of: rounded)
         }
     }
 
     /// The picture as the tab shows it, idle and selected (ringed); untinted - the bar must not paint over a photo
     static func states(of picture: UIImage) -> (idle: UIImage, selected: UIImage) {
-        (draw(picture, ring: nil), draw(picture, ring: TabBarStyle.selected))
+        (draw(picture, ring: nil), draw(picture, ring: TabBarStyle.selectedIcon))
     }
 
     private static func draw(_ picture: UIImage, ring: UIColor?) -> UIImage {

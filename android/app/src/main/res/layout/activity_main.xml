@@ -57,7 +57,6 @@
         android:background="@drawable/tab_bar_background"
         app:elevation="0dp"
         app:labelVisibilityMode="labeled"
-        app:itemBackground="@drawable/tab_item_background"
         app:itemIconSize="36dp"
         app:itemTextColor="@color/tab_label"
         app:itemTextAppearanceActive="@style/MspTabLabel"

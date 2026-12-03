@@ -3,6 +3,8 @@ package com.myspeedpuzzling.app
 import android.content.Context
 import android.graphics.drawable.Drawable
 import androidx.core.content.ContextCompat
+import androidx.core.view.get
+import androidx.core.view.size
 import com.google.android.material.bottomnavigation.BottomNavigationView
 import dev.hotwire.core.bridge.BridgeComponent
 import dev.hotwire.core.bridge.BridgeDelegate
@@ -39,7 +41,8 @@ object ProfileTabAvatar {
         if (key == shown) return
         shown = key
 
-        val item = bottomNav.menu.getItem(profileIndex) ?: return
+        if (profileIndex !in 0 until bottomNav.menu.size) return
+        val item = bottomNav.menu[profileIndex]
 
         if (!signedIn) {
             item.icon = ContextCompat.getDrawable(context, R.drawable.ic_tab_profile)

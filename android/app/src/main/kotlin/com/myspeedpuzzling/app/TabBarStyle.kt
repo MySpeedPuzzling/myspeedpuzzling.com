@@ -14,14 +14,18 @@ import com.google.android.material.bottomnavigation.BottomNavigationView
 /**
  * The bottom tab bar's look (Jan's pick 2026-12-03, proposal C - docs/features/mobile-apps/native-chrome.md "Tab bar").
  * Hotwire only fills the menu; everything visual is ours: the layout (activity_main.xml - white bar with a hairline,
- * the tile behind the selected item, 11 sp labels, 36 dp icons) and the drawables (res/drawable/ic_tab_*: Phosphor
+ * 11 sp labels, 36 dp icons), the tile behind the selected item (TabTileDrawable) and the drawables (res/drawable/ic_tab_*: Phosphor
  * outline when idle, fill when selected, colours baked in; Add = a coral disc; tools/store-assets/tabs).
  */
 object TabBarStyle {
-    /** What the layout cannot say: the icons keep their own colours, and Material's pill (icon only) is off */
+    /**
+     * What the layout cannot say: the icons keep their own colours, Material's pill (icon only) is off, and the tile
+     * behind the selected item fits the item's width (TabTileDrawable)
+     */
     fun apply(bottomNav: BottomNavigationView) {
         bottomNav.itemIconTintList = null
         bottomNav.isItemActiveIndicatorEnabled = false
+        bottomNav.itemBackground = TabTileDrawable.itemBackground(bottomNav.context)
     }
 
     /** The picture's diameter inside the 36 dp icon, and the ring around it when the Profile tab is selected */

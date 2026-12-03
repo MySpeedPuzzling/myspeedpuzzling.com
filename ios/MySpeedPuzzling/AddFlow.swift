@@ -63,8 +63,24 @@ final class AddFlowRouteDecisionHandler: RouteDecisionHandler {
     }
 }
 
-/// The tab bar: re-tapping the Add tab starts it over from its start URL (a fresh form), whatever it shows.
+/// The tab bar: re-tapping the Add tab starts it over from its start URL (a fresh form), whatever it shows. Its icons:
+/// TabBar.swift.
 final class MspTabBarController: HotwireTabBarController {
+    /// The player's picture for the Profile tab, idle and selected (TopBar.swift ProfileTabAvatar); nil = a guest's icon
+    var profileImages: (idle: UIImage, selected: UIImage)? {
+        didSet { refreshProfileImage() }
+    }
+
+    /// Hotwire's `load()` sets the tabs: their images are put in before they reach the bar (TabBar.swift)
+    @available(iOS 18.0, *)
+    override var tabs: [UITab] {
+        get { super.tabs }
+        set {
+            prepare(newValue)
+            super.tabs = newValue
+        }
+    }
+
     @objc func tabBarController(_ tabBarController: UITabBarController, shouldSelect viewController: UIViewController) -> Bool {
         if viewController === selectedViewController {
             startAddTabOverIfShown(viewController)

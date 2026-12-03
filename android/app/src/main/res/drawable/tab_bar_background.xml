@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A white bar with a hairline on top instead of Material You's lilac surface -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <color android:color="@color/msp_tab_hairline" />
+    </item>
+    <item android:top="1dp">
+        <color android:color="@android:color/white" />
+    </item>
+</layer-list>

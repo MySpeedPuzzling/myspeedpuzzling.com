@@ -1,0 +1,135 @@
+import HotwireNative
+import UIKit
+
+/// The bottom tab bar's look (Jan's pick 2026-12-03, proposal C - docs/features/mobile-apps/native-chrome.md "Tab bar"):
+/// the system UITabBar (Liquid Glass on iOS 26+, the classic bar before), Phosphor outlines in grey when idle, the
+/// filled glyph in a deeper coral when selected, Add as a brand-coral disc (an untinted image - still a normal tab with
+/// its label), the player's picture on Profile with a coral ring when selected.
+/// Icons: Assets.xcassets `Tab*` (tools/store-assets/tabs/build_tab_icons.py; Phosphor, MIT - LICENSE-phosphor.txt).
+enum TabBarStyle {
+    /// Idle icons (and labels where the bar honours it - not the Liquid Glass bar): the site's $gray-700, 7.4:1 on white
+    static let idle = UIColor(red: 0x4B / 255, green: 0x56 / 255, blue: 0x6B / 255, alpha: 1)
+
+    /// The selected icon and label: 3.2:1 on the lozenge (brand coral is 2.3:1); with Increase Contrast 4.6:1
+    static let selected = UIColor { traits in
+        traits.accessibilityContrast == .high
+            ? UIColor(red: 0xC2 / 255, green: 0x2B / 255, blue: 0x2F / 255, alpha: 1)
+            : UIColor(red: 0xE5 / 255, green: 0x48 / 255, blue: 0x4D / 255, alpha: 1)
+    }
+
+    static func applyAppearance() {
+        UITabBar.appearance().tintColor = selected
+        // The classic bar (iOS 17-18) greys idle icons and labels by these; the Liquid Glass bar ignores both (seen in
+        // the simulator, iOS 26.1 and 27.2), so there the idle glyph carries the grey itself (TabIcons) and the idle
+        // label stays the system's
+        UITabBar.appearance().unselectedItemTintColor = idle
+        UITabBarItem.appearance().setTitleTextAttributes([.foregroundColor: idle], for: .normal)
+        UITabBarItem.appearance().setTitleTextAttributes([.foregroundColor: selected], for: .selected)
+    }
+}
+
+/// Which image each tab shows. Pure, so the choice is unit-tested (TabBarTests); MspTabBarController applies it.
+enum TabIcons {
+    /// What this iOS can do with a selected image:
+    /// - `selectedImage` (26.1+): UITab.selectedImage - outline in grey when idle, fill in the tint when selected;
+    /// - `tintOnly` (18.0-26.0): UITab has no selected image there - the outline in both states, tinted by the bar
+    ///   (coral when selected);
+    /// - `tabBarItem` (17): UITabBarItem.selectedImage - outline / fill, both tinted by the bar.
+    enum Strategy: Equatable {
+        case selectedImage, tintOnly, tabBarItem
+
+        static var current: Strategy {
+            if #available(iOS 26.1, *) { return .selectedImage }
+            if #available(iOS 18.0, *) { return .tintOnly }
+            return .tabBarItem
+        }
+    }
+
+    /// How an image is drawn: a template the bar tints, the glyph already in the idle grey, or its own colours
+    enum Rendering: Hashable {
+        case template, idleGrey, original
+    }
+
+    struct Choice: Hashable {
+        let asset: String
+        let rendering: Rendering
+    }
+
+    /// A tab's (`home`, `puzzles`, ...) idle image and selected image (nil = the system shows the idle one, tinted).
+    /// Add is the same disc in both states (the lozenge and the label mark it). Profile here = a guest's icon; a
+    /// player's picture replaces it (ProfileTabAvatar).
+    static func choice(tab: String, strategy: Strategy) -> (idle: Choice, selected: Choice?) {
+        let base = "Tab" + tab.prefix(1).uppercased() + tab.dropFirst()
+        if tab == "add" {
+            let disc = Choice(asset: base, rendering: .original)
+            return (disc, strategy == .tintOnly ? nil : disc)
+        }
+        switch strategy {
+        case .selectedImage:
+            return (Choice(asset: base, rendering: .idleGrey), Choice(asset: base + "Selected", rendering: .template))
+        case .tintOnly:
+            return (Choice(asset: base, rendering: .template), nil)
+        case .tabBarItem:
+            return (Choice(asset: base, rendering: .template), Choice(asset: base + "Selected", rendering: .template))
+        }
+    }
+
+    /// One instance per asset and rendering, so a refresh sees what did not change
+    nonisolated(unsafe) private static var cache: [Choice: UIImage] = [:]
+
+    static func image(_ choice: Choice) -> UIImage? {
+        if let image = cache[choice] { return image }
+        guard let asset = UIImage(named: choice.asset) else { return nil }
+        let image = switch choice.rendering {
+        case .template: asset.withRenderingMode(.alwaysTemplate)
+        case .idleGrey: asset.withTintColor(TabBarStyle.idle, renderingMode: .alwaysOriginal)
+        case .original: asset.withRenderingMode(.alwaysOriginal)
+        }
+        cache[choice] = image
+        return image
+    }
+
+    static func images(tab: String, strategy: Strategy = .current) -> (idle: UIImage?, selected: UIImage?) {
+        let choice = choice(tab: tab, strategy: strategy)
+        return (image(choice.idle), choice.selected.flatMap(image))
+    }
+}
+
+extension MspTabBarController {
+    /// Images of the tabs Hotwire creates in `load()` (`MspTabBarController.tabs`), put in before the tabs reach the bar.
+    /// Hotwire's makeTab passes no selected image on iOS 18+, and changing a UITab's `image` / `selectedImage` once it
+    /// is in the bar breaks the iOS 26.1 Liquid Glass bar: every label is pushed down and cut to "Puz…" (simulator).
+    @available(iOS 18.0, *)
+    func prepare(_ tabs: [UITab]) {
+        let strategy = TabIcons.Strategy.current
+        for (index, tab) in tabs.enumerated() where index < HotwireTab.all.count {
+            let (idle, selected) = images(at: index, strategy: strategy)
+            tab.image = idle
+            if #available(iOS 26.1, *) { tab.selectedImage = selected }
+        }
+    }
+
+    /// The Profile tab's picture changed (or went back to a guest's icon). Through the tab's UITabBarItem, which the
+    /// bar honours on 26.1 without the broken layout (simulator, 26.1); iOS 17 has only the item anyway.
+    func refreshProfileImage() {
+        guard let index = HotwireTab.all.firstIndex(where: { $0.url.lastPathComponent == "profile" }) else { return }
+        let (idle, selected) = images(at: index, strategy: TabIcons.Strategy.current)
+
+        let item: UITabBarItem?
+        if #available(iOS 18.0, *) {
+            item = tabs.indices.contains(index) ? tabs[index].viewController?.tabBarItem : nil
+        } else {
+            item = tabBar.items.flatMap { $0.indices.contains(index) ? $0[index] : nil }
+        }
+        item?.image = idle
+        item?.selectedImage = selected ?? idle
+    }
+
+    private func images(at index: Int, strategy: TabIcons.Strategy) -> (idle: UIImage?, selected: UIImage?) {
+        let name = HotwireTab.all[index].url.lastPathComponent
+        if name == "profile", let profileImages {
+            return (profileImages.idle, strategy == .tintOnly ? nil : profileImages.selected)
+        }
+        return TabIcons.images(tab: name, strategy: strategy)
+    }
+}

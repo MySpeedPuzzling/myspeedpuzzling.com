@@ -8,9 +8,9 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
         UINavigationBar.appearance().scrollEdgeAppearance = .init()
         UITabBar.appearance().scrollEdgeAppearance = .init()
-        // The brand colour on bar buttons and the selected tab (the app is light only - UIUserInterfaceStyle)
+        // The brand colour on bar buttons, the tab bar's colours (TabBar.swift; the app is light only - UIUserInterfaceStyle)
         UIView.appearance(whenContainedInInstancesOf: [UINavigationBar.self]).tintColor = Brand.primaryUIColor
-        UITabBar.appearance().tintColor = Brand.primaryUIColor
+        TabBarStyle.applyAppearance()
         configureHotwire()
         // Before launch ends, so a tap that launched the app reaches it (PushNotifications)
         UNUserNotificationCenter.current().delegate = PushNotifications.shared

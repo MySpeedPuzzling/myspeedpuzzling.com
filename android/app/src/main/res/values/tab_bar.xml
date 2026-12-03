@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The bottom tab bar (Jan's pick 2026-12-03, proposal C - docs/features/mobile-apps/native-chrome.md "Tab bar"):
+     a white bar with a hairline, the whole item on a tinted tile when selected, Phosphor outline -> fill, Add as a
+     coral disc. Light only, like the rest of the app (no values-night). -->
+<resources>
+    <!-- Idle icons and labels: the site's $gray-700, 7.4:1 on white -->
+    <color name="msp_tab_idle">#4B566B</color>
+    <!-- The selected glyph: a deeper coral, 3.2:1 on the tile (brand coral is 2.3:1) -->
+    <color name="msp_tab_selected">#E5484D</color>
+    <!-- The selected label: ink, 10.2:1 on the tile -->
+    <color name="msp_tab_label_selected">#2B3445</color>
+    <!-- The tile behind the selected item = msp_primary_container -->
+    <color name="msp_tab_tile">#FFE1E1</color>
+    <color name="msp_tab_hairline">#E3E9EF</color>
+    <color name="msp_tab_ripple">#1F2B3445</color>
+
+    <!-- Material's "label small": 11 sp so the longest labels (Communauté, コミュニティ, プロフィール) fit a 360 dp phone's
+         item; the same weight in both states (no jump when selected) -->
+    <style name="MspTabLabel" parent="TextAppearance.Material3.LabelSmall">
+        <item name="android:textSize">11sp</item>
+        <item name="android:letterSpacing">0.01</item>
+        <item name="fontFamily">sans-serif-medium</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+    </style>
+</resources>

@@ -1,13 +1,9 @@
 package com.myspeedpuzzling.app
 
-import android.annotation.SuppressLint
 import android.content.Context
-import android.content.res.ColorStateList
 import android.graphics.drawable.Drawable
-import android.view.View
 import androidx.core.content.ContextCompat
 import com.google.android.material.bottomnavigation.BottomNavigationView
-import com.google.android.material.navigation.NavigationBarItemView
 import dev.hotwire.core.bridge.BridgeComponent
 import dev.hotwire.core.bridge.BridgeDelegate
 import dev.hotwire.core.bridge.Message
@@ -32,33 +28,27 @@ class TopBarCapability(
 
 /**
  * The Profile tab's icon: the signed-in player's picture (round, cached by Avatars), the initial on the brand colour
- * until it loads or without a picture, the default person icon for a guest. The bottom bar tints every icon - the
- * picture's own item view gets no tint.
+ * until it loads or without a picture, ringed when the tab is selected (TabBarStyle.profileIcon); the person glyph
+ * (ic_tab_profile) for a guest. The bar tints no icon (TabBarStyle), so the picture keeps its colours.
  */
 object ProfileTabAvatar {
     private var shown: String? = null
 
-    // The bottom bar tints every icon alike and has no per-item switch: the picture's own item view (a Material class
-    // marked library-internal, public in practice) is the only place to turn the tint off for one item
-    @SuppressLint("RestrictedApi")
     fun apply(context: Context, bottomNav: BottomNavigationView, profileIndex: Int, signedIn: Boolean, avatarUrl: String?, initials: String?) {
         val key = if (signedIn) "${avatarUrl.orEmpty()}|${initials.orEmpty()}" else "guest"
         if (key == shown) return
         shown = key
 
         val item = bottomNav.menu.getItem(profileIndex) ?: return
-        val itemView = bottomNav.findViewById<View>(item.itemId) as? NavigationBarItemView
 
         if (!signedIn) {
             item.icon = ContextCompat.getDrawable(context, R.drawable.ic_tab_profile)
-            itemView?.setIconTintList(bottomNav.itemIconTintList)
             return
         }
 
         fun show(drawable: Drawable) {
             if (shown != key) return
-            item.icon = drawable
-            itemView?.setIconTintList(null as ColorStateList?)
+            item.icon = TabBarStyle.profileIcon(context, drawable)
         }
 
         show(Avatars.initials(context, initials ?: "?"))

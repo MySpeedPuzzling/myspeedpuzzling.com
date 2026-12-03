@@ -6,7 +6,7 @@
 
     Parameters:
     - moment: 'chat_sent' | 'conversation_opened' | 'result_saved' (the texts)
-    - trigger: 'now' (when the page settled) | 'chat-send' (after the next successful submit of a form marked
+    - trigger: 'load' (when the page settled) | 'chat-send' (after the next successful submit of a form marked
       data-push-ask-after-submit)
     - delay: ms before the sheet (default 600)
 #}
@@ -16,7 +16,7 @@
          data-push-soft-ask-moment="{{ moment }}"
          data-controller="native-push"
          data-native-push-mode-value="ask"
-         data-native-push-trigger-value="{{ trigger|default('now') }}"
+         data-native-push-trigger-value="{{ trigger|default('load') }}"
          data-native-push-delay-value="{{ delay|default(600) }}"
          data-native-push-register-url-value="{{ path('native_push_register') }}"
          data-native-push-csrf-token-value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\Native\\RegisterPushDeviceController::CSRF_TOKEN_ID')) }}"

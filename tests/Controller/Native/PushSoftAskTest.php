@@ -52,7 +52,7 @@ final class PushSoftAskTest extends WebTestCase
         self::assertCount(1, $ask);
         self::assertSame('conversation_opened', $ask->attr('data-push-soft-ask-moment'));
         self::assertSame('ask', $ask->attr('data-native-push-mode-value'));
-        self::assertSame('now', $ask->attr('data-native-push-trigger-value'));
+        self::assertSame('load', $ask->attr('data-native-push-trigger-value'));
         self::assertNull($ask->attr('data-native-push-followed-url-value'));
         self::assertStringContainsString('Allow notifications', $ask->text());
         self::assertStringContainsString('Not now', $ask->text());
@@ -108,7 +108,7 @@ final class PushSoftAskTest extends WebTestCase
         $content = (string) $browser->getResponse()->getContent();
         self::assertStringContainsString('<turbo-stream action="append" targets="body">', $content);
         self::assertStringContainsString('data-push-soft-ask-moment="chat_sent"', $content);
-        self::assertStringContainsString('data-native-push-trigger-value="now"', $content);
+        self::assertStringContainsString('data-native-push-trigger-value="load"', $content);
     }
 
     public function testTheFirstMessageOfANewConversationNeverAsksOnTheWeb(): void

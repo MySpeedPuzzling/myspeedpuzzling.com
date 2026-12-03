@@ -33,9 +33,9 @@ export default class extends BridgeComponent {
         // The server knows this installation as the player's phone (PushTwigExtension) - else it registers whatever
         // this page remembers: a sign-out, a dead token or another player on the phone removed the row
         registered: Boolean,
-        // `ask` mode: `now` shows the sheet as soon as the shell says `undetermined`; `chat-send` after the next
+        // `ask` mode: `load` shows the sheet as soon as the shell says `undetermined`; `chat-send` after the next
         // successful submit of a form marked data-push-ask-after-submit (the conversation's composer)
-        trigger: { type: String, default: 'now' },
+        trigger: { type: String, default: 'load' },
         // `ask` mode: how long the page settles first (the saved-time recap plays its XP celebration)
         delay: { type: Number, default: 600 },
         // `ask` mode, the saved-time moment: an "Allow" there also switches on pushes of followed puzzlers' times
@@ -113,7 +113,7 @@ export default class extends BridgeComponent {
 
         // Granted or denied is never asked again - only the OS knows, so it is never stored here
         if (this.modeValue === 'ask' && permission === 'undetermined' && this.askAllowed()) {
-            if (this.triggerValue === 'now') {
+            if (this.triggerValue === 'load') {
                 this.offer();
             } else {
                 this.armed = true;

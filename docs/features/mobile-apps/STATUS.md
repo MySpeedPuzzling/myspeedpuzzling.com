@@ -1068,9 +1068,10 @@ messages, **no new app build**.
 | Moments: after a sent chat message (composer + new conversation), opening a conversation with replies, fresh recap of a player with favorites | built |
 | Allow after a saved time switches on `followed` (off by default) - **Jan's call** to keep or drop | built |
 | Texts 6 locales (`native_app.push.ask.*`) | built |
-| Tests `PushSoftAskTest`, `PushSoftAskScriptTest` | green locally |
-| iOS simulator walk (send → sheet → Allow → OS dialog → registered; Not now → quiet) | see PR |
-| Android emulator walk | see PR |
+| Tests `PushSoftAskTest`, `PushSoftAskScriptTest` | green |
+| iOS simulator (iOS 26.1, Debug, local stack): message sent in a conversation without replies → sheet → Allow → OS dialog → Allow → `push_device` row (APNs sandbox); granted → no sheet later; fresh install: fresh recap of a player with favorites → sheet after the XP card → Not now → a conversation with replies stays quiet | verified 2026-12-03 |
+| Android emulator (API 36, `.debug`): conversation with replies → sheet → Allow → Android 13+ prompt → `push_device` row (FCM); cleared data: message sent → sheet → Not now → a conversation with replies stays quiet; cleared data: fresh recap → Allow → prompt → registered + `followed` on, other switches untouched | verified 2026-12-03 |
+| Real phones | not yet - with the next TestFlight / Play build (server-side only, works with today's builds that advertise `push`) |
 
 ## Later phases
 

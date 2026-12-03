@@ -231,7 +231,7 @@
        other side's messages when it opens, else right after this player's message was sent #}
     {% set their_messages = conversation.status.value == 'accepted' ? messages|filter(message => not message.isOwnMessage and not message.isSystemMessage) : [] %}
     {% if their_messages is not empty %}
-        {{ include('push/_soft_ask.html.twig', {moment: 'conversation_opened', trigger: 'now'}) }}
+        {{ include('push/_soft_ask.html.twig', {moment: 'conversation_opened', trigger: 'load'}) }}
     {% elseif conversation.status.value == 'accepted' or (conversation.status.value in ['pending', 'ignored'] and not is_recipient) %}
         {{ include('push/_soft_ask.html.twig', {moment: 'chat_sent', trigger: 'chat-send'}) }}
     {% endif %}

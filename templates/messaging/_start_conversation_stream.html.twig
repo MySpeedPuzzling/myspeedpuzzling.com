@@ -5,7 +5,7 @@
 {% if is_native_app() and logged_user.profile is not null and native_bridge_component('push') %}
 <turbo-stream action="append" targets="body">
     <template>
-        {{ include('push/_soft_ask.html.twig', {moment: 'chat_sent', trigger: 'now'}) }}
+        {{ include('push/_soft_ask.html.twig', {moment: 'chat_sent', trigger: 'load'}) }}
     </template>
 </turbo-stream>
 {% endif %}

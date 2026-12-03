@@ -1,0 +1,84 @@
+# RC fixes (stream `rc-fixes`, 2026-12-03)
+
+Fixes for the "Known issues (RC)" of the simulator/emulator walk (STATUS.md, rows #3-#16). Branch `rc-fixes`, PR #545.
+Not touched here: #1 (the e-mailed sign-in link - stream `signin-link-fix`), the bottom tab bar (waiting for Jan's
+pick).
+
+## Camera refused in the scanner (#3)
+
+The web scanner (`barcode_scanner_controller.js`) runs in the apps' WebView too. When `getUserMedia` fails it no longer
+leaves an empty box: the viewfinder partial (`_barcode_scanner_viewfinder.html.twig`) holds a hidden message block
+(target `cameraProblem`) shown where the picture would be.
+
+- `NotAllowedError` / `PermissionDeniedError` / `SecurityError` = **refused**: "The camera is not allowed" + how to
+  allow it (the phone's settings in the apps, the browser's settings on the web). Any other error = "The camera did not
+  start" (in use by another app, no camera).
+- Buttons: **Open settings** (only when the shell advertises the bridge component `app-settings`), **Try again**, and
+  **Type the code instead** where the scanner fills a visible text field (the global search) or the host names its own
+  way to type (`data-barcode-scanner-type-instead-selector-value`, multiscan's keyboard toggle). The add form's modal
+  has no code field of its own - its close button returns to the form.
+- Back on the page after a refusal (`visibilitychange`), the camera is tried once more: Android keeps the app running
+  when the camera is allowed in the settings (iOS restarts the app). Refused again = the same message, no loop.
+- Bridge component `app-settings` (event `open`, no data): iOS opens `UIApplication.openSettingsURLString`, Android
+  `Settings.ACTION_APPLICATION_DETAILS_SETTINGS` for the app's package. Never opens anything else.
+- Texts `scan.camera_problem.*`, 6 locales. The block sits in the global search markup of every page, so the golden
+  pages (`tests/Controller/golden/`) carry it (hidden).
+
+## Android: system Back closes the open overlay first (#4)
+
+Bridge component `overlay`, Android only (iOS has no system Back on a tab root). `native_overlay_controller.js`
+(rendered at the end of `base.html.twig` for a shell that advertises it) sends `change {open}` whenever the search bar
+(`body.global-search-shown`), a Bootstrap modal / offcanvas / dropdown or a `<dialog>` opens or closes.
+`OverlayComponent.kt` keeps an `OnBackPressedCallback` **enabled only while something is open on the page in front**;
+otherwise Hotwire's own callback (pop) and the system (leave the app, predictive back-to-home on Android 13+) are in
+charge, unchanged. On Back it replies to the last `change`; the page closes its topmost overlay (dropdown → dialog →
+modal → offcanvas → search bar) and reports again.
+
+- "In front": the destination is started and its view is visible up to the activity's content view - not
+  `View.isShown`, which is still false in `onStart` (the window's decor stays invisible until resume; back from the
+  settings the callback stayed off). A tab switch only hides the other tabs' views, so MainActivity refreshes every
+  component on tab selection (`OverlayComponent.refreshAll`).
+- The keyboard: the first Back on a phone hides the keyboard (system), the next one closes the search bar.
+- The decision is `OverlayBack` (JVM test `OverlayBackTest`).
+
+## iOS: the page text follows Dynamic Type (#5)
+
+`PageTextSize.swift`: every web view (`Hotwire.config.makeCustomWebView`) gets a document-start script that puts
+`html body { -webkit-text-size-adjust: N% !important }` into the page (Bootstrap's reboot sets 100 % on `<body>`), again
+on `turbo:render` / `turbo:load`; a change of the text size while the app runs updates every open web view
+(`UIContentSizeCategory.didChangeNotification`). N = the body text style's own step (`UIFontMetrics`, 100 at the default
+size, ~135 at XXXL), capped at **200 %** = Android's largest font scale. Text only, like Android's WebView, which
+follows the system font scale by itself (`WebSettings.textZoom`, nothing to change there) - not `pageZoom`, which
+shrinks the layout width and pushes phones below the site's breakpoints. Default size = nothing set.
+
+Checked on the simulator at XXXL and AX5 (200 %): Home, Puzzles, a puzzle, the sign-in sheet, the menu sheet. At 200 %
+the same spots clip as on Android at 200 % (the piece-size chips have a fixed height) - the From / To inputs of the
+piece filter now grow (#16).
+
+## Small ones
+
+- **#7 iOS, a page from the menu sheet (Stopwatch)** replaced the tab's own first page, without Back or the logo. The
+  page is pushed while the sheet is dismissed; `/stopwatch` redirects to the running stopwatch and Turbo proposes the
+  final URL as a `replace` a few hundred ms later, which Hotwire applied to the stack from before the push.
+  `RedirectAfterTransition.swift` (called from `SceneController.handle(proposal:)`) lets such a redirect wait until the
+  transition ends. Pages without a redirect were already pushed.
+- **#10 guest quick actions**: Stopwatch / Scan open the Add tab's gate with `?for=stopwatch|scan` - their own words
+  (`native_app.gate.stopwatch|scan`) and, once signed in, the stopwatch / scanner page (`NativeShortcutTest`).
+- **#12 stopwatch**: 3-4 digit hours shrink the digits in proportion (`--stopwatch-columns`) and never wrap.
+- **#16**: the ☰ actions buttons of puzzle cards are named "Actions"; the piece filter's From / To grow with the text.
+
+## Not changed (and why)
+
+- **#6 iOS extra Back after sign-out** - not reproduced on this branch (iOS 26.1 simulator, local server, also with the
+  #7 change switched off); the walk saw it on iOS 27.2. Kept open for a real phone.
+- **#8, #9, #11** (Android Back after signing in from the gate, no retry on reconnect, "Browse puzzles" in the Home tab)
+  - not taken: navigation-behaviour changes beyond a small fix.
+- **#10, second half**: on iOS a guest's Add / Stopwatch quick action stacks a second gate over the Add tab's gate
+  (Back) - the polish stream's "a quick action into a tab that shows the same kind of page stacks one more page", both
+  platforms; a routing change, not a wording one.
+- **#13** landscape height - part of the tab bar redesign. **#14 / #15** - upstream Hotwire.
+- **#16 welcome counts** "12779+" vs "618 995+" - the site's number rule (`PlainNumber`, Jan 2026-10-11: grouping from
+  100000), not a bug. **#16 Search quick action** focus - iOS opens the keyboard only from a tap; needs a native search
+  field, not a small fix.
+- iOS camera refusal could not be produced on the simulator (its camera ignores `simctl privacy revoke`): verified on
+  the Android emulator; the iPhone needs a real-phone check.

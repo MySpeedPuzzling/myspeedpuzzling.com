@@ -2852,7 +2852,7 @@ badges:
         <li>Los registros se eliminan automáticamente a los 24 meses; los que pertenecen a tu cuenta se eliminan de inmediato junto con ella. Los registros que no están vinculados a ninguna cuenta (por ejemplo, un intento de inicio de sesión con una dirección que no tiene cuenta aquí) solo se eliminan al cumplirse esos 24 meses.</li>
     </ul>
     <h2>10. Boletín</h2>
-    <p>Si te suscribes a nuestro boletín (en tu configuración o con el formulario del pie de página, que te pide confirmar la suscripción por correo), usamos tu dirección de correo y tu idioma preferido para enviártelo. La base jurídica es tu consentimiento (art. 6.1.a del RGPD). Puedes darte de baja en cualquier momento con el enlace que incluye cada boletín o en tu configuración; dejamos de enviártelo de inmediato. La lista de suscriptores funciona en nuestro propio servidor.</p>
+    <p>Si te suscribes a nuestro boletín (en tu configuración o con el formulario del pie de página, que te pide confirmar la suscripción por correo), usamos tu dirección de correo y tu idioma preferido para enviártelo. La base jurídica es tu consentimiento (art. 6.1.a del RGPD). Puedes darte de baja en cualquier momento con el enlace que incluye cada boletín o en tu configuración; dejamos de enviártelo de inmediato. Con el formulario del pie de página guardamos además la dirección IP desde la que llegó la suscripción y cuándo la confirmaste, como prueba de tu consentimiento. La lista de suscriptores funciona en nuestro propio servidor.</p>
     <h2>11. Vinculación con la World Jigsaw Puzzle Federation</h2>
     <p>La World Jigsaw Puzzle Federation (WJPF, worldjigsawpuzzle.org) gestiona la base de datos internacional de jugadores que se usa en las competiciones oficiales. Para averiguar si también tienes una cuenta de jugador en la WJPF, le enviamos tu dirección de correo. Si tienen una cuenta de jugador con la misma dirección, ambas partes guardan el identificador de jugador de la otra, de modo que las dos plataformas saben que ambas cuentas pertenecen al mismo jugador. También puedes vincular las cuentas tú mismo desde tu cuenta de la WJPF.</p>
     <h2>12. Estadísticas de uso, registros y informes de errores</h2>
@@ -2896,12 +2896,13 @@ badges:
             <ul>
                 <li>los reportes y los registros de moderación (sección 18), para proteger a la comunidad y reconocer abusos repetidos,</li>
                 <li>el registro de una membresía comprada en la app (sección 6), para gestionar reembolsos, disputas y los avisos posteriores de la tienda,</li>
-                <li>los registros de tus pagos (pagos, facturas y recibos), que Stripe, Apple y Google conservan durante el tiempo que exige la normativa contable y fiscal.</li>
+                <li>los registros de tus pagos (pagos, facturas y recibos), que Stripe, Apple y Google conservan durante el tiempo que exige la normativa contable y fiscal,</li>
+                <li>tus entradas en competiciones con resultados oficiales (sección 21): permanecen en los resultados del evento; las fotos de las competiciones online se borran cuando termina su plazo (sección 22).</li>
             </ul>
             Los dos primeros los conservamos durante el tiempo que sean necesarios para estos fines o el que exija la ley.
         </li>
         <li>Nuestras copias de seguridad se sobrescriben en un plazo de 7 días, así que para entonces los datos eliminados también desaparecen de ellas.</li>
-        <li>Los plazos del registro de seguridad, de los registros de actividad y de los registros del servidor se indican en las secciones 9 y 12.</li>
+        <li>Los plazos del registro de seguridad, de los registros de actividad y de los registros del servidor se indican en las secciones 9 y 12; los de las competiciones y los demás datos, en las secciones 21 a 23.</li>
     </ul>
     <h2>17. Tus derechos</h2>
     <p>Según el RGPD, tienes derecho a:</p>
@@ -2931,6 +2932,70 @@ badges:
     <p>MySpeedPuzzling no tiene una edad mínima. No dirigimos publicidad ni marketing a los niños y no usamos sus datos con fines de marketing.</p>
     <p>En la UE, el art. 8 del RGPD fija una edad de consentimiento digital: por debajo de ella, cuando el tratamiento se basa en el consentimiento, el consentimiento de un niño solo es válido si lo da o lo autoriza su padre, su madre o su tutor legal. Esa edad la fija cada país: 15 años en la República Checa, 16 en algunos países de la UE; en EE. UU. el umbral es de 13 años. Los niños por debajo de la edad que rige en su país usan MySpeedPuzzling con el permiso de su padre, su madre o un tutor legal, que también puede crear la cuenta para su hijo o hija y gestionarla. No preguntamos la edad al registrarse: asegurarse de que se da ese permiso corresponde al niño o la niña y a su padre, su madre o su tutor legal.</p>
     <p>Si eres padre, madre o tutor legal y crees que tu hijo o hija usa MySpeedPuzzling sin tu permiso, escríbenos a <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a> y eliminaremos la cuenta o te ayudaremos a hacerte cargo de ella.</p>
+    <h2>21. Competiciones y eventos</h2>
+    <p>Cualquier persona con sesión iniciada puede añadir un evento a MySpeedPuzzling. Lo gestionan aquí sus <strong>organizadores</strong> – el jugador que lo creó, los coorganizadores que añadió y el equipo de su organización –: deciden quién participa, fijan sus rondas y reglas, e introducen o confirman los resultados.</p>
+    <ul>
+        <li><strong>Participantes:</strong> puedes apuntarte tú a un evento, o te añaden los organizadores – también si no tienes cuenta con nosotros, por ejemplo desde su lista de inscripciones. Introducen tu nombre y tu país, las rondas, parejas o equipos en los que estás, tu mesa y el estado de tu inscripción (inscrito, en lista de espera, pagado según lo confirme el organizador, registrado a la llegada). Nunca tramitamos cuotas de inscripción.</li>
+        <li><strong>Público:</strong> una vez publicado el evento, sus participantes (nombre, país y rondas) y los resultados oficiales de sus rondas se muestran en las páginas del evento, y los organizadores pueden mostrarlos también en pantallas en el lugar y en los gráficos de su propia retransmisión. Para los comentaristas, las páginas de análisis del evento pueden mostrar además las estadísticas, la puntuación y los tiempos previstos de un participante – nunca de un perfil privado, y sin tiempos previstos si los has desactivado en tu configuración.</li>
+        <li><strong>Solo los organizadores ven:</strong> su nota privada sobre un participante y la dirección de correo que introduzcan para un participante. Usamos esa dirección solo para invitar a la persona a vincular la entrada con una cuenta de MySpeedPuzzling – como mucho una vez al día, con un enlace para rechazar más invitaciones a ese evento – y la borramos automáticamente 60 días después del último día del evento. Cuando pides que te vinculen a una entrada, los organizadores ven tu nombre público y tu código de jugador, aunque tu perfil sea privado.</li>
+        <li><strong>Tu cuenta y la entrada:</strong> cuando tu cuenta está vinculada a una entrada, sus resultados pueden aparecer en tu perfil. Si eliminas tu cuenta, la entrada deja de estar vinculada a ti; una entrada con resultados oficiales permanece en los resultados del evento, con el nombre con el que se introdujo.</li>
+    </ul>
+    <p>Los organizadores ven y pueden exportar los datos de sus propios eventos (por ejemplo, la lista de participantes o sus enlaces personales para una ronda online). Si un organizador usa tus datos también fuera de MySpeedPuzzling – por ejemplo, inscripciones en su propia web, su propia lista de participantes o su propia retransmisión en YouTube –, lo hace bajo su propia responsabilidad. Si quieres que se cambie o se elimine una entrada sobre ti, escribe a los organizadores o a nosotros a <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a>.</p>
+    <p>La base jurídica es nuestro interés legítimo, y el de los organizadores, en celebrar competiciones y publicar sus resultados (art. 6.1.f del RGPD). Puedes oponerte a ello (sección 17).</p>
+    <h2>22. Competiciones online</h2>
+    <p>En una competición online, cada participante compite desde casa mediante un enlace personal que le envía el organizador. La página de la competición, abierta en el navegador del teléfono, lleva el tiempo según el reloj de nuestro servidor y usa la cámara del teléfono:</p>
+    <ul>
+        <li><strong>Fotos como prueba de tu tiempo:</strong> antes de la ronda, la página te explica las fotos y te pide tu consentimiento; sin él no puedes participar online. Después, la página toma una foto pequeña cada 30 segundos (cada 10 segundos en los 3 últimos minutos antes del inicio), una de tu tapete vacío, una al inicio y otra al final, y cada vez que tocas «Terminado» – o levantas las manos, si el organizador usa la detección del final – una foto a tamaño completo con los fotogramas de los 5 segundos de antes y de después. Las fotos muestran tu puzzle y tu mesa, y pueden mostrar tus manos, tu cara o tu habitación. Se suben directamente a nuestro almacenamiento.</li>
+        <li><strong>La detección del final</strong>, si el organizador la activa, reconoce las manos levantadas en el propio teléfono: para ello el vídeo se analiza solo en el teléfono y no se envía a ningún sitio. Nuestro propio servidor también puede revisar las fotos del final para ver si faltan piezas; el resultado solo sirve de orientación a las personas que revisan la ronda.</li>
+        <li><strong>Datos de la ronda:</strong> cuándo estuvo listo tu teléfono, los toques y otros momentos que comunica con su hora exacta, la calidad de la conexión y de la sincronización del reloj, un identificador que la página crea para tu dispositivo, y lo que indicas cuando se acaba el tiempo (piezas que faltan o piezas colocadas).</li>
+        <li><strong>Vídeo en directo</strong>, si el organizador lo activa: desde que tocas «Todo listo», la cámara de tu puzzle se muestra en directo a los organizadores en la sala de control y – si el organizador así lo elige – también a los demás participantes de la ronda. Todos los participantes oyen la voz del presentador. El presentador puede invitarte al <strong>estudio</strong>, donde hablas con tu cámara y tu micrófono ante el público; solo apareces allí si tocas «Entrar», y puedes salir en cualquier momento. El vídeo en directo pasa por nuestro propio servidor y no lo grabamos.</li>
+        <li><strong>Quién ve qué:</strong> las fotos y los datos de la ronda solo los ves tú, los organizadores de la competición y el equipo de MySpeedPuzzling: nunca son públicos. Los organizadores los usan para confirmar los resultados oficiales, que después se publican como los de cualquier otra competición (sección 21). El estudio es público: cualquiera puede verlo en la página del evento para espectadores.</li>
+        <li><strong>YouTube:</strong> un organizador puede retransmitir el estudio en su propio canal de YouTube, y la página para espectadores puede enlazar a esa emisión. Esa retransmisión y su grabación en YouTube son del organizador y se rigen por las condiciones de YouTube.</li>
+        <li><strong>Cuánto tiempo las conservamos:</strong> las fotos pequeñas tomadas cada 30 segundos se borran 30 días después de tomarse; todas las demás fotos y los fotogramas del final, 12 meses después de tomarse, para posibles disputas y registros. Los resultados oficiales permanecen. Las fotos pertenecen a tu entrada en la competición, así que se conservan durante estos plazos aunque elimines tu cuenta.</li>
+        <li><strong>Base jurídica:</strong> para las fotos, tu consentimiento (art. 6.1.a del RGPD); para el vídeo en directo, los datos de la ronda y los resultados, nuestro interés legítimo, y el de los organizadores, en una competición justa (art. 6.1.f del RGPD).</li>
+    </ul>
+    <p>Las fotos y el vídeo en directo se quedan en nuestros propios servidores y en nuestro proveedor de alojamiento (sección 13); ninguna otra empresa los recibe.</p>
+    <h2>23. Otros datos que tratamos</h2>
+    <h3 class="h5">Mensajes privados</h3>
+    <ul>
+        <li>Puedes escribir en privado a otros jugadores – por ejemplo, sobre un puzzle del mercado o una solicitud de préstamo – y en el chat de tu pareja o equipo. Una conversación la ven los jugadores que participan en ella. Los administradores de MySpeedPuzzling pueden abrir una conversación, por ejemplo para atender un reporte (sección 18).</li>
+        <li>Te avisamos de un mensaje nuevo por correo (el nombre del remitente, no el texto) y, si tienes activadas las notificaciones push, con una notificación con el comienzo del mensaje (sección 19).</li>
+        <li>Los mensajes se conservan mientras existan las cuentas de la conversación. Si eliminas tu cuenta, el otro jugador conserva la conversación, con tu nombre solo como texto.</li>
+    </ul>
+    <h3 class="h5">Mercado, préstamos y búsqueda de compañeros</h3>
+    <ul>
+        <li>Tus ofertas para vender, intercambiar o prestar son públicas, junto con los datos de contacto y de envío que rellenes para ellas. Las solicitudes entre jugadores (de compra, intercambio o préstamo) y las notas que contienen las ven ambos jugadores. Las valoraciones y reseñas tras una transacción son públicas en el perfil del jugador.</li>
+        <li>Cuando buscas compañeros para un evento, tu anuncio (tamaño del grupo, objetivo, idiomas, tu nota) lo ven los jugadores con sesión iniciada – los visitantes sin sesión solo ven una vista previa breve; el jugador al que envías una solicitud recibe tu nombre por correo.</li>
+    </ul>
+    <h3 class="h5">Nombres de otras personas</h3>
+    <p>Puedes escribir el nombre de alguien que no tiene cuenta con nosotros: un compañero de pareja o equipo, o una persona a la que prestaste un puzzle. El nombre se muestra con ese resultado o puzzle. Un miembro de una pareja o equipo solo se vincula a una cuenta con el consentimiento de ese jugador. Si apareces nombrado en algún sitio y quieres que se elimine, escríbenos a <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a>.</p>
+    <h3 class="h5">Importar tu hoja de cálculo</h3>
+    <ul>
+        <li>Puedes importar tus registros de puzzles desde un archivo de hoja de cálculo, o desde una hoja de Google Sheets compartida con «Cualquier persona con el enlace»: en ese caso la descargamos de Google mediante ese enlace, sin acceso a tu cuenta de Google.</li>
+        <li>El archivo en sí se borra 30 días después de la importación. Lo que leemos de sus filas – incluidos los nombres de otras personas que aparezcan, como tus compañeros – se conserva con la importación y solo lo ves tú, para que las mismas filas nunca se añadan dos veces y una importación se pueda deshacer. Se borra cuando descartas la importación o eliminas tu cuenta. Lo que añades a tu perfil desde ella se conserva como cualquier otro resultado.</li>
+    </ul>
+    <h3 class="h5">Tus propios campos y tu zona horaria</h3>
+    <ul>
+        <li>«Mis campos» – tus propias notas y valores en tus resultados y puzzles – son privados: solo los ves tú.</li>
+        <li>Tu zona horaria se detecta desde tu navegador al registrarte (puedes cambiarla en tu configuración), para mostrarte las fechas y horas en tu hora local. No se muestra a nadie más.</li>
+    </ul>
+    <h3 class="h5">Fotos que subes</h3>
+    <p>Antes de guardar una foto, eliminamos sus metadatos, como la posición GPS. Conservamos un breve resumen – por ejemplo, cuándo se tomó la foto, la marca de la cámara y el tipo de software que creó el archivo –, que nunca se muestra y nos ayuda a comprobar que la foto de un puzzle es una foto real y que el tiempo de un resultado encaja.</p>
+    <h3 class="h5">Revisión de resultados y clasificaciones</h3>
+    <ul>
+        <li>Una comprobación automática compara cada tiempo con los demás tiempos del mismo jugador y con la dificultad del puzzle. Cuando un tiempo parece incorrecto, lo revisan los moderadores de MySpeedPuzzling – jugadores con experiencia nombrados por nosotros –, que pueden verlo aunque el perfil sea privado. Si deciden que el tiempo necesita verificación, no se cuenta en las clasificaciones ni en las estadísticas. La decisión la toma siempre una persona.</li>
+        <li>A partir de tus resultados calculamos estadísticas, un nivel de habilidad, la puntuación MSP Rating y tiempos previstos. La puntuación y el nivel son públicos salvo que los desactives en tu configuración. Los tiempos previstos los ves tú y, salvo que los desactives, aparecen en el análisis de las competiciones en las que participas (sección 21).</li>
+        <li>Los resultados eliminados se conservan 24 meses como copia de seguridad, para poder restaurarlos tras un fallo técnico; nunca se muestran y se borran de inmediato junto con tu cuenta.</li>
+    </ul>
+    <h3 class="h5">Comentarios, sugerencias de funciones y correos</h3>
+    <ul>
+        <li>Los comentarios que envías desde la web, incluidas las capturas de pantalla que adjuntes, llegan a nuestro buzón como un correo (sección 13). Antes de enviarlas, eliminamos los metadatos de las capturas; no las guardamos en ningún otro sitio. Las capturas pueden mostrar datos personales: solo las ve nuestro equipo.</li>
+        <li>Las sugerencias de funciones, sus comentarios y sus votos son públicos, con tu nombre.</li>
+        <li>Guardamos una copia de cada correo que enviamos (el destinatario, el asunto y el contenido) durante 90 días, para resolver problemas de entrega y consultas sobre ellos.</li>
+    </ul>
+    <h3 class="h5">Programa de referidos</h3>
+    <p>Cuando te haces miembro mediante el enlace o el código de referido de un jugador, ese jugador recibe una parte de tus pagos de la membresía, y apareces en la lista «Seguidores» de su perfil – con tu nombre, salvo que tu perfil sea privado.</p>
+    <p>La base jurídica de los datos de esta sección es la ejecución de un contrato – prestar las funciones que usas (art. 6.1.b del RGPD); para la revisión de resultados, las copias de seguridad de resultados eliminados, las copias de correos y los nombres de otras personas, nuestro interés legítimo en unos resultados justos y en un servicio que funcione y sea seguro (art. 6.1.f del RGPD).</p>
     <p>Si tienes alguna pregunta sobre la protección de datos personales o si no estás seguro de si algo está suficientemente claro, por favor contáctanos en <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a>.</p>
     <p><em><small>Última actualización: 3 de diciembre de 2026</small></em></p>
 

@@ -772,6 +772,13 @@ Play Console's two warnings on 1.0.0 (2): `android-quality.md` is the record.
   - in landscape the keyboard covers the sign-in sheet's field
   - the widget's large layout has 11 children in one Glance `Column` (widget)
 
+## Stream: legal-followups (2026-12-03, branch `legal-followups`)
+
+The two follow-ups the legal review of the V2 texts left for later (`LEGAL_TEXTS_V2`, on in production): privacy
+sections 21 (competitions and events), 22 (online competitions) and 23 (other data - messages, import, screenshots,
+time zone and the rest found in `src/Entity`), plus small additions to sections 10 and 16, in all 6 locales. Terms
+unchanged. Details and open points: `docs/features/feature_flags.md` `LEGAL_TEXTS_V2`, `docs/TODO.md`.
+
 ## Later phases
 
 See README.md phases 2-7.

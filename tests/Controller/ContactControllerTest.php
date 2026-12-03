@@ -263,6 +263,24 @@ final class ContactControllerTest extends WebTestCase
 
         $crawler = $browser->request('GET', '/en/privacy-policy');
         $text = $crawler->filter('.terms-of-service')->text();
+        // The legal review's follow-ups (2026-12-03): competitions, online competitions and the other data the drafts
+        // did not name - every locale carries the same sections and sub-sections
+        self::assertStringContainsString('21. Competitions and events', $text);
+        self::assertStringContainsString('22. Online competitions', $text);
+        self::assertStringContainsString('23. Other data we process', $text);
+        self::assertStringContainsString('The live video runs through our own server and we do not record it.', $text);
+        $englishSections = $crawler->filter('.terms-of-service h2')->count();
+        $englishSubsections = $crawler->filter('.terms-of-service h3')->count();
+        $router = $browser->getContainer()->get('router');
+
+        foreach (['cs', 'de', 'es', 'fr', 'ja'] as $locale) {
+            $localized = $browser->request('GET', $router->generate('privacy_policy', ['_locale' => $locale]));
+            $this->assertResponseIsSuccessful();
+            self::assertCount($englishSections, $localized->filter('.terms-of-service h2'), "{$locale}: sections");
+            self::assertCount($englishSubsections, $localized->filter('.terms-of-service h3'), "{$locale}: sub-sections");
+            self::assertStringStartsWith('23.', $localized->filter('.terms-of-service h2')->last()->text(), $locale);
+        }
+
         // E-mail goes out only through SES; Seznam is named only for the inbound mailbox (MX on Seznam Email Profi)
         self::assertStringContainsString('Seznam.cz, a.s. (Czech Republic) – our mailbox', $text);
         self::assertStringNotContainsString('Seznam.cz, a.s. (Czech Republic) – delivery of our e-mails', $text);

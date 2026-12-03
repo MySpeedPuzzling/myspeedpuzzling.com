@@ -2926,7 +2926,7 @@ recap_progress:
         <li>Záznamy se automaticky mažou po 24 měsících; ty, které patří k vašemu účtu, se smažou okamžitě spolu s ním. Záznamy, které nejsou spojené s žádným účtem (například pokus o přihlášení s adresou, pod kterou u nás žádný účet není), se smažou až po uplynutí 24 měsíců.</li>
     </ul>
     <h2>10. Newsletter</h2>
-    <p>Pokud se přihlásíte k odběru našeho newsletteru (v nastavení nebo formulářem v patičce webu, kde odběr ještě potvrdíte e-mailem), použijeme k jeho rozesílání vaši e-mailovou adresu a zvolený jazyk. Právním základem je váš souhlas (čl. 6 odst. 1 písm. a) GDPR). Odhlásit se můžete kdykoli odkazem v každém newsletteru nebo v nastavení; posílat ho pak okamžitě přestaneme. Seznam odběratelů běží na našem vlastním serveru.</p>
+    <p>Pokud se přihlásíte k odběru našeho newsletteru (v nastavení nebo formulářem v patičce webu, kde odběr ještě potvrdíte e-mailem), použijeme k jeho rozesílání vaši e-mailovou adresu a zvolený jazyk. Právním základem je váš souhlas (čl. 6 odst. 1 písm. a) GDPR). Odhlásit se můžete kdykoli odkazem v každém newsletteru nebo v nastavení; posílat ho pak okamžitě přestaneme. U přihlášení formulářem v patičce ukládáme také IP adresu, ze které přihlášení přišlo, a kdy jste odběr potvrdili, jako doklad vašeho souhlasu. Seznam odběratelů běží na našem vlastním serveru.</p>
     <h2>11. Propojení se Světovou federací skládání puzzle</h2>
     <p>Světová federace skládání puzzle (World Jigsaw Puzzle Federation, WJPF, worldjigsawpuzzle.org) spravuje mezinárodní databázi hráčů, která se používá pro oficiální soutěže. Abychom zjistili, jestli máte hráčský účet i u WJPF, pošleme WJPF vaši e-mailovou adresu. Pokud u nich existuje hráčský účet se stejnou adresou, obě strany si uloží hráčský identifikátor té druhé, takže obě platformy vědí, že oba účty patří stejnému hráči. Účty si můžete propojit i sami ze svého účtu u WJPF.</p>
     <h2>12. Statistiky používání, logy a hlášení chyb</h2>
@@ -2970,12 +2970,13 @@ recap_progress:
             <ul>
                 <li>nahlášení a záznamy o moderaci (bod 18) – abychom chránili komunitu a rozpoznali opakované zneužívání,</li>
                 <li>záznam o členství koupeném v aplikaci (bod 6) – abychom mohli vyřizovat vrácení peněz, spory a pozdější oznámení obchodu,</li>
-                <li>záznamy o vašich platbách (platby, faktury a účtenky), které Stripe, Apple a Google uchovávají po dobu, kterou vyžadují účetní a daňové předpisy.</li>
+                <li>záznamy o vašich platbách (platby, faktury a účtenky), které Stripe, Apple a Google uchovávají po dobu, kterou vyžadují účetní a daňové předpisy,</li>
+                <li>vaše záznamy v soutěžích, které mají oficiální výsledky (bod 21) – zůstávají ve výsledcích akce; fotky z online soutěží se smažou, jakmile uplyne jejich lhůta (bod 22).</li>
             </ul>
             První dva uchováváme po dobu, po kterou je k těmto účelům potřebujeme, nebo po dobu, kterou vyžaduje zákon.
         </li>
         <li>Naše zálohy se do 7 dní přepíšou, takže smazané údaje z nich do té doby zmizí také.</li>
-        <li>Lhůty pro bezpečnostní záznam přihlášení, záznamy o aktivitě a serverové logy najdete v bodech 9 a 12.</li>
+        <li>Lhůty pro bezpečnostní záznam přihlášení, záznamy o aktivitě a serverové logy najdete v bodech 9 a 12, pro soutěže a další údaje v bodech 21 až 23.</li>
     </ul>
     <h2>17. Vaše práva</h2>
     <p>Podle GDPR máte právo:</p>
@@ -3005,6 +3006,70 @@ recap_progress:
     <p>MySpeedPuzzling nemá žádnou minimální věkovou hranici. Reklamu ani marketing na děti necílíme a údaje dětí pro marketing nepoužíváme.</p>
     <p>V EU stanoví čl. 8 GDPR věk digitálního souhlasu: pod touto hranicí je souhlas dítěte se zpracováním, které se o souhlas opírá, platný jen tehdy, když ho udělí nebo schválí rodič či zákonný zástupce. Tento věk určuje každá země – v Česku je to 15 let, v některých zemích EU 16 let; v USA platí hranice 13 let. Děti pod věkovou hranicí platnou v jejich zemi používají MySpeedPuzzling se svolením rodiče nebo zákonného zástupce, který jim může účet také založit a spravovat. Při registraci se na věk neptáme – zajistit, aby bylo svolení uděleno, je na dítěti a jeho rodiči nebo zákonném zástupci.</p>
     <p>Pokud jste rodič nebo zákonný zástupce a máte za to, že vaše dítě používá MySpeedPuzzling bez vašeho svolení, napište nám na <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a> – účet smažeme, nebo vám pomůžeme převzít jeho správu.</p>
+    <h2>21. Soutěže a akce</h2>
+    <p>Akci může na MySpeedPuzzling přidat kdokoli přihlášený. Akci tu vedou její <strong>organizátoři</strong> – hráč, který ji založil, spoluorganizátoři, které přidal, a tým její organizace: rozhodují, kdo se jí účastní, nastavují její kola a pravidla a zadávají nebo potvrzují výsledky.</p>
+    <ul>
+        <li><strong>Účastníci:</strong> k akci se můžete přihlásit sami, nebo vás přidají organizátoři – i když u nás účet nemáte, například ze svého seznamu přihlášek. Zadávají vaše jméno a zemi, kola, dvojice nebo týmy, ve kterých jste, váš stůl a stav vaší registrace (registrován, na čekací listině, zaplaceno – podle potvrzení organizátora, odbaven na místě). Startovné nikdy nezpracováváme.</li>
+        <li><strong>Veřejné:</strong> jakmile je akce zveřejněná, zobrazují se na jejích stránkách její účastníci (jméno, země a kola) a oficiální výsledky jejích kol; organizátoři je mohou ukazovat i na obrazovkách na místě a v grafice svého vlastního přenosu. Pro komentátory mohou analytické stránky akce ukazovat také statistiky, hodnocení a předpokládané časy účastníka – nikdy u soukromého profilu a předpokládané časy ne, pokud jste si je v nastavení vypnuli.</li>
+        <li><strong>Jen organizátoři vidí:</strong> svou soukromou poznámku k účastníkovi a e-mailovou adresu, kterou k účastníkovi zadají. Tu používáme jen k tomu, abychom dotyčného pozvali k propojení záznamu s účtem na MySpeedPuzzling – nejvýše jednou denně, s odkazem, kterým další pozvánky k této akci odmítne – a 60 dní po posledním dni akce ji automaticky smažeme. Když požádáte o propojení se záznamem, organizátoři uvidí vaše veřejné jméno a hráčský kód, i když máte soukromý profil.</li>
+        <li><strong>Váš účet a záznam:</strong> když je váš účet se záznamem propojený, mohou se jeho výsledky zobrazovat na vašem profilu. Když svůj účet smažete, záznam už s vámi propojený není; záznam s oficiálními výsledky zůstává ve výsledcích akce pod jménem, pod kterým byl zadán.</li>
+    </ul>
+    <p>Organizátoři vidí a mohou exportovat údaje svých vlastních akcí (například seznam účastníků nebo jejich osobní odkazy pro online kolo). Pokud organizátor vaše údaje používá i mimo MySpeedPuzzling – například přihlášky na svém vlastním webu, svůj vlastní seznam účastníků nebo svůj vlastní přenos na YouTube – činí tak na vlastní odpovědnost. Pokud chcete záznam o sobě změnit nebo odstranit, napište organizátorům nebo nám na <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a>.</p>
+    <p>Právním základem je náš oprávněný zájem a oprávněný zájem organizátorů na pořádání soutěží a zveřejňování jejich výsledků (čl. 6 odst. 1 písm. f) GDPR). Proti tomu můžete vznést námitku (bod 17).</p>
+    <h2>22. Online soutěže</h2>
+    <p>V online soutěži soutěží každý účastník doma přes osobní odkaz, který mu pošle organizátor. Soutěžní stránka otevřená v prohlížeči telefonu měří čas podle hodin našeho serveru a používá fotoaparát telefonu:</p>
+    <ul>
+        <li><strong>Fotky jako doklad vašeho času:</strong> před kolem vám stránka fotky vysvětlí a požádá vás o souhlas; bez něj se online účastnit nemůžete. Stránka pak pořizuje malou fotku každých 30 sekund (v posledních 3 minutách před startem každých 10 sekund), jednu fotku prázdné podložky, jednu na startu a jednu na konci a pokaždé, když klepnete na Hotovo – nebo zvednete ruce, pokud organizátor používá rozpoznání dokončení – fotku v plném rozlišení se snímky z 5 sekund před ní a po ní. Na fotkách je vaše puzzle a stůl a mohou na nich být i vaše ruce, obličej nebo místnost. Nahrávají se přímo do našeho úložiště.</li>
+        <li><strong>Rozpoznání dokončení</strong>, pokud ho organizátor zapne, poznává zvednuté ruce přímo v telefonu – video se k tomu analyzuje jen v telefonu a nikam se neposílá. Náš vlastní server může fotky dokončení také zkontrolovat, zda v puzzle nechybějí dílky; výsledek slouží jen jako rada lidem, kteří kolo kontrolují.</li>
+        <li><strong>Údaje o kole:</strong> kdy byl váš telefon připravený, klepnutí a další okamžiky, které hlásí, s jejich přesným časem, kvalita připojení a synchronizace hodin, identifikátor, který stránka pro vaše zařízení vytvoří, a to, co nahlásíte po uplynutí času (zbývající nebo složené dílky).</li>
+        <li><strong>Živé video</strong>, pokud ho organizátor zapne: od chvíle, kdy klepnete na „Jsem připraven(a)“, se kamera nad vaším puzzle živě zobrazuje organizátorům v řídicí místnosti, a – pokud to organizátor zvolí – i ostatním účastníkům kola. Hlas moderátora slyší všichni účastníci. Moderátor vás může pozvat do <strong>studia</strong>, kde mluvíte s kamerou a mikrofonem před veřejností; objevíte se tam, jen když klepnete na Připojit se, a kdykoli můžete odejít. Živé video běží přes náš vlastní server a nenahráváme ho.</li>
+        <li><strong>Kdo co vidí:</strong> fotky a údaje o kole vidíte jen vy, organizátoři soutěže a tým MySpeedPuzzling – nikdy nejsou veřejné. Organizátoři podle nich potvrzují oficiální výsledky, které se pak zveřejňují stejně jako výsledky každé jiné soutěže (bod 21). Studio je veřejné: sledovat ho může kdokoli na stránce akce pro diváky.</li>
+        <li><strong>YouTube:</strong> organizátor může studio vysílat na svém vlastním kanálu na YouTube a stránka pro diváky může na tento přenos odkazovat. Takový přenos i jeho záznam na YouTube jsou organizátorovy vlastní a řídí se podmínkami YouTube.</li>
+        <li><strong>Jak dlouho je uchováváme:</strong> malé fotky pořizované každých 30 sekund smažeme 30 dní po jejich pořízení, všechny ostatní fotky a snímky dokončení 12 měsíců po jejich pořízení – kvůli sporům a záznamům. Oficiální výsledky zůstávají. Fotky patří k vašemu záznamu v soutěži, takže je po tyto doby uchováváme, i když svůj účet smažete.</li>
+        <li><strong>Právní základ:</strong> u fotek váš souhlas (čl. 6 odst. 1 písm. a) GDPR); u živého videa, údajů o kole a výsledků náš oprávněný zájem a oprávněný zájem organizátorů na férovém průběhu soutěže (čl. 6 odst. 1 písm. f) GDPR).</li>
+    </ul>
+    <p>Fotky a živé video zůstávají na našich vlastních serverech a u našeho poskytovatele hostingu (bod 13); žádná jiná firma je nedostává.</p>
+    <h2>23. Další údaje, které zpracováváme</h2>
+    <h3 class="h5">Soukromé zprávy</h3>
+    <ul>
+        <li>Ostatním hráčům můžete psát soukromě – například o puzzle na tržišti nebo o žádosti o půjčení – a také v chatu své dvojice nebo týmu. Konverzaci vidí hráči, kteří v ní jsou. Administrátoři MySpeedPuzzling mohou konverzaci otevřít, například kvůli vyřízení nahlášení (bod 18).</li>
+        <li>O nové zprávě vám dáme vědět e-mailem (jméno odesílatele, ne text) a pokud máte zapnuté push notifikace, i notifikací se začátkem zprávy (bod 19).</li>
+        <li>Zprávy uchováváme, dokud existují účty v konverzaci. Když svůj účet smažete, druhému hráči konverzace zůstane a vaše jméno se u ní zobrazuje jen jako prostý text.</li>
+    </ul>
+    <h3 class="h5">Tržiště, půjčování a hledání parťáků</h3>
+    <ul>
+        <li>Vaše nabídky k prodeji, výměně nebo půjčení jsou veřejné, včetně kontaktních údajů a informací o dopravě, které k nim vyplníte. Žádosti mezi hráči (o koupi, výměnu nebo půjčení) a poznámky v nich vidí oba hráči. Hodnocení a recenze po transakci jsou veřejné na profilu hráče.</li>
+        <li>Když hledáte parťáky na akci, váš inzerát (velikost skupiny, cíl, jazyky, vaše poznámka) vidí přihlášení hráči – nepřihlášení návštěvníci vidí jen krátký náhled; hráč, kterému pošlete žádost, dostane e-mailem vaše jméno.</li>
+    </ul>
+    <h3 class="h5">Jména dalších lidí</h3>
+    <p>Můžete zadat jméno někoho, kdo u nás nemá účet – parťáka ve dvojici nebo týmu, nebo člověka, kterému jste půjčili puzzle. Jméno se zobrazuje u daného výsledku nebo puzzle. Člena dvojice nebo týmu propojíme s účtem jen se souhlasem toho hráče. Pokud jste někde uvedeni a chcete, aby se to odstranilo, napište nám na <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a>.</p>
+    <h3 class="h5">Import vaší tabulky</h3>
+    <ul>
+        <li>Své záznamy o puzzle můžete importovat ze souboru tabulky nebo z tabulky Google Sheets sdílené pro „Kdokoli s odkazem“ – tu si pak přes tento odkaz stáhneme z Googlu, bez přístupu k vašemu účtu Google.</li>
+        <li>Samotný soubor smažeme 30 dní po importu. Co z jeho řádků přečteme – včetně jmen dalších lidí v něm, například vašich parťáků – uchováváme u importu a vidíte to jen vy, aby se tytéž řádky nikdy nepřidaly dvakrát a import šel vrátit zpět. Smaže se, když import zahodíte nebo smažete svůj účet. Co si z něj přidáte do profilu, uchováváme jako každý jiný výsledek.</li>
+    </ul>
+    <h3 class="h5">Vlastní pole a časové pásmo</h3>
+    <ul>
+        <li>„Moje pole“ – vaše vlastní poznámky a hodnoty u výsledků a puzzle – jsou soukromá: vidíte je jen vy.</li>
+        <li>Vaše časové pásmo zjistíme při registraci z vašeho prohlížeče (změnit ho můžete v nastavení), abychom vám data a časy ukazovali ve vašem místním čase. Nikomu jinému se nezobrazuje.</li>
+    </ul>
+    <h3 class="h5">Fotky, které nahráváte</h3>
+    <p>Než fotku uložíme, odstraníme z ní metadata, například polohu GPS. Ponecháme si o ní krátký souhrn – například kdy byla fotka pořízena, značku fotoaparátu a typ softwaru, který soubor vytvořil –, který se nikde nezobrazuje a pomáhá nám ověřit, že fotka puzzle je skutečná fotka a že čas výsledku sedí.</p>
+    <h3 class="h5">Kontrola výsledků a žebříčky</h3>
+    <ul>
+        <li>Automatická kontrola porovnává každý čas s ostatními časy téhož hráče a s obtížností puzzle. Když čas vypadá chybně, posoudí ho moderátoři MySpeedPuzzling – zkušení hráči, které jsme jmenovali –, a to i u soukromého profilu. Pokud rozhodnou, že čas potřebuje ověření, nezapočítává se do žebříčků a statistik. Rozhoduje vždy člověk.</li>
+        <li>Z vašich výsledků počítáme statistiky, výkonnostní úroveň, hodnocení MSP Rating a předpokládané časy. Hodnocení a úroveň jsou veřejné, pokud si je v nastavení nevypnete. Předpokládané časy vidíte vy a – pokud si je nevypnete – zobrazují se i v analytice soutěží, kterých se účastníte (bod 21).</li>
+        <li>Smazané výsledky uchováváme 24 měsíců jako bezpečnostní kopii, abychom je mohli obnovit po technické poruše; nikde se nezobrazují a se smazáním účtu se smažou okamžitě.</li>
+    </ul>
+    <h3 class="h5">Zpětná vazba, návrhy funkcí a e-maily</h3>
+    <ul>
+        <li>Zpětná vazba, kterou pošlete přes web, včetně přiložených snímků obrazovky, přijde do naší e-mailové schránky jako e-mail (bod 13). Před odesláním ze snímků odstraníme metadata; jinde je neuchováváme. Snímky mohou zachytit osobní údaje – vidí je jen náš tým.</li>
+        <li>Návrhy funkcí, komentáře k nim a hlasy jsou veřejné, s vaším jménem.</li>
+        <li>Kopii každého e-mailu, který posíláme (příjemce, předmět a obsah), uchováváme 90 dní, abychom mohli řešit problémy s doručením a dotazy k nim.</li>
+    </ul>
+    <h3 class="h5">Doporučovací program</h3>
+    <p>Když se stanete členem přes doporučovací odkaz nebo kód některého hráče, získává tento hráč podíl z vašich plateb za členství a na jeho profilu jste uvedeni mezi jeho podporovateli – s vaším jménem, pokud nemáte soukromý profil.</p>
+    <p>Právním základem pro údaje v tomto bodě je plnění smlouvy – poskytování funkcí, které používáte (čl. 6 odst. 1 písm. b) GDPR); u kontroly výsledků, bezpečnostních kopií smazaných výsledků, kopií e-mailů a jmen dalších lidí náš oprávněný zájem na férových výsledcích a funkční, bezpečné službě (čl. 6 odst. 1 písm. f) GDPR).</p>
     <p>Pokud máte jakékoliv dotazy k ochraně osobních údajů nebo si nejste jisti, zda je něco dostatečně srozumitelné, kontaktujte nás na <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a>.</p>
     <p><em><small>Poslední aktualizace: 3. prosince 2026</small></em></p>
 

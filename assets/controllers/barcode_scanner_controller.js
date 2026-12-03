@@ -231,12 +231,14 @@ export default class extends Controller {
             return;
         }
 
-        // Back from the settings after the camera was refused: try once more (Android keeps the app running when the
-        // camera is allowed there; iOS restarts it). Refused again = the same message, never a loop - it waits for the
-        // next return to the page.
+        // Back from the app's settings after a refusal ("Open settings"): try once more - Android keeps the app running
+        // when the camera is allowed there (iOS restarts it). Only while the message is still on screen (a closed search
+        // bar or modal never starts a camera behind it). Refused again = the same message, never a loop.
         if (this.retryWhenVisible) {
             this.retryWhenVisible = false;
-            this.initCamera();
+            if (this._cameraProblemShown()) {
+                this.initCamera();
+            }
         }
     }
 
@@ -1255,6 +1257,7 @@ export default class extends Controller {
         this.cameraSession = (this.cameraSession || 0) + 1;
         this.wrapperTarget.classList.add('d-none');
         this._hideCameraProblem();
+        this.retryWhenVisible = false;
         this.toggleButtonTarget.classList.remove('active');
         this._stopDebug();
 
@@ -1295,7 +1298,6 @@ export default class extends Controller {
         }
 
         const reason = CAMERA_REFUSED.includes(error && error.name) ? 'denied' : 'failed';
-        this.retryWhenVisible = reason === 'denied';
 
         const problem = this.cameraProblemTarget;
         problem.querySelectorAll('[data-reason]').forEach(element => {
@@ -1305,14 +1307,23 @@ export default class extends Controller {
         problem.classList.remove('d-none');
     }
 
+    _cameraProblemShown() {
+        return this.hasCameraProblemTarget
+            && !this.cameraProblemTarget.classList.contains('d-none')
+            && this.cameraProblemTarget.getClientRects().length > 0;
+    }
+
     _hideCameraProblem() {
         if (this.hasCameraProblemTarget) {
             this.cameraProblemTarget.classList.add('d-none');
         }
     }
 
+    // Only the apps' button (app-settings) arms the retry: a browser's own settings are not ours to watch - the web
+    // tries again by hand ("Try again")
     openAppSettings(event) {
         event?.preventDefault();
+        this.retryWhenVisible = true;
         sendToNative('app-settings', 'open');
     }
 

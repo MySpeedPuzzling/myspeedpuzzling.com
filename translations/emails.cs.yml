@@ -617,6 +617,7 @@ participant_claim_invitation:
     button: "Propojit můj profil"
     no_account: "Nejste to vy, nebo ještě nemáte účet? Přes odkaz se přihlásíte nebo si účet vytvoříte – nebo tento e-mail prostě ignorujte."
     opt_out: "Tento e-mail dostáváte, protože organizátor akce %event% přidal vaši adresu. <a href=\"%refusalUrl%\">Už mi neposílejte pozvánky pro tuto akci</a>"
+    privacy: "Jak zacházíme s údaji, které o vás organizátor zadal: <a href=\"%privacyUrl%\">naše zásady ochrany osobních údajů</a> (bod 21)."
 
 artist_claim_approved:
     subject: "Tvoje stránka autora je schválená"

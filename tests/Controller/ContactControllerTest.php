@@ -263,6 +263,34 @@ final class ContactControllerTest extends WebTestCase
 
         $crawler = $browser->request('GET', '/en/privacy-policy');
         $text = $crawler->filter('.terms-of-service')->text();
+        // The legal review's follow-ups (2026-12-03): competitions, online competitions and the other data the drafts
+        // did not name - every locale carries the same sections and sub-sections
+        self::assertStringContainsString('21. Competitions and events', $text);
+        self::assertStringContainsString('22. Online competitions', $text);
+        self::assertStringContainsString('23. Other data we process', $text);
+        self::assertStringContainsString('The live video runs through our own server and we do not record it.', $text);
+        // The legal review's delta (2026-12-03): the photos' consent can be withdrawn; sections 21 and 22 are linked by id
+        self::assertStringContainsString('You can withdraw it at any time by writing to us at support@myspeedpuzzling.com', $text);
+        self::assertCount(1, $crawler->filter('.terms-of-service h2#competitions'));
+        self::assertCount(1, $crawler->filter('.terms-of-service h2#online-competitions'));
+        $englishSections = $crawler->filter('.terms-of-service h2')->count();
+        $englishSubsections = $crawler->filter('.terms-of-service h3')->count();
+        $router = $browser->getContainer()->get('router');
+        $englishTerms = $browser->request('GET', '/en/terms-of-service');
+        self::assertStringContainsString('If you organise an event on MySpeedPuzzling', $englishTerms->filter('.terms-of-service')->text());
+        $englishTermsSections = $englishTerms->filter('.terms-of-service h2')->count();
+
+        foreach (['cs', 'de', 'es', 'fr', 'ja'] as $locale) {
+            $localized = $browser->request('GET', $router->generate('privacy_policy', ['_locale' => $locale]));
+            $this->assertResponseIsSuccessful();
+            self::assertCount($englishSections, $localized->filter('.terms-of-service h2'), "{$locale}: sections");
+            self::assertCount($englishSubsections, $localized->filter('.terms-of-service h3'), "{$locale}: sub-sections");
+            self::assertStringStartsWith('23.', $localized->filter('.terms-of-service h2')->last()->text(), $locale);
+            self::assertCount(1, $localized->filter('.terms-of-service h2#online-competitions'), "{$locale}: section 22's id");
+            $terms = $browser->request('GET', $router->generate('terms_of_service', ['_locale' => $locale]));
+            self::assertCount($englishTermsSections, $terms->filter('.terms-of-service h2'), "{$locale}: the Terms with the organisers' section");
+        }
+
         // E-mail goes out only through SES; Seznam is named only for the inbound mailbox (MX on Seznam Email Profi)
         self::assertStringContainsString('Seznam.cz, a.s. (Czech Republic) – our mailbox', $text);
         self::assertStringNotContainsString('Seznam.cz, a.s. (Czech Republic) – delivery of our e-mails', $text);

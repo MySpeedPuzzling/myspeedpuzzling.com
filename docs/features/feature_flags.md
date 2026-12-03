@@ -70,6 +70,27 @@ Jan: no flag - the event creation wizard (`docs/features/competitions-management
   (closed 20 July 2025) dropped, ČOI kept; web membership monthly or yearly, no "including VAT" (no VAT is added on
   the web); push token removal as the code does it; register fixed (cs/de "vy"/"Sie" everywhere). **Jan has not
   approved them yet** - the merge of `mobile-apps` must not publish them.
+  **Legal review follow-ups (2026-12-03, branch `legal-followups`):** privacy sections **21** (competitions and events:
+  organisers, participants added by them, what is public, organiser-only note and e-mail erased 60 days after the
+  event, analytics pages, the entry after an account deletion), **22** (online competitions: consent-gated evidence
+  photos, on-phone finish detection, the advisory completeness check, round data, LiveKit live video + studio - not
+  recorded, organiser's own YouTube stream, 30 days / 12 months from when a photo was taken, kept after an account
+  deletion) and **23** (private messages incl. admin access, marketplace + partner finder, names of other people, the
+  spreadsheet import, My fields, time zone, upload metadata summary, time verification + ratings + predictions, the
+  24-month graveyard, feedback screenshots, public feature requests, e-mail copies 90 days, referral supporters);
+  section 10 names the footer form's IP record, section 16 the competition entries kept. Appended after section 20
+  so no cross-reference moved; `ContactControllerTest` checks every locale has the same sections.
+  **Independent legal review of #539 (2026-12-03, Jan follows it):** consent withdrawal for the online photos
+  (section 22 + the consent screen, which now names the empty-mat and raised-hands photos, who sees the live video,
+  "30 days after they were taken" and links `#online-competitions`), what stays after an account deletion (section 21,
+  16 and the ungated `data_deletion.content`), the round data in full (background/camera/connection moments, browser
+  identification, screen size, camera settings), the organisers' and our roles, the legal-basis list of section 23
+  with the right to object, the microphone in section 19; the claim invitation e-mail links `#competitions` (Art. 14);
+  the Terms got "Organising events" (V2 only).
+  **Texts outside the gate point into V2 sections 21-23** - the online consent screen (`compete.page.consent_privacy`
+  links `#online-competitions`), the claim invitation e-mail (`participant_claim_invitation.privacy` links
+  `#competitions`) and `data_deletion.content` (what stays after a deletion). **Do not switch `LEGAL_TEXTS_V2` off**
+  without changing those texts too - the in-force texts have no such sections or ids.
 - **Flag:** env var `LEGAL_TEXTS_V2` → parameter `legalTextsV2` (`config/services.php`, default `0` as the parameter
   `env(LEGAL_TEXTS_V2)` - no `.env` line needed), injected into `PrivacyPolicyController` and
   `TermsOfServiceController`, passed to the templates as `legal_texts_v2`. Not a Twig global.

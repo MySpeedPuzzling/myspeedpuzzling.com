@@ -617,6 +617,7 @@ participant_claim_invitation:
     button: "Relier mon profil"
     no_account: "Ce n'est pas vous, ou pas encore de compte ? Le lien vous permet de vous connecter ou d'en créer un – ou ignorez simplement cet e-mail."
     opt_out: "Vous recevez cet e-mail parce que l'organisateur de %event% a ajouté votre adresse. <a href=\"%refusalUrl%\">Ne plus m'envoyer d'invitations pour cet événement</a>"
+    privacy: "Comment nous traitons les données que l'organisateur a saisies à votre sujet : <a href=\"%privacyUrl%\">notre politique de confidentialité</a> (section 21)."
 
 artist_claim_approved:
     subject: "Ta page d'artiste est approuvée"

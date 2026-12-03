@@ -49,6 +49,11 @@ trial and the one-time offer modal at once. Watch for trial abuse for a month:
       section of the Terms and privacy policy §6 naming Apple and Google - store billing WP4) → set `LEGAL_TEXTS_V2=1` on
       production **before any store review** (with it off the apps show the old Stripe-only Terms), then the cleanup PR
       (`docs/features/feature_flags.md`); after the deploy switch every `support_url.txt` from `/en/faq` to `/en/contact`
+- [ ] Legal review follow-ups after privacy sections 21-23 (`feature_flags.md` `LEGAL_TEXTS_V2`): the code side of a
+      withdrawn photo consent (delete the entry's online photos on request - the texts promise it), clearing names on
+      account deletion, iOS usage strings and the store privacy answers (another stream); whether the photos' basis moves
+      from consent to legitimate interest (Jan's call); the e-mail audit cleanup (90 days) runs from a lily cron the
+      repository cannot confirm
 - [ ] Reports (`docs/features/content-reports.md` "Open"): an admin action that clears an avatar / bio / result comment;
       report on ratings, partner-finder listings, pair/team names, organisation pages; a queue for feature-request
       comment reports; a key-menu badge for pending reports

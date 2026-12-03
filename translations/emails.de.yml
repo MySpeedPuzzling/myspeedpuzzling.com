@@ -617,6 +617,7 @@ participant_claim_invitation:
     button: "Mein Profil verknüpfen"
     no_account: "Nicht du, oder noch kein Konto? Über den Link kannst du dich anmelden oder ein Konto erstellen – oder ignoriere diese E-Mail einfach."
     opt_out: "Du erhältst diese E-Mail, weil der Veranstalter von %event% deine Adresse hinzugefügt hat. <a href=\"%refusalUrl%\">Keine weiteren Einladungen für diese Veranstaltung senden</a>"
+    privacy: "Wie wir mit den Daten umgehen, die der Veranstalter über dich eingetragen hat: <a href=\"%privacyUrl%\">unsere Datenschutzerklärung</a> (Abschnitt 21)."
 
 artist_claim_approved:
     subject: "Deine Künstlerseite ist freigegeben"

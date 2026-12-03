@@ -3147,6 +3147,8 @@ terms_of_service:
             <li>content that is illegal or that you have no right to publish (for example someone else's photos).</li>
         </ul>
         <p>Use <strong>Report</strong> to tell us about anything that breaks these rules, and block players you do not want to see – how is described on the <a href="%support_link%">Help and support</a> page. We review every report as soon as we can. Content that breaks the rules is removed, and we can warn the player, restrict their messages or marketplace use, or close their account.</p>
+        <h2>Organising events</h2>
+        <p>If you organise an event on MySpeedPuzzling, enter other people – their names, countries, e-mail addresses and results – only when you have the right to do so, for example because they registered for your event. Use what you see or export about participants (such as participant lists, personal links or the photos of an online round) only to run your event. When a participant asks you to correct or remove their data, do so, or pass the request on to us at <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a>.</p>
         <h2>Your content</h2>
         <p>What you publish stays yours. By publishing it, you allow us to show it on MySpeedPuzzling – on the website, in the apps and in applications connected through our API – for as long as it is published. When you delete it, or your account, it is removed.</p>
     membership_v2: |
@@ -3456,7 +3458,7 @@ privacy_policy:
             <li>Records are deleted automatically after 24 months; those belonging to your account are deleted immediately together with the account. Records that are not linked to any account (for example a sign-in attempt with an address that has no account here) are only deleted after the 24 months.</li>
         </ul>
         <h2>10. Newsletter</h2>
-        <p>If you subscribe to our newsletter (in your settings, or with the form in the footer, which asks you to confirm the subscription by e-mail), we use your e-mail address and preferred language to send it. The legal basis is your consent (Art. 6(1)(a) GDPR). You can unsubscribe at any time with the link in every newsletter or in your settings; we then stop sending it straight away. The subscriber list runs on our own server.</p>
+        <p>If you subscribe to our newsletter (in your settings, or with the form in the footer, which asks you to confirm the subscription by e-mail), we use your e-mail address and preferred language to send it. The legal basis is your consent (Art. 6(1)(a) GDPR). You can unsubscribe at any time with the link in every newsletter or in your settings; we then stop sending it straight away. With the form in the footer, we also store the IP address the subscription came from and when you confirmed it, as a record of your consent. The subscriber list runs on our own server.</p>
         <h2>11. Pairing with the World Jigsaw Puzzle Federation</h2>
         <p>The World Jigsaw Puzzle Federation (WJPF, worldjigsawpuzzle.org) runs the international player database used for official competitions. To find out whether you also have a WJPF player account, we send the WJPF your e-mail address. If they have a player account with the same address, both sides store the other's player identifier, so both platforms know the two accounts belong to the same player. You can also connect the accounts yourself from your WJPF account.</p>
         <h2>12. Usage statistics, logs and error reports</h2>
@@ -3500,12 +3502,13 @@ privacy_policy:
                 <ul>
                     <li>reports and records of moderation (section 18) – to protect the community and recognise repeated abuse,</li>
                     <li>the record of a membership bought in the app (section 6) – to handle refunds, disputes and the store's later notices,</li>
-                    <li>the records of your payments (payments, invoices and receipts), which Stripe, Apple and Google keep for as long as accounting and tax law requires.</li>
+                    <li>the records of your payments (payments, invoices and receipts), which Stripe, Apple and Google keep for as long as accounting and tax law requires,</li>
+                    <li>your entries in events that hold official results or that the organisers made (section 21) – they stay in the event, no longer linked to you; photos from online competitions until their time limit ends (section 22); copies of e-mails we sent you until their 90 days end (section 23).</li>
                 </ul>
                 We keep the first two for as long as they are needed for these purposes, or as long as the law requires.
             </li>
             <li>Our backups are overwritten within 7 days, so deleted data also disappears from them by then.</li>
-            <li>The time limits for the security log, activity records and server logs are given in sections 9 and 12.</li>
+            <li>The time limits for the security log, activity records and server logs are given in sections 9 and 12, for competitions and the other data in sections 21 to 23.</li>
         </ul>
         <h2>17. Your rights</h2>
         <p>Under the GDPR, you have the right to:</p>
@@ -3526,7 +3529,7 @@ privacy_policy:
         <ul>
             <li>The apps identify themselves to our server as the MySpeedPuzzling app for iOS or Android (in the browser identification, the so-called user agent), so we can show you the app version of the pages. This identification ends up in the same server logs and sign-in security log as a browser's.</li>
             <li>The apps contain no advertising, analytics or tracking tools, and Google Analytics is not loaded in them. They do not use your phone's advertising identifier and do not track you across other companies' apps or websites.</li>
-            <li>The camera is used only while you use a feature that needs it (such as scanning a barcode), and your photos only when you choose one to upload (for example a photo of a finished puzzle). Nothing happens in the background. You can withdraw these permissions at any time in your phone's settings.</li>
+            <li>The camera is used only while you use a feature that needs it (such as scanning a barcode or an online competition, section 22), the microphone only when you join the studio of an online competition or talk to its participants as an organiser, and your photos only when you choose one to upload (for example a photo of a finished puzzle). Nothing happens in the background. You can withdraw these permissions at any time in your phone's settings.</li>
             <li>Push notifications are off until you turn them on in the app. Then we store a technical address of your phone (a push token from Apple or Google) with your account – only to send you the notifications you chose. They are delivered by Apple Push Notification service (iPhone) or Google Firebase Cloud Messaging (Android), which receive the token and the text of the notification for that purpose only. The token is deleted when you sign out in the app, delete your account or set a new password, and when Apple or Google tell us that it no longer works (for example after you uninstall the app). You choose what you get on the Push notifications page and can turn them off at any time in your phone's settings.</li>
             <li>Subscriptions bought in the app are bought from and billed by Apple or Google, under their terms, and managed in your App Store or Google Play account. We never receive your payment details; what the store tells us about the purchase, and how long we keep it, is described in section 6.</li>
             <li>The apps are distributed by Apple (App Store) and Google (Google Play). When you download the app, Apple or Google process data about the download as independent controllers, under their own privacy policies: <a href="https://www.apple.com/legal/privacy/" target="_blank" rel="noopener">apple.com/legal/privacy</a> and <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">policies.google.com/privacy</a>. We only receive summary statistics from them (such as the number of downloads) and – if you agreed to share them – crash reports of the app.</li>
@@ -3535,6 +3538,71 @@ privacy_policy:
         <p>MySpeedPuzzling has no minimum age. We do not direct advertising or marketing at children, and we do not use children's data for marketing.</p>
         <p>In the EU, Art. 8 GDPR sets an age of digital consent: below it, where processing is based on consent, a child's consent is valid only when a parent or guardian gives or authorises it. Each country sets that age – 15 in the Czech Republic, 16 in some EU countries; in the USA the threshold is 13. Children below the age that applies in their country use MySpeedPuzzling with the permission of a parent or guardian, who can also create the account for their child and manage it. We do not ask for age at sign-up – making sure that this permission is given is up to the child and their parent or guardian.</p>
         <p>If you are a parent or guardian and believe that your child uses MySpeedPuzzling without your permission, write to us at <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a> – we will delete the account, or help you take it over.</p>
+        <h2 id="competitions">21. Competitions and events</h2>
+        <p>Anyone signed in can add an event to MySpeedPuzzling. The event's <strong>organisers</strong> – the player who created it, the co-organisers they added and the team of its organisation – run it here: they decide who takes part, set its rounds and rules, and enter or confirm the results.</p>
+        <ul>
+            <li><strong>Participants:</strong> you can join an event yourself, or the organisers add you – also when you have no account with us, for example from their list of registrations. They enter your name and country, the rounds, pairs or teams you are in, your table, and the state of your registration (registered, on the waiting list, paid as the organiser confirms it, checked in). We never process entry fees.</li>
+            <li><strong>Public:</strong> once the event is published, its participants (name, country and rounds) and the official results of its rounds are shown on the event's pages, and the organisers can show them on screens at the venue and in overlays of their own broadcast. The event's public analytics pages, made for commentators, can also show a participant's statistics, rating and predicted times – never for a private profile, and no predicted times if you turned them off in your settings.</li>
+            <li><strong>Only the organisers see:</strong> their private note about a participant, and an e-mail address they enter for a participant. We use that address only to invite the person to connect the entry to an account on MySpeedPuzzling – at most once a day, with a link to refuse further invitations for that event – and delete it automatically 60 days after the event's last day (copies of the invitations we sent are kept for 90 days, section 23). When you ask to be connected to an entry, the organisers see your public name and player code, even if your profile is private.</li>
+            <li><strong>Your account and the entry:</strong> when your account is connected to an entry, its results can appear on your profile. If you delete your account, your entries are no longer linked to you. An entry you added yourself without official results is removed from the event; an entry the organisers made, and any entry with official results, stays in the event under the name it was entered with.</li>
+        </ul>
+        <p>Organisers can see and export the data of their own events (for example the list of participants, or their personal links for an online round). If an organiser also uses your data outside MySpeedPuzzling – for example registrations on their own website, their own list of participants or their own stream on YouTube – they do so under their own responsibility. If you want an entry about you changed or removed, write to the organisers or to us at <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a>.</p>
+        <p>Within MySpeedPuzzling, the organisers decide whom they enter and what they write about them, and they must have the right to do so; we decide how the service handles that data, as this policy describes.</p>
+        <p>The legal basis is our legitimate interest, and that of the organisers, in holding competitions and publishing their results (Art. 6(1)(f) GDPR). You can object to it (section 17).</p>
+        <h2 id="online-competitions">22. Online competitions</h2>
+        <p>In an online competition, each participant competes at home through a personal link the organiser sends them. The competition page, opened in the phone's browser, keeps the time by our server's clock and uses the phone's camera:</p>
+        <ul>
+            <li><strong>Photos as evidence of your time:</strong> before the round, the page explains the photos and asks for your consent; without it you cannot take part online. The page then takes a small photo every 30 seconds (every 10 seconds in the last 3 minutes before the start), one of your empty mat, one at the start and one at the end, and every time you tap Finished – or raise your hands, when the organiser uses finish detection – a full photo with the frames of the 5 seconds before and after it. The photos show your puzzle and table, and may show your hands, your face or your room. They are uploaded straight to our storage.</li>
+            <li><strong>Finish detection</strong>, if the organiser turns it on, recognises raised hands in the phone itself: the analysis runs only on the phone, and only the moment it recognised is sent to us, with the photos above. It recognises a pose, not who you are. Our own server can also check the finish photos for missing pieces; the result only advises the people who review the round.</li>
+            <li><strong>Data about the round:</strong> when your phone was ready, the taps and other moments it reports with their exact time (also when the page was in the background or lost the camera or the connection), the quality of the connection and of the clock synchronisation, an identifier the page creates for your device, your browser identification, screen size and camera settings, and what you report when the time is up (pieces left or placed). This data is kept with your entry in the competition.</li>
+            <li><strong>Live video</strong>, if the organiser turns it on: from the moment you tap “I'm ready”, your puzzle camera is shown live to the organisers in the control room, and – if the organiser chose so – to the other participants of the round. The host's voice reaches all participants. The host can invite you to the <strong>studio</strong>, where you talk with your camera and microphone in front of the public; you appear there only if you tap Join, and you can leave at any time. The live video runs through our own server and we do not record it.</li>
+            <li><strong>Who sees what:</strong> the photos and the data about the round are seen only by the organisers of the competition and the MySpeedPuzzling team – never publicly; you can ask us for a copy (section 17). The organisers use them to confirm the official results, which are then published like the results of any other competition (section 21). The studio is public: anyone can watch it on the event's watch page.</li>
+            <li><strong>YouTube:</strong> an organiser can broadcast the studio on their own YouTube channel, and the watch page can link to that stream. Such a broadcast, and its recording on YouTube, are the organiser's own, under YouTube's terms. If you join the studio, you can appear in that broadcast and its recording.</li>
+            <li><strong>How long we keep it:</strong> the small photos taken every 30 seconds are deleted 30 days after they were taken, all other photos and the finish frames 12 months after they were taken – for disputes and records. The official results stay. The photos belong to your entry in the competition, so they are kept for these periods even if you delete your account, unless you withdraw your consent.</li>
+            <li><strong>Legal basis:</strong> for the photos, your consent (Art. 6(1)(a) GDPR). You can withdraw it at any time by writing to us at <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a>; we then delete your photos, and a time the organisers have not confirmed yet may then not be confirmed. Withdrawing does not affect what happened before. For the live video, the data about the round and the results, our legitimate interest, and that of the organisers, in running a fair competition (Art. 6(1)(f) GDPR).</li>
+        </ul>
+        <p>The photos and the live video stay on our own servers and with our hosting provider (section 13); we pass them to no other company; only the studio can reach YouTube, when the organiser broadcasts it.</p>
+        <h2>23. Other data we process</h2>
+        <h3 class="h5">Private messages</h3>
+        <ul>
+            <li>You can write privately to other players – for example about a puzzle in the marketplace or a request to borrow one – and in the chat of your pair or team. A conversation is seen by the players in it. Administrators of MySpeedPuzzling can open a conversation, for example to deal with a report (section 18).</li>
+            <li>We tell you about a new message by e-mail (the sender's name, not the text) and, if you turned push notifications on, by a notification with the beginning of the message (section 19).</li>
+            <li>Messages are kept for as long as the conversation's accounts exist. If you delete your account, the other player keeps the conversation, with your name as plain text.</li>
+        </ul>
+        <h3 class="h5">Marketplace, lending and finding partners</h3>
+        <ul>
+            <li>Your offers to sell, swap or lend, with the contact and shipping details you fill in for them, are public. Requests between players (to buy, swap or borrow) and the notes in them are seen by both players. Ratings and reviews after a transaction are public on the player's profile.</li>
+            <li>When you look for puzzling partners for an event, your listing (group size, goal, languages, your note) is seen by signed-in players – visitors who are not signed in see only a short preview; the player you send a request to gets your name by e-mail.</li>
+        </ul>
+        <h3 class="h5">Names of other people</h3>
+        <p>You can type the name of someone who has no account with us – a partner in a pair or team, or a person you lent a puzzle to. The name is shown with that result or puzzle. A pair or team member is connected to an account only with that player's consent. If you are named somewhere and want it removed, write to us at <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a>.</p>
+        <h3 class="h5">Importing your spreadsheet</h3>
+        <ul>
+            <li>You can import your puzzle records from a spreadsheet file, or from a Google Sheets table shared with “Anyone with the link” – we then download it from Google through that link, without access to your Google account.</li>
+            <li>The file itself is deleted 30 days after the import. What we read from its rows – including the names of other people in it, such as your puzzling partners – is kept with the import, seen only by you, so that the same rows are never added twice and an import can be undone. It is deleted when you discard the import or delete your account. What you add to your profile from it is kept like any other result.</li>
+        </ul>
+        <h3 class="h5">Your own fields and time zone</h3>
+        <ul>
+            <li>“My fields” – your own notes and values on your results and puzzles – are private: only you see them.</li>
+            <li>Your time zone is detected from your browser when you sign up (you can change it in your settings), so that dates and times are shown in your local time. It is not shown to anyone else.</li>
+        </ul>
+        <h3 class="h5">Photos you upload</h3>
+        <p>Before we store a photo, we remove its metadata, such as the GPS position. We keep a short summary of it – for example when the photo was taken, the brand of the camera and the type of software that made the file – which is never shown and helps us check that a puzzle's photo is a real photo and that a result's time fits.</p>
+        <h3 class="h5">Checking results and rankings</h3>
+        <ul>
+            <li>An automatic check compares each time with the same player's other times and with the puzzle's difficulty. When a time looks wrong, MySpeedPuzzling's moderators – experienced players appointed by us – review it, and can see it even if the profile is private. If they decide that the time needs verification, it is not counted in rankings and statistics. The decision is always made by a person.</li>
+            <li>From your results we calculate statistics, a skill tier, the MSP Rating and predicted times. The rating and the tier are public unless you turn them off in your settings. Predicted times are shown to you and, unless you turn them off, in the analytics of competitions you take part in (section 21).</li>
+            <li>Deleted results are kept for 24 months as a safety copy, so we can restore them after a technical failure; they are never shown and are deleted at once with your account.</li>
+        </ul>
+        <h3 class="h5">Feedback, feature requests and e-mails</h3>
+        <ul>
+            <li>Feedback you send through the site, including screenshots you attach to it, reaches our mailbox as an e-mail (section 13). Before sending, we remove the screenshots' metadata; we do not keep them anywhere else. Screenshots can show personal details – only our team sees them.</li>
+            <li>Feature requests, their comments and votes are public, with your name.</li>
+            <li>We keep a copy of every e-mail we send (the recipient, the subject and the content) for 90 days, to deal with delivery problems and questions about them.</li>
+        </ul>
+        <h3 class="h5">Referral programme</h3>
+        <p>When you become a member through a player's referral link or code, that player earns a share of your membership payments, and you are listed among their supporters on their profile – with your name, unless your profile is private.</p>
+        <p>The legal basis for the data in this section is the performance of a contract – providing the features you use (Art. 6(1)(b) GDPR); for checking results, the summaries of uploaded photos, administrators opening a conversation, the safety copies of deleted results, the copies of e-mails, the names of other people and listing referred members as supporters, our legitimate interest in fair results, a safe community and a working, secure service (Art. 6(1)(f) GDPR). You can object to these (section 17).</p>
         <p>If you have any questions about personal data protection or if you are unsure whether something is sufficiently clear, please contact us at <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a>.</p>
         <p><em><small>Last updated: 3 December 2026</small></em></p>
 
@@ -3631,6 +3699,7 @@ data_deletion:
             <li>if you bought membership in the app, the record of that purchase, with no name or e-mail address – to handle refunds, disputes and the store's later notices.</li>
         </ul>
         <p>We keep them for as long as they are needed for these purposes, or as long as the law requires. The records of your payments (payments, invoices and receipts) are kept by Stripe, which processes our payments on the website, or by Apple or Google for a purchase in the app, for as long as accounting and tax law requires. Our backups are overwritten within 7 days, so the deleted data disappears from them by then too.</p>
+        <p>Also: your entries in events that hold official results or that the organisers made stay in the event under the name they were entered with, no longer linked to you; photos from online competitions are kept until their time limit ends (30 days for the small photos, 12 months for the others); copies of e-mails we sent you are kept for 90 days from sending.</p>
         <h2>4. Only disconnect Google, Microsoft, Apple or Facebook</h2>
         <p>If you want to keep your account and just stop signing in with Google, Microsoft, Apple or Facebook, open <a href="%edit_profile_link%">Edit profile</a> → <strong>Connected sign-in methods</strong> and click <strong>Disconnect</strong> next to the provider. The stored link (the identifier from the provider, the e-mail address at the time of connecting, when it was connected and last used, and with Apple the token for revoking our access) is deleted immediately. If it is your only way to sign in, add a password first so you don't lock yourself out.</p>
         <h2>5. Remove MySpeedPuzzling on the provider's side</h2>
@@ -10361,10 +10430,13 @@ compete:
         sign_in: "Sign in to keep this result on your profile"
         consent_title: "Photos of your puzzle"
         consent_intro: "While you compete, this page takes photos with your camera - they are the evidence for your time:"
-        consent_periodic: "a small photo every 30 seconds (every 10 seconds in the last 3 minutes before the start), one at the start and one at the end"
-        consent_finish: "a full photo and the 5 seconds before and after it each time you tap Finished"
-        consent_who: "The organisers of this competition and the MySpeedPuzzling team see them, and so do you - nobody else, no third party."
-        consent_how_long: "The small photos are deleted 30 days after the results are published, the others after 12 months."
+        consent_periodic: "a small photo every 30 seconds (every 10 seconds in the last 3 minutes before the start), one of your empty mat, one at the start and one at the end"
+        consent_finish: "a full photo and the 5 seconds before and after it each time you tap Finished - or raise your hands, when the organiser uses finish detection"
+        consent_who: "The organisers of this competition and the MySpeedPuzzling team see them - nobody else, no third party."
+        consent_video: "If the organiser turns on live video, your puzzle camera is also shown live to the organisers, and to the other participants if the organiser allows it. It is not recorded."
+        consent_how_long: "The small photos are deleted 30 days after they were taken, the others 12 months after they were taken."
+        consent_withdraw: "You can withdraw your consent at any time by writing to %email% - we then delete your photos."
+        consent_privacy: "How we handle this data: privacy policy, section 22"
         consent_minors: "Under 18? Ask a parent or guardian before you agree."
         consent_agree: "I agree to these photos"
         continue: "Continue"
@@ -10514,7 +10586,7 @@ compete:
         host_speaking_name: "%name% is speaking"
         audio_tap: "Tap here to hear the host"
         invite_title: "You're invited to the studio"
-        invite_text: "The host would like to talk to you on air - with your puzzle camera and your microphone."
+        invite_text: "The host would like to talk to you on air - with your puzzle camera and your microphone. The studio is public and can be broadcast on the organiser's YouTube channel."
         invite_join: "Join"
         invite_decline: "Not now"
         invite_left: "%time% left to answer"

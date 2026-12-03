@@ -626,6 +626,7 @@ participant_claim_invitation:
     button: "Link my profile"
     no_account: "Not you, or no account yet? The link lets you sign in or create one - or just ignore this e-mail."
     opt_out: "You get this because the organiser of %event% added your address. <a href=\"%refusalUrl%\">Don't send me more invitations for this event</a>"
+    privacy: "How we handle the data the organiser entered about you: <a href=\"%privacyUrl%\">our privacy policy</a> (section 21)."
 
 artist_claim_approved:
     subject: "Your artist page is approved"

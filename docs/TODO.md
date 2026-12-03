@@ -1138,6 +1138,9 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
 - [x] API v1: add the owner's time zone (player.timezone, IANA id, null when unknown) to GET /api/v1/me
       (CurrentUserResponse, scope profile:read); update docs/features/player-timezone.md, which says API v1 never sees
       it. Promised to Greg (MSP #439, follow-up F214). Shipped 2026-11-22 (0397b35de), delivery mail MSP #441.
+- [ ] Let players add and mark a relay result themselves (two players, two puzzles, swapping every few minutes, e.g. NY
+      competition relays) to keep the time in their records; any pair of puzzles, no comparison needed. Promised to Amy
+      (MSP #518, follow-up F237).
 
 ## Participants spreadsheet (`docs/features/competitions-management/participants-spreadsheet.md` §13)
 

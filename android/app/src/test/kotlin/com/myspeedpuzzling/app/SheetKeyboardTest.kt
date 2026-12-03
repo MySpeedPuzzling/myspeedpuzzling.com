@@ -1,5 +1,6 @@
 package com.myspeedpuzzling.app
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -52,5 +53,29 @@ class SheetKeyboardTest {
         assertTrue(script.contains("e.style.scrollMarginTop=m"))
         // Never window.scrollBy: a field in a web modal (fixed, own scrolling box) would move the page behind it
         assertFalse(script.contains("scrollBy"))
+        // A field taller than the room left counts as in view while any part shows (no jump on every resize)
+        assertTrue(script.contains("if(tall&&r.top<h&&r.bottom>0)return"))
+        // Called many times, it keeps one resize listener and one timer per page
+        assertTrue(script.contains("if(s.r)w.removeEventListener('resize',s.r);clearTimeout(s.t)"))
+    }
+
+    @Test
+    fun theKeyboardAnimationAsksForTheFieldOnceAfterTheLastFrame() {
+        val pending = mutableListOf<Pair<Runnable, Long>>()
+        var runs = 0
+        val settled = KeyboardFocus.Settled(
+            delayMs = KeyboardFocus.SETTLE_DELAY_MS,
+            post = { runnable, delay -> pending += runnable to delay },
+            cancel = { runnable -> pending.removeAll { it.first === runnable } }
+        ) { runs++ }
+
+        // Every frame of the keyboard animation changes the WebView's height
+        repeat(20) { settled.changed() }
+        assertEquals(1, pending.size)
+        assertEquals(KeyboardFocus.SETTLE_DELAY_MS, pending.single().second)
+
+        pending.removeAt(0).first.run()
+        assertEquals(1, runs)
+        assertTrue(pending.isEmpty())
     }
 }

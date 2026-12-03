@@ -29,15 +29,22 @@ CORAL = '#FE696A'  # brand ($primary), the Add disc
 IDLE = '#4B566B'  # $gray-700, 7.4:1 on white
 SELECTED = '#E5484D'  # deeper coral, 3.2:1 on the tint / the iOS lozenge (graphics ≥ 3:1)
 
-# iOS: the glyphs as large as the research drew them (Phosphor's 256-unit box at 30 pt), without the box's empty
-# 16-unit margin; the disc 30 pt with a 16 pt plus
+# Every shape stands on one line (Jan 2026-12-03: the same icon -> label gap on all five tabs): the glyphs' visible
+# bottom, the disc's bottom and the picture ring's bottom end at the same height, so the bigger disc rises above the
+# glyphs instead of reaching down towards its label. Visible bottom of each glyph in Phosphor's 256-unit box
+# (rasterised once; fill and regular share it):
+BOTTOM = {'house': 224, 'puzzle-piece': 224, 'users': 208, 'user-circle': 232}
+
+# iOS: the glyphs as large as the research drew them (Phosphor's box at 30 pt), 224 units tall, each ending at the
+# image's bottom edge; the bar centres every image, so all of them end GLYPH_HALF below the centre line
 IOS_BOX = 30
-IOS_MARGIN = 16
+IOS_SPAN = 224
+IOS_GLYPH = IOS_BOX * IOS_SPAN / 256  # 26.25 pt, the glyph images' side
+# The disc 30 pt with a 16 pt plus, on an image as much taller than the disc as needed to end where the glyphs end
 IOS_DISC, IOS_PLUS = 30, 16
-# Android: every item icon is 36 dp (itemIconSize, room for the disc); glyphs 24 dp in its middle, the disc 36 dp with a
-# 20 dp plus
-AND_ICON, AND_GLYPH = 36, 24
-AND_PLUS = 20
+# Android: one 34 dp icon slot (itemIconSize) - the disc fills it, every glyph (24 dp box) ends at its bottom edge
+AND_ICON, AND_GLYPH = 34, 24
+AND_PLUS = 19
 
 
 def path_of(name: str) -> str:
@@ -68,10 +75,12 @@ def ios_imageset(name: str, svg: str, template: bool) -> None:
     }, indent=2) + '\n')
 
 
-def ios_glyph(name: str) -> str:
-    side = round(IOS_BOX * (256 - 2 * IOS_MARGIN) / 256, 2)
+def ios_glyph(name: str, glyph: str) -> str:
+    side = round(IOS_GLYPH, 2)
+    left = (256 - IOS_SPAN) / 2
+    top = BOTTOM[glyph] - IOS_SPAN
     return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{side}" height="{side}" '
-            f'viewBox="{IOS_MARGIN} {IOS_MARGIN} {256 - 2 * IOS_MARGIN} {256 - 2 * IOS_MARGIN}">'
+            f'viewBox="{left:g} {top:g} {IOS_SPAN} {IOS_SPAN}">'
             f'<path fill="#000000" d="{path_of(name)}"/></svg>\n')
 
 
@@ -79,7 +88,9 @@ def ios_disc() -> str:
     scale = IOS_PLUS / 256
     offset = (IOS_DISC - IOS_PLUS) / 2
     r = IOS_DISC / 2
-    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{IOS_DISC}" height="{IOS_DISC}" viewBox="0 0 {IOS_DISC} {IOS_DISC}">'
+    # Empty space under the disc: the bar centres the image, so the disc ends where the glyphs end
+    height = IOS_DISC + (IOS_DISC - IOS_GLYPH)
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{IOS_DISC}" height="{height:g}" viewBox="0 0 {IOS_DISC} {height:g}">'
             f'<circle cx="{r}" cy="{r}" r="{r}" fill="{CORAL}"/>'
             f'<path fill="#FFFFFF" transform="translate({offset} {offset}) scale({scale})" d="{path_of("plus-bold")}"/></svg>\n')
 
@@ -98,11 +109,13 @@ def android_vector(body: str) -> str:
             '</vector>\n')
 
 
-def android_glyph(name: str, color: str) -> str:
+def android_glyph(name: str, glyph: str, color: str) -> str:
     scale = AND_GLYPH / 256
-    offset = (AND_ICON - AND_GLYPH) / 2
+    left = (AND_ICON - AND_GLYPH) / 2
+    # The glyph's visible bottom on the slot's bottom edge
+    top = AND_ICON - BOTTOM[glyph] * scale
     return android_vector(
-        f'    <group android:scaleX="{scale}" android:scaleY="{scale}" android:translateX="{offset}" android:translateY="{offset}">\n'
+        f'    <group android:scaleX="{scale}" android:scaleY="{scale}" android:translateX="{left:g}" android:translateY="{top:g}">\n'
         f'        <path android:fillColor="{color}" android:pathData="{path_of(name)}" />\n'
         '    </group>\n')
 
@@ -130,10 +143,10 @@ def android_selector(tab: str) -> str:
 def main() -> None:
     for tab, glyph in GLYPHS.items():
         cap = tab.capitalize()
-        ios_imageset(f'Tab{cap}', ios_glyph(f'{glyph}-regular'), template=True)
-        ios_imageset(f'Tab{cap}Selected', ios_glyph(f'{glyph}-fill'), template=True)
-        write(ANDROID_RES / f'drawable/ic_tab_{tab}_outline.xml', android_glyph(f'{glyph}-regular', IDLE))
-        write(ANDROID_RES / f'drawable/ic_tab_{tab}_fill.xml', android_glyph(f'{glyph}-fill', SELECTED))
+        ios_imageset(f'Tab{cap}', ios_glyph(f'{glyph}-regular', glyph), template=True)
+        ios_imageset(f'Tab{cap}Selected', ios_glyph(f'{glyph}-fill', glyph), template=True)
+        write(ANDROID_RES / f'drawable/ic_tab_{tab}_outline.xml', android_glyph(f'{glyph}-regular', glyph, IDLE))
+        write(ANDROID_RES / f'drawable/ic_tab_{tab}_fill.xml', android_glyph(f'{glyph}-fill', glyph, SELECTED))
         write(ANDROID_RES / f'drawable/ic_tab_{tab}.xml', android_selector(tab))
     ios_imageset('TabAdd', ios_disc(), template=False)
     write(ANDROID_RES / 'drawable/ic_tab_add.xml', android_disc())

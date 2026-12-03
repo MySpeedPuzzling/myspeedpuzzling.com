@@ -44,12 +44,28 @@ class TabBarStyleTest {
     }
 
     @Test
-    fun theRingSitsOutsideThePictureWithinTheIcon() {
-        val geometry = TabBarStyle.ringGeometry(36f, 24f, 1.5f, 1.5f)
-        assertEquals(6f, geometry.avatarInset, 0.001f)
-        assertEquals(14.25f, geometry.ringRadius, 0.001f)
-        // The ring's outer edge stays inside the 36 dp icon
-        assertTrue(geometry.ringRadius + 0.75f <= 18f)
+    fun theRingEndsOnTheSlotsBottomEdgeLikeTheGlyphs() {
+        val g = TabBarStyle.ringGeometry(34f, 24f, 1.5f, 1.5f)
+        // Outer edge of the ring = the 34 dp slot's bottom edge, where every glyph and the disc end
+        assertEquals(34f, g.centerY + g.ringRadius + 0.75f, 0.001f)
+        assertEquals(5f, g.avatarLeft, 0.001f)
+        assertEquals(14.25f, g.ringRadius, 0.001f)
+        // and its top stays inside the slot
+        assertTrue(g.centerY - g.ringRadius - 0.75f >= 0f)
+    }
+
+    @Test
+    fun everyGlyphEndsOnTheSlotsBottomEdge() {
+        // Visible bottom of each glyph in Phosphor's 256-unit box (build_tab_icons.py BOTTOM)
+        val bottoms = mapOf("home" to 224, "puzzles" to 224, "community" to 208, "profile" to 232)
+        for ((tab, bottom) in bottoms) {
+            for (state in listOf("outline", "fill")) {
+                val xml = File(res, "drawable/ic_tab_${tab}_$state.xml").readText()
+                val top = Regex("""translateY="([0-9.]+)"""").find(xml)!!.groupValues[1].toFloat()
+                assertEquals("$tab $state", 34f, top + bottom * 24f / 256f, 0.01f)
+            }
+        }
+        assertTrue(File(res, "drawable/ic_tab_add.xml").readText().contains("""android:width="34dp""""))
     }
 
     @Test

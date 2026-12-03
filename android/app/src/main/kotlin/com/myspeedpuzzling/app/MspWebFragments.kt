@@ -1,7 +1,6 @@
 package com.myspeedpuzzling.app
 
 import android.view.View
-import android.view.WindowManager
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import dev.hotwire.core.turbo.errors.VisitError
@@ -31,13 +30,12 @@ class MspWebFragment : HotwireWebFragment() {
 
 @HotwireDestinationDeepLink(uri = "hotwire://fragment/web/modal/sheet")
 class MspWebBottomSheetFragment : HotwireWebBottomSheetFragment() {
-    // A sheet with a form (sign-in) opens fully and follows the keyboard: in landscape its half-height peek left the
-    // focused field under the keyboard (reported by the android-quality stream, #531 item c)
+    // A sheet opens fully instead of its half-height peek (the sign-in form's fields were cut off). In portrait Material
+    // lifts the sheet above the keyboard; in landscape the keyboard still covers the focused field (#531 item c, open:
+    // STATUS.md polish) - adjustResize does nothing in the edge-to-edge sheet window
     override fun onStart() {
         super.onStart()
         val sheet = dialog as? BottomSheetDialog ?: return
-        @Suppress("DEPRECATION")
-        sheet.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
         sheet.behavior.skipCollapsed = true
         sheet.behavior.state = BottomSheetBehavior.STATE_EXPANDED
     }

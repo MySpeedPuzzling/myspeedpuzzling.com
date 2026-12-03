@@ -5,18 +5,15 @@ import UIKit
 // locale-free entry URLs; the server redirects each to the page in the player's language
 // (docs/features/mobile-apps/README.md D4). Changing this list needs a store release.
 extension HotwireTab {
-    static let all: [HotwireTab] = [
-        tab("home", "house.fill"),
-        tab("puzzles", "puzzlepiece.extension.fill"),
-        tab("add", "plus.circle.fill"),
-        tab("community", "person.2.fill"),
-        tab("profile", "person.crop.circle.fill"),
-    ]
+    static let all: [HotwireTab] = ["home", "puzzles", "add", "community", "profile"].map(tab)
 
-    private static func tab(_ name: String, _ symbol: String) -> HotwireTab {
+    // Icons: TabBar.swift (outline when idle, fill when selected, Add as a coral disc)
+    private static func tab(_ name: String) -> HotwireTab {
         HotwireTab(
             title: NSLocalizedString("tab.\(name)", comment: "Tab bar title"),
-            image: UIImage(systemName: symbol)!,
+            image: TabIcons.images(tab: name).idle,
+            // iOS 17 only (UITabBarItem); iOS 18+ gets it from MspTabBarController.prepare (TabBar.swift)
+            selectedImage: TabIcons.images(tab: name).selected,
             url: Environment.baseURL.appendingPathComponent("native/tab/\(name)")
         )
     }

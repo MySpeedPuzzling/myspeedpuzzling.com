@@ -43,6 +43,7 @@ class MainActivity : HotwireActivity() {
         setContentView(R.layout.activity_main)
         // A new activity has a new bottom bar: the Profile tab's picture is set again by the next auth-state report
         ProfileTabAvatar.forget()
+        TabBarStyle.apply(findViewById(R.id.bottom_nav))
         findViewById<View>(R.id.root).applyDefaultImeWindowInsets()
         SideInsets.applyToNavigatorHosts(findViewById(R.id.root))
 

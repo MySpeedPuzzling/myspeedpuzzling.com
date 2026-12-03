@@ -26,61 +26,100 @@ extension HotwireTabBarController {
 }
 
 /// The Profile tab's icon: the signed-in player's picture (round, cached), the initial on the brand colour until it
-/// loads or without a picture, the default person symbol for a guest.
+/// loads or without a picture, with a ring in the selected colour when the tab is selected; a guest gets the person
+/// glyph (TabBar.swift). MspTabBarController.refreshProfileImage puts them into the bar.
 @MainActor
 enum ProfileTabAvatar {
     private static let cache = NSCache<NSString, UIImage>()
-    private static let size: CGFloat = 28
     private static var shown: String?
+    /// A failed download of the shown key's picture: tried again by a later auth-state report (every page sends one),
+    /// not before this time; the wait doubles after each failure (1 min … 16 min) so a dead image host is not hammered
+    private static var retry: (at: Date, delay: TimeInterval)?
+
+    /// The picture's diameter as the research drew it (proposal C), and the ring outside it: a 1.5 pt gap, a 1.5 pt line
+    /// (26 pt - about the glyphs' optical size; 28 brought the ring onto the label, Jan 2026-12-03)
+    static let size: CGFloat = 26
+    static let ringGap: CGFloat = 1.5
+    static let ringWidth: CGFloat = 1.5
+    /// Both states share one canvas, so the picture does not move when the ring appears
+    static var canvas: CGFloat { size + 2 * (ringGap + ringWidth) }
+    /// Empty space under the picture: the bar centres the image, so this lifts the ring a little off the label
+    static let liftBelow: CGFloat = 4
 
     /// A new scene has a new tab bar: the picture is set again by the next auth-state report
     static func forget() {
         shown = nil
+        retry = nil
     }
 
-    static func apply(signedIn: Bool, avatarURL: String?, initials: String?, to controller: HotwireTabBarController) {
-        guard let index = HotwireTab.all.firstIndex(where: { $0.url.lastPathComponent == "profile" }) else { return }
+    /// Pure (TabBarTests): the next wait after a failure - 1 minute, then doubled, at most 16 minutes
+    static func nextRetryDelay(after previous: TimeInterval?) -> TimeInterval {
+        min((previous ?? 30) * 2, 16 * 60)
+    }
 
+    static func apply(signedIn: Bool, avatarURL: String?, initials: String?, to controller: MspTabBarController, now: Date = Date()) {
         let key = signedIn ? "\(avatarURL ?? "")|\(initials ?? "")" : "guest"
-        guard key != shown else { return }
-        shown = key
+        let isRetry = key == shown && retry.map { now >= $0.at } == true
+        guard key != shown || isRetry else { return }
 
-        guard signedIn else {
-            if let image = HotwireTab.all[index].image {
-                set(image.withRenderingMode(.alwaysTemplate), at: index, in: controller, original: false)
+        if !isRetry {
+            shown = key
+            retry = nil
+
+            guard signedIn else {
+                controller.profileImages = nil
+                return
             }
-            return
-        }
 
-        set(round(initialsImage(initials ?? "?")), at: index, in: controller)
+            controller.profileImages = states(of: round(initialsImage(initials ?? "?")))
+        }
 
         guard let avatarURL, let url = URL(string: avatarURL), AvatarButton.isOwnHost(url) else { return }
 
         if let cached = cache.object(forKey: avatarURL as NSString) {
-            set(cached, at: index, in: controller)
+            controller.profileImages = states(of: cached)
             return
         }
+
+        // Until this attempt ends, no report starts another one
+        let delay = nextRetryDelay(after: retry?.delay)
+        retry = (.distantFuture, retry?.delay ?? 30)
 
         Task {
             var request = URLRequest(url: url, timeoutInterval: 15)
             request.setValue(Hotwire.config.userAgent, forHTTPHeaderField: "User-Agent")
-            guard let (data, _) = try? await URLSession.shared.data(for: request), let image = UIImage(data: data) else { return }
-            let rounded = round(image)
-            cache.setObject(rounded, forKey: avatarURL as NSString)
+            let loaded = try? await URLSession.shared.data(for: request)
             // Only if the player has not changed meanwhile
             guard shown == key else { return }
-            set(rounded, at: index, in: controller)
+            guard let data = loaded?.0, let image = UIImage(data: data) else {
+                retry = (Date().addingTimeInterval(delay), delay)
+                return
+            }
+            let rounded = round(image)
+            cache.setObject(rounded, forKey: avatarURL as NSString)
+            retry = nil
+            controller.profileImages = states(of: rounded)
         }
     }
 
-    private static func set(_ image: UIImage, at index: Int, in controller: HotwireTabBarController, original keepColours: Bool = true) {
-        let original = keepColours ? image.withRenderingMode(.alwaysOriginal) : image
-        if #available(iOS 18.0, *), controller.tabs.indices.contains(index) {
-            controller.tabs[index].image = original
-        } else if let items = controller.tabBar.items, items.indices.contains(index) {
-            items[index].image = original
-            items[index].selectedImage = original
+    /// The picture as the tab shows it, idle and selected (ringed); untinted - the bar must not paint over a photo
+    static func states(of picture: UIImage) -> (idle: UIImage, selected: UIImage) {
+        (draw(picture, ring: nil), draw(picture, ring: TabBarStyle.selectedIcon))
+    }
+
+    private static func draw(_ picture: UIImage, ring: UIColor?) -> UIImage {
+        let image = UIGraphicsImageRenderer(size: CGSize(width: canvas, height: canvas + liftBelow)).image { _ in
+            let inset = ringGap + ringWidth
+            picture.draw(in: CGRect(x: inset, y: inset, width: size, height: size))
+            if let ring {
+                ring.setStroke()
+                let ringRect = CGRect(x: ringWidth / 2, y: ringWidth / 2, width: canvas - ringWidth, height: canvas - ringWidth)
+                let path = UIBezierPath(ovalIn: ringRect)
+                path.lineWidth = ringWidth
+                path.stroke()
+            }
         }
+        return image.withRenderingMode(.alwaysOriginal)
     }
 
     private static func round(_ image: UIImage) -> UIImage {

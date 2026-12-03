@@ -127,7 +127,8 @@ from the event's own request headers - never kept between requests).
   `NSMicrophoneUsageDescription`: the site's photo fields have no `accept`, so iOS offers video, which records sound -
   without the string that crashed the app. The add-result form itself is unchanged.
 - **Light only**: iOS `UIUserInterfaceStyle = Light`, Android `Theme.Material3.Light` with the brand red (and the
-  bottom bar's pill a light tint of it instead of Material You lilac); a dark-mode phone gets light bars. Android no
+  bottom bar white with a tinted tile behind the selected item since the tab bar stream - "Tab bar" below); a
+  dark-mode phone gets light bars. Android no
   longer recreates the activity on a dark-mode switch (`uiMode` in `configChanges`).
 - **iOS** link previews off (`allowsLinkPreview`), brand tint on bar buttons and the selected tab,
   `PrivacyInfo.xcprivacy` (no tracking, no required-reason API - Hotwire 1.3.1 uses none either).
@@ -198,6 +199,74 @@ cached per URL for the process, with the initial on the brand colour until then 
 get the avatar; a pushed page keeps Back on the left. iOS: `NavButtonComponent.swift` (`AvatarButton`,
 `SearchFieldButton`, large titles per page); Android: `NavButtonComponent.kt` (the avatar as the navigation icon or the
 last action, the search field in the toolbar, the title centred for `standard`).
+
+## Tab bar (Jan's pick 2026-12-03, proposal C)
+
+Jan: "i like coral disc and i like own user avatar". Research and mockups (outside the repo): the tab bar research
+page (proposals A/B/C, contrast table, locale check). Both bars stay the platforms' own components; only images,
+colours and the Android item background change. Five labelled tabs as before; behaviour (re-tap resets, the Add
+tab's fresh form, predictive back, tab reset after sign-in/out) is untouched.
+
+- **Icons**: Phosphor (`@phosphor-icons/core` 2.1.1, MIT) - house, puzzle-piece (a real jigsaw piece), users,
+  user-circle (a guest's Profile); outline (regular) when idle, fill when selected. **Add** = a brand-coral disc
+  (#FE696A) with a white bold plus, an untinted image, still a normal tab with its label (VoiceOver / TalkBack, the
+  lozenge / tile, re-tap to reset keep working). **Profile** of a signed-in player = their picture (the initial on
+  coral until it loads), with a coral ring (1.5 gap + 1.5 line) when selected. Only the nine glyphs used are in the
+  repo: `tools/store-assets/tabs/phosphor/` + `build_tab_icons.py`, which writes the iOS image sets
+  (`Assets.xcassets/Tab*`, SVG, vector data kept for the Large Content Viewer) and the Android vectors
+  (`res/drawable/ic_tab_*`) - rerun it after changing a glyph, size or colour, never edit the outputs. The MIT notice
+  ships in both apps (iOS `LICENSE-phosphor.txt` in the bundle, Android `assets/licences/`); the apps have no
+  licences screen and need none for MIT.
+- **Colours**: idle #4B566B (the site's $gray-700, 7.4:1 on white), selected glyph #E5484D (3.2:1 on the iOS lozenge
+  and the Android tile - graphics ≥ 3:1; brand coral would be 2.3:1), Android selected label #2B3445 on the tile
+  #FFE1E1 (10.2:1), hairline #E3E9EF. **iOS selected label #C22B2F** (4.6:1 on the lozenge, AA for its 10 pt text -
+  Jan 2026-12-03: darker than the icon, which stays #E5484D); with Increase Contrast the icon takes #C22B2F too.
+- **iOS** (`TabBar.swift`, `MspTabBarController.tabs` override in `AddFlow.swift`, `ProfileTabAvatar` in `TopBar.swift`):
+  the system UITabBar - Liquid Glass on iOS 26+, the classic bar on 17.4-18. Glyph images 26.25 pt (Phosphor's box
+  at 30 pt without its empty margin), the disc 30 pt with a 16 pt plus, the picture 26 pt on a 32 x 36 pt canvas (room for
+  the ring, and 4 pt of empty space under it: the bar centres the image, so the ring ends ~3.3 pt above the label -
+  Jan 2026-12-03, at 28 pt it touched "Profile"; Android already had ~13 dp). Per iOS generation (`TabIcons.Strategy`, unit-tested in `TabBarTests`):
+  - 26.1+: `UITab.selectedImage` (set by name - the iOS 26.5 SDK of CI's Xcode 26.6 does not declare it) - the outline drawn grey into the image (the glass bar ignores
+    `unselectedItemTintColor` and `UITabBarAppearance` item colours - seen on 26.1 and 27.2), the fill drawn in the icon
+    coral #E5484D; the bar's tint is the label's #C22B2F (it colours the selected label);
+  - 18.0-26.0: UITab has no selected image there - the outline in both states, tinted by the bar (the label's #C22B2F when selected; the
+    classic bar of iOS 18 should grey idle icons and labels by `unselectedItemTintColor` - not seen: no iOS 17/18
+    runtime on the Mac, CI's simulator is the newest);
+  - 17: `UITabBarItem.selectedImage` (Hotwire passes it) - the outline tinted, the fill in the icon coral (not seen
+    either).
+  A picture whose download failed is tried again by a later auth-state report (every page sends one) after 1 minute,
+  then 2, 4 … 16 (`ProfileTabAvatar.nextRetryDelay`). Images go into Hotwire's tabs **before** they reach the bar (`MspTabBarController.tabs` setter, called by Hotwire's
+  `load()`): setting `image` / `selectedImage` of all five tabs after load pushed every label down and cut it to
+  "Puz…" on the iOS 26.1 glass bar (simulator; 27.2 coped). A later picture change (`refreshProfileImage`) goes
+  through the Profile tab's `UITabBarItem` on 26.1+ (shown without that, also after a cold start signed in) and
+  through `UITab.image` on 18.0-26.0, as before this change. Replacing the UITabs with new ones (`setTabs`) crashed
+  at launch (an assertion in `-[UITab viewController]`; the reason was not read out).
+  - **Idle labels stay the system's** near-black on the glass bar (no API changes them); the mockup's grey labels
+    exist only on iOS 17-18.
+  - **`prominentTabIdentifier` (iOS 27) was tried and not used**: it takes Add out of the bar into its own glass
+    circle at the right edge, without its label - not the mockup.
+  - The tab bar does not grow with Dynamic Type (checked at the largest accessibility size); long press shows the
+    Large Content Viewer (vector assets; not walked).
+- **Android** (`TabBarStyle.kt`, `TabTileDrawable.kt`, `activity_main.xml`, `res/values/tab_bar.xml`, `res/drawable/tab_*`, `res/color/tab_label.xml`):
+  BottomNavigationView, 80 dp, white with a 1 dp hairline (no Material You lilac, no elevation). Material's active
+  indicator (a pill around the icon only) is off; the items' background (`TabTileDrawable`, set in code) = a ripple
+  around a tile with 20 dp corners in #FFE1E1 behind icon and label when checked: 71 x 64 dp, centred, but never wider
+  than its item minus half a dp each side (a phone under ~355 dp has items under 72 dp; at 320 dp the tile is 63 dp - walked; there "Communauté" is cut to
+  "Communa…" by Material, the only label that does not fit). Labels 11 sp medium in both states (no bold jump), dark on the tile. Icons 36 dp (`itemIconSize`, room for
+  the disc): the glyphs are drawn 24 dp in the middle, the picture 24 dp; colours are baked into the drawables
+  (`ic_tab_<tab>.xml` = a selector checked → fill, else outline; `itemIconTintList = null`), so the picture needs no
+  per-item tint hack any more. `itemPaddingTop` 10 dp / `itemPaddingBottom` 16 dp put the icon centre at 28 dp and the
+  label baseline near 62 dp as in the mockup. Hotwire's controller, the menu ids and the reselect listener are untouched.
+- **Light only**, as the whole app (WP12): no `values-night` (it would resolve on a dark-mode phone and paint a dark
+  bar around the light page). A dark-mode phone shows the same light bar (walked on both). **A dark palette, should
+  the app ever get a dark mode (not built)**, computed for WCAG: bar #1B1F27; idle icons and labels #A9B2C3 (7.7:1);
+  Android tile #4A2629 with the selected glyph #FF8A8B (5.8:1) and label #FFE1E1 (10.7:1); iOS selected #FF8A8B on the
+  dark lozenge #3A3A3C (5.0:1, text AA too); the disc keeps #FE696A (5.9:1 against the bar; its white plus is 2.8:1
+  as in light, the label carries the meaning); hairline #2E3440.
+- **Locales and narrow phones**: all 6 locales' labels fit an iPhone SE / 17 and a 360 dp Android
+  ("Communauté", "Hinzufügen", "コミュニティ", "プロフィール" are the longest - edge to edge on the 360 dp tile). At 200 % font
+  size the Android labels keep their size (Material 1.12's bar does not scale them - unchanged by this work; the
+  page text does grow), so they still fit; iOS's bar does not grow either (Large Content Viewer instead).
 
 ## WP13 - No dead taps
 

@@ -1,0 +1,73 @@
+package com.myspeedpuzzling.app
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.drawable.Drawable
+import android.graphics.drawable.StateListDrawable
+import androidx.core.content.ContextCompat
+import androidx.core.graphics.createBitmap
+import androidx.core.graphics.drawable.toDrawable
+import com.google.android.material.bottomnavigation.BottomNavigationView
+
+/**
+ * The bottom tab bar's look (Jan's pick 2026-12-03, proposal C - docs/features/mobile-apps/native-chrome.md "Tab bar").
+ * Hotwire only fills the menu; everything visual is ours: the layout (activity_main.xml - white bar with a hairline,
+ * 11 sp labels, 36 dp icons), the tile behind the selected item (TabTileDrawable) and the drawables (res/drawable/ic_tab_*: Phosphor
+ * outline when idle, fill when selected, colours baked in; Add = a coral disc; tools/store-assets/tabs).
+ */
+object TabBarStyle {
+    /**
+     * What the layout cannot say: the icons keep their own colours, Material's pill (icon only) is off, and the tile
+     * behind the selected item fits the item's width (TabTileDrawable)
+     */
+    fun apply(bottomNav: BottomNavigationView) {
+        bottomNav.itemIconTintList = null
+        bottomNav.isItemActiveIndicatorEnabled = false
+        bottomNav.itemBackground = TabTileDrawable.itemBackground(bottomNav.context)
+    }
+
+    /** The picture's diameter inside the 36 dp icon, and the ring around it when the Profile tab is selected */
+    const val AVATAR_DP = 24f
+    const val RING_GAP_DP = 1.5f
+    const val RING_WIDTH_DP = 1.5f
+    const val ICON_DP = 36f
+
+    /** The player's picture as the Profile tab's icon: plain when idle, ringed in the selected colour when selected */
+    fun profileIcon(context: Context, picture: Drawable): Drawable {
+        val density = context.resources.displayMetrics.density
+        val ring = ContextCompat.getColor(context, R.color.msp_tab_selected)
+        return StateListDrawable().apply {
+            addState(intArrayOf(android.R.attr.state_checked), draw(picture, density, ring).toDrawable(context.resources))
+            addState(intArrayOf(), draw(picture, density, null).toDrawable(context.resources))
+        }
+    }
+
+    private fun draw(picture: Drawable, density: Float, ring: Int?): Bitmap {
+        val size = (ICON_DP * density).toInt()
+        val bitmap = createBitmap(size, size)
+        val canvas = Canvas(bitmap)
+        val geometry = ringGeometry(ICON_DP, AVATAR_DP, RING_GAP_DP, RING_WIDTH_DP)
+        val inset = (geometry.avatarInset * density).toInt()
+        picture.setBounds(inset, inset, size - inset, size - inset)
+        picture.draw(canvas)
+        if (ring != null) {
+            val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                style = Paint.Style.STROKE
+                strokeWidth = RING_WIDTH_DP * density
+                color = ring
+            }
+            canvas.drawCircle(size / 2f, size / 2f, geometry.ringRadius * density, paint)
+        }
+        return bitmap
+    }
+
+    data class RingGeometry(val avatarInset: Float, val ringRadius: Float)
+
+    /** Pure (TabBarStyleTest): the picture centred in the icon, the ring's stroke centre just outside the gap */
+    fun ringGeometry(iconDp: Float, avatarDp: Float, gapDp: Float, ringWidthDp: Float) = RingGeometry(
+        avatarInset = (iconDp - avatarDp) / 2f,
+        ringRadius = avatarDp / 2f + gapDp + ringWidthDp / 2f,
+    )
+}

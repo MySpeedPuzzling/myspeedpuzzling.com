@@ -219,7 +219,7 @@
                         class="btn {{ action and action.value == 'remove_from_collection' ? 'btn-danger' : 'btn-primary' }} btn-sm flex-shrink-0 multiscan-apply"
                         data-action="live#action"
                         data-live-action-param="apply"
-                        data-loading="addAttribute(disabled)"
+                        data-loading="addClass(disabled)"
                         {% if action is null or eligibleCount == 0 or this.needsMoveTarget %}disabled{% endif %}>
                     <i class="bi-check2-all me-1"></i>
                     {% if action is null %}

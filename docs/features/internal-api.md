@@ -413,6 +413,37 @@ curl -s -H "Authorization: Bearer $INTERNAL_API_TOKEN" \
 # → [{"participantId": "…", "name": "Load Tester 1", "roundIds": ["<roundId>"], "url": "https://sandbox.myspeedpuzzling.com/compete/…"}]
 ```
 
+### Online-competition photos: withdrawn consent
+
+The privacy policy lets a participant withdraw their consent to the online competition's evidence photos at any time
+by writing to support; we then delete the photos. Claude does it on request, after showing the scope
+([`online-competitions/media-consent-withdrawal.md`](./online-competitions/media-consent-withdrawal.md)):
+
+| Method | Path | Does |
+|---|---|---|
+| `GET` | `/internal-api/competition-participants/{participantId}/online-media` | what is stored of one entry: totals, per round rows/bytes/kinds, `consentWithdrawnAt` |
+| `DELETE` | `/internal-api/competition-participants/{participantId}/online-media` | `WithdrawOnlineMediaConsent` + `DeleteOnlineMediaOfParticipant`: recorded (the phone's next photo is refused, `409 media_consent_withdrawn`), every photo and burst deleted from storage and its row |
+| `GET` | `/internal-api/players/{playerId}/online-media` | the same for every entry linked to the player's account that had an online entry |
+| `DELETE` | `/internal-api/players/{playerId}/online-media` | the `DELETE` above for each of them |
+
+- **Find the entry**: by the player (signed-in account) or, for a person who competed through a personal link only,
+  by the participant id from `GET /internal-api/competitions/{id}/online-links` (name → `participantId`).
+- **Answer of a `DELETE`**: `found`, `deleted`, `failed` (the store refused or failed - the row stays), `skipped` (a
+  second store not configured here), `leftoverObjectsDeleted` (objects under the entry's key prefix without a row),
+  `complete`. `complete: false` → call again; idempotent, the withdrawal's first moment stays.
+- The timing events, the review's decision and the official result stay - only the photos and bursts go. Account
+  deletion does not delete these photos (`account-deletion.md`); this endpoint does.
+
+```bash
+# 1. Show the scope first (production: read-only, show it to Jan before the delete)
+curl -s -H "Authorization: Bearer $INTERNAL_API_TOKEN" \
+  https://myspeedpuzzling.com/internal-api/players/<playerId>/online-media | jq
+# 2. Withdraw + delete
+curl -s -X DELETE -H "Authorization: Bearer $INTERNAL_API_TOKEN" \
+  https://myspeedpuzzling.com/internal-api/competition-participants/<participantId>/online-media | jq
+# → {"participantId": "…", "found": 412, "deleted": 412, "failed": 0, "skipped": 0, "leftoverObjectsDeleted": 0, "complete": true}
+```
+
 ### Divisions
 
 An event's divisions and which round uses which (`docs/features/competitions-management/shared-puzzles-and-divisions.md`

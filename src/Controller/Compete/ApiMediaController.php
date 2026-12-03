@@ -9,6 +9,7 @@ use Psr\Log\LoggerInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\OnlineEntryMedia;
 use SpeedPuzzling\Web\Exceptions\OnlineEntryAlreadyConfirmed;
+use SpeedPuzzling\Web\Exceptions\OnlineMediaConsentWithdrawn;
 use SpeedPuzzling\Web\Exceptions\OnlineMediaPendingLimitReached;
 use SpeedPuzzling\Web\Exceptions\OnlineMediaQuotaExceeded;
 use SpeedPuzzling\Web\Exceptions\OnlineParticipantNotEntered;
@@ -41,7 +42,8 @@ use Symfony\Component\Routing\Attribute\Route;
  *   (`invalid_fields` 422 for anything else wrong).
  * - The round: the one named, else the participant's current one - a round of their competition with online timing
  *   (`round_not_online` 409) they are entered in (`not_entered` 409), whose result the review has not confirmed yet
- *   (`entry_confirmed` 409).
+ *   (`entry_confirmed` 409), and whose person has not withdrawn their consent to the photos (`media_consent_withdrawn`
+ *   409 - the outbox drops the item as refused; docs/features/online-competitions/media-consent-withdrawal.md).
  * - Per link and round (OnlineEntryQuota): `media_quota_exceeded` 422 at the cap of objects or bytes,
  *   `too_many_pending_media` 429 + Retry-After while too many presigned uploads never arrived; per link and minute the
  *   media limiter (`rate_limited` 429).
@@ -145,6 +147,8 @@ final class ApiMediaController extends AbstractController
             return $this->api->error('not_entered', JsonResponse::HTTP_CONFLICT);
         } catch (OnlineEntryAlreadyConfirmed) {
             return $this->api->error('entry_confirmed', JsonResponse::HTTP_CONFLICT);
+        } catch (OnlineMediaConsentWithdrawn) {
+            return $this->api->error('media_consent_withdrawn', JsonResponse::HTTP_CONFLICT);
         } catch (OnlineMediaQuotaExceeded) {
             return $this->api->error('media_quota_exceeded', JsonResponse::HTTP_UNPROCESSABLE_ENTITY);
         } catch (OnlineMediaPendingLimitReached) {

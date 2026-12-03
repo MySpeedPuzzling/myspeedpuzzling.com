@@ -95,9 +95,12 @@ final class CompetePageControllerTest extends WebTestCase
         self::assertSame('/api/compete/' . OnlineRoundsFixture::TOKEN_ANONYMOUS . '/media', $urls['media'] ?? null);
         self::assertSame('/-/time', $urls['time'] ?? null);
 
-        // The consent names the withdrawal and links the privacy policy's online competitions section (legal review)
+        // An information screen since Jan's F7 (legitimate interest): the right to object, "I understand", and the privacy
+        // policy's online competitions section; the participant still confirms it before taking part
         $consent = $crawler->filter('.compete-consent');
-        self::assertStringContainsString('You can withdraw your consent at any time', $consent->text());
+        self::assertStringContainsString('You can object by writing to support@myspeedpuzzling.com', $consent->text());
+        self::assertStringContainsString('I understand', $consent->filter('label[for="compete-consent"]')->text());
+        self::assertStringNotContainsString('agree', $consent->text());
         self::assertStringContainsString('30 days after they were taken', $consent->text());
         self::assertStringNotContainsString('and so do you', $consent->text());
         self::assertCount(1, $consent->filter('a[href$="#online-competitions"]'));

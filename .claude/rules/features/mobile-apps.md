@@ -170,8 +170,9 @@ progress: `STATUS.md` there.
   is hidden in the apps; **no Google Analytics in the apps** (`load_analytics … and is_web()` in `base.html.twig`;
   server-side activity analytics stay, split web/iOS/Android - `docs/features/activity-analytics.md`); the Terms' Stripe membership part only on the web
   (`terms_of_service.membership_v2`; the in-app subscription section `terms_of_service.store_membership_v2` and
-  privacy §6 naming Apple and Google exist only in the drafts); no minimum
-  age (Jan 2026-12-02: children with a parent's or guardian's permission, Art. 8 GDPR - in the drafts); the
+  privacy §6 naming Apple and Google exist only in the drafts); minimum
+  age (Jan 2026-12-03: the Art. 8 GDPR age of digital consent in the EU/EEA - 15 CZ, 13-16 elsewhere - and 13 everywhere
+  else; texts only, no age gate); the
   drafts (`*_v2` keys) render only with `LEGAL_TEXTS_V2` (off until Jan approves - `docs/features/feature_flags.md`),
   the web keeps the texts in force;
   "Report" on profiles, result comments and listings (`docs/features/content-reports.md`). `ContactControllerTest`

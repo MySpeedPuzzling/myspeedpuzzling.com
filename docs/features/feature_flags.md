@@ -54,8 +54,9 @@ Jan: no flag - the event creation wizard (`docs/features/competitions-management
 
 - **Feature:** the privacy policy and Terms of Service drafts written for the store submissions
   (`docs/features/mobile-apps/STATUS.md` "Store review readiness"): a section about the iOS / Android apps (in-app
-  subscriptions through the stores), **children** (no minimum age - Jan 2026-12-02: below their country's age of
-  digital consent with a parent's or guardian's permission, Art. 8 GDPR, no marketing to children), community rules
+  subscriptions through the stores), **children** (minimum age since Jan's decision of 2026-12-03, replacing "no minimum
+  age" of 12-02: the age of digital consent of Art. 8 GDPR in the EU/EEA - 15 CZ, 13-16 elsewhere - and 13 everywhere
+  else; a younger child's account is deleted; no marketing to children; no age gate in code), community rules
   ("we review every report as soon as we can" - no hour promise), reports kept when the reported player deletes the
   account (section 18), Turnstile + jsDelivr added; the Terms split into general / the Stripe membership part (web
   only) / **membership bought in the app** (`terms_of_service.store_membership_v2` with `terms_of_service.store.*` and
@@ -91,6 +92,14 @@ Jan: no flag - the event creation wizard (`docs/features/competitions-management
   links `#online-competitions`), the claim invitation e-mail (`participant_claim_invitation.privacy` links
   `#competitions`) and `data_deletion.content` (what stays after a deletion). **Do not switch `LEGAL_TEXTS_V2` off**
   without changing those texts too - the in-force texts have no such sections or ids.
+  **Jan's F7 (2026-12-03, branch `legal-photos-li`):** the online photos rest on legitimate interest for rounds after
+  the deploy (section 22's legal basis and "How long", the consent screen became an information screen with the right
+  to object and "I understand"); photos taken before December 2026 keep their consent, which can be withdrawn.
+  **Store purchases + EULA (Jan, 2026-12-03, same branch):** the Terms' in-app part says billing, cancellation and
+  refunds go through the store under its rules and links the store's own refund page (`terms_of_service.store_refund.*`
+  by `store_key` - the iOS app links only Apple's, Android only Google's); the web part says its refund terms cover
+  Stripe payments only; "Who We Are" adds that Apple's standard EULA applies to the iOS app together with the Terms.
+  There is no EU 14-day withdrawal clause in V1 or V2 (nothing to reconcile - adding one is Jan's call).
 - **Flag:** env var `LEGAL_TEXTS_V2` → parameter `legalTextsV2` (`config/services.php`, default `0` as the parameter
   `env(LEGAL_TEXTS_V2)` - no `.env` line needed), injected into `PrivacyPolicyController` and
   `TermsOfServiceController`, passed to the templates as `legal_texts_v2`. Not a Twig global.

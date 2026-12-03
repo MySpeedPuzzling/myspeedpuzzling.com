@@ -65,7 +65,7 @@ trial and the one-time offer modal at once. Watch for trial abuse for a month:
       26.x with a warning. Apple refuses uploads built with an older SDK than iOS 27 from **April 2027** (ITMS-90725).
       Switch the runner label (`macos-27`) or install Xcode 27 in the job before March 2027
 - [ ] Store review, website side (STATUS.md "Store review readiness"): Jan approves the privacy policy + Terms draft
-      (children without a minimum age, report retention, "as soon as we can" - Jan's calls of 2026-12-02 are in; the
+      (the minimum age of 2026-12-03, report retention, "as soon as we can" - Jan's calls of 2026-12-02 are in; the
       address `support@myspeedpuzzling.com` must receive mail before the deploy; the drafts carry the in-app subscription
       section of the Terms and privacy policy §6 naming Apple and Google - store billing WP4) → set `LEGAL_TEXTS_V2=1` on
       production **before any store review** (with it off the apps show the old Stripe-only Terms), then the cleanup PR

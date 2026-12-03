@@ -2496,7 +2496,7 @@ badges:
         <li><strong>Automatische Verlängerung:</strong> Das Abo verlängert sich automatisch zum gleichen Preis und für den gleichen Zeitraum, wenn Sie es nicht mindestens 24 Stunden vor Ende des laufenden Zeitraums kündigen.</li>
         <li><strong>Kostenloser Testzeitraum:</strong> Bietet Ihnen die App einen kostenlosen Testzeitraum an, nennt sie seine Dauer und den danach berechneten Preis. Kündigen Sie nicht mindestens 24 Stunden vor seinem Ende, beginnt danach das kostenpflichtige Abo.</li>
         <li><strong>Kündigung:</strong> Sie können jederzeit in den Abo-Einstellungen Ihres Kontos bei %company% kündigen. Sie bleiben bis zum Ende des bezahlten Zeitraums Mitglied, und es wird nichts mehr berechnet.</li>
-        <li><strong>Erstattungen:</strong> Über Erstattungen von In-App-Käufen entscheidet %company% nach den eigenen Regeln – beantragen Sie sie bei %company%.</li>
+        <li><strong>Erstattungen:</strong> Abrechnung, Kündigung und Erstattungen einer in der App gekauften Mitgliedschaft laufen über %store% nach den Regeln von %company%. Eine Erstattung beantragen Sie bei %company%: %refund%.</li>
         <li><strong>Ihr Konto:</strong> Die Mitgliedschaft gehört zu dem MySpeedPuzzling-Konto, mit dem Sie beim Kauf angemeldet waren, und gilt auf der Website und in den Apps. Bevor Sie Ihr Konto löschen, kündigen Sie das Abo über %store%.</li>
         <li><strong>Fragen und Reklamationen:</strong> Wenn bei der Mitgliedschaft etwas nicht funktioniert, schreiben Sie uns – siehe die Seite <a href="%support_link%">Hilfe und Support</a>.</li>
     </ul>
@@ -2508,6 +2508,10 @@ badges:
     both: "Apple oder Google"
     app_store: "Apple"
     google_play: "Google"
+  store_refund:
+    both: "<a href=\"https://reportaproblem.apple.com\" target=\"_blank\" rel=\"noopener\">reportaproblem.apple.com</a> (App Store), <a href=\"https://support.google.com/googleplay/answer/2479637\" target=\"_blank\" rel=\"noopener\">Google-Play-Hilfe – Erstattungen</a> (Google Play)"
+    app_store: "<a href=\"https://reportaproblem.apple.com\" target=\"_blank\" rel=\"noopener\">reportaproblem.apple.com</a>"
+    google_play: "<a href=\"https://support.google.com/googleplay/answer/2479637\" target=\"_blank\" rel=\"noopener\">Google-Play-Hilfe – Erstattungen</a>"
   "meta":
     "title": "Nutzungsbedingungen"
     "description": "Nutzungsbedingungen für die MySpeedPuzzling.com Plattform"
@@ -2529,9 +2533,10 @@ badges:
         <li><strong>Kontakt-E-Mail:</strong> <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a></li>
     </ul>
     <p>Die MySpeedPuzzling-Apps für iOS und Android werden in den App-Stores von Jan Mikeš, dem Ehemann von Simona Mikešová, in ihrem Namen veröffentlicht. Anbieterin von MySpeedPuzzling ist auch in den Apps Simona Mikešová.</p>
+    <p>Für die iOS-App gilt zusammen mit diesen Bedingungen die Standard-Lizenzvereinbarung von Apple für Apps (<a href="https://www.apple.com/legal/internet-services/itunes/dev/stdeula/" target="_blank" rel="noopener">Licensed Application End User License Agreement</a>).</p>
     <h2>Ihr Konto</h2>
     <ul>
-        <li>Kinder unter dem Alter, ab dem sie in ihrem Land selbst in Online-Dienste einwilligen können (in Tschechien 15, in einigen EU-Ländern 16, in den USA 13 Jahre), nutzen MySpeedPuzzling mit der Erlaubnis eines Elternteils oder Erziehungsberechtigten. Ein Elternteil oder Erziehungsberechtigter kann das Konto auch für sein Kind anlegen und verwalten. Bei der Registrierung fragen wir nicht nach dem Alter – dafür zu sorgen, dass diese Erlaubnis vorliegt, ist Sache des Kindes und seines Elternteils oder Erziehungsberechtigten.</li>
+        <li>Um ein Konto anzulegen, müssen Sie mindestens das Alter der digitalen Einwilligung in Ihrem Land erreicht haben – 15 Jahre in Tschechien, zwischen 13 und 16 Jahren in anderen Ländern der EU und des EWR – und überall sonst mindestens 13 Jahre alt sein. Erfahren wir, dass ein Konto einem jüngeren Kind gehört, löschen wir es.</li>
         <li>Behalten Sie Ihre Anmeldedaten für sich – Sie sind dafür verantwortlich, was mit Ihrem Konto geschieht.</li>
         <li>Die Ergebnisse, die Sie eintragen, sollen echt sein – Ihre eigenen oder die Ihres Paares oder Teams.</li>
         <li>Sie können Ihr Konto jederzeit löschen (siehe <a href="%data_deletion_link%">So löschen Sie Ihre Daten</a>).</li>
@@ -2576,7 +2581,7 @@ badges:
     <h3 class="h5">Kündigung und Rückerstattungen</h3>
     <ul>
         <li><strong>Sie können Ihre Mitgliedschaft jederzeit kündigen:</strong> Nach der Kündigung behalten Sie den Zugang bis zum Ende der vorausbezahlten Periode. Sobald diese Periode endet, werden keine weiteren Zahlungen vorgenommen.</li>
-        <li><strong>Rückerstattungen:</strong> Wenn Sie eine Rückerstattung für die aktuelle Abrechnungsperiode beantragen, erstatten wir die Zahlung mit derselben Methode zurück, mit der Sie bezahlt haben, und Ihre Mitgliedschaft endet sofort.</li>
+        <li><strong>Rückerstattungen:</strong> Wenn Sie eine Rückerstattung für die aktuelle Abrechnungsperiode beantragen, erstatten wir die Zahlung mit derselben Methode zurück, mit der Sie bezahlt haben, und Ihre Mitgliedschaft endet sofort. Diese Erstattungsbedingungen gelten für Mitgliedschaften, die auf der Website über Stripe bezahlt wurden; eine in der App gekaufte Mitgliedschaft wird über den App Store oder Google Play abgerechnet, gekündigt und erstattet (siehe „In der App gekaufte Mitgliedschaft“ unten).</li>
         <li><strong>Bearbeitungsgeschwindigkeit:</strong> Wir bearbeiten Rückerstattungen und Beschwerden umgehend (normalerweise innerhalb des nächsten Geschäftstages), spätestens innerhalb von 30 Tagen, wie gesetzlich vorgeschrieben.</li>
         <li><strong>Rückerstattungskosten:</strong> Wir übernehmen alle Gebühren für Rückerstattungen - wir möchten, dass Sie zufrieden sind.</li>
     </ul>
@@ -2931,9 +2936,8 @@ badges:
         <li>Die Apps werden von Apple (App Store) und Google (Google Play) vertrieben. Wenn Sie die App herunterladen, verarbeiten Apple bzw. Google Daten über den Download als eigenständige Verantwortliche nach ihren eigenen Datenschutzerklärungen: <a href="https://www.apple.com/legal/privacy/" target="_blank" rel="noopener">apple.com/legal/privacy</a> und <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">policies.google.com/privacy</a>. Wir erhalten von ihnen nur zusammengefasste Statistiken (etwa die Zahl der Downloads) und – wenn Sie der Weitergabe zugestimmt haben – Absturzberichte der App.</li>
     </ul>
     <h2>20. Kinder</h2>
-    <p>MySpeedPuzzling hat kein Mindestalter. Wir richten keine Werbung und kein Marketing an Kinder und verwenden Daten von Kindern nicht für Marketing.</p>
-    <p>In der EU legt Art. 8 DSGVO ein Alter der digitalen Einwilligung fest: Darunter ist die Einwilligung eines Kindes in eine Verarbeitung, die auf einer Einwilligung beruht, nur wirksam, wenn ein Elternteil oder Erziehungsberechtigter sie erteilt oder ihr zustimmt. Dieses Alter legt jedes Land selbst fest – in Tschechien 15 Jahre, in einigen EU-Ländern 16 Jahre; in den USA gilt die Grenze von 13 Jahren. Kinder unter der in ihrem Land geltenden Grenze nutzen MySpeedPuzzling mit Erlaubnis eines Elternteils oder Erziehungsberechtigten, der das Konto für sein Kind auch anlegen und verwalten kann. Bei der Registrierung fragen wir nicht nach dem Alter – dafür zu sorgen, dass diese Erlaubnis vorliegt, ist Sache des Kindes und seines Elternteils oder Erziehungsberechtigten.</p>
-    <p>Wenn Sie Elternteil oder Erziehungsberechtigter sind und glauben, dass Ihr Kind MySpeedPuzzling ohne Ihre Erlaubnis nutzt, schreiben Sie uns an <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a> – wir löschen das Konto oder helfen Ihnen, es zu übernehmen.</p>
+    <p>Um ein Konto bei MySpeedPuzzling anzulegen, müssen Sie mindestens das Alter erreicht haben, ab dem Ihr Land Ihnen erlaubt, selbst in Onlinedienste einzuwilligen (das Alter der digitalen Einwilligung nach Art. 8 DSGVO): In der EU und im EWR sind das in Tschechien 15 Jahre und in den anderen Ländern zwischen 13 und 16 Jahren; überall sonst müssen Sie mindestens 13 Jahre alt sein. Bei der Registrierung fragen wir nicht nach dem Alter. Wir richten keine Werbung und kein Marketing an Kinder und verwenden Daten von Kindern nicht für Marketing.</p>
+    <p>Wir erheben nicht wissentlich personenbezogene Daten von Kindern unter diesem Alter. Erfahren wir, dass ein Konto einem jüngeren Kind gehört, löschen wir es. Wenn Sie Elternteil oder Erziehungsberechtigter sind und glauben, dass Ihr Kind ein Konto hat, schreiben Sie uns an <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a> – wir löschen es.</p>
     <h2 id="competitions">21. Wettbewerbe und Veranstaltungen</h2>
     <p>Jeder angemeldete Spieler kann auf MySpeedPuzzling eine Veranstaltung anlegen. Die <strong>Veranstalter</strong> – der Spieler, der sie angelegt hat, die Mitveranstalter, die er hinzugefügt hat, und das Team ihrer Organisation – führen sie hier: Sie entscheiden, wer teilnimmt, legen ihre Runden und Regeln fest und tragen die Ergebnisse ein oder bestätigen sie.</p>
     <ul>
@@ -2948,14 +2952,14 @@ badges:
     <h2 id="online-competitions">22. Online-Wettbewerbe</h2>
     <p>Bei einem Online-Wettbewerb tritt jeder Teilnehmer zu Hause über einen persönlichen Link an, den ihm der Veranstalter schickt. Die Wettbewerbsseite, im Browser des Telefons geöffnet, misst die Zeit nach der Uhr unseres Servers und verwendet die Kamera des Telefons:</p>
     <ul>
-        <li><strong>Fotos als Nachweis Ihrer Zeit:</strong> Vor der Runde erklärt Ihnen die Seite die Fotos und bittet um Ihre Einwilligung; ohne sie können Sie nicht online teilnehmen. Die Seite macht dann alle 30 Sekunden ein kleines Foto (in den letzten 3 Minuten vor dem Start alle 10 Sekunden), eines von Ihrer leeren Unterlage, eines beim Start und eines am Ende und bei jedem Tipp auf „Fertig“ – oder wenn Sie die Hände heben, sofern der Veranstalter die Fertig-Erkennung verwendet – ein großes Foto mit den Bildern der 5 Sekunden davor und danach. Die Fotos zeigen Ihr Puzzle und Ihren Tisch und können Ihre Hände, Ihr Gesicht oder Ihren Raum zeigen. Sie werden direkt in unseren Speicher hochgeladen.</li>
+        <li><strong>Fotos als Nachweis Ihrer Zeit:</strong> Vor der Runde erklärt Ihnen die Seite die Fotos, und Sie bestätigen, dass Sie das gelesen haben; ohne diese Bestätigung können Sie nicht online teilnehmen. Die Seite macht dann alle 30 Sekunden ein kleines Foto (in den letzten 3 Minuten vor dem Start alle 10 Sekunden), eines von Ihrer leeren Unterlage, eines beim Start und eines am Ende und bei jedem Tipp auf „Fertig“ – oder wenn Sie die Hände heben, sofern der Veranstalter die Fertig-Erkennung verwendet – ein großes Foto mit den Bildern der 5 Sekunden davor und danach. Die Fotos zeigen Ihr Puzzle und Ihren Tisch und können Ihre Hände, Ihr Gesicht oder Ihren Raum zeigen. Sie werden direkt in unseren Speicher hochgeladen.</li>
         <li><strong>Die Fertig-Erkennung</strong> erkennt, wenn der Veranstalter sie einschaltet, gehobene Hände im Telefon selbst: Die Auswertung läuft nur auf dem Telefon, und an uns wird nur der erkannte Moment gesendet, zusammen mit den oben genannten Fotos. Sie erkennt eine Körperhaltung, nicht, wer Sie sind. Unser eigener Server kann die Fotos beim Fertigwerden außerdem auf fehlende Teile prüfen; das Ergebnis ist nur ein Hinweis für die Personen, die die Runde prüfen.</li>
         <li><strong>Daten zur Runde:</strong> wann Ihr Telefon bereit war, die Tipps und anderen Momente, die es meldet, mit ihrer genauen Zeit (auch wenn die Seite im Hintergrund war oder die Kamera oder die Verbindung verloren hat), die Qualität der Verbindung und der Uhrsynchronisierung, eine Kennung, die die Seite für Ihr Gerät erzeugt, Ihre Browserkennung, Bildschirmgröße und Kameraeinstellungen und was Sie nach Ablauf der Zeit angeben (übrige oder gelegte Teile). Diese Daten werden bei Ihrem Eintrag im Wettbewerb aufbewahrt.</li>
         <li><strong>Live-Video</strong>, wenn der Veranstalter es einschaltet: Ab dem Moment, in dem Sie auf „Ich bin bereit“ tippen, wird Ihre Puzzle-Kamera den Veranstaltern im Kontrollraum live gezeigt und – wenn der Veranstalter das so wählt – auch den anderen Teilnehmern der Runde. Die Stimme des Moderators hören alle Teilnehmer. Der Moderator kann Sie ins <strong>Studio</strong> einladen, wo Sie mit Kamera und Mikrofon vor Publikum sprechen; Sie erscheinen dort nur, wenn Sie auf „Beitreten“ tippen, und können es jederzeit verlassen. Das Live-Video läuft über unseren eigenen Server, und wir zeichnen es nicht auf.</li>
         <li><strong>Wer was sieht:</strong> Die Fotos und die Daten zur Runde sehen nur die Veranstalter des Wettbewerbs und das MySpeedPuzzling-Team – nie öffentlich; Sie können bei uns eine Kopie anfordern (Abschnitt 17). Die Veranstalter bestätigen damit die offiziellen Ergebnisse, die dann wie die Ergebnisse jedes anderen Wettbewerbs veröffentlicht werden (Abschnitt 21). Das Studio ist öffentlich: Jeder kann es auf der Zuschauerseite der Veranstaltung ansehen.</li>
         <li><strong>YouTube:</strong> Ein Veranstalter kann das Studio auf seinem eigenen YouTube-Kanal übertragen, und die Zuschauerseite kann auf diesen Stream verlinken. Eine solche Übertragung und ihre Aufzeichnung auf YouTube sind die des Veranstalters und unterliegen den Bedingungen von YouTube. Wenn Sie ins Studio kommen, können Sie in dieser Übertragung und ihrer Aufzeichnung zu sehen sein.</li>
-        <li><strong>Wie lange wir sie aufbewahren:</strong> Die kleinen Fotos, die alle 30 Sekunden entstehen, werden 30 Tage nach ihrer Aufnahme gelöscht, alle anderen Fotos und die Bilder beim Fertigwerden 12 Monate nach ihrer Aufnahme – für Streitfälle und Aufzeichnungen. Die offiziellen Ergebnisse bleiben. Die Fotos gehören zu Ihrem Eintrag im Wettbewerb und werden daher für diese Fristen aufbewahrt, auch wenn Sie Ihr Konto löschen, es sei denn, Sie widerrufen Ihre Einwilligung.</li>
-        <li><strong>Rechtsgrundlage:</strong> für die Fotos Ihre Einwilligung (Art. 6 Abs. 1 lit. a DSGVO). Sie können sie jederzeit widerrufen, indem Sie uns an <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a> schreiben; wir löschen dann Ihre Fotos, und eine Zeit, die die Veranstalter noch nicht bestätigt haben, wird dann möglicherweise nicht bestätigt. Der Widerruf berührt nicht, was vorher geschehen ist. Für das Live-Video, die Daten zur Runde und die Ergebnisse unser berechtigtes Interesse und das der Veranstalter an einem fairen Wettbewerb (Art. 6 Abs. 1 lit. f DSGVO).</li>
+        <li><strong>Wie lange wir sie aufbewahren:</strong> Die kleinen Fotos, die alle 30 Sekunden entstehen, werden 30 Tage nach ihrer Aufnahme gelöscht, alle anderen Fotos und die Bilder beim Fertigwerden 12 Monate nach ihrer Aufnahme – für Streitfälle und Aufzeichnungen. Die offiziellen Ergebnisse bleiben. Die Fotos gehören zu Ihrem Eintrag im Wettbewerb und werden daher für diese Fristen aufbewahrt, auch wenn Sie Ihr Konto löschen – es sei denn, Sie widersprechen und Ihr Widerspruch greift durch, oder Sie widerrufen bei Fotos, die mit Ihrer Einwilligung entstanden sind, diese Einwilligung.</li>
+        <li><strong>Rechtsgrundlage:</strong> für die Fotos unser berechtigtes Interesse und das der Veranstalter an einem fairen Wettbewerb und an der Klärung von Streitfällen über Zeiten (Art. 6 Abs. 1 lit. f DSGVO); Sie können dem widersprechen, indem Sie uns an <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a> schreiben (Abschnitt 17). Fotos, die vor dieser Änderung im Dezember 2026 entstanden sind, wurden mit Ihrer Einwilligung aufgenommen (Art. 6 Abs. 1 lit. a DSGVO), die Sie auf demselben Weg jederzeit widerrufen können; wir löschen sie dann, und eine Zeit, die die Veranstalter noch nicht bestätigt haben, wird dann möglicherweise nicht bestätigt. Der Widerruf berührt nicht, was vorher geschehen ist. Für das Live-Video, die Daten zur Runde und die Ergebnisse unser berechtigtes Interesse und das der Veranstalter an einem fairen Wettbewerb (Art. 6 Abs. 1 lit. f DSGVO).</li>
     </ul>
     <p>Die Fotos und das Live-Video bleiben auf unseren eigenen Servern und bei unserem Hosting-Anbieter (Abschnitt 13); wir geben sie an kein anderes Unternehmen weiter; nur das Studio kann zu YouTube gelangen, wenn der Veranstalter es überträgt.</p>
     <h2>23. Weitere Daten, die wir verarbeiten</h2>
@@ -10192,10 +10196,10 @@ compete:
         consent_who: "Die Veranstalter dieses Wettbewerbs und das MySpeedPuzzling-Team sehen sie – sonst niemand, keine Dritten."
         consent_video: "Wenn der Veranstalter Live-Video einschaltet, wird Ihre Puzzle-Kamera außerdem den Veranstaltern live gezeigt und, wenn der Veranstalter es erlaubt, auch den anderen Teilnehmern. Sie wird nicht aufgezeichnet."
         consent_how_long: "Die kleinen Fotos werden 30 Tage nach der Aufnahme gelöscht, die anderen 12 Monate nach der Aufnahme."
-        consent_withdraw: "Sie können Ihre Einwilligung jederzeit widerrufen, indem Sie an %email% schreiben – dann löschen wir Ihre Fotos."
+        consent_withdraw: "Sie können widersprechen, indem Sie an %email% schreiben – wir prüfen den Widerspruch und löschen Ihre Fotos, wenn er durchgreift."
         consent_privacy: "Wie wir mit diesen Daten umgehen: Datenschutzerklärung, Abschnitt 22"
-        consent_minors: "Unter 18? Fragen Sie vor Ihrer Zustimmung einen Elternteil oder Erziehungsberechtigten."
-        consent_agree: "Ich bin mit diesen Fotos einverstanden"
+        consent_minors: "Unter 18? Fragen Sie vor der Teilnahme einen Elternteil oder Erziehungsberechtigten."
+        consent_agree: "Ich habe das verstanden"
         continue: "Weiter"
         in_app_title: "Öffnen Sie diese Seite im Browser Ihres Handys"
         in_app_text: "Der Browser in %app% erlaubt dieser Seite womöglich nicht, Ihre Kamera zu nutzen oder den Bildschirm während der Runde eingeschaltet zu lassen."
@@ -10758,7 +10762,7 @@ online_rounds:
             start: "Start"
             end: "Ende"
             event:
-                consent_given: "Den Fotos zugestimmt"
+                consent_given: "Hinweis zu den Fotos bestätigt"
                 device_ready: "Bereit"
                 countdown_seen: "Countdown gesehen"
                 start_seen: "LOS gesehen"

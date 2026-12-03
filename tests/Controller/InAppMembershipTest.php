@@ -469,15 +469,26 @@ final class InAppMembershipTest extends WebTestCase
         $section = $crawler->filter('[data-testid="terms-store-membership"]')->text();
         self::assertStringContainsString('App Store or Google Play', $section);
         self::assertCount(1, $crawler->filter('[data-testid="terms-membership"]'), 'the web keeps its Stripe part');
+        // Refunds through the store's own page (Jan 2026-12-03), the web's refund terms only for Stripe payments, and
+        // Apple's standard EULA for the iOS app next to these Terms
+        $store = $crawler->filter('[data-testid="terms-store-membership"]');
+        self::assertCount(1, $store->filter('a[href="https://reportaproblem.apple.com"]'));
+        self::assertCount(1, $store->filter('a[href="https://support.google.com/googleplay/answer/2479637"]'));
+        self::assertStringContainsString('These refund terms apply to membership paid on the website through Stripe', $crawler->filter('[data-testid="terms-membership"]')->text());
+        self::assertCount(1, $crawler->filter('.terms-of-service a[href="https://www.apple.com/legal/internet-services/itunes/dev/stdeula/"]'));
 
         $crawler = $this->browser->request('GET', '/en/terms-of-service', server: ['HTTP_USER_AGENT' => NativeAppPurchaseCanaryTest::SELLING_APP_USER_AGENTS['iOS']]);
         self::assertStringContainsString('App Store', $crawler->filter('[data-testid="terms-store-membership"]')->text());
         self::assertStringNotContainsString('Google', $crawler->filter('[data-testid="terms-store-membership"]')->text());
+        self::assertCount(1, $crawler->filter('[data-testid="terms-store-membership"] a[href="https://reportaproblem.apple.com"]'));
+        self::assertCount(0, $crawler->filter('[data-testid="terms-store-membership"] a[href*="google.com"]'));
         self::assertCount(0, $crawler->filter('[data-testid="terms-membership"]'));
 
         $crawler = $this->browser->request('GET', '/en/terms-of-service', server: ['HTTP_USER_AGENT' => NativeAppPurchaseCanaryTest::SELLING_APP_USER_AGENTS['Android']]);
         self::assertStringContainsString('Google Play', $crawler->filter('[data-testid="terms-store-membership"]')->text());
         self::assertStringNotContainsString('App Store', $crawler->filter('[data-testid="terms-store-membership"]')->text());
+        self::assertCount(1, $crawler->filter('[data-testid="terms-store-membership"] a[href="https://support.google.com/googleplay/answer/2479637"]'));
+        self::assertCount(0, $crawler->filter('[data-testid="terms-store-membership"] a[href*="apple.com"]'));
     }
 
     private const string WEB = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15';

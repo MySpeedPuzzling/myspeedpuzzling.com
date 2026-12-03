@@ -30,6 +30,7 @@
                 {{ 'terms_of_service.store_membership_v2'|trans({
                     '%store%': ('terms_of_service.store.' ~ store_key)|trans,
                     '%company%': ('terms_of_service.store_company.' ~ store_key)|trans,
+                    '%refund%': ('terms_of_service.store_refund.' ~ store_key)|trans,
                     '%support_link%': path('contact'),
                 })|raw }}
             </div>

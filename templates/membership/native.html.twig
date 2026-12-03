@@ -44,7 +44,7 @@
                 error_unknown: 'native_app.paywall.error.unknown'|trans,
             }|json_encode }}"
         {%- endif %}>
-        <h1 class="membership-title">{{ 'native_app.membership.title'|trans }}</h1>
+        <h1 class="membership-title mb-3">{{ 'native_app.membership.title'|trans }}</h1>
 
         {% if store_component %}
             {{ include('membership/_store_notices.html.twig', {notices: notices|default([]), app_store: app_store}) }}

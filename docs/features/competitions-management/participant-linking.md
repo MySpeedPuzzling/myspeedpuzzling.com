@@ -734,7 +734,8 @@ No e-mail for these (in-app; the existing notification digest carries them if th
   - keep nothing personal** (2026-12-03, legal review): `name = ''`, country, e-mail, organiser's note, `remote_id`,
   `external_id`, online and claim tokens and invitation moments cleared, and `participant_name = ''` on every log row of
   those participants; the shell (id, source, `deleted_at`, registration moments) stays for the round entries and the
-  history that point at it. The import never matches a removed self-joined row (PlanBuilder), so a blank one is never
+  history that point at it; their online-competition evidence photos go after the commit (`DeleteOnlineMediaOfParticipant`,
+  never in the deletion's way). The import never matches a removed self-joined row (PlanBuilder), so a blank one is never
   revived; the organiser's sheet lists it among the removed rows without a name (not walked in a browser) - and an
   organiser's "Restore" of it would bring back a person without a name (`SheetPlanRun::restoreParticipant()` does not
   refuse it; open, rare - the organiser would type a name). Organiser-made rows and self-joined

@@ -19,7 +19,8 @@ Jan (or Claude on his request) runs it through the internal API.
    deleted ones through `ForgetOnlineMedia` (a transaction per batch; the completeness checks cascade). The same rules
    as the retention prune: a key the store refuses keeps its row (`failed`), a row of a second store that is not
    configured is left alone (`skipped`), both with a warning; calling again tries them again.
-3. Then it lists the entry's own key prefixes (`online/<competition>/<round>/<participant>/`, one per round with an
+3. Then it reads the entry's rows again (a row made after the first read keeps its object) and lists the entry's own
+   key prefixes (`online/<competition>/<round>/<participant>/`, one per round with an
    online entry) in every configured store and deletes any object no remaining row holds (`leftoverObjectsDeleted`):
    an upload whose presigned URL was handed out before the withdrawal and arrived after its row was gone. A listing
    that fails is a warning - the daily orphan sweep (`SweepOnlineMediaOrphans`, objects older than a day without a
@@ -32,13 +33,17 @@ official result. Only the photos and the finish bursts go. Live video was never 
 
 - Per **competition entry** (`competition_participant`): the consent is asked per event on the compete page, so a later
   event asks again and is not affected.
-- By **player**: every entry linked to the account that had an online entry, removed ones included. An entry whose
-  round has not been played yet (no online entry: the phone never made contact) is not listed and not marked - its
-  page will ask for the consent again; withdraw it by its participant id if the person asks for that too.
+- By **player**: the `DELETE` records the withdrawal on **every** entry linked to the account - also one whose online
+  round has not started yet (no photo so far; its phone's later uploads are refused) - and on removed entries that hold
+  photos, then deletes the photos. Answer: `consentRecorded` (entries recorded) + the deletion counts of the entries
+  with an online entry. The `GET` lists the entries with an online entry and says `consentWouldBeRecordedOn`.
 - A person who competed through a personal link without an account (or whose account is deleted - the rows stay,
   unlinked): find the participant id in `GET /internal-api/competitions/{id}/online-links` by name.
-- Account deletion does **not** delete the photos today - they go with the retention prune (periodic 30 days, the rest
-  12 months) or with this tool; whether the deletion should take them too is an open decision
+- Account deletion: the photos of the self-added entries it empties (no official results - participant-linking.md §11)
+  go right after the deletion commits (`DeletePlayerHandler` dispatches `DeleteOnlineMediaOfParticipant` per emptied
+  entry with `DispatchAfterCurrentBusStamp`; a store failure never stops the deletion - what fails goes with the
+  retention prune). Entries the organiser made or holding official results keep their photos until the retention ends
+  or until this tool deletes them; whether the deletion should take those too is an open decision
   (`docs/features/account-deletion.md`).
 
 ## Internal API

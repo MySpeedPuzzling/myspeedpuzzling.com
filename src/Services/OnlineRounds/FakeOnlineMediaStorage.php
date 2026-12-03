@@ -17,7 +17,7 @@ use SpeedPuzzling\Web\Value\RoundClock;
  * Object storage without object storage - the test environment's OnlineMediaStorage (config/services_test.php). Its
  * URLs lead nowhere (`.invalid`); a test plays the phone's upload with upload(), puts any other object with put()
  * (the orphan sweep's leftovers) and reads deletions from deleted(); takeDown() makes a store fail its probe(), probes()
- * lists them.
+ * lists them; failEveryRequest() makes listing and deleting throw.
  *
  * Deliberately not reset between requests of one kernel (like InMemoryApiUsageCounter): an upload a test made must
  * still be there for the request that verifies it.
@@ -38,6 +38,8 @@ final class FakeOnlineMediaStorage implements OnlineMediaStorage
 
     /** @var list<string> the store of every probe, in order */
     private array $probes = [];
+
+    private bool $failing = false;
 
     public function __construct(
         private readonly ClockInterface $clock,
@@ -81,6 +83,10 @@ final class FakeOnlineMediaStorage implements OnlineMediaStorage
 
     public function listObjects(OnlineMediaStore $store, string $prefix, null|string $startAfter, int $limit): OnlineMediaObjectList
     {
+        if ($this->failing) {
+            throw new \RuntimeException('The fake store fails (failEveryRequest())');
+        }
+
         $keys = [];
 
         foreach (array_keys($this->objects) as $address) {
@@ -107,6 +113,10 @@ final class FakeOnlineMediaStorage implements OnlineMediaStorage
 
     public function deleteObjects(OnlineMediaStore $store, array $keys): array
     {
+        if ($this->failing) {
+            throw new \RuntimeException('The fake store fails (failEveryRequest())');
+        }
+
         foreach ($keys as $key) {
             unset($this->objects[self::address($store, $key)]);
             $this->deleted[] = self::address($store, $key);
@@ -120,6 +130,14 @@ final class FakeOnlineMediaStorage implements OnlineMediaStorage
         $this->probes[] = $store->value;
 
         return isset($this->down[$store->value]) === false;
+    }
+
+    /**
+     * Listing and deleting throw (true) - a store that is down for the deletions - or work again (false)
+     */
+    public function failEveryRequest(bool $failing = true): void
+    {
+        $this->failing = $failing;
     }
 
     /**

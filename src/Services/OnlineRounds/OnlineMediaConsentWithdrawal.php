@@ -16,7 +16,7 @@ use Symfony\Component\Messenger\Stamp\HandledStamp;
 /**
  * A withdrawal of the consent to the online competition's evidence photos
  * (docs/features/online-competitions/media-consent-withdrawal.md) - for one competition entry or every entry of a
- * player with an online entry: first recorded (WithdrawOnlineMediaConsent - no new photo is taken), then the photos
+ * player: first recorded (WithdrawOnlineMediaConsent - no new photo is taken), then the photos
  * deleted (DeleteOnlineMediaOfParticipant). The internal API's two endpoints share it.
  */
 readonly final class OnlineMediaConsentWithdrawal
@@ -45,6 +45,54 @@ readonly final class OnlineMediaConsentWithdrawal
         }
 
         return $entries;
+    }
+
+    /**
+     * Every entry of the player gets the withdrawal recorded - also one whose online round has not started (no photo
+     * yet, its phone would ask for an upload later) - and its photos deleted; a removed entry only when it holds
+     * evidence (it can take no new photo anyway).
+     *
+     * @return array{entries: list<DeletedParticipantOnlineMedia>, consentRecorded: int}
+     */
+    public function withdrawForPlayer(string $playerId): array
+    {
+        $entries = [];
+        $recorded = 0;
+
+        foreach ($this->getParticipantOnlineMedia->participantIdsOfPlayer($playerId) as $participantId) {
+            $summary = $this->getParticipantOnlineMedia->summary($participantId);
+
+            if ($summary->removed && $summary->rounds === []) {
+                continue;
+            }
+
+            $deletion = $this->withdraw($participantId);
+            $recorded++;
+
+            if ($deletion->found > 0 || $summary->rounds !== []) {
+                $entries[] = $deletion;
+            }
+        }
+
+        return ['entries' => $entries, 'consentRecorded' => $recorded];
+    }
+
+    /**
+     * How many entries of the player withdrawForPlayer() would record the withdrawal on
+     */
+    public function entriesToRecordForPlayer(string $playerId): int
+    {
+        $count = 0;
+
+        foreach ($this->getParticipantOnlineMedia->participantIdsOfPlayer($playerId) as $participantId) {
+            $summary = $this->getParticipantOnlineMedia->summary($participantId);
+
+            if ($summary->removed === false || $summary->rounds !== []) {
+                $count++;
+            }
+        }
+
+        return $count;
     }
 
     /**

@@ -34,11 +34,15 @@ readonly final class ParticipantLinksOfDeletedAccount
      *    an unclaimed name anybody could pick from the "I'm going" list. Those rows - the ones the player left before
      *    too (a left row keeps its player for a later re-join) - lose everything personal: the name (empty), country,
      *    e-mail, organiser's note, import ids and links, also the name the link log copied (privacy policy: deleted
-     *    immediately). Only the shell stays, for the round entries and history that point at it;
+     *    immediately). Only the shell stays, for the round entries and history that point at it - their
+     *    online-competition evidence photos go after the commit (the ids returned, DeletePlayerHandler);
      * 3. every row lets go of the account - the organiser's rows and self-joined ones holding official data stay on the
      *    list, unlinked, with nothing of the link left (a claim token only when the link was made with it - R6).
      */
-    public function release(string $playerId): void
+    /**
+     * @return list<string> the self-joined participants emptied of everything personal
+     */
+    public function release(string $playerId): array
     {
         $conn = $this->database;
         $now = $this->clock->now()->format('Y-m-d H:i:s');
@@ -95,5 +99,7 @@ SQL,
             'UPDATE competition_participant SET claim_token = CASE WHEN connected_via = :claimLink THEN NULL ELSE claim_token END, player_id = NULL, connected_at = NULL, connected_via = NULL, online_link_confirmed_at = NULL WHERE player_id = :p',
             ['p' => $playerId, 'claimLink' => ParticipantLinkMethod::ClaimLink->value],
         );
+
+        return $erasedIds;
     }
 }

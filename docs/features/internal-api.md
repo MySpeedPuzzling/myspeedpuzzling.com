@@ -423,8 +423,8 @@ by writing to support; we then delete the photos. Claude does it on request, aft
 |---|---|---|
 | `GET` | `/internal-api/competition-participants/{participantId}/online-media` | what is stored of one entry: totals, per round rows/bytes/kinds, `consentWithdrawnAt` |
 | `DELETE` | `/internal-api/competition-participants/{participantId}/online-media` | `WithdrawOnlineMediaConsent` + `DeleteOnlineMediaOfParticipant`: recorded (the phone's next photo is refused, `409 media_consent_withdrawn`), every photo and burst deleted from storage and its row |
-| `GET` | `/internal-api/players/{playerId}/online-media` | the same for every entry linked to the player's account that had an online entry |
-| `DELETE` | `/internal-api/players/{playerId}/online-media` | the `DELETE` above for each of them |
+| `GET` | `/internal-api/players/{playerId}/online-media` | the same for every entry linked to the player's account that had an online entry, + `consentWouldBeRecordedOn` |
+| `DELETE` | `/internal-api/players/{playerId}/online-media` | the withdrawal recorded on **every** entry of the player (also one whose online round has not started - its later uploads are refused; removed ones only with photos) and the photos deleted - `{consentRecorded, entries: [deletion counts], complete}` |
 
 - **Find the entry**: by the player (signed-in account) or, for a person who competed through a personal link only,
   by the participant id from `GET /internal-api/competitions/{id}/online-links` (name → `participantId`).

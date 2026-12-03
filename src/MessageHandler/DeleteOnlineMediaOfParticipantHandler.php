@@ -22,8 +22,8 @@ use Symfony\Component\Messenger\MessageBusInterface;
  * - a row goes only once its object is gone: up to BATCH_SIZE keys per request and store, a key the store refuses (or a
  *   request that fails as a whole) keeps its row - counted as failed, with a warning; calling again tries those again;
  * - a row of a second store while none is configured here is left alone (skipped, with a warning);
- * - then the participant's own key prefixes are listed in every configured store, and an object no remaining row holds
- *   is deleted too: an upload that arrived after its row was gone (its presigned URL was handed out before the consent
+ * - then the participant's own key prefixes are listed in every configured store, and an object no row holds (the rows
+ *   read again at that point) is deleted too: an upload that arrived after its row was gone (its presigned URL was handed out before the consent
  *   was withdrawn). A store that does not answer the listing is a warning - the daily orphan sweep gets them later.
  *
  * Handled outside a transaction (it waits for object storage); it writes nothing itself - the rows go through
@@ -124,6 +124,11 @@ readonly final class DeleteOnlineMediaOfParticipantHandler
                     $deleted += count($gone);
                 }
             }
+        }
+
+        // Every row there is now - a row made after the first read (a presign that raced the withdrawal) keeps its object
+        foreach ($this->getParticipantOnlineMedia->objects($participantId) as $object) {
+            $keptKeys[$object['store']->value . '/' . $object['objectKey']] = true;
         }
 
         $leftovers = $this->deleteLeftoverObjects($participantId, $keptKeys);

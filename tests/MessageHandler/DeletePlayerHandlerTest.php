@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\MessageHandler;
 
+use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
+use SpeedPuzzling\Web\Services\OnlineRounds\FakeOnlineMediaStorage;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TrackerlessTimeSeeding;
 use Doctrine\ORM\EntityManagerInterface;
@@ -606,6 +608,47 @@ SQL,
         self::assertSame(0, $connection->fetchOne(
             "SELECT COUNT(*) FROM participant_link_log WHERE participant_id = :id AND participant_name <> ''",
             ['id' => CompetitionParticipantFixture::PARTICIPANT_SELF_JOINED],
+        ));
+    }
+
+    /**
+     * The online-competition photos of a self-added entry the deletion empties go after the commit - nobody could find
+     * them by the player afterwards (DeleteOnlineMediaOfParticipant)
+     */
+    public function testTheOnlinePhotosOfAnEmptiedSelfAddedEntryGo(): void
+    {
+        $this->entityManager->getConnection()->executeStatement(
+            "UPDATE competition_participant SET source = 'self_joined' WHERE id = :id",
+            ['id' => OnlineRoundsFixture::PARTICIPANT_CONNECTED],
+        );
+
+        $this->messageBus->dispatch(new DeletePlayer(PlayerFixture::PLAYER_REGULAR));
+
+        self::assertSame(0, $this->entityManager->getConnection()->fetchOne(
+            'SELECT COUNT(*) FROM online_entry_media WHERE online_entry_id = :entry',
+            ['entry' => OnlineRoundsFixture::ONLINE_ENTRY_CONNECTED],
+        ));
+    }
+
+    /**
+     * Object storage down: the account is deleted all the same, the photos stay for the retention prune
+     */
+    public function testAStoreThatFailsNeverStopsTheDeletion(): void
+    {
+        $this->entityManager->getConnection()->executeStatement(
+            "UPDATE competition_participant SET source = 'self_joined' WHERE id = :id",
+            ['id' => OnlineRoundsFixture::PARTICIPANT_CONNECTED],
+        );
+        self::getContainer()->get(FakeOnlineMediaStorage::class)->failEveryRequest();
+
+        $this->messageBus->dispatch(new DeletePlayer(PlayerFixture::PLAYER_REGULAR));
+
+        $connection = $this->entityManager->getConnection();
+        self::assertSame(0, $connection->fetchOne('SELECT COUNT(*) FROM player WHERE id = :id', ['id' => PlayerFixture::PLAYER_REGULAR]));
+        self::assertSame('', $connection->fetchOne('SELECT name FROM competition_participant WHERE id = :id', ['id' => OnlineRoundsFixture::PARTICIPANT_CONNECTED]));
+        self::assertSame(1, $connection->fetchOne(
+            'SELECT COUNT(*) FROM online_entry_media WHERE online_entry_id = :entry',
+            ['entry' => OnlineRoundsFixture::ONLINE_ENTRY_CONNECTED],
         ));
     }
 

@@ -2754,8 +2754,10 @@ paths:
       summary: Read the online-competition photos of every entry of a player
       operationId: getPlayerOnlineMedia
       description: |
-        `{playerId, entries: [...]}` - each entry as `GET /internal-api/competition-participants/{id}/online-media`,
-        only entries linked to the account that had an online entry (removed ones too). 404 unknown player.
+        `{playerId, consentWouldBeRecordedOn, entries: [...]}` - each entry as
+        `GET /internal-api/competition-participants/{id}/online-media`, only entries linked to the account that had an
+        online entry (removed ones too); `consentWouldBeRecordedOn` = the entries the `DELETE` records the withdrawal on
+        (every entry, also those without photos yet). 404 unknown player.
       responses:
         "200":
           description: The player's entries
@@ -2771,8 +2773,10 @@ paths:
       summary: Withdraw the consent for every entry of a player and delete the photos
       operationId: deletePlayerOnlineMedia
       description: |
-        The `DELETE` of one entry for each entry `GET` lists. Answers `{playerId, entries: [deletion counts],
-        complete}`. Idempotent. 404 unknown player.
+        Records the withdrawal on every entry of the player (also those whose online round has not started - their
+        later uploads are refused; removed ones only when they hold photos) and deletes the photos. Answers
+        `{playerId, consentRecorded, entries: [deletion counts of the entries with an online entry], complete}`.
+        Idempotent. 404 unknown player.
       responses:
         "200":
           description: Withdrawn for every entry

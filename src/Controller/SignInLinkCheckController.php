@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Services\PlatformDetector;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Services\SignInCodePending;
 use SpeedPuzzling\Web\Value\NativeAuthPendingConfirmation;
+use SpeedPuzzling\Web\Value\Platform;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -104,6 +105,12 @@ final class SignInLinkCheckController extends AbstractController
             'expires' => $expires,
             'hash' => $hash,
             'confirm' => $confirm,
+            // The iOS app submits through Turbo (no WebView navigation cutting into the visit that brought this page -
+            // "No connection"); an Auth0-legacy account keeps the plain POST, whose "Set a fresh password?" sheet a
+            // Turbo submit lost (links-and-quick-actions.md "Where the link lands in the apps")
+            'turbo_submit' => PlatformDetector::fromRequest($request) === Platform::Ios
+                && $linkRequest !== null
+                && $linkRequest->userAccount->legacyAuth0 === false,
         ]);
 
         if ($confirm !== null) {

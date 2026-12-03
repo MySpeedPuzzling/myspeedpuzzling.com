@@ -29,7 +29,7 @@ features**. The store screenshots are captured **after** the visual fixes (they 
 - [x] Fresh builds with everything: TestFlight (run 47012322325) + Play internal (run 47012326722)
 - [x] `LEGAL_TEXTS_V2=1` live on production (legal V2, review fixes #536)
 - [x] Claude's simulator/emulator walk (V1-PLAN §6, 2026-12-03) - findings in "Known issues (RC)" below, coverage in "Stream: rc-walk"
-- [x] **Fix the e-mailed sign-in link in the apps** (Known issues #1, high) before testers - draft PR (stream `signin-link-fix`), server only; once more on a phone after the deploy
+- [ ] **Fix the e-mailed sign-in link in the apps** (Known issues #1, high) before testers
 - [ ] **Sandbox purchase test on both phones** (Jan, 2026-12-03) → then decide `STORE_BILLING_ENABLED_IOS` / `_ANDROID`
 - [ ] **Device-only checks** (a simulator/emulator cannot do them; the iOS Add-tab re-tap was walked by the polish stream): push permission card + a real push on both phones, widget on the home screen + its tap, links opening the app through Apple's / Google's association (Associated Domains, App Links), the social sign-in https callback round trip → then `NATIVE_AUTH_HTTPS_CALLBACK_*` on, a purchase intent started from the App Store page
 - [ ] App Store: **Streamlined Purchasing OFF** once 1.0 is approved (billing-runbook.md Apple step 12)
@@ -961,15 +961,17 @@ Android emulator with a `-Pmsp.linkHost=localhost` debug build; nothing of the w
 
 | Flow | Android | iOS |
 |---|---|---|
-| Before: link asked for in the sheet, account with a password | ✗ loop `/native/after-sign-in` ↔ refresh (reproduced, ~150 requests in 2 s) | ✗ "No connection" (reproduced) |
+| Before: link asked for in the sheet, account with a password | ✗ loop `/native/after-sign-in` ↔ refresh (reproduced on the unfixed server, ~150 requests in 2 s) | ✗ "No connection" - seen with the landing fix already in (plain POST); the unfixed server was not run on iOS |
 | Link asked for in the sheet (sent at once) | ✓ profile, Home signed in (hub), Add form, Back ×2 shows the profile again then the root | ✓ profile, Home / Community / Add signed in, one Back → profile as tab root |
+| Link asked for in the Home welcome sheet (Profile tab never opened) | - | ✓ profile, Home signed in |
 | Link from outside ("Sign in to the app?" + tap) | ✓ | ✓ (Turbo form) |
-| Legacy account (link → "Set a fresh password?" sheet) | ✓ unchanged | server test only |
+| Legacy account (link → "Set a fresh password?") | ✓ unchanged (sheet) | ✓ unchanged (plain POST, the page in place); through Turbo the prompt was lost - hence `turbo_submit` |
 | Password in the sheet (`/native/after-sign-in` → refresh) | ✓ unchanged | ✓ unchanged |
 | 6-digit code in the sheet | ✓ unchanged | ✓ unchanged |
 
 On iOS the Turbo submit was needed on top of the landing: with the plain POST the profile loaded and the other tabs
-signed in, but "No connection" covered it. A first Turbo version (submit at once on `turbo:load`) was cut off by the
+signed in, but "No connection" covered it (most likely the cut-off Turbo visit reported as status 0 - the shell maps
+that to "offline" and sends no beacon; inferred, not logged). A first Turbo version (submit at once on `turbo:load`) was cut off by the
 second visit and showed "Sign in to the app?" (one tap from the profile) - hence the 0.8 s settle. The same Turbo form
 on Android left a blank screen, so Android keeps the POST.
 

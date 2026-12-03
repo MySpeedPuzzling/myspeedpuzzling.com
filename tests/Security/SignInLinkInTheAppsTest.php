@@ -116,6 +116,11 @@ final class SignInLinkInTheAppsTest extends WebTestCase
             $url = $this->linkFor($browser, $email, NativeHistoricalLocationController::AFTER_SIGN_IN);
 
             $crawler = $browser->request('GET', $url);
+
+            // The plain POST on both platforms: a Turbo submit lost the prompt sheet on iOS
+            self::assertSame('false', $crawler->filter('#sign-in-link-check-form')->attr('data-turbo'), $platform);
+            self::assertStringContainsString(self::WEB_SELF_SUBMIT, (string) $browser->getResponse()->getContent(), $platform);
+
             $browser->submit($crawler->filter('#sign-in-link-check-form')->form());
 
             self::assertResponseRedirects('/set-password', message: $platform);

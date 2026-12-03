@@ -96,8 +96,9 @@ the link's landing:
   and Hotwire Android's refresh outside a modal reloads the screen in front - whose own URL was `/native/after-sign-in`.
   Each reload (a cold boot) answered "refresh" again: ~20 requests a second until the app was killed.
 - **iOS** ran the page's self-submit as a WebView navigation in the middle of the Turbo visit that brought the page (the
-  sheet closing and the link being routed are two visits there); Turbo reported the cut-off visit as status 0, which the
-  shell shows as "No connection" - over the page the POST had loaded.
+  sheet closing and the link being routed are two visits there); most likely Turbo reported the cut-off visit as status
+  0, which the shell shows as "No connection" - over the page the POST had loaded (inferred: status 0 = "offline", no
+  visit-error beacon; the Android chain is logged).
 
 Now (server only - the TestFlight / Play builds out there are fixed by the deploy, no shell change):
 - `LoginLinkSuccessHandler` - the link (not the code, `afterSignInCode()`) never lands on a sheet-only path
@@ -107,7 +108,8 @@ Now (server only - the TestFlight / Play builds out there are fixed by the deplo
 - In the **iOS** app the link page submits through **Turbo** (`data-turbo="true"`, `data-turbo-action="replace"`,
   `requestSubmit()` 0.8 s after `turbo:load`, only while the page is still shown - the second of the two visits sends;
   a plain submit after 6 s if Turbo never comes). The landing is then an ordinary visit the shell routes itself: it
-  replaces the link page. **Android** and the web keep the plain self-submitting POST: Hotwire Android turns the POST's
+  replaces the link page. Not for an Auth0-legacy account (`turbo_submit` in `SignInLinkCheckController`): through
+  Turbo its "Set a fresh password?" sheet was lost, so it keeps the plain POST it always had. **Android** and the web keep the plain self-submitting POST: Hotwire Android turns the POST's
   redirect into a visit by itself (`shouldOverrideUrlLoading`), and the Turbo variant left a blank screen there. Either
   way the profile reports `auth-state` and every other tab starts over signed in (older shells: `msp-native-auth`).
 - `/native/after-sign-in` is loop-proof: it hops to the refresh only at the end of a Turbo form submission (Turbo asks a

@@ -34,8 +34,9 @@
        ended on "No connection" (docs/features/mobile-apps/
        links-and-quick-actions.md, "Where the link lands in the apps").
        Android keeps the plain POST: Hotwire Android routes its redirect as a
-       visit by itself, and the Turbo variant left a blank screen there. #}
-    <form action="{{ path('sign_in_link_check') }}" method="post" id="sign-in-link-check-form" {% if is_ios() %}data-turbo="true" data-turbo-action="replace"{% else %}data-turbo="false"{% endif %}>
+       visit by itself, and the Turbo variant left a blank screen there; so
+       does an Auth0-legacy account (turbo_submit, SignInLinkCheckController). #}
+    <form action="{{ path('sign_in_link_check') }}" method="post" id="sign-in-link-check-form" {% if turbo_submit %}data-turbo="true" data-turbo-action="replace"{% else %}data-turbo="false"{% endif %}>
         <input type="hidden" name="user" value="{{ user }}">
         <input type="hidden" name="expires" value="{{ expires }}">
         <input type="hidden" name="hash" value="{{ hash }}">
@@ -64,7 +65,7 @@
        audit log arrived without a User-Agent - so for them the link stays
        unused. Inline and dependency-free on purpose: it must work before
        and without the app bundle, and with Turbo out of the picture. #}
-    {% if confirm is null and is_ios() %}
+    {% if confirm is null and turbo_submit %}
         {# The iOS app: through Turbo, a moment after Turbo has finished showing
            this page (turbo:load - also when the shell's adapter attaches on a
            cold start). The moment lets the visit that brought the page settle:

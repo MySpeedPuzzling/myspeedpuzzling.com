@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller\Native;
 
+use SpeedPuzzling\Web\Services\PlatformDetector;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Services\StoreBilling\StoreMembershipCatalogue;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -21,7 +22,8 @@ use Symfony\Component\Routing\Attribute\Route;
  * iOS 1.3.1 #274 reloads redirect chains).
  *
  * `?next=membership` (Profile tab only, from an App Store purchase intent - NativeMembershipOpenController): the gate
- * says why with its own text, and once signed in it sends the player on to the membership page (keeping `plan`).
+ * says why with its own text (only to a binary with the `store-subscription` component - D5), and once signed in it
+ * sends the player on to the membership page (keeping `plan`).
  */
 final class NativeSignInGateController extends AbstractController
 {
@@ -66,7 +68,9 @@ final class NativeSignInGateController extends AbstractController
 
         $response = $this->render('native/sign_in_gate.html.twig', [
             'tab' => $tab,
-            'reason' => $toMembership ? self::NEXT_MEMBERSHIP : $tab,
+            'reason' => $toMembership && PlatformDetector::requestHasBridgeComponent($request, PlatformDetector::STORE_SUBSCRIPTION_COMPONENT)
+                ? self::NEXT_MEMBERSHIP
+                : $tab,
         ]);
         $response->setPrivate();
         $response->headers->addCacheControlDirective('no-store');

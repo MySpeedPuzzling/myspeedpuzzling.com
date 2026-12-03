@@ -27,7 +27,7 @@ Hand the values marked → back to Claude / Infisical. Product ids are permanent
    - `com.myspeedpuzzling.membership.yearly` - reference name "Yearly", duration 1 year;
    - `com.myspeedpuzzling.membership.monthly` - reference name "Monthly", duration 1 month.
 7. Each subscription:
-   - Availability: the app's countries/regions (174 - without China mainland, see "As configured").
+   - Availability: all countries/regions the app is available in.
    - Price: base **Germany €6.00 / €60.00**, then edit by hand: every euro storefront **€6.00 / €60.00**, United
      States **$6.00 / $60.00**, Czechia **150 / 1,500 CZK**, United Kingdom **£5.00 / £50.00**; the rest equalized by
      Apple. Check "See Additional Prices" for the exact points.
@@ -51,7 +51,7 @@ Hand the values marked → back to Claude / Infisical. Product ids are permanent
     - **Open:** the Production test notification, sent before the app was live, was answered **401** -
       re-run this step after the 1.0 release (`docs/TODO.md`).
 11. Users and Access → Sandbox → Test Accounts: 3 sandbox Apple Accounts (purchase, billing failure, refund).
-12. The app's In-App Purchases settings → **Streamlined Purchasing**: turn it **off** once an approved binary contains the
+12. **Streamlined Purchasing**: turn it **off** once an approved binary contains the
     purchase-intent listener (StoreKit `PurchaseIntent`, `PurchaseIntentRouter.swift`, store-billing-bridge.md "Outside the
     page") - then every purchase starts in the signed-in app and carries our appAccountToken. Apple refuses the
     switch until such a binary is approved.
@@ -179,7 +179,9 @@ never here.
 | `STORE_BILLING_OFFER_TRIAL` | `0` → `1` after the spike | `docs/features/feature_flags.md` |
 | `LEGAL_TEXTS_V2` | `1` before any selling build reaches review | the paywall links the Terms; the store section is in the draft |
 
-The sandbox host uses its own Apple sandbox URL / Pub/Sub subscription and the same variable names.
+The sandbox host uses the same variable names. Apple's Sandbox Server URL points at production (Apple step 10), so the
+sandbox host gets App Store notifications only while it is switched there for a test round; Google: its own Pub/Sub
+subscription (optional `play-rtdn-sandbox`).
 
 **Edge (lily, done in the D114 rollout):** production's Traefik router `myspeedpuzzling-store-webhooks` serves
 `PathPrefix(/webhooks/)` without the bot-blocker (CrowdSec bans and a rate limit only, no body-buffer middleware - the

@@ -289,6 +289,11 @@ Info.plist `NO` (checked on the built app).
 
 ### Still to verify with the real stores (WP8)
 
+- **Purchase intents (iOS)**: no `PurchaseIntent` has been delivered yet - only the product → URL mapping and the
+  server redirects are tested. On a device with a sandbox account (the `itms-services://?action=purchaseIntent…` URL
+  above): app running and cold start (the intent waits for the scene), signed in → paywall with the plan chosen,
+  signed out → gate → sign in → membership page.
+
 - **Apple sandbox** (TestFlight, sandbox Apple Account, products in App Store Connect): `allowIntroductoryOffer`
   false / true really decides the trial (H section 13.3 spike, iOS 17 device); the server accepts the sandbox JWS from
   `purchase` / `restore` / `owned`; `appTransactionId` is a real number; `confirmIn` sheet on a device; restore after

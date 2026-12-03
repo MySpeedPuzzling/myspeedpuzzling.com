@@ -93,7 +93,8 @@ Nothing padded the sides. In landscape with 3-button navigation, the bar on the 
 button (Search / More / Scan) and the right edge of every page. The camera cutout (136 px, left in landscape) covered the
 left edge of the page; on the Puzzles page the search field sat under the camera. Now each tab's navigator host is padded
 at the sides by `systemBars | displayCutout` and passes the reduced insets on. The keyboard handling (root,
-`applyDefaultImeWindowInsets`) and the tab bar are unchanged. Bottom sheets (Material's `BottomSheetDialog`) handle their own insets.
+`applyDefaultImeWindowInsets`) and the tab bar are unchanged. Bottom sheets (Material's `BottomSheetDialog`) handle their own insets
+(the keyboard in sheets and the focused field: [keyboard.md](keyboard.md)).
 
 ## Verified (emulator `msp_pixel`, Android 16 / API 36, 2026-12-02)
 
@@ -147,6 +148,7 @@ from Play (internal track) is still the final check.
 - the search quick action while the Puzzles tab shows a pushed page (warm start, `onNewIntent`) leaves a blank page with
   a Back arrow. From a cold start it works. Routing is `mobile-polish`'s area.
 - the Scanning button opens a bottom sheet that stays blank (no camera prompt) on the emulator, with or without R8.
-- in landscape the keyboard covers the focused field of the sign-in bottom sheet (Material's dialog; tab pages are fine).
+- in landscape the keyboard covers the focused field of the sign-in bottom sheet (Material's dialog). Fixed by stream
+  android-keyboard ([keyboard.md](keyboard.md)), which found tab pages affected as well.
 - the widget's large layout puts 11 children into one Glance `Column`. Glance allows 10 and drops the last one (logged
   as an error on every redraw). Widget stream.

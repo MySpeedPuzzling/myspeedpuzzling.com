@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- KeyboardFocus: marks a WebView whose layout listener is already attached -->
+    <item name="msp_keyboard_focus" type="id" />
+</resources>

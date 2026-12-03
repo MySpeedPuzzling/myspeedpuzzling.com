@@ -35,3 +35,8 @@ simulator/emulator items of the other streams. Progress: [STATUS.md](STATUS.md) 
   tab - the gate's text is about adding times.
 - A quick action or link into a tab that already shows the same kind of page stacks one more page (Back returns to the
   previous one); iOS and Android behave the same.
+
+## Left open here, done later
+
+- The keyboard over the focused field of the sign-in sheet in landscape (STATUS.md polish, #531 c) was fixed by stream
+  android-keyboard; the density-change crash is analysed there too: [keyboard.md](keyboard.md).

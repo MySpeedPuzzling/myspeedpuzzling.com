@@ -44,6 +44,9 @@
     --stopwatch-scale: calc(6 / var(--stopwatch-columns, 6));
     display: flex;
     white-space: nowrap;
+    // Already as large as the width allows: the iOS app's larger text size (PageTextSize.swift sets the adjust on
+    // <body>) must not push them past the card
+    -webkit-text-size-adjust: 100%;
     align-items: center;
     justify-content: center;
     font-variant-numeric: tabular-nums;

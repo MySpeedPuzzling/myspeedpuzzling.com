@@ -190,7 +190,7 @@
                 <div class="typing-dots me-2"><span></span><span></span><span></span></div>
                 <span>{{ 'messaging.typing'|trans }}</span>
             </div>
-            <form action="{{ path('send_message', {conversationId: conversation.id}) }}" method="post" class="d-flex align-items-end gap-2" data-turbo="true" data-action="turbo:submit-end->messaging#onSubmitEnd" data-push-ask-after-submit>
+            <form action="{{ path('send_message', {conversationId: conversation.id}) }}" method="post" class="d-flex align-items-end gap-2" data-turbo="true" data-action="turbo:submit-end->messaging#onSubmitEnd"{% if is_native_app() and native_bridge_component('push') %} data-push-ask-after-submit{% endif %}>
                 <textarea name="message" class="form-control conversation-input" rows="1" aria-label="{{ 'messaging.type_message'|trans }}" placeholder="{{ 'messaging.type_message'|trans }}" maxlength="2000" required data-action="keydown->messaging#submitOnEnter input->messaging#autoGrow input->conversation-realtime#handleInput" data-messaging-target="textarea"></textarea>
                 <button type="submit" class="btn btn-primary conversation-send flex-shrink-0" aria-label="{{ 'messaging.send'|trans }}">
                     <i class="bi bi-send" aria-hidden="true"></i>

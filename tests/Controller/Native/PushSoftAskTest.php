@@ -76,6 +76,18 @@ final class PushSoftAskTest extends WebTestCase
         self::assertCount(1, $crawler->filter('form[data-push-ask-after-submit]'));
     }
 
+    public function testPagesWithoutAMomentNeverAsk(): void
+    {
+        $browser = $this->signedIn(self::IOS_UA, PlayerFixture::PLAYER_WITH_FAVORITES);
+
+        foreach (['/en/messages', '/en/notifications'] as $path) {
+            $crawler = $browser->request('GET', $path);
+
+            self::assertResponseIsSuccessful();
+            self::assertCount(0, $crawler->filter(self::ASK), $path);
+        }
+    }
+
     public function testTheRecipientOfAnUnansweredRequestIsNotAsked(): void
     {
         $browser = $this->signedIn(self::IOS_UA);
@@ -93,6 +105,7 @@ final class PushSoftAskTest extends WebTestCase
 
             self::assertResponseIsSuccessful();
             self::assertCount(0, $crawler->filter(self::ASK), $userAgent);
+            self::assertCount(0, $crawler->filter('form[data-push-ask-after-submit]'), $userAgent);
             self::ensureKernelShutdown();
         }
     }

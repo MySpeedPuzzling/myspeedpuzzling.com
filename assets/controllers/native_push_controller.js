@@ -192,7 +192,8 @@ export default class extends BridgeComponent {
 
     // Turbo caches the page as it leaves: never with the sheet open (Back would show it again)
     closeNow() {
-        if (!this.hasSheetTarget) {
+        // Only when this sheet is the one showing - never another modal's backdrop or body state
+        if (!this.hasSheetTarget || (Modal.getInstance(this.sheetTarget) === null && !this.sheetTarget.classList.contains('show'))) {
             return;
         }
 

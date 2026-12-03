@@ -203,6 +203,19 @@ buy a product with an intro offer on iOS → show the store-unavailable message 
   transaction - renewals, Ask to Buy approvals, offer codes, purchases interrupted by a kill. At launch it also
   finishes verified `Transaction.unfinished` ones. The server learns of them from App Store notifications.
   `StoreKit.Message` (billing-issue sheets) stays at the system default.
+- **iOS, App Store-initiated purchases** (StoreKit 2 `PurchaseIntent`, iOS 16.4+): a third task of the same launch
+  listener reads `PurchaseIntent.intents` - a promoted subscription bought on the App Store page, or any purchase
+  started outside the app once Streamlined Purchasing is off in App Store Connect. **The app never buys the intent's
+  product itself** (no appAccountToken, maybe no account): `PurchaseIntentRouter` opens
+  `/native/membership/open?plan=<monthly|yearly>` (no `plan` for a product outside the allowlist) in the Profile tab
+  through `openIncoming` (closes a modal; an intent that launched the app waits for the scene to become active). The
+  server (`NativeMembershipOpenController`, app-only, not gated on the store switch) redirects once: a signed-in
+  player to `membership?plan=…` in their language - the paywall with that plan preselected, or the status page when
+  the paywall is not offered (switch off, member, pending purchase); a guest to the Profile tab's sign-in gate with
+  `next=membership`, whose reload after signing in leads to the same page. The purchase then runs through `purchase`
+  as always, with the token. Tests: `PurchaseIntentRouterTests` (iOS), `NativeMembershipOpenTest`,
+  `InAppMembershipTest`. Try it in the sandbox with
+  `itms-services://?action=purchaseIntent&bundleId=com.myspeedpuzzling.app&productIdentifier=com.myspeedpuzzling.membership.yearly`.
 - **Android**: one `BillingClient` per process (`enableAutoServiceReconnection()`, pending purchases enabled). Its
   `PurchasesUpdatedListener` answers the running `purchase` and otherwise forwards nothing (RTDN does it) and never
   acknowledges. `queryPurchasesAsync(SUBS)` runs when the app comes to the foreground (Google's recommendation, H row
@@ -275,6 +288,11 @@ Info.plist `NO` (checked on the built app).
   by a dev-only harness; the trial path was not run (local StoreKit cannot verify our eligibility JWS).
 
 ### Still to verify with the real stores (WP8)
+
+- **Purchase intents (iOS)**: no `PurchaseIntent` has been delivered yet - only the product → URL mapping and the
+  server redirects are tested. On a device with a sandbox account (the `itms-services://?action=purchaseIntent…` URL
+  above): app running and cold start (the intent waits for the scene), signed in → paywall with the plan chosen,
+  signed out → gate → sign in → membership page.
 
 - **Apple sandbox** (TestFlight, sandbox Apple Account, products in App Store Connect): `allowIntroductoryOffer`
   false / true really decides the trial (H section 13.3 spike, iOS 17 device); the server accepts the sandbox JWS from

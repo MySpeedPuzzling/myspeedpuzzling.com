@@ -153,9 +153,10 @@ App Store Connect invite loop (retry with a fresh invite later).
   ([../content-reports.md](../content-reports.md)); migration `Version20261202010348` (new table only)
 - [ ] **Jan approves** the privacy policy + Terms draft (all 6 locales; until then behind `LEGAL_TEXTS_V2`, off - turn
   it on before any store review): apps section 19, children section 20 (no minimum age), reports kept after the
-  reported player's deletion (section 18), Seznam removed, Turnstile + jsDelivr added; Terms split into general
+  reported player's deletion (section 18), Turnstile + jsDelivr added; Terms split into general
   (account, children, community rules with "as soon as we can", your content) / the Stripe membership terms (shown on
-  the web only) / final
+  the web only) / in-app membership / final. Review fixes of 2026-12-03 in (operator + publisher, retention after
+  deletion, Apple refresh token, processors incl. Seznam as the inbound mailbox, no ODR) - `feature_flags.md`
 - [x] Reviewer URLs on production (GET, Safari desktop + iPhone UA, 2026-12-02): `/en/contact`,
   `/en/privacy-policy`, `/en/puzzle-tracker-app`, `/en/faq` all 200 (plain curl too, that day)
 - [ ] Open: an admin action that clears an avatar / bio / result comment; report on ratings; feature-request
@@ -446,6 +447,10 @@ Done in this round (after the server / web parts below):
   migration `Version20261202092117`), revoked after the deletion committed (`RevokeAppleSignInTokens`, best effort).
   `AppleSignInTokenRevocationTest`. The rest of WP15: the store notice and Google cancel were built in WP4; the web
   deletion URL exists (`data_deletion`); "two taps from the More page" belongs to WP11.
+- [x] **App Store purchase intents** (2026-12-03, branch `billing-intents`): StoreKit `PurchaseIntent` listener next to
+  `Transaction.updates`; it never buys - opens `/native/membership/open?plan=…` (sign-in gate first for a guest, then
+  the paywall with the plan preselected, or the status page while the switch is off). Needed before Streamlined
+  Purchasing can go off. Consoles as configured: [billing-runbook.md](billing-runbook.md) "As configured".
 
 #### Joint web ↔ native run (2026-12-02, iOS simulator + local server)
 

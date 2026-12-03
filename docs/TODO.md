@@ -84,6 +84,12 @@ trial and the one-time offer modal at once. Watch for trial abuse for a month:
 - [ ] In-app store billing leftovers: STATUS.md "Stream: billing" - admin assign / Google refund / cancel buttons,
       voucher defer for store subscribers, member statistics by billing source, 400-day prune of `store_notification`
       and deleted players' ledger rows, the store trial-ending reminder e-mail, README D5 / D6 text
+- [ ] In-app store billing, App Store Connect (`billing-runbook.md` "As configured"): turn **Streamlined Purchasing
+      off** after the 1.0 approval - the approved binary carries the `PurchaseIntent` listener (Apple step 12)
+- [ ] In-app store billing: **re-run the Apple production test notification after the release** (billing-runbook.md
+      Apple step 10 - the one sent before the app was live was answered 401) and check the `store_notification` row
+- [ ] In-app store billing: after `touch /var/lib/myspeedpuzzling/store-reconcile.on` on lily, **verify the store
+      reconcile makes no Sentry noise** (hourly at :46 - no warnings while there is nothing to reconcile)
 
 ## Artists (`docs/features/artists/README.md`, P1 2026-12-01)
 

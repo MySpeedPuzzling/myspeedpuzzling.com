@@ -1141,6 +1141,11 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
 - [ ] Let players add and mark a relay result themselves (two players, two puzzles, swapping every few minutes, e.g. NY
       competition relays) to keep the time in their records; any pair of puzzles, no comparison needed. Promised to Amy
       (MSP #518, follow-up F237).
+- [ ] Player statistics: relax solves count everywhere (Jan 2026-12-03). Pieces chart from every solve (matches Total
+      pieces; Solo/Pair/Team and Overall), a card per puzzle size counting all solves - fastest/average from the timed
+      ones plus "+ N relax (no time)", a relax-only size "Relax only · no time" - and a note under Time spent solving
+      when the period has relax solves; all 6 locales. Pair/team pieces stay full (not divided). Reply to Feifei waits
+      as draft MSP #519 - it says the fix is live, approve it once shipped.
 
 ## Participants spreadsheet (`docs/features/competitions-management/participants-spreadsheet.md` §13)
 

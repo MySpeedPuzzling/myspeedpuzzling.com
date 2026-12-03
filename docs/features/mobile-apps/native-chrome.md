@@ -198,22 +198,31 @@ minimum version compares `app.version` only, never the build.
 - Signing out from the menu sheet on another tab lands at Home (welcome page as Home's root); that tab starts over.
 - **Unread badges (2026-12-03, Jan on TestFlight 1120: a new message showed no mark - the filled icon / `bell.badge`
   tinted like the rest was invisible, and an open page never updated).** Shells advertising `nav-badges` (iOS
-  `NavBadges.swift`, Android `NavBadges.kt`) get plain icons and a count badge on Messages and Notifications: `badge` =
-  the web header's counts (`GetConversations::countUnreadForPlayer` - blocked players' messages not counted,
-  `BlocklistCanaryTest`; `GetNotifications::countUnreadForPlayer`; the notifications page says 0), `badgeLabel` = the
-  spoken label `native_chrome.buttons.messages_unread` / `notifications_unread` ("Messages, unread: %count%", plural-free, 6 locales). Text: 1-9, then
-  9+; 0 = no badge. White on #C22B2F (5.7:1; brand coral would be 2.8:1). iOS 26+: the system badge
-  (`UIBarButtonItem.badge`, drawn by Liquid Glass); iOS 17-18: a custom view with a coral capsule (`BadgedBarButton`,
-  not seen - no 17/18 runtime). Android: Material `BadgeDrawable` on the toolbar action (`BadgeUtils`), detached
-  before the actions are rebuilt and at 0 (the badge replaces the action's spoken text with its own, so it carries the
-  label). VoiceOver / TalkBack read the label. **Live**: the counts sit in hidden targets
-  (`native/_nav_badge.html.twig`); the existing Mercure topic `/unread-count/{player}` (a new or read message) also
-  replaces the messages one (`messaging/_unread_badge_stream.html.twig`, a number only - it is rendered in the
-  sender's request), and `native_nav_buttons_controller.js` sends `badges`; when the app comes back to the foreground
-  it asks `GET /native/unread-counts` (`NativeUnreadCountsController`, JSON, 204 for a guest, at most every 15 s). The
-  notifications count is not pushed live (neither is the web bell's) - it follows every page load and the foreground.
-  Both shells keep the last counts in one store (`NavBadgeStore`), so every tab's bar follows the newest page. Guests:
-  no badges. Shells without `nav-badges` keep the unread icons (`bell.badge`, `messages_unread`).
+  `NavBadges.swift`, Android `NavBadges.kt`) get plain icons and a count badge on Messages and Notifications:
+  - `badge` = the web header's counts, one query each for both: **Messages** = accepted conversations with an unread
+    message + message requests waiting for the player's answer (Jan 2026-12-03; `GetConversations::countUnreadForPlayer`
+    - neither from a player the viewer blocked, `BlocklistCanaryTest`; a declined request leaves at once, an accepted
+    one when its conversation is opened - the redirect after accepting); **Notifications** =
+    `GetNotifications::countUnreadForPlayer` (the notifications page says 0). Guests: no badges.
+  - `badgeLabel` = the spoken label `native_chrome.buttons.messages_unread` / `notifications_unread` ("Messages,
+    unread: %count%", plural-free, 6 locales); VoiceOver / TalkBack read it.
+  - Look: 1-9, then 9+; 0 = no badge. **Brand coral #FE696A with a bold white number** (Jan 2026-12-03, chosen over
+    the darker #C22B2F): the contrast is 2.8:1, below WCAG AA for small text - accepted for the brand look; the count is
+    also in the spoken label. No outline. iOS 26+: the system badge (`UIBarButtonItem.badge`, drawn by Liquid Glass,
+    12 pt bold); iOS 17-18: a custom view with a coral capsule (`BadgedBarButton`, not seen - no 17/18 runtime).
+    Android: Material `BadgeDrawable` (`MspBadgeText`, bold) on the action's view, attached only once that view exists
+    and every attach / detach in order on the toolbar's queue (`ToolbarBadge`), released before the actions are
+    rebuilt.
+  - **Live**: the counts sit in hidden targets (`native/_nav_badge.html.twig`); the existing Mercure topic
+    `/unread-count/{player}` (a new message, a new request for its recipient, a read conversation) also replaces the
+    messages one (`messaging/_unread_badge_stream.html.twig`, a number only - it is rendered in the sender's request),
+    and `native_nav_buttons_controller.js` sends **only that badge** as `badges` (never the page's older notifications
+    count - the store is shared by all tabs). Back in the foreground the page asks `GET /native/unread-counts`
+    (`NativeUnreadCountsController`, JSON, 204 for a guest) and sends both fresh counts - at most every 15 s across all
+    the app's pages (`localStorage` `msp-unread-counts-at`). The notifications count is not pushed live (neither is
+    the web bell's) - it follows every page load and the foreground.
+  - Both shells keep the last counts in one store (`NavBadgeStore`), so every tab's bar follows the newest report.
+    Shells without `nav-badges` keep the unread icons (`bell.badge`, `messages_unread`).
 - Older shells (no `top-bar`) keep the layouts below.
 
 **Before the decision** (still what older shells get): the bar uses its whole width. Three layouts, one env switch `NATIVE_TOP_BAR_VARIANT` (Twig global

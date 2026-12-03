@@ -146,7 +146,8 @@ progress: `STATUS.md` there.
   `native_menu` ("Your account" from `_account_menu_items.html.twig`, the web dropdown's partial -
   `NativeAccountMenuParityTest`), the player's picture as the Profile tab icon (auth-state `avatar`/`initials`);
   older shells keep `native_top_bar_variant` (native-chrome.md "Top bar"). Unread **count badges** for shells
-  advertising `nav-badges`: `button` fields `badge` / `badgeLabel` from the web header's own count queries, live via
+  advertising `nav-badges`: `button` fields `badge` / `badgeLabel` from the web header's own count queries (Messages
+  includes pending requests to the player), live via
   the Mercure `/unread-count/` stream (it also replaces `#native-nav-badge-messages`, a number only) + event `badges`,
   and `GET /native/unread-counts` on foreground - never new counting logic (`BlocklistCanaryTest`).
 - **Native titles**: `<title>` in the apps = `native_title` block, default the part of `title` before the first " – ",

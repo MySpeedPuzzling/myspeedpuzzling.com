@@ -42,10 +42,10 @@ class NavBadgesTest {
     }
 
     @Test
-    fun theBadgeColourIsLegible() {
-        // White on #C22B2F (res/values/tab_bar.xml msp_badge): AA for the badge's small text
+    fun theBadgeContrastIsDocumented() {
+        // White on brand coral #FE696A (Jan's pick 2026-12-03): 2.8:1 - native-chrome.md "Top bar"; the number is bold
         fun channel(c: Int): Double = (c / 255.0).let { if (it <= 0.03928) it / 12.92 else Math.pow((it + 0.055) / 1.055, 2.4) }
-        val badge = 0.2126 * channel(0xC2) + 0.7152 * channel(0x2B) + 0.0722 * channel(0x2F)
-        assertTrue((1.05) / (badge + 0.05) >= 4.5)
+        val coral = 0.2126 * channel(0xFE) + 0.7152 * channel(0x69) + 0.0722 * channel(0x6A)
+        assertEquals(2.8, 1.05 / (coral + 0.05), 0.05)
     }
 }

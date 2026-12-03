@@ -20,9 +20,11 @@ final class NavBadgesTests: XCTestCase {
         XCTAssertEqual(NavBadge.accessibilityLabel(title: "Messages", template: nil, count: 2), "Messages")
     }
 
-    func testTheBadgeColoursAreLegible() {
-        // White text on the badge: at least 4.5:1 (AA for small text)
-        XCTAssertGreaterThanOrEqual(contrast(NavBadge.foreground, NavBadge.background), 4.5)
+    func testTheBadgeIsBrandCoralWithBoldWhiteText() {
+        // Jan's pick (2026-12-03): brand coral, white bold number - 2.8:1, documented in native-chrome.md "Top bar"
+        XCTAssertEqual(NavBadge.background, Brand.primaryUIColor)
+        XCTAssertEqual(contrast(NavBadge.foreground, NavBadge.background), 2.8, accuracy: 0.05)
+        XCTAssertTrue(NavBadge.font.fontDescriptor.symbolicTraits.contains(.traitBold))
     }
 
     func testTheStoreTellsTheBarsOnlyAboutChanges() {

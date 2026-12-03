@@ -1,10 +1,9 @@
 package com.myspeedpuzzling.app
 
+import android.view.View
 import androidx.annotation.OptIn
-import androidx.appcompat.widget.ActionMenuView
 import androidx.appcompat.widget.Toolbar
 import androidx.core.content.ContextCompat
-import androidx.core.view.ViewCompat
 import com.google.android.material.badge.BadgeDrawable
 import com.google.android.material.badge.BadgeUtils
 import com.google.android.material.badge.ExperimentalBadgeUtils
@@ -53,52 +52,59 @@ object NavBadgeStore {
     }
 }
 
-/** A Material badge on a toolbar action: white text on the darker coral (5.7:1, AA for its small text) */
+/**
+ * A Material badge on a toolbar action: brand coral, bold white number (2.8:1 - Jan's pick, native-chrome.md "Top bar").
+ * Attached to the action's own view only once that view exists, and every attach / detach runs in order on the
+ * toolbar's queue - a page reconnecting (new actions) never leaves a badge on an old or reused view. Attached to the
+ * view (not by Material's toolbar helper), so the action keeps its own description: the label NavButtonComponent sets.
+ */
 @OptIn(markerClass = [ExperimentalBadgeUtils::class])
-class ToolbarBadge(private val toolbar: Toolbar, private val itemId: Int) {
+class ToolbarBadge(private val toolbar: Toolbar) {
     private val drawable = BadgeDrawable.create(toolbar.context).apply {
+        setTextAppearance(R.style.MspBadgeText)
         backgroundColor = ContextCompat.getColor(toolbar.context, R.color.msp_badge)
         badgeTextColor = 0xFFFFFFFF.toInt()
         isVisible = false
     }
-    private var attached = false
+    private var anchor: View? = null
+    private var released = false
 
-    /**
-     * [label] = what TalkBack says for the action while the badge shows (Material's badge replaces the action's own
-     * description with its own). No badge: detached, so the action's title speaks again.
-     */
+    /** [text] null = no badge; [label] = the action's current description, which finds its view */
     fun show(text: String?, label: String) {
         if (text == null) {
+            drawable.isVisible = false
             drawable.clearText()
-            detach()
-            // Material's detach leaves a delegate that speaks no description at all (also on an action view the
-            // toolbar reuses after a rebuild): give the action its title back
-            toolbar.post { speakTitle(label) }
+            toolbar.post { if (!released) detachFromAnchor() }
             return
         }
         drawable.text = text
-        drawable.setContentDescriptionForText(label)
         drawable.isVisible = true
-        if (!attached) {
-            // Finds the action's view once the toolbar has laid it out
-            BadgeUtils.attachBadgeDrawable(drawable, toolbar, itemId)
-            attached = true
+        attachWhenLaidOut(label, attempts = 3)
+    }
+
+    private fun attachWhenLaidOut(label: String, attempts: Int) {
+        toolbar.post {
+            if (released || !drawable.isVisible) return@post
+            val view = NavButtons.actionView(toolbar, label)
+            when {
+                view == null -> if (attempts > 1) attachWhenLaidOut(label, attempts - 1)
+                view !== anchor -> {
+                    detachFromAnchor()
+                    BadgeUtils.attachBadgeDrawable(drawable, view)
+                    anchor = view
+                }
+            }
         }
     }
 
-    /** The action whose own description is [label] (its title) loses the delegate BadgeUtils left on it */
-    private fun speakTitle(label: String) {
-        val menuView = (0 until toolbar.childCount).map { toolbar.getChildAt(it) }.firstOrNull { it is ActionMenuView } as? ActionMenuView ?: return
-        (0 until menuView.childCount).map { menuView.getChildAt(it) }
-            .filter { it.contentDescription?.toString() == label }
-            .forEach { ViewCompat.setAccessibilityDelegate(it, null) }
+    private fun detachFromAnchor() {
+        anchor?.let { BadgeUtils.detachBadgeDrawable(drawable, it) }
+        anchor = null
     }
 
-    /** Before the action is removed: the badge sits on its view's overlay, which the toolbar may reuse */
-    fun detach() {
-        if (attached) {
-            BadgeUtils.detachBadgeDrawable(drawable, toolbar, itemId)
-            attached = false
-        }
+    /** Before the actions are rebuilt: off its view at once, and nothing queued attaches it again */
+    fun release() {
+        released = true
+        detachFromAnchor()
     }
 }

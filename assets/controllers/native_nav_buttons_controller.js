@@ -73,10 +73,14 @@ export default class extends BridgeComponent {
         super.disconnect();
     }
 
-    /** A count replaced by a Mercure stream (new or read message) */
-    badgeTargetConnected() {
+    /**
+     * A count replaced by a Mercure stream (new or read message): only that badge goes to the shell - the page's other
+     * counts are as old as the page, and the shell's store is shared by every tab (a retained older page must never
+     * bring back a badge cleared elsewhere)
+     */
+    badgeTargetConnected(element) {
         if (this.sent) {
-            this.sendBadges();
+            this.sendBadges([element]);
         }
     }
 
@@ -90,17 +94,22 @@ export default class extends BridgeComponent {
         return Number.isFinite(count) && count > 0 ? count : 0;
     }
 
-    sendBadges() {
-        const badges = this.badgeTargets.map((element) => ({ id: element.dataset.for, badge: this.badgeOf(element.dataset.for) }));
+    sendBadges(elements) {
+        const badges = elements.map((element) => ({ id: element.dataset.for, badge: this.badgeOf(element.dataset.for) }));
         this.send('badges', { badges });
     }
 
-    /** Back in the foreground: the page may have sat there for hours, ask for the counts again */
+    /**
+     * Back in the foreground: the page may have sat there for hours, ask for the counts again - fresh, so all of them
+     * go to the shell. At most every 15 s across all the app's pages (each tab has a page of its own)
+     */
     async refreshCounts() {
-        if (document.visibilityState !== 'visible' || Date.now() - this.countedAt < this.constructor.REFRESH_AFTER) {
+        const now = Date.now();
+        if (document.visibilityState !== 'visible' || now - Math.max(this.countedAt, lastSharedRefresh()) < this.constructor.REFRESH_AFTER) {
             return;
         }
-        this.countedAt = Date.now();
+        this.countedAt = now;
+        rememberSharedRefresh(now);
 
         try {
             const response = await fetch(this.unreadCountsUrlValue, { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
@@ -114,7 +123,7 @@ export default class extends BridgeComponent {
                     element.setAttribute('value', String(count));
                 }
             });
-            this.sendBadges();
+            this.sendBadges(this.badgeTargets);
         } catch {
             // Offline: the next page or the next foreground brings them
         }
@@ -129,5 +138,23 @@ export default class extends BridgeComponent {
 
         const control = element.matches('a, button') ? element : element.querySelector('a, button');
         control?.click();
+    }
+}
+
+const SHARED_REFRESH_KEY = 'msp-unread-counts-at';
+
+function lastSharedRefresh() {
+    try {
+        return parseInt(window.localStorage.getItem(SHARED_REFRESH_KEY) || '0', 10) || 0;
+    } catch {
+        return 0;
+    }
+}
+
+function rememberSharedRefresh(time) {
+    try {
+        window.localStorage.setItem(SHARED_REFRESH_KEY, String(time));
+    } catch {
+        // Storage off: each page keeps its own 15 s
     }
 }

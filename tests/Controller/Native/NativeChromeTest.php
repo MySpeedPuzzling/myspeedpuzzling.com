@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\Controller\Native;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use SpeedPuzzling\Web\EventSubscriber\NativeAppMinimumVersionSubscriber;
 use SpeedPuzzling\Web\Query\GetConversations;
 use SpeedPuzzling\Web\Query\GetNotifications;
 use SpeedPuzzling\Web\Services\PlatformDetector;
+use SpeedPuzzling\Web\Tests\DataFixtures\ConversationFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\TestingLogin;
@@ -245,6 +247,44 @@ final class NativeChromeTest extends WebTestCase
         self::assertCount(0, $old->filter('[data-native-nav-buttons-target="badge"]'));
         self::assertSame('messages_unread', $old->filter('[data-id="messages"]')->attr('data-android-image'));
         self::assertNull($old->filter('[data-id="messages"]')->attr('data-badge-label'));
+    }
+
+    /**
+     * Message requests count on the Messages badge (Jan 2026-12-03) - the web header and the apps the same number;
+     * answering the request takes it off: declined at once, accepted once the conversation is opened (the redirect
+     * after accepting does that).
+     */
+    #[DataProvider('answers')]
+    public function testAnsweringAMessageRequestTakesItOffTheBadge(string $answer): void
+    {
+        $app = ['HTTP_USER_AGENT' => self::ios('button', 'auth-state', 'top-bar', 'nav-badges')];
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        $count = static function () use ($browser, $app): int {
+            $hub = $browser->request('GET', '/en/hub', server: $app);
+            self::assertResponseIsSuccessful();
+
+            return (int) $hub->filter('#native-nav-badge-messages')->attr('value');
+        };
+
+        $before = $count();
+        $web = $browser->request('GET', '/en/hub', server: ['HTTP_USER_AGENT' => self::WEB]);
+        self::assertSame((string) $before, trim($web->filter('#unread-badge-container .navbar-tool-label')->text()), 'the web header counts the same');
+
+        // CONVERSATION_PENDING: WITH_STRIPE's request to REGULAR
+        $browser->request('POST', '/en/messages/' . ConversationFixture::CONVERSATION_PENDING . '/' . $answer, server: $app);
+        self::assertResponseRedirects();
+        $browser->followRedirect();
+        self::assertSame($before - 1, $count(), $answer);
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function answers(): iterable
+    {
+        yield 'declined' => ['ignore'];
+        yield 'accepted, then opened by the redirect' => ['accept'];
     }
 
     public function testTheUnreadCountsOfAGuestAreNothing(): void

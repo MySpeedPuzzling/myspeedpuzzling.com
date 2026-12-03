@@ -13,10 +13,11 @@ final class NavBadgesCapability: BridgeComponent {
 
 /// The badge text and label rules. Pure, unit-tested (NavBadgesTests).
 enum NavBadge {
-    /// White on it is 5.7:1 (AA for the badge's small text) - the tab bar's selected-label coral (TabBar.swift); brand
-    /// coral #FE696A would be 2.8:1
-    static let background = TabBarStyle.selectedLabel
+    /// Brand coral #FE696A (Jan 2026-12-03, chosen over the darker #C22B2F): white on it is 2.8:1, below AA for small
+    /// text - so the number is bold, and VoiceOver reads the count from the label anyway
+    static let background = Brand.primaryUIColor
     static let foreground = UIColor.white
+    static let font = UIFont.systemFont(ofSize: 12, weight: .bold)
 
     /// 0 (or less) = no badge, 1-9 as they are, then "9+"
     static func text(_ count: Int) -> String? {
@@ -78,6 +79,7 @@ extension UIBarButtonItem {
                 var badge = UIBarButtonItem.Badge.string(text)
                 badge.backgroundColor = NavBadge.background
                 badge.foregroundColor = NavBadge.foreground
+                badge.font = NavBadge.font
                 self.badge = badge
             } else {
                 self.badge = nil
@@ -105,7 +107,7 @@ final class BadgedBarButton: UIButton {
         widthAnchor.constraint(equalToConstant: 36).isActive = true
         heightAnchor.constraint(equalToConstant: 36).isActive = true
 
-        badgeLabel.font = .systemFont(ofSize: 11, weight: .bold)
+        badgeLabel.font = NavBadge.font
         badgeLabel.textColor = NavBadge.foreground
         badgeLabel.backgroundColor = NavBadge.background
         badgeLabel.textAlignment = .center

@@ -1081,6 +1081,12 @@ Known issue #19. Count badges on the top bar's Messages and Notifications - desi
 `badge` / `badgeLabel` and the event `badges`; new endpoint `GET /native/unread-counts`. Needs new builds of both apps;
 older builds keep the unread icons and get no live update.
 
+Jan's decisions + review of #555 (2026-12-03, same branch): brand coral #FE696A with a bold white number (2.8:1,
+documented); the Messages count also counts pending message requests to the player - web header and apps from the
+one query, live for the request's recipient, `BlocklistCanaryTest` + accept / decline tests; a Mercure replace sends
+only its own badge; the foreground fetch's 15 s are shared by all pages; Android attaches the badge only to an
+existing action view, in queue order.
+
 - Server: counts from the web header's own queries; tests `NativeChromeTest::testTheTopBarCarriesUnreadBadges` (+
   guest, stream), `BlocklistCanaryTest::testABlockedPlayersMessagesAreNoUnreadBadgeInTheApps`.
 - Shells: unit tests `NavBadgesTests` (iOS), `NavBadgesTest` (Android) - text rule 1-9 / 9+, label, store, contrast.

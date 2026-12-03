@@ -110,7 +110,7 @@ class NavButtonComponent(
         val toolbar = delegate.destination.toolbarForNavigation() ?: return
         val context = toolbar.context
 
-        badged.values.forEach { (_, badge) -> badge.detach() }
+        badged.values.forEach { (_, badge) -> badge.release() }
         badged.clear()
         badgedItems.clear()
         addedIds.forEach { toolbar.menu.removeItem(it) }
@@ -187,7 +187,7 @@ class NavButtonComponent(
                     loadAvatar(context, button) { icon = it }
                 }
                 if (button.badge != null) {
-                    badged[button.id] = button to ToolbarBadge(toolbar, itemId)
+                    badged[button.id] = button to ToolbarBadge(toolbar)
                     badgedItems[button.id] = this
                 }
             }
@@ -202,8 +202,9 @@ class NavButtonComponent(
             val (button, badge) = entry
             val count = NavBadgeStore.count(id)
             val label = NavButtons.badgeLabel(button.title, button.badgeLabel, count)
-            badge.show(NavButtons.badgeText(count), label)
+            // The description first: the badge finds the action's view by it
             badgedItems[id]?.contentDescription = label
+            badge.show(NavButtons.badgeText(count), label)
         }
     }
 
@@ -333,6 +334,14 @@ object NavButtons {
         /** The spoken label with a badge, `%count%` = the badge text */
         val badgeLabel: String? = null
     )
+
+    /** The view of the toolbar action whose description is [label] (the toolbar lays its actions out in an ActionMenuView) */
+    fun actionView(toolbar: android.view.ViewGroup, label: String): View? {
+        val menuView = (0 until toolbar.childCount).map { toolbar.getChildAt(it) }
+            .firstOrNull { it is androidx.appcompat.widget.ActionMenuView } as? android.view.ViewGroup ?: return null
+        return (0 until menuView.childCount).map { menuView.getChildAt(it) }
+            .firstOrNull { it.contentDescription?.toString() == label }
+    }
 
     /** 0 (or less) = no badge, 1-9 as they are, then "9+" */
     fun badgeText(count: Int): String? = when {

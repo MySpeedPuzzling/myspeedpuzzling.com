@@ -37,14 +37,17 @@ enum ProfileTabAvatar {
     private static var retry: (at: Date, delay: TimeInterval)?
 
     /// The picture's diameter as the research drew it (proposal C), and the ring outside it: a 1.5 pt gap, a 1.5 pt line
-    /// (26 pt - about the glyphs' optical size; 28 brought the ring onto the label, Jan 2026-12-03)
+    /// (26 pt - about the glyphs' optical size)
     static let size: CGFloat = 26
     static let ringGap: CGFloat = 1.5
     static let ringWidth: CGFloat = 1.5
     /// Both states share one canvas, so the picture does not move when the ring appears
     static var canvas: CGFloat { size + 2 * (ringGap + ringWidth) }
-    /// Empty space under the picture: the bar centres the image, so this lifts the ring a little off the label
-    static let liftBelow: CGFloat = 4
+    /// Empty space under the picture: the bar centres every image, so the ring ends where the glyphs end (their images
+    /// are 26.25 pt and end at the glyph - tools/store-assets/tabs/build_tab_icons.py) - one icon -> label gap for all
+    /// five tabs (Jan 2026-12-03)
+    static let glyphImageHeight: CGFloat = 26.25
+    static var liftBelow: CGFloat { canvas - glyphImageHeight }
 
     /// A new scene has a new tab bar: the picture is set again by the next auth-state report
     static func forget() {

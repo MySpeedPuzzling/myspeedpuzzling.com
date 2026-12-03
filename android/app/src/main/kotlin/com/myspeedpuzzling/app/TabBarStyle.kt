@@ -28,11 +28,14 @@ object TabBarStyle {
         bottomNav.itemBackground = TabTileDrawable.itemBackground(bottomNav.context)
     }
 
-    /** The picture's diameter inside the 36 dp icon, and the ring around it when the Profile tab is selected */
+    /**
+     * The picture's diameter inside the 34 dp icon slot, and the ring around it when the Profile tab is selected. The
+     * ring ends on the slot's bottom edge, where the glyphs and the disc end (one icon -> label gap, Jan 2026-12-03)
+     */
     const val AVATAR_DP = 24f
     const val RING_GAP_DP = 1.5f
     const val RING_WIDTH_DP = 1.5f
-    const val ICON_DP = 36f
+    const val ICON_DP = 34f
 
     /** The player's picture as the Profile tab's icon: plain when idle, ringed in the selected colour when selected */
     fun profileIcon(context: Context, picture: Drawable): Drawable {
@@ -48,9 +51,11 @@ object TabBarStyle {
         val size = (ICON_DP * density).toInt()
         val bitmap = createBitmap(size, size)
         val canvas = Canvas(bitmap)
-        val geometry = ringGeometry(ICON_DP, AVATAR_DP, RING_GAP_DP, RING_WIDTH_DP)
-        val inset = (geometry.avatarInset * density).toInt()
-        picture.setBounds(inset, inset, size - inset, size - inset)
+        val g = ringGeometry(ICON_DP, AVATAR_DP, RING_GAP_DP, RING_WIDTH_DP)
+        val left = (g.avatarLeft * density).toInt()
+        val top = (g.avatarTop * density).toInt()
+        val side = (AVATAR_DP * density).toInt()
+        picture.setBounds(left, top, left + side, top + side)
         picture.draw(canvas)
         if (ring != null) {
             val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -58,16 +63,24 @@ object TabBarStyle {
                 strokeWidth = RING_WIDTH_DP * density
                 color = ring
             }
-            canvas.drawCircle(size / 2f, size / 2f, geometry.ringRadius * density, paint)
+            canvas.drawCircle(g.centerX * density, g.centerY * density, g.ringRadius * density, paint)
         }
         return bitmap
     }
 
-    data class RingGeometry(val avatarInset: Float, val ringRadius: Float)
+    data class RingGeometry(val avatarLeft: Float, val avatarTop: Float, val centerX: Float, val centerY: Float, val ringRadius: Float)
 
-    /** Pure (TabBarStyleTest): the picture centred in the icon, the ring's stroke centre just outside the gap */
-    fun ringGeometry(iconDp: Float, avatarDp: Float, gapDp: Float, ringWidthDp: Float) = RingGeometry(
-        avatarInset = (iconDp - avatarDp) / 2f,
-        ringRadius = avatarDp / 2f + gapDp + ringWidthDp / 2f,
-    )
+    /** Pure (TabBarStyleTest): the picture centred across, its ring's outer edge on the slot's bottom edge */
+    fun ringGeometry(iconDp: Float, avatarDp: Float, gapDp: Float, ringWidthDp: Float): RingGeometry {
+        val outer = avatarDp / 2f + gapDp + ringWidthDp
+        val centerX = iconDp / 2f
+        val centerY = iconDp - outer
+        return RingGeometry(
+            avatarLeft = centerX - avatarDp / 2f,
+            avatarTop = centerY - avatarDp / 2f,
+            centerX = centerX,
+            centerY = centerY,
+            ringRadius = outer - ringWidthDp / 2f,
+        )
+    }
 }

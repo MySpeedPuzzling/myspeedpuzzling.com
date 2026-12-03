@@ -63,7 +63,8 @@ final class TabBarTests: XCTestCase {
         XCTAssertEqual(states.idle.size, states.selected.size)
         XCTAssertEqual(states.idle.size.width, ProfileTabAvatar.size + 2 * (ProfileTabAvatar.ringGap + ProfileTabAvatar.ringWidth))
         // Room under the picture, so the ring keeps off the label (Jan 2026-12-03)
-        XCTAssertEqual(states.idle.size.height, states.idle.size.width + ProfileTabAvatar.liftBelow)
+        // (the renderer rounds the height to whole pixels)
+        XCTAssertEqual(states.idle.size.height, states.idle.size.width + ProfileTabAvatar.liftBelow, accuracy: 0.5)
         XCTAssertEqual(states.selected.renderingMode, .alwaysOriginal)
     }
 

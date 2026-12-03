@@ -948,6 +948,9 @@ on both platforms ("i like coral disc and i like own user avatar").
   one's: `profileImages = nil` / `item.icon = ic_tab_profile`)
 - [ ] Real phones: the coral on Liquid Glass over real content, the Large Content Viewer (long press at accessibility
   sizes), TalkBack on the tile, a photo picture with the ring
+- [x] Follow-up (Jan 2026-12-03, branch `tabbar-android-gap`): one icon → label gap per platform - every icon (glyphs,
+  disc, picture ring) ends on one line: iOS 4 pt (was 6 / 2.3 / 3), Android 5 dp (was 19 / 9.5 / 12); Android disc
+  36 → 34 dp, labels moved up. Measured on the iPhone 17 (26.1) simulator and the 411 dp emulator, also 360 dp
 
 ## Later phases
 

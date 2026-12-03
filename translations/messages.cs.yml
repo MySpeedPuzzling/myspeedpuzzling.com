@@ -34,6 +34,7 @@
 "accessibility":
   "toggle_navigation": "Přepnout navigaci"
   "barcode_scanner": "Skenovat čárový kód"
+  "actions_menu": "Akce"
   "notifications_count": "Oznámení (%count%)"
 "form":
   "visibility": "Viditelnost"

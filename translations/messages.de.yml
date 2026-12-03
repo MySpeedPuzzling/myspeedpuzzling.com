@@ -34,6 +34,7 @@
 "accessibility":
   "toggle_navigation": "Navigation umschalten"
   "barcode_scanner": "Barcode scannen"
+  "actions_menu": "Aktionen"
   "notifications_count": "Benachrichtigungen (%count%)"
 "form":
   "visibility": "Sichtbarkeit"

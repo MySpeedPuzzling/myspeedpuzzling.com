@@ -34,6 +34,7 @@
 "accessibility":
   "toggle_navigation": "ナビゲーション切替"
   "barcode_scanner": "バーコードスキャン"
+  "actions_menu": "操作"
   "notifications_count": "通知 (%count%)"
 "navigation":
   "home": "ホーム"

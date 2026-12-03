@@ -34,6 +34,7 @@
 "accessibility":
   "toggle_navigation": "Alternar navegación"
   "barcode_scanner": "Escanear código de barras"
+  "actions_menu": "Acciones"
   "notifications_count": "Notificaciones (%count%)"
 "navigation":
   "home": "Inicio"

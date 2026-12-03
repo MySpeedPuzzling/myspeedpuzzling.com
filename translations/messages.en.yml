@@ -35,6 +35,7 @@ menu:
 accessibility:
     toggle_navigation: "Toggle navigation"
     barcode_scanner: "Scan barcode"
+    actions_menu: "Actions"
     notifications_count: "Notifications (%count%)"
 
 form:

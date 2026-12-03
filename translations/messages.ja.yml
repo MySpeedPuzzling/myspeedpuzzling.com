@@ -13493,7 +13493,7 @@ data_import:
         error:
             refused: "保存できなかったため、何も変更されていません。選択内容を確認して、もう一度お試しください。"
             check_below: "下に確認が必要な項目があります。まだ何も保存されていません。"
-            duplicate: "ほかの列がすでにこの項目になっています。1行に1つだけの項目なので、どちらかを別のものにしてください。"
+            duplicate: "「%column%」がすでにこの項目になっています。1行に1つだけの項目なので、どちらかを別のものにしてください。"
             unknown_field: "一覧の項目から選んでください。"
             year: "1950から2100までの年を入力してください。"
         sheet:
@@ -13513,6 +13513,9 @@ data_import:
             open_title: "こちらを確認してください"
             sure_title: "認識済み"
             column_unnamed: "%letter% 列"
+            not_imported: "インポートしません"
+            import_it: "インポートする"
+            skip: "スキップ"
             samples: "例:"
             no_samples: "最初の数行に値がありません。"
             this_is: "この列は"

@@ -102,7 +102,12 @@ Its own page (a card that unfolds would be a page inside a page on a phone), top
    - **"Please check these"** - the columns we are not sure about (`probable`, `unknown`) as cards: the header (or
      "Column C"), three sample values, a picker; a column left unknown because another has the field says so;
      A column that is a guess (`probable`) carries the badge **"Our guess"**; the brand guessed from its values
-     says "These look like puzzle brands we know."
+     says "These look like puzzle brands we know." Each card has a small **"Skip"** at its top right: it sets the
+     picker to "Don't import" and folds the card to one line, "Column H · Will not be imported", with **"Import
+     it"** to unfold it again (bringing back what the picker said before). A column with nothing in its first rows
+     that is on "Don't import" starts folded - nothing to check there (a player's sheet with two empty columns
+     at its end, 2026-12-02). Any number of columns can be "Don't import"; only fields a row has once are checked
+     for two columns (`data_import_columns_controller.js`).
    - **No brand column** (the sheet names puzzles, no column is the brand or a barcode, and it looks nothing up in
      another sheet): "No column of this sheet is the brand. We find your puzzles much more surely with it - if a
      column holds the brand, choose “Brand” for it below." There is no "one brand for the whole sheet" setting.
@@ -126,7 +131,7 @@ can be said at a field is checked first:
 
 | | Shown |
 |---|---|
-| two columns on a field a row has once | at the column the player changed |
+| two columns on a field a row has once | at the column the player changed, naming the other one (“Time” is already this…); it goes away as soon as that column's picker changes, and the notice at the top with the last of them |
 | a picker value that is none of the list | at the column |
 | "Another year" without a year 1950-2100 | at the question |
 

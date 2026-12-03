@@ -13499,7 +13499,7 @@ data_import:
         error:
             refused: "Nous n'avons pas pu enregistrer cela, rien n'a donc été modifié. Vérifiez vos choix et réessayez."
             check_below: "Quelque chose demande votre attention plus bas - rien n'a encore été enregistré."
-            duplicate: "Une autre colonne est déjà cela, et une ligne n'en a qu'un. Choisissez autre chose pour l'une des deux."
+            duplicate: "« %column% » est déjà cela, et une ligne n'en a qu'un. Choisissez autre chose pour l'une des deux."
             unknown_field: "Choisissez l'un des champs proposés."
             year: "Saisissez une année entre 1950 et 2100."
         sheet:
@@ -13519,6 +13519,9 @@ data_import:
             open_title: "Merci de vérifier celles-ci"
             sure_title: "Reconnues"
             column_unnamed: "Colonne %letter%"
+            not_imported: "Ne sera pas importée"
+            import_it: "L'importer"
+            skip: "Ignorer"
             samples: "Par exemple :"
             no_samples: "Aucune valeur dans les premières lignes."
             this_is: "C'est"

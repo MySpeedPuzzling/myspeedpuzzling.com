@@ -56,6 +56,14 @@ committed with `git add -A`; one destructive command per call, never the dev dat
 
 ## Log
 
+- 2026-12-03 - **"Skip" on a column card; the two-columns error names the other one and goes away when it no
+  longer applies.** A player's report (CSV with two empty columns at its end): after a refused save the red "Another
+  column is already this" stayed under both columns although she had switched them back to "Don't import", so it
+  looked as if only one column could be "Don't import". The rule was right all along (any number of columns can be
+  left out); the message was stale. Now: `data_import_columns_controller.js` clears a column's error (and the notice
+  at the top with the last one) when its picker changes, the message says which column has the field ("“Time” is
+  already this…"), each "Please check these" card has "Skip" that folds it to "Will not be imported" / "Import it",
+  and an empty column on "Don't import" starts folded (`columns-screen.md` §6).
 - 2026-11-16 - **first tester's feedback, all live** (#378-#381, #383-#388, hotfix `88785155c`). A real player's
   report on the sandbox (a header-less sheet, 72 rows) and what each walk in a browser turned up after it:
   - **#378** the row editor keeps where the player came from (`?return=`, a closed list of the import's pages), a

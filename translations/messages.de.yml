@@ -13503,7 +13503,7 @@ data_import:
         error:
             refused: "Das konnten wir nicht speichern, es wurde also nichts geändert. Bitte prüfe deine Auswahl und versuche es noch einmal."
             check_below: "Weiter unten braucht etwas deine Aufmerksamkeit - es wurde noch nichts gespeichert."
-            duplicate: "Das ist schon eine andere Spalte, und eine Zeile hat davon nur eines. Wähle für eine der beiden etwas anderes."
+            duplicate: "Das ist schon „%column%“, und eine Zeile hat davon nur eines. Wähle für eine der beiden etwas anderes."
             unknown_field: "Bitte wähle eines der aufgeführten Felder."
             year: "Bitte gib ein Jahr zwischen 1950 und 2100 ein."
         sheet:
@@ -13523,6 +13523,9 @@ data_import:
             open_title: "Bitte prüfe diese"
             sure_title: "Erkannt"
             column_unnamed: "Spalte %letter%"
+            not_imported: "Wird nicht importiert"
+            import_it: "Doch importieren"
+            skip: "Überspringen"
             samples: "Zum Beispiel:"
             no_samples: "Keine Werte in den ersten Zeilen."
             this_is: "Das ist"

@@ -13757,7 +13757,7 @@ data_import:
         error:
             refused: "We could not save this, so nothing was changed. Please check your choices and try again."
             check_below: "Something needs your attention below - nothing was saved yet."
-            duplicate: "Another column is already this, and a row has only one. Choose something else for one of the two."
+            duplicate: "“%column%” is already this, and a row has only one. Choose something else for one of the two."
             unknown_field: "Please choose one of the listed fields."
             year: "Please type a year between 1950 and 2100."
         sheet:
@@ -13777,6 +13777,9 @@ data_import:
             open_title: "Please check these"
             sure_title: "Recognised"
             column_unnamed: "Column %letter%"
+            not_imported: "Will not be imported"
+            import_it: "Import it"
+            skip: "Skip"
             samples: "For example:"
             no_samples: "No values in the first rows."
             this_is: "This is"

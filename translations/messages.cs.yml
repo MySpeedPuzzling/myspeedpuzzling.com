@@ -13507,7 +13507,7 @@ data_import:
         error:
             refused: "Tohle se nepodařilo uložit, nic se tedy nezměnilo. Zkontrolujte prosím své volby a zkuste to znovu."
             check_below: "Něco níže potřebuje vaši pozornost - zatím se nic neuložilo."
-            duplicate: "Tohle už je jiný sloupec a řádek má jen jeden takový údaj. Pro jeden z nich vyberte něco jiného."
+            duplicate: "Tohle už je „%column%“ a řádek má jen jeden takový údaj. Pro jeden z nich vyberte něco jiného."
             unknown_field: "Vyberte prosím jedno z nabízených polí."
             year: "Napište prosím rok mezi 1950 a 2100."
         sheet:
@@ -13527,6 +13527,9 @@ data_import:
             open_title: "Tyto prosím zkontrolujte"
             sure_title: "Rozpoznané"
             column_unnamed: "Sloupec %letter%"
+            not_imported: "Nebude se importovat"
+            import_it: "Importovat"
+            skip: "Přeskočit"
             samples: "Například:"
             no_samples: "V prvních řádcích nejsou žádné hodnoty."
             this_is: "Tohle je"

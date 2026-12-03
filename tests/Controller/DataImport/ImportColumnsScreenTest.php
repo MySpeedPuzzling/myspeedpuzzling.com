@@ -604,7 +604,8 @@ final class ImportColumnsScreenTest extends WebTestCase
         self::assertResponseStatusCodeSame(422);
         self::assertStringContainsString('nothing was saved yet', $crawler->filter('[data-testid="import-sheet-error"]')->text());
         $column = $crawler->filter('[data-column="5"]');
-        self::assertStringContainsString('Another column is already this', $column->filter('[data-testid="import-column-error"]')->text());
+        // ... naming the other one of the two
+        self::assertStringContainsString('“Time” is already this', $column->filter('[data-testid="import-column-error"]')->text());
         self::assertSame('time', $column->filter('select option[selected]')->attr('value'));
         self::assertCount(1, $crawler->filter('[data-testid="import-column-error"]'));
         self::assertSame(1, $version());
@@ -645,6 +646,48 @@ final class ImportColumnsScreenTest extends WebTestCase
         $this->browser->request('POST', '/en/import/' . $importId . '/sheets/' . $sheetId, ['_token' => 'made-up', 'version' => '1', 'kind' => 'not_puzzles']);
         self::assertResponseStatusCodeSame(403);
         self::assertSame(1, $version());
+    }
+
+    public function testAnEmptyColumnStartsFoldedAndDontImportIsNeverAnError(): void
+    {
+        $text = RawXlsx::inline(...);
+        $time = static fn (int $seconds): string => RawXlsx::n((string) ($seconds / 86400), 1);
+        // Column C has no header and nothing in its first rows (a stray value far below); D and E are columns
+        // nobody can make anything of
+        $rows = [1 => [$text('Puzzle'), $text('Time'), null, $text('Mood'), $text('Weather')]];
+
+        foreach (range(2, 20) as $row) {
+            $rows[$row] = [$text('Puzzle ' . $row), $time(2000 + $row), $row === 20 ? $text('x') : null, $text('calm'), $text('rain')];
+        }
+
+        $importId = $this->imported(sheets: ['Results' => $rows]);
+        $sheetId = $this->sheetId($importId, 'Results');
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
+        $page = $this->browser->request('GET', '/en/import/' . $importId . '/sheets/' . $sheetId);
+
+        // Nothing to check in the empty one: one line, "Import it" unfolds it
+        $empty = $page->filter('[data-testid="import-column-card"][data-column="3"]');
+        self::assertSame('true', $empty->attr('data-folded'));
+        self::assertNull($empty->filter('[data-testid="import-column-folded"]')->attr('hidden'));
+        self::assertSame('Will not be imported', self::spaced($empty->filter('[data-testid="import-column-folded"]')->text()));
+        self::assertNull($empty->filter('[data-testid="import-column-include"]')->attr('hidden'));
+        self::assertNotNull($empty->filter('[data-testid="import-column-skip"]')->attr('hidden'));
+        // ... and its picker is still the form's field
+        self::assertSame('', $empty->filter('select[name="columns[3]"] option[selected]')->attr('value'));
+
+        // A column with values stays open, with its "Skip" at hand
+        $mood = $page->filter('[data-testid="import-column-card"][data-column="4"]');
+        self::assertSame('false', $mood->attr('data-folded'));
+        self::assertNull($mood->filter('[data-testid="import-column-skip"]')->attr('hidden'));
+        self::assertSame('Skip', self::spaced($mood->filter('[data-testid="import-column-skip"]')->text()));
+
+        // Several columns on "Don't import" at once: saved, no error
+        $this->browser->request('POST', '/en/import/' . $importId . '/sheets/' . $sheetId, [
+            '_token' => $this->token($page),
+            'version' => '1',
+            'columns' => ['1' => 'puzzle_name', '2' => 'time', '3' => '', '4' => '', '5' => ''],
+        ]);
+        self::assertResponseRedirects('/en/import/' . $importId);
     }
 
     public function testAnotherPlayersImportIsNotFoundOnEveryRoute(): void

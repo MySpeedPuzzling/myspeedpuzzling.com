@@ -70,7 +70,8 @@ final readonly class ImportSheetScreen
     /**
      * @param list<array<int, array<string, mixed>>> $firstCells the cells of the table's first rows (by column)
      * @param null|InputBag<string> $submitted a refused form: its choices are shown again
-     * @param array<string, string> $errors `form`, `question.<id>`, `column.<number>` => the error's key
+     * @param array<string, string> $errors `form`, `question.<id>`, `column.<number>` => the error's key; with a
+     *        `duplicate`, `column.<number>.with` => the number of the other column of the two
      *
      * @return array<string, mixed> the template's variables
      */
@@ -87,16 +88,22 @@ final readonly class ImportSheetScreen
         $submittedAnswers = $submitted?->all('answers') ?? [];
         $sure = [];
         $open = [];
+        $names = [];
+
+        foreach ($mapping->columns as $column) {
+            $names[$column->column] = ['header' => $column->header, 'letter' => CellRange::columnLetters($column->column)];
+        }
 
         foreach ($mapping->columns as $column) {
             $picked = $submittedColumns[$column->column] ?? null;
             $error = $errors['column.' . $column->column] ?? null;
             $value = is_string($picked) ? $picked : self::pickerValue($column);
+            $samples = self::samples($firstCells, $column->column);
             $card = [
                 'column' => $column->column,
                 'letter' => CellRange::columnLetters($column->column),
                 'header' => $column->header,
-                'samples' => self::samples($firstCells, $column->column),
+                'samples' => $samples,
                 'value' => $value,
                 'label' => self::labelKey($value),
                 'offered' => $column->offered === null ? null : self::fieldKey($column->offered->value),
@@ -104,6 +111,11 @@ final readonly class ImportSheetScreen
                 'role' => $column->role?->value,
                 'certainty' => $column->certainty->value,
                 'error' => $error,
+                // Two columns on one field: the other one of the two, by its header (or its letter)
+                'error_with' => $names[(int) ($errors['column.' . $column->column . '.with'] ?? 0)] ?? null,
+                // "Don't import" with nothing in its first rows: nothing to check, so the card starts folded ("Will
+                // not be imported" - "Import it" unfolds it)
+                'folded' => $value === self::NOT_IMPORTED && $error === null && $samples === [],
             ];
 
             if ($column->certainty === ColumnCertainty::Certain || $column->role !== null) {
@@ -228,6 +240,8 @@ final readonly class ImportSheetScreen
             if (isset($holders[$slot])) {
                 $blamed = isset($changed[$holders[$slot]]) && isset($changed[$column->column]) === false ? $holders[$slot] : $column->column;
                 $errors['column.' . $blamed] = 'duplicate';
+                // The message names the other one of the two, so the player knows which column to look at
+                $errors['column.' . $blamed . '.with'] = (string) ($blamed === $column->column ? $holders[$slot] : $column->column);
 
                 continue;
             }

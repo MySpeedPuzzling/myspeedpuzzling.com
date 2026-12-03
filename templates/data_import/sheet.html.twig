@@ -71,12 +71,13 @@
     {% endif %}
 
     {% if mapping is not null %}
-    <form action="{{ path('data_import_sheet_confirm', {importId: import_id, sheetId: sheet.sheetId}) }}" method="post" data-testid="import-sheet-form" novalidate>
+    <form action="{{ path('data_import_sheet_confirm', {importId: import_id, sheetId: sheet.sheetId}) }}" method="post" data-testid="import-sheet-form" novalidate
+          data-controller="data-import-columns" data-action="change->data-import-columns#changed">
         <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\DataImport\\ImportsHomeController::CSRF_TOKEN_ID')) }}">
         <input type="hidden" name="version" value="{{ sheet.mappingVersion }}">
 
         {% if errors is not empty %}
-            <div class="alert alert-warning fs-sm" role="alert" data-testid="import-sheet-error">
+            <div class="alert alert-warning fs-sm" role="alert" data-testid="import-sheet-error" data-data-import-columns-target="notice" data-kind="{{ errors.form is defined ? 'refused' : 'check_below' }}">
                 <i class="bi bi-exclamation-circle me-1"></i>{{ (errors.form is defined ? 'data_import.columns.error.refused' : 'data_import.columns.error.check_below')|trans }}
             </div>
         {% endif %}
@@ -252,7 +253,7 @@
                                 <details class="list-group-item p-0" data-testid="import-column-line" data-column="{{ column.column }}" {% if column.error %}open{% endif %}>
                                     <summary class="d-flex align-items-center gap-2 px-3 fs-sm" style="min-height: 44px; cursor: pointer;">
                                         <span class="text-break"><span class="fw-medium">{{ header }}</span> <span class="text-muted">→ {{ column.label|trans }}</span></span>
-                                        <span class="ms-auto text-primary text-nowrap"><i class="bi bi-pencil me-1"></i>{{ 'data_import.columns.change'|trans }}</span>
+                                        <span class="btn btn-xs btn-outline-primary ms-auto text-nowrap" data-testid="import-column-change"><i class="bi bi-pencil me-1" aria-hidden="true"></i>{{ 'data_import.columns.change'|trans }}</span>
                                     </summary>
                                     <div class="px-3 pb-3">
                                         {{ block('column_picker') }}
@@ -299,27 +300,38 @@
 </div>
 {% endblock %}
 
-{# A column we are not sure about: its header, what the sheet holds in it, and what it is #}
+{# A column we are not sure about: its header, what the sheet holds in it, and what it is. "Don't import" folds it to
+   one line ("Will not be imported"), "Import it" unfolds it again (data_import_columns_controller.js); a column with
+   nothing in its first rows that nobody made anything of starts folded #}
 {% block column_card %}
     {% set header = column.header != '' ? column.header : 'data_import.columns.sheet.column_unnamed'|trans({'%letter%': column.letter}) %}
-    <div class="card card-body shadow-sm mb-3{{ column.error ? ' border-danger' : '' }}" data-testid="import-column-card" data-column="{{ column.column }}" data-certainty="{{ column.certainty }}">
-        <div class="d-flex flex-wrap align-items-center column-gap-2 mb-1">
+    <div class="card card-body shadow-sm mb-3{{ column.error ? ' border-danger' : '' }}" data-testid="import-column-card" data-column="{{ column.column }}" data-certainty="{{ column.certainty }}" data-folded="{{ column.folded ? 'true' : 'false' }}">
+        <div class="d-flex flex-wrap align-items-center gap-2">
             <span class="fw-medium text-break">{{ header }}</span>
             {% if column.certainty == 'probable' and column.value != '' and column.reason != 'remembered' %}
                 {# What we made of it is a guess - said, so that nobody takes it for something read off the file #}
-                <span class="badge bg-faded-warning text-warning" data-testid="import-column-guess"><i class="bi bi-magic me-1" aria-hidden="true"></i>{{ 'data_import.columns.sheet.guess'|trans }}</span>
+                <span class="badge bg-faded-warning text-warning" data-testid="import-column-guess" data-column-part="open" {% if column.folded %}hidden{% endif %}><i class="bi bi-magic me-1" aria-hidden="true"></i>{{ 'data_import.columns.sheet.guess'|trans }}</span>
             {% endif %}
+            <span class="fs-sm text-muted" data-testid="import-column-folded" data-column-part="folded" {% if not column.folded %}hidden{% endif %}><i class="bi bi-eye-slash me-1" aria-hidden="true"></i>{{ 'data_import.columns.sheet.not_imported'|trans }}</span>
+            <button type="button" class="btn btn-xs btn-outline-secondary ms-auto" data-testid="import-column-skip" data-action="data-import-columns#skip" data-column-part="open" aria-controls="column-{{ column.column }}" {% if column.folded %}hidden{% endif %}>
+                <i class="bi bi-eye-slash me-1" aria-hidden="true"></i>{{ 'data_import.columns.sheet.skip'|trans }}
+            </button>
+            <button type="button" class="btn btn-xs btn-outline-primary ms-auto" data-testid="import-column-include" data-action="data-import-columns#include" data-column-part="folded" aria-controls="column-{{ column.column }}" {% if not column.folded %}hidden{% endif %}>
+                <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>{{ 'data_import.columns.sheet.import_it'|trans }}
+            </button>
         </div>
-        {% if column.reason == 'brand_values' and column.certainty == 'probable' %}
-            <p class="fs-sm text-muted mb-2" data-testid="import-column-brand-guess">{{ 'data_import.columns.sheet.guess_brand'|trans }}</p>
-        {% endif %}
-        {% if column.reason == 'remembered' and column.certainty == 'probable' %}
-            <p class="fs-sm text-warning mb-2" data-testid="import-column-check"><i class="bi bi-exclamation-circle me-1"></i>{{ 'data_import.layouts.column_check'|trans({'%field%': column.label|trans}) }}</p>
-        {% endif %}
-        {% if column.certainty == 'unknown' and column.offered is not null %}
-            <p class="fs-sm text-muted mb-2">{{ 'data_import.columns.sheet.offered'|trans({'%field%': column.offered|trans}) }}</p>
-        {% endif %}
-        {{ block('column_picker') }}
+        <div class="mt-1" data-column-part="open" {% if column.folded %}hidden{% endif %}>
+            {% if column.reason == 'brand_values' and column.certainty == 'probable' %}
+                <p class="fs-sm text-muted mb-2" data-testid="import-column-brand-guess">{{ 'data_import.columns.sheet.guess_brand'|trans }}</p>
+            {% endif %}
+            {% if column.reason == 'remembered' and column.certainty == 'probable' %}
+                <p class="fs-sm text-warning mb-2" data-testid="import-column-check"><i class="bi bi-exclamation-circle me-1"></i>{{ 'data_import.layouts.column_check'|trans({'%field%': column.label|trans}) }}</p>
+            {% endif %}
+            {% if column.certainty == 'unknown' and column.offered is not null %}
+                <p class="fs-sm text-muted mb-2">{{ 'data_import.columns.sheet.offered'|trans({'%field%': column.offered|trans}) }}</p>
+            {% endif %}
+            {{ block('column_picker') }}
+        </div>
     </div>
 {% endblock %}
 
@@ -344,6 +356,7 @@
         <div class="fs-xs text-muted mt-1">{{ 'data_import.columns.sheet.computed_hint'|trans }}</div>
     {% endif %}
     {% if column.error %}
-        <div class="text-danger fs-sm mt-1" role="alert" data-testid="import-column-error">{{ ('data_import.columns.error.' ~ column.error)|trans }}</div>
+        {% set other = column.error_with is null ? '' : (column.error_with.header != '' ? column.error_with.header : 'data_import.columns.sheet.column_unnamed'|trans({'%letter%': column.error_with.letter})) %}
+        <div class="text-danger fs-sm mt-1" role="alert" data-testid="import-column-error">{{ ('data_import.columns.error.' ~ column.error)|trans({'%column%': other}) }}</div>
     {% endif %}
 {% endblock %}

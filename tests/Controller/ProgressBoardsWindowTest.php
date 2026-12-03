@@ -48,8 +48,9 @@ final class ProgressBoardsWindowTest extends WebTestCase
         );
         $gap = $crawler->filter('tr.lb-gap-row');
         self::assertCount(1, $gap);
-        self::assertStringContainsString('⋯ 104 more', $gap->text());
-        self::assertSame('Show ranks 26–75 of 151', trim($gap->filter('button')->text()));
+        // A gap longer than one tap opens from both ends: down from the top rows, up from the viewer's rows
+        self::assertStringContainsString('⋯ 104 more of 151', $gap->text());
+        self::assertSame(['Show ranks 26–75', 'Show ranks 80–129'], $gap->filter('button')->each(static fn (Crawler $button): string => trim($button->text())));
         self::assertSame('table-active-player', $crawler->filter('#board-row-' . self::VIEWER)->attr('class'));
         self::assertStringContainsString('1739 XP', $crawler->filter('#board-row-' . self::VIEWER)->text());
         self::assertStringContainsString('Lv ', $crawler->filter('#board-row-' . self::VIEWER)->text());
@@ -82,7 +83,7 @@ final class ProgressBoardsWindowTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertResponseHeaderSame('X-Robots-Tag', 'noindex, follow');
         self::assertSame([...array_slice($seeded, 0, 75), $seeded[129], $seeded[130], self::VIEWER, $seeded[131], $seeded[132]], $this->rowIds($revealed));
-        self::assertSame('Show ranks 76–125 of 151', trim($revealed->filter('tr.lb-gap-row button')->text()));
+        self::assertSame('Show ranks 76–125', trim($revealed->filter('tr.lb-gap-row button')->text()));
         // The first new row gets the focus, the range is announced
         $announcer = $revealed->filter('[data-controller="leaderboard-window"]');
         self::assertSame('board-row-' . $seeded[25], $announcer->attr('data-leaderboard-window-focus-value'));
@@ -105,6 +106,39 @@ final class ProgressBoardsWindowTest extends WebTestCase
         );
         self::assertCount(0, $more->filter('.lb-show-more'));
         self::assertSame('board-row-' . $seeded[133], $more->filter('[data-controller="leaderboard-window"]')->attr('data-leaderboard-window-focus-value'));
+    }
+
+    public function testTheGapRowOpensUpwardsFromTheViewerAndEveryButtonKeepsWhatWasRevealed(): void
+    {
+        $browser = self::createClient();
+        $seeded = $this->seedXpBoard($browser);
+        TestingLogin::asPlayer($browser, self::VIEWER);
+
+        $crawler = $browser->request('GET', '/en/ladder/level');
+        $upForm = $crawler->filter('tr.lb-gap-row form')->last();
+        self::assertSame('progress-board', $upForm->attr('data-turbo-frame'));
+
+        // The 50 ranks right above the viewer's rows (#80-#129), the top rows untouched
+        $up = $browser->submit($upForm->form());
+        self::assertResponseIsSuccessful();
+        self::assertResponseHeaderSame('X-Robots-Tag', 'noindex, follow');
+        self::assertSame([...array_slice($seeded, 0, 25), ...array_slice($seeded, 79, 52), self::VIEWER, $seeded[131], $seeded[132]], $this->rowIds($up));
+        $announcer = $up->filter('[data-controller="leaderboard-window"]');
+        self::assertSame('board-row-' . $seeded[79], $announcer->attr('data-leaderboard-window-focus-value'));
+        self::assertSame('Showing ranks 80–129 of 151', $announcer->attr('data-leaderboard-window-announce-value'));
+
+        // 54 left: still both ends. The top button keeps the rows opened upwards
+        self::assertStringContainsString('⋯ 54 more of 151', $up->filter('tr.lb-gap-row')->text());
+        $down = $browser->submit($up->filter('tr.lb-gap-row form')->first()->form());
+        self::assertSame([...array_slice($seeded, 0, 75), ...array_slice($seeded, 79, 52), self::VIEWER, $seeded[131], $seeded[132]], $this->rowIds($down));
+
+        // 4 left: one button, which closes the gap
+        self::assertCount(1, $down->filter('tr.lb-gap-row form'));
+        self::assertSame('Show ranks 76–79 of 151', trim($down->filter('tr.lb-gap-row button')->text()));
+
+        // "Show more" keeps the rows opened upwards too
+        $more = $browser->submit($up->filter('.lb-show-more form')->form());
+        self::assertSame([...array_slice($seeded, 0, 25), ...array_slice($seeded, 79, 52), self::VIEWER, ...array_slice($seeded, 131)], $this->rowIds($more));
     }
 
     public function testAFilterIsANewListThatStartsFromTheTopAgain(): void

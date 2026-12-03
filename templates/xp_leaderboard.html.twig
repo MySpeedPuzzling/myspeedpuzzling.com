@@ -176,14 +176,21 @@
                             {% for entry in entries %}
                                 {% if entry.hidden_before > 0 %}
                                     {% set gap_reveal = window.gapReveal() %}
+                                    {% set gap_reveal_above = window.gapRevealAbove() %}
                                     {{ include('leaderboards/_gap_row.html.twig', {
                                         count: entry.hidden_before,
                                         reveal: gap_reveal,
+                                        reveal_above: gap_reveal_above,
                                         total: window.totalRows,
                                         colspan: 3,
                                         form: {
                                             action: path(tab.routeName()),
-                                            params: list_params|merge({limit: gap_window.limit(), below: gap_window.belowOwnRow(), focus: gap_reveal.from ~ '-' ~ gap_reveal.to}),
+                                            params: list_params|merge({limit: gap_window.limit(), below: gap_window.belowOwnRow(), above: gap_window.aboveOwnRow(), focus: gap_reveal.from ~ '-' ~ gap_reveal.to}),
+                                            frame: frame_id,
+                                        },
+                                        form_above: gap_reveal_above is null ? null : {
+                                            action: path(tab.routeName()),
+                                            params: list_params|merge({limit: gap_above_window.limit(), below: gap_above_window.belowOwnRow(), above: gap_above_window.aboveOwnRow(), focus: gap_reveal_above.from ~ '-' ~ gap_reveal_above.to}),
                                             frame: frame_id,
                                         },
                                     }) }}
@@ -200,7 +207,7 @@
                         count: window.showMoreCount(),
                         form: {
                             action: path(tab.routeName()),
-                            params: list_params|merge({limit: more_window.limit(), below: more_window.belowOwnRow(), focus: more_reveal.from ~ '-' ~ more_reveal.to}),
+                            params: list_params|merge({limit: more_window.limit(), below: more_window.belowOwnRow(), above: more_window.aboveOwnRow(), focus: more_reveal.from ~ '-' ~ more_reveal.to}),
                             frame: frame_id,
                         },
                     }) }}

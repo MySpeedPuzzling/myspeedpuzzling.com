@@ -110,12 +110,13 @@ final class ProgressLeaderboardController extends AbstractController
          * on: the buttons' GET forms carry them with the list's filters, the filter form never does - another filter
          * starts from the top rows and the viewer's neighbours again.
          */
-        $revealed = $request->query->has('limit') || $request->query->has('below');
+        $revealed = $request->query->has('limit') || $request->query->has('below') || $request->query->has('above');
         $requested = LeaderboardWindow::board(
             totalRows: 0,
             ownPosition: null,
             limitAsked: $request->query->has('limit') ? min(self::MAX_ROWS, $request->query->getInt('limit')) : null,
             belowOwnRowAsked: $request->query->has('below') ? min(self::MAX_ROWS, $request->query->getInt('below')) : null,
+            aboveOwnRowAsked: $request->query->has('above') ? min(self::MAX_ROWS, $request->query->getInt('above')) : null,
         );
 
         $loginRequired = $tab->requiresLogin() && $profile === null;
@@ -134,6 +135,7 @@ final class ProgressLeaderboardController extends AbstractController
             ownPosition: $board?->ownPosition,
             limitAsked: $requested->limit(),
             belowOwnRowAsked: $requested->belowOwnRow(),
+            aboveOwnRowAsked: $requested->aboveOwnRow(),
         );
 
         $ownRow = $board?->ownRow();
@@ -167,6 +169,7 @@ final class ProgressLeaderboardController extends AbstractController
             'own_row' => $ownRow,
             'list_params' => $listParams,
             'gap_window' => $window->revealGap(),
+            'gap_above_window' => $window->revealGapAbove(),
             'more_window' => $window->showMore(),
             'login_required' => $loginRequired,
             'countries' => CountryFilterOptions::fromCodes($this->getXpLeaderboard->countries(), $request->getLocale()),

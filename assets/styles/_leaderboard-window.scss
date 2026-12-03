@@ -54,6 +54,21 @@ $lb-window-link: #c7393b; // coral ink: 5.2:1 on white
     padding: 0 .5rem;
 }
 
+// A long gap on the boards: the "down from the top" button on top, the count, the "up from you" button at the bottom
+.lb-gap-inner-both {
+    flex-direction: column;
+    row-gap: 0;
+
+    .lb-gap-button {
+        min-height: 44px;
+    }
+}
+
+.lb-reveal-icon {
+    margin-right: .375rem;
+    font-size: .75em;
+}
+
 .lb-gap-count {
     font-size: .875rem;
     color: $lb-window-secondary;

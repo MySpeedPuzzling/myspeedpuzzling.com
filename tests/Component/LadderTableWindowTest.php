@@ -67,6 +67,23 @@ final class LadderTableWindowTest extends WebTestCase
         self::assertSame('26', trim($revealed->filter('#' . $focusId . ' .lb-rank')->text()));
     }
 
+    public function testALongGapOpensUpwardsFromTheViewersRows(): void
+    {
+        // 120 solvers faster than every fixture time: the regular player is #123 of 124, 95 ranks hidden
+        $this->seedSoloSolvers(PuzzleFixture::PUZZLE_500_05, 120, firstSeconds: 100);
+        TestingLogin::asPlayer($this->client, PlayerFixture::PLAYER_REGULAR);
+
+        $board = $this->board($this->client->request('GET', '/en/ladder/solo/500-pieces'));
+        self::assertSame(['Show ranks 26–75', 'Show ranks 71–120'], $board->filter('.lb-gap-row button')->each(static fn (Crawler $button): string => trim($button->text())));
+
+        $up = $this->board($this->browserLiveRequest($this->client, $board, 'revealGapAbove'));
+        self::assertSame([...range(1, 25), ...range(71, 124)], $this->ranks($up));
+        self::assertCount(1, $up->filter('.lb-gap-row button'), '45 left: one button');
+
+        $closed = $this->board($this->browserLiveRequest($this->client, $up, 'revealGap'));
+        self::assertSame(range(1, 124), $this->ranks($closed));
+    }
+
     public function testShowMoreContinuesAfterTheLastRowShown(): void
     {
         $this->seedSoloSolvers(PuzzleFixture::PUZZLE_500_05, 60, firstSeconds: 100);

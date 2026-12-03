@@ -175,3 +175,14 @@ behalf. The Terms carry community rules with zero tolerance and "as soon as we c
 notes may say 24 hours).
 Contact: the Help and support page `https://myspeedpuzzling.com/en/contact` (`SupportContact`). Gaps: no report on
 ratings; no admin action that clears an avatar / bio / comment (content-reports.md "Open").
+
+## Filled in the consoles (2026-12-03, Jan approved the recommendations)
+
+- App Store Connect: App Privacy published (14 data types, all linked, tracking No; Coarse Location = the typed
+  country/city + time zone, App Functionality - kept on purpose, Jan 2026-12-03); privacy policy URL set; User Privacy
+  Choices URL empty. Age rating questionnaire saved: 13+ in 171 countries (Australia / Vietnam 16+, Brazil A16, South
+  Korea 15+; not sold in Afghanistan and Morocco by Apple's local-law rule). Answers beyond the list above, confirmed
+  by Jan: "Social Media disabled for users under 13" No (no age check), Dating No (the partner finder is for puzzle
+  events), Health or Wellness No.
+- Google Play: Data safety updated with C9 (live audio/video processed ephemerally) and sent for review; Purchase
+  history stays Optional (nobody has to buy - Jan 2026-12-03); target audience 13+, IARC ratings as above, ads No.

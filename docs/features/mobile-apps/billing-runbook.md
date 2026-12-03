@@ -190,7 +190,10 @@ controllers read only the raw body and the `Authorization` header, nothing the m
 **Cron (lily, in place since the D114 rollout):** `myspeedpuzzling:store:reconcile` runs hourly at minute `:46` from
 `cron.d/myspeedpuzzling` on lily.srv. The row is inert until somebody runs
 `touch /var/lib/myspeedpuzzling/store-reconcile.on` on lily **after the billing deploy**; `rm` that file stops it again.
-The command never fails the run on a store outage; it sums failures into one Sentry warning.
+The command never fails the run on a store outage; it sums failures into one Sentry warning. **Paused until the App
+Store release (2026-12-03)** by the marker file `store-reconcile.off-until-launch`, because Apple's production API
+refuses the key until the app is live (the 401 above). After the release: re-run the Production test notification and
+lift the pause.
 
 **Migrations on deploy:** `Version20261202014003` (the ledger), `Version20261202092117` (`oauth_identity.apple_refresh_token`)
 and `Version20261202131104` (ledger owner history, warn-once, longer store keys, the notification index).

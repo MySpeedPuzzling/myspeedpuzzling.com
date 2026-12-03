@@ -103,6 +103,11 @@ extension SceneController: UIWindowSceneDelegate {
 
 extension SceneController: NavigatorDelegate {
     func handle(proposal: VisitProposal, from navigator: Navigator) -> ProposalResult {
+        // A redirect during a push (a page from the menu sheet) waits until the stack stands still (RedirectAfterTransition)
+        if RedirectAfterTransition.deferIfMoving(proposal, on: navigator) {
+            return .reject
+        }
+
         // Signing out lands on the welcome page as a fresh root (`replace_root`, NativeSignOutSubscriber): that is Home's
         // place, not the tab where the menu sheet was opened (that tab kept the welcome page as its root). The redirect
         // is proposed once the sign-out answered (cookies gone), so Home's pages load signed out; switching tabs earlier

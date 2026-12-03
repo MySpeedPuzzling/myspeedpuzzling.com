@@ -17,7 +17,9 @@ import { session } from '@hotwired/turbo';
  * turbo-cache-control no-cache, kept while Hotwire iOS is pinned to 1.3.1 - #276): the pages
  * appended here were gone and Turbo's scroll restore stopped at the end of page one. So the
  * number of appended pages and the scroll position are kept per history entry (Turbo's
- * restoration identifier, which a restore visit brings back) and loaded again on Back.
+ * restoration identifier, which a restore visit brings back) and loaded again on Back. A filter
+ * or search change (a live re-render brings a new button) starts the count over; the scroll
+ * position is written at most every 300 ms.
  */
 export default class extends Controller {
     static targets = ['grid', 'footer', 'button', 'spinner', 'label', 'remaining'];
@@ -29,7 +31,7 @@ export default class extends Controller {
             return;
         }
 
-        this.restoreKey = `msp-load-more:${session.restorationIdentifier}:${location.pathname}${location.search}`;
+        this.restoreKey = this.keyForHere();
         const saved = this.read();
 
         if (saved !== null && saved.pages > 0) {
@@ -37,16 +39,53 @@ export default class extends Controller {
         }
 
         this.onScroll = () => {
-            if (this.pages > 0 && !this.restoring) {
-                this.write({ pages: this.pages, y: window.scrollY });
+            if (this.pages > 0 && !this.restoring && this.scrollTimer === undefined) {
+                this.scrollTimer = setTimeout(() => {
+                    this.scrollTimer = undefined;
+                    this.remember();
+                }, 300);
             }
         };
         window.addEventListener('scroll', this.onScroll, { passive: true });
+        this.watching = true;
     }
 
     disconnect() {
         if (this.onScroll) {
             window.removeEventListener('scroll', this.onScroll);
+        }
+
+        clearTimeout(this.scrollTimer);
+        this.scrollTimer = undefined;
+        this.watching = false;
+    }
+
+    // A live re-render (filter, sort, search) replaced the footer with page one's button: the appended pages are gone
+    buttonTargetConnected() {
+        if (!this.watching || this.restoring) {
+            return;
+        }
+
+        this.forget();
+        this.pages = 0;
+        this.restoreKey = this.keyForHere();
+    }
+
+    keyForHere() {
+        return `msp-load-more:${session.restorationIdentifier}:${location.pathname}${location.search}`;
+    }
+
+    remember() {
+        if (this.restoreKey && this.pages > 0) {
+            this.write({ pages: this.pages, y: window.scrollY });
+        }
+    }
+
+    forget() {
+        try {
+            sessionStorage.removeItem(this.restoreKey);
+        } catch {
+            // Blocked storage: nothing was kept
         }
     }
 
@@ -106,8 +145,8 @@ export default class extends Controller {
             this.gridTarget.insertAdjacentHTML('beforeend', data.html);
             this.pages = (this.pages ?? 0) + 1;
 
-            if (this.restoreKey && !this.restoring) {
-                this.write({ pages: this.pages, y: window.scrollY });
+            if (!this.restoring) {
+                this.remember();
             }
 
             if (data.hasMore) {

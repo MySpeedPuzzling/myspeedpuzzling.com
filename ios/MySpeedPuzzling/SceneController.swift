@@ -29,8 +29,8 @@ extension SceneController: UIWindowSceneDelegate {
             }
         }
 
-        AuthStateComponent.onChange = { [weak self] signedIn in
-            self?.startOtherTabsOver(signedOut: !signedIn)
+        AuthStateComponent.onChange = { [weak self] _ in
+            self?.startOtherTabsOver()
         }
         ProfileTabAvatar.forget()
         AuthStateComponent.onAvatar = { [weak self] signedIn, avatar, initials in
@@ -81,21 +81,12 @@ extension SceneController: UIWindowSceneDelegate {
 
     /// After a sign-in or sign-out every tab except the one in front starts over from its start URL (the server
     /// redirects it to the right page for the new state). Tabs never opened have nothing to reset.
-    private func startOtherTabsOver(signedOut: Bool = false) {
+    private func startOtherTabsOver() {
         let active = tabBarController.activeNavigator
-        let home = HotwireTab.all.first { $0.url.lastPathComponent == "home" }
 
         for tab in HotwireTab.all {
             guard let navigator = tabBarController.navigator(for: tab), navigator !== active else { continue }
             startOver(tab, navigator)
-        }
-
-        // Signed out somewhere else than Home (the menu sheet is on every tab): the welcome page belongs to Home - go
-        // there, and the tab that showed it starts over too
-        if signedOut, let home, let homeNavigator = tabBarController.navigator(for: home), active !== homeNavigator,
-           let activeTab = HotwireTab.all.first(where: { tabBarController.navigator(for: $0) === active }) {
-            tabBarController.selectTab(named: "home")
-            startOver(activeTab, active)
         }
     }
 
@@ -112,7 +103,38 @@ extension SceneController: UIWindowSceneDelegate {
 
 extension SceneController: NavigatorDelegate {
     func handle(proposal: VisitProposal, from navigator: Navigator) -> ProposalResult {
-        .accept
+        // Signing out lands on the welcome page as a fresh root (`replace_root`, NativeSignOutSubscriber): that is Home's
+        // place, not the tab where the menu sheet was opened (that tab kept the welcome page as its root). The redirect
+        // is proposed once the sign-out answered (cookies gone), so Home's pages load signed out; switching tabs earlier
+        // let Home's own requests race the sign-out and the remember-me cookie signed the player in again. The other
+        // tabs start over once a page reports the signed-out state (AuthStateComponent). The tab switch waits
+        // for the running push/dismiss transition. Our own tab restarts (startOver) never get here: tab start URLs
+        if proposal.properties["presentation"] as? String == "replace_root",
+           !HotwireTab.all.contains(where: { $0.url == proposal.url }),
+           let home = HotwireTab.all.first(where: { $0.url.lastPathComponent == "home" }),
+           let homeNavigator = tabBarController.navigator(for: home), navigator !== homeNavigator {
+            let landAtHome = { [weak self] in
+                guard let self else { return }
+                tabBarController.selectTab(named: "home")
+                homeNavigator.route(proposal)
+                // The tab signed out from showed the welcome page too (Turbo renders the redirect): it starts over
+                if let tab = HotwireTab.all.first(where: { self.tabBarController.navigator(for: $0) === navigator }) {
+                    startOver(tab, navigator)
+                }
+            }
+
+            DispatchQueue.main.async {
+                if let transition = navigator.rootViewController.transitionCoordinator {
+                    transition.animate(alongsideTransition: nil) { _ in DispatchQueue.main.async(execute: landAtHome) }
+                } else {
+                    landAtHome()
+                }
+            }
+
+            return .reject
+        }
+
+        return .accept
     }
 
     /// Our own error screen (ErrorScreen, via Hotwire.config.makeCustomErrorView) - and a line on the server about it

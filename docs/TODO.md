@@ -1141,11 +1141,13 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
 - [ ] Let players add and mark a relay result themselves (two players, two puzzles, swapping every few minutes, e.g. NY
       competition relays) to keep the time in their records; any pair of puzzles, no comparison needed. Promised to Amy
       (MSP #518, follow-up F237).
-- [ ] Player statistics: relax solves count everywhere (Jan 2026-12-03). Pieces chart from every solve (matches Total
+- [x] Player statistics: relax solves count everywhere (Jan 2026-12-03). Pieces chart from every solve (matches Total
       pieces; Solo/Pair/Team and Overall), a card per puzzle size counting all solves - fastest/average from the timed
       ones plus "+ N relax (no time)", a relax-only size "Relax only · no time" - and a note under Time spent solving
       when the period has relax solves; all 6 locales. Pair/team pieces stay full (not divided). Reply to Feifei waits
       as draft MSP #519 - it says the fix is live, approve it once shipped.
+      Shipped in PR #557 (2026-12-04, `docs/features/relax-solves.md`) with Riley's wishes (timed / relax split under
+      Puzzle solved, own relax solves in My attempts); reply to Riley = MSP #527. NB: #519 was sent before it shipped.
 - [ ] Puzzle page (Insights): show the time this puzzle would take at the player's next skill tier (e.g. Proficient →
       Advanced), so they know what to aim for. Promised to Brittany (MSP #524, follow-up F239).
 

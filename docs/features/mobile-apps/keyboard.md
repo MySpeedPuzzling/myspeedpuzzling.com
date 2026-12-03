@@ -18,9 +18,9 @@ field of the sign-in sheet.
   Portrait only worked because the sign-in and sign-up fields sit above the keyboard line once the sheet is
   expanded.
 - **Every WebView, tab pages too**: Chromium is supposed to scroll the focused field into view when the keyboard
-  shrinks the WebView. In this edge-to-edge app it does not. On the Puzzles tab in landscape (Pixel 8 emulator) the
-  WebView shrank to 58 CSS px. The search field it had focused stayed at 69-101 px, under the keyboard, with
-  `scrollY` 0. Tab pages looked fine before only because the tested fields were already high enough.
+  shrinks the WebView. In this edge-to-edge app it does not do that reliably. On the Puzzles tab in landscape (Pixel 8
+  emulator) the WebView shrank to 58 CSS px. The search field it had focused stayed at 69-101 px, under the keyboard,
+  with `scrollY` 0. Tab pages looked fine before only because the tested fields were already high enough.
 
 `adjustResize`, `decorFitsSystemWindows` and IME padding on the sheet (what the polish stream tried) cannot help.
 The sheet already resizes. The problem is the WebView inside it.
@@ -30,7 +30,7 @@ The sheet already resizes. The problem is the WebView inside it.
 | Where | What |
 |---|---|
 | `SheetScrollView` + `res/layout/msp_fragment_web_bottom_sheet.xml` | `MspWebBottomSheetFragment` inflates Hotwire's sheet layout with the same ids. Its scroll container is our `NestedScrollView` subclass, which measures the WebView at exactly the visible height **while the keyboard is up**. With the keyboard down, nothing changes: the sheet still sizes to the page and is dragged down by its content. When the keyboard goes down, the WebView's scroll position moves back to the scroll view, so the reader stays where they were. **On a Hotwire upgrade, compare this layout with the library's `hotwire_fragment_web_bottom_sheet.xml` + `hotwire_view_bottom_sheet.xml`.** |
-| `KeyboardFocus` (both fragments, `onWebViewAttached`) | When a WebView changes its height while the keyboard is up, the page is asked to move a focused text field that is not fully visible into the middle (`window.scrollBy`, now, on the page's resize event and 300 ms later, because the page learns its new size after the view does). It scrolls by hand, not with `scrollIntoView()`, because the auth pages give their fields `scroll-margin-top: 6rem` for the web's sticky header (`_auth.scss`). `scrollIntoView` keeps that space free above the field, and in landscape that pushed the field half under the keyboard. |
+| `KeyboardFocus` (both fragments, `onWebViewAttached`) | When a WebView changes its height while the keyboard is up, the page is asked to move a focused text field that is not fully visible into the middle of the page, or of the scrolling box it sits in (a web modal). This runs now, on the page's resize event and 300 ms later, because the page learns its new size after the view does. It uses `scrollIntoView({block: 'center', behavior: 'instant'})` with the field's `scroll-margin-top` set aside for that moment. The auth pages give their fields `scroll-margin-top: 6rem` for the web's sticky header (`_auth.scss`), and in landscape keeping that space free pushed the field half under the keyboard. It never uses `window.scrollBy`: for a field inside a fixed web modal, that would move the page behind the modal. |
 | `SheetKeyboard.topBarVisible` | When the keyboard is up and less than 160 dp is left for the page (a phone in landscape), the sheet's top bar (✕ + title) steps aside. It comes back when the keyboard goes down, and never while it is up (hiding it grows the room, so letting it come back would make it flicker). Back closes the keyboard first, so ✕ is one Back away. Portrait phones and tablets keep the bar (462 dp and 388 dp left). |
 
 Pure decisions are JVM-tested (`SheetKeyboardTest`): when the WebView is fitted, when the bar shows or hides, when the
@@ -46,36 +46,50 @@ fresh in landscape, the padding is right.
 
 ## 2. The crash when the display density changes during a load
 
-Reported by the polish stream (STATUS.md, polish): a density change (`wm density`, or Display size in the settings; not in
-`configChanges`, so the activity is recreated) while a visit was being proposed crashed an R8 build with
-`IllegalStateException: You must call setGraph() before calling getGraph()` from `Navigator.route`. No full stack trace
-was kept.
+Reported by the polish stream (STATUS.md, polish): the activity is recreated when the density changes (`wm density`, or
+Display size in the settings), because `density` is not in `configChanges`. When that happened while a page loaded, the
+R8 release build (1.0.0, emulator) crashed. The trace, as logged by that session (R8 renamed only the
+AndroidX frame; `l2.t.h` = `NavController.getGraph`):
 
-**Not reproduced** here (debug build, emulator `msp_pixel`, Android 16), in about 20 tries:
+```
+java.lang.IllegalStateException: You must call setGraph() before calling getGraph()
+    at l2.t.h(Unknown Source:14)
+    at dev.hotwire.navigation.navigator.NavigatorRule.destinationFor(Unknown Source:4)
+    at dev.hotwire.navigation.navigator.NavigatorRule.<init>(Unknown Source:174)
+    at dev.hotwire.navigation.navigator.Navigator.route(Unknown Source:54)
+    at dev.hotwire.navigation.navigator.Navigator.route$default(Unknown Source:26)
+    at dev.hotwire.navigation.fragments.HotwireWebFragmentDelegate.visitProposedToLocation(Unknown Source:21)
+    at dev.hotwire.core.turbo.session.Session.visitProposedToLocation$lambda$0(Unknown Source:5)
+    ...
+    at dev.hotwire.core.turbo.session.Session.callback(Unknown Source:8)
+    at dev.hotwire.core.turbo.session.Session.visitProposedToLocation$core_release(Unknown Source:35)
+    at dev.hotwire.core.turbo.session.Session$TurboWebViewClient.shouldOverrideUrlLoading(Unknown Source:142)
+    at ... (Chromium WebView)
+```
+
+**Upstream, not ours**: every frame is Hotwire Native Android 1.4.1 or the WebView, and none of the app's classes are in
+the trace. The WebView's `shouldOverrideUrlLoading` proposes a visit. In 1.4.1 that happens for any navigation once Turbo
+is ready, and for a cold-boot redirect (our tab start URLs `/native/tab/*` are 302s). The visit goes to the fragment's
+delegate and on to `Navigator.route()`, which builds a `NavigatorRule` that reads `NavController.graph` without checking
+`Navigator.isReady()`. A navigator whose host has no graph (yet, or anymore) during an activity recreation throws. Which
+of the two it was, a new host or the old one, the trace does not tell. A fix belongs in Hotwire: `route()` should wait
+for `isReady()` (as `navigateWhenReady` does for `pop` / `clearAll`), or the session should not call into a navigator
+without a graph.
+
+**Not reproduced** on the debug build (emulator `msp_pixel`, Android 16) in about 20 tries:
 - tab taps right before and after `wm density 360` / `reset`
 - a puzzle link tapped 0-500 ms before the change
-- `Turbo.visit()` scheduled over DevTools 50-800 ms after the change, so the proposal lands inside the recreation
+- `Turbo.visit()` scheduled over DevTools 50-800 ms after the change, meant to land inside the recreation (whether a
+  proposal actually fired in that window was not confirmed)
 
-Each time the activity was recreated, the process survived, and `logcat -b crash` stayed empty.
+Each time the process survived, and `logcat -b crash` stayed empty.
 
-**Analysis** (Hotwire Native Android 1.4.1 source): `Navigator.route()` builds a `NavigatorRule`, which reads
-`controller.graph` without checking `isReady()`. With `lazyLoadTabs = true` a tab's graph is set only when the tab is first
-selected (`NavigatorHost.initControllerGraphIfNeeded`). So any `route()` into a host whose graph is not set yet throws,
-for example on a freshly recreated activity. In our own code, the incoming-link path checks `isReady()`
-(`IncomingRouting`), and so do `startOtherTabsOver` and the tab reset. `AddFlowRouteDecisionHandler` calls `route()` on
-`activity.delegate.currentNavigator` (the front tab's navigator, not necessarily the one proposing). That is the one
-caller of ours without a readiness check. It handles only `form_result` / `add_form` proposals, and the reported crash was
-on a plain page load. The other path is Hotwire's own `HotwireWebFragmentDelegate.visitProposedToLocation` →
-`navigator.route()`.
-No upstream issue matches (searched hotwired/hotwire-native-android for graph / setGraph / recreation / configuration,
-2026-12-03); 1.4.1 is the latest release.
+No upstream issue matches (hotwired/hotwire-native-android, searched for graph / setGraph / recreation / configuration
+on 2026-12-03). 1.4.1 is the latest release, and nothing on `main` after it touches this path.
 
-**Decision**: no code change without a trace. `density` stays out of `configChanges`, because handling it ourselves would
-leave the native bars at the old scale. To do when it shows again: keep the full trace (`adb logcat -b crash -d`,
-retraced with `mapping.txt` for an R8 build). If the frame under `Navigator.route` is `AddFlowRouteDecisionHandler`, route
-on the proposing tab's navigator (`activity.delegate.findNavigatorHost(configuration.navigatorHostId)`) and only when
-`isReady()`. If it is `HotwireWebFragmentDelegate`, report it upstream with the trace. A density change while a page loads
-is rare for players (it needs a trip to the display settings).
+**Decision**: no change in our code and no fork (V1-PLAN rules). `density` stays out of `configChanges`, because handling
+it ourselves would leave the native bars at the old scale. For Jan, if wanted: report it upstream with the trace above.
+It is rare for players, since it needs a change in the display settings while a page loads.
 
 ## Verified (emulator `msp_pixel`, Pixel 8, Android 16 / API 36, debug build against a local server, 2026-12-03)
 

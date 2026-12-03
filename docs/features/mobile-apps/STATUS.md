@@ -729,13 +729,14 @@ simulator/emulator item of the other streams. Root causes and what was walked: [
   no `return` on the progression link in the apps; What next? / How progress works / Getting started not twice on the
   More page; cookies flushed off the main thread; R8 release build walked (guest, sign-in, pushed page, sign-out,
   Profile tab picture - the restricted `NavigationBarItemView` tint works minified)
-- [x] **Landscape keyboard over the sign-in sheet (Android, #531 c)** - fixed by stream android-keyboard (below,
-  [keyboard.md](keyboard.md)): the sheet's WebView sat at its content height inside a scroll view, so Chromium never
-  saw the keyboard
+- [ ] **Landscape keyboard over the sign-in sheet (Android, #531 c) - not fixed**: the sheet now opens fully, and in
+  portrait Material lifts it above the keyboard; in landscape the keyboard still covers the field. adjustResize does
+  nothing in the edge-to-edge sheet window (enforced from Android 15), `decorFitsSystemWindows` is ignored, and IME
+  padding / margin on the sheet left it blank or hidden - needs its own look (IME insets inside Hotwire's sheet layout)
 - [ ] Found: a density change (`wm density`, display size in the settings - not in `configChanges`) while a visit is
   being proposed crashed the R8 build: `Navigator.route` → "You must call setGraph() before calling getGraph()"
-  (Hotwire Android, the old WebView proposing into the recreated activity). Rare for players. Not reproduced by
-  android-keyboard in ~20 timed tries; analysis and what to do with a trace: [keyboard.md](keyboard.md) §2
+  (Hotwire Android, the old WebView proposing into the recreated activity). Rare for players; for the Android shell
+  owner
 - Item 8 (if time): the Profile tab picture after an activity recreation ✓ (Android, density change); the bar
   buttons' screen-reader labels ✓ in the accessibility trees (iOS XCUITest, Android uiautomator: Home, Search, Sign
   in, More - each the page's `data-title`), not listened to with VoiceOver/TalkBack; the guest bar in es/fr/de at
@@ -768,7 +769,7 @@ Play Console's two warnings on 1.0.0 (2): `android-quality.md` is the record.
 - [ ] Found, not fixed here (all also without R8):
   - the search quick action on a warm start with a pushed Puzzles page → blank page (`mobile-polish`)
   - the Scanning sheet stays blank on the emulator
-  - in landscape the keyboard covers the sign-in sheet's field (fixed: stream android-keyboard)
+  - in landscape the keyboard covers the sign-in sheet's field
   - the widget's large layout has 11 children in one Glance `Column` (widget)
 
 ## Stream: legal-followups (2026-12-03, branch `legal-followups`)

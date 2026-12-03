@@ -41,11 +41,16 @@ class SheetKeyboardTest {
     }
 
     @Test
-    fun theScriptScrollsByHandAndOnlyATextField() {
+    fun theScriptCentresOnlyAHiddenTextFieldWithoutItsScrollMargin() {
         val script = KeyboardFocus.SCROLL_FOCUSED_FIELD_INTO_VIEW
-        // scrollIntoView() would keep the auth pages' 6rem scroll-margin-top free above the field
-        assertFalse(script.contains("scrollIntoView"))
-        assertTrue(script.contains("scrollBy"))
         assertTrue(script.contains("INPUT|TEXTAREA|SELECT"))
+        // A field already fully visible stays where it is
+        assertTrue(script.contains("if(r.top>=0&&r.bottom<=h)return"))
+        // The auth pages' 6rem scroll-margin-top would push the field half under the keyboard in landscape: set aside
+        // while scrolling, then put back
+        assertTrue(script.contains("e.style.scrollMarginTop='0px'"))
+        assertTrue(script.contains("e.style.scrollMarginTop=m"))
+        // Never window.scrollBy: a field in a web modal (fixed, own scrolling box) would move the page behind it
+        assertFalse(script.contains("scrollBy"))
     }
 }

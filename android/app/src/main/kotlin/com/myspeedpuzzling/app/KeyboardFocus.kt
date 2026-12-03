@@ -12,17 +12,20 @@ import android.webkit.WebView
  */
 object KeyboardFocus {
     /**
-     * A focused text field that is not fully visible goes to the middle. By hand, not `scrollIntoView()`: that keeps a
-     * field's `scroll-margin-top` free above it (the auth pages keep 6rem for the web's sticky header), which in
-     * landscape is most of the room left. The page learns its new size a moment after the view has it: so now, on that
-     * resize, and once more a little later.
+     * A focused text field that is not fully visible goes to the middle of what is left - of the page or of the
+     * scrolling box it sits in (a web modal). `scrollIntoView()` with the field's `scroll-margin-top` set aside for the
+     * moment: the auth pages keep 6rem free above a field for the web's sticky header, which in landscape is most of the
+     * room left. `instant`, as the site scrolls smoothly. The page learns its new size a moment after the view has it:
+     * so now, on that resize, and once more a little later (a visible field is left alone).
      */
     const val SCROLL_FOCUSED_FIELD_INTO_VIEW =
         "(function(){function f(){var e=document.activeElement;" +
             "if(!e||!(e.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(e.tagName)))return;" +
             "var r=e.getBoundingClientRect(),h=window.innerHeight;" +
             "if(r.top>=0&&r.bottom<=h)return;" +
-            "window.scrollBy({top:r.top-Math.max(0,(h-r.height)/2),behavior:'instant'})}" +
+            "var m=e.style.scrollMarginTop;e.style.scrollMarginTop='0px';" +
+            "e.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'});" +
+            "e.style.scrollMarginTop=m}" +
             "f();window.addEventListener('resize',f,{once:true});setTimeout(f,300)})()"
 
     /** Whether a new WebView height asks for the focused field: only a real change, only with the keyboard up */

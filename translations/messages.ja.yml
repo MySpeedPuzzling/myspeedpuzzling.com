@@ -10323,7 +10323,7 @@ compete:
         host_speaking_name: "%name%が話しています"
         audio_tap: "ここをタップすると、進行役の声が聞こえます"
         invite_title: "スタジオに招待されました"
-        invite_text: "進行役が、オンエアであなたとお話ししたいそうです。パズル用カメラとマイクを使います。"
+        invite_text: "進行役が、オンエアであなたとお話ししたいそうです。パズル用カメラとマイクを使います。スタジオは公開されており、主催者のYouTubeチャンネルで配信されることがあります。"
         invite_join: "参加する"
         invite_decline: "今はしない"
         invite_left: "回答まで残り%time%"

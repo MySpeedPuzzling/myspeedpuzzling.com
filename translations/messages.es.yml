@@ -10334,7 +10334,7 @@ compete:
         host_speaking_name: "%name% está hablando"
         audio_tap: "Toca aquí para oír al presentador"
         invite_title: "Te invitan al estudio"
-        invite_text: "Al presentador le gustaría hablar contigo en antena, con tu cámara del puzzle y tu micrófono."
+        invite_text: "Al presentador le gustaría hablar contigo en antena, con tu cámara del puzzle y tu micrófono. El estudio es público y puede retransmitirse en el canal de YouTube del organizador."
         invite_join: "Entrar"
         invite_decline: "Ahora no"
         invite_left: "Quedan %time% para responder"

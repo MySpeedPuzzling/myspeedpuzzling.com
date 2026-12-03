@@ -10337,7 +10337,7 @@ compete:
         host_speaking_name: "Mluví %name%"
         audio_tap: "Klepněte sem - uslyšíte moderátora"
         invite_title: "Jste pozváni do studia"
-        invite_text: "Moderátor by si s vámi rád popovídal ve vysílání - s vaší kamerou na puzzle a mikrofonem."
+        invite_text: "Moderátor by si s vámi rád popovídal ve vysílání - s vaší kamerou na puzzle a mikrofonem. Studio je veřejné a může se vysílat na YouTube kanálu organizátora."
         invite_join: "Připojit se"
         invite_decline: "Teď ne"
         invite_left: "Na odpověď zbývá %time%"

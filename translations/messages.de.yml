@@ -10333,7 +10333,7 @@ compete:
         host_speaking_name: "%name% spricht"
         audio_tap: "Tippen Sie hier, um den Moderator zu hören"
         invite_title: "Sie sind ins Studio eingeladen"
-        invite_text: "Der Moderator möchte auf Sendung mit Ihnen sprechen – mit Ihrer Puzzle-Kamera und Ihrem Mikrofon."
+        invite_text: "Der Moderator möchte auf Sendung mit Ihnen sprechen – mit Ihrer Puzzle-Kamera und Ihrem Mikrofon. Das Studio ist öffentlich und kann auf dem YouTube-Kanal des Veranstalters übertragen werden."
         invite_join: "Beitreten"
         invite_decline: "Jetzt nicht"
         invite_left: "Noch %time% zum Antworten"

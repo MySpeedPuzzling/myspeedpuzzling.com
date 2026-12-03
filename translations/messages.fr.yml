@@ -10329,7 +10329,7 @@ compete:
         host_speaking_name: "%name% parle"
         audio_tap: "Touchez ici pour entendre l'animateur"
         invite_title: "Vous êtes invité(e) au studio"
-        invite_text: "L'animateur aimerait vous parler à l'antenne – avec la caméra qui filme votre puzzle et votre micro."
+        invite_text: "L'animateur aimerait vous parler à l'antenne – avec la caméra qui filme votre puzzle et votre micro. Le studio est public et peut être diffusé sur la chaîne YouTube de l'organisateur."
         invite_join: "Rejoindre"
         invite_decline: "Pas maintenant"
         invite_left: "Encore %time% pour répondre"

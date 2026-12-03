@@ -87,6 +87,10 @@ Jan: no flag - the event creation wizard (`docs/features/competitions-management
   identification, screen size, camera settings), the organisers' and our roles, the legal-basis list of section 23
   with the right to object, the microphone in section 19; the claim invitation e-mail links `#competitions` (Art. 14);
   the Terms got "Organising events" (V2 only).
+  **Texts outside the gate point into V2 sections 21-23** - the online consent screen (`compete.page.consent_privacy`
+  links `#online-competitions`), the claim invitation e-mail (`participant_claim_invitation.privacy` links
+  `#competitions`) and `data_deletion.content` (what stays after a deletion). **Do not switch `LEGAL_TEXTS_V2` off**
+  without changing those texts too - the in-force texts have no such sections or ids.
 - **Flag:** env var `LEGAL_TEXTS_V2` → parameter `legalTextsV2` (`config/services.php`, default `0` as the parameter
   `env(LEGAL_TEXTS_V2)` - no `.env` line needed), injected into `PrivacyPolicyController` and
   `TermsOfServiceController`, passed to the templates as `legal_texts_v2`. Not a Twig global.

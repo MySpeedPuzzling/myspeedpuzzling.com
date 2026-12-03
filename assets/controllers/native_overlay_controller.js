@@ -86,8 +86,9 @@ export default class extends BridgeComponent {
             return;
         }
 
-        // Nothing left to close (it closed itself meanwhile): tell the shell, so the next Back leaves
-        this.open = null;
-        this._report();
+        // Nothing this knows how to close (it closed itself meanwhile, or it is not one of ours): release Back, so it
+        // never goes dead - the next open or close reports again
+        this.open = false;
+        this.send('change', { open: false }, () => this.closeTopmost());
     }
 }

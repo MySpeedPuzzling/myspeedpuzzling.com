@@ -16,7 +16,11 @@ enum RedirectAfterTransition {
         let root = navigator.rootViewController
         guard let transition = root.transitionCoordinator ?? root.presentedViewController?.transitionCoordinator else { return false }
 
-        transition.animate(alongsideTransition: nil) { _ in
+        let queued = transition.animate(alongsideTransition: nil) { _ in
+            DispatchQueue.main.async { navigator.route(proposal) }
+        }
+        // Not queued (no animation to wait for): the completion never runs - route on the next turn instead of dropping it
+        if !queued {
             DispatchQueue.main.async { navigator.route(proposal) }
         }
 

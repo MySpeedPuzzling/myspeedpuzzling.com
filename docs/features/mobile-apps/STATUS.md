@@ -729,14 +729,13 @@ simulator/emulator item of the other streams. Root causes and what was walked: [
   no `return` on the progression link in the apps; What next? / How progress works / Getting started not twice on the
   More page; cookies flushed off the main thread; R8 release build walked (guest, sign-in, pushed page, sign-out,
   Profile tab picture - the restricted `NavigationBarItemView` tint works minified)
-- [ ] **Landscape keyboard over the sign-in sheet (Android, #531 c) - not fixed**: the sheet now opens fully, and in
-  portrait Material lifts it above the keyboard; in landscape the keyboard still covers the field. adjustResize does
-  nothing in the edge-to-edge sheet window (enforced from Android 15), `decorFitsSystemWindows` is ignored, and IME
-  padding / margin on the sheet left it blank or hidden - needs its own look (IME insets inside Hotwire's sheet layout)
+- [x] **Landscape keyboard over the sign-in sheet (Android, #531 c)** - fixed by stream android-keyboard (below,
+  [keyboard.md](keyboard.md)): the sheet's WebView sat at its content height inside a scroll view, so Chromium never
+  saw the keyboard
 - [ ] Found: a density change (`wm density`, display size in the settings - not in `configChanges`) while a visit is
   being proposed crashed the R8 build: `Navigator.route` → "You must call setGraph() before calling getGraph()"
-  (Hotwire Android, the old WebView proposing into the recreated activity). Rare for players; for the Android shell
-  owner
+  (Hotwire Android, the old WebView proposing into the recreated activity). Rare for players. Not reproduced by
+  android-keyboard in ~20 timed tries; analysis and what to do with a trace: [keyboard.md](keyboard.md) §2
 - Item 8 (if time): the Profile tab picture after an activity recreation ✓ (Android, density change); the bar
   buttons' screen-reader labels ✓ in the accessibility trees (iOS XCUITest, Android uiautomator: Home, Search, Sign
   in, More - each the page's `data-title`), not listened to with VoiceOver/TalkBack; the guest bar in es/fr/de at
@@ -769,7 +768,7 @@ Play Console's two warnings on 1.0.0 (2): `android-quality.md` is the record.
 - [ ] Found, not fixed here (all also without R8):
   - the search quick action on a warm start with a pushed Puzzles page → blank page (`mobile-polish`)
   - the Scanning sheet stays blank on the emulator
-  - in landscape the keyboard covers the sign-in sheet's field
+  - in landscape the keyboard covers the sign-in sheet's field (fixed: stream android-keyboard)
   - the widget's large layout has 11 children in one Glance `Column` (widget)
 
 ## Stream: legal-followups (2026-12-03, branch `legal-followups`)
@@ -778,6 +777,21 @@ The two follow-ups the legal review of the V2 texts left for later (`LEGAL_TEXTS
 sections 21 (competitions and events), 22 (online competitions) and 23 (other data - messages, import, screenshots,
 time zone and the rest found in `src/Entity`), plus small additions to sections 10 and 16, in all 6 locales. Terms
 unchanged. Details and open points: `docs/features/feature_flags.md` `LEGAL_TEXTS_V2`, `docs/TODO.md`.
+
+## Stream: android-keyboard (2026-12-03, branch `android-keyboard`)
+
+Record: [keyboard.md](keyboard.md).
+
+- [x] Keyboard over the focused field (Android). Sheets: Hotwire keeps the sheet's WebView at its content height inside
+  a `NestedScrollView`, so the keyboard only clipped it. Every WebView: Chromium does not scroll the focused field into
+  view in this edge-to-edge app (the Puzzles tab in landscape too). Fix: `SheetScrollView` (WebView = visible height
+  while the keyboard is up), `KeyboardFocus` (focused field into the middle on each resize with the keyboard up), and the
+  sheet's top bar steps aside when less than 160 dp is left (phone landscape). JVM-tested in `SheetKeyboardTest`.
+  Walked on the emulator: sign-in and sign-up sheets in portrait and landscape (also rotated with the keyboard up), a
+  tablet-size display, the Puzzles tab in landscape, drag-to-dismiss unchanged
+- [ ] Real phone: other keyboards (Samsung/SwiftKey, floating), Android 9-14, a foldable, the R8 release build, and
+  whether the bar stepping aside in landscape feels right
+- [ ] Density-change crash: not reproduced, no trace; no code change (keyboard.md §2). Keep the trace when it shows again
 
 ## Later phases
 

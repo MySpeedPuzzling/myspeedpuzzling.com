@@ -1,0 +1,98 @@
+# Android: the keyboard over focused fields (and the density-change crash)
+
+Stream `android-keyboard` (2026-12-03, branch `android-keyboard`). Progress: [STATUS.md](STATUS.md) "Stream: android-keyboard".
+Open item from [polish.md](polish.md) / [android-quality.md](android-quality.md): in landscape the keyboard covered the focused
+field of the sign-in sheet.
+
+## 1. The keyboard covered the focused field
+
+**Root cause** (two parts, both in edge-to-edge Android 15+, walked on Android 16):
+
+- **Sheets** (`hotwire://fragment/web/modal/sheet`, the sign-in funnel): Hotwire Native 1.4.1 puts the sheet's WebView
+  into a `NestedScrollView` at the page's full content height (`HotwireView.attachWebView`: `WRAP_CONTENT` in a
+  scrolling container). That is how the sheet sizes itself to the page and is dragged down by its content. The keyboard
+  does shrink the sheet (Material's `BottomSheetBehavior` pads it by the keyboard), but only the scroll view gets
+  smaller; the WebView keeps its height and is just clipped. Chromium sees no resize, so it does not scroll, and the scroll
+  view does not know where in the WebView the field is. In landscape on a phone the keyboard leaves about 150 dp. The
+  status bar padding and the sheet's top bar took all but **34 dp** of that, which is less than one field.
+  Portrait only worked because the sign-in and sign-up fields sit above the keyboard line once the sheet is
+  expanded.
+- **Every WebView, tab pages too**: Chromium is supposed to scroll the focused field into view when the keyboard
+  shrinks the WebView. In this edge-to-edge app it does not. On the Puzzles tab in landscape (Pixel 8 emulator) the
+  WebView shrank to 58 CSS px. The search field it had focused stayed at 69-101 px, under the keyboard, with
+  `scrollY` 0. Tab pages looked fine before only because the tested fields were already high enough.
+
+`adjustResize`, `decorFitsSystemWindows` and IME padding on the sheet (what the polish stream tried) cannot help.
+The sheet already resizes. The problem is the WebView inside it.
+
+**Fix** (Android shell only, no server change):
+
+| Where | What |
+|---|---|
+| `SheetScrollView` + `res/layout/msp_fragment_web_bottom_sheet.xml` | `MspWebBottomSheetFragment` inflates Hotwire's sheet layout with the same ids. Its scroll container is our `NestedScrollView` subclass, which measures the WebView at exactly the visible height **while the keyboard is up**. With the keyboard down, nothing changes: the sheet still sizes to the page and is dragged down by its content. When the keyboard goes down, the WebView's scroll position moves back to the scroll view, so the reader stays where they were. **On a Hotwire upgrade, compare this layout with the library's `hotwire_fragment_web_bottom_sheet.xml` + `hotwire_view_bottom_sheet.xml`.** |
+| `KeyboardFocus` (both fragments, `onWebViewAttached`) | When a WebView changes its height while the keyboard is up, the page is asked to move a focused text field that is not fully visible into the middle (`window.scrollBy`, now, on the page's resize event and 300 ms later, because the page learns its new size after the view does). It scrolls by hand, not with `scrollIntoView()`, because the auth pages give their fields `scroll-margin-top: 6rem` for the web's sticky header (`_auth.scss`). `scrollIntoView` keeps that space free above the field, and in landscape that pushed the field half under the keyboard. |
+| `SheetKeyboard.topBarVisible` | When the keyboard is up and less than 160 dp is left for the page (a phone in landscape), the sheet's top bar (✕ + title) steps aside. It comes back when the keyboard goes down, and never while it is up (hiding it grows the room, so letting it come back would make it flicker). Back closes the keyboard first, so ✕ is one Back away. Portrait phones and tablets keep the bar (462 dp and 388 dp left). |
+
+Pure decisions are JVM-tested (`SheetKeyboardTest`): when the WebView is fitted, when the bar shows or hides, when the
+field is asked for, and that the script scrolls by hand.
+
+Not changed: the tab pages' top bar in landscape (168 px of 394 px left above the keyboard; the field is visible in the
+58 CSS px left). If that turns out too tight on real phones, the same step-aside could apply there, but the bar holds the
+native buttons, so it was left alone for 1.0.
+
+A Material quirk noticed, not changed: when the phone is rotated while a sheet is open, the sheet keeps the top padding
+of the old orientation (136 px from portrait instead of 74 px in landscape) until it moves again. When the sheet is opened
+fresh in landscape, the padding is right.
+
+## 2. The crash when the display density changes during a load
+
+Reported by the polish stream (STATUS.md, polish): a density change (`wm density`, or Display size in the settings; not in
+`configChanges`, so the activity is recreated) while a visit was being proposed crashed an R8 build with
+`IllegalStateException: You must call setGraph() before calling getGraph()` from `Navigator.route`. No full stack trace
+was kept.
+
+**Not reproduced** here (debug build, emulator `msp_pixel`, Android 16), in about 20 tries:
+- tab taps right before and after `wm density 360` / `reset`
+- a puzzle link tapped 0-500 ms before the change
+- `Turbo.visit()` scheduled over DevTools 50-800 ms after the change, so the proposal lands inside the recreation
+
+Each time the activity was recreated, the process survived, and `logcat -b crash` stayed empty.
+
+**Analysis** (Hotwire Native Android 1.4.1 source): `Navigator.route()` builds a `NavigatorRule`, which reads
+`controller.graph` without checking `isReady()`. With `lazyLoadTabs = true` a tab's graph is set only when the tab is first
+selected (`NavigatorHost.initControllerGraphIfNeeded`). So any `route()` into a host whose graph is not set yet throws,
+for example on a freshly recreated activity. In our own code, the incoming-link path checks `isReady()`
+(`IncomingRouting`), and so do `startOtherTabsOver` and the tab reset. `AddFlowRouteDecisionHandler` calls `route()` on
+`activity.delegate.currentNavigator` (the front tab's navigator, not necessarily the one proposing). That is the one
+caller of ours without a readiness check. It handles only `form_result` / `add_form` proposals, and the reported crash was
+on a plain page load. The other path is Hotwire's own `HotwireWebFragmentDelegate.visitProposedToLocation` →
+`navigator.route()`.
+No upstream issue matches (searched hotwired/hotwire-native-android for graph / setGraph / recreation / configuration,
+2026-12-03); 1.4.1 is the latest release.
+
+**Decision**: no code change without a trace. `density` stays out of `configChanges`, because handling it ourselves would
+leave the native bars at the old scale. To do when it shows again: keep the full trace (`adb logcat -b crash -d`,
+retraced with `mapping.txt` for an R8 build). If the frame under `Navigator.route` is `AddFlowRouteDecisionHandler`, route
+on the proposing tab's navigator (`activity.delegate.findNavigatorHost(configuration.navigatorHostId)`) and only when
+`isReady()`. If it is `HotwireWebFragmentDelegate`, report it upstream with the trace. A density change while a page loads
+is rare for players (it needs a trip to the display settings).
+
+## Verified (emulator `msp_pixel`, Pixel 8, Android 16 / API 36, debug build against a local server, 2026-12-03)
+
+Screenshots: `scratchpad/android-keyboard/` of the stream session (not committed).
+- Before: the sign-in sheet in landscape, with the password focused, showed only the heading over the keyboard. Portrait
+  was fine.
+- After, sign-in sheet in landscape: the top bar steps aside, and the password field with its label is in the middle of
+  the 122 CSS px left. Typing works. With the keyboard down the bar is back and the field is still in view.
+- After, sign-up sheet: the lowest field (name) in portrait is visible with the bar kept. When rotated to landscape with
+  the keyboard up, the field is still visible.
+- After, a tablet-size display (`wm size 1600x2560`, 320 dpi) in landscape: the sign-in sheet keeps its bar, and the
+  focused password is visible.
+- After, Puzzles tab in landscape: the focused search field is scrolled into view (before: under the keyboard).
+- Portrait sheet without the keyboard looks as before. Dragging the content down still dismisses the sheet.
+- `testDebugUnitTest`, `lintDebug` as in `android.yml`.
+
+**Needs a real phone**: other keyboards (Samsung, SwiftKey: heights, floating/split modes), Android 9-14 (the other
+`enableEdgeToEdge()` branches; there the dialog window may resize itself, which the fit handles the same way, but it
+was not walked), a foldable, and the feel of the top bar stepping aside in landscape. Also the release (R8) build: the
+layout class is kept by AAPT's rules, and the CI release build checks that it builds.

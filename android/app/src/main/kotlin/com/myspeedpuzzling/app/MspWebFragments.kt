@@ -1,9 +1,14 @@
 package com.myspeedpuzzling.app
 
+import android.os.Bundle
+import android.view.LayoutInflater
 import android.view.View
+import android.view.ViewGroup
+import androidx.core.view.isVisible
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import dev.hotwire.core.turbo.errors.VisitError
+import dev.hotwire.core.turbo.webview.HotwireWebView
 import dev.hotwire.navigation.destinations.HotwireDestinationDeepLink
 import dev.hotwire.navigation.fragments.HotwireWebBottomSheetFragment
 import dev.hotwire.navigation.fragments.HotwireWebFragment
@@ -19,6 +24,11 @@ class MspWebFragment : HotwireWebFragment() {
     // page still asks for one (an older layout).
     override fun shouldObserveTitleChanges() = false
 
+    override fun onWebViewAttached(webView: HotwireWebView) {
+        super.onWebViewAttached(webView)
+        KeyboardFocus.attach(webView)
+    }
+
     override fun createErrorView(error: VisitError): View =
         ErrorScreen.create(layoutInflater, error) { refresh(displayProgress = true) }
 
@@ -30,14 +40,36 @@ class MspWebFragment : HotwireWebFragment() {
 
 @HotwireDestinationDeepLink(uri = "hotwire://fragment/web/modal/sheet")
 class MspWebBottomSheetFragment : HotwireWebBottomSheetFragment() {
-    // A sheet opens fully instead of its half-height peek (the sign-in form's fields were cut off). In portrait Material
-    // lifts the sheet above the keyboard; in landscape the keyboard still covers the focused field (#531 item c, open:
-    // STATUS.md polish) - adjustResize does nothing in the edge-to-edge sheet window
+    // Hotwire's layout with our WebView container: the focused field stays above the keyboard (SheetKeyboard)
+    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View? =
+        inflater.inflate(R.layout.msp_fragment_web_bottom_sheet, container, false)
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+        // Too little room with the keyboard up (a phone in landscape): the top bar steps aside until it goes down
+        val appBar = view.findViewById<View>(dev.hotwire.navigation.R.id.app_bar) ?: return
+        val density = resources.displayMetrics.density
+        view.findViewById<View>(dev.hotwire.navigation.R.id.hotwire_view)?.addOnLayoutChangeListener { content, _, top, _, bottom, _, _, _, _ ->
+            val visible = SheetKeyboard.topBarVisible(
+                barVisible = appBar.isVisible,
+                keyboardVisible = SheetScrollView.keyboardVisible(content),
+                contentHeightDp = (bottom - top) / density
+            )
+            if (visible != appBar.isVisible) content.post { appBar.isVisible = visible }
+        }
+    }
+
+    // A sheet opens fully instead of its half-height peek (the sign-in form's fields were cut off)
     override fun onStart() {
         super.onStart()
         val sheet = dialog as? BottomSheetDialog ?: return
         sheet.behavior.skipCollapsed = true
         sheet.behavior.state = BottomSheetBehavior.STATE_EXPANDED
+    }
+
+    override fun onWebViewAttached(webView: HotwireWebView) {
+        super.onWebViewAttached(webView)
+        KeyboardFocus.attach(webView)
     }
 
     override fun createErrorView(error: VisitError): View =

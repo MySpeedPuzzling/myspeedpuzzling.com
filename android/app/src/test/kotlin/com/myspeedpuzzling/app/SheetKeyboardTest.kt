@@ -1,0 +1,51 @@
+package com.myspeedpuzzling.app
+
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class SheetKeyboardTest {
+    @Test
+    fun theWebViewFitsTheSheetOnlyWhileTheKeyboardIsUp() {
+        assertTrue(SheetKeyboard.fitWebViewToViewport(keyboardVisible = true, heightBounded = true, availableHeightPx = 320))
+        // Keyboard down: content height as Hotwire has it (the sheet sizes itself to the page, drag by content)
+        assertFalse(SheetKeyboard.fitWebViewToViewport(keyboardVisible = false, heightBounded = true, availableHeightPx = 320))
+        // A measure pass without a bound or without room says nothing about the visible height
+        assertFalse(SheetKeyboard.fitWebViewToViewport(keyboardVisible = true, heightBounded = false, availableHeightPx = 0))
+        assertFalse(SheetKeyboard.fitWebViewToViewport(keyboardVisible = true, heightBounded = true, availableHeightPx = 0))
+    }
+
+    @Test
+    fun theTopBarStepsAsideOnlyWhenTheKeyboardLeavesTooLittleRoom() {
+        // Phone in landscape (Pixel 8 emulator): 34 dp of page left under the bar
+        assertFalse(SheetKeyboard.topBarVisible(barVisible = true, keyboardVisible = true, contentHeightDp = 34f))
+        // Phone in portrait: 462 dp left - the bar stays
+        assertTrue(SheetKeyboard.topBarVisible(barVisible = true, keyboardVisible = true, contentHeightDp = 462f))
+        // Not laid out yet: no decision
+        assertTrue(SheetKeyboard.topBarVisible(barVisible = true, keyboardVisible = true, contentHeightDp = 0f))
+    }
+
+    @Test
+    fun theHiddenBarComesBackOnlyWithTheKeyboardDown() {
+        // Hiding the bar grows the room past the limit - it must not come back while the keyboard is up (flicker)
+        assertFalse(SheetKeyboard.topBarVisible(barVisible = false, keyboardVisible = true, contentHeightDp = 122f * 2.625f))
+        assertTrue(SheetKeyboard.topBarVisible(barVisible = false, keyboardVisible = false, contentHeightDp = 34f))
+    }
+
+    @Test
+    fun theFocusedFieldIsAskedForOnlyWhenTheKeyboardChangesTheSize() {
+        assertTrue(KeyboardFocus.shouldScroll(keyboardVisible = true, oldHeight = 775, newHeight = 320))
+        assertFalse(KeyboardFocus.shouldScroll(keyboardVisible = true, oldHeight = 320, newHeight = 320))
+        assertFalse(KeyboardFocus.shouldScroll(keyboardVisible = false, oldHeight = 320, newHeight = 775))
+        assertFalse(KeyboardFocus.shouldScroll(keyboardVisible = true, oldHeight = 320, newHeight = 0))
+    }
+
+    @Test
+    fun theScriptScrollsByHandAndOnlyATextField() {
+        val script = KeyboardFocus.SCROLL_FOCUSED_FIELD_INTO_VIEW
+        // scrollIntoView() would keep the auth pages' 6rem scroll-margin-top free above the field
+        assertFalse(script.contains("scrollIntoView"))
+        assertTrue(script.contains("scrollBy"))
+        assertTrue(script.contains("INPUT|TEXTAREA|SELECT"))
+    }
+}

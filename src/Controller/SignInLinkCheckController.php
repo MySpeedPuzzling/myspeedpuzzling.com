@@ -89,9 +89,10 @@ final class SignInLinkCheckController extends AbstractController
         // sign-in opened in the apps, Back in a browser, the link opened twice): no second sign-in - within the reuse
         // grace window it succeeded again and put the same sheet up again, a loop the apps could not close
         if ($linkRequest !== null && $signedIn instanceof UserAccount && $signedIn->userId === $linkRequest->userAccount->userId) {
-            // Where the sign-in would have led: the page booked with the link (validated again, as LoginLinkSuccessHandler
-            // does), else the profile
-            $returnUrl = ReturnUrl::tryFrom($linkRequest->returnPath);
+            // On the web: where the sign-in would have led - the page booked with the link (validated again, as
+            // LoginLinkSuccessHandler does), else the profile. In the apps always the profile: the booked page there is
+            // /native/after-sign-in, whose refresh_historical_location made Hotwire iOS visit this link page again - a loop
+            $returnUrl = PlatformDetector::fromRequest($request)->isNativeApp() ? null : ReturnUrl::tryFrom($linkRequest->returnPath);
 
             return $returnUrl !== null ? $this->redirect($returnUrl->path) : $this->redirectToRoute('my_profile');
         }

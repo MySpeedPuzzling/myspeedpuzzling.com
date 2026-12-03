@@ -91,6 +91,23 @@ final class SignInLinkGuardTest extends WebTestCase
         self::assertResponseRedirects('/en/puzzle', message: 'the page booked with the link, not the profile');
     }
 
+    public function testInTheAppsTheOwnerOpeningTheLinkAgainLandsOnTheProfileNotTheBookedPage(): void
+    {
+        foreach (NativeAppPurchaseCanaryTest::APP_USER_AGENTS as $platform => $userAgent) {
+            self::ensureKernelShutdown();
+            $browser = self::createClient(server: ['HTTP_USER_AGENT' => $userAgent]);
+            $url = $this->linkFor($browser, $this->seedAccount($browser, 'guard7' . strtolower($platform)), '/en/puzzle');
+
+            $crawler = $browser->request('GET', $url);
+            $browser->submit($crawler->filter('#sign-in-link-check-form')->form());
+
+            // The apps book /native/after-sign-in, whose refresh_historical_location made Hotwire iOS visit the link page
+            // again - redirecting there once more looped. Whatever was booked, the apps land on the profile
+            $browser->request('GET', $url);
+            self::assertResponseRedirects('/en/my-profile', message: $platform);
+        }
+    }
+
     public function testInTheAppsALinkThisWebViewDidNotAskForAsksFirst(): void
     {
         foreach (NativeAppPurchaseCanaryTest::APP_USER_AGENTS as $platform => $userAgent) {

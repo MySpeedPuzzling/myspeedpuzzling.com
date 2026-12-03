@@ -1,1 +1,1 @@
-skládačka,stopky,časomíra,sbírka,žebříček,mistrovství,bazar,dvojice,soutěže,1000,týmy
+stopky,sbírka,přání,výměna,bazar,žebříček,soutěže,mistrovství,1000,dvojice,týmy

@@ -64,7 +64,7 @@ never on the feature graphic):
 |---|---|
 | App Store `description.txt` (7 locales), Play `full_description.txt` (6 locales) | all four (puzzles twice) |
 | App Store `promotional_text.txt` (7 locales) | solve times, next to the "largest public database" claim |
-| `captions.json` frame `07-solve-times` (6 locales) → the rendered screenshots | solve times |
+| `captions.json` frame `09-solve-times` (6 locales) → the rendered screenshots | solve times |
 | `review_information/notes.txt` | puzzles |
 | storyboard.md, launch-plan.md (drafts) | as written there |
 
@@ -85,7 +85,7 @@ python3 tools/store-metadata/check.py                      # lengths and banned 
   regex in `COUNTERS`), or a counter is below the published floor (a parse slip or removed data - look by hand).
 - If the GitHub runner cannot read the homepage (the bot protection may block datacenter IPs), the monthly job fails
   with "could not be read" - run the script from a Mac instead.
-- When `solve_times` changed, frame `07-solve-times` must be re-rendered in every locale of both stores (step 3).
+- When `solve_times` changed, frame `09-solve-times` must be re-rendered in every locale of both stores (step 3).
   The other counters appear only in texts.
 
 ## 2. Texts
@@ -129,12 +129,12 @@ Sizes (storyboard.md "Sizes"; `check.py` checks every committed image):
 
 | Asset | Size | Count | Folder |
 |---|---|---|---|
-| App Store iPhone 6.9" | 1320 × 2868 PNG/JPEG, no alpha | 8 per locale (one per `captions.json` frame); en-GB uses the en-US set unless it has its own | `ios/fastlane/screenshots/<locale>/01-….png` |
-| Google Play phone | 1080 × 1920, no alpha (sides 320-3840, ≤ 2.3:1, ≤ 8 MB) | 8 per locale | `android/fastlane/metadata/android/<locale>/images/phoneScreenshots/01-….png` |
+| App Store iPhone 6.9" | 1320 × 2868 PNG/JPEG, no alpha | 10 per locale (one per `captions.json` frame marked `apple`); en-GB uses the en-US set unless it has its own | `ios/fastlane/screenshots/<locale>/01-….png` |
+| Google Play phone | 1080 × 1920, no alpha (sides 320-3840, ≤ 2.3:1, ≤ 8 MB) | 8 per locale (the frames marked `play`) | `android/fastlane/metadata/android/<locale>/images/phoneScreenshots/01-….png` |
 | Play feature graphic | 1024 × 500, no alpha | 1 per locale | `…/<locale>/images/featureGraphic.png` |
 | Play icon | 512 × 512 | en-US (the default) | `…/en-US/images/icon.png` |
 
-Files upload in name order - keep the frame ids (`01-track` … `08-community`).
+Files upload in name order - keep the frame ids (`01-track` … `10-community`; the Play set skips the App Store-only `07` and `08`, `captions.json` "stores").
 
 **Consent and data (never skip):** captures show **production data** from a release build, signed in as one of the
 consenting hero accounts (who agreed is recorded outside the repo - the repo is public; never put their names or ids
@@ -149,7 +149,7 @@ PY=tools/store-assets/.venv/bin/python          # setup once: tools/store-assets
 # 2. render (the set's look: theme prism, layout framed - storyboard.md; --members-mark if the current set has it)
 $PY -B tools/store-assets/screens/compose.py --theme prism --layout framed --extras <lab>/frames.json
 #    only the number frame after a solve-times change:
-$PY -B tools/store-assets/screens/compose.py --theme prism --layout framed --extras <lab>/frames.json --frames 07-solve-times
+$PY -B tools/store-assets/screens/compose.py --theme prism --layout framed --extras <lab>/frames.json --frames 09-solve-times
 # 3. install into the folders fastlane reads
 for l in en-US cs de-DE es-ES fr-FR ja; do
     mkdir -p ios/fastlane/screenshots/$l && cp tools/store-assets/out/screens/appstore/$l/*.png ios/fastlane/screenshots/$l/
@@ -201,7 +201,7 @@ the same inputs with `upload`.
 2. Run the workflow: `store` both, `apple_scope` promotional-text, dry-run → read → upload.
    - App Store: today's number is live in the promotional text of every locale within minutes.
    - Google Play: the full description with the new numbers goes to review, live after it.
-3. If `solve_times` changed and Play's screenshots are current otherwise: re-render frame 07 (step 3), commit, run
+3. If `solve_times` changed and Play's screenshots are current otherwise: re-render frame 09 (step 3), commit, run
    again for `play` with `artwork` true. The App Store screenshots follow with the next version.
 
 ### With an app release
@@ -250,7 +250,7 @@ Or paste the texts into App Store Connect / Play Console - the files in the repo
 - [ ] `refresh_numbers.py` run (or `--check` says current); `numbers.json` committed with today's `checked_on`
 - [ ] Texts edited in **every** locale of both stores; tone: Track first, no ranking lead, "jigsaw puzzle"
 - [ ] `python3 tools/store-metadata/check.py` and `refresh_numbers.py --verify` clean; CI green on the PR
-- [ ] Artwork: frame 07 re-rendered if solve times changed; consent for every visible player; no prices, chat, drafts;
+- [ ] Artwork: frame 09 re-rendered if solve times changed; consent for every visible player; no prices, chat, drafts;
       `check.py --screenshots both` clean
 - [ ] Workflow dry-run read: only the intended fields change
 - [ ] App Store: promotional text uploaded (monthly) / version metadata uploaded to the version being prepared (release)

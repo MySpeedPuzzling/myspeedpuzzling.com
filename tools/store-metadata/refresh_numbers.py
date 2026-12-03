@@ -25,7 +25,7 @@ occurrence of the old floor, formatted the way each locale writes it (en 590,000
 ja 590,000; a no-break or narrow no-break space counts as a space and is kept), is replaced in the App Store /
 Google Play metadata (ios/fastlane/metadata, android/fastlane/metadata/android, the review notes), in
 docs/features/mobile-apps/store/captions.json and in the storyboard and launch-plan drafts, then numbers.json is
-updated. Captured screenshots are not touched: re-render the frames whose caption changed (07-solve-times), then run
+updated. Captured screenshots are not touched: re-render the frames whose caption changed (09-solve-times), then run
 check.py and --verify.
 
 --verify (offline, CI) fails when a store field or caption carries a published number in some locales but not in the

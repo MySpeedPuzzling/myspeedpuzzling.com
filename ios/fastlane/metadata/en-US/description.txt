@@ -1,4 +1,4 @@
-MySpeedPuzzling is a jigsaw puzzle tracker for everyone who times their puzzles. Track every puzzle you solve, see how much faster you get, beat your personal best and compare your times with more than 12,000 puzzlers around the world. With more than 590,000 recorded solve times on more than 45,000 puzzles, it is the world's largest public database of jigsaw puzzle solve times.
+MySpeedPuzzling is a jigsaw puzzle tracker for everyone who times their puzzles. Track every puzzle you solve, see how much faster you get, beat your personal best and compare your times with more than 12,000 puzzlers around the world. It also keeps your puzzle library in order: every puzzle you own, your wishlist and the puzzles you lend, sell or swap. With more than 590,000 recorded solve times on more than 45,000 puzzles, it is the world's largest public database of jigsaw puzzle solve times.
 
 Track and time every puzzle
 • Built-in stopwatch, or add a time you measured yourself
@@ -12,11 +12,22 @@ See your progress
 • Compare your times with a friend, or with the fastest puzzlers, on the puzzles you both solved
 • Your MSP Rating history, day by day
 
+Your puzzle library
+• Every puzzle you own in your collection, with your times next to each one and a list of those you have not solved yet
+• Add notes and your own fields to any puzzle, such as where it came from or whether a piece is missing
+• Bring your existing list over from a spreadsheet
+• Keep a wishlist and see which of its puzzles are offered on the marketplace
+• Browse the marketplace for second-hand puzzles and message sellers
+• Ask friends to lend you puzzles from your wishlist, and keep track of the puzzles you lend out
+• Sell or swap the puzzles you are done with, and take them along to puzzle events
+• Can't decide what to do next? Tell the picker your mood (piece count, brand, never solved or solved before) and it picks one puzzle from your shelf
+
 Leaderboards on every puzzle
 • The fastest and the median time on every puzzle, and where your time lands
 • Leaderboards by piece count for solo, pairs and teams
 • The MSP Rating ladder measures your overall speed
 • Earn XP and level up as you puzzle
+• Collect achievements from Bronze to Diamond and show them on your profile
 
 A puzzle database with real solve times
 • More than 45,000 jigsaw puzzles from more than 1,900 brands
@@ -29,15 +40,12 @@ Events and competitions
 • Results of past competitions, round by round
 • Find a partner or a team for your next event
 
-Your puzzles and your people
+Your profile and your people
 • Your profile with every time you have logged
-• Your puzzle collection and a wishlist
 • Follow other puzzlers and see their latest solves
-• Browse the marketplace for second-hand puzzles and message sellers
-• Ask friends to lend you a puzzle from your wishlist
 
 Membership
-Tracking your times, the stopwatch, leaderboards, the puzzle database and events work without a membership. A MySpeedPuzzling membership, available in the app, adds: detailed statistics and progress charts, the charts of your attempts and of each puzzle's leaderboard, comparing up to 10 people with charts, difficulty and predicted times, achievements, your own collections, and offering puzzles to sell, swap or lend. Some of the screenshots show these features.
+Tracking your times, the stopwatch, leaderboards, the puzzle database, events, your collection, the wishlist and the puzzle picker work without a membership. A MySpeedPuzzling membership, available in the app, adds: detailed statistics and progress charts, the charts of your attempts and of each puzzle's leaderboard, comparing up to 10 people with charts, difficulty and predicted times, achievements, as many collections of your own as you like, and offering puzzles to sell, swap or lend. Some of the screenshots show these features.
 
 Already on myspeedpuzzling.com? Sign in with your account and everything is there. You can also look around without an account.
 

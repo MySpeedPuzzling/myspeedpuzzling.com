@@ -54,5 +54,33 @@ class Images(unittest.TestCase):
         self.assertEqual(1, len(check.errors), check.errors)
 
 
+class FrameSets(unittest.TestCase):
+    def setUp(self) -> None:
+        check.errors.clear()
+
+    def tearDown(self) -> None:
+        check.errors.clear()
+
+    def test_frames_without_stores_belong_to_both_sets(self) -> None:
+        data = {"frames": [{"id": "01"}, {"id": "02", "stores": ["apple"]}, {"id": "03", "stores": ["play"]}]}
+        self.assertEqual(["01", "02"], [f["id"] for f in check.frames_for("apple", data)])
+        self.assertEqual(["01", "03"], [f["id"] for f in check.frames_for("play", data)])
+
+    def test_set_sizes_and_store_names_are_checked(self) -> None:
+        check.check_frame_sets({"frames": [{"id": f"{n:02d}"} for n in range(1, 9)]
+                                + [{"id": "09", "stores": ["apple"]}, {"id": "10", "stores": ["apple"]}]})
+        self.assertEqual([], check.errors)
+        check.check_frame_sets({"frames": [{"id": f"{n:02d}"} for n in range(1, 10)] + [{"id": "x", "stores": ["ios"]}]})
+        self.assertEqual(2, len(check.errors), check.errors)  # 9 Play frames, unknown store name
+
+    def test_the_committed_sets_fit_both_stores(self) -> None:
+        import json
+        data = json.loads(check.CAPTIONS.read_text(encoding="utf-8"))
+        check.check_frame_sets(data)
+        self.assertEqual([], check.errors)
+        self.assertEqual(10, len(check.frames_for("apple", data)))
+        self.assertEqual(8, len(check.frames_for("play", data)))
+
+
 if __name__ == "__main__":
     unittest.main()

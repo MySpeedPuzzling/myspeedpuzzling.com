@@ -9,6 +9,7 @@
 Input
   captions.json   docs/features/mobile-apps/store/captions.json (the copy agent's; `frames[].id` + `captions[locale]`
                   with `headline` / `subline`). A headline may contain "\\n" to force the line break.
+                  `stores` (apple / play, default both) says which store sets carry a frame.
   captures        <captures>/<platform>/<locale>/<frame-id>.png, platform = ios | android. Raw full-screen captures from
                   a RELEASE build (prod env: production or sandbox) - see README "Captures". iOS: iPhone 6.9" simulator
                   (1320x2868); Android: any 1080-wide phone (e.g. 1080x2400). If a locale has no capture for a frame,
@@ -72,6 +73,8 @@ STORES = {
     "appstore": ("ios", 1320, 2868),
     "play": ("android", 1080, 1920),
 }
+# captions.json "stores" (which sets carry a frame, default both) uses these keys
+CAPTION_STORE = {"appstore": "apple", "play": "play"}
 # site locale -> store folder (fastlane deliver / supply naming)
 STORE_LOCALE = {
     "appstore": {"en": "en-US", "cs": "cs", "de": "de-DE", "es": "es-ES", "fr": "fr-FR", "ja": "ja"},
@@ -386,6 +389,8 @@ def main():
             for n, f in enumerate(data["frames"], 1):
                 if a.frames and f["id"] not in a.frames or locale not in f["captions"]:
                     continue
+                if CAPTION_STORE[store] not in f.get("stores", ("apple", "play")):
+                    continue  # the frame is not part of this store's set (Play takes at most 8)
                 cap = a.captures / platform / locale / f"{f['id']}.png"
                 if not cap.exists():
                     skipped.append(f"{store}/{locale}/{f['id']}")

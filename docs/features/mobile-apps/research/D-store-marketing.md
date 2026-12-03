@@ -310,6 +310,11 @@ marketplace (bazar, second-hand) is free and stays. Uncertain: whether Apple mat
 the name's ジグソーパズル記録 (CJK tokenisation is undocumented) - kept, cheap. The es-ES name leaves 6 characters
 unused: no natural Spanish word fits ("Puzzles" already carries the search term).
 
+**Update 2026-12-03 (PR #538):** Jan asked for the puzzle library in the listings, so the keywords now carry library
+terms in every locale, swap words included (swap, výměna, tauschen, intercambio, échange, 交換) next to collection and
+wishlist terms. The description's Membership paragraph says that offering puzzles for a swap needs a membership. Whether
+the swap words stay was open decision 2 there; Jan kept them (2026-12-03). The current keywords are the `keywords.txt` files, not the table above.
+
 Why the same name on both stores: one brand string in search results, reviews and links; "Jigsaw Tracker" covers the
 two strongest English phrases ("jigsaw puzzle tracker", "puzzle tracker" - Apple combines name + keyword "puzzle").
 The Play full description equals the App Store description and opens with the locale's core phrase (Google indexes

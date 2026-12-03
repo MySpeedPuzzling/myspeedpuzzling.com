@@ -95,17 +95,21 @@ sandbox), app version, created / last registered (`last_seen_at` moves only on a
 
 Shells that can push advertise `push` in the user agent (old builds don't - no card, nothing breaks; Android advertises
 it only when the build has a Firebase config). V1-PLAN.md WP20 called it `notification-token`; it is `push`. Web side:
-Stimulus `native-push` (`assets/controllers/native_push_controller.js`, lazy), in two places only:
+Stimulus `native-push` (`assets/controllers/native_push_controller.js`, lazy), in three places only:
 
 - the **"Get notified on this phone" card** (`push/_card.html.twig`) on the notifications page and the Push
-  notifications page - the meaningful moment: the player is looking at their notifications. Nothing is asked at first
-  launch. (WP20 said "after the first saved time"; the add-result form stays untouched - a card there is a later
-  option.)
+  notifications page. Nothing is asked at first launch.
+- the **soft ask** (`push/_soft_ask.html.twig`, mode `ask`) at a few meaningful moments - see "Asking for permission".
 - a **silent re-sync** in the app layout for signed-in players (`push/_sync.html.twig`): `status` → if permission is
   granted, register - skipped only when the server knows this installation as the player's phone
   (`push_device_registered()`, the installation cookie + one indexed lookup) *and* the token is what this player last
   sent from it (localStorage). Tokens rotate, and a sign-out, a dead token or another player on the phone removes the
   row; this brings it back without a native HTTP client.
+
+**One sender per page**: both shells answer `status` / `request` by event name (`reply(to:)` / `replyTo(event, …)` answer
+the last message of that event), so two web controllers asking at once would cross their replies. The layout's sync
+stands down wherever another `native-push` element (card or soft ask) is on the page, and that one does the sync's job
+(register when granted).
 
 Messages (web → native): `status` → `{permission: granted|denied|undetermined, token?, environment?, installationId}`;
 `request` → shows the OS prompt (Android 13+ `POST_NOTIFICATIONS`, iOS `UNUserNotificationCenter`), registers, same
@@ -127,6 +131,37 @@ order: its start URL `/native/tab/<name>` redirects and Hotwire finishes the red
 a page routed earlier was replaced and the tab left blank (Android emulator, 2026-12-02). iOS uses the
 completion-handler delegate methods: with the async ones UIKit aborted on a tap (simulator, 2026-12-02). Android channels = categories, created at
 start (the player can silence one in the OS too; `followed` is low importance).
+
+## Asking for permission (soft ask, 2026-12-03)
+
+iOS shows the system dialog **once per install** and Jan never found the card (no push for a chat message, real iPhone
+2026-12-03). So a sheet asks at moments where a notification obviously helps - in the site's style (a Bootstrap modal,
+a bottom sheet in the apps), a title, one line, **Allow notifications** (= the bridge's `request`: the OS dialog, then
+registration exactly like the card) and **Not now**.
+
+- **Where**: only in an app advertising `push`, only for a signed-in player, never on the web (the markup is not even
+  rendered there) - and only while `status` says `undetermined` (Android 13+ the same; below 13 and after a denial the
+  shell says `granted`/`denied`, so nothing shows; a denied permission is never asked about again).
+- **Moments** (the first that happens wins):
+  1. **After the player's chat message was sent** (`chat_sent`, "Want to know when they reply?"): the conversation's
+     composer (`conversation_detail.html.twig`, form marked `data-push-ask-after-submit`, `turbo:submit-end` with
+     `success`) when the other side has not written yet, and the first message of a new conversation from a profile or
+     a listing (`_start_conversation_stream.html.twig` appends the sheet to `body`; it waits until the closing modal is
+     gone).
+  2. **Opening a conversation with the other side's messages** (`conversation_opened`, accepted conversations only).
+  3. **After saving a time** (`result_saved`, "We'll tell you when a friend posts a time"): on the page shown after the
+     save (`added_time_recap.html.twig`), only while the recap is fresh (`celebrate`), only for the solver, only when they
+     follow someone (`favoritePlayers`); 3 s after the page so the XP celebration plays first. The add-result form and its
+     handlers are untouched. **Allow there also switches on the `followed` category** (off by default - the sheet
+     promised it): `POST /native/push/followed-on` (`SwitchOnFollowedPushController`, `#[OnlyInNativeApp('push')]`, the
+     page's `push_device` CSRF token) → `SwitchOnPushCategory` → `PushSettings::switchOn()` (the other switches stay).
+- **"Not now"**: localStorage `msp-push-ask-snoozed-at` (per installation, every access in try/catch), stamped when the
+  sheet is **shown** - every way out (Not now, backdrop, swipe, leaving the page) counts, and nothing shows again for 30
+  days (`assets/push_soft_ask.js`, tests `PushSoftAskScriptTest`). Granted / denied is never stored - `status` says it.
+  Nothing is stored on the server, no counting (no endpoint for it).
+- Turbo never caches the page with the sheet open (`turbo:before-cache` closes it at once).
+- Texts: `native_app.push.ask.*`, 6 locales. Tests: `PushSoftAskTest` (markup only for push apps, only at the
+  moments; the followed switch), `PushSoftAskScriptTest` (the 30-day rule). Server/web only - **no new app build**.
 
 ## Delivery providers (no SDK on the server, no bundle)
 
@@ -185,7 +220,7 @@ the privacy policy draft (`*_v2`, behind `LEGAL_TEXTS_V2`) gets a paragraph. The
 ## Tests
 
 `tests/Controller/Native/PushNotificationsTest.php` (register, take-over, moved token, refusals, sign-out, switches,
-card), `tests/MessageHandler/PushNotificationsHandlersTest.php` (no device, text + locale, category off, read, chat,
+card), `tests/Controller/Native/PushSoftAskTest.php` + `tests/PushSoftAskScriptTest.php` (soft ask), `tests/MessageHandler/PushNotificationsHandlersTest.php` (no device, text + locale, category off, read, chat,
 blocked, burst limit, APNs JWT + payload, dead tokens on both, busy provider, an hour late) - APNs / FCM / Google answer
 from `PushHttpMock` with keys made for the run. Real delivery: iOS simulator through APNs sandbox (and `simctl push` for the tap route), Android
 emulator `msp_play` through FCM.

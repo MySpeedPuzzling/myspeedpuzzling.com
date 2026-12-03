@@ -1055,6 +1055,23 @@ signed out, but the Profile tab showed A's profile.
   committed): sign-out from the Profile tab's menu sheet and from Home → Add and Profile on the guest gate, the guest
   icon back; sign-in as B → Profile shows B. Not on a real phone yet. Screenshots before/after were handed over.
 
+## Stream: push-soft-ask (2026-12-03, branch `push-soft-ask`)
+
+Jan's real iPhone (2026-12-03): pushes work once allowed, but the only way to allow them was the card on the
+notifications page - never found, no push for a chat message. iOS asks only once per install, so a soft ask at
+meaningful moments (push-notifications.md "Asking for permission"). Server/web only - uses the existing `push` bridge
+messages, **no new app build**.
+
+| What | State |
+|---|---|
+| Sheet `push/_soft_ask.html.twig` + `native-push` mode `ask` (only `undetermined`, 30 days after shown, never on the web) | built |
+| Moments: after a sent chat message (composer + new conversation), opening a conversation with replies, fresh recap of a player with favorites | built |
+| Allow after a saved time switches on `followed` (off by default) - **Jan's call** to keep or drop | built |
+| Texts 6 locales (`native_app.push.ask.*`) | built |
+| Tests `PushSoftAskTest`, `PushSoftAskScriptTest` | green locally |
+| iOS simulator walk (send → sheet → Allow → OS dialog → registered; Not now → quiet) | see PR |
+| Android emulator walk | see PR |
+
 ## Later phases
 
 See README.md phases 2-7.

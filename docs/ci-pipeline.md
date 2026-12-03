@@ -48,6 +48,62 @@ Measured side by side on the runners (throwaway workflow on `ci/static-analysis-
   advisory and finishes long before the test shards, so it never sets the pipeline's pace.
 - The job containers' `Initialize containers` step (pulling the base image) is a fixed cost of every job - see below.
 
+## Mobile apps (`ios.yml`, `android.yml`)
+
+Separate workflows, GitHub-hosted runners only (no self-hosted runner, free plan). They run when a PR or a push to
+`main` changes `ios/**` / `android/**` or the workflow itself - **not** for `*.md` or `fastlane/**` (store
+listing texts and artwork, checked by `store-listings.yml`) there, which no build reads. No branch protection requires these checks, so a skipped run never blocks a merge;
+if they ever become required checks, the path filter must move into a job that always runs and succeeds when nothing
+relevant changed (a workflow skipped by `paths` leaves a required check pending forever).
+
+- **Concurrency**: a newer push to the same branch/PR cancels the build in flight (`<workflow>-<ref>` group). macOS
+  runners are the scarce part - 5 at once on the free plan, and on 2026-12-02 several jobs were cancelled after 15-40
+  min with "The job was not acquired by Runner of type hosted" when many mobile branches pushed together. A release run
+  (`workflow_dispatch`: TestFlight, Play) has a group of its own (`run_id`): never cancelled, never cancels.
+- **Timeouts**: iOS build job 30 min, TestFlight 45, Android build 20, Play release 30, plus step timeouts on the iOS
+  build (15), simulator wait (10) and tests (18). They bound a stuck job; they do not count queue time, so they do not
+  shorten the "not acquired" waits above.
+- **iOS** (`macos-26`):
+  - `build-for-testing` once (never retried - a build error is real), then the simulator is booted explicitly
+    (`simctl boot` + `bootstatus -b`), then `test-without-building` with **one retry** for a failed attempt (a
+    simulator that times out launching the app on a busy runner). Each attempt is capped at 8 min
+    (`perl -e 'alarm …'`: macOS has no `timeout`), the simulator is rebooted before the second, a pass on the second
+    attempt leaves a warning annotation, and every attempt's `.xcresult` is uploaded when the job fails.
+    `StoreKitBillingTests` stay skipped on the runner (#524, no Xcode 27 there yet).
+  - Before this, ~3.5 of the job's ~5-6 min were the simulator booting inside `xcodebuild test` (build ~50 s, Swift
+    packages ~10 s). Booting it **in parallel** with the build was tried first and dropped: the boot starved the
+    runner's CPU (XcodeGen 1 s → 33 s, build ~50 s → 6.5 min, job 12 min).
+  - XcodeGen is the release binary of a pinned version, checked against the release asset's sha256 and cached
+    (`actions/cache`, key = version + sha256), instead of `brew install xcodegen`. Bump: `XCODEGEN_VERSION` +
+    `XCODEGEN_SHA256` from `gh api repos/yonaskolb/XcodeGen/releases --jq '.[0].assets[] | select(.name=="xcodegen.zip") | .digest'`.
+  - Swift packages are cloned into `ios/build/SourcePackages` (`-clonedSourcePackagesDirPath`) and cached, key =
+    `project.yml` (no `Package.resolved` in git - the `.xcodeproj` is generated).
+  - Not cached on purpose: DerivedData (a fresh checkout's file times make Xcode rebuild anyway, the whole build is
+    ~50 s, and the repo's Actions cache is shared - 4.9 of 10 GB on 2026-12-02). The TestFlight job uses no build
+    caches at all, only the cached XcodeGen.
+- **Android** (`ubuntu-latest`): `gradle/actions/setup-gradle` (pinned to a commit, v6.4.1) caches the Gradle User
+  Home - dependencies, wrapper, build cache - written by `main` runs and read by PR runs, and validates the wrapper jar's
+  checksum (`validate-wrappers`, default on). It already did so before 2026-12-02 (cache hits in every run checked; no
+  HTTP 429 from Maven Central in the last 62 runs' logs). Not added: setup-java's `cache: gradle` (caches the same files
+  twice) and the configuration cache (setup-gradle saves it only with a `cache-encryption-key` secret - a later option,
+  the configuration phase is a few seconds here).
+
+Measured on #528 and the first runs after it (2026-12-02; job time on the runner, queue excluded):
+
+| | before | after |
+|---|---|---|
+| iOS job | median 6.9 min over the 40 green runs before (3.5-16.8); 10.0 min for an old-style run in the same evening window as the new ones | 7.8 / 9.5 / 10.4 min |
+| iOS steps | brew XcodeGen ~7 s, `xcodebuild test` 4-7 min (build ~50 s + simulator boot ~3.5 min inside it + tests) | XcodeGen from cache 1-2 s, build 65-85 s, boot 1.7-2.9 min, tests ~1.8 min inside `xcodebuild` (3-5 min step) |
+| Android job | median 92 s (Gradle 66 s) | 84 s (Gradle 58 s) |
+
+So the iOS job is about as fast as before, a little faster in the same window; runner speed varies more than
+anything these changes save. The gains are elsewhere: fewer macOS jobs queued (superseded pushes cancelled - seen
+on main the same evening: "Canceling since a higher priority waiting request for Android-refs/heads/main exists"),
+docs/store-only changes skipped, and a simulator boot or launch hiccup costs a retry instead of a red run. Caches:
+a PR run restored `xcodegen-macOS-2.48.0-…` and `spm-macOS-…`; the first `main` run after the merge missed both
+(caches saved on a PR ref are not visible to `main`) and saved them for later runs. No test retry fired in the first
+runs.
+
 ## Base image
 
 `ghcr.io/myspeedpuzzling/web-base-php85:main` (repo `MySpeedPuzzling/Docker`,

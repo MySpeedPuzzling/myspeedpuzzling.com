@@ -196,7 +196,11 @@ progress: `STATUS.md` there.
   (empty = that platform does not push). Only an error naming the token removes a device (never a wrong topic or a
   bad message field). The page re-registers whenever the server does not know this installation for the player
   (`push_device_registered()`). Tests: `PushNotificationsTest`, `PushNotificationsHandlersTest` (`PushHttpMock`),
-  `PushComposerTest` (every type × 6 locales).
+  `PushComposerTest` (every type × 6 locales). **Soft ask** (push-notifications.md "Asking for permission"):
+  `push/_soft_ask.html.twig` (`native-push` mode `ask`) after a sent chat message, in a conversation with replies, on a
+  fresh `added_time_recap` of a player with favorites (never in the add form) - only while `status` is `undetermined`,
+  30 days after it was shown (localStorage, `assets/push_soft_ask.js`); its Allow after a saved time also switches on (never over a stored off)
+  `followed` (`SwitchOnPushCategory`). One `native-push` sender per page: the shells reply by event name.
 - **Home-screen widget** (`docs/features/mobile-apps/widget.md`): `GET /native/widget/community_v1.json`
   (`NativeWidgetCommunityController` → `NativeWidgetCommunity`, one 10-minute snapshot for everybody, ETag) from
   `GetCommunityPulse` + `HomepageStatistics`. It never depends on the viewer, so it names only public players whom

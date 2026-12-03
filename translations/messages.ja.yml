@@ -16936,6 +16936,18 @@ native_app:
             last_registered: "最終登録: %date%"
             remove: "削除"
             removed: "スマートフォンを削除しました。今後は通知が届きません。"
+        ask:
+            allow: "通知を許可"
+            not_now: "今はしない"
+            chat_sent:
+                title: "返信が来たら知りたいですか？"
+                text: "通知を許可すると、新しいメッセージが届いたときにすぐお知らせします。"
+            conversation_opened:
+                title: "メッセージを見逃さないように"
+                text: "通知を許可すると、新しいメッセージがスマートフォンに直接届きます。"
+            result_saved:
+                title: "フレンドがタイムを記録したらお知らせします"
+                text: "通知を許可すると、フォロー中のパズラーがタイムを追加したときにお知らせします。プッシュ通知の設定からいつでも変更できます。"
 native_chrome:
     # Native chrome of the apps (docs/features/mobile-apps/native-chrome.md)
     update:

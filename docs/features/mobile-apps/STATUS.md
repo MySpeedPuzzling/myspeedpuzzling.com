@@ -1055,6 +1055,24 @@ signed out, but the Profile tab showed A's profile.
   committed): sign-out from the Profile tab's menu sheet and from Home → Add and Profile on the guest gate, the guest
   icon back; sign-in as B → Profile shows B. Not on a real phone yet. Screenshots before/after were handed over.
 
+## Stream: push-soft-ask (2026-12-03, branch `push-soft-ask`)
+
+Jan's real iPhone (2026-12-03): pushes work once allowed, but the only way to allow them was the card on the
+notifications page - never found, no push for a chat message. iOS asks only once per install, so a soft ask at
+meaningful moments (push-notifications.md "Asking for permission"). Server/web only - uses the existing `push` bridge
+messages, **no new app build**.
+
+| What | State |
+|---|---|
+| Sheet `push/_soft_ask.html.twig` + `native-push` mode `ask` (only `undetermined`, 30 days after shown, never on the web) | built |
+| Moments: after a sent chat message (composer + new conversation), opening a conversation with replies, fresh recap of a player with favorites | built |
+| Allow after a saved time switches on `followed` (off by default) - **Jan's call** to keep or drop | built |
+| Texts 6 locales (`native_app.push.ask.*`) | built |
+| Tests `PushSoftAskTest`, `PushSoftAskScriptTest` | green |
+| iOS simulator (iOS 26.1, Debug, local stack): message sent in a conversation without replies → sheet → Allow → OS dialog → Allow → `push_device` row (APNs sandbox); granted → no sheet later; fresh install: fresh recap of a player with favorites → sheet after the XP card → Not now → a conversation with replies stays quiet; fresh install: profile → Message → start-conversation modal → Send → the modal closes, then the sheet (one backdrop) → Not now leaves the page clean | verified 2026-12-03 |
+| Android emulator (API 36, `.debug`): conversation with replies → sheet → Allow → Android 13+ prompt → `push_device` row (FCM); cleared data: message sent → sheet → Not now → a conversation with replies stays quiet; cleared data: fresh recap → Allow → prompt → registered + `followed` on, other switches untouched | verified 2026-12-03 |
+| Real phones | not yet - with the next TestFlight / Play build (server-side only, works with today's builds that advertise `push`) |
+
 ## Later phases
 
 See README.md phases 2-7.

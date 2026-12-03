@@ -16974,6 +16974,18 @@ native_app:
             last_registered: "Zuletzt registriert am %date%"
             remove: "Entfernen"
             removed: "Das Handy wurde entfernt und bekommt keine Benachrichtigungen mehr."
+        ask:
+            allow: "Benachrichtigungen erlauben"
+            not_now: "Jetzt nicht"
+            chat_sent:
+                title: "Möchtest du wissen, wann geantwortet wird?"
+                text: "Erlaube Benachrichtigungen und dein Handy sagt dir Bescheid, sobald eine neue Nachricht da ist."
+            conversation_opened:
+                title: "Verpasse keine Nachricht"
+                text: "Erlaube Benachrichtigungen und neue Nachrichten erscheinen direkt auf deinem Handy."
+            result_saved:
+                title: "Wir sagen dir Bescheid, wenn Freunde eine Zeit eintragen"
+                text: "Erlaube Benachrichtigungen, um zu erfahren, wenn ein Puzzler, dem du folgst, eine Zeit einträgt. Du kannst das jederzeit unter Push-Benachrichtigungen ändern."
 native_chrome:
     # Native chrome of the apps (docs/features/mobile-apps/native-chrome.md)
     update:

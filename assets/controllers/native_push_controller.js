@@ -1,6 +1,14 @@
 /* stimulusFetch: 'lazy' */
 // Lazy: the bridge library loads only on pages of an app that advertises `push` - never for web visitors
 import { BridgeComponent } from '@hotwired/hotwire-native-bridge';
+import { Modal } from 'bootstrap';
+import { ASK_SNOOZE_KEY, askAllowed } from '../push_soft_ask.js';
+
+// The page's one `status` exchange with the shell (both shells answer by event name - two `status` messages in flight
+// would cross their replies). Shared by every instance of this controller (one module): a second asker on the same
+// page joins the exchange in flight or reuses its answer. Keyed by the page's <body> - Turbo renders a new one per
+// visit, so nothing leaks into the next page (and an exchange the old page never got an answer to is not waited for).
+let statusExchange = null; // {page, data: null|object, waiting: [callback]}
 
 /*
  * Push notifications on this phone (docs/features/mobile-apps/push-notifications.md, bridge component `push`).
@@ -13,13 +21,15 @@ import { BridgeComponent } from '@hotwired/hotwire-native-bridge';
  * installation as the player's phone (`registered`) and the token is what this player last sent from it (localStorage), so
  * the silent `sync` on every page costs nothing once registered.
  *
- * Two modes: `card` (the "Get notified on this phone" card - notifications page, Push notifications page) and `sync`
- * (the layout of every page of a signed-in player: keeps a rotated token fresh, shows nothing).
+ * Three modes: `card` (the "Get notified on this phone" card - notifications page, Push notifications page), `sync`
+ * (the layout of every page of a signed-in player: keeps a rotated token fresh, shows nothing) and `ask` (the soft ask,
+ * push/_soft_ask.html.twig: a sheet at a meaningful moment - after a chat message was sent, in a conversation with the
+ * other side's messages, after a saved time - only while the OS permission is `undetermined`, at most once per 30 days
+ * after a "Not now"; it also does the sync's job, because the shells answer `status` by event name - two senders on one
+ * page would cross their replies).
  */
 export default class extends BridgeComponent {
     static component = 'push';
-
-    static targets = ['undetermined', 'denied', 'granted', 'failed'];
 
     static values = {
         mode: { type: String, default: 'card' },
@@ -29,7 +39,16 @@ export default class extends BridgeComponent {
         // The server knows this installation as the player's phone (PushTwigExtension) - else it registers whatever
         // this page remembers: a sign-out, a dead token or another player on the phone removed the row
         registered: Boolean,
+        // `ask` mode: `load` shows the sheet as soon as the shell says `undetermined`; `chat-send` after the next
+        // successful submit of a form marked data-push-ask-after-submit (the conversation's composer)
+        trigger: { type: String, default: 'load' },
+        // `ask` mode: how long the page settles first (the saved-time recap plays its XP celebration)
+        delay: { type: Number, default: 600 },
+        // `ask` mode, the saved-time moment: an "Allow" there also switches on pushes of followed puzzlers' times
+        followedUrl: String,
     };
+
+    static targets = ['undetermined', 'denied', 'granted', 'failed', 'sheet'];
 
     connect() {
         super.connect();
@@ -41,12 +60,58 @@ export default class extends BridgeComponent {
             return;
         }
 
-        // One registration per page: where the card is, the layout's silent sync stands down
-        if (this.modeValue === 'sync' && document.querySelector('[data-controller~="native-push"][data-native-push-mode-value="card"]')) {
+        // One conversation with the shell per page: where the card or a soft ask is, the layout's silent sync stands down
+        if (this.modeValue === 'sync' && document.querySelector('[data-controller~="native-push"]:not([data-native-push-mode-value="sync"])')) {
             return;
         }
 
-        this.send('status', {}, (message) => this.handle(message.data || {}));
+        if (this.modeValue === 'ask') {
+            this.armed = false;
+            this.closeNow = this.closeNow.bind(this);
+            document.addEventListener('turbo:before-cache', this.closeNow);
+        }
+
+        this.askStatus((data, ownExchange) => {
+            // A soft ask added later (a stream after the first message) reuses the layout sync's answer: the sync already
+            // registered a granted phone - the ask only decides whether to offer itself
+            if (ownExchange || this.modeValue !== 'ask') {
+                this.handle(data);
+            } else {
+                this.offerIfUndetermined(data);
+            }
+        });
+    }
+
+    askStatus(callback) {
+        const page = document.body;
+
+        if (statusExchange !== null && statusExchange.page === page) {
+            if (statusExchange.data !== null) {
+                callback(statusExchange.data, false);
+            } else {
+                statusExchange.waiting.push((data) => callback(data, false));
+            }
+
+            return;
+        }
+
+        const exchange = { page, data: null, waiting: [] };
+        statusExchange = exchange;
+
+        this.send('status', {}, (message) => {
+            exchange.data = message.data || {};
+            callback(exchange.data, true);
+            exchange.waiting.splice(0).forEach((waiting) => waiting(exchange.data));
+        });
+    }
+
+    disconnect() {
+        if (this.modeValue === 'ask') {
+            document.removeEventListener('turbo:before-cache', this.closeNow);
+            clearTimeout(this.offerTimer);
+        }
+
+        super.disconnect();
     }
 
     enable(event) {
@@ -59,6 +124,7 @@ export default class extends BridgeComponent {
         this.busy = true;
         this.send('request', {}, (message) => {
             this.busy = false;
+            this.constructor.remember(message.data || {});
             this.handle(message.data || {});
         });
     }
@@ -71,8 +137,19 @@ export default class extends BridgeComponent {
         }
     }
 
+    static permissionOf(data) {
+        return ['granted', 'denied', 'undetermined'].includes(data.permission) ? data.permission : 'undetermined';
+    }
+
+    // A `request` answer is the newest word on the permission - a later asker on this page must not reuse the old one
+    static remember(data) {
+        if (statusExchange !== null && statusExchange.page === document.body && statusExchange.data !== null) {
+            statusExchange.data = data;
+        }
+    }
+
     async handle(data) {
-        const permission = ['granted', 'denied', 'undetermined'].includes(data.permission) ? data.permission : 'undetermined';
+        const permission = this.constructor.permissionOf(data);
 
         if (permission === 'granted' && typeof data.token === 'string' && data.token !== '') {
             const registered = await this.register(data);
@@ -82,6 +159,106 @@ export default class extends BridgeComponent {
         }
 
         this.show(permission);
+        this.offerIfUndetermined(data);
+    }
+
+    // Granted or denied is never asked again - only the OS knows, so it is never stored here
+    offerIfUndetermined(data) {
+        if (this.modeValue !== 'ask' || this.constructor.permissionOf(data) !== 'undetermined' || !this.askAllowed()) {
+            return;
+        }
+
+        if (this.triggerValue === 'load') {
+            this.offer();
+        } else {
+            this.armed = true;
+        }
+    }
+
+    // `ask` mode: turbo:submit-end@document - the chat message was sent (2xx), now is the moment
+    sent(event) {
+        if (!this.armed || event.detail?.success !== true || !event.target?.matches?.('[data-push-ask-after-submit]')) {
+            return;
+        }
+
+        this.armed = false;
+        this.offer();
+    }
+
+    offer(attempt = 0) {
+        clearTimeout(this.offerTimer);
+
+        if (!this.hasSheetTarget || !this.askAllowed()) {
+            return;
+        }
+
+        // A moment after the page or the sent message settled - and never over another modal (the start-conversation
+        // modal closes as this arrives): wait until it is gone
+        this.offerTimer = setTimeout(() => {
+            const other = document.querySelector('.modal.show, .modal-backdrop');
+
+            if (other !== null && attempt < 20) {
+                this.offer(attempt + 1);
+
+                return;
+            }
+
+            if (other !== null) {
+                return;
+            }
+
+            // Every way out of the sheet - "Not now", the backdrop, a swipe, leaving the page - counts as "Not now":
+            // stamped when shown. "Allow" ends the question for good (the OS permission is no longer undetermined).
+            this.store(ASK_SNOOZE_KEY, String(Date.now()));
+            Modal.getOrCreateInstance(this.sheetTarget).show();
+        }, attempt === 0 ? this.delayValue : 300);
+    }
+
+    allow(event) {
+        event.preventDefault();
+
+        if (this.busy || !this.enabled) {
+            return;
+        }
+
+        this.busy = true;
+        Modal.getInstance(this.sheetTarget)?.hide();
+
+        this.send('request', {}, async (message) => {
+            const data = message.data || {};
+            this.constructor.remember(data);
+            await this.handle(data);
+            this.busy = false;
+
+            if (data.permission === 'granted' && this.followedUrlValue !== '') {
+                this.post(this.followedUrlValue, {});
+            }
+        });
+    }
+
+    notNow(event) {
+        event.preventDefault();
+        Modal.getInstance(this.sheetTarget)?.hide();
+    }
+
+    askAllowed() {
+        return askAllowed(this.stored(ASK_SNOOZE_KEY), Date.now());
+    }
+
+    // Turbo caches the page as it leaves: never with the sheet open (Back would show it again)
+    closeNow() {
+        // Only when this sheet is the one showing - never another modal's backdrop or body state
+        if (!this.hasSheetTarget || (Modal.getInstance(this.sheetTarget) === null && !this.sheetTarget.classList.contains('show'))) {
+            return;
+        }
+
+        Modal.getInstance(this.sheetTarget)?.dispose();
+        this.sheetTarget.classList.remove('show');
+        this.sheetTarget.style.display = 'none';
+        document.querySelectorAll('.modal-backdrop').forEach((backdrop) => backdrop.remove());
+        document.body.classList.remove('modal-open');
+        document.body.style.removeProperty('overflow');
+        document.body.style.removeProperty('padding-right');
     }
 
     async register(data) {
@@ -92,8 +269,23 @@ export default class extends BridgeComponent {
             return true;
         }
 
+        const registered = await this.post(this.registerUrlValue, {
+            installationId: data.installationId,
+            token: data.token,
+            environment: data.environment,
+            appVersion: data.appVersion,
+        });
+
+        if (registered) {
+            this.store(key, fingerprint);
+        }
+
+        return registered;
+    }
+
+    async post(url, body) {
         try {
-            const response = await fetch(this.registerUrlValue, {
+            const response = await fetch(url, {
                 method: 'POST',
                 credentials: 'same-origin',
                 headers: {
@@ -101,21 +293,10 @@ export default class extends BridgeComponent {
                     Accept: 'application/json',
                     'X-CSRF-Token': this.csrfTokenValue,
                 },
-                body: JSON.stringify({
-                    installationId: data.installationId,
-                    token: data.token,
-                    environment: data.environment,
-                    appVersion: data.appVersion,
-                }),
+                body: JSON.stringify(body),
             });
 
-            if (!response.ok) {
-                return false;
-            }
-
-            this.store(key, fingerprint);
-
-            return true;
+            return response.ok;
         } catch (error) {
             return false;
         }

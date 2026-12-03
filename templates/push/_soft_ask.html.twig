@@ -1,0 +1,43 @@
+{#
+    The soft ask for push notifications (docs/features/mobile-apps/push-notifications.md "Asking for permission"): a sheet
+    at a meaningful moment, in an app that advertises the `push` bridge component, for a signed-in player. It shows only
+    while the OS permission is undetermined (the shell's `status`), at most once per 30 days after "Not now" (localStorage,
+    per installation) - "Allow" is the OS prompt itself (`request`) and registers this phone like the card does.
+
+    Parameters:
+    - moment: 'chat_sent' | 'conversation_opened' | 'result_saved' (the texts)
+    - trigger: 'load' (when the page settled) | 'chat-send' (after the next successful submit of a form marked
+      data-push-ask-after-submit)
+    - delay: ms before the sheet (default 600)
+#}
+{#- On the web this renders nothing at all -#}
+{%- if is_native_app() and logged_user.profile is not null and native_bridge_component('push') %}
+    <div data-testid="push-soft-ask"
+         data-push-soft-ask-moment="{{ moment }}"
+         data-controller="native-push"
+         data-native-push-mode-value="ask"
+         data-native-push-trigger-value="{{ trigger|default('load') }}"
+         data-native-push-delay-value="{{ delay|default(600) }}"
+         data-native-push-register-url-value="{{ path('native_push_register') }}"
+         data-native-push-csrf-token-value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\Native\\RegisterPushDeviceController::CSRF_TOKEN_ID')) }}"
+         data-native-push-player-id-value="{{ logged_user.profile.playerId }}"
+         data-native-push-registered-value="{{ push_device_registered(logged_user.profile.playerId) ? 'true' : 'false' }}"
+         {% if moment == 'result_saved' %}data-native-push-followed-url-value="{{ path('native_push_followed_on') }}"{% endif %}
+         data-action="turbo:submit-end@document->native-push#sent">
+        <div class="modal fade" tabindex="-1" aria-labelledby="push-soft-ask-title-{{ moment }}" aria-hidden="true" data-native-push-target="sheet">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content">
+                    <div class="modal-body text-center px-4 pt-4 pb-3">
+                        <div class="d-inline-flex align-items-center justify-content-center rounded-circle bg-primary bg-opacity-10 text-primary mb-3" style="width: 3.5rem; height: 3.5rem; font-size: 1.5rem;" aria-hidden="true"><i class="bi bi-bell-fill"></i></div>
+                        <h2 class="h5 mb-2" id="push-soft-ask-title-{{ moment }}">{{ ('native_app.push.ask.' ~ moment ~ '.title')|trans }}</h2>
+                        <p class="text-muted mb-4">{{ ('native_app.push.ask.' ~ moment ~ '.text')|trans }}</p>
+                        <div class="d-grid gap-2">
+                            <button type="button" class="btn btn-primary" data-action="native-push#allow" data-testid="push-soft-ask-allow">{{ 'native_app.push.ask.allow'|trans }}</button>
+                            <button type="button" class="btn btn-link text-muted text-decoration-none" data-action="native-push#notNow">{{ 'native_app.push.ask.not_now'|trans }}</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endif %}

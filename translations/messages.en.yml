@@ -17235,6 +17235,18 @@ native_app:
             last_registered: "Last registered %date%"
             remove: "Remove"
             removed: "The phone was removed and gets no more notifications."
+        ask:
+            allow: "Allow notifications"
+            not_now: "Not now"
+            chat_sent:
+                title: "Want to know when they reply?"
+                text: "Allow notifications and your phone tells you as soon as a new message arrives."
+            conversation_opened:
+                title: "Never miss a message"
+                text: "Allow notifications and new messages show up right on your phone."
+            result_saved:
+                title: "We'll tell you when a friend posts a time"
+                text: "Allow notifications to hear when a puzzler you follow adds a time. You can change it anytime in Push notifications."
 native_chrome:
     # Native chrome of the apps (docs/features/mobile-apps/native-chrome.md)
     update:

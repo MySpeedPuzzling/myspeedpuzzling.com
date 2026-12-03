@@ -14,7 +14,7 @@ depending on it. Paths are relative to the repo root; "PP" = the English privacy
 | P2 | **No privacy-policy link in the apps.** The footer is hidden in the apps; the policy is linked only from the sign-up consent box | `templates/base.html.twig` (`{% block footer %}`, "No footer in the native apps"), `_registration_consents.html.twig` | Add Privacy policy + Terms + Data deletion links to the profile menu / edit profile (both stores want it reachable in the app) **Done 2026-12-02**: Help and support + Privacy + Terms + Data deletion at the end of the app menu (`_legal_links.html.twig` in `native/_menu_items.html.twig`), in Edit profile (apps only) and on the Help and support page (`/en/contact`, the support URL). |
 | P3 | **Report coverage** (Apple 1.2, Google UGC): report exists for chat and feature-request comments; block exists on profiles and chat. **No report** on profiles, finish photos, result comments, marketplace listings, reviews | `report_conversation`, `feature_request/detail.html.twig`, `components/PlayerHeader.html.twig:214`, `conversation_detail.html.twig:48` | A generic "Report" entry (profile menu at least) before the first review. The review notes describe only what exists today **Done 2026-12-02** for profiles, result comments and marketplace listings (`docs/features/content-reports.md`: report form, admin section on `/admin/moderation`, e-mail per report). Finish photos are shown only to their owner, so not a surface. Still no report on ratings/reviews. |
 | P4 | **WJPF sync sends players' e-mail addresses to an independent organisation** (manual console command) | `src/Services/Wjpf/WjpfClient.php`, PP (WJPF paragraph) | On Google Play this is "Email address: **shared**" while the sync exists. Apple has no "shared" notion (only tracking) |
-| P5 | **No minimum age** in the Terms or the privacy policy, no age gate | `messages.en.yml` `terms_of_service.*` (covers only membership) | Decide a minimum age (e.g. 13, or 15 = the Czech age of digital consent) and state it; Play's target audience then = 13+ **Decided 2026-12-02 (Jan): no minimum age.** The drafts say: children below their country's age of digital consent (15 CZ, 16 some EU, 13 US) use MySpeedPuzzling with a parent's or guardian's permission, a parent may create and manage the account (Terms "Your account", privacy policy section 20 "Children", Art. 8 GDPR, no marketing to children). Play target audience still to choose (an under-13 group brings the Families policy). |
+| P5 | **No minimum age** in the Terms or the privacy policy, no age gate | `messages.en.yml` `terms_of_service.*` (covers only membership) | Decide a minimum age (e.g. 13, or 15 = the Czech age of digital consent) and state it; Play's target audience then = 13+ **Decided 2026-12-02 (Jan): no minimum age.** The drafts say: children below their country's age of digital consent (15 CZ, 16 some EU, 13 US) use MySpeedPuzzling with a parent's or guardian's permission, a parent may create and manage the account (Terms "Your account", privacy policy section 20 "Children", Art. 8 GDPR, no marketing to children). **Store ratings decided 2026-12-03 (Jan):** Apple 13+, Play target audience 13-15 / 16-17 / 18+ (no under-13 group, which would bring the Families policy); lower in 1.1 after child safeguards ("Age rating" below). |
 | P6 | **Sign in with Apple tokens are not revoked on account deletion** (no token is stored) | PP §8, `DeletePlayerHandler` | Already an open item in README's checklist; social sign-in is hidden in the apps for now, so it does not block the first review |
 | P7 | The privacy policy does not mention the apps, jsDelivr / Google storage (scanner libraries), Turnstile or LiveKit, and still names Seznam for e-mail (SES only since 2026-10) | PP | Update the policy before the listing links to it **Draft 2026-12-02** (for Jan): Seznam removed, Cloudflare Turnstile + jsDelivr added, section 19 (the apps) and 20 (minimum age); LiveKit is self-hosted, so no processor. The draft keeps in-app subscriptions neutral ("paid through and managed in your App Store / Google Play account"). |
 
@@ -82,7 +82,7 @@ So everything below is what the **website** collects through the app - which is 
 | User Content - Other User Content | Yes | Yes | App Functionality; Product Personalization (difficulty, predictions) | Solve times (`PuzzleSolvingTime.php`), comments, bio, social handles, marketplace listings and ratings (`SellSwapListItem.php`, `TransactionRating.php`), feature requests, custom fields, imported spreadsheets (kept 30 days) |
 | Identifiers - User ID | Yes | Yes | App Functionality | Account id, player code |
 | Identifiers - Device ID | **Yes** (C2) | Yes | App Functionality | The APNs push token, stored with the account to deliver the notifications the player turned on (`PushDevice`, shipped #521); the online-competition page's random device id (`online_entry.active_device_id` - which phone holds the round); no advertising id |
-| Purchases | **TODO (V1-PLAN.md - in-app purchase in v1)** | | | Today the app shows no purchase route (D5 guard). Once store billing ships: "Purchases - Purchase History - linked - App Functionality" (the app receives the store's purchase confirmation). WP10 settles it |
+| Purchases - Purchase History | **Yes** (store billing shipped, #524) | Yes | App Functionality | The membership is sold in the apps (StoreKit 2 / Play Billing): the server receives and keeps the store's purchase confirmation with the account to grant the membership |
 | Usage Data - Product Interaction | Yes | Yes | Analytics | "Active on this day" (`docs/features/activity-analytics.md`) - first-party only, GA is off in the apps (P1) |
 | Usage Data - Advertising Data, Other Usage Data | No | | | No ads |
 | Search History | No | | | GA is off in the apps (P1) |
@@ -113,7 +113,8 @@ Privacy policy URL: `https://myspeedpuzzling.com/en/privacy-policy` (localised p
 | Personal info - User IDs | Yes | Required | App functionality, Account management |
 | Personal info - Other info | Yes (bio, social handles) | Optional | App functionality |
 | Personal info - Address, Phone, Race, Political, Sexual orientation, Religious | No | | |
-| Financial info (all) | No | | Payment details stay with Stripe (web) or Apple/Google (in-app, V1-PLAN.md); Play's "Purchase history" row - TODO WP10 |
+| Financial info - Purchase history | **Yes** (store billing shipped, #524) | Required for a purchase | App functionality: the server keeps the store's purchase confirmation to grant the membership |
+| Financial info - payment info, credit score, other | No | | Payment details stay with Stripe (web) or Apple/Google (in-app) |
 | Health and fitness | No | | |
 | Messages - Other in-app messages | Yes | Optional | App functionality |
 | Messages - Emails, SMS | No | | |
@@ -137,26 +138,33 @@ Privacy policy URL: `https://myspeedpuzzling.com/en/privacy-policy` (localised p
 No violence, sexual content or nudity, profanity, drugs/alcohol/tobacco, horror, medical or treatment content,
 simulated or real gambling, no ads.
 
-### Capabilities that decide the result
-- **User-generated content**: Yes - profiles, photos, comments, ratings, marketplace listings.
-- **Users can interact / messaging**: Yes - private messages between players.
+### Capabilities that decide the result (Jan, 2026-12-03)
+- **Digital purchases**: **Yes** - the membership subscription is sold in the apps (StoreKit 2 / Play Billing, #524).
+- **User-generated content**: **Yes** - profiles, photos, comments, ratings, marketplace listings.
+- **Messaging and chat**: **Yes** - private messages between players.
+- **Social media** (Apple): **Yes** - the activity feed, comments on results, following players.
+- **Contests** (Apple): **Frequent** - rankings, leaderboards and competitions are everywhere in the app. No prizes or
+  sweepstakes in the app; it records results of real-world puzzle events (any entry fee is organiser text,
+  `CompetitionRegistrationFormType.php:58-64`).
 - **Meeting in person**: possible - marketplace hand-overs at events and the partner finder for real-world events.
-- **Contests**: No prizes or sweepstakes in the app; it records results of real-world puzzle events (any entry fee
-  is organiser text, `CompetitionRegistrationFormType.php:58-64`).
 - **Shares location with other users**: No device location; only a typed country/city on the profile.
-- **Digital purchases**: No.
 - **Unrestricted web access**: **No** - external links (chat links, social links) open in an in-app browser
-  without an address bar (Safari View Controller / Custom Tabs), not a general-purpose browser. Answering Yes would
-  likely push Apple's rating to 18+ (unconfirmed).
+  without an address bar (Safari View Controller / Custom Tabs), not a general-purpose browser. Yes would mean 16+
+  on Apple's scale (the earlier "18+" note here was wrong).
 - **Age assurance / parental controls (Apple)**: none.
+- **Made for Kids** (Apple) / the Families programme (Google): **never select it** - the app is not designed for
+  children, and the Kids category forbids the chat, the social features and the in-app purchase as built.
 
-### Expected results
-- **Apple** (new 4+/9+/13+/16+/18+ scale): **13+** is the honest expectation with UGC + messaging; take 13+ even if
-  the questionnaire computes lower, to match P5.
-- **IARC (Google)**: PEGI 3 / ESRB Everyone / USK 0 with the interactive elements "Users Interact" (and "Shares Info"
-  is No); PEGI may come out at 7-12 because of chat. Confirm in the console.
-- **Google Play target audience**: **13 and over** (or 15+, per P5); never include under-13 groups - that would pull
-  the app into the Families policy.
+### Results (Jan, 2026-12-03)
+- **Apple** (4+/9+/13+/16+/18+ scale): **13+**. UGC and messaging on their own would still allow 4+; social media
+  and frequent contests without parental controls or age assurance put the app at 13+. Unrestricted web access
+  would be 16+ (answered No, see above).
+- **IARC (Google)**: answer honestly (no violence, sexual content, gambling or the like), interactive elements
+  **"Users Interact"** and **"In-App Purchases"** ("Shares Info" and "Shares Location": No). Confirm the resulting
+  PEGI / ESRB / USK in the console.
+- **Google Play target audience**: **13-15, 16-17 and 18+**. Never an under-13 group in 1.0 - that would pull the app
+  into the Families policy.
+- **Lower in 1.1** after child safeguards (docs/TODO.md "Mobile apps"): Apple 9+ and Play 9-12.
 
 ### Moderation facts for both questionnaires
 Report (2026-12-02): player profiles (⋯ menu), result comments, marketplace listings, chat, feature-request comments -

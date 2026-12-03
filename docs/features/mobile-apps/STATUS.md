@@ -894,6 +894,9 @@ matters to every puzzler, plus achievements and the Puzzle Picker.
   + collection and wishlist, number and claim kept); screenshots: library at frame 2, App Store 10 frames, Play 8
   (`captions.json` "stores", checked by `check.py`, honoured by `compose.py`), new frames library, picker,
   achievements with captions in 6 locales; personal-best left the set
+- [x] Age rating answers (Jan 2026-12-03, `store/privacy-answers.md`): Apple 13+ (digital purchases, UGC, messaging,
+  social media Yes, contests Frequent, unrestricted web No, never Made for Kids), Play target audience 13-15 / 16-17 /
+  18+, IARC with Users Interact + In-App Purchases; purchase-history rows Yes (#524). 1.1 lowering in docs/TODO.md
 - [ ] Captures of the three new frames (02-library, 06-picker, 08-achievements) with the final UI (step 3 of the road to launch)
 - [ ] Upload with the next listing run (updating-listings.md step 4); nothing uploaded from this stream
 

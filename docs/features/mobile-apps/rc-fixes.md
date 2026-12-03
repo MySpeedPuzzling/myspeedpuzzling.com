@@ -51,9 +51,16 @@ size, ~135 at XXXL), capped at **200 %** = Android's largest font scale. Text on
 follows the system font scale by itself (`WebSettings.textZoom`, nothing to change there) - not `pageZoom`, which
 shrinks the layout width and pushes phones below the site's breakpoints. Default size = nothing set.
 
-Checked on the simulator at XXXL and AX5 (200 %): Home, Puzzles, a puzzle, the sign-in sheet, the menu sheet. At 200 %
-the same spots clip as on Android at 200 % (the piece-size chips have a fixed height) - the From / To inputs of the
-piece filter now grow (#16).
+Checked on the simulator at XXXL and AX5 (200 %): Home, Puzzles, a puzzle, the sign-in sheet, the menu sheet, the add
+form, the stopwatch, and a size change while the app runs (the open page rescales, the next page too, bar buttons
+intact). At 200 % the same spots clip as on Android at 200 % (the piece-size chips have a fixed height, "From" is cut).
+`-webkit-text-size-adjust` scales text when it is drawn, not the computed font size - CSS units like `ch` / `em` do
+not follow it (a `4ch` width for From / To did not help, so it was reverted).
+
+**The stopwatch digits** (`vw`-sized, as large as the width allows) are kept out of both text sizes: iOS by
+`-webkit-text-size-adjust: 100%` on `.stopwatch-digits`; Android scales every font, so `stopwatch_controller.js` measures
+the scale with a 100px probe and sizes the digits back (`--stopwatch-text-zoom`). Before, at 200 % they ran past the
+card on both platforms.
 
 ## Small ones
 
@@ -65,7 +72,11 @@ piece filter now grow (#16).
 - **#10 guest quick actions**: Stopwatch / Scan open the Add tab's gate with `?for=stopwatch|scan` - their own words
   (`native_app.gate.stopwatch|scan`) and, once signed in, the stopwatch / scanner page (`NativeShortcutTest`).
 - **#12 stopwatch**: 3-4 digit hours shrink the digits in proportion (`--stopwatch-columns`) and never wrap.
-- **#16**: the ☰ actions buttons of puzzle cards are named "Actions"; the piece filter's From / To grow with the text.
+- **#16**: the ☰ actions buttons of puzzle cards are named "Actions".
+- **New, iOS: the scanner's camera picture played full screen.** WKWebView on an iPhone plays every `<video>` in the
+  system's full-screen player unless `allowsInlineMediaPlayback` is on - the camera covered the whole screen without
+  the Barcode reader sheet or its hint (also in the RC walk's screenshots). Now on for every web view
+  (`AppDelegate.makeCustomWebView`); on the simulator the picture sits in the sheet.
 
 ## Not changed (and why)
 
@@ -77,8 +88,20 @@ piece filter now grow (#16).
   (Back) - the polish stream's "a quick action into a tab that shows the same kind of page stacks one more page", both
   platforms; a routing change, not a wording one.
 - **#13** landscape height - part of the tab bar redesign. **#14 / #15** - upstream Hotwire.
+- **#16 "From" cut at 200 %** - see above (text-size-adjust does not move CSS units); a layout change of the filter row.
 - **#16 welcome counts** "12779+" vs "618 995+" - the site's number rule (`PlainNumber`, Jan 2026-10-11: grouping from
   100000), not a bug. **#16 Search quick action** focus - iOS opens the keyboard only from a tap; needs a native search
   field, not a small fix.
-- iOS camera refusal could not be produced on the simulator (its camera ignores `simctl privacy revoke`): verified on
-  the Android emulator; the iPhone needs a real-phone check.
+- iOS camera refusal could not be produced on the simulator (its camera ignores `simctl privacy revoke`): the iOS
+  message and "Open settings" (opens Settings) were walked with a temporary, uncommitted change that made the camera
+  answer `NotAllowedError`; the real "Don't Allow" prompt needs an iPhone.
+
+## Verified (simulator iPhone 17 / iOS 26.1, emulator Pixel API 36, local server on fixtures)
+
+- Android: camera refused in the add form's reader (message, Open settings → app info, allowed there → back → camera
+  runs, Back closes the reader), the Scan quick action's multiscan (message, "Type the code instead" opens the typed
+  row) and the global search (message, typing searches); Back closes the search bar, a dropdown, the reader, never a
+  hidden tab's search; next Back leaves the app; the stopwatch at font scale 2.0; a time saved.
+- iOS: forced refusal → message → Open settings; live camera inline in the sheet; Dynamic Type at XXXL / AX5 and a
+  change while running; the stopwatch from the menu sheet with Back (1200 hours on one line, AX5 too); the guest
+  Stopwatch quick action's gate; a time saved.

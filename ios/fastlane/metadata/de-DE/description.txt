@@ -1,4 +1,4 @@
-MySpeedPuzzling ist das Puzzle-Tagebuch fürs Speedpuzzeln. Erfasse jedes gelegte Puzzle, sieh, wie du schneller wirst, knack deine Bestzeiten und vergleiche dich mit mehr als 12.000 Puzzlern aus aller Welt. Mit mehr als 590.000 erfassten Zeiten zu mehr als 45.000 Puzzles ist es die weltweit größte öffentliche Datenbank für Puzzlezeiten.
+MySpeedPuzzling ist das Puzzle-Tagebuch fürs Speedpuzzeln. Erfasse jedes gelegte Puzzle, sieh, wie du schneller wirst, knack deine Bestzeiten und vergleiche dich mit mehr als 12.000 Puzzlern aus aller Welt. Dazu hält die App deine Puzzlebibliothek in Ordnung: deine Puzzles, die Wunschliste und alles, was du verleihst, verkaufst oder tauschst. Mit mehr als 590.000 erfassten Zeiten zu mehr als 45.000 Puzzles ist es die weltweit größte öffentliche Datenbank für Puzzlezeiten.
 
 Jedes Puzzle erfassen und messen
 • Eingebaute Stoppuhr, oder trag eine selbst gemessene Zeit ein
@@ -12,11 +12,22 @@ Sieh deinen Fortschritt
 • Vergleiche deine Zeiten mit Freunden oder den Schnellsten, auf den Puzzles, die ihr beide gelegt habt
 • Der Verlauf deines MSP-Ratings, Tag für Tag
 
+Deine Puzzlebibliothek
+• Alle deine Puzzles in deiner Sammlung, mit deinen Zeiten und einer Liste der noch nicht gelegten
+• Notizen und eigene Felder zu jedem Puzzle, etwa woher es stammt oder ob ein Teil fehlt
+• Übernimm deine bisherige Liste aus einer Tabelle
+• Führe eine Wunschliste und sieh, welche Puzzles davon auf dem Marktplatz angeboten werden
+• Stöbere im Marktplatz nach gebrauchten Puzzles und Tauschangeboten und schreib den Anbietern
+• Frag Freunde, ob sie dir Puzzles von deiner Wunschliste leihen, und behalte im Blick, was du verliehen hast
+• Verkaufe oder tausche Puzzles, die du nicht mehr brauchst, und bring sie zu Puzzle-Events mit
+• Was als Nächstes? Sag, worauf du Lust hast (Teilezahl, Marke, noch nie oder schon mal gelegt), und du bekommst ein Puzzle aus deinem Regal
+
 Bestenlisten für jedes Puzzle
 • Die schnellste Zeit und den Median für jedes Puzzle, und wo deine Zeit landet
 • Bestenlisten nach Teilezahl für Einzelspieler, Paare und Teams
 • Das MSP-Rating misst deine Geschwindigkeit insgesamt
 • Sammle XP und steig Level für Level auf
+• Hol dir Erfolge von Bronze bis Diamant und zeig sie auf deinem Profil
 
 Eine Puzzle-Datenbank mit echten Zeiten
 • Mehr als 45.000 Puzzles von mehr als 1.900 Marken
@@ -29,15 +40,12 @@ Veranstaltungen und Wettbewerbe
 • Ergebnisse vergangener Wettbewerbe, Runde für Runde
 • Finde einen Partner oder ein Team für dein nächstes Event
 
-Deine Puzzles und deine Leute
+Dein Profil und deine Leute
 • Dein Profil mit allen eingetragenen Zeiten
-• Deine Puzzlesammlung und eine Wunschliste
 • Folge anderen Puzzlern und sieh ihre neuesten Zeiten
-• Stöbere im Marktplatz nach gebrauchten Puzzles und Tauschangeboten und schreib den Anbietern
-• Frag Freunde, ob sie dir ein Puzzle von deiner Wunschliste leihen
 
 Mitgliedschaft
-Zeiten erfassen, Stoppuhr, Bestenlisten, die Puzzle-Datenbank und Events gibt es ohne Mitgliedschaft. Eine MySpeedPuzzling-Mitgliedschaft, in der App erhältlich, bringt dazu: ausführliche Statistiken und Fortschrittsgrafiken, Grafiken deiner Versuche und der Bestenliste jedes Puzzles, Vergleiche mit bis zu 10 Personen samt Grafiken, Schwierigkeit und vorhergesagte Zeiten, Erfolge, eigene Sammlungen und Puzzles zum Verkaufen, Tauschen oder Verleihen anbieten. Einige Screenshots zeigen diese Funktionen.
+Zeiten erfassen, Stoppuhr, Bestenlisten, die Puzzle-Datenbank, Events, deine Sammlung, die Wunschliste und die Puzzle-Auswahl gibt es ohne Mitgliedschaft. Eine MySpeedPuzzling-Mitgliedschaft, in der App erhältlich, bringt dazu: ausführliche Statistiken und Fortschrittsgrafiken, Grafiken deiner Versuche und der Bestenliste jedes Puzzles, Vergleiche mit bis zu 10 Personen samt Grafiken, Schwierigkeit und vorhergesagte Zeiten, Erfolge, so viele eigene Sammlungen, wie du willst, und Puzzles zum Verkaufen, Tauschen oder Verleihen anbieten. Einige Screenshots zeigen diese Funktionen.
 
 Schon auf myspeedpuzzling.com? Melde dich mit deinem Konto an, und alles ist da. Umsehen kannst du dich auch ohne Konto.
 

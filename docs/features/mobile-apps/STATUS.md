@@ -877,6 +877,22 @@ Code the privacy policy review (PR #539) depends on - the app-side part (F6); th
   one prompt each) on an iPhone and an Android phone; the scanner preview stays inline on the iPhone
 - [ ] Consoles (Claude in Chrome): C1-C10 in App Store Connect / Play Console
 
+## Stream: store-library-copy (2026-12-03, branch `store-library-copy`)
+
+Jan (2026-12-03): the listings missed the puzzle library (collections, own info, wishlist, sell/swap, lending), which
+matters to every puzzler, plus achievements and the Puzzle Picker.
+
+- [x] Descriptions, all 7 App Store + 6 Play locales: a library sentence in the opening paragraph (after tracking and
+  comparing, before the numbers) and a "Your puzzle library" section right after "See your progress": collection with
+  your times and unsolved puzzles, notes + My fields, spreadsheet import, wishlist with marketplace offers, marketplace,
+  ask to borrow + lending, sell/swap + bring to events, the Puzzle Picker by mood (free filters only). Achievements
+  bullet under XP. The Membership paragraph names the collection, wishlist and Picker as free, and "as many collections
+  of your own as you like" as members-only. Every feature checked in code/docs (free vs members-only)
+- [x] App Store keywords, all 7 locales, with library terms (collection/kolekce + sbírka, wishlist, swap, library, lend)
+- [ ] Jan: decision 1b - Czech "kolekce" (app UI, used now) or "sbírka"; swap keywords vs research D §13 "Not used on
+  purpose"; the promotional text stays as it is unless Jan picks the candidate in the PR
+- [ ] Upload with the next listing run (updating-listings.md step 4); nothing uploaded from this stream
+
 ## Later phases
 
 See README.md phases 2-7.

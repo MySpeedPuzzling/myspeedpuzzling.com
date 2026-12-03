@@ -9,8 +9,8 @@ use SpeedPuzzling\Web\Services\PlatformDetector;
 
 /**
  * Which app sent the request behind an event (docs/features/mobile-apps/native-chrome.md, V1-PLAN WP14): tags
- * `app.platform` (ios / android) and `app.version` (from `MySpeedPuzzling iOS/1.0.0;`), so a broken route in one app
- * version shows up as such. Read from the event's own request headers, never from a service property: in worker mode a
+ * `app.platform` (ios / android), `app.version` (from `MySpeedPuzzling iOS/1.0.0;`) and, when the shell sends it,
+ * `app.build` (from `; build/1116;`), so a broken route in one app version shows up as such. Read from the event's own request headers, never from a service property: in worker mode a
  * value kept between requests would tag the next visitor's events. A web request gets no tag.
  *
  * Runs in `before_send` and `before_send_transaction` (SentryBeforeSend).
@@ -33,6 +33,12 @@ final readonly class NativeAppSentryTagger
 
         $event->setTag('app.platform', $platform->value);
         $event->setTag('app.version', PlatformDetector::appVersion($userAgent) ?? 'unknown');
+
+        $build = PlatformDetector::appBuild($userAgent);
+
+        if ($build !== null) {
+            $event->setTag('app.build', $build);
+        }
 
         return $event;
     }

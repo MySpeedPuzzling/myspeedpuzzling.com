@@ -106,7 +106,9 @@ link typed into Safari's address bar never opens an app.
 ## Recognising the apps on the server
 
 `SpeedPuzzling\Web\Services\PlatformDetector` (PHP) and `window.nativePlatform` / `window.isNativeApp` (JS, set in
-`assets/app.js`) read the user agent: `MySpeedPuzzling iOS/<version>;` or `MySpeedPuzzling Android/<version>;` plus
+`assets/app.js`) read the user agent: `MySpeedPuzzling iOS/<version>; build/<build>;` or `MySpeedPuzzling Android/<version>; build/<build>;`
+(`AppUserAgent.swift` / `AppUserAgent.kt`; the build token since 2026-12-03, older builds send the version only -
+`PlatformDetector::appBuild()` is then null) plus
 Hotwire's own `Hotwire Native iOS|Android` tokens. In Twig: `is_native_app()`, `is_ios()`, `is_android()`, `is_web()`.
 Rules that matter:
 

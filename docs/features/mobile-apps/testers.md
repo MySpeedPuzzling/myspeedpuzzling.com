@@ -29,7 +29,9 @@ testing**. Both update like normal apps, through the store app.
 
 ## Which version do I have?
 
-- In the app: open the menu (☰) and scroll to the bottom - "app version …".
+- In the app: open the menu (☰) and scroll to the bottom - "app version 1.0.0 (1123)". The number in brackets is the
+  build: it changes with every test build, so please always tell us both. (The very first test builds show only
+  "1.0.0" - there the build is in TestFlight's app page or, on Android, in Settings → Apps → MySpeedPuzzling.)
 - Android also: **Settings → Apps → MySpeedPuzzling**.
 
 When we ask you to test something, we say which version it is in.

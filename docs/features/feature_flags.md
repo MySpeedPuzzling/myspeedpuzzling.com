@@ -42,7 +42,7 @@ Jan: no flag - the event creation wizard (`docs/features/competitions-management
 
 - **Feature:** the emergency brake for installed app versions that must not be used any more (V1-PLAN.md WP14, §5.4;
   `docs/features/mobile-apps/native-chrome.md`). An app whose own version (`MySpeedPuzzling iOS/1.0.0;` in the user
-  agent) is lower than the minimum gets `native/update_required.html.twig` - a normal 200 page with the store link -
+  agent; the `build/<n>;` token after it never counts) is lower than the minimum gets `native/update_required.html.twig` - a normal 200 page with the store link -
   instead of every GET page, except the path configuration, the legal pages, support and sign-out
   (`NativeAppMinimumVersionSubscriber::ALWAYS_ALLOWED_ROUTES`). A shell without our version prefix counts as older.
 - **Flag:** env vars → parameters `nativeAppMinVersionIos` / `nativeAppMinVersionAndroid` (`config/services.php`,

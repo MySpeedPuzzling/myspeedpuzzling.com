@@ -9,6 +9,7 @@ use SpeedPuzzling\Web\Services\Native\NativeAuthBinding;
 use SpeedPuzzling\Web\Services\PlatformDetector;
 use SpeedPuzzling\Web\Value\Platform;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\HttpFoundation\Request;
 
 /**
  * The native contract (V1-PLAN.md §5.3, docs/features/mobile-apps/native-chrome.md "Contract"): what an installed app
@@ -184,6 +185,21 @@ final class NativeContractTest extends WebTestCase
         self::assertSame(Platform::Android, PlatformDetector::fromUserAgent($android));
         self::assertSame('1.0.0', PlatformDetector::appVersion($ios));
         self::assertSame('1.0.0', PlatformDetector::appVersion($android));
+        // Builds before the build token: no build
+        self::assertNull(PlatformDetector::appBuild($ios));
+        self::assertNull(PlatformDetector::appBuild($android));
+
+        // The build number is its own token after our prefix, which stays unchanged (`MySpeedPuzzling iOS/1.0.0;`)
+        $iosWithBuild = 'Mozilla/5.0 (iPhone) MySpeedPuzzling iOS/1.0.0; build/1116; Hotwire Native iOS; Turbo Native iOS; bridge-components: [social-sign-in auth-state]';
+        $androidWithBuild = 'MySpeedPuzzling Android/1.0.0; build/1123; Hotwire Native Android; Turbo Native Android; bridge-components: [social-sign-in auth-state]; Mozilla/5.0 (Linux; Android 15; Pixel 8 Build/AP3A.241005.015; wv)';
+        self::assertSame(Platform::Ios, PlatformDetector::fromUserAgent($iosWithBuild));
+        self::assertSame(Platform::Android, PlatformDetector::fromUserAgent($androidWithBuild));
+        self::assertSame('1.0.0', PlatformDetector::appVersion($iosWithBuild));
+        self::assertSame('1.0.0', PlatformDetector::appVersion($androidWithBuild));
+        self::assertSame('1116', PlatformDetector::appBuild($iosWithBuild));
+        self::assertSame('1123', PlatformDetector::appBuild($androidWithBuild));
+        self::assertTrue(PlatformDetector::requestHasBridgeComponent(Request::create('/', server: ['HTTP_USER_AGENT' => $iosWithBuild]), 'auth-state'));
+        self::assertTrue(PlatformDetector::requestHasBridgeComponent(Request::create('/', server: ['HTTP_USER_AGENT' => $androidWithBuild]), 'social-sign-in'));
 
         $browser = self::createClient(server: ['HTTP_USER_AGENT' => $ios]);
         $browser->request('GET', '/en/faq');

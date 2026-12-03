@@ -1002,6 +1002,28 @@ server-eligible but no intro offer) at 360, 390, 430 px in cs, en, de: layout, l
 the yearly plan picked asks for `monthly` + `trial-monthly` (Android) / an intro eligibility JWS (iOS). Not walked on a
 device. Tests: `InAppMembershipTest::testTheTrialBoxIsTranslatedAndNamesOnlyTheAppsOwnStore` (6 locales × both apps).
 
+## Stream: build-number (2026-12-03, branch `build-number`)
+
+Testers could not tell builds apart: the menu said "app version 1.0.0" for every TestFlight / Play build.
+
+- **User agent**: the shells now send `MySpeedPuzzling iOS/1.0.0; build/1116;` / `MySpeedPuzzling Android/1.0.0;
+  build/1123;` (iOS `CFBundleVersion`, Android `versionCode`; built in `ios/MySpeedPuzzling/AppUserAgent.swift` and
+  `android/.../AppUserAgent.kt`, each with a unit test). The version token is unchanged (frozen contract §5.3, the edge's
+  app matching, the old servers' `appVersion()` regex); the build is a separate token after it, digits only.
+- **Server**: `PlatformDetector::appBuild()` (only the token right after our prefix, so an Android WebView's own
+  `Build/AP3A…` never counts; null for older builds) and `appVersionWithBuild()`; the menu / More page line shows
+  "app version 1.0.0 (1123)", older builds keep "1.0.0"; Sentry tag `app.build` (only when known); `app_build` in the
+  `/native/visit-error` log. `NATIVE_APP_MIN_VERSION_*` still compares the marketing version only. The JS markers
+  (`app.js`, `live_entry.js`, `live_results_controller.js`, `native_bridge.js`) are substring tests - unchanged.
+- **Not changed**: the widgets' own requests (`MySpeedPuzzling iOS/<version>; widget`) and the push registration's
+  `appVersion` (the phones list) - separate contracts.
+- **Verified**: PHP tests (`NativeContractTest`, `NativeMorePageTest`, `NativeChromeTest`, `NativeAppSentryTaggerTest`),
+  Android `AppUserAgentTest`, iOS `AppUserAgentTests` on a simulator built with `CURRENT_PROJECT_VERSION=1116` (the built
+  Info.plist carries `CFBundleVersion` 1116). Not walked on a device.
+- **Jan, before the first build with it goes to testers**: check that the production bot-blocker / CrowdSec rule for
+  app traffic still lets `MySpeedPuzzling iOS/1.0.0; build/1116; Hotwire Native iOS; …` through (the prefix is the
+  same; only a rule anchored on `<version>; Hotwire` would miss it).
+
 ## Later phases
 
 See README.md phases 2-7.

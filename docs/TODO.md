@@ -34,8 +34,9 @@ trial and the one-time offer modal at once. Watch for trial abuse for a month:
 - [ ] iOS SDK: App Store Connect warns (ITMS-90725) that builds need the iOS 27 SDK (Xcode 27) from April 2027; the
       GitHub macOS runners have Xcode 26.6. Check the runner image in February; if it still lacks Xcode 27 by March,
       build and upload the release from Jan's Mac (Xcode 27 installed).
-- [ ] App version in the apps' menu shows only "1.0.0" (every build); show the build number too (iOS
-      `CFBundleVersion`, Android `versionCode`) so testers can tell builds apart (tester guide `testers.md`).
+- [x] App version in the apps' menu shows only "1.0.0" (every build); show the build number too (iOS
+      `CFBundleVersion`, Android `versionCode`) so testers can tell builds apart (tester guide `testers.md`) - the
+      shells send `; build/<n>;` after the version, the menu shows "1.0.0 (1123)" (STATUS "Stream: build-number").
 - [ ] Later (after launch, with data): a no-card trial in the apps like the web's (Apple allows a zero-price
       non-consumable "1-week trial"; Play: research) - Jan asked 2026-12-03; 1.0 keeps the store's intro trial.
 

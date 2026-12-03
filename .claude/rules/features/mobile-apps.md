@@ -70,7 +70,8 @@ progress: `STATUS.md` there.
 
 - **Detection**: `PlatformDetector` (+ Twig `is_web()` / `is_native_app()` / `is_ios()` / `is_android()`, functions, never a
   global - worker mode) matches `Hotwire Native iOS|Android`, `Turbo Native iOS|Android` and our `MySpeedPuzzling iOS|Android`
-  prefix; `assets/app.js` (`window.isNativeApp`, `html.native-app`), `assets/live_entry.js` and `live_results_controller.js`
+  prefix (`MySpeedPuzzling iOS/1.0.0; build/1116;` - `appVersion()` / `appBuild()`, the build token null for older
+  builds and never compared; shells build it in `AppUserAgent.swift|kt`); `assets/app.js` (`window.isNativeApp`, `html.native-app`), `assets/live_entry.js` and `live_results_controller.js`
   test the same markers - change them together. App HTML is never marked shared-cacheable.
 - **No purchase in the apps (D5, permanent, never a flag)**: a controller that sells, unlocks or rewards membership carries
   `#[NotInNativeApp]` → `NativeAppPurchaseGuardSubscriber` answers 404 to app user agents before security runs; live
@@ -130,7 +131,7 @@ progress: `STATUS.md` there.
   elements sit at the END of `base.html.twig` with `{%~` (the web output and the live components' line-based ids stay
   byte-identical - golden tests). Native error screen + `POST /native/visit-error` beacon (`native_app` log channel),
   localized alerts, light only. `NATIVE_APP_MIN_VERSION_IOS/_ANDROID` = the "please update" page (off). Sentry tags
-  `app.platform` / `app.version`. Every layout the apps visit has `turbo-cache-control: no-cache`
+  `app.platform` / `app.version` / `app.build`. Every layout the apps visit has `turbo-cache-control: no-cache`
   (`NativeSnapshotCacheTest`).
 - **The apps render a slimmed web header** (only shells without the `button` component, e.g. TestFlight 1.0.0) until native chrome exists (phase 5; README "Web chrome in the apps"): no
   topbar (feedback, language and a member's Membership link live at the end of the site menu, `native/_menu_items`;

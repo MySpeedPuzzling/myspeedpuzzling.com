@@ -96,6 +96,22 @@ final class NativeMorePageTest extends WebTestCase
         self::assertStringNotContainsString('checkout', (string) $browser->getResponse()->getContent());
     }
 
+    public function testTheVersionLineNamesTheBuildWhenTheShellSendsIt(): void
+    {
+        $browser = self::createClient();
+
+        $crawler = $browser->request('GET', '/native/en/menu', server: ['HTTP_USER_AGENT' => 'MySpeedPuzzling Android/1.0.0; build/1123; Hotwire Native Android; Turbo Native Android; bridge-components: [button top-bar]; Mozilla/5.0 (Linux; Android 15; Pixel 8 Build/AP3A.241005.015; wv)']);
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('app version 1.0.0 (1123)', $crawler->filter('[data-testid="native-more-version"]')->text());
+
+        // Builds before the build token keep the version alone
+        $crawler = $browser->request('GET', '/native/en/menu', server: ['HTTP_USER_AGENT' => NativeChromeTest::IOS_1_0_0]);
+        self::assertResponseIsSuccessful();
+        $line = $crawler->filter('[data-testid="native-more-version"]')->text();
+        self::assertStringContainsString('app version 1.0.0', $line);
+        self::assertStringNotContainsString('(', $line);
+    }
+
     public function testAModeratorFindsTheQueues(): void
     {
         $browser = self::createClient();

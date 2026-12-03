@@ -12,7 +12,8 @@ package com.myspeedpuzzling.app
  * when the tab is first selected, so until then its navigator is not ready and a reset was skipped. Selecting the tab
  * later restored its old back stack: the signed-out player saw the previous account's profile (a public page) and the
  * signed-in add form. Such a tab gets its graph built while hidden first (`setCurrentNavigator` to it and back - what
- * selecting it would do), then the reset as soon as the navigator is ready.
+ * selecting it would do), then the reset as soon as the navigator is ready. Signing out on another tab than Home selects
+ * Home only after Home started over (a reset of the tab in front stays blank in Hotwire Android 1.4.1).
  */
 object TabStartOver {
     /** Readiness is checked every [POLL_MS] ms, at most [MAX_ATTEMPTS] times (2 s). */
@@ -23,14 +24,28 @@ object TabStartOver {
 
     /**
      * @param navigatorReady the tab's `Navigator.isReady()`
-     * @param hasPages the tab's navigator host holds fragments (pages): opened before, maybe restored after a recreation
+     * @param hasPages the tab's navigator host holds page fragments: opened before, maybe restored after a recreation
+     * @param inFront the tab is the one shown - never reset there (Hotwire Android 1.4.1 leaves it blank)
      */
-    fun step(navigatorReady: Boolean, hasPages: Boolean): Step = when {
+    fun step(navigatorReady: Boolean, hasPages: Boolean, inFront: Boolean): Step = when {
+        inFront -> Step.NOTHING
         navigatorReady -> Step.RESET
         hasPages -> Step.BUILD_THEN_RESET
         else -> Step.NOTHING
     }
 
-    /** One readiness check of a tab whose graph was just built: reset it, check again later, or give up. */
-    fun shouldRetry(navigatorReady: Boolean, attempt: Int): Boolean = !navigatorReady && attempt < MAX_ATTEMPTS
+    /**
+     * RESET now; WAIT and check again; DEFER until the activity is started again (no navigation after its state is
+     * saved - the player pressed Home); DROP: the tab came to the front meanwhile (a reset there leaves it blank) or it
+     * never got ready.
+     */
+    enum class Poll { RESET, WAIT, DEFER, DROP }
+
+    fun poll(inFront: Boolean, canNavigate: Boolean, navigatorReady: Boolean, attempt: Int): Poll = when {
+        inFront -> Poll.DROP
+        !canNavigate -> Poll.DEFER
+        navigatorReady -> Poll.RESET
+        attempt < MAX_ATTEMPTS -> Poll.WAIT
+        else -> Poll.DROP
+    }
 }

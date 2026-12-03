@@ -3,6 +3,8 @@ package com.myspeedpuzzling.app
 import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.view.View
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
@@ -89,6 +91,17 @@ class MainActivity : HotwireActivity() {
             startOtherTabsOver(signedOut = resetPendingSignedOut)
             resetPendingSignedOut = false
         }
+        // Tab restarts put off while the activity could not navigate (TabStartOver.Poll.DEFER)
+        val deferred = deferredStartOver.toMap()
+        deferredStartOver.clear()
+        deferred.forEach { (name, thens) ->
+            tabs.firstOrNull { it.configuration.name == name }?.let { tab -> startOver(tab) { thens.forEach { it() } } }
+        }
+    }
+
+    override fun onDestroy() {
+        startOverHandler.removeCallbacksAndMessages(null)
+        super.onDestroy()
     }
 
     override fun onResume() {
@@ -234,7 +247,7 @@ class MainActivity : HotwireActivity() {
     fun startOtherTabsOver(signedOut: Boolean = false) {
         // Navigation is ignored once the state is saved (the player pressed Home while the page finished loading):
         // remember it and run it when the activity is in front again
-        if (!lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
+        if (!canNavigate()) {
             resetPending = true
             resetPendingSignedOut = resetPendingSignedOut || signedOut
             return
@@ -242,39 +255,77 @@ class MainActivity : HotwireActivity() {
 
         val current = bottomNavigationController.currentTab
 
-        tabs.filter { it != current }.forEach { tab -> startOver(tab) }
-
         // Signed out somewhere else than Home (the menu sheet is on every tab): the welcome page belongs to Home - go
-        // there, then the tab that showed it starts over too (now hidden: a reset of the tab in front stays blank in
-        // Hotwire Android 1.4.1)
-        val home = tabs.indexOfFirst { it.configuration.name == "home" }
-        if (signedOut && home >= 0 && current != tabs[home]) {
-            bottomNavigationController.selectTab(home)
-            findViewById<View>(R.id.root).post { startOver(current) }
-        }
-    }
+        // there once Home started over (hidden: a reset of the tab in front stays blank in Hotwire Android 1.4.1), then
+        // the tab that showed it starts over too (now hidden)
+        val home = tabs.firstOrNull { it.configuration.name == "home" }
+        val landAtHome = signedOut && home != null && current != home
 
-    private fun startOver(tab: dev.hotwire.navigation.tabs.HotwireBottomTab) {
-        val host = delegate.findNavigatorHost(tab.configuration.navigatorHostId) ?: return
-        val navigator = host.navigator
-        when (TabStartOver.step(navigator.isReady(), hasPages = host.childFragmentManager.fragments.isNotEmpty())) {
-            TabStartOver.Step.RESET -> navigator.reset()
-            // Restored after an activity recreation, never selected since (TabStartOver): build its graph while hidden
-            TabStartOver.Step.BUILD_THEN_RESET -> {
-                val front = bottomNavigationController.currentTab
-                delegate.setCurrentNavigator(tab.configuration)
-                delegate.setCurrentNavigator(front.configuration)
-                resetWhenReady(navigator, attempt = 0)
+        tabs.filter { it != current }.forEach { tab ->
+            if (landAtHome && tab == home) {
+                startOver(tab) {
+                    bottomNavigationController.selectTab(tabs.indexOf(home))
+                    startOverHandler.post { startOver(current) }
+                }
+            } else {
+                startOver(tab)
             }
-            TabStartOver.Step.NOTHING -> Unit
         }
     }
 
-    private fun resetWhenReady(navigator: dev.hotwire.navigation.navigator.Navigator, attempt: Int) {
-        if (navigator.isReady()) {
-            navigator.reset()
-        } else if (TabStartOver.shouldRetry(navigatorReady = false, attempt = attempt)) {
-            findViewById<View>(R.id.root).postDelayed({ resetWhenReady(navigator, attempt + 1) }, TabStartOver.POLL_MS)
+    // TabStartOver: one poll chain per tab (name -> what runs once it is reset or given up), chains put off while the
+    // activity cannot navigate, and the handler whose callbacks die with the activity
+    private val startOverHandler = Handler(Looper.getMainLooper())
+    private val startingOver = mutableMapOf<String, MutableList<() -> Unit>>()
+    private val deferredStartOver = mutableMapOf<String, MutableList<() -> Unit>>()
+
+    private fun canNavigate() = lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED) && !supportFragmentManager.isStateSaved
+
+    private fun startOver(tab: dev.hotwire.navigation.tabs.HotwireBottomTab, then: () -> Unit = {}) {
+        val name = tab.configuration.name
+        // A chain already runs for this tab: wait for it
+        startingOver[name]?.let { it.add(then); return }
+
+        val host = delegate.findNavigatorHost(tab.configuration.navigatorHostId) ?: return then()
+        val navigator = host.navigator
+        val step = TabStartOver.step(
+            navigatorReady = navigator.isReady(),
+            // Pages only: an open sheet or dialog is no reason to build a tab never selected
+            hasPages = host.childFragmentManager.fragments.any { it !is androidx.fragment.app.DialogFragment },
+            inFront = tab == bottomNavigationController.currentTab
+        )
+        if (step == TabStartOver.Step.NOTHING) return then()
+
+        if (step == TabStartOver.Step.BUILD_THEN_RESET) {
+            // Restored after an activity recreation, never selected since (TabStartOver): build its graph while hidden
+            val front = bottomNavigationController.currentTab
+            delegate.setCurrentNavigator(tab.configuration)
+            delegate.setCurrentNavigator(front.configuration)
+            OverlayComponent.refreshAll()
+        }
+        startingOver[name] = mutableListOf(then)
+        pollStartOver(tab, navigator, attempt = 0)
+    }
+
+    private fun pollStartOver(
+        tab: dev.hotwire.navigation.tabs.HotwireBottomTab,
+        navigator: dev.hotwire.navigation.navigator.Navigator,
+        attempt: Int
+    ) {
+        val name = tab.configuration.name
+        when (TabStartOver.poll(
+            inFront = tab == bottomNavigationController.currentTab,
+            canNavigate = canNavigate(),
+            navigatorReady = navigator.isReady(),
+            attempt = attempt
+        )) {
+            TabStartOver.Poll.RESET -> {
+                navigator.reset()
+                startingOver.remove(name)?.forEach { it() }
+            }
+            TabStartOver.Poll.WAIT -> startOverHandler.postDelayed({ pollStartOver(tab, navigator, attempt + 1) }, TabStartOver.POLL_MS)
+            TabStartOver.Poll.DEFER -> deferredStartOver.getOrPut(name) { mutableListOf() }.addAll(startingOver.remove(name).orEmpty())
+            TabStartOver.Poll.DROP -> startingOver.remove(name)?.forEach { it() }
         }
     }
 

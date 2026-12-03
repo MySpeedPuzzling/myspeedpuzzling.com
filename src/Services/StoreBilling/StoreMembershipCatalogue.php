@@ -17,6 +17,15 @@ final class StoreMembershipCatalogue
     public const string YEARLY = 'yearly';
 
     /**
+     * One of the plans, or null - for a plan named in a URL (`?plan=`, an App Store purchase intent:
+     * NativeMembershipOpenController), which only preselects it on the paywall.
+     */
+    public static function planOrNull(mixed $plan): null|string
+    {
+        return in_array($plan, [self::MONTHLY, self::YEARLY], true) ? $plan : null;
+    }
+
+    /**
      * @return list<array{plan: string, appleProductId: string, googleProductId: string, googleBasePlanId: string, googleTrialOfferTag: string}>
      */
     public static function forBridge(): array

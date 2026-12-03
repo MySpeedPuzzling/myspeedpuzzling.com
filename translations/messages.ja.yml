@@ -16705,6 +16705,9 @@ native_app:
         profile:
             title: "あなたのパズルプロフィール"
             text: "サインインすると、タイム・統計・パズルコレクションをまとめて見られます。"
+        membership:
+            title: "あなたのメンバーシップ"
+            text: "メンバーシップはMySpeedPuzzlingのアカウントに紐づきます。続けるにはサインインするか、アカウントを作成してください。"
     menu:
         language: "言語"
     # The claimed https callback of the apps' social sign-in, shown only when a browser did not hand it to the app

@@ -446,6 +446,10 @@ Done in this round (after the server / web parts below):
   migration `Version20261202092117`), revoked after the deletion committed (`RevokeAppleSignInTokens`, best effort).
   `AppleSignInTokenRevocationTest`. The rest of WP15: the store notice and Google cancel were built in WP4; the web
   deletion URL exists (`data_deletion`); "two taps from the More page" belongs to WP11.
+- [x] **App Store purchase intents** (2026-12-03, branch `billing-intents`): StoreKit `PurchaseIntent` listener next to
+  `Transaction.updates`; it never buys - opens `/native/membership/open?plan=…` (sign-in gate first for a guest, then
+  the paywall with the plan preselected, or the status page while the switch is off). Needed before Streamlined
+  Purchasing can go off. Consoles as configured: [billing-runbook.md](billing-runbook.md) "As configured".
 
 #### Joint web ↔ native run (2026-12-02, iOS simulator + local server)
 

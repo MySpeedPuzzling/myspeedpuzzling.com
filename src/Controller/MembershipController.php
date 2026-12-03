@@ -80,7 +80,7 @@ final class MembershipController extends AbstractController
 
         // The apps never get the web's prices, plans, voucher, trial or referral (docs/features/mobile-apps/README.md D5)
         if ($this->platformDetector->isNativeApp()) {
-            return $this->renderInApp($player, $membership, $now);
+            return $this->renderInApp($player, $membership, $now, StoreMembershipCatalogue::planOrNull($request->query->get('plan')));
         }
 
         $isCzk = $request->getLocale() === 'cs';
@@ -124,8 +124,10 @@ final class MembershipController extends AbstractController
      * H §16.1: a binary that carries the `store-subscription` component sells through its store's billing - the paywall
      * when nothing paid is alive (InAppPaywall); every other app request gets the status page (older binaries, members,
      * Stripe subscribers, lifetime), with Manage / Restore only for a binary that has the component.
+     *
+     * `$plan` (`?plan=`, an App Store purchase intent - NativeMembershipOpenController) only preselects that plan.
      */
-    private function renderInApp(Player $player, null|PlayerMembership $membership, DateTimeImmutable $now): Response
+    private function renderInApp(Player $player, null|PlayerMembership $membership, DateTimeImmutable $now, null|string $plan): Response
     {
         // The component and the platform's switch (STORE_BILLING_ENABLED_IOS / _ANDROID): off = the status page as before
         $sells = $this->platformDetector->sellsInApp();
@@ -157,6 +159,7 @@ final class MembershipController extends AbstractController
             'notices' => $notices,
             'account_token' => $accountToken,
             'products' => StoreMembershipCatalogue::forBridge(),
+            'preselected_plan' => $plan ?? StoreMembershipCatalogue::MONTHLY,
             'trial_eligible' => $this->storeTrialEligibility->isEligible($playerId),
             'free_days_until' => $membership !== null && InAppPaywall::isActiveOnlyThroughGrant($membership, $now) ? $membership->grantedUntil : null,
         ]);

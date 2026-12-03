@@ -79,7 +79,7 @@
 
                         {% for product in products %}
                             <label class="membership-plan" data-store-subscription-target="plan" data-plan="{{ product.plan }}">
-                                <input type="radio" name="store_plan" value="{{ product.plan }}"{% if loop.first %} checked{% endif %}
+                                <input type="radio" name="store_plan" value="{{ product.plan }}"{% if product.plan == preselected_plan %} checked{% endif %}
                                        data-action="store-subscription#pick">
                                 <span class="membership-plan-radio" aria-hidden="true"></span>
                                 <span class="membership-plan-name">

@@ -38,8 +38,12 @@
     flex-shrink: 0;
 }
 
+// --stopwatch-columns: digits on the line (6 = hh:mm:ss). Longer hours shrink everything in proportion, so a stopwatch
+// left running for weeks (4-digit hours) stays on one line instead of wrapping its hours
 .stopwatch-digits {
+    --stopwatch-scale: calc(6 / var(--stopwatch-columns, 6));
     display: flex;
+    white-space: nowrap;
     align-items: center;
     justify-content: center;
     font-variant-numeric: tabular-nums;
@@ -48,7 +52,7 @@
 }
 
 .stopwatch-digit {
-    font-size: clamp(3rem, 15vw, 7rem);
+    font-size: calc(clamp(3rem, 15vw, 7rem) * var(--stopwatch-scale));
     font-weight: 700;
     min-width: 2ch;
     text-align: center;
@@ -56,7 +60,7 @@
 }
 
 .stopwatch-separator {
-    font-size: clamp(2.5rem, 12vw, 5.5rem);
+    font-size: calc(clamp(2.5rem, 12vw, 5.5rem) * var(--stopwatch-scale));
     font-weight: 300;
     color: var(--bs-secondary-color);
     opacity: 0.6;
@@ -183,11 +187,11 @@
     }
 
     .stopwatch-digit {
-        font-size: clamp(1.75rem, 10vh, 3.5rem);
+        font-size: calc(clamp(1.75rem, 10vh, 3.5rem) * var(--stopwatch-scale));
     }
 
     .stopwatch-separator {
-        font-size: clamp(1.25rem, 8vh, 2.5rem);
+        font-size: calc(clamp(1.25rem, 8vh, 2.5rem) * var(--stopwatch-scale));
     }
 
     // Reduce timer vertical padding (.py-3 override)

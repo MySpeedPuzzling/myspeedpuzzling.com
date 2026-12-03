@@ -75,8 +75,10 @@
             <div class="card-body text-center">
                 {# Timer display #}
                 <div class="stopwatch-timer-wrap py-3">
-                    <div class="stopwatch-digits">
-                        <span class="stopwatch-digit" data-stopwatch-target="hours">{% if active_stopwatch is not null %}{{ active_stopwatch.interval|hoursElapsed }}{% else %}00{% endif %}</span><span class="stopwatch-separator">:</span><span class="stopwatch-digit" data-stopwatch-target="minutes">{% if active_stopwatch is not null %}{{ active_stopwatch.interval|minutesElapsed }}{% else %}00{% endif %}</span><span class="stopwatch-separator">:</span><span class="stopwatch-digit" data-stopwatch-target="seconds">{% if active_stopwatch is not null %}{{ active_stopwatch.interval|secondsElapsed }}{% else %}00{% endif %}</span>
+                    {# A stopwatch left running for weeks has 3-4 digit hours: the digits shrink to keep one line (stopwatch_controller.js) #}
+                    {% set stopwatch_hours = active_stopwatch is not null ? active_stopwatch.interval|hoursElapsed : '00' %}
+                    <div class="stopwatch-digits"{% if stopwatch_hours|length > 2 %} style="--stopwatch-columns: {{ stopwatch_hours|length + 4 }}"{% endif %}>
+                        <span class="stopwatch-digit" data-stopwatch-target="hours">{{ stopwatch_hours }}</span><span class="stopwatch-separator">:</span><span class="stopwatch-digit" data-stopwatch-target="minutes">{% if active_stopwatch is not null %}{{ active_stopwatch.interval|minutesElapsed }}{% else %}00{% endif %}</span><span class="stopwatch-separator">:</span><span class="stopwatch-digit" data-stopwatch-target="seconds">{% if active_stopwatch is not null %}{{ active_stopwatch.interval|secondsElapsed }}{% else %}00{% endif %}</span>
                     </div>
                 </div>
 

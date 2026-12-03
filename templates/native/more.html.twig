@@ -4,7 +4,8 @@
     "More" in the apps (NativeMoreController, docs/features/mobile-apps/native-chrome.md): what the web header's menus,
     the moderators' top bar and the footer hold. Every link of those is here or listed in NativeMorePageTest with the
     reason it is not (the tab bar has it, a purchase path - D5, a search-engine page). No prices, no checkout (D5):
-    membership is the status page and only for a member.
+    membership is the status page for a member, and for everyone a binary that sells in the app (sells_membership(): the
+    store-subscription component + the platform's selling switch) leads to the store paywall.
 #}
 
 {% set hide_comparison_launcher = true %}
@@ -53,8 +54,9 @@
             <h2 class="h6 text-uppercase text-body-secondary mb-2">{{ 'native_chrome.more.account'|trans }}</h2>
             <ul class="native-account-menu list-unstyled mb-4" data-testid="native-more-account">
                 {{ include('_account_menu_items.html.twig', {account_menu_logout: false}) }}
-                {# App-only: the membership status page (D5: never a purchase) and account deletion one tap away (Apple 5.1.1) #}
-                {% if profile.activeMembership %}
+                {# App-only: the membership status page (D5: never a purchase on a binary that doesn't sell), the store paywall
+                   when the app sells (sells_membership()), and account deletion one tap away (Apple 5.1.1) #}
+                {% if profile.activeMembership or sells_membership() %}
                     <li><a class="dropdown-item" href="{{ path('membership') }}"><i class="bi bi-person-check me-1"></i> {{ 'menu.membership'|trans }}</a></li>
                 {% endif %}
                 <li><a class="dropdown-item" href="{{ path('edit_profile') }}#danger-zone" data-testid="native-more-delete-account"><i class="bi bi-person-x me-1"></i> {{ 'native_chrome.more.delete_account'|trans }}</a></li>

@@ -80,7 +80,15 @@ before this the other tabs kept the old account's pages after a sign-out. Now:
    right page for the new state (guest gate / welcome, or the real page). iOS: a `replace_root` proposal of the tab's
    start URL on each started navigator (`SceneController.startOtherTabsOver`; `clearAll()` would re-visit the old
    signed-in URL); Android: `Navigator.reset()` on each ready navigator host (`MainActivity.startOtherTabsOver`).
-   Tabs never opened (lazy) have nothing to reset.
+   Tabs never opened (lazy) have nothing to reset. **Android after an activity recreation** (the app ended in the
+   background and opened again, a font size / language / density change): every tab opened before comes back with its
+   pages, but Hotwire builds a tab's graph only when it is first selected, so its navigator is not ready and the reset
+   used to skip it - selecting it later restored the old back stack (Jan's phone 2026-12-03: after signing out, the
+   Profile tab showed the previous account's profile). Such a tab now gets its graph built while hidden
+   (`setCurrentNavigator` to it and back) and is reset as soon as it is ready (`TabStartOver`, `TabStartOverTest`):
+   never the tab in front (a tab that came to the front meanwhile is left alone), put off until the activity is started
+   again when its state is saved, one wait per tab; a sign-out on another tab selects Home only after Home started over.
+   iOS has no state restoration (an ended app starts cold), so it never had this case.
 3. The tab in front is already right: sign-out lands on `native_signed_out` (`replace_root`), a sign-in closes the
    modal and refreshes the screen under it. A sign-in flow that goes on inside the modal (set a password after the
    e-mailed code) is not interrupted - only other tabs are touched.

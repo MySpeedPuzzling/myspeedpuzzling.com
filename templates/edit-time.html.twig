@@ -3,6 +3,8 @@
 {% set hide_comparison_launcher = true %}
 
 {% block title %}{{ 'edit_time.meta.title'|trans }}{% endblock %}
+{# The apps' top bar: the long title would be cut off (NativeTitlesTest) #}
+{% block native_title %}{{ 'native_app.titles.edit_time'|trans }}{% endblock %}
 
 {% block content %}
     {% if return_url|default(null) %}

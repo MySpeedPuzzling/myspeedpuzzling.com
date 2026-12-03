@@ -41,6 +41,8 @@ class MainActivity : HotwireActivity() {
         super.onCreate(savedInstanceState)
 
         setContentView(R.layout.activity_main)
+        // A new activity has a new bottom bar: the Profile tab's picture is set again by the next auth-state report
+        ProfileTabAvatar.forget()
         findViewById<View>(R.id.root).applyDefaultImeWindowInsets()
         SideInsets.applyToNavigatorHosts(findViewById(R.id.root))
 
@@ -75,12 +77,14 @@ class MainActivity : HotwireActivity() {
     }
 
     private var resetPending = false
+    private var resetPendingSignedOut = false
 
     override fun onStart() {
         super.onStart()
         if (resetPending) {
             resetPending = false
-            startOtherTabsOver()
+            startOtherTabsOver(signedOut = resetPendingSignedOut)
+            resetPendingSignedOut = false
         }
     }
 
@@ -116,11 +120,7 @@ class MainActivity : HotwireActivity() {
         if (index < 0) return
 
         val url = BuildConfig.BASE_URL + CommunityWidgetIntents.OPEN_PATH
-        val root = findViewById<View>(R.id.root)
-        root.post {
-            bottomNavigationController.selectTab(index)
-            routeWhenTabSettled(root, tab, url, attempt = 0)
-        }
+        openInTab(index, tab, url)
     }
 
     /**
@@ -140,11 +140,7 @@ class MainActivity : HotwireActivity() {
         val index = tabs.indexOfFirst { it.configuration.name == tab }
         if (index < 0 || tab == null) return
 
-        val root = findViewById<View>(R.id.root)
-        root.post {
-            bottomNavigationController.selectTab(index)
-            routeWhenTabSettled(root, tab, url, attempt = 0)
-        }
+        openInTab(index, tab, url)
     }
 
     /**
@@ -169,11 +165,7 @@ class MainActivity : HotwireActivity() {
             return
         }
 
-        val root = findViewById<View>(R.id.root)
-        root.post {
-            bottomNavigationController.selectTab(index)
-            routeWhenTabSettled(root, tab, url, attempt = 0)
-        }
+        openInTab(index, tab, url)
     }
 
     private fun openInBrowser(uri: android.net.Uri?) {
@@ -191,6 +183,22 @@ class MainActivity : HotwireActivity() {
     }
 
     /**
+     * Opens a URL from outside (link, quick action, push, widget) in its tab - IncomingRouting has the why: the tab is
+     * selected only when another one is in front (re-selecting the front tab pops it to its root, and that pop raced
+     * the routed page into a blank screen), and the URL waits until the tab shows a finished real page.
+     */
+    private fun openInTab(index: Int, tab: String, url: String) {
+        val root = findViewById<View>(R.id.root)
+        root.post {
+            val current = tabs.indexOf(bottomNavigationController.currentTab)
+            if (IncomingRouting.needsTabSelection(current, index)) {
+                bottomNavigationController.selectTab(index)
+            }
+            routeWhenTabSettled(root, tab, url, attempt = 0)
+        }
+    }
+
+    /**
      * A tab opened for the first time loads `/native/tab/<name>`, whose redirect REPLACEs the top page and then cold
      * boots the real page: a visit routed before that is replaced or left blank (seen on the emulator). So the URL waits
      * until the tab's session shows a finished real page - checked every 100 ms, routed anyway after 20 s if that tab is
@@ -199,17 +207,19 @@ class MainActivity : HotwireActivity() {
     private fun routeWhenTabSettled(root: View, tab: String, url: String, attempt: Int) {
         val navigator = delegate.currentNavigator
         val session = navigator?.session
-        val settled = navigator != null && session != null &&
-            navigator.configuration.name == tab &&
-            navigator.isReady() &&
-            session.isReady &&
-            session.webView.progress == 100 &&
-            session.currentVisit?.location?.contains("/native/tab/") == false
 
-        when {
-            settled -> navigator?.route(url)
-            attempt < 200 -> root.postDelayed({ routeWhenTabSettled(root, tab, url, attempt + 1) }, 100)
-            navigator?.configuration?.name == tab -> navigator?.route(url)
+        when (IncomingRouting.step(
+            frontTab = navigator?.configuration?.name,
+            targetTab = tab,
+            navigatorReady = navigator?.isReady() == true,
+            sessionReady = session?.isReady == true,
+            progress = session?.webView?.progress ?: 0,
+            visitLocation = session?.currentVisit?.location,
+            attempt = attempt
+        )) {
+            IncomingRouting.Step.ROUTE -> navigator?.route(url)
+            IncomingRouting.Step.WAIT -> root.postDelayed({ routeWhenTabSettled(root, tab, url, attempt + 1) }, IncomingRouting.POLL_MS)
+            IncomingRouting.Step.DROP -> Unit
         }
     }
 
@@ -217,22 +227,51 @@ class MainActivity : HotwireActivity() {
      * After a sign-in or sign-out (AuthStateComponent) every tab except the one in front starts over from its start
      * URL - the server redirects it to the right page for the new state. Tabs never opened have nothing to reset.
      */
-    fun startOtherTabsOver() {
+    fun startOtherTabsOver(signedOut: Boolean = false) {
         // Navigation is ignored once the state is saved (the player pressed Home while the page finished loading):
         // remember it and run it when the activity is in front again
         if (!lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
             resetPending = true
+            resetPendingSignedOut = resetPendingSignedOut || signedOut
             return
         }
 
         val current = bottomNavigationController.currentTab
 
-        tabs.filter { it != current }.forEach { tab ->
-            val navigator = delegate.findNavigatorHost(tab.configuration.navigatorHostId)?.navigator
-            if (navigator?.isReady() == true) {
-                navigator.reset()
-            }
+        tabs.filter { it != current }.forEach { tab -> startOver(tab) }
+
+        // Signed out somewhere else than Home (the menu sheet is on every tab): the welcome page belongs to Home - go
+        // there, then the tab that showed it starts over too (now hidden: a reset of the tab in front stays blank in
+        // Hotwire Android 1.4.1)
+        val home = tabs.indexOfFirst { it.configuration.name == "home" }
+        if (signedOut && home >= 0 && current != tabs[home]) {
+            bottomNavigationController.selectTab(home)
+            findViewById<View>(R.id.root).post { startOver(current) }
         }
+    }
+
+    private fun startOver(tab: dev.hotwire.navigation.tabs.HotwireBottomTab) {
+        val navigator = delegate.findNavigatorHost(tab.configuration.navigatorHostId)?.navigator
+        if (navigator?.isReady() == true) {
+            navigator.reset()
+        }
+    }
+
+    /** The top bar's logo goes Home (TopBar.kt): that tab, back on its first screen (the Hub) */
+    fun selectTabNamed(name: String) {
+        val index = tabs.indexOfFirst { it.configuration.name == name }
+        if (index < 0) return
+        if (IncomingRouting.needsTabSelection(tabs.indexOf(bottomNavigationController.currentTab), index)) {
+            bottomNavigationController.selectTab(index)
+        }
+        delegate.findNavigatorHost(tabs[index].configuration.navigatorHostId)?.navigator?.takeIf { it.isReady() }?.clearAll()
+    }
+
+    /** The Profile tab's icon = the signed-in player's picture (TopBar.kt ProfileTabAvatar) */
+    fun showProfileAvatar(signedIn: Boolean, avatarUrl: String?, initials: String?) {
+        val index = tabs.indexOfFirst { it.configuration.name == "profile" }
+        if (index < 0) return
+        ProfileTabAvatar.apply(this, findViewById(R.id.bottom_nav), index, signedIn, avatarUrl, initials)
     }
 
     override fun onSaveInstanceState(outState: Bundle) {

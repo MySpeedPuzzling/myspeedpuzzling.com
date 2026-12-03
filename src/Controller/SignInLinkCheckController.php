@@ -12,6 +12,7 @@ use SpeedPuzzling\Web\Services\PlatformDetector;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Services\SignInCodePending;
 use SpeedPuzzling\Web\Value\NativeAuthPendingConfirmation;
+use SpeedPuzzling\Web\Value\ReturnUrl;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -35,6 +36,9 @@ use Symfony\Component\Routing\Attribute\Route;
  * reaches this action when the firewall is not in play at all (misconfiguration);
  * the safe move is then to send the visitor back for a fresh link rather than
  * to render a page that suggests they are signed in.
+ *
+ * Signed in to the link's own account already, the page redirects where the sign-in would have led - the page booked
+ * with the link, else the profile (no second sign-in).
  *
  * The page does NOT submit itself (it shows a button and names the account) when
  * (docs/features/mobile-apps/links-and-quick-actions.md, "The e-mailed sign-in link"):
@@ -79,6 +83,20 @@ final class SignInLinkCheckController extends AbstractController
         }
 
         $linkRequest = $this->loginLinkRequestRepository->findByHashedToken(LoginLinkRequest::hashToken($hash));
+        $signedIn = $this->getUser();
+
+        // Already signed in to the link's own account (the page reloaded under the "Set a fresh password?" sheet the
+        // sign-in opened in the apps, Back in a browser, the link opened twice): no second sign-in - within the reuse
+        // grace window it succeeded again and put the same sheet up again, a loop the apps could not close
+        if ($linkRequest !== null && $signedIn instanceof UserAccount && $signedIn->userId === $linkRequest->userAccount->userId) {
+            // On the web: where the sign-in would have led - the page booked with the link (validated again, as
+            // LoginLinkSuccessHandler does), else the profile. In the apps always the profile: the booked page there is
+            // /native/after-sign-in, whose refresh_historical_location made Hotwire iOS visit this link page again - a loop
+            $returnUrl = PlatformDetector::fromRequest($request)->isNativeApp() ? null : ReturnUrl::tryFrom($linkRequest->returnPath);
+
+            return $returnUrl !== null ? $this->redirect($returnUrl->path) : $this->redirectToRoute('my_profile');
+        }
+
         $confirm = $linkRequest === null ? null : $this->confirmation($request, $linkRequest);
 
         $response = $this->render('sign_in_link_check.html.twig', [

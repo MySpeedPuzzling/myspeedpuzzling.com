@@ -51,6 +51,8 @@ final class GuidePuzzleTimeByPiecesController extends AbstractController
             'team1000' => $team->withAtLeast(1000, PuzzleTimeGuides::MINIMUM_GROUP_SOLVES),
             'guide_paths' => $this->puzzleTimeGuides->paths(),
             'guide_title' => $this->translator->trans('guides.how_long.title', locale: 'en'),
+            // The apps' top bar (NativeTitlesTest) - the guide's title does not fit it
+            'guide_native_title' => $this->translator->trans('native_app.titles.guide_how_long', locale: 'en'),
             'guide_description' => $description,
             'guide_published' => '2026-07-11',
             'guide_modified' => SolveTimeDistributionSnapshot::latestComputedAt($solo, $duo, $team)->format('Y-m-d'),

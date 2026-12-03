@@ -76,6 +76,8 @@ final class GuideAveragePuzzleTimeController extends AbstractController
             'total_solo_solves' => $solo->totalSolves(),
             'guide_paths' => $this->puzzleTimeGuides->paths(),
             'guide_title' => $this->translator->trans('guides.average.title', locale: 'en'),
+            // The apps' top bar (NativeTitlesTest) - the guide's title does not fit it
+            'guide_native_title' => $this->translator->trans('native_app.titles.guide_average', locale: 'en'),
             'guide_description' => $description,
             'guide_published' => self::PUBLISHED,
             'guide_modified' => SolveTimeDistributionSnapshot::latestComputedAt($solo, $duo, $team)->format('Y-m-d'),

@@ -60,6 +60,54 @@ final class SignInLinkGuardTest extends WebTestCase
         self::assertSame('msp|guard2', $token->getUserIdentifier());
     }
 
+    public function testSignedInToTheLinksOwnAccountTheLinkSignsInNoSecondTime(): void
+    {
+        foreach (['web' => null, ...NativeAppPurchaseCanaryTest::APP_USER_AGENTS] as $platform => $userAgent) {
+            self::ensureKernelShutdown();
+            $browser = self::createClient(server: $userAgent === null ? [] : ['HTTP_USER_AGENT' => $userAgent]);
+            $url = $this->linkFor($browser, $this->seedAccount($browser, 'guard5' . strtolower($platform)));
+
+            $crawler = $browser->request('GET', $url);
+            $browser->submit($crawler->filter('#sign-in-link-check-form')->form());
+            self::assertResponseRedirects('/en/my-profile', message: $platform);
+
+            // The page under the apps' "Set a fresh password?" sheet reloads when the sheet closes: no second sign-in
+            // (within the reuse grace window it put the sheet up again - a loop)
+            $browser->request('GET', $url);
+            self::assertResponseRedirects('/en/my-profile', message: $platform);
+        }
+    }
+
+    public function testSignedInToTheLinksOwnAccountTheBookedPageIsWhereItLeads(): void
+    {
+        $browser = self::createClient();
+        $url = $this->linkFor($browser, $this->seedAccount($browser, 'guard6'), '/en/puzzle');
+
+        $crawler = $browser->request('GET', $url);
+        $browser->submit($crawler->filter('#sign-in-link-check-form')->form());
+        self::assertResponseRedirects('/en/puzzle');
+
+        $browser->request('GET', $url);
+        self::assertResponseRedirects('/en/puzzle', message: 'the page booked with the link, not the profile');
+    }
+
+    public function testInTheAppsTheOwnerOpeningTheLinkAgainLandsOnTheProfileNotTheBookedPage(): void
+    {
+        foreach (NativeAppPurchaseCanaryTest::APP_USER_AGENTS as $platform => $userAgent) {
+            self::ensureKernelShutdown();
+            $browser = self::createClient(server: ['HTTP_USER_AGENT' => $userAgent]);
+            $url = $this->linkFor($browser, $this->seedAccount($browser, 'guard7' . strtolower($platform)), '/en/puzzle');
+
+            $crawler = $browser->request('GET', $url);
+            $browser->submit($crawler->filter('#sign-in-link-check-form')->form());
+
+            // The apps book /native/after-sign-in, whose refresh_historical_location made Hotwire iOS visit the link page
+            // again - redirecting there once more looped. Whatever was booked, the apps land on the profile
+            $browser->request('GET', $url);
+            self::assertResponseRedirects('/en/my-profile', message: $platform);
+        }
+    }
+
     public function testInTheAppsALinkThisWebViewDidNotAskForAsksFirst(): void
     {
         foreach (NativeAppPurchaseCanaryTest::APP_USER_AGENTS as $platform => $userAgent) {
@@ -106,12 +154,12 @@ final class SignInLinkGuardTest extends WebTestCase
     /**
      * Asks for a link through the real form (in this browser / WebView) and returns the URL from the e-mail.
      */
-    private function linkFor(KernelBrowser $browser, string $email): string
+    private function linkFor(KernelBrowser $browser, string $email, null|string $return = null): string
     {
         // Fresh client IP per request: the per-IP limiter's cache outlives the test
         $browser->setServerParameter('REMOTE_ADDR', sprintf('198.51.100.%d', random_int(1, 254)));
-        $browser->request('POST', '/login-link', ['email' => $email, '_token' => 'csrf-token'], [], ['HTTP_ORIGIN' => 'http://localhost']);
-        self::assertResponseRedirects('/login-link/sent', 303);
+        $browser->request('POST', '/login-link', ['email' => $email, '_token' => 'csrf-token', ...($return !== null ? ['return' => $return] : [])], [], ['HTTP_ORIGIN' => 'http://localhost']);
+        self::assertResponseRedirects($return === null ? '/login-link/sent' : '/login-link/sent?return=' . $return, 303);
 
         $message = self::getMailerMessages()[0] ?? null;
         self::assertInstanceOf(Email::class, $message);

@@ -1,6 +1,8 @@
 {% extends 'base.html.twig' %}
 
 {% block title %}{{ player.playerName ?? ('#' ~ player.code|upper) }} - {{ 'activity_calendar.page_title'|trans }}{% endblock %}
+{# The apps' top bar (NativeTitlesTest): the own page by its section, another player's by the name #}
+{% block native_title %}{% if logged_user.profile is not null and logged_user.profile.playerId == player.playerId %}{{ 'native_app.titles.activity_calendar'|trans }}{% else %}{{ player.playerName ?? ('#' ~ player.code|upper) }}{% endif %}{% endblock %}
 {% block meta_description %}{{ 'activity_calendar.meta_description'|trans({'%name%': profile_head_name(player)}) }}{% endblock %}
 
 {% block content %}

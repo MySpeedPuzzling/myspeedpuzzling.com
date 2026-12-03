@@ -1,6 +1,8 @@
 {% extends 'base.html.twig' %}
 
 {% block title %}{{ 'progression_hub.meta_title'|trans }}{% endblock %}
+{# The apps' top bar: the long title would be cut off (NativeTitlesTest) #}
+{% block native_title %}{{ 'native_app.titles.progression_hub'|trans }}{% endblock %}
 {% block meta_description %}{{ 'progression_hub.meta_description'|trans }}{% endblock %}
 
 {#

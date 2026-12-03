@@ -32,6 +32,9 @@ Jan: no flag - the event creation wizard (`docs/features/competitions-management
 - **Flag:** env var → parameter `nativeTopBarVariant` (`config/services.php`, default `1` as an `env(...)` parameter -
   no `.env` line needed) → Twig global `native_top_bar_variant`, read by `templates/native/_nav_buttons.html.twig`.
 - **Default:** `1` (Jan's preferred layout).
+- **Since the top bar of Jan's decision (2026-12-02):** a shell advertising `top-bar` always gets that bar
+  (native-chrome.md "Top bar") - the switch only steers older builds. Remove it once no build without `top-bar` is
+  in use.
 - **Removal:** when Jan has picked for good - keep the chosen layout and drop the other two from the template and the
   shells.
 

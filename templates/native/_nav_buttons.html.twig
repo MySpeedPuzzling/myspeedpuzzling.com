@@ -12,6 +12,12 @@
       1 = `standard`: avatar left, title, actions right (default);
       2 = `search`: avatar left, a search field filling the middle (opens the site's search), the other actions right;
       3 = `large-title`: a large title left, every action right with the avatar last.
+    The top bar of Jan's decision (2026-12-02), for shells that advertise `top-bar` (TopBarCapability): no title text
+    anywhere (layout `no-title` - the page's own <h1> is the title, `<title>` stays for VoiceOver / TalkBack); on the
+    five tab roots the logo left (taps to the Home tab, natively: `data-tab`), then right Search, Messages and
+    Notifications (signed in, each with its unread mark) or "Sign in" (a guest), and the menu ☰ rightmost - the More
+    page as a sheet (`native_menu`). The player's picture is the Profile tab's icon (auth-state). Every other page:
+    Back only. Older shells keep the bar below the `else`.
     Uses currentRoute / routeParams from base.html.twig.
 #}
 {% set nav_route = app.request.attributes.get('_canonical_route') ?? currentRoute %}
@@ -21,6 +27,9 @@
 {% set nav_own_profile = nav_route == 'player_profile' and nav_profile is not null and routeParams.playerId|default(null) == nav_profile.playerId %}
 {% set nav_profile_gate = nav_route == 'native_sign_in_gate' and routeParams.tab|default(null) == 'profile' %}
 {% set nav_tab_root = nav_route in ['hub', 'native_welcome', 'native_signed_out', 'puzzles', 'players'] or nav_own_profile or nav_profile_gate %}
+{% set nav_top_bar = native_bridge_component('top-bar') %}
+{# The five tab roots of the top bar: also the Add tab's root (its blank form, or a guest's sign-in gate) #}
+{% set nav_top_bar_root = nav_tab_root or nav_route == 'native_sign_in_gate' or (nav_route == 'puzzle_add' and routeParams.puzzleId|default(null) is null) %}
 {% set nav_avatar_side = nav_layout == 'large-title' ? 'right' : 'left' %}
 
 {% macro avatar(profile, side) %}
@@ -37,8 +46,32 @@
     {% endif %}
 {% endmacro %}
 
-<div hidden data-controller="native-nav-buttons" data-native-nav-buttons-layout-value="{{ nav_tab_root ? nav_layout : 'standard' }}"
+<div hidden data-controller="native-nav-buttons" data-native-nav-buttons-layout-value="{{ nav_top_bar ? 'no-title' : (nav_tab_root ? nav_layout : 'standard') }}"
      data-native-nav-buttons-search-placeholder-value="{{ 'forms.global_search_placeholder'|trans }}" data-testid="native-nav-buttons">
+{% if nav_top_bar %}
+    {# Jan 2026-12-02 (v5): the same actions on every page; only the left changes - the logo on a tab's first page, the
+       shell's Back on a pushed one. Sheets keep their own close control and no actions #}
+    {% if nav_top_bar_root %}
+        <a href="{{ path('hub') }}" data-native-nav-buttons-target="button" data-id="home" data-side="left" data-style="logo" data-tab="home" data-title="{{ 'native_app.titles.home'|trans }}"></a>
+    {% endif %}
+    {% if nav_route not in constant('SpeedPuzzling\\Web\\Services\\Native\\NativePathConfiguration::ALL_MODAL_ROUTES') %}
+        <a href="#" data-native-nav-buttons-target="button" data-id="search" data-side="right" data-title="{{ 'menu.search'|trans }}"
+           data-ios-image="magnifyingglass" data-android-image="search" data-action="click->global-search#toggleSearchBar"></a>
+        {% if nav_profile is not null %}
+            {% set nav_unread_messages = get_conversations.countUnreadForPlayer(nav_profile.playerId) %}
+            <a href="{{ path('conversations_list') }}" data-native-nav-buttons-target="button" data-id="messages" data-side="right" data-title="{{ 'native_chrome.buttons.messages'|trans }}"
+               data-ios-image="{{ nav_unread_messages > 0 ? 'bubble.left.and.bubble.right.fill' : 'bubble.left.and.bubble.right' }}" data-android-image="{{ nav_unread_messages > 0 ? 'messages_unread' : 'messages' }}"></a>
+            {% set nav_unread = get_notifications.countUnreadForPlayer(nav_profile.playerId) %}
+            <a href="{{ path('notifications') }}" data-native-nav-buttons-target="button" data-id="notifications" data-side="right" data-title="{{ 'notifications.title'|trans }}"
+               data-ios-image="{{ nav_unread > 0 ? 'bell.badge' : 'bell' }}" data-android-image="{{ nav_unread > 0 ? 'notifications_unread' : 'notifications' }}"></a>
+        {% else %}
+            <a href="{{ path('login', {'return': constant('SpeedPuzzling\\Web\\Controller\\Native\\NativeHistoricalLocationController::AFTER_SIGN_IN')}) }}"
+               data-native-nav-buttons-target="button" data-id="account" data-side="right" data-style="text" data-title="{{ 'native_app.welcome.sign_in'|trans }}"></a>
+        {% endif %}
+        <a href="{{ path('native_menu') }}" data-native-nav-buttons-target="button" data-id="menu" data-side="right" data-title="{{ 'native_chrome.more.title'|trans }}"
+           data-ios-image="line.3.horizontal" data-android-image="menu"></a>
+    {% endif %}
+{% else %}
     {% if nav_tab_root and nav_layout != 'large-title' %}{{ _self.avatar(nav_profile, nav_avatar_side) }}{% endif %}
 
     {% if nav_tab_root and nav_layout == 'search' %}
@@ -78,4 +111,5 @@
     {% endif %}
 
     {% if nav_tab_root and nav_layout == 'large-title' %}{{ _self.avatar(nav_profile, 'right') }}{% endif %}
+{% endif %}
 </div>

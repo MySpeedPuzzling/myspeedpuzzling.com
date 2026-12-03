@@ -9,6 +9,8 @@
 {% endblock %}
 
 {% block title %}{{ guide_title }}{% endblock %}
+{# The apps' top bar: a guide's own short title (NativeTitlesTest) #}
+{% block native_title %}{{ guide_native_title|default(guide_title) }}{% endblock %}
 {% block meta_description %}{{ guide_description }}{% endblock %}
 
 {% block json_ld %}

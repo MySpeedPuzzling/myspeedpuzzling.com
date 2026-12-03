@@ -35,6 +35,9 @@ trial and the one-time offer modal at once. Watch for trial abuse for a month:
 - [ ] The apps' social sign-in switches after the device walk (feature_flags.md): https on per platform, then
       `NATIVE_AUTH_SCHEME_FALLBACK_IOS=0`; measure Android's Auth Tab coverage (`native_auth` log, `begin` `offered`)
       before deciding `_ANDROID`. Open the two `.well-known` paths on lily first.
+- [ ] Security follow-up (review of #530/#533, 2026-12-02): sign-out is a plain `GET /logout` without CSRF, on the
+      web and in the apps (the menu sheet's Sign out) - a third-party page could sign a player out. Behaviour unchanged
+      for now; move to a POST with a token (web header, More page / menu sheet, `NativeSignOutSubscriber`).
 - [ ] A guest's Add / Stopwatch / Scan quick action pushes the sign-in gate over the Add tab's own gate (two gates,
       Back shows the second) - harmless, polish when the native bar buttons come.
 - [ ] iOS CI on Xcode 27+: GitHub's `macos-26` image has no Xcode 27 yet, so `ios.yml` falls back to the newest Xcode

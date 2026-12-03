@@ -118,7 +118,7 @@ progress: `STATUS.md` there.
   counts hand-offs. Quick actions `/native/shortcut/{add,stopwatch,scan,search}` (`NativeShortcutController`); the tab for
   a link or quick action = path configuration property `tab` - regenerate the bundled path configurations after a change.
 - **Native chrome** (`docs/features/mobile-apps/native-chrome.md` - WP11-WP14; contract pinned by
-  `NativeContractTest`, never rename a pinned name): components `auth-state` (a sign-in/out starts every OTHER tab
+  `NativeContractTest`, never rename a pinned name): components `auth-state` (a sign-in/out or a switch of account - `account` = the player's id - starts every OTHER tab
   over from its start URL), `button` (native bar buttons per tab root from `native/_nav_buttons.html.twig`; a shell with
   it gets **no web header**, `/native/{locale}/more` holds every menu/footer link - `NativeMorePageTest`),
   `system-browser` + path property `open_externally` (files, print sheets, Turbo-less pages open in the system browser;
@@ -136,8 +136,16 @@ progress: `STATUS.md` there.
   items (the tab bar has them); no header at all on modal pages (`NativePathConfiguration::ALL_MODAL_ROUTES`); no
   footer. Web output must stay unchanged - every change sits behind `is_native_app()` / `is_web()`, server-side (never
   the JS `html.native-app` class, it flashes).
+- **Top bar (Jan 2026-12-02)**: shells advertising `top-bar` get no title text (`no-title`, the `<h1>` is the title),
+  the same actions on every non-sheet page (v5), the logo → Home (`data-tab`) only on a tab's first screen (the shells
+  decide by the stack), Search, Messages, Notifications / Sign in, ☰ = the menu sheet
+  `native_menu` ("Your account" from `_account_menu_items.html.twig`, the web dropdown's partial -
+  `NativeAccountMenuParityTest`), the player's picture as the Profile tab icon (auth-state `avatar`/`initials`);
+  older shells keep `native_top_bar_variant` (native-chrome.md "Top bar").
 - **Native titles**: `<title>` in the apps = `native_title` block, default the part of `title` before the first " – ",
-  without the site name; tab roots override it with `native_app.titles.*` (same words as the tab bar).
+  without the site name; tab roots override it with `native_app.titles.*` (same words as the tab bar), and so does any
+  page whose title is longer than a small phone's bar - `NativeTitlesTest` (every tab root and More page link, 6
+  locales, max 22 columns) fails until it gets one.
 - **Auth in the tabs**: a tab root must be an ordinary page, never a modal - guest Add / Profile start on
   `native_sign_in_gate`. Sign-in / sign-up started there or on the welcome page carries `return=/native/after-sign-in`
   (`NativeHistoricalLocationController`), which sends the apps to `/refresh_historical_location` (modal closes, tab

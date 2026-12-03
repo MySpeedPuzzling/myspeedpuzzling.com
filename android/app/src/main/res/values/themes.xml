@@ -15,6 +15,15 @@
         <item name="colorSecondaryContainer">@color/msp_primary_container</item>
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:windowLightNavigationBar">true</item>
+        <!-- A text button in the top bar ("Sign in" for a guest) in the page's own casing, as on iOS - not CAPS -->
+        <item name="actionMenuTextAppearance">@style/MspTheme.ActionMenuText</item>
+        <item name="android:actionMenuTextAppearance">@style/MspTheme.ActionMenuText</item>
+    </style>
+
+    <style name="MspTheme.ActionMenuText" parent="TextAppearance.Material3.LabelLarge">
+        <item name="textAllCaps">false</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textColor">@color/msp_primary</item>
     </style>
 
     <!-- Launch splash: the logo on the splash ground (tools/store-assets/icon/build_splash.py), then MspTheme -->

@@ -15,6 +15,8 @@
 {% set back_path = back_path is not null and back_path matches '#^/(en|cs|de|es|fr|ja)/import(/[A-Za-z0-9/_-]*)?$#' ? back_path : null %}
 
 {% block title %}{{ 'import_guide.meta.title'|trans }}{% endblock %}
+{# The apps' top bar: the long title would be cut off (NativeTitlesTest) #}
+{% block native_title %}{{ 'native_app.titles.import_guide'|trans }}{% endblock %}
 {% block meta_description %}{{ 'import_guide.meta.description'|trans }}{% endblock %}
 {% block robots %}
     {% if app.request.query.count > 0 %}

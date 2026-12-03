@@ -29,6 +29,8 @@ export default class extends BridgeComponent {
             androidImage: element.dataset.androidImage || null,
             imageUrl: element.dataset.imageUrl || null,
             initials: element.dataset.initials || null,
+            // A tab the shell switches to itself (the top bar's logo → Home); older shells ignore it and click the link
+            tab: element.dataset.tab || null,
         }));
 
         this.send('connect', {

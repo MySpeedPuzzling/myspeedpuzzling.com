@@ -19,6 +19,8 @@ import android.widget.TextView
 import androidx.appcompat.widget.Toolbar
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.drawable.RoundedBitmapDrawableFactory
+import androidx.core.view.ViewCompat
+import androidx.lifecycle.LifecycleOwner
 import com.google.android.material.appbar.MaterialToolbar
 import dev.hotwire.core.bridge.BridgeComponent
 import dev.hotwire.core.bridge.BridgeDelegate
@@ -36,9 +38,12 @@ import org.json.JSONObject
  * avatar's picture); a tap replies with the button's id and the page clicks its own element. Every page sends a list,
  * an empty one too, so a screen never keeps an older page's buttons; only what was added here is removed.
  *
- * Layouts: `standard` (avatar left as the navigation icon, centred title, actions right), `search` (a search field
- * fills the middle), `large-title` (a large title left, every action right with the avatar last). The left of the
- * toolbar is Back on pushed screens - the server sends the avatar for tab roots only.
+ * Layouts: `no-title` (the top bar of shells advertising `top-bar`, TopBar.kt: no title text - the page's <h1> is the
+ * title; the screen keeps the page title as its accessibility pane title), `standard` (avatar left as the navigation
+ * icon, centred title, actions right), `search` (a search field fills the middle), `large-title` (a large title left,
+ * every action right with the avatar last). The left of the toolbar is Back on pushed screens: a left avatar or logo
+ * takes the navigation icon only on a tab's first screen. A button with `tab` switches to that tab itself; style
+ * `logo` is the bundled logo.
  */
 class NavButtonComponent(
     name: String,
@@ -48,11 +53,17 @@ class NavButtonComponent(
     private val addedIds = mutableListOf<Int>()
     private var addedView: View? = null
 
+    /** No title text in the bar (layout `no-title`): Hotwire writes the page title again after every visit */
+    private var hideTitle = false
+    private var titleObservedFor: LifecycleOwner? = null
+
     override fun onReceive(message: Message) {
         if (message.event != "connect") return
 
+        var pageTitle: String? = null
         val (layout, placeholder, buttons) = try {
             val json = JSONObject(message.jsonData)
+            pageTitle = json.text("title")
             val list = json.getJSONArray("buttons")
             Triple(
                 json.optString("layout", "standard"),
@@ -63,10 +74,11 @@ class NavButtonComponent(
                         id = button.getString("id"),
                         title = button.getString("title"),
                         side = button.optString("side", "right"),
-                        androidImage = button.optString("androidImage").ifEmpty { null },
+                        androidImage = button.text("androidImage"),
                         style = button.optString("style", "icon"),
-                        imageUrl = button.optString("imageUrl").ifEmpty { null },
-                        initials = button.optString("initials").ifEmpty { null }
+                        imageUrl = button.text("imageUrl"),
+                        initials = button.text("initials"),
+                        tab = button.text("tab")
                     )
                 }
             )
@@ -74,10 +86,12 @@ class NavButtonComponent(
             return
         }
 
-        show(layout, placeholder, buttons)
+        show(layout, placeholder, buttons, pageTitle)
     }
 
-    private fun show(layout: String, placeholder: String, buttons: List<NavButtons.Button>) {
+    private fun JSONObject.text(name: String): String? = NavButtons.text(this, name)
+
+    private fun show(layout: String, placeholder: String, buttons: List<NavButtons.Button>, pageTitle: String?) {
         val toolbar = delegate.destination.toolbarForNavigation() ?: return
         val context = toolbar.context
 
@@ -86,12 +100,40 @@ class NavButtonComponent(
         addedView?.let { toolbar.removeView(it) }
         addedView = null
 
+        hideTitle = layout == "no-title"
+        // Our full-screen pages leave the title to this component (MspWebFragment): an older layout gets it here
+        if (!hideTitle && delegate.destination is MspWebFragment) {
+            toolbar.title = pageTitle.orEmpty()
+        }
+        if (hideTitle) {
+            toolbar.title = ""
+            observeTitle()
+            // TalkBack still names the screen
+            delegate.destination.fragment.view?.let { ViewCompat.setAccessibilityPaneTitle(it, pageTitle.orEmpty()) }
+        }
+        // Only a tab's first screen trades Back for an avatar or the logo
+        val atTabRoot = delegate.destination.navigator.isAtStartDestination()
+
         (toolbar as? MaterialToolbar)?.isTitleCentered = layout == "standard" && buttons.isNotEmpty()
 
+        val logo = buttons.firstOrNull { it.style == "logo" && it.side == "left" }
         val avatar = buttons.firstOrNull { it.style == "avatar" }
-        if (avatar != null && avatar.side == "left") {
+        // A tab's first screen whose page no longer brings a logo or avatar (replaced by another page): clear what an
+        // earlier page set there - a pushed screen keeps Hotwire's Up, which this never touches
+        if (atTabRoot && listOfNotNull(logo, avatar).none { NavButtons.takesNavigationIcon(it, atTabRoot) }) {
+            toolbar.navigationIcon = null
+            toolbar.navigationContentDescription = null
+            toolbar.setNavigationOnClickListener(null)
+        }
+        if (logo != null && NavButtons.takesNavigationIcon(logo, atTabRoot)) {
+            toolbar.navigationIcon = ContextCompat.getDrawable(context, R.drawable.bar_logo)
+            toolbar.navigationContentDescription = logo.title
+            toolbar.setNavigationOnClickListener { tap(logo) }
+        }
+
+        if (avatar != null && NavButtons.takesNavigationIcon(avatar, atTabRoot)) {
             toolbar.navigationContentDescription = avatar.title
-            toolbar.setNavigationOnClickListener { tap(avatar.id) }
+            toolbar.setNavigationOnClickListener { tap(avatar) }
             loadAvatar(context, avatar) { toolbar.navigationIcon = it }
         }
 
@@ -109,7 +151,7 @@ class NavButtonComponent(
             toolbar.setTitleTextAppearance(context, com.google.android.material.R.style.TextAppearance_Material3_HeadlineSmall)
         }
 
-        NavButtons.ordered(buttons.filter { it.side == "right" || (it.side == "left" && it.style != "avatar") }).forEachIndexed { index, button ->
+        NavButtons.ordered(buttons.filter { it.side == "right" || (it.side == "left" && it.style != "avatar" && it.style != "logo") }).forEachIndexed { index, button ->
             val itemId = MENU_ID_BASE + index
             toolbar.menu.add(Menu.NONE, itemId, index, button.title).apply {
                 // The icons carry their colours (the site's text grey, a brand-red dot for unread)
@@ -117,7 +159,7 @@ class NavButtonComponent(
                 contentDescription = button.title
                 setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS)
                 setOnMenuItemClickListener {
-                    tap(button.id)
+                    tap(button)
                     true
                 }
                 if (button.style == "avatar") {
@@ -126,6 +168,28 @@ class NavButtonComponent(
             }
             addedIds.add(itemId)
         }
+    }
+
+    /** Hotwire writes the page title into the toolbar after each visit: clear it again while the layout hides it */
+    private fun observeTitle() {
+        // Once per view: Back to this screen recreates the fragment's view (and its toolbar)
+        val owner = delegate.destination.fragment.viewLifecycleOwner
+        if (titleObservedFor === owner) return
+        titleObservedFor = owner
+        delegate.destination.fragmentViewModel.title.observe(owner) {
+            if (hideTitle) delegate.destination.toolbarForNavigation()?.title = ""
+        }
+    }
+
+    /** A button naming a tab switches to it natively (the logo → Home); every other one the page handles */
+    private fun tap(button: NavButtons.Button) {
+        val tab = button.tab
+        val activity = delegate.destination.fragment.activity as? MainActivity
+        if (tab != null && activity != null) {
+            activity.selectTabNamed(tab)
+            return
+        }
+        tap(button.id)
     }
 
     private fun tap(id: String) {
@@ -225,7 +289,8 @@ object NavButtons {
         val androidImage: String?,
         val style: String = "icon",
         val imageUrl: String? = null,
-        val initials: String? = null
+        val initials: String? = null,
+        val tab: String? = null
     )
 
     /** The bundled icons a page may name; anything else shows the title. */
@@ -238,8 +303,22 @@ object NavButtons {
         "messages_unread" to R.drawable.ic_nav_messages_unread,
         "share" to R.drawable.ic_nav_share,
         "more" to R.drawable.ic_nav_more,
+        "menu" to R.drawable.ic_nav_menu,
         "account" to R.drawable.ic_nav_account,
     )
+
+    /**
+     * An optional text of the page's JSON: the page sends `null` for a missing one (a guest's avatar has no initials
+     * nor picture), and Android's optString() turns that into the text "null" - the guest avatar showed an "n".
+     */
+    fun text(json: JSONObject, name: String): String? = if (json.isNull(name)) null else json.optString(name).ifEmpty { null }
+
+    /**
+     * Only a tab's first screen trades Back for the avatar or the logo: on a pushed screen (a tab-root page opened from
+     * another page, the Search quick action) the toolbar keeps Up
+     */
+    fun takesNavigationIcon(button: Button, atTabRoot: Boolean) =
+        atTabRoot && button.side == "left" && (button.style == "avatar" || button.style == "logo")
 
     fun iconFor(name: String?): Int? = name?.let { icons[it] }
 

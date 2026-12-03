@@ -226,13 +226,49 @@ $membership-coral-ink: #d63c42; // text-safe coral (4.58:1 on white), like the e
 }
 
 // ---------- in-app paywall (membership/native_store.html.twig): the store's prices arrive after the page ----------
+// The web's offer card look (free trial box, divider, plan picker); on a phone without the outer card (Jan 2026-12-03)
 .store-paywall {
-  .membership-plan[hidden] { display: none; }
+  .membership-plan[hidden], .membership-plan-note[hidden], .badge[hidden] { display: none; }
+
+  .membership-plan-options { min-width: 0; }
+
+  // Name + note keep the width: the price is two short lines, the trial line a full-width row under them
+  .membership-plan { flex-wrap: wrap; row-gap: .375rem; }
+
+  .membership-plan-name { flex: 1 1 0; min-width: 0; }
 
   // The billed amount is the most prominent price (Apple 3.1.2, Google's subscription policy)
-  .membership-plan-price { font-size: $font-size-lg; }
+  .membership-plan-price { white-space: normal; }
 
-  .membership-plan-note[hidden] { display: none; }
+  .store-paywall-trial {
+    flex-basis: 100%;
+    padding-left: 2.25rem; // under the name: the radio (1.375rem) + the gap (.875rem)
+  }
+}
+
+.store-paywall-offer {
+  @include media-breakpoint-down(sm) {
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    background: transparent;
+
+    > .card-body { padding: 0; }
+  }
+}
+
+.store-paywall-amount {
+  display: block;
+  font-size: $font-size-lg;
+  font-weight: $font-weight-semibold;
+  white-space: nowrap;
+}
+
+.store-paywall-period {
+  display: block;
+  font-size: $font-size-ms;
+  font-weight: $font-weight-normal;
+  color: $gray-700;
 }
 
 .store-paywall-price-skeleton {
@@ -244,6 +280,14 @@ $membership-coral-ink: #d63c42; // text-safe coral (4.58:1 on white), like the e
 .store-paywall-trial {
   color: $success;
   font-weight: $font-weight-medium;
+}
+
+// Apple 3.1.2(a): what is charged after the trial is as prominent as the trial's title, right at its button
+.store-paywall-trial-price {
+  font-size: 1.3125rem;
+  font-weight: $headings-font-weight;
+  color: $headings-color;
+  line-height: 1.3;
 }
 
 // ---------- sections ----------

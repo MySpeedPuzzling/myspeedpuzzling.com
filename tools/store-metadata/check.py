@@ -21,7 +21,8 @@ What it checks (docs/features/mobile-apps/research/D-store-marketing.md has the 
 - docs/features/mobile-apps/store/captions.json: screenshot headline/subline lengths in every locale
 - store images that are committed (ios/fastlane/screenshots/<locale>/, android .../<locale>/images/): sizes, no alpha
   where the store refuses it; with --screenshots (the upload workflow's screenshot mode) every locale must have the
-  full set - one image per captions.json frame - so an upload never replaces a store set with a partial one
+  full set - one image per captions.json frame of that store ("stores", App Store <= 10, Play <= 8) - so an upload
+  never replaces a store set with a partial one
 
 Files are read stripped of surrounding whitespace (fastlane uploads the trimmed text).
 Standard library only.
@@ -269,6 +270,7 @@ def check_captions() -> list[tuple]:
         errors.append(f"missing {CAPTIONS.relative_to(ROOT)}")
         return rows
     data = json.loads(CAPTIONS.read_text(encoding="utf-8"))
+    check_frame_sets(data)
     items = list(data.get("frames", [])) + ([data["feature_graphic"]] if "feature_graphic" in data else [])
     for frame in items:
         fid = frame.get("id", "?")
@@ -344,16 +346,37 @@ def check_image(label: str, path: Path, sizes: set[tuple[int, int]] | None, alph
         errors.append(f"{label}: over 8 MB")
 
 
+STORE_KEYS = ("apple", "play")
+STORE_MAX_FRAMES = {"apple": 10, "play": 8}
+
+
+def frames_for(store: str, data: dict) -> list[dict]:
+    """The frames of one store's set: a frame's "stores" lists the sets that carry it (default: both)."""
+    return [f for f in data.get("frames", []) if store in f.get("stores", STORE_KEYS)]
+
+
+def check_frame_sets(data: dict) -> None:
+    for frame in data.get("frames", []):
+        unknown = set(frame.get("stores", STORE_KEYS)) - set(STORE_KEYS)
+        if unknown or not frame.get("stores", STORE_KEYS):
+            errors.append(f"captions/{frame.get('id', '?')}: stores must be a non-empty subset of {list(STORE_KEYS)}")
+    for store, most in STORE_MAX_FRAMES.items():
+        n = len(frames_for(store, data))
+        if n > most:
+            errors.append(f"captions.json: {n} frames for {store}, the store takes at most {most}")
+
+
 def check_images(require: set[str]) -> None:
-    frames = len(json.loads(CAPTIONS.read_text(encoding="utf-8")).get("frames", [])) if CAPTIONS.exists() else 0
+    data = json.loads(CAPTIONS.read_text(encoding="utf-8")) if CAPTIONS.exists() else {}
+    frames = {store: len(frames_for(store, data)) for store in STORE_KEYS}
     for loc in IOS_LOCALES:
         shots = images_in(IOS_SCREENSHOTS / loc)
         if not shots and loc == "en-GB":
             continue  # the workflow uploads the en-US set for en-GB (storyboard "Sizes")
         for shot in shots:
             check_image(f"ios/screenshots/{loc}/{shot.name}", shot, APPLE_SCREENSHOT_SIZES, alpha_ok=False)
-        if "apple" in require and len(shots) != frames:
-            errors.append(f"ios/screenshots/{loc}: {len(shots)} image(s), the set has {frames} frames")
+        if "apple" in require and len(shots) != frames["apple"]:
+            errors.append(f"ios/screenshots/{loc}: {len(shots)} image(s), the set has {frames['apple']} frames")
         elif len(shots) > 10:
             errors.append(f"ios/screenshots/{loc}: {len(shots)} images, Apple takes at most 10")
     for loc in ANDROID_LOCALES:
@@ -361,8 +384,8 @@ def check_images(require: set[str]) -> None:
         shots = images_in(images / "phoneScreenshots")
         for shot in shots:
             check_image(f"android/{loc}/phoneScreenshots/{shot.name}", shot, None, alpha_ok=False)
-        if "play" in require and len(shots) != frames:
-            errors.append(f"android/{loc}/images/phoneScreenshots: {len(shots)} image(s), the set has {frames} frames")
+        if "play" in require and len(shots) != frames["play"]:
+            errors.append(f"android/{loc}/images/phoneScreenshots: {len(shots)} image(s), the set has {frames['play']} frames")
         elif len(shots) > 8:
             errors.append(f"android/{loc}/images/phoneScreenshots: {len(shots)} images, Play takes at most 8")
         for name, size, alpha_ok in (("featureGraphic", (1024, 500), False), ("icon", (512, 512), True)):

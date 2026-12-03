@@ -77,7 +77,7 @@ $PY -B tools/store-assets/screens/compose.py --locales en ja --stores appstore
 
 Output: `out/screens/{appstore,play}/<store-locale>/<frame-id>.png` (fastlane `deliver` / `supply` locale names).
 Frame ids and order come from `captions.json`. Optional `screens/frames.json`:
-`{"06-leaderboards": {"highlight": [[x, y, w, h]], "mask": [[x, y, w, h]]}}` (capture pixels): `highlight` draws a
+`{"07-leaderboards": {"highlight": [[x, y, w, h]], "mask": [[x, y, w, h]]}}` (capture pixels): `highlight` draws a
 soft coral outline (e.g. around the player's own row), `mask` blurs a region (rows of players without consent).
 Two more extras float over the device: `callout` = `[{"crop": [x, y, w, h], "width": fw}]` lifts a piece of the
 capture out as a magnified card centred on its own place on the device (a chart that must read at store size; it follows

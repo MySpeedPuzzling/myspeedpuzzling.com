@@ -888,9 +888,13 @@ matters to every puzzler, plus achievements and the Puzzle Picker.
   ask to borrow + lending, sell/swap + bring to events, the Puzzle Picker by mood (free filters only). Achievements
   bullet under XP. The Membership paragraph names the collection, wishlist and Picker as free, and "as many collections
   of your own as you like" as members-only. Every feature checked in code/docs (free vs members-only)
-- [x] App Store keywords, all 7 locales, with library terms (collection/kolekce + sbírka, wishlist, swap, library, lend)
-- [ ] Jan: decision 1b - Czech "kolekce" (app UI, used now) or "sbírka"; swap keywords vs research D §13 "Not used on
-  purpose"; the promotional text stays as it is unless Jan picks the candidate in the PR
+- [x] App Store keywords, all 7 locales, with library terms (collection/sbírka, wishlist, swap, library, lend)
+- [x] Jan's calls (2026-12-03): Czech "sbírka" everywhere (store texts here; the app UI in the separate `cs-sbirka`
+  PR, URLs keep "kolekce"); swap/lend keywords stay; promotional text rewritten in all 7 locales (tracking + progress
+  + collection and wishlist, number and claim kept); screenshots: library at frame 2, App Store 10 frames, Play 8
+  (`captions.json` "stores", checked by `check.py`, honoured by `compose.py`), new frames library, picker,
+  achievements with captions in 6 locales; personal-best left the set
+- [ ] Captures of the three new frames (02-library, 06-picker, 08-achievements) with the final UI (step 3 of the road to launch)
 - [ ] Upload with the next listing run (updating-listings.md step 4); nothing uploaded from this stream
 
 ## Later phases

@@ -1,1 +1,1 @@
-stopky,kolekce,sbírka,přání,výměna,bazar,žebříček,soutěže,mistrovství,1000,dvojice
+stopky,sbírka,přání,výměna,bazar,žebříček,soutěže,mistrovství,1000,dvojice,týmy

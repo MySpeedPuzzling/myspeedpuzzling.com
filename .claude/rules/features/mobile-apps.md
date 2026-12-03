@@ -244,3 +244,9 @@ progress: `STATUS.md` there.
   format). Upload only through `.github/workflows/store-listings.yml` (dry-run first; App Store between versions =
   promotional text only, everything else with a version; never submits, never creates a version; Play inert until
   `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON`).
+- **Camera + microphone in the web view** (2026-12-03, STATUS "Stream: legal-code"): the online competition's page and
+  studio run inside the app and use getUserMedia. iOS: `UIController` grants capture to our host, permission texts in
+  6 locales name online competitions + the live studio, `allowsInlineMediaPlayback` on (`AppDelegate.swift`). Android:
+  Hotwire's `WebViewPermissionDelegate` grants our registered origins after the runtime prompt **only for permissions
+  the manifest declares** (`CAMERA`, `RECORD_AUDIO`, `MODIFY_AUDIO_SETTINGS`) - a new capture type needs its manifest
+  line. Store privacy answers: `store/privacy-answers.md`

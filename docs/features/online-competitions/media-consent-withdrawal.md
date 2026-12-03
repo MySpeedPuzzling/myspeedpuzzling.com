@@ -32,11 +32,14 @@ official result. Only the photos and the finish bursts go. Live video was never 
 
 - Per **competition entry** (`competition_participant`): the consent is asked per event on the compete page, so a later
   event asks again and is not affected.
-- By **player**: every entry linked to the account that had an online entry, removed ones included.
+- By **player**: every entry linked to the account that had an online entry, removed ones included. An entry whose
+  round has not been played yet (no online entry: the phone never made contact) is not listed and not marked - its
+  page will ask for the consent again; withdraw it by its participant id if the person asks for that too.
 - A person who competed through a personal link without an account (or whose account is deleted - the rows stay,
   unlinked): find the participant id in `GET /internal-api/competitions/{id}/online-links` by name.
-- Account deletion does **not** delete the photos (they belong to the entry, the organiser's record) - they go with the
-  retention prune (periodic 30 days, the rest 12 months) or with this tool (`docs/features/account-deletion.md`).
+- Account deletion does **not** delete the photos today - they go with the retention prune (periodic 30 days, the rest
+  12 months) or with this tool; whether the deletion should take them too is an open decision
+  (`docs/features/account-deletion.md`).
 
 ## Internal API
 

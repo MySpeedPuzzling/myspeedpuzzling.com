@@ -47,10 +47,12 @@ spelled out on the public pages (keep this list honest when changing `DeletePlay
   themselves ("I'm going") without official results - current ones and those they left before - keep nothing personal:
   name, country, e-mail, organiser's note and tokens are cleared, also the name the link log copied
   (`ParticipantLinksOfDeletedAccount`, participant-linking.md §11, since 2026-12-03),
-- online-competition evidence photos of the person's entries are **not** touched by the deletion: they belong to the
-  entry (the organiser's record), not to the account, and go with the retention prune (periodic photos 30 days, the
-  rest 12 months) - or at once on request through `DELETE /internal-api/competition-participants/{id}/online-media`
-  (consent withdrawn, `docs/features/online-competitions/media-consent-withdrawal.md`),
+- online-competition evidence photos of the person's entries are **not** touched by the deletion today: they go with
+  the retention prune (periodic photos 30 days, the rest 12 months), or at once on request through
+  `DELETE /internal-api/competition-participants/{id}/online-media` (consent withdrawn,
+  `docs/features/online-competitions/media-consent-withdrawal.md`). **Open decision (Jan, privacy policy #539):** keep
+  them as the entry's evidence until the retention ends (the policy must then say so), or delete them with the account
+  (`DeletePlayerHandler` would dispatch `DeleteOnlineMediaOfParticipant` after the commit for the account's entries),
 - WJPF keeps our player UUID in their database (their write is permanent),
 - database backups (7 days) and Loki logs (30 days), Sentry events (Sentry's retention).
 

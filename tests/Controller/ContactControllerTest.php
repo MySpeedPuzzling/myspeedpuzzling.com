@@ -259,11 +259,13 @@ final class ContactControllerTest extends WebTestCase
             $text = $crawler->filter('.terms-of-service')->text();
             self::assertStringNotContainsString('%min_age%', $text);
             self::assertStringContainsString('GDPR', $text);
-            self::assertStringNotContainsString('Seznam.cz', $text);
         }
 
         $crawler = $browser->request('GET', '/en/privacy-policy');
         $text = $crawler->filter('.terms-of-service')->text();
+        // E-mail goes out only through SES; Seznam is named only for the inbound mailbox (MX on Seznam Email Profi)
+        self::assertStringContainsString('Seznam.cz, a.s. (Czech Republic) – our mailbox', $text);
+        self::assertStringNotContainsString('Seznam.cz, a.s. (Czech Republic) – delivery of our e-mails', $text);
         self::assertStringContainsString('20. Children', $text);
         self::assertStringContainsString('Art. 8 GDPR', $text);
         self::assertStringContainsString('We do not direct advertising or marketing at children', $text);

@@ -2491,11 +2491,11 @@ badges:
     <h2>Membresía comprada en la app</h2>
     <p>Esta parte regula la membresía de pago (suscripción) comprada en la app de MySpeedPuzzling a través de %store%. La membresía desbloquea los extras para miembros en la web y en las apps; su contenido puede cambiar con el tiempo, ya que la seguimos mejorando.</p>
     <ul>
-        <li><strong>Compra y pago:</strong> La compra se realiza y se paga a través de %store% según las condiciones de %company%. %company% carga el pago en tu cuenta con ellos; nunca recibimos tus datos de pago.</li>
-        <li><strong>Precio:</strong> Antes de confirmar la compra, la app muestra el precio y el periodo de cada plan tal como los indica %store%, en tu moneda e impuestos incluidos.</li>
+        <li><strong>Compra y pago:</strong> Compras la suscripción a %company% a través de %store%, según las condiciones de %company%, y %company% te la cobra en tu cuenta con ellos; nunca recibimos tus datos de pago.</li>
+        <li><strong>Precio:</strong> Antes de confirmar la compra, la app muestra el precio y el periodo de cada plan tal como los indica %store% para tu país y tu moneda.</li>
         <li><strong>Renovación automática:</strong> La suscripción se renueva automáticamente por el mismo precio y periodo, salvo que la canceles al menos 24 horas antes del final del periodo actual.</li>
         <li><strong>Prueba gratuita:</strong> Si la app te ofrece una prueba gratuita, indica cuánto dura y el precio que se cobra después. Si no la cancelas al menos 24 horas antes de que termine, al terminar empieza la suscripción de pago.</li>
-        <li><strong>Cancelación:</strong> Puedes cancelar en cualquier momento en los ajustes de suscripciones de tu cuenta de %store%. Sigues siendo miembro hasta el final del periodo pagado y no se cobra nada más.</li>
+        <li><strong>Cancelación:</strong> Puedes cancelar en cualquier momento en los ajustes de suscripciones de tu cuenta de %company%. Sigues siendo miembro hasta el final del periodo pagado y no se cobra nada más.</li>
         <li><strong>Reembolsos:</strong> Los reembolsos de compras dentro de la app los decide %company% según sus normas; solicítalos a %company%.</li>
         <li><strong>Tu cuenta:</strong> La membresía pertenece a la cuenta de MySpeedPuzzling con la que habías iniciado sesión al comprarla y funciona en la web y en las apps. Antes de eliminar tu cuenta, cancela la suscripción en %store%.</li>
         <li><strong>Preguntas y reclamaciones:</strong> Si algo de la membresía no funciona, escríbenos; consulta la página <a href="%support_link%">Ayuda y soporte</a>.</li>
@@ -2513,11 +2513,11 @@ badges:
     "description": "Términos de Servicio para la plataforma MySpeedPuzzling.com"
   # The text in force. The *_v2 draft below waits for Jan's approval (LEGAL_TEXTS_V2, docs/features/feature_flags.md)
   "content": "<h1>Términos de Servicio</h1>\n<p>Estos Términos de Servicio rigen la provisión de suscripción (membresía) en la plataforma MySpeedPuzzling.com. Queremos que tengas toda la información importante en un lugar para que puedas revisarla fácilmente.</p>\n<h2>1. Quiénes Somos</h2>\n<ul>\n    <li><strong>Proveedor:</strong> Simona Mikešová (Propietario Único)</li>\n    <li><strong>Dirección:</strong> Františka Formana 237/31, 700 30 Ostrava, República Checa</li>\n    <li><strong>No. de ID:</strong> 06868878</li>\n    <li><strong>Email de Contacto:</strong> <a href=\"mailto:support@myspeedpuzzling.com\">support@myspeedpuzzling.com</a></li>\n</ul>\n<p>Como operador de la plataforma MySpeedPuzzling.com, somos tu socio contractual para comprar y usar la membresía paga.</p>\n<h2>2. Cómo Funciona el Servicio</h2>\n<p>MySpeedPuzzling.com es una plataforma en línea para entusiastas de los rompecabezas. Ofrecemos varias características, mientras que las partes premium de la aplicación son accesibles\
-    \ solo para usuarios con una membresía activa.</p>\n<ul>\n    <li>La membresía es un producto virtual (digital) – una vez que pagas, inmediatamente obtienes acceso a características exclusivas.</li>\n    <li>Dado que es un servicio electrónico, no se aplican condiciones de entrega física o envío.</li>\n    <li>El contenido y las características disponibles como parte de la membresía pueden cambiar con el tiempo – las estamos mejorando continuamente.</li>\n</ul>\n<h2>3. Pedido y Conclusión del Contrato</h2>\n<p>Si decides comprar una membresía paga, simplemente elige la suscripción mensual en la sección \"Membresía\". Luego serás redirigido a la pasarela de pago de Stripe.</p>\n<ul>\n    <li><strong>Detalles de Pago:</strong> Todos los detalles de pago son procesados vía Stripe usando comunicación encriptada – no tenemos acceso a esta información.</li>\n    <li><strong>Confirmación de Pedido:</strong> El contrato entre tú y nosotros se concluye en el momento del pago exitoso. Tu membresía\
-    \ se activa inmediatamente después.</li>\n    <li><strong>Factura:</strong> Puedes descargar la factura de tu suscripción paga directamente desde el portal de pago de Stripe.</li>\n    <li><strong>Gestión Adicional de Membresía:</strong> Los cambios al método de pago, cancelación o extensión también se gestionan a través del portal de pago de Stripe, accesible vía la sección \"Membresía\" en tu cuenta.</li>\n</ul>\n<h2>4. Precios y Términos de Pago</h2>\n<ul>\n    <li><strong>Precio de Membresía:</strong> Todos los precios están indicados incluyendo IVA. Dependiendo de la moneda que uses para el pago, los precios pueden variar ligeramente.</li>\n    <li><strong>Métodos de Pago:</strong> Stripe soporta pagos con tarjeta, Apple Pay y Link (otros métodos pueden añadirse con el tiempo).</li>\n    <li><strong>Pago Recurrente:</strong> Esta es una suscripción mensual, lo que significa que el pago se repite cada mes hasta que canceles tu membresía.</li>\n</ul>\n<h2>5. Cancelación y Reembolsos</h2>\n\
+    \ solo para usuarios con una membresía activa.</p>\n<ul>\n    <li>La membresía es un producto virtual (digital) – una vez que pagas, inmediatamente obtienes acceso a características exclusivas.</li>\n    <li>Dado que es un servicio electrónico, no se aplican condiciones de entrega física o envío.</li>\n    <li>El contenido y las características disponibles como parte de la membresía pueden cambiar con el tiempo – las estamos mejorando continuamente.</li>\n</ul>\n<h2>3. Pedido y Conclusión del Contrato</h2>\n<p>Si decides comprar una membresía paga, simplemente elige una suscripción mensual o anual en la sección \"Membresía\". Luego serás redirigido a la pasarela de pago de Stripe.</p>\n<ul>\n    <li><strong>Detalles de Pago:</strong> Todos los detalles de pago son procesados vía Stripe usando comunicación encriptada – no tenemos acceso a esta información.</li>\n    <li><strong>Confirmación de Pedido:</strong> El contrato entre tú y nosotros se concluye en el momento del pago exitoso. Tu membresía\
+    \ se activa inmediatamente después.</li>\n    <li><strong>Factura:</strong> Puedes descargar la factura de tu suscripción paga directamente desde el portal de pago de Stripe.</li>\n    <li><strong>Gestión Adicional de Membresía:</strong> Los cambios al método de pago, cancelación o extensión también se gestionan a través del portal de pago de Stripe, accesible vía la sección \"Membresía\" en tu cuenta.</li>\n</ul>\n<h2>4. Precios y Términos de Pago</h2>\n<ul>\n    <li><strong>Precio de Membresía:</strong> Todos los precios están indicados incluyendo IVA. Dependiendo de la moneda que uses para el pago, los precios pueden variar ligeramente.</li>\n    <li><strong>Métodos de Pago:</strong> Stripe soporta pagos con tarjeta, Apple Pay y Link (otros métodos pueden añadirse con el tiempo).</li>\n    <li><strong>Pago Recurrente:</strong> La suscripción es mensual o anual, lo que significa que el pago se repite al inicio de cada periodo hasta que canceles tu membresía.</li>\n</ul>\n<h2>5. Cancelación y Reembolsos</h2>\n\
     <ul>\n    <li><strong>Puedes cancelar tu membresía en cualquier momento:</strong> Después de la cancelación, mantendrás el acceso hasta el final del período prepagado. No se tomarán más pagos una vez que termine ese período.</li>\n    <li><strong>Reembolsos:</strong> Si solicitas un reembolso para el período de facturación actual, reembolsaremos el pago usando el mismo método que usaste para pagar, y tu membresía terminará inmediatamente.</li>\n    <li><strong>Velocidad de Procesamiento:</strong> Procesamos reembolsos y reclamos prontamente (usualmente dentro del siguiente día hábil), no más tarde de 30 días como lo requiere la ley.</li>\n    <li><strong>Costos de Reembolso:</strong> Cubrimos cualquier tarifa por reembolsos – queremos que estés satisfecho.</li>\n</ul>\n<h2>6. Reclamos</h2>\n<p>Si sientes que el servicio no ha sido proporcionado con la calidad apropiada o experimentas problemas técnicos, por favor contáctanos en\n    <a href=\"mailto:support@myspeedpuzzling.com\">support@myspeedpuzzling.com</a>.\n\
-    </p>\n<ul>\n    <li>Manejamos reclamos tan rápido como sea posible, típicamente dentro de 1–2 días hábiles.</li>\n    <li>El tiempo máximo de resolución para reclamos es de 30 días.</li>\n</ul>\n<h2>7. Protección de Datos Personales</h2>\n<p>Proporcionamos información sobre el procesamiento de datos personales en <a href=\"%privacyPolicyLink%\">una página separada</a> dedicada a la protección de privacidad. Ahí encontrarás todos los detalles sobre qué datos recolectamos, por qué los procesamos y cómo los manejamos.</p>\n<h2>8. Disposiciones Finales</h2>\n<ul>\n    <li>Estos términos se rigen por la ley checa, y cualquier disputa será resuelta por los tribunales competentes de la República Checa.</li>\n    <li>Creemos que no surgirán disputas, pero si surgen, puedes contactar a la Autoridad de Inspección Comercial Checa (ČOI) o usar la plataforma europea de Resolución de Disputas en Línea (ODR).</li>\n    <li>La versión actual de los términos siempre está disponible en MySpeedPuzzling.com.\
-    \ Nos reservamos el derecho de hacer cambios razonables para mantenerlos en línea con la legislación o necesidades operacionales.</li>\n</ul>\n<p><em><small>Última actualización: Enero 2025</small></em></p>\n"
+    </p>\n<ul>\n    <li>Manejamos reclamos tan rápido como sea posible, típicamente dentro de 1–2 días hábiles.</li>\n    <li>El tiempo máximo de resolución para reclamos es de 30 días.</li>\n</ul>\n<h2>7. Protección de Datos Personales</h2>\n<p>Proporcionamos información sobre el procesamiento de datos personales en <a href=\"%privacyPolicyLink%\">una página separada</a> dedicada a la protección de privacidad. Ahí encontrarás todos los detalles sobre qué datos recolectamos, por qué los procesamos y cómo los manejamos.</p>\n<h2>8. Disposiciones Finales</h2>\n<ul>\n    <li>Estos términos se rigen por la ley checa, y cualquier disputa será resuelta por los tribunales competentes de la República Checa.</li>\n    <li>Creemos que no surgirán disputas, pero si surgen, puedes acudir a la Autoridad de Inspección Comercial Checa (ČOI, <a href=\"https://www.coi.cz\" target=\"_blank\" rel=\"noopener\">coi.cz</a>), que resuelve extrajudicialmente los conflictos de consumo.</li>\n    <li>La versión actual de los términos siempre está disponible en MySpeedPuzzling.com.\
+    \ Nos reservamos el derecho de hacer cambios razonables para mantenerlos en línea con la legislación o necesidades operacionales.</li>\n</ul>\n<p><em><small>Última actualización: Diciembre 2026</small></em></p>\n"
   "general_v2": |
     <h1>Términos de Servicio</h1>
     <p>Estos Términos de Servicio regulan el uso de MySpeedPuzzling: el sitio web MySpeedPuzzling.com y las apps de MySpeedPuzzling para iOS y Android. Queremos que tengas toda la información importante en un solo lugar para que puedas revisarla fácilmente.</p>
@@ -2528,9 +2528,10 @@ badges:
         <li><strong>No. de ID:</strong> 06868878</li>
         <li><strong>Email de Contacto:</strong> <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a></li>
     </ul>
+    <p>Las apps de MySpeedPuzzling para iOS y Android las publica en las tiendas de aplicaciones Jan Mikeš, marido de Simona Mikešová, en nombre de ella. La proveedora de MySpeedPuzzling, también en las apps, es Simona Mikešová.</p>
     <h2>Tu cuenta</h2>
     <ul>
-        <li>Los niños por debajo de la edad a partir de la cual su país les permite dar por sí mismos su consentimiento a servicios en línea (15 años en la República Checa, 16 en algunos países de la UE, 13 en EE. UU.) usan MySpeedPuzzling con el permiso de su padre, su madre o un tutor legal, que también puede crear la cuenta para su hijo o hija y gestionarla.</li>
+        <li>Los niños por debajo de la edad a partir de la cual su país les permite dar por sí mismos su consentimiento a servicios en línea (15 años en la República Checa, 16 en algunos países de la UE, 13 en EE. UU.) usan MySpeedPuzzling con el permiso de su padre, su madre o un tutor legal, que también puede crear la cuenta para su hijo o hija y gestionarla. No preguntamos la edad al registrarse: asegurarse de que se da ese permiso corresponde al niño o la niña y a su padre, su madre o su tutor legal.</li>
         <li>Guarda tus datos de inicio de sesión para ti: eres responsable de lo que se haga con tu cuenta.</li>
         <li>Los resultados que añadas deben ser reales: tuyos, o de tu pareja o equipo.</li>
         <li>Puedes eliminar tu cuenta en cualquier momento (consulta <a href="%data_deletion_link%">Cómo eliminar tus datos</a>).</li>
@@ -2557,7 +2558,7 @@ badges:
         <li>El contenido y las características disponibles como parte de la membresía pueden cambiar con el tiempo – las estamos mejorando continuamente.</li>
     </ul>
     <h3 class="h5">Pedido y Conclusión del Contrato</h3>
-    <p>Si decides comprar una membresía paga, simplemente elige la suscripción mensual en la sección "Membresía". Luego serás redirigido a la pasarela de pago de Stripe.</p>
+    <p>Si decides comprar una membresía paga, simplemente elige una suscripción mensual o anual en la sección "Membresía". Luego serás redirigido a la pasarela de pago de Stripe.</p>
     <ul>
         <li><strong>Detalles de Pago:</strong> Todos los detalles de pago son procesados vía Stripe usando comunicación encriptada – no tenemos acceso a esta información.</li>
         <li><strong>Confirmación de Pedido:</strong> El contrato entre tú y nosotros se concluye en el momento del pago exitoso. Tu membresía se activa inmediatamente después.</li>
@@ -2566,9 +2567,9 @@ badges:
     </ul>
     <h3 class="h5">Precios y Términos de Pago</h3>
     <ul>
-        <li><strong>Precio de Membresía:</strong> Todos los precios están indicados incluyendo IVA. Dependiendo de la moneda que uses para el pago, los precios pueden variar ligeramente.</li>
+        <li><strong>Precio de Membresía:</strong> El precio se muestra en la sección "Membresía" antes de pagar y es el precio final: no se le añade nada. Dependiendo de la moneda que uses para el pago, los precios pueden variar ligeramente.</li>
         <li><strong>Métodos de Pago:</strong> Stripe soporta pagos con tarjeta, Apple Pay y Link (otros métodos pueden añadirse con el tiempo).</li>
-        <li><strong>Pago Recurrente:</strong> Esta es una suscripción mensual, lo que significa que el pago se repite cada mes hasta que canceles tu membresía.</li>
+        <li><strong>Pago Recurrente:</strong> La suscripción es mensual o anual, lo que significa que el pago se repite al inicio de cada periodo hasta que canceles tu membresía.</li>
     </ul>
     <h3 class="h5">Cancelación y Reembolsos</h3>
     <ul>
@@ -2591,7 +2592,7 @@ badges:
     <h2>Disposiciones Finales</h2>
     <ul>
         <li>Estos términos se rigen por la ley checa, y cualquier disputa será resuelta por los tribunales competentes de la República Checa.</li>
-        <li>Creemos que no surgirán disputas, pero si surgen, puedes contactar a la Autoridad de Inspección Comercial Checa (ČOI) o usar la plataforma europea de Resolución de Disputas en Línea (ODR).</li>
+        <li>Creemos que no surgirán disputas, pero si surgen, puedes acudir a la Autoridad de Inspección Comercial Checa (ČOI, <a href="https://www.coi.cz" target="_blank" rel="noopener">coi.cz</a>), que resuelve extrajudicialmente los conflictos de consumo.</li>
         <li>La versión actual de los términos siempre está disponible en MySpeedPuzzling.com. Nos reservamos el derecho de hacer cambios razonables para mantenerlos en línea con la legislación o necesidades operacionales.</li>
     </ul>
     <p><em><small>Última actualización: diciembre de 2026</small></em></p>
@@ -2658,13 +2659,14 @@ badges:
     <ul>
         <li>de qué proveedor se trata y tu identificador en él,</li>
         <li>la dirección de correo que el proveedor nos comunicó al vincularlo, con fines de soporte, para saber qué cuenta está vinculada,</li>
-        <li>cuándo vinculaste el proveedor y cuándo iniciaste sesión con él por última vez.</li>
+        <li>cuándo vinculaste el proveedor y cuándo iniciaste sesión con él por última vez,</li>
+        <li>con Iniciar sesión con Apple, el token de actualización (refresh token) que Apple emitió en tu último inicio de sesión, solo para poder revocar nuestro acceso en Apple cuando elimines tu cuenta; no nos da acceso a tus datos de Apple y se elimina cuando desconectas Apple.</li>
     </ul>
     <h3 class="h5">Qué nunca recibimos</h3>
     <ul>
         <li>Nunca vemos tu contraseña de Google, Microsoft, Apple o Facebook.</li>
         <li>No tenemos acceso a tus publicaciones, fotos, amigos, contactos, mensajes ni a nada más de tu cuenta en el proveedor, y nunca publicamos nada en tu nombre.</li>
-        <li>No conservamos los tokens de acceso que emite el proveedor: se usan una sola vez durante el inicio de sesión para leer los datos indicados arriba y después se descartan.</li>
+        <li>Salvo el token de actualización de Apple descrito arriba, no conservamos los tokens que emite el proveedor: se usan una sola vez durante el inicio de sesión para leer los datos indicados arriba y después se descartan.</li>
     </ul>
     <h3 class="h5">Finalidad y base jurídica</h3>
     <p>Usamos estos datos exclusivamente para que puedas iniciar sesión y para proteger tu cuenta. La base jurídica es la ejecución de un contrato: la prestación del servicio en el que te has registrado (art. 6.1.b del RGPD). No los usamos con fines de marketing ni los cedemos a nadie.</p>
@@ -2729,7 +2731,12 @@ badges:
     <h2>16. Cuánto tiempo conservamos tus datos</h2>
     <ul>
         <li>Tu cuenta y todo su contenido se conservan mientras tengas la cuenta.</li>
-        <li>Cuando eliminas tu cuenta, tus datos personales se eliminan de inmediato (detalles en la página <a href="%data_deletion_link%">Cómo eliminar tus datos</a>). Después no conservamos nada sobre ti; la única excepción son los registros de tus pagos (pagos, facturas y recibos), que Stripe conserva durante el tiempo que exige la normativa contable y fiscal.</li>
+        <li>Cuando eliminas tu cuenta, tu cuenta y tus datos personales se eliminan de inmediato; lo que compartiste con otros jugadores se conserva para ellos y muestra tu nombre solo como texto sin enlace (detalles en la página <a href="%data_deletion_link%">Cómo eliminar tus datos</a>). Después solo conservamos:
+            <ul>
+                <li>los reportes sobre ti y los que enviaste, y los registros de moderación (como una advertencia o una restricción), sin vínculo con tu cuenta, para proteger a la comunidad y reconocer abusos repetidos (nuestro interés legítimo, art. 6.1.f del RGPD), durante el tiempo que sean necesarios para ello o el que exija la ley,</li>
+                <li>los registros de tus pagos (pagos, facturas y recibos), que Stripe conserva durante el tiempo que exige la normativa contable y fiscal.</li>
+            </ul>
+        </li>
         <li>Nuestras copias de seguridad se sobrescriben en un plazo de 7 días, así que para entonces los datos eliminados también desaparecen de ellas.</li>
         <li>Los plazos del registro de seguridad, de los registros de actividad y de los registros del servidor se indican en las secciones 9 y 12.</li>
     </ul>
@@ -2747,7 +2754,7 @@ badges:
     <h2>18. Eliminación de tus datos</h2>
     <p>Puedes eliminar tu cuenta, junto con tus datos personales, tú mismo y en cualquier momento. Encontrarás las instrucciones paso a paso en la página <a href="%data_deletion_link%">Cómo eliminar tus datos</a>.</p>
     <p>Si tienes alguna pregunta sobre la protección de datos personales o si no estás seguro de si algo está suficientemente claro, por favor contáctanos en <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a>.</p>
-    <p><em><small>Última actualización: 30 de septiembre de 2026</small></em></p>
+    <p><em><small>Última actualización: 3 de diciembre de 2026</small></em></p>
   "content_v2": |
     <h1>Política de Privacidad</h1>
     <p>El propósito de este documento es informarte sobre cómo manejamos tus datos personales en MySpeedPuzzling.com. Valoramos mucho tu confianza y privacidad.</p>
@@ -2758,6 +2765,7 @@ badges:
         <li>Františka Formana 237/31, 700 30 Ostrava, República Checa</li>
         <li>N.º de identificación (IČO): 06868878</li>
     </ul>
+    <p>Las apps de MySpeedPuzzling para iOS y Android las publica en App Store y en Google Play Jan Mikeš, marido de Simona Mikešová, en nombre de ella. Simona Mikešová es la responsable del tratamiento de tus datos también en las apps.</p>
     <p>Para cualquier asunto relacionado con tus datos personales, tu cuenta, el inicio de sesión o problemas técnicos, escribe a <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a>. Si es posible, escríbenos desde la dirección de correo de tu cuenta, para que podamos comprobar que eres realmente tú.</p>
     <h2>2. Nombre Público</h2>
     <p>Al registrarte en MySpeedPuzzling.com, puedes elegir un <strong>nombre público</strong> – puede ser un apodo, abreviación o iniciales. Este nombre se muestra a todos los visitantes del sitio web. Por favor ten cuidado al elegir un nombre si deseas mantenerte más anónimo.</p>
@@ -2785,7 +2793,8 @@ badges:
     <ul>
         <li>La plataforma MySpeedPuzzling.com <strong>no recopila ningún dato sobre métodos de pago</strong>. Los pagos en la web los procesa la empresa colaboradora Stripe; la membresía comprada en la app de MySpeedPuzzling para iOS o Android se paga a través de Apple (App Store) o Google (Google Play), que procesan el pago como responsables independientes según sus propias políticas de privacidad.</li>
         <li>Nunca tenemos acceso a los datos de tu tarjeta de pago, cuenta bancaria ni a ningún otro dato financiero.</li>
-        <li>En una membresía comprada en la app, la tienda solo nos comunica lo necesario para prestarla: el plan, cuándo termina el periodo pagado, si se renueva y el identificador de la compra en la tienda, vinculado a tu cuenta mediante un código derivado de ella (no tu nombre ni tu correo electrónico). Cuando eliminas tu cuenta, la compra se desvincula de ella.</li>
+        <li>En una membresía comprada en la app, la tienda nos comunica lo necesario para prestarla y gestionarla: el plan, cuándo empieza y termina el periodo pagado, si se renueva, una prueba gratuita o un reembolso, los identificadores de la compra y de sus pagos en la tienda y los demás datos que la tienda envía con ellos (por ejemplo, el país de la tienda). La compra está vinculada a tu cuenta mediante un código derivado de tu cuenta (no tu nombre ni tu correo electrónico).</li>
+        <li>Cuando eliminas tu cuenta, el registro de la compra se conserva, sin nombre ni correo electrónico y ya sin asignar a ninguna cuenta, para gestionar reembolsos y disputas y cumplir nuestras obligaciones contables (art. 6.1.c y 6.1.f del RGPD), durante el tiempo que sea necesario para estos fines o el que exija la ley.</li>
         <li>Stripe, Apple y Google conservan los registros de tus pagos durante el tiempo que exige la normativa contable y fiscal, incluso después de que elimines tu cuenta.</li>
     </ul>
     <h2>7. Seguridad</h2>
@@ -2807,13 +2816,14 @@ badges:
     <ul>
         <li>de qué proveedor se trata y tu identificador en él,</li>
         <li>la dirección de correo que el proveedor nos comunicó al vincularlo, con fines de soporte, para saber qué cuenta está vinculada,</li>
-        <li>cuándo vinculaste el proveedor y cuándo iniciaste sesión con él por última vez.</li>
+        <li>cuándo vinculaste el proveedor y cuándo iniciaste sesión con él por última vez,</li>
+        <li>con Iniciar sesión con Apple, el token de actualización (refresh token) que Apple emitió en tu último inicio de sesión, solo para poder revocar nuestro acceso en Apple cuando elimines tu cuenta; no nos da acceso a tus datos de Apple y se elimina cuando desconectas Apple.</li>
     </ul>
     <h3 class="h5">Qué nunca recibimos</h3>
     <ul>
         <li>Nunca vemos tu contraseña de Google, Microsoft, Apple o Facebook.</li>
         <li>No tenemos acceso a tus publicaciones, fotos, amigos, contactos, mensajes ni a nada más de tu cuenta en el proveedor, y nunca publicamos nada en tu nombre.</li>
-        <li>No conservamos los tokens de acceso que emite el proveedor: se usan una sola vez durante el inicio de sesión para leer los datos indicados arriba y después se descartan.</li>
+        <li>Salvo el token de actualización de Apple descrito arriba, no conservamos los tokens que emite el proveedor: se usan una sola vez durante el inicio de sesión para leer los datos indicados arriba y después se descartan.</li>
     </ul>
     <h3 class="h5">Finalidad y base jurídica</h3>
     <p>Usamos estos datos exclusivamente para que puedas iniciar sesión y para proteger tu cuenta. La base jurídica es la ejecución de un contrato: la prestación del servicio en el que te has registrado (art. 6.1.b del RGPD). No los usamos con fines de marketing ni los cedemos a nadie.</p>
@@ -2857,14 +2867,18 @@ badges:
     <p>No vendemos datos personales. Para gestionar la plataforma usamos estos proveedores de servicios, que tratan los datos solo por encargo nuestro y siguiendo nuestras instrucciones:</p>
     <ul>
         <li><strong>Hetzner Online GmbH</strong> (Alemania): servidores, base de datos y almacenamiento de las imágenes subidas, en centros de datos de la UE,</li>
+        <li><strong>Seznam.cz, a.s.</strong> (República Checa): nuestro buzón de correo; allí se reciben y se guardan los correos que nos envías (por ejemplo, a support@myspeedpuzzling.com),</li>
         <li><strong>Amazon Web Services EMEA SARL</strong> (Luxemburgo): envío de nuestros correos electrónicos desde un centro de datos en la UE (Suecia); guarda las direcciones a las que no se pudieron entregar nuestros correos, para no volver a intentarlo,</li>
         <li><strong>Stripe</strong> (Stripe Payments Europe, Limited, Irlanda): pagos de la membresía,</li>
         <li><strong>Functional Software, Inc. (Sentry)</strong> (EE. UU.): informes de errores,</li>
         <li><strong>Google Ireland Limited</strong> (Google Analytics): estadísticas de tráfico del sitio web,</li>
         <li><strong>Cloudflare, Inc.</strong> (EE. UU.): entrega rápida de imágenes (img.myspeedpuzzling.com) y la comprobación de que una suscripción al boletín en el sitio web la hace una persona y no un bot (Turnstile),</li>
+        <li><strong>Apple</strong> (Apple Push Notification service): entrega de notificaciones push a la app para iPhone (sección 19),</li>
+        <li><strong>Google</strong> (Firebase Cloud Messaging, Google Cloud Pub/Sub): entrega de notificaciones push a la app para Android (sección 19) y de las notificaciones de Google Play sobre las suscripciones compradas en ella,</li>
         <li><strong>jsDelivr</strong> (una red pública para código abierto): solo cuando no se puede cargar nuestra propia copia, el lector de códigos de barras descarga de ella su biblioteca de código, y las competiciones online descargan de ella y de Google los archivos para detectar la mano levantada; tu dispositivo se conecta entonces directamente a ellos y ven su dirección IP.</li>
     </ul>
-    <p>Google, Microsoft, Apple y Meta (cuando inicias sesión con ellos) y la World Jigsaw Puzzle Federation (cuando vinculas tus cuentas) tratan los datos como responsables independientes. Si permites que una aplicación de terceros acceda a tu cuenta a través de nuestra API, recibe los datos que aprobaste en esa solicitud; puedes revocar el acceso en cualquier momento en la configuración de tu perfil.</p>
+    <p>Google, Microsoft, Apple y Meta (cuando inicias sesión con ellos), Apple y Google (cuando compras la membresía en la app, sección 6) y la World Jigsaw Puzzle Federation (cuando vinculas tus cuentas) tratan los datos como responsables independientes. Si permites que una aplicación de terceros acceda a tu cuenta a través de nuestra API, recibe los datos que aprobaste en esa solicitud; puedes revocar el acceso en cualquier momento en la configuración de tu perfil.</p>
+    <p>Para proteger el sitio web de ataques, nuestro servidor bloquea las direcciones IP que lo atacan o lo rastrean y las comunica a la lista de bloqueo compartida de CrowdSec SAS (Francia), que protege también otros sitios web. CrowdSec solo recibe la dirección IP, la hora y el tipo de ataque (nuestro interés legítimo en un servicio seguro, art. 6.1.f del RGPD).</p>
     <h2>14. Cookies</h2>
     <p>Usamos cookies y almacenamiento similar en tu navegador con estos fines:</p>
     <ul>
@@ -2874,11 +2888,18 @@ badges:
     </ul>
     <p>Puedes eliminar o bloquear las cookies en cualquier momento en la configuración de tu navegador; si bloqueas las necesarias, dejará de funcionar el inicio de sesión.</p>
     <h2>15. Transferencias fuera de la UE</h2>
-    <p>Algunos proveedores (Sentry, Cloudflare y, dentro de sus grupos, Amazon Web Services, Stripe o Google) pueden tratar datos en EE. UU. Estas transferencias se basan en el Marco de Privacidad de Datos UE-EE. UU. o en las cláusulas contractuales tipo de la Comisión Europea.</p>
+    <p>Algunos proveedores (Sentry, Cloudflare, Apple y, dentro de sus grupos, Amazon Web Services, Stripe o Google) pueden tratar datos en EE. UU. Estas transferencias se basan en el Marco de Privacidad de Datos UE-EE. UU. o en las cláusulas contractuales tipo de la Comisión Europea.</p>
     <h2>16. Cuánto tiempo conservamos tus datos</h2>
     <ul>
         <li>Tu cuenta y todo su contenido se conservan mientras tengas la cuenta.</li>
-        <li>Cuando eliminas tu cuenta, tus datos personales se eliminan de inmediato (detalles en la página <a href="%data_deletion_link%">Cómo eliminar tus datos</a>). Después no conservamos nada sobre ti; la única excepción son los registros de tus pagos (pagos, facturas y recibos), que Stripe conserva durante el tiempo que exige la normativa contable y fiscal.</li>
+        <li>Cuando eliminas tu cuenta, tu cuenta y tus datos personales se eliminan de inmediato; lo que compartiste con otros jugadores se conserva para ellos y muestra tu nombre solo como texto sin enlace (detalles en la página <a href="%data_deletion_link%">Cómo eliminar tus datos</a>). Después solo conservamos:
+            <ul>
+                <li>los reportes y los registros de moderación (sección 18), para proteger a la comunidad y reconocer abusos repetidos,</li>
+                <li>el registro de una membresía comprada en la app (sección 6), para gestionar reembolsos y disputas y cumplir nuestras obligaciones contables,</li>
+                <li>los registros de tus pagos (pagos, facturas y recibos), que Stripe, Apple y Google conservan durante el tiempo que exige la normativa contable y fiscal.</li>
+            </ul>
+            Los dos primeros los conservamos durante el tiempo que sean necesarios para estos fines o el que exija la ley.
+        </li>
         <li>Nuestras copias de seguridad se sobrescriben en un plazo de 7 días, así que para entonces los datos eliminados también desaparecen de ellas.</li>
         <li>Los plazos del registro de seguridad, de los registros de actividad y de los registros del servidor se indican en las secciones 9 y 12.</li>
     </ul>
@@ -2895,23 +2916,23 @@ badges:
     <p>Para ejercer cualquiera de estos derechos, escribe a <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a>. Si crees que tratamos tus datos de forma ilícita, también puedes presentar una reclamación ante la autoridad de control; en la República Checa es la Oficina para la Protección de Datos Personales (Úřad pro ochranu osobních údajů, <a href="https://uoou.gov.cz" target="_blank" rel="noopener">uoou.gov.cz</a>).</p>
     <h2>18. Eliminación de tus datos</h2>
     <p>Puedes eliminar tu cuenta, junto con tus datos personales, tú mismo y en cualquier momento. Encontrarás las instrucciones paso a paso en la página <a href="%data_deletion_link%">Cómo eliminar tus datos</a>.</p>
-    <p>Los reportes son una excepción: si un jugador fue reportado y después elimina su cuenta, el reporte (el motivo, lo que escribió quien lo envió y la copia del contenido reportado) se conserva, sin vínculo con la cuenta eliminada. Así podemos proteger a la comunidad y reconocer abusos repetidos (nuestro interés legítimo, art. 6.1.f del RGPD). Los reportes que hayas enviado tú también se conservan, ya sin vínculo contigo.</p>
+    <p>Los reportes son una excepción: si un jugador fue reportado y después elimina su cuenta, el reporte (el motivo, lo que escribió quien lo envió y la copia del contenido reportado) se conserva, sin vínculo con la cuenta eliminada. Lo mismo ocurre con los registros de moderación, como una advertencia o una restricción. Así podemos proteger a la comunidad y reconocer abusos repetidos (nuestro interés legítimo, art. 6.1.f del RGPD). Los reportes que hayas enviado tú también se conservan, ya sin vínculo contigo. Conservamos estos registros durante el tiempo que sean necesarios para estos fines o el que exija la ley.</p>
     <h2>19. Las apps de MySpeedPuzzling para iOS y Android</h2>
     <p>Las apps de MySpeedPuzzling muestran este sitio web dentro de la app, así que todo lo que dice esta política se aplica a ellas de la misma manera: recogen los mismos datos que el sitio web.</p>
     <ul>
         <li>Las apps se identifican ante nuestro servidor como la app de MySpeedPuzzling para iOS o Android (en la identificación del navegador, el llamado user agent), para que podamos mostrarte la versión de las páginas para la app. Esta identificación queda en los mismos registros del servidor y en el mismo registro de seguridad de inicio de sesión que la de un navegador.</li>
         <li>Las apps no contienen herramientas de publicidad, analítica ni seguimiento, y Google Analytics no se carga en ellas. No usan el identificador publicitario de tu teléfono ni te siguen a través de apps o sitios web de otras empresas.</li>
         <li>La cámara solo se usa mientras utilizas una función que la necesita (por ejemplo, escanear un código de barras), y tus fotos solo cuando eliges una para subirla (por ejemplo, la foto de un puzzle terminado). No ocurre nada en segundo plano. Puedes retirar estos permisos en cualquier momento en los ajustes del teléfono.</li>
-        <li>Las notificaciones push están desactivadas hasta que las actives en la app. Entonces guardamos con tu cuenta una dirección técnica de tu teléfono (un token push de Apple o Google), solo para enviarte las notificaciones que elegiste. Las entregan Apple Push Notification service (iPhone) o Google Firebase Cloud Messaging (Android), que reciben para ello el token y el texto de la notificación y no los usan para nada más. El token se borra cuando cierras sesión en la app, eliminas tu cuenta o desinstalas la app. Eliges qué recibes en la página Notificaciones push y puedes desactivarlas en cualquier momento en los ajustes de tu teléfono.</li>
-        <li>Las suscripciones compradas en la app se pagan y se gestionan a través de tu cuenta de App Store o Google Play. Apple o Google procesan el pago; nosotros solo recibimos una confirmación de la compra, nunca tus datos de pago.</li>
+        <li>Las notificaciones push están desactivadas hasta que las actives en la app. Entonces guardamos con tu cuenta una dirección técnica de tu teléfono (un token push de Apple o Google), solo para enviarte las notificaciones que elegiste. Las entregan Apple Push Notification service (iPhone) o Google Firebase Cloud Messaging (Android), que reciben para ello el token y el texto de la notificación y no los usan para nada más. El token se borra cuando cierras sesión en la app, eliminas tu cuenta o estableces una nueva contraseña, y cuando Apple o Google nos indican que ya no funciona (por ejemplo, después de desinstalar la app). Eliges qué recibes en la página Notificaciones push y puedes desactivarlas en cualquier momento en los ajustes de tu teléfono.</li>
+        <li>Las suscripciones compradas en la app se compran a Apple o Google, que las cobran según sus condiciones, y se gestionan en tu cuenta de App Store o Google Play. Nunca recibimos tus datos de pago; lo que la tienda nos comunica sobre la compra y cuánto tiempo lo conservamos se describe en la sección 6.</li>
         <li>Las apps las distribuyen Apple (App Store) y Google (Google Play). Cuando descargas la app, Apple o Google tratan los datos de la descarga como responsables independientes, según sus propias políticas de privacidad: <a href="https://www.apple.com/legal/privacy/" target="_blank" rel="noopener">apple.com/legal/privacy</a> y <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">policies.google.com/privacy</a>. De ellos solo recibimos estadísticas agregadas (como el número de descargas) y, si aceptaste compartirlos, informes de fallos de la app.</li>
     </ul>
     <h2>20. Niños</h2>
-    <p>MySpeedPuzzling es una comunidad de puzzles para todas las edades. No dirigimos publicidad ni marketing a los niños y no usamos sus datos con fines de marketing.</p>
-    <p>En la UE, el art. 8 del RGPD fija una edad de consentimiento digital: por debajo de ella, cuando el tratamiento se basa en el consentimiento, el consentimiento de un niño solo es válido si lo da o lo autoriza su padre, su madre o su tutor legal. Esa edad la fija cada país: 15 años en la República Checa, 16 en algunos países de la UE; en EE. UU. el umbral es de 13 años. Los niños por debajo de la edad que rige en su país usan MySpeedPuzzling con el permiso de su padre, su madre o un tutor legal, que también puede crear la cuenta para su hijo o hija y gestionarla.</p>
+    <p>MySpeedPuzzling no tiene una edad mínima. No dirigimos publicidad ni marketing a los niños y no usamos sus datos con fines de marketing.</p>
+    <p>En la UE, el art. 8 del RGPD fija una edad de consentimiento digital: por debajo de ella, cuando el tratamiento se basa en el consentimiento, el consentimiento de un niño solo es válido si lo da o lo autoriza su padre, su madre o su tutor legal. Esa edad la fija cada país: 15 años en la República Checa, 16 en algunos países de la UE; en EE. UU. el umbral es de 13 años. Los niños por debajo de la edad que rige en su país usan MySpeedPuzzling con el permiso de su padre, su madre o un tutor legal, que también puede crear la cuenta para su hijo o hija y gestionarla. No preguntamos la edad al registrarse: asegurarse de que se da ese permiso corresponde al niño o la niña y a su padre, su madre o su tutor legal.</p>
     <p>Si eres padre, madre o tutor legal y crees que tu hijo o hija usa MySpeedPuzzling sin tu permiso, escríbenos a <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a> y eliminaremos la cuenta o te ayudaremos a hacerte cargo de ella.</p>
     <p>Si tienes alguna pregunta sobre la protección de datos personales o si no estás seguro de si algo está suficientemente claro, por favor contáctanos en <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a>.</p>
-    <p><em><small>Última actualización: 2 de diciembre de 2026</small></em></p>
+    <p><em><small>Última actualización: 3 de diciembre de 2026</small></em></p>
 
 "support":
   "meta":
@@ -2994,13 +3015,18 @@ badges:
         <li>tu cuenta: la dirección de correo de inicio de sesión, la contraseña, los métodos de inicio de sesión conectados (Google, Microsoft, Apple, Facebook) y el registro de seguridad de inicios de sesión,</li>
         <li>tu perfil de jugador con todos sus datos,</li>
         <li>tus tiempos individuales, colecciones, lista de deseos, puzles ofrecidos para venta o intercambio, logros, cronómetros y notificaciones,</li>
-        <li>tu membresía (una suscripción activa se cancela) y tu suscripción al boletín.</li>
+        <li>tu membresía (una suscripción activa comprada en la web se cancela; una suscripción comprada en la app la cobra la tienda, así que cancélala allí antes de eliminar tu cuenta) y tu suscripción al boletín.</li>
     </ul>
     <p>Algunas cosas las compartes con otros jugadores, así que se conservan para ellos, pero ya no están vinculadas a ninguna cuenta y solo muestran, como texto sin enlace, el nombre que usabas: los tiempos en pareja y en equipo resueltos junto con otros jugadores registrados, las conversaciones y las transacciones del mercado, incluidas las valoraciones, y las sugerencias con sus comentarios. Los puzles que añadiste al catálogo permanecen en él, sin ningún vínculo contigo. En nuestro registro de correos enviados, tu dirección se sustituye por un hash irreversible.</p>
     <h2>3. Qué conservamos</h2>
-    <p>Nada sobre ti, con una única excepción: los registros de tus pagos (pagos, facturas y recibos). Stripe, que procesa nuestros pagos, los conserva durante el tiempo que exige la normativa contable y fiscal. Nuestras copias de seguridad se sobrescriben en un plazo de 7 días, así que para entonces los datos eliminados también desaparecen de ellas.</p>
+    <p>Solo se conservan estos registros, sin vínculo con tu cuenta:</p>
+    <ul>
+        <li>los reportes sobre ti y los que enviaste, y los registros de moderación (como una advertencia o una restricción), para proteger a la comunidad y reconocer abusos repetidos,</li>
+        <li>si compraste la membresía en la app, el registro de esa compra, sin nombre ni correo electrónico, para gestionar reembolsos y disputas y cumplir nuestras obligaciones contables.</li>
+    </ul>
+    <p>Los conservamos durante el tiempo que sean necesarios para estos fines o el que exija la ley. Los registros de tus pagos (pagos, facturas y recibos) los conserva Stripe, que procesa nuestros pagos en la web, o Apple o Google en el caso de una compra en la app, durante el tiempo que exige la normativa contable y fiscal. Nuestras copias de seguridad se sobrescriben en un plazo de 7 días, así que para entonces los datos eliminados también desaparecen de ellas.</p>
     <h2>4. Desconectar solo Google, Microsoft, Apple o Facebook</h2>
-    <p>Si quieres conservar tu cuenta y solo dejar de iniciar sesión con Google, Microsoft, Apple o Facebook, abre <a href="%edit_profile_link%">Editar perfil</a> → <strong>Métodos de inicio de sesión conectados</strong> y haz clic en <strong>Desconectar</strong> junto al proveedor. El vínculo guardado (el identificador del proveedor, la dirección de correo en el momento de la vinculación y cuándo se vinculó y se usó por última vez) se elimina de inmediato. Si es tu única forma de iniciar sesión, añade primero una contraseña para no quedarte sin acceso.</p>
+    <p>Si quieres conservar tu cuenta y solo dejar de iniciar sesión con Google, Microsoft, Apple o Facebook, abre <a href="%edit_profile_link%">Editar perfil</a> → <strong>Métodos de inicio de sesión conectados</strong> y haz clic en <strong>Desconectar</strong> junto al proveedor. El vínculo guardado (el identificador del proveedor, la dirección de correo en el momento de la vinculación, cuándo se vinculó y se usó por última vez y, con Apple, el token para revocar nuestro acceso) se elimina de inmediato. Si es tu única forma de iniciar sesión, añade primero una contraseña para no quedarte sin acceso.</p>
     <h2>5. Quitar MySpeedPuzzling en el proveedor</h2>
     <p>Desconectar el proveedor en nuestra web no cambia nada en tu cuenta de Google, Microsoft, Apple o Facebook. Para retirarnos también el acceso allí, elimina MySpeedPuzzling en la configuración del proveedor:</p>
     <ul>

@@ -228,7 +228,8 @@ class MainActivity : HotwireActivity() {
 
     /**
      * After a sign-in or sign-out (AuthStateComponent) every tab except the one in front starts over from its start
-     * URL - the server redirects it to the right page for the new state. Tabs never opened have nothing to reset.
+     * URL - the server redirects it to the right page for the new state. Tabs never opened have nothing to reset; a tab
+     * restored after an activity recreation and not selected since is reset too (TabStartOver).
      */
     fun startOtherTabsOver(signedOut: Boolean = false) {
         // Navigation is ignored once the state is saved (the player pressed Home while the page finished loading):
@@ -254,9 +255,26 @@ class MainActivity : HotwireActivity() {
     }
 
     private fun startOver(tab: dev.hotwire.navigation.tabs.HotwireBottomTab) {
-        val navigator = delegate.findNavigatorHost(tab.configuration.navigatorHostId)?.navigator
-        if (navigator?.isReady() == true) {
+        val host = delegate.findNavigatorHost(tab.configuration.navigatorHostId) ?: return
+        val navigator = host.navigator
+        when (TabStartOver.step(navigator.isReady(), hasPages = host.childFragmentManager.fragments.isNotEmpty())) {
+            TabStartOver.Step.RESET -> navigator.reset()
+            // Restored after an activity recreation, never selected since (TabStartOver): build its graph while hidden
+            TabStartOver.Step.BUILD_THEN_RESET -> {
+                val front = bottomNavigationController.currentTab
+                delegate.setCurrentNavigator(tab.configuration)
+                delegate.setCurrentNavigator(front.configuration)
+                resetWhenReady(navigator, attempt = 0)
+            }
+            TabStartOver.Step.NOTHING -> Unit
+        }
+    }
+
+    private fun resetWhenReady(navigator: dev.hotwire.navigation.navigator.Navigator, attempt: Int) {
+        if (navigator.isReady()) {
             navigator.reset()
+        } else if (TabStartOver.shouldRetry(navigatorReady = false, attempt = attempt)) {
+            findViewById<View>(R.id.root).postDelayed({ resetWhenReady(navigator, attempt + 1) }, TabStartOver.POLL_MS)
         }
     }
 

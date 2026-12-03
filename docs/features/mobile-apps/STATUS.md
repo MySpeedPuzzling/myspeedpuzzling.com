@@ -78,6 +78,7 @@ fixed for 1.0, **low** = cosmetic or rare. Simulator/emulator walk 2026-12-03 (r
 | 15 | Rare crash when the screen density changes while a page loads (Hotwire Native Android) | Android | low | upstream (`Navigator.route` without `isReady()`, keyboard.md §2); not reproduced, watching Play vitals |
 | 16 | Small: the puzzle list's ☰ action button has no accessible name; the 200 % font cuts the "From" filter placeholder; the welcome page counts mix "12779+" and "618 995+"; the Search quick action does not focus the search field | both | low | #545: ☰ named "Actions"; the counts follow the site's number rule (not a bug); "From" at 200 % and the Search focus stay open (rc-fixes.md) |
 | 17 | The scanner's camera picture played in iOS's full-screen player (no sheet, no hint) - WKWebView needs `allowsInlineMediaPlayback` | iOS | medium | fixed (#541 legal-code added the line, #545 found it independently); verified on the simulator: the picture sits in the sheet |
+| 18 | After signing out, the Profile tab (and Add) still showed the previous account's pages - only after Android had recreated the app (ended in the background and opened again, or a font size / language change): the restored tabs were skipped by the tab reset. Seen on Jan's phone (1.0.0 (1123)), reproduced on the emulator with `am kill` | Android | **high** | fixed in the shell (`signout-profile-tab` PR, `TabStartOver`) - needs a new Android build; iOS not affected (no state restoration; sign-out walked on the simulator) |
 | - | Bottom tab bar redesign | both | - | waiting for Jan's pick |
 
 Not issues: empty bands / half-drawn lists on the shared emulator (software GL, polish.md); a non-app link (e.g.
@@ -1024,6 +1025,31 @@ Testers could not tell builds apart: the menu said "app version 1.0.0" for every
 - **Jan, before the first build with it goes to testers**: check that the production bot-blocker / CrowdSec rule for
   app traffic still lets `MySpeedPuzzling iOS/1.0.0; build/1116; Hotwire Native iOS; …` through (the prefix is the
   same; only a rule anchored on `<version>; Hotwire` would miss it).
+
+## Stream: signout-profile-tab (2026-12-03, branch `signout-profile-tab`)
+
+Jan, real phone, Android 1.0.0 (1123): signed in as A, signed out from the menu sheet - the top bar and the Add tab were
+signed out, but the Profile tab showed A's profile.
+
+- **Root cause** (Android shell, known issue #18): `MainActivity.startOver` reset only tabs whose navigator
+  `isReady()`. After an **activity recreation** (Android ended the app in the background - e.g. while the player read
+  the sign-in e-mail - and restored it; or a font size / language / density change, which `configChanges` does not
+  cover) the FragmentManager brings back every tab opened before with its pages, but Hotwire Android 1.4.1 builds a
+  tab's graph only when it is first selected (`setCurrentNavigator` → `initControllerGraphIfNeeded`), so those tabs
+  were "not ready" and skipped. Selecting the tab later restored its old back stack: A's public profile, rendered for
+  a guest. Not the avatar / tab bar change (#546/#547), not the sign-out page.
+- **Fix** (shell only, no server change): such a tab gets its graph built while hidden (`setCurrentNavigator` to it and
+  back), then `Navigator.reset()` once it is ready (`TabStartOver`, `TabStartOverTest`). The same gap hid guest pages
+  after a sign-in and the previous account after an account switch - fixed by the same change. A server-only fix is not
+  possible: the stale WebView never asks the server, and its page cannot tell which tab it sits in.
+- **Builds**: needs a new Android build; 1.0.0 (1123) keeps the bug. iOS is not affected (no state restoration: an
+  ended app starts cold); the same sign-out flows were walked on the iOS simulator.
+- **Verified** (emulator API 36, debug build against a local server, fixture players): restore case before ✗ / after ✓
+  (Add → guest gate, Profile → guest gate, guest icon); sign-out from Home, from Community and from the Profile tab's
+  own menu sheet, with password, 6-digit code and e-mailed link sign-in ✓ (also before the fix - those were never
+  broken); sign-in as B afterwards → Profile shows B. iOS simulator (iPhone 17e, iOS 27.2, XCUITest walk, not
+  committed): sign-out from the Profile tab's menu sheet and from Home → Add and Profile on the guest gate, the guest
+  icon back; sign-in as B → Profile shows B. Not on a real phone yet. Screenshots before/after were handed over.
 
 ## Later phases
 

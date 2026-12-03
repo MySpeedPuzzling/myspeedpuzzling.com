@@ -43,6 +43,8 @@
                     <spacer size-sm="10"></spacer>
 
                     <p>{{ 'participant_claim_invitation.no_account'|trans }}</p>
+                    {# Art. 14 GDPR at the first contact: the privacy policy's competitions section (id in the V2 text) #}
+                    <p class="small-print">{{ 'participant_claim_invitation.privacy'|trans({'%privacyUrl%': (url('privacy_policy', {_locale: locale}) ~ '#competitions')|e('html_attr')})|raw }}</p>
                     <p class="small-print">{{ 'participant_claim_invitation.opt_out'|trans({'%event%': eventName|e, '%refusalUrl%': refusalUrl|e('html_attr')})|raw }}</p>
                 </columns>
             </row>

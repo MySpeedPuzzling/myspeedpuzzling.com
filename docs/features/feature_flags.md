@@ -80,6 +80,13 @@ Jan: no flag - the event creation wizard (`docs/features/competitions-management
   24-month graveyard, feedback screenshots, public feature requests, e-mail copies 90 days, referral supporters);
   section 10 names the footer form's IP record, section 16 the competition entries kept. Appended after section 20
   so no cross-reference moved; `ContactControllerTest` checks every locale has the same sections.
+  **Independent legal review of #539 (2026-12-03, Jan follows it):** consent withdrawal for the online photos
+  (section 22 + the consent screen, which now names the empty-mat and raised-hands photos, who sees the live video,
+  "30 days after they were taken" and links `#online-competitions`), what stays after an account deletion (section 21,
+  16 and the ungated `data_deletion.content`), the round data in full (background/camera/connection moments, browser
+  identification, screen size, camera settings), the organisers' and our roles, the legal-basis list of section 23
+  with the right to object, the microphone in section 19; the claim invitation e-mail links `#competitions` (Art. 14);
+  the Terms got "Organising events" (V2 only).
 - **Flag:** env var `LEGAL_TEXTS_V2` → parameter `legalTextsV2` (`config/services.php`, default `0` as the parameter
   `env(LEGAL_TEXTS_V2)` - no `.env` line needed), injected into `PrivacyPolicyController` and
   `TermsOfServiceController`, passed to the templates as `legal_texts_v2`. Not a Twig global.

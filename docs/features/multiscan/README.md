@@ -62,19 +62,42 @@ would commit immediately, and lending sends a notification that cannot be unsent
   chooser offering only those. It is a duplicate once all of them are in, or while a row of the code still asks.
   The browser lets such codes through its own duplicate check (`data-multiscan-open-eans`).
   "Change" on a row offers only the puzzles no other row holds.
-- **Action bar** pinned to the bottom (wrapping, never scrolling): every action shows how many rows
-  it applies to, greys out at zero; ineligible rows say why (*already lent*, *not yours*). The
-  person picker suggests the people you lend to / borrow from first, then favourites, searches
-  any player, and takes a plain name; the collection picker lists yours and creates a typed one. Apply is **all-or-nothing** in one
-  transaction. Eligibility was checked while scanning, so an apply-time failure is rare and gets a
-  plain error.
+- **Action bar** (2026-12-03, Jan's review of a member's screenshot: the old bar of seven wrapping buttons took a
+  quarter of a phone screen and cut off the longer labels) - two rows pinned to the bottom, about 92 px on a
+  360-393 px phone, sticky under the content on desktop:
+  - row 1: the action as a button (icon, label, "Suggested" while it is a suggestion, ⌄) and Apply with its count
+    ("Add 3", red for Remove). No action yet = "Choose action" and Apply off.
+  - row 2: what the action needs, no separate label line - the collection picker ("to …") for Add and Move, the person
+    picker for Lend / Borrowed (the note folded behind a note button), Remove's "from" select (only collections
+    holding scanned puzzles, with counts). Wishlist and Return have no second row.
+  - the action button opens the **action sheet**: all seven actions with full labels, grouped "Fits all N" /
+    "Fits some" (x of N) / "Fits none" (greyed, with the first puzzle's reason). The sheet holds the radios
+    (`#multiscan-action-<slug>`, `data-model="action"`); picking one closes it. Its open state is a LiveProp
+    (`actionSheetOpen`), so a scan arriving meanwhile does not close it.
+  - Pickers stay Tom Select typeaheads inside `data-live-ignore` (visibility on an outer element), dropdowns open
+    upwards. The person picker suggests the people you lend to / borrow from first, then favourites, searches any
+    player, and takes a plain name; the collection picker lists yours and creates a typed one (no × - cleared would
+    mean the system collection anyway).
+- **Suggested action** (`MultiscanTray::suggestedAction()`, recomputed after every scan until the player picks one -
+  `action` = '' means not picked): `hint=return` → Return; `hint=wishlist` → Add to wishlist; every scanned puzzle
+  lent out or borrowed → Return; a puzzle not in the page's collection (`context`), or without one not in the library
+  (borrowed ones aside) → Add to (the page's collection, else the default one); otherwise no guess - "Choose action".
+  A suggestion only preselects; nothing is applied without Apply. Apply turns the action applied into the picked one.
+- **Skips** (`MultiscanEligibility::ALREADY_DONE_REASONS`): a puzzle already where the action would put it (already
+  in that collection, on the wishlist / in the library for Wishlist, only in the Move target) is skipped quietly and
+  the recap says "N were already there". Any other reason (lent to someone, not lent, not in a collection, a Move
+  row still asking for its source) **blocks**: Apply opens a sheet naming each blocked puzzle and why, with
+  "Skip N and continue" (`applySkippingBlocked`) and "Cancel". Nothing eligible = Apply off and the bar says why.
+  What goes ahead is still **all-or-nothing** in one transaction.
 - **After apply**: every row stays in the pile with its chip refreshed ("In your library", "Lent to
   Anna") - the everyday sequence is *add to library, then lend them* - a recap card says "6 puzzles
   lent to Anna" with the list, camera keeps running. "Clear all" empties the pile. No navigation,
   no reload.
-- **Contextual entry points** preselect the action but still go through the tray: library header
-  ("Multiscan"), lend/borrow page ("Scan returned puzzles"), collection page ("Scan puzzles into this
-  collection", and "Scan to move or remove" = Move with this collection as "from", `?from=`).
+- **One "Scan" entry point** (2026-12-03, Jan): every page has the same "Scan" button and passes the page only as
+  context - the collection page `?context=<collection id or system marker>`, the wishlist `?hint=wishlist`, the
+  lend/borrow page `?hint=return`; library, solved, unsolved and sell/swap pass nothing. The collection page lost its
+  second button ("Scan to move or remove"). Older links keep working: `?action=` counts as an action already picked,
+  `?collection=` presets Add's collection, `?from=` is the context and Remove's "from".
 
 ## 4. Actions
 
@@ -83,7 +106,7 @@ Version 1 — only the puzzle varies, the shared input is natural:
 | Action | Shared input | Eligible row | Skipped with reason |
 |---|---|---|---|
 | Add to my library | collection (system or named) | any resolved | already in that collection |
-| Move to … (2026-11-04) | from collection + to collection (or a typed new one) | in the "from" collection | not in that collection, "to" = "from" |
+| Move to … (2026-11-04, no "from" since 2026-12-03) | to collection (or a typed new one) | in a collection other than the target | not in any collection (blocks), only in the target (already there), in several and none picked (blocks, the row asks) |
 | Remove from … (2026-11-04) | from collection | in that collection | not in that collection |
 | Add to wishlist | — | any resolved | already on wishlist, already in library |
 | Lend to … | person (`#code` or name), note | resolved, not lent by me | already lent to X |
@@ -94,10 +117,14 @@ Version 1 — only the puzzle varies, the shared input is natural:
 (`ReturnLentPuzzles`) and one button whose label follows the rows. Rows can belong to different
 borrowers; the recap groups them ("3 from Anna, 1 from Petr").
 
-Move / Remove reuse the collection pages' bulk messages (`MovePuzzlesToCollection`, `RemovePuzzlesFromCollection`).
-"From" not picked = the collection holding most of the scanned puzzles, pinned when the action is chosen
-(`MultiscanTray::onActionUpdated()` - a select showing another value than its prop is re-sent by Live) and kept
-after Apply, so the pile does not jump to the collection it was just moved into.
+Move takes each puzzle out of the collection it is in (`MultiscanEligibility`, report `sources`): the only one holding
+it besides the target; of several, the one the player picked on its row (`pickSource`, LiveProp `moveSources`), else
+the page's collection when it is one of them, else the row asks with buttons of only its own collections (reason
+`pick_source`). The row shows "A → B". `MoveScannedPuzzlesToCollection` groups the puzzles by source and runs
+`MovePuzzlesToCollectionHandler` per group inside its one handler - one transaction. Remove reuses
+`RemovePuzzlesFromCollection`; its "from" not picked = the page's collection while it holds scanned puzzles, else
+the collection holding most of them, pinned when the action is chosen (`MultiscanTray::onActionUpdated()` - a select
+showing another value than its prop is re-sent by Live) and kept after Apply.
 
 Later (per-puzzle inputs or wide side effects): mark solved without a time, list for swap/free (sell
 needs a price per box), remove from library, mark sold to X (wipes collections + wishlist — never

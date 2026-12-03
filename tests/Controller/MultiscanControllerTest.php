@@ -46,7 +46,46 @@ final class MultiscanControllerTest extends WebTestCase
         self::assertCount(1, $crawler->filter('[data-controller="multiscan"]'));
         self::assertCount(1, $crawler->filter('[data-controller="barcode-scanner"][data-barcode-scanner-continuous-value="true"]'));
         self::assertCount(1, $crawler->filter('[data-multiscan-target="tray"]'));
-        self::assertCount(1, $crawler->filter('#multiscan-action-add_to_library:checked'));
+
+        // Nothing scanned, no page context: no action is picked or suggested yet
+        self::assertCount(0, $crawler->filter('input[name="multiscan-action"]:checked'));
+        self::assertStringContainsString('Choose action', $crawler->filter('.multiscan-action-toggle')->text());
+        self::assertCount(1, $crawler->filter('.multiscan-apply[disabled]'));
+    }
+
+    public function testTheScanButtonsPageIsOnlyContext(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+
+        // The lend/borrow page: Return is suggested, not picked
+        $crawler = $browser->request('GET', '/en/multiscan?hint=return');
+        self::assertStringContainsString('Suggested', $crawler->filter('.multiscan-action-toggle')->text());
+        self::assertCount(0, $crawler->filter('input[name="multiscan-action"]:checked'));
+
+        // A collection page: what is added goes into that collection
+        $crawler = $browser->request('GET', '/en/multiscan?context=' . CollectionFixture::COLLECTION_STRIPE_TREFL);
+        self::assertCount(1, $crawler->filter('#multiscan-collection option[selected][value="' . CollectionFixture::COLLECTION_STRIPE_TREFL . '"]'));
+
+        // Somebody else's collection is no context
+        $crawler = $browser->request('GET', '/en/multiscan?context=' . CollectionFixture::COLLECTION_PRIVATE);
+        self::assertCount(0, $crawler->filter('#multiscan-collection option[selected][value="' . CollectionFixture::COLLECTION_PRIVATE . '"]'));
+        $browser->request('GET', '/en/multiscan?context=%00&hint=nonsense');
+        self::assertResponseIsSuccessful();
+    }
+
+    public function testCollectionPageHasOneScanButtonWithItsCollectionAsContext(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+
+        $crawler = $browser->request('GET', '/en/collection/' . CollectionFixture::COLLECTION_STRIPE_TREFL);
+        self::assertResponseIsSuccessful();
+
+        $links = $crawler->filter('a.multiscan-entry');
+        self::assertCount(1, $links);
+        self::assertStringContainsString('context=' . CollectionFixture::COLLECTION_STRIPE_TREFL, (string) $links->attr('href'));
+        self::assertStringNotContainsString('action=', (string) $links->attr('href'));
     }
 
     public function testEntryPointPresetsTheActionAndAValidatedCollection(): void
@@ -101,6 +140,6 @@ final class MultiscanControllerTest extends WebTestCase
         self::assertGreaterThan(0, $crawler->filter('a[href="/en/multiscan"]')->count());
 
         $crawler = $browser->request('GET', '/en/lend-borrow-list/' . PlayerFixture::PLAYER_WITH_STRIPE);
-        self::assertGreaterThan(0, $crawler->filter('a[href="/en/multiscan?action=return"]')->count());
+        self::assertGreaterThan(0, $crawler->filter('a[href="/en/multiscan?hint=return"]')->count());
     }
 }

@@ -40,7 +40,7 @@
                 {{ include('_share_button.html.twig', {share_url: url('lend_borrow_list_detail', {playerId: player.playerId})}) }}
             {% endif %}
             {% if isOwnProfile %}
-                {{ include('multiscan/_entry_button.html.twig', {params: {action: 'return'}, label: 'multiscan.entry.returned', title: 'multiscan.entry.returned_title'}) }}
+                {{ include('multiscan/_entry_button.html.twig', {params: {hint: 'return'}}) }}
             {% endif %}
             {% if isOwnProfile %}
                 <a href="{{ path('borrow_requests') }}" class="btn btn-sm btn-outline-secondary">

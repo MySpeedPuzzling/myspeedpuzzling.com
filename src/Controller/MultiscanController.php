@@ -52,15 +52,22 @@ final class MultiscanController extends AbstractController
             $presetCollectionId = null;
         }
 
-        // "Scan puzzles out of this collection": move / remove start with the collection they leave
+        // Older "Scan to move or remove" links: move / remove start with the collection they leave
         $from = $request->query->getString('from');
         $presetSourceCollectionId = $from === Collection::SYSTEM_ID || Uuid::isValid($from) ? $from : null;
+
+        // The one "Scan" button passes its page as context: the collection page (`context`), the wishlist or the
+        // lend/borrow page (`hint`) - the action itself is suggested from the scanned puzzles
+        $context = $request->query->getString('context');
+        $hint = $request->query->getString('hint');
 
         return $this->render('multiscan/index.html.twig', [
             'is_member' => $profile->activeMembership,
             'preset_action' => $presetAction,
             'preset_collection_id' => $presetCollectionId,
             'preset_source_collection_id' => $presetSourceCollectionId,
+            'context' => $context === Collection::SYSTEM_ID || Uuid::isValid($context) ? $context : null,
+            'hint' => in_array($hint, ['wishlist', 'return'], true) ? $hint : null,
         ]);
     }
 }

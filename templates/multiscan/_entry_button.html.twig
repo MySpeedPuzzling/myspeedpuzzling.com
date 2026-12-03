@@ -1,10 +1,11 @@
-{# Entry point to Scanning (multiscan) with the "New" badge over its corner.
-   params: route params (action / collection preset), label + title: translation keys.
+{# The one "Scan" entry point to Scanning (multiscan) with the "New" badge over its corner.
+   params: the page as context only - `context` (a collection id or the system marker) or `hint` (wishlist / return);
+   the action is suggested on the page from the scanned puzzles (docs/features/multiscan/README.md).
    Non-members get the same link (the page shows a teaser) with a lock icon. #}
 {% set is_member = logged_user.profile is not null and logged_user.profile.activeMembership %}
 <a href="{{ path('multiscan', params|default({})) }}"
    class="btn btn-sm btn-outline-primary position-relative multiscan-entry {{ extra_class|default('') }}"
-   title="{{ title|trans }}">
-    <i class="{{ is_member ? 'bi-upc-scan' : 'ci-locked' }} me-1"></i>{{ label|trans }}
+   title="{{ 'multiscan.entry.scan_title'|trans }}">
+    <i class="{{ is_member ? 'bi-upc-scan' : 'ci-locked' }} me-1"></i>{{ 'multiscan.entry.scan'|trans }}
     <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-primary multiscan-entry-badge">{{ 'new_badge'|trans }}</span>
 </a>

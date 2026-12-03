@@ -51,25 +51,59 @@ final class MultiscanEligibilityTest extends TestCase
         self::assertSame([self::LENT], $named->eligible, 'LENT is in the system collection only, so it can go into Favourites');
     }
 
-    public function testMoveAndRemoveApplyOnlyToWhatIsInTheSourceCollection(): void
+    public function testMoveTakesEachPuzzleFromTheCollectionItIsIn(): void
     {
         $eligibility = new MultiscanEligibility();
 
+        // OWNED is in the system collection and Favourites: the page's collection (preferred) decides
         $move = $eligibility->check(MultiscanAction::MoveToCollection, [self::OWNED, self::LENT, self::FRESH], $this->statuses(), 'col-2', 'col-1');
-        self::assertSame([self::OWNED], $move->eligible);
-        self::assertSame('not_in_collection', $move->reasonFor(self::FRESH));
+        self::assertSame([self::OWNED, self::LENT], $move->eligible);
+        self::assertSame(['p-owned' => 'col-1', 'p-lent' => Collection::SYSTEM_ID], $move->sources);
+        self::assertSame('not_in_any_collection', $move->reasonFor(self::FRESH));
 
-        $intoItself = $eligibility->check(MultiscanAction::MoveToCollection, [self::OWNED], $this->statuses(), 'col-1', 'col-1');
-        self::assertSame('same_collection', $intoItself->reasonFor(self::OWNED));
+        // No page collection: the row asks, offering only the puzzle's own collections; the player's pick wins
+        $asks = $eligibility->check(MultiscanAction::MoveToCollection, [self::OWNED], $this->statuses(), 'col-2');
+        self::assertSame('pick_source', $asks->reasonFor(self::OWNED));
+        self::assertSame([Collection::SYSTEM_ID, 'col-1'], $asks->sourceOptions[self::OWNED]);
 
-        $fromSystem = $eligibility->check(MultiscanAction::MoveToCollection, [self::OWNED, self::LENT], $this->statuses(), 'col-1', Collection::SYSTEM_ID);
-        self::assertSame([self::OWNED, self::LENT], $fromSystem->eligible, 'one the target already holds only leaves the source');
+        $picked = $eligibility->check(MultiscanAction::MoveToCollection, [self::OWNED], $this->statuses(), 'col-2', 'col-1', [self::OWNED => Collection::SYSTEM_ID]);
+        self::assertSame([self::OWNED => Collection::SYSTEM_ID], $picked->sources, 'the pick beats the page collection');
+
+        // Into a collection that already holds it: it only leaves the other one
+        $intoFavourites = $eligibility->check(MultiscanAction::MoveToCollection, [self::OWNED, self::LENT], $this->statuses(), 'col-1');
+        self::assertSame([self::OWNED => Collection::SYSTEM_ID, self::LENT => Collection::SYSTEM_ID], $intoFavourites->sources);
+
+        // Held only by the target: already there
+        $intoItself = $eligibility->check(MultiscanAction::MoveToCollection, [self::LENT], $this->statuses());
+        self::assertSame('same_collection', $intoItself->reasonFor(self::LENT));
+    }
+
+    public function testRemoveAppliesOnlyToWhatIsInTheSourceCollection(): void
+    {
+        $eligibility = new MultiscanEligibility();
 
         $remove = $eligibility->check(MultiscanAction::RemoveFromCollection, [self::OWNED, self::LENT], $this->statuses(), null, 'col-1');
         self::assertSame([self::OWNED], $remove->eligible);
 
         $noSource = $eligibility->check(MultiscanAction::RemoveFromCollection, [self::OWNED], $this->statuses());
         self::assertSame([], $noSource->eligible);
+    }
+
+    public function testAlreadyDoneSkipsAreQuietTheOthersBlock(): void
+    {
+        $eligibility = new MultiscanEligibility();
+
+        $add = $eligibility->check(MultiscanAction::AddToLibrary, [self::OWNED, self::FRESH], $this->statuses());
+        self::assertSame([self::OWNED => 'already_in_collection'], $add->alreadyDone());
+        self::assertSame([], $add->blocked());
+
+        $lend = $eligibility->check(MultiscanAction::Lend, [self::LENT, self::FRESH], $this->statuses());
+        self::assertSame([], $lend->alreadyDone());
+        self::assertSame([self::LENT => 'already_lent'], $lend->blocked());
+
+        $move = $eligibility->check(MultiscanAction::MoveToCollection, [self::LENT, self::FRESH], $this->statuses());
+        self::assertSame([self::LENT => 'same_collection'], $move->alreadyDone());
+        self::assertSame([self::FRESH => 'not_in_any_collection'], $move->blocked());
     }
 
     public function testWishlistSkipsOwnedAndAlreadyWished(): void

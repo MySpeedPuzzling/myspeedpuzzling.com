@@ -28,8 +28,8 @@
 }
 
 .multiscan-tray {
-    // Room for the pinned action bar on phones
-    padding-bottom: 150px;
+    // Room for the pinned action bar on phones: two rows of small controls (~92 px) + the safe area
+    padding-bottom: calc(108px + env(safe-area-inset-bottom));
 
     &.is-loading .multiscan-rows,
     &.is-loading .multiscan-action-bar {
@@ -93,11 +93,46 @@
         border-radius: 8px;
     }
 
-    .multiscan-action-switch {
-        scrollbar-width: none;
-
-        &::-webkit-scrollbar { display: none; }
+    .multiscan-action-toggle {
+        min-width: 0;
+        color: $gray-800;
     }
+
+    .multiscan-apply {
+        white-space: nowrap;
+    }
+}
+
+// "Suggested": the action the scanned puzzles point to, until the player picks one
+.multiscan-suggested {
+    background: rgba($primary, 0.12);
+    color: shade-color($primary, 35%);
+    font-weight: 500;
+    font-size: 0.6875rem;
+}
+
+.multiscan-action-sheet {
+    .multiscan-sheet-group {
+        font-size: 0.75rem;
+    }
+
+    .multiscan-sheet-option {
+        cursor: pointer;
+        font-size: 0.9375rem;
+
+        &:hover { background: $gray-100; }
+        &.is-current { background: rgba($primary, 0.08); color: shade-color($primary, 30%); font-weight: 500; }
+        &.is-none { color: $gray-500; }
+    }
+
+    .btn-check:focus-visible + .multiscan-sheet-option {
+        outline: 2px solid $primary;
+        outline-offset: -2px;
+    }
+}
+
+.multiscan-source-pick .btn {
+    font-size: 0.8125rem;
 }
 
 .multiscan-sheet-backdrop {

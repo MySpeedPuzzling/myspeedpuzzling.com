@@ -44,7 +44,9 @@ export default class extends Controller {
             maxOptions: brand ? 60 : 50,
             // Pre-rendered suggestions keep their order (most useful first)
             sortField: [{ field: '$order' }, { field: '$score' }],
-            plugins: { clear_button: { title: '' } },
+            // The collection always has a value (cleared = the system collection anyway): no ×, which sat far from the
+            // name at the right edge (a member's report, 2026-11-24)
+            plugins: this.modeValue === 'collection' ? {} : { clear_button: { title: '' } },
             render: {
                 option: (data, escape) => (brand ? this.renderBrand(data, escape) : this.renderPerson(data, escape)),
                 item: (data, escape) => (brand ? this.renderBrand(data, escape, true) : this.renderPerson(data, escape, true)),

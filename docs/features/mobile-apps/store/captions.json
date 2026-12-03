@@ -1,8 +1,9 @@
 {
-  "_about": "Screenshot captions for the App Store and Google Play, in conversion order (frames 1-3 show in search results). Storyboard and designer notes: storyboard.md. Checked by tools/store-metadata/check.py (headline aim <= 28 chars, subline <= 60). Numbers (solve times, puzzles) are rounded-down floors kept true by tools/store-metadata/refresh_numbers.py - never type them by hand. Exception: frame 1's puzzler count is the solo puzzler count of the puzzle on the screen, taken from the final production capture (the caption must match the screen; refresh_numbers.py does not touch it). No 'Membership' pill on the frames (Jan, round 4). 'members_only': the frame's hero feature needs a membership; the listing description names it (Apple 2.3.2). Locale codes are the site's; map to store folders: en=en-US (+ en-GB on iOS), cs=cs/cs-CZ, de=de-DE, es=es-ES, fr=fr-FR, ja=ja/ja-JP.",
+  "_about": "Screenshot captions for the App Store and Google Play, in conversion order (frames 1-3 show in search results). 'stores': which store sets carry the frame - the App Store set has 10 frames, the Google Play set the 8 marked 'play' (Play takes at most 8; Jan 2026-12-03: library at frame 2, leaderboards and achievements App Store only). Storyboard and designer notes: storyboard.md. Checked by tools/store-metadata/check.py (headline aim <= 28 chars, subline <= 60). Numbers (solve times, puzzles) are rounded-down floors kept true by tools/store-metadata/refresh_numbers.py - never type them by hand. Exception: frame 1's puzzler count is the solo puzzler count of the puzzle on the screen, taken from the final production capture (the caption must match the screen; refresh_numbers.py does not touch it). No 'Membership' pill on the frames (Jan, round 4). 'members_only': the frame's hero feature needs a membership; the listing description names it (Apple 2.3.2). Locale codes are the site's; map to store folders: en=en-US (+ en-GB on iOS), cs=cs/cs-CZ, de=de-DE, es=es-ES, fr=fr-FR, ja=ja/ja-JP.",
   "frames": [
     {
       "id": "01-track",
+      "stores": ["apple", "play"],
       "screen": "Puzzle detail of a well-known landscape puzzle as the hero sees it: solo stats with her best time, the time-distribution chart with 'You' in the middle of the pack (members; lifted out as a callout); leaderboard rows below the fold",
       "members_only": true,
       "captions": {
@@ -15,7 +16,22 @@
       }
     },
     {
-      "id": "02-progress",
+      "id": "02-library",
+      "stores": ["apple", "play"],
+      "screen": "The hero's own puzzle library: her collection with box pictures and her times on the cards (Display: My times), the wishlist and lending entries in view. No sell/swap list, no marketplace prices in view",
+      "members_only": false,
+      "captions": {
+        "en": {"headline": "Track your puzzle collection", "subline": "Wishlist, lending and swaps in one place"},
+        "cs": {"headline": "Měj přehled o své sbírce", "subline": "Seznam přání, půjčování i výměny na jednom místě"},
+        "de": {"headline": "Erfasse deine Puzzlesammlung", "subline": "Wunschliste, Verleihen und Tauschen an einem Ort"},
+        "es": {"headline": "Organiza tu colección", "subline": "Lista de deseos, préstamos e intercambios en un lugar"},
+        "fr": {"headline": "Suivez votre collection", "subline": "Liste de souhaits, prêts et échanges au même endroit"},
+        "ja": {"headline": "パズルコレクションを管理", "subline": "ほしいものリスト、貸し出し、交換もまとめて"}
+      }
+    },
+    {
+      "id": "03-progress",
+      "stores": ["apple", "play"],
       "screen": "Own profile scrolled to the average-time-by-month chart (members)",
       "members_only": true,
       "captions": {
@@ -28,7 +44,8 @@
       }
     },
     {
-      "id": "03-compare",
+      "id": "04-compare",
+      "stores": ["apple", "play"],
       "screen": "Compare (Community): you and one other puzzler head to head on the puzzles you both solved",
       "members_only": false,
       "captions": {
@@ -41,7 +58,8 @@
       }
     },
     {
-      "id": "04-stopwatch",
+      "id": "05-stopwatch",
+      "stores": ["apple", "play"],
       "screen": "Stopwatch running with a puzzle attached (Add tab)",
       "members_only": false,
       "captions": {
@@ -54,20 +72,22 @@
       }
     },
     {
-      "id": "05-personal-best",
-      "screen": "Result detail: one player's attempts on one puzzle, best time and the attempts chart (members)",
-      "members_only": true,
+      "id": "06-picker",
+      "stores": ["apple", "play"],
+      "screen": "Puzzle Picker ('What should I solve next?') after a draw from the hero's collection: one puzzle with her times and the community average, the mood filters (pieces, brand, never solved) visible above",
+      "members_only": false,
       "captions": {
-        "en": {"headline": "Beat your personal best", "subline": "Every attempt on a puzzle, charted"},
-        "cs": {"headline": "Překonej svůj osobní rekord", "subline": "Každý pokus na stejném puzzle v grafu"},
-        "de": {"headline": "Knack deine Bestzeit", "subline": "Jeder Versuch an einem Puzzle als Grafik"},
-        "es": {"headline": "Supera tu récord personal", "subline": "Cada intento en un puzzle, en un gráfico"},
-        "fr": {"headline": "Battez votre record", "subline": "Chaque essai sur un puzzle, en graphique"},
-        "ja": {"headline": "自己ベストを更新しよう", "subline": "同じパズルへの挑戦をすべてグラフに"}
+        "en": {"headline": "Pick your next puzzle", "subline": "Tell it your mood, get a puzzle from your shelf"},
+        "cs": {"headline": "Vyber si další puzzle", "subline": "Řekni, na co máš náladu, a dostaneš puzzle z poličky"},
+        "de": {"headline": "Finde dein nächstes Puzzle", "subline": "Sag, worauf du Lust hast, und zieh eins aus dem Regal"},
+        "es": {"headline": "Elige tu próximo puzzle", "subline": "Di qué te apetece y te saca uno de tu estantería"},
+        "fr": {"headline": "Votre prochain puzzle", "subline": "Selon votre envie, un puzzle tiré de votre étagère"},
+        "ja": {"headline": "次に組むパズルを選ぼう", "subline": "気分を伝えれば、棚からパズルを1つ選んでくれる"}
       }
     },
     {
-      "id": "06-leaderboards",
+      "id": "07-leaderboards",
+      "stores": ["apple"],
       "screen": "Puzzle detail of a puzzle led by the consenting heroes: the time-distribution chart (members) and the top of the solo times table - only rows of players who consented, nothing masked",
       "members_only": true,
       "captions": {
@@ -80,7 +100,22 @@
       }
     },
     {
-      "id": "07-solve-times",
+      "id": "08-achievements",
+      "stores": ["apple"],
+      "screen": "The hero's achievements page: medals from Bronze to Diamond on the shelf (members)",
+      "members_only": true,
+      "captions": {
+        "en": {"headline": "Collect achievements", "subline": "From Bronze to Diamond, shown on your profile"},
+        "cs": {"headline": "Sbírej úspěchy", "subline": "Od bronzu po diamant, ukázané na tvém profilu"},
+        "de": {"headline": "Sammle Erfolge", "subline": "Von Bronze bis Diamant, sichtbar auf deinem Profil"},
+        "es": {"headline": "Consigue logros", "subline": "De Bronce a Diamante, visibles en tu perfil"},
+        "fr": {"headline": "Obtenez des succès", "subline": "Du Bronze au Diamant, visibles sur votre profil"},
+        "ja": {"headline": "実績を集めよう", "subline": "ブロンズからダイヤモンドまで、プロフィールに表示"}
+      }
+    },
+    {
+      "id": "09-solve-times",
+      "stores": ["apple", "play"],
       "screen": "Puzzles tab: the puzzle database list with pictures, piece counts and community times",
       "members_only": false,
       "captions": {
@@ -93,7 +128,8 @@
       }
     },
     {
-      "id": "08-community",
+      "id": "10-community",
+      "stores": ["apple", "play"],
       "screen": "Events page (agenda): upcoming competitions and meet-ups",
       "members_only": false,
       "captions": {

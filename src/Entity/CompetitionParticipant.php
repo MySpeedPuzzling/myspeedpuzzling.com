@@ -132,6 +132,16 @@ class CompetitionParticipant
     #[Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
     public null|DateTimeImmutable $claimInvitationsRefusedAt = null;
 
+    /**
+     * The person withdrew their consent to the online competition's evidence photos (docs/features/online-competitions/
+     * media-consent-withdrawal.md): from then on no new photo of this entry is accepted (RegisterOnlineMediaHandler) and
+     * the ones taken are deleted (DeleteOnlineMediaOfParticipant). Set by an admin on the person's request
+     * (WithdrawOnlineMediaConsent); the first moment stays. Per entry: another event asks for the consent again.
+     */
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    public null|DateTimeImmutable $onlineMediaConsentWithdrawnAt = null;
+
     public function __construct(
         #[Id]
         #[Immutable]
@@ -382,6 +392,19 @@ class CompetitionParticipant
     public function confirmOnlineLink(DateTimeImmutable $at): void
     {
         $this->onlineLinkConfirmedAt = $at;
+    }
+
+    /**
+     * No more evidence photos of this entry (see $onlineMediaConsentWithdrawnAt) - again = no change
+     */
+    public function withdrawOnlineMediaConsent(DateTimeImmutable $at): void
+    {
+        $this->onlineMediaConsentWithdrawnAt ??= $at;
+    }
+
+    public function hasWithdrawnOnlineMediaConsent(): bool
+    {
+        return $this->onlineMediaConsentWithdrawnAt !== null;
     }
 
     /**

@@ -14,9 +14,28 @@ depending on it. Paths are relative to the repo root; "PP" = the English privacy
 | P2 | **No privacy-policy link in the apps.** The footer is hidden in the apps; the policy is linked only from the sign-up consent box | `templates/base.html.twig` (`{% block footer %}`, "No footer in the native apps"), `_registration_consents.html.twig` | Add Privacy policy + Terms + Data deletion links to the profile menu / edit profile (both stores want it reachable in the app) **Done 2026-12-02**: Help and support + Privacy + Terms + Data deletion at the end of the app menu (`_legal_links.html.twig` in `native/_menu_items.html.twig`), in Edit profile (apps only) and on the Help and support page (`/en/contact`, the support URL). |
 | P3 | **Report coverage** (Apple 1.2, Google UGC): report exists for chat and feature-request comments; block exists on profiles and chat. **No report** on profiles, finish photos, result comments, marketplace listings, reviews | `report_conversation`, `feature_request/detail.html.twig`, `components/PlayerHeader.html.twig:214`, `conversation_detail.html.twig:48` | A generic "Report" entry (profile menu at least) before the first review. The review notes describe only what exists today **Done 2026-12-02** for profiles, result comments and marketplace listings (`docs/features/content-reports.md`: report form, admin section on `/admin/moderation`, e-mail per report). Finish photos are shown only to their owner, so not a surface. Still no report on ratings/reviews. |
 | P4 | **WJPF sync sends players' e-mail addresses to an independent organisation** (manual console command) | `src/Services/Wjpf/WjpfClient.php`, PP (WJPF paragraph) | On Google Play this is "Email address: **shared**" while the sync exists. Apple has no "shared" notion (only tracking) |
-| P5 | **No minimum age** in the Terms or the privacy policy, no age gate | `messages.en.yml` `terms_of_service.*` (covers only membership) | Decide a minimum age (e.g. 13, or 15 = the Czech age of digital consent) and state it; Play's target audience then = 13+ **Decided 2026-12-02 (Jan): no minimum age.** The drafts say: children below their country's age of digital consent (15 CZ, 16 some EU, 13 US) use MySpeedPuzzling with a parent's or guardian's permission, a parent may create and manage the account (Terms "Your account", privacy policy section 20 "Children", Art. 8 GDPR, no marketing to children). Play target audience still to choose (an under-13 group brings the Families policy). |
+| P5 | **No minimum age** in the Terms or the privacy policy, no age gate | `messages.en.yml` `terms_of_service.*` (covers only membership) | Decide a minimum age (e.g. 13, or 15 = the Czech age of digital consent) and state it; Play's target audience then = 13+ **Decided 2026-12-02 (Jan): no minimum age.** The drafts say: children below their country's age of digital consent (15 CZ, 16 some EU, 13 US) use MySpeedPuzzling with a parent's or guardian's permission, a parent may create and manage the account (Terms "Your account", privacy policy section 20 "Children", Art. 8 GDPR, no marketing to children). **Store ratings decided 2026-12-03 (Jan):** Apple 13+, Play target audience 13-15 / 16-17 / 18+ (no under-13 group, which would bring the Families policy); lower in 1.1 after child safeguards ("Age rating" below). |
 | P6 | **Sign in with Apple tokens are not revoked on account deletion** (no token is stored) | PP §8, `DeletePlayerHandler` | Already an open item in README's checklist; social sign-in is hidden in the apps for now, so it does not block the first review |
 | P7 | The privacy policy does not mention the apps, jsDelivr / Google storage (scanner libraries), Turnstile or LiveKit, and still names Seznam for e-mail (SES only since 2026-10) | PP | Update the policy before the listing links to it **Draft 2026-12-02** (for Jan): Seznam removed, Cloudflare Turnstile + jsDelivr added, section 19 (the apps) and 20 (minimum age); LiveKit is self-hosted, so no processor. The draft keeps in-app subscriptions neutral ("paid through and managed in your App Store / Google Play account"). |
+
+## Console changes after the legal review (2026-12-03, stream `legal-code`)
+
+The rows below were re-checked against the code on 2026-12-03 (privacy policy review, PR #539). **Claude changes these
+in App Store Connect and the Play Console later (Chrome)** - until then the consoles still hold the 2026-12-02 answers.
+Each item names the row; ✱ = a change against what the consoles say now.
+
+| # | Store | Row | Set to | Why |
+|---|---|---|---|---|
+| C1 ✱ | Apple | User Content - Photos or Videos | Yes, linked, App Functionality (keep) - **purpose text/notes**: also the online-competition evidence photos | evidence photos of online competitions (`online_entry_media`: periodic, start, finish, end photos, finish bursts) - periodic 30 days, the rest 12 months, deleted on request (`online-competitions/media-consent-withdrawal.md`) |
+| C2 ✱ | Apple | Identifiers - Device ID | **Yes**, linked, App Functionality | push shipped (#521: APNs token on `push_device`) and the online-competition page keeps a random device id per browser (`deviceIdFrom()`, `online_entry.active_device_id`, the phone's events) |
+| C3 | Apple | User Content - Audio | **No** (keep) | the studio's live talk goes through our LiveKit in real time and is never stored - Apple: "collect" = kept longer than needed to serve the request in real time. Same for live video (not "Photos or Videos" for that part) |
+| C4 | Apple | User Content - Emails or Text Messages | Yes (keep) | chat |
+| C5 ✱ | Google | Photos and videos - Photos | Yes, **Optional**, App functionality - note the evidence photos | as C1 |
+| C6 ✱ | Google | Device or other IDs | Yes, Required, App functionality + Fraud prevention, security and compliance | session cookie, FCM token (push shipped), the online-competition device id |
+| C7 | Google | Messages - Other in-app messages | Yes, Optional, App functionality (keep) | chat |
+| C8 | Google | Files and docs | Yes, Optional, App functionality (keep) | spreadsheet import (`data_import.file_key`, 30 days) |
+| C9 ✱ | Google | Audio - Voice or sound recordings, Photos and videos - Videos | **Decided 2026-12-03 (Jan): Yes, collected, "processed ephemerally: Yes", Optional, App functionality** for both - never stored, the stream is only processed and dropped (Google: ephemerally processed data goes into the form and is not shown on the listing) | the studio's live talk and the live camera of an online competition pass our LiveKit in memory, never stored (no recording) |
+| C10 ✱ | both | App permissions | Android now declares `RECORD_AUDIO` + `MODIFY_AUDIO_SETTINGS` (next bundle) - Play shows "Microphone" in the listing's permissions; no Play declaration form exists for it. iOS asks with the new camera/microphone texts | the studio's microphone was refused on Android before (see "What the apps themselves contain") |
 
 ## What the apps themselves contain
 
@@ -27,8 +46,15 @@ depending on it. Paths are relative to the repo root; "PP" = the English privacy
   the player taps "Turn on notifications"; the app's push token is stored with the account (`push_device`) for app
   functionality only, never shared or used for tracking, deleted on sign-out, account deletion or a dead-token answer.
   Apple / Google deliver the notification (service providers for that purpose).
-- **Permissions**: camera (barcode scanner in the web view) on both; photo library on iOS (`ios/project.yml:58-59`,
-  `AndroidManifest.xml`). No microphone, no location. Android `allowBackup=false`.
+- **Permissions**: camera on both - the web barcode scanner, finish photos, and online competitions (the compete page's
+  evidence photos and live camera, the organisers' studio/control room - `compete_page`, `online_studio`,
+  `online_control_room` run inside the app's web view, `base.html.twig`, not in `EXTERNAL_ROUTES`); **microphone** on
+  both for the online competition's live studio (`compete_video_runtime.js` talk-back, `console_video.js`) - iOS
+  `NSMicrophoneUsageDescription` (also the photo picker's video option), Android `RECORD_AUDIO` +
+  `MODIFY_AUDIO_SETTINGS` since 2026-12-03 (Hotwire's `WebViewPermissionDelegate` grants WebView capture to our own
+  origin only after the runtime prompt and refused every microphone request while they were undeclared); photo library
+  on iOS. The permission texts (6 locales, `ios/MySpeedPuzzling/*.lproj/InfoPlist.strings`) name the scanner, finished
+  puzzles, online competitions' photos + live video and the live studio. No location. Android `allowBackup=false`.
 - **HTTPS only** in release builds (Android `network_security_config.xml` `cleartextTrafficPermitted="false"`; iOS
   allows plain HTTP only to the local network for development, `ios/project.yml:61-62`).
 - Other sites open in an in-app browser (Hotwire default, `STATUS.md` phase 1).
@@ -49,14 +75,14 @@ So everything below is what the **website** collects through the app - which is 
 | Location - Precise | No | | | No geolocation code anywhere; photo GPS is stripped (`src/Services/ImageMetadata.php:49-54`) |
 | Location - Coarse | **Yes** (conservative) | Yes | App Functionality | Typed country + city on the profile (`Player.php:63-87`), time zone from the browser (`DetectTimezoneController`) |
 | User Content - Emails or Text Messages | Yes | Yes | App Functionality | Chat between players (`ChatMessage.php:42-58`) |
-| User Content - Photos or Videos | Yes | Yes | App Functionality | Avatar, finish photos, puzzle photos, feedback screenshots (metadata stripped) |
-| User Content - Audio | No | | | No microphone permission |
+| User Content - Photos or Videos | Yes | Yes | App Functionality | Avatar, finish photos, puzzle photos, feedback screenshots (metadata stripped); **online-competition evidence photos and finish bursts** (`online_entry_media` - may show the person, their hands and home; periodic 30 days, the rest 12 months, deleted on request - C1) |
+| User Content - Audio | No | | | The microphone serves only the live studio of an online competition (real time through our LiveKit, never stored - C3) and the sound of a video the iOS photo picker offers to record (the site's photo fields take images) |
 | User Content - Gameplay Content | No | | | Solve times are put under Other User Content |
 | User Content - Customer Support | Yes | Yes | App Functionality | Feedback form + up to 3 screenshots (`FeedbackController`) |
 | User Content - Other User Content | Yes | Yes | App Functionality; Product Personalization (difficulty, predictions) | Solve times (`PuzzleSolvingTime.php`), comments, bio, social handles, marketplace listings and ratings (`SellSwapListItem.php`, `TransactionRating.php`), feature requests, custom fields, imported spreadsheets (kept 30 days) |
 | Identifiers - User ID | Yes | Yes | App Functionality | Account id, player code |
-| Identifiers - Device ID | **Yes** once push ships (WP20) | Yes | App Functionality | The APNs push token, stored with the account to deliver the notifications the player turned on (`PushDevice`); no advertising id. Before push ships: No |
-| Purchases | **TODO (V1-PLAN.md - in-app purchase in v1)** | | | Today the app shows no purchase route (D5 guard). Once store billing ships: "Purchases - Purchase History - linked - App Functionality" (the app receives the store's purchase confirmation). WP10 settles it |
+| Identifiers - Device ID | **Yes** (C2) | Yes | App Functionality | The APNs push token, stored with the account to deliver the notifications the player turned on (`PushDevice`, shipped #521); the online-competition page's random device id (`online_entry.active_device_id` - which phone holds the round); no advertising id |
+| Purchases - Purchase History | **Yes** (store billing shipped, #524) | Yes | App Functionality | The membership is sold in the apps (StoreKit 2 / Play Billing): the server receives and keeps the store's purchase confirmation with the account to grant the membership |
 | Usage Data - Product Interaction | Yes | Yes | Analytics | "Active on this day" (`docs/features/activity-analytics.md`) - first-party only, GA is off in the apps (P1) |
 | Usage Data - Advertising Data, Other Usage Data | No | | | No ads |
 | Search History | No | | | GA is off in the apps (P1) |
@@ -87,13 +113,15 @@ Privacy policy URL: `https://myspeedpuzzling.com/en/privacy-policy` (localised p
 | Personal info - User IDs | Yes | Required | App functionality, Account management |
 | Personal info - Other info | Yes (bio, social handles) | Optional | App functionality |
 | Personal info - Address, Phone, Race, Political, Sexual orientation, Religious | No | | |
-| Financial info (all) | No | | Payment details stay with Stripe (web) or Apple/Google (in-app, V1-PLAN.md); Play's "Purchase history" row - TODO WP10 |
+| Financial info - Purchase history | **Yes** (store billing shipped, #524) | Required for a purchase | App functionality: the server keeps the store's purchase confirmation to grant the membership |
+| Financial info - payment info, credit score, other | No | | Payment details stay with Stripe (web) or Apple/Google (in-app) |
 | Health and fitness | No | | |
 | Messages - Other in-app messages | Yes | Optional | App functionality |
 | Messages - Emails, SMS | No | | |
-| Photos and videos - Photos | Yes | Optional | App functionality |
-| Photos and videos - Videos | No | | Online-competition video (behind a flag) passes through and is not stored; its snapshots are photos |
-| Audio (all) | No | | |
+| Photos and videos - Photos | Yes (incl. online-competition evidence photos - C5) | Optional | App functionality |
+| Photos and videos - Videos | **Yes, processed ephemerally** (C9, decided 2026-12-03) | Optional | Online-competition live video passes our LiveKit in memory and is never stored; its snapshots are photos |
+| Audio - Voice or sound recordings | **Yes, processed ephemerally** (C9, decided 2026-12-03) | Optional | The live studio's talk, never stored |
+| Audio - Music, Other audio | No | | |
 | Files and docs | Yes (spreadsheet import, kept 30 days) | Optional | App functionality |
 | Calendar, Contacts | No | | |
 | App activity - App interactions | Yes | Required | Analytics |
@@ -102,7 +130,7 @@ Privacy policy URL: `https://myspeedpuzzling.com/en/privacy-policy` (localised p
 | Web browsing | No | | |
 | App info and performance - Crash logs | No | | No native crash reporting |
 | App info and performance - Diagnostics | Yes | Required | App functionality, Analytics |
-| Device or other IDs | Yes (session cookie; the FCM push token once push ships - WP20) | Required (the token: optional - only after the player turns notifications on) | App functionality, Fraud prevention, security and compliance. Not shared: Google delivers the push as our service provider |
+| Device or other IDs | Yes (session cookie; the FCM push token - push shipped #521; the online-competition page's device id - C6) | Required (the token: optional - only after the player turns notifications on) | App functionality, Fraud prevention, security and compliance. Not shared: Google delivers the push as our service provider |
 
 ## Age rating
 
@@ -110,26 +138,33 @@ Privacy policy URL: `https://myspeedpuzzling.com/en/privacy-policy` (localised p
 No violence, sexual content or nudity, profanity, drugs/alcohol/tobacco, horror, medical or treatment content,
 simulated or real gambling, no ads.
 
-### Capabilities that decide the result
-- **User-generated content**: Yes - profiles, photos, comments, ratings, marketplace listings.
-- **Users can interact / messaging**: Yes - private messages between players.
+### Capabilities that decide the result (Jan, 2026-12-03)
+- **Digital purchases**: **Yes** - the membership subscription is sold in the apps (StoreKit 2 / Play Billing, #524).
+- **User-generated content**: **Yes** - profiles, photos, comments, ratings, marketplace listings.
+- **Messaging and chat**: **Yes** - private messages between players.
+- **Social media** (Apple): **Yes** - the activity feed, comments on results, following players.
+- **Contests** (Apple): **Frequent** - rankings, leaderboards and competitions are everywhere in the app. No prizes or
+  sweepstakes in the app; it records results of real-world puzzle events (any entry fee is organiser text,
+  `CompetitionRegistrationFormType.php:58-64`).
 - **Meeting in person**: possible - marketplace hand-overs at events and the partner finder for real-world events.
-- **Contests**: No prizes or sweepstakes in the app; it records results of real-world puzzle events (any entry fee
-  is organiser text, `CompetitionRegistrationFormType.php:58-64`).
 - **Shares location with other users**: No device location; only a typed country/city on the profile.
-- **Digital purchases**: No.
 - **Unrestricted web access**: **No** - external links (chat links, social links) open in an in-app browser
-  without an address bar (Safari View Controller / Custom Tabs), not a general-purpose browser. Answering Yes would
-  likely push Apple's rating to 18+ (unconfirmed).
+  without an address bar (Safari View Controller / Custom Tabs), not a general-purpose browser. Yes would mean 16+
+  on Apple's scale (the earlier "18+" note here was wrong).
 - **Age assurance / parental controls (Apple)**: none.
+- **Made for Kids** (Apple) / the Families programme (Google): **never select it** - the app is not designed for
+  children, and the Kids category forbids the chat, the social features and the in-app purchase as built.
 
-### Expected results
-- **Apple** (new 4+/9+/13+/16+/18+ scale): **13+** is the honest expectation with UGC + messaging; take 13+ even if
-  the questionnaire computes lower, to match P5.
-- **IARC (Google)**: PEGI 3 / ESRB Everyone / USK 0 with the interactive elements "Users Interact" (and "Shares Info"
-  is No); PEGI may come out at 7-12 because of chat. Confirm in the console.
-- **Google Play target audience**: **13 and over** (or 15+, per P5); never include under-13 groups - that would pull
-  the app into the Families policy.
+### Results (Jan, 2026-12-03)
+- **Apple** (4+/9+/13+/16+/18+ scale): **13+**. UGC and messaging on their own would still allow 4+; social media
+  and frequent contests without parental controls or age assurance put the app at 13+. Unrestricted web access
+  would be 16+ (answered No, see above).
+- **IARC (Google)**: answer honestly (no violence, sexual content, gambling or the like), interactive elements
+  **"Users Interact"** and **"In-App Purchases"** ("Shares Info" and "Shares Location": No). Confirm the resulting
+  PEGI / ESRB / USK in the console.
+- **Google Play target audience**: **13-15, 16-17 and 18+**. Never an under-13 group in 1.0 - that would pull the app
+  into the Families policy.
+- **Lower in 1.1** after child safeguards (docs/TODO.md "Mobile apps"): Apple 9+ and Play 9-12.
 
 ### Moderation facts for both questionnaires
 Report (2026-12-02): player profiles (⋯ menu), result comments, marketplace listings, chat, feature-request comments -

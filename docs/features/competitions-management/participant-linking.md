@@ -730,6 +730,16 @@ No e-mail for these (in-app; the existing notification digest carries them if th
   without official data are soft-deleted** (today they stay with the profile name and show up as unclaimed in the picker -
   bug); with official data the row stays (organiser's record, unlinked); requests cascade; log: one `account_deleted` row
   per linked participant (`gen_uuid_v7()`, `SqlCreatedIdsCoverageTest`) and `player_name = ''` on all its rows.
+  **Its self-joined rows without official data - also those it left before (soft-deleted, still carrying `player_id`)
+  - keep nothing personal** (2026-12-03, legal review): `name = ''`, country, e-mail, organiser's note, `remote_id`,
+  `external_id`, online and claim tokens and invitation moments cleared, and `participant_name = ''` on every log row of
+  those participants; the shell (id, source, `deleted_at`, registration moments) stays for the round entries and the
+  history that point at it; their online-competition evidence photos go after the commit (`DeleteOnlineMediaOfParticipant`,
+  never in the deletion's way). The import never matches a removed self-joined row (PlanBuilder), so a blank one is never
+  revived; the organiser's sheet lists it among the removed rows without a name (not walked in a browser) - and an
+  organiser's "Restore" of it would bring back a person without a name (`SheetPlanRun::restoreParticipant()` does not
+  refuse it; open, rare - the organiser would type a name). Organiser-made rows and self-joined
+  rows with official data keep the name entered (`DeletePlayerHandlerTest`).
 - **Pairs / teams**: links are per person; a line-up's competitor page offers "This is me" per unlinked member; team
   results follow their members as today. No per-team claim code.
 - **Online competitions**: personal link = claim link (§5.6); the picker claim on an online event never hands the link
@@ -878,7 +888,8 @@ competitor page bullet in `competition-toolkit.md`), `docs/TODO.md` leftovers, a
   today under R3. `disconnect()` clears `connected_via` (R6: L4a reads the method before clearing the token).
 - Account deletion (§11): `ParticipantLinksOfDeletedAccount::release()` called by `DeletePlayerHandler` - log names
   erased, one `account_deleted` row per row of the account (`gen_uuid_v7()`), self-joined rows without official data
-  soft-deleted (`OfficialResultsGuard::sqlParticipantHoldsOfficialData()`), link columns cleared on every row.
+  soft-deleted (`OfficialResultsGuard::sqlParticipantHoldsOfficialData()`) and emptied of everything personal (also the
+  ones left before, and the log's copies of their name - §11), link columns cleared on every row.
 - Sheet: `linkedVia` in the person state (same statement), grey suffix in the People grid's profile cell and the person
   editor ("· by themselves" for `self_join`/`claim`, "· import", "· personal link"; nothing for `organiser`/NULL).
 - §5.8: join / leave / compete_connect call `ParticipantsSheetLiveUpdates::changedAfterResponse()` (AfterResponse, the

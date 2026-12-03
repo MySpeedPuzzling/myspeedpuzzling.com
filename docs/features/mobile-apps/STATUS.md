@@ -77,7 +77,7 @@ fixed for 1.0, **low** = cosmetic or rare. Simulator/emulator walk 2026-12-03 (r
 | 14 | Hotwire Native iOS 1.3.1 (#274) re-requests a tapped link up to 3 times on a fast redirect | iOS | low | mitigated: no state change on GET (`StateChangingGetRoutesTest`); upstream fix pending |
 | 15 | Rare crash when the screen density changes while a page loads (Hotwire Native Android) | Android | low | upstream (`Navigator.route` without `isReady()`, keyboard.md §2); not reproduced, watching Play vitals |
 | 16 | Small: the puzzle list's ☰ action button has no accessible name; the 200 % font cuts the "From" filter placeholder; the welcome page counts mix "12779+" and "618 995+"; the Search quick action does not focus the search field | both | low | #545: ☰ named "Actions"; the counts follow the site's number rule (not a bug); "From" at 200 % and the Search focus stay open (rc-fixes.md) |
-| 17 | The scanner's camera picture played in iOS's full-screen player (no sheet, no hint) - WKWebView needs `allowsInlineMediaPlayback` | iOS | medium | fixed in #545 (rc-fixes); verified simulator (picture in the sheet) |
+| 17 | The scanner's camera picture played in iOS's full-screen player (no sheet, no hint) - WKWebView needs `allowsInlineMediaPlayback` | iOS | medium | fixed (#541 legal-code added the line, #545 found it independently); verified on the simulator: the picture sits in the sheet |
 | - | Bottom tab bar redesign | both | - | waiting for Jan's pick |
 
 Not issues: empty bands / half-drawn lists on the shared emulator (software GL, polish.md); a non-app link (e.g.
@@ -861,7 +861,7 @@ show real players).
 
 ## Stream: rc-fixes (2026-12-03, branch `rc-fixes`, PR #545)
 
-Fixes for Known issues #3, #4, #5, #7, #10, #12, #16 and the new #17 (iOS scanner picture full screen) - design, what was verified and what was left: [rc-fixes.md](rc-fixes.md). New bridge
+Fixes for Known issues #3, #4, #5, #7, #10, #12, #16 and the new #17 (iOS scanner picture full screen - its fix `allowsInlineMediaPlayback` also came with #541 legal-code; this branch keeps main's line and the simulator confirms the picture sits in the sheet) - design, what was verified and what was left: [rc-fixes.md](rc-fixes.md). New bridge
 components `app-settings` (both shells) and `overlay` (Android) - pinned in `NativeContractTest`, rows in
 native-chrome.md "Contract". Verified on an own iOS simulator (iPhone 17, iOS 26.1) and the shared Android emulator
 against a local server on fixtures; screenshots kept locally with the session.
@@ -871,6 +871,48 @@ against a local server on fixtures; screenshots kept locally with the session.
 | iPhone: "Don't Allow" the camera → message → Open settings → allow → back; the camera picture inline | the simulator's camera ignores a refused permission |
 | Android phone: Back with the keyboard up in the search bar (first Back hides the keyboard) | the emulator has a hardware keyboard |
 | iPhone: #6 (extra Back after sign-out) | not reproduced on iOS 26.1 |
+
+## Stream: legal-code (2026-12-03, branch `legal-code`)
+
+Code the privacy policy review (PR #539) depends on - the app-side part (F6); the server parts are in
+`online-competitions/media-consent-withdrawal.md` and `account-deletion.md`.
+
+- [x] iOS permission texts in 6 locales: the camera names online competitions' photos + live video and the live
+  studio, the microphone the live studio (+ the photo picker's video) - `Info.plist` + `*.lproj/InfoPlist.strings`
+- [ ] iOS: `allowsInlineMediaPlayback` on the web view configuration (`AppDelegate.swift`) - an iPhone's WKWebView
+  honours `<video playsinline>` only with it; the scanner's, the compete page's and the studio's live previews. Built,
+  **not verified on a device** (a simulator has no camera) - one line, drop it if the device walk shows no difference
+- [x] Android: `RECORD_AUDIO` + `MODIFY_AUDIO_SETTINGS` (+ microphone feature not required). Hotwire Native 1.4.1's
+  `WebViewPermissionDelegate` already grants WebView camera/microphone to our own origin (registered origins = the
+  tabs' start locations, `NavigatorHost` → `registerStartLocation()`) after the runtime prompt, but denies the whole request when a needed permission is not in
+  the manifest - every microphone request (the studio's talk-back) was refused. No shell code needed
+- [x] `store/privacy-answers.md`: "Console changes after the legal review" C1-C10 (C9 decided by Jan 2026-12-03: live audio/video = collected, processed ephemerally)
+- [ ] Real phones: the compete page (camera preview inline, evidence photos upload) and the studio (camera + microphone,
+  one prompt each) on an iPhone and an Android phone; the scanner preview stays inline on the iPhone
+- [ ] Consoles (Claude in Chrome): C1-C10 in App Store Connect / Play Console
+
+## Stream: store-library-copy (2026-12-03, branch `store-library-copy`)
+
+Jan (2026-12-03): the listings missed the puzzle library (collections, own info, wishlist, sell/swap, lending), which
+matters to every puzzler, plus achievements and the Puzzle Picker.
+
+- [x] Descriptions, all 7 App Store + 6 Play locales: a library sentence in the opening paragraph (after tracking and
+  comparing, before the numbers) and a "Your puzzle library" section right after "See your progress": collection with
+  your times and unsolved puzzles, notes + My fields, spreadsheet import, wishlist with marketplace offers, marketplace,
+  ask to borrow + lending, sell/swap + bring to events, the Puzzle Picker by mood (free filters only). Achievements
+  bullet under XP. The Membership paragraph names the collection, wishlist and Picker as free, and "as many collections
+  of your own as you like" as members-only. Every feature checked in code/docs (free vs members-only)
+- [x] App Store keywords, all 7 locales, with library terms (collection/sbírka, wishlist, swap, library, lend)
+- [x] Jan's calls (2026-12-03): Czech "sbírka" everywhere (store texts here; the app UI in the separate `cs-sbirka`
+  PR, URLs keep "kolekce"); swap/lend keywords stay; promotional text rewritten in all 7 locales (tracking + progress
+  + collection and wishlist, number and claim kept); screenshots: library at frame 2, App Store 10 frames, Play 8
+  (`captions.json` "stores", checked by `check.py`, honoured by `compose.py`), new frames library, picker,
+  achievements with captions in 6 locales; personal-best left the set
+- [x] Age rating answers (Jan 2026-12-03, `store/privacy-answers.md`): Apple 13+ (digital purchases, UGC, messaging,
+  social media Yes, contests Frequent, unrestricted web No, never Made for Kids), Play target audience 13-15 / 16-17 /
+  18+, IARC with Users Interact + In-App Purchases; purchase-history rows Yes (#524). 1.1 lowering in docs/TODO.md
+- [ ] Captures of the three new frames (02-library, 06-picker, 08-achievements) with the final UI (step 3 of the road to launch)
+- [ ] Upload with the next listing run (updating-listings.md step 4); nothing uploaded from this stream
 
 ## Later phases
 

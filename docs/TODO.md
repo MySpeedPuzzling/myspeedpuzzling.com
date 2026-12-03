@@ -23,6 +23,11 @@ trial and the one-time offer modal at once. Watch for trial abuse for a month:
 
 ## Mobile apps (`docs/features/mobile-apps/README.md`, 2026-12-02)
 
+- [ ] 1.1: lower the age rating (Jan 2026-12-03; 1.0 ships Apple 13+, Play target audience 13-15 / 16-17 / 18+ -
+      `store/privacy-answers.md` "Age rating"). First the safeguards: Apple's Declared Age Range API and Google Play
+      Age Signals in the shells, then child safeguards for messaging and contact sharing (e.g. no chat or contact
+      details with strangers below the age of digital consent). Then Apple 9+ (social media off for under-13s) and Play
+      adds the 9-12 group (check the Families policy first).
 - [ ] Store listing uploads (`store/updating-listings.md` "Setup"): a Play CI service account with the store
       listing permission, its JSON as `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` in the `play` environment (the bundle upload
       reads `PLAY_SERVICE_ACCOUNT_JSON` - one account can serve both); optional `APP_REVIEW_DEMO_USER` /

@@ -39,6 +39,7 @@ final class DraftVisibilityCoverageTest extends TestCase
         'MessageHandler/ConvertCompetitionToSeriesHandler.php' => self::WRITE,
         'MessageHandler/DeleteCompetitionSeriesHandler.php' => self::WRITE,
         'Query/GetEventResultClaims.php' => 'Names the event of one imported result in its claim modal - the import creates its events published, never as drafts (docs/features/event-results-import).',
+        'Query/GetParticipantOnlineMedia.php' => 'The internal API\'s read of one entry\'s online-competition evidence before a withdrawal of the consent deletes it (docs/features/online-competitions/media-consent-withdrawal.md) - admin tooling, a draft\'s entries included on purpose.',
         'Query/GetLinkableSolvingTimes.php' => 'The player\'s own results on their own "Link my results" page (creation-wizard.md "Backfill") - names the event each of their times is linked to now, their own link.',
         'Query/GetMyDataResults.php' => self::OWN . ' "My data" names only the event a "Link my results" link of the player\'s own result waits for (waiting_event_link, creation-wizard.md "Backfill") - an event they may edit, not public yet on purpose.',
         'Query/GetPastEventSeriesChoices.php' => self::OWN . ' The series the player may add a date to ("Part of a series" of the backfill path) - their own drafts included on purpose, never a rejected one.',

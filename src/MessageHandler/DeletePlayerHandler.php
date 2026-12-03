@@ -68,6 +68,7 @@ use SpeedPuzzling\Web\Value\Puzzler;
 use SpeedPuzzling\Web\Value\PuzzlersGroup;
 use Stripe\Exception\ApiErrorException;
 use Stripe\StripeClient;
+use SpeedPuzzling\Web\Message\DeleteOnlineMediaOfParticipant;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Stamp\DispatchAfterCurrentBusStamp;
@@ -162,7 +163,7 @@ final class DeletePlayerHandler
         $this->anonymizeTransactionRatings($player, $playerName);
         $this->anonymizeCompetitionSeries($playerId);
         // Their competition rows let go of the account (participant-linking.md §11) - before player_id is gone
-        $this->participantLinksOfDeletedAccount->release($playerId);
+        $erasedParticipantIds = $this->participantLinksOfDeletedAccount->release($playerId);
         $this->anonymizeBulkSimpleFks($playerId);
         // The address lives on the account row, which goes below - read it while it is still there
         $email = $this->playerAccountEmail->ofPlayer($player);
@@ -193,6 +194,16 @@ final class DeletePlayerHandler
         if ($appleRefreshTokens !== []) {
             $this->messageBus->dispatch(
                 new RevokeAppleSignInTokens($playerId, $appleRefreshTokens),
+                [new DispatchAfterCurrentBusStamp()],
+            );
+        }
+
+        // The online-competition evidence photos of the self-added entries just emptied (participant-linking.md §11):
+        // nobody can find them by the player any more. After the commit, never in the deletion's way - the handler
+        // never throws for object storage, and what it cannot delete goes with the retention prune
+        foreach ($erasedParticipantIds as $participantId) {
+            $this->messageBus->dispatch(
+                new DeleteOnlineMediaOfParticipant($participantId),
                 [new DispatchAfterCurrentBusStamp()],
             );
         }

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\Controller\Compete;
 
+use Symfony\Component\Messenger\MessageBusInterface;
+use SpeedPuzzling\Web\Message\WithdrawOnlineMediaConsent;
 use SpeedPuzzling\Web\Tests\TestClock;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
@@ -205,6 +207,20 @@ final class ApiMediaControllerTest extends WebTestCase
         self::postJson($this->browser, self::api(OnlineRoundsFixture::TOKEN_CONNECTED, 'media'), self::photo());
 
         self::assertRefused($this->browser, 409, 'entry_confirmed');
+    }
+
+    /**
+     * The person withdrew their consent to the photos (media-consent-withdrawal.md) - the phone's outbox drops the item
+     */
+    public function testNoUploadAfterTheConsentWasWithdrawn(): void
+    {
+        $this->browser->getContainer()->get(MessageBusInterface::class)->dispatch(
+            new WithdrawOnlineMediaConsent(OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, OnlineRoundsFixture::PARTICIPANT_CONNECTED),
+        );
+
+        self::postJson($this->browser, self::api(OnlineRoundsFixture::TOKEN_CONNECTED, 'media'), self::photo());
+
+        self::assertRefused($this->browser, 409, 'media_consent_withdrawn');
     }
 
     public function testAnEntryAtItsCapOfBytesTakesNoMore(): void

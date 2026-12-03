@@ -76,7 +76,8 @@ card on both platforms.
 - **New, iOS: the scanner's camera picture played full screen.** WKWebView on an iPhone plays every `<video>` in the
   system's full-screen player unless `allowsInlineMediaPlayback` is on - the camera covered the whole screen without
   the Barcode reader sheet or its hint (also in the RC walk's screenshots). Now on for every web view
-  (`AppDelegate.makeCustomWebView`); on the simulator the picture sits in the sheet.
+  (`AppDelegate.makeCustomWebView` - the same line arrived on main with #541 legal-code meanwhile; the merge keeps
+  main's); on the iOS 26.1 simulator (it has a virtual camera) the picture sits in the sheet.
 
 ## Not changed (and why)
 

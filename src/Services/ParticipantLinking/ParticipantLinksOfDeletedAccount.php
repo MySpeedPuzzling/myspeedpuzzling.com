@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Services\ParticipantLinking;
 
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Services\OfficialResultsGuard;
@@ -30,11 +31,18 @@ readonly final class ParticipantLinksOfDeletedAccount
      * 1. the link log forgets the account's name, and gets one `account_deleted` row per participant it was linked to;
      * 2. its own self-joined rows without official data go (soft delete - what leaving the event does,
      *    CompetitionSelfJoin::releaseOtherParticipants()): left with the profile's name and no player they would read as
-     *    an unclaimed name anybody could pick from the "I'm going" list;
+     *    an unclaimed name anybody could pick from the "I'm going" list. Those rows - the ones the player left before
+     *    too (a left row keeps its player for a later re-join) - lose everything personal: the name (empty), country,
+     *    e-mail, organiser's note, import ids and links, also the name the link log copied (privacy policy: deleted
+     *    immediately). Only the shell stays, for the round entries and history that point at it - their
+     *    online-competition evidence photos go after the commit (the ids returned, DeletePlayerHandler);
      * 3. every row lets go of the account - the organiser's rows and self-joined ones holding official data stay on the
      *    list, unlinked, with nothing of the link left (a claim token only when the link was made with it - R6).
      */
-    public function release(string $playerId): void
+    /**
+     * @return list<string> the self-joined participants emptied of everything personal
+     */
+    public function release(string $playerId): array
     {
         $conn = $this->database;
         $now = $this->clock->now()->format('Y-m-d H:i:s');
@@ -53,17 +61,37 @@ SQL,
 
         $holdsOfficialData = OfficialResultsGuard::sqlParticipantHoldsOfficialData('cp');
 
-        $conn->executeStatement(
+        /** @var list<string> $erasedIds */
+        $erasedIds = $conn->executeQuery(
             <<<SQL
 UPDATE competition_participant cp
-SET deleted_at = CAST(:now AS timestamp)
+SET deleted_at = COALESCE(cp.deleted_at, CAST(:now AS timestamp)),
+    name = '',
+    country = NULL,
+    email = NULL,
+    organizer_note = NULL,
+    remote_id = NULL,
+    external_id = NULL,
+    online_token = NULL,
+    online_token_created_at = NULL,
+    claim_token = NULL,
+    claim_invited_at = NULL,
+    claim_invitations_refused_at = NULL
 WHERE cp.player_id = :p
     AND cp.source = :selfJoined
-    AND cp.deleted_at IS NULL
     AND NOT {$holdsOfficialData}
+RETURNING cp.id
 SQL,
             ['p' => $playerId, 'selfJoined' => ParticipantSource::SelfJoined->value, 'now' => $now],
-        );
+        )->fetchFirstColumn();
+
+        if ($erasedIds !== []) {
+            $conn->executeStatement(
+                'UPDATE participant_link_log SET participant_name = \'\' WHERE participant_id IN (:ids)',
+                ['ids' => $erasedIds],
+                ['ids' => ArrayParameterType::STRING],
+            );
+        }
 
         // A claim link the account used goes with the link (R6, CompetitionParticipant::disconnect()) - set before
         // connected_via is cleared in the same statement (Postgres reads the old row on the right-hand side)
@@ -71,5 +99,7 @@ SQL,
             'UPDATE competition_participant SET claim_token = CASE WHEN connected_via = :claimLink THEN NULL ELSE claim_token END, player_id = NULL, connected_at = NULL, connected_via = NULL, online_link_confirmed_at = NULL WHERE player_id = :p',
             ['p' => $playerId, 'claimLink' => ParticipantLinkMethod::ClaimLink->value],
         );
+
+        return $erasedIds;
     }
 }

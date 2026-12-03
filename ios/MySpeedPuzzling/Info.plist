@@ -52,9 +52,9 @@
 	     attribute, so the system picker offers to take a photo or record a video - a video records sound, and without
 	     the microphone string that crashed the app. Translations: <locale>.lproj/InfoPlist.strings -->
 	<key>NSCameraUsageDescription</key>
-	<string>MySpeedPuzzling uses the camera to scan the barcode on a puzzle box and to take photos of your finished puzzles.</string>
+	<string>MySpeedPuzzling uses the camera to scan the barcode on a puzzle box, to take photos of your finished puzzles and, in online competitions, for the photos and live video of your solve and the live studio.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>The photo picker also offers to record a video; the microphone records its sound.</string>
+	<string>MySpeedPuzzling uses the microphone when you speak in the live studio of an online competition, and for the sound of a video you record in the photo picker.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>MySpeedPuzzling lets you attach a photo of your finished puzzle.</string>
 	<key>UIApplicationSceneManifest</key>

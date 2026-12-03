@@ -5,6 +5,6 @@
 "Search puzzles" = "Puzzles suchen";
 
 /* The permission prompts (Info.plist keeps the English default) - native-chrome, generated */
-"NSCameraUsageDescription" = "MySpeedPuzzling nutzt die Kamera, um den Barcode auf einer Puzzleschachtel zu scannen und Fotos deiner fertigen Puzzles aufzunehmen.";
+"NSCameraUsageDescription" = "MySpeedPuzzling nutzt die Kamera, um den Barcode auf einer Puzzleschachtel zu scannen, Fotos deiner fertigen Puzzles aufzunehmen und bei Online-Wettbewerben für die Fotos und das Live-Video deines Puzzelns und für das Live-Studio.";
 "NSPhotoLibraryUsageDescription" = "MySpeedPuzzling lässt dich ein Foto deines fertigen Puzzles anhängen.";
-"NSMicrophoneUsageDescription" = "Die Fotoauswahl bietet auch an, ein Video aufzunehmen; das Mikrofon nimmt dessen Ton auf.";
+"NSMicrophoneUsageDescription" = "MySpeedPuzzling nutzt das Mikrofon, wenn du im Live-Studio eines Online-Wettbewerbs sprichst, und für den Ton eines Videos, das du in der Fotoauswahl aufnimmst.";

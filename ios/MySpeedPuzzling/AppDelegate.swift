@@ -64,8 +64,8 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         }
         // No Safari-style link preview on a long press: an app's links do not peek
         Hotwire.config.makeCustomWebView = { configuration in
-            // The barcode scanner's camera picture plays in the page (<video playsinline>), not in iOS's full-screen
-            // player - WKWebView on an iPhone plays every video full screen unless this is on
+            // Camera previews (the web scanner, the online competition's page and studio) are <video playsinline>; an
+            // iPhone's WKWebView honours playsinline only with this on - else the live picture goes full screen
             configuration.allowsInlineMediaPlayback = true
             let webView = WKWebView(frame: .zero, configuration: configuration)
             webView.allowsLinkPreview = false

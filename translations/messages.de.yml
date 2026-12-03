@@ -2721,7 +2721,7 @@ badges:
     <h2>16. Wie lange wir Ihre Daten aufbewahren</h2>
     <ul>
         <li>Ihr Konto und alles darin bewahren wir auf, solange Sie das Konto haben.</li>
-        <li>Wenn Sie Ihr Konto löschen, werden Ihr Konto und Ihre personenbezogenen Daten sofort gelöscht; was Sie mit anderen Spielern geteilt haben, bleibt für diese erhalten und zeigt Ihren Namen nur noch als reinen Text (Einzelheiten auf der Seite <a href="%data_deletion_link%">So löschen Sie Ihre Daten</a>). Danach bewahren wir nur Folgendes auf:
+        <li>Wenn Sie Ihr Konto löschen, werden Ihr Konto und Ihre personenbezogenen Daten sofort gelöscht; was Sie mit anderen Spielern geteilt haben, bleibt für diese erhalten und zeigt Ihren Namen nur noch als reinen Text (Einzelheiten auf der Seite <a href="%data_deletion_link%">So löschen Sie Ihre Daten</a>). Außerdem bewahren wir diese Aufzeichnungen auf:
             <ul>
                 <li>Meldungen über Sie und Meldungen, die Sie gesendet haben, sowie Aufzeichnungen über Moderationsmaßnahmen (etwa eine Verwarnung oder Einschränkung), ohne Verbindung zu Ihrem Konto – um die Community zu schützen und wiederholten Missbrauch zu erkennen (unser berechtigtes Interesse, Art. 6 Abs. 1 lit. f DSGVO), so lange, wie sie für diesen Zweck erforderlich sind oder das Gesetz es verlangt,</li>
                 <li>die Aufzeichnungen über Ihre Zahlungen (Zahlungen, Rechnungen und Belege), die Stripe so lange aufbewahrt, wie es das Buchhaltungs- und Steuerrecht verlangt.</li>
@@ -2868,7 +2868,7 @@ badges:
         <li><strong>jsDelivr</strong> (ein öffentliches Netzwerk für Open-Source-Code) – nur wenn unsere eigene Kopie nicht geladen werden kann, lädt der Barcode-Scanner seine Code-Bibliothek von dort, und Online-Wettbewerbe laden die Dateien für die Handzeichen-Erkennung von dort und von Google; Ihr Gerät verbindet sich dann direkt mit ihnen, und sie sehen seine IP-Adresse.</li>
     </ul>
     <p>Google, Microsoft, Apple und Meta (wenn Sie sich über sie anmelden), Apple und Google (wenn Sie in der App eine Mitgliedschaft kaufen, Abschnitt 6) sowie die World Jigsaw Puzzle Federation (wenn Sie Ihre Konten verknüpfen) verarbeiten Daten als eigenständige Verantwortliche. Wenn Sie einer Drittanwendung über unsere API Zugriff auf Ihr Konto gewähren, erhält sie die Daten, die Sie in dieser Anfrage freigegeben haben; den Zugriff können Sie jederzeit in Ihren Profileinstellungen widerrufen.</p>
-    <p>Zum Schutz der Website vor Angriffen sperrt unser Server IP-Adressen, die ihn angreifen oder absuchen, und meldet sie an die gemeinsame Sperrliste der CrowdSec SAS (Frankreich), die auch andere Websites schützt. CrowdSec erhält nur die IP-Adresse, den Zeitpunkt und die Art des Angriffs (unser berechtigtes Interesse an einem sicheren Dienst, Art. 6 Abs. 1 lit. f DSGVO).</p>
+    <p>Zum Schutz der Website vor Angriffen sperrt unser Server IP-Adressen, die ihn angreifen oder absuchen, und meldet sie an die gemeinsame Sperrliste der CrowdSec SAS (Frankreich), die auch andere Websites schützt. Rechtsgrundlage ist unser berechtigtes Interesse an einem sicheren Dienst (Art. 6 Abs. 1 lit. f DSGVO).</p>
     <h2>14. Cookies</h2>
     <p>Wir verwenden Cookies und ähnliche Speichermöglichkeiten in Ihrem Browser für folgende Zwecke:</p>
     <ul>
@@ -2882,7 +2882,7 @@ badges:
     <h2>16. Wie lange wir Ihre Daten aufbewahren</h2>
     <ul>
         <li>Ihr Konto und alles darin bewahren wir auf, solange Sie das Konto haben.</li>
-        <li>Wenn Sie Ihr Konto löschen, werden Ihr Konto und Ihre personenbezogenen Daten sofort gelöscht; was Sie mit anderen Spielern geteilt haben, bleibt für diese erhalten und zeigt Ihren Namen nur noch als reinen Text (Einzelheiten auf der Seite <a href="%data_deletion_link%">So löschen Sie Ihre Daten</a>). Danach bewahren wir nur Folgendes auf:
+        <li>Wenn Sie Ihr Konto löschen, werden Ihr Konto und Ihre personenbezogenen Daten sofort gelöscht; was Sie mit anderen Spielern geteilt haben, bleibt für diese erhalten und zeigt Ihren Namen nur noch als reinen Text (Einzelheiten auf der Seite <a href="%data_deletion_link%">So löschen Sie Ihre Daten</a>). Außerdem bewahren wir diese Aufzeichnungen auf:
             <ul>
                 <li>Meldungen und Aufzeichnungen über Moderationsmaßnahmen (Abschnitt 18) – um die Community zu schützen und wiederholten Missbrauch zu erkennen,</li>
                 <li>die Aufzeichnung über eine in der App gekaufte Mitgliedschaft (Abschnitt 6) – um Erstattungen und Streitfälle zu bearbeiten und unsere Buchhaltungspflichten zu erfüllen,</li>
@@ -3009,7 +3009,7 @@ badges:
     </ul>
     <p>Manches teilen Sie mit anderen Spielern, deshalb bleibt es für diese erhalten – es ist dann aber mit keinem Konto mehr verknüpft und zeigt nur noch den von Ihnen verwendeten Namen als reinen Text: Paar- und Teamzeiten, die Sie zusammen mit anderen registrierten Spielern gelegt haben, Unterhaltungen und Marktplatz-Transaktionen einschließlich Bewertungen sowie Feature-Vorschläge mit ihren Kommentaren. Puzzles, die Sie dem Katalog hinzugefügt haben, bleiben dort, jedoch ohne Bezug zu Ihnen. In unserem Protokoll versendeter E-Mails wird Ihre Adresse durch einen nicht umkehrbaren Hashwert ersetzt.</p>
     <h2>3. Was wir aufbewahren</h2>
-    <p>Nur diese Aufzeichnungen bleiben erhalten, ohne Verbindung zu Ihrem Konto:</p>
+    <p>Außerdem bleiben diese Aufzeichnungen erhalten, ohne Verbindung zu Ihrem Konto:</p>
     <ul>
         <li>Meldungen über Sie und Meldungen, die Sie gesendet haben, sowie Aufzeichnungen über Moderationsmaßnahmen (etwa eine Verwarnung oder Einschränkung) – um die Community zu schützen und wiederholten Missbrauch zu erkennen,</li>
         <li>wenn Sie in der App eine Mitgliedschaft gekauft haben, die Aufzeichnung über diesen Kauf, ohne Namen oder E-Mail-Adresse – um Erstattungen und Streitfälle zu bearbeiten und unsere Buchhaltungspflichten zu erfüllen.</li>

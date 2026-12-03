@@ -3335,7 +3335,7 @@ privacy_policy:
         <h2>16. How long we keep your data</h2>
         <ul>
             <li>Your account and everything in it are kept for as long as you have the account.</li>
-            <li>When you delete your account, your account and personal data are deleted immediately; what you shared with other players stays for them, with your name only as plain text (details on the page <a href="%data_deletion_link%">How to delete your data</a>). After that we keep only:
+            <li>When you delete your account, your account and personal data are deleted immediately; what you shared with other players stays for them, with your name only as plain text (details on the page <a href="%data_deletion_link%">How to delete your data</a>). We also keep these records:
                 <ul>
                     <li>reports about you and reports you sent, and records of moderation (such as a warning or a restriction), without the link to your account – to protect the community and recognise repeated abuse (our legitimate interest, Art. 6(1)(f) GDPR), for as long as they are needed for this purpose, or as long as the law requires,</li>
                     <li>the records of your payments (payments, invoices and receipts), which Stripe keeps for as long as accounting and tax law requires.</li>
@@ -3482,7 +3482,7 @@ privacy_policy:
             <li><strong>jsDelivr</strong> (a public network for open-source code) – only when our own copy cannot be loaded, the barcode scanner downloads its code library from it, and online competitions download the hand-raise detection files from it and from Google; your device then connects to them directly and they see its IP address.</li>
         </ul>
         <p>Google, Microsoft, Apple and Meta (when you sign in with them), Apple and Google (when you buy membership in the app, section 6) and the World Jigsaw Puzzle Federation (when you pair your accounts) process data as independent controllers. If you allow a third-party application to access your account through our API, it receives the data you approved in that request; you can revoke the access at any time in your profile settings.</p>
-        <p>To protect the website against attacks, our server blocks IP addresses that attack or scan it, and reports them to the shared blocklist of CrowdSec SAS (France), which protects other websites too. It receives only the IP address, the time and the type of attack (our legitimate interest in a secure service, Art. 6(1)(f) GDPR).</p>
+        <p>To protect the website against attacks, our server blocks IP addresses that attack or scan it, and reports them to the shared blocklist of CrowdSec SAS (France), which protects other websites too. The legal basis is our legitimate interest in a secure service (Art. 6(1)(f) GDPR).</p>
         <h2>14. Cookies</h2>
         <p>We use cookies and similar storage in your browser for these purposes:</p>
         <ul>
@@ -3496,7 +3496,7 @@ privacy_policy:
         <h2>16. How long we keep your data</h2>
         <ul>
             <li>Your account and everything in it are kept for as long as you have the account.</li>
-            <li>When you delete your account, your account and personal data are deleted immediately; what you shared with other players stays for them, with your name only as plain text (details on the page <a href="%data_deletion_link%">How to delete your data</a>). After that we keep only:
+            <li>When you delete your account, your account and personal data are deleted immediately; what you shared with other players stays for them, with your name only as plain text (details on the page <a href="%data_deletion_link%">How to delete your data</a>). We also keep these records:
                 <ul>
                     <li>reports and records of moderation (section 18) – to protect the community and recognise repeated abuse,</li>
                     <li>the record of a membership bought in the app (section 6) – to handle refunds, disputes and our accounting obligations,</li>
@@ -3625,7 +3625,7 @@ data_deletion:
         </ul>
         <p>Some things are shared with other players, so they stay for them – but they are no longer linked to any account and only show the name you used, as plain text: pair and team times solved together with other registered players, conversations and marketplace transactions including ratings, and feature requests with their comments. Puzzles you added to the catalogue stay in it, with no link to you. In our log of sent e-mails, your address is replaced with a one-way hash.</p>
         <h2>3. What we keep</h2>
-        <p>Only these records stay, without the link to your account:</p>
+        <p>These records also stay, without the link to your account:</p>
         <ul>
             <li>reports about you and reports you sent, and records of moderation (such as a warning or a restriction) – to protect the community and recognise repeated abuse,</li>
             <li>if you bought membership in the app, the record of that purchase, with no name or e-mail address – to handle refunds, disputes and our accounting obligations.</li>

@@ -2594,7 +2594,7 @@ competition_referees:
         <li><strong>N° ID :</strong> 06868878</li>
         <li><strong>Email de contact :</strong> <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a></li>
     </ul>
-    <p>Les applications MySpeedPuzzling pour iOS et Android sont publiées dans les boutiques d'applications par Jan Mikeš, le mari de Simona Mikešová, en son nom. Le fournisseur de MySpeedPuzzling, y compris dans les applications, est Simona Mikešová.</p>
+    <p>Les applications MySpeedPuzzling pour iOS et Android sont publiées dans les boutiques d'applications par Jan Mikeš, le mari de Simona Mikešová, pour le compte de celle-ci. Le fournisseur de MySpeedPuzzling, y compris dans les applications, est Simona Mikešová.</p>
     <h2>Votre compte</h2>
     <ul>
         <li>Les enfants qui n'ont pas atteint l'âge à partir duquel leur pays leur permet de consentir seuls aux services en ligne (15 ans en République tchèque, 16 ans dans certains pays de l'UE, 13 ans aux États-Unis) utilisent MySpeedPuzzling avec l'autorisation d'un parent ou d'un tuteur légal. Un parent ou un tuteur peut aussi créer le compte de son enfant et le gérer. Nous ne demandons pas l'âge lors de l'inscription : il appartient à l'enfant et à son parent ou tuteur légal de veiller à ce que cette autorisation soit donnée.</li>
@@ -2797,7 +2797,7 @@ competition_referees:
     <h2>16. Durée de conservation de vos données</h2>
     <ul>
         <li>Votre compte et tout ce qu'il contient sont conservés aussi longtemps que vous avez un compte.</li>
-        <li>Lorsque vous supprimez votre compte, votre compte et vos données personnelles sont supprimés immédiatement ; ce que vous avez partagé avec d'autres joueurs reste visible pour eux et n'affiche plus votre nom qu'en simple texte (détails sur la page <a href="%data_deletion_link%">Comment supprimer vos données</a>). Nous ne conservons ensuite que :
+        <li>Lorsque vous supprimez votre compte, votre compte et vos données personnelles sont supprimés immédiatement ; ce que vous avez partagé avec d'autres joueurs reste visible pour eux et n'affiche plus votre nom qu'en simple texte (détails sur la page <a href="%data_deletion_link%">Comment supprimer vos données</a>). Nous conservons en outre ces enregistrements :
             <ul>
                 <li>les signalements vous concernant et ceux que vous avez envoyés, ainsi que les enregistrements de modération (par exemple un avertissement ou une restriction), sans lien avec votre compte – pour protéger la communauté et reconnaître les abus répétés (notre intérêt légitime, art. 6, par. 1, point f, du RGPD), aussi longtemps qu'ils sont nécessaires à cette fin ou que la loi l'exige,</li>
                 <li>l'historique de vos paiements (paiements, factures et reçus), que Stripe conserve aussi longtemps que l'exige la législation comptable et fiscale.</li>
@@ -2831,7 +2831,7 @@ competition_referees:
         <li>Františka Formana 237/31, 700 30 Ostrava, République tchèque</li>
         <li>N° d'identification (IČO) : 06868878</li>
     </ul>
-    <p>Les applications MySpeedPuzzling pour iOS et Android sont publiées sur l’App Store et sur Google Play par Jan Mikeš, le mari de Simona Mikešová, en son nom. Simona Mikešová est aussi la responsable du traitement de vos données dans les applications.</p>
+    <p>Les applications MySpeedPuzzling pour iOS et Android sont publiées sur l’App Store et sur Google Play par Jan Mikeš, le mari de Simona Mikešová, pour le compte de celle-ci. Simona Mikešová est aussi la responsable du traitement de vos données dans les applications.</p>
     <p>Pour toute question concernant vos données personnelles, votre compte, la connexion ou un problème technique, écrivez à <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a>. Si possible, écrivez depuis l'adresse e-mail de votre compte, afin que nous puissions vérifier qu'il s'agit bien de vous.</p>
     <h2>2. Nom public</h2>
     <p>Lors de l'inscription sur MySpeedPuzzling.com, vous pouvez choisir un <strong>nom public</strong> – cela peut être un surnom, une abréviation, ou des initiales. Ce nom est affiché à tous les visiteurs du site web. Veuillez être prudent lors du choix d'un nom si vous souhaitez rester plus anonyme.</p>
@@ -2944,7 +2944,7 @@ competition_referees:
         <li><strong>jsDelivr</strong> (un réseau public pour le code open source) – uniquement lorsque notre propre copie ne peut pas être chargée, le lecteur de codes-barres y télécharge sa bibliothèque de code, et les compétitions en ligne y téléchargent, ainsi que chez Google, les fichiers de détection de la main levée ; votre appareil se connecte alors directement à eux et ils voient son adresse IP.</li>
     </ul>
     <p>Google, Microsoft, Apple et Meta (lorsque vous vous connectez avec eux), Apple et Google (lorsque vous achetez l'adhésion dans l'application, section 6) ainsi que la World Jigsaw Puzzle Federation (lorsque vous associez vos comptes) traitent les données en tant que responsables de traitement indépendants. Si vous autorisez une application tierce à accéder à votre compte via notre API, elle reçoit les données que vous avez approuvées dans cette demande ; vous pouvez révoquer cet accès à tout moment dans les paramètres de votre profil.</p>
-    <p>Pour protéger le site contre les attaques, notre serveur bloque les adresses IP qui l'attaquent ou le sondent et les signale à la liste de blocage partagée de CrowdSec SAS (France), qui protège aussi d'autres sites. CrowdSec ne reçoit que l'adresse IP, l'heure et le type d'attaque (notre intérêt légitime à un service sécurisé, art. 6, par. 1, point f, du RGPD).</p>
+    <p>Pour protéger le site contre les attaques, notre serveur bloque les adresses IP qui l'attaquent ou le sondent et les signale à la liste de blocage partagée de CrowdSec SAS (France), qui protège aussi d'autres sites. La base juridique est notre intérêt légitime à disposer d'un service sécurisé (art. 6, par. 1, point f, du RGPD).</p>
     <h2>14. Cookies</h2>
     <p>Nous utilisons des cookies et des technologies de stockage similaires dans votre navigateur aux fins suivantes :</p>
     <ul>
@@ -2958,7 +2958,7 @@ competition_referees:
     <h2>16. Durée de conservation de vos données</h2>
     <ul>
         <li>Votre compte et tout ce qu'il contient sont conservés aussi longtemps que vous avez un compte.</li>
-        <li>Lorsque vous supprimez votre compte, votre compte et vos données personnelles sont supprimés immédiatement ; ce que vous avez partagé avec d'autres joueurs reste visible pour eux et n'affiche plus votre nom qu'en simple texte (détails sur la page <a href="%data_deletion_link%">Comment supprimer vos données</a>). Nous ne conservons ensuite que :
+        <li>Lorsque vous supprimez votre compte, votre compte et vos données personnelles sont supprimés immédiatement ; ce que vous avez partagé avec d'autres joueurs reste visible pour eux et n'affiche plus votre nom qu'en simple texte (détails sur la page <a href="%data_deletion_link%">Comment supprimer vos données</a>). Nous conservons en outre ces enregistrements :
             <ul>
                 <li>les signalements et les enregistrements de modération (section 18) – pour protéger la communauté et reconnaître les abus répétés,</li>
                 <li>l'enregistrement d'une adhésion achetée dans l'application (section 6) – pour traiter les remboursements et les litiges et remplir nos obligations comptables,</li>
@@ -3085,7 +3085,7 @@ competition_referees:
     </ul>
     <p>Certaines choses sont partagées avec d'autres joueurs et restent donc visibles pour eux – mais elles ne sont plus liées à aucun compte et n'affichent plus que le nom que vous utilisiez, en simple texte : les temps en duo et en équipe réalisés avec d'autres joueurs inscrits, les conversations et les transactions de la place de marché, y compris les évaluations, ainsi que les suggestions et leurs commentaires. Les puzzles que vous avez ajoutés au catalogue y restent, sans aucun lien avec vous. Dans notre journal des e-mails envoyés, votre adresse est remplacée par une empreinte (hash) à sens unique.</p>
     <h2>3. Ce que nous conservons</h2>
-    <p>Seuls ces enregistrements restent, sans lien avec votre compte :</p>
+    <p>Ces enregistrements restent également, sans lien avec votre compte :</p>
     <ul>
         <li>les signalements vous concernant et ceux que vous avez envoyés, ainsi que les enregistrements de modération (par exemple un avertissement ou une restriction) – pour protéger la communauté et reconnaître les abus répétés,</li>
         <li>si vous avez acheté l'adhésion dans l'application, l'enregistrement de cet achat, sans nom ni adresse e-mail – pour traiter les remboursements et les litiges et remplir nos obligations comptables.</li>

@@ -2731,7 +2731,7 @@ badges:
     <h2>16. Cuánto tiempo conservamos tus datos</h2>
     <ul>
         <li>Tu cuenta y todo su contenido se conservan mientras tengas la cuenta.</li>
-        <li>Cuando eliminas tu cuenta, tu cuenta y tus datos personales se eliminan de inmediato; lo que compartiste con otros jugadores se conserva para ellos y muestra tu nombre solo como texto sin enlace (detalles en la página <a href="%data_deletion_link%">Cómo eliminar tus datos</a>). Después solo conservamos:
+        <li>Cuando eliminas tu cuenta, tu cuenta y tus datos personales se eliminan de inmediato; lo que compartiste con otros jugadores se conserva para ellos y muestra tu nombre solo como texto sin enlace (detalles en la página <a href="%data_deletion_link%">Cómo eliminar tus datos</a>). Además, conservamos estos registros:
             <ul>
                 <li>los reportes sobre ti y los que enviaste, y los registros de moderación (como una advertencia o una restricción), sin vínculo con tu cuenta, para proteger a la comunidad y reconocer abusos repetidos (nuestro interés legítimo, art. 6.1.f del RGPD), durante el tiempo que sean necesarios para ello o el que exija la ley,</li>
                 <li>los registros de tus pagos (pagos, facturas y recibos), que Stripe conserva durante el tiempo que exige la normativa contable y fiscal.</li>
@@ -2878,7 +2878,7 @@ badges:
         <li><strong>jsDelivr</strong> (una red pública para código abierto): solo cuando no se puede cargar nuestra propia copia, el lector de códigos de barras descarga de ella su biblioteca de código, y las competiciones online descargan de ella y de Google los archivos para detectar la mano levantada; tu dispositivo se conecta entonces directamente a ellos y ven su dirección IP.</li>
     </ul>
     <p>Google, Microsoft, Apple y Meta (cuando inicias sesión con ellos), Apple y Google (cuando compras la membresía en la app, sección 6) y la World Jigsaw Puzzle Federation (cuando vinculas tus cuentas) tratan los datos como responsables independientes. Si permites que una aplicación de terceros acceda a tu cuenta a través de nuestra API, recibe los datos que aprobaste en esa solicitud; puedes revocar el acceso en cualquier momento en la configuración de tu perfil.</p>
-    <p>Para proteger el sitio web de ataques, nuestro servidor bloquea las direcciones IP que lo atacan o lo rastrean y las comunica a la lista de bloqueo compartida de CrowdSec SAS (Francia), que protege también otros sitios web. CrowdSec solo recibe la dirección IP, la hora y el tipo de ataque (nuestro interés legítimo en un servicio seguro, art. 6.1.f del RGPD).</p>
+    <p>Para proteger el sitio web de ataques, nuestro servidor bloquea las direcciones IP que lo atacan o lo rastrean y las comunica a la lista de bloqueo compartida de CrowdSec SAS (Francia), que protege también otros sitios web. La base jurídica es nuestro interés legítimo en un servicio seguro (art. 6.1.f del RGPD).</p>
     <h2>14. Cookies</h2>
     <p>Usamos cookies y almacenamiento similar en tu navegador con estos fines:</p>
     <ul>
@@ -2892,7 +2892,7 @@ badges:
     <h2>16. Cuánto tiempo conservamos tus datos</h2>
     <ul>
         <li>Tu cuenta y todo su contenido se conservan mientras tengas la cuenta.</li>
-        <li>Cuando eliminas tu cuenta, tu cuenta y tus datos personales se eliminan de inmediato; lo que compartiste con otros jugadores se conserva para ellos y muestra tu nombre solo como texto sin enlace (detalles en la página <a href="%data_deletion_link%">Cómo eliminar tus datos</a>). Después solo conservamos:
+        <li>Cuando eliminas tu cuenta, tu cuenta y tus datos personales se eliminan de inmediato; lo que compartiste con otros jugadores se conserva para ellos y muestra tu nombre solo como texto sin enlace (detalles en la página <a href="%data_deletion_link%">Cómo eliminar tus datos</a>). Además, conservamos estos registros:
             <ul>
                 <li>los reportes y los registros de moderación (sección 18), para proteger a la comunidad y reconocer abusos repetidos,</li>
                 <li>el registro de una membresía comprada en la app (sección 6), para gestionar reembolsos y disputas y cumplir nuestras obligaciones contables,</li>
@@ -3019,7 +3019,7 @@ badges:
     </ul>
     <p>Algunas cosas las compartes con otros jugadores, así que se conservan para ellos, pero ya no están vinculadas a ninguna cuenta y solo muestran, como texto sin enlace, el nombre que usabas: los tiempos en pareja y en equipo resueltos junto con otros jugadores registrados, las conversaciones y las transacciones del mercado, incluidas las valoraciones, y las sugerencias con sus comentarios. Los puzles que añadiste al catálogo permanecen en él, sin ningún vínculo contigo. En nuestro registro de correos enviados, tu dirección se sustituye por un hash irreversible.</p>
     <h2>3. Qué conservamos</h2>
-    <p>Solo se conservan estos registros, sin vínculo con tu cuenta:</p>
+    <p>Además, se conservan estos registros, sin vínculo con tu cuenta:</p>
     <ul>
         <li>los reportes sobre ti y los que enviaste, y los registros de moderación (como una advertencia o una restricción), para proteger a la comunidad y reconocer abusos repetidos,</li>
         <li>si compraste la membresía en la app, el registro de esa compra, sin nombre ni correo electrónico, para gestionar reembolsos y disputas y cumplir nuestras obligaciones contables.</li>

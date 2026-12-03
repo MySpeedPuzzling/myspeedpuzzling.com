@@ -27,6 +27,10 @@
         trial_then_month: 'native_app.paywall.trial_then_month'|trans,
         trial_then_year: 'native_app.paywall.trial_then_year'|trans,
         subscribe: 'native_app.paywall.subscribe'|trans,
+        subscribe_price: 'native_app.paywall.subscribe_price'|trans,
+        trial_title: 'native_app.paywall.trial_box.title'|trans,
+        trial_price_month: 'native_app.paywall.trial_box.then_month'|trans,
+        trial_price_year: 'native_app.paywall.trial_box.then_year'|trans,
         working: 'native_app.paywall.working'|trans,
         store_unavailable: 'native_app.paywall.store_unavailable'|trans,
         cannot_pay: 'native_app.paywall.cannot_pay'|trans,
@@ -69,9 +73,34 @@
 
         {{ include('membership/_store_notices.html.twig', {notices: notices, app_store: app_store}) }}
 
-        <div class="card membership-offer mb-4">
+        {# The web membership page's look (membership.html.twig: the free trial box, "or subscribe right away", the plan
+           picker) with the store's own prices; no outer card on phones (Jan 2026-12-03). The trial box exists only when
+           our rule allows the trial and shows only when the store's monthly product carries the intro offer too. Apple
+           3.1.2(a): the price charged after the trial sits right at its button, as prominent as the trial's title. #}
+        <div class="card membership-offer store-paywall-offer mb-4">
             <div class="card-body">
-                <h2 class="h5 mb-3">{{ 'native_app.paywall.choose'|trans }}</h2>
+                {% if trial_eligible %}
+                    <div class="free-trial-offer rounded-3 border border-primary bg-faded-primary p-3 text-center" hidden
+                         data-store-subscription-target="trialBox" data-testid="store-paywall-trial-box">
+                        <h4 class="mb-1" data-role="trial_title"></h4>
+                        <p class="mb-3">{{ 'native_app.paywall.trial_box.lead'|trans }}</p>
+
+                        <p class="store-paywall-trial-price mb-2" data-role="trial_price"></p>
+
+                        <button type="button" class="btn btn-primary btn-shadow text-wrap" disabled
+                                data-store-subscription-target="buyButton"
+                                data-action="store-subscription#purchase"
+                                data-store-subscription-plan-param="monthly">
+                            <i class="ci-gift me-1" aria-hidden="true"></i> {{ 'native_app.paywall.trial_box.button'|trans }}
+                        </button>
+
+                        <p class="text-muted small mt-3 mb-0">{{ ('native_app.paywall.trial_box.terms_' ~ app_store.value)|trans }}</p>
+                    </div>
+
+                    <p class="text-center text-muted small text-uppercase mb-0" hidden data-store-subscription-target="trialDivider">{{ 'free_trial.offer.or_subscribe'|trans }}</p>
+                {% endif %}
+
+                <h2 class="h5 mb-0" data-store-subscription-target="chooseHeading">{{ 'native_app.paywall.choose'|trans }}</h2>
 
                 <div class="membership-plans">
                     <fieldset class="membership-plan-options">
@@ -84,19 +113,19 @@
                                 <span class="membership-plan-radio" aria-hidden="true"></span>
                                 <span class="membership-plan-name">
                                     {{ ('membership.plans.' ~ product.plan)|trans }}
-                                    <span class="membership-plan-note" data-role="name"></span>
+                                    {% if product.plan == 'yearly' %}<span class="badge bg-faded-success text-success ms-1" data-role="badge" hidden>{{ 'membership.plans.yearly_badge'|trans }}</span>{% endif %}
                                     <span class="membership-plan-note" data-role="note">{{ product.plan == 'monthly' ? 'membership.plans.monthly_note'|trans : '' }}</span>
-                                    <span class="membership-plan-note store-paywall-trial" data-role="trial" hidden></span>
                                 </span>
                                 <span class="membership-plan-price" data-role="price">
                                     <span class="placeholder-glow"><span class="placeholder store-paywall-price-skeleton"></span></span>
                                 </span>
+                                <span class="membership-plan-note store-paywall-trial" data-role="trial" hidden></span>
                             </label>
                         {% endfor %}
                     </fieldset>
 
                     <button type="button" class="btn btn-dark btn-lg w-100 text-wrap" disabled
-                            data-store-subscription-target="buyButton"
+                            data-store-subscription-target="buyButton subscribeLabel"
                             data-action="store-subscription#purchase">
                         {{ 'native_app.paywall.subscribe'|trans }}
                     </button>

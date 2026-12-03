@@ -979,6 +979,29 @@ Seen on the way, not changed (sheet path, older than this fix): on the Android e
 profile's `auth-state` report (`bridgeDidIgnoreMessage`, the gate's restore visit rendered the profile under the gate's
 URL) - no top bar and Home stayed a guest until re-tapped; the next code and password runs were fine.
 
+## Stream: paywall-layout (2026-12-03, branch `paywall-layout`)
+
+Jan's Android purchase test: the paywall's plan cards squeezed the name to a third of the width (store display name +
+note + trial line in six short lines), the trial was easy to miss. The paywall now has the web membership page's look:
+
+- **Trial box** (the web's `free-trial-offer`): only when `trial_eligible` (server) renders it and the store's MONTHLY
+  product carries the intro offer (`offersTrial`) shows it - "Try membership free for 1 week" (store period, `Intl`),
+  a sub-line, **"Then 150,00 Kč a month" as large as the title right above the button** (Apple 3.1.2(a)), "Start my free
+  trial" (buys the monthly plan with the trial: Android the trial `offerToken`, iOS the server-signed intro eligibility -
+  `purchase` takes `data-store-subscription-plan-param`), small print on auto-renewal and cancelling in this app's own
+  store (iOS never names Google Play). Then "or subscribe right away".
+- **Plan picker** as the web: name + "2 months free" pill (yearly, only when the store's yearly price ≤ 10× monthly) +
+  note on the left, the amount with the period under it on the right, the trial line a full-width row under; the
+  store's `displayName` is no longer shown (every plan is the membership). Dark button "Subscribe · <price of the
+  picked plan>". No trial → "Choose your plan" and the picker only, as the web for a non-trial visitor.
+- No outer card below 576 px (`.store-paywall-offer`); the web page's card lives in `membership.html.twig`, unchanged.
+- The temporary trial diagnostic (#549, `NativePaywallReportController` + `reportTrialDiagnostic()`) is removed.
+
+Verified in headless Chrome with a fake `store-subscription` adapter (Android- and iOS-shaped answers, trial / no trial /
+server-eligible but no intro offer) at 360, 390, 430 px in cs, en, de: layout, labels, and that the trial button with
+the yearly plan picked asks for `monthly` + `trial-monthly` (Android) / an intro eligibility JWS (iOS). Not walked on a
+device. Tests: `InAppMembershipTest::testTheTrialBoxIsTranslatedAndNamesOnlyTheAppsOwnStore` (6 locales × both apps).
+
 ## Later phases
 
 See README.md phases 2-7.

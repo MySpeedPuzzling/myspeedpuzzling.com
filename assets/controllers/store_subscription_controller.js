@@ -29,7 +29,7 @@ const GOOGLE_PLAY_PRODUCT_ID = 'membership';
 export default class extends BridgeComponent {
     static component = 'store-subscription';
 
-    static targets = ['plan', 'buyButton', 'restoreButton', 'message', 'retry'];
+    static targets = ['plan', 'buyButton', 'restoreButton', 'message', 'retry', 'trialBox', 'trialDivider', 'chooseHeading', 'subscribeLabel'];
 
     static values = {
         store: String,
@@ -101,8 +101,7 @@ export default class extends BridgeComponent {
             plan.hidden = false;
             if (input) input.disabled = false;
 
-            this.fill(plan, 'price', this.text(product.period === 'P1Y' ? 'price_per_year' : 'price_per_month', { '%price%': product.displayPrice }));
-            this.fill(plan, 'name', product.displayName || '');
+            this.fillPrice(plan, product);
 
             if (product.period === 'P1Y') {
                 const perMonth = this.formatMoney(Number(product.price) / 12, product.currency);
@@ -113,7 +112,8 @@ export default class extends BridgeComponent {
             this.fill(plan, 'trial', trial || '');
         });
 
-        this.reportTrialDiagnostic();
+        this.showYearlyBadge();
+        this.showTrialBox();
 
         // A store answer without a selectable plan reads as "not available", never as a silent dead button
         if (!this.planTargets.some((plan) => !plan.hidden)) {
@@ -126,6 +126,8 @@ export default class extends BridgeComponent {
             const input = first ? first.querySelector('input') : null;
             if (input) input.checked = true;
         }
+
+        this.updateSubscribeLabel();
 
         if (data.canMakePayments === false) {
             this.showMessage(this.text('cannot_pay'));
@@ -202,6 +204,80 @@ export default class extends BridgeComponent {
 
     pick() {
         this.hideMessage();
+        this.updateSubscribeLabel();
+    }
+
+    // The amount on its own line and the period under it, so the plan's name and note keep the width on a phone
+    fillPrice(plan, product) {
+        const element = plan.querySelector('[data-role="price"]');
+
+        if (!element) {
+            return;
+        }
+
+        const template = this.text(product.period === 'P1Y' ? 'price_per_year' : 'price_per_month');
+        const amount = document.createElement('span');
+        amount.className = 'store-paywall-amount';
+        amount.textContent = product.displayPrice;
+
+        const period = document.createElement('span');
+        period.className = 'store-paywall-period';
+        period.textContent = template.includes('%price%') ? template.split('%price%').join(' ').trim() : '';
+
+        element.replaceChildren(amount, period);
+    }
+
+    // The web's "2 months free" - only when the store's own prices make it true (a yearly price of at most ten months)
+    showYearlyBadge() {
+        const monthly = this.storeProduct('monthly');
+        const yearly = this.storeProduct('yearly');
+        const plan = this.planTargets.find((target) => target.dataset.plan === 'yearly');
+        const badge = plan ? plan.querySelector('[data-role="badge"]') : null;
+
+        if (!badge) {
+            return;
+        }
+
+        const monthlyPrice = monthly ? Number(monthly.price) : NaN;
+        const yearlyPrice = yearly ? Number(yearly.price) : NaN;
+
+        badge.hidden = !(Number.isFinite(monthlyPrice) && Number.isFinite(yearlyPrice) && monthlyPrice > 0 && yearlyPrice > 0
+            && monthly.currency === yearly.currency && yearlyPrice <= monthlyPrice * 10 + 0.005);
+    }
+
+    // The web's free trial box: our rule allows the trial (the box exists) and the store's monthly product carries it
+    showTrialBox() {
+        if (!this.hasTrialBoxTarget) {
+            return;
+        }
+
+        const monthly = this.storeProduct('monthly');
+        const trial = monthly && this.offersTrial(monthly) ? this.formatPeriod(monthly.introOffer.period) : null;
+        const box = this.trialBoxTarget;
+
+        if (trial) {
+            this.fillElement(box.querySelector('[data-role="trial_title"]'), this.text('trial_title', { '%trial%': trial }));
+            this.fillElement(box.querySelector('[data-role="trial_price"]'), this.text('trial_price_month', { '%price%': monthly.displayPrice }));
+        }
+
+        box.hidden = !trial;
+
+        if (this.hasTrialDividerTarget) this.trialDividerTarget.hidden = !trial;
+        if (this.hasChooseHeadingTarget) this.chooseHeadingTarget.hidden = Boolean(trial);
+    }
+
+    // "Subscribe · 150,00 Kč / month" for the picked plan, as the web's "Continue to payment · …"
+    updateSubscribeLabel() {
+        if (!this.hasSubscribeLabelTarget) {
+            return;
+        }
+
+        const checked = this.planTargets.find((plan) => !plan.hidden && plan.querySelector('input:checked'));
+        const product = checked ? this.storeProduct(checked.dataset.plan) : null;
+
+        this.subscribeLabelTarget.textContent = product
+            ? this.text('subscribe_price', { '%price%': this.text(product.period === 'P1Y' ? 'price_per_year' : 'price_per_month', { '%price%': product.displayPrice }) })
+            : this.text('subscribe');
     }
 
     // ---- purchase ----------------------------------------------------------------------------------------------
@@ -213,9 +289,11 @@ export default class extends BridgeComponent {
             return;
         }
 
+        // The trial box buys the monthly plan (its param); the dark button the picked one
         const checked = this.planTargets.find((plan) => !plan.hidden && plan.querySelector('input:checked'));
-        const product = checked ? this.storeProduct(checked.dataset.plan) : null;
-        const catalogue = checked ? this.catalogueProduct(checked.dataset.plan) : null;
+        const planKey = (event.params && event.params.plan) || (checked ? checked.dataset.plan : null);
+        const product = planKey ? this.storeProduct(planKey) : null;
+        const catalogue = planKey ? this.catalogueProduct(planKey) : null;
 
         if (!product || !catalogue) {
             return;
@@ -421,36 +499,6 @@ export default class extends BridgeComponent {
         }
     }
 
-    // TEMPORARY diagnostic (purchase test 2026-12-03, remove after): what the store answered about the intro offer
-    // per plan, to the server log (NativePaywallReportController). No ids, tokens or prices. Never breaks the page.
-    reportTrialDiagnostic() {
-        try {
-            const plans = this.planTargets.map((plan) => {
-                const product = this.storeProduct(plan.dataset.plan);
-                const intro = product && product.introOffer ? product.introOffer : null;
-
-                return {
-                    plan: plan.dataset.plan,
-                    period: product ? product.period : null,
-                    intro: intro !== null,
-                    introType: intro ? intro.type : null,
-                    introPeriod: intro ? intro.period : null,
-                    introEligible: intro && typeof intro.eligible === 'boolean' ? intro.eligible : null,
-                    trialLine: product ? this.offersTrial(product) === true : false,
-                };
-            });
-
-            fetch('/native/paywall-report', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ trialEligible: this.trialEligibleValue === true, plans }),
-                keepalive: true,
-            }).catch(() => {});
-        } catch (error) {
-            // diagnostic only
-        }
-    }
-
     // ---- helpers -----------------------------------------------------------------------------------------------
 
     offersTrial(product) {
@@ -545,8 +593,10 @@ export default class extends BridgeComponent {
     }
 
     fill(plan, role, text) {
-        const element = plan.querySelector(`[data-role="${role}"]`);
+        this.fillElement(plan.querySelector(`[data-role="${role}"]`), text);
+    }
 
+    fillElement(element, text) {
         if (element) {
             element.textContent = text;
             element.hidden = text === '';

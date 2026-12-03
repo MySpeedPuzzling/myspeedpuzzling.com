@@ -157,6 +157,31 @@ final class InAppMembershipTest extends WebTestCase
         self::assertFalse($this->browser->getContainer()->get(StoreTrialEligibility::class)->isEligible(PlayerFixture::PLAYER_WITH_STRIPE));
     }
 
+    public function testTheTrialBoxIsTranslatedAndNamesOnlyTheAppsOwnStore(): void
+    {
+        $this->overrideFeatureFlagEnv('STORE_BILLING_OFFER_TRIAL', true);
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
+        $paths = ['cs' => '/clenstvi/', 'en' => '/en/membership', 'es' => '/es/membresia', 'ja' => '/ja/メンバーシップ', 'fr' => '/fr/adhesion', 'de' => '/de/mitgliedschaft'];
+
+        foreach ($paths as $locale => $path) {
+            foreach (NativeAppPurchaseCanaryTest::SELLING_APP_USER_AGENTS as $app => $userAgent) {
+                $crawler = $this->browser->request('GET', $path, server: ['HTTP_USER_AGENT' => $userAgent]);
+                self::assertResponseIsSuccessful("{$locale} {$app}");
+                $html = (string) $this->browser->getResponse()->getContent();
+                $this->assertNoRawKeys($html, "{$locale} {$app} trial");
+
+                // Shown by the page only when the store's monthly product carries the intro offer too
+                $box = $crawler->filter('[data-testid="store-paywall-trial-box"]');
+                self::assertCount(1, $box, "{$locale} {$app}");
+                self::assertCount(1, $box->filter('button[data-store-subscription-plan-param="monthly"]'), 'the trial box buys the monthly plan');
+
+                if (str_contains($app, 'iOS')) {
+                    self::assertStringNotContainsString('Google Play', $html, "App Store 2.3.10: {$locale}");
+                }
+            }
+        }
+    }
+
     #[DataProvider('sellingApps')]
     public function testAWebMemberSeesTheStatusOnly(string $userAgent, StoreKind $store): void
     {

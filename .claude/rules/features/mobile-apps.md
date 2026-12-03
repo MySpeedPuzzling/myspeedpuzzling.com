@@ -225,8 +225,9 @@ progress: `STATUS.md` there.
 - **In-app store billing - web** (WP4, `STATUS.md` "In-app billing - web" = the bridge contract as built): paywall
   `membership/native_store.html.twig` only when the UA advertises `store-subscription` and `InAppPaywall::offersTo()`
   (nothing paid alive, Stripe asked fail-closed); prices only the store's `displayPrice`; Terms, Privacy, Restore;
-  trial line only when `StoreTrialEligibility` (switch `STORE_BILLING_OFFER_TRIAL`) and the component's `introOffer`
-  agree. Status page by billing source (Manage only for this app's own store). **iOS pages never name Google Play**
+  trial box (the web's look, buys the monthly plan with the trial) and trial lines only when `StoreTrialEligibility`
+  (switch `STORE_BILLING_OFFER_TRIAL`) and the component's `introOffer` agree; the price after the trial as prominent as
+  the trial's title (STATUS "Stream: paywall-layout"). Status page by billing source (Manage only for this app's own store). **iOS pages never name Google Play**
   (2.3.10: notices, Terms section, deletion notice say "outside this app"). Web page / e-mails / deletion notice of a
   store subscriber point to the store, never Stripe. Tests: `InAppMembershipTest`, canary `SELLING_APP_USER_AGENTS`.
 - **In-app store billing - operations** (`docs/features/mobile-apps/billing-runbook.md` = console checklist, env vars,

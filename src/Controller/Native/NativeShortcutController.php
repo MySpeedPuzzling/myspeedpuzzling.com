@@ -18,7 +18,8 @@ use Symfony\Component\Routing\Attribute\Route;
  * destinations change without a store release, like the tab start URLs (NativeTabController).
  *
  * The four names are compiled into the apps (iOS Info.plist UIApplicationShortcutItems, Android dynamic shortcuts):
- * never rename one. Signed out, the ones that need an account land on the Add tab's sign-in gate.
+ * never rename one. Signed out, the ones that need an account land on the Add tab's sign-in gate - Stopwatch and Scan
+ * with their own words there (`for`), and back on their own page after signing in.
  */
 final class NativeShortcutController extends AbstractController
 {
@@ -46,13 +47,17 @@ final class NativeShortcutController extends AbstractController
     {
         $profile = $this->retrieveLoggedUserProfile->getProfile();
         $locale = NativeTabController::localeFor($profile, $request);
-        $gate = $this->generateUrl('native_sign_in_gate', ['_locale' => $locale, 'tab' => 'add']);
+        $gate = fn (null|string $for = null): string => $this->generateUrl('native_sign_in_gate', array_filter([
+            '_locale' => $locale,
+            'tab' => 'add',
+            'for' => $for,
+        ]));
 
         $url = match ($name) {
-            'add' => $profile !== null ? $this->generateUrl('puzzle_add', ['_locale' => $locale]) : $gate,
-            'stopwatch' => $profile !== null ? $this->generateUrl('stopwatch', ['_locale' => $locale]) : $gate,
+            'add' => $profile !== null ? $this->generateUrl('puzzle_add', ['_locale' => $locale]) : $gate(),
+            'stopwatch' => $profile !== null ? $this->generateUrl('stopwatch', ['_locale' => $locale]) : $gate(NativeSignInGateController::FOR_STOPWATCH),
             // The scanner page opens the camera at once (multiscan, `autostart`): scan a box, then pick what to do
-            'scan' => $profile !== null ? $this->generateUrl('multiscan', ['_locale' => $locale]) : $gate,
+            'scan' => $profile !== null ? $this->generateUrl('multiscan', ['_locale' => $locale]) : $gate(NativeSignInGateController::FOR_SCAN),
             'search' => $this->generateUrl('puzzles', ['_locale' => $locale]),
             default => throw $this->createNotFoundException(),
         };

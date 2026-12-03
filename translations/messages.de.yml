@@ -16872,6 +16872,12 @@ native_app:
         membership:
             title: "Deine Mitgliedschaft"
             text: "Die Mitgliedschaft gehört zu deinem MySpeedPuzzling-Konto. Melde dich an oder erstelle ein Konto, um fortzufahren."
+        stopwatch:
+            title: "Stopp deine Puzzlezeit"
+            text: "Melde dich an, um deine Legezeit mit der Stoppuhr zu messen und jede Zeit in deinem Profil zu behalten."
+        scan:
+            title: "Scanne deine Puzzleschachteln"
+            text: "Melde dich an, um den Barcode auf einer Puzzleschachtel zu scannen und den Überblick über deine Puzzles zu behalten."
     menu:
         language: "Sprache"
     # The claimed https callback of the apps' social sign-in, shown only when a browser did not hand it to the app

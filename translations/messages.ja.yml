@@ -16834,6 +16834,12 @@ native_app:
         membership:
             title: "あなたのメンバーシップ"
             text: "メンバーシップはMySpeedPuzzlingのアカウントに紐づきます。続けるにはサインインするか、アカウントを作成してください。"
+        stopwatch:
+            title: "パズルのタイムを計ろう"
+            text: "サインインすると、ストップウォッチで完成タイムを計り、すべてのタイムをプロフィールに残せます。"
+        scan:
+            title: "パズルの箱をスキャンしよう"
+            text: "サインインすると、パズルの箱のバーコードをスキャンして、自分のパズルを管理できます。"
     menu:
         language: "言語"
     # The claimed https callback of the apps' social sign-in, shown only when a browser did not hand it to the app

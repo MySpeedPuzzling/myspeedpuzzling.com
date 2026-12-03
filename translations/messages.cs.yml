@@ -16876,6 +16876,12 @@ native_app:
         membership:
             title: "Tvoje členství"
             text: "Členství patří k tvému účtu na MySpeedPuzzling. Pokračuj přihlášením, nebo si vytvoř účet."
+        stopwatch:
+            title: "Měř si čas skládání"
+            text: "Přihlas se, měř si skládání stopkami a měj všechny časy ve svém profilu."
+        scan:
+            title: "Skenuj krabice puzzle"
+            text: "Přihlas se, naskenuj čárový kód na krabici puzzle a měj přehled o svých puzzle."
     menu:
         language: "Jazyk"
     # The claimed https callback of the apps' social sign-in, shown only when a browser did not hand it to the app

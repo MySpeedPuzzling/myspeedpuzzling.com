@@ -24,12 +24,19 @@ use Symfony\Component\Routing\Attribute\Route;
  * `?next=membership` (Profile tab only, from an App Store purchase intent - NativeMembershipOpenController): the gate
  * says why with its own text (only where the app sells - component + store switch, `sellsInApp()`, D5), and once signed in it
  * sends the player on to the membership page (keeping `plan`).
+ *
+ * `?for=stopwatch|scan` (Add tab only, from the home-screen quick actions - NativeShortcutController): the gate says
+ * why with the quick action's own words, and once signed in the tab goes on to the stopwatch / the scanner page.
  */
 final class NativeSignInGateController extends AbstractController
 {
     public const array TABS = ['add', 'profile'];
 
     public const string NEXT_MEMBERSHIP = 'membership';
+
+    public const string FOR_STOPWATCH = 'stopwatch';
+
+    public const string FOR_SCAN = 'scan';
 
     public function __construct(
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
@@ -54,11 +61,17 @@ final class NativeSignInGateController extends AbstractController
     {
         $profile = $this->retrieveLoggedUserProfile->getProfile();
         $toMembership = $tab === 'profile' && $request->query->get('next') === self::NEXT_MEMBERSHIP;
+        $for = $request->query->get('for');
+        $quickAction = $tab === 'add' && in_array($for, [self::FOR_STOPWATCH, self::FOR_SCAN], true) ? $for : null;
 
         if ($profile !== null && $toMembership) {
             return $this->redirectToRoute('membership', array_filter([
                 'plan' => StoreMembershipCatalogue::planOrNull($request->query->get('plan')),
             ]));
+        }
+
+        if ($profile !== null && $quickAction !== null) {
+            return $this->redirectToRoute($quickAction === self::FOR_STOPWATCH ? 'stopwatch' : 'multiscan');
         }
 
         if ($profile !== null) {
@@ -69,9 +82,11 @@ final class NativeSignInGateController extends AbstractController
 
         $response = $this->render('native/sign_in_gate.html.twig', [
             'tab' => $tab,
-            'reason' => $toMembership && $this->platformDetector->sellsInApp()
-                ? self::NEXT_MEMBERSHIP
-                : $tab,
+            'reason' => match (true) {
+                $toMembership && $this->platformDetector->sellsInApp() => self::NEXT_MEMBERSHIP,
+                $quickAction !== null => $quickAction,
+                default => $tab,
+            },
         ]);
         $response->setPrivate();
         $response->headers->addCacheControlDirective('no-store');

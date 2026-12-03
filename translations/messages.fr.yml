@@ -16868,6 +16868,12 @@ native_app:
         membership:
             title: "Votre adhésion"
             text: "L'adhésion est liée à votre compte MySpeedPuzzling. Connectez-vous ou créez un compte pour continuer."
+        stopwatch:
+            title: "Chronométrez vos puzzles"
+            text: "Connectez-vous pour chronométrer vos puzzles et retrouver chaque temps dans votre profil."
+        scan:
+            title: "Scannez vos boîtes de puzzle"
+            text: "Connectez-vous pour scanner le code-barres d'une boîte de puzzle et garder une trace de vos puzzles."
     menu:
         language: "Langue"
     # The claimed https callback of the apps' social sign-in, shown only when a browser did not hand it to the app

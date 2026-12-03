@@ -17133,6 +17133,12 @@ native_app:
         membership:
             title: "Your membership"
             text: "Membership belongs to your MySpeedPuzzling account. Sign in or create an account to continue."
+        stopwatch:
+            title: "Time your puzzles"
+            text: "Sign in to time your solves with the stopwatch and keep every time in your profile."
+        scan:
+            title: "Scan your puzzle boxes"
+            text: "Sign in to scan the barcode on a puzzle box and keep track of your puzzles."
     menu:
         language: "Language"
     # The claimed https callback of the apps' social sign-in, shown only when a browser did not hand it to the app

@@ -663,7 +663,7 @@ simulator/emulator item of the other streams. Root causes and what was walked: [
 
 | Case | Android | iOS |
 |---|---|---|
-| Back on a pushed page (system back / toolbar Up; swipe-back / Back button) | ✓ the previous page, scroll kept | ✓ the previous page, **scroll lost** on a long list (open, see below) |
+| Back on a pushed page (system back / toolbar Up; swipe-back / Back button) | ✓ the previous page, scroll kept | ✓ the previous page, scroll kept; after Load more **fixed** (see below) |
 | Back on a tab's first screen | ✓ leaves the app (by design) | nothing to go back to (by design) |
 | A pushed tab-root page (Puzzles list from Home, Search quick action) | **fixed**: Back/Up was replaced by the avatar | ✓ Back kept (left items supplement it) |
 | After a form that redirects: Edit profile → profile | ✓ the redirect pops back to the profile (Hotwire: target = previous page) | not walked (edit/delete time not walked on either) |
@@ -684,19 +684,64 @@ simulator/emulator item of the other streams. Root causes and what was walked: [
   after a sheet closed (focus fell on it) - hidden in the apps; the Profile tab picture is set again for a new
   activity / scene (`ProfileTabAvatar.forget`). Not walked: iOS sign-out from the sheet, the avatar after an
   activity recreation, edit/delete time and Back, VoiceOver/TalkBack, the guest bar in es/fr/de at 360 dp / on the SE
-- [ ] Open: signing out from the menu sheet leaves the welcome page as the root of the tab that was in front (e.g.
-  Puzzles) until that tab is restarted - switch to Home on sign-out, or reset that tab too (the Android visible-tab
-  reset blank page of Hotwire 1.4.1 is why it is not done blindly)
+- [x] **Signing out from the menu sheet on another tab than Home** (both shells): the welcome page lands at Home as its
+  root and the tab it came from starts over (it kept the welcome page as its root). iOS takes the `replace_root`
+  redirect to Home once the sign-out answered and the push/dismiss transition is over - switching tabs earlier let
+  Home's own requests race the sign-out and the remember-me cookie signed the player in again (simulator); Android
+  switches to Home when the signed-out page reports it, then restarts that tab (hidden). Walked on both (iPhone 17e,
+  R8 release build on the API 36 emulator)
 - Pages without a visible `<h1>` in the apps (top bar without titles): Stopwatch got one (apps only); the Hub keeps
   its screen-reader-only greeting (Jan 2026-10-02: a visible one pushed the feed down); Activity calendar, Puzzle
   library and Achievements are named by the player header and its active tab
-- [ ] **Open - iOS loses the scroll position on Back** on a long page (Puzzles list scrolled, a puzzle, Back → near
-  the top; Android keeps it). Likely Turbo's restore visit without a snapshot (`turbo-cache-control: no-cache`)
-  restoring before the page has its full height - needs its own look (Hotwire iOS restore + `no-cache`)
+- [x] **Scroll position on Back (iOS)** - root cause: Back is a Turbo restore visit that fetches the page fresh (no
+  snapshot cache: `no-cache` stays while Hotwire iOS is pinned to 1.3.1, #276). A plain scrolled list comes back at
+  its place (probe on the simulator: offset restored after the render); pages appended with **Load more** were missing
+  from the fresh page, so the restore stopped at the end of page one. `puzzle_load_more_controller.js` keeps the
+  number of appended pages and the offset per history entry (Turbo's restoration identifier) and, in the apps, loads
+  them again on Back and scrolls there (walked: 4709 px of 6077 restored). The other "Show more" lists (Live
+  Components with a `limit` prop: ladders, player times, marketplace, comparison) still come back with their first
+  page - follow-up if Jan sees it there
+- [x] **Apple Account prompt (iOS) since #524**: our code never asks at launch - the launch listener only reads
+  `Transaction.updates` / `Transaction.unfinished`, `AppStore.sync()` runs only on Restore, `AppTransaction.shared`
+  only when the paywall connects. Fresh guest launch, signed-in launch and relaunch on the simulator: no prompt. The
+  prompt comes from Xcode's StoreKit testing: the device log shows `storekitd` saving the StoreKit configuration
+  (`SKTestSession` in `StoreKitBillingTests`, the scheme's `.storekit` file on an Xcode Run) and then `appstored`
+  starting `AMSAuthenticateTask` for the sandbox account → SpringBoard's "Sign in to Apple Account" alert, which stays
+  up after the tests and so greets the next launch. Builds from TestFlight / the App Store load no StoreKit
+  configuration. For the billing stream: `AppTransaction.shared` on the paywall may ask on a device without a local
+  app transaction - worth a look on a real device
+- [x] **iOS sheets close with ✕** instead of Hotwire's Done (a brand-red circle with a checkmark on iOS 26+, which read
+  as "confirm" on the menu sheet): `MspWebViewController` (ModalClose.swift); VoiceOver reads the system "Close"
+- [x] **Android "SIGN IN" in capitals** in the guest bar: the action menu text appearance keeps the casing
+  (`MspTheme.ActionMenuText`); walked on the R8 release build
+- [x] **v5 bar (Jan 2026-12-02)**: the same actions on every page (search, messages, notifications / Sign in, ☰), the
+  left slot alone changes (logo on a tab's first screen, Back on a pushed one - decided by the navigation stack in
+  both shells, so a blank Add form pushed from another tab gets Back, not the logo). Sheets keep their close and no
+  actions. Old builds get the legacy bar (capability `top-bar`). Screenshots `*-v5-*.png` handed over outside the
+  repo (iPhone 17e + SE, Android 411 + 360 dp, guest + signed in, pushed puzzle detail)
+- [x] Review fixes of #530/#533: the sign-in link's early redirect honours the booked page; a tab's first screen
+  whose page brings no logo clears the old one (Android); the More page / Stopwatch `<h1>` only for top-bar shells;
+  no `return` on the progression link in the apps; What next? / How progress works / Getting started not twice on the
+  More page; cookies flushed off the main thread; R8 release build walked (guest, sign-in, pushed page, sign-out,
+  Profile tab picture - the restricted `NavigationBarItemView` tint works minified)
+- [ ] **Landscape keyboard over the sign-in sheet (Android, #531 c) - not fixed**: the sheet now opens fully, and in
+  portrait Material lifts it above the keyboard; in landscape the keyboard still covers the field. adjustResize does
+  nothing in the edge-to-edge sheet window (enforced from Android 15), `decorFitsSystemWindows` is ignored, and IME
+  padding / margin on the sheet left it blank or hidden - needs its own look (IME insets inside Hotwire's sheet layout)
+- [ ] Found: a density change (`wm density`, display size in the settings - not in `configChanges`) while a visit is
+  being proposed crashed the R8 build: `Navigator.route` → "You must call setGraph() before calling getGraph()"
+  (Hotwire Android, the old WebView proposing into the recreated activity). Rare for players; for the Android shell
+  owner
+- Item 8 (if time): the Profile tab picture after an activity recreation ✓ (Android, density change); the bar
+  buttons' screen-reader labels ✓ in the accessibility trees (iOS XCUITest, Android uiautomator: Home, Search, Sign
+  in, More - each the page's `data-title`), not listened to with VoiceOver/TalkBack; the guest bar in es/fr/de at
+  360 dp / SE and edit/delete a time then Back - not walked
+- [x] Widget large layout (#531 d): the latest solves in their own `Column` (Glance draws 10 children per Column) -
+  builds; not placed on a home screen here
 - Reported by the android-quality stream (#531), status here: (a) Search quick action blank with a pushed Puzzles
   page - the front-tab race, fixed in #530; (b) Scanning from the menu opens a blank sheet - not reproduced with the
-  menu sheet (the page pushes on the tab, the camera prompt shows); not checked on the old `/more` page; (c) landscape
-  keyboard over the sign-in sheet's field and (d) the large widget's 11th Glance child - not done here
+  menu sheet (the page pushes on the tab, the camera prompt shows); not checked on the old `/more` page; (c) and (d):
+  see above
 
 ## Stream: android-quality (2026-12-02, branch `android-quality`)
 

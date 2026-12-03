@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Entity\CompetitionParticipant;
 use SpeedPuzzling\Web\Entity\OnlineEntryMedia;
 use SpeedPuzzling\Web\Exceptions\OnlineEntryAlreadyConfirmed;
 use SpeedPuzzling\Web\Exceptions\OnlineEntryMediaNotFound;
+use SpeedPuzzling\Web\Exceptions\OnlineMediaConsentWithdrawn;
 use SpeedPuzzling\Web\Exceptions\OnlineMediaPendingLimitReached;
 use SpeedPuzzling\Web\Exceptions\OnlineMediaQuotaExceeded;
 use SpeedPuzzling\Web\Exceptions\OnlineParticipantNotEntered;
@@ -61,12 +62,19 @@ readonly final class RegisterOnlineMediaHandler
      * @throws OnlineRoundNotOnline
      * @throws OnlineParticipantNotEntered
      * @throws OnlineEntryAlreadyConfirmed
+     * @throws OnlineMediaConsentWithdrawn
      * @throws OnlineMediaQuotaExceeded
      * @throws OnlineMediaPendingLimitReached
      */
     public function __invoke(RegisterOnlineMedia $message): OnlineEntryMedia
     {
         $participant = $this->competitionParticipantRepository->get($message->participantId);
+
+        // The person took their consent back (media-consent-withdrawal.md) - no photo of this entry is taken any more
+        if ($participant->hasWithdrawnOnlineMediaConsent()) {
+            throw new OnlineMediaConsentWithdrawn();
+        }
+
         $onlineEntry = $this->onlineEntryResolver->resolve($participant, $message->roundId);
         $now = $this->clock->now();
 

@@ -5,6 +5,6 @@
 "Search puzzles" = "パズルを検索";
 
 /* The permission prompts (Info.plist keeps the English default) - native-chrome, generated */
-"NSCameraUsageDescription" = "MySpeedPuzzlingは、パズルの箱のバーコードを読み取ったり、完成したパズルを撮影したりするためにカメラを使用します。";
+"NSCameraUsageDescription" = "MySpeedPuzzlingは、パズルの箱のバーコードの読み取り、完成したパズルの撮影、オンライン大会でのパズル中の写真とライブ映像、ライブスタジオのためにカメラを使用します。";
 "NSPhotoLibraryUsageDescription" = "MySpeedPuzzlingでは、完成したパズルの写真を添付できます。";
-"NSMicrophoneUsageDescription" = "写真の選択画面では動画も撮影できます。マイクはその音声を録音します。";
+"NSMicrophoneUsageDescription" = "MySpeedPuzzlingは、オンライン大会のライブスタジオで話すとき、および写真の選択画面で撮影する動画の音声のためにマイクを使用します。";

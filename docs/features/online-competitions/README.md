@@ -630,6 +630,7 @@ For community events this is a stronger position than today's: every result carr
 - Evidence photos show people's tables, hands and often faces and homes: **personal data**. The join step asks for consent with a short explanation (what is recorded, who sees it, for how long). Minors: the competition's terms need to cover parental consent.
 - Who sees them: the participant (their own), the competition's organisers/maintainers, admins. Served through a controller with a permission check (or short-lived presigned GET URLs), never through the public image proxy.
 - Retention (proposal): periodic snapshots deleted 30 days after the round's results are published; candidate/button/end photos kept 12 months (disputes, records); kept longer only with explicit consent for improving the detection.
+- **Withdrawing the consent** (built 2026-12-03, [`media-consent-withdrawal.md`](./media-consent-withdrawal.md)): on a request to support, an admin (Claude through the internal API) records the withdrawal on the entry - the phone's next photo is refused - and deletes every photo and burst of it.
 - No external processors: open source only, everything runs on our own servers (§5.8, §5.12) - the consent text names no third party besides our hosting.
 - **Live video:**
   - the join step says who sees the camera live (moderators; other participants only if the competition turns it on - then also an opt-in per participant);

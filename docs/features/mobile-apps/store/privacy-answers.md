@@ -18,6 +18,25 @@ depending on it. Paths are relative to the repo root; "PP" = the English privacy
 | P6 | **Sign in with Apple tokens are not revoked on account deletion** (no token is stored) | PP §8, `DeletePlayerHandler` | Already an open item in README's checklist; social sign-in is hidden in the apps for now, so it does not block the first review |
 | P7 | The privacy policy does not mention the apps, jsDelivr / Google storage (scanner libraries), Turnstile or LiveKit, and still names Seznam for e-mail (SES only since 2026-10) | PP | Update the policy before the listing links to it **Draft 2026-12-02** (for Jan): Seznam removed, Cloudflare Turnstile + jsDelivr added, section 19 (the apps) and 20 (minimum age); LiveKit is self-hosted, so no processor. The draft keeps in-app subscriptions neutral ("paid through and managed in your App Store / Google Play account"). |
 
+## Console changes after the legal review (2026-12-03, stream `legal-code`)
+
+The rows below were re-checked against the code on 2026-12-03 (privacy policy review, PR #539). **Claude changes these
+in App Store Connect and the Play Console later (Chrome)** - until then the consoles still hold the 2026-12-02 answers.
+Each item names the row; ✱ = a change against what the consoles say now.
+
+| # | Store | Row | Set to | Why |
+|---|---|---|---|---|
+| C1 ✱ | Apple | User Content - Photos or Videos | Yes, linked, App Functionality (keep) - **purpose text/notes**: also the online-competition evidence photos | evidence photos of online competitions (`online_entry_media`: periodic, start, finish, end photos, finish bursts) - periodic 30 days, the rest 12 months, deleted on request (`online-competitions/media-consent-withdrawal.md`) |
+| C2 ✱ | Apple | Identifiers - Device ID | **Yes**, linked, App Functionality | push shipped (#521: APNs token on `push_device`) and the online-competition page keeps a random device id per browser (`deviceIdFrom()`, `online_entry.active_device_id`, the phone's events) |
+| C3 | Apple | User Content - Audio | **No** (keep) | the studio's live talk goes through our LiveKit in real time and is never stored - Apple: "collect" = kept longer than needed to serve the request in real time. Same for live video (not "Photos or Videos" for that part) |
+| C4 | Apple | User Content - Emails or Text Messages | Yes (keep) | chat |
+| C5 ✱ | Google | Photos and videos - Photos | Yes, **Optional**, App functionality - note the evidence photos | as C1 |
+| C6 ✱ | Google | Device or other IDs | Yes, Required, App functionality + Fraud prevention, security and compliance | session cookie, FCM token (push shipped), the online-competition device id |
+| C7 | Google | Messages - Other in-app messages | Yes, Optional, App functionality (keep) | chat |
+| C8 | Google | Files and docs | Yes, Optional, App functionality (keep) | spreadsheet import (`data_import.file_key`, 30 days) |
+| C9 ✱ | Google | Audio - Voice or sound recordings, Photos and videos - Videos | **Decided 2026-12-03 (Jan): Yes, collected, "processed ephemerally: Yes", Optional, App functionality** for both - never stored, the stream is only processed and dropped (Google: ephemerally processed data goes into the form and is not shown on the listing) | the studio's live talk and the live camera of an online competition pass our LiveKit in memory, never stored (no recording) |
+| C10 ✱ | both | App permissions | Android now declares `RECORD_AUDIO` + `MODIFY_AUDIO_SETTINGS` (next bundle) - Play shows "Microphone" in the listing's permissions; no Play declaration form exists for it. iOS asks with the new camera/microphone texts | the studio's microphone was refused on Android before (see "What the apps themselves contain") |
+
 ## What the apps themselves contain
 
 - **No third-party SDKs but FCM.** iOS: Hotwire Native only (`ios/project.yml`) - push goes through APNs directly, no
@@ -27,8 +46,15 @@ depending on it. Paths are relative to the repo root; "PP" = the English privacy
   the player taps "Turn on notifications"; the app's push token is stored with the account (`push_device`) for app
   functionality only, never shared or used for tracking, deleted on sign-out, account deletion or a dead-token answer.
   Apple / Google deliver the notification (service providers for that purpose).
-- **Permissions**: camera (barcode scanner in the web view) on both; photo library on iOS (`ios/project.yml:58-59`,
-  `AndroidManifest.xml`). No microphone, no location. Android `allowBackup=false`.
+- **Permissions**: camera on both - the web barcode scanner, finish photos, and online competitions (the compete page's
+  evidence photos and live camera, the organisers' studio/control room - `compete_page`, `online_studio`,
+  `online_control_room` run inside the app's web view, `base.html.twig`, not in `EXTERNAL_ROUTES`); **microphone** on
+  both for the online competition's live studio (`compete_video_runtime.js` talk-back, `console_video.js`) - iOS
+  `NSMicrophoneUsageDescription` (also the photo picker's video option), Android `RECORD_AUDIO` +
+  `MODIFY_AUDIO_SETTINGS` since 2026-12-03 (Hotwire's `WebViewPermissionDelegate` grants WebView capture to our own
+  origin only after the runtime prompt and refused every microphone request while they were undeclared); photo library
+  on iOS. The permission texts (6 locales, `ios/MySpeedPuzzling/*.lproj/InfoPlist.strings`) name the scanner, finished
+  puzzles, online competitions' photos + live video and the live studio. No location. Android `allowBackup=false`.
 - **HTTPS only** in release builds (Android `network_security_config.xml` `cleartextTrafficPermitted="false"`; iOS
   allows plain HTTP only to the local network for development, `ios/project.yml:61-62`).
 - Other sites open in an in-app browser (Hotwire default, `STATUS.md` phase 1).
@@ -49,13 +75,13 @@ So everything below is what the **website** collects through the app - which is 
 | Location - Precise | No | | | No geolocation code anywhere; photo GPS is stripped (`src/Services/ImageMetadata.php:49-54`) |
 | Location - Coarse | **Yes** (conservative) | Yes | App Functionality | Typed country + city on the profile (`Player.php:63-87`), time zone from the browser (`DetectTimezoneController`) |
 | User Content - Emails or Text Messages | Yes | Yes | App Functionality | Chat between players (`ChatMessage.php:42-58`) |
-| User Content - Photos or Videos | Yes | Yes | App Functionality | Avatar, finish photos, puzzle photos, feedback screenshots (metadata stripped) |
-| User Content - Audio | No | | | No microphone permission |
+| User Content - Photos or Videos | Yes | Yes | App Functionality | Avatar, finish photos, puzzle photos, feedback screenshots (metadata stripped); **online-competition evidence photos and finish bursts** (`online_entry_media` - may show the person, their hands and home; periodic 30 days, the rest 12 months, deleted on request - C1) |
+| User Content - Audio | No | | | The microphone serves only the live studio of an online competition (real time through our LiveKit, never stored - C3) and the sound of a video the iOS photo picker offers to record (the site's photo fields take images) |
 | User Content - Gameplay Content | No | | | Solve times are put under Other User Content |
 | User Content - Customer Support | Yes | Yes | App Functionality | Feedback form + up to 3 screenshots (`FeedbackController`) |
 | User Content - Other User Content | Yes | Yes | App Functionality; Product Personalization (difficulty, predictions) | Solve times (`PuzzleSolvingTime.php`), comments, bio, social handles, marketplace listings and ratings (`SellSwapListItem.php`, `TransactionRating.php`), feature requests, custom fields, imported spreadsheets (kept 30 days) |
 | Identifiers - User ID | Yes | Yes | App Functionality | Account id, player code |
-| Identifiers - Device ID | **Yes** once push ships (WP20) | Yes | App Functionality | The APNs push token, stored with the account to deliver the notifications the player turned on (`PushDevice`); no advertising id. Before push ships: No |
+| Identifiers - Device ID | **Yes** (C2) | Yes | App Functionality | The APNs push token, stored with the account to deliver the notifications the player turned on (`PushDevice`, shipped #521); the online-competition page's random device id (`online_entry.active_device_id` - which phone holds the round); no advertising id |
 | Purchases | **TODO (V1-PLAN.md - in-app purchase in v1)** | | | Today the app shows no purchase route (D5 guard). Once store billing ships: "Purchases - Purchase History - linked - App Functionality" (the app receives the store's purchase confirmation). WP10 settles it |
 | Usage Data - Product Interaction | Yes | Yes | Analytics | "Active on this day" (`docs/features/activity-analytics.md`) - first-party only, GA is off in the apps (P1) |
 | Usage Data - Advertising Data, Other Usage Data | No | | | No ads |
@@ -91,9 +117,10 @@ Privacy policy URL: `https://myspeedpuzzling.com/en/privacy-policy` (localised p
 | Health and fitness | No | | |
 | Messages - Other in-app messages | Yes | Optional | App functionality |
 | Messages - Emails, SMS | No | | |
-| Photos and videos - Photos | Yes | Optional | App functionality |
-| Photos and videos - Videos | No | | Online-competition video (behind a flag) passes through and is not stored; its snapshots are photos |
-| Audio (all) | No | | |
+| Photos and videos - Photos | Yes (incl. online-competition evidence photos - C5) | Optional | App functionality |
+| Photos and videos - Videos | **Yes, processed ephemerally** (C9, decided 2026-12-03) | Optional | Online-competition live video passes our LiveKit in memory and is never stored; its snapshots are photos |
+| Audio - Voice or sound recordings | **Yes, processed ephemerally** (C9, decided 2026-12-03) | Optional | The live studio's talk, never stored |
+| Audio - Music, Other audio | No | | |
 | Files and docs | Yes (spreadsheet import, kept 30 days) | Optional | App functionality |
 | Calendar, Contacts | No | | |
 | App activity - App interactions | Yes | Required | Analytics |
@@ -102,7 +129,7 @@ Privacy policy URL: `https://myspeedpuzzling.com/en/privacy-policy` (localised p
 | Web browsing | No | | |
 | App info and performance - Crash logs | No | | No native crash reporting |
 | App info and performance - Diagnostics | Yes | Required | App functionality, Analytics |
-| Device or other IDs | Yes (session cookie; the FCM push token once push ships - WP20) | Required (the token: optional - only after the player turns notifications on) | App functionality, Fraud prevention, security and compliance. Not shared: Google delivers the push as our service provider |
+| Device or other IDs | Yes (session cookie; the FCM push token - push shipped #521; the online-competition page's device id - C6) | Required (the token: optional - only after the player turns notifications on) | App functionality, Fraud prevention, security and compliance. Not shared: Google delivers the push as our service provider |
 
 ## Age rating
 

@@ -6,6 +6,12 @@
     <!-- The web barcode scanner (getUserMedia) runs inside the WebView -->
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <!-- Online competitions' live studio talks through the WebView (getUserMedia with audio). Hotwire's
+         WebViewPermissionDelegate grants AUDIO_CAPTURE to our own origin only after the runtime prompt, and denies the
+         whole request when these are not declared - without them every microphone request was refused -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
     <!-- Push notifications (docs/features/mobile-apps/push-notifications.md): asked for only from the page, Android 13+ -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 

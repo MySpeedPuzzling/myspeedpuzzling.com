@@ -858,6 +858,25 @@ issues (RC)" above.
 Walked in English only (no `cs` / `ja` pass). Screenshots: kept locally with the session (not in the repo - they
 show real players).
 
+## Stream: legal-code (2026-12-03, branch `legal-code`)
+
+Code the privacy policy review (PR #539) depends on - the app-side part (F6); the server parts are in
+`online-competitions/media-consent-withdrawal.md` and `account-deletion.md`.
+
+- [x] iOS permission texts in 6 locales: the camera names online competitions' photos + live video and the live
+  studio, the microphone the live studio (+ the photo picker's video) - `Info.plist` + `*.lproj/InfoPlist.strings`
+- [ ] iOS: `allowsInlineMediaPlayback` on the web view configuration (`AppDelegate.swift`) - an iPhone's WKWebView
+  honours `<video playsinline>` only with it; the scanner's, the compete page's and the studio's live previews. Built,
+  **not verified on a device** (a simulator has no camera) - one line, drop it if the device walk shows no difference
+- [x] Android: `RECORD_AUDIO` + `MODIFY_AUDIO_SETTINGS` (+ microphone feature not required). Hotwire Native 1.4.1's
+  `WebViewPermissionDelegate` already grants WebView camera/microphone to our own origin (registered origins = the
+  tabs' start locations, `NavigatorHost` → `registerStartLocation()`) after the runtime prompt, but denies the whole request when a needed permission is not in
+  the manifest - every microphone request (the studio's talk-back) was refused. No shell code needed
+- [x] `store/privacy-answers.md`: "Console changes after the legal review" C1-C10 (C9 decided by Jan 2026-12-03: live audio/video = collected, processed ephemerally)
+- [ ] Real phones: the compete page (camera preview inline, evidence photos upload) and the studio (camera + microphone,
+  one prompt each) on an iPhone and an Android phone; the scanner preview stays inline on the iPhone
+- [ ] Consoles (Claude in Chrome): C1-C10 in App Store Connect / Play Console
+
 ## Later phases
 
 See README.md phases 2-7.

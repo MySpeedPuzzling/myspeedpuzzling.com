@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\Controller\OnlineRounds;
 
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlineMediaConsentWithdrawal;
 use SpeedPuzzling\Web\Tests\TestClock;
 use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -245,6 +246,28 @@ final class OnlineReviewControllerTest extends WebTestCase
      * Phase 2, detection on: the review lists the raised hands next to the taps (each with its photo and burst), the
      * suggestion is the first raise, and the reviewer confirms a raise as `detection` - its detection error then 0
      */
+    /**
+     * The person withdrew their consent and their photos went (media-consent-withdrawal.md) while the entry still waits
+     * for its review: the review shows the entry and its taps without any evidence
+     */
+    public function testAnEntryWhosePhotosWereDeletedOnAWithdrawal(): void
+    {
+        $browser = $this->signedIn(PlayerFixture::PLAYER_ADMIN);
+        $startMs = $this->startOnlineRound();
+        $olivia = $this->onlineEntryOf(OnlineRoundsFixture::ENTRY_CONNECTED);
+        $tapMs = $startMs + 1_000_000;
+        $tapId = $this->finishTap($olivia, $tapMs);
+        $this->evidence($olivia, OnlineMediaKind::Button, $tapMs + 40, $tapId);
+        $this->entityManager()->flush();
+
+        $browser->getContainer()->get(OnlineMediaConsentWithdrawal::class)->withdraw(self::OLIVIA);
+
+        $browser->request('GET', self::ENTRY, server: ['HTTP_ACCEPT' => 'application/json']);
+        self::assertResponseIsSuccessful();
+        $browser->request('GET', self::PAGE . '?participant=' . self::OLIVIA);
+        self::assertResponseIsSuccessful();
+    }
+
     public function testWithDetectionOnTheReviewerConfirmsRaisedHands(): void
     {
         $browser = $this->signedIn(PlayerFixture::PLAYER_ADMIN);

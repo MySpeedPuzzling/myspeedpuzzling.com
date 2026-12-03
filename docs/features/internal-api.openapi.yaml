@@ -2700,6 +2700,95 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
 
+  /internal-api/competition-participants/{participantId}/online-media:
+    parameters:
+      - name: participantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    get:
+      summary: Read what is stored of one competition entry's online-competition photos
+      operationId: getParticipantOnlineMedia
+      description: |
+        The read before a withdrawal of the consent (docs/features/online-competitions/media-consent-withdrawal.md):
+        the entry (`participantName`, `playerId`, `removed`), its competition, `consentWithdrawnAt`, totals
+        (`media`, `bytes`) and per round with an online entry `{roundId, roundName, media, bytes, byKind,
+        oldestAt, newestAt}`. 404 unknown participant.
+      responses:
+        "200":
+          description: The entry's evidence
+          content:
+            application/json:
+              schema:
+                type: object
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    delete:
+      summary: Withdraw the consent to one entry's online-competition photos and delete them
+      operationId: deleteParticipantOnlineMedia
+      description: |
+        Records the withdrawal (no new photo of the entry is accepted - the phone gets `409 media_consent_withdrawn`
+        and drops it), then deletes every photo and finish burst of the entry from object storage and its row.
+        Answers `{participantId, found, deleted, failed, skipped, leftoverObjectsDeleted, complete}`; `complete:
+        false` = some objects stayed (the store refused, or a second store not configured) - call again. Idempotent.
+      responses:
+        "200":
+          description: Withdrawn - the deletion's counts
+          content:
+            application/json:
+              schema:
+                type: object
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /internal-api/players/{playerId}/online-media:
+    parameters:
+      - $ref: "#/components/parameters/PlayerId"
+    get:
+      summary: Read the online-competition photos of every entry of a player
+      operationId: getPlayerOnlineMedia
+      description: |
+        `{playerId, consentWouldBeRecordedOn, entries: [...]}` - each entry as
+        `GET /internal-api/competition-participants/{id}/online-media`, only entries linked to the account that had an
+        online entry (removed ones too); `consentWouldBeRecordedOn` = the entries the `DELETE` records the withdrawal on
+        (every entry, also those without photos yet). 404 unknown player.
+      responses:
+        "200":
+          description: The player's entries
+          content:
+            application/json:
+              schema:
+                type: object
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    delete:
+      summary: Withdraw the consent for every entry of a player and delete the photos
+      operationId: deletePlayerOnlineMedia
+      description: |
+        Records the withdrawal on every entry of the player (also those whose online round has not started - their
+        later uploads are refused; removed ones only when they hold photos) and deletes the photos. Answers
+        `{playerId, consentRecorded, entries: [deletion counts of the entries with an online entry], complete}`.
+        Idempotent. 404 unknown player.
+      responses:
+        "200":
+          description: Withdrawn for every entry
+          content:
+            application/json:
+              schema:
+                type: object
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
   /internal-api/players/{playerId}/messages:
     parameters:
       - $ref: "#/components/parameters/PlayerId"

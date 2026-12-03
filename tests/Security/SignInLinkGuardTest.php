@@ -25,6 +25,9 @@ final class SignInLinkGuardTest extends WebTestCase
 {
     private const string SELF_SUBMIT = "getElementById('sign-in-link-check-form').submit()";
 
+    /** The iOS app sends the link through Turbo once the page has settled (SignInLinkInTheAppsTest) */
+    private const string APP_SELF_SUBMIT = "document.addEventListener('turbo:load'";
+
     public function testAGuestBrowserStillSignsInAtOnce(): void
     {
         $browser = self::createClient();
@@ -122,6 +125,7 @@ final class SignInLinkGuardTest extends WebTestCase
 
             self::assertResponseIsSuccessful($platform);
             self::assertStringNotContainsString(self::SELF_SUBMIT, (string) $browser->getResponse()->getContent(), $platform);
+            self::assertStringNotContainsString(self::APP_SELF_SUBMIT, (string) $browser->getResponse()->getContent(), $platform);
             self::assertCount(1, $crawler->filter('[data-testid="sign-in-link-app-confirm"]'), $platform);
             self::assertNull($browser->getContainer()->get(TokenStorageInterface::class)->getToken());
         }

@@ -149,11 +149,13 @@ final class SignInCodeAuthenticator extends AbstractAuthenticator
 
     /**
      * Same landing as the link: the legacy set-password prompt, else the booked
-     * ?return=, else the profile. 303 - the answer to a (Turbo) form POST.
+     * ?return=, else the profile. 303 - the answer to a (Turbo) form POST. Unlike
+     * the link, the code keeps the apps' `/native/after-sign-in`: it is typed in
+     * the sign-in sheet, which that path closes (LoginLinkSuccessHandler).
      */
     public function onAuthenticationSuccess(Request $request, TokenInterface $token, string $firewallName): Response
     {
-        $response = $this->loginLinkSuccessHandler->onAuthenticationSuccess($request, $token);
+        $response = $this->loginLinkSuccessHandler->afterSignInCode($request, $token);
         $response->setStatusCode(Response::HTTP_SEE_OTHER);
 
         $target = $response->headers->get('Location');

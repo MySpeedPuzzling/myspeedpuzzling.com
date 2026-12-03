@@ -61,7 +61,7 @@ fixed for 1.0, **low** = cosmetic or rare. Simulator/emulator walk 2026-12-03 (r
 
 | # | Issue | Platform | Severity | Status / owner |
 |---|---|---|---|---|
-| 1 | **E-mailed sign-in link** (an account that has a password, so no "Set a fresh password?" step): signs in, but the Profile tab never settles - Android loops `/native/after-sign-in` → `/refresh_historical_location` → cold boot again (endless spinner, ~20 requests a second until the app is closed), iOS re-visits the (now used) link page after the refresh and ends on "No connection"; the other tabs stay signed out until re-tapped. Control: an Auth0-legacy fixture account ("Set a fresh password?" path) signs in through the same link and lands on its profile. The link's booked return path is `/native/after-sign-in` (it was asked for from the sign-in sheet), but the link opens as a pushed page, not in the sheet. Likely fix: a link sign-in in the apps lands on the profile (as `SignInLinkCheckController` already does for an account that is signed in), the 6-digit code (in the sheet, same `LoginLinkSuccessHandler`) keeps `/native/after-sign-in`. Found against a local server; check once on a phone after the fix | both | **high** | open - needs a fix PR (rc-walk found it) |
+| 1 | **E-mailed sign-in link** (an account that has a password, so no "Set a fresh password?" step): signed in, but the Profile tab never settled - Android looped `/native/after-sign-in` → `/refresh_historical_location` (the refresh reloaded a screen whose own URL was that path, ~20 requests a second), iOS ended on "No connection" (the page's self-submit cut into the Turbo visit that brought it). Fixed server-side: the link lands on the profile (the code in the sheet keeps the sheet-closing path), submits through Turbo in the apps, and `/native/after-sign-in` refreshes only at the end of a Turbo form submission - links-and-quick-actions.md "Where the link lands in the apps". Walked on both simulators; check once on a phone after the deploy | both | **high** | fixed in the `signin-link-fix` PR (no new build needed) |
 | 2 | Landscape: the keyboard covers the e-mail field of the sign-in sheet | Android | medium | fixed in #540 (merged 2026-12-03; in the next build), real-phone keyboards open (keyboard.md) |
 | 3 | Scanner: after "Don't allow" for the camera the Barcode reader sheet stays empty - no message how to allow it (V1-PLAN §6.6; `barcode_scanner_controller.js` only stops on the error, so the web and iOS likely too) | Android (seen) | medium | fixed in #545 (rc-fixes): message + Open settings (`app-settings`) + Try again + type instead; verified Android (add form, multiscan, search), iOS with a forced refusal - the real prompt needs an iPhone |
 | 4 | System Back on a tab root closes the app even while a web overlay is open (the search bar, the Barcode reader) - it should close the overlay first | Android | medium | fixed in #545 (rc-fixes): bridge component `overlay`, predictive back kept; verified on the emulator (search, scanner, dropdown, tab switch) |
@@ -951,6 +951,33 @@ on both platforms ("i like coral disc and i like own user avatar").
 - [x] Follow-up (Jan 2026-12-03, branch `tabbar-android-gap`): one icon → label gap per platform - every icon (glyphs,
   disc, picture ring) ends on one line: iOS 4 pt (was 6 / 2.3 / 3), Android 5 dp (was 19 / 9.5 / 12); Android disc
   36 → 34 dp, labels moved up. Measured on the iPhone 17 (26.1) simulator and the 411 dp emulator, also 360 dp
+
+## Stream: signin-link-fix (2026-12-03, branch `signin-link-fix`)
+
+Known issue #1 (RC walk). Server only - every shipped build is fixed by the deploy. Root cause and the change:
+links-and-quick-actions.md "Where the link lands in the apps". Walked against a local server on a fixtures copy (own iOS
+simulator iPhone 17 Pro / iOS 27.2 with a temporary URL-scheme hook standing in for the universal link, the shared
+Android emulator with a `-Pmsp.linkHost=localhost` debug build; nothing of the walk committed):
+
+| Flow | Android | iOS |
+|---|---|---|
+| Before: link asked for in the sheet, account with a password | ✗ loop `/native/after-sign-in` ↔ refresh (reproduced on the unfixed server, ~150 requests in 2 s) | ✗ "No connection" - seen with the landing fix already in (plain POST); the unfixed server was not run on iOS |
+| Link asked for in the sheet (sent at once) | ✓ profile, Home signed in (hub), Add form, Back ×2 shows the profile again then the root | ✓ profile, Home / Community / Add signed in, one Back → profile as tab root |
+| Link asked for in the Home welcome sheet (Profile tab never opened) | - | ✓ profile, Home signed in |
+| Link from outside ("Sign in to the app?" + tap) | ✓ | ✓ (Turbo form) |
+| Legacy account (link → "Set a fresh password?") | ✓ unchanged (sheet) | ✓ unchanged (plain POST, the page in place); through Turbo the prompt was lost - hence `turbo_submit` |
+| Password in the sheet (`/native/after-sign-in` → refresh) | ✓ unchanged | ✓ unchanged |
+| 6-digit code in the sheet | ✓ unchanged | ✓ unchanged |
+
+On iOS the Turbo submit was needed on top of the landing: with the plain POST the profile loaded and the other tabs
+signed in, but "No connection" covered it (most likely the cut-off Turbo visit reported as status 0 - the shell maps
+that to "offline" and sends no beacon; inferred, not logged). A first Turbo version (submit at once on `turbo:load`) was cut off by the
+second visit and showed "Sign in to the app?" (one tap from the profile) - hence the 0.8 s settle. The same Turbo form
+on Android left a blank screen, so Android keeps the POST.
+
+Seen on the way, not changed (sheet path, older than this fix): on the Android emulator a code sign-in once lost the
+profile's `auth-state` report (`bridgeDidIgnoreMessage`, the gate's restore visit rendered the profile under the gate's
+URL) - no top bar and Home stayed a guest until re-tapped; the next code and password runs were fine.
 
 ## Later phases
 

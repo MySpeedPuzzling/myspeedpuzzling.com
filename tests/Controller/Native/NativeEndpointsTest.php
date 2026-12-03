@@ -286,8 +286,11 @@ final class NativeEndpointsTest extends WebTestCase
             self::assertResponseRedirects('/', 302, $path);
         }
 
-        // The sign-in return URL hops to the refresh - in the apps only
-        $browser->request('GET', NativeHistoricalLocationController::AFTER_SIGN_IN, server: ['HTTP_USER_AGENT' => NativeAppPurchaseCanaryTest::APP_USER_AGENTS['Android']]);
+        // The sign-in return URL hops to the refresh - in the apps only, at the end of a Turbo form submission
+        $browser->request('GET', NativeHistoricalLocationController::AFTER_SIGN_IN, server: [
+            'HTTP_USER_AGENT' => NativeAppPurchaseCanaryTest::APP_USER_AGENTS['Android'],
+            'HTTP_ACCEPT' => 'text/vnd.turbo-stream.html, text/html, application/xhtml+xml',
+        ]);
         self::assertResponseRedirects(NativeHistoricalLocationController::REFRESH, 302);
         $browser->request('GET', NativeHistoricalLocationController::AFTER_SIGN_IN);
         self::assertResponseRedirects('/', 302);
@@ -300,6 +303,50 @@ final class NativeEndpointsTest extends WebTestCase
             self::assertStringNotContainsString('_historical_location', $html, $page);
         }
         self::assertSame('modal', $this->propertiesFor($configuration, '/login?return=/native/after-sign-in')['context']);
+    }
+
+    /**
+     * RC walk 2026-12-03: Hotwire Android refreshed a screen whose own URL was /native/after-sign-in - each reload
+     * answered "refresh" again, ~20 requests a second. Loaded as a page (a WebView navigation or a Turbo visit), the
+     * path goes to the Profile tab's start, and nothing on that way leads back.
+     */
+    public function testAfterSignInLoadedAsAPageNeverLoops(): void
+    {
+        $loads = [
+            'WebView navigation' => 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+            'Turbo visit' => 'text/html, application/xhtml+xml',
+        ];
+
+        foreach (NativeAppPurchaseCanaryTest::APP_USER_AGENTS as $platform => $userAgent) {
+            foreach ([null, PlayerFixture::PLAYER_REGULAR] as $player) {
+                foreach ($loads as $load => $accept) {
+                    self::ensureKernelShutdown();
+                    $browser = self::createClient(server: ['HTTP_USER_AGENT' => $userAgent, 'HTTP_ACCEPT' => $accept]);
+                    $message = sprintf('%s, %s, %s', $platform, $player ?? 'guest', $load);
+
+                    if ($player !== null) {
+                        TestingLogin::asPlayer($browser, $player);
+                    }
+
+                    $browser->request('GET', NativeHistoricalLocationController::AFTER_SIGN_IN);
+                    self::assertResponseRedirects('/native/tab/profile', 302, $message);
+
+                    for ($hop = 0; $hop < 5 && $browser->getResponse()->isRedirect(); $hop++) {
+                        $browser->followRedirect();
+                        $path = $browser->getRequest()->getPathInfo();
+                        self::assertStringNotContainsString('historical_location', $path, $message);
+                        self::assertNotSame(NativeHistoricalLocationController::AFTER_SIGN_IN, $path, $message);
+                    }
+
+                    self::assertResponseIsSuccessful($message);
+                    self::assertSame(
+                        $player === null ? '/native/en/sign-in/profile' : '/en/player-profile/' . $player,
+                        $browser->getRequest()->getPathInfo(),
+                        $message,
+                    );
+                }
+            }
+        }
     }
 
     public function testSigningInFromAGateComesBackToTheRefreshLocation(): void

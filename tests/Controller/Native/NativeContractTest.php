@@ -57,6 +57,11 @@ final class NativeContractTest extends WebTestCase
         'app-settings',
     ];
 
+    /** Bridge components only the Android shell registers (docs/features/mobile-apps/rc-fixes.md: system Back) */
+    public const array ANDROID_BRIDGE_COMPONENTS = [
+        'overlay',
+    ];
+
     public function testEveryTabStartUrlStillAnswers(): void
     {
         $browser = self::createClient();
@@ -143,6 +148,11 @@ final class NativeContractTest extends WebTestCase
         foreach (self::BRIDGE_COMPONENTS as $name) {
             self::assertContains($name, $webNames, "Nothing on the web asks for the bridge component {$name}");
             self::assertStringContainsString('override class var name: String { "' . $name . '" }', $ios, "iOS lost the bridge component {$name}");
+            self::assertStringContainsString('BridgeComponentFactory("' . $name . '"', $android, "Android lost the bridge component {$name}");
+        }
+
+        foreach (self::ANDROID_BRIDGE_COMPONENTS as $name) {
+            self::assertContains($name, $webNames, "Nothing on the web asks for the bridge component {$name}");
             self::assertStringContainsString('BridgeComponentFactory("' . $name . '"', $android, "Android lost the bridge component {$name}");
         }
     }

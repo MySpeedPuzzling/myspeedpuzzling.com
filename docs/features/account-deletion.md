@@ -42,6 +42,15 @@ spelled out on the public pages (keep this list honest when changing `DeletePlay
 - `email_audit_log.recipient_email` as a sha256 of the address (one-way, but not
   anonymous for someone who already knows the address),
 - `puzzle_moderation_decision` (moderators only): decider id/name/code copied on purpose,
+- event entries: an entry the **organiser** made (their participant list, an import) or one holding **official
+  results** stays under the name entered there, unlinked (the organiser's record). The entries the player added
+  themselves ("I'm going") without official results - current ones and those they left before - keep nothing personal:
+  name, country, e-mail, organiser's note and tokens are cleared, also the name the link log copied
+  (`ParticipantLinksOfDeletedAccount`, participant-linking.md §11, since 2026-12-03),
+- online-competition evidence photos of the person's entries are **not** touched by the deletion: they belong to the
+  entry (the organiser's record), not to the account, and go with the retention prune (periodic photos 30 days, the
+  rest 12 months) - or at once on request through `DELETE /internal-api/competition-participants/{id}/online-media`
+  (consent withdrawn, `docs/features/online-competitions/media-consent-withdrawal.md`),
 - WJPF keeps our player UUID in their database (their write is permanent),
 - database backups (7 days) and Loki logs (30 days), Sentry events (Sentry's retention).
 

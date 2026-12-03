@@ -523,7 +523,10 @@ final class DeletePlayerHandlerTest extends KernelTestCase
         self::assertNull($rows[CompetitionParticipantFixture::PARTICIPANT_UNCONNECTED]['deleted_at'], 'The organiser\'s row stays on the list');
         self::assertNull($rows[OfficialResultsFixture::PARTICIPANT_IVAN]['deleted_at'], 'A self-joined row with an official result stays - the organiser\'s record');
         self::assertSame(TestClock::FROZEN_NOW, $rows[CompetitionParticipantFixture::PARTICIPANT_SELF_JOINED]['deleted_at'], 'Their own self-joined row goes');
-        self::assertSame('Michael Johnson', $connection->fetchOne('SELECT name FROM competition_participant WHERE id = :id', ['id' => CompetitionParticipantFixture::PARTICIPANT_SELF_JOINED]));
+        // ... with nothing personal left on it; the rows the organiser's record needs keep their name
+        self::assertSame('', $connection->fetchOne('SELECT name FROM competition_participant WHERE id = :id', ['id' => CompetitionParticipantFixture::PARTICIPANT_SELF_JOINED]));
+        self::assertNotSame('', $connection->fetchOne('SELECT name FROM competition_participant WHERE id = :id', ['id' => CompetitionParticipantFixture::PARTICIPANT_UNCONNECTED]));
+        self::assertNotSame('', $connection->fetchOne('SELECT name FROM competition_participant WHERE id = :id', ['id' => OfficialResultsFixture::PARTICIPANT_IVAN]));
 
         // Nothing of theirs is left anywhere on a participant
         self::assertSame(0, $connection->fetchOne('SELECT COUNT(*) FROM competition_participant WHERE player_id = :p', ['p' => $favorites]));
@@ -543,10 +546,67 @@ final class DeletePlayerHandlerTest extends KernelTestCase
             self::assertNull($deleted[0]['method']);
             self::assertNull($deleted[0]['by_player_id']);
             self::assertSame(TestClock::FROZEN_NOW, $deleted[0]['at']);
-            self::assertNotSame('', $deleted[0]['participant_name']);
+            // The organiser's name of the person stays in the log - except for their own erased self-joined row
+            if ($participantId === CompetitionParticipantFixture::PARTICIPANT_SELF_JOINED) {
+                self::assertSame('', $deleted[0]['participant_name']);
+            } else {
+                self::assertNotSame('', $deleted[0]['participant_name']);
+            }
             // gen_uuid_v7() - a time-ordered id
             self::assertSame('7', $deleted[0]['id'][14]);
         }
+    }
+
+    /**
+     * "Deleted immediately" (privacy policy, account deletion): a self-joined row the player left before the deletion
+     * (soft-deleted, still theirs for a later re-join) keeps nothing personal either - its name, country, e-mail and
+     * links go, also the name every link-log row of it copied; the moment they left stays.
+     */
+    public function testAnEventThePlayerLeftBeforeKeepsNothingPersonal(): void
+    {
+        $connection = $this->entityManager->getConnection();
+        $favorites = PlayerFixture::PLAYER_WITH_FAVORITES;
+        $leftAt = '2025-06-01 10:00:00';
+
+        $connection->executeStatement(
+            "UPDATE competition_participant SET deleted_at = :leftAt, country = 'cz', email = 'left@example.com', organizer_note = 'Brings a friend', external_id = 'row-7' WHERE id = :id",
+            ['id' => CompetitionParticipantFixture::PARTICIPANT_SELF_JOINED, 'leftAt' => $leftAt],
+        );
+        // Its link history: joining, then leaving, under the name of the time
+        foreach (['linked', 'unlinked'] as $action) {
+            $connection->executeStatement(
+                <<<'SQL'
+INSERT INTO participant_link_log (id, competition_id, participant_id, participant_name, player_id, player_name, action, method, by_player_id, at)
+SELECT :logId, cp.competition_id, cp.id, cp.name, :p, 'Michael', :action, 'self_join', :p, :leftAt
+FROM competition_participant cp
+WHERE cp.id = :id
+SQL,
+                ['logId' => Uuid::uuid7()->toString(), 'p' => $favorites, 'action' => $action, 'leftAt' => $leftAt, 'id' => CompetitionParticipantFixture::PARTICIPANT_SELF_JOINED],
+            );
+        }
+
+        $this->messageBus->dispatch(new DeletePlayer($favorites));
+        $this->entityManager->clear();
+
+        /** @var array{name: string, country: null|string, email: null|string, organizer_note: null|string, external_id: null|string, online_token: null|string, claim_token: null|string, player_id: null|string, deleted_at: string} $row */
+        $row = $connection->fetchAssociative(
+            'SELECT name, country, email, organizer_note, external_id, online_token, claim_token, player_id, deleted_at FROM competition_participant WHERE id = :id',
+            ['id' => CompetitionParticipantFixture::PARTICIPANT_SELF_JOINED],
+        );
+
+        self::assertSame('', $row['name']);
+        self::assertNull($row['country']);
+        self::assertNull($row['email']);
+        self::assertNull($row['organizer_note']);
+        self::assertNull($row['external_id']);
+        self::assertNull($row['online_token']);
+        self::assertNull($row['claim_token']);
+        self::assertNull($row['player_id']);
+        self::assertSame($leftAt, $row['deleted_at'], 'When they left stays');
+        self::assertSame(0, $connection->fetchOne(
+            "SELECT COUNT(*) FROM participant_link_log WHERE participant_id = :id AND participant_name <> ''",
+            ['id' => CompetitionParticipantFixture::PARTICIPANT_SELF_JOINED],
+        ));
     }
 
     private function insertComparisonRow(string $ownerId, string $teamId): string

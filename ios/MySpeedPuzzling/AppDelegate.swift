@@ -66,6 +66,8 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         Hotwire.config.makeCustomWebView = { configuration in
             let webView = WKWebView(frame: .zero, configuration: configuration)
             webView.allowsLinkPreview = false
+            // The page text follows the player's text size (PageTextSize.swift)
+            PageTextSize.install(on: webView)
 #if DEBUG
             webView.isInspectable = true
 #endif

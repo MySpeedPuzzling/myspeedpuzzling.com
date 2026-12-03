@@ -222,9 +222,9 @@ tab's fresh form, predictive back, tab reset after sign-in/out) is untouched.
   #FFE1E1 (10.2:1), hairline #E3E9EF. iOS with Increase Contrast: selected #C22B2F (4.6:1).
 - **iOS** (`TabBar.swift`, `MspTabBarController.tabs` override in `AddFlow.swift`, `ProfileTabAvatar` in `TopBar.swift`):
   the system UITabBar - Liquid Glass on iOS 26+, the classic bar on 17.4-18. Glyph images 26.25 pt (Phosphor's box
-  at 30 pt without its empty margin), the disc 28 pt with a 15 pt plus, the picture 28 pt on a 34 pt canvas (room for
+  at 30 pt without its empty margin), the disc 30 pt with a 16 pt plus, the picture 28 pt on a 34 pt canvas (room for
   the ring). Per iOS generation (`TabIcons.Strategy`, unit-tested in `TabBarTests`):
-  - 26.1+: `UITab.selectedImage` - the outline drawn grey into the image (the glass bar ignores
+  - 26.1+: `UITab.selectedImage` (set by name - the iOS 26.5 SDK of CI's Xcode 26.6 does not declare it) - the outline drawn grey into the image (the glass bar ignores
     `unselectedItemTintColor` and `UITabBarAppearance` item colours - seen on 26.1 and 27.2), the fill a template in
     the selected tint;
   - 18.0-26.0: UITab has no selected image there - the outline in both states, tinted by the bar (coral selected; the
@@ -233,9 +233,10 @@ tab's fresh form, predictive back, tab reset after sign-in/out) is untouched.
   - 17: `UITabBarItem.selectedImage` (Hotwire passes it) - outline / fill, tinted (not seen either).
   Images go into Hotwire's tabs **before** they reach the bar (`MspTabBarController.tabs` setter, called by Hotwire's
   `load()`): setting `image` / `selectedImage` of all five tabs after load pushed every label down and cut it to
-  "Puz…" on the iOS 26.1 glass bar (simulator; 27.2 coped). A later picture change goes through the Profile tab's
-  `UITabBarItem` (`refreshProfileImage`), which 26.1 shows without that. Replacing the UITabs instead crashes
-  (`-[UITab viewController]` assertion: the view controller already belongs to a tab).
+  "Puz…" on the iOS 26.1 glass bar (simulator; 27.2 coped). A later picture change (`refreshProfileImage`) goes
+  through the Profile tab's `UITabBarItem` on 26.1+ (shown without that, also after a cold start signed in) and
+  through `UITab.image` on 18.0-26.0, as before this change. Replacing the UITabs with new ones (`setTabs`) crashed
+  at launch (an assertion in `-[UITab viewController]`; the reason was not read out).
   - **Idle labels stay the system's** near-black on the glass bar (no API changes them); the mockup's grey labels
     exist only on iOS 17-18.
   - **`prominentTabIdentifier` (iOS 27) was tried and not used**: it takes Add out of the bar into its own glass
@@ -251,8 +252,12 @@ tab's fresh form, predictive back, tab reset after sign-in/out) is untouched.
   (`ic_tab_<tab>.xml` = a selector checked → fill, else outline; `itemIconTintList = null`), so the picture needs no
   per-item tint hack any more. `itemPaddingTop` 10 dp / `itemPaddingBottom` 16 dp put the icon centre at 28 dp and the
   label baseline near 62 dp as in the mockup. Hotwire's controller, the menu ids and the reselect listener are untouched.
-- **Light only**, as the whole app (WP12): no dark palette, no `values-night` (it would resolve on a dark-mode phone
-  and paint a dark bar around the light page). A dark-mode phone shows the same light bar (walked on both).
+- **Light only**, as the whole app (WP12): no `values-night` (it would resolve on a dark-mode phone and paint a dark
+  bar around the light page). A dark-mode phone shows the same light bar (walked on both). **A dark palette, should
+  the app ever get a dark mode (not built)**, computed for WCAG: bar #1B1F27; idle icons and labels #A9B2C3 (7.7:1);
+  Android tile #4A2629 with the selected glyph #FF8A8B (5.8:1) and label #FFE1E1 (10.7:1); iOS selected #FF8A8B on the
+  dark lozenge #3A3A3C (5.0:1, text AA too); the disc keeps #FE696A (5.9:1 against the bar; its white plus is 2.8:1
+  as in light, the label carries the meaning); hairline #2E3440.
 - **Locales and narrow phones**: all 6 locales' labels fit an iPhone SE / 17 and a 360 dp Android
   ("Communauté", "Hinzufügen", "コミュニティ", "プロフィール" are the longest - edge to edge on the 360 dp tile). At 200 % font
   size the Android labels keep their size (Material 1.12's bar does not scale them - unchanged by this work; the

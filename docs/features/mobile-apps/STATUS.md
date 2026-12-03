@@ -917,15 +917,19 @@ on both platforms ("i like coral disc and i like own user avatar").
 - [x] Walked, iOS simulator (iPhone 17 iOS 26.1, iPhone SE 3rd gen iOS 26.1, iPhone 17 iOS 27.2; Debug against a
   local server on fixtures): guest and signed in, every tab selected, dark-mode phone (light bar, as designed), de /
   fr / ja (SE too), the largest accessibility text size (the bar does not grow - system behaviour), VoiceOver labels
-  unchanged ("Home" … "Profile"), Add re-tap → fresh form
+  unchanged ("Home" … "Profile"), Add re-tap → fresh form, a cold start while signed in (picture on Home without
+  visiting Profile)
 - [x] Walked, Android emulator (Pixel API 36 at 411 dp and 360 dp): guest and signed in, every tab, dark mode (light
   bar), de / fr / ja / es / cs at 360 dp, 200 % font size (ja, fr - the bar's labels keep their size, Material 1.12), Add re-tap → fresh form
 - [ ] **Differs from the mockup** (Jan to judge on his phones): iOS idle **labels** stay the system's near-black on the
-  Liquid Glass bar (no API greys them; the icons are grey); iOS disc 28 pt instead of 30 (fits the 26.1 bar's image
-  slot); iOS 27 `prominentTabIdentifier` not used (it moves Add out of the bar without its label)
+  Liquid Glass bar (no API greys them; the icons are grey); iOS 27 `prominentTabIdentifier` not used (it moves Add
+  out of the bar without its label); iOS selected label #E5484D on the lozenge is 3.2:1 - below AA for 10 pt text
+  (better than today's 2.3:1; Increase Contrast gives 4.6:1) - Jan's call
 - [ ] Not seen on any simulator: iOS 17.4-18 (no runtime on the Mac; CI builds on the newest) - 18.0-26.0 show the
   outline tinted coral when selected (no fill: UITab has no selected image there), 17 outline / fill. Needs a real
   older iPhone or a downloaded runtime
+- [ ] Not walked: sign-out turning the picture back into the guest glyph (both platforms - the code path is the old
+  one's: `profileImages = nil` / `item.icon = ic_tab_profile`)
 - [ ] Real phones: the coral on Liquid Glass over real content, the Large Content Viewer (long press at accessibility
   sizes), TalkBack on the tile, a photo picture with the ring
 

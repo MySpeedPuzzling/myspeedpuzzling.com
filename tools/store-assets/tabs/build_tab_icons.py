@@ -29,12 +29,11 @@ CORAL = '#FE696A'  # brand ($primary), the Add disc
 IDLE = '#4B566B'  # $gray-700, 7.4:1 on white
 SELECTED = '#E5484D'  # deeper coral, 3.2:1 on the tint / the iOS lozenge (graphics ≥ 3:1)
 
-# iOS: the glyphs as large as the research drew them (Phosphor's 256-unit box at 30 pt) but without the box's empty
-# 16-unit margin - the iOS 26.1 bar pushes the labels out of a taller image (seen in the simulator); the disc 28 pt with a
-# 15 pt plus
+# iOS: the glyphs as large as the research drew them (Phosphor's 256-unit box at 30 pt), without the box's empty
+# 16-unit margin; the disc 30 pt with a 16 pt plus
 IOS_BOX = 30
 IOS_MARGIN = 16
-IOS_DISC, IOS_PLUS = 28, 15
+IOS_DISC, IOS_PLUS = 30, 16
 # Android: every item icon is 36 dp (itemIconSize, room for the disc); glyphs 24 dp in its middle, the disc 36 dp with a
 # 20 dp plus
 AND_ICON, AND_GLYPH = 36, 24

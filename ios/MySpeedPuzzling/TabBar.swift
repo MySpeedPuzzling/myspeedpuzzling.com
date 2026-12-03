@@ -38,8 +38,11 @@ enum TabIcons {
     enum Strategy: Equatable {
         case selectedImage, tintOnly, tabBarItem
 
+        /// `UITab.selectedImage` (iOS 26.1+) is missing from the iOS 26.5 SDK CI builds with (Xcode 26.6), so it is set by name
+        static let selectedImageSetter = NSSelectorFromString("setSelectedImage:")
+
         static var current: Strategy {
-            if #available(iOS 26.1, *) { return .selectedImage }
+            if #available(iOS 18.0, *), UITab.instancesRespond(to: selectedImageSetter) { return .selectedImage }
             if #available(iOS 18.0, *) { return .tintOnly }
             return .tabBarItem
         }
@@ -105,24 +108,30 @@ extension MspTabBarController {
         for (index, tab) in tabs.enumerated() where index < HotwireTab.all.count {
             let (idle, selected) = images(at: index, strategy: strategy)
             tab.image = idle
-            if #available(iOS 26.1, *) { tab.selectedImage = selected }
+            if strategy == .selectedImage { tab.setValue(selected, forKey: "selectedImage") }
         }
     }
 
-    /// The Profile tab's picture changed (or went back to a guest's icon). Through the tab's UITabBarItem, which the
-    /// bar honours on 26.1 without the broken layout (simulator, 26.1); iOS 17 has only the item anyway.
+    /// The Profile tab's picture changed (or went back to a guest's icon). iOS 26.1+ through the tab's UITabBarItem,
+    /// which the glass bar shows without the broken layout (simulator, 26.1 and 27.2); iOS 18.0-26.0 through
+    /// `UITab.image` as before this change; iOS 17 has only the item.
     func refreshProfileImage() {
         guard let index = HotwireTab.all.firstIndex(where: { $0.url.lastPathComponent == "profile" }) else { return }
-        let (idle, selected) = images(at: index, strategy: TabIcons.Strategy.current)
+        let strategy = TabIcons.Strategy.current
+        let (idle, selected) = images(at: index, strategy: strategy)
 
-        let item: UITabBarItem?
         if #available(iOS 18.0, *) {
-            item = tabs.indices.contains(index) ? tabs[index].viewController?.tabBarItem : nil
-        } else {
-            item = tabBar.items.flatMap { $0.indices.contains(index) ? $0[index] : nil }
+            guard tabs.indices.contains(index) else { return }
+            if strategy == .tintOnly {
+                tabs[index].image = idle
+            } else if let item = tabs[index].viewController?.tabBarItem {
+                item.image = idle
+                item.selectedImage = selected ?? idle
+            }
+        } else if let items = tabBar.items, items.indices.contains(index) {
+            items[index].image = idle
+            items[index].selectedImage = selected ?? idle
         }
-        item?.image = idle
-        item?.selectedImage = selected ?? idle
     }
 
     private func images(at index: Int, strategy: TabIcons.Strategy) -> (idle: UIImage?, selected: UIImage?) {

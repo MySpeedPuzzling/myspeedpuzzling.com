@@ -27,64 +27,126 @@ Hand the values marked → back to Claude / Infisical. Product ids are permanent
    - `com.myspeedpuzzling.membership.yearly` - reference name "Yearly", duration 1 year;
    - `com.myspeedpuzzling.membership.monthly` - reference name "Monthly", duration 1 month.
 7. Each subscription:
-   - Availability: all countries/regions.
-   - Price: base United States **$6.00 / $60.00**, then edit by hand: Czechia **150 / 1,500 CZK**, every euro storefront
-     **€6.00 / €60.00**, United Kingdom **£5.00 / £50.00**. Check "See Additional Prices" for the exact points.
+   - Availability: the app's countries/regions (174 - without China mainland, see "As configured").
+   - Price: base **Germany €6.00 / €60.00**, then edit by hand: every euro storefront **€6.00 / €60.00**, United
+     States **$6.00 / $60.00**, Czechia **150 / 1,500 CZK**, United Kingdom **£5.00 / £50.00**; the rest equalized by
+     Apple. Check "See Additional Prices" for the exact points.
    - Localization (6 locales): display name + description (Claude drafts them).
    - Review information: screenshot of the paywall (Claude takes it on a simulator), note "Profile tab → Membership".
    - Multiseat purchases **off**. Family Sharing **off** (cannot be undone).
 8. Subscriptions → Billing Grace Period: **on, 16 days, all renewals**.
 9. Each subscription → Subscription Prices → Introductory Offers → **Free trial, 1 week**, all countries, new
-   subscribers. (Who sees it is decided by our server; `STORE_BILLING_OFFER_TRIAL` stays `0` until the products exist
+   subscribers, no end date. (Who sees it is decided by our server; `STORE_BILLING_OFFER_TRIAL` stays `0` until the products exist
    and the sandbox spike below passed.)
 10. App Information → **App Store Server Notifications**:
     - Production Server URL: `https://myspeedpuzzling.com/webhooks/app-store`, **Version 2**;
-    - Sandbox Server URL: `https://sandbox.myspeedpuzzling.com/webhooks/app-store` while testing against the sandbox
-      host; switch it to the production URL before TestFlight testing against production (App Review buys in the
-      sandbox against production).
+    - Sandbox Server URL: **also** `https://myspeedpuzzling.com/webhooks/app-store` - the apps (TestFlight, App
+      Review) run against production and buy in the Apple sandbox there (`STORE_BILLING_ACCEPT_SANDBOX=1`). Point it at
+      `https://sandbox.myspeedpuzzling.com/webhooks/app-store` only for a test round against the sandbox host.
     - V2 needs **no shared secret**: notifications are JWS signed by Apple and verified against the pinned Apple Root
       CA - G3 (`config/store-billing/AppleRootCA-G3.cer`). Do not generate an app-specific shared secret.
     - After deploying the keys: Claude sends a test notification (`AppStoreServerApi::requestTestNotification`) **for
       Production** (a sandbox one carries no app Apple ID, so only Production proves `APP_STORE_APP_APPLE_ID`) and
       checks it arrived (a `store_notification` row of type `TEST`, outcome `test` - it names no subscription, so it is not on the admin page).
+    - **Open:** the Production test notification, sent before the app was live, was answered **401** -
+      re-run this step after the 1.0 release (`docs/TODO.md`).
 11. Users and Access → Sandbox → Test Accounts: 3 sandbox Apple Accounts (purchase, billing failure, refund).
-12. App Privacy: Purchases → Purchase History - linked to the user, not used for tracking.
-13. Version 1.0 at submission: add the group and both subscriptions to the version; Notes for Review (where the
+12. The app's In-App Purchases settings → **Streamlined Purchasing**: turn it **off** once an approved binary contains the
+    purchase-intent listener (StoreKit `PurchaseIntent`, `PurchaseIntentRouter.swift`, store-billing-bridge.md "Outside the
+    page") - then every purchase starts in the signed-in app and carries our appAccountToken. Apple refuses the
+    switch until such a binary is approved.
+13. App Privacy: Purchases → Purchase History - linked to the user, not used for tracking.
+14. Version 1.0 at submission: add the group and both subscriptions to the version; Notes for Review (where the
     paywall is, the demo account with an ended membership); the Terms of Use link (requires `LEGAL_TEXTS_V2=1`).
 
 ### Google - Google Cloud + Play Console
 
 1. Play Console → **trader status** declaration (due 1 Feb 2027).
-2. Google Cloud: project `myspeedpuzzling-play`; enable **Google Play Android Developer API** and **Cloud Pub/Sub**.
+2. Google Cloud: the existing Firebase project **`myspeedpuzzling-a161d`** (no project of its own); enable **Google
+   Play Android Developer API** and **Cloud Pub/Sub**.
 3. Pub/Sub → topic `play-rtdn`; grant `google-play-developer-notifications@system.gserviceaccount.com` the
    **Pub/Sub Publisher** role on the topic.
 4. IAM → service accounts:
    - `play-api` → create a JSON key → Infisical `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` (the file's content);
-   - `pubsub-push` (signs the push tokens, no key) → its e-mail → `GOOGLE_PLAY_PUSH_SERVICE_ACCOUNT_EMAIL`.
+   - `pubsub-push` (signs the push tokens, no key; the Pub/Sub service agent needs **Service Account Token Creator**
+     on it) → its e-mail → `GOOGLE_PLAY_PUSH_SERVICE_ACCOUNT_EMAIL`.
 5. Pub/Sub → subscription `play-rtdn-prod` on `play-rtdn`:
    - delivery **Push** to `https://myspeedpuzzling.com/webhooks/google-play`;
    - **Enable authentication** (OIDC): service account `pubsub-push`, audience
      `https://myspeedpuzzling.com/webhooks/google-play` → `GOOGLE_PLAY_PUSH_AUDIENCE` (the same string);
    - retry policy exponential 10 s - 600 s; expiration **never**; retention 7 days;
-   - its full name `projects/myspeedpuzzling-play/subscriptions/play-rtdn-prod` → `GOOGLE_PLAY_PUBSUB_SUBSCRIPTION`
+   - its full name `projects/myspeedpuzzling-a161d/subscriptions/play-rtdn-prod` → `GOOGLE_PLAY_PUBSUB_SUBSCRIPTION`
      (optional: then only this subscription is accepted).
    - Optional for testing: `play-rtdn-sandbox` pushing to the sandbox host with its own audience.
 6. Play Console → Settings → **Payments profile** (when identity verification clears).
-7. Play Console → Users and permissions → invite the `play-api` e-mail with "View financial data, orders, and
-   cancellation survey responses" and "Manage orders and subscriptions".
+7. Play Console → Users and permissions → invite the `play-api` e-mail with the app permissions "View app information",
+   "View app quality information", "View financial data, orders, and cancellation survey responses" and "Manage
+   orders and subscriptions".
 8. Monetize → Products → Subscriptions → **`membership`**:
-   - base plan `monthly` (auto-renewing, 1 month) and `yearly` (1 year); prices: CZ 150 / 1,500 Kč, every euro country
-     €6.00 / €60.00, US $6.00 / $60.00, **UK £5.00 / £50.00** - the buyer price in the preview must show exactly that
-     (Play enters prices without tax; adjust per country until the preview matches);
+   - base plan `monthly` (auto-renewing, 1 month) and `yearly` (1 year); prices entered **tax-inclusive per country**:
+     every euro country €6.00 / €60.00, CZ 150 / 1,500 Kč, US $6.00 / $60.00, **UK and Gibraltar £5.00 / £50.00**; the
+     rest converted from €6 / €60 without VAT;
    - grace period on (default), account hold default, pause **off**, resubscribe on;
-   - on **each** base plan an offer: eligibility **Developer determined**, tag **`trial`**, one phase **free trial,
-     1 week**;
+   - on **each** base plan an offer (`monthly-trial`, `yearly-trial`): eligibility **Developer determined**, tag
+     **`trial`**, one phase **free trial, 1 week**;
    - names and descriptions in 6 locales; **Activate** the base plans and the offers.
 9. Monetize → Monetization setup → Real-time developer notifications: topic
-   `projects/myspeedpuzzling-play/topics/play-rtdn`, content **subscriptions + voided purchases** → **Send test
+   `projects/myspeedpuzzling-a161d/topics/play-rtdn`, content **subscriptions + voided purchases** → **Send test
    notification** (lands as a `store_notification` row with outcome `test`; it names no subscription).
-10. Settings → **License testing**: Jan + every closed tester (otherwise their test purchases are real charges).
+10. Settings → **License testing**: Jan + every closed tester (otherwise their test purchases are real charges) - as
+    e-mail lists.
 11. Policy → App content → Data safety: Financial info → Purchase history (collected, linked, not shared).
+
+### As configured (2026-12-02/03)
+
+What is set up in the consoles - non-secret values only. Keys and passwords live in Infisical or Jan's private notes,
+never here.
+
+**Apple - App Store Connect**
+
+- App Apple ID `6841723655`. In-App Purchase key id `H2HHJ23ZWS`, issuer `19c826f5-2897-4595-9858-ec91681754a2`
+  (the `.p8` in Infisical).
+- App price **free**. Availability **174 countries/regions**: China mainland excluded (its ICP filing needs a Chinese
+  entity).
+- Subscription group **"Membership"** (id `22655774`, display name in the 6 locales):
+  - `com.myspeedpuzzling.membership.yearly` - Apple ID `6842197781`, level 1;
+  - `com.myspeedpuzzling.membership.monthly` - Apple ID `6842199654`, level 2.
+- Prices: base Germany €60 / €6; every euro storefront €60 / €6; US $60 / $6; Czechia 1,500 / 150 CZK; UK £50 / £5;
+  the rest equalized by Apple.
+- Each subscription: names and descriptions in the 6 locales, multiseat **off**, Family Sharing **off**, introductory
+  offer **free 1 week** from 2026-12-02, no end date.
+- Billing Grace Period **16 days**, all renewals, production + sandbox.
+- App Store Server Notifications V2: Production **and** Sandbox URL `https://myspeedpuzzling.com/webhooks/app-store`
+  (the apps run against production). The Production test notification answered **401** before the app was live -
+  re-run Apple step 10 after the release.
+- **Streamlined Purchasing is still on** - turn it off (Apple step 12) once an approved binary carries the
+  purchase-intent listener.
+- Sandbox testers `support+sandbox1@myspeedpuzzling.com`, `support+sandbox2@…`, `support+sandbox3@…` (storefronts CZ,
+  DE, US); their credentials are in Jan's private notes.
+
+**Google - Google Cloud (project `myspeedpuzzling-a161d`, the existing Firebase project)**
+
+- Service accounts: `play-api@myspeedpuzzling-a161d.iam.gserviceaccount.com` (JSON key in Infisical as
+  `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON`) and `pubsub-push@myspeedpuzzling-a161d.iam.gserviceaccount.com` (no key; the
+  Pub/Sub service agent has Token Creator on it).
+- Topic `projects/myspeedpuzzling-a161d/topics/play-rtdn`, Pub/Sub Publisher granted to
+  `google-play-developer-notifications@system.gserviceaccount.com`.
+- Push subscription `play-rtdn-prod` → `https://myspeedpuzzling.com/webhooks/google-play`, OIDC with audience equal to
+  that URL, retry backoff 10-600 s, never expires.
+
+**Google - Play Console**
+
+- Real-time developer notifications **on** (subscriptions + voided purchases); the test notification arrived on
+  production as a `store_notification` row with outcome `test`.
+- `play-api` invited with the app permissions: view app information, view app quality information, view financial
+  data, manage orders and subscriptions.
+- License testing: the e-mail lists "MSP closed testers" and "MSP team".
+- Subscription **`membership`**: base plans `monthly` and `yearly`, offers `monthly-trial` and `yearly-trial`
+  (developer determined, tag `trial`, 1 week), all active, 175 countries; pause **off**.
+  - Prices entered tax-inclusive per country: the 23 euro countries €6 / €60, CZ 150 / 1,500 Kč, US $6 / $60, UK and
+    Gibraltar £5 / £50; the rest converted from €6 / €60 without VAT.
+  - Listing in the 6 locales: name, 4 benefits and a description.
+- Merchant profile: public name **MySpeedPuzzling**, statement descriptor **SPEEDPUZZLING**.
 
 ### Then, per store, before it sells
 
@@ -104,13 +166,13 @@ Hand the values marked → back to Claude / Infisical. Product ids are permanent
 | Env var | Value | Note |
 |---|---|---|
 | `APP_STORE_BUNDLE_ID` | `com.myspeedpuzzling.app` | default in `.env` |
-| `APP_STORE_APP_APPLE_ID` | numeric app id | Apple step 4 |
-| `APP_STORE_SERVER_API_KEY_ID`, `..._ISSUER_ID`, `..._PRIVATE_KEY` | In-App Purchase key | Apple step 3, Infisical, never print |
+| `APP_STORE_APP_APPLE_ID` | `6841723655` | Apple step 4 |
+| `APP_STORE_SERVER_API_KEY_ID`, `..._ISSUER_ID`, `..._PRIVATE_KEY` | In-App Purchase key `H2HHJ23ZWS`, issuer `19c826f5-2897-4595-9858-ec91681754a2` | Apple step 3, Infisical, never print the private key |
 | `GOOGLE_PLAY_PACKAGE_NAME` | `com.myspeedpuzzling.app` | default in `.env` |
 | `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` | `play-api` JSON key content | Google step 4, Infisical, never print |
 | `GOOGLE_PLAY_PUSH_AUDIENCE` | `https://myspeedpuzzling.com/webhooks/google-play` | must equal the subscription's audience |
-| `GOOGLE_PLAY_PUSH_SERVICE_ACCOUNT_EMAIL` | `pubsub-push@myspeedpuzzling-play.iam.gserviceaccount.com` | |
-| `GOOGLE_PLAY_PUBSUB_SUBSCRIPTION` | `projects/myspeedpuzzling-play/subscriptions/play-rtdn-prod` | optional |
+| `GOOGLE_PLAY_PUSH_SERVICE_ACCOUNT_EMAIL` | `pubsub-push@myspeedpuzzling-a161d.iam.gserviceaccount.com` | |
+| `GOOGLE_PLAY_PUBSUB_SUBSCRIPTION` | `projects/myspeedpuzzling-a161d/subscriptions/play-rtdn-prod` | optional |
 | `STORE_BILLING_ENABLED_IOS` | `0` → `1` after the App Store products exist and a sandbox purchase passed | off = no paywall in the iOS app, purchase endpoints 404 (feature_flags.md); sells only with `LEGAL_TEXTS_V2=1` |
 | `STORE_BILLING_ENABLED_ANDROID` | `0` → `1` after the Play products exist and a license-tester purchase passed | the same for Android |
 | `STORE_BILLING_ACCEPT_SANDBOX` | `1` | App Review and TestFlight buy in the sandbox; `0` refuses (refuse-only) |

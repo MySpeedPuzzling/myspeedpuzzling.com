@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Controller\Native;
 
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
+use SpeedPuzzling\Web\Services\StoreBilling\StoreMembershipCatalogue;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 
@@ -17,10 +19,15 @@ use Symfony\Component\Routing\Attribute\Route;
  * Signing in from here returns to /refresh_historical_location (NativeHistoricalLocationController): the modal closes,
  * the tab reloads this page, and for a signed-in player it is one redirect straight to the real page (Hotwire Native
  * iOS 1.3.1 #274 reloads redirect chains).
+ *
+ * `?next=membership` (Profile tab only, from an App Store purchase intent - NativeMembershipOpenController): the gate
+ * says why with its own text, and once signed in it sends the player on to the membership page (keeping `plan`).
  */
 final class NativeSignInGateController extends AbstractController
 {
     public const array TABS = ['add', 'profile'];
+
+    public const string NEXT_MEMBERSHIP = 'membership';
 
     public function __construct(
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
@@ -40,9 +47,16 @@ final class NativeSignInGateController extends AbstractController
         requirements: ['tab' => 'add|profile'],
         methods: ['GET'],
     )]
-    public function __invoke(string $tab): Response
+    public function __invoke(string $tab, Request $request): Response
     {
         $profile = $this->retrieveLoggedUserProfile->getProfile();
+        $toMembership = $tab === 'profile' && $request->query->get('next') === self::NEXT_MEMBERSHIP;
+
+        if ($profile !== null && $toMembership) {
+            return $this->redirectToRoute('membership', array_filter([
+                'plan' => StoreMembershipCatalogue::planOrNull($request->query->get('plan')),
+            ]));
+        }
 
         if ($profile !== null) {
             return $tab === 'add'
@@ -52,6 +66,7 @@ final class NativeSignInGateController extends AbstractController
 
         $response = $this->render('native/sign_in_gate.html.twig', [
             'tab' => $tab,
+            'reason' => $toMembership ? self::NEXT_MEMBERSHIP : $tab,
         ]);
         $response->setPrivate();
         $response->headers->addCacheControlDirective('no-store');

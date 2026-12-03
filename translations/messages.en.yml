@@ -17004,6 +17004,9 @@ native_app:
         profile:
             title: "Your puzzling profile"
             text: "Sign in to see your times, statistics and puzzle collection in one place."
+        membership:
+            title: "Your membership"
+            text: "Membership belongs to your MySpeedPuzzling account. Sign in or create an account to continue."
     menu:
         language: "Language"
     # The claimed https callback of the apps' social sign-in, shown only when a browser did not hand it to the app

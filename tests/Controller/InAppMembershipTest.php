@@ -337,6 +337,40 @@ final class InAppMembershipTest extends WebTestCase
         self::assertSame([], $this->queuedEvents(MembershipSubscriptionCancelled::class), 'a plan change is no cancellation');
     }
 
+    /**
+     * An App Store purchase intent (NativeMembershipOpenController) names its plan: the paywall preselects it. Anything
+     * else keeps monthly first.
+     */
+    public function testThePlanOfAPurchaseIntentIsPreselected(): void
+    {
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
+        $ios = NativeAppPurchaseCanaryTest::SELLING_APP_USER_AGENTS['iOS'];
+
+        foreach (['yearly' => 'yearly', 'monthly' => 'monthly', 'weekly' => 'monthly', '' => 'monthly'] as $plan => $checked) {
+            $crawler = $this->browser->request('GET', '/en/membership' . ($plan !== '' ? '?plan=' . $plan : ''), server: ['HTTP_USER_AGENT' => $ios]);
+            self::assertResponseIsSuccessful();
+            self::assertSame([$checked], $crawler->filter('[data-testid="native-store-paywall"] input[name="store_plan"][checked]')->extract(['value']), "plan={$plan}");
+        }
+    }
+
+    /**
+     * The intent's entry while the iOS switch is off: still the membership page - the status page, nothing to buy.
+     */
+    public function testAPurchaseIntentWhileTheSwitchIsOffOpensTheStatusPage(): void
+    {
+        $this->overrideFeatureFlagEnv('STORE_BILLING_ENABLED_IOS', false);
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
+        $ios = NativeAppPurchaseCanaryTest::SELLING_APP_USER_AGENTS['iOS'];
+
+        $this->browser->request('GET', '/native/membership/open?plan=yearly', server: ['HTTP_USER_AGENT' => $ios]);
+        self::assertResponseRedirects();
+
+        $crawler = $this->browser->followRedirect();
+        self::assertResponseIsSuccessful();
+        self::assertCount(1, $crawler->filter('[data-testid="native-membership"]'));
+        self::assertCount(0, $crawler->filter('[data-testid="native-store-paywall"]'));
+    }
+
     public function testAGuestInASellingAppIsAskedToSignInFirst(): void
     {
         $this->browser->request('GET', '/en/membership', server: ['HTTP_USER_AGENT' => NativeAppPurchaseCanaryTest::SELLING_APP_USER_AGENTS['iOS']]);

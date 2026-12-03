@@ -16744,6 +16744,9 @@ native_app:
         profile:
             title: "Tu perfil de puzzles"
             text: "Inicia sesión para ver tus tiempos, estadísticas y tu colección de puzzles en un solo lugar."
+        membership:
+            title: "Tu membresía"
+            text: "La membresía va unida a tu cuenta de MySpeedPuzzling. Inicia sesión o crea una cuenta para continuar."
     menu:
         language: "Idioma"
     # The claimed https callback of the apps' social sign-in, shown only when a browser did not hand it to the app

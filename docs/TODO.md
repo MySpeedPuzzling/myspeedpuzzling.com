@@ -23,6 +23,10 @@ trial and the one-time offer modal at once. Watch for trial abuse for a month:
 
 ## Mobile apps (`docs/features/mobile-apps/README.md`, 2026-12-02)
 
+- [ ] Widget variants (Jan 2026-12-03, after testing the iOS widget on his iPhone: "works perfectly, looks very nice"):
+      let the player pick what the widget shows - e.g. recent times of the players they follow (favorites) only, next to
+      today's community view. Needs a per-player endpoint (signed-in, so not the shared 10-minute snapshot of
+      `widget.md`) and the widget configuration UI (iOS App Intents, Android Glance configuration activity).
 - [ ] Launch checklist from the production purchase test (2026-12-03, `billing-runbook.md`; all store paths passed:
       Android test + real charge with refund, iOS TestFlight): right before the Play production release untick the
       "MSP closed testers" list in Play Console → License testing (else those testers get free test purchases in

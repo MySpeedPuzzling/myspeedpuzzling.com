@@ -18,9 +18,11 @@ field of the sign-in sheet.
   Portrait only worked because the sign-in and sign-up fields sit above the keyboard line once the sheet is
   expanded.
 - **Every WebView, tab pages too**: Chromium is supposed to scroll the focused field into view when the keyboard
-  shrinks the WebView. In this edge-to-edge app it does not do that reliably. On the Puzzles tab in landscape (Pixel 8
-  emulator) the WebView shrank to 58 CSS px. The search field it had focused stayed at 69-101 px, under the keyboard,
-  with `scrollY` 0. Tab pages looked fine before only because the tested fields were already high enough.
+  shrinks the WebView. In this edge-to-edge app it does not do that reliably. In portrait it did: a field pushed low on
+  the Puzzles tab was scrolled into view by Chromium alone, with our script switched off. In landscape it did not: on
+  the Puzzles tab (Pixel 8 emulator) the WebView shrank to 58 CSS px, and the search field it had focused stayed at
+  69-101 px, under the keyboard, with `scrollY` 0. A likely reason, not proven: Chromium's `ImeAdapter` scrolls only
+  when the window's visible frame keeps its width, and in landscape the keyboard and the cutout change that width.
 
 `adjustResize`, `decorFitsSystemWindows` and IME padding on the sheet (what the polish stream tried) cannot help.
 The sheet already resizes. The problem is the WebView inside it.
@@ -93,18 +95,29 @@ It is rare for players, since it needs a change in the display settings while a 
 
 ## Verified (emulator `msp_pixel`, Pixel 8, Android 16 / API 36, debug build against a local server, 2026-12-03)
 
-Screenshots: `scratchpad/android-keyboard/` of the stream session (not committed).
-- Before: the sign-in sheet in landscape, with the password focused, showed only the heading over the keyboard. Portrait
-  was fine.
-- After, sign-in sheet in landscape: the top bar steps aside, and the password field with its label is in the middle of
-  the 122 CSS px left. Typing works. With the keyboard down the bar is back and the field is still in view.
+The screenshots are in the stream session's scratchpad `android-keyboard/` (not committed). The Symfony debug toolbar was
+hidden over DevTools for the shots. It shortens a sheet by its 36 CSS px spacer: with the toolbar showing, the sheets open
+at the same height as before the change (sign-in 928 px, sign-up 398 px from the top).
+- Before: the sign-in sheet in landscape, with the password focused, showed only the heading above the keyboard.
+  Portrait was fine.
+- After, sign-in sheet in landscape: the top bar steps aside, and the password field with its label is centred in the
+  122 CSS px left. Its `scroll-margin-top` is back to 6rem afterwards. Typing works. With the keyboard down the bar is back
+  and the field is still in view.
+- After, sign-in sheet in portrait: same bounds as before, with and without the keyboard (password at 839-970 px).
 - After, sign-up sheet: the lowest field (name) in portrait is visible with the bar kept. When rotated to landscape with
   the keyboard up, the field is still visible.
 - After, a tablet-size display (`wm size 1600x2560`, 320 dpi) in landscape: the sign-in sheet keeps its bar, and the
   focused password is visible.
 - After, Puzzles tab in landscape: the focused search field is scrolled into view (before: under the keyboard).
+- Puzzles tab in portrait, a field pushed under the keyboard line: Chromium alone and with the fix give the same
+  result, so the script leaves a visible field alone.
+- A web modal (fixed, with its own scrolling box, injected over DevTools) with its field under the keyboard: the modal
+  scrolls to the field, and the page behind it does not move.
 - Portrait sheet without the keyboard looks as before. Dragging the content down still dismisses the sheet.
-- `testDebugUnitTest`, `lintDebug` as in `android.yml`.
+- Not walked: the add-result form (it needs a signed-in player, and signing in writes to the dev database). The change
+  does not touch its handlers. It only scrolls a hidden focused field when the keyboard resizes the WebView, but the form
+  needs a pass on a phone before 1.0 (feedback: the add form must never break).
+- `testDebugUnitTest` and `lintDebug` as in `android.yml`. CI is green, including the R8 release build.
 
 **Needs a real phone**: other keyboards (Samsung, SwiftKey: heights, floating/split modes), Android 9-14 (the other
 `enableEdgeToEdge()` branches; there the dialog window may resize itself, which the fit handles the same way, but it

@@ -784,15 +784,18 @@ unchanged. Details and open points: `docs/features/feature_flags.md` `LEGAL_TEXT
 Record: [keyboard.md](keyboard.md).
 
 - [x] Keyboard over the focused field (Android). Sheets: Hotwire keeps the sheet's WebView at its content height inside
-  a `NestedScrollView`, so the keyboard only clipped it. Every WebView: Chromium does not scroll the focused field into
-  view in this edge-to-edge app (the Puzzles tab in landscape too). Fix: `SheetScrollView` (WebView = visible height
+  a `NestedScrollView`, so the keyboard only clipped it. Every WebView: Chromium does not reliably scroll the focused
+  field into view in this edge-to-edge app (it did in portrait, not on the Puzzles tab in landscape). Fix: `SheetScrollView` (WebView = visible height
   while the keyboard is up), `KeyboardFocus` (focused field into the middle on each resize with the keyboard up), and the
   sheet's top bar steps aside when less than 160 dp is left (phone landscape). JVM-tested in `SheetKeyboardTest`.
   Walked on the emulator: sign-in and sign-up sheets in portrait and landscape (also rotated with the keyboard up), a
-  tablet-size display, the Puzzles tab in landscape, drag-to-dismiss unchanged
+  tablet-size display, the Puzzles tab in portrait and landscape, a field in a web modal (the page behind stays),
+  drag-to-dismiss unchanged. Not walked: the add-result form (needs sign-in)
 - [ ] Real phone: other keyboards (Samsung/SwiftKey, floating), Android 9-14, a foldable, the R8 release build, and
   whether the bar stepping aside in landscape feels right
-- [ ] Density-change crash: not reproduced, no trace; no code change (keyboard.md §2). Keep the trace when it shows again
+- [ ] Density-change crash (polish stream, above): the trace from that session is all Hotwire Native
+  (`Navigator.route` reads the graph without `isReady()`), so it is upstream. Not reproduced here, and no upstream issue
+  exists. No code change and no fork. The trace is in keyboard.md §2, for an upstream report if Jan wants one
 
 ## Later phases
 

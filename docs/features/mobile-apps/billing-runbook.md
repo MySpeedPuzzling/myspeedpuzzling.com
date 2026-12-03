@@ -121,8 +121,7 @@ never here.
   re-run Apple step 10 after the release.
 - **Streamlined Purchasing is still on** - turn it off (Apple step 12) once an approved binary carries the
   purchase-intent listener.
-- Sandbox testers `support+sandbox1@myspeedpuzzling.com`, `support+sandbox2@…`, `support+sandbox3@…` (storefronts CZ,
-  DE, US); their credentials are in Jan's private notes.
+- Three sandbox testers (storefronts CZ, DE, US); their details are in Jan's private notes.
 
 **Google - Google Cloud (project `myspeedpuzzling-a161d`, the existing Firebase project)**
 

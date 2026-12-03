@@ -47,6 +47,10 @@ final class PurchaseIntentRouter {
             return
         }
         pending = nil
+        if let sceneObserver {
+            NotificationCenter.default.removeObserver(sceneObserver)
+            self.sceneObserver = nil
+        }
         controller.openIncoming(url, fallbackTab: Self.tab)
     }
 

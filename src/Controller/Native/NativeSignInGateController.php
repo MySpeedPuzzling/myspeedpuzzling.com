@@ -22,7 +22,7 @@ use Symfony\Component\Routing\Attribute\Route;
  * iOS 1.3.1 #274 reloads redirect chains).
  *
  * `?next=membership` (Profile tab only, from an App Store purchase intent - NativeMembershipOpenController): the gate
- * says why with its own text (only to a binary with the `store-subscription` component - D5), and once signed in it
+ * says why with its own text (only where the app sells - component + store switch, `sellsInApp()`, D5), and once signed in it
  * sends the player on to the membership page (keeping `plan`).
  */
 final class NativeSignInGateController extends AbstractController
@@ -33,6 +33,7 @@ final class NativeSignInGateController extends AbstractController
 
     public function __construct(
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
+        readonly private PlatformDetector $platformDetector,
     ) {
     }
 
@@ -68,7 +69,7 @@ final class NativeSignInGateController extends AbstractController
 
         $response = $this->render('native/sign_in_gate.html.twig', [
             'tab' => $tab,
-            'reason' => $toMembership && PlatformDetector::requestHasBridgeComponent($request, PlatformDetector::STORE_SUBSCRIPTION_COMPONENT)
+            'reason' => $toMembership && $this->platformDetector->sellsInApp()
                 ? self::NEXT_MEMBERSHIP
                 : $tab,
         ]);

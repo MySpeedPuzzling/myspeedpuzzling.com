@@ -83,6 +83,7 @@ fixed for 1.0, **low** = cosmetic or rare. Simulator/emulator walk 2026-12-03 (r
 | 16 | Small: the puzzle list's ☰ action button has no accessible name; the 200 % font cuts the "From" filter placeholder; the welcome page counts mix "12779+" and "618 995+"; the Search quick action does not focus the search field | both | low | #545: ☰ named "Actions"; the counts follow the site's number rule (not a bug); "From" at 200 % and the Search focus stay open (rc-fixes.md) |
 | 17 | The scanner's camera picture played in iOS's full-screen player (no sheet, no hint) - WKWebView needs `allowsInlineMediaPlayback` | iOS | medium | fixed (#541 legal-code added the line, #545 found it independently); verified on the simulator: the picture sits in the sheet |
 | 18 | After signing out, the Profile tab (and Add) still showed the previous account's pages - only after Android had recreated the app (ended in the background and opened again, or a font size / language change): the restored tabs were skipped by the tab reset. Seen on Jan's phone (1.0.0 (1123)), reproduced on the emulator with `am kill` | Android | **high** | fixed in #553 (merged 2026-12-03, `TabStartOver`) - in the RC Android build; iOS not affected (no state restoration; sign-out walked on the simulator) |
+| 19 | A new chat message (or notification) showed no unread mark in the top bar: the filled icon / `bell.badge` was tinted like the rest, and an open page never updated (Jan, iPhone, 1.0.0 (1120)) | both | medium | topbar-badges stream (draft PR): count badges on Messages and Notifications, live by Mercure + on foreground; needs a new build of both apps (`nav-badges`) - native-chrome.md "Top bar" |
 | - | Bottom tab bar redesign | both | - | done: proposal C (Jan's pick), #546 + #547 (even icon-to-label gap) |
 
 Not issues: empty bands / half-drawn lists on the shared emulator (software GL, polish.md); a non-app link (e.g.
@@ -1072,6 +1073,25 @@ messages, **no new app build**.
 | iOS simulator (iOS 26.1, Debug, local stack): message sent in a conversation without replies → sheet → Allow → OS dialog → Allow → `push_device` row (APNs sandbox); granted → no sheet later; fresh install: fresh recap of a player with favorites → sheet after the XP card → Not now → a conversation with replies stays quiet; fresh install: profile → Message → start-conversation modal → Send → the modal closes, then the sheet (one backdrop) → Not now leaves the page clean | verified 2026-12-03 |
 | Android emulator (API 36, `.debug`): conversation with replies → sheet → Allow → Android 13+ prompt → `push_device` row (FCM); cleared data: message sent → sheet → Not now → a conversation with replies stays quiet; cleared data: fresh recap → Allow → prompt → registered + `followed` on, other switches untouched | verified 2026-12-03 |
 | Real phones | not yet - with the next TestFlight / Play build (server-side only, works with today's builds that advertise `push`) |
+
+## Stream: topbar-badges (2026-12-03, branch `topbar-badges`)
+
+Known issue #19. Count badges on the top bar's Messages and Notifications - design and contract: native-chrome.md
+"Top bar" (Unread badges). New bridge name `nav-badges` (pinned in `NativeContractTest`), `button` gains the fields
+`badge` / `badgeLabel` and the event `badges`; new endpoint `GET /native/unread-counts`. Needs new builds of both apps;
+older builds keep the unread icons and get no live update.
+
+- Server: counts from the web header's own queries; tests `NativeChromeTest::testTheTopBarCarriesUnreadBadges` (+
+  guest, stream), `BlocklistCanaryTest::testABlockedPlayersMessagesAreNoUnreadBadgeInTheApps`.
+- Shells: unit tests `NavBadgesTests` (iOS), `NavBadgesTest` (Android) - text rule 1-9 / 9+, label, store, contrast.
+- Verified 2026-12-03 (fixture player, a second player sending through the real send route; own Mercure hub - the
+  shared dev hub allows only `localhost:8080` as CORS origin), iOS 26.1 simulator and Android emulator (API 36):
+  badges 2 / 9+; a message sent while Home is open → badge live; counts changed while the app was in the background →
+  right after foreground (`/native/unread-counts`, seen with the change made in the database only, no Mercure);
+  opening the conversation clears Messages; the notifications page clears the bell on another tab's already loaded
+  bar without a reload (shared store); VoiceOver / TalkBack labels ("Messages, unread: 1", back to "Notifications" at
+  0 - Material's badge detach leaves an empty description, `ToolbarBadge.speakTitle`). Not seen: iOS 17/18's
+  custom-view badge (no runtime on the Mac), real phones.
 
 ## Later phases
 

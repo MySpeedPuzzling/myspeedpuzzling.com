@@ -16998,6 +16998,9 @@ native_chrome:
         app_version: "version de l'app %version%"
     buttons:
         messages: "Messages"
+        # The spoken label of Messages / Notifications with an unread badge (%count% = 1-9 or 9+)
+        messages_unread: "Messages non lus : %count%"
+        notifications_unread: "Notifications non lues : %count%"
         share: "Partager le profil"
     browser:
         used_title: "Ce lien a déjà été utilisé"

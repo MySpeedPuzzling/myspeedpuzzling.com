@@ -11,13 +11,31 @@ import UIKit
 /// the title; the middle keeps the page title for VoiceOver), `standard` (avatar left, title in the middle, actions
 /// right), `search` (a search field fills the middle), `large-title` (a large title, every action right with the avatar
 /// last). The server picks one. A button with `tab` switches to that tab itself; style `logo` is the bundled logo.
+/// A button with `badge` (shells advertising `nav-badges`, NavBadges.swift) shows its unread count; `badges` brings new
+/// counts while the page is open, and every tab's bar follows them (NavBadgeStore).
 final class NavButtonComponent: BridgeComponent {
     override class var name: String { "button" }
 
     private var added: [UIBarButtonItem] = []
     private var addedTitleView: UIView?
+    /// The buttons that carry a badge, by id
+    private var badged: [String: (item: UIBarButtonItem, button: Button)] = [:]
+    private var badgeObserver: NSObjectProtocol?
+
+    deinit {
+        if let badgeObserver {
+            NotificationCenter.default.removeObserver(badgeObserver)
+        }
+    }
 
     override func onReceive(message: Message) {
+        if message.event == "badges", let data: BadgesData = message.data() {
+            Task { @MainActor in
+                NavBadgeStore.shared.update(Dictionary(data.badges.map { ($0.id, $0.badge) }, uniquingKeysWith: { _, last in last }))
+            }
+            return
+        }
+
         guard message.event == "connect", let data: ConnectData = message.data() else { return }
 
         Task { @MainActor in
@@ -35,6 +53,11 @@ final class NavButtonComponent: BridgeComponent {
             item.titleView = nil
         }
         addedTitleView = nil
+
+        // The page's counts first, so the new items (and every other tab's) draw them
+        badged = [:]
+        let counts = data.buttons.compactMap { button in button.badge.map { (button.id, $0) } }
+        NavBadgeStore.shared.update(Dictionary(counts, uniquingKeysWith: { _, last in last }))
 
         let layout = data.layout ?? "standard"
 
@@ -70,6 +93,7 @@ final class NavButtonComponent: BridgeComponent {
         // UIKit lays rightBarButtonItems out from the right edge: the page's last button sits at the far right
         let right = Array(data.buttons.filter { $0.side == "right" }.map(barItem).reversed())
         added = left + right
+        observeBadges()
 
         if let search = data.buttons.first(where: { $0.side == "center" }) {
             let field = SearchFieldButton(placeholder: data.searchPlaceholder ?? search.title) { [weak self] in
@@ -111,7 +135,12 @@ final class NavButtonComponent: BridgeComponent {
         }
 
         let barItem: UIBarButtonItem
-        if let name = button.iosImage, let image = UIImage(systemName: name) {
+        if button.badge != nil, let name = button.iosImage, let image = UIImage(systemName: name) {
+            barItem = .badgeable(image: image, title: button.title, action: action)
+            badged[button.id] = (barItem, button)
+            barItem.showBadge(count: NavBadgeStore.shared.counts[button.id] ?? 0, title: button.title, template: button.badgeLabel)
+            return barItem
+        } else if let name = button.iosImage, let image = UIImage(systemName: name) {
             barItem = UIBarButtonItem(image: image, primaryAction: action)
         } else {
             barItem = UIBarButtonItem(title: button.title, primaryAction: action)
@@ -119,6 +148,20 @@ final class NavButtonComponent: BridgeComponent {
         barItem.accessibilityLabel = button.title
 
         return barItem
+    }
+
+    /// Another page (or tab) reported new counts: redraw this bar's badges in place
+    @MainActor private func observeBadges() {
+        guard badgeObserver == nil else { return }
+        badgeObserver = NotificationCenter.default.addObserver(forName: NavBadgeStore.didChange, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.showBadges() }
+        }
+    }
+
+    @MainActor private func showBadges() {
+        for (id, entry) in badged {
+            entry.item.showBadge(count: NavBadgeStore.shared.counts[id] ?? 0, title: entry.button.title, template: entry.button.badgeLabel)
+        }
     }
 
     /// A button naming a tab switches to it natively (the logo → Home); every other one the page handles
@@ -152,6 +195,19 @@ final class NavButtonComponent: BridgeComponent {
         let imageUrl: String?
         let initials: String?
         let tab: String?
+        /// The unread count (0 = none) of a button that can carry a badge; null for the others
+        let badge: Int?
+        /// The spoken label with a badge, `%count%` = the badge text
+        let badgeLabel: String?
+    }
+
+    struct BadgesData: Decodable {
+        let badges: [Badge]
+    }
+
+    struct Badge: Decodable {
+        let id: String
+        let badge: Int
     }
 
     struct Tap: Encodable {

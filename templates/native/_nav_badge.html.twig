@@ -1,0 +1,7 @@
+{#
+    The unread count of a top-bar button (`messages`, `notifications`) for shells advertising `nav-badges`
+    (docs/features/mobile-apps/native-chrome.md "Top bar"). native_nav_buttons_controller.js sends it with the button
+    and again whenever this element is replaced: the Mercure stream messaging/_unread_badge_stream.html.twig replaces the
+    messages one live. Only a number - that stream is rendered for the recipient by someone else's request.
+#}
+<data hidden id="native-nav-badge-{{ for }}" value="{{ count }}" data-native-nav-buttons-target="badge" data-for="{{ for }}"></data>

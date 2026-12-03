@@ -43,7 +43,8 @@ import org.json.JSONObject
  * icon, centred title, actions right), `search` (a search field fills the middle), `large-title` (a large title left,
  * every action right with the avatar last). The left of the toolbar is Back on pushed screens: a left avatar or logo
  * takes the navigation icon only on a tab's first screen. A button with `tab` switches to that tab itself; style
- * `logo` is the bundled logo.
+ * `logo` is the bundled logo. A button with `badge` (shells advertising `nav-badges`, NavBadges.kt) shows its unread
+ * count; `badges` brings new counts while the page is open, and every tab's toolbar follows them (NavBadgeStore).
  */
 class NavButtonComponent(
     name: String,
@@ -53,11 +54,23 @@ class NavButtonComponent(
     private val addedIds = mutableListOf<Int>()
     private var addedView: View? = null
 
+    /** The actions that carry a badge, by button id */
+    private val badged = mutableMapOf<String, Pair<NavButtons.Button, ToolbarBadge>>()
+    private val badgedItems = mutableMapOf<String, MenuItem>()
+
     /** No title text in the bar (layout `no-title`): Hotwire writes the page title again after every visit */
     private var hideTitle = false
     private var titleObservedFor: LifecycleOwner? = null
 
     override fun onReceive(message: Message) {
+        if (message.event == "badges") {
+            try {
+                NavBadgeStore.update(NavButtons.badgesOf(JSONObject(message.jsonData)))
+            } catch (e: JSONException) {
+                // A malformed update changes nothing
+            }
+            return
+        }
         if (message.event != "connect") return
 
         var pageTitle: String? = null
@@ -78,7 +91,9 @@ class NavButtonComponent(
                         style = button.optString("style", "icon"),
                         imageUrl = button.text("imageUrl"),
                         initials = button.text("initials"),
-                        tab = button.text("tab")
+                        tab = button.text("tab"),
+                        badge = if (button.has("badge") && !button.isNull("badge")) button.optInt("badge") else null,
+                        badgeLabel = button.text("badgeLabel")
                     )
                 }
             )
@@ -95,8 +110,14 @@ class NavButtonComponent(
         val toolbar = delegate.destination.toolbarForNavigation() ?: return
         val context = toolbar.context
 
+        badged.values.forEach { (_, badge) -> badge.detach() }
+        badged.clear()
+        badgedItems.clear()
         addedIds.forEach { toolbar.menu.removeItem(it) }
         addedIds.clear()
+        // The page's counts first, so the new actions (and every other tab's) draw them
+        NavBadgeStore.observe(this)
+        NavBadgeStore.update(buttons.mapNotNull { button -> button.badge?.let { button.id to it } }.toMap())
         addedView?.let { toolbar.removeView(it) }
         addedView = null
 
@@ -165,8 +186,24 @@ class NavButtonComponent(
                 if (button.style == "avatar") {
                     loadAvatar(context, button) { icon = it }
                 }
+                if (button.badge != null) {
+                    badged[button.id] = button to ToolbarBadge(toolbar, itemId)
+                    badgedItems[button.id] = this
+                }
             }
             addedIds.add(itemId)
+        }
+        showBadges()
+    }
+
+    /** The counts changed (this page, another tab, a live update): redraw this toolbar's badges in place */
+    fun showBadges() {
+        badged.forEach { (id, entry) ->
+            val (button, badge) = entry
+            val count = NavBadgeStore.count(id)
+            val label = NavButtons.badgeLabel(button.title, button.badgeLabel, count)
+            badge.show(NavButtons.badgeText(count), label)
+            badgedItems[id]?.contentDescription = label
         }
     }
 
@@ -290,8 +327,39 @@ object NavButtons {
         val style: String = "icon",
         val imageUrl: String? = null,
         val initials: String? = null,
-        val tab: String? = null
+        val tab: String? = null,
+        /** The unread count (0 = none) of a button that can carry a badge; null for the others */
+        val badge: Int? = null,
+        /** The spoken label with a badge, `%count%` = the badge text */
+        val badgeLabel: String? = null
     )
+
+    /** 0 (or less) = no badge, 1-9 as they are, then "9+" */
+    fun badgeText(count: Int): String? = when {
+        count <= 0 -> null
+        count > 9 -> "9+"
+        else -> count.toString()
+    }
+
+    /** What TalkBack says: the page's label ("Messages, unread: %count%") with the badge text, else the title */
+    fun badgeLabel(title: String, template: String?, count: Int): String {
+        val text = badgeText(count) ?: return title
+        if (template == null || !template.contains("%count%")) return title
+        return template.replace("%count%", text)
+    }
+
+    /** The `badges` message: `{badges: [{id, badge}]}` */
+    fun badgesOf(json: JSONObject): Map<String, Int> {
+        val list = json.optJSONArray("badges") ?: return emptyMap()
+        return (0 until list.length()).mapNotNull { index ->
+            val badge = list.optJSONObject(index) ?: return@mapNotNull null
+            val id = text(badge, "id") ?: return@mapNotNull null
+            if (badge.isNull("badge")) null else id to badge.optInt("badge")
+        }.toMap()
+    }
+
+    /** Whether new counts change anything (a page repeating the known counts redraws nothing) */
+    fun countsChange(known: Map<String, Int>, new: Map<String, Int>): Boolean = new.any { (id, count) -> known[id] != count }
 
     /** The bundled icons a page may name; anything else shows the title. */
     private val icons = mapOf(

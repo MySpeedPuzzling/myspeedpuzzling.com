@@ -13,6 +13,9 @@
     <color name="msp_tab_tile">#FFE1E1</color>
     <color name="msp_tab_hairline">#E3E9EF</color>
     <color name="msp_tab_ripple">#1F2B3445</color>
+    <!-- The top bar's unread badges (NavBadges.kt): white text on it is 5.7:1 (brand coral would be 2.8:1) - the iOS
+         tab bar's selected-label coral -->
+    <color name="msp_badge">#C22B2F</color>
 
     <!-- Material's "label small": 11 sp so the longest labels (Communauté, コミュニティ, プロフィール) fit a 360 dp phone's
          item; the same weight in both states (no jump when selected) -->

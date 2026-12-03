@@ -23,6 +23,22 @@ trial and the one-time offer modal at once. Watch for trial abuse for a month:
 
 ## Mobile apps (`docs/features/mobile-apps/README.md`, 2026-12-02)
 
+- [ ] Launch checklist from the production purchase test (2026-12-03, `billing-runbook.md`; all store paths passed:
+      Android test + real charge with refund, iOS TestFlight): right before the Play production release untick the
+      "MSP closed testers" list in Play Console → License testing (else those testers get free test purchases in
+      production - Jan agreed); delete the three purchase-test accounts on production (Jan's +aliases / company
+      address, Jan agreed to keep them until then); after the App Store release rename the marker
+      `/var/lib/myspeedpuzzling/store-reconcile.off-until-launch` back to `.on`, re-run the Apple production test
+      notification and turn Streamlined Purchasing off once an approved binary has the purchase-intent APIs. Selling
+      (`STORE_BILLING_ENABLED_*`) and the trial stay on in production until launch (Jan 2026-12-03).
+- [ ] iOS SDK: App Store Connect warns (ITMS-90725) that builds need the iOS 27 SDK (Xcode 27) from April 2027; the
+      GitHub macOS runners have Xcode 26.6. Check the runner image in February; if it still lacks Xcode 27 by March,
+      build and upload the release from Jan's Mac (Xcode 27 installed).
+- [ ] App version in the apps' menu shows only "1.0.0" (every build); show the build number too (iOS
+      `CFBundleVersion`, Android `versionCode`) so testers can tell builds apart (tester guide `testers.md`).
+- [ ] Later (after launch, with data): a no-card trial in the apps like the web's (Apple allows a zero-price
+      non-consumable "1-week trial"; Play: research) - Jan asked 2026-12-03; 1.0 keeps the store's intro trial.
+
 - [ ] 1.1: lower the age rating (Jan 2026-12-03; 1.0 ships Apple 13+, Play target audience 13-15 / 16-17 / 18+ -
       `store/privacy-answers.md` "Age rating"). First the safeguards: Apple's Declared Age Range API and Google Play
       Age Signals in the shells, then child safeguards for messaging and contact sharing (e.g. no chat or contact

@@ -29,8 +29,14 @@ extension SceneController: UIWindowSceneDelegate {
             }
         }
 
-        AuthStateComponent.onChange = { [weak self] in
+        AuthStateComponent.onChange = { [weak self] _ in
             self?.startOtherTabsOver()
+        }
+        ProfileTabAvatar.forget()
+        AuthStateComponent.onAvatar = { [weak self] signedIn, avatar, initials in
+            // A server without the top bar sends no picture data: leave the icon alone
+            guard let self, !signedIn || initials != nil else { return }
+            ProfileTabAvatar.apply(signedIn: signedIn, avatarURL: avatar, initials: initials, to: self.tabBarController)
         }
 
         // Launched by a link or a quick action (IncomingLinks.swift)
@@ -79,22 +85,56 @@ extension SceneController: UIWindowSceneDelegate {
         let active = tabBarController.activeNavigator
 
         for tab in HotwireTab.all {
-            guard let navigator = tabBarController.navigator(for: tab),
-                  navigator !== active,
-                  !navigator.rootViewController.viewControllers.isEmpty else { continue }
-
-            navigator.route(VisitProposal(
-                url: tab.url,
-                options: VisitOptions(action: .replace),
-                properties: ["context": "default", "presentation": "replace_root", "animated": false]
-            ))
+            guard let navigator = tabBarController.navigator(for: tab), navigator !== active else { continue }
+            startOver(tab, navigator)
         }
+    }
+
+    private func startOver(_ tab: HotwireTab, _ navigator: Navigator) {
+        guard !navigator.rootViewController.viewControllers.isEmpty else { return }
+
+        navigator.route(VisitProposal(
+            url: tab.url,
+            options: VisitOptions(action: .replace),
+            properties: ["context": "default", "presentation": "replace_root", "animated": false]
+        ))
     }
 }
 
 extension SceneController: NavigatorDelegate {
     func handle(proposal: VisitProposal, from navigator: Navigator) -> ProposalResult {
-        .accept
+        // Signing out lands on the welcome page as a fresh root (`replace_root`, NativeSignOutSubscriber): that is Home's
+        // place, not the tab where the menu sheet was opened (that tab kept the welcome page as its root). The redirect
+        // is proposed once the sign-out answered (cookies gone), so Home's pages load signed out; switching tabs earlier
+        // let Home's own requests race the sign-out and the remember-me cookie signed the player in again. The other
+        // tabs start over once a page reports the signed-out state (AuthStateComponent). The tab switch waits
+        // for the running push/dismiss transition. Our own tab restarts (startOver) never get here: tab start URLs
+        if proposal.properties["presentation"] as? String == "replace_root",
+           !HotwireTab.all.contains(where: { $0.url == proposal.url }),
+           let home = HotwireTab.all.first(where: { $0.url.lastPathComponent == "home" }),
+           let homeNavigator = tabBarController.navigator(for: home), navigator !== homeNavigator {
+            let landAtHome = { [weak self] in
+                guard let self else { return }
+                tabBarController.selectTab(named: "home")
+                homeNavigator.route(proposal)
+                // The tab signed out from showed the welcome page too (Turbo renders the redirect): it starts over
+                if let tab = HotwireTab.all.first(where: { self.tabBarController.navigator(for: $0) === navigator }) {
+                    startOver(tab, navigator)
+                }
+            }
+
+            DispatchQueue.main.async {
+                if let transition = navigator.rootViewController.transitionCoordinator {
+                    transition.animate(alongsideTransition: nil) { _ in DispatchQueue.main.async(execute: landAtHome) }
+                } else {
+                    landAtHome()
+                }
+            }
+
+            return .reject
+        }
+
+        return .accept
     }
 
     /// Our own error screen (ErrorScreen, via Hotwire.config.makeCustomErrorView) - and a line on the server about it

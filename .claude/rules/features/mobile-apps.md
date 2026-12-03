@@ -136,6 +136,12 @@ progress: `STATUS.md` there.
   items (the tab bar has them); no header at all on modal pages (`NativePathConfiguration::ALL_MODAL_ROUTES`); no
   footer. Web output must stay unchanged - every change sits behind `is_native_app()` / `is_web()`, server-side (never
   the JS `html.native-app` class, it flashes).
+- **Top bar (Jan 2026-12-02)**: shells advertising `top-bar` get no title text (`no-title`, the `<h1>` is the title),
+  the same actions on every non-sheet page (v5), the logo → Home (`data-tab`) only on a tab's first screen (the shells
+  decide by the stack), Search, Messages, Notifications / Sign in, ☰ = the menu sheet
+  `native_menu` ("Your account" from `_account_menu_items.html.twig`, the web dropdown's partial -
+  `NativeAccountMenuParityTest`), the player's picture as the Profile tab icon (auth-state `avatar`/`initials`);
+  older shells keep `native_top_bar_variant` (native-chrome.md "Top bar").
 - **Native titles**: `<title>` in the apps = `native_title` block, default the part of `title` before the first " – ",
   without the site name; tab roots override it with `native_app.titles.*` (same words as the tab bar), and so does any
   page whose title is longer than a small phone's bar - `NativeTitlesTest` (every tab root and More page link, 6

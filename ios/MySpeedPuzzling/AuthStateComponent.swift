@@ -10,7 +10,10 @@ final class AuthStateComponent: BridgeComponent {
     override class var name: String { "auth-state" }
 
     /// Set by SceneController: start the other tabs over.
-    @MainActor static var onChange: (() -> Void)?
+    @MainActor static var onChange: ((_ signedIn: Bool) -> Void)?
+
+    /// Set by SceneController: the Profile tab's icon (TopBar.swift ProfileTabAvatar) - never a reason to reset tabs
+    @MainActor static var onAvatar: ((_ signedIn: Bool, _ avatar: String?, _ initials: String?) -> Void)?
 
     @MainActor private static var lastKnown: Bool?
     @MainActor private static var lastAccount: String?
@@ -19,8 +22,9 @@ final class AuthStateComponent: BridgeComponent {
         guard message.event == "connect", let data: StateData = message.data() else { return }
 
         Task { @MainActor in
+            Self.onAvatar?(data.signedIn, data.avatar, data.initials)
             if Self.record(signedIn: data.signedIn, account: data.account.flatMap { $0.isEmpty ? nil : $0 }) {
-                Self.onChange?()
+                Self.onChange?(data.signedIn)
             }
         }
     }
@@ -48,5 +52,8 @@ final class AuthStateComponent: BridgeComponent {
         let signedIn: Bool
         /// The player's id, empty for a guest (the e-mailed sign-in link of another address switches accounts)
         let account: String?
+        /// The player's picture and initial for the Profile tab's icon (shells with the top bar)
+        let avatar: String?
+        let initials: String?
     }
 }

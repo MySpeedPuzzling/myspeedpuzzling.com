@@ -229,11 +229,13 @@ private fun Large(snapshot: CommunitySnapshot) {
             Highlight(snapshot, GlanceModifier.defaultWeight().height(130.dp))
         }
         if (snapshot.latest.isNotEmpty()) {
-            Spacer(GlanceModifier.height(10.dp))
-            Text(text = "✨ " + context.getString(R.string.widget_latest).uppercase(Locale.getDefault()), style = TextStyle(color = Brand.coral, fontSize = 11.sp, fontWeight = FontWeight.Bold), maxLines = 1)
-            snapshot.latest.forEach { solve ->
-                Spacer(GlanceModifier.height(6.dp))
-                LatestRow(solve)
+            // Glance draws at most 10 children per Column (the 11th was dropped): the latest solves get one of their own
+            Column(modifier = GlanceModifier.fillMaxWidth().padding(top = 10.dp)) {
+                Text(text = "✨ " + context.getString(R.string.widget_latest).uppercase(Locale.getDefault()), style = TextStyle(color = Brand.coral, fontSize = 11.sp, fontWeight = FontWeight.Bold), maxLines = 1)
+                snapshot.latest.take(MAX_LATEST).forEach { solve ->
+                    Spacer(GlanceModifier.height(6.dp))
+                    LatestRow(solve)
+                }
             }
         }
         Spacer(GlanceModifier.defaultWeight())
@@ -271,3 +273,6 @@ private fun LatestRow(solve: CommunitySnapshot.Solve) {
 private fun number(value: Long): String = NumberFormat.getIntegerInstance().format(value)
 
 private fun compact(value: Long): String = CompactDecimalFormat.getInstance(Locale.getDefault(), CompactDecimalFormat.CompactStyle.SHORT).format(value)
+
+/** Latest solves in the large widget: a title + spacer/row pairs stay within Glance's 10 children per Column */
+private const val MAX_LATEST = 4

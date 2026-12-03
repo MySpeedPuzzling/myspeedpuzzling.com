@@ -51,6 +51,8 @@ final class NativeContractTest extends WebTestCase
         // In-app purchases (docs/features/mobile-apps/store-billing-bridge.md) - registered only in a build with store
         // billing on (MSP_STORE_BILLING / -Pmsp.storeBilling)
         'store-subscription',
+        // The top bar of Jan's decision (native-chrome.md "Top bar"): only a name, the server sends that bar to it
+        'top-bar',
     ];
 
     public function testEveryTabStartUrlStillAnswers(): void

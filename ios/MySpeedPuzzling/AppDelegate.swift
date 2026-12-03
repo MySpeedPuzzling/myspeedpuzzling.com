@@ -51,11 +51,12 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         // The web page starts below the navigation bar and ends above the tab bar instead of running behind them:
         // behind the bars the site's sticky header (search, menu) and the top of every page sat under the bar
         Hotwire.config.defaultViewController = { url in
-            let controller = HotwireWebViewController(url: url)
+            let controller = MspWebViewController(url: url)
             controller.edgesForExtendedLayout = []
             return controller
         }
-        Hotwire.config.showDoneButtonOnModals = true
+        // Sheets get a close (✕) instead of Hotwire's Done (ModalClose.swift)
+        Hotwire.config.showDoneButtonOnModals = false
 
         // A friendly, localized error screen with "Try again" (ErrorScreen) instead of Hotwire's English one
         Hotwire.config.makeCustomErrorView = { error, handler in
@@ -78,6 +79,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
             SocialSignInHttpsCapability.self,
             AuthStateComponent.self,
             NavButtonComponent.self,
+            TopBarCapability.self,
             SystemBrowserComponent.self,
             ShareComponent.self,
             HapticComponent.self,

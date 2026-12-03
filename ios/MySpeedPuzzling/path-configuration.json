@@ -66,6 +66,15 @@
         },
         {
             "patterns": [
+                "^/native/[^/?]+/menu(?:\\?.*)?$"
+            ],
+            "properties": {
+                "context": "modal",
+                "pull_to_refresh_enabled": false
+            }
+        },
+        {
+            "patterns": [
                 "^/native/cs/odhlaseno/?(?:\\?.*)?$",
                 "^/native/en/signed-out/?(?:\\?.*)?$",
                 "^/native/es/sesion-cerrada/?(?:\\?.*)?$",

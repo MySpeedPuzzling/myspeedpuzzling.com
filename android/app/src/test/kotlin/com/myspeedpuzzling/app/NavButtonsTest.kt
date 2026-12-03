@@ -26,6 +26,18 @@ class NavButtonsTest {
     }
 
     @Test
+    fun aPushedScreenKeepsBack() {
+        val logo = NavButtons.Button("home", "Home", "left", null, style = "logo", tab = "home")
+        val avatar = NavButtons.Button("account", "More", "left", "account", style = "avatar")
+        assertEquals(true, NavButtons.takesNavigationIcon(logo, atTabRoot = true))
+        assertEquals(true, NavButtons.takesNavigationIcon(avatar, atTabRoot = true))
+        // The Puzzles list pushed from Home (or by the Search quick action): Up stays
+        assertEquals(false, NavButtons.takesNavigationIcon(logo, atTabRoot = false))
+        assertEquals(false, NavButtons.takesNavigationIcon(avatar, atTabRoot = false))
+        assertEquals(false, NavButtons.takesNavigationIcon(NavButtons.Button("menu", "More", "right", "menu"), atTabRoot = true))
+    }
+
+    @Test
     fun unknownIconsFallBackToTheTitle() {
         assertEquals(R.drawable.ic_nav_scan, NavButtons.iconFor("scan"))
         assertNull(NavButtons.iconFor("evil"))

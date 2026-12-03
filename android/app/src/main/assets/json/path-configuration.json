@@ -68,6 +68,16 @@
         },
         {
             "patterns": [
+                "^/native/[^/?]+/menu(?:\\?.*)?$"
+            ],
+            "properties": {
+                "context": "modal",
+                "pull_to_refresh_enabled": false,
+                "uri": "hotwire://fragment/web/modal/sheet"
+            }
+        },
+        {
+            "patterns": [
                 "^/native/cs/odhlaseno/?(?:\\?.*)?$",
                 "^/native/en/signed-out/?(?:\\?.*)?$",
                 "^/native/es/sesion-cerrada/?(?:\\?.*)?$",

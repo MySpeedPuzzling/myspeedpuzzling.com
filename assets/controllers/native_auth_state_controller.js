@@ -13,12 +13,19 @@ import { BridgeComponent } from '@hotwired/hotwire-native-bridge';
 export default class extends BridgeComponent {
     static component = 'auth-state';
 
-    static values = { signedIn: Boolean, account: String };
+    static values = { signedIn: Boolean, account: String, avatar: String, initials: String };
 
     connect() {
         super.connect();
         // `account` (the player's id, empty for a guest) lets a shell also notice a switch to another account - the
         // e-mailed sign-in link of someone else's address signs in without signing out first. Old shells ignore it.
-        this.send('connect', { signedIn: this.signedInValue, account: this.accountValue });
+        // `avatar` / `initials`: the Profile tab's icon in shells with the top bar (TopBarCapability) - never part of
+        // the change test (a new picture must not start the tabs over)
+        this.send('connect', {
+            signedIn: this.signedInValue,
+            account: this.accountValue,
+            avatar: this.avatarValue || null,
+            initials: this.initialsValue || null,
+        });
     }
 }

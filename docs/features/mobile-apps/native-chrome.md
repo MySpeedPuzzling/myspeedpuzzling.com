@@ -158,7 +158,34 @@ from the event's own request headers - never kept between requests).
 
 ## Top bar (Jan 2026-12-02)
 
-The bar uses its whole width. Three layouts, one env switch `NATIVE_TOP_BAR_VARIANT` (Twig global
+**Jan's decision ("v4", evening 2026-12-02) - for shells advertising `top-bar` (`TopBarCapability`, iOS + Android):**
+
+- No title text anywhere in the bar: the page's own `<h1>` is the title. `<title>` stays for VoiceOver / TalkBack
+  (iOS: the empty middle's accessibility label; Android: the screen's pane title; Hotwire's own title writing is off
+  for full-screen pages - `MspWebFragment.shouldObserveTitleChanges`). Layout name `no-title`.
+- The five tab roots (incl. the Add tab's blank form and the guests' sign-in gates) - since v5 every page: `[logo] … [search][messages]
+  [notifications][☰]` signed in, `[logo] … [search][Sign in][☰]` for a guest. The logo (`style: logo`, the bundled
+  mark `BarLogo` / `bar_logo` from `public/img/speedpuzzling-logo.png`) switches to the Home tab natively (`tab:
+  home` - a button naming a tab is handled by the shell). Unread marks on messages and the bell. Fits a 360 dp Android
+  and an iPhone SE.
+- ☰ opens the menu sheet: the More page at its own URL `/native/{locale}/menu` (`native_menu`, modal in the path
+  configuration by its exact path - `/more` stays pushed for older builds). It starts with the player and "Your
+  account" = the web avatar dropdown's items from the same partial `_account_menu_items.html.twig`
+  (`NativeAccountMenuParityTest`; web-only: My profile, referrals, Log out - the sheet has its own; app-only:
+  Membership, Delete account), restyled by `.native-account-menu` in the app CSS.
+- The Profile tab's icon is the player's picture (`ProfileTabAvatar`, iOS `TopBar.swift` / Android `TopBar.kt`): the
+  initial until it loads, the person icon for a guest; it comes with `auth-state` (`avatar`, `initials`) and never
+  resets tabs.
+- **v5 (Jan, later on 2026-12-02): the right side is the same on every page** - the actions above, tab root or
+  pushed. Only the left slot changes: the logo on a tab's first screen, Back on a pushed one. The server sends the
+  logo for the tab-root pages; both shells show it only on the first screen of a tab's stack (iOS
+  `NavButtonComponent.swift`, Android `isAtStartDestination`), so a tab-root page pushed elsewhere (the Puzzles list
+  from Home, the blank Add form from another tab) keeps Back. Sheets (`ALL_MODAL_ROUTES`) keep their own close and no
+  actions; iOS closes sheets with ✕ (`MspWebViewController`, not Hotwire's Done).
+- Signing out from the menu sheet on another tab lands at Home (welcome page as Home's root); that tab starts over.
+- Older shells (no `top-bar`) keep the layouts below.
+
+**Before the decision** (still what older shells get): the bar uses its whole width. Three layouts, one env switch `NATIVE_TOP_BAR_VARIANT` (Twig global
 `native_top_bar_variant`, default `1`) - the shells draw whichever the page sends, so switching needs no release:
 
 1. `standard` (default, Jan's pick): the player's avatar on the far left (a guest: a person icon that opens sign-in),

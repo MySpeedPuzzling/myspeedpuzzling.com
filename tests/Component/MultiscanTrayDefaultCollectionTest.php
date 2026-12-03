@@ -50,9 +50,10 @@ final class MultiscanTrayDefaultCollectionTest extends WebTestCase
         $client = self::createClient();
         self::getContainer()->get(MessageBusInterface::class)->dispatch(new ChangeDefaultCollection(PlayerFixture::PLAYER_WITH_STRIPE, CollectionFixture::COLLECTION_STRIPE_TREFL));
 
-        // "Scan to move or remove" of the default collection's page
+        // An old "Scan to move or remove" link of the default collection's page: Move never inherits a target - the
+        // picker starts empty ('' = no target yet) until the player picks one
         $tray = $this->tray($client, ['presetAction' => 'move_to_collection', 'presetSourceCollectionId' => CollectionFixture::COLLECTION_STRIPE_TREFL]);
-        self::assertSame(Collection::SYSTEM_ID, $this->collectionOf($tray));
+        self::assertSame('', $this->collectionOf($tray));
     }
 
     public function testANonMembersDefaultIsIgnored(): void

@@ -24,6 +24,13 @@ use Symfony\Component\Routing\Attribute\Route;
  * both shells match path rules against the whole URL, so `/login?return=/refresh_historical_location` would be taken for
  * the refresh and the sign-in modal would never open. A form submission reaches the app only through a 200 answer (Turbo
  * proposes the redirected URL), so the apps get an empty page here; a browser that somehow lands here goes home.
+ *
+ * `/native/after-sign-in` hops to the refresh only as the tail of a Turbo form submission (the sign-in sheet's password,
+ * code, social or sign-up form: Turbo's form fetch asks for `text/vnd.turbo-stream.html` and keeps that header through
+ * the redirects). Loaded any other way it is the page itself - a WebView navigation (cold boot, a reload) or a Turbo
+ * visit - and a refresh there reloads the very page that answered "refresh": Hotwire Android looped on it ~20 times a
+ * second (the e-mailed sign-in link, which opens as a page and not in the sheet, rc-walk 2026-12-03). Such a load goes
+ * to the Profile tab's start URL instead (the profile, or the sign-in gate for a guest), which never comes back here.
  */
 final class NativeHistoricalLocationController extends AbstractController
 {
@@ -44,7 +51,9 @@ final class NativeHistoricalLocationController extends AbstractController
         if (PlatformDetector::fromRequest($request)->isNativeApp() === false) {
             $response = $this->redirectToRoute('homepage');
         } elseif ($request->getPathInfo() === self::AFTER_SIGN_IN) {
-            $response = $this->redirect(self::REFRESH);
+            $response = self::endsTurboFormSubmission($request)
+                ? $this->redirect(self::REFRESH)
+                : $this->redirectToRoute('native_tab', ['tab' => 'profile']);
         } else {
             $response = new Response('<!DOCTYPE html><html><head><meta name="robots" content="noindex"></head><body></body></html>');
         }
@@ -54,5 +63,25 @@ final class NativeHistoricalLocationController extends AbstractController
         $response->headers->set('X-Robots-Tag', 'noindex');
 
         return $response;
+    }
+
+    /**
+     * A path that means something only to the apps' sign-in sheet - never a page to land on after the e-mailed link
+     * (LoginLinkSuccessHandler::linkReturnUrl()).
+     */
+    public static function isNativeOnlyPath(string $returnPath): bool
+    {
+        $path = parse_url(rawurldecode($returnPath), PHP_URL_PATH);
+
+        return in_array(is_string($path) ? rtrim($path, '/') : null, [self::AFTER_SIGN_IN, self::RECEDE, self::RESUME, self::REFRESH], true);
+    }
+
+    /**
+     * The request is the end of the redirect chain of a Turbo form submission (Turbo asks a form POST for streams; a
+     * WebView navigation or a Turbo visit does not).
+     */
+    private static function endsTurboFormSubmission(Request $request): bool
+    {
+        return in_array('text/vnd.turbo-stream.html', $request->getAcceptableContentTypes(), true);
     }
 }

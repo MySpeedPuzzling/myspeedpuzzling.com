@@ -65,7 +65,8 @@ unchanged):
 - **Modal pages** (sign-in funnel, terms, privacy) render without any header - the native sheet has its own bar.
 - Guest tabs that need an account start on a sign-in gate; signing in returns through `/native/after-sign-in` →
   `/refresh_historical_location` (Hotwire's historical locations) so the modal closes and the tab reloads into the real
-  page; sign-out lands on the welcome page as a new tab root. Details: STATUS.md "App UX in the shells".
+  page - only at the end of a Turbo form submission; loaded as a page it goes to `/native/tab/profile` (never a loop,
+  links-and-quick-actions.md "Where the link lands in the apps"); sign-out lands on the welcome page as a new tab root. Details: STATUS.md "App UX in the shells".
 
 ## App Store / Play pre-submission checklist
 

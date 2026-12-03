@@ -151,8 +151,12 @@ progress: `STATUS.md` there.
 - **Auth in the tabs**: a tab root must be an ordinary page, never a modal - guest Add / Profile start on
   `native_sign_in_gate`. Sign-in / sign-up started there or on the welcome page carries `return=/native/after-sign-in`
   (`NativeHistoricalLocationController`), which sends the apps to `/refresh_historical_location` (modal closes, tab
-  reloads; the gate redirects a signed-in player once). Never put `*_historical_location` itself into a link or query
-  string - both shells match path rules against path + query. Guest-only pages carry `data-controller="native-auth-gate"`
+  reloads; the gate redirects a signed-in player once) - only at the end of a Turbo form submission (`Accept` has
+  `text/vnd.turbo-stream.html`); loaded as a page it redirects to `/native/tab/profile` (a refresh of a screen whose URL
+  is that path looped on Android). The e-mailed link never lands on it (`LoginLinkSuccessHandler::linkReturnUrl()`,
+  the code does) and submits through Turbo on iOS (links-and-quick-actions.md "Where the link lands in the apps").
+  Never put `*_historical_location` itself into a link or query string - both shells match path rules against path +
+  query. Guest-only pages carry `data-controller="native-auth-gate"`
   (revalidates on the `msp-native-auth` storage event / visibility); sign-out in the apps → `native_signed_out`
   (`NativeSignOutSubscriber`, `replace_root`). Tests: `NativeEndpointsTest`, `NativeWebChromeTest`.
 - **No state change on GET**: Hotwire Native iOS 1.3.1 (#274) re-requests a tapped link with a fast redirect up to

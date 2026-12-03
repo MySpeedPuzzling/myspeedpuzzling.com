@@ -86,6 +86,40 @@ The account shown is the link's own row (looked up by the hash in `login_link_re
 nothing. Mail scanners are not affected (they never run in the app and send no session). The web's guest visitor keeps
 today's self-submitting page. Tests: `SignInLinkGuardTest`.
 
+**Where the link lands in the apps** (fix of the RC walk's known issue #1, 2026-12-03, stream `signin-link-fix`): the
+sign-in sheet books `/native/after-sign-in` with every request - the path that closes the sheet and reloads the tab under
+it (`/refresh_historical_location`). The 6-digit code is typed in the sheet and keeps that path. The link never runs in
+the sheet: it opens as a page of its own (a pushed page in the Profile tab, from the mail app through a universal link /
+App Link). Before the fix an account with a password (no "Set a fresh password?" step) got `/native/after-sign-in` as
+the link's landing:
+- **Android** proposed `/native/after-sign-in` as a new screen; its Turbo visit followed the redirect to the refresh,
+  and Hotwire Android's refresh outside a modal reloads the screen in front - whose own URL was `/native/after-sign-in`.
+  Each reload (a cold boot) answered "refresh" again: ~20 requests a second until the app was killed.
+- **iOS** ran the page's self-submit as a WebView navigation in the middle of the Turbo visit that brought the page (the
+  sheet closing and the link being routed are two visits there); Turbo reported the cut-off visit as status 0, which the
+  shell shows as "No connection" - over the page the POST had loaded.
+
+Now (server only - the TestFlight / Play builds out there are fixed by the deploy, no shell change):
+- `LoginLinkSuccessHandler` - the link (not the code, `afterSignInCode()`) never lands on a sheet-only path
+  (`/native/after-sign-in`, `*_historical_location`; `NativeHistoricalLocationController::isNativeOnlyPath()`), it goes
+  to the profile; a normal booked page stays the target. Web and apps alike: a link asked for in the app's sheet and
+  opened in the phone's browser now lands on the profile there too (before: the home page, through two redirects).
+- In the **iOS** app the link page submits through **Turbo** (`data-turbo="true"`, `data-turbo-action="replace"`,
+  `requestSubmit()` 0.8 s after `turbo:load`, only while the page is still shown - the second of the two visits sends;
+  a plain submit after 6 s if Turbo never comes). The landing is then an ordinary visit the shell routes itself: it
+  replaces the link page. **Android** and the web keep the plain self-submitting POST: Hotwire Android turns the POST's
+  redirect into a visit by itself (`shouldOverrideUrlLoading`), and the Turbo variant left a blank screen there. Either
+  way the profile reports `auth-state` and every other tab starts over signed in (older shells: `msp-native-auth`).
+- `/native/after-sign-in` is loop-proof: it hops to the refresh only at the end of a Turbo form submission (Turbo asks a
+  form POST for `text/vnd.turbo-stream.html` and keeps the header through the redirects - the sheet's password, code,
+  social and sign-up forms). Loaded any other way (a WebView navigation, a reload, a Turbo visit) it redirects to the
+  Profile tab's start `/native/tab/profile` (profile, or the gate for a guest), which never leads back.
+
+Walked on the iOS simulator and the Android emulator against a local server: link asked for in the sheet (sent at
+once), link from outside ("Sign in to the app?" + tap), a legacy account (still the "Set a fresh password?" sheet),
+password and code in the sheet (unchanged) - table in STATUS.md "Stream: signin-link-fix". Still for a real phone: the link from the Mail / Gmail app through the
+verified association. Tests: `SignInLinkInTheAppsTest`, `NativeEndpointsTest::testAfterSignInLoadedAsAPageNeverLoops`.
+
 ## Threat notes
 
 | Threat | Note |

@@ -8,11 +8,11 @@ use SpeedPuzzling\Web\Entity\LoginLinkRequest;
 use SpeedPuzzling\Web\Entity\UserAccount;
 use SpeedPuzzling\Web\EventSubscriber\NativeAuthPageSubscriber;
 use SpeedPuzzling\Web\Repository\LoginLinkRequestRepository;
+use SpeedPuzzling\Web\Security\LoginLinkSuccessHandler;
 use SpeedPuzzling\Web\Services\PlatformDetector;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Services\SignInCodePending;
 use SpeedPuzzling\Web\Value\NativeAuthPendingConfirmation;
-use SpeedPuzzling\Web\Value\ReturnUrl;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -92,7 +92,7 @@ final class SignInLinkCheckController extends AbstractController
             // On the web: where the sign-in would have led - the page booked with the link (validated again, as
             // LoginLinkSuccessHandler does), else the profile. In the apps always the profile: the booked page there is
             // /native/after-sign-in, whose refresh_historical_location made Hotwire iOS visit this link page again - a loop
-            $returnUrl = PlatformDetector::fromRequest($request)->isNativeApp() ? null : ReturnUrl::tryFrom($linkRequest->returnPath);
+            $returnUrl = PlatformDetector::fromRequest($request)->isNativeApp() ? null : LoginLinkSuccessHandler::linkReturnUrl($linkRequest->returnPath);
 
             return $returnUrl !== null ? $this->redirect($returnUrl->path) : $this->redirectToRoute('my_profile');
         }

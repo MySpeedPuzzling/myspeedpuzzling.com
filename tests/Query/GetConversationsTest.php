@@ -9,6 +9,7 @@ use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Query\GetConversations;
 use SpeedPuzzling\Web\Tests\DataFixtures\ConversationFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Value\ConversationStatus;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
@@ -99,7 +100,7 @@ final class GetConversationsTest extends KernelTestCase
             ['id' => ConversationFixture::CONVERSATION_PENDING],
         );
         $connection->executeStatement(
-            "INSERT INTO user_block (id, blocker_id, blocked_id, blocked_at, source) VALUES (:id, :blocker, :blocked, NOW(), 'self')",
+            "INSERT INTO user_block (id, blocker_id, blocked_id, blocked_at, source) VALUES (:id, :blocker, :blocked, " . TestClock::SQL_NOW . ", 'self')",
             ['id' => Uuid::uuid7()->toString(), 'blocker' => PlayerFixture::PLAYER_REGULAR, 'blocked' => PlayerFixture::PLAYER_WITH_STRIPE],
         );
         self::assertSame($withRequest - 1, $this->getConversations->countUnreadForPlayer(PlayerFixture::PLAYER_REGULAR), 'a blocked player\'s request does not count');

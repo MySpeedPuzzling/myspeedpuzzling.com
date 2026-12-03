@@ -313,9 +313,10 @@ input[type="search"]::-webkit-search-results-decoration {
 
 // Custom from-to of the piece-count filter (_pieces_filter_*.html.twig):
 // as tall as the chips next to it, just wide enough for "100000"
-// (text inputs, so no spinner to make room for)
+// (text inputs, so no spinner to make room for). Grows with a larger text size (the apps follow the phone's text size,
+// browsers their zoom) so "From" / "To" are never cut - at the default size it stays 4.25rem x 2rem
 .pieces-filter-bound {
-  width: 4.25rem;
-  height: $form-option-size;
+  width: max(4.25rem, 4ch + 1.5rem);
+  min-height: $form-option-size;
   padding-inline: .5rem;
 }

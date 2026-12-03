@@ -2580,7 +2580,7 @@ recap_progress:
         <li><strong>Automatické obnovení:</strong> Předplatné se automaticky obnovuje za stejnou cenu a na stejné období, pokud ho nezrušíte nejpozději 24 hodin před koncem aktuálního období.</li>
         <li><strong>Zkušební období zdarma:</strong> Pokud vám aplikace nabídne zkušební období zdarma, uvede jeho délku a cenu, která se účtuje po něm. Pokud ho nezrušíte nejpozději 24 hodin před jeho koncem, začne po něm placené předplatné.</li>
         <li><strong>Zrušení:</strong> Předplatné můžete kdykoli zrušit v nastavení předplatných svého účtu u společnosti %company%. Členem zůstáváte do konce zaplaceného období a nic dalšího se neplatí.</li>
-        <li><strong>Vrácení peněz:</strong> Platby, zrušení i vrácení peněz za členství koupené v aplikaci probíhají přes %store% podle pravidel společnosti %company%. O vrácení peněz žádejte u společnosti %company%: %refund%.</li>
+        <li><strong>Vrácení peněz:</strong> Platby, zrušení i vrácení peněz za členství koupené v aplikaci probíhají přes %store% podle pravidel společnosti %company%. O vrácení peněz žádejte u společnosti %company%: %refund%. Tím nejsou dotčena vaše zákonná práva spotřebitele.</li>
         <li><strong>Váš účet:</strong> Členství patří k účtu MySpeedPuzzling, ke kterému jste byli při nákupu přihlášeni, a platí na webu i v aplikacích. Než svůj účet smažete, zrušte předplatné v %store%.</li>
         <li><strong>Dotazy a reklamace:</strong> Pokud vám něco v členství nefunguje, napište nám – viz stránka <a href="%support_link%">Nápověda a podpora</a>.</li>
     </ul>
@@ -2592,6 +2592,7 @@ recap_progress:
     both: "Apple nebo Google"
     app_store: "Apple"
     google_play: "Google"
+  apple_eula_v2: "<p>Pro aplikaci pro iOS platí spolu s těmito podmínkami standardní licenční smlouva společnosti Apple pro aplikace (<a href=\"https://www.apple.com/legal/internet-services/itunes/dev/stdeula/\" target=\"_blank\" rel=\"noopener\">Licensed Application End User License Agreement</a>).</p>"
   store_refund:
     both: "<a href=\"https://reportaproblem.apple.com\" target=\"_blank\" rel=\"noopener\">reportaproblem.apple.com</a> (App Store), <a href=\"https://support.google.com/googleplay/answer/2479637\" target=\"_blank\" rel=\"noopener\">Nápověda Google Play – vrácení peněz</a> (Google Play)"
     app_store: "<a href=\"https://reportaproblem.apple.com\" target=\"_blank\" rel=\"noopener\">reportaproblem.apple.com</a>"
@@ -2616,10 +2617,10 @@ recap_progress:
         <li><strong>Kontaktní e-mail:</strong> <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a></li>
     </ul>
     <p>Aplikace MySpeedPuzzling pro iOS a Android vydává v obchodech s aplikacemi jejím jménem Jan Mikeš, manžel Simony Mikešové. Provozovatelem MySpeedPuzzling je i v aplikacích Simona Mikešová.</p>
-    <p>Pro aplikaci pro iOS platí spolu s těmito podmínkami standardní licenční smlouva společnosti Apple pro aplikace (<a href="https://www.apple.com/legal/internet-services/itunes/dev/stdeula/" target="_blank" rel="noopener">Licensed Application End User License Agreement</a>).</p>
+    %apple_eula%
     <h2>Váš účet</h2>
     <ul>
-        <li>Účet si můžete založit, jen pokud jste dosáhli věku digitálního souhlasu ve své zemi – v Česku 15 let, jinde v EU a EHP 13 až 16 let – a jinde ve světě alespoň 13 let. Pokud zjistíme, že účet patří mladšímu dítěti, smažeme ho.</li>
+        <li>Účet si můžete založit, jen pokud jste dosáhli věku digitálního souhlasu ve své zemi – v Česku 15 let, jinde v EU a EHP 13 až 16 let – a jinde ve světě alespoň 13 let. Pokud zjistíme, že účet patří mladšímu dítěti, smažeme ho poté, co napíšeme na e-mailovou adresu účtu.</li>
         <li>Své přihlašovací údaje si nechte pro sebe – za to, co se s vaším účtem děje, odpovídáte vy.</li>
         <li>Výsledky, které přidáváte, by měly být skutečné – vaše vlastní, nebo vaší dvojice či týmu.</li>
         <li>Svůj účet můžete kdykoli smazat (viz <a href="%data_deletion_link%">Jak smazat svá data</a>).</li>
@@ -2633,7 +2634,7 @@ recap_progress:
     </ul>
     <p>Pomocí <strong>Nahlásit</strong> nám dejte vědět o čemkoli, co tato pravidla porušuje, a hráče, které nechcete vidět, si zablokujte – jak na to, najdete na stránce <a href="%support_link%">Nápověda a podpora</a>. Každé nahlášení posoudíme co nejdříve. Obsah porušující pravidla odstraníme a hráče můžeme varovat, omezit mu zprávy nebo Marketplace, případně jeho účet zrušit.</p>
     <h2>Pořádání akcí</h2>
-    <p>Pokud na MySpeedPuzzling pořádáte akci, zadávejte další lidi – jejich jména, země, e-mailové adresy a výsledky – jen tehdy, když na to máte právo, například proto, že se na vaši akci přihlásili. To, co o účastnících vidíte nebo exportujete (například seznamy účastníků, osobní odkazy nebo fotky z online kola), používejte jen k pořádání své akce. Když vás účastník požádá o opravu nebo odstranění svých údajů, vyhovte mu, nebo jeho žádost předejte nám na <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a>.</p>
+    <p>Pokud na MySpeedPuzzling pořádáte akci, zadávejte další lidi – jejich jména, země, e-mailové adresy a výsledky – jen tehdy, když na to máte právo, například proto, že se na vaši akci přihlásili; u dítěte se svolením rodiče nebo zákonného zástupce. To, co o účastnících vidíte nebo exportujete (například seznamy účastníků, osobní odkazy nebo fotky z online kola), používejte jen k pořádání své akce. Když vás účastník požádá o opravu nebo odstranění svých údajů, vyhovte mu, nebo jeho žádost předejte nám na <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a>.</p>
     <h2>Váš obsah</h2>
     <p>To, co zveřejníte, zůstává vaše. Zveřejněním nám dovolujete obsah zobrazovat na MySpeedPuzzling – na webu, v našich aplikacích a v aplikacích připojených přes naše API – po dobu, kdy je zveřejněný. Když ho smažete, nebo smažete účet, zmizí.</p>
   "membership_v2": |
@@ -2664,7 +2665,8 @@ recap_progress:
     <h3 class="h5">Zrušení a vrácení peněz</h3>
     <ul>
         <li><strong>Kdykoliv můžete své předplatné zrušit:</strong> Po zrušení předplatného vám zůstává přístup do konce předplaceného období. Po jeho uplynutí už se vám nic nestrhává.</li>
-        <li><strong>Vracení peněz:</strong> Pokud požádáte o vrácení peněz za aktuální běžící období, vrátíme vám platbu stejným způsobem, jakým jste ji uhradili, a vaše členství se ihned ukončí. Tyto podmínky vrácení peněz platí pro členství zaplacené na webu přes Stripe; členství koupené v aplikaci se platí, ruší i vrací přes App Store nebo Google Play (viz „Členství koupené v aplikaci“ níže).</li>
+        <li><strong>Právo na odstoupení:</strong> Jako spotřebitel v EU můžete od členství koupeného na webu odstoupit do 14 dní od nákupu, bez udání důvodu, tím, že nám napíšete na <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a>; platbu vám vrátíme v plné výši do 14 dní od obdržení vašeho odstoupení.</li>
+        <li><strong>Vracení peněz:</strong> Pokud požádáte o vrácení peněz za aktuální běžící období, vrátíme vám platbu stejným způsobem, jakým jste ji uhradili, a vaše členství se ihned ukončí. Tyto podmínky vrácení peněz platí pro členství zaplacené na webu přes Stripe; členství koupené v aplikaci se platí, ruší i vrací přes App Store nebo Google Play (viz „Členství koupené v aplikaci“ níže). Tím nejsou dotčena vaše zákonná práva spotřebitele.</li>
         <li><strong>Rychlost vyřízení:</strong> Vrácení a reklamace zpracováváme obratem (obvykle do druhého pracovního dne), nejpozději do 30 dnů, jak stanovuje zákon.</li>
         <li><strong>Náklady na vrácení:</strong> Jakékoliv poplatky za vrácení neseme my – chceme, abyste byli spokojení.</li>
     </ul>
@@ -3021,7 +3023,8 @@ recap_progress:
     </ul>
     <h2>20. Děti</h2>
     <p>Účet na MySpeedPuzzling si můžete založit, jen pokud jste dosáhli věku, od kterého vám vaše země dovoluje samostatně udělit souhlas se službami online (věk digitálního souhlasu podle čl. 8 GDPR): v EU a EHP je to v Česku 15 let a v ostatních zemích 13 až 16 let; jinde ve světě vám musí být alespoň 13 let. Při registraci se na věk neptáme. Reklamu ani marketing na děti necílíme a údaje dětí pro marketing nepoužíváme.</p>
-    <p>Osobní údaje dětí mladších této hranice vědomě neshromažďujeme. Pokud zjistíme, že účet patří mladšímu dítěti, smažeme ho. Pokud jste rodič nebo zákonný zástupce a máte za to, že vaše dítě má účet, napište nám na <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a> – účet smažeme.</p>
+    <p>Vědomě nedovolujeme, aby účet měly děti mladší této hranice; pokud zjistíme, že účet patří mladšímu dítěti, smažeme ho poté, co napíšeme na e-mailovou adresu účtu. Pokud jste rodič nebo zákonný zástupce a máte za to, že vaše dítě má účet, napište nám na <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a> – účet smažeme.</p>
+    <p>Organizátoři mohou do svých akcí zadat i mladší účastníky (bod 21), například v juniorské kategorii; potřebují k tomu svolení rodiče nebo zákonného zástupce. Rodič nebo zákonný zástupce může organizátory nebo nás požádat o změnu nebo odstranění takového záznamu a dítě mladší 18 let se online soutěže účastní jen se svolením rodiče nebo zákonného zástupce (bod 22).</p>
     <h2 id="competitions">21. Soutěže a akce</h2>
     <p>Akci může na MySpeedPuzzling přidat kdokoli přihlášený. Akci tu vedou její <strong>organizátoři</strong> – hráč, který ji založil, spoluorganizátoři, které přidal, a tým její organizace: rozhodují, kdo se jí účastní, nastavují její kola a pravidla a zadávají nebo potvrzují výsledky.</p>
     <ul>
@@ -3043,7 +3046,7 @@ recap_progress:
         <li><strong>Kdo co vidí:</strong> fotky a údaje o kole vidí jen organizátoři soutěže a tým MySpeedPuzzling – nikdy nejsou veřejné; můžete nás požádat o jejich kopii (bod 17). Organizátoři podle nich potvrzují oficiální výsledky, které se pak zveřejňují stejně jako výsledky každé jiné soutěže (bod 21). Studio je veřejné: sledovat ho může kdokoli na stránce akce pro diváky.</li>
         <li><strong>YouTube:</strong> organizátor může studio vysílat na svém vlastním kanálu na YouTube a stránka pro diváky může na tento přenos odkazovat. Takový přenos i jeho záznam na YouTube jsou organizátorovy vlastní a řídí se podmínkami YouTube. Pokud se připojíte do studia, můžete se v tomto přenosu i v jeho záznamu objevit.</li>
         <li><strong>Jak dlouho je uchováváme:</strong> malé fotky pořizované každých 30 sekund smažeme 30 dní po jejich pořízení, všechny ostatní fotky a snímky dokončení 12 měsíců po jejich pořízení – kvůli sporům a záznamům. Oficiální výsledky zůstávají. Fotky patří k vašemu záznamu v soutěži, takže je po tyto doby uchováváme, i když svůj účet smažete – ledaže vznesete námitku a ta bude oprávněná, nebo u fotek pořízených s vaším souhlasem tento souhlas odvoláte.</li>
-        <li><strong>Právní základ:</strong> u fotek náš oprávněný zájem a oprávněný zájem organizátorů na férové soutěži a na řešení sporů o časy (čl. 6 odst. 1 písm. f) GDPR); můžete proti němu vznést námitku, když nám napíšete na <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a> (bod 17). Fotky pořízené před touto změnou v prosinci 2026 vznikly s vaším souhlasem (čl. 6 odst. 1 písm. a) GDPR), který můžete stejným způsobem kdykoli odvolat; fotky pak smažeme a čas, který organizátoři ještě nepotvrdili, pak nemusí být potvrzen. Odvolání nemá vliv na to, co proběhlo předtím. U živého videa, údajů o kole a výsledků náš oprávněný zájem a oprávněný zájem organizátorů na férovém průběhu soutěže (čl. 6 odst. 1 písm. f) GDPR).</li>
+        <li><strong>Právní základ:</strong> u fotek náš oprávněný zájem a oprávněný zájem organizátorů na férové soutěži a na řešení sporů o časy (čl. 6 odst. 1 písm. f) GDPR); můžete proti němu vznést námitku, když nám napíšete na <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a> (bod 17). Fotky pořízené před 4. prosincem 2026 vznikly s vaším souhlasem (čl. 6 odst. 1 písm. a) GDPR), který můžete stejným způsobem kdykoli odvolat; fotky pak smažeme a čas, který organizátoři ještě nepotvrdili, pak nemusí být potvrzen. Odvolání nemá vliv na to, co proběhlo předtím. U živého videa, údajů o kole a výsledků náš oprávněný zájem a oprávněný zájem organizátorů na férovém průběhu soutěže (čl. 6 odst. 1 písm. f) GDPR).</li>
     </ul>
     <p>Fotky a živé video zůstávají na našich vlastních serverech a u našeho poskytovatele hostingu (bod 13); žádné jiné firmě je nepředáváme; na YouTube se může dostat jen studio, když ho organizátor vysílá.</p>
     <h2>23. Další údaje, které zpracováváme</h2>

@@ -188,7 +188,7 @@ Membership) opening in the browser is by design.
 - [x] "Report" on profiles, result comments, marketplace listings + admin section + e-mail
   ([../content-reports.md](../content-reports.md)); migration `Version20261202010348` (new table only)
 - [ ] **Jan approves** the privacy policy + Terms draft (all 6 locales; until then behind `LEGAL_TEXTS_V2`, off - turn
-  it on before any store review): apps section 19, children section 20 (no minimum age), reports kept after the
+  it on before any store review): apps section 19, children section 20 (minimum age since 2026-12-03), reports kept after the
   reported player's deletion (section 18), Turnstile + jsDelivr added; Terms split into general
   (account, children, community rules with "as soon as we can", your content) / the Stripe membership terms (shown on
   the web only) / in-app membership / final. Review fixes of 2026-12-03 in (operator + publisher, retention after
@@ -204,9 +204,8 @@ Membership) opening in the browser is by design.
   only the contact address is the one support address) until Jan approves; drafts in `*_v2` keys
   (`docs/features/feature_flags.md`)
 - [x] **Jan's calls of 2026-12-02** (in the drafts, still behind the flag until he approves them as a whole):
-  **no minimum age** - children below their country's age of digital consent (15 CZ, 16 some EU, 13 US) use
-  MySpeedPuzzling with a parent's or guardian's permission, a parent may create and manage the account (Terms "Your
-  account", privacy section 20 "Children", Art. 8 GDPR, no marketing to children; `Value\MinimumAge` removed);
+  ~~no minimum age~~ - **replaced on 2026-12-03 by a minimum age**: the Art. 8 GDPR age of digital consent in the EU/EEA (15 CZ, 13-16 elsewhere) and 13 everywhere else; a younger child's account is deleted; organisers may enter younger participants with a parent's or guardian's permission; texts only, no age gate (Terms "Your account", privacy section 20 "Children", no marketing to children; `Value\MinimumAge`
+  removed);
   reports: **"as soon as we can"**, no hour promise in public (the App Review notes say 24 hours); **reports about a
   player are kept** when that player deletes the account, without the link (`DeletePlayerHandler`, privacy section 18,
   `ReportContentHandlerTest`); **one public address** `support@myspeedpuzzling.com` everywhere (pages, legal texts,

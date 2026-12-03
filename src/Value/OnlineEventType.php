@@ -10,7 +10,7 @@ namespace SpeedPuzzling\Web\Value;
  */
 enum OnlineEventType: string
 {
-    // The participant confirmed the photo screen of the welcome step. Until the deploy of Jan's F7 (December 2026) that
+    // The participant confirmed the photo screen of the welcome step. Until Jan's F7 (photos before 4 December 2026) that
     // was consent to the photos (Art. 6(1)(a) GDPR); for rounds after it the photos rest on legitimate interest and the
     // same event means "information acknowledged" - name and value kept (README §8)
     case ConsentGiven = 'consent.given';

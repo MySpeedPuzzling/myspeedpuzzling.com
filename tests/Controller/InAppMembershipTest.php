@@ -475,12 +475,15 @@ final class InAppMembershipTest extends WebTestCase
         self::assertCount(1, $store->filter('a[href="https://reportaproblem.apple.com"]'));
         self::assertCount(1, $store->filter('a[href="https://support.google.com/googleplay/answer/2479637"]'));
         self::assertStringContainsString('These refund terms apply to membership paid on the website through Stripe', $crawler->filter('[data-testid="terms-membership"]')->text());
+        self::assertStringContainsString('Right of withdrawal: As a consumer in the EU, you can withdraw', $crawler->filter('[data-testid="terms-membership"]')->text());
+        self::assertStringContainsString('This does not limit your rights as a consumer under the law.', $store->text());
         self::assertCount(1, $crawler->filter('.terms-of-service a[href="https://www.apple.com/legal/internet-services/itunes/dev/stdeula/"]'));
 
         $crawler = $this->browser->request('GET', '/en/terms-of-service', server: ['HTTP_USER_AGENT' => NativeAppPurchaseCanaryTest::SELLING_APP_USER_AGENTS['iOS']]);
         self::assertStringContainsString('App Store', $crawler->filter('[data-testid="terms-store-membership"]')->text());
         self::assertStringNotContainsString('Google', $crawler->filter('[data-testid="terms-store-membership"]')->text());
         self::assertCount(1, $crawler->filter('[data-testid="terms-store-membership"] a[href="https://reportaproblem.apple.com"]'));
+        self::assertCount(1, $crawler->filter('.terms-of-service a[href*="itunes/dev/stdeula"]'), 'the iOS app names Apple\'s EULA');
         self::assertCount(0, $crawler->filter('[data-testid="terms-store-membership"] a[href*="google.com"]'));
         self::assertCount(0, $crawler->filter('[data-testid="terms-membership"]'));
 
@@ -488,6 +491,7 @@ final class InAppMembershipTest extends WebTestCase
         self::assertStringContainsString('Google Play', $crawler->filter('[data-testid="terms-store-membership"]')->text());
         self::assertStringNotContainsString('App Store', $crawler->filter('[data-testid="terms-store-membership"]')->text());
         self::assertCount(1, $crawler->filter('[data-testid="terms-store-membership"] a[href="https://support.google.com/googleplay/answer/2479637"]'));
+        self::assertCount(0, $crawler->filter('.terms-of-service a[href*="itunes/dev/stdeula"]'), 'no Apple EULA in the Android app');
         self::assertCount(0, $crawler->filter('[data-testid="terms-store-membership"] a[href*="apple.com"]'));
     }
 

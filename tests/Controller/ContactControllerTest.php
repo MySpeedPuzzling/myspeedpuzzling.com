@@ -272,7 +272,7 @@ final class ContactControllerTest extends WebTestCase
         // Jan's F7 (2026-12-03): the online photos rest on legitimate interest with the right to object; photos taken
         // before the change keep their consent, which can be withdrawn. Sections 21 and 22 are linked by id
         self::assertStringContainsString('for the photos, our legitimate interest, and that of the organisers, in a fair competition and in resolving disputes about times (Art. 6(1)(f) GDPR); you can object to it', $text);
-        self::assertStringContainsString('Photos taken before this change in December 2026 were taken with your consent', $text);
+        self::assertStringContainsString('Photos taken before 4 December 2026 were taken with your consent', $text);
         self::assertStringNotContainsString('asks for your consent', $text);
         self::assertCount(1, $crawler->filter('.terms-of-service h2#competitions'));
         self::assertCount(1, $crawler->filter('.terms-of-service h2#online-competitions'));
@@ -303,7 +303,8 @@ final class ContactControllerTest extends WebTestCase
         self::assertStringContainsString('the report – the reason, what the reporter wrote and the copy of the reported content – is kept', $text);
         self::assertStringNotContainsString('years old', $text);
         self::assertStringContainsString('everywhere else you must be at least 13', $text);
-        self::assertStringContainsString('If we learn that an account belongs to a younger child, we delete it.', $text);
+        self::assertStringContainsString('if we learn that an account belongs to a younger child, we delete it after writing to the account', $text);
+        self::assertStringContainsString('Organisers can enter younger participants in their events (section 21)', $text);
         self::assertStringNotContainsString('no minimum age', $text);
 
         // The report promise lives in the community rules' paragraph that sends people to the Help and support page;

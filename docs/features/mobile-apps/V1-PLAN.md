@@ -301,7 +301,7 @@ H is the spec. This plan adds **one requirement** and **three proposals for H to
   after deletion, the stale items of `privacy-answers.md` P7; rewrite `privacy-answers.md` (Purchases = Yes, Play
   Purchase history = Yes, digital purchases = Yes, the SDK list, P6 live), the review notes, `storyboard.md` (Jan's
   hero accounts; what may show membership), `launch-plan.md` (billing sets the pace; rejection reasoning),
-  `releasing.md`, and the README checklist. Minimum age: decided 2026-12-02 - none (children section in the drafts).
+  `releasing.md`, and the README checklist. Minimum age: decided 2026-12-03 (replacing "none" of 12-02) - the Art. 8 GDPR age of digital consent in the EU/EEA (15 CZ, 13-16 elsewhere) and 13 everywhere else; a younger child's account is deleted; organisers may enter younger participants with a parent's or guardian's permission; texts only, no age gate.
 - **Files:** docs and store lane; `translations/*` (terms, privacy - 6 locales).
 - **Depends on:** WP0 committed. **Parallel:** everything.
 - **Acceptance:** no file under `docs/features/mobile-apps/` or `*/fastlane/metadata/` still says the apps sell
@@ -527,7 +527,7 @@ Real iPhone and real Android phone, release builds, signed out and signed in, En
 | 9 | Keep rotation enabled (landscape tested) instead of locking portrait? | **Keep** | Wide tables read better; the upload validation wanted all orientations anyway |
 | 10 | Links into the app and quick actions: in 1.0 only if device-verified when billing is, else 1.1? | **Yes, with that cut line** | Nice to have; never worth a delayed submission |
 | 11 | Bar buttons per tab and the More page as in E §9 (Home: search + bell; Puzzles: scan; Community: messages; Profile: share + More)? | **Yes** | Changing them later is a web change |
-| 12 | Minimum age for accounts (the placeholder in code says 15)? | **Ask a lawyer; pick before WP10** - **decided 2026-12-02: no minimum age**, children with a parent's or guardian's permission (Art. 8 GDPR, the drafts) | Both stores ask; it sets the Play target audience and the Apple rating answer |
+| 12 | Minimum age for accounts (the placeholder in code says 15)? | **Ask a lawyer; pick before WP10** - **decided 2026-12-03: the Art. 8 GDPR age of digital consent in the EU/EEA (15 CZ, 13-16 elsewhere) and 13 everywhere else; a younger child's account is deleted; organisers may enter younger participants with a parent's or guardian's permission; texts only, no age gate** (12-02's "no minimum age" replaced) | Both stores ask; it sets the Play target audience and the Apple rating answer |
 | 13 | Screenshots with production hero accounts: frames show only consenting players (others cropped or replaced)? | **Yes** | The hero's consent does not cover the other names on a leaderboard |
 | 14 | Box art of real puzzles in screenshots? | **Only brands that said yes, or pictures without a visible logo** | Other companies' artwork in store marketing |
 | 15 | Support addresses (the placeholders name two mailboxes)? | **One address for the stores and the app** - **decided 2026-12-02: support@myspeedpuzzling.com everywhere** (`SupportContact::EMAIL`) | It becomes public through the trader disclosure and gets every billing question |

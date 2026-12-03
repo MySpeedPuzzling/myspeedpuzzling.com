@@ -9,9 +9,11 @@
     <section class="terms-of-service">
         {# The texts in force until Jan approves the drafts (LEGAL_TEXTS_V2, docs/features/feature_flags.md) #}
         {% if legal_texts_v2|default(false) %}
+            {# Apple's standard EULA applies to the iOS app - named on iOS and the web, never in the Android app #}
             {{ 'terms_of_service.general_v2'|trans({
                 '%data_deletion_link%': path('data_deletion'),
                 '%support_link%': path('contact'),
+                '%apple_eula%': (is_ios() or is_web()) ? 'terms_of_service.apple_eula_v2'|trans : '',
             })|raw }}
 
             {# The website's membership terms (Stripe checkout, billing portal) - the apps keep those purchase routes hidden

@@ -3,3 +3,9 @@
         {{ include('messaging/_unread_badge.html.twig') }}
     </template>
 </turbo-stream>
+{# The apps' native top bar (native/_nav_badge.html.twig; nothing to replace on the web) #}
+<turbo-stream action="replace" target="native-nav-badge-messages">
+    <template>
+        {{ include('native/_nav_badge.html.twig', {for: 'messages', count: count}) }}
+    </template>
+</turbo-stream>

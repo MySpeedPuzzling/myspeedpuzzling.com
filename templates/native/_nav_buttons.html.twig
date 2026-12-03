@@ -15,7 +15,7 @@
     The top bar of Jan's decision (2026-12-02), for shells that advertise `top-bar` (TopBarCapability): no title text
     anywhere (layout `no-title` - the page's own <h1> is the title, `<title>` stays for VoiceOver / TalkBack); on the
     five tab roots the logo left (taps to the Home tab, natively: `data-tab`), then right Search, Messages and
-    Notifications (signed in, each with its unread mark) or "Sign in" (a guest), and the menu ☰ rightmost - the More
+    Notifications (signed in, each with its unread mark - a count badge for shells advertising `nav-badges`) or "Sign in" (a guest), and the menu ☰ rightmost - the More
     page as a sheet (`native_menu`). The player's picture is the Profile tab's icon (auth-state). Every other page:
     Back only. Older shells keep the bar below the `else`.
     Uses currentRoute / routeParams from base.html.twig.
@@ -28,6 +28,9 @@
 {% set nav_profile_gate = nav_route == 'native_sign_in_gate' and routeParams.tab|default(null) == 'profile' %}
 {% set nav_tab_root = nav_route in ['hub', 'native_welcome', 'native_signed_out', 'puzzles', 'players'] or nav_own_profile or nav_profile_gate %}
 {% set nav_top_bar = native_bridge_component('top-bar') %}
+{# Count badges on Messages and Notifications (1-9, then 9+), drawn by shells that advertise `nav-badges`; older shells
+   keep the unread icons (bell.badge, messages_unread) #}
+{% set nav_badges = nav_top_bar and native_bridge_component('nav-badges') %}
 {# The five tab roots of the top bar: also the Add tab's root (its blank form, or a guest's sign-in gate) #}
 {% set nav_top_bar_root = nav_tab_root or nav_route == 'native_sign_in_gate' or (nav_route == 'puzzle_add' and routeParams.puzzleId|default(null) is null) %}
 {% set nav_avatar_side = nav_layout == 'large-title' ? 'right' : 'left' %}
@@ -47,7 +50,7 @@
 {% endmacro %}
 
 <div hidden data-controller="native-nav-buttons" data-native-nav-buttons-layout-value="{{ nav_top_bar ? 'no-title' : (nav_tab_root ? nav_layout : 'standard') }}"
-     data-native-nav-buttons-search-placeholder-value="{{ 'forms.global_search_placeholder'|trans }}" data-testid="native-nav-buttons">
+     data-native-nav-buttons-search-placeholder-value="{{ 'forms.global_search_placeholder'|trans }}"{% if nav_badges and nav_profile is not null %} data-native-nav-buttons-unread-counts-url-value="{{ path('native_unread_counts') }}"{% endif %} data-testid="native-nav-buttons">
 {% if nav_top_bar %}
     {# Jan 2026-12-02 (v5): the same actions on every page; only the left changes - the logo on a tab's first page, the
        shell's Back on a pushed one. Sheets keep their own close control and no actions #}
@@ -59,11 +62,26 @@
            data-ios-image="magnifyingglass" data-android-image="search" data-action="click->global-search#toggleSearchBar"></a>
         {% if nav_profile is not null %}
             {% set nav_unread_messages = get_conversations.countUnreadForPlayer(nav_profile.playerId) %}
-            <a href="{{ path('conversations_list') }}" data-native-nav-buttons-target="button" data-id="messages" data-side="right" data-title="{{ 'native_chrome.buttons.messages'|trans }}"
-               data-ios-image="{{ nav_unread_messages > 0 ? 'bubble.left.and.bubble.right.fill' : 'bubble.left.and.bubble.right' }}" data-android-image="{{ nav_unread_messages > 0 ? 'messages_unread' : 'messages' }}"></a>
-            {% set nav_unread = get_notifications.countUnreadForPlayer(nav_profile.playerId) %}
-            <a href="{{ path('notifications') }}" data-native-nav-buttons-target="button" data-id="notifications" data-side="right" data-title="{{ 'notifications.title'|trans }}"
-               data-ios-image="{{ nav_unread > 0 ? 'bell.badge' : 'bell' }}" data-android-image="{{ nav_unread > 0 ? 'notifications_unread' : 'notifications' }}"></a>
+            {# The notifications page passes its count (0 - it has just marked everything read), like the web header #}
+            {% set nav_unread = notifications_count is defined ? notifications_count : get_notifications.countUnreadForPlayer(nav_profile.playerId) %}
+            {% if nav_badges %}
+                {# A shell drawing count badges (`nav-badges`): plain icons, the counts beside the buttons (live: the
+                   messages count by Mercure - messaging/_unread_badge_stream.html.twig - and both when the app comes
+                   back to the foreground, native_unread_counts) #}
+                <a href="{{ path('conversations_list') }}" data-native-nav-buttons-target="button" data-id="messages" data-side="right" data-title="{{ 'native_chrome.buttons.messages'|trans }}"
+                   data-ios-image="bubble.left.and.bubble.right" data-android-image="messages"
+                   data-badge-label="{{ 'native_chrome.buttons.messages_unread'|trans }}"></a>
+                {{ include('native/_nav_badge.html.twig', {for: 'messages', count: nav_unread_messages}) }}
+                <a href="{{ path('notifications') }}" data-native-nav-buttons-target="button" data-id="notifications" data-side="right" data-title="{{ 'notifications.title'|trans }}"
+                   data-ios-image="bell" data-android-image="notifications"
+                   data-badge-label="{{ 'native_chrome.buttons.notifications_unread'|trans }}"></a>
+                {{ include('native/_nav_badge.html.twig', {for: 'notifications', count: nav_unread}) }}
+            {% else %}
+                <a href="{{ path('conversations_list') }}" data-native-nav-buttons-target="button" data-id="messages" data-side="right" data-title="{{ 'native_chrome.buttons.messages'|trans }}"
+                   data-ios-image="{{ nav_unread_messages > 0 ? 'bubble.left.and.bubble.right.fill' : 'bubble.left.and.bubble.right' }}" data-android-image="{{ nav_unread_messages > 0 ? 'messages_unread' : 'messages' }}"></a>
+                <a href="{{ path('notifications') }}" data-native-nav-buttons-target="button" data-id="notifications" data-side="right" data-title="{{ 'notifications.title'|trans }}"
+                   data-ios-image="{{ nav_unread > 0 ? 'bell.badge' : 'bell' }}" data-android-image="{{ nav_unread > 0 ? 'notifications_unread' : 'notifications' }}"></a>
+            {% endif %}
         {% else %}
             <a href="{{ path('login', {'return': constant('SpeedPuzzling\\Web\\Controller\\Native\\NativeHistoricalLocationController::AFTER_SIGN_IN')}) }}"
                data-native-nav-buttons-target="button" data-id="account" data-side="right" data-style="text" data-title="{{ 'native_app.welcome.sign_in'|trans }}"></a>

@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\Query;
 
+use Ramsey\Uuid\Uuid;
+use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Query\GetConversations;
 use SpeedPuzzling\Web\Tests\DataFixtures\ConversationFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Value\ConversationStatus;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
@@ -74,6 +77,43 @@ final class GetConversationsTest extends KernelTestCase
         $unreadCount = $this->getConversations->countUnreadForPlayer(PlayerFixture::PLAYER_PRIVATE);
 
         self::assertSame(0, $unreadCount);
+    }
+
+    /**
+     * The Messages count (web header + the apps' top bar) also counts message requests waiting for the player's answer
+     * (Jan 2026-12-03) - never one from a player they blocked, never their own outgoing request.
+     */
+    public function testCountUnreadIncludesIncomingRequests(): void
+    {
+        // CONVERSATION_PENDING: WITH_STRIPE → REGULAR, waiting for REGULAR's answer
+        $withRequest = $this->getConversations->countUnreadForPlayer(PlayerFixture::PLAYER_REGULAR);
+
+        $connection = self::getContainer()->get(Connection::class);
+        $connection->executeStatement(
+            "UPDATE conversation SET status = 'ignored' WHERE id = :id",
+            ['id' => ConversationFixture::CONVERSATION_PENDING],
+        );
+        self::assertSame($withRequest - 1, $this->getConversations->countUnreadForPlayer(PlayerFixture::PLAYER_REGULAR), 'an answered request no longer counts');
+
+        $connection->executeStatement(
+            "UPDATE conversation SET status = 'pending' WHERE id = :id",
+            ['id' => ConversationFixture::CONVERSATION_PENDING],
+        );
+        $connection->executeStatement(
+            "INSERT INTO user_block (id, blocker_id, blocked_id, blocked_at, source) VALUES (:id, :blocker, :blocked, " . TestClock::SQL_NOW . ", 'self')",
+            ['id' => Uuid::uuid7()->toString(), 'blocker' => PlayerFixture::PLAYER_REGULAR, 'blocked' => PlayerFixture::PLAYER_WITH_STRIPE],
+        );
+        self::assertSame($withRequest - 1, $this->getConversations->countUnreadForPlayer(PlayerFixture::PLAYER_REGULAR), 'a blocked player\'s request does not count');
+    }
+
+    public function testTheInitiatorsOwnRequestDoesNotCount(): void
+    {
+        $before = $this->getConversations->countUnreadForPlayer(PlayerFixture::PLAYER_WITH_STRIPE);
+        self::getContainer()->get(Connection::class)->executeStatement(
+            "UPDATE conversation SET status = 'ignored' WHERE id = :id",
+            ['id' => ConversationFixture::CONVERSATION_PENDING],
+        );
+        self::assertSame($before, $this->getConversations->countUnreadForPlayer(PlayerFixture::PLAYER_WITH_STRIPE));
     }
 
     public function testForPlayerIncludesMarketplaceConversation(): void

@@ -17036,6 +17036,9 @@ native_chrome:
         app_version: "verze aplikace %version%"
     buttons:
         messages: "Zprávy"
+        # The spoken label of Messages / Notifications with an unread badge (%count% = 1-9 or 9+)
+        messages_unread: "Zprávy, nepřečtené: %count%"
+        notifications_unread: "Notifikace, nepřečtené: %count%"
         share: "Sdílet profil"
     browser:
         used_title: "Tento odkaz už byl použit"

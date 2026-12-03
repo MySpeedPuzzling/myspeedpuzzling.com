@@ -43,7 +43,8 @@ Every message the web sends carries `metadata.url` (the bridge library adds it).
 | Component | Web controller | Event (web → native) | Data | Reply (native → web) |
 |---|---|---|---|---|
 | `auth-state` | `native_auth_state_controller.js` (in `base.html.twig`) | `connect` | `{signedIn: bool, account: string}` (`account` = the player's id, empty for a guest; since the polish stream) | none |
-| `button` | `native_nav_buttons_controller.js` (`native/_nav_buttons.html.twig`, every page) | `connect` | `{layout: standard\|search\|large-title, title, searchPlaceholder, buttons: [{id, title, side: left\|center\|right, style: icon\|avatar\|search-field, iosImage: SF Symbol\|null, androidImage: name\|null, imageUrl: the avatar's picture\|null, initials}]}` (an empty list clears the bar) | `connect` → `{id}` of the tapped button |
+| `button` | `native_nav_buttons_controller.js` (`native/_nav_buttons.html.twig`, every page) | `connect` | `{layout: standard\|search\|large-title, title, searchPlaceholder, buttons: [{id, title, side: left\|center\|right, style: icon\|avatar\|search-field, iosImage: SF Symbol\|null, androidImage: name\|null, imageUrl: the avatar's picture\|null, initials, tab, badge: unread count (0 = none)\|null, badgeLabel: spoken label with `%count%`\|null}]}` (an empty list clears the bar); `badges` → `{badges: [{id, badge}]}` (live counts, shells advertising `nav-badges`) | `connect` → `{id}` of the tapped button |
+| `nav-badges` | none (a name: `native_bridge_component('nav-badges')` in `_nav_buttons.html.twig`) | - | - | - |
 | `system-browser` | none (its presence is the signal) | - | - | - |
 | `share` | `native_bridge.js` `sendToNative()` (share_link / share_image controllers) | `share` | `{url?, title?, imageUrl?}` - `imageUrl` a path of this site | none |
 | `haptic` | `assets/haptics.js` `haptic(kind)` | `feedback` | `{kind: success\|warning\|error\|light\|selection}` | none |
@@ -195,6 +196,33 @@ minimum version compares `app.version` only, never the build.
   from Home, the blank Add form from another tab) keeps Back. Sheets (`ALL_MODAL_ROUTES`) keep their own close and no
   actions; iOS closes sheets with ✕ (`MspWebViewController`, not Hotwire's Done).
 - Signing out from the menu sheet on another tab lands at Home (welcome page as Home's root); that tab starts over.
+- **Unread badges (2026-12-03, Jan on TestFlight 1120: a new message showed no mark - the filled icon / `bell.badge`
+  tinted like the rest was invisible, and an open page never updated).** Shells advertising `nav-badges` (iOS
+  `NavBadges.swift`, Android `NavBadges.kt`) get plain icons and a count badge on Messages and Notifications:
+  - `badge` = the web header's counts, one query each for both: **Messages** = accepted conversations with an unread
+    message + message requests waiting for the player's answer (Jan 2026-12-03; `GetConversations::countUnreadForPlayer`
+    - neither from a player the viewer blocked, `BlocklistCanaryTest`; a declined request leaves at once, an accepted
+    one when its conversation is opened - the redirect after accepting); **Notifications** =
+    `GetNotifications::countUnreadForPlayer` (the notifications page says 0). Guests: no badges.
+  - `badgeLabel` = the spoken label `native_chrome.buttons.messages_unread` / `notifications_unread` ("Messages,
+    unread: %count%", plural-free, 6 locales); VoiceOver / TalkBack read it.
+  - Look: 1-9, then 9+; 0 = no badge. **Brand coral #FE696A with a bold white number** (Jan 2026-12-03, chosen over
+    the darker #C22B2F): the contrast is 2.8:1, below WCAG AA for small text - accepted for the brand look; the count is
+    also in the spoken label. No outline. iOS 26+: the system badge (`UIBarButtonItem.badge`, drawn by Liquid Glass,
+    12 pt bold); iOS 17-18: a custom view with a coral capsule (`BadgedBarButton`, not seen - no 17/18 runtime).
+    Android: Material `BadgeDrawable` (`MspBadgeText`, bold) on the action's view, attached only once that view exists
+    and every attach / detach in order on the toolbar's queue (`ToolbarBadge`), released before the actions are
+    rebuilt.
+  - **Live**: the counts sit in hidden targets (`native/_nav_badge.html.twig`); the existing Mercure topic
+    `/unread-count/{player}` (a new message, a new request for its recipient, a read conversation) also replaces the
+    messages one (`messaging/_unread_badge_stream.html.twig`, a number only - it is rendered in the sender's request),
+    and `native_nav_buttons_controller.js` sends **only that badge** as `badges` (never the page's older notifications
+    count - the store is shared by all tabs). Back in the foreground the page asks `GET /native/unread-counts`
+    (`NativeUnreadCountsController`, JSON, 204 for a guest) and sends both fresh counts - at most every 15 s across all
+    the app's pages (`localStorage` `msp-unread-counts-at`). The notifications count is not pushed live (neither is
+    the web bell's) - it follows every page load and the foreground.
+  - Both shells keep the last counts in one store (`NavBadgeStore`), so every tab's bar follows the newest report.
+    Shells without `nav-badges` keep the unread icons (`bell.badge`, `messages_unread`).
 - Older shells (no `top-bar`) keep the layouts below.
 
 **Before the decision** (still what older shells get): the bar uses its whole width. Three layouts, one env switch `NATIVE_TOP_BAR_VARIANT` (Twig global

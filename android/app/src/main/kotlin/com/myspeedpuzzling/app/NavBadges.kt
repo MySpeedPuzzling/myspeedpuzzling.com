@@ -1,0 +1,110 @@
+package com.myspeedpuzzling.app
+
+import android.view.View
+import androidx.annotation.OptIn
+import androidx.appcompat.widget.Toolbar
+import androidx.core.content.ContextCompat
+import com.google.android.material.badge.BadgeDrawable
+import com.google.android.material.badge.BadgeUtils
+import com.google.android.material.badge.ExperimentalBadgeUtils
+import dev.hotwire.core.bridge.BridgeComponent
+import dev.hotwire.core.bridge.BridgeDelegate
+import dev.hotwire.core.bridge.Message
+import dev.hotwire.navigation.destinations.HotwireDestination
+import java.util.WeakHashMap
+
+/**
+ * Unread count badges on the top bar's Messages and Notifications (docs/features/mobile-apps/native-chrome.md "Top
+ * bar", Jan 2026-12-03: a new message showed no mark). Advertising this name makes the server send those buttons with
+ * plain icons, a `badge` count and a `badgeLabel` (`%count%` filled in here); NavButtonComponent draws them with
+ * Material's BadgeDrawable and takes live updates as `badges` (a new or read message by Mercure, the foreground
+ * refresh). Handles no message itself.
+ */
+class NavBadgesCapability(
+    name: String,
+    delegate: BridgeDelegate<HotwireDestination>
+) : BridgeComponent<HotwireDestination>(name, delegate) {
+    override fun onReceive(message: Message) {}
+
+    companion object {
+        const val NAME = "nav-badges"
+    }
+}
+
+/**
+ * The counts the pages last reported, shared by every tab's toolbar: a message read on one tab clears the badge on the
+ * others without a reload. Main thread only (bridge messages arrive there).
+ */
+object NavBadgeStore {
+    private val counts = mutableMapOf<String, Int>()
+    private val bars = WeakHashMap<NavButtonComponent, Unit>()
+
+    fun count(id: String): Int = counts[id] ?: 0
+
+    fun observe(bar: NavButtonComponent) {
+        bars[bar] = Unit
+    }
+
+    fun update(new: Map<String, Int>) {
+        if (!NavButtons.countsChange(counts, new)) return
+        counts.putAll(new)
+        bars.keys.toList().forEach { it.showBadges() }
+    }
+}
+
+/**
+ * A Material badge on a toolbar action: brand coral, bold white number (2.8:1 - Jan's pick, native-chrome.md "Top bar").
+ * Attached to the action's own view only once that view exists, and every attach / detach runs in order on the
+ * toolbar's queue - a page reconnecting (new actions) never leaves a badge on an old or reused view. Attached to the
+ * view (not by Material's toolbar helper), so the action keeps its own description: the label NavButtonComponent sets.
+ */
+@OptIn(markerClass = [ExperimentalBadgeUtils::class])
+class ToolbarBadge(private val toolbar: Toolbar) {
+    private val drawable = BadgeDrawable.create(toolbar.context).apply {
+        setTextAppearance(R.style.MspBadgeText)
+        backgroundColor = ContextCompat.getColor(toolbar.context, R.color.msp_badge)
+        badgeTextColor = 0xFFFFFFFF.toInt()
+        isVisible = false
+    }
+    private var anchor: View? = null
+    private var released = false
+
+    /** [text] null = no badge; [label] = the action's current description, which finds its view */
+    fun show(text: String?, label: String) {
+        if (text == null) {
+            drawable.isVisible = false
+            drawable.clearText()
+            toolbar.post { if (!released) detachFromAnchor() }
+            return
+        }
+        drawable.text = text
+        drawable.isVisible = true
+        attachWhenLaidOut(label, attempts = 3)
+    }
+
+    private fun attachWhenLaidOut(label: String, attempts: Int) {
+        toolbar.post {
+            if (released || !drawable.isVisible) return@post
+            val view = NavButtons.actionView(toolbar, label)
+            when {
+                view == null -> if (attempts > 1) attachWhenLaidOut(label, attempts - 1)
+                view !== anchor -> {
+                    detachFromAnchor()
+                    BadgeUtils.attachBadgeDrawable(drawable, view)
+                    anchor = view
+                }
+            }
+        }
+    }
+
+    private fun detachFromAnchor() {
+        anchor?.let { BadgeUtils.detachBadgeDrawable(drawable, it) }
+        anchor = null
+    }
+
+    /** Before the actions are rebuilt: off its view at once, and nothing queued attaches it again */
+    fun release() {
+        released = true
+        detachFromAnchor()
+    }
+}

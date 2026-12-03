@@ -4,12 +4,17 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\Controller\Native;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use SpeedPuzzling\Web\EventSubscriber\NativeAppMinimumVersionSubscriber;
+use SpeedPuzzling\Web\Query\GetConversations;
+use SpeedPuzzling\Web\Query\GetNotifications;
 use SpeedPuzzling\Web\Services\PlatformDetector;
+use SpeedPuzzling\Web\Tests\DataFixtures\ConversationFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Twig\Environment;
 
 /**
  * The apps' native chrome on the server side (docs/features/mobile-apps/native-chrome.md): what a shell advertising a
@@ -188,6 +193,116 @@ final class NativeChromeTest extends WebTestCase
         self::assertSame('J', $hub->filter('[data-controller="native-auth-state"]')->attr('data-native-auth-state-initials-value'));
         $old = $browser->request('GET', '/en/hub', server: ['HTTP_USER_AGENT' => self::android('button', 'auth-state')]);
         self::assertNull($old->filter('[data-controller="native-auth-state"]')->attr('data-native-auth-state-initials-value'));
+    }
+
+    /**
+     * Unread badges on Messages and Notifications (Jan 2026-12-03: a new message showed no mark on his iPhone): a shell
+     * advertising `nav-badges` gets plain icons and the counts - the same queries as the web header - in hidden
+     * targets the Mercure stream replaces; a guest gets none; an older top-bar shell keeps the unread icons.
+     */
+    public function testTheTopBarCarriesUnreadBadges(): void
+    {
+        $browser = self::createClient();
+        $app = ['HTTP_USER_AGENT' => self::ios('button', 'auth-state', 'top-bar', 'nav-badges')];
+
+        $guest = $browser->request('GET', '/en/puzzle', server: $app);
+        self::assertResponseIsSuccessful();
+        self::assertCount(0, $guest->filter('[data-native-nav-buttons-target="badge"]'), 'a guest has no badges');
+        self::assertNull($guest->filter('[data-testid="native-nav-buttons"]')->attr('data-native-nav-buttons-unread-counts-url-value'));
+
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_FAVORITES);
+        $getConversations = self::getContainer()->get(GetConversations::class);
+        $getNotifications = self::getContainer()->get(GetNotifications::class);
+        $messages = $getConversations->countUnreadForPlayer(PlayerFixture::PLAYER_WITH_FAVORITES);
+        $notifications = $getNotifications->countUnreadForPlayer(PlayerFixture::PLAYER_WITH_FAVORITES);
+        self::assertGreaterThan(0, $messages, 'fixture: the player has unread messages');
+        self::assertGreaterThan(0, $notifications, 'fixture: the player has unread notifications');
+
+        foreach (['/en/hub', '/en/faq'] as $url) {
+            $page = $browser->request('GET', $url, server: $app);
+            self::assertResponseIsSuccessful();
+            self::assertSame((string) $messages, $page->filter('#native-nav-badge-messages')->attr('value'), $url);
+            self::assertSame((string) $notifications, $page->filter('#native-nav-badge-notifications')->attr('value'), $url);
+            self::assertSame('bubble.left.and.bubble.right', $page->filter('[data-id="messages"]')->attr('data-ios-image'), 'the badge is the mark - no filled icon');
+            self::assertSame('bell', $page->filter('[data-id="notifications"]')->attr('data-ios-image'));
+            self::assertSame('messages', $page->filter('[data-id="messages"]')->attr('data-android-image'));
+            self::assertSame('Messages, unread: %count%', $page->filter('[data-id="messages"]')->attr('data-badge-label'));
+            self::assertSame('Notifications, unread: %count%', $page->filter('[data-id="notifications"]')->attr('data-badge-label'));
+            self::assertSame('/native/unread-counts', $page->filter('[data-testid="native-nav-buttons"]')->attr('data-native-nav-buttons-unread-counts-url-value'));
+        }
+
+        // The notifications page has just marked everything read: its bar says 0, like the web header
+        $page = $browser->request('GET', '/en/notifications', server: $app);
+        self::assertResponseIsSuccessful();
+        self::assertSame('0', $page->filter('#native-nav-badge-notifications')->attr('value'));
+
+        // The foreground refresh answers the same counts (the notifications are read now)
+        $browser->request('GET', '/native/unread-counts', server: $app);
+        self::assertResponseIsSuccessful();
+        self::assertSame(['messages' => $messages, 'notifications' => 0], json_decode((string) $browser->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR));
+        self::assertStringContainsString('no-store', (string) $browser->getResponse()->headers->get('Cache-Control'));
+
+        // A top-bar shell without badges keeps the unread icons
+        $old = $browser->request('GET', '/en/hub', server: ['HTTP_USER_AGENT' => self::android('button', 'auth-state', 'top-bar')]);
+        self::assertCount(0, $old->filter('[data-native-nav-buttons-target="badge"]'));
+        self::assertSame('messages_unread', $old->filter('[data-id="messages"]')->attr('data-android-image'));
+        self::assertNull($old->filter('[data-id="messages"]')->attr('data-badge-label'));
+    }
+
+    /**
+     * Message requests count on the Messages badge (Jan 2026-12-03) - the web header and the apps the same number;
+     * answering the request takes it off: declined at once, accepted once the conversation is opened (the redirect
+     * after accepting does that).
+     */
+    #[DataProvider('answers')]
+    public function testAnsweringAMessageRequestTakesItOffTheBadge(string $answer): void
+    {
+        $app = ['HTTP_USER_AGENT' => self::ios('button', 'auth-state', 'top-bar', 'nav-badges')];
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        $count = static function () use ($browser, $app): int {
+            $hub = $browser->request('GET', '/en/hub', server: $app);
+            self::assertResponseIsSuccessful();
+
+            return (int) $hub->filter('#native-nav-badge-messages')->attr('value');
+        };
+
+        $before = $count();
+        $web = $browser->request('GET', '/en/hub', server: ['HTTP_USER_AGENT' => self::WEB]);
+        self::assertSame((string) $before, trim($web->filter('#unread-badge-container .navbar-tool-label')->text()), 'the web header counts the same');
+
+        // CONVERSATION_PENDING: WITH_STRIPE's request to REGULAR
+        $browser->request('POST', '/en/messages/' . ConversationFixture::CONVERSATION_PENDING . '/' . $answer, server: $app);
+        self::assertResponseRedirects();
+        $browser->followRedirect();
+        self::assertSame($before - 1, $count(), $answer);
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function answers(): iterable
+    {
+        yield 'declined' => ['ignore'];
+        yield 'accepted, then opened by the redirect' => ['accept'];
+    }
+
+    public function testTheUnreadCountsOfAGuestAreNothing(): void
+    {
+        $browser = self::createClient();
+        $browser->request('GET', '/native/unread-counts', server: ['HTTP_USER_AGENT' => self::ios('button', 'top-bar', 'nav-badges')]);
+        self::assertResponseStatusCodeSame(204);
+    }
+
+    /** The live update: the Mercure stream of a new or read message also replaces the apps' hidden count */
+    public function testTheUnreadStreamCarriesTheAppsCount(): void
+    {
+        self::bootKernel();
+        $html = self::getContainer()->get(Environment::class)->render('messaging/_unread_badge_stream.html.twig', ['count' => 3]);
+
+        self::assertStringContainsString('target="unread-badge-container"', $html, 'the web header as before');
+        self::assertStringContainsString('<turbo-stream action="replace" target="native-nav-badge-messages">', $html);
+        self::assertStringContainsString('<data hidden id="native-nav-badge-messages" value="3" data-native-nav-buttons-target="badge" data-for="messages"></data>', $html);
     }
 
     public function testTheOtherTopBarLayoutsAreOneSwitchAway(): void

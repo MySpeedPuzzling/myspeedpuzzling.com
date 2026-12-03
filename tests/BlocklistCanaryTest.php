@@ -145,6 +145,60 @@ final class BlocklistCanaryTest extends WebTestCase
     }
 
     /**
+     * The apps' top-bar badges (docs/features/mobile-apps/native-chrome.md "Top bar") count unread messages like the web
+     * header: a blocked player's messages never light the blocker's Messages badge - neither on the page nor in the
+     * foreground refresh. The blocker's unread messages all come from the blocked player (fixtures).
+     */
+    public function testABlockedPlayersMessagesAreNoUnreadBadgeInTheApps(): void
+    {
+        $browser = self::createClient();
+        $app = ['HTTP_USER_AGENT' => 'MySpeedPuzzling iOS/1.1.0; Hotwire Native iOS; Turbo Native iOS; bridge-components: [button auth-state top-bar nav-badges]'];
+        TestingLogin::asPlayer($browser, self::BLOCKER);
+
+        $hub = $browser->request('GET', '/en/hub', server: $app);
+        self::assertResponseIsSuccessful();
+        self::assertGreaterThan(0, (int) $hub->filter('#native-nav-badge-messages')->attr('value'), 'No canary: the blocker has no unread messages.');
+
+        self::getContainer()->get(Connection::class)->executeStatement(
+            "INSERT INTO user_block (id, blocker_id, blocked_id, blocked_at, source) VALUES (:id, :blocker, :blocked, " . TestClock::SQL_NOW . ", 'self')",
+            ['id' => Uuid::uuid7()->toString(), 'blocker' => self::BLOCKER, 'blocked' => self::BLOCKED],
+        );
+
+        $hub = $browser->request('GET', '/en/hub', server: $app);
+        self::assertResponseIsSuccessful();
+        self::assertSame('0', $hub->filter('#native-nav-badge-messages')->attr('value'), 'The blocked player\'s messages light the badge.');
+
+        $browser->request('GET', '/native/unread-counts', server: $app);
+        self::assertResponseIsSuccessful();
+        /** @var array{messages: int} $counts */
+        $counts = json_decode((string) $browser->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
+        self::assertSame(0, $counts['messages'], 'The foreground refresh counts the blocked player\'s messages.');
+    }
+
+    /**
+     * A message request counts on the Messages badge (web header + apps) - but never one from a player the recipient
+     * blocked, like the request list. Fixture: WITH_STRIPE's pending request to REGULAR.
+     */
+    public function testABlockedPlayersMessageRequestIsNoUnreadBadge(): void
+    {
+        $browser = self::createClient();
+        $app = ['HTTP_USER_AGENT' => 'MySpeedPuzzling iOS/1.1.0; Hotwire Native iOS; Turbo Native iOS; bridge-components: [button auth-state top-bar nav-badges]'];
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+
+        $before = (int) $browser->request('GET', '/en/hub', server: $app)->filter('#native-nav-badge-messages')->attr('value');
+        self::assertGreaterThan(0, $before, 'No canary: the request does not count.');
+
+        self::getContainer()->get(Connection::class)->executeStatement(
+            "INSERT INTO user_block (id, blocker_id, blocked_id, blocked_at, source) VALUES (:id, :blocker, :blocked, " . TestClock::SQL_NOW . ", 'self')",
+            ['id' => Uuid::uuid7()->toString(), 'blocker' => PlayerFixture::PLAYER_REGULAR, 'blocked' => PlayerFixture::PLAYER_WITH_STRIPE],
+        );
+
+        self::assertSame($before - 1, (int) $browser->request('GET', '/en/hub', server: $app)->filter('#native-nav-badge-messages')->attr('value'), 'A blocked player\'s request lights the badge.');
+        $web = $browser->request('GET', '/en/hub');
+        self::assertSame((string) ($before - 1), trim($web->filter('#unread-badge-container .navbar-tool-label')->text()), 'The web header counts a blocked player\'s request.');
+    }
+
+    /**
      * Artist pages (docs/features/artists/README.md "P6"): "On MySpeedPuzzling:" names the page's maintainers - the
      * blocked one is gone for the blocker.
      */

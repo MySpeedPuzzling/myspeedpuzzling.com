@@ -1,0 +1,144 @@
+import HotwireNative
+import UIKit
+
+/// Unread count badges on the top bar's Messages and Notifications (docs/features/mobile-apps/native-chrome.md "Top bar",
+/// Jan 2026-12-03: a new message showed no mark). Advertising this name makes the server send those buttons with plain
+/// icons, a `badge` count and a `badgeLabel` (`%count%` filled in here); NavButtonComponent draws them and takes live
+/// updates as `badges` (a new or read message by Mercure, the foreground refresh). Handles no message itself.
+final class NavBadgesCapability: BridgeComponent {
+    override class var name: String { "nav-badges" }
+
+    override func onReceive(message: Message) {}
+}
+
+/// The badge text and label rules. Pure, unit-tested (NavBadgesTests).
+enum NavBadge {
+    /// Brand coral #FE696A (Jan 2026-12-03, chosen over the darker #C22B2F): white on it is 2.8:1, below AA for small
+    /// text - so the number is bold, and VoiceOver reads the count from the label anyway
+    static let background = Brand.primaryUIColor
+    static let foreground = UIColor.white
+    static let font = UIFont.systemFont(ofSize: 12, weight: .bold)
+
+    /// 0 (or less) = no badge, 1-9 as they are, then "9+"
+    static func text(_ count: Int) -> String? {
+        if count <= 0 { return nil }
+        return count > 9 ? "9+" : String(count)
+    }
+
+    /// What VoiceOver says: the page's label ("Messages, unread: %count%") with the badge text, else the title
+    static func accessibilityLabel(title: String, template: String?, count: Int) -> String {
+        guard let text = text(count), let template, template.contains("%count%") else { return title }
+        return template.replacingOccurrences(of: "%count%", with: text)
+    }
+}
+
+/// The counts the pages last reported, shared by every tab's bar: a message read on one tab clears the badge on the
+/// others without a reload. Changes post `didChange`; NavButtonComponent redraws its badged buttons.
+@MainActor
+final class NavBadgeStore {
+    static let shared = NavBadgeStore()
+    static let didChange = Notification.Name("MspNavBadgesDidChange")
+
+    private(set) var counts: [String: Int] = [:]
+
+    func update(_ new: [String: Int]) {
+        var changed = false
+        for (id, count) in new where counts[id] != count {
+            counts[id] = count
+            changed = true
+        }
+        if changed {
+            NotificationCenter.default.post(name: Self.didChange, object: self)
+        }
+    }
+}
+
+extension UIBarButtonItem {
+    /// A bar button that can carry a badge: the system's own badge from iOS 26 (Liquid Glass draws it), before that a
+    /// custom view with the glyph and a small coral capsule (BadgedBarButton)
+    @MainActor static func badgeable(image: UIImage, title: String, action: UIAction) -> UIBarButtonItem {
+        if #available(iOS 26.0, *) {
+            let item = UIBarButtonItem(image: image, primaryAction: action)
+            item.accessibilityLabel = title
+            return item
+        }
+        let button = BadgedBarButton(image: image, action: action)
+        button.accessibilityLabel = title
+        let item = UIBarButtonItem(customView: button)
+        item.accessibilityLabel = title
+        return item
+    }
+
+    @MainActor func showBadge(count: Int, title: String, template: String?) {
+        let label = NavBadge.accessibilityLabel(title: title, template: template, count: count)
+        accessibilityLabel = label
+        let text = NavBadge.text(count)
+
+        if #available(iOS 26.0, *), customView == nil {
+            if let text {
+                var badge = UIBarButtonItem.Badge.string(text)
+                badge.backgroundColor = NavBadge.background
+                badge.foregroundColor = NavBadge.foreground
+                badge.font = NavBadge.font
+                self.badge = badge
+            } else {
+                self.badge = nil
+            }
+            return
+        }
+
+        if let button = customView as? BadgedBarButton {
+            button.accessibilityLabel = label
+            button.setBadge(text)
+        }
+    }
+}
+
+/// iOS 17-18 (no UIBarButtonItem.badge): the glyph tinted like the other bar buttons, the count in a coral capsule over
+/// its top-right corner
+final class BadgedBarButton: UIButton {
+    private let badgeLabel = PaddedLabel()
+
+    init(image: UIImage, action: UIAction) {
+        super.init(frame: CGRect(x: 0, y: 0, width: 36, height: 36))
+        setImage(image.withRenderingMode(.alwaysTemplate), for: .normal)
+        addAction(action, for: .touchUpInside)
+        translatesAutoresizingMaskIntoConstraints = false
+        widthAnchor.constraint(equalToConstant: 36).isActive = true
+        heightAnchor.constraint(equalToConstant: 36).isActive = true
+
+        badgeLabel.font = NavBadge.font
+        badgeLabel.textColor = NavBadge.foreground
+        badgeLabel.backgroundColor = NavBadge.background
+        badgeLabel.textAlignment = .center
+        badgeLabel.layer.cornerRadius = 8
+        badgeLabel.clipsToBounds = true
+        badgeLabel.isHidden = true
+        badgeLabel.isAccessibilityElement = false
+        badgeLabel.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(badgeLabel)
+        NSLayoutConstraint.activate([
+            badgeLabel.heightAnchor.constraint(equalToConstant: 16),
+            badgeLabel.widthAnchor.constraint(greaterThanOrEqualToConstant: 16),
+            badgeLabel.centerXAnchor.constraint(equalTo: centerXAnchor, constant: 10),
+            badgeLabel.centerYAnchor.constraint(equalTo: centerYAnchor, constant: -9),
+        ])
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    func setBadge(_ text: String?) {
+        badgeLabel.text = text
+        badgeLabel.isHidden = text == nil
+    }
+
+    final class PaddedLabel: UILabel {
+        override var intrinsicContentSize: CGSize {
+            let size = super.intrinsicContentSize
+            return CGSize(width: size.width + 8, height: size.height)
+        }
+    }
+}

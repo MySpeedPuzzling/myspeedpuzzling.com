@@ -48,7 +48,12 @@ readonly final class NotifyOnChatMessageSent
             if (!$isBlockedByOther) {
                 $this->mercureNotifier->notifyNewMessage($chatMessage);
 
-                if ($conversation->status === ConversationStatus::Accepted) {
+                // The Messages count: an unread message of an accepted conversation, or a new request for its
+                // recipient (GetConversations::countUnreadForPlayer)
+                if (
+                    $conversation->status === ConversationStatus::Accepted
+                    || ($conversation->status === ConversationStatus::Pending && $otherParticipant === $conversation->recipient)
+                ) {
                     $recipientId = $otherParticipant->id->toString();
                     $unreadCount = $this->getConversations->countUnreadForPlayer($recipientId);
                     $this->mercureNotifier->notifyUnreadCountChanged($recipientId, $unreadCount);

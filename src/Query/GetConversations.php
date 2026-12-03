@@ -359,30 +359,49 @@ SQL;
         }, $data);
     }
 
+    /**
+     * The Messages count of the web header and the apps' top bar (docs/features/mobile-apps/native-chrome.md "Top bar"):
+     * accepted conversations with an unread message + message requests waiting for this player's answer (Jan
+     * 2026-12-03). Neither counts a player this player blocked - the same rule as the conversation and request lists.
+     */
     public function countUnreadForPlayer(string $playerId): int
     {
         $query = <<<SQL
-SELECT COUNT(DISTINCT c.id)
-FROM conversation c
-JOIN chat_message cm ON cm.conversation_id = c.id
-WHERE (c.initiator_id = :playerId OR c.recipient_id = :playerId)
-    AND c.status = :status
-    AND cm.read_at IS NULL
-    AND (
-        (cm.sender_id IS NOT NULL AND cm.sender_id != :playerId)
-        OR cm.sender_id IS NULL
-    )
-    AND NOT EXISTS (
-        SELECT 1 FROM user_block ub
-        WHERE ub.blocker_id = :playerId
-        AND ub.blocked_id = CASE WHEN c.initiator_id = :playerId THEN c.recipient_id ELSE c.initiator_id END
+SELECT
+    (
+        SELECT COUNT(DISTINCT c.id)
+        FROM conversation c
+        JOIN chat_message cm ON cm.conversation_id = c.id
+        WHERE (c.initiator_id = :playerId OR c.recipient_id = :playerId)
+            AND c.status = :accepted
+            AND cm.read_at IS NULL
+            AND (
+                (cm.sender_id IS NOT NULL AND cm.sender_id != :playerId)
+                OR cm.sender_id IS NULL
+            )
+            AND NOT EXISTS (
+                SELECT 1 FROM user_block ub
+                WHERE ub.blocker_id = :playerId
+                AND ub.blocked_id = CASE WHEN c.initiator_id = :playerId THEN c.recipient_id ELSE c.initiator_id END
+            )
+    ) + (
+        SELECT COUNT(*)
+        FROM conversation c
+        WHERE c.recipient_id = :playerId
+            AND c.status = :pending
+            AND NOT EXISTS (
+                SELECT 1 FROM user_block ub
+                WHERE ub.blocker_id = :playerId
+                AND ub.blocked_id = c.initiator_id
+            )
     )
 SQL;
 
         $result = $this->database
             ->executeQuery($query, [
                 'playerId' => $playerId,
-                'status' => ConversationStatus::Accepted->value,
+                'accepted' => ConversationStatus::Accepted->value,
+                'pending' => ConversationStatus::Pending->value,
             ])
             ->fetchOne();
 

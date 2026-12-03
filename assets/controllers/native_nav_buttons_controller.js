@@ -9,13 +9,26 @@ import { BridgeComponent } from '@hotwired/hotwire-native-bridge';
  * empty list clears the bar - and clicks the
  * page's own element of a button when the shell reports its tap. The buttons and their icons are decided on the server
  * (templates/native/_nav_buttons.html.twig).
+ *
+ * Badges (shells advertising `nav-badges`): Messages and Notifications carry their unread count (`badge`, 0 = none) and
+ * `badgeLabel` (the spoken label, `%count%` filled in by the shell, which also decides the text: 1-9, then 9+). The
+ * counts sit in hidden `badge` targets (native/_nav_badge.html.twig); when one is replaced - the Mercure stream of a new
+ * or read message - or the app comes back to the foreground (native_unread_counts), the new counts go to the shell as
+ * `badges`, which older shells ignore.
  */
 export default class extends BridgeComponent {
     static component = 'button';
 
-    static targets = ['button'];
+    static targets = ['button', 'badge'];
 
-    static values = { layout: { type: String, default: 'standard' }, searchPlaceholder: String };
+    static values = {
+        layout: { type: String, default: 'standard' },
+        searchPlaceholder: String,
+        unreadCountsUrl: String,
+    };
+
+    /** A foreground refresh at most this often (ms) */
+    static REFRESH_AFTER = 15000;
 
     connect() {
         super.connect();
@@ -31,6 +44,8 @@ export default class extends BridgeComponent {
             initials: element.dataset.initials || null,
             // A tab the shell switches to itself (the top bar's logo → Home); older shells ignore it and click the link
             tab: element.dataset.tab || null,
+            badge: this.badgeOf(element.dataset.id),
+            badgeLabel: element.dataset.badgeLabel || null,
         }));
 
         this.send('connect', {
@@ -39,6 +54,79 @@ export default class extends BridgeComponent {
             searchPlaceholder: this.searchPlaceholderValue,
             buttons,
         }, (message) => this.tapped(message.data.id));
+
+        this.sent = true;
+        this.countedAt = Date.now();
+
+        if (this.hasBadgeTarget && this.unreadCountsUrlValue && !this.onVisible) {
+            this.onVisible = () => this.refreshCounts();
+            document.addEventListener('visibilitychange', this.onVisible);
+        }
+    }
+
+    disconnect() {
+        if (this.onVisible) {
+            document.removeEventListener('visibilitychange', this.onVisible);
+            this.onVisible = null;
+        }
+        this.sent = false;
+        super.disconnect();
+    }
+
+    /**
+     * A count replaced by a Mercure stream (new or read message): only that badge goes to the shell - the page's other
+     * counts are as old as the page, and the shell's store is shared by every tab (a retained older page must never
+     * bring back a badge cleared elsewhere)
+     */
+    badgeTargetConnected(element) {
+        if (this.sent) {
+            this.sendBadges([element]);
+        }
+    }
+
+    badgeOf(id) {
+        const target = this.badgeTargets.find((element) => element.dataset.for === id);
+        if (!target) {
+            return null;
+        }
+        const count = parseInt(target.getAttribute('value'), 10);
+
+        return Number.isFinite(count) && count > 0 ? count : 0;
+    }
+
+    sendBadges(elements) {
+        const badges = elements.map((element) => ({ id: element.dataset.for, badge: this.badgeOf(element.dataset.for) }));
+        this.send('badges', { badges });
+    }
+
+    /**
+     * Back in the foreground: the page may have sat there for hours, ask for the counts again - fresh, so all of them
+     * go to the shell. At most every 15 s across all the app's pages (each tab has a page of its own)
+     */
+    async refreshCounts() {
+        const now = Date.now();
+        if (document.visibilityState !== 'visible' || now - Math.max(this.countedAt, lastSharedRefresh()) < this.constructor.REFRESH_AFTER) {
+            return;
+        }
+        this.countedAt = now;
+        rememberSharedRefresh(now);
+
+        try {
+            const response = await fetch(this.unreadCountsUrlValue, { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
+            if (response.status !== 200) {
+                return;
+            }
+            const counts = await response.json();
+            this.badgeTargets.forEach((element) => {
+                const count = counts[element.dataset.for];
+                if (Number.isInteger(count)) {
+                    element.setAttribute('value', String(count));
+                }
+            });
+            this.sendBadges(this.badgeTargets);
+        } catch {
+            // Offline: the next page or the next foreground brings them
+        }
     }
 
     tapped(id) {
@@ -50,5 +138,23 @@ export default class extends BridgeComponent {
 
         const control = element.matches('a, button') ? element : element.querySelector('a, button');
         control?.click();
+    }
+}
+
+const SHARED_REFRESH_KEY = 'msp-unread-counts-at';
+
+function lastSharedRefresh() {
+    try {
+        return parseInt(window.localStorage.getItem(SHARED_REFRESH_KEY) || '0', 10) || 0;
+    } catch {
+        return 0;
+    }
+}
+
+function rememberSharedRefresh(time) {
+    try {
+        window.localStorage.setItem(SHARED_REFRESH_KEY, String(time));
+    } catch {
+        // Storage off: each page keeps its own 15 s
     }
 }

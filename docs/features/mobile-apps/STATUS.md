@@ -56,12 +56,16 @@ App Store Connect invite loop (retry with a fresh invite later).
 
 ## Known issues (RC)
 
+**Release candidate for Jan's UI+UX round (2026-12-03 evening):** iOS TestFlight **1.0.0 (1120)** (main e95cac19d),
+Android internal testing **1.0.0 (1130)** (main 7350a7788). Purchase test passed on production the same day (Android test +
+real charge with refund, iOS TestFlight) - `billing-runbook.md`.
+
 Already known - no need to report them in the review round. Severity: **high** = blocks launch, **medium** = should be
 fixed for 1.0, **low** = cosmetic or rare. Simulator/emulator walk 2026-12-03 (rc-walk stream).
 
 | # | Issue | Platform | Severity | Status / owner |
 |---|---|---|---|---|
-| 1 | **E-mailed sign-in link** (an account that has a password, so no "Set a fresh password?" step): signed in, but the Profile tab never settled - Android looped `/native/after-sign-in` → `/refresh_historical_location` (the refresh reloaded a screen whose own URL was that path, ~20 requests a second), iOS ended on "No connection" (the page's self-submit cut into the Turbo visit that brought it). Fixed server-side: the link lands on the profile (the code in the sheet keeps the sheet-closing path), submits through Turbo in the apps, and `/native/after-sign-in` refreshes only at the end of a Turbo form submission - links-and-quick-actions.md "Where the link lands in the apps". Walked on both simulators; check once on a phone after the deploy | both | **high** | fixed in the `signin-link-fix` PR (no new build needed) |
+| 1 | **E-mailed sign-in link** (an account that has a password, so no "Set a fresh password?" step): signed in, but the Profile tab never settled - Android looped `/native/after-sign-in` → `/refresh_historical_location` (the refresh reloaded a screen whose own URL was that path, ~20 requests a second), iOS ended on "No connection" (the page's self-submit cut into the Turbo visit that brought it). Fixed server-side: the link lands on the profile (the code in the sheet keeps the sheet-closing path), submits through Turbo in the apps, and `/native/after-sign-in` refreshes only at the end of a Turbo form submission - links-and-quick-actions.md "Where the link lands in the apps". Walked on both simulators; check once on a phone after the deploy | both | **high** | fixed in #542 (merged + deployed 2026-12-03, server-side - works in every build) |
 | 2 | Landscape: the keyboard covers the e-mail field of the sign-in sheet | Android | medium | fixed in #540 (merged 2026-12-03; in the next build), real-phone keyboards open (keyboard.md) |
 | 3 | Scanner: after "Don't allow" for the camera the Barcode reader sheet stays empty - no message how to allow it (V1-PLAN §6.6; `barcode_scanner_controller.js` only stops on the error, so the web and iOS likely too) | Android (seen) | medium | fixed in #545 (rc-fixes): message + Open settings (`app-settings`) + Try again + type instead; verified Android (add form, multiscan, search), iOS with a forced refusal - the real prompt needs an iPhone |
 | 4 | System Back on a tab root closes the app even while a web overlay is open (the search bar, the Barcode reader) - it should close the overlay first | Android | medium | fixed in #545 (rc-fixes): bridge component `overlay`, predictive back kept; verified on the emulator (search, scanner, dropdown, tab switch) |
@@ -78,8 +82,8 @@ fixed for 1.0, **low** = cosmetic or rare. Simulator/emulator walk 2026-12-03 (r
 | 15 | Rare crash when the screen density changes while a page loads (Hotwire Native Android) | Android | low | upstream (`Navigator.route` without `isReady()`, keyboard.md §2); not reproduced, watching Play vitals |
 | 16 | Small: the puzzle list's ☰ action button has no accessible name; the 200 % font cuts the "From" filter placeholder; the welcome page counts mix "12779+" and "618 995+"; the Search quick action does not focus the search field | both | low | #545: ☰ named "Actions"; the counts follow the site's number rule (not a bug); "From" at 200 % and the Search focus stay open (rc-fixes.md) |
 | 17 | The scanner's camera picture played in iOS's full-screen player (no sheet, no hint) - WKWebView needs `allowsInlineMediaPlayback` | iOS | medium | fixed (#541 legal-code added the line, #545 found it independently); verified on the simulator: the picture sits in the sheet |
-| 18 | After signing out, the Profile tab (and Add) still showed the previous account's pages - only after Android had recreated the app (ended in the background and opened again, or a font size / language change): the restored tabs were skipped by the tab reset. Seen on Jan's phone (1.0.0 (1123)), reproduced on the emulator with `am kill` | Android | **high** | fixed in the shell (`signout-profile-tab` PR, `TabStartOver`) - needs a new Android build; iOS not affected (no state restoration; sign-out walked on the simulator) |
-| - | Bottom tab bar redesign | both | - | waiting for Jan's pick |
+| 18 | After signing out, the Profile tab (and Add) still showed the previous account's pages - only after Android had recreated the app (ended in the background and opened again, or a font size / language change): the restored tabs were skipped by the tab reset. Seen on Jan's phone (1.0.0 (1123)), reproduced on the emulator with `am kill` | Android | **high** | fixed in #553 (merged 2026-12-03, `TabStartOver`) - in the RC Android build; iOS not affected (no state restoration; sign-out walked on the simulator) |
+| - | Bottom tab bar redesign | both | - | done: proposal C (Jan's pick), #546 + #547 (even icon-to-label gap) |
 
 Not issues: empty bands / half-drawn lists on the shared emulator (software GL, polish.md); a non-app link (e.g.
 Membership) opening in the browser is by design.

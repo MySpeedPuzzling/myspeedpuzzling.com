@@ -37,11 +37,14 @@ enum ProfileTabAvatar {
     private static var retry: (at: Date, delay: TimeInterval)?
 
     /// The picture's diameter as the research drew it (proposal C), and the ring outside it: a 1.5 pt gap, a 1.5 pt line
-    static let size: CGFloat = 28
+    /// (26 pt - about the glyphs' optical size; 28 brought the ring onto the label, Jan 2026-12-03)
+    static let size: CGFloat = 26
     static let ringGap: CGFloat = 1.5
     static let ringWidth: CGFloat = 1.5
     /// Both states share one canvas, so the picture does not move when the ring appears
     static var canvas: CGFloat { size + 2 * (ringGap + ringWidth) }
+    /// Empty space under the picture: the bar centres the image, so this lifts the ring a little off the label
+    static let liftBelow: CGFloat = 4
 
     /// A new scene has a new tab bar: the picture is set again by the next auth-state report
     static func forget() {
@@ -105,7 +108,7 @@ enum ProfileTabAvatar {
     }
 
     private static func draw(_ picture: UIImage, ring: UIColor?) -> UIImage {
-        let image = UIGraphicsImageRenderer(size: CGSize(width: canvas, height: canvas)).image { _ in
+        let image = UIGraphicsImageRenderer(size: CGSize(width: canvas, height: canvas + liftBelow)).image { _ in
             let inset = ringGap + ringWidth
             picture.draw(in: CGRect(x: inset, y: inset, width: size, height: size))
             if let ring {

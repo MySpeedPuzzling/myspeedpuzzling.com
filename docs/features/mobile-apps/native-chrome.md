@@ -223,8 +223,9 @@ tab's fresh form, predictive back, tab reset after sign-in/out) is untouched.
   Jan 2026-12-03: darker than the icon, which stays #E5484D); with Increase Contrast the icon takes #C22B2F too.
 - **iOS** (`TabBar.swift`, `MspTabBarController.tabs` override in `AddFlow.swift`, `ProfileTabAvatar` in `TopBar.swift`):
   the system UITabBar - Liquid Glass on iOS 26+, the classic bar on 17.4-18. Glyph images 26.25 pt (Phosphor's box
-  at 30 pt without its empty margin), the disc 30 pt with a 16 pt plus, the picture 28 pt on a 34 pt canvas (room for
-  the ring). Per iOS generation (`TabIcons.Strategy`, unit-tested in `TabBarTests`):
+  at 30 pt without its empty margin), the disc 30 pt with a 16 pt plus, the picture 26 pt on a 32 x 36 pt canvas (room for
+  the ring, and 4 pt of empty space under it: the bar centres the image, so the ring ends ~3.3 pt above the label -
+  Jan 2026-12-03, at 28 pt it touched "Profile"; Android already had ~13 dp). Per iOS generation (`TabIcons.Strategy`, unit-tested in `TabBarTests`):
   - 26.1+: `UITab.selectedImage` (set by name - the iOS 26.5 SDK of CI's Xcode 26.6 does not declare it) - the outline drawn grey into the image (the glass bar ignores
     `unselectedItemTintColor` and `UITabBarAppearance` item colours - seen on 26.1 and 27.2), the fill drawn in the icon
     coral #E5484D; the bar's tint is the label's #C22B2F (it colours the selected label);

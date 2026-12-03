@@ -43,10 +43,8 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
             .server(Environment.baseURL.appendingPathComponent("native/path-configuration/ios_v1.json")),
         ])
 
-        // The site recognises the app by this prefix (src/Services/PlatformDetector.php);
-        // Hotwire Native adds "Hotwire Native iOS; Turbo Native iOS; bridge-components: [...]".
-        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0"
-        Hotwire.config.applicationUserAgentPrefix = "MySpeedPuzzling iOS/\(version);"
+        // The site recognises the app by this prefix (AppUserAgent.swift, src/Services/PlatformDetector.php)
+        Hotwire.config.applicationUserAgentPrefix = AppUserAgent.current
         Hotwire.config.backButtonDisplayMode = .minimal
         // The web page starts below the navigation bar and ends above the tab bar instead of running behind them:
         // behind the bars the site's sticky header (search, menu) and the top of every page sat under the bar

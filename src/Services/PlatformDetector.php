@@ -12,7 +12,7 @@ use Symfony\Component\HttpFoundation\RequestStack;
 /**
  * Which shell the current request comes from (docs/features/mobile-apps/README.md D3). The apps are Hotwire Native
  * shells: their user agent carries `Hotwire Native iOS; Turbo Native iOS;` (Android: `… Android;`) and our own
- * `MySpeedPuzzling iOS;` / `MySpeedPuzzling Android;` prefix - any one of them is enough. assets/app.js,
+ * `MySpeedPuzzling iOS/1.0.0; build/1116;` / `MySpeedPuzzling Android/…` prefix - any one of them is enough. assets/app.js,
  * assets/live_entry.js and live_results_controller.js test the same markers.
  */
 final readonly class PlatformDetector
@@ -77,6 +77,37 @@ final readonly class PlatformDetector
         }
 
         return rtrim($matches[1], '.');
+    }
+
+    /**
+     * The app's build number (iOS `CFBundleVersion`, Android `versionCode`) from the token right after our prefix
+     * (`MySpeedPuzzling iOS/1.0.0; build/1116;`), so testers can tell builds of one version apart. Null for builds
+     * before the token existed and for browsers. Only digits, case-sensitive and anchored on our prefix: an Android
+     * WebView's own `Build/AP3A…` never counts.
+     */
+    public static function appBuild(string $userAgent): null|string
+    {
+        if (preg_match('~MySpeedPuzzling (?:iOS|Android)/[^;\s]+; build/([0-9]{1,10})(?![0-9A-Za-z])~', $userAgent, $matches) !== 1) {
+            return null;
+        }
+
+        return $matches[1];
+    }
+
+    /**
+     * The version as people read it: `1.0.0 (1116)` with the build, `1.0.0` without, null without our prefix.
+     */
+    public static function appVersionWithBuild(string $userAgent): null|string
+    {
+        $version = self::appVersion($userAgent);
+
+        if ($version === null) {
+            return null;
+        }
+
+        $build = self::appBuild($userAgent);
+
+        return $build === null ? $version : sprintf('%s (%s)', $version, $build);
     }
 
     /**

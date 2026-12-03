@@ -27,9 +27,8 @@ class MspApplication : Application() {
     override fun onCreate() {
         super.onCreate()
 
-        // The site recognises the app by this prefix (src/Services/PlatformDetector.php);
-        // Hotwire Native adds "Hotwire Native Android; Turbo Native Android; bridge-components: [...]".
-        Hotwire.config.applicationUserAgentPrefix = "MySpeedPuzzling Android/${BuildConfig.VERSION_NAME};"
+        // The site recognises the app by this prefix (AppUserAgent.kt, src/Services/PlatformDetector.php)
+        Hotwire.config.applicationUserAgentPrefix = AppUserAgent.prefix(BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE)
         Hotwire.config.webViewDebuggingEnabled = BuildConfig.DEBUG
         Hotwire.config.logger.logLevel = if (BuildConfig.DEBUG) HotwireLogLevel.DEBUG else HotwireLogLevel.NONE
 

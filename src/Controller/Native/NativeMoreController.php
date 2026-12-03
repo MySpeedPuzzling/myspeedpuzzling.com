@@ -36,7 +36,8 @@ final class NativeMoreController extends AbstractController
     public function __invoke(Request $request): Response
     {
         $response = $this->render('native/more.html.twig', [
-            'app_version' => PlatformDetector::appVersion((string) $request->headers->get('User-Agent', '')),
+            // "1.0.0 (1116)" - the build number lets testers tell builds of one version apart
+            'app_version' => PlatformDetector::appVersionWithBuild((string) $request->headers->get('User-Agent', '')),
         ]);
         $response->headers->set('X-Robots-Tag', 'noindex');
 

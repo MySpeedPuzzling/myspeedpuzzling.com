@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\Controller\Native;
 
 use SpeedPuzzling\Web\EventSubscriber\NativeAppMinimumVersionSubscriber;
+use SpeedPuzzling\Web\Services\PlatformDetector;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\TestingLogin;
@@ -67,6 +68,11 @@ final class NativeChromeTest extends WebTestCase
         self::assertTrue(NativeAppMinimumVersionSubscriber::isTooOld(null, '1.0.0'));
         self::assertFalse(NativeAppMinimumVersionSubscriber::isTooOld('1.1.0', '1.1.0'));
         self::assertFalse(NativeAppMinimumVersionSubscriber::isTooOld('2.0.0', '1.1.0'));
+
+        // The build number never reaches the comparison: only the marketing version counts
+        $withBuild = 'Mozilla/5.0 (iPhone) MySpeedPuzzling iOS/1.0.0; build/1116; Hotwire Native iOS; Turbo Native iOS; bridge-components: []';
+        self::assertFalse(NativeAppMinimumVersionSubscriber::isTooOld(PlatformDetector::appVersion($withBuild), '1.0.0'));
+        self::assertTrue(NativeAppMinimumVersionSubscriber::isTooOld(PlatformDetector::appVersion($withBuild), '1.0.1'));
     }
 
     public function testAnOldAppGetsTheUpdatePageAndKeepsTheLegalPages(): void

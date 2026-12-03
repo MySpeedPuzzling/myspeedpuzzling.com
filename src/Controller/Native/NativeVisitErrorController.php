@@ -67,6 +67,7 @@ final class NativeVisitErrorController extends AbstractController
                 'status' => is_int($payload['status'] ?? null) ? $payload['status'] : null,
                 'platform' => $platform->value,
                 'app_version' => PlatformDetector::appVersion($userAgent),
+                'app_build' => PlatformDetector::appBuild($userAgent),
             ]);
         }
 

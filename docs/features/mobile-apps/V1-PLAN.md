@@ -477,7 +477,8 @@ build with billing, TestFlight external is by invitation only. On Android only l
 ### 5.3 The native contract (frozen from 1.0)
 
 `/native/tab/{home,puzzles,add,community,profile}` · `/native/path-configuration/{ios,android}_v1.json` and the
-meaning of each property · the user-agent format (`MySpeedPuzzling iOS|Android/<version>;`, `bridge-components: [...]`)
+meaning of each property · the user-agent format (`MySpeedPuzzling iOS|Android/<version>;`, since 2026-12-03 optionally followed by
+`build/<digits>;`, `bridge-components: [...]`)
 · each bridge component's name and message shapes · `com.myspeedpuzzling.app:/native-auth` · the store product ids ·
 the attach and restore endpoints. A breaking change gets a new name, never a changed meaning. One test pins the list.
 

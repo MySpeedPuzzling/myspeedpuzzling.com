@@ -106,8 +106,9 @@ the default; `docs/features/feature_flags.md`). An app below the version gets `n
 200 page with the store link) instead of every GET page except the path configuration, legal pages, support and
 sign-out.
 
-**Sentry**: events from app requests carry the tags `app.platform` and `app.version` (`NativeAppSentryTagger`, read
-from the event's own request headers - never kept between requests).
+**Sentry**: events from app requests carry the tags `app.platform`, `app.version` and, from builds that send it,
+`app.build` (`NativeAppSentryTagger`, read from the event's own request headers - never kept between requests). The
+minimum version compares `app.version` only, never the build.
 
 ## WP12 - Native basics and crash hardening
 
@@ -155,7 +156,7 @@ from the event's own request headers - never kept between requests).
   status for a member, edit profile, **delete account** - two taps from the Profile tab, Apple 5.1.1(v)), moderation
   queues (moderators; admin tools stay on the website), explore (events, marketplace, ladder, stopwatch, scan,
   compare, picker, partner finder, latest times, artists, badges, brands, improvements, guides, FAQ, …), help and
-  about (feedback, support, privacy policy, terms, data deletion, Instagram, GitHub), language, sign out, app version.
+  about (feedback, support, privacy policy, terms, data deletion, Instagram, GitHub), language, sign out, app version (with the build number, "1.0.0 (1123)", from builds that send it).
   `NativeMorePageTest` fails when a link of the web header, footer or the old app menu is neither on it nor listed
   with a reason. No purchase path (D5).
 

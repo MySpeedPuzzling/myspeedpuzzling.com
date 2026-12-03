@@ -47,7 +47,9 @@ export const CONNECTION_FRESH_MS = 45000;
 // ready, the empty mat, the once-per-start marks); per participant + round + run what happened in the run - the
 // Finished taps, the finish candidates (raised hands) and the pieces reported at time-up. A run is one start of the round clock (its startedAtMs): a Reset and
 // a new start begin a fresh one, so nothing of the run that was carries over (the server counts the same way)
-const CONSENT_PREFIX = 'msp-compete-consent:';
+// v2 since the photos rest on legitimate interest (December 2026): a returning participant sees the new information
+// screen once (README §8)
+const CONSENT_PREFIX = 'msp-compete-consent-v2:';
 const PROGRESS_PREFIX = 'msp-compete:';
 const RUN_INFIX = ':run:';
 export const DEVICE_KEY = 'msp-online-device';

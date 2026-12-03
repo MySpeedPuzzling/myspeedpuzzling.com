@@ -2506,7 +2506,7 @@ badges:
         <li><strong>Renovación automática:</strong> La suscripción se renueva automáticamente por el mismo precio y periodo, salvo que la canceles al menos 24 horas antes del final del periodo actual.</li>
         <li><strong>Prueba gratuita:</strong> Si la app te ofrece una prueba gratuita, indica cuánto dura y el precio que se cobra después. Si no la cancelas al menos 24 horas antes de que termine, al terminar empieza la suscripción de pago.</li>
         <li><strong>Cancelación:</strong> Puedes cancelar en cualquier momento en los ajustes de suscripciones de tu cuenta de %company%. Sigues siendo miembro hasta el final del periodo pagado y no se cobra nada más.</li>
-        <li><strong>Reembolsos:</strong> Los reembolsos de compras dentro de la app los decide %company% según sus normas; solicítalos a %company%.</li>
+        <li><strong>Reembolsos:</strong> La facturación, la cancelación y los reembolsos de una membresía comprada en la app se gestionan a través de %store% según las normas de %company%. Solicita el reembolso a %company%: %refund%. Esto no limita tus derechos como consumidor reconocidos por la ley.</li>
         <li><strong>Tu cuenta:</strong> La membresía pertenece a la cuenta de MySpeedPuzzling con la que habías iniciado sesión al comprarla y funciona en la web y en las apps. Antes de eliminar tu cuenta, cancela la suscripción en %store%.</li>
         <li><strong>Preguntas y reclamaciones:</strong> Si algo de la membresía no funciona, escríbenos; consulta la página <a href="%support_link%">Ayuda y soporte</a>.</li>
     </ul>
@@ -2518,6 +2518,11 @@ badges:
     both: "Apple o Google"
     app_store: "Apple"
     google_play: "Google"
+  apple_eula_v2: "<p>Para la app de iOS se aplica, junto con estas condiciones, el acuerdo de licencia estándar de Apple para apps (<a href=\"https://www.apple.com/legal/internet-services/itunes/dev/stdeula/\" target=\"_blank\" rel=\"noopener\">Licensed Application End User License Agreement</a>).</p>"
+  store_refund:
+    both: "<a href=\"https://reportaproblem.apple.com\" target=\"_blank\" rel=\"noopener\">reportaproblem.apple.com</a> (App Store), <a href=\"https://support.google.com/googleplay/answer/2479637\" target=\"_blank\" rel=\"noopener\">Ayuda de Google Play: reembolsos</a> (Google Play)"
+    app_store: "<a href=\"https://reportaproblem.apple.com\" target=\"_blank\" rel=\"noopener\">reportaproblem.apple.com</a>"
+    google_play: "<a href=\"https://support.google.com/googleplay/answer/2479637\" target=\"_blank\" rel=\"noopener\">Ayuda de Google Play: reembolsos</a>"
   "meta":
     "title": "Términos de Servicio"
     "description": "Términos de Servicio para la plataforma MySpeedPuzzling.com"
@@ -2539,9 +2544,10 @@ badges:
         <li><strong>Email de Contacto:</strong> <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a></li>
     </ul>
     <p>Las apps de MySpeedPuzzling para iOS y Android las publica en las tiendas de aplicaciones Jan Mikeš, marido de Simona Mikešová, en nombre de ella. La proveedora de MySpeedPuzzling, también en las apps, es Simona Mikešová.</p>
+    %apple_eula%
     <h2>Tu cuenta</h2>
     <ul>
-        <li>Los niños por debajo de la edad a partir de la cual su país les permite dar por sí mismos su consentimiento a servicios en línea (15 años en la República Checa, 16 en algunos países de la UE, 13 en EE. UU.) usan MySpeedPuzzling con el permiso de su padre, su madre o un tutor legal, que también puede crear la cuenta para su hijo o hija y gestionarla. No preguntamos la edad al registrarse: asegurarse de que se da ese permiso corresponde al niño o la niña y a su padre, su madre o su tutor legal.</li>
+        <li>Para crear una cuenta debes tener al menos la edad de consentimiento digital de tu país – 15 años en la República Checa, entre 13 y 16 en otros países de la UE y el EEE – y al menos 13 años en el resto del mundo. Si sabemos que una cuenta pertenece a un niño más pequeño, la eliminamos después de escribir a la dirección de correo de la cuenta.</li>
         <li>Guarda tus datos de inicio de sesión para ti: eres responsable de lo que se haga con tu cuenta.</li>
         <li>Los resultados que añadas deben ser reales: tuyos, o de tu pareja o equipo.</li>
         <li>Puedes eliminar tu cuenta en cualquier momento (consulta <a href="%data_deletion_link%">Cómo eliminar tus datos</a>).</li>
@@ -2555,7 +2561,7 @@ badges:
     </ul>
     <p>Usa <strong>Reportar</strong> para avisarnos de cualquier cosa que incumpla estas normas, y bloquea a los jugadores que no quieras ver; cómo hacerlo se explica en la página <a href="%support_link%">Ayuda y soporte</a>. Revisamos cada reporte lo antes posible. Eliminamos el contenido que incumple las normas y podemos advertir al jugador, limitar sus mensajes o su uso del Marketplace, o cerrar su cuenta.</p>
     <h2>Organizar eventos</h2>
-    <p>Si organizas un evento en MySpeedPuzzling, introduce a otras personas – sus nombres, países, direcciones de correo y resultados – solo si tienes derecho a hacerlo, por ejemplo porque se inscribieron en tu evento. Usa lo que ves o exportas sobre los participantes (como las listas de participantes, los enlaces personales o las fotos de una ronda online) solo para organizar tu evento. Cuando un participante te pida corregir o eliminar sus datos, hazlo, o envíanos la solicitud a <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a>.</p>
+    <p>Si organizas un evento en MySpeedPuzzling, introduce a otras personas – sus nombres, países, direcciones de correo y resultados – solo si tienes derecho a hacerlo, por ejemplo porque se inscribieron en tu evento; en el caso de un menor, con el permiso de su padre, madre o tutor. Usa lo que ves o exportas sobre los participantes (como las listas de participantes, los enlaces personales o las fotos de una ronda online) solo para organizar tu evento. Cuando un participante te pida corregir o eliminar sus datos, hazlo, o envíanos la solicitud a <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a>.</p>
     <h2>Tu contenido</h2>
     <p>Lo que publicas sigue siendo tuyo. Al publicarlo, nos permites mostrarlo en MySpeedPuzzling (en el sitio web, en las apps y en las aplicaciones conectadas a través de nuestra API) mientras esté publicado. Cuando lo eliminas, o eliminas tu cuenta, desaparece.</p>
   "membership_v2": |
@@ -2586,8 +2592,9 @@ badges:
     <h3 class="h5">Cancelación y Reembolsos</h3>
     <ul>
         <li><strong>Puedes cancelar tu membresía en cualquier momento:</strong> Después de la cancelación, mantendrás el acceso hasta el final del período prepagado. No se tomarán más pagos una vez que termine ese período.</li>
-        <li><strong>Reembolsos:</strong> Si solicitas un reembolso para el período de facturación actual, reembolsaremos el pago usando el mismo método que usaste para pagar, y tu membresía terminará inmediatamente.</li>
-        <li><strong>Velocidad de Procesamiento:</strong> Procesamos reembolsos y reclamos prontamente (usualmente dentro del siguiente día hábil), no más tarde de 30 días como lo requiere la ley.</li>
+        <li><strong>Derecho de desistimiento:</strong> Como consumidor en la UE, puedes desistir de la membresía comprada en la web en un plazo de 14 días desde la compra, sin indicar el motivo, escribiéndonos a <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a>; te reembolsamos el pago íntegro en un plazo de 14 días desde que recibimos tu desistimiento.</li>
+        <li><strong>Reembolsos:</strong> Si solicitas un reembolso para el período de facturación actual, reembolsaremos el pago usando el mismo método que usaste para pagar, y tu membresía terminará inmediatamente. Estas condiciones de reembolso se aplican a la membresía pagada en la web a través de Stripe; una membresía comprada en la app se factura, se cancela y se reembolsa a través de App Store o Google Play (consulta «Membresía comprada en la app» más abajo). Esto no limita tus derechos como consumidor reconocidos por la ley.</li>
+        <li><strong>Velocidad de Procesamiento:</strong> Procesamos reembolsos y reclamos prontamente (usualmente dentro del siguiente día hábil): el reembolso tras un desistimiento, a más tardar 14 días después de recibirlo; otros reembolsos y reclamos, no más tarde de 30 días como lo requiere la ley.</li>
         <li><strong>Costos de Reembolso:</strong> Cubrimos cualquier tarifa por reembolsos – queremos que estés satisfecho.</li>
     </ul>
     <h3 class="h5">Reclamos</h3>
@@ -2941,9 +2948,9 @@ badges:
         <li>Las apps las distribuyen Apple (App Store) y Google (Google Play). Cuando descargas la app, Apple o Google tratan los datos de la descarga como responsables independientes, según sus propias políticas de privacidad: <a href="https://www.apple.com/legal/privacy/" target="_blank" rel="noopener">apple.com/legal/privacy</a> y <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">policies.google.com/privacy</a>. De ellos solo recibimos estadísticas agregadas (como el número de descargas) y, si aceptaste compartirlos, informes de fallos de la app.</li>
     </ul>
     <h2>20. Niños</h2>
-    <p>MySpeedPuzzling no tiene una edad mínima. No dirigimos publicidad ni marketing a los niños y no usamos sus datos con fines de marketing.</p>
-    <p>En la UE, el art. 8 del RGPD fija una edad de consentimiento digital: por debajo de ella, cuando el tratamiento se basa en el consentimiento, el consentimiento de un niño solo es válido si lo da o lo autoriza su padre, su madre o su tutor legal. Esa edad la fija cada país: 15 años en la República Checa, 16 en algunos países de la UE; en EE. UU. el umbral es de 13 años. Los niños por debajo de la edad que rige en su país usan MySpeedPuzzling con el permiso de su padre, su madre o un tutor legal, que también puede crear la cuenta para su hijo o hija y gestionarla. No preguntamos la edad al registrarse: asegurarse de que se da ese permiso corresponde al niño o la niña y a su padre, su madre o su tutor legal.</p>
-    <p>Si eres padre, madre o tutor legal y crees que tu hijo o hija usa MySpeedPuzzling sin tu permiso, escríbenos a <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a> y eliminaremos la cuenta o te ayudaremos a hacerte cargo de ella.</p>
+    <p>Para crear una cuenta en MySpeedPuzzling debes tener al menos la edad a partir de la cual tu país te permite dar por tu cuenta el consentimiento a servicios online (la edad de consentimiento digital del art. 8 del RGPD): en la UE y el EEE es de 15 años en la República Checa y de entre 13 y 16 años en los demás países; en el resto del mundo debes tener al menos 13 años. No preguntamos la edad al registrarte. No dirigimos publicidad ni marketing a niños y no usamos sus datos con fines de marketing.</p>
+    <p>No permitimos a sabiendas que niños por debajo de esa edad tengan una cuenta; si sabemos que una cuenta pertenece a un niño más pequeño, la eliminamos después de escribir a la dirección de correo de la cuenta. Si eres padre, madre o tutor y crees que tu hijo o hija tiene una cuenta, escríbenos a <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a> y la eliminaremos.</p>
+    <p>Los organizadores pueden inscribir a participantes más jóvenes en sus eventos (sección 21), por ejemplo en una categoría júnior; para ello necesitan el permiso de su padre, madre o tutor. El padre, la madre o el tutor puede pedir a los organizadores o a nosotros que se cambie o elimine esa entrada, y un menor de 18 años solo participa en una competición online con el permiso de su padre, madre o tutor (sección 22).</p>
     <h2 id="competitions">21. Competiciones y eventos</h2>
     <p>Cualquier persona con sesión iniciada puede añadir un evento a MySpeedPuzzling. Lo gestionan aquí sus <strong>organizadores</strong> – el jugador que lo creó, los coorganizadores que añadió y el equipo de su organización –: deciden quién participa, fijan sus rondas y reglas, e introducen o confirman los resultados.</p>
     <ul>
@@ -2958,14 +2965,14 @@ badges:
     <h2 id="online-competitions">22. Competiciones online</h2>
     <p>En una competición online, cada participante compite desde casa mediante un enlace personal que le envía el organizador. La página de la competición, abierta en el navegador del teléfono, lleva el tiempo según el reloj de nuestro servidor y usa la cámara del teléfono:</p>
     <ul>
-        <li><strong>Fotos como prueba de tu tiempo:</strong> antes de la ronda, la página te explica las fotos y te pide tu consentimiento; sin él no puedes participar online. Después, la página toma una foto pequeña cada 30 segundos (cada 10 segundos en los 3 últimos minutos antes del inicio), una de tu tapete vacío, una al inicio y otra al final, y cada vez que tocas «Terminado» – o levantas las manos, si el organizador usa la detección del final – una foto a tamaño completo con los fotogramas de los 5 segundos de antes y de después. Las fotos muestran tu puzzle y tu mesa, y pueden mostrar tus manos, tu cara o tu habitación. Se suben directamente a nuestro almacenamiento.</li>
+        <li><strong>Fotos como prueba de tu tiempo:</strong> antes de la ronda, la página te explica las fotos y confirmas que lo has leído; sin esa confirmación no puedes participar online. Después, la página toma una foto pequeña cada 30 segundos (cada 10 segundos en los 3 últimos minutos antes del inicio), una de tu tapete vacío, una al inicio y otra al final, y cada vez que tocas «Terminado» – o levantas las manos, si el organizador usa la detección del final – una foto a tamaño completo con los fotogramas de los 5 segundos de antes y de después. Las fotos muestran tu puzzle y tu mesa, y pueden mostrar tus manos, tu cara o tu habitación. Se suben directamente a nuestro almacenamiento.</li>
         <li><strong>La detección del final</strong>, si el organizador la activa, reconoce las manos levantadas en el propio teléfono: el análisis se hace solo en el teléfono, y solo se nos envía el momento que reconoció, junto con las fotos descritas arriba. Reconoce una postura, no quién eres. Nuestro propio servidor también puede revisar las fotos del final para ver si faltan piezas; el resultado solo sirve de orientación a las personas que revisan la ronda.</li>
         <li><strong>Datos de la ronda:</strong> cuándo estuvo listo tu teléfono, los toques y otros momentos que comunica con su hora exacta (también cuando la página estaba en segundo plano o perdió la cámara o la conexión), la calidad de la conexión y de la sincronización del reloj, un identificador que la página crea para tu dispositivo, la identificación de tu navegador, el tamaño de la pantalla y los ajustes de la cámara, y lo que indicas cuando se acaba el tiempo (piezas que faltan o piezas colocadas). Estos datos se conservan con tu entrada en la competición.</li>
         <li><strong>Vídeo en directo</strong>, si el organizador lo activa: desde que tocas «Todo listo», la cámara de tu puzzle se muestra en directo a los organizadores en la sala de control y – si el organizador así lo elige – también a los demás participantes de la ronda. Todos los participantes oyen la voz del presentador. El presentador puede invitarte al <strong>estudio</strong>, donde hablas con tu cámara y tu micrófono ante el público; solo apareces allí si tocas «Entrar», y puedes salir en cualquier momento. El vídeo en directo pasa por nuestro propio servidor y no lo grabamos.</li>
         <li><strong>Quién ve qué:</strong> las fotos y los datos de la ronda solo los ven los organizadores de la competición y el equipo de MySpeedPuzzling: nunca son públicos; puedes pedirnos una copia (sección 17). Los organizadores los usan para confirmar los resultados oficiales, que después se publican como los de cualquier otra competición (sección 21). El estudio es público: cualquiera puede verlo en la página del evento para espectadores.</li>
         <li><strong>YouTube:</strong> un organizador puede retransmitir el estudio en su propio canal de YouTube, y la página para espectadores puede enlazar a esa emisión. Esa retransmisión y su grabación en YouTube son del organizador y se rigen por las condiciones de YouTube. Si entras en el estudio, puedes aparecer en esa retransmisión y en su grabación.</li>
-        <li><strong>Cuánto tiempo las conservamos:</strong> las fotos pequeñas tomadas cada 30 segundos se borran 30 días después de tomarse; todas las demás fotos y los fotogramas del final, 12 meses después de tomarse, para posibles disputas y registros. Los resultados oficiales permanecen. Las fotos pertenecen a tu entrada en la competición, así que se conservan durante estos plazos aunque elimines tu cuenta, salvo que retires tu consentimiento.</li>
-        <li><strong>Base jurídica:</strong> para las fotos, tu consentimiento (art. 6.1.a del RGPD). Puedes retirarlo en cualquier momento escribiéndonos a <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a>; entonces borramos tus fotos, y puede que un tiempo que los organizadores aún no han confirmado ya no se confirme. Retirarlo no afecta a lo ocurrido antes. Para el vídeo en directo, los datos de la ronda y los resultados, nuestro interés legítimo, y el de los organizadores, en una competición justa (art. 6.1.f del RGPD).</li>
+        <li><strong>Cuánto tiempo las conservamos:</strong> las fotos pequeñas tomadas cada 30 segundos se borran 30 días después de tomarse; todas las demás fotos y los fotogramas del final, 12 meses después de tomarse, para posibles disputas y registros. Los resultados oficiales permanecen. Las fotos pertenecen a tu entrada en la competición, así que se conservan durante estos plazos aunque elimines tu cuenta, salvo que te opongas y tu oposición prevalezca o, en el caso de las fotos tomadas con tu consentimiento, lo retires.</li>
+        <li><strong>Base jurídica:</strong> para las fotos, nuestro interés legítimo, y el de los organizadores, en una competición justa y en resolver disputas sobre los tiempos (art. 6.1.f del RGPD); puedes oponerte escribiéndonos a <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a> (sección 17). Las fotos tomadas antes del 4 de diciembre de 2026 se tomaron con tu consentimiento (art. 6.1.a del RGPD), que puedes retirar en cualquier momento de la misma forma; entonces las borramos, y puede que un tiempo que los organizadores aún no han confirmado ya no se confirme. Retirarlo no afecta a lo ocurrido antes. Para el vídeo en directo, los datos de la ronda y los resultados, nuestro interés legítimo, y el de los organizadores, en una competición justa (art. 6.1.f del RGPD).</li>
     </ul>
     <p>Las fotos y el vídeo en directo se quedan en nuestros propios servidores y en nuestro proveedor de alojamiento (sección 13); no los cedemos a ninguna otra empresa; solo el estudio puede llegar a YouTube, cuando el organizador lo retransmite.</p>
     <h2>23. Otros datos que tratamos</h2>
@@ -10193,10 +10200,10 @@ compete:
         consent_who: "Las ven los organizadores de esta competición y el equipo de MySpeedPuzzling: nadie más, ningún tercero."
         consent_video: "Si el organizador activa el vídeo en directo, la cámara de tu puzzle se muestra también en directo a los organizadores y, si el organizador lo permite, a los demás participantes. No se graba."
         consent_how_long: "Las fotos pequeñas se borran 30 días después de tomarse; las demás, 12 meses después de tomarse."
-        consent_withdraw: "Puedes retirar tu consentimiento en cualquier momento escribiendo a %email%: entonces borramos tus fotos."
+        consent_withdraw: "Puedes oponerte escribiendo a %email%: lo valoramos y, si tu oposición prevalece, borramos tus fotos."
         consent_privacy: "Cómo tratamos estos datos: política de privacidad, sección 22"
-        consent_minors: "¿Tienes menos de 18 años? Pide permiso a tu padre, madre o tutor antes de aceptar."
-        consent_agree: "Acepto estas fotos"
+        consent_minors: "¿Tienes menos de 18 años? Pide permiso a tu padre, madre o tutor antes de participar."
+        consent_agree: "Entendido"
         continue: "Continuar"
         in_app_title: "Abre esta página en el navegador de tu móvil"
         in_app_text: "El navegador integrado en %app% puede impedir que esta página use tu cámara o mantenga la pantalla encendida durante la ronda."
@@ -10759,7 +10766,7 @@ online_rounds:
             start: "Inicio"
             end: "Fin"
             event:
-                consent_given: "Aceptó las fotos"
+                consent_given: "Confirmó el aviso sobre las fotos"
                 device_ready: "Listo"
                 countdown_seen: "Vio la cuenta atrás"
                 start_seen: "Vio el «¡YA!»"

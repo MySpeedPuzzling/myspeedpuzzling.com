@@ -3059,7 +3059,7 @@ terms_of_service:
             <li><strong>Automatic renewal:</strong> The subscription renews automatically for the same price and period unless you cancel it at least 24 hours before the end of the current period.</li>
             <li><strong>Free trial:</strong> If the app offers you a free trial, it shows how long it lasts and the price charged after it. Unless you cancel it at least 24 hours before the end of the trial, the paid subscription starts when the trial ends.</li>
             <li><strong>Cancellation:</strong> You can cancel at any time in the subscription settings of your %company% account. You stay a member until the end of the period you paid for, and nothing more is charged.</li>
-            <li><strong>Refunds:</strong> Refunds of in-app purchases are decided by %company% under their rules – request them from %company%.</li>
+            <li><strong>Refunds:</strong> Billing, cancellation and refunds of a membership bought in the app go through %store% under the rules of %company%. Request a refund from %company%: %refund%. This does not limit your rights as a consumer under the law.</li>
             <li><strong>Your account:</strong> The membership belongs to the MySpeedPuzzling account you were signed in with when you bought it, and works on the website and in the apps. Before you delete your account, cancel the subscription in %store%.</li>
             <li><strong>Questions and claims:</strong> If something about the membership does not work, write to us – see the <a href="%support_link%">Help and support</a> page.</li>
         </ul>
@@ -3071,6 +3071,11 @@ terms_of_service:
         both: "Apple or Google"
         app_store: "Apple"
         google_play: "Google"
+    apple_eula_v2: "<p>For the iOS app, Apple's standard licence agreement for apps (<a href=\"https://www.apple.com/legal/internet-services/itunes/dev/stdeula/\" target=\"_blank\" rel=\"noopener\">Licensed Application End User License Agreement</a>) applies together with these Terms.</p>"
+    store_refund:
+        both: "<a href=\"https://reportaproblem.apple.com\" target=\"_blank\" rel=\"noopener\">reportaproblem.apple.com</a> (App Store), <a href=\"https://support.google.com/googleplay/answer/2479637\" target=\"_blank\" rel=\"noopener\">Google Play Help – refunds</a> (Google Play)"
+        app_store: "<a href=\"https://reportaproblem.apple.com\" target=\"_blank\" rel=\"noopener\">reportaproblem.apple.com</a>"
+        google_play: "<a href=\"https://support.google.com/googleplay/answer/2479637\" target=\"_blank\" rel=\"noopener\">Google Play Help – refunds</a>"
     meta:
         title: "Terms of Service"
         description: "Terms of Service for the MySpeedPuzzling.com platform"
@@ -3142,9 +3147,10 @@ terms_of_service:
             <li><strong>Contact Email:</strong> <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a></li>
         </ul>
         <p>The MySpeedPuzzling apps for iOS and Android are published in the app stores by Jan Mikeš, Simona Mikešová's husband, on her behalf. The provider of MySpeedPuzzling, in the apps too, is Simona Mikešová.</p>
+        %apple_eula%
         <h2>Your account</h2>
         <ul>
-            <li>Children below the age at which their country lets them consent to online services on their own (15 in the Czech Republic, 16 in some EU countries, 13 in the USA) use MySpeedPuzzling with the permission of a parent or guardian. A parent or guardian can also create the account for their child and manage it. We do not ask for age at sign-up – making sure that this permission is given is up to the child and their parent or guardian.</li>
+            <li>To create an account, you must be at least the age of digital consent in your country – 15 in the Czech Republic, between 13 and 16 elsewhere in the EU and EEA – and at least 13 everywhere else. If we learn that an account belongs to a younger child, we delete it after writing to the account's e-mail address.</li>
             <li>Keep your sign-in details to yourself – you are responsible for what is done with your account.</li>
             <li>The results you add should be real – your own, or your pair's or team's.</li>
             <li>You can delete your account at any time (see <a href="%data_deletion_link%">How to delete your data</a>).</li>
@@ -3158,7 +3164,7 @@ terms_of_service:
         </ul>
         <p>Use <strong>Report</strong> to tell us about anything that breaks these rules, and block players you do not want to see – how is described on the <a href="%support_link%">Help and support</a> page. We review every report as soon as we can. Content that breaks the rules is removed, and we can warn the player, restrict their messages or marketplace use, or close their account.</p>
         <h2>Organising events</h2>
-        <p>If you organise an event on MySpeedPuzzling, enter other people – their names, countries, e-mail addresses and results – only when you have the right to do so, for example because they registered for your event. Use what you see or export about participants (such as participant lists, personal links or the photos of an online round) only to run your event. When a participant asks you to correct or remove their data, do so, or pass the request on to us at <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a>.</p>
+        <p>If you organise an event on MySpeedPuzzling, enter other people – their names, countries, e-mail addresses and results – only when you have the right to do so, for example because they registered for your event; for a child, with the permission of a parent or guardian. Use what you see or export about participants (such as participant lists, personal links or the photos of an online round) only to run your event. When a participant asks you to correct or remove their data, do so, or pass the request on to us at <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a>.</p>
         <h2>Your content</h2>
         <p>What you publish stays yours. By publishing it, you allow us to show it on MySpeedPuzzling – on the website, in the apps and in applications connected through our API – for as long as it is published. When you delete it, or your account, it is removed.</p>
     membership_v2: |
@@ -3189,8 +3195,9 @@ terms_of_service:
         <h3 class="h5">Cancellation and Refunds</h3>
         <ul>
             <li><strong>You can cancel your membership at any time:</strong> After cancellation, you will retain access until the end of the prepaid period. No further payments will be taken once that period ends.</li>
-            <li><strong>Refunds:</strong> If you request a refund for the current billing period, we will refund the payment using the same method you used to pay, and your membership will end immediately.</li>
-            <li><strong>Processing Speed:</strong> We process refunds and claims promptly (usually within the next business day), no later than within 30 days as required by law.</li>
+            <li><strong>Right of withdrawal:</strong> As a consumer in the EU, you can withdraw from the membership bought on the website within 14 days of buying it, without giving a reason, by writing to us at <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a>; we refund the payment in full within 14 days of receiving your withdrawal.</li>
+            <li><strong>Refunds:</strong> If you request a refund for the current billing period, we will refund the payment using the same method you used to pay, and your membership will end immediately. These refund terms apply to membership paid on the website through Stripe; a membership bought in the app is billed, cancelled and refunded through the App Store or Google Play (see “Membership bought in the app” below). This does not limit your rights as a consumer under the law.</li>
+            <li><strong>Processing Speed:</strong> We process refunds and claims promptly (usually within the next business day): a refund after a withdrawal no later than 14 days after we receive it, other refunds and claims no later than within 30 days as required by law.</li>
             <li><strong>Refund Costs:</strong> We cover any fees for refunds – we want you to be satisfied.</li>
         </ul>
         <h3 class="h5">Claims</h3>
@@ -3545,9 +3552,9 @@ privacy_policy:
             <li>The apps are distributed by Apple (App Store) and Google (Google Play). When you download the app, Apple or Google process data about the download as independent controllers, under their own privacy policies: <a href="https://www.apple.com/legal/privacy/" target="_blank" rel="noopener">apple.com/legal/privacy</a> and <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">policies.google.com/privacy</a>. We only receive summary statistics from them (such as the number of downloads) and – if you agreed to share them – crash reports of the app.</li>
         </ul>
         <h2>20. Children</h2>
-        <p>MySpeedPuzzling has no minimum age. We do not direct advertising or marketing at children, and we do not use children's data for marketing.</p>
-        <p>In the EU, Art. 8 GDPR sets an age of digital consent: below it, where processing is based on consent, a child's consent is valid only when a parent or guardian gives or authorises it. Each country sets that age – 15 in the Czech Republic, 16 in some EU countries; in the USA the threshold is 13. Children below the age that applies in their country use MySpeedPuzzling with the permission of a parent or guardian, who can also create the account for their child and manage it. We do not ask for age at sign-up – making sure that this permission is given is up to the child and their parent or guardian.</p>
-        <p>If you are a parent or guardian and believe that your child uses MySpeedPuzzling without your permission, write to us at <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a> – we will delete the account, or help you take it over.</p>
+        <p>To create an account on MySpeedPuzzling, you must be at least the age at which your country lets you consent to online services on your own (the age of digital consent under Art. 8 GDPR): in the EU and EEA that is 15 in the Czech Republic and between 13 and 16 in the other countries; everywhere else you must be at least 13. We do not ask for age at sign-up. We do not direct advertising or marketing at children, and we do not use children's data for marketing.</p>
+        <p>We do not knowingly let children below this age have an account; if we learn that an account belongs to a younger child, we delete it after writing to the account's e-mail address. If you are a parent or guardian and believe that your child has an account, write to us at <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a> – we will delete it.</p>
+        <p>Organisers can enter younger participants in their events (section 21), for example in a junior category; they need the permission of a parent or guardian for that. A parent or guardian can ask the organisers or us to change or remove such an entry, and a child under 18 takes part in an online competition only with a parent's or guardian's permission (section 22).</p>
         <h2 id="competitions">21. Competitions and events</h2>
         <p>Anyone signed in can add an event to MySpeedPuzzling. The event's <strong>organisers</strong> – the player who created it, the co-organisers they added and the team of its organisation – run it here: they decide who takes part, set its rounds and rules, and enter or confirm the results.</p>
         <ul>
@@ -3562,14 +3569,14 @@ privacy_policy:
         <h2 id="online-competitions">22. Online competitions</h2>
         <p>In an online competition, each participant competes at home through a personal link the organiser sends them. The competition page, opened in the phone's browser, keeps the time by our server's clock and uses the phone's camera:</p>
         <ul>
-            <li><strong>Photos as evidence of your time:</strong> before the round, the page explains the photos and asks for your consent; without it you cannot take part online. The page then takes a small photo every 30 seconds (every 10 seconds in the last 3 minutes before the start), one of your empty mat, one at the start and one at the end, and every time you tap Finished – or raise your hands, when the organiser uses finish detection – a full photo with the frames of the 5 seconds before and after it. The photos show your puzzle and table, and may show your hands, your face or your room. They are uploaded straight to our storage.</li>
+            <li><strong>Photos as evidence of your time:</strong> before the round, the page explains the photos and you confirm that you have read it; without that you cannot take part online. The page then takes a small photo every 30 seconds (every 10 seconds in the last 3 minutes before the start), one of your empty mat, one at the start and one at the end, and every time you tap Finished – or raise your hands, when the organiser uses finish detection – a full photo with the frames of the 5 seconds before and after it. The photos show your puzzle and table, and may show your hands, your face or your room. They are uploaded straight to our storage.</li>
             <li><strong>Finish detection</strong>, if the organiser turns it on, recognises raised hands in the phone itself: the analysis runs only on the phone, and only the moment it recognised is sent to us, with the photos above. It recognises a pose, not who you are. Our own server can also check the finish photos for missing pieces; the result only advises the people who review the round.</li>
             <li><strong>Data about the round:</strong> when your phone was ready, the taps and other moments it reports with their exact time (also when the page was in the background or lost the camera or the connection), the quality of the connection and of the clock synchronisation, an identifier the page creates for your device, your browser identification, screen size and camera settings, and what you report when the time is up (pieces left or placed). This data is kept with your entry in the competition.</li>
             <li><strong>Live video</strong>, if the organiser turns it on: from the moment you tap “I'm ready”, your puzzle camera is shown live to the organisers in the control room, and – if the organiser chose so – to the other participants of the round. The host's voice reaches all participants. The host can invite you to the <strong>studio</strong>, where you talk with your camera and microphone in front of the public; you appear there only if you tap Join, and you can leave at any time. The live video runs through our own server and we do not record it.</li>
             <li><strong>Who sees what:</strong> the photos and the data about the round are seen only by the organisers of the competition and the MySpeedPuzzling team – never publicly; you can ask us for a copy (section 17). The organisers use them to confirm the official results, which are then published like the results of any other competition (section 21). The studio is public: anyone can watch it on the event's watch page.</li>
             <li><strong>YouTube:</strong> an organiser can broadcast the studio on their own YouTube channel, and the watch page can link to that stream. Such a broadcast, and its recording on YouTube, are the organiser's own, under YouTube's terms. If you join the studio, you can appear in that broadcast and its recording.</li>
-            <li><strong>How long we keep it:</strong> the small photos taken every 30 seconds are deleted 30 days after they were taken, all other photos and the finish frames 12 months after they were taken – for disputes and records. The official results stay. The photos belong to your entry in the competition, so they are kept for these periods even if you delete your account, unless you withdraw your consent.</li>
-            <li><strong>Legal basis:</strong> for the photos, your consent (Art. 6(1)(a) GDPR). You can withdraw it at any time by writing to us at <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a>; we then delete your photos, and a time the organisers have not confirmed yet may then not be confirmed. Withdrawing does not affect what happened before. For the live video, the data about the round and the results, our legitimate interest, and that of the organisers, in running a fair competition (Art. 6(1)(f) GDPR).</li>
+            <li><strong>How long we keep it:</strong> the small photos taken every 30 seconds are deleted 30 days after they were taken, all other photos and the finish frames 12 months after they were taken – for disputes and records. The official results stay. The photos belong to your entry in the competition, so they are kept for these periods even if you delete your account, unless you object and your objection prevails, or – for photos taken with your consent – you withdraw it.</li>
+            <li><strong>Legal basis:</strong> for the photos, our legitimate interest, and that of the organisers, in a fair competition and in resolving disputes about times (Art. 6(1)(f) GDPR); you can object to it by writing to us at <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a> (section 17). Photos taken before 4 December 2026 were taken with your consent (Art. 6(1)(a) GDPR), which you can withdraw at any time in the same way; we then delete them, and a time the organisers have not confirmed yet may then not be confirmed. Withdrawing does not affect what happened before. For the live video, the data about the round and the results, our legitimate interest, and that of the organisers, in running a fair competition (Art. 6(1)(f) GDPR).</li>
         </ul>
         <p>The photos and the live video stay on our own servers and with our hosting provider (section 13); we pass them to no other company; only the studio can reach YouTube, when the organiser broadcasts it.</p>
         <h2>23. Other data we process</h2>
@@ -10445,10 +10452,10 @@ compete:
         consent_who: "The organisers of this competition and the MySpeedPuzzling team see them - nobody else, no third party."
         consent_video: "If the organiser turns on live video, your puzzle camera is also shown live to the organisers, and to the other participants if the organiser allows it. It is not recorded."
         consent_how_long: "The small photos are deleted 30 days after they were taken, the others 12 months after they were taken."
-        consent_withdraw: "You can withdraw your consent at any time by writing to %email% - we then delete your photos."
+        consent_withdraw: "You can object by writing to %email% - we then assess it and, if your objection prevails, delete your photos."
         consent_privacy: "How we handle this data: privacy policy, section 22"
-        consent_minors: "Under 18? Ask a parent or guardian before you agree."
-        consent_agree: "I agree to these photos"
+        consent_minors: "Under 18? Ask a parent or guardian before you take part."
+        consent_agree: "I understand"
         continue: "Continue"
         in_app_title: "Open this page in your phone's browser"
         in_app_text: "The browser inside %app% may not let this page use your camera or keep the screen on during the round."
@@ -11011,7 +11018,7 @@ online_rounds:
             start: "Start"
             end: "End"
             event:
-                consent_given: "Agreed to the photos"
+                consent_given: "Confirmed the photo notice"
                 device_ready: "Ready"
                 countdown_seen: "Saw the countdown"
                 start_seen: "Saw GO"

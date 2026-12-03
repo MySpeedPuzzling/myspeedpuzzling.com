@@ -1,4 +1,5 @@
-{# The welcome screen (README §5.5): who, what, the photos' consent - and the ways out of a wrong browser or device #}
+{# The welcome screen (README §5.5): who, what, the photos' information (README §8 - legitimate interest since December
+   2026; confirming it is still the gate, recorded as `consent.given`) - and the ways out of a wrong browser or device #}
 <section class="compete-screen compete-screen--welcome" data-compete-screen="welcome" aria-labelledby="compete-welcome-title"{% if initial_screen != 'welcome' %} hidden{% endif %}>
     <h1 class="compete-title" id="compete-welcome-title">{{ competition.name }}</h1>
 
@@ -41,7 +42,7 @@
             <p>{{ 'compete.page.consent_who'|trans }}</p>
             <p>{{ 'compete.page.consent_video'|trans }}</p>
             <p>{{ 'compete.page.consent_how_long'|trans }}</p>
-            {# Withdrawal + the privacy policy's online competitions section (LEGAL_TEXTS_V2 section 22, its id) #}
+            {# The right to object + the privacy policy's online competitions section (LEGAL_TEXTS_V2 section 22, its id) #}
             <p class="small">
                 {{ 'compete.page.consent_withdraw'|trans({'%email%': '<a href="mailto:support@myspeedpuzzling.com" data-turbo="false">support@myspeedpuzzling.com</a>'})|raw }}
                 <a href="{{ path('privacy_policy') }}#online-competitions" target="_blank" rel="noopener" data-turbo="false">{{ 'compete.page.consent_privacy'|trans }}</a>

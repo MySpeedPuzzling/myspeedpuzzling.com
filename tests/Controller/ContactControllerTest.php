@@ -241,14 +241,14 @@ final class ContactControllerTest extends WebTestCase
         self::assertCount(0, $crawler->filter('[data-testid="terms-membership"]'));
         $text = $crawler->filter('.terms-of-service')->text();
         self::assertStringNotContainsString('Stripe', $text);
-        self::assertStringContainsString('with the permission of a parent or guardian', $text);
+        self::assertStringContainsString('at least the age of digital consent in your country', $text);
     }
 
     /**
-     * Jan 2026-12-02: no minimum age - children below their country's age of digital consent use the site with a
-     * parent's or guardian's permission (Art. 8 GDPR); no hour promise for reports anywhere
+     * Jan 2026-12-03 (replacing "no minimum age" of 12-02): an account needs the age of digital consent of Art. 8 GDPR
+     * in the EU/EEA (15 in the Czech Republic, 13-16 elsewhere) and 13 everywhere else; no hour promise for reports
      */
-    public function testTheDraftsStateTheChildrenRuleWithoutAnAgeLimitOrAReportDeadline(): void
+    public function testTheDraftsStateTheMinimumAgeAndNoReportDeadline(): void
     {
         self::legalDraftsOn();
         $browser = self::createClient();
@@ -269,8 +269,11 @@ final class ContactControllerTest extends WebTestCase
         self::assertStringContainsString('22. Online competitions', $text);
         self::assertStringContainsString('23. Other data we process', $text);
         self::assertStringContainsString('The live video runs through our own server and we do not record it.', $text);
-        // The legal review's delta (2026-12-03): the photos' consent can be withdrawn; sections 21 and 22 are linked by id
-        self::assertStringContainsString('You can withdraw it at any time by writing to us at support@myspeedpuzzling.com', $text);
+        // Jan's F7 (2026-12-03): the online photos rest on legitimate interest with the right to object; photos taken
+        // before the change keep their consent, which can be withdrawn. Sections 21 and 22 are linked by id
+        self::assertStringContainsString('for the photos, our legitimate interest, and that of the organisers, in a fair competition and in resolving disputes about times (Art. 6(1)(f) GDPR); you can object to it', $text);
+        self::assertStringContainsString('Photos taken before 4 December 2026 were taken with your consent', $text);
+        self::assertStringNotContainsString('asks for your consent', $text);
         self::assertCount(1, $crawler->filter('.terms-of-service h2#competitions'));
         self::assertCount(1, $crawler->filter('.terms-of-service h2#online-competitions'));
         $englishSections = $crawler->filter('.terms-of-service h2')->count();
@@ -299,6 +302,10 @@ final class ContactControllerTest extends WebTestCase
         self::assertStringContainsString('We do not direct advertising or marketing at children', $text);
         self::assertStringContainsString('the report – the reason, what the reporter wrote and the copy of the reported content – is kept', $text);
         self::assertStringNotContainsString('years old', $text);
+        self::assertStringContainsString('everywhere else you must be at least 13', $text);
+        self::assertStringContainsString('if we learn that an account belongs to a younger child, we delete it after writing to the account', $text);
+        self::assertStringContainsString('Organisers can enter younger participants in their events (section 21)', $text);
+        self::assertStringNotContainsString('no minimum age', $text);
 
         // The report promise lives in the community rules' paragraph that sends people to the Help and support page;
         // other sections may name hours (the store subscription's "at least 24 hours before the end of the period")

@@ -1019,7 +1019,9 @@ Testers could not tell builds apart: the menu said "app version 1.0.0" for every
   `appVersion` (the phones list) - separate contracts.
 - **Verified**: PHP tests (`NativeContractTest`, `NativeMorePageTest`, `NativeChromeTest`, `NativeAppSentryTaggerTest`),
   Android `AppUserAgentTest`, iOS `AppUserAgentTests` on a simulator built with `CURRENT_PROJECT_VERSION=1116` (the built
-  Info.plist carries `CFBundleVersion` 1116). Not walked on a device.
+  Info.plist carries `CFBundleVersion` 1116). The iOS debug app on a simulator (iOS 27.2) sent
+  `… MySpeedPuzzling iOS/1.0.0; build/1116; Hotwire Native iOS; Turbo Native iOS; bridge-components: [...]` to a local
+  capture server. Android not run on the emulator (unit test only). Not walked on a device.
 - **Jan, before the first build with it goes to testers**: check that the production bot-blocker / CrowdSec rule for
   app traffic still lets `MySpeedPuzzling iOS/1.0.0; build/1116; Hotwire Native iOS; …` through (the prefix is the
   same; only a rule anchored on `<version>; Hotwire` would miss it).

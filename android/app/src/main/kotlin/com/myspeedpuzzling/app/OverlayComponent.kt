@@ -1,7 +1,10 @@
 package com.myspeedpuzzling.app
 
 import android.view.View
+import android.os.Handler
+import android.os.Looper
 import androidx.activity.OnBackPressedCallback
+import androidx.fragment.app.Fragment
 import androidx.lifecycle.LifecycleOwner
 import dev.hotwire.core.bridge.BridgeComponent
 import dev.hotwire.core.bridge.BridgeDelegate
@@ -20,7 +23,11 @@ import java.util.WeakHashMap
  * The page reports `change {open}` whenever that changes. Only while something is open (and this page is the one in
  * front) does our Back callback exist for the system: Hotwire's own callback and the system's back-to-home stay in
  * charge otherwise, so predictive back (Android 13+) keeps its animations. Back then replies to the last `change`, and
- * the page closes its topmost overlay and reports again.
+ * the page closes its topmost overlay and answers at once.
+ *
+ * Never a dead Back: a new visit, a cold boot or an error screen on this page releases it (MspWebFragment), and a page
+ * that does not answer within ANSWER_TIMEOUT_MS (replaced, still loading, never loaded) gets Back passed on as if
+ * nothing were open.
  */
 class OverlayComponent(
     name: String,
@@ -30,10 +37,19 @@ class OverlayComponent(
     private var open = false
     private var started = true
     private var registeredFor: LifecycleOwner? = null
+    private var answers = 0
+    private val handler = Handler(Looper.getMainLooper())
 
     private val callback = object : OnBackPressedCallback(false) {
         override fun handleOnBackPressed() {
-            replyTo(EVENT_CHANGE)
+            val answersBefore = answers
+            if (!replyTo(EVENT_CHANGE)) {
+                passBackOn()
+                return
+            }
+            handler.postDelayed({
+                if (OverlayBack.unanswered(answersBefore, answers, isEnabled)) passBackOn()
+            }, ANSWER_TIMEOUT_MS)
         }
     }
 
@@ -44,9 +60,22 @@ class OverlayComponent(
     override fun onReceive(message: Message) {
         if (message.event != EVENT_CHANGE) return
 
+        answers++
         open = OverlayBack.isOpen(message.jsonData)
         register()
         refresh()
+    }
+
+    /** The page is gone or going (a new visit, an error screen): nothing of it is open any more */
+    fun release() {
+        open = false
+        refresh()
+    }
+
+    /** The page did not answer: Back does what it would have done with nothing open */
+    private fun passBackOn() {
+        release()
+        delegate.destination.fragment.activity?.onBackPressedDispatcher?.onBackPressed()
     }
 
     override fun onStart() {
@@ -96,7 +125,15 @@ class OverlayComponent(
         const val NAME = "overlay"
         private const val EVENT_CHANGE = "change"
 
+        /** How long Back waits for the page to answer before it is passed on */
+        const val ANSWER_TIMEOUT_MS = 400L
+
         private val instances: MutableSet<OverlayComponent> = Collections.newSetFromMap(WeakHashMap())
+
+        /** A new visit, cold boot or error screen of this page (MspWebFragment) */
+        fun releaseFor(fragment: Fragment) {
+            instances.toList().filter { it.delegate.destination.fragment === fragment }.forEach { it.release() }
+        }
 
         /** A tab switch only hides the other tabs' views (HotwireBottomNavigationController): MainActivity calls this */
         fun refreshAll() {
@@ -112,6 +149,9 @@ object OverlayBack {
     } catch (e: JSONException) {
         false
     }
+
+    /** Back was not answered by the page (no `change` since it was sent) while still held: pass it on */
+    fun unanswered(answersBefore: Int, answersNow: Int, stillHeld: Boolean): Boolean = stillHeld && answersNow == answersBefore
 
     /** Back is ours only for an open overlay on the page the player sees */
     fun handlesBack(open: Boolean, started: Boolean, shown: Boolean): Boolean = open && started && shown

@@ -4,14 +4,11 @@
 import { BridgeComponent } from '@hotwired/hotwire-native-bridge';
 import * as bootstrap from 'bootstrap';
 
-// What the page can have open over itself (pwa_lifecycle_controller.js keeps the same list for pull-to-refresh) plus
-// an open dropdown; the global search is a class on <body>
-const OVERLAY_SELECTOR = '.modal.show, .offcanvas.show, .offcanvas.showing, dialog[open], .dropdown-menu.show';
-const BOOTSTRAP_EVENTS = ['shown.bs.modal', 'hidden.bs.modal', 'shown.bs.offcanvas', 'hidden.bs.offcanvas', 'shown.bs.dropdown', 'hidden.bs.dropdown'];
-
-export function overlayOpen(root = document) {
-    return root.body.classList.contains('global-search-shown') || root.querySelector(OVERLAY_SELECTOR) !== null;
-}
+// What the page can have open over itself (pwa_lifecycle_controller.js keeps the same list for pull-to-refresh); the
+// global search is a class on <body>. Dropdowns count only when Bootstrap opened them (shown.bs.dropdown) - a menu a
+// template renders with `show` is part of the page, not something Back closes.
+const OVERLAY_SELECTOR = '.modal.show, .offcanvas.show, .offcanvas.showing, dialog[open]';
+const BOOTSTRAP_EVENTS = ['shown.bs.modal', 'hidden.bs.modal', 'shown.bs.offcanvas', 'hidden.bs.offcanvas'];
 
 /*
  * System Back in the Android app closes what is open over the page before it leaves it (docs/features/mobile-apps/
@@ -25,7 +22,12 @@ export default class extends BridgeComponent {
     connect() {
         super.connect();
         this.open = null;
+        this.openDropdowns = new Set();
         this.report = () => this._report();
+        this.dropdownShown = (event) => { this.openDropdowns.add(event.target); this._report(); };
+        this.dropdownHidden = (event) => { this.openDropdowns.delete(event.target); this._report(); };
+        document.addEventListener('shown.bs.dropdown', this.dropdownShown);
+        document.addEventListener('hidden.bs.dropdown', this.dropdownHidden);
         this.observer = new MutationObserver(this.report);
         this.observer.observe(document.body, { attributes: true, attributeFilter: ['class'] });
         BOOTSTRAP_EVENTS.forEach(name => document.addEventListener(name, this.report));
@@ -37,14 +39,25 @@ export default class extends BridgeComponent {
 
     disconnect() {
         this.observer.disconnect();
+        document.removeEventListener('shown.bs.dropdown', this.dropdownShown);
+        document.removeEventListener('hidden.bs.dropdown', this.dropdownHidden);
         BOOTSTRAP_EVENTS.forEach(name => document.removeEventListener(name, this.report));
         document.removeEventListener('toggle', this.report, true);
         document.removeEventListener('close', this.report, true);
         super.disconnect();
     }
 
+    _overlayOpen() {
+        // A toggle a re-render removed never sends hidden.bs.dropdown
+        [...this.openDropdowns].filter(toggle => !toggle.isConnected).forEach(toggle => this.openDropdowns.delete(toggle));
+
+        return this.openDropdowns.size > 0
+            || document.body.classList.contains('global-search-shown')
+            || document.querySelector(OVERLAY_SELECTOR) !== null;
+    }
+
     _report() {
-        const open = overlayOpen();
+        const open = this._overlayOpen();
 
         if (open === this.open) {
             return;
@@ -54,41 +67,47 @@ export default class extends BridgeComponent {
         this.send('change', { open }, () => this.closeTopmost());
     }
 
-    // The one on top first: a dropdown inside a modal, a modal over the search bar
+    // The one on top first: a dropdown inside a modal, a modal over the search bar. Answers at once with the state
+    // after the close started (a modal fades out for 300 ms first): the shell knows its Back was heard - without an
+    // answer it gives Back back to the app (a page that was replaced or never loaded). Nothing it knows how to close:
+    // Back is released (open false), so it never goes dead
     closeTopmost() {
-        const dropdown = document.querySelector('.dropdown-menu.show');
-        const toggle = dropdown?.parentElement?.querySelector('[data-bs-toggle="dropdown"]');
+        const closed = this._closeTopmost();
+        this.open = closed && this._overlayOpen();
+        this.send('change', { open: this.open }, () => this.closeTopmost());
+    }
+
+    _closeTopmost() {
+        const toggle = [...this.openDropdowns].pop();
         if (toggle) {
+            this.openDropdowns.delete(toggle);
             bootstrap.Dropdown.getOrCreateInstance(toggle).hide();
-            return;
+            return true;
         }
 
         const dialog = [...document.querySelectorAll('dialog[open]')].pop();
         if (dialog) {
             dialog.close();
-            return;
+            return true;
         }
 
         const modal = [...document.querySelectorAll('.modal.show')].pop();
         if (modal) {
             bootstrap.Modal.getOrCreateInstance(modal).hide();
-            return;
+            return true;
         }
 
         const offcanvas = document.querySelector('.offcanvas.show, .offcanvas.showing');
         if (offcanvas) {
             bootstrap.Offcanvas.getOrCreateInstance(offcanvas).hide();
-            return;
+            return true;
         }
 
         if (document.body.classList.contains('global-search-shown')) {
             document.querySelector('[data-action~="click->global-search#closeSearchBar"]')?.click();
-            return;
+            return true;
         }
 
-        // Nothing this knows how to close (it closed itself meanwhile, or it is not one of ours): release Back, so it
-        // never goes dead - the next open or close reports again
-        this.open = false;
-        this.send('change', { open: false }, () => this.closeTopmost());
+        return false;
     }
 }

@@ -17,8 +17,11 @@ leaves an empty box: the viewfinder partial (`_barcode_scanner_viewfinder.html.t
   **Type the code instead** where the scanner fills a visible text field (the global search) or the host names its own
   way to type (`data-barcode-scanner-type-instead-selector-value`, multiscan's keyboard toggle). The add form's modal
   has no code field of its own - its close button returns to the form.
-- Back on the page after a refusal (`visibilitychange`), the camera is tried once more: Android keeps the app running
-  when the camera is allowed in the settings (iOS restarts the app). Refused again = the same message, no loop.
+- Back from the app's settings after **Open settings** (`visibilitychange`), the camera is tried once more - only when
+  that button armed it and the message is still on screen (closing the search bar or the modal clears it in
+  `stopScanning`, so no camera ever starts behind a closed bar). Android keeps the app running when the camera is
+  allowed in the settings (iOS restarts the app). Refused again = the same message, no loop. Browsers retry by hand
+  (Try again) - their settings are not ours to watch.
 - Bridge component `app-settings` (event `open`, no data): iOS opens `UIApplication.openSettingsURLString`, Android
   `Settings.ACTION_APPLICATION_DETAILS_SETTINGS` for the app's package. Never opens anything else.
 - Texts `scan.camera_problem.*`, 6 locales. The block sits in the global search markup of every page, so the golden
@@ -28,11 +31,19 @@ leaves an empty box: the viewfinder partial (`_barcode_scanner_viewfinder.html.t
 
 Bridge component `overlay`, Android only (iOS has no system Back on a tab root). `native_overlay_controller.js`
 (rendered at the end of `base.html.twig` for a shell that advertises it) sends `change {open}` whenever the search bar
-(`body.global-search-shown`), a Bootstrap modal / offcanvas / dropdown or a `<dialog>` opens or closes.
+(`body.global-search-shown`), a Bootstrap modal / offcanvas or a `<dialog>` opens or closes, or a dropdown Bootstrap
+opened (`shown.bs.dropdown` / `hidden.bs.dropdown` - a menu a template renders with `show` is not an overlay).
 `OverlayComponent.kt` keeps an `OnBackPressedCallback` **enabled only while something is open on the page in front**;
 otherwise Hotwire's own callback (pop) and the system (leave the app, predictive back-to-home on Android 13+) are in
 charge, unchanged. On Back it replies to the last `change`; the page closes its topmost overlay (dropdown → dialog →
-modal → offcanvas → search bar) and reports again.
+modal → offcanvas → search bar) and answers at once with what is still open (`open: false` when it found nothing it
+knows how to close).
+
+- **Never a dead Back**: a new visit, a cold boot or an error screen on the page releases it (`MspWebFragment` →
+  `OverlayComponent.releaseFor`), and when the page does not answer within 400 ms (replaced, loading, never loaded)
+  Back is passed on as if nothing were open (`OverlayBack.unanswered`). Emulator: an error screen after a failed
+  refresh with the search bar open - Back leaves; a search bar left open on a hidden tab never takes Back, also after
+  switching back and forth (MainActivity's tab listener runs after Hotwire's visibility switch - no post needed).
 
 - "In front": the destination is started and its view is visible up to the activity's content view - not
   `View.isShown`, which is still false in `onStart` (the window's decor stays invisible until resume; back from the
@@ -60,7 +71,8 @@ not follow it (a `4ch` width for From / To did not help, so it was reverted).
 **The stopwatch digits** (`vw`-sized, as large as the width allows) are kept out of both text sizes: iOS by
 `-webkit-text-size-adjust: 100%` on `.stopwatch-digits`; Android scales every font, so `stopwatch_controller.js` measures
 the scale with a 100px probe and sizes the digits back (`--stopwatch-text-zoom`). Before, at 200 % they ran past the
-card on both platforms.
+card on both platforms. The probe runs in browsers too: a browser's own text scaling (Chrome on Android follows the
+system font size) gets the same fit; at the default size it measures 1 and changes nothing.
 
 ## Small ones
 

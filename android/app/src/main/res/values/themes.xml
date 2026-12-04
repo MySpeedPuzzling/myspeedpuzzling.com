@@ -25,6 +25,9 @@
         <item name="colorSurfaceContainer">@android:color/white</item>
         <item name="colorSurfaceContainerHigh">@android:color/white</item>
         <item name="colorSurfaceContainerHighest">@android:color/white</item>
+        <!-- No elevation tint either: Material 3 mixes the surface tint (= colorPrimary, our coral) into raised
+             surfaces - the sign-in sheet came out pink (#FEF7F7) -->
+        <item name="elevationOverlayEnabled">false</item>
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:windowLightNavigationBar">true</item>
         <!-- A text button in the top bar ("Sign in" for a guest) in the page's own casing, as on iOS - not CAPS -->

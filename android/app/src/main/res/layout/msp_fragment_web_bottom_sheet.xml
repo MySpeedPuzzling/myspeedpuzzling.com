@@ -9,29 +9,38 @@
     android:layout_height="match_parent"
     android:orientation="vertical">
 
-    <!-- Material's grab handle (R2-14, Night 2026-12-04): shows that the sheet drags down, and gives TalkBack its
-         collapse / dismiss actions. Slimmer than Material's 48 dp touch strip - the sheet is dragged anywhere on its top -->
-    <com.google.android.material.bottomsheet.BottomSheetDragHandleView
-        android:id="@+id/msp_sheet_handle"
+    <!-- The top bar with Material's grab handle over its middle (R2-14, Night 2026-12-04): shows that the sheet drags
+         down and gives TalkBack its collapse / dismiss actions. Over the bar, not above it, so the sheet loses no
+         height; as wide as the handle, so the bar's close button stays free -->
+    <FrameLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:paddingTop="12dp"
-        android:paddingBottom="4dp" />
+        android:layout_height="wrap_content">
 
-    <com.google.android.material.appbar.AppBarLayout
-        android:id="@id/app_bar"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:background="@android:color/transparent"
-        android:stateListAnimator="@null">
-
-        <com.google.android.material.appbar.MaterialToolbar
-            android:id="@id/toolbar"
+        <com.google.android.material.appbar.AppBarLayout
+            android:id="@id/app_bar"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="@android:color/transparent" />
+            android:background="@android:color/transparent"
+            android:stateListAnimator="@null">
 
-    </com.google.android.material.appbar.AppBarLayout>
+            <com.google.android.material.appbar.MaterialToolbar
+                android:id="@id/toolbar"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@android:color/transparent" />
+
+        </com.google.android.material.appbar.AppBarLayout>
+
+        <com.google.android.material.bottomsheet.BottomSheetDragHandleView
+            android:id="@+id/msp_sheet_handle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="top|center_horizontal"
+            android:minHeight="0dp"
+            android:paddingTop="10dp"
+            android:paddingBottom="10dp" />
+
+    </FrameLayout>
 
     <dev.hotwire.navigation.views.HotwireView
         android:id="@id/hotwire_view"

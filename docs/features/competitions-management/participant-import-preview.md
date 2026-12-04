@@ -186,3 +186,35 @@ before.
 - Tests: `tests/Value/ColumnMappingTeamRowsTest.php`, `tests/Services/ParticipantImport/ParticipantImportTeamRowsTest.php`
   (the hand-off's made-up Ticket Tailor CSV `fixtures/ticket-tailor-team-tickets.csv`),
   `tests/CompetitionToolkit/Divisions/DivisionsOnTeamRowsTest.php`, `ParticipantImportFlowTest::testTeamRowsAreOneBlockAndTicketTypesAreChosenOnThePreview`.
+
+## As built: ticketing roster (leagues package ROSTER, 2026-12)
+
+A ticketing tool's exports - a tickets export or an orders export, plus the questionnaire answers - can be uploaded
+together (up to 3 files) instead of a participant list. The whole design is `docs/features/leagues/roster-import.md`;
+what changed in this import:
+
+- **Upload.** `ExcelImportFormData::$file` is a list (1-3 files, `ExcelImportFormType` `multiple`, a single file is
+  wrapped). Several files, or one file a ticketing format recognises, go through the roster join
+  (`RosterUpload` → `RosterJoin`) **in the request**: only the joined table is stashed (`ParticipantImportStash::keepRoster()`:
+  the synthetic CSV + `<token>.roster.json` with the files read and the join's notes) - never an export with its phone,
+  address or payment columns. Any other single file takes the old path unchanged. `ParticipantFileReader::read()` takes
+  `maxColumns` (the roster reads up to 150 columns - exports are wide).
+- **The synthetic table** (`RosterTable::HEADERS`: `Member 1`, `Member 2`, `Team`, `Ticket type`, `External id`, `Email`)
+  maps as team tickets with **`captainCarriesTicket`**: the ticket (order number, `<order>-2`, … for further tickets of
+  one order) and the e-mail go to member 1 only. Every other file maps exactly as before (the per-person columns stay
+  refused next to member columns).
+- **Several rounds per ticket type.** `tickets[tKEY]` may be a comma list (`ColumnMapping::TICKET_ROUNDS_SEPARATOR`) or,
+  from the roster's checkboxes, an array; one id of another event drops the whole choice. A row carries the first round
+  in `ticketRound` and every round in `ticketRounds` **only for two or more** - so every existing file's rows hash as
+  before (`ParticipantImportRowsFingerprintTest` pins three hashes). `PlanBuilder` reads `ticketRoundIds()`.
+- **A division per ticket type.** `ticketDivisions[tKEY]` = one of the event's divisions; a row's Division cell still
+  wins. The orders export has no title: the roster's tickets are then one ticket type "All tickets", so rounds and
+  division are chosen for every team at once (fix single teams on the participants sheet).
+- **Late partners (Q23, settled).** In update mode a new member whose team name matches exactly one team of the round
+  joins it - a re-upload with a partner column fills a captain-only pair. A pair renamed on the site is not guessed: the
+  partner gets a pair of the file's name and the captain's row says `team_kept`.
+- **Preview.** A roster's card lists the files read (`league_roster/_files.html.twig`, shared with the league preview),
+  what is read and never read, the captain-only count and the join's notes; the ticket cell is a checkbox list of the
+  rounds + a division select.
+- Tests: `RosterJoinTest`, `RosterStashTest`, `ColumnMappingRosterTest`, `RosterEventImportTest`,
+  `RosterEventImportFlowTest`, `ParticipantImportRowsFingerprintTest`.

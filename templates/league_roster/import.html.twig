@@ -1,0 +1,37 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'league_roster.title'|trans }} - {{ league.name }}{% endblock %}
+
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+
+{% block content %}
+    <div class="pb-4" style="max-width: 46rem;">
+        <h1 class="h2">{{ league.name }}</h1>
+        <h2 class="h4 mt-3">{{ 'league_roster.title'|trans }}</h2>
+        <p class="text-muted">{{ 'league_roster.intro'|trans }}</p>
+
+        {% if errors is not empty %}
+            <div class="alert alert-danger" role="alert" data-roster-errors>
+                {% for error in errors %}
+                    <p class="mb-1">{{ error|trans }}</p>
+                {% endfor %}
+            </div>
+        {% endif %}
+
+        {% if league.events is empty %}
+            <div class="alert alert-info">{{ 'league_roster.no_venues'|trans }}</div>
+        {% endif %}
+
+        {{ form_start(form, {attr: {class: 'card shadow-sm', 'data-turbo': 'false'}}) }}
+            <div class="card-body">
+                {{ form_label(form.file, 'league_roster.upload_label'|trans, {label_attr: {class: 'form-label'}}) }}
+                {{ form_widget(form.file, {attr: {class: 'form-control', accept: '.csv,.tsv,.txt,.xlsx'}}) }}
+                {{ form_errors(form.file) }}
+                <p class="form-text mb-0">{{ 'league_roster.whitelist'|trans }}</p>
+            </div>
+            <div class="card-footer bg-transparent">
+                <button type="submit" class="btn btn-primary">{{ 'league_roster.upload'|trans }}</button>
+            </div>
+        {{ form_end(form) }}
+    </div>
+{% endblock %}

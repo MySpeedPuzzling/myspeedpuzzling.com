@@ -52,24 +52,8 @@
 
                     {# A ticketing roster: the files joined on the order number and what the join noticed (docs/features/leagues/roster-import.md) #}
                     {% if preview.roster is not null %}
-                        <div class="card-footer bg-transparent small" data-roster-files>
-                            <div class="fw-semibold mb-1">{{ 'league_roster.files_title'|trans }}</div>
-                            <ul class="mb-1 ps-3">
-                                {% for file in preview.roster.files %}
-                                    <li><span class="text-break">{{ file.name }}</span> <span class="text-muted">- {{ ('league_roster.role.' ~ file.role.value)|trans }}</span></li>
-                                {% endfor %}
-                            </ul>
-                            <p class="text-muted mb-1">{{ 'league_roster.whitelist'|trans }}</p>
-                            {% if preview.roster.captainOnlyTeams > 0 %}
-                                <p class="mb-1">{{ 'league_roster.captain_only'|trans({'%count%': preview.roster.captainOnlyTeams}) }}</p>
-                            {% endif %}
-                            {% if preview.roster.notes is not empty %}
-                                <ul class="mb-0 ps-3 text-warning-emphasis" data-roster-notes>
-                                    {% for note in preview.roster.notes %}
-                                        <li>{{ note|trans }}</li>
-                                    {% endfor %}
-                                </ul>
-                            {% endif %}
+                        <div class="card-footer bg-transparent">
+                            {{ include('league_roster/_files.html.twig', {roster: preview.roster, captain_only: preview.roster.captainOnlyTeams}) }}
                         </div>
                     {% endif %}
 

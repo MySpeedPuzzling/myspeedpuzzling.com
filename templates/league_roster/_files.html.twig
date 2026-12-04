@@ -1,0 +1,21 @@
+{# The files a roster was joined from, the read-column whitelist, the captain-only hint and the join's notes.
+   Expects: roster (RosterTable), captain_only (int) #}
+<div class="small" data-roster-files>
+    <div class="fw-semibold mb-1">{{ 'league_roster.files_title'|trans }}</div>
+    <ul class="mb-1 ps-3">
+        {% for file in roster.files %}
+            <li><span class="text-break">{{ file.name }}</span> <span class="text-muted">- {{ ('league_roster.role.' ~ file.role.value)|trans }}</span></li>
+        {% endfor %}
+    </ul>
+    <p class="text-muted mb-1">{{ 'league_roster.whitelist'|trans }}</p>
+    {% if captain_only > 0 %}
+        <p class="mb-1">{{ 'league_roster.captain_only'|trans({'%count%': captain_only}) }}</p>
+    {% endif %}
+    {% if roster.notes is not empty %}
+        <ul class="mb-0 ps-3 text-warning-emphasis" data-roster-notes>
+            {% for note in roster.notes %}
+                <li>{{ note|trans }}</li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+</div>

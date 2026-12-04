@@ -69,14 +69,23 @@ export default class extends BridgeComponent {
                 throw new Error(`begin answered ${response.status}`);
             }
 
-            this.send('start', {
+            const data = {
                 provider,
                 challenge: body.challenge,
                 returnPath: this.returnPathValue,
                 // "https" = come back through the claimed https callback where the shell can (social-sign-in.md,
                 // "Verified https callback"); the server's switch, ignored by shells built before it
                 callback: body.callback === 'https' ? 'https' : 'scheme',
-            }, (message) => this.complete(provider, message.data || {}));
+            };
+
+            // false = the server refuses the custom scheme on this platform: after a cancelled https attempt the shell
+            // tries https again instead of switching to the scheme (social-sign-in.md "Callback policy"). Forwarded
+            // only as the server sent it - absent stays absent (the shells keep their old behaviour then)
+            if (typeof body.schemeFallback === 'boolean') {
+                data.schemeFallback = body.schemeFallback;
+            }
+
+            this.send('start', data, (message) => this.complete(provider, message.data || {}));
         } catch (error) {
             this.fail();
         }

@@ -6,9 +6,10 @@
       form: {action: url, params: {k: v}, frame}  - a plain page: a GET form with the list's filters + the new window as hidden
                                                     inputs, aimed at a <turbo-frame id="{frame}"> around the list so the page
                                                     keeps its scroll position (frame optional)
-    Params: label (text), title (optional), class (button classes).
+    Params: label (text), title (optional), class (button classes), icon (optional Bootstrap icon class before the label).
 -#}
 {%- set button_class = class|default('btn btn-link btn-sm w-100 py-2 text-decoration-none') -%}
+{%- set icon_html = icon|default(null) ? '<i class="' ~ icon|e('html_attr') ~ ' lb-reveal-icon" aria-hidden="true"></i>' : '' -%}
 {%- if live_action|default(null) is not null -%}
     <button
         type="button"
@@ -17,7 +18,7 @@
         data-live-action-param="{{ live_action }}"
         data-loading="addAttribute(disabled)"
         {% if title|default(null) %}title="{{ title }}"{% endif %}
-    >{{ label }}<span class="spinner-border spinner-border-sm ms-1 d-none" role="status" data-loading="action({{ live_action }})|removeClass(d-none)"></span></button>
+    >{{ icon_html|raw }}{{ label }}<span class="spinner-border spinner-border-sm ms-1 d-none" role="status" data-loading="action({{ live_action }})|removeClass(d-none)"></span></button>
 {%- else -%}
     <form method="get" action="{{ form.action }}" class="lb-reveal-form"{% if form.frame|default(null) %} data-turbo-frame="{{ form.frame }}"{% endif %}>
         {%- for name, value in form.params|default({}) %}
@@ -29,6 +30,6 @@
             type="submit"
             class="{{ button_class }}"
             {% if title|default(null) %}title="{{ title }}"{% endif %}
-        >{{ label }}</button>
+        >{{ icon_html|raw }}{{ label }}</button>
     </form>
 {%- endif -%}

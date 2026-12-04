@@ -20,12 +20,27 @@ use Twig\Environment;
  * any other, so it needs no native code. Off while the minimum is empty (the default). A shell without our version
  * prefix counts as older than any minimum.
  *
- * Pages that must keep working for an old version: the shells' own configuration, the legal and support pages, sign-out.
+ * The minimum build (`NATIVE_APP_MIN_BUILD_IOS / _ANDROID`, architecture review R3-4) targets one bad build of a version
+ * (nothing enforces a version bump - a hotfix can ship as the same "1.0.0"): an app whose build token
+ * (`; build/1116;`) is lower is too old as well, and so is one without the token (a binary from before it) - only while a
+ * minimum build is set. Compared as integers; a minimum that is no number counts as off.
+ *
+ * Only GET pages. What must keep working for an old version: the shells' own configuration, the JSON the shells and the
+ * widgets fetch (a "please update" page there would be unreadable - the widget would freeze), the legal and support
+ * pages, sign-out. Every POST passes (push register, store purchases, the beacons).
  */
 final readonly class NativeAppMinimumVersionSubscriber implements EventSubscriberInterface
 {
     public const array ALWAYS_ALLOWED_ROUTES = [
         'native_path_configuration',
+        // JSON the shells and the home-screen widgets fetch (the widgets' user agent has no build token)
+        'native_widget_community',
+        'native_widget_open',
+        'native_unread_counts',
+        'native_store_apple_intro_eligibility',
+        // POST anyway - named so a GET variant never gets the page either
+        'native_visit_error',
+        'native_js_error',
         'privacy_policy',
         'terms_of_service',
         'data_deletion',
@@ -39,6 +54,10 @@ final readonly class NativeAppMinimumVersionSubscriber implements EventSubscribe
         private string $minimumIos,
         #[Autowire(param: 'nativeAppMinVersionAndroid')]
         private string $minimumAndroid,
+        #[Autowire(param: 'nativeAppMinBuildIos')]
+        private string $minimumBuildIos = '',
+        #[Autowire(param: 'nativeAppMinBuildAndroid')]
+        private string $minimumBuildAndroid = '',
     ) {
     }
 
@@ -55,20 +74,23 @@ final readonly class NativeAppMinimumVersionSubscriber implements EventSubscribe
 
     public function onKernelRequest(RequestEvent $event): void
     {
-        if (!$event->isMainRequest() || $this->minimumIos === '' && $this->minimumAndroid === '') {
+        if (!$event->isMainRequest() || $this->minimumIos === '' && $this->minimumAndroid === '' && $this->minimumBuildIos === '' && $this->minimumBuildAndroid === '') {
             return;
         }
 
         $request = $event->getRequest();
         $userAgent = (string) $request->headers->get('User-Agent', '');
         $platform = PlatformDetector::fromUserAgent($userAgent);
-        $minimum = match ($platform) {
-            Platform::Ios => $this->minimumIos,
-            Platform::Android => $this->minimumAndroid,
-            Platform::Web => '',
+        [$minimum, $minimumBuild] = match ($platform) {
+            Platform::Ios => [$this->minimumIos, $this->minimumBuildIos],
+            Platform::Android => [$this->minimumAndroid, $this->minimumBuildAndroid],
+            Platform::Web => ['', ''],
         };
 
-        if ($minimum === '' || !self::isTooOld(PlatformDetector::appVersion($userAgent), $minimum)) {
+        $tooOld = ($minimum !== '' && self::isTooOld(PlatformDetector::appVersion($userAgent), $minimum))
+            || self::isBuildTooOld(PlatformDetector::appBuild($userAgent), $minimumBuild);
+
+        if (!$tooOld) {
             return;
         }
 
@@ -91,5 +113,17 @@ final readonly class NativeAppMinimumVersionSubscriber implements EventSubscribe
     public static function isTooOld(null|string $version, string $minimum): bool
     {
         return $version === null || version_compare($version, $minimum, '<');
+    }
+
+    /**
+     * Off for an empty minimum or one that is no number; a binary without the build token is older than any minimum
+     */
+    public static function isBuildTooOld(null|string $build, string $minimum): bool
+    {
+        if (preg_match('~^[0-9]{1,10}$~', $minimum) !== 1) {
+            return false;
+        }
+
+        return $build === null || (int) $build < (int) $minimum;
     }
 }

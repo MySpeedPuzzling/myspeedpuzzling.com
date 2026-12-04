@@ -70,7 +70,6 @@
                 {{ more.row(path('admin_puzzle_change_requests'), 'bi-pencil', 'Puzzle Change Requests') }}
                 {{ more.row(path('admin_puzzle_merge_requests'), 'bi-intersect', 'Puzzle Merge Requests') }}
                 {{ more.row(path('admin_puzzle_approvals'), 'bi-check2-square', 'Puzzle Approvals') }}
-                {{ more.row(path('admin_box_text_mismatches'), 'bi-type', 'Box-text mismatches') }}
                 {{ more.row(path('admin_artists'), 'bi-palette', 'Artists') }}
                 {% if is_granted('REVIEW_SUSPICIOUS_TIMES') %}
                     {{ more.row(path('admin_time_verification'), 'bi-stopwatch', 'Time verification') }}
@@ -81,6 +80,7 @@
                     {{ more.row(path('admin_competition_approvals'), 'bi-calendar-check', 'Competition Approvals') }}
                     {{ more.row(path('admin_artist_claims'), 'bi-person-badge', 'Artist claims') }}
                     {{ more.row(path('admin_duplicate_results'), 'bi-files', 'Duplicate results') }}
+                    {{ more.row(path('admin_box_text_mismatches'), 'bi-type', 'Box-text mismatches (experimental)') }}
                 {% endif %}
             </div>
         {% endif %}

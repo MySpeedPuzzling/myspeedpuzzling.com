@@ -109,11 +109,21 @@ class NavButtonComponent(
     private fun show(layout: String, placeholder: String, buttons: List<NavButtons.Button>, pageTitle: String?) {
         val toolbar = delegate.destination.toolbarForNavigation() ?: return
         val context = toolbar.context
+        val actions = NavButtons.actions(buttons)
+
+        // A full-screen page's bar is its tab's starting bar for the next screens (NavBarPrefill, R2-2)
+        val fullScreen = delegate.destination is MspWebFragment
+        if (fullScreen) NavBarPrefill.remember(delegate.destination.navigator.configuration.name, buttons)
+        // What the screen showed before this page connected: kept as it is when the same, else removed
+        val prefill = NavBarPrefill.take(toolbar)
+        val adopt = prefill != null && NavButtons.sameActions(prefill.actions, actions)
+        if (prefill != null && !adopt) prefill.remove(toolbar)
 
         badged.values.forEach { (_, badge) -> badge.release() }
         badged.clear()
         badgedItems.clear()
-        addedIds.forEach { toolbar.menu.removeItem(it) }
+        // The ids of an earlier view's toolbar are the pre-filled ones on a new view: removed only when not kept
+        if (!adopt) addedIds.forEach { toolbar.menu.removeItem(it) }
         addedIds.clear()
         // The page's counts first, so the new actions (and every other tab's) draw them
         NavBadgeStore.observe(this)
@@ -172,28 +182,37 @@ class NavButtonComponent(
             toolbar.setTitleTextAppearance(context, com.google.android.material.R.style.TextAppearance_Material3_HeadlineSmall)
         }
 
-        NavButtons.ordered(buttons.filter { it.side == "right" || (it.side == "left" && it.style != "avatar" && it.style != "logo") }).forEachIndexed { index, button ->
-            val itemId = MENU_ID_BASE + index
-            toolbar.menu.add(Menu.NONE, itemId, index, button.title).apply {
-                // The icons carry their colours (the site's text grey, a brand-red dot for unread)
-                NavButtons.iconFor(button.androidImage)?.let { setIcon(it) }
-                contentDescription = button.title
-                setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS)
-                setOnMenuItemClickListener {
+        if (prefill != null && adopt) {
+            // The same actions: keep the items and their badges, answer their taps from now on
+            actions.forEach { button ->
+                val item = prefill.items.getValue(button.id)
+                item.setOnMenuItemClickListener {
                     tap(button)
                     true
                 }
+                addedIds.add(item.itemId)
+                prefill.badges[button.id]?.let { badge ->
+                    badged[button.id] = button to badge
+                    badgedItems[button.id] = item
+                }
+            }
+        } else {
+            actions.forEachIndexed { index, button ->
+                val item = NavButtons.addAction(toolbar, index, button) { tap(button) }
                 if (button.style == "avatar") {
-                    loadAvatar(context, button) { icon = it }
+                    loadAvatar(context, button) { item.icon = it }
                 }
                 if (button.badge != null) {
                     badged[button.id] = button to ToolbarBadge(toolbar)
-                    badgedItems[button.id] = this
+                    badgedItems[button.id] = item
                 }
+                addedIds.add(item.itemId)
             }
-            addedIds.add(itemId)
         }
         showBadges()
+
+        // Tapped before the page connected: now the page can answer
+        prefill?.pendingTap?.let { id -> actions.firstOrNull { it.id == id }?.let { tap(it) } }
     }
 
     /** The counts changed (this page, another tab, a live update): redraw this toolbar's badges in place */
@@ -261,10 +280,6 @@ class NavButtonComponent(
         }
 
     private fun dp(context: Context, value: Int): Int = (value * context.resources.displayMetrics.density).toInt()
-
-    private companion object {
-        const val MENU_ID_BASE = 0x4d5000
-    }
 }
 
 /** The signed-in player's picture for the bar: downloaded once per URL (cached for the process), round. */
@@ -402,6 +417,43 @@ object NavButtons {
     /** Left ones first, then the right ones; the toolbar lays them out from the left of its action area. */
     fun ordered(buttons: List<Button>): List<Button> =
         buttons.filter { it.side == "left" } + buttons.filter { it.side != "left" }
+
+    /** The buttons that become toolbar actions (not the left avatar or logo - the navigation icon - nor the search field) */
+    fun actions(buttons: List<Button>): List<Button> =
+        ordered(buttons.filter { it.side == "right" || (it.side == "left" && it.style != "avatar" && it.style != "logo") })
+
+    const val MENU_ID_BASE = 0x4d5000
+
+    /** One toolbar action, the page's or a pre-filled one: icon (it carries its colours), description, always shown */
+    fun addAction(toolbar: androidx.appcompat.widget.Toolbar, index: Int, button: Button, onTap: () -> Unit): MenuItem =
+        toolbar.menu.add(Menu.NONE, MENU_ID_BASE + index, index, button.title).apply {
+            iconFor(button.androidImage)?.let { setIcon(it) }
+            contentDescription = button.title
+            setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS)
+            setOnMenuItemClickListener {
+                onTap()
+                true
+            }
+        }
+
+    /** The same actions in the same order; the counts may differ - the badges draw the current ones (NavBadgeStore) */
+    fun sameActions(a: List<Button>, b: List<Button>): Boolean =
+        a.map { it.copy(badge = it.badge?.let { 0 }) } == b.map { it.copy(badge = it.badge?.let { 0 }) }
+
+    /** What a new screen pre-fills from its tab's last bar (NavBarPrefill): the actions, and the logo on a tab's first screen */
+    data class Prefill(val logo: Button?, val actions: List<Button>)
+
+    /**
+     * Only the top bar's own kind of buttons: icons and text (no picture to load, no search field), the logo only where
+     * it takes the navigation icon. Null when there is nothing to show or the bar is of an older layout.
+     */
+    fun prefill(last: List<Button>, atTabRoot: Boolean): Prefill? {
+        if (last.any { it.side == "center" || it.style == "avatar" }) return null
+        val logo = last.firstOrNull { it.style == "logo" && takesNavigationIcon(it, atTabRoot) && it.tab != null }
+        val actions = actions(last)
+        if (actions.isEmpty() && logo == null) return null
+        return Prefill(logo, actions)
+    }
 
     /** A picture of the app's own site or its image host only (`img.myspeedpuzzling.com`, localhost in debug). */
     fun isOwnImageHost(url: String, baseUrl: String): Boolean {

@@ -263,12 +263,17 @@ left to merge" and the Reject button - normally it is closed as already done fir
 
 ### Verify before you merge
 
-Jan (2026-12-04): a pending review with two or more puzzles opens with a red box (`admin/_merge_review_traps.html.twig`)
-whose key takeaway is **"Always verify. Never assume the proposal is right."** - a merge request is a player's guess and
-the merge deletes a puzzle. Below it the common traps; one that applies to these puzzles gets an "Applies here" badge:
-**Wasgij** (box picture ≠ puzzle picture, look-alike titles, the series reuse numbers - marked when a name or brand says
-Wasgij), **the same image in different piece counts** is a different puzzle (marked when the piece counts differ), and
-**the same EAN** does not prove the same puzzle (some brands reuse EANs - never marked, it always applies).
+Jan (2026-12-04): the pending merge review (two or more puzzles) and the pending change-request review open with a red
+box (`admin/_moderation_traps.html.twig`) whose key takeaway is **"Always verify. Never assume the proposal is right."**
+- a proposal is a player's guess, and a merge deletes a puzzle. Below it the common traps; one that applies gets an
+"Applies here" badge (and the summary line "A trap applies"): **Wasgij** (box picture ≠ puzzle picture, look-alike
+titles, the series reuse numbers - marked when a name or brand says Wasgij), **the same image in different piece
+counts** (marked when the merged puzzles' piece counts differ / a change request changes the piece count) and **the same
+EAN** does not prove the same puzzle (some brands reuse EANs - marked when a change request changes the EAN).
+
+Collapsible (Jan, same day: "way too big"): a `<details>` with the collapsible-hint pattern
+(docs/features/hint-dismissing.md) - open until the reviewer clicks "Got it", stored per player as
+`HintType::ModerationVerifyTraps`; from then on only the red summary line shows, a click opens it again.
 
 ### Who has results on more than one
 
@@ -395,6 +400,11 @@ memory is per picture (fingerprint), so it may propose a crop of the restored pi
 
 ## Box-text mismatches
 
+**Experimental - admins only since 2026-12-04** (Jan): hidden from moderators (no key-menu / app link, no section in the
+moderator guide, the routes fall under the catch-all `^/admin` = `ADMIN_ACCESS`). The moderator behaviour below (no
+hidden puzzles, 404 on their dismiss) stays in the code for when it opens to them again: re-add the `access_control`
+rule, `PUZZLE_MODERATION_ACCESS` on both controllers, the links and the guide section (git history of this change).
+
 `/admin/box-text-mismatches` lists what the box says - piece counts, EANs, brand codes, brand names, read from the box
 picture by the image pipeline's `box_text` analysis (OCR + barcodes, [`insights/image-taxonomy.md`](./insights/image-taxonomy.md)
 §11.2) - and the catalogue does not. Jan's decision (insights README §3): **never an automatic change proposal** (boxes
@@ -426,8 +436,8 @@ edit ("Edit puzzle", back to the list), or **Dismiss**.
 - **Secret puzzles**: the detection leaves out puzzles hidden now (`hide_until` / `hide_image_until` ahead);
   moderators never see a hidden puzzle on the list and their dismiss of one is a 404, admins see one (marked "Hidden
   now") - the picture review's convention.
-- Access: `PUZZLE_MODERATION_ACCESS`, its own `access_control` rule `^/admin/box-text-mismatches` above `^/admin`. Key
-  menu → "Box-text mismatches". English only like the other review pages.
+- Access: `ADMIN_ACCESS` (experimental, see above). Key menu → "Box-text mismatches" (badge "experimental"), admins only.
+  English only like the other review pages.
 - **Cron (lily.srv)**, daily after the M3's nightly pass (01:30 Prague, derive at its end):
   `45 7 * * * docker compose exec web php bin/console myspeedpuzzling:detect-box-text-mismatches`.
 

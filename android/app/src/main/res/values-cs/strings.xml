@@ -11,6 +11,12 @@
     <string name="push_channel_events">Akce a výsledky</string>
     <string name="push_channel_catalogue">Katalog puzzlí</string>
     <string name="push_channel_followed">Skládači, které sleduješ</string>
+    <string name="push_channel_messages_description">Nové zprávy a žádosti o konverzaci</string>
+    <string name="push_channel_marketplace_description">Žádosti o tvoje puzzle, odpovědi na tvoje žádosti, půjčené a vrácené puzzle, hodnocení</string>
+    <string name="push_channel_together_description">Hledání parťáka, dvojice a týmy, výsledky, které s tebou přidají ostatní</string>
+    <string name="push_channel_events_description">Oficiální výsledky, seznamy účastníků akcí a tvoje importy z tabulek</string>
+    <string name="push_channel_catalogue_description">Tvoje navržené změny, nahlášené duplicity a novinky pro moderátory</string>
+    <string name="push_channel_followed_description">Každý výsledek, který přidá skládač, kterého sleduješ - může jich být hodně</string>
     <!-- Store billing failures (store-subscription bridge component), a fallback text for the page -->
     <string name="store_billing_error_not_allowed">Na tomto zařízení nebo účtu nejsou nákupy povolené.</string>
     <string name="store_billing_error_network">Nepodařilo se spojit s Google Play. Zkontroluj připojení k internetu a zkus to znovu.</string>

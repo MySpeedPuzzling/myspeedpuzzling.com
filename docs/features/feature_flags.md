@@ -38,16 +38,25 @@ Jan: no flag - the event creation wizard (`docs/features/competitions-management
 - **Removal:** when Jan has picked for good - keep the chosen layout and drop the other two from the template and the
   shells.
 
-## Old app versions: "please update" (`NATIVE_APP_MIN_VERSION_IOS` / `NATIVE_APP_MIN_VERSION_ANDROID`)
+## Old app versions: "please update" (`NATIVE_APP_MIN_VERSION_IOS` / `_ANDROID`, `NATIVE_APP_MIN_BUILD_IOS` / `_ANDROID`)
 
 - **Feature:** the emergency brake for installed app versions that must not be used any more (V1-PLAN.md WP14, §5.4;
   `docs/features/mobile-apps/native-chrome.md`). An app whose own version (`MySpeedPuzzling iOS/1.0.0;` in the user
-  agent; the `build/<n>;` token after it never counts) is lower than the minimum gets `native/update_required.html.twig` - a normal 200 page with the store link -
+  agent; the `build/<n>;` token after it counts only for the minimum build below) is lower than the minimum gets `native/update_required.html.twig` - a normal 200 page with the store link -
   instead of every GET page, except the path configuration, the legal pages, support and sign-out
   (`NativeAppMinimumVersionSubscriber::ALWAYS_ALLOWED_ROUTES`). A shell without our version prefix counts as older.
-- **Flag:** env vars → parameters `nativeAppMinVersionIos` / `nativeAppMinVersionAndroid` (`config/services.php`,
-  default empty as `env(...)` parameters - no `.env` line needed), injected into the subscriber. Not a Twig global.
-- **Default:** **OFF** (empty). Set e.g. `NATIVE_APP_MIN_VERSION_IOS=1.1.0` on the box to switch it on for iOS.
+  Exempt as well: the JSON the shells and the home-screen widgets fetch (`native_widget_community`,
+  `native_widget_open`, `native_unread_counts`, `native_store_apple_intro_eligibility`); every POST passes.
+- **Minimum build** (`NATIVE_APP_MIN_BUILD_IOS` / `NATIVE_APP_MIN_BUILD_ANDROID`, architecture review R3-4): targets one
+  bad build of a version (nothing enforces a version bump - a hotfix can ship as the same "1.0.0"). An app whose
+  `build/<n>` token is lower gets the same page; an app without the token (a binary from before it) counts as older
+  only while a minimum build is set. Integers; a value that is no number counts as off. Either check alone is enough to
+  send an app to the page.
+- **Flag:** env vars → parameters `nativeAppMinVersionIos` / `nativeAppMinVersionAndroid` / `nativeAppMinBuildIos` /
+  `nativeAppMinBuildAndroid` (`config/services.php`, default empty as `env(...)` parameters - no `.env` line needed),
+  injected into the subscriber. Not a Twig global.
+- **Default:** **OFF** (empty). Set e.g. `NATIVE_APP_MIN_VERSION_IOS=1.1.0` or `NATIVE_APP_MIN_BUILD_ANDROID=1200` on the
+  box to switch it on for that platform.
 - **Removal:** never - it is the permanent switch for old versions (no native code needed).
 
 ## Privacy policy + Terms drafts of the mobile apps (`LEGAL_TEXTS_V2`)
@@ -130,15 +139,19 @@ Jan: no flag - the event creation wizard (`docs/features/competitions-management
     `social-sign-in-https` to use the claimed https callback. **Default off** (`0`).
   - `NATIVE_AUTH_SCHEME_FALLBACK_IOS`, `NATIVE_AUTH_SCHEME_FALLBACK_ANDROID` - whether `start` accepts the custom-scheme
     mode at all on that platform (judged by the system browser's user agent). `0` closes the downgrade: no token ever goes
-    through the custom scheme there, our shells' fallback included. **Default on** (`1`).
+    through the custom scheme there, our shells' fallback included. **Default on** (`1`). `begin` also tells the shell
+    its own platform's value as `schemeFallback` (R3-2): shells from 2026-12-04 switch to the scheme after a cancelled
+    https attempt only while it is true.
   - Tests: `.env.test` switches the https callback on; `NativeSocialSignInTest` swaps the policy service for the rest.
 - **Rollout:**
   1. First deploy: https `0`/`0`, scheme `1`/`1` = exactly today's behaviour (custom scheme + confirmation page).
   2. After the association files are reachable from outside (sandbox gate, bot-blocker, CrowdSec) and the device walk
      passed on a platform: that platform's `NATIVE_AUTH_HTTPS_CALLBACK_*=1`. Watch `native_auth` in Loki
      (`https_callback_page` with `has_token`, `start` with `fallback: true`).
-  3. iOS, once https works there: `NATIVE_AUTH_SCHEME_FALLBACK_IOS=0`. Android: keep `1` until Auth Tab coverage is known
-     (`begin` with `offered: scheme` on Android) - residual risk documented in social-sign-in.md.
+  3. iOS, once https works there **and the minimum iOS version/build is a binary that reads `schemeFallback`**
+     (`NATIVE_APP_MIN_VERSION_IOS` / `NATIVE_APP_MIN_BUILD_IOS` - an older shell latches to the scheme after any cancel
+     and would be refused until the app is force-quit): `NATIVE_AUTH_SCHEME_FALLBACK_IOS=0`. Android: keep `1` until Auth
+     Tab coverage is known (`begin` with `offered: scheme` on Android) - residual risk documented in social-sign-in.md.
 - **Kill switch:** any of them back without a release; flows already started keep their mode.
 - **Remove when:** both platforms run https with the scheme closed for a while - then the https switches go (always on)
   and the scheme switches stay as the policy.

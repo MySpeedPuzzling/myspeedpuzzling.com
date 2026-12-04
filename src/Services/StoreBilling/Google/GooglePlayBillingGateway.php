@@ -57,9 +57,11 @@ final readonly class GooglePlayBillingGateway implements StoreBillingGateway
                 $this->api->acknowledge($snapshot->productId, $snapshot->storeKey);
             }
         } catch (StoreApiUnavailable $exception) {
-            // Retried by the next sync of the row (a notification, the reconcile cron) - Google refunds an
-            // unacknowledged purchase only after 3 days
-            $this->logger->info('Google Play acknowledge / revoke failed for now', [
+            // Retried by the next sync of the row (a notification, the reconcile cron) - but Google refunds an
+            // unacknowledged purchase after 3 days and a failed revoke leaves the player paying twice, so a person
+            // looks (warning = Sentry; one issue however often it repeats). Rare: a sync acknowledges only a
+            // purchase not acknowledged yet
+            $this->logger->warning('Google Play acknowledge / revoke failed for now - the next sync of the row retries it', [
                 'store_subscription_id' => $result->storeSubscriptionId,
                 'exception' => $exception,
             ]);

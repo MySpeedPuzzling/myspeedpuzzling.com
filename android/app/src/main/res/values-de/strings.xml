@@ -11,6 +11,12 @@
     <string name="push_channel_events">Events und Ergebnisse</string>
     <string name="push_channel_catalogue">Puzzle-Katalog</string>
     <string name="push_channel_followed">Puzzler, denen du folgst</string>
+    <string name="push_channel_messages_description">Neue Nachrichten und Gesprächsanfragen</string>
+    <string name="push_channel_marketplace_description">Anfragen zu deinen Puzzles, Antworten auf deine, verliehene und zurückgegebene Puzzles, Bewertungen</string>
+    <string name="push_channel_together_description">Partnersuche, Paare und Teams, Ergebnisse, die andere mit dir eintragen</string>
+    <string name="push_channel_events_description">Offizielle Ergebnisse, Teilnehmerlisten von Events und deine Tabellen-Importe</string>
+    <string name="push_channel_catalogue_description">Deine Änderungsvorschläge, Duplikatmeldungen und Neuigkeiten für Moderatoren</string>
+    <string name="push_channel_followed_description">Jedes Ergebnis eines Puzzlers, dem du folgst - das können viele sein</string>
     <!-- Store billing failures (store-subscription bridge component), a fallback text for the page -->
     <string name="store_billing_error_not_allowed">Käufe sind auf diesem Gerät oder Konto nicht erlaubt.</string>
     <string name="store_billing_error_network">Keine Verbindung zu Google Play. Prüfe deine Internetverbindung und versuche es erneut.</string>

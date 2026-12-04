@@ -12,6 +12,7 @@ use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\PuzzleMergeRequest;
 use SpeedPuzzling\Web\Entity\PuzzleModerationDecision;
 use SpeedPuzzling\Web\Message\ApprovePuzzleMergeRequest;
+use SpeedPuzzling\Web\Message\DismissHint;
 use SpeedPuzzling\Web\Message\SubmitPuzzleMergeRequest;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Repository\PuzzleMergeRequestRepository;
@@ -21,6 +22,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleReportFixture;
 use SpeedPuzzling\Web\Tests\QueryCountAssertions;
 use SpeedPuzzling\Web\Tests\TestingLogin;
+use SpeedPuzzling\Web\Value\HintType;
 use SpeedPuzzling\Web\Value\PuzzleName;
 use SpeedPuzzling\Web\Value\PuzzleNames;
 use SpeedPuzzling\Web\Value\PuzzleReportStatus;
@@ -108,6 +110,8 @@ final class PuzzleMergeRequestControllerTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('[data-role="merge-traps"]', 'Never assume the proposal is right');
+        // Open until the reviewer clicks "Got it"
+        self::assertSelectorExists('details[data-role="merge-traps"][open]');
         self::assertSelectorCount(3, '[data-role="merge-traps"] [data-trap]');
         // Both fixture puzzles: 500 pieces, no Wasgij - nothing marked
         self::assertSelectorNotExists('[data-role="merge-trap-applies"]');
@@ -121,6 +125,20 @@ final class PuzzleMergeRequestControllerTest extends WebTestCase
         self::assertSelectorExists('[data-trap="wasgij"] [data-role="merge-trap-applies"]');
         self::assertSelectorExists('[data-trap="pieces"] [data-role="merge-trap-applies"]');
         self::assertSelectorNotExists('[data-trap="ean"] [data-role="merge-trap-applies"]');
+    }
+
+    public function testTheVerifyBoxStaysCollapsedOnceTheReviewerClickedGotIt(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+        self::getContainer()->get(MessageBusInterface::class)->dispatch(new DismissHint(PlayerFixture::PLAYER_ADMIN, HintType::ModerationVerifyTraps));
+
+        $browser->request('GET', '/admin/puzzle-merge-requests/' . PuzzleReportFixture::MERGE_REQUEST_PENDING);
+
+        self::assertResponseIsSuccessful();
+        // Collapsed to its red line - a click opens it again
+        self::assertSelectorExists('details[data-role="merge-traps"]');
+        self::assertSelectorNotExists('details[data-role="merge-traps"][open]');
     }
 
     public function testADecidedRequestHasNoMergePreview(): void

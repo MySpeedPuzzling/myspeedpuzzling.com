@@ -35,6 +35,8 @@ class SocialSignInComponent(
                     provider = provider,
                     challenge = challenge,
                     returnPath = returnPath,
+                    // Only an explicit false is off: a page from before the field keeps today's fallback
+                    schemeFallback = if (data.has("schemeFallback") && !data.isNull("schemeFallback")) data.optBoolean("schemeFallback", true) else null,
                     httpsHost = SocialSignInUrls.httpsCallbackHost(
                         requested = data.optString("callback").ifEmpty { null },
                         baseUrl = BuildConfig.BASE_URL,

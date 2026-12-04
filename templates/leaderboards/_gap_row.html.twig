@@ -4,13 +4,38 @@
       Boards (§8.4) - the button names the range the next tap reveals (LeaderboardWindow::gapReveal(), at most 50 rows):
       {{ include('leaderboards/_gap_row.html.twig', {count: hidden, reveal: window.gapReveal(), total: window.totalRows, colspan: 3, live_action: 'revealGap'}) }}
       {{ include('leaderboards/_gap_row.html.twig', {count: hidden, reveal: …, total: …, form: {action: url, params: {...}, frame: 'progress-board'}}) }}
-      The puzzle page (no reveal): the old "⋯ N more" button revealing every row it counts.
+        A long gap opens from both ends (LeaderboardWindow::gapRevealAbove() not null): the first button sits at the top of
+      the row and continues down from the top rows, the second sits at the bottom, right above the viewer's rows, and
+      continues up from them - so a player far down the list reaches the people just ahead without the 900 faster ones:
+      {{ include('leaderboards/_gap_row.html.twig', {…, reveal_above: window.gapRevealAbove(), live_action_above: 'revealGapAbove'}) }}
+      {{ include('leaderboards/_gap_row.html.twig', {…, reveal_above: …, form_above: {action: url, params: {...}, frame: …}}) }}
+    The puzzle page (no reveal): the old "⋯ N more" button revealing every row it counts.
     colspan = the table's columns (default 3). After the tap, focus the first new row + announce it:
     templates/leaderboards/_window_announcer.html.twig.
 -#}
 <tr class="leaderboard-gap lb-gap-row">
     <td colspan="{{ colspan|default(3) }}" class="p-0">
-        {%- if reveal|default(null) is not null %}
+        {%- if reveal|default(null) is not null and reveal_above|default(null) is not null %}
+            {#- Both ends: where each button sits is what it does - the top one opens downwards from the top rows, the
+                bottom one upwards from the viewer's rows (and the rank numbers on it are close to the viewer's own) #}
+            <div class="lb-gap-inner lb-gap-inner-both">
+                {{- include('leaderboards/_reveal_button.html.twig', {
+                    label: 'leaderboards.gap.reveal_range'|trans({'%from%': reveal.from|plain_number, '%to%': reveal.to|plain_number}),
+                    icon: 'bi-chevron-down',
+                    class: 'btn btn-link btn-sm lb-gap-button text-decoration-none',
+                    live_action: live_action|default(null),
+                    form: form|default(null),
+                }) -}}
+                <span class="lb-gap-count">{{ 'leaderboards.gap.hidden_of_total'|trans({'%count%': count, '%number%': count|plain_number, '%total%': total|plain_number}) }}</span>
+                {{- include('leaderboards/_reveal_button.html.twig', {
+                    label: 'leaderboards.gap.reveal_range'|trans({'%from%': reveal_above.from|plain_number, '%to%': reveal_above.to|plain_number}),
+                    icon: 'bi-chevron-up',
+                    class: 'btn btn-link btn-sm lb-gap-button text-decoration-none',
+                    live_action: live_action_above|default(null),
+                    form: form_above|default(null),
+                }) -}}
+            </div>
+        {%- elseif reveal|default(null) is not null %}
             <div class="lb-gap-inner">
                 <span class="lb-gap-count">{{ 'leaderboards.gap.hidden'|trans({'%count%': count, '%number%': count|plain_number}) }}</span>
                 {{- include('leaderboards/_reveal_button.html.twig', {

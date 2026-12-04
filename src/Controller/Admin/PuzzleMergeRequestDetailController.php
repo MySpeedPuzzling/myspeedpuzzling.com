@@ -22,6 +22,7 @@ use SpeedPuzzling\Web\Query\GetPuzzleHistory;
 use SpeedPuzzling\Web\Query\GetPuzzleMergeRequests;
 use SpeedPuzzling\Web\Query\GetPuzzleOverview;
 use SpeedPuzzling\Web\Query\GetPuzzleRecord;
+use SpeedPuzzling\Web\Query\IsHintDismissed;
 use SpeedPuzzling\Web\Results\PuzzleMergeRequestOverview;
 use SpeedPuzzling\Web\Results\PuzzleOverview;
 use SpeedPuzzling\Web\Results\PuzzleRecord;
@@ -32,6 +33,7 @@ use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\BrandCodeList;
 use SpeedPuzzling\Web\Value\EanList;
 use SpeedPuzzling\Web\Value\EscalationSubject;
+use SpeedPuzzling\Web\Value\HintType;
 use SpeedPuzzling\Web\Security\AdminAccessVoter;
 use SpeedPuzzling\Web\Value\MergeDecisionSource;
 use SpeedPuzzling\Web\Value\MergeRequestPuzzles;
@@ -86,6 +88,7 @@ final class PuzzleMergeRequestDetailController extends AbstractController
         private readonly DecidedMeanwhile $decidedMeanwhile,
         private readonly GetModerationPresence $getModerationPresence,
         private readonly PuzzleMergeOverlap $puzzleMergeOverlap,
+        private readonly IsHintDismissed $isHintDismissed,
     ) {
     }
 
@@ -151,6 +154,8 @@ final class PuzzleMergeRequestDetailController extends AbstractController
                 $player->playerId,
             ) : [],
             // Who has results on more than one of the puzzles, and what the merge will do with them - whoever reviews
+            // "Always verify" collapsed once the reviewer clicked "Got it"
+            'traps_dismissed' => $pending && $this->trapsDismissed(),
             'overlap' => $pending && count($puzzles) > 1
                 ? $this->puzzleMergeOverlap->of(array_map(static fn (PuzzleOverview $puzzle): string => $puzzle->puzzleId, $puzzles))
                 : null,
@@ -318,6 +323,13 @@ final class PuzzleMergeRequestDetailController extends AbstractController
         }
 
         return $lines;
+    }
+
+    private function trapsDismissed(): bool
+    {
+        $profile = $this->retrieveLoggedUserProfile->getProfile();
+
+        return $profile !== null && ($this->isHintDismissed)($profile->playerId, HintType::ModerationVerifyTraps);
     }
 
     private static function namedPuzzle(PuzzleRecord $record): NamedPuzzle

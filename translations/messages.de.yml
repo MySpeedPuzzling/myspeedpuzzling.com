@@ -10203,6 +10203,8 @@ leaderboards:
     gap:
         hidden: "⋯ %number% weitere"
         reveal: "Plätze %from%–%to% von %total% zeigen"
+        reveal_range: "Plätze %from%–%to% zeigen"
+        hidden_of_total: "⋯ %number% weitere von %total%"
     announce: "Plätze %from%–%to% von %total% angezeigt"
 
 modal:

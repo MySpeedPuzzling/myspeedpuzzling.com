@@ -130,7 +130,10 @@ iOS: the top screen no longer at `/native/tab/`, same timing); the tab is found 
 order: its start URL `/native/tab/<name>` redirects and Hotwire finishes the redirect by *replacing* the top screen -
 a page routed earlier was replaced and the tab left blank (Android emulator, 2026-12-02). iOS uses the
 completion-handler delegate methods: with the async ones UIKit aborted on a tap (simulator, 2026-12-02). Android channels = categories, created at
-start (the player can silence one in the OS too; `followed` is low importance).
+start (the player can silence one in the OS too). Importance since Night 2026-12-04 ([native-chrome.md](native-chrome.md)
+"Night 2026-12-04"): `messages` + `together` high (heads-up), `marketplace` + `events` default (sound, no heads-up),
+`catalogue` + `followed` low (silent); each with the settings page's help text as its description, coral accent. A tap
+reaches MainActivity only through the non-exported alias `PushOpen` (FcmClient's `click_action` unchanged).
 
 ## Asking for permission (soft ask, 2026-12-03)
 

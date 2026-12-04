@@ -7,7 +7,6 @@ namespace SpeedPuzzling\Web\Controller\Admin;
 use SpeedPuzzling\Web\Query\GetBoxTextMismatches;
 use SpeedPuzzling\Web\Results\BoxTextMismatchRow;
 use SpeedPuzzling\Web\Security\AdminAccessVoter;
-use SpeedPuzzling\Web\Security\PuzzleModerationVoter;
 use SpeedPuzzling\Web\Services\BoxText\BoxTextMismatchDetector;
 use SpeedPuzzling\Web\Value\BoxTextField;
 use SpeedPuzzling\Web\Value\BoxTextMismatchSort;
@@ -36,10 +35,11 @@ final class BoxTextMismatchesController extends AbstractController
         name: 'admin_box_text_mismatches',
         methods: ['GET'],
     )]
-    #[IsGranted(PuzzleModerationVoter::PUZZLE_MODERATION_ACCESS)]
+    #[IsGranted(AdminAccessVoter::ADMIN_ACCESS)]
     public function __invoke(Request $request): Response
     {
-        // Admins also see puzzles hidden now - moderators never do
+        // Experimental, admins only for now (docs/features/puzzle-approvals.md, "Box-text mismatches"). The flag keeps the
+        // moderator view ready for when it opens to them again: admins also see puzzles hidden now - moderators never do
         $isAdmin = $this->isGranted(AdminAccessVoter::ADMIN_ACCESS);
         $field = BoxTextField::tryFrom($request->query->getString('field'));
         $sort = BoxTextMismatchSort::tryFrom($request->query->getString('sort')) ?? BoxTextMismatchSort::MostSolved;

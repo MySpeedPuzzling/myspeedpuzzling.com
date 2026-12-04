@@ -112,12 +112,19 @@ background) - the add form must never lose what was entered. `mercure_hub_contro
 
 **Old versions**: `NativeAppMinimumVersionSubscriber` - env `NATIVE_APP_MIN_VERSION_IOS` / `_ANDROID` (empty = off,
 the default; `docs/features/feature_flags.md`). An app below the version gets `native/update_required.html.twig` (a
-200 page with the store link) instead of every GET page except the path configuration, legal pages, support and
-sign-out.
+200 page with the store link) instead of every GET page except the path configuration, the JSON the shells and the
+widgets fetch (`native_widget_community`, `native_widget_open`, `native_unread_counts`,
+`native_store_apple_intro_eligibility` - a widget would freeze on an HTML answer), legal pages, support and sign-out.
+POSTs always pass (push register, store purchases, the beacons). **Minimum build** (architecture review R3-4,
+2026-12-04): `NATIVE_APP_MIN_BUILD_IOS` / `_ANDROID` (empty = off) - nothing enforces a version bump, so a hotfix can ship
+as the same "1.0.0"; the build token (`; build/1116;`) below the minimum build gets the same page, compared as integers,
+and a binary without the token counts as older only while a minimum build is set. The widgets' user agent has no build
+token - their routes are exempt. Still to do: walk the update page once on both RC builds against the sandbox
+(`NATIVE_APP_MIN_VERSION_*=9.9.9` there, tap the store button, clear it).
 
 **Sentry**: events from app requests carry the tags `app.platform`, `app.version` and, from builds that send it,
 `app.build` (`NativeAppSentryTagger`, read from the event's own request headers - never kept between requests). The
-minimum version compares `app.version` only, never the build.
+minimum version compares `app.version` only; the minimum build compares the build.
 
 ## WP12 - Native basics and crash hardening
 
@@ -131,6 +138,26 @@ minimum version compares `app.version` only, never the build.
   posts `{url, kind, status}` with its user agent to `POST /native/visit-error` (`NativeVisitErrorController`: apps
   only, 2 KB cap, 60 per 15 min per IP, the path without the query string). One info line on the `native_app` channel
   - its own prod handler, counted in Loki, never a Sentry issue (a 500 behind it is one already).
+- **JS error beacon** (architecture review R3-3, 2026-12-04; no browser Sentry, so app-only web code - the paywall,
+  push, the bridge controllers - failing was invisible): an inline ES5 listener at the end of `base.html.twig`, rendered
+  only under `is_native_app()` (inside the `{%~` block - the web's output stays byte-identical), reports `error` and
+  `unhandledrejection` to `POST /native/js-error` (`NativeJsErrorController`) with `sendBeacon` (fetch `keepalive` as
+  the fallback): `{kind, message, file, line, column, path}` - the message (300 chars), the script's file name (no path,
+  no query), `location.pathname`. At most 5 per page, each error once per page (Turbo re-runs the script on every visit:
+  one listener per WebView, the budget reset); "Script error." and ResizeObserver loop notices are skipped. Server: apps
+  only (404), 4 KB cap, `native_js_error_ip` 30 per 15 min, always 204, no CSRF token (like visit-error - it changes
+  nothing). `NativeJsError` cleans what is kept: the message without queries, e-mails, UUIDs, token-like strings or
+  4+ digit numbers, 200 chars (a few characters of page data a browser quotes - a JSON parse error's "Unexpected token"
+  - can remain); the file name only when it is a `.js` / `.mjs` (an inline script's error names the page's own URL,
+  whose last segment can be a token); the path only to find the **route name** (paths carry tokens - never logged);
+  platform, version and build from the user agent. Log level: the **first report of an error (message + file without
+  the build hash) an hour is a warning** (`native_js_error_sentry`, fixed window) **within 30 warnings an hour in all**
+  (`native_js_error_sentry_budget` - the DSN takes 1,000 events an hour for everything) → a Sentry issue grouped by that
+  fingerprint (`NativeJsErrorSentryGrouping` in `before_send`, which also withholds the beacon's raw body); the rest, and
+  the phone's network failures ("Load failed", "Failed to fetch", aborts), are info on `native_app` - Loki has the volume,
+  Sentry only "it happens". Loki: `{…} |= "JavaScript error in the app"` by `route` / `app_build`. Tests:
+  `NativeJsErrorTest` (controller + value), `NativeJsErrorSentryGroupingTest`, `NativeJsErrorScriptTest` (runs the
+  rendered listener under node, `tests/native-js-error-harness.js`).
 - **Alerts**: `alert()` / `confirm()` / `data-turbo-confirm` are native alerts with localized buttons - iOS
   `UIController.swift` (a `WKUIController` subclass set on every tab's navigator), Android overrides Hotwire's
   `hotwire_dialog_ok/cancel` (and the file chooser titles) in every locale.
@@ -361,6 +388,39 @@ tab's fresh form, predictive back, tab reset after sign-in/out) is untouched.
 after a saved time (`native_haptic_controller.js`, rendered for such a shell only - the add form is unchanged), the
 scanner's read / duplicate / unknown / invalid (instead of `navigator.vibrate`, which iOS lacks), and the stopwatch's
 start, pause and resume.
+
+## Night 2026-12-04 - Android native feel and robustness
+
+From the night reviews R2 (Android native feel) and R3 (architecture). Android shell only, no server change. Tested:
+JVM unit tests per decision, the emulator (API 36) against a local server, before/after screenshots pixel-sampled.
+
+| Item | What changed | Where |
+|---|---|---|
+| R2-1 white surfaces | `MspTheme` sets `colorBackground`, `windowBackground`, `colorSurface*` (Bright, ContainerLowest..Highest) to white and `elevationOverlayEnabled=false` - Material 3's lilac `#FEF7FF` was on the status bar, top bar, blank and error screens, sheets and dialogs, and its coral surface tint made the sign-in sheet pink. A 1 dp hairline (`msp_tab_hairline`, as on the tab bar) under the top bar, drawn as the `AppBarLayout`'s foreground. The splash ground `#F6F1FB` (generated by `build_splash.py`) is unchanged - Jan's call | `themes.xml`, `top_bar_hairline.xml`, `MspWebFragment.onViewCreated` |
+| R2-11 channels | Importance per category (`PushNotifications.importance`), descriptions = the settings page's help texts (6 locales), coral accent (`setColor` + manifest `default_notification_color`). **Ids unchanged**: the server names the channel per push (`channel_id`) and FCM puts an unknown id into the manifest's default channel. Android lowers an existing channel's importance on `createNotificationChannels` itself as long as the player has not changed that channel - verified on the emulator: the 1.0 build's all-high channels became 3/3/2 after installing this build over it. A channel a tester changed by hand keeps the tester's choice | `PushNotifications.kt`, `MspMessagingService.kt` |
+| R2-3 splash | On a launch the system splash stays until any tab's first page loaded its HTML (`onColdBootPageCompleted` - Turbo reports the render itself only after two `requestAnimationFrame`s, which a held splash may starve), rendered, completed or failed (its error screen is the answer), never longer than 2.5 s (`FirstPaint`); not on a recreation (no splash shows then). Before, an empty screen with a bare top bar followed it. Seen on the emulator: released by an error page and by the cap; release by a page load not observed (the local servers answered slower than the cap) | `FirstPaint.kt`, `MainActivity.onCreate` |
+| R2-2 top-bar actions | A new full-screen view starts with its tab's last actions (`NavBarPrefill`; the logo too on a tab's first screen), so Search / Messages / Bell / ☰ and badges no longer vanish and pop in on every push, Back and modal close. The page's `connect` keeps the items when its actions are the same (counts aside - the badges redraw from `NavBadgeStore`), else replaces them; a tap made before `connect` is replayed then (a `tab` button works at once). An error screen or a page that sends no `connect` within 1.5 s of its visit drops them; a sign-in/out forgets every tab's list. Never sheets, never older layouts (avatar, search field) | `NavBarPrefill.kt`, `NavButtonComponent.show` |
+| R3-6 push intents | The `OPEN_PUSH` filter moved from the exported `MainActivity` to the non-exported alias `.PushOpen`; `openPush` reads `path`/`tab` only from an intent whose component is that alias and never opens `logout`, `app-logout`, `login-link` or `native` (decoded, `..` resolved). FCM's tap intent (action + our package, sent as this app) and our foreground notification reach the alias; `am start` from the shell (= another app) gets "Permission Denial", an explicit intent to MainActivity with a `path` is ignored. Verified on the emulator: a warm and a cold (process killed) tap of an FCM-style notification and a warm tap of the foreground one opened their page. App Links untouched | `AndroidManifest.xml`, `PushNotifications.openablePath` |
+| R3-2 scheme fallback | `start` may carry `schemeFallback` (the server's `begin` answer, forwarded by the page). Only an explicit `false` changes anything: a cancelled https sign-in then stays a cancel (the next tap tries https again), and a failed Auth Tab verification answers `provider_error` instead of retrying into the server's "update the app" page (a deliberate difference from R3's "keep the instant-failure latch in both modes": with the fallback off that retry can only end on the refusal page). Missing / `true` = as before (the custom scheme for the rest of the run). **Contract**: `begin` answers `schemeFallback` (boolean) and `native_social_sign_in_controller.js` passes it on in `start` only when it is a boolean - the server side of the same night (branch `night-server-robustness`); until that is deployed Android behaves as before | `SocialSignInUrls.latchesScheme`, `NativeSignIn`, `SocialSignInComponent` |
+| R2-6 tab re-tap | Re-tapping the tab in front at its root scrolls the page to the top (smooth); a pushed page still pops to the root; the Add tab keeps its rule (its root form starts over). No reload at the top - a typed search survives | `AddFlow.reselect`, `Navigator.reselect` |
+| R2-10 no heads-up for the open chat | A `messages` push about the conversation on screen is not shown while the app is resumed: matched by the conversation id of the push's thread (`conversation-<id>`), else by the same path; only the selected tab's page (`FrontPage`: updated on a completed visit, a screen's resume - Back - a tab switch and the activity's resume, cleared on pause). Unit-tested; not walked on the emulator (needs a real FCM message) | `PushNotifications.isOnScreen`, `FrontPage.kt` |
+| R2-14 sheet handle | Material's `BottomSheetDragHandleView` over the middle of the sheet's top bar (the sheet keeps its height; it steps aside with the bar in landscape with the keyboard up) | `msp_fragment_web_bottom_sheet.xml` |
+
+**Skipped**:
+- R2-7 page transitions: Hotwire 1.4.1 sets view `anim` resources in its NavOptions and swaps the outgoing page for a
+  screenshot (`hotwire_screenshot`) during a visit. Replacing them with Animator/Transition-based ones (needed for
+  predictive back) touches that hand-off, replace visits and modals; not something to change without a device pass.
+- R2-9 system photo picker: the shell would have to override Hotwire's `FileChooserDelegate` (a custom
+  `WebChromeClient`), and the add form's photo fields accept `*/*` (no `accept`), so the picker would change what can
+  be chosen there. The add form must never break, so this needs its own change with a full add-flow walk on both
+  phones (or the server-side `accept="image/*"` variant, R2-9 option A).
+
+**Check on a real phone**: a real FCM push tapped from the tray (background and killed); a chat message arriving while
+that conversation is open (no notification) and while another one is open (notification); the splash on a cold start
+over mobile data (ends with the page, not after 2.5 s); the channels of a phone that had 1.0 installed (Settings →
+Notifications: marketplace / events no pop-up, catalogue silent); signed in, the pre-filled Messages / Bell badges on a
+pushed screen and their hand-over to the page (walked as a guest only); a Material dialog (e.g. the WebView update
+prompt) on white.
 
 ## Verified
 

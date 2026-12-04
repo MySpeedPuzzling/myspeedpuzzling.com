@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The top bar's lower edge (R2-1): the tab bar's hairline (tab_bar_background), now that the bar is as white as the
+     page under it. Drawn as the AppBarLayout's foreground (MspWebFragment), so it needs no layout of its own -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:gravity="bottom" android:height="1dp">
+        <color android:color="@color/msp_tab_hairline" />
+    </item>
+</layer-list>

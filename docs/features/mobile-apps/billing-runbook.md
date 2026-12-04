@@ -195,6 +195,15 @@ Store release (2026-12-03)** by the marker file `store-reconcile.off-until-launc
 refuses the key until the app is live (the 401 above). After the release: re-run the Production test notification and
 lift the pause.
 
+**One store only: `--store=google_play`** (repeatable, `google_play` / `app_store`; without it every store). The run then
+reads, warns about and marks warned only that store's rows, and asks Apple's notification history only when `app_store`
+is included - so **Google Play is reconciled while the App Store stays paused**. Google needs it from the first Android
+sale: a failed acknowledge (a Sentry warning "Google Play acknowledge / revoke failed for now") is retried only by the
+next sync of the row, Google refunds an unacknowledged purchase after 3 days, and the 48 h warnings come only from this
+command. While the App Store is paused, the cron row runs
+`bin/console myspeedpuzzling:store:reconcile --store=google_play` (and the `.on` marker exists); after the App Store
+release drop the option. An unknown store fails the run (exit 2), so a typo never falls back to every store.
+
 **Migrations on deploy:** `Version20261202014003` (the ledger), `Version20261202092117` (`oauth_identity.apple_refresh_token`)
 and `Version20261202131104` (ledger owner history, warn-once, longer store keys, the notification index).
 
@@ -205,8 +214,9 @@ and `Version20261202131104` (ledger owner history, warn-once, longer store keys,
   filters conflict / production / sandbox. A row's page: all fields, its notifications with outcomes, the last raw
   store snapshot, **Re-sync now** (reads the store's API again through the same path as a notification).
 - Sentry warnings (H §12.8): two paid sources (Stripe + store), Google purchase unacknowledged after 48 h (Google
-  refunds after 3 days), a paid subscription without a player after 48 h, pending after 48 h, the store API failing
-  after retries, Family Sharing / one-time charges / consent revoked.
+  refunds after 3 days), a Google acknowledge / revoke that failed for now (the next sync retries it - check that the
+  reconcile runs for Google Play), a paid subscription without a player after 48 h, pending after 48 h, the store API
+  failing after retries, Family Sharing / one-time charges / consent revoked.
 
 ## 4. Runbook
 

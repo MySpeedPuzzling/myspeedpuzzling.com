@@ -20,7 +20,7 @@ Every review a moderator decides (everything moderators reach, `community-modera
 | New puzzles (`/admin/puzzle-approvals/{puzzleId}`) | `puzzle_approval` (the puzzle id) | next to Approve |
 | Time verification (`/admin/time-verification`) | `time_case` | on a **pending** card (Too fast / Too slow), next to Needs verification / Looks fine |
 
-Not on: box-text mismatches (made by the image pipeline, moderators Dismiss them), the direct puzzle edit (not a
+Not on: box-text mismatches (made by the image pipeline, admins-only while experimental), the direct puzzle edit (not a
 review), the "Player replied" cards (a marked case - the player's answer is new work for everybody), puzzle cards'
 threshold and import cards' "all" decisions (they leave a case that is with the team out, below).
 

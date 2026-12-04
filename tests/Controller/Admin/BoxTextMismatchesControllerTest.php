@@ -21,7 +21,8 @@ use Symfony\Component\Messenger\Stamp\HandledStamp;
 
 /**
  * docs/features/puzzle-approvals.md, "Box-text mismatches": the detection compares each analysed box with its record,
- * moderators see the list and dismiss - a dismissed mismatch never returns while the box reads the same.
+ * admins see the list and dismiss (experimental, not for moderators yet) - a dismissed mismatch never returns while the box
+ * reads the same.
  */
 final class BoxTextMismatchesControllerTest extends WebTestCase
 {
@@ -29,7 +30,7 @@ final class BoxTextMismatchesControllerTest extends WebTestCase
 
     private const string IMAGE_B = 'box-500-02-018d0003-boxtext.jpg';
 
-    public function testAModeratorReachesTheListAPlayerDoesNot(): void
+    public function testOnlyAnAdminReachesTheList(): void
     {
         $browser = self::createClient();
 
@@ -37,8 +38,15 @@ final class BoxTextMismatchesControllerTest extends WebTestCase
         $browser->request('GET', '/admin/box-text-mismatches');
         self::assertResponseStatusCodeSame(403);
 
+        // Experimental: not for moderators yet
         $browser->getContainer()->get(MessageBusInterface::class)->dispatch(new GrantModeratorRole(PlayerFixture::PLAYER_REGULAR));
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        $browser->request('GET', '/admin/box-text-mismatches');
+        self::assertResponseStatusCodeSame(403);
+        $browser->request('POST', '/admin/box-text-mismatches/' . PuzzleFixture::PUZZLE_500_01 . '/dismiss', ['field' => 'pieces', 'value' => '999']);
+        self::assertResponseStatusCodeSame(403);
+
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
         $browser->request('GET', '/admin/box-text-mismatches');
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('h1', 'Box-text mismatches');

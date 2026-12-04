@@ -513,7 +513,8 @@
                 "^/native/de/abgemeldet/?(?:\\?.*)?$"
             ],
             "properties": {
-                "presentation": "replace_root"
+                "presentation": "replace_root",
+                "animated": false
             }
         },
         {

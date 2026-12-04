@@ -55,7 +55,7 @@ Every message the web sends carries `metadata.url` (the bridge library adds it).
 
 `context` (`default` / `modal`), `presentation` (`replace_root`), `pull_to_refresh_enabled`, Android
 `uri`, `open_externally` (`true`: the shell opens the URL in the system browser - WP13), `form_result` and `add_form`
-(`true`: the add flow, WP13).
+(`true`: the add flow, WP13), iOS `animated` (`false` on the sign-out landing - "QA fixes" below).
 
 ### Endpoints
 
@@ -485,6 +485,29 @@ older shells. Owner decisions untouched (tab bar C, top bar v5, coral badge, lig
 - **Sheets (R1-5b)** - `MspWebViewController`: a presented sheet shows the grabber where it can be swiped away (not
   when `modal_dismiss_gesture_enabled` is false). Half height for the menu sheet needs only `modal_style: medium` in
   the path configuration: Hotwire 1.3.1 applies `[.medium(), .large()]` itself.
+
+## QA fixes (release QA, night 2026-12-04)
+
+**Sign-out from the menu sheet on another tab left Home blank (iOS)** - Puzzles (or Add, Profile, ...) → ☰ → Log out:
+the app switched to Home with the guest bar over an empty white page until the next tab switch.
+- **Not #566's half-height sheet, not the new binary**: the same iOS Debug build (main) against a local server at
+  `42b0a5773` (before #566: the menu sheet at full height, fresh app install so the 5-minute HTTP cache of the path
+  configuration did not serve main's copy) blanked Home the same way as against main (simulator iOS 26.1). The QA run
+  also saw it with the pre-#563 shell. So it is older shell behaviour in `SceneController` that the night's runs on 26.1
+  hit; the walk that passed earlier was on 27.2.
+- **Root cause** (shell logs on 26.1): three root swaps of Home's navigation controller within ~0.4 s - the auth-state
+  restart (Puzzles' web view rendered the signed-out page first and reported the guest state, so Home started over
+  on the welcome page, not animated), then the `replace_root` landing at Home **routed twice**, both **animated**
+  (Hotwire's `replace_root` = `setViewControllers(_, animated: true)` unless the path says otherwise). The second
+  animated swap overlapped the first: the navigation controller listed the signed-out page as its root, but that page's
+  view was never put into the window (frame zero, `window == nil`) - its web view loaded the page, `visibilityState`
+  hidden. Why the landing is proposed twice was not traced further (it stays doubled after the fix, harmlessly).
+- **Fix, server only (reaches the shipped binaries)**: the iOS path configuration gives the sign-out landing
+  (`REPLACE_ROOT_ROUTES`) `animated: false` - every root swap is then immediate and a later one simply replaces the
+  earlier one. Walked on iOS 26.1 against the fix: log out from the sheet on Puzzles (twice), Add and Home itself →
+  the welcome page on Home at once, the Puzzles tab started over as a guest. Android's JSON is unchanged (its shell has
+  no `animated`). `modal_style: medium` stays. Pinned: `NativeEndpointsTest`, `NativeContractTest` (`animated`).
+- Side check: signing in from the ☰ sheet (on Home and on Puzzles) left Home on the signed-in hub - not reproduced.
 
 ## Verified
 

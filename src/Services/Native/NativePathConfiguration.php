@@ -306,7 +306,12 @@ final readonly class NativePathConfiguration
                 // height, dragged up to full (Hotwire's `modal_style: medium` = detents medium + large, applied when the
                 // sheet is presented); Android's bottom sheet has no such property
                 ['patterns' => $this->exactPatternsFor(self::MENU_SHEET_ROUTES), 'properties' => $android ? $modal : [...$modal, 'modal_style' => 'medium']],
-                ['patterns' => $this->patternsFor(self::REPLACE_ROOT_ROUTES), 'properties' => ['presentation' => 'replace_root']],
+                // iOS swaps the root without an animation (`animated: false`): a sign-out from the menu sheet on another
+                // tab lands at Home right after the auth-state restart already replaced Home's root, and the landing can
+                // be routed twice - animated root replacements overlapping on Home's navigation controller left its
+                // last page without a view, a blank Home until the next tab switch (QA 2026-12-04, native-chrome.md
+                // "Signing out from the menu sheet"). Android's shell has no such property
+                ['patterns' => $this->patternsFor(self::REPLACE_ROOT_ROUTES), 'properties' => $android ? ['presentation' => 'replace_root'] : ['presentation' => 'replace_root', 'animated' => false]],
                 ['patterns' => $this->exactPatternsFor(self::FORM_RESULT_ROUTES), 'properties' => ['form_result' => true]],
                 ['patterns' => $this->patternsFor(self::ADD_FORM_ROUTES), 'properties' => ['add_form' => true]],
                 [

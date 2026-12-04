@@ -45,7 +45,7 @@ readonly final class LeagueHomeAccess
             return $seriesId !== null
                 ? [$this->seriesRepository->get($seriesId), null]
                 : [null, $this->organizationRepository->get((string) $organizationId)];
-        } catch (CompetitionSeriesNotFound|OrganizationNotFound) {
+        } catch (CompetitionSeriesNotFound | OrganizationNotFound) {
             throw new LeagueHomeInvalid('The league\'s home does not exist.');
         }
     }

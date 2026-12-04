@@ -11,5 +11,4 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  */
 final class LeagueEntrantNotFound extends NotFoundHttpException
 {
-
 }

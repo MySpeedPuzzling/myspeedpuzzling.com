@@ -111,11 +111,12 @@ defaults, refuses unknown or out-of-range params with `LeagueInputRefused` field
 
 ## Scoring
 
-**Count the best N** (the `best_n` count policy; shared with event standings, `Value\CountBest::select()`): the kept scores are the best
-`min(N, counted)`; under `finished_rounds_first` a finished score is kept before any unfinished one, then by value, then
-by position (a regular round before a make-up). Deterministic. `dropTiming`: `at_end` = every score counts until every
-counting week is in, then the best N; `every_week` = required = max(1, counted − (counting − N)) at every moment.
-`minWeeks` = a team with fewer weeks played is listed unranked.
+**Count the best N** (the `best_n` count policy; shared with event standings, `Value\CountBest::select()`): the kept
+scores are the best `min(N, counted)`; under `finished_rounds_first` a finished score is kept before any unfinished one,
+then by value, then by position (a regular round before a make-up). Deterministic. `dropTiming`: `at_end` = every score
+counts until every counting week is in, then the best N; `every_week` = required = max(1, counted − (counting − N)) at
+every moment - both through `CountBest::required()`, one definition with the event standings. `minWeeks` = a team with
+fewer weeks played is listed unranked.
 
 **Round score** = the event standings' rule (`StandingCalculator::scoreOf()`): time + penalty; unfinished = limit × 60 +
 penalty × missing pieces. The league never re-implements it.

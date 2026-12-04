@@ -11,5 +11,4 @@ use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
  */
 final class LeagueAccessDenied extends AccessDeniedHttpException
 {
-
 }

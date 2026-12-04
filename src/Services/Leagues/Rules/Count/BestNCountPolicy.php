@@ -5,23 +5,21 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Services\Leagues\Rules\Count;
 
 use SpeedPuzzling\Web\Services\Leagues\Rules\LeagueCountPolicy;
+use SpeedPuzzling\Web\Value\CountBest;
 use SpeedPuzzling\Web\Value\League\LeagueRuleParam;
+use SpeedPuzzling\Web\Value\StandingDropTiming;
 use Symfony\Component\Translation\TranslatableMessage;
 
 /**
  * `best_n` (the default, J13/J14): `n` = the best N weeks count (null = all; more than the weeks = all), `dropTiming`
- * = when the others drop, `minWeeks` = the fewest weeks played to be ranked (0 = none).
- *
- * - `at_end`: until every counting week is in, every score counts (required = counted - a team that missed one is
- *   listed after as "3 of 4"); then the best min(N, weeks).
- * - `every_week`: required = max(1, counted - (counting - N)), never more than counted - teams stay comparable
- *   mid-season.
+ * = when the others drop (`StandingDropTiming`'s values), `minWeeks` = the fewest weeks played to be ranked (0 = none).
+ * How many count is the event standings' own definition, `CountBest::required()` - never a second copy.
  */
 final readonly class BestNCountPolicy implements LeagueCountPolicy
 {
     public const string KEY = 'best_n';
-    public const string AT_END = 'at_end';
-    public const string EVERY_WEEK = 'every_week';
+    public const string AT_END = StandingDropTiming::AtEnd->value;
+    public const string EVERY_WEEK = StandingDropTiming::EveryWeek->value;
     public const int WEEKS_MAX = 60;
 
     public function key(): string
@@ -69,14 +67,7 @@ final readonly class BestNCountPolicy implements LeagueCountPolicy
 
     public function required(int $counted, int $counting, array $params): int
     {
-        $n = self::n($params);
-        $best = $n === null ? $counting : min($n, $counting);
-
-        if (self::dropTiming($params) === self::AT_END) {
-            return $counted < $counting ? $counted : $best;
-        }
-
-        return min($counted, max(1, $counted - ($counting - $best)));
+        return CountBest::required(self::n($params) ?? $counting, $counted, $counting, StandingDropTiming::from(self::dropTiming($params)));
     }
 
     public function minWeeksToRank(array $params): int

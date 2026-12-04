@@ -43,12 +43,21 @@ class NativeSignIn(private val activity: ComponentActivity) : DefaultLifecycleOb
     private var authTabBrowser: String? = null
 
     // After an https attempt that ended as cancelled (a real cancel, or our "did not reach the app" page): the custom
-    // scheme for the rest of this app run
+    // scheme for the rest of this app run - only while the server still accepts it (Start.schemeFallback, R3-2)
     var httpsUnavailableThisRun = false
         private set
 
-    /** What the page asked for; [httpsHost] set = the claimed https callback. */
-    data class Start(val provider: String, val challenge: String, val returnPath: String?, val httpsHost: String?)
+    /**
+     * What the page asked for; [httpsHost] set = the claimed https callback; [schemeFallback] = the server's `begin`
+     * answer (null = a page from before the field: the fallback as before).
+     */
+    data class Start(
+        val provider: String,
+        val challenge: String,
+        val returnPath: String?,
+        val httpsHost: String?,
+        val schemeFallback: Boolean? = null
+    )
 
     init {
         activity.lifecycle.addObserver(this)
@@ -124,6 +133,15 @@ class NativeSignIn(private val activity: ComponentActivity) : DefaultLifecycleOb
             deliver(reply ?: SocialSignInUrls.Reply(error = "provider_error"))
         } else if (
             start?.httpsHost != null && pending != null &&
+            (result.resultCode == AuthTabIntent.RESULT_VERIFICATION_FAILED || result.resultCode == AuthTabIntent.RESULT_VERIFICATION_TIMED_OUT) &&
+            !SocialSignInUrls.schemeFallbackAllowed(start.schemeFallback)
+        ) {
+            // The server takes no custom scheme any more: a retry would only show its "update the app" page. The page
+            // shows its own failure, and the next tap tries https again (no latch)
+            Log.w(TAG, "Auth Tab could not verify the https callback (${result.resultCode}), no custom scheme fallback")
+            deliver(SocialSignInUrls.Reply(error = "provider_error"))
+        } else if (
+            start?.httpsHost != null && pending != null &&
             (result.resultCode == AuthTabIntent.RESULT_VERIFICATION_FAILED || result.resultCode == AuthTabIntent.RESULT_VERIFICATION_TIMED_OUT)
         ) {
             // Chrome could not confirm that the site trusts this app: start over with the custom scheme (a new OAuth
@@ -139,7 +157,10 @@ class NativeSignIn(private val activity: ComponentActivity) : DefaultLifecycleOb
 
     private fun deliver(reply: SocialSignInUrls.Reply) {
         val callback = pending ?: return
-        if (reply.cancelled && current?.httpsHost != null) httpsUnavailableThisRun = true
+        val start = current
+        if (SocialSignInUrls.latchesScheme(reply, wasHttps = start?.httpsHost != null, schemeFallback = start?.schemeFallback)) {
+            httpsUnavailableThisRun = true
+        }
         pending = null
         current = null
         relaunchedAt = 0L

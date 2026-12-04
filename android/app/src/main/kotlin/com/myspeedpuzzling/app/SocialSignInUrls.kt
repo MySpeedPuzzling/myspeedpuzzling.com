@@ -72,4 +72,17 @@ object SocialSignInUrls {
     }
 
     data class Reply(val token: String? = null, val error: String? = null, val cancelled: Boolean = false)
+
+    /**
+     * Whether an https attempt that did not come back (cancelled, or Chrome could not verify the site) may go on with
+     * the custom scheme (R3-2, Night 2026-12-04, social-sign-in.md "Callback policy"): only where the server still
+     * accepts it - `begin`'s `schemeFallback` (passed in `start`), true or missing (a page from before the field). With
+     * it off the scheme ends on the server's "update the app" page, so a cancel stays a cancel and the next tap tries
+     * https again.
+     */
+    fun schemeFallbackAllowed(schemeFallback: Boolean?): Boolean = schemeFallback != false
+
+    /** Whether this reply switches the rest of the app run to the custom scheme (NativeSignIn.httpsUnavailableThisRun) */
+    fun latchesScheme(reply: Reply, wasHttps: Boolean, schemeFallback: Boolean?): Boolean =
+        reply.cancelled && wasHttps && schemeFallbackAllowed(schemeFallback)
 }

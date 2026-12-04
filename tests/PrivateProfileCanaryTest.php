@@ -23,6 +23,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleSolvingTimeFixture;
 use Symfony\Component\Cache\Adapter\FilesystemAdapter;
+use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
@@ -657,6 +658,64 @@ final class PrivateProfileCanaryTest extends WebTestCase
                 self::assertStringNotContainsString($profileLink, $content, 'A stranger or guest is shown a private player: ' . $url);
                 self::assertStringNotContainsString(self::OWNER_NAME, $content, $url);
                 self::assertStringNotContainsString(self::OWNER, $content, $url);
+            }
+        }
+    }
+
+    /**
+     * A team's people from day one (leagues UI2): her participant on a team that has played nothing yet is the
+     * organiser's name ("Hidden Hal") - her profile linked for the allowed friend only, never her profile name, id or
+     * #code for anybody else, on the page, fragment, JSON and embed.
+     */
+    public function testATeamsPeopleLinkHerProfileForTheFriendOnly(): void
+    {
+        $browser = self::createClient();
+        $browser->disableReboot();
+        self::getContainer()->set('competition_standings_cache', new FilesystemAdapter('lg_' . bin2hex(random_bytes(6)), 0, sys_get_temp_dir() . '/league-canary'));
+        $database = self::getContainer()->get(Connection::class);
+        /** @var string $code */
+        $code = $database->fetchOne('SELECT code FROM player WHERE id = :id', ['id' => self::OWNER]);
+        $database->executeStatement(
+            "INSERT INTO league_entrant (id, name, source, created_at, league_id, division_id) VALUES ('018d0060-0000-0000-0000-000000009901', 'Fresh Starters', 'manual', " . TestClock::SQL_NOW . ', :league, :division)',
+            ['league' => LeagueFixture::LEAGUE_PAIRS, 'division' => LeagueFixture::LEAGUE_DIVISION_RELAXED],
+        );
+        LeagueFixture::addRosterPerson($database, '018d0060-0000-0000-0000-000000009912', LeagueFixture::VENUE_A, 'Hidden Hal', '018d0060-0000-0000-0000-000000009901', playerId: self::OWNER);
+        $people = static fn (Crawler $crawler): Crawler => $crawler->filter('[data-league-row]')->reduce(static fn (Crawler $row): bool => $row->filter('[data-league-team]')->text() === 'Fresh Starters')->filter('[data-league-people]');
+        $profileLink = 'href="/en/player-profile/' . self::OWNER . '"';
+        $urls = ['/en/leagues/' . LeagueFixture::LEAGUE_PAIRS_SLUG, '/en/league-table/' . LeagueFixture::LEAGUE_PAIRS];
+
+        TestingLogin::asPlayer($browser, self::FRIEND);
+        foreach ($urls as $url) {
+            self::assertStringContainsString($profileLink, $people($browser->request('GET', $url))->html(), 'The allowed friend does not see her profile on the team - no canary: ' . $url);
+        }
+
+        foreach ([null, ...array_values(self::STRANGERS)] as $viewer) {
+            $browser->restart();
+            if ($viewer !== null) {
+                TestingLogin::asPlayer($browser, $viewer);
+            }
+
+            foreach ($urls as $url) {
+                $team = $people($browser->request('GET', $url))->html();
+                self::assertStringContainsString('Hidden Hal', $team, 'No canary: ' . $url);
+                self::assertStringNotContainsString($profileLink, $team, 'A stranger or guest is shown a private player on a team: ' . $url);
+                self::assertStringNotContainsString(self::OWNER_NAME, (string) $browser->getResponse()->getContent(), $url);
+            }
+        }
+
+        foreach ([null, self::FRIEND] as $viewer) {
+            $browser->restart();
+            if ($viewer !== null) {
+                TestingLogin::asPlayer($browser, $viewer);
+            }
+
+            foreach (['/api/leagues/' . LeagueFixture::LEAGUE_PAIRS, '/embed/league/' . LeagueFixture::LEAGUE_PAIRS] as $url) {
+                $content = $this->get($browser, $url);
+                self::assertStringContainsString('Hidden Hal', $content, 'No canary: ' . $url);
+                self::assertStringNotContainsString(self::OWNER_NAME, $content, $url);
+                self::assertStringNotContainsString(self::OWNER, $content, $url);
+                self::assertStringNotContainsString('"' . $code . '"', $content, $url);
+                self::assertStringNotContainsString('Hidden Hal</a>', $content, 'her name is a profile link: ' . $url);
             }
         }
     }

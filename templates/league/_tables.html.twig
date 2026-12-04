@@ -10,7 +10,9 @@
 
     Divisions are tabs without JavaScript (the embed has none): hidden radios before the tab labels and the panels, the
     checked one shows its panel (assets/styles/_league.scss). The live swap keeps the chosen radio and the open
-    <details> (assets/standing_live.js keepChoices()). Ids are the division's position, never a database id.
+    <details> (assets/standing_live.js keepChoices()). Ids are the division's position, never a database id. The names
+    are the organiser's ("Development"), so the tabs say they are divisions ("Divisions" before them) and every table
+    names its division ("Division: …" - a heading, its caption and region). One division = no tabs, its heading shown.
 
     Every team is a row from day one. Wide (sm up) - and on phones for a season of more than PHONE_ROWS_MAX weeks - one
     grid: place and team pinned left, the total pinned right, the weeks scroll. Phones with a short season: one line per
@@ -28,6 +30,8 @@
 {%- for group in league.groups %}{% set side_names = side_names|merge({(group.id): group.name}) %}{% endfor -%}
 {%- set table_count = league.result.tables|length -%}
 {%- set with_tabs = table_count > 1 and table_count <= 12 -%}
+{%- set division_label = {} -%}
+{%- for table in league.result.tables|filter(t => t.divisionId is not null) %}{% set division_label = division_label|merge({(table.divisionId): 'league_public.division_heading'|trans({'%name%': division_names[table.divisionId] ?? ''})}) %}{% endfor -%}
 
 {%- macro week_label(week) -%}
     {{- week.label ?? 'league_public.week'|trans({'%number%': week.position}) -}}
@@ -36,13 +40,14 @@
 <div class="lg-board{{ with_tabs ? ' lg-board--tabs' }}" data-league-board>
     {% if with_tabs %}
         {% for table in league.result.tables %}
-            <input type="radio" class="lg-tab-input" name="{{ prefix }}tab" id="{{ prefix }}tab-{{ loop.index }}" aria-label="{{ division_names[table.divisionId] ?? '' }}" data-league-tab-input{{ loop.first ? ' checked' }}>
+            <input type="radio" class="lg-tab-input" name="{{ prefix }}tab" id="{{ prefix }}tab-{{ loop.index }}" aria-label="{{ division_label[table.divisionId] ?? '' }}" data-league-tab-input{{ loop.first ? ' checked' }}>
         {% endfor %}
-        <div class="lg-tabs" data-league-divisions>
+        <div class="lg-tabs" role="group" aria-labelledby="{{ prefix }}tabs-label" data-league-divisions>
+            <span class="lg-tabs-label" id="{{ prefix }}tabs-label" data-league-divisions-label>{{ 'league_public.divisions'|trans }}</span>
             {% for table in league.result.tables %}
                 <label class="lg-tab" for="{{ prefix }}tab-{{ loop.index }}" data-league-tab>
                     <span class="text-break">{{ division_names[table.divisionId] ?? '' }}</span>
-                    <span class="lg-tab-count" data-league-tab-count>{{ table.rows|length }}</span>
+                    <span class="lg-tab-count" title="{{ ('league_public.facts.' ~ noun)|trans({'%count%': table.rows|length}) }}" data-league-tab-count>{{ table.rows|length }}</span>
                 </label>
             {% endfor %}
         </div>
@@ -55,7 +60,7 @@
         {%- set placed_rows = table.rows|filter(r => r.rank is not null) -%}
         <section class="lg-panel" id="{{ prefix }}{{ loop.index }}" data-league-table>
             {% if table.divisionId is not null %}
-                <h2 class="{{ with_tabs ? 'visually-hidden' : 'h5 mb-2' }}" data-league-division>{{ division_names[table.divisionId] ?? '' }}</h2>
+                <h2 class="{{ with_tabs ? 'visually-hidden' : 'h5 mb-2' }}" data-league-division>{{ division_label[table.divisionId] ?? '' }}</h2>
             {% endif %}
 
             <div class="lg-status">
@@ -101,9 +106,9 @@
                 <p class="text-muted" data-league-empty>{{ ('league_public.empty.' ~ noun)|trans }}</p>
             {% else %}
                 {# The grid: from sm up always; on phones only for a long season (else the phone rows below) #}
-                <div class="lg-grid-wrap custom-table-wrapper mb-2{{ phone_rows ? ' d-none d-sm-block' }}" tabindex="0" role="region" aria-label="{{ table.divisionId is not null ? division_names[table.divisionId] ?? league.name : league.name }}" data-league-grid>
+                <div class="lg-grid-wrap custom-table-wrapper mb-2{{ phone_rows ? ' d-none d-sm-block' }}" tabindex="0" role="region" aria-label="{{ table.divisionId is not null ? division_label[table.divisionId] ?? league.name : league.name }}" data-league-grid>
                     <table class="table custom-table lg-grid mb-0">
-                        <caption class="visually-hidden">{{ table.divisionId is not null ? division_names[table.divisionId] ?? league.name : league.name }}</caption>
+                        <caption class="visually-hidden">{{ table.divisionId is not null ? division_label[table.divisionId] ?? league.name : league.name }}</caption>
                         <thead>
                         <tr>
                             <th scope="col" class="lg-col-rank"><abbr title="{{ 'league_public.rank'|trans }}">#</abbr></th>
@@ -139,7 +144,7 @@
 
                 {% if phone_rows %}
                     {# Phones, a season of up to 8 weeks: one line per team, its weeks in a small grid under it #}
-                    <ol class="lg-rows d-sm-none list-unstyled mb-2" aria-label="{{ table.divisionId is not null ? division_names[table.divisionId] ?? league.name : league.name }}" data-league-phone-rows>
+                    <ol class="lg-rows d-sm-none list-unstyled mb-2" aria-label="{{ table.divisionId is not null ? division_label[table.divisionId] ?? league.name : league.name }}" data-league-phone-rows>
                         {% for row in table.rows %}
                             {% set team = league.teams[row.entrantId] ?? null %}
                             <li class="lg-row{{ row.rank is null and placed_rows is not empty and loop.index0 == placed_rows|length ? ' lg-first-unplaced' }}" data-league-phone-row>

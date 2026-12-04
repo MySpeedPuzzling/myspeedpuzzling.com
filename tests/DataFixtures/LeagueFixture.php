@@ -214,6 +214,22 @@ final class LeagueFixture extends Fixture implements DependentFixtureInterface
         $database->executeStatement('UPDATE competition_participant_round SET result_entered_at = NULL WHERE round_id IN (:rounds)', ['rounds' => $rounds], ['rounds' => ArrayParameterType::STRING]);
     }
 
+    /**
+     * A person on a team's roster only (no result yet - the captain of a roster import): a participant of the event,
+     * linked to the team (`linked`, by the organiser). For the tests of the public league's people (leagues UI2).
+     */
+    public static function addRosterPerson(Connection $database, string $participantId, string $competitionId, string $name, string $entrantId, null|string $playerId = null, bool $substitute = false, null|string $registrationStatus = null, null|string $email = null): void
+    {
+        $database->executeStatement(
+            "INSERT INTO competition_participant (id, name, source, player_id, competition_id, registration_status, email) VALUES (:id, :name, 'imported', :player, :competition, :status, :email)",
+            ['id' => $participantId, 'name' => $name, 'player' => $playerId, 'competition' => $competitionId, 'status' => $registrationStatus, 'email' => $email],
+        );
+        $database->executeStatement(
+            "INSERT INTO league_entrant_link (id, kind, via, created_at, substitute, league_id, entrant_id, participant_id) VALUES (:id, 'linked', 'organiser', NOW(), :substitute, :league, :entrant, :participant)",
+            ['id' => Uuid::uuid7()->toString(), 'substitute' => $substitute ? 'true' : 'false', 'league' => self::LEAGUE_PAIRS, 'entrant' => $entrantId, 'participant' => $participantId],
+        );
+    }
+
     public function load(ObjectManager $manager): void
     {
         $now = $this->clock->now();

@@ -17448,6 +17448,8 @@ league_public:
     swipe: "表をスワイプするとすべての週が見られます。"
     more: "もっと見る"
     less: "閉じる"
+    divisions: "ディビジョン"
+    division_heading: "ディビジョン: %name%"
     column:
         solo: "プレイヤー"
         duo: "ペア"

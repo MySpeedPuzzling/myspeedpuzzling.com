@@ -116,10 +116,10 @@ CASCADE`.
   `PageSectionEditorTest::testTheRichTextEditorHasNoUntranslatedText`.
 - FAQ rows have real labels ("Question", "Answer", `for` = the row's own ids, `__INDEX__` in the template row) - a
   placeholder is gone once something is typed.
-- **Lists on the public page**: the site resets every list (base.html.twig's critical CSS `ul,ol{list-style:none}`), so
-  `.page-section-rich-text` gives `ul` / `ol` their bullets and numbers back (nested: circle / lower-alpha) with their
+- **Lists on the public page**: `.page-section-rich-text` gives `ul` / `ol` their bullets and numbers back (nested: circle / lower-alpha) with their
   indent and spacing - the browser verification found an event's numbered rules without numbers
-  (`PageSectionRichTextListsTest`). FAQ answers are plain text (`nl2br`) - no list markup to restore there.
+  (`PageSectionRichTextListsTest`; the cause, base.html.twig's critical CSS resetting every list, is scoped to the header
+  since 2026-12 - `PlainListMarkersTest`). FAQ answers are plain text (`nl2br`) - no list markup to restore there.
 
 ## Messages
 

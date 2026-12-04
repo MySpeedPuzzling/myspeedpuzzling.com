@@ -14,7 +14,7 @@
     {% set division_rows = divisions|map(d => {id: d.id.toString, name: d.name}) %}
     {% set side_rows = sides|map(s => {id: s.id.toString, name: s.name}) %}
     <div style="max-width: 40rem;" data-league-team-page>
-        <h2 class="h4">{{ entrant.name }}</h2>
+        <h2 class="h4 text-break">{{ entrant.name }}</h2>
         {% if error %}<div class="alert alert-danger small" data-league-team-error>{{ error }}</div>{% endif %}
         <form method="post" action="{{ path('league_team_edit', {leagueId: league_id, entrantId: entrant.id.toString}) }}" class="mb-4">
             <input type="hidden" name="_token" value="{{ csrf_token('league-team-edit-' ~ entrant.id.toString) }}">
@@ -50,7 +50,7 @@
             <form method="post" action="{{ path('league_team_merge', {leagueId: league_id}) }}" class="d-flex flex-wrap gap-2 align-items-center" data-league-team-merge>
                 <input type="hidden" name="_token" value="{{ csrf_token('league-team-merge-' ~ league_id) }}">
                 <input type="hidden" name="fromEntrantId" value="{{ entrant.id.toString }}">
-                <select class="form-select form-select-sm w-auto" name="intoEntrantId" aria-label="{{ 'league_link.merge.title'|trans }}">
+                <select class="form-select form-select-sm w-auto mw-100" name="intoEntrantId" aria-label="{{ 'league_link.merge.title'|trans }}">
                     {% for id, name in others %}<option value="{{ id }}">{{ name }}</option>{% endfor %}
                 </select>
                 <button type="submit" class="btn btn-sm btn-outline-primary">{{ 'league_link.merge.save'|trans }}</button>

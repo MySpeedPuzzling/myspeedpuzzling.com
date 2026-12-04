@@ -45,7 +45,7 @@ final class LeagueRosterConfirmController extends AbstractController
 
     #[Route(
         path: [
-            'cs' => '/manage-league/{leagueId}/roster/{token}/confirm',
+            'cs' => '/sprava-ligy/{leagueId}/soupiska/{token}/potvrdit',
             'en' => '/en/manage-league/{leagueId}/roster/{token}/confirm',
             'es' => '/es/manage-league/{leagueId}/roster/{token}/confirm',
             'ja' => '/ja/manage-league/{leagueId}/roster/{token}/confirm',

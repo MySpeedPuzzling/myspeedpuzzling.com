@@ -25,7 +25,7 @@ final class LeagueRosterDiscardController extends AbstractController
 
     #[Route(
         path: [
-            'cs' => '/manage-league/{leagueId}/roster/{token}/discard',
+            'cs' => '/sprava-ligy/{leagueId}/soupiska/{token}/zahodit',
             'en' => '/en/manage-league/{leagueId}/roster/{token}/discard',
             'es' => '/es/manage-league/{leagueId}/roster/{token}/discard',
             'ja' => '/ja/manage-league/{leagueId}/roster/{token}/discard',

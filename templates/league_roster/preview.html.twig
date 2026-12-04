@@ -45,7 +45,7 @@
             <input type="hidden" name="_token" value="{{ csrf }}">
 
             {% macro select(name, items, selected, empty_label, disabled = false) %}
-                <select name="{{ name }}" class="form-select form-select-sm" {% if disabled %}disabled{% endif %}>
+                <select name="{{ name }}" class="form-select form-select-sm" style="min-width: 9rem" {% if disabled %}disabled{% endif %}>
                     <option value="">{{ empty_label }}</option>
                     {% for item in items %}
                         <option value="{{ item.id }}" {% if item.id == selected %}selected{% endif %}>{{ item.name }}</option>
@@ -122,7 +122,7 @@
                             <tr data-roster-team="{{ row.team.externalId }}" data-status="{{ row.status }}" data-division="{{ row.divisionId }}">
                                 <td><input type="checkbox" class="form-check-input" name="selected[]" value="{{ key }}" aria-label="{{ row.team.name }}"></td>
                                 <td class="text-nowrap">{{ row.team.externalId }}</td>
-                                <td>
+                                <td class="text-break" style="min-width: 14rem">
                                     {{ row.team.name }}
                                     <span class="badge {{ row.status == 'new' ? 'text-bg-success' : (row.status == 'known' ? 'text-bg-secondary' : (row.status == 'removed' ? 'text-bg-warning' : 'text-bg-danger')) }}">{{ ('league_roster.status.' ~ row.status)|trans }}</span>
                                     {% if row.refusal is not null %}

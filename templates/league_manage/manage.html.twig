@@ -142,14 +142,14 @@
                     {% for side_table in league.result.groupTables|filter(t => t.divisionId == table.divisionId) %}
                         <div class="mb-2" data-league-side-table>
                             <h4 class="h6">{{ 'league_manage.overview.sides'|trans }}</h4>
-                            <table class="table table-sm w-auto">
+                            <table class="table table-sm w-auto mw-100">
                                 <tbody>
                                     {% for side_row in side_table.rows %}
                                         <tr>
                                             <td>{{ side_row.rank ?? '' }}</td>
                                             <td>{{ side_names[side_row.groupId] ?? '' }}</td>
                                             <td class="text-end">{{ include('league_manage/_value.html.twig', {value: side_row.total, format: side_table.format}) }}</td>
-                                            <td class="small text-muted">{{ (side_table.topBySide[side_row.groupId] ?? [])|map(id => league.teams[id].name ?? '')|join(', ') }}</td>
+                                            <td class="small text-muted text-break">{{ (side_table.topBySide[side_row.groupId] ?? [])|map(id => league.teams[id].name ?? '')|join(', ') }}</td>
                                         </tr>
                                     {% endfor %}
                                 </tbody>

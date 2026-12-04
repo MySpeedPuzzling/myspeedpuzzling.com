@@ -26,8 +26,9 @@ export const installCreateOptionLabels = (root = document) => {
 // duplicate. Without any match it stays the only row (and so the highlighted one). Tom Select always puts the row first
 // and highlights the row after it (`addPrecedence` false); this moves it to the end once the list is built, nothing
 // else - the create flow itself is untouched.
-// The list also follows every keystroke at once (`refreshThrottle` 0, like the co-puzzler picker): with Tom Select's
-// 300 ms a quick "flower⏎" met the list of what was there before the typing and picked its first puzzle.
+// Enter right after typing first builds the list of what was typed: Tom Select waits 300 ms after a keystroke
+// (`refreshThrottle`), and a quick "flower⏎" met the list from before the typing and picked its first puzzle. Only Enter
+// does it - building the list on every keystroke cost ~80 ms on a 6x slowed CPU for Ravensburger's 6,000 puzzles.
 // Covered by tests/TomSelectCreateOptionScriptTest.php.
 export const realMatchesFirst = (tomSelect) => {
     if (!tomSelect || tomSelect.realMatchesFirst === true) {
@@ -35,7 +36,14 @@ export const realMatchesFirst = (tomSelect) => {
     }
 
     tomSelect.realMatchesFirst = true;
-    tomSelect.settings.refreshThrottle = 0;
+
+    tomSelect.hook('before', 'onKeyDown', (event) => {
+        if (event?.keyCode === 13 && tomSelect.refreshTimeout) {
+            clearTimeout(tomSelect.refreshTimeout);
+            tomSelect.refreshTimeout = null;
+            tomSelect._onInput();
+        }
+    });
 
     tomSelect.hook('after', 'refreshOptions', () => {
         const content = tomSelect.dropdown_content;

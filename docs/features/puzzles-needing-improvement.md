@@ -25,7 +25,9 @@ every badge that applies:
   never "EAN missing" - not in the list, no badge, no hint. An EAN stored later clears the confirmation.
 - A pending change request proposing an EAN - or "the box has no barcode" - turns "EAN missing" into "EAN suggested,
   waiting for review"; one proposing
-  a photo does the same for the image badges ("Image suggested, waiting for review").
+  a photo does the same for the image badges ("Image suggested, waiting for review"). Signed-in players only (Jan, 2026-12-04, like the puzzle
+  page's "Pending proposal"): guests keep seeing "EAN missing" / "Image needs improvement" - moderation in progress is
+  never in a guest's (shared-cacheable) page.
 - The most solved first (people scan and search those most), then the id. 48 a page (`CataloguePagination`, `?page=`).
 
 ## Filters (GET parameters, kept by the pagination)

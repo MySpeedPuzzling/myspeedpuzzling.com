@@ -56,13 +56,13 @@ final class TomSelectCreateOptionScriptTest extends TestCase
 
     /**
      * With Tom Select's 300 ms between a keystroke and the list, a quick "flower⏎" met the list of what was there
-     * before the typing: the browser picked "1000 Kisses"
+     * before the typing: the browser picked "1000 Kisses". Enter now builds the list of the typed text first
      */
     public function testEnterRightAfterTypingPicksTheMatchOfWhatWasTyped(): void
     {
         $result = $this->scenario(['options' => self::PUZZLES, 'typed' => 'flower', 'wait' => false, 'keys' => ['Enter']]);
 
-        self::assertSame(['*Flower Shop', 'Flower Power', '+flower'], $result['rows']);
+        self::assertSame([], $result['rows'], 'Enter came before Tom Select built the list');
         self::assertSame('Flower Shop', $result['picked']);
     }
 

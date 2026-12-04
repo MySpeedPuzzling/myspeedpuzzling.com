@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Results;
 
 use DateTimeImmutable;
+use SpeedPuzzling\Web\Results\League\LeagueLink;
 use SpeedPuzzling\Web\Value\CountryCode;
 use SpeedPuzzling\Web\Value\EventTypes;
 
@@ -12,6 +13,9 @@ readonly final class CompetitionSeriesOverview
 {
     public null|string $link;
 
+    /**
+     * @param list<LeagueLink> $leagues
+     */
     public function __construct(
         public string $id,
         public string $name,
@@ -35,6 +39,8 @@ readonly final class CompetitionSeriesOverview
         public bool $isDraft = false,
         // What kind of events - only byId()/bySlug() read it, null = not set
         public null|EventTypes $eventTypes = null,
+        // The public leagues living in this series (leagues PUB) - only byId()/bySlug() read them
+        public array $leagues = [],
     ) {
         $this->link = $link !== null
             ? $link . (str_contains($link, '?') ? '&' : '?') . 'utm_source=myspeedpuzzling'

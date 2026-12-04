@@ -1,0 +1,94 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Services\Leagues;
+
+use SpeedPuzzling\Web\Query\GetLeaguePublicHead;
+use SpeedPuzzling\Web\Results\League\LeaguePublicHead;
+use SpeedPuzzling\Web\Results\League\LeaguePublicTables;
+use SpeedPuzzling\Web\Exceptions\LeagueNotFound;
+use SpeedPuzzling\Web\Services\CompetitionToolkit\CompetitionStandingsLiveUpdates;
+use Twig\Environment;
+
+/**
+ * The public league surfaces' shared work (leagues PUB): the head read on every request (404 for a league that is not
+ * public - unpublished, or its home not publicly visible), the table part as HTML (guests: once per LeagueSnapshots key
+ * and locale; a signed-in viewer: rendered for them - their blocklist and allow list), the guest tables for the embed
+ * and the JSON, and the live topics an open page listens to (the league's own and its public events' standings topics).
+ */
+readonly final class LeaguePublicRenderer
+{
+    public function __construct(
+        private GetLeaguePublicHead $getLeaguePublicHead,
+        private LeagueReader $leagueReader,
+        private LeaguePublicTablesBuilder $leaguePublicTablesBuilder,
+        private LeagueSnapshots $leagueSnapshots,
+        private Environment $twig,
+    ) {
+    }
+
+    /**
+     * @throws LeagueNotFound
+     */
+    public function publicHeadBySlug(string $slug): LeaguePublicHead
+    {
+        return self::public($this->getLeaguePublicHead->bySlug($slug));
+    }
+
+    /**
+     * @throws LeagueNotFound
+     */
+    public function publicHeadById(string $leagueId): LeaguePublicHead
+    {
+        return self::public($this->getLeaguePublicHead->byId($leagueId));
+    }
+
+    /**
+     * The table part for a viewer (null = a guest - cached and shared).
+     */
+    public function tablesHtml(LeaguePublicHead $head, string $locale, null|string $viewerPlayerId): string
+    {
+        if ($viewerPlayerId === null) {
+            return $this->leagueSnapshots->guestHtml($head, $locale, fn (): string => $this->render($this->guestTables($head)));
+        }
+
+        return $this->render($this->leaguePublicTablesBuilder->build($this->leagueReader->publicView($head->id, $viewerPlayerId)));
+    }
+
+    /**
+     * The guest tables (no viewer: the signed-in user's blocklist and allow list are ignored explicitly) - the embed's.
+     */
+    public function guestTables(LeaguePublicHead $head): LeaguePublicTables
+    {
+        return $this->leaguePublicTablesBuilder->build($this->leagueReader->publicView($head->id, null, asGuest: true));
+    }
+
+    /**
+     * The topics an open page or embed listens to, space-separated (assets/standing_live.js reads several).
+     */
+    public static function liveTopics(LeaguePublicHead $head): string
+    {
+        return implode(' ', [
+            LeagueLiveUpdates::topic($head->id),
+            ...array_map(CompetitionStandingsLiveUpdates::topic(...), $head->publicMemberCompetitionIds),
+        ]);
+    }
+
+    private function render(LeaguePublicTables $tables): string
+    {
+        return $this->twig->render('league/_tables.html.twig', ['tables' => $tables]);
+    }
+
+    /**
+     * @throws LeagueNotFound
+     */
+    private static function public(LeaguePublicHead $head): LeaguePublicHead
+    {
+        if ($head->isPublic() === false) {
+            throw new LeagueNotFound();
+        }
+
+        return $head;
+    }
+}

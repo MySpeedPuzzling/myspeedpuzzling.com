@@ -17424,6 +17424,47 @@ league_manage:
 
 league_public:
     title: "Ligatabelle"
+    week: "Woche %number%"
+    week_short: "W%number%"
+    divisions: "Divisionen"
+    provisional: "Vorläufig"
+    after_weeks: "nach %counted% von %count% Wochen - die anderen Wochen zählen noch nicht"
+    final: "{0}Endstand|{1}Endstand - %count% Woche|]1,Inf[Endstand - alle %count% Wochen"
+    nothing_counted: "Noch zählt keine Woche dieser Liga."
+    no_teams: "In dieser Tabelle hat noch kein Team ein Ergebnis."
+    rank: "Platz"
+    team: "Team"
+    total: "Gesamt"
+    weeks_of: "%played% von %count% Wochen"
+    crumb_events: "Events"
+    updated: "Aktualisiert um %time%"
+    links: "[0,1]Liga:|]1,Inf[Ligen:"
+    sides:
+        title: "Seiten"
+        top: "Top 3 von %side%"
+    legend:
+        weeks: "Wochen:"
+        dropped: "Durchgestrichen = zählt nach den Regeln dieser Liga nicht (oben)."
+        incomplete: "Ohne Ergebnis in einer der bisher zählenden Wochen - nach den anderen aufgeführt, ohne Platz."
+        substitute: "* = mit Ersatz"
+        make_up: "↺ = Nachholabend"
+        missed: "– = in dieser Woche kein Ergebnis"
+        not_published: "Eine Woche zählt, sobald die Ergebnisse aller ihrer Abende veröffentlicht sind."
+    cell:
+        missed: "Kein Ergebnis in dieser Woche"
+        waiting: "Dieser Abend ist noch nicht eingetragen"
+        unfinished_without_limit: "Nicht fertig - der Abend hat kein Zeitlimit, daher kann er nicht gewertet werden"
+        unfinished_short: "n. f."
+        missed_scored: "Kein Ergebnis in dieser Woche - nach den Regeln der Liga gewertet"
+        dropped: "Zählt nach den Regeln dieser Liga nicht"
+        with_substitute: "Mit Ersatz"
+        make_up: "Von einem Nachholabend"
+    meta:
+        title: "%name% - %home%"
+        description: "%name%: die Ligatabelle von %home% - die Wochen und das Gesamtergebnis jedes Teams."
+    embed:
+        not_found: "Diese Liga ist nicht verfügbar."
+        results_by: "Ergebnisse von MySpeedPuzzling"
 
 league_link:
     title: "Teams und Spieler"

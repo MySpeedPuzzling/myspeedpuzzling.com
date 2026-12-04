@@ -17386,6 +17386,47 @@ league_manage:
 
 league_public:
     title: "リーグの順位表"
+    week: "第%number%週"
+    week_short: "%number%週"
+    divisions: "ディビジョン"
+    provisional: "暫定"
+    after_weeks: "%count%週中%counted%週の時点 - 残りの週はまだ集計されていません"
+    final: "{0}確定|{1}確定 - %count%週|]1,Inf[確定 - 全%count%週"
+    nothing_counted: "このリーグで集計済みの週はまだありません。"
+    no_teams: "この表に結果のあるチームはまだありません。"
+    rank: "順位"
+    team: "チーム"
+    total: "合計"
+    weeks_of: "%count%週中%played%週"
+    crumb_events: "イベント"
+    updated: "%time%に更新"
+    links: "[0,1]リーグ:|]1,Inf[リーグ:"
+    sides:
+        title: "サイド"
+        top: "%side%のトップ3"
+    legend:
+        weeks: "週:"
+        dropped: "取り消し線 = このリーグのルール(上記)により集計外。"
+        incomplete: "これまで集計された週のどれかに結果がない - 他のチームの後に順位なしで表示されます。"
+        substitute: "* = 交代メンバーあり"
+        make_up: "↺ = 振替の夜"
+        missed: "– = その週は結果なし"
+        not_published: "週は、そのすべての夜の結果が公開されると集計されます。"
+    cell:
+        missed: "この週は結果なし"
+        waiting: "この夜はまだ記録されていません"
+        unfinished_without_limit: "未完成 - この夜には制限時間がないため集計できません"
+        unfinished_short: "未完"
+        missed_scored: "この週は結果なし - リーグのルールで採点"
+        dropped: "このリーグのルールにより集計外"
+        with_substitute: "交代メンバーあり"
+        make_up: "振替の夜から"
+    meta:
+        title: "%name% - %home%"
+        description: "%name%: %home%のリーグ順位表 - 各チームの週ごとの結果と合計。"
+    embed:
+        not_found: "このリーグは表示できません。"
+        results_by: "MySpeedPuzzlingによる結果"
 
 league_link:
     title: "チームとプレイヤー"

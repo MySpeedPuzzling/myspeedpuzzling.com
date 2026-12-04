@@ -29,6 +29,7 @@ final class NativeNoDeadTapsTest extends WebTestCase
         'sandbox/gate.html.twig' => 'the sandbox gate before the site',
         'competition_display/not_found.html.twig' => 'answered by competition_display (listed)',
         'standing/embed_not_found.html.twig' => 'answered by standing_embed (listed)',
+        'league/embed_not_found.html.twig' => 'answered by league_embed (listed)',
         'analytics_studio/layout.html.twig' => 'the layout of the analytics studio pages (listed)',
         'live_results/competition_tags.html.twig' => 'answered by competition_name_tags (listed)',
     ];

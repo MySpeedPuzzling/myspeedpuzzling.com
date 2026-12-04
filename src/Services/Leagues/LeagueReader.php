@@ -398,7 +398,7 @@ readonly class LeagueReader
             rules: $rules,
             published: $structure['published'],
             home: $structure['series_id'] !== null
-                ? new LeagueHome(LeagueHome::SERIES, strtolower($structure['series_id']), $structure['home_name'], $structure['home_slug'], $structure['home_organization_name'], $structure['home_public'])
+                ? new LeagueHome(LeagueHome::SERIES, strtolower($structure['series_id']), $structure['home_name'], $structure['home_slug'], $organiser || $structure['home_organization_public'] ? $structure['home_organization_name'] : null, $structure['home_public'])
                 : new LeagueHome(LeagueHome::ORGANIZATION, strtolower((string) $structure['organization_id']), $structure['home_name'], $structure['home_slug'], publiclyVisible: $structure['home_public']),
             weeks: array_map(static fn (LeagueWeekInput $week): LeagueViewWeek => new LeagueViewWeek(
                 id: $week->id,
@@ -529,6 +529,7 @@ readonly class LeagueReader
             country: $entrant->playerCountry?->name,
             playerCode: $entrant->playerId !== null ? $entrant->linkedPlayerCode : null,
             linkProfile: $entrant->playerId !== null,
+            playerId: $entrant->playerId,
         );
     }
 

@@ -10,7 +10,7 @@ when it lands.
 | CORE | League reader + calculator + organiser preview data | built (branch `lg/core`) | calculator, 18 built-in strategies, `LeagueReader` from the database, `LeaguePublicJson` |
 | ORG | Organiser pages: settings, divisions + sides, weeks, publish, "Add these nights" | built (branch `lg/org`) | also the teams page under LINK's names (`LeagueTeams*Controller`, `teams*.html.twig`, `league_link.*`) - LINK adds the derived links / people once CORE lands |
 | ROSTER | Two-file roster import (ticketing exports joined on the order number) | waiting for F | |
-| PUB | Public page, table fragment, JSON, embed, live signal, links, sitemap, canaries | waiting for CORE | fills `LeagueLiveUpdates` |
+| PUB | Public page, table fragment, JSON, embed, live signal, links, sitemap, canaries | built (branch `lg/pub`) | fills `LeagueLiveUpdates`; JS not browser-walked (H) |
 | LINK | Teams and links page | built (branch `lg/link`) | extends ORG's teams page: needs a look, set by hand + Undo, linked automatically, weeks played, partner not linked yet, add all per division |
 | API | Internal API for leagues + public API v1 `leagues` | waiting for CORE | |
 | WIZ | The wizard's league path | waiting for ORG, ROSTER | |
@@ -169,4 +169,20 @@ when it lands.
   in another organiser's hands), `ManageLeagueWaitingNightTest`, `LeagueEntryHandlersTest` (make-up week, division,
   earlier week, grouped + idempotent), `LeagueReaderTest` (published empty night), `LeagueTeamsPageBudgetTest` (8
   statements).
+## Public league (PUB) - as built
+
+- **Surfaces** (`src/Controller/Leagues/`): `league_detail` (cs `/ligy/{slug}`, en `/en/leagues/{slug}`, es `/es/ligas`, ja `/ja/リーグ`, fr `/fr/ligues`, de `/de/ligen`; crumb Events → the home), `league_table` fragment (`/{_locale}/league-table/{id}`, the `standing-table` frame, noindex), `public_league_state` JSON (`/api/leagues/{id}`: `LeaguePublicJson` + `league.url` in `?locale=` + `generatedAtMs`; ETag/304, CORS `*`, 404 `{"error":"not_found"}`) and `league_embed` (`/embed/league/{id}/{_locale}`, `?theme=dark`, `frame-ancestors *`). JSON and embed are on the stateless firewall.
+- **Visibility**: `GetLeaguePublicHead` (1 statement, every request, never cached): the league, its home with `IsSeriesPubliclyVisible` / `IsOrganizationPubliclyVisible`, its member events with `IsCompetitionPubliclyVisible`, and whether a week counts publicly (`sqlHasCountedWeek()` - the page's robots rule and the sitemap share it). 404 unless published and the home public (organisers too - they have the preview).
+- **Rendering**: `templates/league/_tables.html.twig` (+ `_cell`): rules line from each strategy's `explain()` (`LeaguePublicTablesBuilder`), a division pill nav of anchors, provisional/final badge (Q24), every `LeagueCellStatus` (dropped struck through, `*` substitute, `↺` make-up), week columns from lg and a compact week line below, sides with each side's top 3 (J16), award lines, legend. Values through ORG's `league_manage/_value.html.twig` (`LeagueValueFormat` only, J20). Profile links only where the reader says `linkProfile` (`LeagueViewPerson::playerId`, a CORE file change).
+- **Cache + live**: `LeagueSnapshots` (pool `competition_standings_cache`, 60 s) caches guests' table HTML, embed and JSON under league generation + each member event's standings generation + the member events public now; signed-in viewers are rendered for them. `LeagueLiveUpdates::changed()` = new generation, forget the member events' standings presence, one deferred public Mercure `standing.signal` on `/leagues/{id}`. `GetCompetitionStandingsPresence::ofRound()` counts rounds of a published league (event-level presence untouched - `CompetitionDisplayLiveUpdatesTest`), so round results bump the member event's generation; the rest heals in 60 s. The page listens to the league topic + its public events' `/competition-standings/{id}` topics (`assets/standing_live.js` splits a space-separated topic list).
+- **Links**: event/edition, series and organization pages list the public leagues (`GetLeaguePublicHead::sqlPublicLeaguesJson()`, +0 statements; `templates/league/_links.html.twig`). Sitemap: `league_detail` for leagues with a counted week.
+- **Budgets** (`LeaguePagesQueryBudgetTest`): guest cold 4 (head + 3 reader), warm 1 on page / fragment / JSON / embed; signed in: page 8, fragment 6.
+- **Guards**: `LeaguePublicPagesTest`; canaries in `BlocklistCanaryTest` (page + fragment; JSON / embed / API v1 a documented no-viewer exemption), `PrivateProfileCanaryTest`, `DraftCanaryTest` (draft home, unpublished league, draft member event also after caching, sitemap). Native: `league_embed` is external and sessionless.
+- **Deviations from the plan:** divisions are stacked sections with a pill nav of anchors (`target="_self"` - the embed
+  has `<base target="_blank">` and no JS), not tabs. `provisional`, `weeksCounted`, `weeksCounting` are per table in the
+  JSON (divisions), not under `league` - package API copies `LeaguePublicJson`'s shape.
+- **Review fixes (2026-12-04):** no organization name of a draft/unapproved organization; legend only for what is shown;
+  league round presence re-read on a round change; no signal for a league that is not public; explicit visibility SQL.
+  Open: `LeagueSnapshots::key()` reads one member generation per event (fine for one series; a league over dozens of
+  one-night events would want a batched read in `PublicStandingSnapshots`).
 

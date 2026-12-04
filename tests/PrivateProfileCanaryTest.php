@@ -14,6 +14,7 @@ use SpeedPuzzling\Web\Services\ParticipantImport\ParticipantImportStash;
 use SpeedPuzzling\Web\Tests\CompetitionToolkit\DeclaredAdvancementStep;
 use SpeedPuzzling\Web\Tests\CompetitionToolkit\PublishedStanding;
 use SpeedPuzzling\Web\Tests\CompetitionToolkit\SolveAllBlockSetup;
+use SpeedPuzzling\Web\Tests\DataFixtures\LeagueFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\ArtistFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\OfficialResultsFixture;
@@ -621,6 +622,68 @@ final class PrivateProfileCanaryTest extends WebTestCase
                 self::assertStringNotContainsString(self::OWNER_NAME, $content, $url);
                 self::assertStringNotContainsString(self::OWNER, $content, $url);
                 self::assertStringNotContainsString('PLAYER2', $content, $url);
+            }
+        }
+    }
+
+    /**
+     * The public league page and its table fragment (leagues PUB): her team's people - the organiser's name for guests
+     * and strangers, her profile for the allowed friend only. The friend asking first must not leave his view in the
+     * guests' cached render. LeagueFixture: her participant in Tea & Tiles is "Ivy Brook".
+     */
+    public function testThePublicLeagueLinksHerProfileForTheFriendOnly(): void
+    {
+        $browser = self::createClient();
+        // The guests' render is cached per generation: one kernel and a pool a reset does not empty, as on production
+        $browser->disableReboot();
+        self::getContainer()->set('competition_standings_cache', new FilesystemAdapter('lg_' . bin2hex(random_bytes(6)), 0, sys_get_temp_dir() . '/league-canary'));
+        $urls = ['/en/leagues/' . LeagueFixture::LEAGUE_PAIRS_SLUG, '/en/league-table/' . LeagueFixture::LEAGUE_PAIRS];
+        $profileLink = 'href="/en/player-profile/' . self::OWNER . '"';
+
+        TestingLogin::asPlayer($browser, self::FRIEND);
+        foreach ($urls as $url) {
+            self::assertStringContainsString($profileLink, $this->get($browser, $url), 'The allowed friend does not see her profile here - no canary: ' . $url);
+        }
+
+        foreach ([null, ...array_values(self::STRANGERS)] as $viewer) {
+            $browser->restart();
+            if ($viewer !== null) {
+                TestingLogin::asPlayer($browser, $viewer);
+            }
+
+            foreach ($urls as $url) {
+                $content = $this->get($browser, $url);
+                self::assertStringContainsString('Ivy Brook', $content, 'No canary: ' . $url);
+                self::assertStringNotContainsString($profileLink, $content, 'A stranger or guest is shown a private player: ' . $url);
+                self::assertStringNotContainsString(self::OWNER_NAME, $content, $url);
+                self::assertStringNotContainsString(self::OWNER, $content, $url);
+            }
+        }
+    }
+
+    /**
+     * The public league JSON and the embeddable league (leagues PUB): the guest view, the same for everybody - her
+     * organiser's name only, no profile name, #code or id, for the allowed friend too.
+     */
+    public function testThePublicLeagueJsonAndEmbedNeverNameHer(): void
+    {
+        $browser = self::createClient();
+        /** @var string $code */
+        $code = self::getContainer()->get(Connection::class)->fetchOne('SELECT code FROM player WHERE id = :id', ['id' => self::OWNER]);
+
+        foreach ([null, self::FRIEND] as $viewer) {
+            $browser->restart();
+            if ($viewer !== null) {
+                TestingLogin::asPlayer($browser, $viewer);
+            }
+
+            foreach (['/api/leagues/' . LeagueFixture::LEAGUE_PAIRS, '/embed/league/' . LeagueFixture::LEAGUE_PAIRS] as $url) {
+                $content = $this->get($browser, $url);
+                self::assertStringContainsString('Ivy Brook', $content, 'No canary: ' . $url);
+                self::assertStringNotContainsString(self::OWNER_NAME, $content, $url);
+                self::assertStringNotContainsString(self::OWNER, $content, $url);
+                self::assertStringNotContainsString('"' . $code . '"', $content, $url);
+                self::assertStringNotContainsString('Ivy Brook</a>', $content, 'her name is a profile link: ' . $url);
             }
         }
     }

@@ -84,6 +84,7 @@ final readonly class NativePathConfiguration
     public const array EXTERNAL_ROUTES = [
         'competition_display',
         'standing_embed',
+        'league_embed',
         'event_analytics_studio',
         'edition_analytics_studio',
         'asset_recovery',

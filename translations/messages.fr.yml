@@ -17420,6 +17420,47 @@ league_manage:
 
 league_public:
     title: "Tableau de la ligue"
+    week: "Semaine %number%"
+    week_short: "S%number%"
+    divisions: "Divisions"
+    provisional: "Provisoire"
+    after_weeks: "après %counted% semaines sur %count% - les autres semaines ne comptent pas encore"
+    final: "{0}Final|{1}Final - %count% semaine|]1,Inf[Final - les %count% semaines"
+    nothing_counted: "Aucune semaine de cette ligue ne compte encore."
+    no_teams: "Aucune équipe n'a encore de résultat dans ce tableau."
+    rank: "Place"
+    team: "Équipe"
+    total: "Total"
+    weeks_of: "%played% semaines sur %count%"
+    crumb_events: "Événements"
+    updated: "Mis à jour à %time%"
+    links: "[0,1]Ligue :|]1,Inf[Ligues :"
+    sides:
+        title: "Camps"
+        top: "Top 3 de %side%"
+    legend:
+        weeks: "Semaines :"
+        dropped: "Barré = non compté selon les règles de cette ligue (ci-dessus)."
+        incomplete: "Sans résultat dans l'une des semaines qui comptent jusqu'ici - après les autres, sans place."
+        substitute: "* = avec un remplaçant"
+        make_up: "↺ = soirée de rattrapage"
+        missed: "– = pas de résultat cette semaine"
+        not_published: "Une semaine compte dès que les résultats de toutes ses soirées sont publiés."
+    cell:
+        missed: "Pas de résultat cette semaine"
+        waiting: "Cette soirée n'est pas encore saisie"
+        unfinished_without_limit: "Non terminé - la soirée n'a pas de limite de temps, elle ne peut donc pas être comptée"
+        unfinished_short: "n. t."
+        missed_scored: "Pas de résultat cette semaine - compté selon les règles de la ligue"
+        dropped: "Non compté selon les règles de cette ligue"
+        with_substitute: "Avec un remplaçant"
+        make_up: "D'une soirée de rattrapage"
+    meta:
+        title: "%name% - %home%"
+        description: "%name% : le tableau de la ligue de %home% - les semaines et le total de chaque équipe."
+    embed:
+        not_found: "Cette ligue n'est pas disponible."
+        results_by: "Résultats par MySpeedPuzzling"
 
 league_link:
     title: "Équipes et joueurs"

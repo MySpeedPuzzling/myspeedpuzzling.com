@@ -1,0 +1,13 @@
+{#
+    The public leagues of an event, edition, series or organization page (leagues PUB): one link each, read in the page's
+    own statement (published leagues with a publicly visible home only). Nothing at all without one - the pages stay as
+    they were. Variables: leagues (list<LeagueLink>).
+#}
+{%- if leagues is not empty -%}
+<div class="ev-standings-links d-flex flex-wrap align-items-center gap-2 mb-3" data-league-links>
+    <span class="small text-muted"><i class="bi bi-trophy me-1" aria-hidden="true"></i>{{ 'league_public.links'|trans({'%count%': leagues|length}) }}</span>
+    {% for league in leagues %}
+        <a class="btn btn-sm btn-outline-primary" href="{{ path('league_detail', {slug: league.slug}) }}" data-league-link>{{ league.name }}</a>
+    {% endfor %}
+</div>
+{%- endif -%}

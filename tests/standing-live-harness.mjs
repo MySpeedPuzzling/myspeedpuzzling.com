@@ -58,14 +58,14 @@ function fakeClock() {
 /**
  * A page with a fake stream: `live` says whether the stream is open, `push()` delivers a message.
  */
-function page({ random = () => 1, visible = true, live = true, answers = null, hubUrl = HUB } = {}) {
+function page({ random = () => 1, visible = true, live = true, answers = null, hubUrl = HUB, topic = TOPIC } = {}) {
     const clock = fakeClock();
     const state = { visible, live, fetched: 0, applied: [], updated: 0, created: null, closed: false, pending: [] };
     let version = 0;
 
     const standing = new StandingLive({
         hubUrl,
-        topic: TOPIC,
+        topic,
         fetchTable: () => {
             state.fetched += 1;
 
@@ -119,6 +119,14 @@ const scenarios = {
 
         assert.deepEqual(state.created.subscription, { url: HUB, topics: [TOPIC], public: true });
         assert.equal(state.fetched, 0, 'the page came with its table - nothing fetched at the start');
+    },
+
+    async 'a league page subscribes to several space-separated topics (leagues PUB)'() {
+        const league = '/leagues/018d0060-0000-0000-0000-000000000401';
+        const { standing, state } = page({ topic: `${league} ${TOPIC}  ` });
+        standing.start();
+
+        assert.deepEqual(state.created.subscription, { url: HUB, topics: [league, TOPIC], public: true });
     },
 
     async 'a signal fetches after a random 0-4 s'() {

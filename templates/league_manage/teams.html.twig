@@ -1,0 +1,133 @@
+{% extends 'league_manage/_layout.html.twig' %}
+
+{#
+    A league's teams (LeagueTeamsController). Variables: league (LeagueView, organiser view), links (team id =>
+    list<LeagueTeamLink>), team (the add form as posted), error.
+#}
+
+{% set league_id = league.leagueId %}
+{% set league_name = league.name %}
+{% set page_title = 'league_manage.tabs.teams'|trans %}
+{% set active = 'teams' %}
+
+{% block league_content %}
+    {% set division_names = {} %}
+    {% for division in league.divisions %}{% set division_names = division_names|merge({(division.id): division.name}) %}{% endfor %}
+    {% set side_names = {} %}
+    {% for group in league.groups %}{% set side_names = side_names|merge({(group.id): group.name}) %}{% endfor %}
+    {% set week_labels = {} %}
+    {% for week in league.weeks %}{% set week_labels = week_labels|merge({(week.id): week.label ?? 'league_manage.week_label'|trans({'%n%': week.position})}) %}{% endfor %}
+    {% set live_teams = league.teams|filter(t => not t.removed) %}
+
+    <div class="row g-4">
+        <div class="col-lg-8">
+            {# Not in the league yet - organiser only (J6) #}
+            <section class="mb-4" data-league-unlinked>
+                <h2 class="h4">{{ 'league_link.unlinked.title'|trans }}</h2>
+                {% if league.unlinked is empty %}
+                    <p class="small text-muted" data-league-unlinked-empty>{{ 'league_link.unlinked.none'|trans }}</p>
+                {% else %}
+                    <p class="small text-muted">{{ 'league_link.unlinked.help'|trans }}</p>
+                    <form method="post" action="{{ path('league_teams_from_entries', {leagueId: league_id}) }}" data-league-teams-from-entries>
+                        <input type="hidden" name="_token" value="{{ csrf_token('league-teams-from-entries-' ~ league_id) }}">
+                        <ul class="list-unstyled">
+                            {% for entry in league.unlinked %}
+                                <li class="border-bottom py-2" data-league-unlinked-entry="{{ entry.entryRef }}">
+                                    <label class="form-check">
+                                        <input type="checkbox" class="form-check-input" name="entries[{{ entry.entryRef }}][add]" value="1">
+                                        <span class="form-check-label">{{ entry.names|join(' & ') }} <span class="small text-muted">· {{ week_labels[entry.weekId] ?? '' }}</span></span>
+                                    </label>
+                                    <input type="hidden" name="entries[{{ entry.entryRef }}][name]" value="{{ entry.names|join(' & ') }}">
+                                    {% if league.divisions is not empty %}
+                                        <select class="form-select form-select-sm d-inline-block w-auto" name="entries[{{ entry.entryRef }}][divisionId]" aria-label="{{ 'league_manage.weeks.division'|trans }}">
+                                            {% for division in league.divisions %}<option value="{{ division.id }}">{{ division.name }}</option>{% endfor %}
+                                        </select>
+                                    {% endif %}
+                                    {% if entry.suggestions is not empty %}
+                                        <span class="small text-muted ms-2">{{ 'league_link.unlinked.suggestions'|trans }} {{ entry.suggestions|map(id => league.teams[id].name ?? '')|join(', ') }}</span>
+                                    {% endif %}
+                                </li>
+                            {% endfor %}
+                        </ul>
+                        <button type="submit" class="btn btn-sm btn-primary" data-league-teams-from-entries-save>{{ 'league_link.unlinked.add_as_teams'|trans }}</button>
+                    </form>
+
+                    {# "Counts for team …" / "Not in this league" per entry #}
+                    {% for entry in league.unlinked %}
+                        <form method="post" action="{{ path('league_entry_link', {leagueId: league_id}) }}" class="d-flex flex-wrap gap-2 align-items-center mt-2" data-league-entry-link="{{ entry.entryRef }}">
+                            <input type="hidden" name="_token" value="{{ csrf_token('league-entry-link-' ~ league_id) }}">
+                            <input type="hidden" name="entry" value="{{ entry.entryRef }}">
+                            <span class="small">{{ entry.names|join(' & ') }}:</span>
+                            <select class="form-select form-select-sm w-auto" name="entrantId" aria-label="{{ 'league_link.entry.counts_for'|trans }}">
+                                {% for team in live_teams %}<option value="{{ team.id }}"{{ team.id in entry.suggestions ? ' selected' }}>{{ team.name }}</option>{% endfor %}
+                                <option value="{{ constant('SpeedPuzzling\\Web\\Controller\\Leagues\\LeagueTeamsEntryLinkController::NOT_IN_LEAGUE') }}">{{ 'league_link.entry.not_in_league'|trans }}</option>
+                            </select>
+                            <label class="form-check small mb-0"><input type="checkbox" class="form-check-input" name="substitute" value="1"> <span class="form-check-label">{{ 'league_link.entry.substitute'|trans }}</span></label>
+                            <button type="submit" class="btn btn-sm btn-outline-primary">{{ 'league_link.entry.save'|trans }}</button>
+                        </form>
+                    {% endfor %}
+                {% endif %}
+            </section>
+
+            <section data-league-team-list>
+                <h2 class="h4">{{ 'league_link.teams.title'|trans({'%count%': live_teams|length}) }}</h2>
+                {% for team in live_teams %}
+                    <div class="border rounded p-2 mb-2" data-league-team="{{ team.id }}">
+                        <div class="d-flex flex-wrap gap-2 align-items-baseline">
+                            <a href="{{ path('league_team_edit', {leagueId: league_id, entrantId: team.id}) }}" class="fw-semibold">{{ team.name }}</a>
+                            {% if team.divisionId %}<span class="badge text-bg-light">{{ division_names[team.divisionId] ?? '' }}</span>{% endif %}
+                            {% if team.groupId %}<span class="badge text-bg-light">{{ side_names[team.groupId] ?? '' }}</span>{% endif %}
+                            {% if league.tickets[team.id] is defined %}<span class="small text-muted" data-league-team-tickets>{{ league.tickets[team.id]|join(', ') }}</span>{% endif %}
+                        </div>
+                        {% if team.people is not empty %}
+                            <div class="small">{{ team.people|map(p => p.name)|join(', ') }}</div>
+                        {% endif %}
+                        {% for link in links[team.id] ?? [] %}
+                            <form method="post" action="{{ path('league_unlink', {leagueId: league_id}) }}" class="small d-flex gap-2 align-items-center" data-league-link="{{ link.participantId }}">
+                                <span class="{{ link.refused ? 'text-decoration-line-through text-muted' : '' }}">{{ link.participantName }}</span>
+                                <span class="text-muted">· {{ link.competitionName }}{% if link.substitute %} · {{ 'league_link.entry.substitute'|trans }}{% endif %}{% if link.refused %} · {{ 'league_link.links.refused'|trans }}{% endif %}</span>
+                                {% if not link.refused %}
+                                    <input type="hidden" name="_token" value="{{ csrf_token('league-unlink-' ~ league_id) }}">
+                                    <input type="hidden" name="participantId" value="{{ link.participantId }}">
+                                    <input type="hidden" name="entrantId" value="{{ team.id }}">
+                                    <button type="submit" class="btn btn-link btn-sm p-0" data-league-not-this-team>{{ 'league_link.links.not_this_team'|trans }}</button>
+                                {% endif %}
+                            </form>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <p class="small text-muted" data-league-teams-empty>{{ 'league_link.teams.none'|trans }}</p>
+                {% endfor %}
+            </section>
+
+            {% if league.removedTeams is not empty %}
+                <section class="mt-4" data-league-removed-teams>
+                    <h2 class="h5">{{ 'league_link.removed.title'|trans }}</h2>
+                    <p class="small text-muted">{{ 'league_link.removed.help'|trans }}</p>
+                    {% for team_id in league.removedTeams %}
+                        <form method="post" action="{{ path('league_team_restore', {leagueId: league_id}) }}" class="d-flex gap-2 align-items-center mb-1" data-league-removed-team="{{ team_id }}">
+                            <input type="hidden" name="_token" value="{{ csrf_token('league-team-restore-' ~ league_id) }}">
+                            <input type="hidden" name="entrantId" value="{{ team_id }}">
+                            <span>{{ league.teams[team_id].name ?? '' }}</span>
+                            <button type="submit" class="btn btn-sm btn-outline-secondary" data-league-restore>{{ 'league_link.removed.restore'|trans }}</button>
+                        </form>
+                    {% endfor %}
+                </section>
+            {% endif %}
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card" data-league-team-add>
+                <div class="card-body">
+                    <h2 class="h5">{{ 'league_link.team.add'|trans }}</h2>
+                    {% if error %}<div class="alert alert-danger small" data-league-team-error>{{ error }}</div>{% endif %}
+                    <form method="post" action="{{ path('league_teams', {leagueId: league_id}) }}">
+                        <input type="hidden" name="_token" value="{{ csrf_token('league-teams-' ~ league_id) }}">
+                        {{ include('league_manage/teams_fields.html.twig', {team: team, divisions: league.divisions, sides: league.groups}) }}
+                        <button type="submit" class="btn btn-primary btn-sm" data-league-team-add-save>{{ 'league_link.team.add'|trans }}</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}

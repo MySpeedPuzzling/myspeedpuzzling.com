@@ -29,7 +29,7 @@ readonly final class ParticipantImportPreviewBuilder
     }
 
     /**
-     * @param array<mixed> $input `sheet`, `encoding`, `separator`, `headers`, `map`, `tickets`, `mode`
+     * @param array<mixed> $input `sheet`, `encoding`, `separator`, `headers`, `map`, `tickets`, `ticketDivisions`, `mode`
      */
     public function build(StashedParticipantImport $stashed, string $competitionId, array $input): ParticipantImportPreview
     {
@@ -56,9 +56,12 @@ readonly final class ParticipantImportPreviewBuilder
         $headersKey = ParticipantImportPreview::keyOfHeaders($sheet->headers);
         $mappingFromInput = is_array($map) && ($input['headers'] ?? null) === $headersKey;
 
+        // A ticketing roster's table: the captain carries the ticket and the e-mail (docs/features/leagues/roster-import.md)
+        $roster = $stashed->roster ? $this->stash->roster($stashed->token, $competitionId) : null;
+
         $mapping = $mappingFromInput
-            ? ColumnMapping::fromQuery($map, $sheet->headers, $rounds, $hasDivisions, is_array($input['tickets'] ?? null) ? $input['tickets'] : [])
-            : ColumnMapping::detect($sheet->headers, $rounds, $hasDivisions);
+            ? ColumnMapping::fromQuery($map, $sheet->headers, $rounds, $hasDivisions, is_array($input['tickets'] ?? null) ? $input['tickets'] : [], is_array($input['ticketDivisions'] ?? null) ? $input['ticketDivisions'] : [], $stashed->roster)
+            : ColumnMapping::detect($sheet->headers, $rounds, $hasDivisions, $stashed->roster);
 
         $mappingErrors = $mapping->errors();
 
@@ -75,6 +78,7 @@ readonly final class ParticipantImportPreviewBuilder
                 mappingFromInput: $mappingFromInput,
                 mappingErrors: $mappingErrors,
                 divisions: $divisions,
+                roster: $roster,
             );
         }
 
@@ -93,6 +97,7 @@ readonly final class ParticipantImportPreviewBuilder
             rows: $rows,
             plan: $this->planner->plan($competitionId, $rows, $mode),
             divisions: $divisions,
+            roster: $roster,
         );
     }
 

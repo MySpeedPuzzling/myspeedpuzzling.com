@@ -14,6 +14,7 @@ use SpeedPuzzling\Web\Value\ParticipantImportRound;
 use SpeedPuzzling\Web\Value\ParticipantImportRowAction;
 use SpeedPuzzling\Web\Value\ParticipantImportRows;
 use SpeedPuzzling\Web\Value\ParticipantSheet;
+use SpeedPuzzling\Web\Value\Roster\RosterTable;
 use SpeedPuzzling\Web\Value\StashedParticipantImport;
 use Symfony\Component\Translation\TranslatableMessage;
 
@@ -48,6 +49,8 @@ readonly final class ParticipantImportPreview
         /** Why the file or the chosen sheet could not be read (sheet = null) */
         public null|TranslatableMessage $fileError = null,
         public array $divisions = [],
+        /** A ticketing roster's join (files recognised, notes) - null for any other upload */
+        public null|RosterTable $roster = null,
     ) {
     }
 
@@ -118,6 +121,12 @@ readonly final class ParticipantImportPreview
             $tickets = $this->mapping->ticketQuery($this->sheet);
             if ($tickets !== []) {
                 $query['tickets'] = $tickets;
+            }
+
+            // A ticket type's division (a ticketing roster into an event with divisions)
+            $ticketDivisions = $this->mapping->ticketDivisionQuery($this->sheet);
+            if ($ticketDivisions !== []) {
+                $query['ticketDivisions'] = $ticketDivisions;
             }
         }
 

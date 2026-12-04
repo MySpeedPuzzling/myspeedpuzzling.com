@@ -566,12 +566,15 @@ final class PlanBuilder
             $person->roundsListed[$round->id] = true;
         }
 
-        // The round the organiser chose for the row's ticket type
-        $ticketRound = $data->ticketRound !== null ? ($this->roundsById[$data->ticketRound] ?? null) : null;
-        if ($ticketRound !== null) {
-            $rowRounds[$ticketRound->id] = $ticketRound;
-            $person->roundsListed[$ticketRound->id] = true;
-            $person->listsRounds = true;
+        // The round(s) the organiser chose for the row's ticket type
+        foreach ($data->ticketRoundIds() as $ticketRoundId) {
+            $ticketRound = $this->roundsById[$ticketRoundId] ?? null;
+
+            if ($ticketRound !== null) {
+                $rowRounds[$ticketRound->id] = $ticketRound;
+                $person->roundsListed[$ticketRound->id] = true;
+                $person->listsRounds = true;
+            }
         }
 
         $this->collectDivisions($data, $person, $row, $rowRounds);
@@ -771,8 +774,10 @@ final class PlanBuilder
             }
         }
 
-        if ($data->ticketRound !== null && isset($this->roundsById[$data->ticketRound])) {
-            $rounds[$data->ticketRound] = $this->roundsById[$data->ticketRound];
+        foreach ($data->ticketRoundIds() as $ticketRoundId) {
+            if (isset($this->roundsById[$ticketRoundId])) {
+                $rounds[$ticketRoundId] = $this->roundsById[$ticketRoundId];
+            }
         }
 
         return $rounds;

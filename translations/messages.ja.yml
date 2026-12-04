@@ -17019,3 +17019,24 @@ native_chrome:
         used_text: "プライバシー保護のため、MySpeedPuzzlingアプリがブラウザで開くリンクは1回だけ、1分間のみ有効です。アプリからもう一度開いてください。"
     live_entry:
         open_in_browser: "オフラインで使うためにブラウザで開く"
+
+league:
+    title: "リーグ"
+
+league_manage:
+    title: "リーグの管理"
+
+league_public:
+    title: "リーグの順位表"
+
+league_link:
+    title: "チームとプレイヤー"
+
+league_roster:
+    title: "チケットのエクスポートをアップロード"
+
+league_wizard:
+    title: "リーグ"
+
+league_api:
+    title: "リーグ"

@@ -1,0 +1,37 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\MessageHandler;
+
+use SpeedPuzzling\Web\Exceptions\LeagueAccessDenied;
+use SpeedPuzzling\Web\Exceptions\LeagueHomeInvalid;
+use SpeedPuzzling\Web\Exceptions\LeagueNotFound;
+use SpeedPuzzling\Web\Message\MoveLeagueHome;
+use SpeedPuzzling\Web\Repository\LeagueRepository;
+use SpeedPuzzling\Web\Services\Leagues\LeagueHomeAccess;
+use Symfony\Component\Messenger\Attribute\AsMessageHandler;
+
+#[AsMessageHandler]
+readonly final class MoveLeagueHomeHandler
+{
+    public function __construct(
+        private LeagueRepository $leagueRepository,
+        private LeagueHomeAccess $leagueHomeAccess,
+    ) {
+    }
+
+    /**
+     * @throws LeagueNotFound
+     * @throws LeagueHomeInvalid
+     * @throws LeagueAccessDenied
+     */
+    public function __invoke(MoveLeagueHome $message): void
+    {
+        $league = $this->leagueRepository->get($message->leagueId);
+        [$series, $organization] = $this->leagueHomeAccess->resolve($message->seriesId, $message->organizationId);
+        $this->leagueHomeAccess->assertCanEdit($message->actingPlayerId, $series, $organization);
+
+        $league->moveHome($series, $organization);
+    }
+}

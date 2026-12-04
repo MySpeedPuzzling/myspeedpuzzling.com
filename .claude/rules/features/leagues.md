@@ -1,0 +1,39 @@
+---
+paths:
+  - "src/**/*League*"
+  - "src/**/Leagues/**"
+  - "tests/**/*League*"
+  - "tests/**/Leagues/**"
+  - "docs/features/leagues/**"
+---
+# Leagues
+
+Skeleton (package F, 2026-12); the final as-built summary comes with the hardening package. Design of record:
+`docs/features/leagues/README.md`; delivery record: `docs/features/leagues/STATUS.md`. Later lanes add their globs
+(`src/**/LeagueWizard/**`, `templates/league*/**`) when their first file exists - every glob must match a file
+(`ClaudeInstructionsTest`).
+
+## Must-knows
+- **A league is its own object with exactly one home** - a series or an organization (`League` constructor /
+  `moveHome()` throw `LeagueHomeInvalid`). A home with a league is not deleted (`OrganizationNotEmpty::$leagueCount`,
+  `CompetitionSeriesHasLeagues`).
+- **Nothing of an event is written by a league.** Links live on the league side (`league_entrant_link`); a round's or
+  participant's delete cascades the league rows in the database. Never add a league column to a competition table.
+- **Every league write = a message under `LeagueLock::key($leagueId)`**, never `CompetitionParticipantsLock`. Handlers
+  check everything before changing anything (a refused message must leave no entity half changed in the unit of work).
+  Those that read rounds/participants are listed in `SerializedByLockMessagesTest::NOT_LOCKED` with a reason.
+- **`LeagueRules` is read whole** from `league.rules` jsonb (`v: 1`) - a new setting = a new constructor argument with
+  a default + `fromArray()`/`toArray()`, no migration. Never filter on it in SQL.
+- **Weeks are written as a whole** (`SetLeagueWeeks`) against `LeagueWeeksVersion` (409 `LeagueWeeksChanged`), or
+  appended (`AddRoundsToLeague`). A round new to the league is checked (category, home, `COMPETITION_EDIT` on its
+  event); a round already in the league keeps its place even outside the home.
+- **Team identity** (README "Who is which team"): explicit link > same ticket (trim/lower) > same MSP player (one level);
+  `refused` vetoes; names are suggestions only; conflicts are left out with a warning; unlinked entries are
+  organiser-only.
+- **Contract:** `LeagueCalculator::compute()` (pure, static), `LeagueReader::organiserView()` / `publicView()`,
+  `LeagueLiveUpdates::changed()` after every league write controller's dispatch; closed lists `LeagueWarningKind`,
+  `LeagueCellStatus`.
+- **Words people read:** team, player, week, night, league, division, side - never "rival", "edition", "leg",
+  "entrant", "standing". Each lane writes translations only inside its own `league*` block, in all 6 locales.
+- **Public repo:** made-up names only; "the ticketing export", never a vendor name.
+- **Permissions:** `LeagueEditVoter::LEAGUE_EDIT` (subject = league id) = admin or edit rights on the home.

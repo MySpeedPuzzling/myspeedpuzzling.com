@@ -17061,3 +17061,24 @@ native_chrome:
         used_text: "Kvůli vašemu soukromí fungují odkazy, které aplikace MySpeedPuzzling otevře v prohlížeči, jen jednou a jen minutu. Otevřete ho znovu z aplikace."
     live_entry:
         open_in_browser: "Otevřít v prohlížeči pro práci offline"
+
+league:
+    title: "Liga"
+
+league_manage:
+    title: "Správa ligy"
+
+league_public:
+    title: "Tabulka ligy"
+
+league_link:
+    title: "Týmy a hráči"
+
+league_roster:
+    title: "Nahrajte exporty vstupenek"
+
+league_wizard:
+    title: "Liga"
+
+league_api:
+    title: "Ligy"

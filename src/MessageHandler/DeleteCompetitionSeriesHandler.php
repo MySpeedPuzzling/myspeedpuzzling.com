@@ -6,11 +6,13 @@ namespace SpeedPuzzling\Web\MessageHandler;
 
 use Doctrine\DBAL\Connection;
 use Psr\Clock\ClockInterface;
+use SpeedPuzzling\Web\Exceptions\CompetitionSeriesHasLeagues;
 use SpeedPuzzling\Web\Message\DeleteCompetitionDisplayImages;
 use SpeedPuzzling\Web\Message\DeleteCompetitionSeries;
 use SpeedPuzzling\Web\Query\GetCompetitionDisplayImagePaths;
 use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
 use SpeedPuzzling\Web\Repository\CompetitionSeriesRepository;
+use SpeedPuzzling\Web\Repository\LeagueRepository;
 use SpeedPuzzling\Web\Services\RoundStopwatchReveal;
 use SpeedPuzzling\Web\Services\SecretPuzzleHides;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
@@ -29,12 +31,23 @@ readonly final class DeleteCompetitionSeriesHandler
         private ClockInterface $clock,
         private GetCompetitionDisplayImagePaths $getCompetitionDisplayImagePaths,
         private MessageBusInterface $messageBus,
+        private LeagueRepository $leagueRepository,
     ) {
     }
 
+    /**
+     * @throws CompetitionSeriesHasLeagues before anything is touched - a league never loses its home
+     *     (docs/features/leagues/README.md "Home")
+     */
     public function __invoke(DeleteCompetitionSeries $message): void
     {
         $seriesId = $message->seriesId;
+        $leagues = $this->leagueRepository->countOfSeries($this->seriesRepository->get($seriesId));
+
+        if ($leagues > 0) {
+            throw new CompetitionSeriesHasLeagues($leagues);
+        }
+
         $params = ['id' => $seriesId];
 
         // Its series picks lose the pick - the results stay on the players' profiles, without an event

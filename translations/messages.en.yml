@@ -17318,3 +17318,24 @@ native_chrome:
         used_text: "For your privacy, links that the MySpeedPuzzling app opens in the browser work only once and only for a minute. Open it again from the app."
     live_entry:
         open_in_browser: "Open in the browser for offline use"
+
+league:
+    title: "League"
+
+league_manage:
+    title: "Manage league"
+
+league_public:
+    title: "League table"
+
+league_link:
+    title: "Teams and players"
+
+league_roster:
+    title: "Upload your ticket exports"
+
+league_wizard:
+    title: "A league"
+
+league_api:
+    title: "Leagues"

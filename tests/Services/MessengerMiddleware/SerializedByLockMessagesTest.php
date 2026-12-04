@@ -145,6 +145,24 @@ use SpeedPuzzling\Web\Value\RoundEntryResult;
 use SpeedPuzzling\Web\Value\StandingRules;
 use SpeedPuzzling\Web\Value\AdvancementStepSettings;
 use SpeedPuzzling\Web\Value\AdvanceDistribution;
+use SpeedPuzzling\Web\Message\AddLeagueEntrant;
+use SpeedPuzzling\Web\Message\AddRoundsToLeague;
+use SpeedPuzzling\Web\Message\CreateLeague;
+use SpeedPuzzling\Web\Message\DeleteLeague;
+use SpeedPuzzling\Web\Message\EditLeague;
+use SpeedPuzzling\Web\Message\EditLeagueEntrant;
+use SpeedPuzzling\Web\Message\LinkLeagueParticipant;
+use SpeedPuzzling\Web\Message\MoveLeagueHome;
+use SpeedPuzzling\Web\Message\PublishLeague;
+use SpeedPuzzling\Web\Message\RemoveLeagueEntrant;
+use SpeedPuzzling\Web\Message\SetLeagueDivisions;
+use SpeedPuzzling\Web\Message\SetLeagueGroups;
+use SpeedPuzzling\Web\Message\SetLeagueWeeks;
+use SpeedPuzzling\Web\Message\UnlinkLeagueParticipant;
+use SpeedPuzzling\Web\Message\UnpublishLeague;
+use SpeedPuzzling\Web\Message\UpsertLeagueEntrants;
+use SpeedPuzzling\Web\Value\League\LeagueLock;
+use SpeedPuzzling\Web\Value\League\LeagueRules;
 use SplFileInfo;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 
@@ -383,6 +401,51 @@ final class SerializedByLockMessagesTest extends TestCase
     }
 
     /**
+     * Every league write takes turns per league (docs/features/leagues/README.md "Write model") - and none takes an
+     * event's participants lock: nothing of an event is written.
+     */
+    public function testEveryLeagueWriteLocksTheLeague(): void
+    {
+        $leagueId = '018D0060-0000-0000-0000-000000000401';
+        $key = LeagueLock::key($leagueId);
+        $messages = [
+            new CreateLeague(Uuid::fromString($leagueId), 'League', RoundCategory::Duo, 'series', null, null),
+            new EditLeague($leagueId, 'League', null, RoundCategory::Duo, new LeagueRules()),
+            new MoveLeagueHome($leagueId, null, 'organization', null),
+            new PublishLeague($leagueId),
+            new UnpublishLeague($leagueId),
+            new DeleteLeague($leagueId),
+            new SetLeagueDivisions($leagueId, []),
+            new SetLeagueGroups($leagueId, []),
+            new SetLeagueWeeks($leagueId, [], 'version', null),
+            new AddRoundsToLeague($leagueId, [], null),
+            new AddLeagueEntrant(Uuid::uuid7(), $leagueId, 'Team'),
+            new EditLeagueEntrant('entrant', $leagueId, 'Team'),
+            new RemoveLeagueEntrant('entrant', $leagueId),
+            new UpsertLeagueEntrants($leagueId, []),
+            new LinkLeagueParticipant($leagueId, 'participant', 'entrant'),
+            new UnlinkLeagueParticipant($leagueId, 'participant', 'entrant'),
+        ];
+
+        self::assertSame('league:' . strtolower($leagueId), $key);
+
+        foreach ($messages as $message) {
+            self::assertSame($key, $message->lockKey(), $message::class);
+        }
+
+        // Every league message of src/Message is in the list above
+        $listed = array_map(static fn (object $message): string => $message::class, $messages);
+
+        foreach (self::phpFiles(dirname(__DIR__, 3) . '/src/Message') as $file) {
+            [$class, , $source] = self::read($file);
+
+            if (str_contains($source, 'LeagueLock::key(')) {
+                self::assertContains($class, $listed, $class . ' takes the league lock - add it to this test');
+            }
+        }
+    }
+
+    /**
      * The guard behind the test above (review 2, A-F2 / B-M1): a message whose handler touches an event's participants,
      * round entries or pairs/teams - or deletes or changes a round, which can take official results with it - must take
      * the event's participants lock (SerializedByLock with CompetitionParticipantsLock::key($this->competitionId)), or
@@ -489,6 +552,11 @@ final class SerializedByLockMessagesTest extends TestCase
         RevealPuzzlesTheStopwatchMissed::class => 'the round puzzles\' reveal after a publish - SecretPuzzleHides takes its own row locks (the round, its secret puzzles); entries and results are not touched',
         EraseParticipantEmails::class => 'the daily erasure of the organisers\' participant addresses (participant-linking.md D15) - many ended events in one bulk statement (one lock key per message), only `email`, a column no spot, entry or result depends on',
         SendParticipantClaimInvitation::class => 'one claim invitation e-mail, async (participant-linking.md §5.5): reads the participant again and sends - writes nothing (NameTagQrCode only builds the claim link); the invitation was recorded under the lock by SendParticipantClaimInvitations, and the event\'s lock held across the mail call would hold up every participant write',
+        // Leagues (docs/features/leagues/README.md "Write model"): the league side only, under LeagueLock
+        SetLeagueWeeks::class => 'a league\'s weeks: reads rounds to check them (category, home, rights) and writes only league_week / league_week_round under the league\'s lock - never an entry, team or result',
+        AddRoundsToLeague::class => 'adds rounds to a league\'s weeks: reads rounds to check and date them, writes only league_week / league_week_round under the league\'s lock - never an entry, team or result',
+        LinkLeagueParticipant::class => 'links a participant to a league team: reads the participant, writes only league_entrant_link under the league\'s lock - never a participant, entry or result',
+        UnlinkLeagueParticipant::class => '"not this team": reads the participant, writes only league_entrant_link under the league\'s lock - never a participant, entry or result',
         UpdateWjpcPlayerId::class => 'writes only remote_id, a column nothing else writes; its handler waits for worldjigsawpuzzle.org, and the event\'s lock held across that call would hold up every registration',
     ];
 

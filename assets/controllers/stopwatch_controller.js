@@ -174,8 +174,12 @@ export default class extends Controller {
         }
     }
 
-    async reset() {
+    async reset(event) {
         if (!this.stopwatchIdValue) return;
+
+        // The apps' Reset asks first (stopwatch.html.twig, R4-7); the web's button carries no question
+        const question = event?.params?.confirm;
+        if (question && !confirm(question)) return;
 
         this._stopRaf();
         this._releaseWakeLock();

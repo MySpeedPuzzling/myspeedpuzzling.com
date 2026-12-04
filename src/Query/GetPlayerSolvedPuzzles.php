@@ -90,6 +90,37 @@ SQL;
     }
 
     /**
+     * The newest result's date - the statistics page opens on its month when the current one has nothing yet.
+     * The same results as getOldestResultDate().
+     */
+    public function getNewestResultDate(string $playerId): null|DateTimeImmutable
+    {
+        if (Uuid::isValid($playerId) === false) {
+            throw new PlayerNotFound();
+        }
+
+        $query = <<<SQL
+SELECT MAX(finished_at) AS last_date
+FROM puzzle_solving_time
+WHERE
+    player_id = :playerId
+    OR (team::jsonb -> 'puzzlers') @> jsonb_build_array(jsonb_build_object('player_id', CAST(:playerId AS UUID)))
+LIMIT 1
+SQL;
+
+        /** @var false|null|string $result */
+        $result = $this->database->executeQuery($query, [
+            'playerId' => $playerId,
+        ])->fetchOne();
+
+        if ($result === false || $result === null) {
+            return null;
+        }
+
+        return new DateTimeImmutable($result);
+    }
+
+    /**
      * @throws PuzzleSolvingTimeNotFound
      */
     public function byTimeId(string $timeId): SolvedPuzzleDetail

@@ -67,3 +67,33 @@ unread dot in Messages; a real save from the Add tab's form (the phone wording o
 Compare pill there; the puzzle QR's Save → the share sheet with the PNG ("Save Image"). Web output: 19 pages as a
 guest and signed in plus the QR, player-card and achievement frames rendered identical before and after. Not walked: Android (the shared emulator was taken by the
 Android stream), haptics (no simulator has them), autofill across site and app (needs the Play-signed app).
+
+## Night 2026-12-04: key flows in the apps (UX walk R4)
+
+Branch `night-app-flows`. Fixes for the in-app findings of the night's UX walk (R4) in the key flows. Server side only,
+no new binary. The apps-only parts sit behind `is_native_app()` in Twig and under `html.native-app` in
+`assets/styles/_native-flows.scss`; the web output of those pages is unchanged. The parts that also reach the web are
+marked **web too**.
+
+| Finding | What changed |
+|---|---|
+| R4-1 chat: while typing, the composer jumped under the top bar and the messages blanked (iOS) | **Web too.** `chat_viewport_controller.js` pans back when the chat fits above the keyboard. It now measures the body, not the document: on iOS the document keeps its keyboard-less height, so the old test never passed. The pan back is `behavior: 'instant'`: a smooth scroll fired the handler on every frame and crawled back for seconds. Details in [keyboard.md](keyboard.md) "Night 2026-12-04" |
+| R4-3 add form: the puzzle suggestions opened under the keyboard (Android) | `native_keyboard_fields_controller.js` (apps only, rendered at the end of `base.html.twig`): when a Tom Select picker is focused and its list does not fit above the keyboard, the picker is scrolled to the top of what is left and the list gets the room down to the keyboard. It never opens, selects or types; the add form's controllers are untouched. [keyboard.md](keyboard.md) |
+| R4-8 global search | The bar stays at the top of the visible part (`--native-viewport-top`) and the results fill the room above the keyboard (`--native-viewport-height`) instead of the web's `100vh - 210px`. The keyboard on open (iOS needs a tap) needs a native search field: a new binary |
+| R4-7 stopwatch after Stop | One column: "Completed! Add time" first, as the big primary button; Continue second (outline); Reset as a quiet text button that asks first (`stopwatch.delete_confirm`, the controller's `reset` takes an optional `confirm` param - the web's button has none). The mobile web has the same order (small "Add time" next to Reset); left as it is |
+| R4-4 Edit profile | Name, photo, country, time zone first (`order-first`); the everyday settings next; the feature options at the end and the developer sections (tokens, connected and own applications) collapsed under "For Developers" |
+| R4-9 puzzle list | Only the search field stays open; brand, artist, competition, list, pieces and difficulty sit behind one "Filters (n)" control (`<details>`, its `open` survives the Live Component's re-renders). The whole card opens the puzzle (the name's link is stretched; the brand link, badges and ≡ menu stay above it) |
+| R4-10 barcode reader in the add form | A full-screen modal instead of a bottom sheet between the bars; the picture keeps every scanner's 8:5 window, the hint and the light/zoom pill (44 px buttons) sit under it instead of over the barcode |
+| R4-14 statistics | **Web too.** Without a period the page opens on the month of the newest result when the current month has none yet (`GetPlayerSolvedPuzzles::getNewestResultDate()`); a month in the URL stays as asked. An empty period's button says "Add a time" to a player with results, "Log your first puzzle" only to one without |
+| R4-16 form attributes | **Web too.** Facebook, Instagram, Twitch and the player code: no capitalising, correction or spell check; name `autocomplete=name`, city `address-level2`; the new e-mail `autocapitalize=none`; puzzle codes (EAN, brand code) no correction or spell check (EANs keep their number pad) |
+| R4-21 library toolbar | Add puzzle + Scan as full-size buttons, the rest (What next, Create collection, My data, Import, Export) behind ⋯ |
+
+Not done here: R4-2 (typing right after choosing a brand lands in Brand on a slow answer - every fix touches the add
+form's focus handling, which is shared with the web and the edit form; needs its own careful change), R4-18 (World
+twice on Community - the guest HTML is shared-cached and the guess runs in JS), R4-23 (the guest puzzle detail's
+moderation badge), the camera "why" line before the first OS prompt (R4-10).
+
+Walked on: the iOS simulator (iPhone 17, iOS 27.2, own Debug build against a local server, driven by a throwaway
+XCUITest + `ios_webkit_debug_proxy` for the page), mobile Safari on the same simulator, the Android emulator
+(Pixel 8, Android 16, debug build) and desktop/mobile-width Chrome. Screenshots in the session's scratchpad
+(`night/flows/`), not committed.

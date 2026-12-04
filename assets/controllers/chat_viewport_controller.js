@@ -17,9 +17,15 @@ export default class extends Controller {
 
             document.documentElement.style.setProperty('--chat-viewport-height', `${Math.round(this.viewport.height)}px`);
 
-            // Safari panned the page to show the input; it fits above the keyboard now, so pan back
-            if (window.scrollY > 0 && document.documentElement.scrollHeight <= Math.ceil(this.viewport.height) + 1) {
-                window.scrollTo(0, 0);
+            // Safari panned the page to show the input; it fits above the keyboard now, so pan back. Measured on the body
+            // (the chat itself), never the document: on iOS the document stays as high as the page without the keyboard,
+            // so the old `documentElement.scrollHeight` test never passed there - the app's WKWebView kept the pan, the
+            // composer sat at the top under the bar and the space down to the keyboard stayed blank (R4-1). A body
+            // taller than what is left (landscape, the card's min-height) keeps the pan: then the page scrolls on purpose.
+            // Instant: the site scrolls smoothly (Bootstrap's `scroll-behavior: smooth`), and every frame of a smooth
+            // scroll fired this handler again, which started the scroll over - the pan crawled back for seconds.
+            if ((window.scrollY > 0 || this.viewport.offsetTop > 0) && document.body.scrollHeight <= Math.ceil(this.viewport.height) + 1) {
+                window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
             }
         };
 

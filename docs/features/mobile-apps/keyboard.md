@@ -124,3 +124,34 @@ at the same height as before the change (sign-in 928 px, sign-up 398 px from the
 `enableEdgeToEdge()` branches; there the dialog window may resize itself, which the fit handles the same way, but it
 was not walked), a foldable, and the feel of the top bar stepping aside in landscape. Also the release (R8) build: the
 layout class is kept by AAPT's rules, and the CI release build checks that it builds.
+
+## Night 2026-12-04: the chat composer (iOS) and pickers' lists over the keyboard
+
+Stream `night-app-flows` ([polish.md](polish.md) "Night 2026-12-04", UX walk findings R4-1 and R4-3). Server side only.
+
+**R4-1, iOS chat.** Tapping the composer moved it up under the top bar; the space down to the keyboard stayed blank and
+no message showed. Measured in the app's WKWebView (iPhone 17 simulator, iOS 27.2): with the keyboard up the visual
+viewport is 362 px, iOS pans it to `offsetTop` 313 to show the field, and `chat_viewport_controller.js` shrinks the
+page to 362 px - so the page's bottom (the composer) sat at the top of the screen and everything under it was empty.
+The controller's pan back required `document.documentElement.scrollHeight <= visualViewport.height`; on iOS the
+document keeps the keyboard-less height (675 px), so it never ran. It now measures `document.body.scrollHeight` (the
+chat itself; a body taller than the room - landscape, the card's minimum height - keeps the pan on purpose). The pan back
+is `scrollTo({behavior: 'instant'})`: the site's smooth scrolling fired the viewport's scroll event on every frame,
+each one started the scroll over, and the page crawled back for five seconds. The same code runs in mobile Safari
+(the web), where the old test failed the same way.
+
+**R4-3, Android add form.** The Puzzle field sat right above the keyboard and Tom Select opened its list below it, so
+only "Add as a new puzzle" peeked out. The shell's `KeyboardFocus` (above) only moves a field that is itself hidden.
+`assets/controllers/native_keyboard_fields_controller.js` (rendered only in the apps, at the end of `base.html.twig`)
+looks at a focused Tom Select whose list is open - on focus, on typing, on every viewport resize, and again 150 and
+450 ms later (the keyboard animates in, the puzzle list comes from a fetch). When the list does not fit above the
+keyboard, the picker is scrolled to the top of what is left (`scrollIntoView({block: 'start'})`, so a picker inside a
+modal moves its modal, never the page behind it) and the list gets the room down to the keyboard (up to 480 px, 120 px at
+least, else Tom Select's own height). It only scrolls and sizes - the add form's controllers and handlers are untouched.
+It also publishes the visible part as `--native-viewport-height` / `--native-viewport-top` for the global search
+(R4-8, `_native-flows.scss`).
+
+Verified: iOS app (chat: composer on the keyboard, header and newest messages visible, typing keeps it; keyboard down:
+full height), mobile Safari (same), Android app (add form: after choosing the brand, typing in Puzzle shows five
+matches above the keyboard; saving a time with an existing puzzle works), iOS app (adding a time with a new puzzle and
+a photo works). Needs a real phone: other keyboards and the iOS predictive bar's height, a long conversation.

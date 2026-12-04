@@ -155,6 +155,17 @@ final class GetPlayerSolvedPuzzlesTest extends KernelTestCase
         self::assertNotNull($date);
     }
 
+    public function testGetNewestResultDateReturnsTheLatestFinishedAt(): void
+    {
+        $newest = $this->query->getNewestResultDate(PlayerFixture::PLAYER_REGULAR);
+        $oldest = $this->query->getOldestResultDate(PlayerFixture::PLAYER_REGULAR);
+
+        self::assertNotNull($newest);
+        self::assertNotNull($oldest);
+        self::assertGreaterThanOrEqual($oldest, $newest);
+        self::assertNull($this->query->getNewestResultDate('00000000-0000-0000-0000-000000000000'));
+    }
+
     public function testGetOldestResultDateReturnsNullForPlayerWithNoSolves(): void
     {
         // Use a random UUID that doesn't exist

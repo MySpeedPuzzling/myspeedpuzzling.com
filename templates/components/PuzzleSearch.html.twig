@@ -1,6 +1,25 @@
 <div {{ attributes }}>
     <div class="filters">
+        {% if is_native_app() %}
+            {# The apps (R4-9, polish.md "Night 2026-12-04"): only the search field stays open, every other filter sits
+               behind one "Filters (n)" control, so the puzzles start on the first screen. The `open` the player toggles
+               survives the component's re-renders (Live Components keep attributes changed in the browser) #}
+            {% set active_filters = (this.brandId ? 1 : 0) + (this.artistId ? 1 : 0) + (this.tagId ? 1 : 0) + (this.list ? 1 : 0) + (this.pieces or this.piecesMin or this.piecesMax ? 1 : 0) + (this.difficultyTiers is not empty ? 1 : 0) %}
+            <input
+                type="search"
+                class="form-control mb-2"
+                placeholder="{{ 'forms.puzzle_search_placeholder'|trans }}"
+                data-model="debounce(250)|search"
+                value="{{ this.search }}"
+                enterkeyhint="search"
+            >
+            <details class="puzzle-search-native-filters" data-testid="puzzle-search-native-filters">
+                <summary class="btn btn-outline-secondary btn-sm mb-2">
+                    <i class="bi bi-sliders me-1" aria-hidden="true"></i>{{ 'filters.button'|trans }}{% if active_filters > 0 %} <span class="badge bg-primary ms-1">{{ active_filters }}</span>{% endif %}
+                </summary>
+        {% endif %}
         <div class="row gx-2">
+            {% if not is_native_app() %}
             <div class="col-sm-6 col-lg-3 mb-2">
                 <input
                     type="search"
@@ -10,6 +29,7 @@
                     value="{{ this.search }}"
                 >
             </div>
+            {% endif %}
 
             {# Option lists are deliberately NOT rendered here (the brand list alone
                is ~420 kB of HTML) - tomselect-sync fetches them from the cached
@@ -121,6 +141,9 @@
                     </div>
                 </div>
             </div>
+        {% endif %}
+        {% if is_native_app() %}
+            </details>
         {% endif %}
     </div>
 

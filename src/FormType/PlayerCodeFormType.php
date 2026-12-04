@@ -24,6 +24,7 @@ final class PlayerCodeFormType extends AbstractType
             'label' => 'forms.player_code',
             'required' => true,
             'help' => 'forms.player_code_help',
+            'attr' => EditProfileFormType::HANDLE_ATTRIBUTES,
         ]);
     }
 

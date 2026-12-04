@@ -50,6 +50,6 @@
         </div>
     </div>
 
-    <twig:PlayerStatistics playerId="{{ player.playerId }}" dateFrom="{{ date_from }}" dateTo="{{ date_to }}" :streakOptedOut="player.streakOptedOut" />
+    <twig:PlayerStatistics playerId="{{ player.playerId }}" dateFrom="{{ date_from }}" dateTo="{{ date_to }}" :streakOptedOut="player.streakOptedOut" :hasAnyResults="available_months is not empty" />
 
 {% endblock %}

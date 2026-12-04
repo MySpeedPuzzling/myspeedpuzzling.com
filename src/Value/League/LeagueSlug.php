@@ -32,7 +32,7 @@ final readonly class LeagueSlug
     }
 
     /**
-     * The next candidate while the wanted one is taken: "winter-league" → "winter-league-2", "-3", …
+     * The next candidate while the wanted one is taken: "frost-cup" → "frost-cup-2", "-3", …
      */
     public static function withSuffix(string $slug, int $number): string
     {

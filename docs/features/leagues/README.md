@@ -209,7 +209,7 @@ exceptions in `src/Exceptions/League*` (`LeagueInputRefused` and `LeagueRoundRef
 | `EditLeague` | name, slug (null = kept), description, category (refused once it has rounds), rules |
 | `MoveLeagueHome` | another home, with the acting player's rights on it |
 | `PublishLeague` / `UnpublishLeague` / `DeleteLeague` | publish keeps the first moment; delete cascades everything of the league |
-| `SetLeagueDivisions` / `SetLeagueGroups` | the whole list (existing by id, new without); removing a division in use, or adding the first one while week rounds have none, needs `confirmClearing`; under it a person linked to two teams that now share "no division" keeps the link to the team already without one, else of the earliest division (then by name) - the handler returns the unlinked participant ids |
+| `SetLeagueDivisions` / `SetLeagueGroups` | the whole list (existing by id, new without); removing a division in use, or adding the first one while week rounds have none, needs `confirmClearing`; under it a person linked to two teams that now share "no division" keeps one link - a regular one before a substitute one, then the team already without a division, then the earliest division, then by name - the handler returns the unlinked participant ids |
 | `SetLeagueWeeks` | the whole list of weeks + their rounds, with `expectedVersion` = `LeagueWeeksVersion::of(LeagueWeeksVersion::settingsOf($weeks, $weekRounds))` as read (409 otherwise) |
 | `AddRoundsToLeague` | rounds into a named week; without one, a make-up first by its puzzle (the earlier week whose regular rounds of the division had that puzzle, when the current week's did not) - joined as `make_up`; else into the week its local day falls in (`starts_on` ≤ day < `starts_on` + 7), else a new week placed by date |
 | `AddLeagueEntrant` / `EditLeagueEntrant` | a team with its whole list of tickets (unique per league, trimmed + lower-cased); a division change that would give a person two teams of one division is refused (`LeagueLinkRefused::TWO_TEAMS_IN_DIVISION`, 409, with the participant ids) |
@@ -222,7 +222,10 @@ exceptions in `src/Exceptions/League*` (`LeagueInputRefused` and `LeagueRoundRef
 
 **Entry overrides survive a regroup:** when the participants import or sheet deletes a pair/team whose people now
 form exactly one other team of the round, `ParticipantImportApplier` moves every league's override of it to that team
-(`LeagueEntryLink::regroupedInto()`); otherwise the override goes with the team (foreign key cascade). A solo entry is
+(`LeagueEntryLink::regroupedInto()`) - unless that team holds an override of its own in the league (one per team),
+which stays; otherwise the override goes with the team (foreign key cascade). This is the one league write outside
+`LeagueLock`: it runs under the event's `CompetitionParticipantsLock`, inside the import's transaction, and only
+re-points existing rows. A solo entry is
 removed only when the person leaves the round, and its override goes with it.
 
 A **series or organization that is a league's home** is not deleted: `CompetitionSeriesHasLeagues` /
@@ -270,7 +273,7 @@ home, `ORGANIZATION_EDIT` on an organization home.
 
 `tests/DataFixtures/LeagueFixture.php` (see its class comment and `.claude/fixtures.md`): the Brookfield series with
 two venues × 5 weeks × 2 divisions of pairs rounds + a make-up round (week 2 Competitive on one puzzle; week 5
-Competitive a pick-1-of-3 rotation week); "Brookfield Winter Pairs League" (published, best 4 of 5, two divisions,
+Competitive a pick-1-of-3 rotation week); "Brookfield Frost Pairs League" (published, best 4 of 5, two divisions,
 sides 3 vs 2 in Competitive only, eight live teams + a removed one with its ticket, a team with two tickets, a linked
 substitute, an entry override, a person on teams in both divisions, a conflict, a walk-in pair, the same player at the
 second venue, a team played twice, a private and blocked member); an unpublished league under the Riverbend

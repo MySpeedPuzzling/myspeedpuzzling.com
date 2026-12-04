@@ -43,6 +43,8 @@ Skeleton (package F, 2026-12); the final as-built summary comes with the hardeni
   person per division, `LeagueDivisionLinks`, 409 `TWO_TEAMS_IN_DIVISION`) > same ticket (`league_entrant_ticket`,
   trim/lower) > same MSP player (one level); `refused` vetoes; names are suggestions only; conflicts are left out with
   a warning; unlinked entries are organiser-only. A team with a ticket is removed as a tombstone (`removed_at`).
+- **One league write runs outside `LeagueLock`:** `ParticipantImportApplier` re-points a regrouped team's
+  `league_entry_link` (under the event's lock).
 - **"Not this team" is a stored `refused` link** (never a delete), so nothing derives the pair again; a merge relinks it.
 - **Values are generic:** cells, totals, side and award values are one `value` + a closed `LeagueValueFormat` from the
   scoring mode - never format by mode key. Rules reads never 500: unknown key = default, unknown param = dropped, newer

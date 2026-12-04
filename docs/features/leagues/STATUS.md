@@ -48,9 +48,11 @@ when it lands.
   - `tests/Services/MessengerMiddleware/SerializedByLockMessagesTest.php` - every league write takes the league lock;
     the ones that read rounds or participants are listed in `NOT_LOCKED` with their reason.
 - Import side: `ParticipantImportApplier` keeps a league's entry override when a pair/team is regrouped into one
-  other team (`LeagueEntryOverrideRegroupTest`).
+  other team, never onto a team holding its own override (`LeagueEntryOverrideRegroupTest`). The sheet and the import
+  planner regroup by re-pointing existing entries (`entryTeams`) and deleting the emptied team, which is the path the
+  test drives through `applyOperations()`.
 - Tests run for the review fixes (2026-12-04): every league test (103), the canary / guard / coverage tests,
   `SerializedByLockMessagesTest`, `RoundPuzzleFormatTest`, `ClaudeInstructionsTest`, `SystemClockCoverageTest`, the
-  participants import and sheet tests, `EventsAdminReturnTest` (862); phpstan on the changed files, phpcs,
+  participants import and sheet tests, `EventsAdminReturnTest`; phpstan on the changed files, phpcs,
   `doctrine:schema:validate`, migration diff against the committed migrations: empty.
 - Open: event delete flags do not mention leagues.

@@ -31,7 +31,7 @@ final class LeagueValuesTest extends TestCase
         self::assertTrue(LeagueSlug::isValid('frost-pairs-2027'));
         self::assertFalse(LeagueSlug::isValid('Frost'));
         self::assertFalse(LeagueSlug::isValid('frost--pairs'));
-        self::assertFalse(LeagueSlug::isValid('-winter'));
+        self::assertFalse(LeagueSlug::isValid('-frost'));
         self::assertFalse(LeagueSlug::isValid(''));
         self::assertFalse(LeagueSlug::isValid(str_repeat('a', 101)));
     }

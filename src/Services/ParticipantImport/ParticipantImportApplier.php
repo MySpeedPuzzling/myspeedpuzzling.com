@@ -169,6 +169,16 @@ readonly final class ParticipantImportApplier
         foreach ($this->leagueEntryLinkRepository->ofTeams($operations->deletedTeams) as $override) {
             $leagueOverrides[$override->team?->id->toString() ?? ''][] = $override;
         }
+        // "<league id>|<team object id>" => true: the existing teams these operations may regroup people into that
+        // already hold a league's override
+        $overrideTaken = [];
+        if ($leagueOverrides !== []) {
+            foreach ($this->leagueEntryLinkRepository->ofTeams(array_map(strval(...), array_keys($teamIds))) as $override) {
+                if ($override->team !== null) {
+                    $overrideTaken[$override->league->id->toString() . '|' . spl_object_id($override->team)] = true;
+                }
+            }
+        }
         $declinedRequests = $this->requestRepository->byIds($operations->declinedRequests);
 
         // 2. The changes
@@ -338,10 +348,18 @@ readonly final class ParticipantImportApplier
                 }
             }
 
-            // Its people form exactly one other team now: a league override follows them
+            // Its people form exactly one other team now: a league override follows them - unless that team has an
+            // override of its own in the league (one per team per league), which then stays
             if (count($regroupedInto) === 1) {
+                $target = array_values($regroupedInto)[0];
+
                 foreach ($leagueOverrides[$teamId] ?? [] as $override) {
-                    $override->regroupedInto(array_values($regroupedInto)[0]);
+                    $slot = $override->league->id->toString() . '|' . spl_object_id($target);
+
+                    if (isset($overrideTaken[$slot]) === false) {
+                        $override->regroupedInto($target);
+                        $overrideTaken[$slot] = true;
+                    }
                 }
             }
 

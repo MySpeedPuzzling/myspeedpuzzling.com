@@ -97,10 +97,10 @@ final class LeagueStructureHandlersTest extends LeagueHandlerTestCase
     {
         $unlinked = $this->messageBus->dispatch(new SetLeagueDivisions(LeagueFixture::LEAGUE_PAIRS, [], confirmClearing: true))->last(HandledStamp::class)?->getResult();
         self::assertSame(0, $this->rows('SELECT COUNT(*) FROM league_division WHERE league_id = :id', ['id' => LeagueFixture::LEAGUE_PAIRS]));
-        // Sam was on a team in each division; now both share "no division" - the earlier division's team keeps him
+        // Sam plays for Tea & Tiles and stands in for Sky Pieces; both now share "no division" - his own team keeps him
         self::assertSame([LeagueFixture::PARTICIPANT_A_SUB_SAM], $unlinked);
         self::assertSame(
-            [LeagueFixture::ENTRANT_SKY_PIECES],
+            [LeagueFixture::ENTRANT_TEA_AND_TILES],
             $this->connection->fetchFirstColumn("SELECT entrant_id FROM league_entrant_link WHERE participant_id = :id AND kind = 'linked'", ['id' => LeagueFixture::PARTICIPANT_A_SUB_SAM]),
         );
         self::assertSame(0, $this->rows('SELECT COUNT(*) FROM league_week_round'));

@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\MessageHandler\Leagues;
 
 use Doctrine\ORM\EntityManagerInterface;
+use SpeedPuzzling\Web\Message\LinkLeagueEntry;
 use SpeedPuzzling\Web\Services\ParticipantImport\ParticipantImportApplier;
 use SpeedPuzzling\Web\Services\ParticipantImport\Plan\ParticipantImportOperations;
 use SpeedPuzzling\Web\Tests\DataFixtures\LeagueFixture;
+use SpeedPuzzling\Web\Value\RoundEntryRef;
 
 /**
  * A league's entry override follows a pair the participants import / sheet regroups into another team of the round;
@@ -31,6 +33,27 @@ final class LeagueEntryOverrideRegroupTest extends LeagueHandlerTestCase
         self::assertIsString($teamId);
         self::assertNotSame(LeagueFixture::TEAM_B_OWLS_KIM_4, $teamId);
         self::assertSame($entries, $this->entriesOf($teamId), 'the same people, another team');
+    }
+
+    public function testATeamThatHasAnOverrideOfItsOwnKeepsIt(): void
+    {
+        /** @var false|string $otherId */
+        $otherId = $this->connection->fetchOne(
+            'SELECT id FROM competition_team WHERE round_id = (SELECT round_id FROM competition_team WHERE id = :owls) AND id <> :owls ORDER BY id LIMIT 1',
+            ['owls' => LeagueFixture::TEAM_B_OWLS_KIM_4],
+        );
+        self::assertIsString($otherId);
+        $this->messageBus->dispatch(new LinkLeagueEntry(LeagueFixture::LEAGUE_PAIRS, RoundEntryRef::team($otherId), LeagueFixture::ENTRANT_LAZY_EDGES));
+        $this->clear();
+
+        // The Owls' people join that team: one override per team per league - the team's own stays, the Owls' goes
+        $this->apply(new ParticipantImportOperations(
+            entryTeams: array_map(static fn (string $entryId): array => ['entryId' => $entryId, 'team' => 't:' . $otherId], $this->entriesOf(LeagueFixture::TEAM_B_OWLS_KIM_4)),
+            deletedTeams: [LeagueFixture::TEAM_B_OWLS_KIM_4],
+        ));
+
+        self::assertSame(0, $this->rows('SELECT COUNT(*) FROM league_entry_link WHERE id = :id', ['id' => LeagueFixture::ENTRY_LINK_OWLS_KIM]));
+        self::assertSame(LeagueFixture::ENTRANT_LAZY_EDGES, $this->connection->fetchOne('SELECT entrant_id FROM league_entry_link WHERE team_id = :team', ['team' => $otherId]));
     }
 
     public function testATeamDeletedWithoutItsPeopleRegroupedTakesItsOverride(): void

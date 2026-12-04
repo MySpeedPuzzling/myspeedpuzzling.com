@@ -47,7 +47,7 @@ use SpeedPuzzling\Web\Value\RoundPuzzleFormat;
 /**
  * Leagues (docs/features/leagues/README.md) - made-up names only. See .claude/fixtures.md "Leagues".
  *
- * LEAGUE_PAIRS ("Brookfield Winter Pairs League", published, home = the Brookfield series, pairs, best 4 of 5 weeks):
+ * LEAGUE_PAIRS ("Brookfield Frost Pairs League", published, home = the Brookfield series, pairs, best 4 of 5 weeks):
  * divisions Competitive and Relaxed, sides North and South (Competitive only - J16), weeks 1-5 each holding both
  * venues' rounds of each division (+ the make-up round in week 3, Competitive). Puzzles: week 2 Competitive at both
  * venues = PUZZLE_6000; week 5 Competitive at both venues is a rotation week - a pick 1-of-3 round on PUZZLE_5000,
@@ -141,8 +141,8 @@ final class LeagueFixture extends Fixture implements DependentFixtureInterface
     public const string TEAM_A_WALK_IN_1 = '018d0060-0000-0000-0000-000000000343';
 
     public const string LEAGUE_PAIRS = '018d0060-0000-0000-0000-000000000401';
-    public const string LEAGUE_PAIRS_NAME = 'Brookfield Winter Pairs League';
-    public const string LEAGUE_PAIRS_SLUG = 'brookfield-winter-pairs-league';
+    public const string LEAGUE_PAIRS_NAME = 'Brookfield Frost Pairs League';
+    public const string LEAGUE_PAIRS_SLUG = 'brookfield-frost-pairs-league';
     public const string LEAGUE_DIVISION_COMPETITIVE = '018d0060-0000-0000-0000-000000000402';
     public const string LEAGUE_DIVISION_RELAXED = '018d0060-0000-0000-0000-000000000403';
     public const string LEAGUE_GROUP_NORTH = '018d0060-0000-0000-0000-000000000404';

@@ -578,7 +578,7 @@ Made-up, docs/features/leagues/README.md. Ids `018d0060-…`; `LeagueFixture::ro
   = 35 days ago … week 5 = 7 days ago; `ROUND_A_MAKE_UP_3` (week 3, Competitive). Weeks 1-4 published, week 5 recorded
   only. Week 2 Competitive (both venues) = PUZZLE_6000; week 5 Competitive (both venues) = pick 1 of 3 (PUZZLE_5000,
   PUZZLE_6000, PUZZLE_1000_05) with each pair's chosen puzzle recorded. Its own series, so no other fixture's counts change.
-- **`LEAGUE_PAIRS`** "Brookfield Winter Pairs League" (published, best 4 of 5): divisions Competitive / Relaxed, sides
+- **`LEAGUE_PAIRS`** "Brookfield Frost Pairs League" (published, best 4 of 5): divisions Competitive / Relaxed, sides
   North / South in Competitive only (3 vs 2: Corner Crew, Blue Border, Piece Keepers vs Sky Pieces, Quick Corners);
   tickets (`league_entrant_ticket`, lower-cased) match the first member's participant, second members linked by import.
   Cases: Corner Crew (make-up in week 3; week 5 at venue B with PLAYER_ADMIN - same player, no ticket), Sky Pieces (week 2

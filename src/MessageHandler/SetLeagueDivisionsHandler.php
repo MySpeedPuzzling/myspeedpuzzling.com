@@ -117,7 +117,8 @@ readonly final class SetLeagueDivisionsHandler
 
     /**
      * The links that would give a person two teams without a division once the cleared teams lose theirs: per person,
-     * the link to the team of the earliest division (then by name) stays, the others go - before anything changes.
+     * a regular link before a substitute one, then the team already without a division, then the earliest division,
+     * then by name stays; the others go - read before anything changes.
      *
      * @param list<LeagueEntrant> $clearedEntrants
      *
@@ -156,7 +157,7 @@ readonly final class SetLeagueDivisionsHandler
                 continue;
             }
 
-            usort($links, static fn (LeagueEntrantLink $a, LeagueEntrantLink $b): int => [$a->entrant->division->position ?? 0, $a->entrant->name, $a->entrant->id->toString()] <=> [$b->entrant->division->position ?? 0, $b->entrant->name, $b->entrant->id->toString()]);
+            usort($links, static fn (LeagueEntrantLink $a, LeagueEntrantLink $b): int => [$a->substitute, $a->entrant->division->position ?? 0, $a->entrant->name, $a->entrant->id->toString()] <=> [$b->substitute, $b->entrant->division->position ?? 0, $b->entrant->name, $b->entrant->id->toString()]);
             array_push($gone, ...array_slice($links, 1));
         }
 

@@ -36,6 +36,7 @@ final class TomSelectCreateOptionScriptTest extends TestCase
         self::assertSame(['*Ravensburger', 'Travel Puzzles', 'MyRavensburger', '+rav'], $result['rows']);
         self::assertTrue($result['lastRowIsCreate']);
         self::assertSame('Ravensburger', $result['picked']);
+        self::assertTrue($result['sticky'], 'the card stays in view at the bottom of the list');
     }
 
     public function testTheCardIsStillThereToPickAtTheEnd(): void
@@ -93,11 +94,12 @@ final class TomSelectCreateOptionScriptTest extends TestCase
         $result = $this->scenario(['options' => self::BRANDS, 'typed' => 'rav', 'firstMatchFirst' => false]);
 
         self::assertSame(['+rav', '*Ravensburger', 'Travel Puzzles', 'MyRavensburger'], $result['rows']);
+        self::assertFalse($result['sticky']);
     }
 
     /**
      * @param array<string, mixed> $scenario
-     * @return array{rows: list<string>, lastRowIsCreate: bool, value: string, picked: null|string}
+     * @return array{rows: list<string>, lastRowIsCreate: bool, sticky: bool, value: string, picked: null|string}
      */
     private function scenario(array $scenario): array
     {
@@ -109,7 +111,7 @@ final class TomSelectCreateOptionScriptTest extends TestCase
         $process->setInput(json_encode(['scenarios' => [$scenario]], JSON_THROW_ON_ERROR));
         $process->mustRun();
 
-        /** @var list<array{rows: list<string>, lastRowIsCreate: bool, value: string, picked: null|string}> $results */
+        /** @var list<array{rows: list<string>, lastRowIsCreate: bool, sticky: bool, value: string, picked: null|string}> $results */
         $results = json_decode($process->getOutput(), true, flags: JSON_THROW_ON_ERROR);
 
         self::assertCount(1, $results);

@@ -92,6 +92,8 @@ async function scenario({ options, create = true, firstMatchFirst = true, typed,
     const result = {
         rows: shown,
         lastRowIsCreate,
+        // The card sticks to the bottom of the list (_tom-select.scss)
+        sticky: tom.wrapper.classList.contains('ts-create-last'),
         value,
         picked: value === '' ? null : (tom.options[value]?.name ?? value),
     };

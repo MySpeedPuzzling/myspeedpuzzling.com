@@ -36,6 +36,29 @@ export const realMatchesFirst = (tomSelect) => {
     }
 
     tomSelect.realMatchesFirst = true;
+    // The card sticks to the bottom of the list (_tom-select.scss, `ts-create-last`): always in view without scrolling
+    tomSelect.wrapper?.classList.add('ts-create-last');
+
+    // Tom Select scrolls the highlighted row into the list's full height - the bottom one would end up under the
+    // sticky card. The same scroll, with the card's height (and the white above it) taken off the bottom
+    tomSelect.hook('instead', 'scrollToOption', (option, behavior) => {
+        if (!option) {
+            return;
+        }
+
+        const content = tomSelect.dropdown_content;
+        const card = content.lastElementChild;
+        const covered = card && card !== option && card.classList.contains('create') ? card.offsetHeight + 8 : 0;
+        const height = content.clientHeight - covered;
+        const scrollTop = content.scrollTop || 0;
+        const top = option.getBoundingClientRect().top - content.getBoundingClientRect().top + scrollTop;
+
+        if (top + option.offsetHeight > height + scrollTop) {
+            tomSelect.scroll(top - height + option.offsetHeight, behavior);
+        } else if (top < scrollTop) {
+            tomSelect.scroll(top, behavior);
+        }
+    });
 
     tomSelect.hook('before', 'onKeyDown', (event) => {
         if (event?.keyCode === 13 && tomSelect.refreshTimeout) {

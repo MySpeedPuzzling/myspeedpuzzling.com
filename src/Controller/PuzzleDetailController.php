@@ -139,8 +139,9 @@ final class PuzzleDetailController extends AbstractController
         }
 
         // "Pending proposal" (and its link to the proposals) is moderation in progress - for signed-in players only
-        // (Jan, 2026-12-04). Guests get the page without it, the one a shared cache may keep (AnonymousCacheHeadersSubscriber)
-        $hasPendingProposals = $user !== null && $this->getPendingPuzzleProposals->hasPendingForPuzzle($puzzleId);
+        // (a player profile, the same rule as the improvement list's "suggested" badges; Jan, 2026-12-04). Guests get
+        // the page without it, the one a shared cache may keep (AnonymousCacheHeadersSubscriber)
+        $hasPendingProposals = $loggedPlayer !== null && $this->getPendingPuzzleProposals->hasPendingForPuzzle($puzzleId);
 
         return $this->render('puzzle_detail.html.twig', [
             'puzzle' => $puzzle,

@@ -90,6 +90,102 @@ readonly final class RosterTable
         }
     }
 
+    /**
+     * As kept next to an upload (ParticipantImportStash::keepRoster()) - notes with scalar parameters only.
+     *
+     * @return array<string, mixed>
+     */
+    public function toArray(): array
+    {
+        $messages = static fn (array $messages): array => array_map(static fn (TranslatableMessage $message): array => [
+            'key' => $message->getMessage(),
+            'parameters' => array_filter($message->getParameters(), static fn (mixed $value): bool => is_scalar($value)),
+        ], $messages);
+
+        return [
+            'teams' => array_map(static fn (RosterTeam $team): array => [
+                'row' => $team->row,
+                'externalId' => $team->externalId,
+                'orderNumber' => $team->orderNumber,
+                'captain' => $team->captain,
+                'team' => $team->team,
+                'partner' => $team->partner,
+                'title' => $team->title,
+                'email' => $team->email,
+            ], $this->teams),
+            'files' => array_map(static fn (array $file): array => ['name' => $file['name'], 'format' => $file['format'], 'role' => $file['role']->value], $this->files),
+            'notes' => $messages($this->notes),
+            'errors' => $messages($this->errors),
+            'hasTitle' => $this->hasTitle,
+            'hasPartner' => $this->hasPartner,
+        ];
+    }
+
+    public static function fromArray(mixed $data): null|self
+    {
+        if (!is_array($data) || !is_array($data['teams'] ?? null) || !is_array($data['files'] ?? null)) {
+            return null;
+        }
+
+        $string = static fn (mixed $value): string => is_string($value) ? $value : '';
+        $teams = [];
+
+        foreach ($data['teams'] as $team) {
+            if (!is_array($team) || !is_int($team['row'] ?? null) || !is_string($team['externalId'] ?? null)) {
+                return null;
+            }
+
+            $teams[] = new RosterTeam(
+                row: $team['row'],
+                externalId: $team['externalId'],
+                orderNumber: $string($team['orderNumber'] ?? null),
+                captain: $string($team['captain'] ?? null),
+                team: $string($team['team'] ?? null),
+                partner: $string($team['partner'] ?? null),
+                title: $string($team['title'] ?? null),
+                email: $string($team['email'] ?? null),
+            );
+        }
+
+        $files = [];
+        foreach ($data['files'] as $file) {
+            $role = is_array($file) ? RosterFileRole::tryFrom($string($file['role'] ?? null)) : null;
+
+            if (is_array($file) && $role !== null) {
+                $files[] = ['name' => $string($file['name'] ?? null), 'format' => $string($file['format'] ?? null), 'role' => $role];
+            }
+        }
+
+        $messages = static function (mixed $items) use ($string): array {
+            $messages = [];
+
+            foreach (is_array($items) ? $items : [] as $item) {
+                if (is_array($item) && is_string($item['key'] ?? null)) {
+                    $parameters = [];
+
+                    foreach (is_array($item['parameters'] ?? null) ? $item['parameters'] : [] as $name => $value) {
+                        if (is_string($name) && is_scalar($value)) {
+                            $parameters[$name] = $value;
+                        }
+                    }
+
+                    $messages[] = new TranslatableMessage($string($item['key']), $parameters);
+                }
+            }
+
+            return $messages;
+        };
+
+        return new self(
+            teams: $teams,
+            files: $files,
+            notes: $messages($data['notes'] ?? null),
+            errors: $messages($data['errors'] ?? null),
+            hasTitle: ($data['hasTitle'] ?? false) === true,
+            hasPartner: ($data['hasPartner'] ?? false) === true,
+        );
+    }
+
     public function captainOnlyTeams(): int
     {
         return count(array_filter($this->teams, static fn (RosterTeam $team): bool => $team->partner === ''));

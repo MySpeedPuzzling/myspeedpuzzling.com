@@ -18,6 +18,7 @@ use SpeedPuzzling\Web\Value\ParticipantFileFormat;
 use SpeedPuzzling\Web\Value\ParticipantFileOptions;
 use SpeedPuzzling\Web\Value\ParticipantFileSheetInfo;
 use SpeedPuzzling\Web\Value\ParticipantSheet;
+use SpeedPuzzling\Web\Value\Roster\RosterTable;
 use SpeedPuzzling\Web\Value\StashedParticipantImport;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Contracts\Service\ResetInterface;
@@ -32,6 +33,12 @@ use Symfony\Contracts\Service\ResetInterface;
  * again. Everything of an event lives under its own prefix: a token only works for the event it was uploaded to.
  * The file holds personal data: kept at most KEEP_HOURS, gone after discard(), pruned together with the photo stash
  * (`myspeedpuzzling:prune-photo-stash`).
+ *
+ * Ticketing rosters (docs/features/leagues/roster-import.md): keepRoster() keeps only the joined table (RosterTable as
+ * CSV - the uploaded exports with their phone and address columns are never stored) plus `<token>.roster.json` (the
+ * teams, the files recognised, the join's notes) and, for a league, `<token>.choices.json` (the organiser's choices per
+ * ticket type and team). A league's uploads live under `tmp-imports/league-<leagueId>/` (leagueScope()) - the same
+ * prefix, so the same prune - and every method taking a `$competitionId` takes such a scope too.
  */
 final class ParticipantImportStash implements ResetInterface
 {
@@ -39,6 +46,7 @@ final class ParticipantImportStash implements ResetInterface
     public const int KEEP_HOURS = 24;
     public const int MAX_PER_EVENT = 3;
     private const int MAX_FILE_NAME_LENGTH = 200;
+    private const string LEAGUE_SCOPE_PREFIX = 'league-';
 
     /**
      * Files uploaded in this request, by token - read from the local disk instead of downloading them again
@@ -60,7 +68,7 @@ final class ParticipantImportStash implements ResetInterface
         $fileName = mb_substr($file->getClientOriginalName(), 0, self::MAX_FILE_NAME_LENGTH);
         $format = ParticipantFileFormat::fromFileName($fileName);
 
-        if ($file->isValid() === false || $format === null || self::isUuid($competitionId) === false) {
+        if ($file->isValid() === false || $format === null || self::isScope($competitionId) === false) {
             return null;
         }
 
@@ -102,6 +110,7 @@ final class ParticipantImportStash implements ResetInterface
                     'encoding' => $detectedOptions->encoding,
                     'separator' => $detectedOptions->separator,
                 ],
+                'roster' => false,
             ]));
         } catch (FilesystemException $e) {
             $this->logger->warning('Could not keep an uploaded participant list', [
@@ -143,7 +152,117 @@ final class ParticipantImportStash implements ResetInterface
             appliedAt: $meta['appliedAt'],
             uploadedByPlayerId: $meta['playerId'],
             detectedOptions: $meta['detected'],
+            roster: $meta['roster'],
         );
+    }
+
+    /**
+     * Keeps a ticketing roster: the joined table only (as CSV, read like any uploaded list) and the join's result.
+     *
+     * @param string $competitionId an event's id or leagueScope()
+     */
+    public function keepRoster(RosterTable $table, string $csv, string $competitionId, string $playerId): null|StashedParticipantImport
+    {
+        if (self::isScope($competitionId) === false) {
+            return null;
+        }
+
+        $token = bin2hex(random_bytes(16));
+        $base = $this->base($competitionId, $token);
+        $storedAt = $this->clock->now();
+        $fileName = mb_substr(implode(' + ', array_map(static fn (array $file): string => $file['name'], $table->files)), 0, self::MAX_FILE_NAME_LENGTH);
+
+        try {
+            $this->filesystem->write($base, $csv);
+            $this->filesystem->write($base . '.roster.json', Json::encode($table->toArray()));
+            $this->filesystem->write($base . '.json', Json::encode([
+                'name' => $fileName,
+                'format' => ParticipantFileFormat::Csv->value,
+                'playerId' => $playerId,
+                'storedAt' => $storedAt->format(DATE_RFC3339_EXTENDED),
+                'appliedAt' => null,
+                'detected' => ['encoding' => 'utf-8', 'separator' => 'comma'],
+                'roster' => true,
+            ]));
+        } catch (FilesystemException | JsonException $e) {
+            $this->logger->warning('Could not keep an uploaded ticketing roster', [
+                'exception' => $e,
+            ]);
+
+            $this->delete($competitionId, $token);
+
+            return null;
+        }
+
+        $this->makeRoom($competitionId, $token);
+
+        return $this->describe($token, $competitionId);
+    }
+
+    /**
+     * The join's result of a kept roster - null for an upload that is no roster, or gone.
+     */
+    public function roster(string $token, string $competitionId): null|RosterTable
+    {
+        if ($this->meta($token, $competitionId) === null) {
+            return null;
+        }
+
+        return RosterTable::fromArray($this->readCache($this->base($competitionId, $token) . '.roster.json'));
+    }
+
+    /**
+     * The organiser's choices on a league roster's preview (too many for a URL - a division per team).
+     *
+     * @return array<string, mixed>
+     */
+    public function choices(string $token, string $competitionId): array
+    {
+        if ($this->meta($token, $competitionId) === null) {
+            return [];
+        }
+
+        $choices = $this->readCache($this->base($competitionId, $token) . '.choices.json');
+
+        if (!is_array($choices)) {
+            return [];
+        }
+
+        $clean = [];
+        foreach ($choices as $key => $value) {
+            if (is_string($key)) {
+                $clean[$key] = $value;
+            }
+        }
+
+        return $clean;
+    }
+
+    /**
+     * @param array<string, mixed> $choices
+     * @throws StashedParticipantImportNotFound
+     */
+    public function saveChoices(string $token, string $competitionId, array $choices): void
+    {
+        if ($this->meta($token, $competitionId) === null) {
+            throw new StashedParticipantImportNotFound();
+        }
+
+        try {
+            $this->filesystem->write($this->base($competitionId, $token) . '.choices.json', Json::encode($choices));
+        } catch (FilesystemException | JsonException $e) {
+            $this->logger->warning('Could not keep the choices of a ticketing roster', [
+                'exception' => $e,
+            ]);
+        }
+    }
+
+    /**
+     * The stash scope of a league's roster uploads - used wherever a method takes `$competitionId`.
+     */
+    public static function leagueScope(string $leagueId): string
+    {
+        return self::LEAGUE_SCOPE_PREFIX . strtolower($leagueId);
     }
 
     /**
@@ -232,7 +351,7 @@ final class ParticipantImportStash implements ResetInterface
 
     public function markApplied(string $token, string $competitionId): void
     {
-        if (self::isToken($token) === false || self::isUuid($competitionId) === false) {
+        if (self::isToken($token) === false || self::isScope($competitionId) === false) {
             return;
         }
 
@@ -260,7 +379,7 @@ final class ParticipantImportStash implements ResetInterface
      */
     public function discard(string $token, string $competitionId): void
     {
-        if (self::isToken($token) === false || self::isUuid($competitionId) === false) {
+        if (self::isToken($token) === false || self::isScope($competitionId) === false) {
             return;
         }
 
@@ -438,11 +557,11 @@ final class ParticipantImportStash implements ResetInterface
     }
 
     /**
-     * @return null|array{name: string, format: ParticipantFileFormat, playerId: string, storedAt: DateTimeImmutable, appliedAt: null|DateTimeImmutable, detected: null|ParticipantFileOptions}
+     * @return null|array{name: string, format: ParticipantFileFormat, playerId: string, storedAt: DateTimeImmutable, appliedAt: null|DateTimeImmutable, detected: null|ParticipantFileOptions, roster: bool}
      */
     private function meta(string $token, string $competitionId): null|array
     {
-        if (self::isToken($token) === false || self::isUuid($competitionId) === false) {
+        if (self::isToken($token) === false || self::isScope($competitionId) === false) {
             return null;
         }
 
@@ -483,6 +602,7 @@ final class ParticipantImportStash implements ResetInterface
             'storedAt' => $storedAt,
             'appliedAt' => $appliedAt,
             'detected' => is_array($detected) ? ParticipantFileOptions::fromQuery($detected['encoding'] ?? null, $detected['separator'] ?? null) : null,
+            'roster' => ($meta['roster'] ?? false) === true,
         ];
     }
 
@@ -561,11 +681,11 @@ final class ParticipantImportStash implements ResetInterface
     }
 
     /**
-     * A plain UUID only - it becomes a part of the storage path.
+     * An event's plain UUID or a league's leagueScope() only - it becomes a part of the storage path.
      */
-    private static function isUuid(string $competitionId): bool
+    private static function isScope(string $competitionId): bool
     {
-        return preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i', $competitionId) === 1;
+        return preg_match('/^(?:' . self::LEAGUE_SCOPE_PREFIX . ')?[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i', $competitionId) === 1;
     }
 
     private function eventDirectory(string $competitionId): string

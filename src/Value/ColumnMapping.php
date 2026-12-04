@@ -312,6 +312,12 @@ readonly final class ColumnMapping
         $roundIds = array_map(static fn (ParticipantImportRound $round): string => $round->id, $rounds);
         $ticketRounds = [];
         foreach ($tickets as $key => $choice) {
+            // A list of rounds as the preview's checkboxes send it (`tickets[tKEY][]=<id>`)
+            if (is_array($choice)) {
+                $choice = array_values(array_filter($choice, is_string(...)));
+                $choice = in_array(self::TICKET_SKIP, $choice, true) ? self::TICKET_SKIP : implode(self::TICKET_ROUNDS_SEPARATOR, $choice);
+            }
+
             if (!is_string($key) || preg_match('/^t[0-9a-f]{12}$/', $key) !== 1 || !is_string($choice)) {
                 continue;
             }

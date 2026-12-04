@@ -50,6 +50,29 @@
                         </form>
                     </div>
 
+                    {# A ticketing roster: the files joined on the order number and what the join noticed (docs/features/leagues/roster-import.md) #}
+                    {% if preview.roster is not null %}
+                        <div class="card-footer bg-transparent small" data-roster-files>
+                            <div class="fw-semibold mb-1">{{ 'league_roster.files_title'|trans }}</div>
+                            <ul class="mb-1 ps-3">
+                                {% for file in preview.roster.files %}
+                                    <li><span class="text-break">{{ file.name }}</span> <span class="text-muted">- {{ ('league_roster.role.' ~ file.role.value)|trans }}</span></li>
+                                {% endfor %}
+                            </ul>
+                            <p class="text-muted mb-1">{{ 'league_roster.whitelist'|trans }}</p>
+                            {% if preview.roster.captainOnlyTeams > 0 %}
+                                <p class="mb-1">{{ 'league_roster.captain_only'|trans({'%count%': preview.roster.captainOnlyTeams}) }}</p>
+                            {% endif %}
+                            {% if preview.roster.notes is not empty %}
+                                <ul class="mb-0 ps-3 text-warning-emphasis" data-roster-notes>
+                                    {% for note in preview.roster.notes %}
+                                        <li>{{ note|trans }}</li>
+                                    {% endfor %}
+                                </ul>
+                            {% endif %}
+                        </div>
+                    {% endif %}
+
                     {% if preview.sheets|length > 1 %}
                         <div class="card-footer bg-transparent">
                             <div class="small fw-semibold mb-1">{{ (prefix ~ 'sheet')|trans }}</div>
@@ -216,6 +239,31 @@
                                                     <span class="d-block small text-muted">{{ 'team_tickets.preview.ticket_rows'|trans({'%count%': ticket.rows}) }}</span>
                                                 </td>
                                                 <td>
+                                                    {% if preview.roster is not null %}
+                                                        {# A roster's ticket may mean every night of a season: several rounds, and a division #}
+                                                        <fieldset class="border rounded px-2 py-1 overflow-auto {{ ticket.choice is null ? 'border-danger' }}" style="max-height: 12rem;" data-roster-ticket-rounds>
+                                                            <legend class="visually-hidden">{{ 'team_tickets.preview.imported_into'|trans }}: {{ ticket.value }}</legend>
+                                                            {% for round in preview.rounds %}
+                                                                <div class="form-check small mb-0">
+                                                                    <input class="form-check-input" type="checkbox" id="participant-import-ticket-{{ ticket.key }}-{{ round.id }}" name="tickets[{{ ticket.key }}][]" value="{{ round.id }}" {{ round.id in ticket.rounds ? 'checked' }} onchange="this.form.requestSubmit()">
+                                                                    <label class="form-check-label" for="participant-import-ticket-{{ ticket.key }}-{{ round.id }}">{{ round.name }}</label>
+                                                                </div>
+                                                            {% endfor %}
+                                                            <div class="form-check small mb-0">
+                                                                <input class="form-check-input" type="checkbox" id="participant-import-ticket-{{ ticket.key }}-skip" name="tickets[{{ ticket.key }}][]" value="{{ constant('SpeedPuzzling\\Web\\Value\\ColumnMapping::TICKET_SKIP') }}" {{ ticket.choice == constant('SpeedPuzzling\\Web\\Value\\ColumnMapping::TICKET_SKIP') ? 'checked' }} onchange="this.form.requestSubmit()">
+                                                                <label class="form-check-label" for="participant-import-ticket-{{ ticket.key }}-skip">{{ 'team_tickets.preview.skip'|trans }}</label>
+                                                            </div>
+                                                        </fieldset>
+                                                        {% if preview.divisions is not empty %}
+                                                            <label class="small mt-1 mb-0" for="participant-import-ticket-division-{{ ticket.key }}">{{ 'league_roster.event.division'|trans }}</label>
+                                                            <select id="participant-import-ticket-division-{{ ticket.key }}" name="ticketDivisions[{{ ticket.key }}]" class="form-select form-select-sm" onchange="this.form.requestSubmit()">
+                                                                <option value="">{{ 'league_roster.event.no_division'|trans }}</option>
+                                                                {% for division in preview.divisions %}
+                                                                    <option value="{{ division.id }}" {{ ticket.division == division.id ? 'selected' }}>{{ division.name }}</option>
+                                                                {% endfor %}
+                                                            </select>
+                                                        {% endif %}
+                                                    {% else %}
                                                     <label class="visually-hidden" for="participant-import-ticket-{{ ticket.key }}">{{ 'team_tickets.preview.imported_into'|trans }}: {{ ticket.value }}</label>
                                                     <select id="participant-import-ticket-{{ ticket.key }}" name="tickets[{{ ticket.key }}]" class="form-select form-select-sm {{ ticket.choice is null ? 'is-invalid' }}" onchange="this.form.requestSubmit()">
                                                         <option value="" {{ ticket.choice is null ? 'selected' }}>{{ 'team_tickets.preview.choose_round'|trans }}</option>
@@ -224,6 +272,7 @@
                                                         {% endfor %}
                                                         <option value="{{ constant('SpeedPuzzling\\Web\\Value\\ColumnMapping::TICKET_SKIP') }}" {{ ticket.choice == constant('SpeedPuzzling\\Web\\Value\\ColumnMapping::TICKET_SKIP') ? 'selected' }}>{{ 'team_tickets.preview.skip'|trans }}</option>
                                                     </select>
+                                                    {% endif %}
                                                     {% if ticket.guessed and ticket.choice is not null %}
                                                         <span class="d-block small text-muted mt-1">{{ 'team_tickets.preview.guessed'|trans }}</span>
                                                     {% endif %}

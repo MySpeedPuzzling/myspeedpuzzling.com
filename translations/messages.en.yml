@@ -17368,6 +17368,31 @@ league_link:
 
 league_roster:
     title: "Upload your ticket exports"
+    files_title: "Files read"
+    role:
+        tickets: "tickets export"
+        orders: "orders export"
+        questionnaire: "questionnaire answers"
+    whitelist: "We read only the order number, the ticket's title, names, the team question, a partner column and the e-mail from the questionnaire. Phone numbers, addresses, payments and check-ins are never read or kept."
+    captain_only: "Teams with only their captain so far: %count%. Partners can be added later - on the participants sheet, or with a partner column in a later upload."
+    event:
+        upload_label: "Participant list, or your ticket exports (up to 3 files at once)"
+        all_tickets: "All tickets"
+        division: "Division"
+        no_division: "No division"
+    join:
+        too_many_files: "Upload at most %max% files at once."
+        not_recognised: "We don't recognise “%file%” as a ticket export. Upload the tickets or orders export and the questionnaire answers - or one participant list on its own."
+        ambiguous: "“%file%” looks like two kinds of export at once - we can't tell which."
+        role_twice: "“%file%” and “%other%” are the same kind of export. Upload one of each kind."
+        unreadable: "“%file%” could not be read: %reason%"
+        no_orders: "We found no order numbers in these files."
+        not_in_tickets: "Orders in the questionnaire but not in the tickets export (%count%): %orders%. They have no ticket title - choose their round below."
+        not_in_orders: "Orders in the questionnaire but not in the orders export (%count%): %orders%."
+        no_answers: "Orders without questionnaire answers (%count%): %orders%. The buyer is the captain and the team has no name yet."
+        count_differs: "Order %order% has %tickets% tickets but %answers% questionnaire answers - check that each team got the right night."
+        several_tickets: "Order %order% holds %count% tickets (%teams%). They are numbered %order%, %order%-2, … - check that each team got the right night."
+        captain_on_several_tickets: "%name% captains %count% teams of order %order%. Only one of them can be found by the order number - link the other team by hand."
 
 league_wizard:
     title: "A league"

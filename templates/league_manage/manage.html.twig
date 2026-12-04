@@ -134,7 +134,13 @@
             <div class="card mb-3" data-league-publish>
                 <div class="card-body">
                     <h2 class="h5">{{ 'league_manage.publish.title'|trans }}</h2>
-                    <p class="small mb-2" data-league-publish-state>{{ (league.published ? 'league_manage.publish.is_published' : 'league_manage.publish.is_not_published')|trans }}</p>
+                    {% if league.published and not league.home.publiclyVisible %}
+                        {# README "Public": published AND a publicly visible home - else the public page is a 404 #}
+                        {% set home_url = league.home.kind == 'series' ? path('manage_competition_series', {seriesId: league.home.id}) : path('edit_organization', {organizationId: league.home.id}) %}
+                        <p class="small mb-2" data-league-publish-state="home-hidden">{{ 'league_manage.publish.home_not_public'|trans({'%home%': league.home.name}) }} <a href="{{ home_url }}">{{ 'league_manage.publish.open_home'|trans }}</a></p>
+                    {% else %}
+                        <p class="small mb-2" data-league-publish-state>{{ (league.published ? 'league_manage.publish.is_published' : 'league_manage.publish.is_not_published')|trans }}</p>
+                    {% endif %}
                     <form method="post" action="{{ path('league_publish', {leagueId: league_id}) }}">
                         <input type="hidden" name="_token" value="{{ csrf_token('league-publish-' ~ league_id) }}">
                         <input type="hidden" name="publish" value="{{ league.published ? '0' : '1' }}">
@@ -142,7 +148,7 @@
                             {{ (league.published ? 'league_manage.publish.unpublish' : 'league_manage.publish.publish')|trans }}
                         </button>
                     </form>
-                    {# J17: holding the final table = keeping the last night's results unpublished #}
+                    {# J17: holding the final table = keeping the results of every night of the last week unpublished #}
                     <p class="small text-muted mt-2 mb-0" data-league-publish-explainer>{{ 'league_manage.publish.explainer'|trans }}</p>
                 </div>
             </div>

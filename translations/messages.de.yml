@@ -17101,7 +17101,7 @@ league_manage:
     week_label: "Woche %n%"
     menu:
         leagues: "Ligen"
-        add_to_league: "Diese Abende zu einer Liga hinzufügen"
+        add_to_league: "Diese Abende zu meiner Liga hinzufügen"
     hub:
         title: "Liga"
         help: "Kommen jede Woche dieselben Teams wieder? Füge die Abende dieses Events einer Liga hinzu, und ihre Ergebnisse ergeben zusammen eine Tabelle."
@@ -17120,6 +17120,7 @@ league_manage:
         empty: "Du hast noch keine Liga."
         weeks: "1 Woche|%count% Wochen"
         teams: "1 Team|%count% Teams"
+        admin_all: "Als Admin siehst du hier alle Ligen."
     new:
         title: "Neue Liga"
         intro: "Gib deiner Liga einen Namen, lege fest, wer spielt und wohin sie gehört. Wie die Ergebnisse zusammengezählt werden, stellst du danach ein."
@@ -17149,6 +17150,7 @@ league_manage:
         home_organizations: "Organisationen"
         home_draft: "%name% (Entwurf)"
         home_not_managed: "Du verwaltest diese Serie oder Organisation nicht mehr."
+        home_move_refused: "Der Rest ist gespeichert; die Liga bleibt, wo sie war - du verwaltest diese Serie oder Organisation nicht mehr."
     flash:
         created: "Die Liga ist angelegt. Öffentlich wird sie erst, wenn du sie veröffentlichst."
         saved: "Gespeichert."
@@ -17193,7 +17195,9 @@ league_manage:
         is_not_published: "Nur du und dein Team sehen die Liga."
         publish: "Liga veröffentlichen"
         unpublish: "Liga verbergen"
-        explainer: "Die Ergebnisse eines Abends zählen öffentlich, sobald du sie veröffentlichst. Soll die Abschlusstabelle bis zum Siegerabend geheim bleiben? Lass die Ergebnisse des letzten Abends bis dahin unveröffentlicht."
+        explainer: "Die Ergebnisse eines Abends zählen öffentlich, sobald du sie veröffentlichst. Soll die Abschlusstabelle bis zum Siegerabend geheim bleiben? Lass die Ergebnisse aller Abende der letzten Woche bis dahin unveröffentlicht."
+        home_not_public: "Veröffentlicht - für alle sichtbar, sobald „%home%“ öffentlich ist."
+        open_home: "Öffnen"
     settings:
         title: "Einstellungen"
         basics: "Die Liga"
@@ -17332,7 +17336,7 @@ league_link:
         tickets_help: "Bestellnummern aus deinem Ticket-Export, eine pro Zeile. Ein Ergebnis, dessen Spieler eine davon hat, zählt für dieses Team."
         save: "Team speichern"
         remove: "Team entfernen"
-        remove_help: "Seine Ergebnisse bleiben bei den Events. Ein Team mit Ticket lässt sich später wiederherstellen."
+        remove_help: "Seine Ergebnisse bleiben bei den Events. Du kannst das Team später wiederherstellen."
     links:
         title: "Verknüpfte Spieler"
         none: "Noch niemand ist von Hand verknüpft."
@@ -17350,6 +17354,9 @@ league_link:
         not_in_league: "Nicht in dieser Liga"
         substitute: "als Ersatz"
         save: "Speichern"
+        choose: "Auswählen…"
+        counts_for_week: "Zählt für"
+        own_week: "Eigene Woche"
     removed:
         title: "Entfernte Teams"
         help: "Ihre Ergebnisse werden ausgelassen. Ein neuer Upload deines Ticket-Exports bringt sie nicht zurück."

@@ -17105,7 +17105,7 @@ league_manage:
     week_label: "Týden %n%"
     menu:
         leagues: "Ligy"
-        add_to_league: "Přidat tyto večery do ligy"
+        add_to_league: "Přidat tyto večery do mé ligy"
     hub:
         title: "Liga"
         help: "Vracejí se každý týden stejné týmy? Přidejte večery této akce do ligy a jejich výsledky se sečtou do jedné tabulky."
@@ -17124,6 +17124,7 @@ league_manage:
         empty: "Zatím nemáte žádnou ligu."
         weeks: "%count% týden|%count% týdny|%count% týdnů"
         teams: "%count% tým|%count% týmy|%count% týmů"
+        admin_all: "Jako admin tu vidíte všechny ligy."
     new:
         title: "Nová liga"
         intro: "Pojmenujte ligu, určete, kdo hraje a kam patří. Jak se výsledky sčítají, nastavíte potom."
@@ -17153,6 +17154,7 @@ league_manage:
         home_organizations: "Organizace"
         home_draft: "%name% (koncept)"
         home_not_managed: "Tuto sérii nebo organizaci už nespravujete."
+        home_move_refused: "Ostatní je uložené; liga zůstává, kde byla - tuto sérii nebo organizaci už nespravujete."
     flash:
         created: "Liga je vytvořená. Veřejná bude, až ji zveřejníte."
         saved: "Uloženo."
@@ -17197,7 +17199,9 @@ league_manage:
         is_not_published: "Ligu vidíte jen vy a váš tým."
         publish: "Zveřejnit ligu"
         unpublish: "Skrýt ligu"
-        explainer: "Výsledky večera se veřejně započítají, jakmile je zveřejníte. Chcete udržet konečnou tabulku v tajnosti až do vyhlášení? Nechte výsledky posledního večera do té doby nezveřejněné."
+        explainer: "Výsledky večera se veřejně započítají, jakmile je zveřejníte. Chcete udržet konečnou tabulku v tajnosti až do vyhlášení? Nechte do té doby nezveřejněné výsledky všech večerů posledního týdne."
+        home_not_public: "Zveřejněno - pro všechny bude vidět, až bude „%home%“ veřejné."
+        open_home: "Otevřít"
     settings:
         title: "Nastavení"
         basics: "Liga"
@@ -17336,7 +17340,7 @@ league_link:
         tickets_help: "Čísla objednávek z vašeho exportu vstupenek, jedno na řádek. Výsledek hráče s některým z nich se počítá tomuto týmu."
         save: "Uložit tým"
         remove: "Odebrat tým"
-        remove_help: "Jeho výsledky na akcích zůstanou. Tým se vstupenkou lze později obnovit."
+        remove_help: "Jeho výsledky na akcích zůstanou. Tým můžete později obnovit."
     links:
         title: "Propojení hráči"
         none: "Zatím nikdo není propojený ručně."
@@ -17354,6 +17358,9 @@ league_link:
         not_in_league: "Není v této lize"
         substitute: "jako náhradník"
         save: "Uložit"
+        choose: "Vyberte…"
+        counts_for_week: "Počítá se pro"
+        own_week: "Vlastní týden"
     removed:
         title: "Odebrané týmy"
         help: "Jejich výsledky se nepočítají. Nové nahrání exportu vstupenek je nevrátí."

@@ -29,7 +29,7 @@ readonly final class GetLeagueCandidateRounds
      *
      * @return list<LeagueCandidateRound> by start, event, name
      */
-    public function forLeague(RoundCategory $category, null|string $seriesId, null|string $organizationId, array $competitionIds, null|string $onlyCompetitionId = null): array
+    public function forLeague(RoundCategory $category, null|string $seriesId, null|string $organizationId, array $competitionIds, null|string $onlyCompetitionId = null, null|string $windowOfLeagueId = null, null|DateTimeImmutable $now = null): array
     {
         /** @var list<array{round_id: string, round_name: string, starts_at: string, timezone: null|string, competition_id: string, competition_name: string, competition_country: null|string, series_country: null|string, published: bool, puzzles: string}> $rows */
         $rows = $this->database->fetchAllAssociative(<<<SQL
@@ -52,12 +52,27 @@ SELECT
 FROM competition_round cr
 INNER JOIN competition c ON c.id = cr.competition_id
 LEFT JOIN competition_series cs ON cs.id = c.series_id
+LEFT JOIN LATERAL (
+    SELECT MIN(lr.starts_at) AS first_at, MAX(lr.starts_at) AS last_at
+    FROM league_week_round lwr
+    INNER JOIN league_week lw ON lw.id = lwr.week_id
+    INNER JOIN competition_round lr ON lr.id = lwr.round_id
+    WHERE lw.league_id::text = :windowOfLeagueId
+) span ON TRUE
 WHERE cr.category = :category
   AND (:onlyCompetitionId = '' OR c.id::text = :onlyCompetitionId)
   AND (
       c.series_id::text = :seriesId
       OR COALESCE(c.organization_id, cs.organization_id)::text = :organizationId
       OR c.id::text IN (:competitionIds)
+  )
+  -- The weeks page's pickers: only nights near the league's own (its nights' span, or now without any) +- 8 weeks,
+  -- so a busy organiser's years of rounds are not offered on every week card
+  AND (
+      :windowOfLeagueId = ''
+      OR cr.starts_at BETWEEN
+          COALESCE(span.first_at, CAST(:now AS timestamp)) - INTERVAL '8 weeks'
+          AND COALESCE(span.last_at, CAST(:now AS timestamp)) + INTERVAL '8 weeks'
   )
 ORDER BY cr.starts_at, c.name, cr.name, cr.id
 SQL, [
@@ -66,6 +81,8 @@ SQL, [
             'seriesId' => strtolower($seriesId ?? '-'),
             'organizationId' => strtolower($organizationId ?? '-'),
             'competitionIds' => $competitionIds === [] ? [''] : array_map(strtolower(...), $competitionIds),
+            'windowOfLeagueId' => strtolower($windowOfLeagueId ?? ''),
+            'now' => ($now ?? new DateTimeImmutable('2000-01-01'))->format('Y-m-d H:i:s'),
         ], [
             'competitionIds' => ArrayParameterType::STRING,
         ]);

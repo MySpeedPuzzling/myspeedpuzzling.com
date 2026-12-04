@@ -20,6 +20,8 @@ use Symfony\Component\Form\Extension\Core\Type\FormType;
 use Symfony\Component\Form\Extension\Core\Type\IntegerType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
+use Symfony\Component\Form\FormEvent;
+use Symfony\Component\Form\FormEvents;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Component\Validator\Constraints\Range;
 
@@ -70,6 +72,20 @@ final class LeagueRulesFormType extends AbstractType
             }
 
             $familyBuilder->add($paramsBuilder);
+            // Only the chosen strategy's fields are read: the others' (hidden on the page) are dropped before they are
+            // transformed, so a leftover value there never refuses the save
+            $familyBuilder->addEventListener(FormEvents::PRE_SUBMIT, static function (FormEvent $event): void {
+                $submitted = $event->getData();
+
+                if (!is_array($submitted)) {
+                    return;
+                }
+
+                $key = is_string($submitted['key'] ?? null) ? $submitted['key'] : null;
+                $params = is_array($submitted['params'] ?? null) ? $submitted['params'] : [];
+                $submitted['params'] = $key !== null && array_key_exists($key, $params) ? [$key => $params[$key]] : [];
+                $event->setData($submitted);
+            });
             $builder->add($familyBuilder);
         }
 
@@ -93,6 +109,14 @@ final class LeagueRulesFormType extends AbstractType
                 }
 
                 $strategyBuilder->add(self::strategyParams($builder, $strategy, 'params'));
+                // A strategy switched off: its (hidden) fields are not read
+                $strategyBuilder->addEventListener(FormEvents::PRE_SUBMIT, static function (FormEvent $event): void {
+                    $submitted = $event->getData();
+
+                    if (is_array($submitted) && ($submitted['on'] ?? '') === '') {
+                        $event->setData([]);
+                    }
+                });
                 $familyBuilder->add($strategyBuilder);
             }
 
@@ -187,7 +211,9 @@ final class LeagueRulesFormType extends AbstractType
                     'required' => false,
                     'label' => $label,
                     'help' => $param->type === LeagueRuleParam::SECONDS ? 'league_manage.rules.seconds_help' : null,
-                    'attr' => ['min' => $param->min, 'max' => $param->max, 'style' => 'max-width: 8rem;'],
+                    // No min/max in the browser: a hidden (not chosen) field would block the save without a word - the
+                    // strategy checks the bounds and the refusal lands on the field
+                    'attr' => ['style' => 'max-width: 8rem;'],
                 ]),
             };
         }

@@ -17362,7 +17362,7 @@ league_manage:
     week_label: "Week %n%"
     menu:
         leagues: "Leagues"
-        add_to_league: "Add these nights to a league"
+        add_to_league: "Add these nights to my league"
     hub:
         title: "League"
         help: "Do the same teams come back every week? Add this event's nights to a league and their results add up to one table."
@@ -17381,6 +17381,7 @@ league_manage:
         empty: "You have no league yet."
         weeks: "1 week|%count% weeks"
         teams: "1 team|%count% teams"
+        admin_all: "As an admin you see every league here."
     new:
         title: "New league"
         intro: "Give your league a name, say who plays and where it belongs. How results add up is set next."
@@ -17410,6 +17411,7 @@ league_manage:
         home_organizations: "Organizations"
         home_draft: "%name% (draft)"
         home_not_managed: "You can no longer manage this series or organization."
+        home_move_refused: "The rest is saved; the league stays where it was - you can no longer manage that series or organization."
     flash:
         created: "The league is created. It is not public until you publish it."
         saved: "Saved."
@@ -17454,7 +17456,9 @@ league_manage:
         is_not_published: "Only you and your team see the league."
         publish: "Publish the league"
         unpublish: "Hide the league"
-        explainer: "Results of a night count publicly once you publish them. Want to keep the final table a secret until your awards night? Keep the last night's results unpublished until then."
+        explainer: "Results of a night count publicly once you publish them. Want to keep the final table a secret until your awards night? Keep the results of every night of the last week unpublished until then."
+        home_not_public: "Published - visible to everybody once “%home%” is public."
+        open_home: "Open it"
     settings:
         title: "Settings"
         basics: "The league"
@@ -17593,7 +17597,7 @@ league_link:
         tickets_help: "Order numbers from your ticketing export, one per line. A result whose player has one of them counts for this team."
         save: "Save the team"
         remove: "Remove the team"
-        remove_help: "Its results stay on the events. A team with a ticket can be restored later."
+        remove_help: "Its results stay on the events. You can restore the team later."
     links:
         title: "Linked players"
         none: "Nobody is linked by hand yet."
@@ -17611,6 +17615,9 @@ league_link:
         not_in_league: "Not in this league"
         substitute: "as a substitute"
         save: "Save"
+        choose: "Choose…"
+        counts_for_week: "Counts for"
+        own_week: "Its own week"
     removed:
         title: "Removed teams"
         help: "Their results are left out. A new upload of your ticketing export does not bring them back."

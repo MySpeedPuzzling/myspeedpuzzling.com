@@ -94,4 +94,27 @@ readonly final class LeagueRuleFamilies
             default => LeagueRules::DEFAULT_SIDES,
         };
     }
+
+    /**
+     * The label of each param the stored rules can name in a warning (`family.param` => translation key) - the chosen
+     * strategy's for a single family, every strategy's for a list family (the first that has the name).
+     *
+     * @return array<string, string>
+     */
+    public function paramLabelKeys(LeagueRules $rules): array
+    {
+        $labels = [];
+
+        foreach ([...self::SINGLE, ...self::LISTS] as $family) {
+            $strategies = self::isList($family) ? $this->strategies($family) : [$this->registry($family)->get($this->chosenKey($rules, $family))];
+
+            foreach ($strategies as $strategy) {
+                foreach ($strategy->paramsSchema() as $param) {
+                    $labels[$family . '.' . $param->name] ??= $strategy->translationPrefix() . '.params.' . $param->name;
+                }
+            }
+        }
+
+        return $labels;
+    }
 }

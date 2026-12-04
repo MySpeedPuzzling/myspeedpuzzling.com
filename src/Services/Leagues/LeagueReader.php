@@ -182,13 +182,13 @@ readonly class LeagueReader
     private static function home(League $league): LeagueHome
     {
         if ($league->series !== null) {
-            return new LeagueHome(LeagueHome::SERIES, $league->series->id->toString(), $league->series->name, $league->series->slug, $league->series->organization?->name);
+            return new LeagueHome(LeagueHome::SERIES, $league->series->id->toString(), $league->series->name, $league->series->slug, $league->series->organization?->name, $league->series->isPubliclyVisible());
         }
 
         $organization = $league->organization;
         assert($organization !== null);
 
-        return new LeagueHome(LeagueHome::ORGANIZATION, $organization->id->toString(), $organization->name, $organization->slug);
+        return new LeagueHome(LeagueHome::ORGANIZATION, $organization->id->toString(), $organization->name, $organization->slug, publiclyVisible: $organization->isPubliclyVisible());
     }
 
     private static function entrantInput(LeagueEntrant $entrant): LeagueEntrantInput

@@ -133,7 +133,7 @@ final class ManageLeagueAddNightsController extends AbstractController
                 } catch (LeagueRoundRefused $refused) {
                     $error = $this->translator->trans('league_manage.weeks.round_refused.' . $refused->reason);
                 } catch (LeagueInputRefused $refused) {
-                    $error = $this->translator->trans('league_manage.errors.' . $refused->reason, ['%max%' => League::MAX_WEEK_ROUNDS]);
+                    $error = $this->translator->trans('league_manage.errors.' . $refused->reason, ['%max%' => $refused->field === 'weeks' ? League::MAX_WEEKS : League::MAX_WEEK_ROUNDS]);
                 } catch (LeagueAccessDenied) {
                     $error = $this->translator->trans('league_manage.weeks.round_not_yours');
                 }

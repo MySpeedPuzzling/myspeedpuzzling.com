@@ -17063,7 +17063,7 @@ league_manage:
     week_label: "第%n%週"
     menu:
         leagues: "リーグ"
-        add_to_league: "この夜をリーグに追加"
+        add_to_league: "この夜を自分のリーグに追加"
     hub:
         title: "リーグ"
         help: "毎週同じチームが参加していますか？このイベントの夜をリーグに追加すると、結果が1つの表に集計されます。"
@@ -17082,6 +17082,7 @@ league_manage:
         empty: "まだリーグがありません。"
         weeks: "%count%週"
         teams: "%count%チーム"
+        admin_all: "管理者として、ここにはすべてのリーグが表示されます。"
     new:
         title: "新しいリーグ"
         intro: "リーグの名前、参加者、所属先を決めてください。結果の集計方法はその後で設定します。"
@@ -17111,6 +17112,7 @@ league_manage:
         home_organizations: "団体"
         home_draft: "%name%（下書き）"
         home_not_managed: "このシリーズまたは団体はもう管理していません。"
+        home_move_refused: "その他は保存されました。リーグの所属先は変わりません（このシリーズまたは団体はもう管理していません）。"
     flash:
         created: "リーグを作成しました。公開するまで一般には表示されません。"
         saved: "保存しました。"
@@ -17155,7 +17157,9 @@ league_manage:
         is_not_published: "リーグはあなたとあなたのチームにだけ表示されます。"
         publish: "リーグを公開"
         unpublish: "リーグを非公開にする"
-        explainer: "夜の結果は公開した時点で一般に集計されます。表彰の夜まで最終表を秘密にしておきたいですか？それまで最後の夜の結果を非公開のままにしてください。"
+        explainer: "夜の結果は公開した時点で一般に集計されます。表彰の夜まで最終表を秘密にしておきたいですか？それまで最終週のすべての夜の結果を非公開のままにしてください。"
+        home_not_public: "公開済み。「%home%」が公開されると誰でも見られるようになります。"
+        open_home: "開く"
     settings:
         title: "設定"
         basics: "リーグ"
@@ -17294,7 +17298,7 @@ league_link:
         tickets_help: "チケット販売のエクスポートにある注文番号（1行に1つ）。そのいずれかを持つプレイヤーの結果はこのチームに集計されます。"
         save: "チームを保存"
         remove: "チームを削除"
-        remove_help: "結果はイベントに残ります。チケットのあるチームは後で復元できます。"
+        remove_help: "結果はイベントに残ります。チームは後で復元できます。"
     links:
         title: "リンクされたプレイヤー"
         none: "手動でリンクされた人はまだいません。"
@@ -17312,6 +17316,9 @@ league_link:
         not_in_league: "このリーグに含めない"
         substitute: "補欠として"
         save: "保存"
+        choose: "選択…"
+        counts_for_week: "集計先の週"
+        own_week: "本来の週"
     removed:
         title: "削除されたチーム"
         help: "結果は除外されます。チケット販売のエクスポートを再アップロードしても戻りません。"

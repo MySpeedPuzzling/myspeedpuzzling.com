@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Controller\Leagues;
 
 use SpeedPuzzling\Web\Exceptions\CompetitionParticipantNotFound;
 use SpeedPuzzling\Web\Exceptions\LeagueEntrantNotFound;
+use SpeedPuzzling\Web\Exceptions\LeagueLinkRefused;
 use SpeedPuzzling\Web\Message\UnlinkLeagueParticipant;
 use SpeedPuzzling\Web\Controller\FirstTry\FirstTryConflictsController;
 use SpeedPuzzling\Web\Security\LeagueEditVoter;
@@ -68,7 +69,7 @@ final class LeagueTeamsUnlinkController extends AbstractController
             ));
             $this->leagueLiveUpdates->changed($leagueId);
             $this->addFlash('success', $this->translator->trans('league_link.flash.unlinked'));
-        } catch (LeagueEntrantNotFound $refused) {
+        } catch (LeagueEntrantNotFound | LeagueLinkRefused $refused) {
             $this->addFlash('danger', $this->refusals->message($refused));
         } catch (CompetitionParticipantNotFound) {
             $this->addFlash('danger', $this->translator->trans('league_link.errors.participant_not_found'));

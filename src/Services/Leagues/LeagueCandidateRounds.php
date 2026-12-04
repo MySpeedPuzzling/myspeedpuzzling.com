@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Services\Leagues;
 
+use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Entity\League;
 use SpeedPuzzling\Web\Query\GetCompetitionPermissions;
 use SpeedPuzzling\Web\Query\GetLeagueCandidateRounds;
@@ -19,6 +20,7 @@ readonly final class LeagueCandidateRounds
     public function __construct(
         private GetLeagueCandidateRounds $getLeagueCandidateRounds,
         private GetCompetitionPermissions $getCompetitionPermissions,
+        private ClockInterface $clock,
     ) {
     }
 
@@ -39,6 +41,9 @@ readonly final class LeagueCandidateRounds
             $league->organization?->id->toString(),
             $competitionIds,
             $onlyCompetitionId,
+            // One event's nights (add nights) all; the weeks page only those near the league's own
+            $onlyCompetitionId === null ? $league->id->toString() : null,
+            $this->clock->now(),
         );
     }
 }

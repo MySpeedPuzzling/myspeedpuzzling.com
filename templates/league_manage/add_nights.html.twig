@@ -23,6 +23,10 @@
         {% if rounds is empty %}
             <p data-league-add-nights-empty>{{ 'league_manage.add_nights.none'|trans }}</p>
         {% else %}
+            {# "Make-up" needs a chosen week - with "Choose for me" the placement decides (puzzle-first) #}
+            <style>
+                [data-league-add-night]:has(select[name$="[weekId]"] option[value="{{ constant('SpeedPuzzling\\Web\\Controller\\Leagues\\ManageLeagueAddNightsController::AUTOMATIC') }}"]:checked) input[name$="[makeUp]"] { opacity: .35; pointer-events: none; }
+            </style>
             <form method="post" action="{{ path('league_add_rounds', {leagueId: league_id, competition: competition.id}) }}" data-league-add-nights-form>
                 <input type="hidden" name="_token" value="{{ csrf_token('league-add-nights-' ~ league_id) }}">
                 <div class="table-responsive">

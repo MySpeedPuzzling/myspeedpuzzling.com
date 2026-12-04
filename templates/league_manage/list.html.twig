@@ -2,7 +2,7 @@
 
 {#
     "Your leagues" (ManageLeagueListController). Variables: leagues (list<ManagedLeague>), series_id / organization_id
-    (the home the list is filtered by, or null).
+    (the home the list is filtered by, or null), is_admin (the list holds every league).
 #}
 
 {% set hide_comparison_launcher = true %}
@@ -16,6 +16,8 @@
         {label: 'events.title'|trans, url: path('events')},
         {label: 'league_manage.list.title'|trans},
     ]}) }}
+    {# Opened from an event menu: back where it was opened (return= / return_title=, safe_return_url) #}
+    {{ include('_return_back_button.html.twig') }}
 
     <div class="pb-4" data-league-list>
         <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
@@ -25,6 +27,9 @@
             </a>
         </div>
         <p class="text-muted" style="max-width: 48rem;">{{ 'league_manage.list.intro'|trans }}</p>
+        {% if is_admin %}
+            <p class="small text-muted" data-league-list-admin>{{ 'league_manage.list.admin_all'|trans }}</p>
+        {% endif %}
 
         {% if leagues is empty %}
             <p data-league-list-empty>{{ 'league_manage.list.empty'|trans }}</p>

@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Controller\Leagues;
 
 use DateTimeImmutable;
 use SpeedPuzzling\Web\Controller\FirstTry\FirstTryConflictsController;
+use SpeedPuzzling\Web\Entity\League;
 use SpeedPuzzling\Web\Entity\LeagueDivision;
 use SpeedPuzzling\Web\Entity\LeagueWeek;
 use SpeedPuzzling\Web\Entity\LeagueWeekRound;
@@ -120,12 +121,18 @@ final class ManageLeagueWeeksController extends AbstractController
             } catch (LeagueRoundRefused $refused) {
                 $error = $this->translator->trans('league_manage.weeks.round_refused.' . $refused->reason);
                 $status = Response::HTTP_UNPROCESSABLE_ENTITY;
+                // What the organiser typed stays on the page; only a 409 shows what is saved now
+                $rows = self::rowsOfSettings($settings);
             } catch (LeagueInputRefused $refused) {
-                $error = $this->translator->trans('league_manage.errors.' . $refused->reason, ['%max%' => \SpeedPuzzling\Web\Entity\League::MAX_WEEKS]);
+                $error = $this->translator->trans('league_manage.errors.' . $refused->reason, ['%max%' => $refused->field === 'weeks' ? League::MAX_WEEKS : League::MAX_WEEK_ROUNDS]);
                 $status = Response::HTTP_UNPROCESSABLE_ENTITY;
+                // What the organiser typed stays on the page; only a 409 shows what is saved now
+                $rows = self::rowsOfSettings($settings);
             } catch (LeagueAccessDenied) {
                 $error = $this->translator->trans('league_manage.weeks.round_not_yours');
                 $status = Response::HTTP_UNPROCESSABLE_ENTITY;
+                // What the organiser typed stays on the page; only a 409 shows what is saved now
+                $rows = self::rowsOfSettings($settings);
             }
         }
 
@@ -186,6 +193,28 @@ final class ManageLeagueWeeksController extends AbstractController
             'counts' => $week->counts,
             'rounds' => $roundsByWeek[$week->id->toString()] ?? [],
         ], $weeks);
+    }
+
+    /**
+     * The posted weeks as the page's rows again (a refused save keeps what was typed).
+     *
+     * @param list<LeagueWeekSetting> $settings
+     *
+     * @return list<array{id: string, name: string, startsOn: string, counts: bool, rounds: list<array{roundId: string, divisionId: null|string, makeUp: bool}>}>
+     */
+    private static function rowsOfSettings(array $settings): array
+    {
+        return array_map(static fn (LeagueWeekSetting $week): array => [
+            'id' => $week->id ?? '',
+            'name' => $week->name ?? '',
+            'startsOn' => $week->startsOn?->format('Y-m-d') ?? '',
+            'counts' => $week->counts,
+            'rounds' => array_map(static fn (LeagueWeekRoundSetting $round): array => [
+                'roundId' => $round->roundId,
+                'divisionId' => $round->leagueDivisionId,
+                'makeUp' => $round->makeUp,
+            ], $week->rounds),
+        ], $settings);
     }
 
     /**

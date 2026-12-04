@@ -79,3 +79,10 @@ when it lands.
   stored links with "Not this team", "Not in the league yet" with "Add as new teams" and "Counts for team …". It shows
   what `LeagueReader::organiserView()` gives - derived links, people per team and the unlinked entries arrive with
   CORE.
+- Review fixes (review-org.md): "Not this team" refuses a participant of an event the league does not hold
+  (`UnlinkLeagueParticipantHandler`, as the link handler); a refused home move says the rest is saved; a refused weeks
+  save keeps what was typed; the publish card says when the home is not public (`LeagueHome::$publiclyVisible`); the
+  weeks page offers only nights within 8 weeks of the league's own (or of now). Still LINK's (not delivered here):
+  the list of entries set by hand with Undo (`LinkLeagueEntry` `clear`), "Needs a look", "Linked automatically",
+  "partner not linked yet", weeks played per team, and "Add all N as new teams" per division. Open question for Jan:
+  should deleting a league be owner-only like deleting its home (today every home editor may)?

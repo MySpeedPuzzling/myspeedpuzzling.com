@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\Controller\Leagues;
 
 use Doctrine\DBAL\Connection;
+use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionParticipantFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\LeagueFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\TestingLogin;
@@ -141,6 +142,67 @@ final class LeagueTeamsPagesTest extends WebTestCase
 
         self::assertResponseRedirects(self::TEAMS, 303);
         self::assertSame('linked', $this->database->fetchOne('SELECT kind FROM league_entrant_link WHERE participant_id = :p AND entrant_id = :e', ['p' => LeagueFixture::PARTICIPANT_A_SUB_SAM, 'e' => LeagueFixture::ENTRANT_SKY_PIECES]));
+    }
+
+
+    public function testNotThisTeamRefusesAParticipantOfAnEventTheLeagueDoesNotHold(): void
+    {
+        $page = $this->browser->request('GET', self::TEAMS);
+        $token = $page->filter(sprintf('[data-league-link="%s"] input[name="_token"]', LeagueFixture::PARTICIPANT_A_SUB_SAM))->first()->attr('value');
+
+        $this->browser->request('POST', self::TEAMS . '/not-this-team', [
+            '_token' => $token,
+            'participantId' => CompetitionParticipantFixture::PARTICIPANT_CONNECTED,
+            'entrantId' => LeagueFixture::ENTRANT_SKY_PIECES,
+        ]);
+
+        self::assertResponseRedirects(self::TEAMS, 303);
+        self::assertSame(0, $this->number('SELECT COUNT(*) FROM league_entrant_link WHERE participant_id = :p', ['p' => CompetitionParticipantFixture::PARTICIPANT_CONNECTED]));
+        $this->browser->followRedirect();
+        self::assertSelectorExists('.alert-danger');
+    }
+
+    public function testIdsOfAnotherLeagueAreRefused(): void
+    {
+        $riverbend = '/en/manage-league/' . LeagueFixture::LEAGUE_RIVERBEND;
+
+        // A team and a division in the Riverbend league
+        $page = $this->browser->request('GET', $riverbend . '/divisions');
+        $form = $page->filter('[data-league-list-save="divisions"]')->form();
+        $form['items[0][name]'] = 'Open';
+        $this->browser->submit($form);
+        $riverbendDivision = $this->database->fetchOne('SELECT id::text FROM league_division WHERE league_id = :id', ['id' => LeagueFixture::LEAGUE_RIVERBEND]);
+        self::assertIsString($riverbendDivision);
+        $page = $this->browser->request('GET', $riverbend . '/teams');
+        $form = $page->filter('[data-league-team-add-save]')->form();
+        $form['name'] = 'River Otters';
+        $this->browser->submit($form);
+        $riverbendTeam = $this->database->fetchOne("SELECT id::text FROM league_entrant WHERE name = 'River Otters'");
+        self::assertIsString($riverbendTeam);
+
+        // Add: a division of the other league
+        $page = $this->browser->request('GET', self::TEAMS);
+        $form = $page->filter('[data-league-team-add-save]')->form();
+        $values = $form->getPhpValues();
+        $values['name'] = 'Edge Runners';
+        $values['divisionId'] = $riverbendDivision;
+        $this->browser->request('POST', self::TEAMS, $values);
+        self::assertResponseStatusCodeSame(422);
+
+        // Edit: the other league's team is not found here
+        $this->browser->request('GET', self::TEAMS . '/' . $riverbendTeam);
+        self::assertResponseStatusCodeSame(404);
+        $this->browser->request('POST', self::TEAMS . '/' . $riverbendTeam, ['_token' => 'x', 'name' => 'Taken']);
+        self::assertResponseStatusCodeSame(404);
+
+        // Merge into the other league's team
+        $page = $this->browser->request('GET', self::TEAMS . '/' . LeagueFixture::ENTRANT_PIECE_KEEPERS);
+        $values = $page->filter('[data-league-team-merge] button')->form()->getPhpValues();
+        $values['intoEntrantId'] = $riverbendTeam;
+        $this->browser->request('POST', self::TEAMS . '/merge', $values);
+        self::assertResponseRedirects(self::TEAMS, 303);
+        self::assertSame(1, $this->number('SELECT COUNT(*) FROM league_entrant WHERE id = :id', ['id' => LeagueFixture::ENTRANT_PIECE_KEEPERS]));
+        self::assertSame('River Otters', $this->database->fetchOne('SELECT name FROM league_entrant WHERE id = :id', ['id' => $riverbendTeam]));
     }
 
     /**

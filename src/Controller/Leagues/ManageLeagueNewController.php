@@ -108,7 +108,8 @@ final class ManageLeagueNewController extends AbstractController
         $wanted = $seriesId !== null ? LeagueHomeChoice::SERIES . ':' . $seriesId : ($organizationId !== null ? LeagueHomeChoice::ORGANIZATION . ':' . $organizationId : null);
 
         foreach ($homes as $home) {
-            if ($home->value() === $wanted || count($homes) === 1) {
+            // The only home is picked by itself - unless a link (an event's home) wanted another one
+            if ($home->value() === $wanted || ($wanted === null && count($homes) === 1)) {
                 $data->home = $home->value();
             }
         }

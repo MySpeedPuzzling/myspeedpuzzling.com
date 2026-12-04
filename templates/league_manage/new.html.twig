@@ -33,6 +33,7 @@
             </div>
         {% endif %}
 
+        {% if has_homes %}
         {{ form_start(form) }}
             {{ form_errors(form) }}
             {{ form_row(form.name, {row_attr: {class: 'mb-3'}}) }}
@@ -42,5 +43,6 @@
             <p class="form-text">{{ 'league_manage.new.rules_later'|trans }}</p>
             <button type="submit" class="btn btn-primary" data-league-new-save>{{ 'league_manage.new.save'|trans }}</button>
         {{ form_end(form) }}
+        {% endif %}
     </div>
 {% endblock %}

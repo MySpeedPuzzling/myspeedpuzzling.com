@@ -17,6 +17,7 @@
         {label: competition.name, url: path('edit_competition', {competitionId: competition.id})},
         {label: 'league_manage.add_event.title'|trans},
     ]}) }}
+    {{ include('_return_back_button.html.twig') }}
 
     <div class="pb-4" data-league-add-event style="max-width: 44rem;">
         <h1 class="h2">{{ 'league_manage.add_event.title'|trans }}</h1>

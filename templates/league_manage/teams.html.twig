@@ -58,11 +58,18 @@
                             <input type="hidden" name="_token" value="{{ csrf_token('league-entry-link-' ~ league_id) }}">
                             <input type="hidden" name="entry" value="{{ entry.entryRef }}">
                             <span class="small">{{ entry.names|join(' & ') }}:</span>
-                            <select class="form-select form-select-sm w-auto" name="entrantId" aria-label="{{ 'league_link.entry.counts_for'|trans }}">
+                            {# Names are suggestions only (J6): nothing is preselected unless a suggestion is #}
+                            <select class="form-select form-select-sm w-auto" name="entrantId" required aria-label="{{ 'league_link.entry.counts_for'|trans }}">
+                                <option value="">{{ 'league_link.entry.choose'|trans }}</option>
                                 {% for team in live_teams %}<option value="{{ team.id }}"{{ team.id in entry.suggestions ? ' selected' }}>{{ team.name }}</option>{% endfor %}
                                 <option value="{{ constant('SpeedPuzzling\\Web\\Controller\\Leagues\\LeagueTeamsEntryLinkController::NOT_IN_LEAGUE') }}">{{ 'league_link.entry.not_in_league'|trans }}</option>
                             </select>
                             <label class="form-check small mb-0"><input type="checkbox" class="form-check-input" name="substitute" value="1"> <span class="form-check-label">{{ 'league_link.entry.substitute'|trans }}</span></label>
+                            {# A make-up: the result counts for another week than its night's #}
+                            <select class="form-select form-select-sm w-auto" name="weekId" aria-label="{{ 'league_link.entry.counts_for_week'|trans }}">
+                                <option value="">{{ 'league_link.entry.own_week'|trans }}</option>
+                                {% for week in league.weeks %}{% if week.id != entry.weekId %}<option value="{{ week.id }}">{{ 'league_link.entry.counts_for_week'|trans }}: {{ week_labels[week.id] }}</option>{% endif %}{% endfor %}
+                            </select>
                             <button type="submit" class="btn btn-sm btn-outline-primary">{{ 'league_link.entry.save'|trans }}</button>
                         </form>
                     {% endfor %}

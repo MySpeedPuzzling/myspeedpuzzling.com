@@ -22,7 +22,7 @@
         {% if resolved.newerVersion %}
             {% set rule_warnings = rule_warnings|merge([{kind: enum('SpeedPuzzling\\Web\\Value\\League\\LeagueWarningKind').RulesNewerVersion, family: null, param: null}]) %}
         {% endif %}
-        {{ include('league_manage/_rules_warnings.html.twig', {warnings: rule_warnings}) }}
+        {{ include('league_manage/_rules_warnings.html.twig', {warnings: rule_warnings, param_labels: param_labels}) }}
 
         {{ form_start(form) }}
             {{ form_errors(form) }}

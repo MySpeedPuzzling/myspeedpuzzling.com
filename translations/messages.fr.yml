@@ -17097,7 +17097,7 @@ league_manage:
     week_label: "Semaine %n%"
     menu:
         leagues: "Ligues"
-        add_to_league: "Ajouter ces soirées à une ligue"
+        add_to_league: "Ajouter ces soirées à ma ligue"
     hub:
         title: "Ligue"
         help: "Les mêmes équipes reviennent-elles chaque semaine ? Ajoutez les soirées de cet événement à une ligue et leurs résultats s'additionnent dans un seul tableau."
@@ -17116,6 +17116,7 @@ league_manage:
         empty: "Vous n'avez encore aucune ligue."
         weeks: "1 semaine|%count% semaines"
         teams: "1 équipe|%count% équipes"
+        admin_all: "En tant qu'admin, vous voyez ici toutes les ligues."
     new:
         title: "Nouvelle ligue"
         intro: "Donnez un nom à votre ligue, indiquez qui joue et à quoi elle appartient. La façon dont les résultats s'additionnent se règle ensuite."
@@ -17145,6 +17146,7 @@ league_manage:
         home_organizations: "Organisations"
         home_draft: "%name% (brouillon)"
         home_not_managed: "Vous ne gérez plus cette série ou organisation."
+        home_move_refused: "Le reste est enregistré ; la ligue reste où elle était : vous ne gérez plus cette série ou organisation."
     flash:
         created: "La ligue est créée. Elle ne sera publique qu'une fois publiée."
         saved: "Enregistré."
@@ -17189,7 +17191,9 @@ league_manage:
         is_not_published: "Seuls vous et votre équipe voyez la ligue."
         publish: "Publier la ligue"
         unpublish: "Masquer la ligue"
-        explainer: "Les résultats d'une soirée comptent publiquement dès que vous les publiez. Vous voulez garder le tableau final secret jusqu'à la soirée de remise des prix ? Laissez les résultats de la dernière soirée non publiés jusque-là."
+        explainer: "Les résultats d'une soirée comptent publiquement dès que vous les publiez. Vous voulez garder le tableau final secret jusqu'à la soirée de remise des prix ? Laissez les résultats de toutes les soirées de la dernière semaine non publiés jusque-là."
+        home_not_public: "Publiée : visible par tous dès que « %home% » sera public."
+        open_home: "Ouvrir"
     settings:
         title: "Paramètres"
         basics: "La ligue"
@@ -17328,7 +17332,7 @@ league_link:
         tickets_help: "Numéros de commande de votre export de billetterie, un par ligne. Un résultat dont le joueur a l'un d'eux compte pour cette équipe."
         save: "Enregistrer l'équipe"
         remove: "Retirer l'équipe"
-        remove_help: "Ses résultats restent sur les événements. Une équipe avec un billet peut être restaurée plus tard."
+        remove_help: "Ses résultats restent sur les événements. Vous pourrez restaurer l'équipe plus tard."
     links:
         title: "Joueurs liés"
         none: "Personne n'est encore lié à la main."
@@ -17346,6 +17350,9 @@ league_link:
         not_in_league: "Pas dans cette ligue"
         substitute: "comme remplaçant"
         save: "Enregistrer"
+        choose: "Choisir…"
+        counts_for_week: "Compte pour"
+        own_week: "Sa propre semaine"
     removed:
         title: "Équipes retirées"
         help: "Leurs résultats sont écartés. Un nouvel envoi de votre export de billetterie ne les fait pas revenir."

@@ -143,8 +143,10 @@ final class ManageLeagueSettingsController extends AbstractController
             } catch (InvalidLeagueRules $refused) {
                 $this->markRulesError($form->get('rules'), $refused, $rulesData);
             } catch (LeagueAccessDenied | LeagueHomeInvalid) {
-                // The other changes are saved; the move was refused (off that home's team since the form was opened)
-                $form->get('home')->addError(new FormError($this->translator->trans('league_manage.form.home_not_managed')));
+                // EditLeague is committed already - only the move was refused (off that home's team since the form was
+                // opened): say the rest is saved, and tell the live page
+                $this->leagueLiveUpdates->changed($leagueId);
+                $form->get('home')->addError(new FormError($this->translator->trans('league_manage.form.home_move_refused')));
             }
         }
 
@@ -153,6 +155,7 @@ final class ManageLeagueSettingsController extends AbstractController
             'form' => $form,
             'resolved' => $this->leagueRulesResolver->resolve($storedRules),
             'families' => $this->leagueRuleFamilies,
+            'param_labels' => $this->leagueRuleFamilies->paramLabelKeys($storedRules),
         ]);
         $response->setPrivate();
         $response->headers->addCacheControlDirective('no-store');

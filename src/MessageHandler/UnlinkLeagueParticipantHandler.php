@@ -9,12 +9,14 @@ use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\LeagueEntrantLink;
 use SpeedPuzzling\Web\Exceptions\CompetitionParticipantNotFound;
 use SpeedPuzzling\Web\Exceptions\LeagueEntrantNotFound;
+use SpeedPuzzling\Web\Exceptions\LeagueLinkRefused;
 use SpeedPuzzling\Web\Exceptions\LeagueNotFound;
 use SpeedPuzzling\Web\Message\UnlinkLeagueParticipant;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRepository;
 use SpeedPuzzling\Web\Repository\LeagueEntrantLinkRepository;
 use SpeedPuzzling\Web\Repository\LeagueEntrantRepository;
 use SpeedPuzzling\Web\Repository\LeagueRepository;
+use SpeedPuzzling\Web\Repository\LeagueWeekRoundRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Value\League\LeagueLinkKind;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
@@ -30,6 +32,7 @@ readonly final class UnlinkLeagueParticipantHandler
         private LeagueRepository $leagueRepository,
         private LeagueEntrantRepository $leagueEntrantRepository,
         private LeagueEntrantLinkRepository $leagueEntrantLinkRepository,
+        private LeagueWeekRoundRepository $leagueWeekRoundRepository,
         private CompetitionParticipantRepository $competitionParticipantRepository,
         private PlayerRepository $playerRepository,
         private ClockInterface $clock,
@@ -40,6 +43,7 @@ readonly final class UnlinkLeagueParticipantHandler
      * @throws LeagueNotFound
      * @throws LeagueEntrantNotFound
      * @throws CompetitionParticipantNotFound
+     * @throws LeagueLinkRefused NOT_IN_LEAGUE - a participant of an event the league does not hold (no row about it)
      */
     public function __invoke(UnlinkLeagueParticipant $message): void
     {
@@ -56,6 +60,23 @@ readonly final class UnlinkLeagueParticipantHandler
 
                 return;
             }
+        }
+
+        // A new refusal only for a participant of an event the league holds - as LinkLeagueParticipant: never a row (and
+        // so a name on the teams page) about another organiser's participant
+        $competitionId = $participant->competition->id;
+        $inLeague = false;
+
+        foreach ($this->leagueWeekRoundRepository->ofLeague($league) as $weekRound) {
+            if ($weekRound->round->competition->id->equals($competitionId)) {
+                $inLeague = true;
+
+                break;
+            }
+        }
+
+        if ($inLeague === false) {
+            throw new LeagueLinkRefused(LeagueLinkRefused::NOT_IN_LEAGUE);
         }
 
         $this->leagueEntrantLinkRepository->save(new LeagueEntrantLink(

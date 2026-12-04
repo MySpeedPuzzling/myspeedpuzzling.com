@@ -137,7 +137,7 @@
                     {% for side_id, team_ids in side_table.topBySide %}
                         <div class="col-12 col-sm-6" data-league-side-top>
                             <p class="small fw-semibold mb-1">{{ 'league_public.sides.top'|trans({'%side%': side_names[side_id] ?? ''}) }}</p>
-                            <ol class="small mb-0 ps-3">
+                            <ol class="small mb-0 ps-3 text-break">
                                 {% for team_id in team_ids %}<li>{{ league.teams[team_id].name ?? '' }}</li>{% endfor %}
                             </ol>
                         </div>

@@ -1,0 +1,174 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Query;
+
+use DateTimeImmutable;
+use DateTimeZone;
+use Doctrine\DBAL\Connection;
+use SpeedPuzzling\Web\Exceptions\LeagueNotFound;
+use SpeedPuzzling\Web\Results\LeagueRoster\LeagueRosterEvent;
+use SpeedPuzzling\Web\Results\LeagueRoster\LeagueRosterRound;
+use SpeedPuzzling\Web\Results\LeagueRoster\LeagueRosterTargets;
+use SpeedPuzzling\Web\Value\RoundCategory;
+use SpeedPuzzling\Web\Value\RoundTimezone;
+
+/**
+ * The organiser's roster import (docs/features/leagues/roster-import.md): the league, its divisions and sides, the
+ * rounds of its weeks with their events, and its teams by ticket - organiser-only, behind LEAGUE_EDIT (drafts are the
+ * organiser's own events). Four statements.
+ */
+readonly final class GetLeagueRosterTargets
+{
+    public function __construct(
+        private Connection $database,
+    ) {
+    }
+
+    /**
+     * @throws LeagueNotFound
+     */
+    public function byId(string $leagueId): LeagueRosterTargets
+    {
+        $league = $this->database->fetchAssociative(<<<SQL
+SELECT l.id, l.name, l.category,
+    COALESCE((SELECT json_agg(json_build_array(d.id, d.name) ORDER BY d.position, d.id) FROM league_division d WHERE d.league_id = l.id), '[]') AS divisions,
+    COALESCE((SELECT json_agg(json_build_array(g.id, g.name) ORDER BY g.position, g.id) FROM league_group g WHERE g.league_id = l.id), '[]') AS sides
+FROM league l
+WHERE l.id = :leagueId
+SQL, ['leagueId' => $leagueId]);
+
+        if ($league === false) {
+            throw new LeagueNotFound();
+        }
+
+        $rounds = $this->database->fetchAllAssociative(<<<SQL
+SELECT c.id AS competition_id, c.name AS competition_name, cr.id AS round_id, cr.name AS round_name, cr.starts_at,
+    cr.timezone, c.location_country_code, cs.location_country_code AS series_country_code,
+    lwr.league_division_id, lwr.make_up, lw.position AS week
+FROM league_week_round lwr
+INNER JOIN league_week lw ON lw.id = lwr.week_id
+INNER JOIN competition_round cr ON cr.id = lwr.round_id
+INNER JOIN competition c ON c.id = cr.competition_id
+LEFT JOIN competition_series cs ON cs.id = c.series_id
+WHERE lw.league_id = :leagueId
+ORDER BY c.name, c.id, cr.starts_at, cr.id
+SQL, ['leagueId' => $leagueId]);
+
+        $teams = $this->database->fetchAllAssociative(<<<SQL
+SELECT t.external_id, e.id, e.name, e.removed_at, e.division_id, e.group_id
+FROM league_entrant_ticket t
+INNER JOIN league_entrant e ON e.id = t.entrant_id
+WHERE t.league_id = :leagueId
+ORDER BY t.external_id
+SQL, ['leagueId' => $leagueId]);
+
+        // Where a ticket was imported before: a team already playing at a venue stays there on a re-import
+        $placed = $this->database->fetchAllAssociative(<<<SQL
+SELECT DISTINCT ON (lower(trim(cp.external_id))) lower(trim(cp.external_id)) AS ticket, cp.competition_id
+FROM competition_participant cp
+WHERE cp.deleted_at IS NULL
+    AND cp.external_id IS NOT NULL
+    AND cp.competition_id IN (
+        SELECT cr.competition_id FROM league_week_round lwr
+        INNER JOIN league_week lw ON lw.id = lwr.week_id
+        INNER JOIN competition_round cr ON cr.id = lwr.round_id
+        WHERE lw.league_id = :leagueId
+    )
+ORDER BY lower(trim(cp.external_id)), cp.competition_id
+SQL, ['leagueId' => $leagueId]);
+
+        $eventOfTicket = [];
+
+        foreach ($placed as $row) {
+            $eventOfTicket[self::text($row['ticket'])] = self::text($row['competition_id']);
+        }
+
+        /** @var array<string, array{name: string, rounds: list<LeagueRosterRound>}> $events */
+        $events = [];
+
+        foreach ($rounds as $row) {
+            $zone = new DateTimeZone(RoundTimezone::resolve(self::nullable($row['timezone']), self::nullable($row['location_country_code']), self::nullable($row['series_country_code'])));
+            $startsAt = new DateTimeImmutable(self::text($row['starts_at']), new DateTimeZone('UTC'));
+            $competitionId = self::text($row['competition_id']);
+
+            $events[$competitionId]['name'] = self::text($row['competition_name']);
+            $events[$competitionId]['rounds'][] = new LeagueRosterRound(
+                id: self::text($row['round_id']),
+                name: self::text($row['round_name']),
+                startsAt: $startsAt,
+                weekday: (int) $startsAt->setTimezone($zone)->format('N'),
+                divisionId: self::nullable($row['league_division_id']),
+                makeUp: (bool) $row['make_up'],
+                week: (int) self::text($row['week']),
+            );
+        }
+
+        $teamsByTicket = [];
+        $state = [];
+
+        foreach ($teams as $row) {
+            $ticket = self::text($row['external_id']);
+            $teamsByTicket[$ticket] = [
+                'entrantId' => self::text($row['id']),
+                'name' => self::text($row['name']),
+                'removed' => $row['removed_at'] !== null,
+                'divisionId' => self::nullable($row['division_id']),
+                'sideId' => self::nullable($row['group_id']),
+            ];
+            $state[] = [$ticket, $teamsByTicket[$ticket]];
+        }
+
+        return new LeagueRosterTargets(
+            leagueId: self::text($league['id']),
+            name: self::text($league['name']),
+            category: RoundCategory::from(self::text($league['category'])),
+            divisions: self::pairs($league['divisions']),
+            sides: self::pairs($league['sides']),
+            events: array_map(
+                static fn (string $id, array $event): LeagueRosterEvent => new LeagueRosterEvent($id, $event['name'], $event['rounds']),
+                array_map(strval(...), array_keys($events)),
+                array_values($events),
+            ),
+            teamsByTicket: $teamsByTicket,
+            eventOfTicket: $eventOfTicket,
+            stateHash: hash('sha256', json_encode($state, JSON_THROW_ON_ERROR)),
+        );
+    }
+
+    /**
+     * Only the teams and tickets - what the confirm re-checks inside its transaction.
+     */
+    public function stateHash(string $leagueId): string
+    {
+        return $this->byId($leagueId)->stateHash;
+    }
+
+    /**
+     * @return list<array{id: string, name: string}>
+     */
+    private static function pairs(mixed $json): array
+    {
+        $decoded = json_decode(self::text($json), true);
+        $pairs = [];
+
+        foreach (is_array($decoded) ? $decoded : [] as $item) {
+            if (is_array($item) && is_string($item[0] ?? null) && is_string($item[1] ?? null)) {
+                $pairs[] = ['id' => $item[0], 'name' => $item[1]];
+            }
+        }
+
+        return $pairs;
+    }
+
+    private static function text(mixed $value): string
+    {
+        return is_scalar($value) ? (string) $value : '';
+    }
+
+    private static function nullable(mixed $value): null|string
+    {
+        return is_string($value) ? $value : null;
+    }
+}

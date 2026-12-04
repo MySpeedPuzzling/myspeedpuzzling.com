@@ -1,0 +1,203 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Tests\Services\ParticipantImport\Roster;
+
+use Doctrine\DBAL\Connection;
+use SpeedPuzzling\Web\Exceptions\ParticipantImportPreviewStale;
+use SpeedPuzzling\Web\Message\ImportLeagueRoster;
+use SpeedPuzzling\Web\Query\GetLeagueRosterTargets;
+use SpeedPuzzling\Web\Results\LeagueRoster\LeagueRosterImported;
+use SpeedPuzzling\Web\Results\LeagueRoster\LeagueRosterPlan;
+use SpeedPuzzling\Web\Results\LeagueRoster\LeagueRosterTeamPlan;
+use SpeedPuzzling\Web\Services\ParticipantImport\Plan\ParticipantImportOperations;
+use SpeedPuzzling\Web\Services\ParticipantImport\Roster\LeagueRosterPlanner;
+use SpeedPuzzling\Web\Tests\DataFixtures\LeagueFixture;
+use SpeedPuzzling\Web\Value\ColumnMapping;
+use SpeedPuzzling\Web\Value\Roster\RosterTable;
+use SpeedPuzzling\Web\Value\Roster\RosterTeam;
+use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Messenger\Exception\HandlerFailedException;
+use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Messenger\Stamp\HandledStamp;
+
+/**
+ * A league roster (docs/features/leagues/roster-import.md "Into a league") on the made-up Brookfield league: two venues,
+ * two divisions. The orders shape has no title, so a new team's division and venue are asked; a known ticket keeps its
+ * team and venue, a removed team's ticket is skipped; a re-import duplicates nothing; a stale preview writes nothing;
+ * the preview's counts are what the confirm does.
+ */
+final class LeagueRosterImportTest extends KernelTestCase
+{
+    private const string LEAGUE = LeagueFixture::LEAGUE_PAIRS;
+
+    private LeagueRosterPlanner $planner;
+    private GetLeagueRosterTargets $targets;
+    private Connection $database;
+
+    protected function setUp(): void
+    {
+        self::bootKernel();
+        $this->planner = self::getContainer()->get(LeagueRosterPlanner::class);
+        $this->targets = self::getContainer()->get(GetLeagueRosterTargets::class);
+        $this->database = self::getContainer()->get(Connection::class);
+    }
+
+    public function testWithoutATitleANewTeamsDivisionAndVenueAreAsked(): void
+    {
+        $plan = $this->plan(self::roster());
+
+        self::assertSame(LeagueRosterTeamPlan::KNOWN, $plan->teams[0]->status);
+        self::assertSame(LeagueFixture::VENUE_A, $plan->teams[0]->eventId, 'A known ticket stays at its venue');
+        self::assertSame(LeagueFixture::LEAGUE_DIVISION_COMPETITIVE, $plan->teams[0]->divisionId);
+        self::assertSame(LeagueRosterTeamPlan::REMOVED, $plan->teams[1]->status);
+        self::assertSame(LeagueRosterTeamPlan::NEEDS_CHOICE, $plan->teams[2]->status);
+        self::assertSame(['Paper Moons'], [$plan->teams[1]->knownName]);
+
+        $plan = $this->plan(self::roster(), self::lateTeamAtVenueB());
+
+        self::assertSame(LeagueRosterTeamPlan::NEW, $plan->teams[2]->status);
+        self::assertCount(5, $plan->teams[2]->rounds, 'Every week of the venue in the division');
+        self::assertContains(LeagueFixture::round('b', 'relaxed', 1), $plan->teams[2]->rounds);
+        self::assertSame(2, count($plan->upserts));
+        self::assertSame(['T-1004'], $plan->skippedRemoved());
+    }
+
+    public function testATitleNamingTheDivisionAndTheVenuesWeekdayNeedsNoChoice(): void
+    {
+        $targets = $this->targets->byId(self::LEAGUE);
+        $venueB = $targets->event(LeagueFixture::VENUE_B);
+        self::assertNotNull($venueB);
+        $weekday = $venueB->rounds[0]->weekday;
+        $dayName = ['', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'][$weekday];
+
+        $plan = $this->plan(new RosterTable(teams: [new RosterTeam(2, 'T-3001', 'T-3001', 'Rory Sample', 'Edge Lords', title: $dayName . ' Night - Competitive')], hasTitle: true));
+
+        self::assertSame(LeagueRosterTeamPlan::NEW, $plan->teams[0]->status);
+        self::assertSame([LeagueFixture::VENUE_B, LeagueFixture::LEAGUE_DIVISION_COMPETITIVE], [$plan->teams[0]->eventId, $plan->teams[0]->divisionId]);
+    }
+
+    public function testTheConfirmDoesWhatThePreviewSaidAndAReImportDuplicatesNothing(): void
+    {
+        $roster = self::roster();
+        $choices = self::lateTeamAtVenueB();
+        $plan = $this->plan($roster, $choices);
+        $teamsBefore = $this->rowCount('SELECT COUNT(*) FROM league_entrant WHERE league_id = ?', [self::LEAGUE]);
+
+        $imported = $this->confirm($roster, $choices, $plan);
+
+        // The preview mirrors UpsertLeagueEntrants
+        self::assertSame([$plan->count(LeagueRosterTeamPlan::NEW), $plan->count(LeagueRosterTeamPlan::KNOWN), ['T-1004']], [$imported->created, $imported->updated, $imported->skippedRemoved]);
+        self::assertSame($teamsBefore + 1, $this->rowCount('SELECT COUNT(*) FROM league_entrant WHERE league_id = ?', [self::LEAGUE]));
+        self::assertSame(
+            [LeagueFixture::LEAGUE_DIVISION_RELAXED, 'Late Bloomers'],
+            array_values((array) $this->database->fetchAssociative("SELECT e.division_id, e.name FROM league_entrant e INNER JOIN league_entrant_ticket t ON t.entrant_id = e.id WHERE t.external_id = 't-3001'")),
+        );
+        self::assertSame(5, $this->rowCount("SELECT COUNT(*) FROM competition_team WHERE name = 'Late Bloomers' AND round_id IN (SELECT id FROM competition_round WHERE competition_id = ?)", [LeagueFixture::VENUE_B]));
+        self::assertSame('T-3001', $this->database->fetchOne("SELECT external_id FROM competition_participant WHERE competition_id = ? AND name = 'Rory Sample'", [LeagueFixture::VENUE_B]));
+        // The removed team stays removed and is entered nowhere
+        self::assertSame(0, $this->rowCount("SELECT COUNT(*) FROM competition_participant WHERE name = 'Paper Moon Captain'"));
+
+        $again = $this->plan($roster, $choices);
+        self::assertSame(LeagueRosterTeamPlan::KNOWN, $again->teams[2]->status);
+        self::assertSame(LeagueFixture::VENUE_B, $again->teams[2]->eventId, 'Found at its venue without the choice');
+
+        foreach ($again->events as $event) {
+            self::assertInstanceOf(ParticipantImportOperations::class, $event->plan->operations);
+            self::assertTrue($event->plan->operations->isEmpty(), $event->event->name);
+        }
+
+        $this->confirm($roster, $choices, $again);
+        self::assertSame($teamsBefore + 1, $this->rowCount('SELECT COUNT(*) FROM league_entrant WHERE league_id = ?', [self::LEAGUE]));
+        self::assertSame(1, $this->rowCount("SELECT COUNT(*) FROM competition_participant WHERE name = 'Rory Sample'"));
+    }
+
+    public function testALatePartnerFillsTheCaptainOnlyPair(): void
+    {
+        $choices = self::lateTeamAtVenueB();
+        $captainOnly = self::roster();
+        $first = $this->plan($captainOnly, $choices);
+        self::assertSame(1, $first->captainOnly(), 'Late Bloomers only');
+        $this->confirm($captainOnly, $choices, $first);
+
+        $withPartner = self::roster(partner: 'Sky Demo');
+        $plan = $this->plan($withPartner, $choices);
+        self::assertSame(0, $plan->captainOnly());
+        $this->confirm($withPartner, $choices, $plan);
+
+        self::assertSame(5, $this->rowCount("SELECT COUNT(*) FROM competition_participant_round cpr INNER JOIN competition_participant cp ON cp.id = cpr.participant_id INNER JOIN competition_team ct ON ct.id = cpr.team_id WHERE cp.name = 'Sky Demo' AND ct.name = 'Late Bloomers'"));
+    }
+
+    public function testAStalePreviewWritesNothing(): void
+    {
+        $roster = self::roster();
+        $choices = self::lateTeamAtVenueB();
+        $plan = $this->plan($roster, $choices);
+        $teamsBefore = $this->rowCount('SELECT COUNT(*) FROM league_entrant WHERE league_id = ?', [self::LEAGUE]);
+
+        // Meanwhile the organiser renamed a team
+        $this->database->executeStatement('UPDATE league_entrant SET name = ? WHERE id = ?', ['Corner Crew Deluxe', LeagueFixture::ENTRANT_CORNER_CREW]);
+
+        try {
+            $this->confirm($roster, $choices, $plan);
+            self::fail('A stale preview must be refused');
+        } catch (HandlerFailedException $e) {
+            self::assertInstanceOf(ParticipantImportPreviewStale::class, $e->getPrevious());
+        } catch (ParticipantImportPreviewStale) {
+        }
+
+        self::ensureKernelShutdown();
+        self::bootKernel();
+        $database = self::getContainer()->get(Connection::class);
+        self::assertSame($teamsBefore, (int) $database->fetchOne('SELECT COUNT(*) FROM league_entrant WHERE league_id = ?', [self::LEAGUE]));
+        self::assertSame(0, (int) $database->fetchOne("SELECT COUNT(*) FROM competition_participant WHERE name = 'Rory Sample'"));
+    }
+
+    private static function roster(string $partner = ''): RosterTable
+    {
+        return new RosterTable(teams: [
+            new RosterTeam(2, LeagueFixture::TICKET_CORNER_CREW, LeagueFixture::TICKET_CORNER_CREW, 'Mia Hollow', 'Corner Crew', partner: 'Noah Hollow'),
+            new RosterTeam(3, LeagueFixture::TICKET_PAPER_MOONS, LeagueFixture::TICKET_PAPER_MOONS, 'Paper Moon Captain', 'Paper Moons'),
+            new RosterTeam(4, 'T-3001', 'T-3001', 'Rory Sample', 'Late Bloomers', partner: $partner),
+        ], hasPartner: true);
+    }
+
+    /**
+     * @return array<mixed>
+     */
+    private static function lateTeamAtVenueB(): array
+    {
+        return ['teams' => ['t-3001' => ['division' => LeagueFixture::LEAGUE_DIVISION_RELAXED, 'event' => LeagueFixture::VENUE_B]]];
+    }
+
+    /**
+     * @param array<mixed> $choices
+     */
+    private function plan(RosterTable $roster, array $choices = []): LeagueRosterPlan
+    {
+        return $this->planner->plan($roster, $this->targets->byId(self::LEAGUE), $choices);
+    }
+
+    /**
+     * @param array<mixed> $choices
+     */
+    private function confirm(RosterTable $roster, array $choices, LeagueRosterPlan $plan): LeagueRosterImported
+    {
+        $competitionIds = array_map(static fn ($event): string => $event->event->id, $plan->events);
+        $result = self::getContainer()->get(MessageBusInterface::class)
+            ->dispatch(new ImportLeagueRoster(self::LEAGUE, $roster, $choices, $competitionIds, $plan->fingerprint))
+            ->last(HandledStamp::class)?->getResult();
+        self::assertInstanceOf(LeagueRosterImported::class, $result);
+
+        return $result;
+    }
+
+    /**
+     * @param list<string> $parameters
+     */
+    private function rowCount(string $sql, array $parameters = []): int
+    {
+        return (int) $this->database->fetchOne($sql, $parameters);
+    }
+}

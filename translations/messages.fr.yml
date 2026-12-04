@@ -15471,6 +15471,9 @@ time_proposal:
         too_many_puzzles: "Plus de puzzles ont été choisis que cette manche n’en fait résoudre - choisissez à nouveau."
         invalid_puzzles: "Le choix des puzzles n’a pas pu être lu - choisissez à nouveau."
 competition_standing:
+    rule_count_best: "Les %count% meilleures manches sur %rounds% comptent"
+    rule_count_best_short: "Les %count% meilleures manches comptent"
+    dropped: "Ne compte pas - seules les %count% meilleures manches comptent"
     challenge_time: "%label% %time%"
     rounds_count: "{0}Aucune manche|{1}%count% manche|]1,Inf[%count% manches"
     per_category_name: "Général - %category%"
@@ -15500,6 +15503,8 @@ competition_standing:
         penalty_help: "Une manche non terminée dans le temps compte comme la limite de temps de la manche plus ce nombre de secondes pour chaque pièce non posée. 0 = seulement la limite de temps."
         missing_rule: "Quelqu'un sans résultat dans l'une des manches (pas de départ, pas inscrit) est classé après tous les autres, sans rang."
         save: "Enregistrer"
+        count_best: "Ne compter que les … meilleures manches"
+        count_best_help: "Vide = toutes les manches comptent. Avec 4, les 4 meilleurs scores de manche de chaque joueur ou équipe forment le total ; les autres sont barrés. Tant que 4 manches n’ont pas de résultats, il faut un résultat dans chacune."
     order:
         finished_rounds_first: "Plus de manches terminées d'abord, puis le total le plus bas"
         finished_rounds_first_help: "Celui qui a terminé le plus de manches passe devant, quels que soient les temps. Recommandé."
@@ -15540,6 +15545,7 @@ competition_standing:
         limit_reached: "Un événement peut avoir au maximum 20 classements."
         invalid_name: "Le classement a besoin d'un nom."
         no_steps: "Cette catégorie n’a pas d’étapes de qualification valides (aucune déclarée, ou elles se contredisent) - un classement final en a besoin."
+        count_best_with_stages: "Seul un classement qui additionne des manches peut en compter les meilleures - pas un classement final selon le tableau."
 public_standing:
     event_links: "Classements :"
     part_of: "Fait partie de %name%"
@@ -15564,6 +15570,7 @@ public_standing:
         incomplete: "Sans résultat dans l'une des manches - classé après tous les autres, sans place."
         not_published: "– = les résultats de cette manche ne sont pas encore publiés."
         stages: "Classé par phase atteinte - la plus lointaine d’abord ; (n.) = la place dans cette manche."
+        dropped: "Barré = ne compte pas : seules les meilleures manches de chaque joueur ou équipe s’additionnent."
     organiser:
         published: "Publié"
         not_published: "Non publié"

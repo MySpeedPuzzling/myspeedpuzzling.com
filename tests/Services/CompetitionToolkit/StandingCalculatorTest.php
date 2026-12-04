@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\Services\CompetitionToolkit;
 
 use PHPUnit\Framework\TestCase;
+use SpeedPuzzling\Web\Results\StandingRoundScore;
 use SpeedPuzzling\Web\Results\StandingRow;
 use SpeedPuzzling\Web\Services\CompetitionToolkit\StandingCalculator;
 use SpeedPuzzling\Web\Value\CompetitionLineupId;
@@ -433,6 +434,138 @@ final class StandingCalculatorTest extends TestCase
     {
         $this->expectException(\InvalidArgumentException::class);
         new StandingRules(601);
+    }
+
+    /**
+     * Count the best N (leagues J10): best 4 of 5 - the 4 lowest make the total, the 5th is dropped (not in the total,
+     * its parts or the rounds finished); without countBest nothing changes.
+     */
+    public function testCountBestRanksByTheBestRoundsOnly(): void
+    {
+        $rounds = self::fiveRounds(['anna' => [100, 200, 300, 400, 900], 'ben' => [300, 300, 300, 300, 300]]);
+
+        $all = StandingCalculator::sum(new StandingRules(), $rounds);
+        self::assertSame(['ben' => [1, 1500], 'anna' => [2, 1900]], self::ranks($all));
+        self::assertFalse($all[1]->perRound['r5']->dropped);
+
+        $best = StandingCalculator::sum(new StandingRules(countBest: 4), $rounds);
+        self::assertSame(['anna' => [1, 1000], 'ben' => [2, 1200]], self::ranks($best));
+        $anna = self::byKey($best)['anna'];
+        self::assertTrue($anna->complete);
+        self::assertTrue($anna->perRound['r5']->dropped);
+        self::assertSame(900, $anna->perRound['r5']->scoreSeconds);
+        self::assertSame(['r1' => false, 'r2' => false, 'r3' => false, 'r4' => false, 'r5' => true], array_map(static fn (StandingRoundScore $score): bool => $score->dropped, $anna->perRound));
+        self::assertSame(1000, $anna->totalTimeSeconds);
+        self::assertSame(4, $anna->roundsFinished);
+        self::assertSame(5, $anna->roundsScored);
+        // Equal scores: the earlier round is kept
+        self::assertTrue(self::byKey($best)['ben']->perRound['r5']->dropped);
+        self::assertSame(['dropped' => true], array_intersect_key($anna->perRound['r5']->toArray(), ['dropped' => 1]));
+        self::assertArrayNotHasKey('dropped', $anna->perRound['r1']->toArray());
+    }
+
+    /**
+     * Mid-season every entrant needs only min(N, counted rounds) scores; fewer = incomplete, all scores kept ("1 of 2").
+     */
+    public function testCountBestRequiresAtMostTheRoundsCountedSoFar(): void
+    {
+        $rounds = [
+            self::round('r1', [self::entry('anna', RoundEntryResult::finished(100)), self::entry('ben', RoundEntryResult::finished(150))]),
+            self::round('r2', [self::entry('anna', RoundEntryResult::finished(200))]),
+            self::round('r3', [], counted: false),
+            self::round('r4', [], counted: false),
+            self::round('r5', [], counted: false),
+        ];
+
+        $rows = self::byKey(StandingCalculator::sum(new StandingRules(countBest: 4), $rounds));
+        self::assertSame([1, 300], [$rows['anna']->rank, $rows['anna']->totalSeconds]);
+        self::assertTrue($rows['anna']->complete);
+        self::assertFalse($rows['ben']->complete);
+        self::assertNull($rows['ben']->rank);
+        self::assertSame(150, $rows['ben']->totalSeconds);
+
+        // Best 1 of 2 counted: Ben is complete with his one score, Anna's slower round is dropped
+        $one = self::byKey(StandingCalculator::sum(new StandingRules(countBest: 1), $rounds));
+        self::assertSame([1, 100], [$one['anna']->rank, $one['anna']->totalSeconds]);
+        self::assertTrue($one['anna']->perRound['r2']->dropped);
+        self::assertSame([2, 150], [$one['ben']->rank, $one['ben']->totalSeconds]);
+    }
+
+    /**
+     * finished_rounds_first: a fast unfinished score of a short-limit round never pushes out a finished one; total_only
+     * keeps the lowest values whatever they are.
+     */
+    public function testCountBestKeepsFinishedRoundsFirst(): void
+    {
+        $rounds = [
+            self::round('r1', [self::entry('anna', RoundEntryResult::finished(3000))]),
+            self::round('r2', [self::entry('anna', RoundEntryResult::unfinished(10), pieces: 500)], minutesLimit: 30),
+            self::round('r3', [self::entry('anna', RoundEntryResult::finished(2500))]),
+        ];
+
+        $finishedFirst = self::byKey(StandingCalculator::sum(new StandingRules(countBest: 2), $rounds))['anna'];
+        self::assertSame(5500, $finishedFirst->totalSeconds);
+        self::assertTrue($finishedFirst->perRound['r2']->dropped);
+        self::assertSame(2, $finishedFirst->roundsFinished);
+
+        $totalOnly = self::byKey(StandingCalculator::sum(new StandingRules(order: StandingOrder::TotalOnly, countBest: 2), $rounds))['anna'];
+        self::assertSame(1800 + 2500, $totalOnly->totalSeconds);
+        self::assertTrue($totalOnly->perRound['r1']->dropped);
+        self::assertSame(1, $totalOnly->roundsFinished);
+    }
+
+    /**
+     * as_zero_pieces: a no-show is a normal score, the largest - dropped first.
+     */
+    public function testCountBestDropsANoShowFirst(): void
+    {
+        $rows = self::byKey(StandingCalculator::sum(new StandingRules(missing: StandingMissing::AsZeroPieces, countBest: 2), [
+            self::round('r1', [self::entry('anna', RoundEntryResult::finished(3000)), self::entry('ben', RoundEntryResult::finished(3100))]),
+            self::round('r2', [self::entry('ben', RoundEntryResult::finished(3100))]),
+            self::round('r3', [self::entry('anna', RoundEntryResult::finished(2000)), self::entry('ben', RoundEntryResult::finished(3100))]),
+        ]));
+
+        self::assertSame(StandingScoreStatus::NoShow, $rows['anna']->perRound['r2']->status);
+        self::assertTrue($rows['anna']->perRound['r2']->dropped);
+        self::assertSame([1, 5000], [$rows['anna']->rank, $rows['anna']->totalSeconds]);
+    }
+
+    public function testCountBestLargerThanTheRoundsCountsEveryRound(): void
+    {
+        $rounds = self::fiveRounds(['anna' => [100, 200, 300, 400, 900]]);
+
+        self::assertEquals(StandingCalculator::sum(new StandingRules(), $rounds), StandingCalculator::sum(new StandingRules(countBest: 10), $rounds));
+    }
+
+    public function testTheRulesRefuseACountBestOutOfRange(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        new StandingRules(countBest: 0);
+    }
+
+    public function testCountBestIsInTheRulesArrayOnlyWhenSet(): void
+    {
+        self::assertArrayNotHasKey('countBest', new StandingRules()->toArray());
+        self::assertSame(4, new StandingRules(countBest: 4)->toArray()['countBest'] ?? null);
+    }
+
+    /**
+     * @param array<string, list<int>> $times key => seconds of rounds r1..rN
+     * @return list<StandingRoundInput>
+     */
+    private static function fiveRounds(array $times): array
+    {
+        $rounds = [];
+        foreach (range(0, 4) as $index) {
+            $entries = [];
+            foreach ($times as $key => $seconds) {
+                $entries[] = self::entry($key, RoundEntryResult::finished($seconds[$index]));
+            }
+
+            $rounds[] = self::round('r' . ($index + 1), $entries);
+        }
+
+        return $rounds;
     }
 
     /**

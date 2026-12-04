@@ -15475,6 +15475,9 @@ time_proposal:
         too_many_puzzles: "Es wurden mehr Puzzles gewählt, als in dieser Runde gelegt werden - wählen Sie erneut."
         invalid_puzzles: "Die Puzzle-Auswahl konnte nicht gelesen werden - wählen Sie erneut."
 competition_standing:
+    rule_count_best: "Die besten %count% von %rounds% Runden zählen"
+    rule_count_best_short: "Die besten %count% Runden zählen"
+    dropped: "Zählt nicht - nur die besten %count% Runden zählen"
     challenge_time: "%label% %time%"
     rounds_count: "{0}Keine Runden|{1}%count% Runde|]1,Inf[%count% Runden"
     per_category_name: "Gesamt – %category%"
@@ -15504,6 +15507,8 @@ competition_standing:
         penalty_help: "Eine nicht rechtzeitig beendete Runde zählt als Zeitlimit der Runde plus so viele Sekunden für jedes nicht gelegte Teil. 0 = nur das Zeitlimit."
         missing_rule: "Wer in einer der Runden kein Ergebnis hat (nicht gestartet, nicht dabei), steht nach allen anderen, ohne Rang."
         save: "Speichern"
+        count_best: "Nur die besten … Runden zählen"
+        count_best_help: "Leer = jede Runde zählt. Bei 4 ergeben die 4 besten Rundenergebnisse jeder Person oder jedes Teams die Summe; die anderen werden durchgestrichen angezeigt. Solange noch keine 4 Runden Ergebnisse haben, wird in jeder davon ein Ergebnis gebraucht."
     order:
         finished_rounds_first: "Mehr beendete Runden zuerst, dann die niedrigste Summe"
         finished_rounds_first_help: "Wer mehr Runden beendet hat, liegt vorn, unabhängig von den Zeiten. Empfohlen."
@@ -15544,6 +15549,7 @@ competition_standing:
         limit_reached: "Eine Veranstaltung kann höchstens 20 Gesamtwertungen haben."
         invalid_name: "Die Gesamtwertung braucht einen Namen."
         no_steps: "Diese Kategorie hat keine funktionierenden Qualifikationsschritte (keine festgelegt oder sie widersprechen sich) - ein Endstand braucht sie."
+        count_best_with_stages: "Nur eine Wertung, die Runden zusammenzählt, kann die besten davon zählen - kein Endstand über den Turnierbaum."
 public_standing:
     event_links: "Gesamtwertungen:"
     part_of: "Teil von %name%"
@@ -15568,6 +15574,7 @@ public_standing:
         incomplete: "Ohne Ergebnis in einer der Runden – steht nach allen anderen, ohne Platz."
         not_published: "– = die Ergebnisse dieser Runde sind noch nicht veröffentlicht."
         stages: "Nach erreichter Phase sortiert - die weiteste zuerst; (n.) = der Platz in dieser Runde."
+        dropped: "Durchgestrichen = zählt nicht: Nur die besten Runden jeder Person oder jedes Teams werden zusammengezählt."
     organiser:
         published: "Veröffentlicht"
         not_published: "Nicht veröffentlicht"

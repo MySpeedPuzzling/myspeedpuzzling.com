@@ -15479,6 +15479,9 @@ time_proposal:
         too_many_puzzles: "Vybrali jste víc puzzle, než kolik se v tomto kole skládá - vyberte znovu."
         invalid_puzzles: "Výběr puzzle se nepodařilo přečíst - vyberte znovu."
 competition_standing:
+    rule_count_best: "Počítá se nejlepších %count% z %rounds% kol"
+    rule_count_best_short: "Počítá se nejlepších %count% kol"
+    dropped: "Nepočítá se - počítá se jen nejlepších %count% kol"
     challenge_time: "%label% %time%"
     rounds_count: "{0}Žádná kola|{1}%count% kolo|[2,4]%count% kola|[5,Inf[%count% kol"
     per_category_name: "Celkově - %category%"
@@ -15508,6 +15511,8 @@ competition_standing:
         penalty_help: "Kolo nedokončené v limitu se počítá jako časový limit kola plus tolik sekund za každý nepoložený dílek. 0 = jen časový limit."
         missing_rule: "Kdo nemá výsledek v některém z kol (bez startu, nezapsán), je uveden za všemi ostatními, bez umístění."
         save: "Uložit"
+        count_best: "Počítat jen nejlepší … kola"
+        count_best_help: "Prázdné = počítají se všechna kola. Při 4 dají součet 4 nejlepší výsledky kol každého hráče nebo týmu; ostatní jsou přeškrtnuté. Dokud nemají výsledky 4 kola, je potřeba výsledek v každém z nich."
     order:
         finished_rounds_first: "Nejdřív víc dokončených kol, pak nejnižší součet"
         finished_rounds_first_help: "Kdo dokončil víc kol, je vpředu bez ohledu na časy. Doporučeno."
@@ -15548,6 +15553,7 @@ competition_standing:
         limit_reached: "Událost může mít nejvýše 20 celkových pořadí."
         invalid_name: "Celkové pořadí potřebuje název."
         no_steps: "Tato kategorie nemá funkční kroky postupu (žádné nejsou nastavené, nebo si odporují) - konečné pořadí je potřebuje."
+        count_best_with_stages: "Nejlepší kola umí počítat jen pořadí, které sčítá kola - ne konečné pořadí podle pavouka."
 public_standing:
     event_links: "Celková pořadí:"
     part_of: "Součást: %name%"
@@ -15572,6 +15578,7 @@ public_standing:
         incomplete: "Bez výsledku v některém z kol - uvedeni za všemi ostatními, bez umístění."
         not_published: "– = výsledky daného kola ještě nejsou zveřejněné."
         stages: "Seřazeno podle dosažené fáze - nejvzdálenější první; (n.) = místo v daném kole."
+        dropped: "Přeškrtnuté = nepočítá se: sčítají se jen nejlepší kola každého hráče nebo týmu."
     organiser:
         published: "Zveřejněno"
         not_published: "Nezveřejněno"

@@ -60,6 +60,10 @@ final class CompetitionStandingFormData
     #[Assert\NotNull]
     public null|StandingMissing $missingRule = StandingMissing::Incomplete;
 
+    // Count the best N (standings.md): only each entrant's best N rounds count - empty = every round (`sum` only)
+    #[Assert\Range(min: 1, max: StandingRules::COUNT_BEST_MAX)]
+    public null|int $countBest = null;
+
     public static function fromStanding(CompetitionStandingOverview $standing): self
     {
         $data = new self();
@@ -73,6 +77,7 @@ final class CompetitionStandingFormData
         $data->mode = $standing->mode;
         $data->numberedAcrossStages = $standing->numberedAcrossStages;
         $data->divisionId = $standing->division?->id;
+        $data->countBest = $standing->rules->countBest;
 
         return $data;
     }
@@ -84,6 +89,7 @@ final class CompetitionStandingFormData
             $this->orderRule ?? StandingOrder::FinishedRoundsFirst,
             $this->missingRule ?? StandingMissing::Incomplete,
             penaliseFinishedMissing: $this->penaliseFinishedMissing,
+            countBest: $this->countBest,
         );
     }
 }

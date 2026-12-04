@@ -104,6 +104,11 @@ class CompetitionStanding
         #[ManyToOne]
         #[JoinColumn(nullable: true, onDelete: 'SET NULL')]
         public null|CompetitionDivision $division = null,
+        // Count the best N (leagues J10, standings.md): only an entrant's best N round scores count (`sum` only) - null =
+        // every round (every standing before)
+        #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+        #[Column(type: Types::SMALLINT, nullable: true)]
+        public null|int $countBest = null,
     ) {
     }
 
@@ -125,7 +130,7 @@ class CompetitionStanding
 
     public function rules(): StandingRules
     {
-        return new StandingRules($this->unfinishedPenaltySecondsPerPiece, $this->orderRule, $this->missingRule, $this->penaliseFinishedMissing);
+        return new StandingRules($this->unfinishedPenaltySecondsPerPiece, $this->orderRule, $this->missingRule, $this->penaliseFinishedMissing, $this->countBest);
     }
 
     /**
@@ -149,6 +154,7 @@ class CompetitionStanding
         $this->orderRule = $rules->order;
         $this->missingRule = $rules->missing;
         $this->penaliseFinishedMissing = $rules->penaliseFinishedMissing;
+        $this->countBest = $rules->countBest;
     }
 
     /**

@@ -12,6 +12,7 @@ use SpeedPuzzling\Web\Message\EditCompetitionStanding;
 use SpeedPuzzling\Web\Repository\CompetitionStandingRepository;
 use SpeedPuzzling\Web\Services\CompetitionToolkit\CompetitionStandingDivision;
 use SpeedPuzzling\Web\Services\CompetitionToolkit\CompetitionStandingRounds;
+use SpeedPuzzling\Web\Value\StandingMode;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
 #[AsMessageHandler]
@@ -43,6 +44,12 @@ readonly final class EditCompetitionStandingHandler
         }
 
         $mode = $message->mode ?? $standing->mode;
+
+        // Count the best N is a rule of a sum - a classification across the bracket has no rounds to drop
+        if ($message->rules->countBest !== null && $mode === StandingMode::Stages) {
+            throw new InvalidCompetitionStanding('count_best_with_stages');
+        }
+
         $roundIds = $this->standingRounds->validated($standing->competition, $message->category, $message->roundIds, $mode);
         // false = the division kept (still checked against the rounds - a kept division every round must use too)
         $divisionId = $message->divisionId === false ? $standing->division?->id->toString() : $message->divisionId;

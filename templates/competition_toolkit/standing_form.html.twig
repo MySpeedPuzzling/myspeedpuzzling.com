@@ -93,6 +93,8 @@
                     {% endfor %}
                 </fieldset>
 
+                {# Count the best N (standings.md) - empty = every round counts #}
+                {{ form_row(form.countBest, {row_attr: {class: 'mb-3', 'data-standing-count-best': ''}, attr: {style: 'max-width: 8rem;'}}) }}
                 {{ form_row(form.penaltySecondsPerPiece, {row_attr: {class: 'mb-3'}, attr: {style: 'max-width: 8rem;'}}) }}
                 {{ form_row(form.penaliseFinishedMissing, {row_attr: {class: 'mb-3'}}) }}
 

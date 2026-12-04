@@ -486,6 +486,43 @@ curl -s -X PUT -H "Authorization: Bearer $INTERNAL_API_TOKEN" -H 'Content-Type: 
   https://sandbox.myspeedpuzzling.com/internal-api/rounds/<solo>/entry-divisions | jq
 ```
 
+### Standings
+
+An event's standings (`docs/features/competitions-management/standings.md`) - the standings form's messages and rules
+(`CreateCompetitionStanding`, `EditCompetitionStanding`, `DeleteCompetitionStanding`, `(Un)PublishCompetitionStanding`),
+so organisers can be set up from a script, e.g. a weekly league as one standing per division with "count the best N".
+
+| Method | Path | Mirrors | Body |
+|---|---|---|---|
+| `GET` | `/internal-api/competitions/{competitionId}/standings` | the standings page | - |
+| `POST` | `/internal-api/competitions/{competitionId}/standings` | "New standing" | the standing (below) - `name`, `roundIds` (a `sum`) required |
+| `PUT` | `/internal-api/standings/{standingId}` | "Edit" | the standing - a field left out keeps its value (also inside `rules`) |
+| `DELETE` | `/internal-api/standings/{standingId}` | "Delete" | - |
+| `POST` | `/internal-api/standings/{standingId}/publish`, `…/unpublish` | Publish / Unpublish | - |
+
+- **The standing** (mirrors `CompetitionStandingFormData`): `name` (≤ 80), `category` (`solo`/`duo`/`team`, default
+  solo), `mode` (`sum` default / `stages`), `roundIds` (the event's rounds of the category, in the standing's order,
+  ≤ 50), `divisionId` (one of the event's divisions that every round uses; null = everybody), `numberedAcrossStages`
+  (`stages`), `rules` {`penaltySecondsPerPiece` 0-600, `order` `finished_rounds_first`/`total_only`, `missing`
+  `incomplete`/`as_zero_pieces`, `penaliseFinishedMissing`, `countBest` (1-50, null = every round)}.
+- **Answers** (list: `{"competitionId", "standings": [...]}`): `{"id", "name", "slug", "category", "mode", "published",
+  "rules", "numberedAcrossStages"? (stages), "division"? {id, name, shortName}, "competitionId", "roundIds",
+  "position"}`; create `201`, update / publish / unpublish `200`, delete `204`. The public standing JSON is
+  `/api/competition-standings/{standingId}` once published (and the event public).
+- **Refusals**: `400` field errors (`errors`: `rules.countBest`, …); `422` with `code` = the handler's reason, nothing
+  changed - `no_rounds`, `too_many_rounds`, `unknown_round`, `wrong_category`, `limit_reached` (20 per event),
+  `invalid_name`, `no_steps` (stages without a bracket), `unknown_division`, `division_not_in_round`,
+  `count_best_with_stages`; `404` unknown event / standing. Every write is audit-logged (create names the new id); the
+  public standings' guest snapshots start a new generation after each write.
+
+```bash
+# Best 4 of 5 weekly rounds, one standing per division
+curl -s -X POST -H "Authorization: Bearer $INTERNAL_API_TOKEN" -H 'Content-Type: application/json' \
+  -d '{"name": "League - 500 pieces", "category": "duo", "roundIds": ["<w1>", "<w2>", "<w3>", "<w4>", "<w5>"], "divisionId": "<division>", "rules": {"countBest": 4}}' \
+  https://sandbox.myspeedpuzzling.com/internal-api/competitions/<competitionId>/standings | jq
+curl -s -X POST -H "Authorization: Bearer $INTERNAL_API_TOKEN" https://sandbox.myspeedpuzzling.com/internal-api/standings/<standingId>/publish | jq
+```
+
 ### Round format, labels, Unboxed and table names
 
 Setting up a real event's rounds without a browser - the Speed Puzzle World Series' back-to-back blocks, per-puzzle

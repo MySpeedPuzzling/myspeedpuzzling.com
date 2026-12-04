@@ -94,6 +94,13 @@ final class CompetitionStandingFormType extends AbstractType
             ]);
         }
 
+        $builder->add('countBest', IntegerType::class, [
+            'required' => false,
+            'label' => 'competition_standing.form.count_best',
+            'help' => 'competition_standing.form.count_best_help',
+            'attr' => ['min' => 1, 'max' => StandingRules::COUNT_BEST_MAX, 'inputmode' => 'numeric'],
+        ]);
+
         $builder->add('penaltySecondsPerPiece', IntegerType::class, [
             'label' => 'competition_standing.form.penalty',
             'help' => 'competition_standing.form.penalty_help',

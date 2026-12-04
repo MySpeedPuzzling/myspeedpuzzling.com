@@ -67,6 +67,25 @@ readonly final class StandingTable
     }
 
     /**
+     * How many scores make an entrant complete: the rounds counted so far - with count the best N, at most N ("3 of 4")
+     */
+    public function roundsRequired(): int
+    {
+        $counted = $this->roundsCounted();
+        $countBest = $this->standing->rules->countBest;
+
+        return $countBest !== null ? min($countBest, $counted) : $counted;
+    }
+
+    /**
+     * Count the best N: some score is not among an entrant's best - the legend explains the struck-through times
+     */
+    public function hasDroppedScores(): bool
+    {
+        return array_any($this->rows, static fn (StandingRow $row): bool => array_any($row->perRound, static fn (StandingRoundScore $score): bool => $score->dropped));
+    }
+
+    /**
      * Not final yet: a round does not count yet, or (organiser's view) a round's results are not published.
      */
     public function isProvisional(): bool

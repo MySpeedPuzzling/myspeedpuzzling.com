@@ -15,7 +15,7 @@
         {% endif %}
     </p>
     <p class="small text-muted mb-3" data-standing-rules>
-        {{ include('standing/_rules.html.twig', {rules: table.table.standing.rules}) }}
+        {{ include('standing/_rules.html.twig', {rules: table.table.standing.rules, rounds_total: table.roundsTotal}) }}
     </p>
 
     {% if table.rows is empty %}
@@ -63,7 +63,7 @@
                                         <span class="badge rounded-pill lb-team-badge"><i class="bi bi-people-fill" aria-hidden="true"></i> {{ public_row.teamName }}</span>
                                     {%- endif -%}
                                     {%- if not row.complete -%}
-                                        <span class="badge rounded-pill text-bg-light border" data-standing-incomplete>{{ 'public_standing.rounds_of'|trans({'%scored%': row.roundsScored, '%count%': table.roundsCounted}) }}</span>
+                                        <span class="badge rounded-pill text-bg-light border" data-standing-incomplete>{{ 'public_standing.rounds_of'|trans({'%scored%': row.roundsScored, '%count%': table.roundsRequired}) }}</span>
                                     {%- endif -%}
                                 </div>
                             {% endif %}
@@ -99,6 +99,7 @@
             <li>{{ 'public_standing.legend.places'|trans }}</li>
             {% if table.hasUnfinishedScores %}<li>{{ 'finished_missing.standing.legend_unfinished'|trans }}</li>{% endif %}
             {% if table.hasIncomplete %}<li>{{ 'public_standing.legend.incomplete'|trans }}</li>{% endif %}
+            {% if table.hasDroppedScores %}<li data-standing-legend-dropped>{{ 'public_standing.legend.dropped'|trans }}</li>{% endif %}
             {% if table.provisional %}<li>{{ 'public_standing.legend.not_published'|trans }}</li>{% endif %}
         </ul>
     {% endif %}

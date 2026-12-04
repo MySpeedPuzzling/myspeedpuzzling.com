@@ -223,6 +223,34 @@ final class PublicStandingStateTest extends WebTestCase
      * The test pool is an array adapter, emptied by the kernel's reset after every request (production: Redis, kept) -
      * one kernel for the test and a pool of its own that a reset does not empty, as on production.
      */
+    /**
+     * Count the best N (leagues J10): `rules.countBest` and `dropped: true` appear only on a standing that counts its best
+     * rounds - best 2 of the 3 published rounds: every row has exactly one dropped score, not in its total.
+     */
+    public function testCountBestAddsItsKeysOnlyWhenSet(): void
+    {
+        $standingId = $this->publishedSolo(new StandingRules(countBest: 2));
+        $json = $this->json($standingId);
+
+        self::assertSame(2, self::at($json, 'standing.rules.countBest'));
+        self::assertIsArray($json['rows']);
+        self::assertCount(4, $json['rows']);
+
+        foreach ($json['rows'] as $row) {
+            self::assertIsArray($row);
+            self::assertTrue($row['complete']);
+            self::assertIsArray($row['perRound']);
+            $dropped = array_filter($row['perRound'], static fn (mixed $score): bool => is_array($score) && ($score['dropped'] ?? false) === true);
+            self::assertCount(1, $dropped);
+            $kept = array_sum(array_map(static fn (mixed $score): int => is_array($score) && !isset($score['dropped']) && is_int($score['scoreSeconds']) ? $score['scoreSeconds'] : 0, $row['perRound']));
+            self::assertSame($kept, $row['totalSeconds']);
+        }
+
+        $plain = $this->json($this->publishedSolo());
+        self::assertArrayNotHasKey('countBest', (array) self::at($plain, 'standing.rules'));
+        self::assertStringNotContainsString('dropped', (string) $this->browser->getResponse()->getContent());
+    }
+
     private function keepTheCacheAcrossRequests(): void
     {
         $this->browser->disableReboot();

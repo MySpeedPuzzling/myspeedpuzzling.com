@@ -15476,6 +15476,9 @@ time_proposal:
         too_many_puzzles: "Se eligieron más puzles de los que se resuelven en esta ronda: elige de nuevo."
         invalid_puzzles: "No se pudo leer la elección de puzles: elige de nuevo."
 competition_standing:
+    rule_count_best: "Cuentan las mejores %count% de %rounds% rondas"
+    rule_count_best_short: "Cuentan las mejores %count% rondas"
+    dropped: "No cuenta: solo cuentan las mejores %count% rondas"
     challenge_time: "%label% %time%"
     rounds_count: "{0}Ninguna ronda|{1}%count% ronda|]1,Inf[%count% rondas"
     per_category_name: "General - %category%"
@@ -15505,6 +15508,8 @@ competition_standing:
         penalty_help: "Una ronda no terminada a tiempo cuenta como el límite de tiempo de la ronda más estos segundos por cada pieza no colocada. 0 = solo el límite de tiempo."
         missing_rule: "Quien no tenga resultado en alguna de las rondas (no empezó, no inscrito) aparece después de todos los demás, sin posición."
         save: "Guardar"
+        count_best: "Contar solo las mejores … rondas"
+        count_best_help: "Vacío = cuentan todas las rondas. Con 4, las 4 mejores puntuaciones de ronda de cada jugador o equipo forman el total; las demás se muestran tachadas. Hasta que 4 rondas tengan resultados, hace falta un resultado en cada una."
     order:
         finished_rounds_first: "Primero más rondas terminadas, luego el total más bajo"
         finished_rounds_first_help: "Quien terminó más rondas va delante, sean cuales sean los tiempos. Recomendado."
@@ -15545,6 +15550,7 @@ competition_standing:
         limit_reached: "Un evento puede tener como máximo 20 clasificaciones generales."
         invalid_name: "La clasificación general necesita un nombre."
         no_steps: "Esta categoría no tiene pasos de avance válidos (no hay ninguno o se contradicen); la clasificación final los necesita."
+        count_best_with_stages: "Solo una clasificación que suma rondas puede contar las mejores, no una clasificación final según el cuadro."
 public_standing:
     event_links: "Clasificaciones generales:"
     part_of: "Parte de %name%"
@@ -15569,6 +15575,7 @@ public_standing:
         incomplete: "Sin resultado en alguna de las rondas: aparece después de todos los demás, sin puesto."
         not_published: "– = los resultados de esa ronda aún no están publicados."
         stages: "Ordenado por la fase alcanzada, la más lejana primero; (n.) = el puesto en esa ronda."
+        dropped: "Tachado = no cuenta: solo se suman las mejores rondas de cada jugador o equipo."
     organiser:
         published: "Publicada"
         not_published: "Sin publicar"

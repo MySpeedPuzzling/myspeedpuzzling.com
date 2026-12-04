@@ -37,6 +37,20 @@ readonly final class PublicStandingTable
         return $this->table->roundsTotal();
     }
 
+    public function roundsRequired(): int
+    {
+        return $this->table->roundsRequired();
+    }
+
+    /**
+     * Count the best N: some score the viewer sees is not among an entrant's best - the legend explains the struck-through
+     * times
+     */
+    public function hasDroppedScores(): bool
+    {
+        return array_any($this->rows, static fn (PublicStandingRow $row): bool => array_any($row->row->perRound, static fn (StandingRoundScore $score): bool => $score->dropped));
+    }
+
     /**
      * Some entrant is listed without a rank - the legend explains "3 of 6 rounds"
      */

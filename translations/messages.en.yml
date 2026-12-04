@@ -15732,6 +15732,9 @@ time_proposal:
         too_many_puzzles: "More puzzles were chosen than this round has you solve - choose again."
         invalid_puzzles: "The puzzle choice could not be read - choose again."
 competition_standing:
+    rule_count_best: "Best %count% of %rounds% rounds count"
+    rule_count_best_short: "Best %count% rounds count"
+    dropped: "Not counted - only the best %count% rounds count"
     challenge_time: "%label% %time%"
     rounds_count: "{0}No rounds|{1}%count% round|]1,Inf[%count% rounds"
     per_category_name: "Overall - %category%"
@@ -15761,6 +15764,8 @@ competition_standing:
         penalty_help: "A round not finished in time counts as the round's time limit plus this many seconds for every piece not placed. 0 = just the time limit."
         missing_rule: "Somebody without a result in one of the rounds (did not start, not entered) is listed after everybody else, without a rank."
         save: "Save"
+        count_best: "Count only the best … rounds"
+        count_best_help: "Empty = every round counts. With 4, the best 4 round scores of each player or team make the total; the others are shown struck through. Until 4 rounds have results, a score in each of them is needed."
     order:
         finished_rounds_first: "More finished rounds first, then the lowest total"
         finished_rounds_first_help: "Whoever finished more rounds is ahead, whatever the times. Recommended."
@@ -15801,6 +15806,7 @@ competition_standing:
         limit_reached: "An event can have at most 20 standings."
         invalid_name: "The standing needs a name."
         no_steps: "This category has no working advancement steps (none declared, or they clash) - a final classification needs them."
+        count_best_with_stages: "Only a standing that adds up rounds can count the best of them - not a final classification across the bracket."
 public_standing:
     event_links: "Standings:"
     part_of: "Part of %name%"
@@ -15825,6 +15831,7 @@ public_standing:
         incomplete: "Without a result in one of the rounds - listed after everybody else, without a place."
         not_published: "– = results of that round are not published yet."
         stages: "Listed by the stage reached - the furthest first; (n.) = the place in that round."
+        dropped: "Struck through = not counted: only the best rounds of each player or team add up."
     organiser:
         published: "Published"
         not_published: "Not published"

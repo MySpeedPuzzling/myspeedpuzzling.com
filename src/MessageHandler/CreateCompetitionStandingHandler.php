@@ -14,6 +14,7 @@ use SpeedPuzzling\Web\Repository\CompetitionStandingRepository;
 use SpeedPuzzling\Web\Services\CompetitionToolkit\CompetitionStandingDivision;
 use SpeedPuzzling\Web\Services\CompetitionToolkit\CompetitionStandingRounds;
 use SpeedPuzzling\Web\Services\RoundResults\CompetitionRoundSlugGenerator;
+use SpeedPuzzling\Web\Value\StandingMode;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
 /**
@@ -50,6 +51,11 @@ readonly final class CreateCompetitionStandingHandler
             throw new InvalidCompetitionStanding('invalid_name');
         }
 
+        // Count the best N is a rule of a sum - a classification across the bracket has no rounds to drop
+        if ($message->rules->countBest !== null && $message->mode === StandingMode::Stages) {
+            throw new InvalidCompetitionStanding('count_best_with_stages');
+        }
+
         $roundIds = $this->standingRounds->validated($competition, $message->category, $message->roundIds, $message->mode);
         $division = $this->standingDivision->validated($competition, $message->divisionId, $roundIds, $message->mode);
 
@@ -69,6 +75,7 @@ readonly final class CreateCompetitionStandingHandler
             penaliseFinishedMissing: $message->rules->penaliseFinishedMissing,
             numberedAcrossStages: $message->numberedAcrossStages,
             division: $division,
+            countBest: $message->rules->countBest,
         ));
     }
 }

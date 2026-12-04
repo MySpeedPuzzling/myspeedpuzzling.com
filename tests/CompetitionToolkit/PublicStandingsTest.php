@@ -164,6 +164,33 @@ final class PublicStandingsTest extends WebTestCase
     }
 
     /**
+     * Count the best N (leagues J10): best 3 of 6 with 4 rounds published - Dora (no-show in round 4) is complete with her
+     * 3 rounds; everybody else's slowest round is struck through and left out of the total. The rules line says it.
+     */
+    public function testCountBestStrikesTheDroppedRoundsThrough(): void
+    {
+        $standingId = $this->create('World Series - Solo', RoundCategory::Solo, $this->soloRounds, new StandingRules(countBest: 3));
+        $this->publish($standingId);
+        $this->database->executeStatement('UPDATE competition_round SET results_published_at = ' . TestClock::SQL_NOW . ' WHERE id = :id', ['id' => $this->soloRounds[3]]);
+
+        $crawler = $this->browser->request('GET', self::SOLO_URL . $this->slug($standingId));
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('[data-standing-rule-count-best]', 'Best 3 of 6 rounds count');
+        self::assertSelectorNotExists('[data-standing-incomplete]');
+        self::assertSame(['1', '2', '3', '4'], array_map(static fn (array $row): string => $row[0], self::pageRows($crawler)));
+        // Bob, Alice and Cyril: one round dropped each - in the table cell and in the phones' round line
+        self::assertCount(3 * 2, $crawler->filter('s[data-standing-dropped]'));
+        self::assertSelectorExists('[data-standing-legend-dropped]');
+
+        // The organiser's preview strikes them through too and names the rule
+        TestingLogin::asPlayer($this->browser, self::WS_ORGANISER);
+        $this->browser->request('GET', '/en/manage-event-standings/' . self::WS_COMPETITION);
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('[data-standing-rule-count-best]', 'Best 3 of 6 rounds count');
+        self::assertSelectorExists('[data-standing-dropped]');
+    }
+
+    /**
      * Competition toolkit T6 - Bob finished round 1 with 15 pieces missing (from the factory): with 30 s per missing
      * piece the count is shown and costs nothing while the standing's switch is off; on, it costs 15 × 30 s.
      */

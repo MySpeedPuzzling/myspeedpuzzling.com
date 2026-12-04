@@ -26,7 +26,7 @@ use SpeedPuzzling\Web\Services\Standings\PublicStandingSnapshots;
  * Statements: warm 0 (snapshot + list cached per generation); cold: the list (1, only for `auto`), a snapshot (≤ 4).
  * No instance state (readonly).
  *
- * @phpstan-type DisplayStandingRow array{key: string, rank: null|int, complete: bool, name: string, members: list<string>, countries: list<string>, totalSeconds: int, totalTimeSeconds: int, totalMissingPieces: int, totalPenaltySeconds: int, roundsScored: int, perRound: list<array{status: string, scoreSeconds: null|int, missingPieces: int}>, stage?: int, stageName?: string, stageRank?: null|int}
+ * @phpstan-type DisplayStandingRow array{key: string, rank: null|int, complete: bool, name: string, members: list<string>, countries: list<string>, totalSeconds: int, totalTimeSeconds: int, totalMissingPieces: int, totalPenaltySeconds: int, roundsScored: int, perRound: list<array{status: string, scoreSeconds: null|int, missingPieces: int, dropped?: true}>, stage?: int, stageName?: string, stageRank?: null|int}
  * @phpstan-type DisplayStanding array{name: string, category: string, provisional: bool, final: bool, roundsCounted: int, roundsTotal: int, stages?: array{classified: int, total: int, numbered: bool}, rounds: list<array{name: string, counted: bool}>, rows: list<DisplayStandingRow>}
  */
 final readonly class DisplayStandings
@@ -191,10 +191,11 @@ final readonly class DisplayStandings
 
     /**
      * One score per round of the standing, in the rounds' order (a round without a score of the entrant = not counted).
+     * `dropped` (count the best N: not in the total) only on a score that has it - passed on as data.
      *
-     * @param list<array{roundId: string, status: string, scoreSeconds: null|int, missingPieces: int, ...}> $scores
+     * @param list<array{roundId: string, status: string, scoreSeconds: null|int, missingPieces: int, dropped?: true, ...}> $scores
      * @param list<string> $roundIds
-     * @return list<array{status: string, scoreSeconds: null|int, missingPieces: int}>
+     * @return list<array{status: string, scoreSeconds: null|int, missingPieces: int, dropped?: true}>
      */
     private static function perRound(array $scores, array $roundIds): array
     {
@@ -208,6 +209,7 @@ final readonly class DisplayStandings
             'status' => $byRound[$roundId]['status'],
             'scoreSeconds' => $byRound[$roundId]['scoreSeconds'],
             'missingPieces' => $byRound[$roundId]['missingPieces'],
+            ...(isset($byRound[$roundId]['dropped']) ? ['dropped' => true] : []),
         ] : ['status' => 'not_counted', 'scoreSeconds' => null, 'missingPieces' => 0], $roundIds);
     }
 }

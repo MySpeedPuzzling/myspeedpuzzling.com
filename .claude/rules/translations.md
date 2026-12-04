@@ -13,6 +13,7 @@ Words and texts the features fixed on purpose (the reason is in the feature's en
 
 - **Never "suspicious"** in anything a person reads - "Needs verification" / "Awaiting verification" (results.md, time verification).
 - **Never "rival"** for the compare feature or "Someone at your speed" (players.md, Compare).
+- **Leagues** (`league*` blocks, leagues.md): people read team, player, week, night, league, division, **side** (a team-of-teams group - never "group" except the wizard's "Do teams play in different groups?") - never "edition", "leg", "entrant", "standing" or "rival" (the one exemption: the wizard card's "… add up to a final standing"). "The ticketing export", never a vendor's name.
 - The puzzle code field is called **Brand code** in every locale (catalogue.md, puzzle names and codes).
 - E-mail preheaders: key `<email>.preheader`, all 6 locales, under 90 characters (email.md, transactional e-mails).
 - Every plural text under `compete` / `online_rounds` renders for every count in every locale - `OnlinePluralMessagesTest` (events.md, online competitions).

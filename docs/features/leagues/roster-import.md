@@ -52,7 +52,7 @@ ticket and e-mail; a ticket type may mean several rounds and a division) - see
 
 ## Into a league
 
-`league_roster_import` (`/{_locale}/manage-league/{leagueId}/roster`, `LEAGUE_EDIT`): upload →
+`league_roster_import` (`/en/manage-league/{leagueId}/roster`, cs `/sprava-ligy/{leagueId}/soupiska`, `LEAGUE_EDIT`): upload →
 `league_roster_preview` → `league_roster_choices` (POST, 303) → `league_roster_confirm` (POST, 303), `league_roster_discard`.
 
 **Preview** (`LeagueRosterPlanner` over `GetLeagueRosterTargets`): each team gets a division, a venue event and a side -

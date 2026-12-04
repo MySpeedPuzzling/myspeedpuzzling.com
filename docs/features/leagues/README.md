@@ -33,6 +33,15 @@ Words people read: team, player, week, night, league, division, side - never "ri
 - **J14** When the dropped weeks are dropped is a setting (`dropTiming`: `at_end` default, `every_week`).
 - **J15** Puzzle rotation: a week's round may be a pick-1-of-N round; the counting unit stays the week, each cell carries
   the puzzle when known; a make-up is matched to a week by its puzzle first.
+- **J8** Public URL `/{_locale}/leagues/{slug}` with a crumb to the home; public JSON + embed like the event standings;
+  API v1 `leagues` (additive) and the internal API for everything an organiser does.
+- **J9 / J18** Roster import from the ticketing exports: the tickets export or the orders export, each joined with the
+  questionnaire answers on the order number; captain = the buyer, the team question = the team name, the ticket title
+  = night + division when it has one (else the preview asks per team); phone, address, payment and check-in are never
+  read; a re-import adds late sign-ups and duplicates nothing; partners arrive later (sheet, teams page or a partner
+  column) - [roster-import.md](roster-import.md).
+- **J17** The final table is held until the awards night by keeping the last week's round results unpublished (only
+  published rounds count publicly); the publish card explains it - no separate hide switch.
 - **J20** Every rule family is an open **strategy** chosen by a string key (see "Rules"): a new approach = one class +
   its translations + a test, no migration, no change to the calculator, forms or API.
 - Everything the organiser has not decided yet is a **setting** (`LeagueRules`), never a model choice.
@@ -80,14 +89,14 @@ params as they are, and gives a missing family its default - a new setting needs
  "awards": [], "penaltySecondsPerPiece": 0, "penaliseFinishedMissing": false, "order": "finished_rounds_first"}
 ```
 
-| Family | Interface (`src/Services/Leagues/Rules/`) | Registry | Default | Built in F |
+| Family | Interface (`src/Services/Leagues/Rules/`) | Registry | Default | Built in |
 |---|---|---|---|---|
-| `scoring` | `LeagueScoringMode` | `LeagueScoringModes` | `total_time` | `total_time` |
+| `scoring` | `LeagueScoringMode` | `LeagueScoringModes` | `total_time` | `total_time`, `average_time`, `points_field_size`, `points_table` (both with `participationPoints`), `percent_of_best`, `percent_of_median` |
 | `count` | `LeagueCountPolicy` | `LeagueCountPolicies` | `best_n` | `best_n` (params `n` 1..60/null = all, `dropTiming` at_end/every_week, `minWeeks` 0..60) |
-| `missedWeek` | `LeagueMissedWeekRule` | `LeagueMissedWeekRules` | `not_counted` | `not_counted` |
-| `tieBreaks` (ordered list, ≤ 5) | `LeagueTieBreak` | `LeagueTieBreaks` | none | - |
-| `sides` | `LeagueSideRule` | `LeagueSideRules` | `sum_top_equal` | `sum_top_equal` (param `k` 1..50/null = automatic) |
-| `awards` (list, ≤ 10) | `LeagueAward` | `LeagueAwards` | none | - |
+| `missedWeek` | `LeagueMissedWeekRule` | `LeagueMissedWeekRules` | `not_counted` | `not_counted`, `worst_of_week` (+ `extraSeconds`), `time_limit`, `fixed_penalty` (`seconds`) |
+| `tieBreaks` (ordered list, ≤ 5) | `LeagueTieBreak` | `LeagueTieBreaks` | none | `best_week`, `most_week_wins`, `latest_week` |
+| `sides` | `LeagueSideRule` | `LeagueSideRules` | `sum_top_equal` | `sum_top_equal` (param `k` 1..50/null = automatic), `avg_top_k`, `weeks_won`, `points_sum` |
+| `awards` (list, ≤ 10) | `LeagueAward` | `LeagueAwards` | none | `vs_expected`, `most_improved`, `best_single_week`, `perfect_attendance` |
 | (seam) | `LeagueResultSource` | - | official round results | interface only, not stored |
 
 Plain settings next to them: `penaltySecondsPerPiece` (0..600), `penaliseFinishedMissing`, `order`
@@ -115,9 +124,9 @@ defaults, refuses unknown or out-of-range params with `LeagueInputRefused` field
 - **Value formats:** a scoring mode names the format of its values (`valueFormat(params): LeagueValueFormat` - closed:
   `seconds`, `points`, `basis_points`, `count`, `hundredths`); tables, side tables and award lines carry it, so pages,
   JSON and the API format every value generically - nothing reads a mode key to format.
-- **Add a strategy:** one class implementing the family interface (+ translations in all 6 locales + a test). CORE adds
-  the rest of the built-in set (average_time, points_field_size, points_table, percent_of_best, percent_of_median;
-  worst_of_week, time_limit, fixed_penalty; tie-breaks; avg_top_k, weeks_won, points_sum; the award lines).
+- **Add a strategy:** one class implementing the family interface (+ translations in all 6 locales + a worked example
+  in `LeagueStrategiesTest`). `LeagueExtensibilityTest` (calculator + reader) and `LeagueRulesFormTest` (settings form)
+  register a made-up strategy and prove nothing else needs a change.
 
 ## Scoring
 
@@ -154,9 +163,11 @@ penalty × missing pieces. The league never re-implements it.
    | points_field_size | F − place + 1, place in the field by `OfficialResultsRanking::compare()` (finished by time, unfinished by pieces placed - no limit needed) | sum of the kept | desc | everyone |
    | points_table | `table[place-1] ?? 0` (place as above) | sum of the kept | desc | everyone |
    | percent_of_best | 10000 × fieldBest ÷ value (basis points; finished only, unfinished = 0) | sum of kept ÷ min(N, counted) | desc | everyone |
+   | percent_of_median | 10000 × the field's median finished score ÷ value (basis points; unfinished and missed = 0) | sum of kept ÷ `required` | desc | everyone |
 
-   For points and % the selector runs `total_only`, higher is better. `required` = `CountBest::required()` with
-   `dropTiming`. Only `total_time` is built in F; the table is the plan of record for CORE (plan v2 §3.2.7).
+   For points and % the selector runs `total_only` (`comparesInField()`), higher is better. `required` =
+   `CountBest::required()` with `dropTiming`. The field of a mode that compares is the teams on the same puzzle when
+   every cell of the week names its puzzle (J15), else the week's field + the organiser warning `different_puzzles`.
 
 5. **Ties** share a place; the tie-break list (in order) separates equal totals first.
 6. **Hidden rows** (blocklist): a team is hidden for a viewer when any of its entries in a counted round is
@@ -168,8 +179,9 @@ penalty × missing pieces. The league never re-implements it.
    Each side's top 3 is the calculator's (`LeagueCalculator::topBySide()`, ranked rows in table order, hidden teams
    skipped). Other rules (CORE): `avg_top_k`, `weeks_won`, `points_sum` with K = 3 unless set. Side scores are computed
    before hidden rows drop (they name nobody).
-8. **Awards**: time against expected (the puzzle's median for the category, only with enough data, one-puzzle rounds)
-   and most improved (pieces per minute, last vs first finished week, ≥ 2 such weeks; top 3 per division).
+8. **Awards**: time against expected (the puzzle's median for the category from `puzzle_statistics`, ≥ 10 times -
+   read only when the award is on), most improved (pieces per minute, last vs first finished week, ≥ 2 such weeks),
+   best single week and perfect attendance; top 3 per division, hidden teams skipped.
 
 ## Who is which team
 
@@ -271,6 +283,21 @@ home, `ORGANIZATION_EDIT` on an organization home.
 - Closed lists: `LeagueWarningKind`, `LeagueCellStatus`, `LeagueLinkKind`, `LeagueLinkVia`, `LeagueEntrantSource`.
   Rule families are open (see "Rules").
 - `LeagueLiveUpdates::changed(string $leagueId)` - called by every league write controller after its dispatch.
+
+## Surfaces (as built - details in [STATUS.md](STATUS.md))
+
+- **Organiser** (`LeagueEditVoter`, noindex, `src/Controller/Leagues/ManageLeague*`, `LeagueTeams*`, `templates/league_manage/`):
+  your leagues, new league, overview (preview of the organiser view + warnings + publish), settings (the generic rules
+  form), divisions and sides, weeks, add nights, teams (needs a look, not in the league yet, set by hand, linked
+  automatically, removed teams), roster import ([roster-import.md](roster-import.md)). Entry points: the event /
+  series / organization ⋯ menus, the series page, the toolkit hub's league card, and the event wizard's "A league" card.
+- **Public** (`templates/league/`): `/{_locale}/leagues/{slug}` (localized prefixes), the table fragment, the JSON
+  `/api/leagues/{id}` and the embed `/embed/league/{id}/{_locale}` (`?theme=dark`); live through Mercure
+  (`/leagues/{id}` + the member events' standings topics, `assets/standing_live.js`); links from event, series and
+  organization pages; the sitemap lists a league once a week counts publicly.
+- **API**: internal API `/internal-api/leagues/*` (create, edit, home, divisions, sides, weeks, rounds, teams, links,
+  entry links, roster upload + confirm, standings, rules list - `docs/features/internal-api.md`) and public API v1
+  `GET /api/v1/leagues` + `/api/v1/leagues/{id}` (the token's player is the viewer, like the rest of v1).
 
 ## Fixtures
 

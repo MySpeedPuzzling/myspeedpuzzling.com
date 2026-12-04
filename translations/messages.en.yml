@@ -17328,6 +17328,33 @@ league:
                 name: "Total time"
                 help: "Each week counts the team's time on its best puzzle that week; an unfinished puzzle counts as the time limit plus the penalty for each piece not placed. The lowest total wins."
                 explain: "Lowest total time wins"
+            average_time:
+                name: "Average time"
+                help: "Each week counts the team's time on its best puzzle that week, like total time. The table shows the average of the weeks that count - the lowest average wins."
+                explain: "Lowest average time wins"
+            points_field_size:
+                name: "Points by place"
+                help: "Each week a team gets a point for every team it beat plus one: with 8 teams, first place gets 8 points and last place 1. Teams are compared on the same puzzle when every team of the week has its puzzle recorded. A missed week gets 0 points. The highest total wins."
+                explain: "Points for each place - more teams, more points; highest total wins"
+                explain_participation: "Points for each place, plus %points% for every week played; highest total wins"
+                params:
+                    participationPoints: "Points for every week played"
+            points_table:
+                name: "Points table"
+                help: "Each week a place earns the points of your table (for example 25, 18, 15 …); places past the end of the table get 0. Teams with the same result share a place. A missed week gets 0 points. The highest total wins."
+                explain: "Points by place: %table%; highest total wins"
+                explain_participation: "Points by place: %table%, plus %points% for every week played; highest total wins"
+                params:
+                    table: "Points for 1st, 2nd, 3rd … place"
+                    participationPoints: "Points for every week played"
+            percent_of_best:
+                name: "% of the best time"
+                help: "Each week a team scores its time compared with the week's fastest team on the same puzzle: the fastest gets 100 %, a team twice as slow 50 %. An unfinished puzzle or a missed week scores 0 %. The table shows the average - the highest wins."
+                explain: "Percent of the week's best time; highest average wins"
+            percent_of_median:
+                name: "% of the middle time"
+                help: "Each week a team scores the week's middle time (half the teams were faster, half slower) compared with its own: faster than the middle is more than 100 %. An unfinished puzzle or a missed week scores 0 %. The table shows the average - the highest wins."
+                explain: "Percent of the week's middle time; highest average wins"
         count:
             best_n:
                 name: "Best weeks"
@@ -17348,6 +17375,22 @@ league:
                 name: "Not counted"
                 help: "A week a team missed has no time. With best weeks it is the first one dropped."
                 explain: "A missed week is the first one dropped"
+            worst_of_week:
+                name: "Slowest time of the week"
+                help: "A week a team missed counts as the slowest time anyone of its division had that week, plus the extra time you set - staying at home never pays off."
+                explain: "A missed week counts as the slowest time of that week"
+                params:
+                    extraSeconds: "Extra time on top (seconds)"
+            time_limit:
+                name: "Time limit"
+                help: "A week a team missed counts like a puzzle not started: the week's time limit plus the penalty for every piece. A week without a time limit counts nothing."
+                explain: "A missed week counts as the time limit plus the penalty for every piece"
+            fixed_penalty:
+                name: "Fixed time"
+                help: "A week a team missed counts as the same fixed time every week."
+                explain: "A missed week counts as %minutes% min %seconds% s"
+                params:
+                    seconds: "Time for a missed week (seconds)"
         sides:
             sum_top_equal:
                 name: "Best teams of each side"
@@ -17356,6 +17399,61 @@ league:
                 explain_k: "Each side counts its best %k% teams (or fewer, if the smaller side has fewer)"
                 params:
                     k: "Teams each side counts (empty = as many as the smaller side has)"
+            avg_top_k:
+                name: "Average of the best teams each week"
+                help: "Each week a side scores the average result of its best teams that week (as many as you set). The season adds up the weeks in which every side had enough teams."
+                explain: "Each week the average of the best %k% teams of each side counts"
+                params:
+                    k: "Teams counted per side each week"
+            weeks_won:
+                name: "Weeks won"
+                help: "Each week the side whose best teams had the better average result wins the week. The side with the most weeks won is ahead."
+                explain: "The side with the better average of its best %k% teams wins the week; most weeks won leads"
+                params:
+                    k: "Teams counted per side each week"
+            points_sum:
+                name: "Sum of all teams"
+                help: "Each side adds up the totals of its ranked teams - all of them, or only its best ones if you set a number. With points, a bigger side can earn more."
+                explain: "Each side adds up the totals of all its ranked teams"
+                explain_k: "Each side adds up the totals of its best %k% teams"
+                params:
+                    k: "Teams each side counts (empty = all)"
+        tie_breaks:
+            best_week:
+                name: "Best single week"
+                help: "Teams with the same total: the one with the better single week goes first. When the puzzle changes from week to week, times of different puzzles are compared as they are."
+                explain: "Same total: the better single week goes first"
+            most_week_wins:
+                name: "Most weeks won"
+                help: "Teams with the same total: the one that had the best result of the week more often goes first."
+                explain: "Same total: more weeks won goes first"
+            latest_week:
+                name: "Latest week"
+                help: "Teams with the same total: the one better in the latest week goes first; if that is equal too, the week before decides, and so on."
+                explain: "Same total: the better result in the latest week goes first"
+        awards:
+            vs_expected:
+                name: "Faster than expected"
+                help: "Compares each team's time with the usual time for that puzzle from players' own results, where there are enough of them. Shows the teams that beat the usual time by the most."
+                explain: "The %top% teams that beat the usual time for their puzzles by the most"
+                params:
+                    top: "Teams shown"
+            most_improved:
+                name: "Most improved"
+                help: "Compares each team's speed in pieces per minute in its first and its last finished week (it needs two). Shows the teams that improved the most. When the puzzle changes from week to week, the two weeks may be different puzzles."
+                explain: "The %top% teams that improved their pieces per minute the most"
+                params:
+                    top: "Teams shown"
+            best_single_week:
+                name: "Fastest night"
+                help: "The fastest finished time of a single week in the season, one per team. When the puzzle changes from week to week, times of different puzzles are compared as they are."
+                explain: "The %top% fastest single weeks of the season"
+                params:
+                    top: "Teams shown"
+            perfect_attendance:
+                name: "Every week there"
+                help: "Every team that played every week so far."
+                explain: "Teams that played every week"
 
 league_manage:
     title: "Manage league"

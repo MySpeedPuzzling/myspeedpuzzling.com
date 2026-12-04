@@ -19,6 +19,8 @@ enum LeagueCellStatus: string
     case MissedScored = 'missed_scored';
     // An unfinished result of a round without a time limit - it cannot be scored
     case UnfinishedWithoutLimit = 'unfinished_without_limit';
+    // A counted week whose night of the team is not recorded yet (organiser view) - nothing scored, not missed
+    case Waiting = 'waiting';
     // The week does not count (not yet, or never)
     case NotCounted = 'not_counted';
 }

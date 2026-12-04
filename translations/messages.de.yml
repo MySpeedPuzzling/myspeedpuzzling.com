@@ -17067,6 +17067,33 @@ league:
                 name: "Gesamtzeit"
                 help: "Jede Woche zählt die Zeit des Teams auf seinem besten Puzzle dieser Woche; ein nicht fertiges Puzzle zählt als Zeitlimit plus Strafe für jedes nicht gelegte Teil. Die niedrigste Summe gewinnt."
                 explain: "Die niedrigste Gesamtzeit gewinnt"
+            average_time:
+                name: "Durchschnittszeit"
+                help: "Jede Woche zählt die Zeit des Teams für sein bestes Puzzle dieser Woche, wie bei der Gesamtzeit. Die Tabelle zeigt den Durchschnitt der zählenden Wochen - der niedrigste Durchschnitt gewinnt."
+                explain: "Die niedrigste Durchschnittszeit gewinnt"
+            points_field_size:
+                name: "Punkte nach Platz"
+                help: "Jede Woche bekommt ein Team einen Punkt für jedes geschlagene Team plus einen: Bei 8 Teams erhält Platz 1 acht Punkte und der letzte Platz einen. Teams werden auf demselben Puzzle verglichen, wenn für jedes Team der Woche sein Puzzle eingetragen ist. Eine verpasste Woche bringt 0 Punkte. Die höchste Summe gewinnt."
+                explain: "Punkte für jeden Platz - mehr Teams, mehr Punkte; die höchste Summe gewinnt"
+                explain_participation: "Punkte für jeden Platz plus %points% für jede gespielte Woche; die höchste Summe gewinnt"
+                params:
+                    participationPoints: "Punkte für jede gespielte Woche"
+            points_table:
+                name: "Punktetabelle"
+                help: "Jede Woche bringt ein Platz die Punkte Ihrer Tabelle (zum Beispiel 25, 18, 15 …); Plätze nach dem Ende der Tabelle bekommen 0. Teams mit gleichem Ergebnis teilen sich einen Platz. Eine verpasste Woche bringt 0 Punkte. Die höchste Summe gewinnt."
+                explain: "Punkte nach Platz: %table%; die höchste Summe gewinnt"
+                explain_participation: "Punkte nach Platz: %table% plus %points% für jede gespielte Woche; die höchste Summe gewinnt"
+                params:
+                    table: "Punkte für Platz 1, 2, 3 …"
+                    participationPoints: "Punkte für jede gespielte Woche"
+            percent_of_best:
+                name: "% der Bestzeit"
+                help: "Jede Woche wird die Zeit eines Teams mit dem schnellsten Team der Woche auf demselben Puzzle verglichen: Das schnellste bekommt 100 %, ein doppelt so langsames 50 %. Ein nicht fertiges Puzzle oder eine verpasste Woche zählt 0 %. Die Tabelle zeigt den Durchschnitt - der höchste gewinnt."
+                explain: "Prozent der Bestzeit der Woche; der höchste Durchschnitt gewinnt"
+            percent_of_median:
+                name: "% der mittleren Zeit"
+                help: "Jede Woche wird die mittlere Zeit der Woche (die Hälfte der Teams war schneller, die Hälfte langsamer) mit der Zeit des Teams verglichen: schneller als die Mitte ist mehr als 100 %. Ein nicht fertiges Puzzle oder eine verpasste Woche zählt 0 %. Die Tabelle zeigt den Durchschnitt - der höchste gewinnt."
+                explain: "Prozent der mittleren Zeit der Woche; der höchste Durchschnitt gewinnt"
         count:
             best_n:
                 name: "Beste Wochen"
@@ -17087,6 +17114,22 @@ league:
                 name: "Zählt nicht"
                 help: "Eine verpasste Woche hat keine Zeit. Bei den besten Wochen wird sie zuerst gestrichen."
                 explain: "Eine verpasste Woche wird zuerst gestrichen"
+            worst_of_week:
+                name: "Langsamste Zeit der Woche"
+                help: "Eine verpasste Woche zählt als die langsamste Zeit, die jemand aus der Division in dieser Woche hatte, plus die eingestellte Zusatzzeit - zu Hause bleiben lohnt sich nie."
+                explain: "Eine verpasste Woche zählt als die langsamste Zeit dieser Woche"
+                params:
+                    extraSeconds: "Zusatzzeit (Sekunden)"
+            time_limit:
+                name: "Zeitlimit"
+                help: "Eine verpasste Woche zählt wie ein nicht begonnenes Puzzle: das Zeitlimit der Woche plus die Strafe für jedes Teil. Eine Woche ohne Zeitlimit zählt nichts."
+                explain: "Eine verpasste Woche zählt als Zeitlimit plus die Strafe für jedes Teil"
+            fixed_penalty:
+                name: "Feste Zeit"
+                help: "Eine verpasste Woche zählt jede Woche als dieselbe feste Zeit."
+                explain: "Eine verpasste Woche zählt als %minutes% min %seconds% s"
+                params:
+                    seconds: "Zeit für eine verpasste Woche (Sekunden)"
         sides:
             sum_top_equal:
                 name: "Beste Teams jeder Seite"
@@ -17095,6 +17138,61 @@ league:
                 explain_k: "Jede Seite zählt ihre besten %k% Teams (oder weniger, wenn die kleinere Seite weniger hat)"
                 params:
                     k: "Gezählte Teams je Seite (leer = wie die kleinere Seite)"
+            avg_top_k:
+                name: "Durchschnitt der besten Teams jeder Woche"
+                help: "Jede Woche erhält eine Seite das durchschnittliche Ergebnis ihrer besten Teams dieser Woche (so viele, wie Sie einstellen). Die Saison zählt die Wochen zusammen, in denen jede Seite genug Teams hatte."
+                explain: "Jede Woche zählt der Durchschnitt der besten %k% Teams jeder Seite"
+                params:
+                    k: "Gezählte Teams pro Seite und Woche"
+            weeks_won:
+                name: "Gewonnene Wochen"
+                help: "Jede Woche gewinnt die Seite, deren beste Teams das bessere durchschnittliche Ergebnis hatten. Vorn liegt die Seite mit den meisten gewonnenen Wochen."
+                explain: "Die Seite mit dem besseren Durchschnitt ihrer besten %k% Teams gewinnt die Woche; die meisten gewonnenen Wochen führen"
+                params:
+                    k: "Gezählte Teams pro Seite und Woche"
+            points_sum:
+                name: "Summe aller Teams"
+                help: "Jede Seite addiert die Summen ihrer platzierten Teams - aller oder nur der besten, wenn Sie eine Zahl einstellen. Mit Punkten kann eine größere Seite mehr holen."
+                explain: "Jede Seite addiert die Summen aller ihrer platzierten Teams"
+                explain_k: "Jede Seite addiert die Summen ihrer besten %k% Teams"
+                params:
+                    k: "Gezählte Teams pro Seite (leer = alle)"
+        tie_breaks:
+            best_week:
+                name: "Beste einzelne Woche"
+                help: "Teams mit gleicher Summe: Das Team mit der besseren einzelnen Woche steht vorn. Wechselt das Puzzle von Woche zu Woche, werden die Zeiten verschiedener Puzzles direkt verglichen."
+                explain: "Gleiche Summe: die bessere einzelne Woche steht vorn"
+            most_week_wins:
+                name: "Meiste gewonnene Wochen"
+                help: "Teams mit gleicher Summe: Das Team, das öfter das beste Ergebnis der Woche hatte, steht vorn."
+                explain: "Gleiche Summe: mehr gewonnene Wochen stehen vorn"
+            latest_week:
+                name: "Letzte Woche"
+                help: "Teams mit gleicher Summe: Das Team, das in der letzten Woche besser war, steht vorn; ist auch das gleich, entscheidet die Woche davor und so weiter."
+                explain: "Gleiche Summe: das bessere Ergebnis der letzten Woche steht vorn"
+        awards:
+            vs_expected:
+                name: "Schneller als üblich"
+                help: "Vergleicht die Zeit jedes Teams mit der üblichen Zeit für dieses Puzzle aus den eigenen Ergebnissen der Spieler, wenn es genug davon gibt. Zeigt die Teams, die die übliche Zeit am deutlichsten unterboten haben."
+                explain: "Die %top% Teams, die die übliche Zeit ihrer Puzzles am deutlichsten unterboten haben"
+                params:
+                    top: "Angezeigte Teams"
+            most_improved:
+                name: "Größte Steigerung"
+                help: "Vergleicht das Tempo jedes Teams in Teilen pro Minute in seiner ersten und letzten fertigen Woche (es braucht zwei). Zeigt die Teams, die sich am meisten gesteigert haben. Wechselt das Puzzle von Woche zu Woche, können die beiden Wochen verschiedene Puzzles sein."
+                explain: "Die %top% Teams, die ihre Teile pro Minute am meisten gesteigert haben"
+                params:
+                    top: "Angezeigte Teams"
+            best_single_week:
+                name: "Schnellster Abend"
+                help: "Die schnellste fertige Zeit einer einzelnen Woche der Saison, eine pro Team. Wechselt das Puzzle von Woche zu Woche, werden die Zeiten verschiedener Puzzles direkt verglichen."
+                explain: "Die %top% schnellsten einzelnen Wochen der Saison"
+                params:
+                    top: "Angezeigte Teams"
+            perfect_attendance:
+                name: "Jede Woche dabei"
+                help: "Jedes Team, das bisher jede Woche gespielt hat."
+                explain: "Teams, die jede Woche gespielt haben"
 
 league_manage:
     title: "Liga verwalten"

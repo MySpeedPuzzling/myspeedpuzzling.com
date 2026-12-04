@@ -18,6 +18,10 @@ readonly final class LeagueInput
      * @param list<LeagueRoundCell> $cells
      * @param array<string, LeagueWeekLimit> $limitsByWeekDivision
      * @param array<string, bool> $countedByWeekDivision a missing key = the week's own `counted`
+     * @param array<string, bool> $waitingByWeekDivision a counted (week, division) with a regular night not recorded yet
+     *     (organiser view): a team without a result there waits - neither missed nor scored, nor one of its weeks yet
+     * @param array<string, bool> $outsideSeasonByWeekDivision a counting week with regular rounds of other divisions
+     *     only - not part of this division's season (its `weeksCounting`)
      */
     public function __construct(
         public array $weeks,
@@ -27,7 +31,17 @@ readonly final class LeagueInput
         public array $cells,
         public array $limitsByWeekDivision = [],
         public array $countedByWeekDivision = [],
+        public array $waitingByWeekDivision = [],
+        public array $outsideSeasonByWeekDivision = [],
     ) {
+    }
+
+    /**
+     * Whether a counted week still waits for a night of the division (null = the league has no divisions).
+     */
+    public function isWaiting(LeagueWeekInput $week, null|string $divisionId): bool
+    {
+        return $this->waitingByWeekDivision[self::weekDivisionKey($week->id, $divisionId)] ?? false;
     }
 
     /**

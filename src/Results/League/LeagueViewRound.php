@@ -26,6 +26,10 @@ readonly final class LeagueViewRound
         public null|string $divisionId,
         public bool $outsideHome = false,
         public bool $readAsOrganiser = false,
+        // Anything recorded in it (results entered) - the organiser's "waiting for <night>" marker
+        public bool $recorded = false,
+        /** @var list<null|string> every league division it is mapped to in its week ($divisionId = the first) */
+        public array $divisionIds = [],
     ) {
     }
 }

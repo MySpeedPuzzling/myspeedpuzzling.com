@@ -7,7 +7,7 @@ when it lands.
 |---|---|---|---|
 | S1 | Count the best N on event standings + standings over the internal API | merged (#565) | `competition_standing.count_best`, `Value\CountBest` |
 | F | Foundation: schema, values, write model, contract stubs, fixtures | built + review fixed (branch `lg/f`) | one generated migration; reader / calculator / live hook are stubs |
-| CORE | League reader + calculator + organiser preview data | waiting for F, S1 | replaces the `LeagueCalculator` / `LeagueReader` stubs |
+| CORE | League reader + calculator + organiser preview data | built (branch `lg/core`) | calculator, 18 built-in strategies, `LeagueReader` from the database, `LeaguePublicJson` |
 | ORG | Organiser pages: settings, divisions + sides, weeks, publish, "Add these nights" | waiting for F | |
 | ROSTER | Two-file roster import (ticketing exports joined on the order number) | waiting for F | |
 | PUB | Public page, table fragment, JSON, embed, live signal, links, sitemap, canaries | waiting for CORE | fills `LeagueLiveUpdates` |
@@ -56,3 +56,50 @@ when it lands.
   participants import and sheet tests, `EventsAdminReturnTest`; phpstan on the changed files, phpcs,
   `doctrine:schema:validate`, migration diff against the committed migrations: empty.
 - Open: event delete flags do not mention leagues.
+
+## CORE - as built
+
+- `LeagueCalculator::compute()` for real (plan §3.2): the week cell = a team's best cell of the (week, division)
+  (finished first, then the value, a regular round before a make-up; two cells = `played_twice`); same-puzzle fields
+  when every week cell of the week names its puzzle, else the week field + `different_puzzles` (J15); a missed week
+  only for a team that played some counted week of the division; `CountBest::select/required` (S1) with `dropTiming`;
+  ranks share places, then the tie-break chain; incomplete rows after, unranked; sides via the side rule + `topBySide`;
+  award lines. The selector order is `total_only` for a mode that compares in a field (`comparesInField()`), the round
+  order otherwise. Never switches on a key.
+- Strategies (one class + `league.rules.<family>.<key>.*` in 6 locales + a worked example in `LeagueStrategiesTest`):
+  scoring `average_time`, `points_field_size`, `points_table` (both with `participationPoints`), `percent_of_best`,
+  `percent_of_median`; missed week `worst_of_week` (+ `extraSeconds`), `time_limit`, `fixed_penalty`; tie-breaks
+  `best_week`, `most_week_wins`, `latest_week`; sides `avg_top_k`, `weeks_won`, `points_sum`; awards `vs_expected`
+  (marker `LeagueAwardNeedsExpectations` - the reader loads usual times only then), `most_improved`,
+  `best_single_week`, `perfect_attendance`. Minimum weeks stays `best_n`'s `minWeeks` (no own class).
+- `LeagueReader` (signatures kept): `GetLeagueStructure` (1 statement) + `GetLeagueParticipantEntrants` (1 statement:
+  teams, tickets, participants of the league's events with `deleted_at IS NULL`, links, entry overrides - the plan's
+  `GetLeagueEntrants` folded in) → `Value\League\LeagueIdentity` (§3.3: override > link per division > ticket > same
+  MSP player one level; `refused` vetoes; substitute links never seed; conflict / wrong division / removed team /
+  partner not linked / team without people / unlinked with name suggestions). Rounds of events the viewer may
+  `COMPETITION_EDIT` with anything recorded through `GetLeagueRoundEntries` (one statement for all of them), all
+  others - in the organiser view too - through exactly the public gate: `OfficialEntrantsView::forRounds(keepHidden:
+  true, asGuest)`, published results of public events only, the viewer's blocklist (a hidden entry keeps its score,
+  its people are not shown); a round of a non-public event the viewer does not edit is not shown and holds its week. Cell scores through `StandingCalculator::scoreOf()`,
+  pieces through `LeaguePieces` (= `GetStandingResults`, `LeaguePiecesParityTest`), make-up weeks through
+  `LeagueMakeUpWeek` (override > puzzle > mapping). Counting per (week, division): publicly every regular round
+  published and of a public event (a draft event's round is not shown and holds its week); the organiser anything
+  recorded, while a round of an event they do not edit holds the week until published, as publicly - its nights not recorded yet are `waiting_for_night`
+  warnings, `LeagueViewRound::$recorded` false, and their teams' cells `waiting` (no missed-week score). M
+  (`weeksCounting`) is per division: a counting week with regular rounds of other divisions only is outside its
+  season (`LeagueInput::$outsideSeasonByWeekDivision`). A shared round mapped to two divisions: the team all linked
+  members share wins (`LeagueIdentity`); `LeagueViewRound::$divisionIds` lists every mapping. Public: unpublished league or non-public home =
+  `LeagueNotFound`; hidden teams ranked, then dropped; no warnings, no puzzle per cell. People = members of the kept
+  cells, masked like `OfficialEntrantsView`.
+- Budget (`LeagueReaderTest`): public guest 3 statements; organiser 5 - flat, whatever the season's size (pinned again
+  with a 6th week). `GetLeaguePuzzleExpectations` +1 only with `vs_expected` (median of the category, ≥ 10
+  times, `puzzle_statistics` already leaves out times needing verification).
+- `LeaguePublicJson::of(LeagueView)`: guest whitelist - names only, the league id is the only id, no puzzle, ticket or
+  round (`LeaguePublicJsonTest`). PUB adds the URL and `generatedAtMs`.
+- J20: `LeagueExtensibilityTest` registers a made-up scoring mode (one class) that the resolver, calculator and reader
+  use with no other change.
+- Changed outside CORE's new files: `LeagueWeekLimit` + `penaltySecondsPerPiece` (additive, for `time_limit`);
+  additive after the review: `LeagueInput::$waitingByWeekDivision` / `$outsideSeasonByWeekDivision`,
+  `LeagueViewRound::$recorded` / `$divisionIds`, `LeagueWarningKind::WaitingForNight`, `LeagueCellStatus::Waiting`;
+  `LeagueContractTest` asserts the fixture's two organiser notes instead of none.
+

@@ -1,0 +1,71 @@
+{# MOCKUP BRANCH ONLY: inline so the mockup needs no asset build; a real build puts this into _native-app.scss #}
+<style>
+    .mm { max-width: 40rem; margin: 0 auto; padding-bottom: 1.5rem; color: #373f50; }
+    .mm a { -webkit-tap-highlight-color: transparent; }
+    .mm-h { margin: 1.375rem .125rem .5rem; font-size: .9375rem; font-weight: 600; color: #2b3445; }
+
+    /* The player: one row, the whole row opens the profile */
+    .mm-me { display: flex; align-items: center; gap: .75rem; padding: .75rem .875rem; border: 1px solid #e3e9ef;
+        border-radius: 1rem; background: #fff; color: inherit; text-decoration: none; }
+    .mm-me:active { background: #f6f9fc; }
+    .mm-me-text { display: flex; flex-direction: column; min-width: 0; flex: 1; gap: .125rem; }
+    .mm-me-name { font-size: 1.0625rem; font-weight: 600; color: #2b3445; line-height: 1.25;
+        overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .mm-me-meta { display: flex; align-items: center; gap: .5rem; font-size: .8125rem; color: #4b566b; }
+    .mm-me-go { display: flex; align-items: center; gap: .25rem; font-size: .8125rem; color: #4b566b; flex: none; }
+    .mm-me-go .bi { font-size: .75rem; }
+    .mm-me.is-big { flex-direction: column; text-align: center; padding: 1.25rem 1rem 1rem; gap: .625rem; }
+    .mm-me.is-big .mm-me-text { align-items: center; }
+    .mm-me.is-big .mm-me-name { font-size: 1.25rem; white-space: normal; }
+    .mm-me.is-big .mm-me-go { color: #c22b2f; font-weight: 500; margin-top: .25rem; }
+    .mm-pill { padding: .0625rem .5rem; border-radius: 999px; background: #ffe1e1; color: #c22b2f;
+        font-size: .6875rem; font-weight: 600; }
+    .mm-av { width: var(--mm-av); height: var(--mm-av); flex: none; display: grid; place-items: center;
+        border-radius: 50%; background: #fe696a; color: #fff; font-weight: 600;
+        font-size: calc(var(--mm-av) * .42); overflow: hidden; }
+    .mm-av img { width: 100%; height: 100%; object-fit: cover; }
+
+    /* Guests: sign in first */
+    .mm-guest { padding: 1rem; border-radius: 1rem; background: #fff3f0; }
+    .mm-guest-title { margin: 0 0 .25rem; font-size: 1.0625rem; font-weight: 600; color: #2b3445; }
+    .mm-guest-text { margin: 0 0 .875rem; font-size: .875rem; color: #4b566b; line-height: 1.4; }
+    .mm-guest-actions { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+    .mm-guest-actions .btn { min-height: 2.75rem; display: flex; align-items: center; justify-content: center;
+        padding: .5rem; font-size: .875rem; }
+
+    /* Two columns of compact tiles */
+    .mm-grid { display: grid; grid-template-columns: 1fr 1fr; gap: .375rem; margin: 0; padding: 0; list-style: none; }
+    .mm-tile { display: flex; align-items: center; gap: .625rem; height: 100%; min-height: 2.875rem;
+        padding: .5rem .75rem; border-radius: .75rem; background: #f6f9fc; color: #373f50; font-size: .875rem;
+        line-height: 1.2; text-decoration: none; transition: background-color .15s ease-out; }
+    .mm-tile:active { background: #e9eef4; transition: none; }
+    .mm-tile .bi { flex: none; font-size: 1.125rem; color: #e5484d; }
+    .mm-tile span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+    /* Pages to read: small chips */
+    .mm-chips { display: flex; flex-wrap: wrap; gap: .375rem; }
+    .mm-chip { display: inline-flex; align-items: center; gap: .375rem; min-height: 2.25rem; padding: .375rem .75rem;
+        border: 1px solid #e3e9ef; border-radius: 999px; color: #373f50; font-size: .8125rem; text-decoration: none; }
+    .mm-chip:active { background: #f6f9fc; }
+    .mm-chip .bi { color: #4b566b; font-size: .875rem; }
+
+    /* Language: one row */
+    .mm-lang { display: grid; grid-template-columns: repeat(6, 1fr); gap: .375rem; }
+    .mm-lang a { display: flex; flex-direction: column; align-items: center; gap: .25rem; padding: .5rem 0 .375rem;
+        border: 1px solid #e3e9ef; border-radius: .625rem; color: #373f50; font-size: .6875rem; font-weight: 500;
+        text-decoration: none; letter-spacing: .02em; }
+    .mm-lang a.is-current { border-color: #fe696a; background: #fff3f0; color: #2b3445; font-weight: 600; }
+    .mm-lang .fi { width: 1.375rem; height: 1rem; border-radius: 2px; }
+
+    /* Help and legal: small links, the store reviewers' pages */
+    .mm-foot { display: flex; flex-wrap: wrap; column-gap: 1rem; margin-top: 1.5rem; padding-top: .5rem;
+        border-top: 1px solid #e3e9ef; }
+    .mm-foot a { padding: .5rem 0; font-size: .8125rem; color: #4b566b; text-decoration: none; }
+    .mm-foot a:active { color: #2b3445; }
+
+    .mm-logout { display: flex; align-items: center; justify-content: center; gap: .5rem; width: 100%;
+        min-height: 2.875rem; margin-top: 1rem; border: 1px solid #e3e9ef; border-radius: .75rem; background: #fff;
+        color: #c22b2f; font-size: .9375rem; font-weight: 500; text-decoration: none; }
+    .mm-logout:active { background: #fff3f0; }
+    .mm-version { margin: 1rem 0 0; text-align: center; font-size: .75rem; color: #4b566b; }
+</style>

@@ -54,6 +54,8 @@ final readonly class NativePathConfiguration
      */
     public const array MENU_SHEET_ROUTES = [
         'native_menu',
+        // MOCKUP BRANCH ONLY: variant 2's "You" sheet (the avatar top left)
+        'native_you',
     ];
 
     /**

@@ -54,7 +54,15 @@
 {% if nav_top_bar %}
     {# Jan 2026-12-02 (v5): the same actions on every page; only the left changes - the logo on a tab's first page, the
        shell's Back on a pushed one. Sheets keep their own close control and no actions #}
-    {% if nav_top_bar_root %}
+    {% if nav_top_bar_root and native_menu_mockup|default('0') == '2' and nav_profile is not null %}
+        {# MOCKUP variant 2: the player's picture top left instead of the logo - opens the "You" sheet (both shells draw
+           Android draws a left avatar only on a tab's first screen; iOS also beside Back on a pushed tab-root page) #}
+        <a href="{{ path('native_you') }}" data-native-nav-buttons-target="button" data-id="you" data-side="left" data-style="avatar"
+           data-title="{{ nav_profile.playerName ?? ('#' ~ nav_profile.code|upper) }}"
+           data-image-url="{{ nav_profile.avatar ? absolute_url(nav_profile.avatar|thumbnail('puzzle_small')) }}"
+           data-initials="{{ (nav_profile.playerName ?? nav_profile.code)|default('?')|first|upper }}"
+           data-ios-image="person.crop.circle" data-android-image="account"></a>
+    {% elseif nav_top_bar_root %}
         <a href="{{ path('hub') }}" data-native-nav-buttons-target="button" data-id="home" data-side="left" data-style="logo" data-tab="home" data-title="{{ 'native_app.titles.home'|trans }}"></a>
     {% endif %}
     {% if nav_route not in constant('SpeedPuzzling\\Web\\Services\\Native\\NativePathConfiguration::ALL_MODAL_ROUTES') %}

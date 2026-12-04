@@ -152,6 +152,11 @@ return static function (ContainerConfigurator $configurator): void {
     $parameters->set('env(NATIVE_TOP_BAR_VARIANT)', '1');
     $parameters->set('nativeTopBarVariant', '%env(trim:string:NATIVE_TOP_BAR_VARIANT)%');
 
+    // MOCKUP BRANCH ONLY (menu-mockups, never merged): the ☰ menu rework variants for Jan to pick - 0 = today's menu
+    // (default), 1 = profile header + compact grids in ☰, 2 = the player's avatar top left opens a "You" sheet
+    $parameters->set('env(NATIVE_MENU_MOCKUP)', '0');
+    $parameters->set('nativeMenuMockup', '%env(trim:string:NATIVE_MENU_MOCKUP)%');
+
     // The emergency brake for old app versions (docs/features/feature_flags.md "NATIVE_APP_MIN_VERSION_IOS / _ANDROID"):
     // empty = off (the default) - an app below the version gets the "please update" page (NativeAppMinimumVersionSubscriber)
     $parameters->set('env(NATIVE_APP_MIN_VERSION_IOS)', '');

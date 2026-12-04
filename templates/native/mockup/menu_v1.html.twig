@@ -1,0 +1,34 @@
+{% extends 'base.html.twig' %}
+
+{#
+    MOCKUP BRANCH ONLY - variant 1 "Profile header in ☰" (NATIVE_MENU_MOCKUP=1): the logo stays top left; the ☰ sheet
+    starts with the player (a guest: sign in), then "Your account" and Explore as two columns of compact tiles, the
+    pages to read as chips, the language in one row, help and legal as small links, Log out last.
+#}
+
+{% set hide_comparison_launcher = true %}
+
+{% block title %}{{ 'native_chrome.more.title'|trans }}{% endblock %}
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+
+{% block content %}
+    {{ include('native/mockup/_styles.html.twig') }}
+    <div class="mm" data-testid="native-more">
+        <h1 class="visually-hidden">{{ 'native_chrome.more.title'|trans }}</h1>
+        {% if logged_user.profile is null %}
+            {{ include('native/mockup/_blocks.html.twig', {block: 'guest'}) }}
+        {% else %}
+            {{ include('native/mockup/_blocks.html.twig', {block: 'me'}) }}
+            {{ include('native/mockup/_blocks.html.twig', {block: 'you'}) }}
+        {% endif %}
+        {{ include('native/mockup/_blocks.html.twig', {block: 'moderation'}) }}
+        {{ include('native/mockup/_blocks.html.twig', {block: 'explore'}) }}
+        {{ include('native/mockup/_blocks.html.twig', {block: 'learn'}) }}
+        {{ include('native/mockup/_blocks.html.twig', {block: 'language'}) }}
+        {{ include('native/mockup/_blocks.html.twig', {block: 'foot', with_delete: true}) }}
+        {% if logged_user.profile is not null %}
+            {{ include('native/mockup/_blocks.html.twig', {block: 'logout'}) }}
+        {% endif %}
+        {{ include('native/mockup/_blocks.html.twig', {block: 'version'}) }}
+    </div>
+{% endblock %}

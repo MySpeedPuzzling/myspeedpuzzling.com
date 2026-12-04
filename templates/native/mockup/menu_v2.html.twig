@@ -1,0 +1,30 @@
+{% extends 'base.html.twig' %}
+
+{#
+    MOCKUP BRANCH ONLY - variant 2 "Avatar top left" (NATIVE_MENU_MOCKUP=2): the player's picture replaces the logo
+    top left and opens the "You" sheet (you.html.twig); ☰ keeps the app's places - Explore, the pages to read, the
+    language, help and legal. A guest keeps the logo; their ☰ starts with sign in.
+#}
+
+{% set hide_comparison_launcher = true %}
+
+{% block title %}{{ 'native_chrome.more.title'|trans }}{% endblock %}
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+
+{% block content %}
+    {{ include('native/mockup/_styles.html.twig') }}
+    <div class="mm" data-testid="native-more">
+        <h1 class="visually-hidden">{{ 'native_chrome.more.title'|trans }}</h1>
+        {% if logged_user.profile is null %}
+            {{ include('native/mockup/_blocks.html.twig', {block: 'guest'}) }}
+            {{ include('native/mockup/_blocks.html.twig', {block: 'explore'}) }}
+        {% else %}
+            {# The first heading has no gap above it #}
+            <div style="margin-top: -1.375rem">{{ include('native/mockup/_blocks.html.twig', {block: 'explore'}) }}</div>
+        {% endif %}
+        {{ include('native/mockup/_blocks.html.twig', {block: 'learn'}) }}
+        {{ include('native/mockup/_blocks.html.twig', {block: 'language'}) }}
+        {{ include('native/mockup/_blocks.html.twig', {block: 'foot'}) }}
+        {{ include('native/mockup/_blocks.html.twig', {block: 'version'}) }}
+    </div>
+{% endblock %}

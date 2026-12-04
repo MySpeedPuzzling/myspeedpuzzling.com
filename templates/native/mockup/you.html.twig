@@ -1,0 +1,30 @@
+{% extends 'base.html.twig' %}
+
+{#
+    MOCKUP BRANCH ONLY - variant 2's "You" sheet, opened by the player's picture top left: the player, "Your account"
+    as two columns of tiles, the moderation queues, then Delete account and Log out.
+#}
+
+{% set hide_comparison_launcher = true %}
+
+{% block title %}{{ logged_user.profile ? (logged_user.profile.playerName ?? ('#' ~ logged_user.profile.code|upper)) : 'native_chrome.more.title'|trans }}{% endblock %}
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+
+{% block content %}
+    {{ include('native/mockup/_styles.html.twig') }}
+    <div class="mm" data-testid="native-you">
+        {% if logged_user.profile is null %}
+            {{ include('native/mockup/_blocks.html.twig', {block: 'guest'}) }}
+        {% else %}
+            <h1 class="visually-hidden">{{ block('title') }}</h1>
+            {{ include('native/mockup/_blocks.html.twig', {block: 'me', big: true}) }}
+            {{ include('native/mockup/_blocks.html.twig', {block: 'you'}) }}
+            {{ include('native/mockup/_blocks.html.twig', {block: 'moderation'}) }}
+            <nav class="mm-foot">
+                <a href="{{ path('edit_profile') }}#danger-zone" data-testid="native-more-delete-account">{{ 'native_chrome.more.delete_account'|trans }}</a>
+                <a href="{{ path('contact') }}">{{ 'support.menu_label'|trans }}</a>
+            </nav>
+            {{ include('native/mockup/_blocks.html.twig', {block: 'logout'}) }}
+        {% endif %}
+    </div>
+{% endblock %}

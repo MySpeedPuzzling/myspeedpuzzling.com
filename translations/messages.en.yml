@@ -17797,9 +17797,9 @@ league_roster:
         start_over: "Start over"
         new: "{0}No new teams|{1}1 new team|]1,Inf[%count% new teams"
         known: "{0}No team the league has already|{1}1 team the league has already - its name follows the file|]1,Inf[%count% teams the league has already - their names follow the file"
-        removed: "{1}1 team was removed from the league - it is skipped. Restore it first to bring it back.|]1,Inf[%count% teams were removed from the league - they are skipped. Restore them first to bring them back."
-        needs_choice: "{1}1 team needs a choice below - it is left out until then.|]1,Inf[%count% teams need a choice below - they are left out until then."
-        refused: "{1}1 team can't be added - see the reason on its row.|]1,Inf[%count% teams can't be added - see the reason on their rows."
+        removed: "[0,1]1 team was removed from the league - it is skipped. Restore it first to bring it back.|]1,Inf[%count% teams were removed from the league - they are skipped. Restore them first to bring them back."
+        needs_choice: "[0,1]1 team needs a choice below - it is left out until then.|]1,Inf[%count% teams need a choice below - they are left out until then."
+        refused: "[0,1]1 team can't be added - see the reason on its row.|]1,Inf[%count% teams can't be added - see the reason on their rows."
         order_right: "These teams are right"
         ticket_types: "Ticket types"
         ticket_type: "Ticket type"
@@ -17827,7 +17827,7 @@ league_roster:
         not_editable: "You can't edit the participants of: %events%. Ask the event's organiser for access."
         confirm: "{0}Add the teams|{1}Add 1 team|]1,Inf[Add %count% teams"
     done: "Done. New teams: %created%, teams updated: %updated%, people added to the venues: %people%."
-    skipped_removed: "{1}1 ticket of a removed team was skipped: %tickets%|]1,Inf[%count% tickets of removed teams were skipped: %tickets%"
+    skipped_removed: "[0,1]1 ticket of a removed team was skipped: %tickets%|]1,Inf[%count% tickets of removed teams were skipped: %tickets%"
 
 league_wizard:
     title: "A league"

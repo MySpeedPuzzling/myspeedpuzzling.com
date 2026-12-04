@@ -17498,9 +17498,9 @@ league_roster:
         start_over: "最初からやり直す"
         new: "{0}新しいチームはありません|]0,Inf[新しいチーム: %count%"
         known: "{0}リーグに登録済みのチームはありません|]0,Inf[リーグに登録済みのチーム: %count%(名前はファイルに合わせます)"
-        removed: "]0,Inf[リーグから削除されたチーム: %count%(スキップします。戻すには先に復元してください)"
-        needs_choice: "]0,Inf[下で選択が必要なチーム: %count%(選択するまで除外されます)"
-        refused: "{1}1チームを追加できません - 理由はその行にあります。|]1,Inf[%count%チームを追加できません - 理由はそれぞれの行にあります。"
+        removed: "[0,Inf[リーグから削除されたチーム: %count%(スキップします。戻すには先に復元してください)"
+        needs_choice: "[0,Inf[下で選択が必要なチーム: %count%(選択するまで除外されます)"
+        refused: "[0,1]1チームを追加できません - 理由はその行にあります。|]1,Inf[%count%チームを追加できません - 理由はそれぞれの行にあります。"
         order_right: "このチーム分けで正しい"
         ticket_types: "チケットの種類"
         ticket_type: "チケットの種類"
@@ -17528,7 +17528,7 @@ league_roster:
         not_editable: "次のイベントの参加者は編集できません: %events%。主催者にアクセスを依頼してください。"
         confirm: "{0}チームを追加|]0,Inf[%count%チームを追加"
     done: "完了しました。新しいチーム: %created%、更新したチーム: %updated%、会場に追加した人: %people%。"
-    skipped_removed: "]0,Inf[削除されたチームのチケット%count%枚をスキップしました: %tickets%"
+    skipped_removed: "[0,Inf[削除されたチームのチケット%count%枚をスキップしました: %tickets%"
 
 league_wizard:
     title: "リーグ"

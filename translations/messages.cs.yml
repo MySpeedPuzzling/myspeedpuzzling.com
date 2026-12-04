@@ -17540,9 +17540,9 @@ league_roster:
         start_over: "Začít znovu"
         new: "{0}Žádné nové týmy|{1}1 nový tým|[2,4]%count% nové týmy|[5,Inf[%count% nových týmů"
         known: "{0}Žádný tým, který už liga má|{1}1 tým, který už liga má - jeho jméno se řídí souborem|[2,4]%count% týmy, které už liga má - jejich jména se řídí souborem|[5,Inf[%count% týmů, které už liga má - jejich jména se řídí souborem"
-        removed: "{1}1 tým byl z ligy odebrán - přeskočí se. Pokud ho chcete vrátit, nejdřív ho obnovte.|[2,4]%count% týmy byly z ligy odebrány - přeskočí se. Pokud je chcete vrátit, nejdřív je obnovte.|[5,Inf[%count% týmů bylo z ligy odebráno - přeskočí se. Pokud je chcete vrátit, nejdřív je obnovte."
-        needs_choice: "{1}U 1 týmu níže je potřeba vybrat - do té doby se vynechá.|]1,Inf[U %count% týmů níže je potřeba vybrat - do té doby se vynechají."
-        refused: "{1}1 tým nelze přidat - důvod je u jeho řádku.|[2,4]%count% týmy nelze přidat - důvod je u jejich řádků.|[5,Inf[%count% týmů nelze přidat - důvod je u jejich řádků."
+        removed: "[0,1]1 tým byl z ligy odebrán - přeskočí se. Pokud ho chcete vrátit, nejdřív ho obnovte.|[2,4]%count% týmy byly z ligy odebrány - přeskočí se. Pokud je chcete vrátit, nejdřív je obnovte.|[5,Inf[%count% týmů bylo z ligy odebráno - přeskočí se. Pokud je chcete vrátit, nejdřív je obnovte."
+        needs_choice: "[0,1]U 1 týmu níže je potřeba vybrat - do té doby se vynechá.|]1,Inf[U %count% týmů níže je potřeba vybrat - do té doby se vynechají."
+        refused: "[0,1]1 tým nelze přidat - důvod je u jeho řádku.|[2,4]%count% týmy nelze přidat - důvod je u jejich řádků.|[5,Inf[%count% týmů nelze přidat - důvod je u jejich řádků."
         order_right: "Tyto týmy jsou správně"
         ticket_types: "Druhy vstupenek"
         ticket_type: "Druh vstupenky"
@@ -17570,7 +17570,7 @@ league_roster:
         not_editable: "Nemůžete upravovat účastníky těchto událostí: %events%. Požádejte jejich organizátora o přístup."
         confirm: "{0}Přidat týmy|{1}Přidat 1 tým|[2,4]Přidat %count% týmy|[5,Inf[Přidat %count% týmů"
     done: "Hotovo. Nové týmy: %created%, upravené týmy: %updated%, lidé přidaní na místa: %people%."
-    skipped_removed: "{1}1 vstupenka odebraného týmu byla přeskočena: %tickets%|[2,4]%count% vstupenky odebraných týmů byly přeskočeny: %tickets%|[5,Inf[%count% vstupenek odebraných týmů bylo přeskočeno: %tickets%"
+    skipped_removed: "[0,1]1 vstupenka odebraného týmu byla přeskočena: %tickets%|[2,4]%count% vstupenky odebraných týmů byly přeskočeny: %tickets%|[5,Inf[%count% vstupenek odebraných týmů bylo přeskočeno: %tickets%"
 
 league_wizard:
     title: "Liga"

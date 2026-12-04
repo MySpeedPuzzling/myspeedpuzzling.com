@@ -17532,9 +17532,9 @@ league_roster:
         start_over: "Recommencer"
         new: "{0}Aucune nouvelle équipe|{1}1 nouvelle équipe|]1,Inf[%count% nouvelles équipes"
         known: "{0}Aucune équipe déjà dans la ligue|{1}1 équipe déjà dans la ligue - son nom suit le fichier|]1,Inf[%count% équipes déjà dans la ligue - leurs noms suivent le fichier"
-        removed: "{1}1 équipe a été retirée de la ligue - elle est ignorée. Restaurez-la d'abord pour la faire revenir.|]1,Inf[%count% équipes ont été retirées de la ligue - elles sont ignorées. Restaurez-les d'abord pour les faire revenir."
-        needs_choice: "{1}1 équipe demande un choix ci-dessous - elle est laissée de côté d'ici là.|]1,Inf[%count% équipes demandent un choix ci-dessous - elles sont laissées de côté d'ici là."
-        refused: "{1}1 équipe ne peut pas être ajoutée - la raison est sur sa ligne.|]1,Inf[%count% équipes ne peuvent pas être ajoutées - la raison est sur leurs lignes."
+        removed: "[0,1]1 équipe a été retirée de la ligue - elle est ignorée. Restaurez-la d'abord pour la faire revenir.|]1,Inf[%count% équipes ont été retirées de la ligue - elles sont ignorées. Restaurez-les d'abord pour les faire revenir."
+        needs_choice: "[0,1]1 équipe demande un choix ci-dessous - elle est laissée de côté d'ici là.|]1,Inf[%count% équipes demandent un choix ci-dessous - elles sont laissées de côté d'ici là."
+        refused: "[0,1]1 équipe ne peut pas être ajoutée - la raison est sur sa ligne.|]1,Inf[%count% équipes ne peuvent pas être ajoutées - la raison est sur leurs lignes."
         order_right: "Ces équipes sont correctes"
         ticket_types: "Types de billets"
         ticket_type: "Type de billet"
@@ -17562,7 +17562,7 @@ league_roster:
         not_editable: "Vous ne pouvez pas modifier les participants de : %events%. Demandez l'accès à leur organisateur."
         confirm: "{0}Ajouter les équipes|{1}Ajouter 1 équipe|]1,Inf[Ajouter %count% équipes"
     done: "C'est fait. Nouvelles équipes : %created%, équipes mises à jour : %updated%, personnes ajoutées aux lieux : %people%."
-    skipped_removed: "{1}1 billet d'une équipe retirée a été ignoré : %tickets%|]1,Inf[%count% billets d'équipes retirées ont été ignorés : %tickets%"
+    skipped_removed: "[0,1]1 billet d'une équipe retirée a été ignoré : %tickets%|]1,Inf[%count% billets d'équipes retirées ont été ignorés : %tickets%"
 
 league_wizard:
     title: "Une ligue"

@@ -17537,9 +17537,9 @@ league_roster:
         start_over: "Empezar de nuevo"
         new: "{0}Ningún equipo nuevo|{1}1 equipo nuevo|]1,Inf[%count% equipos nuevos"
         known: "{0}Ningún equipo que la liga ya tenga|{1}1 equipo que la liga ya tiene - su nombre sigue al archivo|]1,Inf[%count% equipos que la liga ya tiene - sus nombres siguen al archivo"
-        removed: "{1}1 equipo se eliminó de la liga - se omite. Restáuralo primero para recuperarlo.|]1,Inf[%count% equipos se eliminaron de la liga - se omiten. Restáuralos primero para recuperarlos."
-        needs_choice: "{1}1 equipo necesita una elección abajo - hasta entonces queda fuera.|]1,Inf[%count% equipos necesitan una elección abajo - hasta entonces quedan fuera."
-        refused: "{1}1 equipo no se puede añadir - el motivo está en su fila.|]1,Inf[%count% equipos no se pueden añadir - el motivo está en sus filas."
+        removed: "[0,1]1 equipo se eliminó de la liga - se omite. Restáuralo primero para recuperarlo.|]1,Inf[%count% equipos se eliminaron de la liga - se omiten. Restáuralos primero para recuperarlos."
+        needs_choice: "[0,1]1 equipo necesita una elección abajo - hasta entonces queda fuera.|]1,Inf[%count% equipos necesitan una elección abajo - hasta entonces quedan fuera."
+        refused: "[0,1]1 equipo no se puede añadir - el motivo está en su fila.|]1,Inf[%count% equipos no se pueden añadir - el motivo está en sus filas."
         order_right: "Estos equipos son correctos"
         ticket_types: "Tipos de entrada"
         ticket_type: "Tipo de entrada"
@@ -17567,7 +17567,7 @@ league_roster:
         not_editable: "No puedes editar los participantes de: %events%. Pide acceso a su organizador."
         confirm: "{0}Añadir los equipos|{1}Añadir 1 equipo|]1,Inf[Añadir %count% equipos"
     done: "Hecho. Equipos nuevos: %created%, equipos actualizados: %updated%, personas añadidas a los locales: %people%."
-    skipped_removed: "{1}Se omitió 1 entrada de un equipo eliminado: %tickets%|]1,Inf[Se omitieron %count% entradas de equipos eliminados: %tickets%"
+    skipped_removed: "[0,1]Se omitió 1 entrada de un equipo eliminado: %tickets%|]1,Inf[Se omitieron %count% entradas de equipos eliminados: %tickets%"
 
 league_wizard:
     title: "Una liga"

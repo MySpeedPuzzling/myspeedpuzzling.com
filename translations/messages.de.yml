@@ -17536,9 +17536,9 @@ league_roster:
         start_over: "Neu beginnen"
         new: "{0}Keine neuen Teams|{1}1 neues Team|]1,Inf[%count% neue Teams"
         known: "{0}Kein Team, das die Liga schon hat|{1}1 Team, das die Liga schon hat - sein Name folgt der Datei|]1,Inf[%count% Teams, die die Liga schon hat - ihre Namen folgen der Datei"
-        removed: "{1}1 Team wurde aus der Liga entfernt - es wird übersprungen. Stelle es zuerst wieder her, um es zurückzuholen.|]1,Inf[%count% Teams wurden aus der Liga entfernt - sie werden übersprungen. Stelle sie zuerst wieder her, um sie zurückzuholen."
-        needs_choice: "{1}Für 1 Team unten fehlt eine Auswahl - bis dahin wird es ausgelassen.|]1,Inf[Für %count% Teams unten fehlt eine Auswahl - bis dahin werden sie ausgelassen."
-        refused: "{1}1 Team kann nicht hinzugefügt werden - der Grund steht in seiner Zeile.|]1,Inf[%count% Teams können nicht hinzugefügt werden - der Grund steht in ihren Zeilen."
+        removed: "[0,1]1 Team wurde aus der Liga entfernt - es wird übersprungen. Stelle es zuerst wieder her, um es zurückzuholen.|]1,Inf[%count% Teams wurden aus der Liga entfernt - sie werden übersprungen. Stelle sie zuerst wieder her, um sie zurückzuholen."
+        needs_choice: "[0,1]Für 1 Team unten fehlt eine Auswahl - bis dahin wird es ausgelassen.|]1,Inf[Für %count% Teams unten fehlt eine Auswahl - bis dahin werden sie ausgelassen."
+        refused: "[0,1]1 Team kann nicht hinzugefügt werden - der Grund steht in seiner Zeile.|]1,Inf[%count% Teams können nicht hinzugefügt werden - der Grund steht in ihren Zeilen."
         order_right: "Diese Teams stimmen"
         ticket_types: "Ticketarten"
         ticket_type: "Ticketart"
@@ -17566,7 +17566,7 @@ league_roster:
         not_editable: "Du kannst die Teilnehmer folgender Events nicht bearbeiten: %events%. Bitte deren Veranstalter um Zugriff."
         confirm: "{0}Teams hinzufügen|{1}1 Team hinzufügen|]1,Inf[%count% Teams hinzufügen"
     done: "Fertig. Neue Teams: %created%, aktualisierte Teams: %updated%, an den Spielorten hinzugefügte Personen: %people%."
-    skipped_removed: "{1}1 Ticket eines entfernten Teams wurde übersprungen: %tickets%|]1,Inf[%count% Tickets entfernter Teams wurden übersprungen: %tickets%"
+    skipped_removed: "[0,1]1 Ticket eines entfernten Teams wurde übersprungen: %tickets%|]1,Inf[%count% Tickets entfernter Teams wurden übersprungen: %tickets%"
 
 league_wizard:
     title: "Eine Liga"

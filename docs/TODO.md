@@ -4,6 +4,14 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## Mobile apps - in-app flows left from the UX walk (`docs/features/mobile-apps/polish.md` "Night 2026-12-04", 2026-12-04)
+- [ ] R4-2: typing right after choosing a brand lands in Brand while the puzzles load (slow connection) - needs a careful focus change in the shared add-form controller
+- [ ] R4-8: the search keyboard on open (iOS needs a tap) - native search field, new binary
+- [ ] R4-10: one line of "why" before the first camera prompt of the barcode reader
+- [ ] R4-18: Community shows "World" twice for a guest; long country names cut in the chip
+- [ ] R4-23: guest puzzle detail shows the "Pending proposal" badge - product call (it links the public page on purpose)
+- [ ] R4-7 on the mobile web: the same small "Add time" next to Reset after Stop (the apps have the new order)
+
 ## Free trial without a waiting period (`docs/features/free-trial/README.md`, 2026-12-02)
 
 Jan dropped the 7-day account age on 2026-12-02 (`FreeTrial::MINIMUM_ACCOUNT_AGE_DAYS = 0`); brand-new accounts get the

@@ -38,6 +38,17 @@ final class EditProfileFormType extends AbstractType
     }
 
     /**
+     * A handle or a link: phones must not capitalise, correct or underline it (R4-16 - iOS turned "@myhandle" into
+     * "@Myhandle")
+     */
+    public const array HANDLE_ATTRIBUTES = [
+        'autocomplete' => 'off',
+        'autocapitalize' => 'none',
+        'autocorrect' => 'off',
+        'spellcheck' => 'false',
+    ];
+
+    /**
      * @param mixed[] $options
      */
     public function buildForm(FormBuilderInterface $builder, array $options): void
@@ -46,12 +57,14 @@ final class EditProfileFormType extends AbstractType
             'label' => 'my_profile.name',
             'required' => false,
             'help' => 'forms.name_help',
+            'attr' => ['autocomplete' => 'name'],
         ]);
 
         $builder->add('city', TextType::class, [
             'label' => 'forms.location',
             'required' => false,
             'help' => 'forms.location_help',
+            'attr' => ['autocomplete' => 'address-level2'],
         ]);
 
         // Values are the codes (`cz`), so the browser's guess can pick one (profile_country_controller.js); each country
@@ -132,16 +145,19 @@ final class EditProfileFormType extends AbstractType
         $builder->add('facebook', TextType::class, [
             'label' => 'facebook',
             'required' => false,
+            'attr' => self::HANDLE_ATTRIBUTES,
         ]);
 
         $builder->add('instagram', TextType::class, [
             'label' => 'instagram',
             'required' => false,
+            'attr' => self::HANDLE_ATTRIBUTES,
         ]);
 
         $builder->add('twitch', TextType::class, [
             'label' => 'Twitch',
             'required' => false,
+            'attr' => self::HANDLE_ATTRIBUTES,
         ]);
 
         $builder->add('bio', TextareaType::class, [

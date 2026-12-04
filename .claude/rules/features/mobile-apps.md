@@ -25,6 +25,7 @@ paths:
   - "docs/features/mobile-apps/**"
   - "assets/controllers/native_*"
   - "assets/styles/_native-app.scss"
+  - "assets/styles/_native-flows.scss"
   - "src/EventSubscriber/NativeAppMinimumVersionSubscriber.php"
   - "src/Services/Sentry/NativeAppSentryTagger.php"
   - "src/Services/Push/**"

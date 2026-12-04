@@ -565,8 +565,9 @@
                      role="dialog"
                      data-time-form-autocomplete-target="scannerModal"
                      data-controller="barcode-scanner"
-                     id="barcodeScannerModal">
-                    <div class="modal-dialog modal-dialog-centered" role="document">
+                     id="barcodeScannerModal"{% if is_native_app() %} data-native-scanner-sheet{% endif %}>
+                    {# The apps (R4-10): the whole screen, the picture at the top and the hint under it, nothing cut by the bars #}
+                    <div class="modal-dialog {{ is_native_app() ? 'modal-fullscreen' : 'modal-dialog-centered' }}" role="document">
                         <div class="modal-content">
                             <div class="modal-header">
                                 <h5 class="modal-title">{{ 'scan.title'|trans }}</h5>

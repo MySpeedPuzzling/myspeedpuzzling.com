@@ -36,6 +36,10 @@ final class PlayerStatistics
     #[LiveProp]
     public bool $streakOptedOut = false;
 
+    /** The player has results in some other period: the empty period's button adds a time, not "your first puzzle" */
+    #[LiveProp]
+    public bool $hasAnyResults = false;
+
     public null|Chart $teamPuzzlingTimeChart = null;
     public null|Chart $duoPuzzlingTimeChart = null;
     public null|Chart $soloPuzzlingTimeChart = null;

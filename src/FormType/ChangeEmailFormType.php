@@ -28,6 +28,8 @@ final class ChangeEmailFormType extends AbstractType
                 'label' => 'edit_profile.change_email_new',
                 'attr' => [
                     'autocomplete' => 'email',
+                    'autocapitalize' => 'none',
+                    'spellcheck' => 'false',
                 ],
             ])
             ->add('currentPassword', PasswordType::class, [

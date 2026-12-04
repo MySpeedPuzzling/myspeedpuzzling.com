@@ -5,8 +5,9 @@ import android.os.SystemClock
 /**
  * The launch splash stays until the first page is on screen (R2-3, Night 2026-12-04, native-chrome.md): it used to end
  * at the activity's first frame, followed by an empty screen with a bare top bar while Home cold-booted. Released by
- * the first page any tab renders or completes, or by a page that failed (its error screen is the answer), and in any
- * case after [MAX_HOLD_MS]. Main thread only.
+ * the first page any tab loads (its HTML - Turbo reports the render itself only after repaints the held splash may
+ * delay), renders or completes, or by a page that failed (its error screen is the answer), and in any case after
+ * [MAX_HOLD_MS]. Only on a launch, not on a recreation (MainActivity). Main thread only.
  */
 object FirstPaint {
     const val MAX_HOLD_MS = 2_500L

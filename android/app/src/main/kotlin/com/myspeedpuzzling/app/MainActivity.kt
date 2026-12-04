@@ -34,10 +34,14 @@ class MainActivity : HotwireActivity() {
     val pushPermission = PushPermission(this)
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        // Before super.onCreate: switches MspTheme.Starting -> MspTheme. Kept until the first page is on screen
-        // (FirstPaint), never longer than FirstPaint.MAX_HOLD_MS
-        FirstPaint.start()
-        installSplashScreen().setKeepOnScreenCondition { FirstPaint.keepSplash() }
+        // Before super.onCreate: switches MspTheme.Starting -> MspTheme. On a launch kept until the first page is on
+        // screen (FirstPaint), never longer than FirstPaint.MAX_HOLD_MS. Not on a recreation (a configuration change
+        // the activity does not handle): no splash shows then, and the condition would hold back its first frames
+        val splash = installSplashScreen()
+        if (savedInstanceState == null) {
+            FirstPaint.start()
+            splash.setKeepOnScreenCondition { FirstPaint.keepSplash() }
+        }
         // Light only (MspTheme): dark status and navigation bar icons on a dark-mode phone too
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT),

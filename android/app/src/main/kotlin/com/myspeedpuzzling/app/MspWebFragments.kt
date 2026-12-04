@@ -77,6 +77,19 @@ class MspWebFragment : HotwireWebFragment() {
         OverlayComponent.releaseFor(this)
         super.onColdBootPageStarted(location)
     }
+
+    // The page's HTML is in: Turbo reports the render only after the next repaints (requestAnimationFrame), which the
+    // held splash may keep from coming - let the app draw from here on
+    override fun onColdBootPageCompleted(location: String) {
+        super.onColdBootPageCompleted(location)
+        FirstPaint.pageShown()
+    }
+
+    // Back to a page (its visit may come from the snapshot): it is the one in front for push suppression (FrontPage)
+    override fun onResume() {
+        super.onResume()
+        (activity as? MainActivity)?.takeIf { it.isFrontPageTracked() }?.let { FrontPage.update(it) }
+    }
 }
 
 @HotwireDestinationDeepLink(uri = "hotwire://fragment/web/modal/sheet")

@@ -38,7 +38,53 @@ final readonly class LeagueWizardState
         public array $divisions,
         public array $sides,
         public array $nights,
+        // false: the stored rules could not be read (shown as the defaults) - never written back from the wizard
+        public bool $rulesReadable = true,
     ) {
+    }
+
+    /**
+     * The same league seen by a viewer who may edit only some of its events (LeagueWizardPages::state())
+     *
+     * @param list<LeagueWizardNightState> $nights
+     */
+    public function withNights(array $nights): self
+    {
+        return new self(
+            leagueId: $this->leagueId,
+            name: $this->name,
+            description: $this->description,
+            category: $this->category,
+            rules: $this->rules,
+            published: $this->published,
+            seriesId: $this->seriesId,
+            organizationId: $this->organizationId,
+            homeName: $this->homeName,
+            homeDraft: $this->homeDraft,
+            homeCountryCode: $this->homeCountryCode,
+            weeksCount: $this->weeksCount,
+            firstWeekStartsOn: $this->firstWeekStartsOn,
+            teamsCount: $this->teamsCount,
+            divisions: $this->divisions,
+            sides: $this->sides,
+            nights: $nights,
+            rulesReadable: $this->rulesReadable,
+        );
+    }
+
+    /**
+     * Nights of events the viewer may change (the puzzles step and Publish touch only these)
+     *
+     * @return list<LeagueWizardNightState>
+     */
+    public function editableNights(): array
+    {
+        return array_values(array_filter($this->nights, static fn (LeagueWizardNightState $night): bool => $night->editable));
+    }
+
+    public function hasNightsManagedBySomeoneElse(): bool
+    {
+        return count($this->editableNights()) !== count($this->nights);
     }
 
     public function hasNights(): bool
@@ -47,17 +93,17 @@ final readonly class LeagueWizardState
     }
 
     /**
-     * Nights holding at least one puzzle
+     * The viewer's own nights holding at least one puzzle
      */
     public function nightsWithPuzzles(): int
     {
-        return count(array_filter($this->nights, static fn (LeagueWizardNightState $night): bool => $night->puzzleIds !== []));
+        return count(array_filter($this->editableNights(), static fn (LeagueWizardNightState $night): bool => $night->puzzleIds !== []));
     }
 
     /**
      * The events holding the league's nights, in the order of their first night (local days)
      *
-     * @return array<string, array{name: string, draft: bool, nights: int, first: DateTimeImmutable, last: DateTimeImmutable}>
+     * @return array<string, array{name: string, draft: bool, editable: bool, nights: int, first: DateTimeImmutable, last: DateTimeImmutable}>
      */
     public function events(): array
     {
@@ -65,7 +111,7 @@ final readonly class LeagueWizardState
 
         foreach ($this->nights as $night) {
             $local = RoundTimezone::toLocal($night->startsAt, $night->timezone);
-            $event = $events[$night->competitionId] ?? ['name' => $night->competitionName, 'draft' => $night->competitionDraft, 'nights' => 0, 'rounds' => [], 'first' => $local, 'last' => $local];
+            $event = $events[$night->competitionId] ?? ['name' => $night->competitionName, 'draft' => $night->competitionDraft, 'editable' => $night->editable, 'nights' => 0, 'rounds' => [], 'first' => $local, 'last' => $local];
             $event['rounds'][$local->format('Y-m-d')] = true;
             $event['nights'] = count($event['rounds']);
             $event['first'] = min($event['first'], $local);
@@ -78,6 +124,7 @@ final readonly class LeagueWizardState
         return array_map(static fn (array $event): array => [
             'name' => $event['name'],
             'draft' => $event['draft'],
+            'editable' => $event['editable'],
             'nights' => $event['nights'],
             'first' => $event['first'],
             'last' => $event['last'],

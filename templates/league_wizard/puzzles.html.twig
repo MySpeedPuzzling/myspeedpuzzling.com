@@ -31,6 +31,11 @@
 
 {% block wizard_content %}
     <p class="text-muted">{{ 'league_wizard.puzzles.intro'|trans }}</p>
+    {{ include('league_wizard/_managed_elsewhere.html.twig', {state: state}, with_context = false) }}
+
+    {% if form is null %}
+        <a href="{{ path('league_wizard_teams', {leagueId: state.leagueId}) }}" class="btn btn-primary">{{ 'event_wizard.continue'|trans }} <i class="ci-arrow-right ms-1"></i></a>
+    {% else %}
 
     <div data-controller="event-wizard-puzzles" data-event-wizard-puzzles-brands-value="{{ brand_choices|json_encode }}">
         {{ form_start(form, {attr: {'data-league-wizard-puzzles': ''}}) }}
@@ -87,4 +92,5 @@
             </div>
         {{ form_end(form) }}
     </div>
+    {% endif %}
 {% endblock %}

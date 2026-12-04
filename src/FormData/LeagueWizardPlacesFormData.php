@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\FormData;
 use DateTimeImmutable;
 use SpeedPuzzling\Web\Entity\League;
 use SpeedPuzzling\Web\Entity\LeagueDivision;
+use SpeedPuzzling\Web\Services\Leagues\LeagueWizardTimezones;
 use Symfony\Component\Validator\Constraints as Assert;
 use Symfony\Component\Validator\Context\ExecutionContextInterface;
 
@@ -89,6 +90,20 @@ final class LeagueWizardPlacesFormData
         );
     }
 
+    /**
+     * The place's time zone: the one picked, else the country's when it has only one - null = the organiser must pick
+     */
+    public function zoneOf(LeagueWizardPlaceFormData $place): null|string
+    {
+        $picked = trim((string) $place->timezone);
+
+        if ($picked !== '' && LeagueWizardTimezones::isZone($picked)) {
+            return $picked;
+        }
+
+        return LeagueWizardTimezones::onlyZoneOf($this->country);
+    }
+
     #[Assert\Callback]
     public function validate(ExecutionContextInterface $context): void
     {
@@ -117,6 +132,10 @@ final class LeagueWizardPlacesFormData
 
             if (preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', trim((string) $place->startTime)) !== 1) {
                 $context->buildViolation('league_wizard.places.time_required')->setTranslationDomain('messages')->atPath('places[' . $index . '].startTime')->addViolation();
+            }
+
+            if ($this->zoneOf($place) === null) {
+                $context->buildViolation('league_wizard.places.timezone_required')->setTranslationDomain('messages')->atPath('places[' . $index . '].timezone')->addViolation();
             }
 
             $key = mb_strtolower(trim((string) $place->name));

@@ -89,6 +89,16 @@ final class LeagueWizardScoringController extends AbstractController
             'action' => $this->generateUrl('league_wizard_scoring', ['leagueId' => $state->leagueId]),
         ]);
         $form->handleRequest($request);
+        $bestN = $rules->count->key === BestNCountPolicy::KEY;
+
+        // "Best N of M": never more nights than the league has (the browser's max is a hint only)
+        if ($form->isSubmitted() && $bestN && $data->bestOf !== null && $data->bestOf > $state->weeksCount) {
+            $form->get('bestOf')->addError(new FormError($this->translator->trans('league_wizard.scoring.best_of_too_many', ['%weeks%' => $state->weeksCount])));
+        }
+
+        if ($form->isSubmitted() && $state->rulesReadable === false) {
+            $form->addError(new FormError($this->translator->trans('league_wizard.basics.rules_unreadable')));
+        }
 
         if ($form->isSubmitted() && $form->isValid()) {
             try {
@@ -97,7 +107,7 @@ final class LeagueWizardScoringController extends AbstractController
                     name: $state->name,
                     description: $state->description,
                     category: $state->category,
-                    rules: self::rules($rules, $data),
+                    rules: self::rules($rules, $data, $bestN),
                 ));
                 $this->leagueLiveUpdates->changed($state->leagueId);
 
@@ -113,7 +123,7 @@ final class LeagueWizardScoringController extends AbstractController
     /**
      * The league's rules with the answers of this page - a strategy that stays chosen keeps its params
      */
-    private static function rules(LeagueRules $rules, LeagueWizardScoringFormData $data): LeagueRules
+    private static function rules(LeagueRules $rules, LeagueWizardScoringFormData $data, bool $bestN): LeagueRules
     {
         $scoring = (string) $data->scoring;
         $missedWeek = (string) $data->missedWeek;
@@ -121,12 +131,16 @@ final class LeagueWizardScoringController extends AbstractController
 
         $rules = $rules
             ->withChoice(LeagueRules::SCORING, new LeagueRuleChoice($scoring, $rules->scoring->key === $scoring ? $rules->scoring->params : []))
-            ->withChoice(LeagueRules::MISSED_WEEK, new LeagueRuleChoice($missedWeek, $rules->missedWeek->key === $missedWeek ? $rules->missedWeek->params : []))
-            ->withChoice(LeagueRules::COUNT, new LeagueRuleChoice(BestNCountPolicy::KEY, [
+            ->withChoice(LeagueRules::MISSED_WEEK, new LeagueRuleChoice($missedWeek, $rules->missedWeek->key === $missedWeek ? $rules->missedWeek->params : []));
+
+        // Another way to count the nights, chosen on the settings page, stays as it is (J20)
+        if ($bestN) {
+            $rules = $rules->withChoice(LeagueRules::COUNT, new LeagueRuleChoice(BestNCountPolicy::KEY, [
                 ...$countParams,
                 'n' => $data->bestOf,
                 'dropTiming' => $data->dropTiming,
             ]));
+        }
 
         return new LeagueRules(
             scoring: $rules->scoring,
@@ -153,6 +167,7 @@ final class LeagueWizardScoringController extends AbstractController
             'step' => LeagueWizardStep::Scoring,
             'scoring_strategies' => $this->families->strategies(LeagueRules::SCORING),
             'missed_week_strategies' => $this->families->strategies(LeagueRules::MISSED_WEEK),
+            'count_is_best_n' => $state->rules->count->key === BestNCountPolicy::KEY,
         ]));
     }
 }

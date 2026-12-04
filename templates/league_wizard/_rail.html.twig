@@ -9,7 +9,7 @@
 <div class="d-lg-none mb-3" data-league-wizard-bar>
     <div class="d-flex justify-content-between small text-muted mb-1">
         <span>{{ 'event_wizard.step_of'|trans({'%position%': position, '%total%': steps|length}) }}</span>
-        <span class="fw-semibold text-body">{{ step.labelKey|trans }}</span>
+        <span class="fw-semibold text-body">{{ step.labelKey(state is not null ? state.category : null)|trans }}</span>
     </div>
     <div class="progress" style="height: 4px;" role="progressbar" aria-valuenow="{{ position }}" aria-valuemin="1" aria-valuemax="{{ steps|length }}" aria-label="{{ 'event_wizard.step_of'|trans({'%position%': position, '%total%': steps|length}) }}">
         <div class="progress-bar" style="width: {{ (100 * position / steps|length)|round }}%"></div>
@@ -26,9 +26,9 @@
                     {%- if done and not current %}<i class="ci-check"></i>{% else %}{{ loop.index }}{% endif -%}
                 </span>
                 {% if linked %}
-                    <a href="{{ item == constant('SpeedPuzzling\\Web\\Value\\League\\LeagueWizardStep::Basics') ? path('league_wizard_basics', {league: state.leagueId}) : path(item.route, {leagueId: state.leagueId}) }}" class="text-decoration-none">{{ item.labelKey|trans }}</a>
+                    <a href="{{ item == constant('SpeedPuzzling\\Web\\Value\\League\\LeagueWizardStep::Basics') ? path('league_wizard_basics', {league: state.leagueId}) : path(item.route, {leagueId: state.leagueId}) }}" class="text-decoration-none">{{ item.labelKey(state is not null ? state.category : null)|trans }}</a>
                 {% else %}
-                    <span class="{{ current ? '' : 'text-muted' }}">{{ item.labelKey|trans }}</span>
+                    <span class="{{ current ? '' : 'text-muted' }}">{{ item.labelKey(state is not null ? state.category : null)|trans }}</span>
                 {% endif %}
             </li>
         {% endfor %}

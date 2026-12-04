@@ -6,6 +6,7 @@
             <div class="col-12 col-md-5">{{ form_row(place.name) }}</div>
             <div class="col-7 col-md-4">{{ form_row(place.weekday) }}</div>
             <div class="col-5 col-md-3">{{ form_row(place.startTime) }}</div>
+            <div class="col-12">{{ form_row(place.timezone) }}</div>
         </div>
         <div data-organizer-form-target="part" data-show-field="sides" data-show-values="1">
             {{ form_row(place.side) }}
@@ -19,6 +20,41 @@
 {% block wizard_title %}{{ 'league_wizard.places.title'|trans }}{% endblock %}
 
 {% block wizard_content %}
+    {% if plan is not null %}
+        {#- What "Create the nights" writes, before it is written - the answers stay below to change them -#}
+        <div class="card border-primary mb-4" data-league-wizard-preview>
+            <div class="card-body">
+                <h2 class="h5">{{ 'league_wizard.places.preview_title'|trans }}</h2>
+                {% for event in plan.events %}
+                    <div class="mb-3" data-league-wizard-preview-event>
+                        <div class="fw-semibold">{{ event.name }}</div>
+                        <div class="small text-muted">{{ 'league_wizard.summary.nights'|trans({'%count%': event.nights}) }}</div>
+                        <ul class="list-unstyled small mb-0 mt-1">
+                            {% for place in event.places %}
+                                <li class="mb-1" data-league-wizard-preview-place>
+                                    <span class="fw-semibold">{{ place.name }}</span>{% if place.side is not null %} · {{ place.side }}{% endif %}
+                                    <span class="d-block">{{ 'league_wizard.places.preview_place'|trans({
+                                        '%first%': place.first|events_date('yMMMEd') ~ ' ' ~ place.first|date('H:i', false),
+                                        '%last%': place.last|events_date('yMMMEd') ~ ' ' ~ place.last|date('H:i', false),
+                                        '%zone%': place.timezone|replace({'_': ' '}),
+                                    }) }}</span>
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                {% endfor %}
+                {% if plan.awardsNight is not null %}
+                    <p class="small mb-2">{{ 'league_wizard.places.preview_awards'|trans({'%date%': plan.awardsNight|events_date('yMMMd')}) }}</p>
+                {% endif %}
+                <p class="small text-muted">{{ 'league_wizard.places.preview_help'|trans }}</p>
+                <form method="post" action="{{ confirm_url }}" data-league-wizard-create-nights>
+                    <input type="hidden" name="_token" value="{{ csrf_token('league-wizard-places-' ~ state.leagueId) }}">
+                    <button type="submit" class="btn btn-primary">{{ 'league_wizard.places.submit'|trans }} <i class="ci-arrow-right ms-1"></i></button>
+                </form>
+            </div>
+        </div>
+    {% endif %}
+
     <p class="text-muted">{{ 'league_wizard.places.intro'|trans }}</p>
 
     {{ form_start(form, {attr: {'data-controller': 'organizer-form', 'data-action': 'change->organizer-form#update', 'data-league-wizard-places': ''}}) }}
@@ -79,7 +115,7 @@
         {{ form_row(form.sides) }}
 
         <div class="d-flex flex-wrap align-items-center gap-3 mt-4">
-            <button type="submit" class="btn btn-primary">{{ 'league_wizard.places.submit'|trans }} <i class="ci-arrow-right ms-1"></i></button>
+            <button type="submit" class="btn {{ plan is null ? 'btn-primary' : 'btn-outline-primary' }}">{{ (plan is null ? 'league_wizard.places.preview' : 'league_wizard.places.preview_again')|trans }}</button>
             <a href="{{ path('league_wizard_basics', {league: state.leagueId}) }}" class="btn btn-link">{{ 'event_wizard.back'|trans }}</a>
         </div>
     {{ form_end(form) }}

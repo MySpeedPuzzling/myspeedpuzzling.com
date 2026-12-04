@@ -34,6 +34,7 @@ final class LeagueWizardPlacesFormType extends AbstractType
     {
         $builder->add('places', CollectionType::class, [
             'entry_type' => LeagueWizardPlaceFormType::class,
+            'entry_options' => ['country' => $options['country']],
             'allow_add' => true,
             'allow_delete' => true,
             'delete_empty' => static fn (null|LeagueWizardPlaceFormData $place): bool => $place === null || ($place->isFilled() === false && $place->weekday === null && trim((string) $place->startTime) === ''),
@@ -110,6 +111,8 @@ final class LeagueWizardPlacesFormType extends AbstractType
     {
         $resolver->setDefaults([
             'data_class' => LeagueWizardPlacesFormData::class,
+            'country' => null,
         ]);
+        $resolver->setAllowedTypes('country', ['null', 'string']);
     }
 }

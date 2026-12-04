@@ -33,4 +33,14 @@ final class LeagueWizardPuzzleGroupFormData
      */
     #[Assert\Valid]
     public array $weekly = [];
+
+    /**
+     * @var list<null|string> the id a new puzzle typed in the pool slot of the same index is created under
+     */
+    public array $poolIds = [];
+
+    /**
+     * @var list<null|string> the same for the weekly slots
+     */
+    public array $weeklyIds = [];
 }

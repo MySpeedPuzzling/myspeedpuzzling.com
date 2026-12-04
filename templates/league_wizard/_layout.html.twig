@@ -7,7 +7,7 @@
 
 {% set hide_comparison_launcher = true %}
 
-{% block title %}{{ step.labelKey|trans }} - {{ 'league_wizard.title'|trans }}{% endblock %}
+{% block title %}{{ step.labelKey(state is not null ? state.category : null)|trans }} - {{ 'league_wizard.title'|trans }}{% endblock %}
 
 {% block content %}
     {{ include('_breadcrumb.html.twig', {items: [

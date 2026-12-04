@@ -13,7 +13,7 @@ when it lands.
 | PUB | Public page, table fragment, JSON, embed, live signal, links, sitemap, canaries | built (branch `lg/pub`) | fills `LeagueLiveUpdates`; JS not browser-walked (H) |
 | LINK | Teams and links page | built (branch `lg/link`) | extends ORG's teams page: needs a look, set by hand + Undo, linked automatically, weeks played, partner not linked yet, add all per division |
 | API | Internal API for leagues + public API v1 `leagues` | waiting for CORE | |
-| WIZ | The wizard's league path | built (branch `lg/wiz`) | "A league" card → 6 steps in the organiser's words, composites over existing messages; JS not browser-walked (H) |
+| WIZ | The wizard's league path | built + review fixed (branch `lg/wiz`) | "A league" card → 6 steps in the organiser's words, composites over existing messages; #9 (side per night) open; JS not browser-walked (H) |
 | H | Hardening: docs, translations parity, browser walk, review | waiting for everything | |
 
 ## Foundation - as built
@@ -191,10 +191,19 @@ when it lands.
   → `EventWizardPath::League` (no event wizard steps) → `league_wizard_basics`; steps `LeagueWizardStep`
   (`src/Controller/LeagueWizard/`, `templates/league_wizard/`), state read from the league (`GetLeagueWizardState`).
 - Composites (all `LeagueLock::key` first, in `SerializedByLockMessagesTest`): `StartLeagueWizard` (draft series +
-  `CreateLeague`), `SetUpLeagueWizardPlaces` (one draft event per place, a night per week per division, divisions, sides,
-  weeks - a no-op once the league has weeks), `SetUpLeagueWizardPuzzles` (also each event's `CompetitionParticipantsLock`;
+  `CreateLeague`), `SetUpLeagueWizardPlaces` (J16: places as sides = ONE draft event holding every place's nights,
+  named by place; no sides = one draft event per place, J5; a night per week per place per division in the place's own
+  zone; divisions, sides, weeks - a no-op once the league has weeks; planned by `LeagueWizardPlacesPlanner` and previewed
+  before it is sent), `SetUpLeagueWizardPuzzles` (also each event's `CompetitionParticipantsLock`;
   weekly puzzle or a pool as "pick 1"), `PublishLeagueWizard` (draft home series, the league's draft events, the league).
   Handlers reset `GetCompetitionPermissions` after creating a series / events so the league messages see the new rights.
-- Deviations from plan v2: one event per place also with sides (sides = `SetLeagueGroups` from the places); the time
+- Review fixes (review-wiz.md): every place has a time zone (multi-zone countries must choose), clock-change start times
+  are a 422; only events the player may COMPETITION_EDIT are read, changed or published (others masked, "managed by
+  someone else"); truthful publish message; typed puzzles idempotent; one up-front row lock for all nights' rounds;
+  solo/pair leagues say players/pairs.
+- Open (#9): a team's side is not derived from the place it plays at - no night carries a side
+  (`league_week_round` has none). Proposal: a nullable `league_week_round.league_group_id` set by the wizard, read by
+  ROSTER's planner and LINK. Until then the wizard says sides are given on the league's page.
+- Deviations from plan v2: the time
   limit is asked with the nights (stored on each night), the penalty per piece with the scoring; make-up nights and the
   awards night (J17) are explained, not created; "Bring your teams" only links ROSTER's import and the teams page.

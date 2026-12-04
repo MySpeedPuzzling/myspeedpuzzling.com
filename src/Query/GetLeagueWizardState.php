@@ -17,8 +17,9 @@ use SpeedPuzzling\Web\Value\RoundTimezone;
 /**
  * The league wizard's state, read from the league itself (creation-wizard.md "A league" - nothing of the wizard is
  * stored): the league with its home, divisions, sides and team count (1 statement), and its nights - every round mapped
- * into a week, with its event, start, limit, format and puzzles (1 statement). Organiser tooling behind LEAGUE_EDIT:
- * drafts are the organiser's own on purpose. Never fails on rules a later deploy wrote (`LeagueRules::fromArray()` reads
+ * into a week, with its event, start, limit, format and puzzles (1 statement). Organiser tooling behind LEAGUE_EDIT; a
+ * night of an event the viewer may not COMPETITION_EDIT is masked before any page sees it (LeagueWizardPages::state():
+ * no puzzle, no draft's name). Never fails on rules a later deploy wrote (`LeagueRules::fromArray()` reads
  * the shape only; an unreadable document is shown as the defaults).
  */
 readonly final class GetLeagueWizardState
@@ -107,11 +108,14 @@ SQL, ['leagueId' => strtolower($leagueId)]);
         /** @var list<array{id: string, name: string}> $sides */
         $sides = json_decode($league['sides'], true);
 
+        $rulesReadable = true;
+
         try {
             $rulesData = json_decode($league['rules'], true);
             $rules = LeagueRules::fromArray(is_array($rulesData) ? $rulesData : []);
         } catch (\Throwable) {
             $rules = new LeagueRules();
+            $rulesReadable = false;
         }
 
         return new LeagueWizardState(
@@ -132,6 +136,7 @@ SQL, ['leagueId' => strtolower($leagueId)]);
             divisions: $divisions,
             sides: $sides,
             nights: $nights,
+            rulesReadable: $rulesReadable,
         );
     }
 }

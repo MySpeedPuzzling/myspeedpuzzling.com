@@ -179,6 +179,12 @@ final class LeagueWizardBasicsController extends AbstractController
         ]);
         $form->handleRequest($request);
 
+        // Stored rules this deploy cannot read are never overwritten by the defaults shown instead - changed on the
+        // league's settings page
+        if ($form->isSubmitted() && $state->rulesReadable === false) {
+            $form->addError(new FormError($this->translator->trans('league_wizard.basics.rules_unreadable')));
+        }
+
         if ($form->isSubmitted() && $form->isValid()) {
             try {
                 $this->messageBus->dispatch(new EditLeague(

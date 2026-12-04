@@ -8,6 +8,7 @@ use SpeedPuzzling\Web\FormData\LeagueWizardPuzzleGroupFormData;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\CollectionType;
+use Symfony\Component\Form\Extension\Core\Type\HiddenType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
@@ -38,6 +39,10 @@ final class LeagueWizardPuzzleGroupFormType extends AbstractType
             $builder->add($name, CollectionType::class, [
                 'entry_type' => EventWizardPuzzleSlotFormType::class,
                 'entry_options' => ['competition_id' => $competitionId],
+                'label' => false,
+            ]);
+            $builder->add($name . 'Ids', CollectionType::class, [
+                'entry_type' => HiddenType::class,
                 'label' => false,
             ]);
         }

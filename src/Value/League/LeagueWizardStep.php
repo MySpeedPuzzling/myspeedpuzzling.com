@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Value\League;
 
+use SpeedPuzzling\Web\Value\RoundCategory;
 use SpeedPuzzling\Web\Results\LeagueManage\LeagueWizardState;
 
 /**
@@ -24,8 +25,16 @@ enum LeagueWizardStep: string
         return 'league_wizard_' . $this->value;
     }
 
-    public function labelKey(): string
+    /**
+     * The step's name - "Players" / "Pairs" / "Teams" for the teams step of a league of that kind (null before the
+     * league exists)
+     */
+    public function labelKey(null|RoundCategory $category = null): string
     {
+        if ($this === self::Teams && $category !== null) {
+            return 'league_wizard.step.teams_' . $category->value;
+        }
+
         return 'league_wizard.step.' . $this->value;
     }
 
@@ -41,7 +50,7 @@ enum LeagueWizardStep: string
         return match ($this) {
             self::Basics => true,
             self::Places, self::Scoring => $state->hasNights(),
-            self::Puzzles => $state->hasNights() && $state->nightsWithPuzzles() === count($state->nights),
+            self::Puzzles => $state->editableNights() !== [] && $state->nightsWithPuzzles() === count($state->editableNights()),
             self::Teams => $state->teamsCount > 0,
             self::Review => $state->published,
         };

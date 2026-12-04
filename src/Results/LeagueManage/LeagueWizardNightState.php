@@ -34,6 +34,35 @@ final readonly class LeagueWizardNightState
         public null|int $puzzlesToSolve,
         public array $puzzleIds,
         public array $puzzleNames = [],
+        public bool $editable = true,
     ) {
+    }
+
+    /**
+     * A night of an event the viewer may not COMPETITION_EDIT (a league may hold nights of events outside its home):
+     * its puzzles are never named nor counted as the viewer's, a draft event's name is not shown - the wizard leaves it
+     * as it is (LeagueWizardPages::state())
+     */
+    public function managedBySomeoneElse(): self
+    {
+        return new self(
+            weekId: $this->weekId,
+            week: $this->week,
+            roundId: $this->roundId,
+            roundName: $this->competitionDraft ? '' : $this->roundName,
+            competitionId: $this->competitionId,
+            competitionName: $this->competitionDraft ? '' : $this->competitionName,
+            competitionDraft: $this->competitionDraft,
+            startsAt: $this->startsAt,
+            timezone: $this->timezone,
+            minutesLimit: $this->minutesLimit,
+            divisionId: $this->divisionId,
+            makeUp: $this->makeUp,
+            puzzleFormat: $this->puzzleFormat,
+            puzzlesToSolve: $this->puzzlesToSolve,
+            puzzleIds: [],
+            puzzleNames: [],
+            editable: false,
+        );
     }
 }

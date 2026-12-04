@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\FormType;
 use DateTimeImmutable;
 use IntlDateFormatter;
 use SpeedPuzzling\Web\FormData\LeagueWizardPlaceFormData;
+use SpeedPuzzling\Web\Services\Leagues\LeagueWizardTimezones;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
@@ -48,6 +49,15 @@ final class LeagueWizardPlaceFormType extends AbstractType
             'attr' => ['type' => 'time', 'placeholder' => '18:30'],
         ]);
 
+        // Every IANA zone, the country's own first (preferred) - a country with one zone needs no answer
+        $builder->add('timezone', ChoiceType::class, [
+            'label' => 'league_wizard.places.timezone',
+            'required' => false,
+            'choices' => LeagueWizardTimezones::choices(),
+            'preferred_choices' => LeagueWizardTimezones::ofCountry(is_string($options['country']) ? $options['country'] : null),
+            'choice_translation_domain' => false,
+            'placeholder' => 'league_wizard.places.timezone_placeholder',
+        ]);
         $builder->add('side', TextType::class, [
             'label' => 'league_wizard.places.side',
             'help' => 'league_wizard.places.side_help',
@@ -61,7 +71,9 @@ final class LeagueWizardPlaceFormType extends AbstractType
         $resolver->setDefaults([
             'data_class' => LeagueWizardPlaceFormData::class,
             'label' => false,
+            'country' => null,
         ]);
+        $resolver->setAllowedTypes('country', ['null', 'string']);
     }
 
     /**

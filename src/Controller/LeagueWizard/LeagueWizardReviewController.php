@@ -8,6 +8,7 @@ use SpeedPuzzling\Web\Message\PublishCompetition;
 use SpeedPuzzling\Web\Message\PublishCompetitionSeries;
 use SpeedPuzzling\Web\Message\PublishLeague;
 use SpeedPuzzling\Web\Message\PublishLeagueWizard;
+use SpeedPuzzling\Web\Query\GetLeaguePublicHead;
 use SpeedPuzzling\Web\Results\LeagueManage\LeagueWizardState;
 use SpeedPuzzling\Web\Security\AdminAccessVoter;
 use SpeedPuzzling\Web\Services\Leagues\LeagueLiveUpdates;
@@ -36,6 +37,7 @@ final class LeagueWizardReviewController extends AbstractController
         private readonly LeagueWizardPages $pages,
         private readonly LeagueRulesResolver $leagueRulesResolver,
         private readonly LeagueLiveUpdates $leagueLiveUpdates,
+        private readonly GetLeaguePublicHead $getLeaguePublicHead,
         private readonly TranslatorInterface $translator,
     ) {
     }
@@ -66,9 +68,13 @@ final class LeagueWizardReviewController extends AbstractController
                 return $this->redirectToRoute(LeagueWizardStep::Places->route(), ['leagueId' => $state->leagueId], Response::HTTP_SEE_OTHER);
             }
 
-            $this->messageBus->dispatch($this->publish($state));
-            $this->leagueLiveUpdates->changed($state->leagueId);
-            $this->addFlash('success', $this->translator->trans('league_wizard.review.published'));
+            // Published already (another tab): nothing to send again
+            if ($state->published === false) {
+                $this->messageBus->dispatch($this->publish($state));
+                $this->leagueLiveUpdates->changed($state->leagueId);
+            }
+
+            $this->addFlash('success', $this->translator->trans($this->publishedText($state)));
 
             return $this->redirectToRoute('league_manage', ['leagueId' => $state->leagueId], Response::HTTP_SEE_OTHER);
         }
@@ -86,14 +92,33 @@ final class LeagueWizardReviewController extends AbstractController
         ]));
     }
 
+    /**
+     * What publishing changed for players, told truthfully: public now, public with some events still waiting (for the
+     * admins' check, or for their own organiser), waiting for the admins' check, or hidden behind a draft organization
+     */
+    private function publishedText(LeagueWizardState $state): string
+    {
+        $head = $this->getLeaguePublicHead->byId($state->leagueId);
+
+        return match (true) {
+            $head->isPublic() && count($head->publicMemberCompetitionIds) === count($head->memberCompetitionIds) => 'league_wizard.review.published',
+            $head->isPublic() => 'league_wizard.review.published_events_waiting',
+            // The wizard never publishes an organization: a draft one stays a draft
+            $state->organizationId !== null && $state->homeDraft => 'league_wizard.review.published_organization_draft',
+            default => 'league_wizard.review.published_waiting',
+        };
+    }
+
     private function publish(LeagueWizardState $state): PublishLeagueWizard
     {
         $notifyAdmin = $this->isGranted(AdminAccessVoter::ADMIN_ACCESS) === false;
         $events = [];
 
+        // Only the events this player may change (LeagueWizardPages::state()) - the others are their organisers' to
+        // publish; an edition is never put in front of the admins by itself (PublishCompetitionHandler)
         foreach ($state->events() as $competitionId => $event) {
-            if ($event['draft']) {
-                $events[] = new PublishCompetition($competitionId, notifyAdmin: $notifyAdmin && $state->seriesId === null);
+            if ($event['draft'] && $event['editable']) {
+                $events[] = new PublishCompetition($competitionId, notifyAdmin: $notifyAdmin);
             }
         }
 

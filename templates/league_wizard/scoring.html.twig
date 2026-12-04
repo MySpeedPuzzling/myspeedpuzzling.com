@@ -13,8 +13,15 @@
         </p>
 
         <h2 class="h6">{{ 'league_wizard.scoring.which_nights'|trans }}</h2>
-        {{ form_row(form.bestOf) }}
-        {{ form_row(form.dropTiming) }}
+        {% if count_is_best_n %}
+            {{ form_row(form.bestOf) }}
+            {{ form_row(form.dropTiming) }}
+        {% else %}
+            {#- Another way to count, chosen on the settings page - kept, changed there -#}
+            <p class="small" data-league-wizard-count-elsewhere>{{ 'league_wizard.scoring.count_elsewhere'|trans }} <a href="{{ path('league_settings', {leagueId: state.leagueId}) }}">{{ 'league_wizard.scoring.other_ways'|trans }}</a></p>
+            {% do form.bestOf.setRendered %}
+            {% do form.dropTiming.setRendered %}
+        {% endif %}
 
         {{ include('league_wizard/_strategy_choices.html.twig', {field: form.missedWeek, strategies: missed_week_strategies}, with_context = false) }}
 

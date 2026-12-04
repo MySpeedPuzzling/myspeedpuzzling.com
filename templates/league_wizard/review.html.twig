@@ -42,10 +42,11 @@
             </div>
 
             {{ _self.section('league_wizard.review.puzzles'|trans, path('league_wizard_puzzles', {leagueId: state.leagueId}),
-                'league_wizard.review.puzzles_count'|trans({'%count%': state.nightsWithPuzzles, '%total%': state.nights|length})) }}
+                'league_wizard.review.puzzles_count'|trans({'%count%': state.nightsWithPuzzles, '%total%': state.editableNights|length})) }}
 
-            {{ _self.section('league_wizard.review.teams'|trans, path('league_wizard_teams', {leagueId: state.leagueId}),
-                state.teamsCount > 0 ? 'league_wizard.teams.count'|trans({'%count%': state.teamsCount}) : 'league_wizard.review.no_teams'|trans) }}
+            {%- set who = state.category.value -%}
+            {{ _self.section(('league_wizard.step.teams_' ~ who)|trans, path('league_wizard_teams', {leagueId: state.leagueId}),
+                state.teamsCount > 0 ? ('league_wizard.teams.' ~ who ~ '.count')|trans({'%count%': state.teamsCount}) : ('league_wizard.teams.' ~ who ~ '.none')|trans) }}
         {% endif %}
 
         <div class="alert alert-light border small mt-3" data-league-wizard-awards>
@@ -63,6 +64,11 @@
             <a href="{{ path('league_manage', {leagueId: state.leagueId}) }}" class="btn btn-link">{{ 'league_wizard.review.keep_draft'|trans }}</a>
         </form>
         <p class="small text-muted mt-2">{{ 'league_wizard.review.publish_help'|trans }}</p>
+        {% if state.seriesId is not null and state.homeDraft %}
+            <p class="small text-muted" data-league-wizard-publishes-home>{{ 'league_wizard.review.publishes_home'|trans({'%name%': state.homeName}) }}</p>
+        {% elseif state.organizationId is not null and state.homeDraft %}
+            <p class="small text-warning" data-league-wizard-organization-draft>{{ 'league_wizard.review.organization_draft'|trans({'%name%': state.homeName}) }}</p>
+        {% endif %}
     {% else %}
         <a href="{{ path('league_wizard_places', {leagueId: state.leagueId}) }}" class="btn btn-primary">{{ 'league_wizard.step.places'|trans }}</a>
     {% endif %}

@@ -6,34 +6,46 @@ namespace SpeedPuzzling\Web\Services\Leagues;
 
 use DateTimeImmutable;
 use SpeedPuzzling\Web\Value\League\LeagueWizardNight;
+use SpeedPuzzling\Web\Exceptions\InvalidLocalTime;
+use SpeedPuzzling\Web\Exceptions\LeagueWizardNightTimeRefused;
 use SpeedPuzzling\Web\Value\RoundTimezone;
 
 /**
  * The league wizard's calendar (docs/features/competitions-management/creation-wizard.md "A league"): which night each
  * place plays in each week. Week k is the 7 days from the season's first night + 7 (k - 1), so the places of one week
  * share it whatever their weekday ("Mondays at one place, Tuesdays at the other" = one week); a place plays on the first
- * day of its weekday inside the week. Each night's start is its own local date and time in the league's zone, so a
- * season across a daylight saving change keeps the typed time. Pure.
+ * day of its weekday inside the week. Each night's start is its own local date and time, so a
+ * season across a daylight saving change keeps the typed time, in each place's own zone. Pure.
  */
 final readonly class LeagueWizardSeason
 {
     /**
-     * @param list<array{weekday: int, startTime: string}> $places ISO weekday (1 = Monday), "HH:MM"
+     * @param list<array{weekday: int, startTime: string, timezone: string}> $places ISO weekday (1 = Monday), "HH:MM",
+     *                                                                        the place's IANA zone
      *
      * @return list<LeagueWizardNight> by week, then place
+     *
+     * @throws LeagueWizardNightTimeRefused a start skipped or doubled by a clock change at its place
      */
-    public static function nights(DateTimeImmutable $firstNight, int $weeks, array $places, string $timezone): array
+    public static function nights(DateTimeImmutable $firstNight, int $weeks, array $places): array
     {
         $nights = [];
 
         for ($week = 1; $week <= $weeks; $week++) {
             foreach ($places as $placeIndex => $place) {
                 $day = self::dayOf($firstNight, $week, $place['weekday']);
+
+                try {
+                    $startsAt = RoundTimezone::toInstant($day->format('Y-m-d') . ' ' . $place['startTime'], $place['timezone']);
+                } catch (InvalidLocalTime) {
+                    throw new LeagueWizardNightTimeRefused($placeIndex, $day);
+                }
+
                 $nights[] = new LeagueWizardNight(
                     place: $placeIndex,
                     week: $week,
                     day: $day,
-                    startsAt: RoundTimezone::toInstant($day->format('Y-m-d') . ' ' . $place['startTime'], $timezone),
+                    startsAt: $startsAt,
                 );
             }
         }

@@ -4,31 +4,24 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller\LeagueWizard;
 
-use DateTimeImmutable;
-use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Exceptions\LeagueAccessDenied;
 use SpeedPuzzling\Web\Exceptions\LeagueDivisionsInUse;
 use SpeedPuzzling\Web\Exceptions\LeagueInputRefused;
 use SpeedPuzzling\Web\Exceptions\LeagueRoundRefused;
+use SpeedPuzzling\Web\Exceptions\LeagueWizardNightTimeRefused;
 use SpeedPuzzling\Web\Exceptions\OrganizationNotManaged;
 use SpeedPuzzling\Web\FormData\LeagueWizardPlaceFormData;
 use SpeedPuzzling\Web\FormData\LeagueWizardPlacesFormData;
 use SpeedPuzzling\Web\FormType\LeagueWizardPlacesFormType;
-use SpeedPuzzling\Web\Message\AddCompetition;
-use SpeedPuzzling\Web\Message\AddCompetitionRound;
-use SpeedPuzzling\Web\Message\AddEdition;
-use SpeedPuzzling\Web\Message\SetUpLeagueWizardPlaces;
 use SpeedPuzzling\Web\Results\LeagueManage\LeagueWizardState;
 use SpeedPuzzling\Web\Security\AdminAccessVoter;
 use SpeedPuzzling\Web\Services\EventWizard\EventWizardAccess;
 use SpeedPuzzling\Web\Services\Leagues\LeagueLiveUpdates;
 use SpeedPuzzling\Web\Services\Leagues\LeagueWizardPages;
-use SpeedPuzzling\Web\Services\Leagues\LeagueWizardSeason;
-use SpeedPuzzling\Web\Value\EventType;
-use SpeedPuzzling\Web\Value\EventTypes;
+use SpeedPuzzling\Web\Services\Leagues\LeagueWizardPlacesPlanner;
+use SpeedPuzzling\Web\Services\Leagues\LeagueWizardTimezones;
+use SpeedPuzzling\Web\Value\League\LeagueWizardPlacesPlan;
 use SpeedPuzzling\Web\Value\League\LeagueWizardStep;
-use SpeedPuzzling\Web\Value\League\LeagueWizardWeekPlan;
-use SpeedPuzzling\Web\Value\RoundTimezone;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormError;
 use Symfony\Component\Form\FormInterface;
@@ -40,19 +33,23 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
- * The league wizard's "Where and when do you play?" (creation-wizard.md "A league", J5). One draft event per place
- * holding all its nights - an edition of a series home, a one-time event of an organization home - a night per week per
- * division ("Week 3 - Competitive"), weeks matched across places by date (LeagueWizardSeason), sides from the places
- * when they compete against each other (J16). Everything in one transaction (SetUpLeagueWizardPlaces). Once the league
- * has weeks the step only shows them: nights are changed on the league's weeks page, never re-created here.
+ * The league wizard's "Where and when do you play?" (creation-wizard.md "A league", J5/J16) in two moves, as the event
+ * wizard's Structure step: the answers are a GET form ("Show the nights") answered with a preview of what will be
+ * created - each event with its places' first and last nights in their local time - and "Create the nights" POSTs the
+ * same answers (read again from the query string, checked again) to SetUpLeagueWizardPlaces, one transaction
+ * (LeagueWizardPlacesPlanner). Once the league has weeks the step only shows them (a POST goes on to the next step):
+ * nights are changed on the league's weeks page, never re-created here.
  */
 #[IsGranted('IS_AUTHENTICATED_REMEMBERED')]
 final class LeagueWizardPlacesController extends AbstractController
 {
+    public const string FORM = 'places';
+
     public function __construct(
         private readonly MessageBusInterface $messageBus,
         private readonly EventWizardAccess $access,
         private readonly LeagueWizardPages $pages,
+        private readonly LeagueWizardPlacesPlanner $planner,
         private readonly LeagueLiveUpdates $leagueLiveUpdates,
         private readonly TranslatorInterface $translator,
     ) {
@@ -77,26 +74,60 @@ final class LeagueWizardPlacesController extends AbstractController
         $state = $this->pages->state($leagueId);
 
         if ($state->weeksCount > 0) {
+            // A stale tab or the back button: the nights exist - on to the next step, never a 200 to a POST (Turbo)
+            if ($request->isMethod('POST')) {
+                return $this->redirectToRoute(LeagueWizardStep::Scoring->route(), ['leagueId' => $state->leagueId], Response::HTTP_SEE_OTHER);
+            }
+
             return LeagueWizardPages::private($this->render('league_wizard/places_done.html.twig', [
                 'state' => $state,
                 'step' => LeagueWizardStep::Places,
             ]));
         }
 
+        $country = $state->homeCountryCode ?? $player->countryCode?->name;
         $data = new LeagueWizardPlacesFormData();
-        $data->country = $state->homeCountryCode ?? $player->countryCode?->name;
-        $data->places = [new LeagueWizardPlaceFormData()];
+        $data->country = $country;
+        $place = new LeagueWizardPlaceFormData();
+        $place->timezone = LeagueWizardTimezones::onlyZoneOf($country);
+        $data->places = [$place];
         $data->hasDivisions = $state->divisions !== [];
         $data->divisions = $state->divisions !== [] ? array_map(static fn (array $division): string => $division['name'], $state->divisions) : ['', ''];
 
-        $form = $this->createForm(LeagueWizardPlacesFormType::class, $data, [
+        $form = $this->container->get('form.factory')->createNamed(self::FORM, LeagueWizardPlacesFormType::class, $data, [
+            'method' => 'GET',
+            'csrf_protection' => false,
+            'country' => $country,
             'action' => $this->generateUrl('league_wizard_places', ['leagueId' => $state->leagueId]),
         ]);
-        $form->handleRequest($request);
+
+        $answers = $request->query->all(self::FORM);
+
+        if ($request->isMethod('POST')) {
+            if ($this->isCsrfTokenValid('league-wizard-places-' . $state->leagueId, $request->request->getString('_token')) === false) {
+                throw $this->createAccessDeniedException();
+            }
+
+            $form->submit($answers, true);
+        } elseif ($answers !== []) {
+            $form->submit($answers, true);
+        }
+
+        $plan = null;
 
         if ($form->isSubmitted() && $form->isValid()) {
             try {
-                $this->messageBus->dispatch($this->message($state, $data, $player->playerId));
+                $plan = $this->planner->plan($state, $data, $player->playerId, $this->isGranted(AdminAccessVoter::ADMIN_ACCESS) === false);
+            } catch (LeagueWizardNightTimeRefused $refused) {
+                $form->get('places')->get((string) $this->formIndexOf($data, $refused->place))->get('startTime')->addError(new FormError($this->translator->trans('league_wizard.places.time_clock_change', [
+                    '%date%' => $refused->day->format('Y-m-d'),
+                ])));
+            }
+        }
+
+        if ($plan !== null && $request->isMethod('POST')) {
+            try {
+                $this->messageBus->dispatch($plan->message);
                 $this->leagueLiveUpdates->changed($state->leagueId);
 
                 return $this->redirectToRoute(LeagueWizardStep::Scoring->route(), ['leagueId' => $state->leagueId], Response::HTTP_SEE_OTHER);
@@ -105,127 +136,51 @@ final class LeagueWizardPlacesController extends AbstractController
             } catch (LeagueDivisionsInUse) {
                 $form->get('divisions')->addError(new FormError($this->translator->trans('league_wizard.places.divisions_in_use')));
             }
+
+            $plan = null;
         }
 
-        return $this->page($form, $state);
+        return $this->page($form, $state, $plan, $request);
     }
 
-    private function message(LeagueWizardState $state, LeagueWizardPlacesFormData $data, string $playerId): SetUpLeagueWizardPlaces
+    /**
+     * The form row of the n-th filled place (empty rows are skipped by the plan)
+     */
+    private function formIndexOf(LeagueWizardPlacesFormData $data, int $filledIndex): int
     {
-        assert($data->firstNight !== null && $data->weeks !== null && $data->minutesLimit !== null && $data->country !== null);
+        $filled = 0;
 
-        $places = $data->filledPlaces();
-        $divisions = $data->divisionNames();
-        $timezone = RoundTimezone::resolve(null, $data->country);
-        $nights = LeagueWizardSeason::nights(
-            $data->firstNight,
-            $data->weeks,
-            array_map(static fn (LeagueWizardPlaceFormData $place): array => ['weekday' => (int) $place->weekday, 'startTime' => trim((string) $place->startTime)], $places),
-            $timezone,
-        );
+        foreach ($data->places as $index => $place) {
+            if ($place->isFilled()) {
+                if ($filled === $filledIndex) {
+                    return $index;
+                }
 
-        $eventIds = [];
-        $events = [];
-
-        foreach ($places as $index => $place) {
-            $eventIds[$index] = Uuid::uuid7();
-            $first = LeagueWizardSeason::dayOf($data->firstNight, 1, (int) $place->weekday);
-            $last = LeagueWizardSeason::dayOf($data->firstNight, $data->weeks + ($data->awardsNight ? 1 : 0), (int) $place->weekday);
-            $name = count($places) > 1 ? sprintf('%s - %s', $state->name, trim((string) $place->name)) : $state->name;
-            $events[] = $this->event($state, $eventIds[$index], $name, trim((string) $place->name), $data->country, $first, $last, $playerId);
-        }
-
-        $rounds = [];
-        $weeks = [];
-
-        foreach ($nights as $night) {
-            $weekRounds = [];
-
-            foreach ($divisions === [] ? [null] : $divisions as $division) {
-                $roundId = Uuid::uuid7();
-                $rounds[] = new AddCompetitionRound(
-                    roundId: $roundId,
-                    competitionId: $eventIds[$night->place]->toString(),
-                    name: $division === null
-                        ? $this->translator->trans('league_wizard.places.round_name', ['%week%' => $night->week])
-                        : $this->translator->trans('league_wizard.places.round_name_division', ['%week%' => $night->week, '%division%' => $division]),
-                    minutesLimit: $data->minutesLimit,
-                    startsAt: $night->startsAt,
-                    timezone: $timezone,
-                    badgeBackgroundColor: null,
-                    badgeTextColor: null,
-                    category: $state->category,
-                );
-                $weekRounds[] = ['roundId' => $roundId->toString(), 'division' => $division];
+                $filled++;
             }
-
-            $weeks[$night->week] = [...($weeks[$night->week] ?? []), ...$weekRounds];
         }
 
-        $weekPlans = [];
-
-        foreach ($weeks as $week => $weekRounds) {
-            $weekPlans[] = new LeagueWizardWeekPlan(LeagueWizardSeason::weekStart($data->firstNight, $week), $weekRounds);
-        }
-
-        return new SetUpLeagueWizardPlaces(
-            leagueId: $state->leagueId,
-            actingPlayerId: $playerId,
-            events: $events,
-            rounds: $rounds,
-            divisions: $divisions,
-            sides: array_values(array_unique($data->sideOfPlaces())),
-            weeks: $weekPlans,
-        );
-    }
-
-    private function event(LeagueWizardState $state, \Ramsey\Uuid\UuidInterface $id, string $name, string $place, string $country, DateTimeImmutable $first, DateTimeImmutable $last, string $playerId): AddCompetition|AddEdition
-    {
-        if ($state->seriesId !== null) {
-            return new AddEdition(
-                competitionId: $id,
-                seriesId: $state->seriesId,
-                name: $name,
-                dateFrom: $first,
-                dateTo: $last,
-                registrationLink: null,
-                resultsLink: null,
-                isDraft: true,
-            );
-        }
-
-        return new AddCompetition(
-            competitionId: $id,
-            playerId: $playerId,
-            name: $name,
-            shortcut: null,
-            description: null,
-            link: null,
-            registrationLink: null,
-            resultsLink: null,
-            location: $place,
-            locationCountryCode: $country,
-            dateFrom: $first,
-            dateTo: $last,
-            isOnline: false,
-            logo: null,
-            maintainerIds: [],
-            notifyAdmin: $this->isGranted(AdminAccessVoter::ADMIN_ACCESS) === false,
-            organizationId: $state->organizationId,
-            eventTypes: EventTypes::of([EventType::Competition]),
-            isDraft: true,
-        );
+        return 0;
     }
 
     /**
      * @param FormInterface<LeagueWizardPlacesFormData> $form
      */
-    private function page(FormInterface $form, LeagueWizardState $state): Response
+    private function page(FormInterface $form, LeagueWizardState $state, null|LeagueWizardPlacesPlan $plan, Request $request): Response
     {
-        return LeagueWizardPages::private($this->render('league_wizard/places.html.twig', [
+        $response = $this->render('league_wizard/places.html.twig', [
             'form' => $form,
             'state' => $state,
             'step' => LeagueWizardStep::Places,
-        ]));
+            'plan' => $plan,
+            'confirm_url' => $request->getRequestUri(),
+        ]);
+
+        // A refused POST is a 422 also when the form itself was fine (the transaction refused) - Turbo shows it
+        if ($request->isMethod('POST') && $response->getStatusCode() === Response::HTTP_OK) {
+            $response->setStatusCode(Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+
+        return LeagueWizardPages::private($response);
     }
 }

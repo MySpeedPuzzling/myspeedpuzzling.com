@@ -17425,6 +17425,45 @@ league_manage:
 
 league_public:
     title: "Tabla de la liga"
+    week: "Semana %number%"
+    week_short: "S%number%"
+    divisions: "Divisiones"
+    provisional: "Provisional"
+    after_weeks: "tras %counted% de %count% semanas - las demás semanas aún no cuentan"
+    final: "{0}Final|{1}Final - %count% semana|]1,Inf[Final - las %count% semanas"
+    nothing_counted: "Todavía no cuenta ninguna semana de esta liga."
+    no_teams: "Ningún equipo tiene aún un resultado en esta tabla."
+    rank: "Puesto"
+    team: "Equipo"
+    total: "Total"
+    weeks_of: "%played% de %count% semanas"
+    crumb_events: "Eventos"
+    updated: "Actualizado a las %time%"
+    links: "[0,1]Liga:|]1,Inf[Ligas:"
+    sides:
+        title: "Bandos"
+        top: "Top 3 de %side%"
+    legend:
+        weeks: "Semanas:"
+        dropped: "Tachado = no cuenta: solo se suman las mejores semanas de cada equipo."
+        incomplete: "Sin resultado en alguna de las semanas que cuentan hasta ahora - aparecen después de los demás, sin puesto."
+        marks: "* = con un sustituto · ↺ = noche de recuperación · – = sin resultado esa semana"
+        not_published: "Una semana cuenta cuando se publican los resultados de todas sus noches."
+    cell:
+        missed: "Sin resultado esta semana"
+        waiting: "Esta noche aún no está registrada"
+        unfinished_without_limit: "Sin terminar - la noche no tiene límite de tiempo, así que no se puede puntuar"
+        unfinished_short: "s/t"
+        missed_scored: "Sin resultado esta semana - puntuado según las reglas de la liga"
+        dropped: "No cuenta - solo se suman las mejores semanas"
+        with_substitute: "Con un sustituto"
+        make_up: "De una noche de recuperación"
+    meta:
+        title: "%name% - %home%"
+        description: "%name%: la tabla de la liga de %home% - las semanas y el total de cada equipo."
+    embed:
+        not_found: "Esta liga no está disponible."
+        results_by: "Resultados de MySpeedPuzzling"
 
 league_link:
     title: "Equipos y jugadores"

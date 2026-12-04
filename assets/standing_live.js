@@ -40,7 +40,7 @@ export class StandingLive {
     /**
      * @param {object} options
      * @param {string} options.hubUrl                       the public Mercure hub ('' = no stream, polling only)
-     * @param {string} options.topic                        `/competition-standings/{competitionId}`
+     * @param {string} options.topic                        `/competition-standings/{competitionId}` - or several topics, space-separated
      * @param {function(): Promise<{status: 'ok'|'gone'|'error', html?: string}>} options.fetchTable
      * @param {function(string): boolean} options.apply     swaps the table part in; true when it changed
      * @param {function(): void} [options.updated]          the table changed (the "Updated" line)
@@ -95,7 +95,8 @@ export class StandingLive {
             return null;
         }
 
-        return { url: this.hubUrl, topics: [this.topic], public: true };
+        // Several topics, space-separated (a league page listens to its own and its events' topics - leagues PUB)
+        return { url: this.hubUrl, topics: this.topic.split(/\s+/).filter((topic) => topic !== ''), public: true };
     }
 
     start() {

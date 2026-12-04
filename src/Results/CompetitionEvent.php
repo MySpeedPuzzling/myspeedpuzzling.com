@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Results;
 
+use SpeedPuzzling\Web\Results\League\LeagueLink;
 use DateTimeImmutable;
 use SpeedPuzzling\Web\Value\CountryCode;
 use SpeedPuzzling\Web\Value\EventTypes;
@@ -46,6 +47,7 @@ use SpeedPuzzling\Web\Value\EventTypes;
  *     published_standings?: null|string,
  *     bracket_round_ids?: null|string,
  *     competitor_pages?: bool|string,
+ *     public_leagues?: null|string,
  *     organization_id?: null|string,
  *     is_draft?: bool|string,
  *     eligibility?: null|string,
@@ -66,6 +68,7 @@ readonly final class CompetitionEvent
     /**
      * @param list<PublishedStandingRef> $publishedStandings
      * @param list<string> $bracketRoundIds
+     * @param list<LeagueLink> $leagues
      */
     public function __construct(
         public string $id,
@@ -120,6 +123,9 @@ readonly final class CompetitionEvent
         public array $bracketRoundIds = [],
         // Public competitor pages are on (competition toolkit B1) - the event and edition pages link its competitor list
         public bool $competitorPages = false,
+        // The public leagues holding a round of it (leagues PUB) - only GetCompetitionEvents::byId() reads them, in its
+        // own statement: the event and edition pages link them at no statement of their own
+        public array $leagues = [],
     ) {
         $this->link = $this->appendUtm($link);
         // While the event manages registration on MySpeedPuzzling the external link stays saved but is not shown -
@@ -178,6 +184,7 @@ readonly final class CompetitionEvent
             publishedStandings: PublishedStandingRef::listFromJson($row['published_standings'] ?? null),
             bracketRoundIds: self::bracketRoundIds($row['bracket_round_ids'] ?? null),
             competitorPages: self::parseBool($row['competitor_pages'] ?? false),
+            leagues: LeagueLink::listFromJson($row['public_leagues'] ?? null),
         );
     }
 

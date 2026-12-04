@@ -207,6 +207,33 @@ SQL;
     }
 
     /**
+     * Public league pages (leagues PUB, `league_detail`): published, the home publicly visible, and a week counts publicly
+     * - the same predicate as the page's robots rule (GetLeaguePublicHead::sqlHasCountedWeek()), so no noindex page is
+     * listed.
+     *
+     * @return list<string>
+     */
+    public function leagueSlugs(): array
+    {
+        $homePublic = GetLeaguePublicHead::sqlHomePublic();
+        $hasCountedWeek = GetLeaguePublicHead::sqlHasCountedWeek();
+
+        $query = <<<SQL
+SELECT l.slug
+FROM league l
+LEFT JOIN competition_series hs ON hs.id = l.series_id
+LEFT JOIN organization ho ON ho.id = l.organization_id
+WHERE l.published_at IS NOT NULL AND {$homePublic} AND {$hasCountedWeek}
+ORDER BY l.slug
+SQL;
+
+        /** @var list<string> $slugs */
+        $slugs = $this->database->executeQuery($query)->fetchFirstColumn();
+
+        return $slugs;
+    }
+
+    /**
      * Public bracket pages (competition toolkit A9, `event_bracket` / `edition_bracket`): publicly visible events with
      * declared advancement steps of which at least one round's official results are published - a bracket with nothing
      * published is `noindex`.

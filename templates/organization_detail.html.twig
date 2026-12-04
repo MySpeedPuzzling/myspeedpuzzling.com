@@ -41,7 +41,7 @@
     {%- set manage_return_title = organization.name -%}
     <div class="ev-detail ev-organization">
         {{ include('event_parts/_draft_banner.html.twig', {draft_state: draft_state}) }}
-        {{ include('organization/_header.html.twig') }}
+        {{ include('organization/_header.html.twig') }}{% if organization.leagues is not empty %}<div class="mt-3">{{ include('league/_links.html.twig', {leagues: organization.leagues}, with_context = false) }}</div>{% endif %}
 
         <div class="ev-org-body{{ organization.about ? ' ev-org-body-about' }}{{ page.seriesCards is not empty or page.eventCards is not empty ? ' ev-org-body-run' }}">
             {% if organization.about %}

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Results;
 
 use DateTimeImmutable;
+use SpeedPuzzling\Web\Results\League\LeagueLink;
 use SpeedPuzzling\Web\Value\CountryCode;
 use SpeedPuzzling\Web\Value\OrganizationKind;
 use SpeedPuzzling\Web\Value\SocialLink;
@@ -17,6 +18,7 @@ readonly final class OrganizationDetail
 {
     /**
      * @param list<SocialLink> $socialLinks
+     * @param list<LeagueLink> $leagues
      */
     public function __construct(
         public string $id,
@@ -37,6 +39,8 @@ readonly final class OrganizationDetail
         public null|string $addedByPlayerId,
         public null|string $addedByPlayerName,
         public DateTimeImmutable $createdAt,
+        // The public leagues living in this organization (leagues PUB) - only bySlug() reads them, in its statement
+        public array $leagues = [],
     ) {
     }
 

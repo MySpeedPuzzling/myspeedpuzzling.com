@@ -36,6 +36,8 @@ readonly final class GetCompetitionEvents
         $shownOnPage = GetCompetitionPageSections::sqlShownOnCompetitionPage('s', 'c');
         $showsOfficialResults = GetPublishedRoundResults::sqlShowsOfficialResults('official_round');
         $organizationVisible = IsOrganizationPubliclyVisible::SQL_CONDITION;
+        // The public leagues holding a round of it (leagues PUB) ride along too - the "Leagues:" links cost no statement
+        $publicLeagues = GetLeaguePublicHead::sqlPublicLeaguesJson('EXISTS (SELECT 1 FROM league_week lw INNER JOIN league_week_round lwr ON lwr.week_id = lw.id INNER JOIN competition_round lr ON lr.id = lwr.round_id WHERE lw.league_id = l.id AND lr.competition_id = c.id)');
         // A one-time event's own organization (an edition's is its series' - GetCompetitionSeries) rides on this statement:
         // the "Organized by" byline costs no query (docs/features/organizations/README.md)
         $query = <<<SQL
@@ -54,6 +56,7 @@ SELECT
         CROSS JOIN LATERAL jsonb_array_elements_text(a.source_round_ids || a.target_round_ids) AS step_round(id)
         WHERE a.competition_id = c.id
     ) AS bracket_round_ids,
+    {$publicLeagues} AS public_leagues,
     o.id AS organization_ref_id,
     o.name AS organization_ref_name,
     o.short_name AS organization_ref_short_name,

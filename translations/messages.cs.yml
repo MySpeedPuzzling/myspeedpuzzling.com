@@ -17428,6 +17428,45 @@ league_manage:
 
 league_public:
     title: "Tabulka ligy"
+    week: "%number%. týden"
+    week_short: "T%number%"
+    divisions: "Divize"
+    provisional: "Průběžné"
+    after_weeks: "po %counted% z %count% týdnů - ostatní týdny se zatím nepočítají"
+    final: "{0}Konečné|{1}Konečné - %count% týden|[2,4]Konečné - všechny %count% týdny|]4,Inf[Konečné - všech %count% týdnů"
+    nothing_counted: "Zatím se nepočítá žádný týden této ligy."
+    no_teams: "V této tabulce zatím nemá výsledek žádný tým."
+    rank: "Pořadí"
+    team: "Tým"
+    total: "Celkem"
+    weeks_of: "%played% z %count% týdnů"
+    crumb_events: "Eventy"
+    updated: "Aktualizováno v %time%"
+    links: "[0,1]Liga:|]1,Inf[Ligy:"
+    sides:
+        title: "Strany"
+        top: "Nejlepší 3 – %side%"
+    legend:
+        weeks: "Týdny:"
+        dropped: "Přeškrtnuté = nepočítá se: sčítají se jen nejlepší týdny každého týmu."
+        incomplete: "Bez výsledku v některém z dosud počítaných týdnů - uvedeni za ostatními, bez pořadí."
+        marks: "* = s náhradníkem · ↺ = náhradní večer · – = ten týden bez výsledku"
+        not_published: "Týden se počítá, jakmile jsou zveřejněné výsledky všech jeho večerů."
+    cell:
+        missed: "Tento týden bez výsledku"
+        waiting: "Tento večer ještě není zapsaný"
+        unfinished_without_limit: "Nedokončeno - večer nemá časový limit, takže ho nelze započítat"
+        unfinished_short: "nedok."
+        missed_scored: "Tento týden bez výsledku - započítáno podle pravidel ligy"
+        dropped: "Nepočítá se - sčítají se jen nejlepší týdny"
+        with_substitute: "S náhradníkem"
+        make_up: "Z náhradního večera"
+    meta:
+        title: "%name% - %home%"
+        description: "%name%: tabulka ligy %home% - týdny a celkový výsledek každého týmu."
+    embed:
+        not_found: "Tato liga není dostupná."
+        results_by: "Výsledky od MySpeedPuzzling"
 
 league_link:
     title: "Týmy a hráči"

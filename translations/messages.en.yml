@@ -17685,6 +17685,45 @@ league_manage:
 
 league_public:
     title: "League table"
+    week: "Week %number%"
+    week_short: "W%number%"
+    divisions: "Divisions"
+    provisional: "Provisional"
+    after_weeks: "after %counted% of %count% weeks - the other weeks do not count yet"
+    final: "{0}Final|{1}Final - %count% week|]1,Inf[Final - all %count% weeks"
+    nothing_counted: "No week of this league counts yet."
+    no_teams: "No team has a result in this table yet."
+    rank: "Place"
+    team: "Team"
+    total: "Total"
+    weeks_of: "%played% of %count% weeks"
+    crumb_events: "Events"
+    updated: "Updated at %time%"
+    links: "[0,1]League:|]1,Inf[Leagues:"
+    sides:
+        title: "Sides"
+        top: "Top 3 of %side%"
+    legend:
+        weeks: "Weeks:"
+        dropped: "Struck through = not counted: only each team's best weeks add up."
+        incomplete: "Without a result in every week that counts so far - listed after the others, without a place."
+        marks: "* = with a substitute · ↺ = a make-up night · – = no result that week"
+        not_published: "A week counts once the results of all its nights are published."
+    cell:
+        missed: "No result this week"
+        waiting: "This night is not recorded yet"
+        unfinished_without_limit: "Not finished - the night has no time limit, so it cannot be scored"
+        unfinished_short: "n/f"
+        missed_scored: "No result this week - scored by the league's rules"
+        dropped: "Not counted - only the best weeks add up"
+        with_substitute: "With a substitute"
+        make_up: "From a make-up night"
+    meta:
+        title: "%name% - %home%"
+        description: "%name%: the league table of %home% - every team's weeks and total."
+    embed:
+        not_found: "This league is not available."
+        results_by: "Results by MySpeedPuzzling"
 
 league_link:
     title: "Teams and players"

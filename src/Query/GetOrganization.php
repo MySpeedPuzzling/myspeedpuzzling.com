@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Query;
 
+use SpeedPuzzling\Web\Results\League\LeagueLink;
 use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
@@ -34,9 +35,11 @@ readonly final class GetOrganization
     public function bySlug(string $slug): OrganizationDetail
     {
         $columns = self::COLUMNS;
+        // The public leagues living in the organization (leagues PUB) - the page links them at no statement of its own
+        $publicLeagues = GetLeaguePublicHead::sqlPublicLeaguesJson('l.organization_id = o.id');
 
         $row = $this->database
-            ->executeQuery("SELECT {$columns} FROM organization o WHERE o.slug = :slug", ['slug' => $slug])
+            ->executeQuery("SELECT {$columns}, {$publicLeagues} AS public_leagues FROM organization o WHERE o.slug = :slug", ['slug' => $slug])
             ->fetchAssociative();
 
         if ($row === false) {
@@ -96,6 +99,7 @@ readonly final class GetOrganization
             addedByPlayerId: self::string($row['added_by_player_id']),
             addedByPlayerName: self::string($row['added_by_player_name'] ?? null),
             createdAt: self::instant($row['created_at']) ?? new DateTimeImmutable('@0'),
+            leagues: LeagueLink::listFromJson($row['public_leagues'] ?? null),
         );
     }
 

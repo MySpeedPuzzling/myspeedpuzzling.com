@@ -1,0 +1,245 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Tests\Controller\Leagues;
+
+use Doctrine\DBAL\Connection;
+use SpeedPuzzling\Web\Query\GetCompetitionStandingsPresence;
+use SpeedPuzzling\Web\Services\Leagues\LeagueLiveUpdates;
+use SpeedPuzzling\Web\Tests\DataFixtures\LeagueFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\TestingLogin;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Cache\Adapter\FilesystemAdapter;
+use Symfony\Component\DomCrawler\Crawler;
+
+/**
+ * The public league surfaces (leagues PUB, docs/features/leagues/README.md "Public") on LeagueFixture's pairs league:
+ * the page, the `league_table` fragment, the public JSON and the embed - the same tables for a guest, 404 for a league
+ * that is not public, no puzzle anywhere, the links from the home and the events, the sitemap and the live signal.
+ */
+final class LeaguePublicPagesTest extends WebTestCase
+{
+    private const string PAGE = '/en/leagues/' . LeagueFixture::LEAGUE_PAIRS_SLUG;
+    private const string FRAGMENT = '/en/league-table/' . LeagueFixture::LEAGUE_PAIRS;
+    private const string JSON = '/api/leagues/' . LeagueFixture::LEAGUE_PAIRS;
+    private const string EMBED = '/embed/league/' . LeagueFixture::LEAGUE_PAIRS;
+
+    public function testThePageShowsBothDivisionsWithTheirTablesSidesAndRules(): void
+    {
+        $browser = self::createClient();
+        $crawler = $browser->request('GET', self::PAGE);
+
+        self::assertResponseIsSuccessful();
+        self::assertSame(LeagueFixture::LEAGUE_PAIRS_NAME, trim($crawler->filter('[data-league-title]')->text()));
+        self::assertSame(LeagueFixture::SERIES_BROOKFIELD_NAME, $crawler->filter('[data-league-home]')->text());
+        self::assertCount(2, $crawler->filter('[data-league-table]'));
+        self::assertSame([LeagueFixture::DIVISION_COMPETITIVE_NAME, LeagueFixture::DIVISION_RELAXED_NAME], $crawler->filter('[data-league-division]')->each(static fn (Crawler $node): string => $node->text()));
+        // Weeks 1-4 are published, week 5 recorded only: provisional, after 4 of 5 weeks
+        self::assertCount(2, $crawler->filter('[data-league-provisional]'));
+        self::assertStringContainsString('after 4 of 5 weeks', $crawler->filter('[data-league-state]')->first()->text());
+        // The rules line: each strategy's explain(), never a key
+        self::assertStringContainsString('Best 4', $crawler->filter('[data-league-rules]')->text());
+        self::assertStringNotContainsString('total_time', $crawler->filter('[data-league-rules]')->text());
+        // Sides in the Competitive division only, with each side's top 3
+        self::assertCount(1, $crawler->filter('[data-league-sides]'));
+        self::assertCount(2, $crawler->filter('[data-league-side-top]'));
+        // Ranks are the table's own (shared places possible), the team names the organiser's
+        self::assertStringContainsString('Tea &amp; Tiles', (string) $browser->getResponse()->getContent());
+        self::assertGreaterThan(0, $crawler->filter('[data-league-row][data-league-rank="1"]')->count());
+        self::assertCount(0, $crawler->filter('meta[name="robots"][content^="noindex"]'), 'a week counts - the page is indexable');
+    }
+
+    public function testFragmentJsonAndEmbedShowTheSameTableAsThePageForAGuest(): void
+    {
+        $browser = self::createClient();
+        $page = $browser->request('GET', self::PAGE);
+        $rows = static fn (Crawler $crawler): array => $crawler->filter('[data-league-row]')->each(static fn (Crawler $row): string => $row->attr('data-league-rank') . ' ' . $row->filter('[data-league-team]')->text());
+        $expected = $rows($page);
+
+        $fragment = $browser->request('GET', self::FRAGMENT);
+        self::assertResponseIsSuccessful();
+        self::assertSame($expected, $rows($fragment));
+        self::assertResponseHeaderSame('X-Robots-Tag', 'noindex, nofollow');
+        self::assertStringContainsString('<turbo-frame id="standing-table"', (string) $browser->getResponse()->getContent());
+
+        $embed = $browser->request('GET', self::EMBED);
+        self::assertResponseIsSuccessful();
+        self::assertSame($expected, $rows($embed));
+        self::assertResponseHeaderSame('Content-Security-Policy', 'frame-ancestors *');
+        self::assertFalse($browser->getResponse()->headers->has('X-Frame-Options'));
+
+        $browser->request('GET', self::JSON . '?locale=cs');
+        self::assertResponseIsSuccessful();
+        self::assertResponseHeaderSame('Access-Control-Allow-Origin', '*');
+        /** @var array{league: array{url: string}, generatedAtMs: mixed, tables: list<array{rows: list<array{rank: null|int, name: string}>}>} $json */
+        $json = json_decode((string) $browser->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
+        self::assertSame('http://localhost/ligy/' . LeagueFixture::LEAGUE_PAIRS_SLUG, $json['league']['url']);
+        self::assertIsInt($json['generatedAtMs']);
+        $jsonRows = [];
+        foreach ($json['tables'] as $table) {
+            foreach ($table['rows'] as $row) {
+                $jsonRows[] = $row['rank'] . ' ' . $row['name'];
+            }
+        }
+        self::assertSame($expected, $jsonRows);
+    }
+
+    public function testTheJsonAnswersANotModifiedWhileNothingChanged(): void
+    {
+        $browser = self::createClient();
+        $browser->disableReboot();
+        self::getContainer()->set('competition_standings_cache', new FilesystemAdapter('lg_' . bin2hex(random_bytes(6)), 0, sys_get_temp_dir() . '/league-public-test'));
+
+        $browser->request('GET', self::JSON);
+        $etag = (string) $browser->getResponse()->headers->get('ETag');
+        $body = (string) $browser->getResponse()->getContent();
+        self::assertNotSame('', $etag);
+
+        $browser->request('GET', self::JSON);
+        self::assertSame($body, (string) $browser->getResponse()->getContent(), 'cached with its generatedAtMs - the same body');
+
+        $browser->request('GET', self::JSON, server: ['HTTP_IF_NONE_MATCH' => $etag]);
+        self::assertResponseStatusCodeSame(304);
+
+        // A league write starts a new generation: the next answer is computed again
+        self::getContainer()->get(LeagueLiveUpdates::class)->changed(LeagueFixture::LEAGUE_PAIRS);
+        self::getContainer()->get(Connection::class)->executeStatement('UPDATE league_entrant SET name = :name WHERE id = :id', ['name' => 'Renamed Tiles', 'id' => LeagueFixture::ENTRANT_TEA_AND_TILES]);
+        self::getContainer()->get(LeagueLiveUpdates::class)->changed(LeagueFixture::LEAGUE_PAIRS);
+        $browser->request('GET', self::JSON);
+        self::assertStringContainsString('Renamed Tiles', (string) $browser->getResponse()->getContent());
+    }
+
+    public function testNoPuzzleIsNamedOnAnyPublicSurface(): void
+    {
+        $browser = self::createClient();
+        /** @var list<string> $puzzleNames */
+        $puzzleNames = self::getContainer()->get(Connection::class)->fetchFirstColumn(
+            'SELECT DISTINCT p.name FROM competition_round_puzzle crp INNER JOIN puzzle p ON p.id = crp.puzzle_id INNER JOIN competition_round r ON r.id = crp.round_id WHERE r.competition_id IN (:a, :b)',
+            ['a' => LeagueFixture::VENUE_A, 'b' => LeagueFixture::VENUE_B],
+        );
+        /** @var list<string> $puzzleIds */
+        $puzzleIds = self::getContainer()->get(Connection::class)->fetchFirstColumn(
+            'SELECT DISTINCT crp.puzzle_id FROM competition_round_puzzle crp INNER JOIN competition_round r ON r.id = crp.round_id WHERE r.competition_id IN (:a, :b)',
+            ['a' => LeagueFixture::VENUE_A, 'b' => LeagueFixture::VENUE_B],
+        );
+        self::assertNotSame([], $puzzleNames, 'No canary: the league\'s rounds have no puzzle.');
+
+        foreach ([self::PAGE, self::FRAGMENT, self::JSON, self::EMBED] as $url) {
+            $browser->request('GET', $url);
+            self::assertResponseIsSuccessful();
+            $content = (string) $browser->getResponse()->getContent();
+
+            foreach ([...$puzzleNames, ...$puzzleIds] as $needle) {
+                self::assertStringNotContainsString($needle, $content, $url . ' names a puzzle of a cell');
+            }
+
+            foreach ([LeagueFixture::TICKET_CORNER_CREW, LeagueFixture::ENTRANT_CORNER_CREW] as $needle) {
+                self::assertStringNotContainsString($needle, $content, $url . ' shows a ticket or an id');
+            }
+        }
+    }
+
+    public function testALeagueThatIsNotPublicIsNotFoundEverywhere(): void
+    {
+        $browser = self::createClient();
+
+        // Riverbend: unpublished; Quiet Pines: published, its home series a draft
+        foreach ([[LeagueFixture::LEAGUE_RIVERBEND, LeagueFixture::LEAGUE_RIVERBEND_SLUG], [LeagueFixture::LEAGUE_QUIET_PINES, LeagueFixture::LEAGUE_QUIET_PINES_SLUG]] as [$id, $slug]) {
+            foreach (['/en/leagues/' . $slug, '/en/league-table/' . $id, '/api/leagues/' . $id, '/embed/league/' . $id] as $url) {
+                $browser->request('GET', $url);
+                self::assertResponseStatusCodeSame(404, $url);
+            }
+
+            // Its own organiser too - they have the preview page
+            TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+            $browser->request('GET', '/en/leagues/' . $slug);
+            self::assertResponseStatusCodeSame(404);
+            $browser->restart();
+        }
+
+        $browser->request('GET', '/en/leagues/no-such-league');
+        self::assertResponseStatusCodeSame(404);
+        $browser->request('GET', '/api/leagues/018d0060-0000-0000-0000-0000000009ff');
+        self::assertResponseStatusCodeSame(404);
+        self::assertSame(['error' => 'not_found'], json_decode((string) $browser->getResponse()->getContent(), true));
+    }
+
+    public function testTheHomeAndTheEventsLinkThePublicLeagueOnly(): void
+    {
+        $browser = self::createClient();
+        $link = 'href="/en/leagues/' . LeagueFixture::LEAGUE_PAIRS_SLUG . '"';
+
+        $browser->request('GET', '/en/series/' . LeagueFixture::SERIES_BROOKFIELD_SLUG);
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString($link, (string) $browser->getResponse()->getContent());
+
+        /** @var string $slug */
+        $slug = self::getContainer()->get(Connection::class)->fetchOne('SELECT slug FROM competition WHERE id = :id', ['id' => LeagueFixture::VENUE_A]);
+        $browser->request('GET', '/en/series/' . LeagueFixture::SERIES_BROOKFIELD_SLUG . '/' . $slug);
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString($link, (string) $browser->getResponse()->getContent());
+
+        // Unpublished: no link at all
+        self::getContainer()->get(Connection::class)->executeStatement('UPDATE league SET published_at = NULL WHERE id = :id', ['id' => LeagueFixture::LEAGUE_PAIRS]);
+        $browser->request('GET', '/en/series/' . LeagueFixture::SERIES_BROOKFIELD_SLUG);
+        self::assertStringNotContainsString('data-league-links', (string) $browser->getResponse()->getContent());
+        $browser->request('GET', '/en/series/' . LeagueFixture::SERIES_BROOKFIELD_SLUG . '/' . $slug);
+        self::assertStringNotContainsString('data-league-links', (string) $browser->getResponse()->getContent());
+    }
+
+    public function testTheSitemapListsALeagueWithACountedWeekOnly(): void
+    {
+        $browser = self::createClient();
+        $browser->request('GET', '/sitemap-events.xml');
+        $sitemap = (string) $browser->getResponse()->getContent();
+        self::assertStringContainsString('/en/leagues/' . LeagueFixture::LEAGUE_PAIRS_SLUG . '<', $sitemap);
+        self::assertStringContainsString('/ligy/' . LeagueFixture::LEAGUE_PAIRS_SLUG . '<', $sitemap);
+        self::assertStringNotContainsString(LeagueFixture::LEAGUE_QUIET_PINES_SLUG, $sitemap);
+        self::assertStringNotContainsString(LeagueFixture::LEAGUE_RIVERBEND_SLUG, $sitemap);
+
+        // No week counts publicly any more: out of the sitemap, the page says noindex
+        self::getContainer()->get(Connection::class)->executeStatement('UPDATE competition_round SET results_published_at = NULL WHERE competition_id IN (:a, :b)', ['a' => LeagueFixture::VENUE_A, 'b' => LeagueFixture::VENUE_B]);
+        $browser->request('GET', '/sitemap-events.xml');
+        self::assertStringNotContainsString(LeagueFixture::LEAGUE_PAIRS_SLUG, (string) $browser->getResponse()->getContent());
+        $crawler = $browser->request('GET', self::PAGE);
+        self::assertResponseIsSuccessful();
+        self::assertCount(1, $crawler->filter('meta[name="robots"][content^="noindex"]'));
+    }
+
+    public function testARoundOfAPublishedLeagueCountsForTheLiveSignal(): void
+    {
+        self::bootKernel();
+        $presence = self::getContainer()->get(GetCompetitionStandingsPresence::class);
+        $database = self::getContainer()->get(Connection::class);
+        /** @var string $roundId */
+        $roundId = $database->fetchOne('SELECT lwr.round_id FROM league_week_round lwr INNER JOIN league_week w ON w.id = lwr.week_id WHERE w.league_id = :league LIMIT 1', ['league' => LeagueFixture::LEAGUE_PAIRS]);
+
+        self::assertTrue($presence->ofRound($roundId)->inPublishedStanding);
+
+        $database->executeStatement('UPDATE league SET published_at = NULL WHERE id = :id', ['id' => LeagueFixture::LEAGUE_PAIRS]);
+        self::assertFalse($presence->ofRound($roundId)->inPublishedStanding);
+    }
+
+    public function testTheLiveHookNeverThrowsForALeagueThatIsGone(): void
+    {
+        self::bootKernel();
+        self::getContainer()->get(LeagueLiveUpdates::class)->changed('018d0060-0000-0000-0000-0000000009ff');
+        self::getContainer()->get(LeagueLiveUpdates::class)->changed('not-a-uuid');
+        // Nothing threw
+        $this->expectNotToPerformAssertions();
+    }
+
+    public function testThePageListensToTheLeagueAndItsPublicEvents(): void
+    {
+        $browser = self::createClient();
+        $crawler = $browser->request('GET', self::PAGE);
+        $topics = explode(' ', (string) $crawler->filter('[data-controller="standing-live"]')->attr('data-standing-live-topic-value'));
+
+        self::assertContains('/leagues/' . LeagueFixture::LEAGUE_PAIRS, $topics);
+        self::assertContains('/competition-standings/' . LeagueFixture::VENUE_A, $topics);
+        self::assertContains('/competition-standings/' . LeagueFixture::VENUE_B, $topics);
+        self::assertSame('/en/league-table/' . LeagueFixture::LEAGUE_PAIRS, $crawler->filter('[data-controller="standing-live"]')->attr('data-standing-live-url-value'));
+    }
+}

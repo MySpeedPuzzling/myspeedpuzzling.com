@@ -33,6 +33,8 @@ final class NativeContractTest extends WebTestCase
         'context' => ['default', 'modal'],
         'pull_to_refresh_enabled' => [true, false],
         'presentation' => ['replace_root'],
+        // iOS only (the sign-out landing, NativePathConfiguration); Android's shell has no such property
+        'animated' => [false],
         'open_externally' => [true],
         'form_result' => [true],
         'add_form' => [true],
@@ -115,7 +117,7 @@ final class NativeContractTest extends WebTestCase
         }
 
         foreach (self::PATH_PROPERTIES as $name => $values) {
-            if ($name === 'uri' && $platform === 'ios') {
+            if (($name === 'uri' && $platform === 'ios') || ($name === 'animated' && $platform === 'android')) {
                 continue;
             }
 

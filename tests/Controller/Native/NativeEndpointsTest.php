@@ -422,6 +422,10 @@ final class NativeEndpointsTest extends WebTestCase
         // The path configuration makes it the tab's new root
         $configuration = $this->pathConfiguration($browser, 'ios');
         self::assertSame('replace_root', $this->propertiesFor($configuration, '/native/de/abgemeldet')['presentation']);
+        // iOS: without an animation - overlapping animated root swaps blanked Home after a sign-out from the menu sheet
+        self::assertFalse($this->propertiesFor($configuration, '/native/de/abgemeldet')['animated'] ?? null);
+        self::assertArrayNotHasKey('animated', $this->propertiesFor($configuration, '/native/de/willkommen'));
+        self::assertArrayNotHasKey('animated', $this->propertiesFor($this->pathConfiguration($browser, 'android'), '/native/de/abgemeldet'));
         self::assertArrayNotHasKey('presentation', $this->propertiesFor($configuration, '/native/de/willkommen'));
 
         // The web keeps its own target

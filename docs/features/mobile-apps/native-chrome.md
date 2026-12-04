@@ -55,7 +55,7 @@ Every message the web sends carries `metadata.url` (the bridge library adds it).
 
 `context` (`default` / `modal`), `presentation` (`replace_root`), `pull_to_refresh_enabled`, Android
 `uri`, `open_externally` (`true`: the shell opens the URL in the system browser - WP13), `form_result` and `add_form`
-(`true`: the add flow, WP13).
+(`true`: the add flow, WP13), iOS `animated` (`false` on the sign-out landing - "QA fixes" below).
 
 ### Endpoints
 
@@ -485,6 +485,57 @@ older shells. Owner decisions untouched (tab bar C, top bar v5, coral badge, lig
 - **Sheets (R1-5b)** - `MspWebViewController`: a presented sheet shows the grabber where it can be swiped away (not
   when `modal_dismiss_gesture_enabled` is false). Half height for the menu sheet needs only `modal_style: medium` in
   the path configuration: Hotwire 1.3.1 applies `[.medium(), .large()]` itself.
+
+## QA fixes (release QA, night 2026-12-04)
+
+**Sign-out from the menu sheet on another tab left Home blank (iOS)** - Puzzles (or Add, Profile, ...) → ☰ → Log out:
+the app switched to Home with the guest bar over an empty white page until the next tab switch.
+- **Not #566's half-height sheet, not the new binary**: the same iOS Debug build (main) against a local server at
+  `42b0a5773` (before #566: the menu sheet at full height, fresh app install so the 5-minute HTTP cache of the path
+  configuration did not serve main's copy) blanked Home the same way as against main (simulator iOS 26.1). The QA run
+  also saw it with the pre-#563 shell. So it is older shell behaviour in `SceneController` that the night's runs on 26.1
+  hit; the walk that passed earlier was on 27.2.
+- **Root cause** (shell logs on 26.1): three root swaps of Home's navigation controller within ~0.4 s - the auth-state
+  restart (Puzzles' web view rendered the signed-out page first and reported the guest state, so Home started over
+  on the welcome page, not animated), then the `replace_root` landing at Home **routed twice**, both **animated**
+  (Hotwire's `replace_root` = `setViewControllers(_, animated: true)` unless the path says otherwise). The second
+  animated swap overlapped the first: the navigation controller listed the signed-out page as its root, but that page's
+  view was never put into the window (frame zero, `window == nil`) - its web view loaded the page, `visibilityState`
+  hidden. Why the landing is proposed twice was not traced further (it stays doubled after the fix, harmlessly).
+- **Fix, server only (reaches the shipped binaries)**: the iOS path configuration gives the sign-out landing
+  (`REPLACE_ROOT_ROUTES`) `animated: false` - every root swap is then immediate and a later one simply replaces the
+  earlier one. Walked on iOS 26.1 against the fix: log out from the sheet on Puzzles (twice), Add and Home itself →
+  the welcome page on Home at once, the Puzzles tab started over as a guest. Android's JSON is unchanged (its shell has
+  no `animated`). `modal_style: medium` stays. Pinned: `NativeEndpointsTest`, `NativeContractTest` (`animated`).
+- Side check: signing in from the ☰ sheet (on Home and on Puzzles) left Home on the signed-in hub - not reproduced.
+
+**A page loaded again kept the old scroll position (Android Add re-tap)** - a re-tap of the Add tab on its root form
+opened the fresh, empty form scrolled down at Save. Not tonight's work: the re-tap is Hotwire's `refresh()`, a cold
+boot that loads the same URL again in the same WebView, and Turbo hands `history.scrollRestoration` back to `auto` when
+a page unloads (`pageWillUnload`) - so the WebView restored the old offset like a browser reload. **Fix, server only**:
+`assets/native_scroll_restoration.js` (apps only, from `app.js`) sets it back to `manual` on `beforeunload` / `pagehide`,
+after Turbo's listener: such a load starts at the top. **Also changed by it**: the page under a sign-in sheet reloads
+at the top after signing in (`/refresh_historical_location` is the same in-place reload on both shells), and so do
+pull to refresh (at the top anyway), Try again and an Android activity recreation. Back is a Turbo restore visit and
+keeps its own scroll position (not walked again). Walked on the API 36 emulator: before - the re-tapped form at Save;
+after - at the top. Not walked on iOS. The web is untouched.
+
+**The recap after Save opening mid-page (iOS) - open** (docs/TODO.md). On main, iOS 26.1 simulator, saves from the
+Add tab (the recap pushed over the root form): both saves without a probe opened mid-page. The one save with a probe in
+the shell (`visitableDidRender` logging the scroll view's offset and `window.scrollY` through `evaluateJavaScript`)
+landed at the top: it rendered with the form's offset (509 px, both agree) and was at 0 by 0.3 s - what moved it was not
+traced, and the probe may have changed the timing. `html { scroll-behavior: smooth }` is not it: with
+`scroll-behavior: auto` for the apps the recap still opened mid-page. Regression status undetermined: it is
+intermittent, so the earlier 27.2 walk with the recap at the top proves nothing, and the bisect against `42b0a5773`
+was not run. Next: several saves per side of the bisect, then the offset after the push transition ends.
+
+**Android: Messages without its count on tabs restarted by a sign-in** - after sign-out and sign-in from another
+tab's top bar, Home showed the Messages icon without its count (each page's `#native-nav-badge-messages` had it; a
+cold start was fine). Shell-side, older than tonight: a tab that starts over in the background builds its toolbar
+actions while hidden, and Material's `BadgeDrawable` takes its anchor's bounds once, when attached - on a view without a
+size, or one the toolbar replaced, the badge never showed, and nothing placed it again until the count changed. **Fix
+(Android binary)**: `ToolbarBadge` places the badge again on every layout of its toolbar (showing the tab lays it out).
+Walked on the emulator: Home, Community and Profile show the count after sign-out → sign-in on Puzzles.
 
 ## Verified
 

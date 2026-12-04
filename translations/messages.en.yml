@@ -17551,7 +17551,7 @@ league_manage:
         edit_rules: "How results add up"
         waiting: "waiting"
         waiting_help: "This team's night is not recorded yet - it is not counted as missed."
-        published_empty: "%round% (%week%) is published but has no results. If the night did not take place, switch off “Counts” for the week, otherwise every team misses it."
+        published_empty: "%round% (%week%) is published but has no results - the week waits for it. Switch off “Counts” for this week if nobody played that night."
     publish:
         title: "Public page"
         is_published: "The league is public."
@@ -17757,10 +17757,11 @@ league_link:
         team_not_found: "That team no longer exists."
         participant_not_found: "That player is no longer in the event."
         not_a_make_up: "Only a result of a make-up night can count for another week."
+        not_an_earlier_week: "A make-up counts only for an earlier week than its own night."
     needs_look:
         title: "Needs a look"
         help: "Results that do not count the way they should yet. Only you see them."
-        make_up: "%names% played the make-up night %round% for %team%. Which week does it make up for?"
+        make_up: "%names% played the make-up night %round% for %team% - it counts for %week% now, next to another result or not at all. Which earlier week does it make up for?"
     by_hand:
         title: "Set by hand"
         help: "Results you placed yourself. Undo lets the usual rules decide again."

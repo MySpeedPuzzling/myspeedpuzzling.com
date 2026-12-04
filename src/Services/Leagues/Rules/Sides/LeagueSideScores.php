@@ -20,7 +20,8 @@ final readonly class LeagueSideScores
      * @param array<string, string> $sideOfTeam
      * @param list<string> $sideIds
      *
-     * @return array<string, bool> side id => it has a team in the table, in the sides' order
+     * @return array<string, bool> side id => true for every side with a team in the table, in the sides' order - a side
+     *                             without one (e.g. of the other division) takes no part and gets no row
      */
     public static function present(LeagueTable $table, array $sideOfTeam, array $sideIds): array
     {
@@ -34,7 +35,7 @@ final readonly class LeagueSideScores
             }
         }
 
-        return $present;
+        return array_filter($present);
     }
 
     /**

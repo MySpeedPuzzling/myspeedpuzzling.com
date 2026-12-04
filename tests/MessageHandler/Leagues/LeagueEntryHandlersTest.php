@@ -6,6 +6,8 @@ namespace SpeedPuzzling\Web\Tests\MessageHandler\Leagues;
 
 use Doctrine\ORM\EntityManagerInterface;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Entity\CompetitionParticipant;
+use SpeedPuzzling\Web\Entity\CompetitionParticipantRound;
 use SpeedPuzzling\Web\Entity\CompetitionRound;
 use SpeedPuzzling\Web\Entity\CompetitionTeam;
 use SpeedPuzzling\Web\Exceptions\LeagueInputRefused;
@@ -93,6 +95,76 @@ final class LeagueEntryHandlersTest extends LeagueHandlerTestCase
             ['entrant_id' => LeagueFixture::ENTRANT_CORNER_CREW, 'substitute' => false, 'week_id' => LeagueFixture::week(2), 'participant_round_id' => null, 'created_by_player_id' => null],
             $this->override($makeUp),
         );
+    }
+
+    public function testAMakeUpCountsOnlyForAnEarlierWeekAndItsOwnDivision(): void
+    {
+        $makeUp = $this->connection->fetchOne('SELECT id FROM competition_team WHERE round_id = :round', ['round' => LeagueFixture::ROUND_A_MAKE_UP_3]);
+        self::assertIsString($makeUp);
+
+        // Week 3's make-up night never counts for its own week or a later one (J15)
+        foreach ([3, 4] as $week) {
+            try {
+                $this->messageBus->dispatch(new LinkLeagueEntry(LeagueFixture::LEAGUE_PAIRS, RoundEntryRef::team($makeUp), LeagueFixture::ENTRANT_CORNER_CREW, weekId: LeagueFixture::week($week)));
+                self::fail('LeagueLinkRefused expected');
+            } catch (LeagueLinkRefused $exception) {
+                self::assertSame(LeagueLinkRefused::NOT_AN_EARLIER_WEEK, $exception->reason);
+                self::assertSame(422, $exception->getStatusCode());
+            }
+        }
+
+        // It is a make-up for Competitive only: for a Relaxed team it is no make-up at all
+        try {
+            $this->messageBus->dispatch(new LinkLeagueEntry(LeagueFixture::LEAGUE_PAIRS, RoundEntryRef::team($makeUp), LeagueFixture::ENTRANT_TEA_AND_TILES, weekId: LeagueFixture::week(1)));
+            self::fail('LeagueLinkRefused expected');
+        } catch (LeagueLinkRefused $exception) {
+            self::assertSame(LeagueLinkRefused::NOT_A_MAKE_UP, $exception->reason);
+        }
+
+        self::assertFalse($this->override($makeUp));
+    }
+
+    public function testGroupedEntriesMakeOneTeamAndSendingThemAgainAddsNothing(): void
+    {
+        // The walk-in pair plays another Relaxed night, and a team row without people carries their name at venue B
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        $secondNight = Uuid::uuid7();
+        $round = $entityManager->find(CompetitionRound::class, LeagueFixture::round('a', 'relaxed', 2));
+        $otherVenue = $entityManager->find(CompetitionRound::class, LeagueFixture::round('b', 'relaxed', 3));
+        $walkIn1 = $entityManager->find(CompetitionParticipant::class, LeagueFixture::PARTICIPANT_A_WALK_IN_1);
+        $walkIn2 = $entityManager->find(CompetitionParticipant::class, LeagueFixture::PARTICIPANT_A_WALK_IN_2);
+        self::assertNotNull($round);
+        self::assertNotNull($otherVenue);
+        self::assertNotNull($walkIn1);
+        self::assertNotNull($walkIn2);
+        $team = new CompetitionTeam($secondNight, $round);
+        $entityManager->persist($team);
+        $entityManager->persist(new CompetitionParticipantRound(Uuid::uuid7(), $walkIn1, $round, $team));
+        $entityManager->persist(new CompetitionParticipantRound(Uuid::uuid7(), $walkIn2, $round, $team));
+        $nameOnly = Uuid::uuid7();
+        $entityManager->persist(new CompetitionTeam($nameOnly, $otherVenue, 'Ella & Jack Walker'));
+        $entityManager->flush();
+        $this->clear();
+
+        $before = $this->rows('SELECT COUNT(*) FROM league_entrant');
+        $message = static fn (): AddLeagueEntrantsFromEntries => new AddLeagueEntrantsFromEntries(LeagueFixture::LEAGUE_PAIRS, [
+            new LeagueEntrantFromEntry(Uuid::uuid7(), RoundEntryRef::team(LeagueFixture::TEAM_A_WALK_IN_1), 'The Walkers', LeagueFixture::LEAGUE_DIVISION_RELAXED, alsoEntries: [
+                RoundEntryRef::team($secondNight->toString()),
+                RoundEntryRef::team($nameOnly->toString()),
+            ]),
+        ]);
+        $this->messageBus->dispatch($message());
+
+        self::assertSame($before + 1, $this->rows('SELECT COUNT(*) FROM league_entrant'));
+        $id = $this->connection->fetchOne("SELECT id FROM league_entrant WHERE name = 'The Walkers'");
+        self::assertIsString($id);
+        self::assertSame(2, $this->rows("SELECT COUNT(*) FROM league_entrant_link WHERE entrant_id = :id AND kind = 'linked'", ['id' => $id]));
+        self::assertSame($id, $this->override($nameOnly->toString())['entrant_id'] ?? null, 'the name-only row counts for the same team');
+
+        // A double click, a reloaded form: nothing new, never a second team
+        $this->messageBus->dispatch($message());
+        self::assertSame($before + 1, $this->rows('SELECT COUNT(*) FROM league_entrant'));
+        self::assertSame(2, $this->rows('SELECT COUNT(*) FROM league_entry_link'));
     }
 
     public function testANewTeamFromAnEntryLinksItsPeople(): void

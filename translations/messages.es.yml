@@ -17291,7 +17291,7 @@ league_manage:
         edit_rules: "Cómo se suman los resultados"
         waiting: "en espera"
         waiting_help: "La noche de este equipo aún no está registrada; no cuenta como perdida."
-        published_empty: "%round% (%week%) está publicada pero no tiene resultados. Si la noche no se celebró, desactiva «Cuenta» para la semana; si no, todos los equipos la pierden."
+        published_empty: "%round% (%week%) está publicada pero no tiene resultados: la semana la espera. Desactiva «Cuenta» para esta semana si nadie jugó esa noche."
     publish:
         title: "Página pública"
         is_published: "La liga es pública."
@@ -17497,10 +17497,11 @@ league_link:
         team_not_found: "Ese equipo ya no existe."
         participant_not_found: "Ese jugador ya no está en el evento."
         not_a_make_up: "Solo un resultado de una noche de recuperación puede contar para otra semana."
+        not_an_earlier_week: "Una recuperación solo cuenta para una semana anterior a la de su propia noche."
     needs_look:
         title: "Para revisar"
         help: "Resultados que todavía no cuentan como deberían. Solo tú los ves."
-        make_up: "%names% jugaron la noche de recuperación %round% con %team%. ¿Qué semana recupera?"
+        make_up: "%names% jugaron la noche de recuperación %round% con %team%; ahora cuenta para %week%, junto a otro resultado o para nada. ¿Qué semana anterior recupera?"
     by_hand:
         title: "Asignado a mano"
         help: "Resultados que colocaste tú. «Deshacer» deja que vuelvan a decidir las reglas habituales."

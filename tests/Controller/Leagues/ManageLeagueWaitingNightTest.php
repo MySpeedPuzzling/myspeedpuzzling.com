@@ -32,7 +32,7 @@ final class ManageLeagueWaitingNightTest extends WebTestCase
         self::assertCount(1, $page->filter('[data-league-warnings] [data-league-warning="waiting_for_night"] .bi-hourglass-split'));
         $empty = $page->filter(sprintf('[data-league-warnings] [data-league-published-empty="%s"]', $round));
         self::assertCount(1, $empty);
-        self::assertStringContainsString('switch off', $empty->text());
+        self::assertStringContainsString('Switch off', $empty->text());
 
         // Night Owls play venue B, Relaxed: their week 4 waits
         $cell = $page->filter(sprintf('[data-league-row="%s"] [data-league-cell="waiting"]', LeagueFixture::ENTRANT_NIGHT_OWLS));

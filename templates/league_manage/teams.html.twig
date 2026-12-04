@@ -42,6 +42,7 @@
                                     {{ include('league_manage/_warning_text.html.twig', {warning: item.warning, teams: league.teams, week_labels: week_labels, round_labels: round_labels}) }}
                                     {% if item.names is not empty %}<span class="small text-muted">· {{ item.names|join(' & ') }}</span>{% endif %}
                                 {% else %}
+                                    {# weekId = where it counts now #}
                                     {{ 'league_link.needs_look.make_up'|trans({'%names%': item.names|join(' & '), '%team%': league.teams[item.entrantId].name ?? '', '%round%': round_labels[item.roundId] ?? '', '%week%': week_labels[item.weekId] ?? ''}) }}
                                 {% endif %}
                                 {% if item.entryRef %}
@@ -50,9 +51,10 @@
                                         entry_ref: item.entryRef,
                                         label: '',
                                         teams: live_teams,
+                                        team_divisions: item.teamDivisionIds,
                                         selected: item.warning ? null : item.entrantId,
                                         substitute: item.substitute,
-                                        weeks: item.makeUp ? week_choices : [],
+                                        weeks: week_choices|filter(w => w.id in item.weeks),
                                         week_selected: null,
                                     }) }}
                                 {% endif %}
@@ -80,6 +82,7 @@
                                         <input type="hidden" name="entries[{{ bulk_entry.entryRef }}][add]" value="1">
                                         <input type="hidden" name="entries[{{ bulk_entry.entryRef }}][name]" value="{{ bulk_entry.name }}">
                                         {% if bulk_entry.divisionId %}<input type="hidden" name="entries[{{ bulk_entry.entryRef }}][divisionId]" value="{{ bulk_entry.divisionId }}">{% endif %}
+                                        {% for also in bulk_entry.also %}<input type="hidden" name="entries[{{ bulk_entry.entryRef }}][also][]" value="{{ also }}">{% endfor %}
                                     {% endfor %}
                                     <button type="submit" class="btn btn-sm btn-outline-primary">
                                         {{ (division_id ? 'league_link.unlinked.add_all_division' : 'league_link.unlinked.add_all')|trans({'%count%': bulk_entries|length, '%division%': division_names[division_id] ?? ''}) }}
@@ -123,9 +126,10 @@
                             entry_ref: item.entry.entryRef,
                             label: item.entry.names|join(' & '),
                             teams: live_teams,
+                            team_divisions: item.teamDivisionIds,
                             selected: item.entry.suggestions|first ?: null,
                             substitute: false,
-                            weeks: item.makeUp ? week_choices|filter(w => w.id != item.entry.weekId) : [],
+                            weeks: week_choices|filter(w => w.id in item.weeks),
                             week_selected: null,
                         }) }}
                     {% endfor %}
@@ -148,7 +152,8 @@
                                 <span class="small">
                                     {% if override.entrantId %}{{ 'league_link.by_hand.counts_for'|trans({'%team%': league.teams[override.entrantId].name ?? ''}) }}{% else %}{{ 'league_link.by_hand.not_in_league'|trans }}{% endif %}
                                     {% if override.substitute %} · {{ 'league_link.by_hand.substitute'|trans }}{% endif %}
-                                    {% if override.weekId %} · {{ 'league_link.by_hand.week'|trans({'%week%': week_labels[override.weekId] ?? ''}) }}{% endif %}
+                                    {# A week only while its night is a make-up of the team's division - otherwise the reader ignores it #}
+                                    {% if override.weekId and item.weeks is not empty %} · {{ 'league_link.by_hand.week'|trans({'%week%': week_labels[override.weekId] ?? ''}) }}{% endif %}
                                 </span>
                                 <form method="post" action="{{ path('league_entry_link', {leagueId: league_id}) }}" class="ms-auto">
                                     <input type="hidden" name="_token" value="{{ csrf_token('league-entry-link-' ~ league_id) }}">
@@ -156,7 +161,7 @@
                                     <input type="hidden" name="clear" value="1">
                                     <button type="submit" class="btn btn-sm btn-outline-secondary" data-league-by-hand-undo>{{ 'league_link.by_hand.undo'|trans }}</button>
                                 </form>
-                                {% if item.makeUp and override.entrantId %}
+                                {% if item.weeks is not empty %}
                                     {# A make-up: move it to another week, keeping its team #}
                                     <form method="post" action="{{ path('league_entry_link', {leagueId: league_id}) }}" class="d-flex gap-2 align-items-center w-100" data-league-by-hand-week>
                                         <input type="hidden" name="_token" value="{{ csrf_token('league-entry-link-' ~ league_id) }}">
@@ -165,7 +170,7 @@
                                         {% if override.substitute %}<input type="hidden" name="substitute" value="1">{% endif %}
                                         <select class="form-select form-select-sm w-auto" name="weekId" aria-label="{{ 'league_link.entry.counts_for_week'|trans }}">
                                             <option value="">{{ 'league_link.entry.own_week'|trans }}</option>
-                                            {% for week in week_choices %}<option value="{{ week.id }}"{{ week.id == override.weekId ? ' selected' }}>{{ 'league_link.entry.counts_for_week'|trans }}: {{ week.label }}</option>{% endfor %}
+                                            {% for week in week_choices|filter(w => w.id in item.weeks) %}<option value="{{ week.id }}"{{ week.id == override.weekId ? ' selected' }}>{{ 'league_link.entry.counts_for_week'|trans }}: {{ week.label }}</option>{% endfor %}
                                         </select>
                                         <button type="submit" class="btn btn-sm btn-outline-primary">{{ 'league_link.entry.save'|trans }}</button>
                                     </form>

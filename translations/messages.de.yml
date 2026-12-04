@@ -17290,7 +17290,7 @@ league_manage:
         edit_rules: "Wie Ergebnisse zusammengezählt werden"
         waiting: "wartet"
         waiting_help: "Der Abend dieses Teams ist noch nicht erfasst - er zählt nicht als verpasst."
-        published_empty: "%round% (%week%) ist veröffentlicht, hat aber keine Ergebnisse. Wenn der Abend nicht stattgefunden hat, schalte „Zählt“ für die Woche aus, sonst verpassen ihn alle Teams."
+        published_empty: "%round% (%week%) ist veröffentlicht, hat aber keine Ergebnisse - die Woche wartet darauf. Schalte „Zählt“ für diese Woche aus, wenn an dem Abend niemand gespielt hat."
     publish:
         title: "Öffentliche Seite"
         is_published: "Die Liga ist öffentlich."
@@ -17496,10 +17496,11 @@ league_link:
         team_not_found: "Dieses Team gibt es nicht mehr."
         participant_not_found: "Dieser Spieler ist nicht mehr im Event."
         not_a_make_up: "Nur ein Ergebnis eines Nachholabends kann für eine andere Woche zählen."
+        not_an_earlier_week: "Ein Nachholabend zählt nur für eine frühere Woche als seine eigene."
     needs_look:
         title: "Bitte prüfen"
         help: "Ergebnisse, die noch nicht so zählen, wie sie sollten. Nur du siehst sie."
-        make_up: "%names% haben den Nachholabend %round% für %team% gespielt. Welche Woche holt er nach?"
+        make_up: "%names% haben den Nachholabend %round% für %team% gespielt - er zählt jetzt für %week%, neben einem anderen Ergebnis oder gar nicht. Welche frühere Woche holt er nach?"
     by_hand:
         title: "Von Hand festgelegt"
         help: "Ergebnisse, die du selbst zugeordnet hast. „Rückgängig“ lässt wieder die üblichen Regeln entscheiden."

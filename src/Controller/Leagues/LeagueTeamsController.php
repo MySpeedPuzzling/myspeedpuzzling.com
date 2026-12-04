@@ -93,11 +93,12 @@ final class LeagueTeamsController extends AbstractController
             }
         }
 
-        $view = $this->leagueReader->organiserView($leagueId, $this->retrieveLoggedUserProfile->getProfile()?->playerId);
+        $playerId = $this->retrieveLoggedUserProfile->getProfile()?->playerId;
+        $view = $this->leagueReader->organiserView($leagueId, $playerId);
 
         $response = $this->render('league_manage/teams.html.twig', [
             'league' => $view,
-            'page' => $this->leagueTeamsOverview->of($view),
+            'page' => $this->leagueTeamsOverview->of($view, $playerId),
             'team' => $team,
             'error' => $error,
         ], new Response(status: $error !== null ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK));

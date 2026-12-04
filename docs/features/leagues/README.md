@@ -135,7 +135,10 @@ penalty × missing pieces. The league never re-implements it.
    which an entry resolves to it. Ties: finished first, then a regular round before a make-up. More than one entry =
    played twice (organiser warning). A did-not-start or no result is a missed week.
 2. **Field** of (week, division) = every team's cell. A week counts once its field is non-empty and it `counts`
-   (public: published rounds of public events; organiser: anything recorded). Provisional = weeks counted < weeks that
+   (public: published rounds of public events; organiser: anything recorded). A round is ready only when it is
+   published **and** something of it is recorded - in both views (§3.2.4): a published night without any result holds
+   its week (the organiser sees it waiting, with "switch off Counts for this week if nobody played"), never a week
+   every team of the night missed. Provisional = weeks counted < weeks that
    count. Different puzzles in one field → organiser warning (the puzzles are never shown).
 3. **Missed week** (a team that appeared at least once in the division, no cell in a counted week): `not_counted` = no
    value; `worst_of_week` = the field's worst; `time_limit` = limit × 60 + penalty × pieces of the week's round (no

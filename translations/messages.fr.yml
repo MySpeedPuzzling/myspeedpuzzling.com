@@ -17286,7 +17286,7 @@ league_manage:
         edit_rules: "Comment les résultats s'additionnent"
         waiting: "en attente"
         waiting_help: "La soirée de cette équipe n'est pas encore saisie - elle ne compte pas comme manquée."
-        published_empty: "%round% (%week%) est publiée mais n'a aucun résultat. Si la soirée n'a pas eu lieu, désactivez « Compte » pour la semaine, sinon toutes les équipes la manquent."
+        published_empty: "%round% (%week%) est publiée mais n'a aucun résultat - la semaine l'attend. Désactivez « Compte » pour cette semaine si personne n'a joué ce soir-là."
     publish:
         title: "Page publique"
         is_published: "La ligue est publique."
@@ -17492,10 +17492,11 @@ league_link:
         team_not_found: "Cette équipe n'existe plus."
         participant_not_found: "Ce joueur ne participe plus à l'événement."
         not_a_make_up: "Seul un résultat d'une soirée de rattrapage peut compter pour une autre semaine."
+        not_an_earlier_week: "Un rattrapage ne compte que pour une semaine antérieure à celle de sa soirée."
     needs_look:
         title: "À vérifier"
         help: "Des résultats qui ne comptent pas encore comme ils le devraient. Vous seul les voyez."
-        make_up: "%names% ont joué la soirée de rattrapage %round% pour %team%. Quelle semaine rattrape-t-elle ?"
+        make_up: "%names% ont joué la soirée de rattrapage %round% pour %team% - elle compte maintenant pour %week%, à côté d'un autre résultat ou pas du tout. Quelle semaine précédente rattrape-t-elle ?"
     by_hand:
         title: "Placés à la main"
         help: "Les résultats que vous avez placés vous-même. « Annuler » laisse de nouveau décider les règles habituelles."

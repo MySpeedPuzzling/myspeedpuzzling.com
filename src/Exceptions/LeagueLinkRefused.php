@@ -21,6 +21,8 @@ final class LeagueLinkRefused extends HttpException
     // An entry override names a week, but the entry's round is no make-up night in the league - only a make-up counts
     // for another week than its own (422)
     public const string NOT_A_MAKE_UP = 'not_a_make_up';
+    // A make-up counts for an earlier week than the one its night is in, never a later one (J15) (422)
+    public const string NOT_AN_EARLIER_WEEK = 'not_an_earlier_week';
 
     /**
      * @param list<string> $participantIds

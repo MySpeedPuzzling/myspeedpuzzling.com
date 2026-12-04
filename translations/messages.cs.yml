@@ -17294,7 +17294,7 @@ league_manage:
         edit_rules: "Jak se výsledky sčítají"
         waiting: "čeká"
         waiting_help: "Večer tohoto týmu ještě není zapsaný - nepočítá se jako vynechaný."
-        published_empty: "%round% (%week%) je zveřejněné, ale nemá žádné výsledky. Pokud se večer nekonal, vypněte u týdne „Počítá se“, jinak ho vynechají všechny týmy."
+        published_empty: "%round% (%week%) je zveřejněné, ale nemá žádné výsledky - týden na ně čeká. Pokud ten večer nikdo nehrál, vypněte u tohoto týdne „Počítá se“."
     publish:
         title: "Veřejná stránka"
         is_published: "Liga je veřejná."
@@ -17500,18 +17500,19 @@ league_link:
         team_not_found: "Tento tým už neexistuje."
         participant_not_found: "Tento hráč už v akci není."
         not_a_make_up: "Za jiný týden se může počítat jen výsledek náhradního večera."
+        not_an_earlier_week: "Náhradní večer se může počítat jen za dřívější týden, než do kterého patří."
     needs_look:
         title: "Ke kontrole"
         help: "Výsledky, které se zatím nepočítají tak, jak by měly. Vidíte je jen vy."
-        make_up: "%names% hráli náhradní večer %round% za tým %team%. Který týden nahrazuje?"
+        make_up: "%names% hráli náhradní večer %round% za tým %team% - teď se počítá do týdne %week%, vedle jiného výsledku nebo vůbec. Který dřívější týden nahrazuje?"
     by_hand:
         title: "Nastaveno ručně"
-        help: "Výsledky, které jste zařadili sami. Tlačítkem Zpět o nich znovu rozhodnou běžná pravidla."
+        help: "Výsledky, které jste zařadili sami. Tlačítkem Vrátit zpět o nich znovu rozhodnou běžná pravidla."
         counts_for: "počítá se za %team%"
         not_in_league: "není v této lize"
         substitute: "s náhradníkem"
         week: "nahrazuje %week%"
-        undo: "Zpět"
+        undo: "Vrátit zpět"
         other_event: "Výsledek akce, kterou nespravujete"
     derived:
         title: "Propojeno automaticky:"

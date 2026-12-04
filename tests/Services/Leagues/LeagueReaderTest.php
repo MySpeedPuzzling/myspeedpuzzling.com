@@ -162,6 +162,30 @@ final class LeagueReaderTest extends KernelTestCase
         self::assertSame(10370, self::row($view, self::COMPETITIVE, LeagueFixture::ENTRANT_CORNER_CREW)->total);
     }
 
+    public function testAPublishedNightWithoutResultsHoldsTheWeekInBothViews(): void
+    {
+        // Week 4 Relaxed at venue B is published but has nothing recorded (it did not take place, or was published by
+        // mistake): publicly the week waits for it - never a week every team of the night missed
+        $round = LeagueFixture::round('b', 'relaxed', 4);
+        self::connection()->executeStatement('UPDATE competition_round SET results_published_at = ' . TestClock::SQL_NOW . ' WHERE results_published_at IS NULL AND competition_id IN (:a, :b)', ['a' => LeagueFixture::VENUE_A, 'b' => LeagueFixture::VENUE_B]);
+        self::connection()->executeStatement('UPDATE competition_participant_round SET result_entered_at = NULL WHERE round_id = :id', ['id' => $round]);
+        self::connection()->executeStatement('UPDATE competition_team SET result_entered_at = NULL WHERE round_id = :id', ['id' => $round]);
+
+        $public = self::reader()->publicView(LeagueFixture::LEAGUE_PAIRS, null, asGuest: true);
+        self::assertSame(4, self::table($public, self::RELAXED)->weeksCounted, 'week 4 waits in Relaxed');
+        self::assertSame(5, self::table($public, self::COMPETITIVE)->weeksCounted);
+
+        foreach (self::table($public, self::RELAXED)->rows as $row) {
+            self::assertSame(LeagueCellStatus::NotCounted, $row->cells[LeagueFixture::week(4)]->status, 'no team missed week 4');
+        }
+
+        // The organiser (edits both venues) sees the week counted with venue A's night and venue B's night waiting
+        $organiser = self::reader()->organiserView(LeagueFixture::LEAGUE_PAIRS, PlayerFixture::PLAYER_WITH_STRIPE);
+        self::assertEquals([new LeagueWarning(LeagueWarningKind::WaitingForNight, weekId: LeagueFixture::week(4), roundId: $round)], self::warnings($organiser, LeagueWarningKind::WaitingForNight));
+        self::assertSame(LeagueCellStatus::Waiting, self::row($organiser, self::RELAXED, LeagueFixture::ENTRANT_NIGHT_OWLS)->cells[LeagueFixture::week(4)]->status);
+        self::assertNotContains(LeagueCellStatus::Missed, array_map(static fn (LeagueRow $row) => $row->cells[LeagueFixture::week(4)]->status, self::table($organiser, self::RELAXED)->rows));
+    }
+
     public function testADraftEventsRoundsAreNotShownAndHoldTheirWeeks(): void
     {
         self::connection()->executeStatement('UPDATE competition SET is_draft = true WHERE id = :id', ['id' => LeagueFixture::VENUE_B]);

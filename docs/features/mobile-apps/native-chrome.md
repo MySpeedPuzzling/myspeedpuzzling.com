@@ -436,7 +436,9 @@ older shells. Owner decisions untouched (tab bar C, top bar v5, coral badge, lig
   a page, not a blank screen with a spinner. The Add tab stays lazy on purpose: its form should be fresh when opened, and
   the add form is never loaded behind the player's back. The cost is 3 more page loads per cold start, which server-side
   activity analytics count as views of those tab roots. `openIncoming` also waits for a tab that is still on its
-  `/native/tab/*` start URL, as it did for an empty one.
+  `/native/tab/*` start URL, as it did for an empty one. With tabs always loaded, a sign-in from the sheet restarted them at
+  once, and Hotwire's `replace_root` (`dismiss` on the tab's navigation controller) closed the sheet with it - the
+  "Set a fresh password?" page vanished. `startOtherTabsOver` now waits until no sheet is presented.
 - **Glass tab bar (R1-2)** - `GlassTabBar` / `MspWebView` (TabBar.swift), `MspWebViewController`: on iOS 26+ the web
   view runs under the floating tab bar (`edgesForExtendedLayout = .bottom`), so the glass shows the page scrolling
   through it. WebKit gives a web view no inset for the bar by itself (seen: the page's last 83 pt stayed behind it, and
@@ -446,6 +448,7 @@ older shells. Owner decisions untouched (tab bar C, top bar v5, coral badge, lig
   still counted the strip in `env(safe-area-inset-bottom)` (83 px on top; 27.2 does not), so `MspWebView` reports its
   safe area net of the obscured inset. Measured with a probe on both runtimes: `innerHeight` 675 and `env()` 0 at the
   top, in the middle and at the end of a long page - the same viewport the page had when it ended above the bar.
+  With the keyboard up, the chat composer sits right on it (26.1 and 27.2).
   Sheets have no bar and are unchanged. iOS 17-18 keep `[]` (no runtime to check locally - real device). The top
   stays `[]`.
 - **In-chat push (R1-9)** - `PushPresentation` (PushNotifications.swift): a push of category `messages` whose path is

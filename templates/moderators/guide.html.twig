@@ -7,229 +7,555 @@
 {#
     The moderator guide (docs/features/community-moderators.md, ModeratorGuideController). English only, like the
     review pages it explains. Invited players read it and agree to the pledge at the end; moderators and admins come
-    back to it from the key menu. Anchors are linked from the e-mails and the key menu - do not rename them.
+    back to it from the key menu. Anchors are linked from the e-mails, the key menu and the review pages (#help, #tools,
+    #accept and every situation id) - do not rename them.
     Bump ModeratorGuide::VERSION when what we ask of moderators changes (not for wording).
+
+    Built around situations: every "If you see X" is one entry of `situations` (title + the words it is found by) and
+    one <details id="…"> in its section. Button names are written exactly as the review pages show them - when a label
+    changes there, change it here too.
 #}
 
+{% set situations = {
+    's-another-code': {title: 'A player adds another EAN or brand code', where: 'Change requests', keywords: 'barcode ean edition region second code list'},
+    's-piece-count': {title: 'A player changes the piece count', where: 'Change requests', keywords: 'pieces 1000 1008 number'},
+    's-bad-picture': {title: 'Is the proposed picture better?', where: 'Change requests', keywords: 'image photo picture blurry artwork box solved finished'},
+    's-translated-name': {title: 'The proposed name is a translation', where: 'Change requests', keywords: 'translation translate name title language other names localized'},
+    's-partly-right': {title: 'Part of a proposal is right, part is wrong', where: 'Change requests', keywords: 'keep current approve in part'},
+    's-changed-since': {title: '“Changed since this was proposed”', where: 'Change requests', keywords: 'warning newer value outdated'},
+    's-several-waiting': {title: 'Several proposals wait for one puzzle', where: 'Change requests', keywords: 'also waiting locked waiting for review'},
+    's-no-barcode': {title: 'The box has no barcode at all', where: 'Change requests', keywords: 'ean missing no barcode competition box'},
+    's-artists-proposed': {title: 'A player proposes the artists', where: 'Change requests', keywords: 'artist illustrator painter'},
+    's-pipeline': {title: 'Filed by “Image pipeline” or “Internal API”', where: 'Change requests', keywords: 'confidence automatic tag analysis'},
+    's-same-puzzle': {title: 'Is it really the same puzzle?', where: 'Merge requests', keywords: 'duplicate merge identical'},
+    's-which-keeps': {title: 'Which entry keeps its address?', where: 'Merge requests', keywords: 'survivor main keep url'},
+    's-different-pieces': {title: '“The puzzles have different piece counts”', where: 'Merge requests', keywords: 'pieces warning'},
+    's-double-results': {title: 'People have results on more than one of the puzzles', where: 'Merge requests', keywords: 'saved twice first tries duplicate results'},
+    's-multipack': {title: 'Same name, brand and codes - but a different picture', where: 'Merge requests', keywords: 'multipack wasgij box image non box image advent calendar 2x500 several puzzles one box'},
+    's-nothing-left': {title: '“Nothing left to merge”', where: 'Merge requests', keywords: 'already merged deleted'},
+    's-new-duplicate': {title: 'A new puzzle is already in the catalogue', where: 'New puzzles', keywords: 'duplicate same ean merge approval'},
+    's-not-listed': {title: 'The duplicate is not among the suggestions', where: 'New puzzles', keywords: 'paste address id search'},
+    's-brand-duplicate': {title: 'A “new” brand already exists, spelled differently', where: 'New puzzles', keywords: 'manufacturer brand typo merge'},
+    's-brand-wrong': {title: 'Only this puzzle has the wrong brand', where: 'New puzzles', keywords: 'manufacturer move'},
+    's-brand-real': {title: 'A genuinely new brand', where: 'New puzzles', keywords: 'manufacturer approve'},
+    's-own-mistake': {title: 'You notice a mistake on a puzzle yourself', where: 'Edit and history', keywords: 'fix edit direct'},
+    's-restore-picture': {title: 'A good picture was replaced by mistake', where: 'Edit and history', keywords: 'image restore undo photo'},
+    's-save-refused': {title: '“This puzzle was changed while you were editing it”', where: 'Edit and history', keywords: 'stale reload refused conflict'},
+    's-artist-typo': {title: 'An artist\'s name is misspelled', where: 'Artists', keywords: 'rename spelling'},
+    's-artist-twice': {title: 'The same artist exists twice', where: 'Artists', keywords: 'merge duplicate'},
+    's-artist-not-artist': {title: 'An “artist” is really a brand, a title or nonsense', where: 'Artists', keywords: 'delete wrong remove'},
+    's-artist-page': {title: 'An artist page needs a photo, bio or links', where: 'Artists', keywords: 'edit page profile'},
+    's-box-text': {title: 'The box says something the catalogue does not', where: 'Box-text mismatches', keywords: 'pieces ean brand code reading dismiss'},
+    's-wrong-picture': {title: 'A puzzle shows the wrong picture', where: 'Needs improvement', keywords: 'image photo wrong picture'},
+    's-time-typo': {title: 'A time is clearly a typo', where: 'Time verification', keywords: 'too fast too slow hours minutes pair solo'},
+    's-time-real': {title: 'A time is surprising, but could be real', where: 'Time verification', keywords: 'fast top puzzler plausible looks fine'},
+    's-time-replied': {title: 'The player replied to “Needs verification”', where: 'Time verification', keywords: 'player replied keep it marked unmark'},
+    's-time-import': {title: 'Many times from one spreadsheet import', where: 'Time verification', keywords: 'import card all'},
+    's-time-pieces': {title: 'Everybody is “too fast” on one puzzle', where: 'Time verification', keywords: 'piece count wrong puzzle card'},
+    's-time-hard': {title: 'Everybody is “too slow” on one puzzle', where: 'Time verification', keywords: 'hard puzzle threshold one colour'},
+    's-own-proposal': {title: 'It is your own proposal', where: 'Any queue', keywords: 'mine myself'},
+    's-someone-else': {title: '“Already been reviewed by someone else”', where: 'Any queue', keywords: 'two moderators same time decided'},
+    's-secret': {title: 'A competition keeps the puzzle secret', where: 'Any queue', keywords: 'hidden reveal embargo'},
+    's-not-sure': {title: 'You are not sure', where: 'Any queue', keywords: 'help unsure escalate team'},
+    's-back-from-team': {title: '“Back from the team”', where: 'Any queue', keywords: 'handed back note'},
+    's-made-mistake': {title: 'You made a mistake', where: 'Anywhere', keywords: 'wrong undo fix sorry'},
+    's-step-back': {title: 'You want a break, or to stop', where: 'Anywhere', keywords: 'pause quit leave time'},
+} %}
+
+{# Opens one situation; its body follows and ends with </div></details>. #}
+{% macro situation_start(situations, id) %}
+    <details id="{{ id }}" class="mg-situation">
+        <summary>{{ situations[id].title }}</summary>
+        <div class="mg-situation-body">
+{% endmacro %}
+
 {% block content %}
-    <div class="moderator-guide mx-auto pb-5" style="max-width: 760px;">
-        <header class="mb-4">
-            <p class="text-uppercase text-muted fs-xs fw-semibold mb-1"><i class="bi bi-shield-check me-1" aria-hidden="true"></i>Community moderators</p>
-            <h1 class="h2 mb-2">Moderator guide</h1>
-            {% if invited %}
-                <p class="fs-lg mb-2">You have been invited to become a community moderator. Thank you for considering it! Please read this guide first - at the end you can accept the invitation.</p>
-            {% else %}
-                <p class="fs-lg mb-2">How moderation on MySpeedPuzzling works, what we ask of you and where everything is. Come back any time - it is always in the key menu in the top bar.</p>
-            {% endif %}
-            <blockquote class="border-start border-4 border-primary ps-3 py-1 my-4">
-                <p class="h4 mb-1">“{{ motto }}”</p>
-                <p class="text-muted fs-sm mb-0">The one rule behind everything below.</p>
-            </blockquote>
-        </header>
-
-        <nav class="card card-body bg-secondary border-0 mb-5" aria-label="Contents">
-            <p class="fw-semibold mb-2">In this guide</p>
-            <ol class="mb-0 fs-sm">
-                <li><a href="#why">Why we need you</a></li>
-                <li><a href="#what-we-ask">What we ask of you</a></li>
-                <li><a href="#tools">Your tools and where to find them</a></li>
-                <li><a href="#change-requests">Change requests</a></li>
-                <li><a href="#merge-requests">Merge requests - duplicates</a></li>
-                <li><a href="#approvals">Approving new puzzles and brands</a></li>
-                <li><a href="#direct-edits">Editing a puzzle directly, history, restoring a picture</a></li>
-                <li><a href="#box-text">Box-text mismatches</a></li>
-                <li><a href="#time-verification">Time verification</a></li>
-                <li><a href="#talking-to-players">Talking to players</a></li>
-                <li><a href="#cannot-be-undone">What cannot be undone</a></li>
-                <li><a href="#help">When you are not sure</a></li>
-                {% if invited %}<li><a href="#accept">Accept the invitation</a></li>{% endif %}
-            </ol>
-        </nav>
-
-        <section id="why" class="mb-5">
-            <h2 class="h4">1. Why we need you</h2>
-            <p>The puzzle catalogue is the heart of MySpeedPuzzling. Every solving time, every collection, wishlist, marketplace listing and leaderboard hangs on a puzzle in it. When a puzzle is in the catalogue twice, its leaderboard is split in two. When a piece count is wrong, the times on it look too fast or too slow. When a photo is missing, nobody recognises the box.</p>
-            <p>Puzzlers add new puzzles and suggest corrections every day - far more than a couple of people can look after. Moderators are the community members who review them, so the catalogue stays something everybody can trust.</p>
-            <p class="mb-0">You do not have to know every puzzle in the world. What matters is care: looking closely, comparing what you see, and choosing the outcome that leaves the catalogue a little better than before.</p>
-        </section>
-
-        <section id="what-we-ask" class="mb-5">
-            <h2 class="h4">2. What we ask of you</h2>
-            <ul>
-                <li><strong>Care over speed.</strong> A careful decision a day is worth more than twenty quick ones. There is no quota and no deadline - every review you do helps.</li>
-                <li><strong>When in doubt, leave it.</strong> A request that stays in the queue costs nothing. A wrong merge or a wrong correction costs players their data. Skip it, or ask.</li>
-                <li><strong>Check the box, not the title.</strong> Many brands print the same title (“Tropical Paradise” exists from several brands in 500 pieces). The box picture, the brand, the piece count and the codes decide - not the name alone.</li>
-                <li><strong>Be kind and specific.</strong> The player who suggested something reads your rejection reason. Thank them and say why, in a sentence they understand.</li>
-                <li><strong>Keep what you see to yourself.</strong> The review pages show things the public does not see - for example the times of players with a private profile while they wait in the time verification. Never share them outside the review pages.</li>
-                <li><strong>Respect secrets.</strong> Some puzzles are hidden until a competition reveals them. Never talk about a puzzle that is not public yet.</li>
-                <li><strong>Your own suggestions.</strong> You may decide your own proposals - we trust you. Look at them as strictly as at anybody else's.</li>
-                <li><strong>Let us know when you step back.</strong> Life happens. If you have less time, or want to stop, just tell us - no explanation needed.</li>
-            </ul>
-            <p class="mb-0">Every decision you make is recorded with your name - who decided what, and when - so we can always look back, learn, and fix a mistake together. It also counts towards your <a href="{{ path('karma_explainer') }}">karma</a>: one karma for every decision.</p>
-        </section>
-
-        <section id="tools" class="mb-5">
-            <h2 class="h4">3. Your tools and where to find them</h2>
-            <p>Signed in as a moderator, you have a <strong><i class="ci-key" aria-hidden="true"></i> key icon</strong> in the top bar. It opens a menu with every queue, and the number next to each one is how much is waiting there. The review pages are in English.</p>
-            <div class="table-responsive">
-                <table class="table table-sm align-middle fs-sm">
-                    <thead>
-                        <tr><th>Where</th><th>What you do there</th></tr>
-                    </thead>
-                    <tbody>
-                        <tr><td><a href="{{ path('admin_puzzle_change_requests') }}">Puzzle Change Requests</a></td><td>Corrections players suggest: names, brand, pieces, EAN, brand code, picture. Also the <a href="{{ path('admin_puzzle_change_request_pictures') }}">picture review</a> - proposed pictures side by side.</td></tr>
-                        <tr><td><a href="{{ path('admin_puzzle_merge_requests') }}">Puzzle Merge Requests</a></td><td>Reports that two or more entries are the same puzzle.</td></tr>
-                        <tr><td><a href="{{ path('admin_puzzle_approvals') }}">Puzzle Approvals</a></td><td>Puzzles players added that are not in the public catalogue yet, and their new brands.</td></tr>
-                        <tr><td><a href="{{ path('admin_box_text_mismatches') }}">Box-text mismatches</a></td><td>What the box picture says and the catalogue does not.</td></tr>
-                        <tr><td><a href="{{ path('admin_time_verification') }}">Time verification</a></td><td>Times that look far too fast or too slow for the player and the puzzle.</td></tr>
-                        <tr><td>“Edit puzzle” on any puzzle page</td><td>Fix a puzzle right away, without a request. Its history is linked there too.</td></tr>
-                        <tr><td><a href="{{ path('admin_escalations') }}">Passed to the team</a></td><td>What you and the other moderators were not sure about, and what the team decided - see <a href="#help">When you are not sure</a>.</td></tr>
-                    </tbody>
-                </table>
+    <div class="guide-hero">
+        <div class="container">
+            <div class="guide-hero-inner mx-auto" style="max-width: 1080px;">
+                <p class="guide-eyebrow"><i class="bi bi-shield-check me-1" aria-hidden="true"></i>Community moderators</p>
+                <h1 class="guide-hero-title">Moderator guide</h1>
+                {% if invited %}
+                    <p class="guide-hero-lead">You have been invited to become a community moderator - thank you for considering it! Have a look around first. At the end you can <a href="#accept">accept the invitation</a>.</p>
+                {% else %}
+                    <p class="guide-hero-lead">How moderation works, what we ask of you, and what to do in each situation. Come back any time - it is always in the <i class="ci-key" aria-hidden="true"></i> key menu.</p>
+                {% endif %}
+                <div class="mg-motto" style="max-width: 760px;">
+                    <span class="mg-motto-icon"><i class="bi bi-stars" aria-hidden="true"></i></span>
+                    <div>
+                        <p class="mg-motto-text">“{{ motto }}”</p>
+                        <p class="text-muted fs-sm mb-0">The one rule behind everything below.</p>
+                    </div>
+                </div>
             </div>
-            <p id="working-together"><strong>Working at the same time as others.</strong> When another moderator has an item open, you see it: <em><i class="bi bi-eye" aria-hidden="true"></i> Anna has this open right now</em> on the item, and their name in an <i class="bi bi-eye" aria-hidden="true"></i> badge in the queue. Pick another item - they are probably deciding it. If two of you decide the same item anyway, only the first decision counts: yours is not saved, and the page tells you who decided it and when.</p>
-            {# Screenshots of the queues go here once the moderators' workflow is written down (docs/TODO.md) #}
-        </section>
+        </div>
+    </div>
 
-        <section id="change-requests" class="mb-5">
-            <h2 class="h4">4. Change requests</h2>
-            <p>A player pressed “Suggest a change” on a puzzle. The review shows <strong>the whole puzzle</strong> as a form: what the player proposed is filled in and marked <span class="badge bg-warning text-dark">Proposed</span>, everything else is the puzzle as it is now. You can change any field - your own changes are marked <span class="badge bg-info text-dark">Your edit</span> - and above the button a summary says exactly what approving will save.</p>
-            <p><strong>Your options:</strong></p>
-            <ul>
-                <li><strong>Approve</strong> - everything the summary lists is saved, and the player is told their suggestion was accepted.</li>
-                <li><strong>Approve with corrections</strong> - take the good part, “Keep current” for a proposal that is wrong, fix a typo yourself.</li>
-                <li><strong>Reject</strong> - with a reason the player reads.</li>
-                <li><strong>Not sure</strong> - pass it to the team (<a href="#help">below</a>).</li>
-                <li><strong>Leave it</strong> - for somebody else.</li>
-            </ul>
-            <p>Add a short <strong>note for the history</strong> when the reason for your decision is not obvious.</p>
-            <details class="mb-3">
-                <summary class="fw-semibold">Examples</summary>
-                <ul class="mt-2">
-                    <li>A player adds a second EAN to a puzzle. <strong>Fine</strong> - one puzzle may have several EANs and brand codes, one per edition or region. Never reduce such a list to one code.</li>
-                    <li>A player changes the piece count from 1000 to 1008. Look at the box picture: if it says 1008, approve. If it says 1000, reject kindly (“The box says 1000 pieces - thank you for checking!”).</li>
-                    <li>A new picture is blurry, a photo of the finished puzzle, or shows a different box. Keep the current picture and reject the picture part - the box is what people recognise.</li>
-                    <li>The name proposal is a translation (“Kočky” for “Cats”). Do not replace the main title - add it as another name in its language. The puzzle is then found under both.</li>
-                </ul>
-            </details>
-            <p class="mb-0"><strong>Picture review:</strong> proposed pictures (many from our picture analysis, with a confidence) are shown side by side as cards. Approve or reject each one - the keyboard works too (<kbd>A</kbd> approve, <kbd>R</kbd> reject, <kbd>J</kbd>/<kbd>K</kbd> next/previous). A request that proposes more than a picture opens as a normal change request.</p>
-        </section>
+    <div class="container moderator-guide pt-4 pb-5">
+        <div class="mg-layout">
+            <aside class="mg-toc" aria-label="Contents">
+                <a href="#situations"><i class="bi bi-search" aria-hidden="true"></i>Find your situation</a>
+                <p class="mg-toc-group">The basics</p>
+                <a href="#why"><i class="bi bi-heart" aria-hidden="true"></i>Why we need you</a>
+                <a href="#what-we-ask"><i class="bi bi-hand-thumbs-up" aria-hidden="true"></i>What we ask of you</a>
+                <a href="#tools"><i class="ci-key" aria-hidden="true"></i>Your tools</a>
+                <a href="#day-to-day"><i class="bi bi-calendar-check" aria-hidden="true"></i>Day to day</a>
+                <p class="mg-toc-group">The queues</p>
+                <a href="#change-requests"><i class="bi bi-pencil-square" aria-hidden="true"></i>Change requests</a>
+                <a href="#pictures"><i class="bi bi-images" aria-hidden="true"></i>Picture review</a>
+                <a href="#merge-requests"><i class="bi bi-intersect" aria-hidden="true"></i>Merge requests</a>
+                <a href="#approvals"><i class="bi bi-patch-check" aria-hidden="true"></i>New puzzles and brands</a>
+                <a href="#direct-edits"><i class="bi bi-clock-history" aria-hidden="true"></i>Edit and history</a>
+                <a href="#artists"><i class="bi bi-palette" aria-hidden="true"></i>Artists</a>
+                <a href="#box-text"><i class="bi bi-upc-scan" aria-hidden="true"></i>Box-text mismatches</a>
+                <a href="#improvement"><i class="bi bi-wrench-adjustable" aria-hidden="true"></i>Needing improvement</a>
+                <a href="#time-verification"><i class="bi bi-stopwatch" aria-hidden="true"></i>Time verification</a>
+                <p class="mg-toc-group">Good to know</p>
+                <a href="#talking-to-players"><i class="bi bi-chat-heart" aria-hidden="true"></i>Talking to players</a>
+                <a href="#cannot-be-undone"><i class="bi bi-exclamation-octagon" aria-hidden="true"></i>What cannot be undone</a>
+                <a href="#help"><i class="bi bi-question-circle" aria-hidden="true"></i>When you are not sure</a>
+                {% if invited %}<a href="#accept" class="fw-semibold"><i class="bi bi-shield-check" aria-hidden="true"></i>Accept the invitation</a>{% endif %}
+            </aside>
 
-        <section id="merge-requests" class="mb-5">
-            <h2 class="h4">5. Merge requests - duplicates</h2>
-            <p>Somebody reported that two (or more) entries are the same puzzle. The review shows them side by side with what differs highlighted. You choose <strong>which one keeps its address</strong> (by default the one with most solving times), which name, brand and pieces stay, and which picture. EANs and brand codes of all of them are kept together.</p>
-            <p>Approving <strong>deletes the other entries</strong> and moves everybody's times, collections, wishlists, listings and lending onto the one that stays. Every name of every entry is kept as another name, so people still find it.</p>
-            <details class="mb-3">
-                <summary class="fw-semibold">Is it really the same puzzle?</summary>
-                <ul class="mt-2">
-                    <li><strong>Same:</strong> the same box from the same brand, one entry with an EAN and one without; a typo in the name; the same puzzle added twice on the same day.</li>
-                    <li><strong>Not the same:</strong> a different piece count (500 and 1000 of one picture are two puzzles), a different brand printing the same title, a different artwork, a mini edition, a reissue with a different picture.</li>
-                    <li><strong>Unsure:</strong> press <strong>Not sure</strong> (<a href="#help">below</a>). A puzzle that stays in the catalogue twice for a week is a small problem; two different puzzles merged into one cannot be taken apart.</li>
-                </ul>
-            </details>
-            <p class="mb-0">Requests the catalogue has already taken care of (another merge joined the puzzles meanwhile) close by themselves - you find them under <em>Already done</em>.</p>
-        </section>
+            <div class="mg-main">
 
-        <section id="approvals" class="mb-5">
-            <h2 class="h4">6. Approving new puzzles and brands</h2>
-            <p>When a player adds a puzzle, only they see it until a moderator approves it. A new puzzle almost always carries the player's solving time, so <strong>there is no reject</strong> - you have two choices:</p>
-            <ol>
-                <li><strong>Approve</strong>, correcting the record on the way: names and their language, pieces, EAN, brand code, a better photo of the box.</li>
-                <li><strong>Merge</strong> into the puzzle it duplicates. <em>“Is it already in the catalogue?”</em> lists similar puzzles - similar, not necessarily duplicates. A shared EAN is a strong sign; the same title from another brand usually is a different puzzle. “It's the same puzzle - merge” opens the merge review described above.</li>
-            </ol>
-            <p>Cannot tell whether it is a duplicate, or what the right name or brand is? Press <strong>Not sure</strong> (<a href="#help">below</a>).</p>
-            <p><strong>New brands.</strong> Players often create a brand that already exists (“Lluneta Puzzles” was created seven times). When the puzzle's brand is new, you choose:</p>
-            <ul class="mb-0">
-                <li><strong>It duplicates an existing brand</strong> - merge it: all its puzzles move to the existing brand.</li>
-                <li><strong>Use an existing brand</strong> for this puzzle only.</li>
-                <li><strong>It is a genuine new brand</strong> - approve it. Check the spelling the brand itself uses.</li>
-            </ul>
-        </section>
+                {# ---------- Finder ---------- #}
+                <section id="situations" class="mg-finder" data-controller="moderator-guide-finder">
+                    <h2 class="h5 mb-1"><i class="bi bi-search me-2 text-primary" aria-hidden="true"></i>Find your situation</h2>
+                    <p class="fs-sm text-muted mb-3">Type what you see - “EAN”, “picture”, “brand”, “too fast”…</p>
+                    <input type="search" class="form-control" placeholder="Search the situations" aria-label="Search the situations"
+                           data-moderator-guide-finder-target="input" data-action="input->moderator-guide-finder#filter">
+                    {% set finder_groups = [] %}
+                    {% for item in situations %}
+                        {% if item.where not in finder_groups %}{% set finder_groups = finder_groups|merge([item.where]) %}{% endif %}
+                    {% endfor %}
+                    {% for group in finder_groups %}
+                        <div class="mg-finder-group" data-moderator-guide-finder-target="group">
+                            <p class="mg-finder-group-title">{{ group }}</p>
+                            <ul class="mg-finder-list list-unstyled">
+                                {% for id, item in situations|filter(item => item.where == group) %}
+                                    <li data-moderator-guide-finder-target="item" data-keywords="{{ item.keywords }} {{ item.where }}">
+                                        <a href="#{{ id }}" data-action="moderator-guide-finder#open">{{ item.title }}</a>
+                                    </li>
+                                {% endfor %}
+                            </ul>
+                        </div>
+                    {% endfor %}
+                    <p class="mg-finder-empty" hidden data-moderator-guide-finder-target="empty">Nothing matches. Try another word, or <a href="#help">ask us</a> - your question will become a new situation here.</p>
+                </section>
 
-        <section id="direct-edits" class="mb-5">
-            <h2 class="h4">7. Editing a puzzle directly, history, restoring a picture</h2>
-            <p>Every puzzle page has <strong>“Edit puzzle”</strong> for you: the same form as the reviews, without a proposal. Use it for clear mistakes you notice yourself. If somebody already suggested the fix, approve their request instead - they get thanked and it counts for them.</p>
-            <p>Each puzzle has a <strong>history</strong>: who changed, approved or merged what, and when, with before and after. When a picture was replaced by mistake, <strong>“Restore this picture”</strong> on the history puts the earlier one back.</p>
-            <p class="mb-0">If somebody saved the puzzle while you had the form open, saving is refused and the form comes back with what you typed - look at the change first, then save again.</p>
-        </section>
+                {# ---------- Basics ---------- #}
+                <section id="why" class="mg-section">
+                    <h2><span class="mg-section-icon"><i class="bi bi-heart" aria-hidden="true"></i></span>Why we need you</h2>
+                    <p>Every solving time, collection, wishlist and leaderboard hangs on a puzzle in the catalogue. A puzzle listed twice splits its leaderboard in two. A wrong piece count makes the times look too fast or too slow. Without a picture, nobody recognises the box.</p>
+                    <p class="mb-0">Players add puzzles and suggest corrections every day - far more than a couple of people can look after. You don't need to know every puzzle in the world. What matters is care: look closely, compare, and leave the catalogue a little better than you found it.</p>
+                </section>
 
-        <section id="box-text" class="mb-5">
-            <h2 class="h4">8. Box-text mismatches</h2>
-            <p>Our picture analysis reads the box: piece counts, EANs, brand codes, brand names. This list shows where the box says something the catalogue does not. The reading is not always right - boxes say “500” for puzzles that have 520 pieces, a letter is misread - so nothing changes by itself.</p>
-            <ul class="mb-0">
-                <li>The catalogue is wrong - <strong>Edit puzzle</strong> and fix it.</li>
-                <li>The reading is wrong, or both are fine - <strong>Dismiss</strong>. It does not come back while the box reads the same.</li>
-            </ul>
-        </section>
+                <section id="what-we-ask" class="mg-section">
+                    <h2><span class="mg-section-icon"><i class="bi bi-hand-thumbs-up" aria-hidden="true"></i></span>What we ask of you</h2>
+                    <ul>
+                        <li><strong>Care over speed.</strong> No quota, no deadline. One careful decision beats twenty quick ones.</li>
+                        <li><strong>When in doubt, leave it or press “Not sure”.</strong> A request that waits costs nothing; a wrong merge costs players their data.</li>
+                        <li><strong>Check the box, not the title.</strong> Many brands print the same title. The box picture, brand, piece count and codes decide.</li>
+                        <li><strong>Be kind and specific.</strong> Players read your rejection reasons - thank them and say why.</li>
+                        <li><strong>Keep what you see to yourself.</strong> Review pages show things the public does not (for example times of private profiles). Never share them.</li>
+                        <li><strong>Respect secrets.</strong> Never talk about a puzzle a competition keeps hidden.</li>
+                        <li><strong>Your own proposals:</strong> you may decide them - we trust you. Judge them as strictly as anybody else's.</li>
+                    </ul>
+                    <div class="mg-callout">
+                        <i class="bi bi-journal-text" aria-hidden="true"></i>
+                        <div><p>Every decision is recorded with your name - who decided what, and when - so we can always look back and fix a mistake together. Each catalogue decision also earns you one <a href="{{ path('karma_explainer') }}">karma</a>.</p></div>
+                    </div>
+                </section>
 
-        <section id="time-verification" class="mb-5">
-            <h2 class="h4">9. Time verification</h2>
-            <p>Some times look far off for the player and the puzzle - usually a typo (minutes typed into the hours box, a pair saved as solo, another edition of the puzzle). Each card shows the time, what we would expect from that player's own times, the reasons, and the player's numbers.</p>
-            <ul>
-                <li><strong>Needs verification</strong> - the time is left out of leaderboards and statistics until the player fixes it or confirms it. Tick the reasons the player should see and add a short, friendly note if it helps.</li>
-                <li><strong>Looks fine</strong> - the time is trusted and never raised again.</li>
-                <li><strong>Keep marked</strong> - when a player replied but the time still does not add up; a note for the player is required.</li>
-                <li>On a puzzle card: <strong>Edit the puzzle</strong> when its piece count is wrong, or <strong>It is a hard puzzle</strong> for puzzles that are slow for everybody (one colour, for example).</li>
-                <li><strong>Not sure</strong> - a time that could be real or a mistake and you cannot tell: pass it to the team (<a href="#help">below</a>).</li>
-            </ul>
-            <p class="mb-0">Most of these are honest mistakes. Assume good faith - the goal is correct leaderboards, not catching anybody.</p>
-        </section>
+                <section id="tools" class="mg-section">
+                    <h2><span class="mg-section-icon"><i class="ci-key" aria-hidden="true"></i></span>Your tools</h2>
+                    <p>As a moderator you have a <strong><i class="ci-key" aria-hidden="true"></i> key icon</strong> in the top bar. It lists every queue, with the number of items waiting in each. The review pages are in English.</p>
+                    <div class="table-responsive">
+                        <table class="table table-sm align-middle fs-sm">
+                            <thead><tr><th>Where</th><th>What you do there</th></tr></thead>
+                            <tbody>
+                                <tr><td><a href="{{ path('admin_puzzle_change_requests') }}">Puzzle Change Requests</a></td><td>Corrections players suggest - <a href="#change-requests">more</a>. Pictures alone go faster in the <a href="{{ path('admin_puzzle_change_request_pictures') }}">picture review</a>.</td></tr>
+                                <tr><td><a href="{{ path('admin_puzzle_merge_requests') }}">Puzzle Merge Requests</a></td><td>Two or more entries reported as the same puzzle - <a href="#merge-requests">more</a>.</td></tr>
+                                <tr><td><a href="{{ path('admin_puzzle_approvals') }}">Puzzle Approvals</a></td><td>New puzzles and brands that are not public yet - <a href="#approvals">more</a>.</td></tr>
+                                <tr><td><a href="{{ path('admin_box_text_mismatches') }}">Box-text mismatches</a></td><td>The box says one thing, the catalogue another - <a href="#box-text">more</a>.</td></tr>
+                                <tr><td><a href="{{ path('admin_artists') }}">Artists</a></td><td>Rename, merge and delete artists - <a href="#artists">more</a>.</td></tr>
+                                <tr><td><a href="{{ path('admin_time_verification') }}">Time verification</a></td><td>Times far too fast or too slow for the player - <a href="#time-verification">more</a>.</td></tr>
+                                <tr><td><a href="{{ path('admin_escalations') }}">Passed to the team</a></td><td>What moderators were not sure about, and what the team decided - <a href="#help">more</a>.</td></tr>
+                                <tr><td>“Edit puzzle” and “History”</td><td>On every puzzle page (in the ⋯ menu under “Moderation”) - <a href="#direct-edits">more</a>.</td></tr>
+                                <tr><td><a href="{{ path('puzzles_needing_improvement') }}">Puzzles needing improvement</a></td><td>Puzzles without an EAN or with a poor picture; you also see “Wrong picture” - <a href="#improvement">more</a>.</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="mg-todo" role="note">
+                        <i class="bi bi-cone-striped" aria-hidden="true"></i>
+                        <p><strong>TODO, sorry :-)</strong> Screenshots of each queue are coming here, so you know what every screen looks like before you open it.</p>
+                    </div>
+                </section>
 
-        <section id="talking-to-players" class="mb-5">
-            <h2 class="h4">10. Talking to players</h2>
-            <ul class="mb-0">
-                <li>Players read your rejection reasons and notes. Start with thanks, say what you saw, and keep it to a sentence or two: <em>“Thank you! The box says 1000 pieces, so we kept it as it is.”</em></li>
-                <li>Never call a time “suspicious” or a player a cheater - a time <em>needs verification</em>.</li>
-                <li>Neutral wording: describe the puzzle and the box, never the person.</li>
-                <li>Many players do not speak English. Simple words help everybody.</li>
-            </ul>
-        </section>
+                <section id="day-to-day" class="mg-section">
+                    <h2><span class="mg-section-icon"><i class="bi bi-calendar-check" aria-hidden="true"></i></span>Day to day</h2>
+                    <p>Any order works, and any amount of time helps - even ten minutes now and then.</p>
+                    <p id="working-together"><strong>Working at the same time as others.</strong> When another moderator has an item open, you see it: <em><i class="bi bi-eye" aria-hidden="true"></i> Anna has this open right now</em> on the item, and their name in an <i class="bi bi-eye" aria-hidden="true"></i> badge in the queue. Pick another item - they are probably deciding it. If two of you decide the same item anyway, only the first decision counts: yours is not saved, and the page tells you who decided it and when.</p>
+                    <div class="mg-todo" role="note">
+                        <i class="bi bi-cone-striped" aria-hidden="true"></i>
+                        <p><strong>TODO, sorry :-)</strong> How our experienced moderators work day to day is still being written down: which queue first, how to check a box quickly (where to search, what to compare), and the cases that come up most often. Until then, start with <a href="{{ path('admin_puzzle_change_request_pictures') }}">picture review</a> and <a href="{{ path('admin_puzzle_change_requests') }}">change requests</a> - they are the quickest to learn.</p>
+                    </div>
+                </section>
 
-        <section id="cannot-be-undone" class="mb-5">
-            <h2 class="h4">11. What cannot be undone</h2>
-            <div class="alert alert-warning mb-0">
-                <ul class="mb-0">
-                    <li><strong>Approving a merge</strong> deletes the merged entries. Their data moves over and everything is recorded, but the puzzles cannot be split again.</li>
-                    <li><strong>Merging a brand</strong> into another moves all its puzzles.</li>
-                </ul>
-                <p class="mt-2 mb-0">Everything else - an edit, an approved correction, a replaced picture - can be fixed again from the puzzle's history.</p>
+                {# ---------- Change requests ---------- #}
+                <section id="change-requests" class="mg-section">
+                    <h2><span class="mg-section-icon"><i class="bi bi-pencil-square" aria-hidden="true"></i></span>Change requests</h2>
+                    <div class="mg-where"><i class="ci-key" aria-hidden="true"></i>Key menu → <a href="{{ path('admin_puzzle_change_requests') }}">Puzzle Change Requests</a></div>
+                    <p>A player pressed “Suggest a change” on a puzzle. The review shows the <strong>whole puzzle</strong> as a form. What they proposed is marked <span class="badge bg-warning text-dark">Proposed</span>, what you change is marked <span class="badge bg-info text-dark">Your edit</span>. Each field has <em>Use proposed</em> and <em>Keep current</em>. Above the buttons, <em>“Approving saves:”</em> lists exactly what will change.</p>
+                    <dl class="mg-actions">
+                        <dt><span class="mg-btn is-approve">Approve and save</span></dt>
+                        <dd>Saves what the summary lists. The player is told their suggestion went in.</dd>
+                        <dt><span class="mg-btn is-reject">Reject</span></dt>
+                        <dd>Asks for a reason - the player reads it.</dd>
+                        <dt><span class="mg-btn is-unsure"><i class="bi bi-question-circle" aria-hidden="true"></i>Not sure</span></dt>
+                        <dd>Passes it to the team (<a href="#help">how it works</a>).</dd>
+                        <dt><em>…or leave it</em></dt>
+                        <dd>Just go back - it waits for somebody else.</dd>
+                    </dl>
+                    <p class="fs-sm text-muted">Tabs: Pending, Approved, Rejected, Already done (requests that closed by themselves - for example the puzzle already had the value). Add a <em>Note for the history</em> whenever your reason is not obvious.</p>
+                    <div class="mg-situations">
+                        {{ _self.situation_start(situations, 's-another-code') }}
+                            <p>Fine - one puzzle may have several EANs and brand codes, one per edition or region. <em>+ another</em> adds a row.</p>
+                            <p class="mg-do"><span class="mg-do-label">Do</span><span class="mg-btn is-approve">Approve and save</span> Never reduce a list to one code.</p>
+                        </div></details>
+                        {{ _self.situation_start(situations, 's-piece-count') }}
+                            <p>Look at the box picture. Many boxes say “1000” for 1008 pieces and the other way round - the number printed on the box wins.</p>
+                            <p class="mg-do"><span class="mg-do-label">Do</span>Box agrees → <span class="mg-btn is-approve">Approve and save</span>. Box disagrees → <span class="mg-btn is-reject">Reject</span> “Thank you! The box says 1000 pieces, so we kept it.”</p>
+                        </div></details>
+                        {{ _self.situation_start(situations, 's-bad-picture') }}
+                            <p>Best is a clear digital image of the artwork, then a sharp photo of the box, then a photo of the solved puzzle. A new picture goes in only when it is better than the current one.</p>
+                            <p class="mg-do"><span class="mg-do-label">Do</span>Worse or another puzzle → Image on <em>Keep current</em> and approve the rest, or <span class="mg-btn is-reject">Reject</span> if the picture was all it proposed.</p>
+                        </div></details>
+                        {{ _self.situation_start(situations, 's-translated-name') }}
+                            <p>“Kočky” for “Cats” is the same puzzle in another language. Don't replace the main title.</p>
+                            <p class="mg-do"><span class="mg-do-label">Do</span>Add it under <em>Other names</em> with its language. The puzzle is then found under both.</p>
+                        </div></details>
+                        {{ _self.situation_start(situations, 's-partly-right') }}
+                            <p>Take the good part. Press <em>Keep current</em> on each field that is wrong, fix a typo yourself if needed.</p>
+                            <p class="mg-do"><span class="mg-do-label">Do</span><span class="mg-btn is-approve">Approve and save</span> - it shows as “Approved in part”.</p>
+                        </div></details>
+                        {{ _self.situation_start(situations, 's-changed-since') }}
+                            <p>Somebody changed this field after the player made the proposal. Approving the proposed value would overwrite the newer one.</p>
+                            <p class="mg-do"><span class="mg-do-label">Do</span>Compare both with the box. Keep current where the newer value is right.</p>
+                        </div></details>
+                        {{ _self.situation_start(situations, 's-several-waiting') }}
+                            <p>Several requests may wait for one puzzle - one per field. Each one changes only its own fields. On the player's side a field that is already proposed shows <em>“Waiting for review”</em> and cannot be proposed again (names never lock; a waiting merge request locks everything).</p>
+                            <p class="mg-do"><span class="mg-do-label">Do</span>Decide them one by one - “Also waiting for this puzzle” links to the others.</p>
+                        </div></details>
+                        {{ _self.situation_start(situations, 's-no-barcode') }}
+                            <p>Some boxes (often competition prints) carry no barcode at all. A player can tick <em>“The box has no barcode (EAN)”</em>, and the review shows the card <em>“No barcode on the box”</em>. Once confirmed, the puzzle leaves the “EAN missing” list. Any EAN added later clears it again.</p>
+                            <p class="mg-do"><span class="mg-do-label">Do</span>Approve only when the box pictures show no barcode anywhere. Not sure → <span class="mg-btn is-unsure">Not sure</span>.</p>
+                        </div></details>
+                        {{ _self.situation_start(situations, 's-artists-proposed') }}
+                            <p>Up to five artists, in order. A name nobody has yet becomes a new artist only when you approve.</p>
+                            <p class="mg-do"><span class="mg-do-label">Do</span>Check the spelling against the box or the artist's own website, and pick an existing artist when one fits rather than creating a near-duplicate.</p>
+                        </div></details>
+                        {{ _self.situation_start(situations, 's-pipeline') }}
+                            <p>Some requests come from our picture analysis or from our own tools, not from a player. They show a confidence (%) and tags, and you can filter by <em>Filed by</em> and <em>Tag</em>.</p>
+                            <p class="mg-do"><span class="mg-do-label">Do</span>Treat them like any other request - a machine can be confidently wrong.</p>
+                        </div></details>
+                    </div>
+                </section>
+
+                <section id="pictures" class="mg-section">
+                    <h2><span class="mg-section-icon"><i class="bi bi-images" aria-hidden="true"></i></span>Picture review</h2>
+                    <div class="mg-where"><i class="ci-key" aria-hidden="true"></i>Change requests → <a href="{{ path('admin_puzzle_change_request_pictures') }}">Review pictures side by side</a></div>
+                    <p>Proposed pictures as cards: <em>Now</em> on the left, <em>Proposed</em> on the right. Quick and good for a start.</p>
+                    <dl class="mg-actions">
+                        <dt><span class="mg-btn is-approve">Approve</span> <kbd>A</kbd></dt>
+                        <dd>The new picture replaces the old one - only when it is <a href="#s-bad-picture">better</a>.</dd>
+                        <dt><span class="mg-btn is-reject">Reject</span> <kbd>R</kbd></dt>
+                        <dd>With the reason “Thank you - the current picture stays.” Or <em>Reject with a reason of your own</em>.</dd>
+                        <dt><span class="mg-btn is-unsure">Not sure</span></dt>
+                        <dd>Passes it to the team.</dd>
+                        <dt><kbd>J</kbd> <kbd>K</kbd> <kbd>O</kbd></dt>
+                        <dd>Next, previous (arrows work too), open the full request.</dd>
+                    </dl>
+                    <p class="fs-sm text-muted mb-0">A request that proposes more than a picture cannot be decided here - open it.</p>
+                </section>
+
+                {# ---------- Merges ---------- #}
+                <section id="merge-requests" class="mg-section">
+                    <h2><span class="mg-section-icon"><i class="bi bi-intersect" aria-hidden="true"></i></span>Merge requests - duplicates</h2>
+                    <div class="mg-where"><i class="ci-key" aria-hidden="true"></i>Key menu → <a href="{{ path('admin_puzzle_merge_requests') }}">Puzzle Merge Requests</a></div>
+                    <p>Somebody reported that two or more entries are the same puzzle. You see them side by side and choose which one <em>Keeps its address</em>, and which name, brand, pieces and picture stay. EANs, brand codes, names and artists of all of them are kept together.</p>
+                    <dl class="mg-actions">
+                        <dt><span class="mg-btn is-approve">Approve and merge</span></dt>
+                        <dd><strong>Deletes the other entries</strong> and moves everybody's times, collections, wishlists, listings and lending onto the one that stays.</dd>
+                        <dt><span class="mg-btn is-reject">Reject</span></dt>
+                        <dd>Not the same puzzle - say why.</dd>
+                        <dt><span class="mg-btn is-unsure">Not sure</span></dt>
+                        <dd>Passes it to the team.</dd>
+                    </dl>
+                    <div class="mg-callout is-warning mb-3">
+                        <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+                        <div><p>A puzzle listed twice for a week is a small problem. Two different puzzles merged into one is a big one. When unsure, don't merge.</p></div>
+                    </div>
+                    <div class="mg-situations">
+                        {{ _self.situation_start(situations, 's-same-puzzle') }}
+                            <ul>
+                                <li><strong>Same:</strong> the same box of the same brand - one entry with an EAN and one without; a typo in the name; added twice on the same day.</li>
+                                <li><strong>Not the same:</strong> another piece count (500 and 1000 of one picture are two puzzles), another brand with the same title, another artwork, a mini edition, a reissue with a different picture.</li>
+                            </ul>
+                            <p class="mg-do"><span class="mg-do-label">Do</span>Same → <span class="mg-btn is-approve">Approve and merge</span>. Not the same → <span class="mg-btn is-reject">Reject</span>. Can't tell → <span class="mg-btn is-unsure">Not sure</span>.</p>
+                        </div></details>
+                        {{ _self.situation_start(situations, 's-which-keeps') }}
+                            <p>By default the one with the most solving times is preselected - usually the right choice, because its address is the one people have linked and shared.</p>
+                            <p class="mg-do"><span class="mg-do-label">Do</span>Keep the default unless the other entry is clearly the better record; you can still pick the best name, brand and picture from any of them.</p>
+                        </div></details>
+                        {{ _self.situation_start(situations, 's-different-pieces') }}
+                            <p>Almost always two different puzzles. Sometimes one entry simply has the wrong count.</p>
+                            <p class="mg-do"><span class="mg-do-label">Do</span>Check the box photos. Clearly the same box → merge and pick the right count. Otherwise <span class="mg-btn is-reject">Reject</span>.</p>
+                        </div></details>
+                        {{ _self.situation_start(situations, 's-double-results') }}
+                            <p>The review lists players who have times on more than one of the entries: <em>Saved twice for sure</em>, <em>Most likely saved twice</em>, <em>Different times - they stay as separate solves</em>.</p>
+                            <p class="mg-do"><span class="mg-do-label">Do</span>Nothing extra - it helps you see the entries really are one puzzle. Times saved twice are sorted out with the players afterwards by our duplicate check.</p>
+                        </div></details>
+                        {{ _self.situation_start(situations, 's-multipack') }}
+                            <p>Probably <strong>one box with several puzzles</strong>: a 2×500 set, an advent calendar, or a Wasgij box with the box-image puzzle and the Wasgij puzzle inside. Each puzzle is solved on its own, so each keeps its own entry - even with the same name, EAN and brand code.</p>
+                            <p class="mg-do"><span class="mg-do-label">Do</span><span class="mg-btn is-reject">Reject</span> the merge. For a Wasgij pair, name them “… - box image” and “… - non box image” so they are told apart.</p>
+                        </div></details>
+                        {{ _self.situation_start(situations, 's-nothing-left') }}
+                            <p>The puzzles were merged or deleted since the report.</p>
+                            <p class="mg-do"><span class="mg-do-label">Do</span><span class="mg-btn is-reject">Reject</span> now, or leave it - it closes by itself with the next daily check.</p>
+                        </div></details>
+                    </div>
+                </section>
+
+                {# ---------- Approvals ---------- #}
+                <section id="approvals" class="mg-section">
+                    <h2><span class="mg-section-icon"><i class="bi bi-patch-check" aria-hidden="true"></i></span>New puzzles and brands</h2>
+                    <div class="mg-where"><i class="ci-key" aria-hidden="true"></i>Key menu → <a href="{{ path('admin_puzzle_approvals') }}">Puzzle Approvals</a></div>
+                    <p>A puzzle a player added is visible only to them until it is approved. It almost always carries their solving time, so <strong>there is no reject</strong>. Two steps:</p>
+                    <ol>
+                        <li><strong>Is it already in the catalogue?</strong> Similar puzzles are listed - similar, not necessarily duplicates. <em>Same EAN</em> is a strong sign; <em>Another brand</em> usually means a different puzzle.</li>
+                        <li><strong>Check and approve.</strong> Correct the record on the way: names and their language, pieces, EAN, brand code, artists, a better picture.</li>
+                    </ol>
+                    <dl class="mg-actions">
+                        <dt><span class="mg-btn is-approve">Approve puzzle</span></dt>
+                        <dd>Public from now on, with your corrections.</dd>
+                        <dt><span class="mg-btn is-primary">It's the same puzzle - merge</span></dt>
+                        <dd>Opens the <a href="#merge-requests">merge review</a> with the existing puzzle.</dd>
+                        <dt><span class="mg-btn is-unsure">Not sure</span></dt>
+                        <dd>Passes it to the team.</dd>
+                    </dl>
+                    <div class="mg-situations">
+                        {{ _self.situation_start(situations, 's-new-duplicate') }}
+                            <p>Pick the language the new puzzle's name is in (it is kept as another name), then merge.</p>
+                            <p class="mg-do"><span class="mg-do-label">Do</span><span class="mg-btn is-primary">It's the same puzzle - merge</span> → <span class="mg-btn is-approve">Approve and merge</span>. The player's time moves over.</p>
+                        </div></details>
+                        {{ _self.situation_start(situations, 's-not-listed') }}
+                            <p>Search the catalogue yourself (brand + pieces, or the EAN).</p>
+                            <p class="mg-do"><span class="mg-do-label">Do</span>Paste the puzzle's address or ID under <em>“The same as a puzzle not listed here?”</em> → <span class="mg-btn is-primary">Merge</span>.</p>
+                        </div></details>
+                        {{ _self.situation_start(situations, 's-brand-duplicate') }}
+                            <p>Players often type an existing brand differently (“Lluneta Puzzles” was created seven times). <em>Looks like: …</em> suggests the brand it probably is.</p>
+                            <p class="mg-do"><span class="mg-do-label">Do</span><em>It is an existing brand - merge … into the brand below</em>. All its puzzles move and the duplicate brand is deleted.</p>
+                        </div></details>
+                        {{ _self.situation_start(situations, 's-brand-wrong') }}
+                            <p class="mg-do"><span class="mg-do-label">Do</span><em>Only this puzzle belongs to another brand - move it to the brand below</em>.</p>
+                        </div></details>
+                        {{ _self.situation_start(situations, 's-brand-real') }}
+                            <p class="mg-do"><span class="mg-do-label">Do</span><em>It is a real new brand - approve …</em> - after checking the spelling the brand itself uses (its website or logo).</p>
+                        </div></details>
+                    </div>
+                </section>
+
+                {# ---------- Edit + history ---------- #}
+                <section id="direct-edits" class="mg-section">
+                    <h2><span class="mg-section-icon"><i class="bi bi-clock-history" aria-hidden="true"></i></span>Edit a puzzle, history, restoring a picture</h2>
+                    <div class="mg-where"><i class="bi bi-three-dots" aria-hidden="true"></i>Any puzzle page → ⋯ → Moderation → Edit puzzle / History</div>
+                    <p>The same form as in the reviews, without a proposal. Each puzzle also has a <strong>history</strong>: who changed, approved or merged what, and when, with before and after.</p>
+                    <div class="mg-situations">
+                        {{ _self.situation_start(situations, 's-own-mistake') }}
+                            <p>Clear mistake? Fix it right away with <em>Edit puzzle</em> → <span class="mg-btn is-primary">Save</span>.</p>
+                            <p class="mg-do"><span class="mg-do-label">Do</span>If the form says <em>“A proposal for this puzzle is waiting for review”</em>, approve that proposal instead - the player gets thanked and it counts for them.</p>
+                        </div></details>
+                        {{ _self.situation_start(situations, 's-restore-picture') }}
+                            <p class="mg-do"><span class="mg-do-label">Do</span>Open <em>History</em>, find the earlier picture, press <span class="mg-btn">Restore this picture</span>.</p>
+                        </div></details>
+                        {{ _self.situation_start(situations, 's-save-refused') }}
+                            <p>Somebody saved the puzzle while you had the form open. Nothing of yours was saved, and the form comes back with what you typed.</p>
+                            <p class="mg-do"><span class="mg-do-label">Do</span>Reload, look at what changed, then make your change again if it is still needed.</p>
+                        </div></details>
+                    </div>
+                </section>
+
+                {# ---------- Artists ---------- #}
+                <section id="artists" class="mg-section">
+                    <h2><span class="mg-section-icon"><i class="bi bi-palette" aria-hidden="true"></i></span>Artists</h2>
+                    <div class="mg-where"><i class="ci-key" aria-hidden="true"></i>Key menu → <a href="{{ path('admin_artists') }}">Artists</a></div>
+                    <p>Each puzzle can name up to five artists, and each artist has a public page. New artist names are public right away, so this page keeps them tidy. Players change a puzzle's artists through “Suggest a change” - those you review as <a href="#s-artists-proposed">change requests</a>.</p>
+                    <div class="mg-situations">
+                        {{ _self.situation_start(situations, 's-artist-typo') }}
+                            <p class="mg-do"><span class="mg-do-label">Do</span>Open the artist → <span class="mg-btn">Rename</span>. The old address redirects to the new one. A name another artist already has is refused - merge instead.</p>
+                        </div></details>
+                        {{ _self.situation_start(situations, 's-artist-twice') }}
+                            <p class="mg-do"><span class="mg-do-label">Do</span>Open the one to remove → under <em>Merge into another artist</em> pick the right one → <span class="mg-btn is-reject">Merge</span>. Its puzzles move over. <strong>This cannot be undone</strong> - be sure it is the same person.</p>
+                        </div></details>
+                        {{ _self.situation_start(situations, 's-artist-not-artist') }}
+                            <p>A brand, a puzzle title or a typo got saved as an artist.</p>
+                            <p class="mg-do"><span class="mg-do-label">Do</span>Remove it from its puzzles (<em>Edit</em> next to each), then <span class="mg-btn is-reject">Delete</span> - only an artist no puzzle has can be deleted.</p>
+                        </div></details>
+                        {{ _self.situation_start(situations, 's-artist-page') }}
+                            <p class="mg-do"><span class="mg-do-label">Do</span>On the public artist page press <span class="mg-btn">Edit page</span> - photo, short bio, country, links. Use only what the artist publishes themselves.</p>
+                        </div></details>
+                    </div>
+                </section>
+
+                {# ---------- Box text ---------- #}
+                <section id="box-text" class="mg-section">
+                    <h2><span class="mg-section-icon"><i class="bi bi-upc-scan" aria-hidden="true"></i></span>Box-text mismatches</h2>
+                    <div class="mg-where"><i class="ci-key" aria-hidden="true"></i>Key menu → <a href="{{ path('admin_box_text_mismatches') }}">Box-text mismatches</a></div>
+                    <p>Our picture analysis reads the box - pieces, EAN, brand code, brand - and lists where it disagrees with the catalogue. The reading is not always right, so nothing changes by itself. Filter by field; “Most solved first” puts the puzzles that matter most on top.</p>
+                    <div class="mg-situations">
+                        {{ _self.situation_start(situations, 's-box-text') }}
+                            <p class="mg-do"><span class="mg-do-label">Do</span>Catalogue wrong → <span class="mg-btn is-primary">Edit puzzle</span> and fix it. Reading wrong, or both fine → <span class="mg-btn">Dismiss</span> - it won't come back while the box reads the same.</p>
+                        </div></details>
+                    </div>
+                </section>
+
+                {# ---------- Needing improvement ---------- #}
+                <section id="improvement" class="mg-section">
+                    <h2><span class="mg-section-icon"><i class="bi bi-wrench-adjustable" aria-hidden="true"></i></span>Puzzles needing improvement</h2>
+                    <div class="mg-where"><i class="bi bi-link-45deg" aria-hidden="true"></i><a href="{{ path('puzzles_needing_improvement') }}">Puzzles needing improvement</a> (footer)</div>
+                    <p>A public work list: puzzles without an EAN, and pictures that need improving. Filter by brand or by your own collection - the boxes on your shelf are the easiest to fix. As a moderator you also see the filter and badge <span class="badge bg-danger">Wrong picture</span>.</p>
+                    <div class="mg-situations">
+                        {{ _self.situation_start(situations, 's-wrong-picture') }}
+                            <p>The analysis thinks the picture is not this puzzle at all. It can be wrong too.</p>
+                            <p class="mg-do"><span class="mg-do-label">Do</span>Compare with the name, brand and pieces. Really wrong → <span class="mg-btn is-primary">Edit puzzle</span> and upload a picture of the right box. Unsure → leave it.</p>
+                        </div></details>
+                    </div>
+                </section>
+
+                {# ---------- Time verification ---------- #}
+                <section id="time-verification" class="mg-section">
+                    <h2><span class="mg-section-icon"><i class="bi bi-stopwatch" aria-hidden="true"></i></span>Time verification</h2>
+                    <div class="mg-where"><i class="ci-key" aria-hidden="true"></i>Key menu → <a href="{{ path('admin_time_verification') }}">Time verification</a></div>
+                    <p>Times far off what the player's own times predict - usually a typo (minutes in the hours box, a pair saved as solo, another edition of the puzzle). Each card shows the time, what we expected, the reasons, and the player's numbers. Most are honest mistakes: the goal is correct leaderboards, not catching anybody.</p>
+                    <dl class="mg-actions">
+                        <dt><span class="mg-btn is-reject">Needs verification</span></dt>
+                        <dd>Stops counting in leaderboards and statistics; the player is told. Tick the reasons they should see, add a friendly note if it helps.</dd>
+                        <dt><span class="mg-btn is-approve">Looks fine</span></dt>
+                        <dd>Counts as before and is never raised again.</dd>
+                        <dt><span class="mg-btn is-unsure">Not sure</span></dt>
+                        <dd>An admin takes a closer look.</dd>
+                    </dl>
+                    <p class="fs-sm text-muted">Tabs: Too fast, Too slow, Player replied, Needs verification, Verified fine, Decision log, Numbers.</p>
+                    <div class="mg-situations">
+                        {{ _self.situation_start(situations, 's-time-typo') }}
+                            <p class="mg-do"><span class="mg-do-label">Do</span><span class="mg-btn is-reject">Needs verification</span>, with the matching reason ticked. If a <em>Suggested time</em> is shown, mention it in the note: “Did you mean 1:05:00?”</p>
+                        </div></details>
+                        {{ _self.situation_start(situations, 's-time-real') }}
+                            <p>A fast puzzler on a puzzle they practised, a big improvement after a lot of solving - these happen.</p>
+                            <p class="mg-do"><span class="mg-do-label">Do</span>Plausible → <span class="mg-btn is-approve">Looks fine</span>. Can't tell → <span class="mg-btn is-unsure">Not sure</span>.</p>
+                        </div></details>
+                        {{ _self.situation_start(situations, 's-time-replied') }}
+                            <p>The player answered on the <em>Player replied</em> tab.</p>
+                            <p class="mg-do"><span class="mg-do-label">Do</span>Their answer explains it → <span class="mg-btn is-approve">Looks fine - unmark</span>. Still doesn't add up → <span class="mg-btn is-reject">Keep it marked</span> with a note they read (required). Be extra kind here.</p>
+                        </div></details>
+                        {{ _self.situation_start(situations, 's-time-import') }}
+                            <p>Under <em>Spreadsheet imports</em> one card groups the flagged times of one import. <em>Consistent</em> means the imported times match the pace of the times the player typed in by hand.</p>
+                            <p class="mg-do"><span class="mg-do-label">Do</span>A real history → <span class="mg-btn is-approve">Looks fine - all N</span>. Does not add up → <span class="mg-btn is-reject">Mark all N as needing verification</span> (the player is told once). Mixed → <em>Open them one by one</em>.</p>
+                        </div></details>
+                        {{ _self.situation_start(situations, 's-time-pieces') }}
+                            <p>Under <em>Puzzles first</em> a puzzle card groups its times. When everybody is fast, the piece count is usually wrong.</p>
+                            <p class="mg-do"><span class="mg-do-label">Do</span><em>The piece count is wrong</em> → <span class="mg-btn is-primary">Edit the puzzle</span>.</p>
+                        </div></details>
+                        {{ _self.situation_start(situations, 's-time-hard') }}
+                            <p>Some puzzles are slow for everybody (one colour, a gradient).</p>
+                            <p class="mg-do"><span class="mg-do-label">Do</span><em>It is a hard puzzle</em> → set from how many times the expected time it counts as too slow → <span class="mg-btn">Save the threshold</span>. Neither? <em>To the N times</em> and decide them one by one.</p>
+                        </div></details>
+                    </div>
+                </section>
+
+                {# ---------- Good to know ---------- #}
+                <section id="talking-to-players" class="mg-section">
+                    <h2><span class="mg-section-icon"><i class="bi bi-chat-heart" aria-hidden="true"></i></span>Talking to players</h2>
+                    <ul>
+                        <li>Start with thanks, say what you saw, keep it to a sentence or two: <em>“Thank you! The box says 1000 pieces, so we kept it as it is.”</em></li>
+                        <li>A time <em>needs verification</em> - never call it “suspicious”, never call anybody a cheater.</li>
+                        <li>Describe the puzzle and the box, never the person.</li>
+                        <li>Many players don't speak English - simple words help everybody.</li>
+                    </ul>
+                </section>
+
+                <section id="cannot-be-undone" class="mg-section">
+                    <h2><span class="mg-section-icon"><i class="bi bi-exclamation-octagon" aria-hidden="true"></i></span>What cannot be undone</h2>
+                    <div class="mg-callout is-warning">
+                        <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+                        <div>
+                            <ul class="mb-2">
+                                <li><strong>Approve and merge</strong> - the merged entries are deleted. Treat it as final.</li>
+                                <li><strong>Merging a brand</strong> - all its puzzles move.</li>
+                                <li><strong>Merging an artist</strong> - all its puzzles move.</li>
+                            </ul>
+                            <p>Everything else - an edit, an approved correction, a replaced picture - can be fixed again from the puzzle's history.</p>
+                        </div>
+                    </div>
+                    <div class="mg-situations mt-3">
+                        {{ _self.situation_start(situations, 's-made-mistake') }}
+                            <p>It happens to all of us. Fix it from the history if you can; otherwise tell us right away - the sooner, the easier. Everything is recorded, so nothing is lost for good.</p>
+                        </div></details>
+                        {{ _self.situation_start(situations, 's-step-back') }}
+                            <p>Life happens. Less time, a break, or stopping altogether - just tell us, no explanation needed.</p>
+                        </div></details>
+                    </div>
+                </section>
+
+                <section id="help" class="mg-section">
+                    <h2><span class="mg-section-icon"><i class="bi bi-question-circle" aria-hidden="true"></i></span>When you are not sure</h2>
+                    <p><strong>Don't guess.</strong> Press <span class="mg-btn is-unsure"><i class="bi bi-question-circle" aria-hidden="true"></i>Not sure</span> - it is on change requests, picture cards, merge requests, new puzzles and time verification.</p>
+                    <ol>
+                        <li>Say what makes it unclear (optional, but it saves us a lot of time): <em>“Both boxes have the same EAN but different pictures.”</em></li>
+                        <li>The item stays in its queue, marked <span class="badge bg-dark">With the team</span> and moved to the end. From now on only an admin decides it. The player is told nothing - for them it is simply still waiting.</li>
+                        <li><a href="{{ path('admin_escalations') }}">Passed to the team</a> (key menu) shows what is waiting and, under <em>Answered</em>, what the team decided. Reading those answers is the best way to learn the hard cases.</li>
+                    </ol>
+                    <div class="mg-situations">
+                        {{ _self.situation_start(situations, 's-not-sure') }}
+                            <p class="mg-do"><span class="mg-do-label">Do</span><span class="mg-btn is-unsure">Not sure</span> → a short note → <span class="mg-btn">Pass to the team</span>. Passing something on is never a failure.</p>
+                        </div></details>
+                        {{ _self.situation_start(situations, 's-back-from-team') }}
+                            <p>We handed the item back with a hint, shown on the item.</p>
+                            <p class="mg-do"><span class="mg-do-label">Do</span>Read the note and decide it yourself - or press <span class="mg-btn is-unsure">Not sure</span> again.</p>
+                        </div></details>
+                        {{ _self.situation_start(situations, 's-own-proposal') }}
+                            <p class="mg-do"><span class="mg-do-label">Do</span>You may decide it - judge it as strictly as anybody else's. If you would rather have a second pair of eyes, leave it for another moderator.</p>
+                        </div></details>
+                        {{ _self.situation_start(situations, 's-someone-else') }}
+                            <p>Another moderator decided it a moment before you. Nothing to do - move on to the next one.</p>
+                        </div></details>
+                        {{ _self.situation_start(situations, 's-secret') }}
+                            <p>A competition keeps the puzzle hidden until its reveal. Until then it cannot be approved or merged, and only an admin can edit it. Leave it, and never mention it outside the review pages.</p>
+                        </div></details>
+                    </div>
+                    <p class="mb-0">Anything else: <a href="{{ path('feedback') }}" data-turbo-frame="modal-frame">Feedback</a> in the top bar, or <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a>. There are no silly questions - each one makes this guide better.</p>
+                </section>
+
+                {% if invited %}
+                    <section id="accept" class="mg-accept">
+                        <h2 class="h4"><i class="bi bi-shield-check text-primary me-2" aria-hidden="true"></i>Accept the invitation</h2>
+                        <p>Being a moderator is voluntary, and you can step back whenever you like. If you are in, tick the box below.</p>
+                        <p class="h5 mb-3">“{{ motto }}”</p>
+
+                        {{ form_start(form, {action: path('moderator_guide')}) }}
+                            {{ form_row(form.pledge) }}
+                            <button type="submit" class="btn btn-primary"><i class="bi bi-shield-check me-1" aria-hidden="true"></i> Accept and become a moderator</button>
+                        {{ form_end(form) }}
+
+                        <form method="post" action="{{ path('moderator_invitation_decline') }}" class="mt-3">
+                            <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\DeclineModeratorInvitationController::CSRF_TOKEN_ID')) }}">
+                            <button type="submit" class="btn btn-link px-0 text-muted">Not now - decline the invitation</button>
+                        </form>
+                    </section>
+                {% endif %}
             </div>
-        </section>
-
-        {#
-            Slot: "How we work day to day" - the experienced moderators' routine (order of the queues, tools and
-            searches used to check a box, typical cases). Jan is collecting it from Simona (docs/TODO.md).
-        #}
-
-        <section id="help" class="mb-5">
-            <h2 class="h4">12. When you are not sure</h2>
-            <p>Some proposals are honestly hard to judge: two boxes that might be the same puzzle in different editions, a picture that may or may not be the right one, a time that looks too fast but could be real. <strong>Don't guess.</strong> Press <strong><i class="bi bi-question-circle" aria-hidden="true"></i> Not sure</strong> on the review - it is next to Approve and Reject on change requests, merge requests, new puzzles and time verification cards, and under each card of the picture review.</p>
-            <ul>
-                <li><strong>Add a note</strong> on what makes it unclear (optional, but it saves us a lot of time) - for example “Both boxes have the same EAN but different pictures”.</li>
-                <li>The item <strong>stays in its queue</strong> for everybody to see, marked <span class="badge bg-dark">With the team</span> and moved to the end of the list - but from then on <strong>only an admin can decide it</strong>. Simona or Jan will take a closer look. The player who proposed it is not told anything; for them it is simply still waiting.</li>
-                <li>Under <a href="{{ path('admin_escalations') }}">Passed to the team</a> (key menu) you find everything the moderators passed on, and under <em>Answered</em> what the team decided and why. Looking at those answers is the best way to learn the hard cases.</li>
-                <li>Sometimes we <strong>hand it back</strong> with a hint - you then see <em>Back from the team</em> with our note on the item, and can decide it yourself.</li>
-            </ul>
-            <p>Passing something on is never a failure. A careful “Not sure” is better than a fast wrong decision - especially for merges, which cannot be undone.</p>
-            <p class="mb-0">For anything else, write to us through <a href="{{ path('feedback') }}" data-turbo-frame="modal-frame">Feedback</a> in the top bar, or e-mail <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a>. There are no silly questions - every question you ask makes this guide better for the next moderator.</p>
-        </section>
-
-        {% if invited %}
-            <section id="accept" class="card card-body shadow-sm border-primary">
-                <h2 class="h4">Accept the invitation</h2>
-                <p>Being a moderator is voluntary, and you can step back whenever you like. If you are in, tick the box below.</p>
-                <p class="h5 mb-3">“{{ motto }}”</p>
-
-                {{ form_start(form, {action: path('moderator_guide')}) }}
-                    {{ form_row(form.pledge) }}
-                    <button type="submit" class="btn btn-primary"><i class="bi bi-shield-check me-1" aria-hidden="true"></i> Accept and become a moderator</button>
-                {{ form_end(form) }}
-
-                <form method="post" action="{{ path('moderator_invitation_decline') }}" class="mt-3">
-                    <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\DeclineModeratorInvitationController::CSRF_TOKEN_ID')) }}">
-                    <button type="submit" class="btn btn-link px-0 text-muted">Not now - decline the invitation</button>
-                </form>
-            </section>
-        {% endif %}
+        </div>
     </div>
 {% endblock %}

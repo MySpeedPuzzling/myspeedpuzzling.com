@@ -70,7 +70,7 @@ was not saved." and redirect to the item's page (the approval queue for a new pu
 `GetModerationPresence`, `GetModerationItemDecision` + `ModerationItemDecision`, `DecidedMeanwhile`,
 `ModerationPresenceController`, `templates/admin/_moderation_presence.html.twig` (page line),
 `templates/admin/_moderation_presence_badge.html.twig` (queue badge), `assets/controllers/moderation_presence_controller.js`.
-Moderator guide: section 3, "Working at the same time as others".
+Moderator guide: "Day to day", "Working at the same time as others".
 
 ## Tests
 

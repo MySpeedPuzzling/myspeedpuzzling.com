@@ -59,5 +59,4 @@ final readonly class LatestWeekTieBreak implements LeagueTieBreak
 
         return 0;
     }
-
 }

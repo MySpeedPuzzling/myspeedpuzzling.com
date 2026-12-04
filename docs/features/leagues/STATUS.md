@@ -7,7 +7,7 @@ when it lands.
 |---|---|---|---|
 | S1 | Count the best N on event standings + standings over the internal API | merged (#565) | `competition_standing.count_best`, `Value\CountBest` |
 | F | Foundation: schema, values, write model, contract stubs, fixtures | built + review fixed (branch `lg/f`) | one generated migration; reader / calculator / live hook are stubs |
-| CORE | League reader + calculator + organiser preview data | built (branch `lg/core`) | calculator, 17 built-in strategies, `LeagueReader` from the database, `LeaguePublicJson` |
+| CORE | League reader + calculator + organiser preview data | built (branch `lg/core`) | calculator, 18 built-in strategies, `LeagueReader` from the database, `LeaguePublicJson` |
 | ORG | Organiser pages: settings, divisions + sides, weeks, publish, "Add these nights" | waiting for F | |
 | ROSTER | Two-file roster import (ticketing exports joined on the order number) | waiting for F | |
 | PUB | Public page, table fragment, JSON, embed, live signal, links, sitemap, canaries | waiting for CORE | fills `LeagueLiveUpdates` |

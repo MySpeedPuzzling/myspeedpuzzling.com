@@ -63,5 +63,4 @@ final readonly class BestWeekTieBreak implements LeagueTieBreak
             default => $context->lowerIsBetter ? $aBest <=> $bBest : $bBest <=> $aBest,
         };
     }
-
 }

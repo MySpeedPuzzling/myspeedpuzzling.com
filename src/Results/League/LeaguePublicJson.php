@@ -83,11 +83,11 @@ final class LeaguePublicJson
                     'total' => $row->total,
                     'weeks' => self::sideWeeks($row, $weekPositions),
                 ], $table->rows),
-                'topBySide' => array_values(array_map(
+                'topBySide' => array_map(
                     static fn (string $sideId, array $entrantIds): array => ['side' => $sideNames[$sideId] ?? '', 'teams' => array_map($teamName, $entrantIds)],
                     array_keys($table->topBySide),
                     $table->topBySide,
-                )),
+                ),
             ], $view->result->groupTables),
             'awards' => array_map(static fn (LeagueAwardLine $line): array => [
                 'key' => $line->key,

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\Services\Leagues;
 
 use Doctrine\DBAL\Connection;
+use SpeedPuzzling\Web\Exceptions\LeagueNotFound;
 use SpeedPuzzling\Web\Results\League\LeagueGroupRow;
 use SpeedPuzzling\Web\Results\League\LeagueRow;
 use SpeedPuzzling\Web\Results\League\LeagueTable;
@@ -13,6 +14,7 @@ use SpeedPuzzling\Web\Results\League\LeagueWarning;
 use SpeedPuzzling\Web\Services\Leagues\LeagueReader;
 use SpeedPuzzling\Web\Tests\DataFixtures\LeagueFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingViewer;
 use SpeedPuzzling\Web\Value\League\LeagueWarningKind;
 use Symfony\Bridge\Doctrine\Middleware\Debug\DebugDataHolder;
@@ -129,7 +131,7 @@ final class LeagueReaderTest extends KernelTestCase
 
     public function testOrganiserAndPublicAgreeOnceEverythingIsPublished(): void
     {
-        self::connection()->executeStatement('UPDATE competition_round SET results_published_at = NOW() WHERE results_published_at IS NULL AND competition_id IN (:a, :b)', ['a' => LeagueFixture::VENUE_A, 'b' => LeagueFixture::VENUE_B]);
+        self::connection()->executeStatement('UPDATE competition_round SET results_published_at = ' . TestClock::SQL_NOW . ' WHERE results_published_at IS NULL AND competition_id IN (:a, :b)', ['a' => LeagueFixture::VENUE_A, 'b' => LeagueFixture::VENUE_B]);
 
         $organiser = self::reader()->organiserView(LeagueFixture::LEAGUE_PAIRS, null);
         $public = self::reader()->publicView(LeagueFixture::LEAGUE_PAIRS, null, asGuest: true);
@@ -197,13 +199,13 @@ final class LeagueReaderTest extends KernelTestCase
         // A refusal vetoes the derived link of Corner Crew's first member at venue B (same MSP player as the ticket
         // holder at venue A): the team still plays through its linked second member, the first is "not linked yet"
         $connection->executeStatement(
-            "INSERT INTO league_entrant_link (id, kind, via, created_at, substitute, league_id, entrant_id, participant_id) VALUES (gen_uuid_v7(), 'refused', 'organiser', NOW(), false, :league, :team, :participant)",
+            "INSERT INTO league_entrant_link (id, kind, via, created_at, substitute, league_id, entrant_id, participant_id) VALUES (gen_uuid_v7(), 'refused', 'organiser', " . TestClock::SQL_NOW . ", false, :league, :team, :participant)",
             ['league' => LeagueFixture::LEAGUE_PAIRS, 'team' => LeagueFixture::ENTRANT_CORNER_CREW, 'participant' => LeagueFixture::PARTICIPANT_B_CORNER_1],
         );
         // Quick Corners is removed: its entries are left out with a note
-        $connection->executeStatement('UPDATE league_entrant SET removed_at = NOW() WHERE id = :id', ['id' => LeagueFixture::ENTRANT_QUICK_CORNERS]);
+        $connection->executeStatement('UPDATE league_entrant SET removed_at = ' . TestClock::SQL_NOW . ' WHERE id = :id', ['id' => LeagueFixture::ENTRANT_QUICK_CORNERS]);
         // Piece Keepers' ticket holder is deleted from the event and the second member's link is gone: no week resolves
-        $connection->executeStatement('UPDATE competition_participant SET deleted_at = NOW() WHERE id = :id', ['id' => LeagueFixture::PARTICIPANT_B_KEEPERS_1]);
+        $connection->executeStatement('UPDATE competition_participant SET deleted_at = ' . TestClock::SQL_NOW . ' WHERE id = :id', ['id' => LeagueFixture::PARTICIPANT_B_KEEPERS_1]);
         $connection->executeStatement('DELETE FROM league_entrant_link WHERE participant_id = :id', ['id' => LeagueFixture::PARTICIPANT_B_KEEPERS_2]);
 
         $view = self::reader()->organiserView(LeagueFixture::LEAGUE_PAIRS, null);
@@ -216,6 +218,15 @@ final class LeagueReaderTest extends KernelTestCase
         self::assertCount(5, array_filter(self::warnings($view, LeagueWarningKind::RemovedTeam), static fn (LeagueWarning $warning): bool => $warning->entrantId === LeagueFixture::ENTRANT_QUICK_CORNERS));
         self::assertNotContains(LeagueFixture::ENTRANT_QUICK_CORNERS, array_map(static fn (LeagueRow $row): string => $row->entrantId, self::table($view, self::COMPETITIVE)->rows));
         self::assertSame(0, self::row($view, self::COMPETITIVE, LeagueFixture::ENTRANT_PIECE_KEEPERS)->played);
+    }
+
+    public function testALeagueWhoseHomeIsNotPublicHasNoPublicView(): void
+    {
+        // Quiet Pines is published, but its home series is a draft
+        self::assertSame(LeagueFixture::LEAGUE_QUIET_PINES, self::reader()->organiserView(LeagueFixture::LEAGUE_QUIET_PINES, null)->leagueId);
+
+        $this->expectException(LeagueNotFound::class);
+        self::reader()->publicView(LeagueFixture::LEAGUE_QUIET_PINES, null, asGuest: true);
     }
 
     public function testTheStatementBudget(): void

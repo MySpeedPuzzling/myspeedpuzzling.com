@@ -207,6 +207,39 @@ final class LeagueCalculatorTest extends TestCase
         self::assertSame('competitive', $result->groupTables[0]->divisionId);
     }
 
+    public function testTheHolidayShapeOneEventWeeksTimesDivisions(): void
+    {
+        // One event, 5 weeks × 2 divisions, best 4 of 5 at the end; birch misses week 2, fern plays only 3 weeks
+        $teams = [self::team('aster', 'fast'), self::team('birch', 'fast'), self::team('fern', 'easy'), self::team('gorse', 'easy')];
+        $cells = [];
+
+        foreach ([1 => [3000, 3200, 5000, 5100], 2 => [3100, null, 5200, 4900], 3 => [2900, 3000, null, 5000], 4 => [3050, 3100, 4800, 5300], 5 => [3300, 2950, null, 5050]] as $week => [$aster, $birch, $fern, $gorse]) {
+            foreach (['aster' => [$aster, 'fast'], 'birch' => [$birch, 'fast'], 'fern' => [$fern, 'easy'], 'gorse' => [$gorse, 'easy']] as $team => [$seconds, $division]) {
+                if ($seconds !== null) {
+                    $cells[] = self::done('w' . $week, $team, $seconds, division: $division);
+                }
+            }
+        }
+
+        $result = self::compute(self::rules(countParams: ['n' => 4]), self::input(self::weeks(5), $teams, $cells, ['fast', 'easy']));
+
+        // aster drops 3300 → 3000 + 3100 + 2900 + 3050 = 12050; birch keeps its 4 → 3200 + 3000 + 3100 + 2950 = 12250
+        self::assertSame(['aster' => [1, 12050], 'birch' => [2, 12250]], self::ranks(self::table($result, 'fast')));
+        // gorse drops 5300 → 5100 + 4900 + 5000 + 5050 = 20050; fern 3 of 4 → unranked, 15000
+        self::assertSame(['gorse' => [1, 20050], 'fern' => [null, 15000]], self::ranks(self::table($result, 'easy')));
+    }
+
+    public function testASideWithoutARankedTeamHasNoSideScore(): void
+    {
+        // west's only team played 1 of 2 weeks: unranked, so K = 0 and neither side has a score
+        $result = self::compute(self::rules(), self::input(self::weeks(2), [self::team('aster', null, 'east'), self::team('dune', null, 'west')], [
+            self::done('w1', 'aster', 3000), self::done('w2', 'aster', 3100),
+            self::done('w1', 'dune', 2900),
+        ], groups: ['east', 'west']));
+
+        self::assertSame([[null, null], [null, null]], array_map(static fn ($row): array => [$row->rank, $row->total], $result->groupTables[0]->rows));
+    }
+
     public function testAnUnfinishedResultWithoutALimitHasNoTimeButRanksByPiecesInAPointsMode(): void
     {
         $cells = [

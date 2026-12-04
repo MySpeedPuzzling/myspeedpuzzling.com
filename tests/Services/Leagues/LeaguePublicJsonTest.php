@@ -25,8 +25,8 @@ final class LeaguePublicJsonTest extends KernelTestCase
         self::assertStringNotContainsString('"puzzleId"', $json);
         self::assertStringNotContainsString('"roundId"', $json);
 
+        /** @var array{tables: list<array{division: null|string, rows: list<array{name: string, total: null|int, side: null|string}>}>} $data */
         $data = json_decode($json, true, flags: JSON_THROW_ON_ERROR);
-        self::assertIsArray($data);
         self::assertSame('Quick Corners', $data['tables'][0]['rows'][0]['name']);
         self::assertSame(13650, $data['tables'][0]['rows'][0]['total']);
         self::assertSame('South', $data['tables'][0]['rows'][0]['side']);

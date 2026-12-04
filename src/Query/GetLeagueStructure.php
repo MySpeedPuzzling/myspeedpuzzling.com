@@ -141,7 +141,7 @@ SQL, [
             'public' => ($item['public'] ?? false) === true,
             'in_home' => ($item['in_home'] ?? false) === true,
             'round_name' => self::string($item['round_name'] ?? ''),
-            'starts_at' => new DateTimeImmutable(self::string($item['starts_at'] ?? 'now')),
+            'starts_at' => new DateTimeImmutable(self::string($item['starts_at'] ?? '1970-01-01')),
             'minutes_limit' => self::int($item['minutes_limit'] ?? null),
             'category' => self::string($item['category'] ?? ''),
             'puzzle_format' => self::string($item['puzzle_format'] ?? ''),

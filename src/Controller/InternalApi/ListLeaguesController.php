@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller\InternalApi;
 
-use SpeedPuzzling\Web\Exceptions\InternalApiInvalidInput;
 use SpeedPuzzling\Web\Query\GetInternalApiLeagues;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;

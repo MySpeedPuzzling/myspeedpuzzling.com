@@ -1,0 +1,487 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Tests\Controller\InternalApi;
+
+use Doctrine\DBAL\Connection;
+use League\Flysystem\Filesystem;
+use Monolog\Handler\TestHandler;
+use Monolog\LogRecord;
+use SpeedPuzzling\Web\Tests\DataFixtures\LeagueFixture;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
+
+/**
+ * Leagues through the internal API (docs/features/internal-api.md "Leagues") - everything the organiser pages do, by
+ * the league messages: settings and rules (J20 codes), divisions, sides, weeks, teams, links, overrides, roster import,
+ * publish, the organiser view. Made-up names only.
+ */
+final class LeaguesInternalApiTest extends WebTestCase
+{
+    use InternalApiRequests;
+
+    private const string ROSTER_FIXTURES = __DIR__ . '/../../Services/ParticipantImport/Roster/fixtures/';
+
+    protected function tearDown(): void
+    {
+        if (self::$booted) {
+            self::getContainer()->get(Filesystem::class)->deleteDirectory('tmp-imports/league-' . LeagueFixture::LEAGUE_PAIRS);
+        }
+
+        parent::tearDown();
+    }
+
+    public function testNoTokenNoLeagueAndAnUnknownLeague(): void
+    {
+        $browser = self::createClient();
+
+        self::callInternalApi($browser, 'GET', '/internal-api/leagues', token: null);
+        self::assertResponseStatusCodeSame(401);
+        self::callInternalApi($browser, 'POST', '/internal-api/leagues', ['name' => 'Nope', 'category' => 'duo'], token: 'wrong');
+        self::assertResponseStatusCodeSame(401);
+
+        self::callInternalApi($browser, 'GET', '/internal-api/leagues/018d0060-0000-0000-0000-000000009999');
+        self::assertResponseStatusCodeSame(404);
+        self::callInternalApi($browser, 'PATCH', '/internal-api/leagues/018d0060-0000-0000-0000-000000009999', ['name' => 'X']);
+        self::assertResponseStatusCodeSame(404);
+    }
+
+    public function testListsLeaguesByHome(): void
+    {
+        $browser = self::createClient();
+
+        $all = self::callInternalApi($browser, 'GET', '/internal-api/leagues');
+        self::assertResponseIsSuccessful();
+        $ids = array_column(self::list($all['leagues']), 'id');
+        self::assertContains(LeagueFixture::LEAGUE_PAIRS, $ids);
+        self::assertContains(LeagueFixture::LEAGUE_RIVERBEND, $ids, 'unpublished ones too - admin tooling');
+        self::assertContains(LeagueFixture::LEAGUE_QUIET_PINES, $ids);
+
+        $bySeries = self::callInternalApi($browser, 'GET', '/internal-api/leagues?series=' . LeagueFixture::SERIES_BROOKFIELD);
+        self::assertSame([LeagueFixture::LEAGUE_PAIRS], array_column(self::list($bySeries['leagues']), 'id'));
+    }
+
+    public function testListsEveryRuleFamilyWithItsStrategiesAndTheirParams(): void
+    {
+        $browser = self::createClient();
+
+        $answer = self::callInternalApi($browser, 'GET', '/internal-api/league-rules');
+        self::assertResponseIsSuccessful();
+        $families = array_column(self::list($answer['families']), null, 'family');
+
+        self::assertSame(['scoring', 'count', 'missedWeek', 'sides', 'tieBreaks', 'awards'], array_keys($families));
+        self::assertTrue($families['tieBreaks']['list']);
+        self::assertFalse($families['scoring']['list']);
+        $scoring = array_column(self::list($families['scoring']['strategies']), null, 'key');
+        self::assertArrayHasKey('points_table', $scoring);
+        $table = array_column(self::list($scoring['points_table']['params']), null, 'name')['table'];
+        self::assertSame('int_list', $table['type']);
+        self::assertTrue($table['nonIncreasing']);
+        self::assertIsString($scoring['points_table']['name']);
+        self::assertStringNotContainsString('league_', $scoring['points_table']['name'], 'translated');
+        $bestN = array_column(self::list(array_column(self::list($families['count']['strategies']), null, 'key')['best_n']['params']), null, 'name');
+        self::assertSame(['at_end', 'every_week'], $bestN['dropTiming']['choices']);
+    }
+
+    public function testRulesAreValidatedThroughTheRegistries(): void
+    {
+        $browser = self::createClient();
+        $create = static fn (array $rules): array => self::callInternalApi($browser, 'POST', '/internal-api/leagues', [
+            'name' => 'Lantern Rules League',
+            'category' => 'duo',
+            'seriesId' => LeagueFixture::SERIES_BROOKFIELD,
+            'rules' => $rules,
+        ]);
+
+        $answer = $create(['scoring' => ['key' => 'fastest_fingers', 'params' => []]]);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame('unknown_rule', $answer['code']);
+        self::assertSame('scoring', $answer['family']);
+        self::assertSame('fastest_fingers', $answer['key']);
+
+        $answer = $create(['tieBreaks' => [['key' => 'best_week', 'params' => []], ['key' => 'coin_toss', 'params' => []]]]);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame('unknown_rule', $answer['code']);
+        self::assertSame('coin_toss', $answer['key']);
+
+        $answer = $create(['count' => ['key' => 'best_n', 'params' => ['n' => 4, 'bonus' => 2]]]);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame('unknown_rule_param', $answer['code']);
+        self::assertSame('bonus', $answer['param']);
+
+        $answer = $create(['luck' => true]);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame('unknown_rule_field', $answer['code']);
+
+        $answer = $create(['count' => ['key' => 'best_n', 'params' => ['n' => -3]]]);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame('invalid_rule', $answer['code']);
+
+        $answer = $create(['scoring' => ['key' => 'points_table', 'params' => ['table' => [10, 12]]]]);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame('invalid_rule', $answer['code']);
+
+        // Nothing was created
+        $list = self::callInternalApi($browser, 'GET', '/internal-api/leagues');
+        self::assertNotContains('Lantern Rules League', array_column(self::list($list['leagues']), 'name'));
+    }
+
+    /**
+     * A winter league set up from nothing, as the orchestrator will on production: league → divisions → sides →
+     * rounds into weeks → teams → links → publish → the organiser view.
+     */
+    public function testAWinterLeagueIsSetUpEndToEnd(): void
+    {
+        $browser = self::createClient();
+        $browser->disableReboot();
+        $logs = $this->captureLogs();
+
+        $league = self::callInternalApi($browser, 'POST', '/internal-api/leagues', [
+            'name' => 'Lantern Winter Pairs League',
+            'category' => 'duo',
+            'seriesId' => LeagueFixture::SERIES_BROOKFIELD,
+            'description' => 'Monday nights, best 3 of 5.',
+            'rules' => ['count' => ['key' => 'best_n', 'params' => ['n' => 3]]],
+        ]);
+        self::assertResponseStatusCodeSame(201);
+        $leagueId = $league['id'];
+        self::assertIsString($leagueId);
+        self::assertFalse($league['published']);
+        self::assertSame('series', self::at($league, 'home.kind'));
+        self::assertSame(3, self::at($league, 'rules.count.params.n'));
+        $base = '/internal-api/leagues/' . $leagueId;
+
+        // The same slug again
+        $taken = self::callInternalApi($browser, 'POST', '/internal-api/leagues', ['name' => 'Again', 'category' => 'duo', 'seriesId' => LeagueFixture::SERIES_BROOKFIELD, 'slug' => $league['slug']]);
+        self::assertResponseStatusCodeSame(409);
+        self::assertSame('slug_taken', $taken['code']);
+
+        // PATCH keeps what it is not sent, and a rule family left out of `rules`
+        $patched = self::callInternalApi($browser, 'PATCH', $base, ['rules' => ['scoring' => ['key' => 'points_table', 'params' => []]]]);
+        self::assertResponseIsSuccessful();
+        self::assertSame('points_table', self::at($patched, 'rules.scoring.key'));
+        self::assertSame(3, self::at($patched, 'rules.count.params.n'));
+        self::assertSame('Monday nights, best 3 of 5.', $patched['description']);
+
+        $divisions = self::callInternalApi($browser, 'PUT', $base . '/divisions', ['divisions' => [['name' => '500 pieces'], ['name' => '300 pieces']]]);
+        self::assertResponseIsSuccessful();
+        $divisionIds = array_column(self::list($divisions['divisions']), 'id');
+        self::assertCount(2, $divisionIds);
+
+        $sides = self::callInternalApi($browser, 'PUT', $base . '/groups', ['groups' => [['name' => 'East'], ['name' => 'West']]]);
+        self::assertResponseIsSuccessful();
+        $sideIds = array_column(self::list($sides['groups']), 'id');
+
+        $tooLong = self::callInternalApi($browser, 'PUT', $base . '/groups', ['groups' => [['name' => str_repeat('x', 300)]]]);
+        self::assertSame(422, $browser->getResponse()->getStatusCode(), (string) json_encode($tooLong));
+        self::assertSame('too_long', $tooLong['code']);
+
+        // Rounds of week 1 and 2 at venue A, one per division
+        $rounds = [];
+        foreach ([1, 2] as $week) {
+            $rounds[] = ['roundId' => LeagueFixture::round('a', 'competitive', $week), 'divisionId' => $divisionIds[0]];
+            $rounds[] = ['roundId' => LeagueFixture::round('a', 'relaxed', $week), 'divisionId' => $divisionIds[1]];
+        }
+        $weeks = self::callInternalApi($browser, 'POST', $base . '/rounds', ['rounds' => $rounds]);
+        self::assertResponseIsSuccessful();
+        self::assertCount(2, self::list($weeks['weeks']));
+
+        $unknownRound = self::callInternalApi($browser, 'POST', $base . '/rounds', ['rounds' => [['roundId' => '018d0060-0000-0000-0000-000000009998']]]);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame('round_unknown', $unknownRound['code']);
+
+        // Weeks are replaced whole against their version
+        $current = self::callInternalApi($browser, 'GET', $base . '/weeks');
+        $named = self::list($current['weeks']);
+        $named[0]['name'] = 'Opening night';
+        $stale = self::callInternalApi($browser, 'PUT', $base . '/weeks', ['weeks' => $named, 'expectedVersion' => 'stale']);
+        self::assertResponseStatusCodeSame(409);
+        self::assertSame('weeks_changed', $stale['code']);
+        self::assertSame($current['weeksVersion'], $stale['currentVersion']);
+        $renamed = self::callInternalApi($browser, 'PUT', $base . '/weeks', ['weeks' => $named, 'expectedVersion' => $current['weeksVersion']]);
+        self::assertResponseIsSuccessful();
+        self::assertSame('Opening night', self::at($renamed, 'weeks.0.name'));
+
+        // Teams by ticket - idempotent
+        $upsert = ['entrants' => [
+            ['tickets' => [LeagueFixture::TICKET_CORNER_CREW], 'name' => 'Corner Crew', 'divisionId' => $divisionIds[0], 'groupId' => $sideIds[0]],
+            ['tickets' => [LeagueFixture::TICKET_SKY_PIECES], 'name' => 'Sky Pieces', 'divisionId' => $divisionIds[0], 'groupId' => $sideIds[1]],
+        ]];
+        $upserted = self::callInternalApi($browser, 'PUT', $base . '/entrants', $upsert);
+        self::assertResponseIsSuccessful();
+        self::assertSame(2, $upserted['created']);
+        $again = self::callInternalApi($browser, 'PUT', $base . '/entrants', $upsert);
+        self::assertSame(0, $again['created']);
+        $teams = array_column(self::list($again['entrants']), null, 'name');
+        self::assertCount(2, $teams);
+        $cornerId = $teams['Corner Crew']['id'];
+        self::assertIsString($cornerId);
+
+        $noDivision = self::callInternalApi($browser, 'POST', $base . '/entrants', ['name' => 'Puzzle Pals']);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame('division_required', $noDivision['code']);
+
+        $added = self::callInternalApi($browser, 'POST', $base . '/entrants', ['name' => 'Puzzle Pals', 'divisionId' => $divisionIds[1], 'tickets' => ['W-1']]);
+        self::assertResponseStatusCodeSame(201);
+        $palsId = $added['id'];
+        self::assertIsString($palsId);
+        self::assertSame(['w-1'], array_map(strtolower(...), self::strings($added['tickets'])));
+
+        $ticketTaken = self::callInternalApi($browser, 'POST', $base . '/entrants', ['name' => 'Copy Cats', 'divisionId' => $divisionIds[1], 'tickets' => ['W-1']]);
+        self::assertResponseStatusCodeSame(409);
+        self::assertSame('ticket_taken', $ticketTaken['code']);
+
+        $edited = self::callInternalApi($browser, 'PATCH', $base . '/entrants/' . $palsId, ['name' => 'Puzzle Pals Two']);
+        self::assertResponseIsSuccessful();
+        self::assertSame('Puzzle Pals Two', $edited['name']);
+        self::assertSame($divisionIds[1], $edited['divisionId'], 'kept');
+
+        // Removed with a ticket = kept as removed, restored; then merged into Corner Crew
+        $removed = self::callInternalApi($browser, 'DELETE', $base . '/entrants/' . $palsId);
+        self::assertTrue($removed['removed']);
+        $restored = self::callInternalApi($browser, 'POST', $base . '/entrants/' . $palsId . '/restore');
+        self::assertFalse($restored['removed']);
+        self::callInternalApi($browser, 'PATCH', $base . '/entrants/' . $palsId, ['divisionId' => $divisionIds[0]]);
+        $merged = self::callInternalApi($browser, 'POST', $base . '/entrants/merge', ['fromEntrantId' => $palsId, 'intoEntrantId' => $cornerId]);
+        self::assertResponseIsSuccessful();
+        self::assertSame('Corner Crew', $merged['name']);
+        self::assertContains('w-1', array_map(strtolower(...), self::strings($merged['tickets'])));
+
+        // A participant link
+        $links = self::callInternalApi($browser, 'POST', $base . '/links', ['participantId' => LeagueFixture::PARTICIPANT_A_SKY_2, 'entrantId' => $cornerId, 'substitute' => true]);
+        self::assertResponseIsSuccessful();
+        self::assertSame([LeagueFixture::PARTICIPANT_A_SKY_2], array_column(self::list($links['links']), 'participantId'));
+        self::assertSame('api', self::at($links, 'links.0.via'));
+
+        $published = self::callInternalApi($browser, 'POST', $base . '/publish');
+        self::assertTrue($published['published']);
+
+        $view = self::callInternalApi($browser, 'GET', $base . '/standings');
+        self::assertResponseIsSuccessful();
+        self::assertSame('Lantern Winter Pairs League', self::at($view, 'league.name'));
+        self::assertCount(2, self::list($view['tables']));
+        self::assertSame('points', self::at($view, 'tables.0.format'));
+        self::assertNotEmpty(self::list($view['teams']));
+
+        $unpublished = self::callInternalApi($browser, 'POST', $base . '/unpublish');
+        self::assertFalse($unpublished['published']);
+
+        self::callInternalApi($browser, 'DELETE', $base);
+        self::assertResponseStatusCodeSame(204);
+        self::callInternalApi($browser, 'GET', $base);
+        self::assertResponseStatusCodeSame(404);
+
+        // Every write is in the audit log, the create with its id
+        $writes = array_filter($logs->getRecords(), static fn (LogRecord $record): bool => str_starts_with($record->message, 'Internal API write')
+            && is_string($record->context['path'] ?? null) && str_contains($record->context['path'], '/internal-api/leagues'));
+        self::assertGreaterThanOrEqual(20, count($writes));
+        self::assertNotEmpty(array_filter($writes, static fn (LogRecord $record): bool => ($record->context['createdId'] ?? null) === $leagueId));
+    }
+
+    public function testTheOrganiserViewHasTicketsWarningsAndEntriesNotInTheLeague(): void
+    {
+        $browser = self::createClient();
+
+        $view = self::callInternalApi($browser, 'GET', '/internal-api/leagues/' . LeagueFixture::LEAGUE_PAIRS . '/standings');
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('no-store', self::cacheControl($browser));
+        self::assertStringContainsString('private', self::cacheControl($browser));
+
+        $teams = array_column(self::list($view['teams']), null, 'id');
+        self::assertSame([LeagueFixture::TICKET_CORNER_CREW], array_map(strtoupper(...), self::strings($teams[LeagueFixture::ENTRANT_CORNER_CREW]['tickets'])));
+        self::assertTrue($teams[LeagueFixture::ENTRANT_PAPER_MOONS]['removed'] ?? true);
+        self::assertContains('team:' . LeagueFixture::TEAM_A_WALK_IN_1, array_column(self::list($view['unlinked']), 'entry'));
+
+        foreach (self::list($view['tables']) as $table) {
+            foreach (self::list($table['rows']) as $row) {
+                foreach (self::list($row['cells']) as $cell) {
+                    if ($cell['value'] !== null) {
+                        self::assertIsString($cell['valueText']);
+                    }
+                }
+            }
+        }
+    }
+
+    public function testEntriesBecomeTeamsAndOverridesAreSetAndCleared(): void
+    {
+        $browser = self::createClient();
+        $base = '/internal-api/leagues/' . LeagueFixture::LEAGUE_PAIRS;
+
+        $bad = self::callInternalApi($browser, 'POST', $base . '/entrants/from-entries', ['teams' => [['entry' => 'walk-in', 'name' => 'Walkers']]]);
+        self::assertResponseStatusCodeSame(400);
+        self::assertArrayHasKey('teams[0].entry', self::list([$bad['errors']])[0]);
+
+        $created = self::callInternalApi($browser, 'POST', $base . '/entrants/from-entries', ['teams' => [[
+            'entry' => 'team:' . LeagueFixture::TEAM_A_WALK_IN_1,
+            'name' => 'The Walkers',
+            'divisionId' => LeagueFixture::LEAGUE_DIVISION_RELAXED,
+        ]]]);
+        self::assertResponseStatusCodeSame(201);
+        self::assertCount(1, self::list($created['entrantIds']));
+
+        $entryLinks = self::callInternalApi($browser, 'PUT', $base . '/entry-links', ['entry' => 'team:' . LeagueFixture::TEAM_B_OWLS_KIM_4, 'entrantId' => null]);
+        self::assertResponseIsSuccessful();
+        $owls = array_values(array_filter(self::list($entryLinks['entryLinks']), static fn (array $link): bool => $link['entry'] === 'team:' . LeagueFixture::TEAM_B_OWLS_KIM_4));
+        self::assertCount(1, $owls);
+        self::assertTrue($owls[0]['notInLeague']);
+
+        $missing = self::callInternalApi($browser, 'PUT', $base . '/entry-links', ['entry' => 'team:' . LeagueFixture::TEAM_B_OWLS_KIM_4]);
+        self::assertResponseStatusCodeSame(400);
+        self::assertArrayHasKey('entrantId', self::list([$missing['errors']])[0]);
+
+        $cleared = self::callInternalApi($browser, 'DELETE', $base . '/entry-links', ['entry' => 'team:' . LeagueFixture::TEAM_B_OWLS_KIM_4]);
+        self::assertResponseIsSuccessful();
+        self::assertNotContains('team:' . LeagueFixture::TEAM_B_OWLS_KIM_4, array_column(self::list($cleared['entryLinks']), 'entry'));
+
+        // "Not this team" ends in a refused link
+        $unlinked = self::callInternalApi($browser, 'DELETE', $base . '/links', ['participantId' => LeagueFixture::PARTICIPANT_A_SUB_SAM, 'entrantId' => LeagueFixture::ENTRANT_SKY_PIECES]);
+        self::assertResponseIsSuccessful();
+        $sam = array_values(array_filter(self::list($unlinked['links']), static fn (array $link): bool => $link['participantId'] === LeagueFixture::PARTICIPANT_A_SUB_SAM && $link['entrantId'] === LeagueFixture::ENTRANT_SKY_PIECES));
+        self::assertSame('refused', $sam[0]['kind']);
+
+        $notInLeague = self::callInternalApi($browser, 'POST', $base . '/links', ['participantId' => LeagueFixture::PARTICIPANT_A_SUB_SAM, 'entrantId' => '018d0060-0000-0000-0000-000000009997']);
+        self::assertContains($browser->getResponse()->getStatusCode(), [404, 422], (string) json_encode($notInLeague));
+    }
+
+    public function testARosterIsUploadedPreviewedChosenAndImported(): void
+    {
+        $browser = self::createClient();
+        $browser->disableReboot();
+        $base = '/internal-api/leagues/' . LeagueFixture::LEAGUE_PAIRS . '/roster';
+
+        $browser->request('POST', $base, [], ['files' => [self::copy('tickets-export.csv'), self::copy('questionnaire.csv')]], ['HTTP_AUTHORIZATION' => 'Bearer ' . self::INTERNAL_API_TOKEN]);
+        self::assertResponseStatusCodeSame(201);
+        $preview = self::json($browser);
+        $token = $preview['token'];
+        self::assertIsString($token);
+        $teams = self::list($preview['teams']);
+        self::assertCount(7, $teams);
+        self::assertStringNotContainsString('555-01', (string) $browser->getResponse()->getContent(), 'no phone');
+
+        // Every team: Competitive at venue A
+        $choices = [];
+        foreach ($teams as $team) {
+            self::assertIsString($team['ticket']);
+            $choices[$team['ticket']] = ['division' => LeagueFixture::LEAGUE_DIVISION_COMPETITIVE, 'event' => LeagueFixture::VENUE_A];
+        }
+        $unknown = self::callInternalApi($browser, 'PUT', $base . '/' . $token . '/choices', ['teams' => ['NOPE-1' => ['division' => LeagueFixture::LEAGUE_DIVISION_COMPETITIVE]]]);
+        self::assertResponseStatusCodeSame(400);
+        self::assertArrayHasKey('teams.NOPE-1', self::list([$unknown['errors']])[0]);
+
+        $chosen = self::callInternalApi($browser, 'PUT', $base . '/' . $token . '/choices', ['teams' => $choices]);
+        self::assertResponseIsSuccessful();
+        self::assertSame(7, self::at($chosen, 'counts.new'));
+        self::assertSame($chosen, self::callInternalApi($browser, 'GET', $base . '/' . $token));
+
+        $stale = self::callInternalApi($browser, 'POST', $base . '/' . $token . '/confirm', ['fingerprint' => $preview['fingerprint']]);
+        self::assertResponseStatusCodeSame(409);
+        self::assertSame('roster_stale', $stale['code']);
+
+        $imported = self::callInternalApi($browser, 'POST', $base . '/' . $token . '/confirm', ['fingerprint' => $chosen['fingerprint']]);
+        self::assertResponseIsSuccessful();
+        self::assertSame(7, $imported['created']);
+
+        $database = self::getContainer()->get(Connection::class);
+        self::assertSame(LeagueFixture::LEAGUE_DIVISION_COMPETITIVE, $database->fetchOne("SELECT e.division_id FROM league_entrant e INNER JOIN league_entrant_ticket t ON t.entrant_id = e.id WHERE t.league_id = ? AND t.external_id = '1004-2'", [LeagueFixture::LEAGUE_PAIRS]));
+
+        // Used: gone
+        $gone = self::callInternalApi($browser, 'GET', $base . '/' . $token);
+        self::assertResponseStatusCodeSame(404);
+        self::assertSame('roster_gone', $gone['code']);
+    }
+
+    public function testARosterNobodyRecognisesAndADiscardedOne(): void
+    {
+        $browser = self::createClient();
+        $browser->disableReboot();
+        $base = '/internal-api/leagues/' . LeagueFixture::LEAGUE_PAIRS . '/roster';
+        $notes = (string) tempnam(sys_get_temp_dir(), 'roster-api-');
+        file_put_contents($notes, "Name,Country\nAvery Example,CZ\n");
+
+        $browser->request('POST', $base, [], ['files' => [new UploadedFile($notes, 'notes.csv', 'text/csv', null, true)]], ['HTTP_AUTHORIZATION' => 'Bearer ' . self::INTERNAL_API_TOKEN]);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame('roster_not_usable', self::json($browser)['code']);
+
+        $browser->request('POST', $base, [], [], ['HTTP_AUTHORIZATION' => 'Bearer ' . self::INTERNAL_API_TOKEN]);
+        self::assertResponseStatusCodeSame(400);
+
+        $browser->request('POST', $base, [], ['files' => [self::copy('tickets-export.csv'), self::copy('questionnaire.csv')]], ['HTTP_AUTHORIZATION' => 'Bearer ' . self::INTERNAL_API_TOKEN]);
+        $token = self::json($browser)['token'];
+        self::assertIsString($token);
+        self::callInternalApi($browser, 'DELETE', $base . '/' . $token);
+        self::assertResponseStatusCodeSame(204);
+        self::callInternalApi($browser, 'GET', $base . '/' . $token);
+        self::assertResponseStatusCodeSame(404);
+    }
+
+    private static function copy(string $fixture): UploadedFile
+    {
+        $path = (string) tempnam(sys_get_temp_dir(), 'roster-api-');
+        copy(self::ROSTER_FIXTURES . $fixture, $path);
+
+        return new UploadedFile($path, $fixture, 'text/csv', null, true);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private static function json(KernelBrowser $browser): array
+    {
+        $decoded = json_decode((string) $browser->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
+        self::assertIsArray($decoded);
+
+        /** @var array<string, mixed> $decoded */
+        return $decoded;
+    }
+
+    private static function cacheControl(KernelBrowser $browser): string
+    {
+        return (string) $browser->getResponse()->headers->get('Cache-Control');
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    private static function list(mixed $value): array
+    {
+        self::assertIsArray($value);
+        $list = array_values($value);
+
+        /** @var list<array<string, mixed>> $list */
+        return $list;
+    }
+
+    /**
+     * @return list<string>
+     */
+    private static function strings(mixed $value): array
+    {
+        self::assertIsArray($value);
+        $strings = array_values(array_filter($value, is_string(...)));
+        self::assertCount(count($value), $strings);
+
+        return $strings;
+    }
+
+    private static function at(mixed $value, string $path): mixed
+    {
+        foreach (explode('.', $path) as $part) {
+            self::assertIsArray($value, $path);
+            self::assertArrayHasKey($part, $value, $path);
+            $value = $value[$part];
+        }
+
+        return $value;
+    }
+
+    private function captureLogs(): TestHandler
+    {
+        $handler = new TestHandler();
+        self::getContainer()->get('monolog.logger.internal_api_audit')->pushHandler($handler);
+
+        return $handler;
+    }
+}

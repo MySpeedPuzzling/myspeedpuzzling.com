@@ -525,6 +525,85 @@ curl -s -X POST -H "Authorization: Bearer $INTERNAL_API_TOKEN" -H 'Content-Type:
 curl -s -X POST -H "Authorization: Bearer $INTERNAL_API_TOKEN" https://sandbox.myspeedpuzzling.com/internal-api/standings/<standingId>/publish | jq
 ```
 
+### Leagues
+
+A league (`docs/features/leagues/README.md`) set up and run without a browser: everything the organiser pages
+(`/manage-league/…`) do, through the same messages and refusals. Nothing is checked in the controllers beyond the
+shape of the body; the league handlers decide. The API acts as a trusted admin (`actingPlayerId` null): it may use
+any round of the league's home. Every write is audit-logged (a create names the new id) and pushes the league's live
+update, like the pages.
+
+| Method | Path | Mirrors (message) | Body / answer |
+|---|---|---|---|
+| `GET` | `/internal-api/leagues?series=&organization=` | - | `{"leagues": [{id, name, slug, category, published, home}]}` - every league, unpublished too |
+| `POST` | `/internal-api/leagues` | "New league" (`CreateLeague`) | `name`, `category` (`solo`/`duo`/`team`), `seriesId` **or** `organizationId`, `slug`?, `description`?, `rules`? → `201` the league |
+| `GET` | `/internal-api/leagues/{leagueId}` | the settings page | the league: settings, `home`, `rules`, `divisions`, `groups`, `weeksVersion`, `weeks` |
+| `PATCH` | `/internal-api/leagues/{leagueId}` | Save settings (`EditLeague`) | `name`, `slug`, `description`, `category`, `rules` - a field left out keeps its value, so does a rule family left out of `rules` |
+| `PUT` | `/internal-api/leagues/{leagueId}/home` | "Move" (`MoveLeagueHome`) | `seriesId` or `organizationId` |
+| `DELETE` | `/internal-api/leagues/{leagueId}` | "Delete" (`DeleteLeague`) | `204` - the results stay on the events |
+| `POST` | `/internal-api/leagues/{leagueId}/publish`, `…/unpublish` | Publish / Unpublish | the league |
+| `GET` | `/internal-api/league-rules` | the rules form | `{"families": [{family, list, default, strategies: [{key, name, help, params: [{name, label, type, default, nullable, min?, max?, maxItems?, nonIncreasing?, choices?}]}]}]}` |
+| `GET` | `/internal-api/leagues/{leagueId}/{divisions,groups,weeks,entrants,links,entry-links}` | the pages' lists | that list |
+| `PUT` | `…/divisions` | the divisions page (`SetLeagueDivisions`) | `divisions` [{id?, name}] - the whole list, an `id` keeps one; `confirmClearing` → `{divisions, unlinkedParticipantIds}` |
+| `PUT` | `…/groups` | the sides page (`SetLeagueGroups`) | `groups` [{id?, name}] - the whole list |
+| `PUT` | `…/weeks` | the weeks page (`SetLeagueWeeks`) | `weeks` [{id?, name?, startsOn?, counts?, rounds: [{roundId, divisionId?, makeUp?}]}], `expectedVersion` (`weeksVersion` of the last read) |
+| `POST` | `…/rounds` | "Add rounds" (`AddRoundsToLeague`) | `rounds` [{roundId, divisionId?, makeUp?, weekId?}] - no week = by puzzle, then by date → the weeks |
+| `PUT` | `…/entrants` | teams by ticket (`UpsertLeagueEntrants`, source `api`) | `entrants` [{tickets: [...], name, divisionId?, groupId?}] → `{created, updated, skippedRemoved, skippedConflicting, entrants}` - idempotent |
+| `POST` | `…/entrants` | "Add a team" (`AddLeagueEntrant`) | `name`, `divisionId`, `groupId`, `tickets` → `201` the team |
+| `PATCH` / `DELETE` | `…/entrants/{entrantId}` | "Edit" / "Remove" | `name`, `divisionId`, `groupId`, `tickets` (the whole list) / - (with a ticket: kept `removed`, else `deleted`) |
+| `POST` | `…/entrants/{entrantId}/restore` | "Restore" | the team |
+| `POST` | `…/entrants/merge` | "Same team as …" (`MergeLeagueEntrants`) | `fromEntrantId`, `intoEntrantId` → the team merged into |
+| `POST` | `…/entrants/from-entries` | "Add as a new team" (`AddLeagueEntrantsFromEntries`) | `teams` [{entry, name, divisionId?, groupId?}] → `201 {entrantIds}` |
+| `POST` / `DELETE` | `…/links` | "Link to …" / "Not this team" | `participantId`, `entrantId`, `substitute` (POST) → the stored links |
+| `PUT` / `DELETE` | `…/entry-links` | "Counts for team …" (`LinkLeagueEntry`) | `entry`, `entrantId` (null = not in this league), `substitute`, `weekId` / `entry` → the overrides |
+| `POST` | `…/roster` | the roster upload | multipart `files[]` (1-3 exports) → `201` the preview with `token`, `fingerprint` |
+| `GET` / `DELETE` | `…/roster/{token}` | the preview / "Discard" | the preview / `204` |
+| `PUT` | `…/roster/{token}/choices` | the preview's choices | `tickets` {"<ticket type>": {division, event, side}}, `teams` {"<ticket>": {…}}, `orders` ["<order number>"] → the preview |
+| `POST` | `…/roster/{token}/confirm` | "Import" (`ImportLeagueRoster`) | `fingerprint` (the preview's) → `{created, updated, peopleAdded, skippedRemoved}` |
+| `GET` | `…/leagues/{leagueId}/standings` | the organiser preview (`LeagueReader::organiserView`) | the whole view (below), `Cache-Control: private, no-store` |
+
+- **Rules** (`rules`): `scoring`, `count`, `missedWeek`, `sides` = `{"key", "params"}`; `tieBreaks`, `awards` = lists of
+  them; `penaltySecondsPerPiece`, `penaliseFinishedMissing`, `order`. A key is a strategy of its family's registry and
+  its params are that strategy's `paramsSchema()` - `GET /internal-api/league-rules` lists both, so a client builds its
+  own form. Refused `422` with `code`: `unknown_rule` (+ `family`, `key`), `unknown_rule_param` (+ `family`, `key`,
+  `param`), `unknown_rule_field` (+ `field`), `invalid_rule` (+ `field` - a value out of range, a wrong type).
+- **The organiser view** (`…/standings`): `league` (+ `home.publiclyVisible`), `divisions`, `groups`, `weeks` with
+  their rounds (published, recorded, make-up), `teams` with tickets and people (`playerCode` only of a public
+  profile), `tables` (per division: `format`, rows with `rank`, `total`, `totalText` and `cells` per week - `status`,
+  `value` raw in the table's `format`, `valueText`, `dropped`, `playedTwice`, `withSubstitute`, `roundId`,
+  `puzzleId`, `makeUpForWeekId`), `sideTables`, `awards`, `warnings`, `unlinked` (entries not in the league yet - their
+  `entry` is what `…/entrants/from-entries` and `…/entry-links` take), `removedTeams`. `format` is one of `seconds`,
+  `points`, `basis_points` (97.50 % = 9750), `count`, `hundredths`; texts are formatted from it, never by a strategy.
+- **Refusals**: `400` field errors (`errors`, items named by their place: `weeks[2].rounds[0].roundId`); `404` unknown
+  league / team / participant; `422` with `code`: the handler's reason (`empty`, `too_long`, `duplicate`, `too_many`,
+  `unknown`, `division_required`, `division_not_allowed`, `invalid_slug` + `field`), `home_invalid`, `round_unknown` /
+  `round_category` / `round_duplicate` (+ `roundId`), `not_in_league` / `team_removed` (+ `participantIds`),
+  `roster_not_usable` (+ `errors`), `roster_not_applicable`; `409` with `code`: `slug_taken`, `category_locked`,
+  `divisions_in_use` / `divisions_unmapped_rounds` (send `confirmClearing`), `weeks_changed` (+ `currentVersion` -
+  read and send again), `ticket_taken` (+ `ticket`), `two_teams_in_division`, `roster_stale` (+ `fingerprint` - read
+  the preview again); `404 roster_gone` (imported, discarded or older than 24 h). Conflicts stay `409`, like the other
+  internal endpoints.
+- **Roster**: the same services as the page (`RosterUpload`, `ParticipantImportStash`, `LeagueRosterPlanner`): only
+  the whitelisted columns are kept, nothing is imported before the confirm, the upload is kept 24 h credited to
+  `INTERNAL_API_REVIEWER_PLAYER_ID` (empty = `400`). Texts in the preview are English.
+
+```bash
+API=https://sandbox.myspeedpuzzling.com/internal-api; AUTH="Authorization: Bearer $SANDBOX_INTERNAL_API_TOKEN"
+# The rule families and their strategies
+curl -s -H "$AUTH" $API/league-rules | jq '.families[] | {family, keys: [.strategies[].key]}'
+# A pairs league of a series, best 4 weeks, points by place
+curl -s -X POST -H "$AUTH" -H 'Content-Type: application/json' \
+  -d '{"name": "Winter Pairs League", "category": "duo", "seriesId": "<seriesId>", "rules": {"scoring": {"key": "points_table", "params": {}}, "count": {"key": "best_n", "params": {"n": 4}}}}' \
+  $API/leagues | jq '{id, slug}'
+curl -s -X PUT -H "$AUTH" -H 'Content-Type: application/json' -d '{"divisions": [{"name": "Competitive"}, {"name": "Relaxed"}]}' $API/leagues/<id>/divisions | jq
+curl -s -X POST -H "$AUTH" -H 'Content-Type: application/json' -d '{"rounds": [{"roundId": "<round>", "divisionId": "<division>"}]}' $API/leagues/<id>/rounds | jq
+# The roster: upload, choose, confirm
+curl -s -X POST -H "$AUTH" -F 'files[]=@tickets.csv' -F 'files[]=@questionnaire.csv' $API/leagues/<id>/roster | jq '{token, fingerprint, counts}'
+curl -s -X POST -H "$AUTH" -H 'Content-Type: application/json' -d '{"fingerprint": "<fingerprint>"}' $API/leagues/<id>/roster/<token>/confirm | jq
+curl -s -X POST -H "$AUTH" $API/leagues/<id>/publish | jq .published
+curl -s -H "$AUTH" $API/leagues/<id>/standings | jq '.tables[] | {divisionId, format, rows: [.rows[] | {entrantId, rank, totalText}]}'
+```
+
 ### Round format, labels, Unboxed and table names
 
 Setting up a real event's rounds without a browser - the Speed Puzzle World Series' back-to-back blocks, per-puzzle
@@ -1981,3 +2060,4 @@ The public Swagger UI at `/api/docs` is generated by API Platform from resources
 - `src/Query/GetChangeRequestsForInternalApi.php` + `src/Controller/InternalApi/ListPuzzleChangeRequestsController.php` — the change request list
 - `src/Services/PuzzleOriginalImageArchive.php` — the `originals/` archive copy before an image pipeline picture is approved
 - `tests/Controller/InternalApi/PuzzleChangeRequestPipelineInternalApiTest.php` — the pipeline's proposals, the list, decision notes, the archive
+- `src/Controller/InternalApi/*League*Controller.php` + `LeagueApiRefusal.php` (league exceptions → `code`), `LeagueApiBody.php`, `LeagueApiFields.php`, `LeagueOrganiserJson.php`; `src/Services/InternalApi/LeagueApiReader.php`, `LeagueRulesInput.php` (rules + J20 codes, the strategies list), `LeagueRosterApi.php`; `src/Query/GetInternalApiLeagues.php`; `src/Services/Api/LeagueValueText.php` — leagues; `tests/Controller/InternalApi/LeaguesInternalApiTest.php`

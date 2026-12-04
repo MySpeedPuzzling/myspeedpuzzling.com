@@ -17061,6 +17061,40 @@ native_chrome:
 
 league:
     title: "Liga"
+    rules:
+        scoring:
+            total_time:
+                name: "Tiempo total"
+                help: "Cada semana cuenta el tiempo del equipo en su mejor puzzle de esa semana; un puzzle sin terminar cuenta como el tiempo límite más la penalización por cada pieza sin colocar. Gana la suma más baja."
+                explain: "Gana el tiempo total más bajo"
+        count:
+            best_n:
+                name: "Mejores semanas"
+                help: "Elige cuántas semanas cuentan. Las demás se descartan: al final de la temporada o cada semana durante la temporada. Una semana perdida es la primera que se descarta."
+                explain_all: "Cuentan todas las semanas"
+                explain_at_end: "Cuentan las %n% mejores semanas: las demás se descartan al final de la temporada"
+                explain_every_week: "Cuentan las %n% mejores semanas: las demás se descartan durante la temporada"
+                params:
+                    n: "Semanas que cuentan (vacío = todas)"
+                    dropTiming: "Cuándo se descartan las demás semanas"
+                    minWeeks: "Semanas necesarias para clasificar"
+                choices:
+                    dropTiming:
+                        at_end: "Al final de la temporada"
+                        every_week: "Cada semana"
+        missed_week:
+            not_counted:
+                name: "No cuenta"
+                help: "Una semana que el equipo se perdió no tiene tiempo. Con mejores semanas, es la primera que se descarta."
+                explain: "Una semana perdida es la primera que se descarta"
+        sides:
+            sum_top_equal:
+                name: "Mejores equipos de cada lado"
+                help: "Cada lado suma los totales de sus mejores equipos, tantos como equipos clasificados tenga el lado más pequeño. En ligas de tiempo gana la suma más baja; en ligas de puntos, la más alta."
+                explain: "Cada lado cuenta tantos mejores equipos como tenga el lado más pequeño"
+                explain_k: "Cada lado cuenta sus %k% mejores equipos (o menos, si el lado más pequeño tiene menos)"
+                params:
+                    k: "Equipos que cuenta cada lado (vacío = como el lado más pequeño)"
 
 league_manage:
     title: "Gestionar la liga"

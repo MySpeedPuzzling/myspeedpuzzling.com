@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Tests\Services\Leagues;
 
 use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Exceptions\LeagueNotFound;
+use SpeedPuzzling\Web\Results\League\LeagueHome;
 use SpeedPuzzling\Web\Results\League\LeagueTable;
 use SpeedPuzzling\Web\Services\Leagues\LeagueLiveUpdates;
 use SpeedPuzzling\Web\Services\Leagues\LeagueReader;
@@ -27,15 +28,25 @@ final class LeagueContractTest extends KernelTestCase
         self::assertSame(LeagueFixture::LEAGUE_PAIRS_NAME, $view->name);
         self::assertSame(LeagueFixture::LEAGUE_PAIRS_SLUG, $view->slug);
         self::assertSame(RoundCategory::Duo, $view->category);
-        self::assertSame(LeagueFixture::SERIES_BROOKFIELD, $view->seriesId);
-        self::assertNull($view->organizationId);
+        self::assertEquals(new LeagueHome(LeagueHome::SERIES, LeagueFixture::SERIES_BROOKFIELD, LeagueFixture::SERIES_BROOKFIELD_NAME, LeagueFixture::SERIES_BROOKFIELD_SLUG), $view->home);
         self::assertTrue($view->published);
-        self::assertSame(4, $view->rules->countBest);
+        self::assertSame(4, $view->rules->count->params['n']);
         self::assertSame([LeagueFixture::week(1), LeagueFixture::week(2), LeagueFixture::week(3), LeagueFixture::week(4), LeagueFixture::week(5)], array_map(static fn ($week): string => $week->id, $view->weeks));
+        // Week 3: both venues' rounds of both divisions + the make-up, by start
+        self::assertCount(5, $view->weeks[2]->rounds);
+        self::assertSame([false, false, false, false, true], array_map(static fn ($round): bool => $round->makeUp, $view->weeks[2]->rounds));
+        self::assertSame(LeagueFixture::VENUE_A_NAME, $view->weeks[2]->rounds[0]->competitionName);
+        self::assertFalse($view->weeks[2]->rounds[0]->outsideHome);
+        self::assertTrue($view->weeks[2]->rounds[0]->published);
+        self::assertFalse($view->weeks[4]->rounds[0]->published, 'week 5 is recorded only');
         self::assertSame([LeagueFixture::DIVISION_COMPETITIVE_NAME, LeagueFixture::DIVISION_RELAXED_NAME], array_map(static fn ($division): string => $division->name, $view->divisions));
         self::assertSame([LeagueFixture::LEAGUE_GROUP_NORTH_NAME, LeagueFixture::LEAGUE_GROUP_SOUTH_NAME], array_map(static fn ($group): string => $group->name, $view->groups));
-        self::assertCount(6, $view->entrants);
-        self::assertSame(LeagueFixture::LEAGUE_DIVISION_COMPETITIVE, $view->entrants[LeagueFixture::ENTRANT_CORNER_CREW]->divisionId);
+        self::assertCount(9, $view->teams);
+        self::assertSame(LeagueFixture::LEAGUE_DIVISION_COMPETITIVE, $view->teams[LeagueFixture::ENTRANT_CORNER_CREW]->divisionId);
+        self::assertTrue($view->teams[LeagueFixture::ENTRANT_PAPER_MOONS]->removed);
+        self::assertSame([LeagueFixture::ENTRANT_PAPER_MOONS], $view->removedTeams);
+        self::assertSame(['t-2003', 't-2004'], $view->tickets[LeagueFixture::ENTRANT_LAZY_EDGES]);
+        self::assertSame([], $view->result->warnings);
         self::assertSame(
             [LeagueFixture::LEAGUE_DIVISION_COMPETITIVE, LeagueFixture::LEAGUE_DIVISION_RELAXED],
             array_map(static fn (LeagueTable $table): null|string => $table->divisionId, $view->result->tables),
@@ -55,7 +66,13 @@ final class LeagueContractTest extends KernelTestCase
         self::bootKernel();
         $reader = self::getContainer()->get(LeagueReader::class);
 
-        self::assertSame(LeagueFixture::LEAGUE_PAIRS, $reader->publicView(LeagueFixture::LEAGUE_PAIRS, null, asGuest: true)->leagueId);
+        $public = $reader->publicView(LeagueFixture::LEAGUE_PAIRS, null, asGuest: true);
+        self::assertSame(LeagueFixture::LEAGUE_PAIRS, $public->leagueId);
+        // The organiser-only parts are empty, removed teams left out
+        self::assertCount(8, $public->teams);
+        self::assertSame([], $public->removedTeams);
+        self::assertSame([], $public->tickets);
+        self::assertSame([], $public->unlinked);
 
         $this->expectException(LeagueNotFound::class);
         $reader->publicView(LeagueFixture::LEAGUE_RIVERBEND, null);
@@ -65,14 +82,23 @@ final class LeagueContractTest extends KernelTestCase
     {
         self::bootKernel();
         $connection = self::getContainer()->get(Connection::class);
-        $count = static fn (string $sql): int => (int) $connection->fetchOne($sql);
+        $count = static function (string $sql) use ($connection): int {
+            $value = $connection->fetchOne($sql);
+
+            return is_numeric($value) ? (int) $value : -1;
+        };
 
         self::assertSame(3, $count('SELECT COUNT(*) FROM league'));
         self::assertSame(21, $count('SELECT COUNT(*) FROM league_week_round'));
         self::assertSame(1, $count('SELECT COUNT(*) FROM league_week_round WHERE make_up'));
-        self::assertSame(6, $count('SELECT COUNT(*) FROM league_entrant'));
-        self::assertSame(9, $count('SELECT COUNT(*) FROM league_entrant_link'));
+        self::assertSame(9, $count('SELECT COUNT(*) FROM league_entrant'));
+        self::assertSame(1, $count('SELECT COUNT(*) FROM league_entrant WHERE removed_at IS NOT NULL'));
+        self::assertSame(10, $count('SELECT COUNT(*) FROM league_entrant_ticket'));
+        self::assertSame(12, $count('SELECT COUNT(*) FROM league_entrant_link'));
         self::assertSame(1, $count('SELECT COUNT(*) FROM league_entrant_link WHERE substitute'));
+        self::assertSame(1, $count('SELECT COUNT(*) FROM league_entry_link WHERE substitute AND team_id IS NOT NULL'));
+        self::assertSame(2, $count("SELECT COUNT(*) FROM competition_round WHERE puzzle_format = 'pick' AND competition_id IN ('" . LeagueFixture::VENUE_A . "', '" . LeagueFixture::VENUE_B . "')"), 'the rotation week');
+        self::assertSame(8, $count("SELECT COUNT(*) FROM competition_round_puzzle rp JOIN competition_round r ON r.id = rp.round_id WHERE r.competition_id IN ('" . LeagueFixture::VENUE_A . "', '" . LeagueFixture::VENUE_B . "')"));
         self::assertSame(21, $count("SELECT COUNT(*) FROM competition_round WHERE category = 'duo' AND competition_id IN ('" . LeagueFixture::VENUE_A . "', '" . LeagueFixture::VENUE_B . "')"));
         self::assertSame(4, $count("SELECT COUNT(*) FROM competition_round WHERE results_published_at IS NULL AND competition_id IN ('" . LeagueFixture::VENUE_A . "', '" . LeagueFixture::VENUE_B . "')"), 'week 5 is recorded only');
     }

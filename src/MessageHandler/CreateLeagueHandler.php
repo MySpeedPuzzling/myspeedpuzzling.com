@@ -16,6 +16,8 @@ use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Services\Leagues\LeagueHomeAccess;
 use SpeedPuzzling\Web\Services\Leagues\LeagueSlugs;
 use SpeedPuzzling\Web\Value\League\LeagueRules;
+use SpeedPuzzling\Web\Services\Leagues\LeagueRulesValidator;
+use SpeedPuzzling\Web\Exceptions\InvalidLeagueRules;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
 #[AsMessageHandler]
@@ -26,6 +28,7 @@ readonly final class CreateLeagueHandler
         private PlayerRepository $playerRepository,
         private LeagueHomeAccess $leagueHomeAccess,
         private LeagueSlugs $leagueSlugs,
+        private LeagueRulesValidator $leagueRulesValidator,
         private ClockInterface $clock,
     ) {
     }
@@ -35,6 +38,7 @@ readonly final class CreateLeagueHandler
      * @throws LeagueAccessDenied
      * @throws LeagueInputRefused
      * @throws LeagueSlugTaken
+     * @throws InvalidLeagueRules
      */
     public function __invoke(CreateLeague $message): void
     {
@@ -45,6 +49,7 @@ readonly final class CreateLeagueHandler
         $slug = $message->slug !== null
             ? $this->leagueSlugs->checkedFree($message->slug, null)
             : $this->leagueSlugs->freeFromName($name);
+        $rules = $this->leagueRulesValidator->validate($message->rules ?? new LeagueRules());
 
         $this->leagueRepository->save(new League(
             id: $message->leagueId,
@@ -53,7 +58,7 @@ readonly final class CreateLeagueHandler
             series: $series,
             organization: $organization,
             category: $message->category,
-            rules: $message->rules ?? new LeagueRules(),
+            rules: $rules,
             createdAt: $this->clock->now(),
             createdByPlayer: $message->actingPlayerId !== null ? $this->playerRepository->get($message->actingPlayerId) : null,
             description: League::cleanDescription($message->description),

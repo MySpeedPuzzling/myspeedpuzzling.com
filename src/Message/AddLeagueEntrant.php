@@ -10,17 +10,20 @@ use SpeedPuzzling\Web\Services\MessengerMiddleware\SerializedByLock;
 use SpeedPuzzling\Web\Value\League\LeagueLock;
 
 /**
- * Adds a team to a league. Its division is required once the league has divisions; the ticket (external id) is unique per league, case and outer spaces ignored.
+ * Adds a team to a league. Its division is required once the league has divisions; each ticket (external id) is unique per league, case and outer spaces ignored.
  */
 readonly final class AddLeagueEntrant implements SerializedByLock
 {
+    /**
+     * @param list<string> $externalIds the team's tickets
+     */
     public function __construct(
         public UuidInterface $entrantId,
         public string $leagueId,
         public string $name,
         public null|string $divisionId = null,
         public null|string $groupId = null,
-        public null|string $externalId = null,
+        public array $externalIds = [],
         public LeagueEntrantSource $source = LeagueEntrantSource::Manual,
     ) {
     }

@@ -5,13 +5,21 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\Entity;
 
 use DateTimeImmutable;
+use LogicException;
 use PHPUnit\Framework\TestCase;
 use Ramsey\Uuid\Uuid;
+use ReflectionClass;
+use SpeedPuzzling\Web\Entity\CompetitionParticipantRound;
 use SpeedPuzzling\Web\Entity\CompetitionSeries;
+use SpeedPuzzling\Web\Entity\CompetitionTeam;
 use SpeedPuzzling\Web\Entity\League;
+use SpeedPuzzling\Web\Entity\LeagueEntrant;
+use SpeedPuzzling\Web\Entity\LeagueEntryLink;
 use SpeedPuzzling\Web\Entity\Organization;
 use SpeedPuzzling\Web\Exceptions\LeagueHomeInvalid;
 use SpeedPuzzling\Web\Exceptions\LeagueInputRefused;
+use SpeedPuzzling\Web\Value\League\LeagueEntrantSource;
+use SpeedPuzzling\Web\Value\League\LeagueRuleChoice;
 use SpeedPuzzling\Web\Value\League\LeagueRules;
 use SpeedPuzzling\Web\Value\RoundCategory;
 
@@ -66,9 +74,45 @@ final class LeagueTest extends TestCase
         $league->unpublish();
         self::assertFalse($league->isPublished());
 
-        $league->edit('Renamed', null, RoundCategory::Duo, new LeagueRules(countBest: 4));
-        self::assertSame(4, $league->rules()->countBest);
+        $league->edit('Renamed', null, RoundCategory::Duo, new LeagueRules(count: new LeagueRuleChoice('best_n', ['n' => 4])));
+        self::assertSame(['n' => 4], $league->rules()->count->params);
         self::assertSame('winter-league', $league->slug, 'a rename keeps the address');
+    }
+
+    public function testAnEntryLinkNamesExactlyOneEntryAndASubstituteNeedsATeam(): void
+    {
+        $league = $this->league($this->series(), null);
+        $team = new ReflectionClass(CompetitionTeam::class)->newInstanceWithoutConstructor();
+        $participantRound = new ReflectionClass(CompetitionParticipantRound::class)->newInstanceWithoutConstructor();
+        $at = new DateTimeImmutable('2027-01-10');
+
+        self::assertFalse(new LeagueEntryLink(Uuid::uuid7(), $league, null, $team, null, $at, substitute: true)->substitute, '"not in this league" is never a substitute');
+
+        $entrant = new LeagueEntrant(Uuid::uuid7(), $league, 'Corner Crew', LeagueEntrantSource::Manual, $at);
+        self::assertTrue(new LeagueEntryLink(Uuid::uuid7(), $league, $participantRound, null, $entrant, $at, substitute: true)->substitute);
+
+        foreach ([[null, null], [$participantRound, $team]] as [$pr, $t]) {
+            try {
+                new LeagueEntryLink(Uuid::uuid7(), $league, $pr, $t, $entrant, $at);
+                self::fail('LogicException expected');
+            } catch (LogicException) {
+            }
+        }
+    }
+
+    public function testATombstoneKeepsItsFirstMomentAndIsRestored(): void
+    {
+        $at = new DateTimeImmutable('2027-01-10');
+        $entrant = new LeagueEntrant(Uuid::uuid7(), $this->league($this->series(), null), 'Corner Crew', LeagueEntrantSource::Manual, $at);
+
+        $entrant->remove($at);
+        $entrant->remove($at->modify('+1 day'));
+        self::assertEquals($at, $entrant->removedAt);
+        self::assertTrue($entrant->isRemoved());
+
+        $entrant->restore();
+        self::assertFalse($entrant->isRemoved());
+        self::assertSame('t-1001', LeagueEntrant::externalIdKey(' T-1001 '));
     }
 
     public function testNames(): void

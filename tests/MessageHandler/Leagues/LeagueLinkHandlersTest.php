@@ -17,7 +17,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
  */
 final class LeagueLinkHandlersTest extends LeagueHandlerTestCase
 {
-    public function testALinkIsWrittenOncePerParticipantAndReplacesALinkToAnotherTeam(): void
+    public function testALinkIsWrittenOncePerParticipantPerDivisionAndReplacesALinkToAnotherTeamOfTheDivision(): void
     {
         $walkIn = LeagueFixture::PARTICIPANT_A_WALK_IN_1;
         $this->messageBus->dispatch(new LinkLeagueParticipant(LeagueFixture::LEAGUE_PAIRS, $walkIn, LeagueFixture::ENTRANT_TEA_AND_TILES, actingPlayerId: PlayerFixture::PLAYER_WITH_STRIPE));
@@ -30,8 +30,24 @@ final class LeagueLinkHandlersTest extends LeagueHandlerTestCase
         // The same pair again only changes the mark
         $this->clear();
         $this->messageBus->dispatch(new LinkLeagueParticipant(LeagueFixture::LEAGUE_PAIRS, $walkIn, LeagueFixture::ENTRANT_LAZY_EDGES));
-        self::assertSame(false, $this->links($walkIn)[0]['substitute']);
+        self::assertFalse($this->links($walkIn)[0]['substitute']);
         self::assertCount(1, $this->links($walkIn));
+
+        // A team of the other division is linked next to it - a person plays for a team in each division
+        $this->clear();
+        $this->messageBus->dispatch(new LinkLeagueParticipant(LeagueFixture::LEAGUE_PAIRS, $walkIn, LeagueFixture::ENTRANT_CORNER_CREW));
+        self::assertEquals([LeagueFixture::ENTRANT_CORNER_CREW, LeagueFixture::ENTRANT_LAZY_EDGES], array_column($this->links($walkIn), 'entrant_id'));
+    }
+
+    public function testARemovedTeamTakesNoLink(): void
+    {
+        try {
+            $this->messageBus->dispatch(new LinkLeagueParticipant(LeagueFixture::LEAGUE_PAIRS, LeagueFixture::PARTICIPANT_A_WALK_IN_1, LeagueFixture::ENTRANT_PAPER_MOONS));
+            self::fail('LeagueLinkRefused expected');
+        } catch (LeagueLinkRefused $exception) {
+            self::assertSame(LeagueLinkRefused::TEAM_REMOVED, $exception->reason);
+            self::assertSame(422, $exception->getStatusCode());
+        }
     }
 
     public function testAParticipantOfAnEventOutsideTheLeagueIsRefused(): void
@@ -49,9 +65,9 @@ final class LeagueLinkHandlersTest extends LeagueHandlerTestCase
 
     public function testUnlinkRemovesAnExplicitLinkAndVetoesADerivedOne(): void
     {
-        // Explicit: Sam's substitute link goes
+        // Explicit: Sam's substitute link goes, his link to Tea & Tiles (Relaxed) stays
         $this->messageBus->dispatch(new UnlinkLeagueParticipant(LeagueFixture::LEAGUE_PAIRS, LeagueFixture::PARTICIPANT_A_SUB_SAM, LeagueFixture::ENTRANT_SKY_PIECES));
-        self::assertSame([], $this->links(LeagueFixture::PARTICIPANT_A_SUB_SAM));
+        self::assertSame([LeagueFixture::ENTRANT_TEA_AND_TILES], array_column($this->links(LeagueFixture::PARTICIPANT_A_SUB_SAM), 'entrant_id'));
 
         // Derived (the ticket on the first member): a refused link
         $this->clear();

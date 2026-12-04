@@ -17056,6 +17056,40 @@ native_chrome:
 
 league:
     title: "Ligue"
+    rules:
+        scoring:
+            total_time:
+                name: "Temps total"
+                help: "Chaque semaine compte le temps de l'équipe sur son meilleur puzzle de la semaine ; un puzzle non terminé compte comme la limite de temps plus la pénalité pour chaque pièce non posée. La somme la plus basse gagne."
+                explain: "Le temps total le plus bas gagne"
+        count:
+            best_n:
+                name: "Meilleures semaines"
+                help: "Choisissez combien de semaines comptent. Les autres sont retirées : en fin de saison, ou chaque semaine au fil de la saison. Une semaine manquée est la première retirée."
+                explain_all: "Chaque semaine compte"
+                explain_at_end: "Les %n% meilleures semaines comptent : les autres sont retirées en fin de saison"
+                explain_every_week: "Les %n% meilleures semaines comptent : les autres sont retirées au fil de la saison"
+                params:
+                    n: "Semaines qui comptent (vide = toutes)"
+                    dropTiming: "Quand les autres semaines sont retirées"
+                    minWeeks: "Semaines nécessaires pour être classé"
+                choices:
+                    dropTiming:
+                        at_end: "En fin de saison"
+                        every_week: "Chaque semaine"
+        missed_week:
+            not_counted:
+                name: "Non comptée"
+                help: "Une semaine manquée par l'équipe n'a pas de temps. Avec les meilleures semaines, c'est la première retirée."
+                explain: "Une semaine manquée est la première retirée"
+        sides:
+            sum_top_equal:
+                name: "Meilleures équipes de chaque camp"
+                help: "Chaque camp additionne les totaux de ses meilleures équipes, autant que le plus petit camp a d'équipes classées. Dans une ligue au temps, la somme la plus basse gagne ; aux points, la plus haute."
+                explain: "Chaque camp compte autant de meilleures équipes que le plus petit camp en a"
+                explain_k: "Chaque camp compte ses %k% meilleures équipes (ou moins, si le plus petit camp en a moins)"
+                params:
+                    k: "Équipes comptées par camp (vide = comme le plus petit camp)"
 
 league_manage:
     title: "Gérer la ligue"

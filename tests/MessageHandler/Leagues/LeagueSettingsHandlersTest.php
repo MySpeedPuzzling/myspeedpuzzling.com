@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\MessageHandler\Leagues;
 
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Exceptions\InvalidLeagueRules;
 use SpeedPuzzling\Web\Exceptions\LeagueAccessDenied;
 use SpeedPuzzling\Web\Exceptions\LeagueCategoryLocked;
 use SpeedPuzzling\Web\Exceptions\LeagueHomeInvalid;
@@ -21,7 +22,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\LeagueFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\OrganizationFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Value\League\LeagueRules;
-use SpeedPuzzling\Web\Value\League\LeagueScoring;
+use SpeedPuzzling\Web\Value\League\LeagueRuleChoice;
 use SpeedPuzzling\Web\Value\RoundCategory;
 
 /**
@@ -45,7 +46,15 @@ final class LeagueSettingsHandlersTest extends LeagueHandlerTestCase
         self::assertSame('duo', $row['category']);
         self::assertSame('Every Tuesday.', $row['description']);
         self::assertSame(PlayerFixture::PLAYER_WITH_FAVORITES, $row['created_by_player_id']);
-        self::assertEquals(new LeagueRules()->toArray(), json_decode((string) $row['rules'], true));
+        // Stored as the strategies normalise them (defaults filled)
+        self::assertIsString($row['rules']);
+        $stored = json_decode($row['rules'], true);
+        self::assertIsArray($stored);
+        self::assertIsArray($stored['count']);
+        self::assertIsArray($stored['sides']);
+        // jsonb orders the keys itself
+        self::assertEquals(['n' => null, 'dropTiming' => 'at_end', 'minWeeks' => 0], $stored['count']['params']);
+        self::assertSame(['k' => null], $stored['sides']['params']);
 
         // The same name again - numbered
         $second = Uuid::uuid7();
@@ -65,7 +74,7 @@ final class LeagueSettingsHandlersTest extends LeagueHandlerTestCase
         $id = Uuid::uuid7();
         $this->messageBus->dispatch(new CreateLeague($id, 'Admin league', RoundCategory::Solo, LeagueFixture::SERIES_BROOKFIELD, null, PlayerFixture::PLAYER_ADMIN));
 
-        self::assertSame(1, $this->count('SELECT COUNT(*) FROM league WHERE id = :id', ['id' => $id->toString()]));
+        self::assertSame(1, $this->rows('SELECT COUNT(*) FROM league WHERE id = :id', ['id' => $id->toString()]));
     }
 
     public function testExactlyOneExistingHome(): void
@@ -78,7 +87,7 @@ final class LeagueSettingsHandlersTest extends LeagueHandlerTestCase
             }
         }
 
-        self::assertSame(3, $this->count('SELECT COUNT(*) FROM league'), 'the fixtures\' three only');
+        self::assertSame(3, $this->rows('SELECT COUNT(*) FROM league'), 'the fixtures\' three only');
     }
 
     public function testAGivenSlugMustBeValidAndFree(): void
@@ -100,7 +109,7 @@ final class LeagueSettingsHandlersTest extends LeagueHandlerTestCase
 
     public function testEditKeepsTheSlugUnlessGivenAndLocksTheCategoryOnceItHasRounds(): void
     {
-        $rules = new LeagueRules(scoring: LeagueScoring::PointsFieldSize, countBest: 3);
+        $rules = new LeagueRules(count: new LeagueRuleChoice('best_n', ['n' => 3, 'dropTiming' => 'every_week', 'minWeeks' => 0]), sides: new LeagueRuleChoice('sum_top_equal', ['k' => 2]));
         $this->messageBus->dispatch(new EditLeague(LeagueFixture::LEAGUE_PAIRS, 'Brookfield Pairs', 'New text', RoundCategory::Duo, $rules));
 
         $row = $this->connection->fetchAssociative('SELECT name, slug, description, rules FROM league WHERE id = :id', ['id' => LeagueFixture::LEAGUE_PAIRS]);
@@ -108,7 +117,8 @@ final class LeagueSettingsHandlersTest extends LeagueHandlerTestCase
         self::assertSame('Brookfield Pairs', $row['name']);
         self::assertSame(LeagueFixture::LEAGUE_PAIRS_SLUG, $row['slug']);
         self::assertSame('New text', $row['description']);
-        self::assertEquals($rules->toArray(), json_decode((string) $row['rules'], true));
+        self::assertIsString($row['rules']);
+        self::assertEquals($rules->toArray(), json_decode($row['rules'], true));
 
         // Its own slug is free for it; another league's is not
         $this->messageBus->dispatch(new EditLeague(LeagueFixture::LEAGUE_PAIRS, 'Brookfield Pairs', null, RoundCategory::Duo, $rules, slug: LeagueFixture::LEAGUE_PAIRS_SLUG));
@@ -126,6 +136,16 @@ final class LeagueSettingsHandlersTest extends LeagueHandlerTestCase
             self::fail('LeagueCategoryLocked expected');
         } catch (LeagueCategoryLocked) {
         }
+
+        // A rule no strategy takes is refused - nothing changes
+        try {
+            $this->messageBus->dispatch(new EditLeague(LeagueFixture::LEAGUE_PAIRS, 'Changed', null, RoundCategory::Duo, new LeagueRules(scoring: new LeagueRuleChoice('no_such_mode'))));
+            self::fail('InvalidLeagueRules expected');
+        } catch (InvalidLeagueRules $exception) {
+            self::assertSame('scoring', $exception->field);
+        }
+
+        self::assertSame('Brookfield Pairs', $this->connection->fetchOne('SELECT name FROM league WHERE id = :id', ['id' => LeagueFixture::LEAGUE_PAIRS]));
 
         // Without rounds the category is free
         $this->messageBus->dispatch(new EditLeague(LeagueFixture::LEAGUE_RIVERBEND, 'Riverbend Pairs League', null, RoundCategory::Duo, new LeagueRules()));
@@ -164,18 +184,18 @@ final class LeagueSettingsHandlersTest extends LeagueHandlerTestCase
 
     public function testDeleteTakesEverythingOfTheLeagueAndNothingOfTheEvents(): void
     {
-        $entries = $this->count('SELECT COUNT(*) FROM competition_participant_round');
+        $entries = $this->rows('SELECT COUNT(*) FROM competition_participant_round');
         $this->messageBus->dispatch(new DeleteLeague(LeagueFixture::LEAGUE_PAIRS));
 
         foreach (['league', 'league_division', 'league_group', 'league_week', 'league_entrant'] as $table) {
             $column = $table === 'league' ? 'id' : 'league_id';
-            self::assertSame(0, $this->count("SELECT COUNT(*) FROM {$table} WHERE {$column} = :id", ['id' => LeagueFixture::LEAGUE_PAIRS]), $table);
+            self::assertSame(0, $this->rows("SELECT COUNT(*) FROM {$table} WHERE {$column} = :id", ['id' => LeagueFixture::LEAGUE_PAIRS]), $table);
         }
 
-        self::assertSame(0, $this->count('SELECT COUNT(*) FROM league_entrant_link WHERE league_id = :id', ['id' => LeagueFixture::LEAGUE_PAIRS]));
-        self::assertSame(0, $this->count('SELECT COUNT(*) FROM league_week_round'));
-        self::assertSame($entries, $this->count('SELECT COUNT(*) FROM competition_participant_round'));
-        self::assertSame(21, $this->count('SELECT COUNT(*) FROM competition_round WHERE competition_id IN (:a, :b)', ['a' => LeagueFixture::VENUE_A, 'b' => LeagueFixture::VENUE_B]));
+        self::assertSame(0, $this->rows('SELECT COUNT(*) FROM league_entrant_link WHERE league_id = :id', ['id' => LeagueFixture::LEAGUE_PAIRS]));
+        self::assertSame(0, $this->rows('SELECT COUNT(*) FROM league_week_round'));
+        self::assertSame($entries, $this->rows('SELECT COUNT(*) FROM competition_participant_round'));
+        self::assertSame(21, $this->rows('SELECT COUNT(*) FROM competition_round WHERE competition_id IN (:a, :b)', ['a' => LeagueFixture::VENUE_A, 'b' => LeagueFixture::VENUE_B]));
 
         $this->expectException(LeagueNotFound::class);
         $this->messageBus->dispatch(new PublishLeague(LeagueFixture::LEAGUE_PAIRS));

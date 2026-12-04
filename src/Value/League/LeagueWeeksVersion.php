@@ -26,7 +26,7 @@ final readonly class LeagueWeeksVersion
         foreach ($weeks as $week) {
             $data = $week->toArray();
             $rounds = $data['rounds'];
-            usort($rounds, static fn (array $a, array $b): int => [$a['roundId'], $a['leagueDivisionId'] ?? '', $a['competitionDivisionId'] ?? '', $a['makeUp']] <=> [$b['roundId'], $b['leagueDivisionId'] ?? '', $b['competitionDivisionId'] ?? '', $b['makeUp']]);
+            usort($rounds, static fn (array $a, array $b): int => [$a['roundId'], $a['leagueDivisionId'] ?? '', $a['makeUp']] <=> [$b['roundId'], $b['leagueDivisionId'] ?? '', $b['makeUp']]);
             $data['rounds'] = $rounds;
             $canonical[] = $data;
         }
@@ -51,7 +51,6 @@ final readonly class LeagueWeeksVersion
             $roundsByWeek[$weekRound->week->id->toString()][] = new LeagueWeekRoundSetting(
                 roundId: $weekRound->round->id->toString(),
                 leagueDivisionId: $weekRound->leagueDivision?->id->toString(),
-                competitionDivisionId: $weekRound->competitionDivision?->id->toString(),
                 makeUp: $weekRound->makeUp,
             );
         }

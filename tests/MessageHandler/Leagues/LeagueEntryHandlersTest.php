@@ -1,0 +1,140 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Tests\MessageHandler\Leagues;
+
+use Doctrine\ORM\EntityManagerInterface;
+use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Entity\CompetitionRound;
+use SpeedPuzzling\Web\Entity\CompetitionTeam;
+use SpeedPuzzling\Web\Exceptions\LeagueInputRefused;
+use SpeedPuzzling\Web\Exceptions\LeagueLinkRefused;
+use SpeedPuzzling\Web\Message\AddLeagueEntrantsFromEntries;
+use SpeedPuzzling\Web\Message\LinkLeagueEntry;
+use SpeedPuzzling\Web\Tests\DataFixtures\LeagueFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Value\League\LeagueEntrantFromEntry;
+use SpeedPuzzling\Web\Value\RoundEntryRef;
+
+/**
+ * LinkLeagueEntry and AddLeagueEntrantsFromEntries (docs/features/leagues/README.md "Who is which team").
+ */
+final class LeagueEntryHandlersTest extends LeagueHandlerTestCase
+{
+    public function testAnEntryOverrideIsSetChangedAndCleared(): void
+    {
+        $entry = RoundEntryRef::team(LeagueFixture::TEAM_A_WALK_IN_1);
+
+        $this->messageBus->dispatch(new LinkLeagueEntry(LeagueFixture::LEAGUE_PAIRS, $entry, LeagueFixture::ENTRANT_TEA_AND_TILES, substitute: true, weekId: LeagueFixture::week(2), actingPlayerId: PlayerFixture::PLAYER_WITH_STRIPE));
+        self::assertSame(
+            ['entrant_id' => LeagueFixture::ENTRANT_TEA_AND_TILES, 'substitute' => true, 'week_id' => LeagueFixture::week(2), 'participant_round_id' => null, 'created_by_player_id' => PlayerFixture::PLAYER_WITH_STRIPE],
+            $this->override(LeagueFixture::TEAM_A_WALK_IN_1),
+        );
+
+        // "Not in this league": no team, never a substitute
+        $this->clear();
+        $this->messageBus->dispatch(new LinkLeagueEntry(LeagueFixture::LEAGUE_PAIRS, $entry, null, substitute: true));
+        self::assertSame(['entrant_id' => null, 'substitute' => false, 'week_id' => null, 'participant_round_id' => null, 'created_by_player_id' => null], $this->override(LeagueFixture::TEAM_A_WALK_IN_1));
+        self::assertSame(2, $this->rows('SELECT COUNT(*) FROM league_entry_link'), 'one per entry');
+
+        $this->clear();
+        $this->messageBus->dispatch(new LinkLeagueEntry(LeagueFixture::LEAGUE_PAIRS, $entry, null, clear: true));
+        self::assertFalse($this->override(LeagueFixture::TEAM_A_WALK_IN_1));
+    }
+
+    public function testAnEntryOverrideIsRefusedOutsideTheLeagueForARemovedTeamOrAnUnknownWeek(): void
+    {
+        $entry = RoundEntryRef::team(LeagueFixture::TEAM_A_WALK_IN_1);
+
+        foreach (
+            [
+            LeagueLinkRefused::NOT_IN_LEAGUE => new LinkLeagueEntry(LeagueFixture::LEAGUE_RIVERBEND, $entry, null),
+            LeagueLinkRefused::TEAM_REMOVED => new LinkLeagueEntry(LeagueFixture::LEAGUE_PAIRS, $entry, LeagueFixture::ENTRANT_PAPER_MOONS),
+            LeagueInputRefused::UNKNOWN => new LinkLeagueEntry(LeagueFixture::LEAGUE_PAIRS, $entry, LeagueFixture::ENTRANT_TEA_AND_TILES, weekId: Uuid::uuid7()->toString()),
+            ] as $reason => $message
+        ) {
+            try {
+                $this->messageBus->dispatch($message);
+                self::fail('Refused expected: ' . $reason);
+            } catch (LeagueLinkRefused | LeagueInputRefused $exception) {
+                self::assertSame($reason, $exception->reason);
+            }
+        }
+
+        try {
+            $this->messageBus->dispatch(new LinkLeagueEntry(LeagueFixture::LEAGUE_PAIRS, RoundEntryRef::participantRound(Uuid::uuid7()->toString()), null));
+            self::fail('LeagueInputRefused expected');
+        } catch (LeagueInputRefused $exception) {
+            self::assertSame(LeagueInputRefused::UNKNOWN, $exception->reason);
+        }
+
+        self::assertSame(1, $this->rows('SELECT COUNT(*) FROM league_entry_link'));
+    }
+
+    public function testANewTeamFromAnEntryLinksItsPeople(): void
+    {
+        $id = Uuid::uuid7();
+        $this->messageBus->dispatch(new AddLeagueEntrantsFromEntries(LeagueFixture::LEAGUE_PAIRS, [
+            new LeagueEntrantFromEntry($id, RoundEntryRef::team(LeagueFixture::TEAM_A_WALK_IN_1), ' The Walkers ', LeagueFixture::LEAGUE_DIVISION_RELAXED),
+        ], PlayerFixture::PLAYER_WITH_STRIPE));
+
+        self::assertSame(['name' => 'The Walkers', 'division_id' => LeagueFixture::LEAGUE_DIVISION_RELAXED, 'source' => 'manual'], $this->connection->fetchAssociative('SELECT name, division_id, source FROM league_entrant WHERE id = :id', ['id' => $id->toString()]));
+        self::assertEquals(
+            [LeagueFixture::PARTICIPANT_A_WALK_IN_1, LeagueFixture::PARTICIPANT_A_WALK_IN_2],
+            $this->connection->fetchFirstColumn("SELECT participant_id FROM league_entrant_link WHERE entrant_id = :id AND kind = 'linked' ORDER BY participant_id", ['id' => $id->toString()]),
+        );
+        self::assertSame(1, $this->rows('SELECT COUNT(*) FROM league_entry_link'), 'people are linked, no override');
+    }
+
+    public function testATeamRowWithoutPeopleCountsThroughAnOverride(): void
+    {
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        $teamId = Uuid::uuid7();
+        $round = $entityManager->find(CompetitionRound::class, LeagueFixture::round('b', 'relaxed', 3));
+        self::assertNotNull($round);
+        $entityManager->persist(new CompetitionTeam($teamId, $round, 'Late Pair'));
+        $entityManager->flush();
+        $this->clear();
+
+        $id = Uuid::uuid7();
+        $this->messageBus->dispatch(new AddLeagueEntrantsFromEntries(LeagueFixture::LEAGUE_PAIRS, [
+            new LeagueEntrantFromEntry($id, RoundEntryRef::team($teamId->toString()), 'Late Pair', LeagueFixture::LEAGUE_DIVISION_RELAXED),
+        ]));
+
+        self::assertSame(['entrant_id' => $id->toString(), 'substitute' => false, 'week_id' => null, 'participant_round_id' => null, 'created_by_player_id' => null], $this->override($teamId->toString()));
+    }
+
+    public function testNewTeamsAreRefusedWholeWhenAPersonHasATeamOfTheDivision(): void
+    {
+        $before = $this->rows('SELECT COUNT(*) FROM league_entrant');
+
+        try {
+            $this->messageBus->dispatch(new AddLeagueEntrantsFromEntries(LeagueFixture::LEAGUE_PAIRS, [
+                new LeagueEntrantFromEntry(Uuid::uuid7(), RoundEntryRef::team(LeagueFixture::TEAM_A_WALK_IN_1), 'The Walkers', LeagueFixture::LEAGUE_DIVISION_RELAXED),
+                // Sky Pieces' second member is linked to Sky Pieces (Competitive) already
+                new LeagueEntrantFromEntry(Uuid::uuid7(), RoundEntryRef::team(LeagueFixture::TEAM_A_SKY_5), 'Sky Again', LeagueFixture::LEAGUE_DIVISION_COMPETITIVE),
+            ]));
+            self::fail('LeagueLinkRefused expected');
+        } catch (LeagueLinkRefused $exception) {
+            self::assertSame(LeagueLinkRefused::TWO_TEAMS_IN_DIVISION, $exception->reason);
+            self::assertSame([LeagueFixture::PARTICIPANT_A_SKY_2], $exception->participantIds);
+        }
+
+        self::assertSame($before, $this->rows('SELECT COUNT(*) FROM league_entrant'));
+
+        $this->expectException(LeagueInputRefused::class);
+        $this->messageBus->dispatch(new AddLeagueEntrantsFromEntries(LeagueFixture::LEAGUE_PAIRS, [
+            new LeagueEntrantFromEntry(Uuid::uuid7(), RoundEntryRef::team(LeagueFixture::TEAM_A_WALK_IN_1), 'One', LeagueFixture::LEAGUE_DIVISION_RELAXED),
+            new LeagueEntrantFromEntry(Uuid::uuid7(), RoundEntryRef::team(LeagueFixture::TEAM_A_WALK_IN_1), 'Two', LeagueFixture::LEAGUE_DIVISION_RELAXED),
+        ]));
+    }
+
+    /**
+     * @return array<string, mixed>|false
+     */
+    private function override(string $teamId): array|false
+    {
+        return $this->connection->fetchAssociative('SELECT entrant_id, substitute, week_id, participant_round_id, created_by_player_id FROM league_entry_link WHERE team_id = :id', ['id' => $teamId]);
+    }
+}

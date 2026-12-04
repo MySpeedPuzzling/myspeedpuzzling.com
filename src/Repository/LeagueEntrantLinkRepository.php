@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Repository;
 use Doctrine\ORM\EntityManagerInterface;
 use SpeedPuzzling\Web\Entity\CompetitionParticipant;
 use SpeedPuzzling\Web\Entity\League;
+use SpeedPuzzling\Web\Entity\LeagueEntrant;
 use SpeedPuzzling\Web\Entity\LeagueEntrantLink;
 
 readonly final class LeagueEntrantLinkRepository
@@ -29,6 +30,23 @@ readonly final class LeagueEntrantLinkRepository
             ->andWhere('link.participant = :participant')
             ->setParameter('league', $league)
             ->setParameter('participant', $participant)
+            ->getQuery()
+            ->getResult();
+
+        return $links;
+    }
+
+    /**
+     * @return list<LeagueEntrantLink> the team's links (linked and refused)
+     */
+    public function ofEntrant(LeagueEntrant $entrant): array
+    {
+        /** @var list<LeagueEntrantLink> $links */
+        $links = $this->entityManager->createQueryBuilder()
+            ->select('link')
+            ->from(LeagueEntrantLink::class, 'link')
+            ->where('link.entrant = :entrant')
+            ->setParameter('entrant', $entrant)
             ->getQuery()
             ->getResult();
 

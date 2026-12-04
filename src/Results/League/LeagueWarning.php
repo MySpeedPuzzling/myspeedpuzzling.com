@@ -7,7 +7,7 @@ namespace SpeedPuzzling\Web\Results\League;
 use SpeedPuzzling\Web\Value\League\LeagueWarningKind;
 
 /**
- * One organiser warning (organiser view only - never public).
+ * One organiser warning (organiser view only - never public). `family` names the rule family of an `unknown_rule`.
  */
 readonly final class LeagueWarning
 {
@@ -20,6 +20,7 @@ readonly final class LeagueWarning
         public null|string $entrantId = null,
         public null|string $roundId = null,
         public array $participantIds = [],
+        public null|string $family = null,
     ) {
     }
 }

@@ -1,0 +1,28 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Results\League;
+
+use DateTimeImmutable;
+
+/**
+ * One round in a league week as the pages list it. `published` = its results are published; `outsideHome` = its event
+ * is not under the league's home (labelled with the event, never refused - J16).
+ */
+readonly final class LeagueViewRound
+{
+    public function __construct(
+        public string $roundId,
+        public string $competitionId,
+        public string $competitionName,
+        public null|string $competitionSlug,
+        public string $roundName,
+        public DateTimeImmutable $startsAt,
+        public bool $published,
+        public bool $makeUp,
+        public null|string $divisionId,
+        public bool $outsideHome = false,
+    ) {
+    }
+}

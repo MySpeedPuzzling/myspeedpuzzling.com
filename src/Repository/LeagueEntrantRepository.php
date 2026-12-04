@@ -37,7 +37,7 @@ readonly final class LeagueEntrantRepository
     }
 
     /**
-     * @return list<LeagueEntrant> by name
+     * @return list<LeagueEntrant> by name, removed teams included (LeagueEntrant::isRemoved())
      */
     public function ofLeague(League $league): array
     {
@@ -73,25 +73,8 @@ readonly final class LeagueEntrantRepository
     }
 
     /**
-     * The team with this ticket, case and outer spaces ignored.
+     * Removed teams included - they still hold their tickets (League::MAX_ENTRANTS counts them).
      */
-    public function findByExternalId(League $league, string $externalId): null|LeagueEntrant
-    {
-        /** @var null|LeagueEntrant $entrant */
-        $entrant = $this->entityManager->createQueryBuilder()
-            ->select('entrant')
-            ->from(LeagueEntrant::class, 'entrant')
-            ->where('entrant.league = :league')
-            ->andWhere('LOWER(TRIM(entrant.externalId)) = :key')
-            ->setParameter('league', $league)
-            ->setParameter('key', LeagueEntrant::externalIdKey($externalId))
-            ->setMaxResults(1)
-            ->getQuery()
-            ->getOneOrNullResult();
-
-        return $entrant;
-    }
-
     public function countOfLeague(League $league): int
     {
         $count = $this->entityManager->createQueryBuilder()
@@ -111,8 +94,8 @@ readonly final class LeagueEntrantRepository
     }
 
     /**
-     * Its links cascade in the database; the results stay on the events (the next read shows them as "Not in the league
-     * yet").
+     * Its links, entry overrides and tickets cascade in the database; the results stay on the events (the next read
+     * shows them as "Not in the league yet").
      */
     public function delete(LeagueEntrant $entrant): void
     {

@@ -4,124 +4,125 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\Value\League;
 
-use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use SpeedPuzzling\Web\Exceptions\InvalidLeagueRules;
-use SpeedPuzzling\Web\Value\League\LeagueGroupRule;
-use SpeedPuzzling\Web\Value\League\LeagueMissedWeek;
+use SpeedPuzzling\Web\Value\League\LeagueRuleChoice;
+use SpeedPuzzling\Web\Value\League\LeagueRuleParam;
 use SpeedPuzzling\Web\Value\League\LeagueRules;
-use SpeedPuzzling\Web\Value\League\LeagueScoring;
-use SpeedPuzzling\Web\Value\League\LeagueTieBreak;
 use SpeedPuzzling\Web\Value\StandingOrder;
 
+/**
+ * LeagueRules is the stored shape only (J20): families by key, params as given - the strategies check them
+ * (LeagueRulesValidatorTest).
+ */
 final class LeagueRulesTest extends TestCase
 {
-    public function testTheDefaultsAreThePlansTable(): void
+    public function testTheDefaults(): void
     {
+        $rules = new LeagueRules();
+
         self::assertSame([
             'v' => 1,
-            'scoring' => 'total_time',
-            'countBest' => null,
-            'missedWeek' => 'not_counted',
+            'scoring' => ['key' => 'total_time', 'params' => []],
+            'count' => ['key' => 'best_n', 'params' => []],
+            'missedWeek' => ['key' => 'not_counted', 'params' => []],
+            'tieBreaks' => [],
+            'sides' => ['key' => 'sum_top_equal', 'params' => []],
+            'awards' => [],
             'penaltySecondsPerPiece' => 0,
             'penaliseFinishedMissing' => false,
             'order' => 'finished_rounds_first',
-            'pointsTable' => null,
-            'tieBreak' => 'none',
-            'groupRule' => 'avg_top_k',
-            'groupTopK' => 5,
-            'showVsExpected' => false,
-            'showMostImproved' => false,
-        ], new LeagueRules()->toArray());
-
-        self::assertSame([25, 18, 15, 12, 10, 8, 6, 4, 2, 1], new LeagueRules()->effectivePointsTable());
-        self::assertTrue(new LeagueRules()->lowerIsBetter());
-        self::assertFalse(new LeagueRules(scoring: LeagueScoring::PercentOfBest)->lowerIsBetter());
+        ], $rules->toArray());
+        self::assertEquals($rules, LeagueRules::fromArray([]));
     }
 
-    public function testItRoundTrips(): void
+    public function testARoundTripKeepsUnknownKeysAndParams(): void
     {
         $rules = new LeagueRules(
-            scoring: LeagueScoring::PointsTable,
-            countBest: 4,
-            missedWeek: LeagueMissedWeek::TimeLimit,
-            penaltySecondsPerPiece: 6,
+            scoring: new LeagueRuleChoice('points_table', ['table' => [10, 5, 1]]),
+            count: new LeagueRuleChoice('best_n', ['n' => 4, 'dropTiming' => 'every_week', 'minWeeks' => 2]),
+            missedWeek: new LeagueRuleChoice('fixed_penalty', ['seconds' => 600]),
+            tieBreaks: [new LeagueRuleChoice('best_week'), new LeagueRuleChoice('latest_week')],
+            sides: new LeagueRuleChoice('a_rule_from_the_future', ['anything' => true]),
+            awards: [new LeagueRuleChoice('most_improved')],
+            penaltySecondsPerPiece: 10,
             penaliseFinishedMissing: true,
             order: StandingOrder::TotalOnly,
-            pointsTable: [10, 8, 8, 5, 0],
-            tieBreak: LeagueTieBreak::BestWeek,
-            groupRule: LeagueGroupRule::PointsSum,
-            groupTopK: null,
-            showVsExpected: true,
-            showMostImproved: true,
         );
 
-        self::assertEquals($rules, LeagueRules::fromArray($rules->toArray()));
-        self::assertSame($rules->toArray(), LeagueRules::fromArray(json_decode((string) json_encode($rules->toArray()), true))->toArray());
-        self::assertSame([10, 8, 8, 5, 0], $rules->effectivePointsTable());
-
-        $standingRules = $rules->standingRules();
-        self::assertSame(6, $standingRules->penaltySecondsPerPiece);
-        self::assertSame(StandingOrder::TotalOnly, $standingRules->order);
-        self::assertTrue($standingRules->penaliseFinishedMissing);
+        $stored = json_decode((string) json_encode($rules->toArray()), true);
+        self::assertIsArray($stored);
+        self::assertEquals($rules, LeagueRules::fromArray($stored));
     }
 
-    /**
-     * A setting added later needs no migration: a stored row without it reads with its default
-     */
-    public function testMissingKeysTakeTheirDefault(): void
+    public function testAMissingFamilyTakesItsDefault(): void
     {
-        $rules = LeagueRules::fromArray(['v' => 1, 'scoring' => 'average_time']);
+        $rules = LeagueRules::fromArray(['scoring' => ['key' => 'average_time']]);
 
-        self::assertSame(LeagueScoring::AverageTime, $rules->scoring);
-        self::assertNull($rules->countBest);
-        self::assertSame(5, $rules->groupTopK);
-        self::assertEquals(new LeagueRules(), LeagueRules::fromArray([]));
+        self::assertSame('average_time', $rules->scoring->key);
+        self::assertSame([], $rules->scoring->params);
+        self::assertSame('best_n', $rules->count->key);
     }
 
-    /**
-     * @param array<mixed> $data
-     */
-    #[DataProvider('invalid')]
-    public function testItRefusesOutOfRangeAndWrongTypes(array $data, string $field): void
+    public function testWithSwapsOneFamily(): void
     {
-        try {
-            LeagueRules::fromArray($data);
-            self::fail('InvalidLeagueRules expected');
-        } catch (InvalidLeagueRules $exception) {
-            self::assertSame($field, $exception->field);
-        }
+        $rules = new LeagueRules()->withChoice(LeagueRules::SIDES, new LeagueRuleChoice('weeks_won', ['k' => 3]))->withList(LeagueRules::AWARDS, [new LeagueRuleChoice('vs_expected')]);
+
+        self::assertSame('weeks_won', $rules->sides->key);
+        self::assertSame('vs_expected', $rules->awards[0]->key);
+        self::assertSame('total_time', $rules->scoring->key);
     }
 
     /**
      * @return iterable<string, array{array<mixed>, string}>
      */
-    public static function invalid(): iterable
+    public static function wrongShapes(): iterable
     {
-        yield 'countBest 0' => [['countBest' => 0], 'countBest'];
-        yield 'countBest 61' => [['countBest' => 61], 'countBest'];
-        yield 'countBest as text' => [['countBest' => '4'], 'countBest'];
-        yield 'negative penalty' => [['penaltySecondsPerPiece' => -1], 'penaltySecondsPerPiece'];
-        yield 'penalty over the standings maximum' => [['penaltySecondsPerPiece' => 601], 'penaltySecondsPerPiece'];
-        yield 'empty points table' => [['pointsTable' => []], 'pointsTable'];
-        yield 'points table going up' => [['pointsTable' => [10, 12]], 'pointsTable'];
-        yield 'negative points' => [['pointsTable' => [3, -1]], 'pointsTable'];
-        yield 'points as text' => [['pointsTable' => ['10']], 'pointsTable'];
-        yield 'points table of 51 places' => [['pointsTable' => array_fill(0, 51, 1)], 'pointsTable'];
-        yield 'groupTopK 0' => [['groupTopK' => 0], 'groupTopK'];
-        yield 'groupTopK 51' => [['groupTopK' => 51], 'groupTopK'];
-        yield 'every team only for points' => [['groupTopK' => null, 'groupRule' => 'avg_top_k'], 'groupTopK'];
-        yield 'unknown scoring' => [['scoring' => 'fastest'], 'scoring'];
-        yield 'unknown missed week' => [['missedWeek' => 'zero'], 'missedWeek'];
-        yield 'bool as text' => [['showVsExpected' => 'yes'], 'showVsExpected'];
+        yield 'a family that is not an object' => [['scoring' => 'total_time'], 'scoring'];
+        yield 'a family without a key' => [['count' => ['params' => []]], 'count'];
+        yield 'params as a list' => [['count' => ['key' => 'best_n', 'params' => [4]]], 'count'];
+        yield 'tie-breaks not a list' => [['tieBreaks' => ['a' => ['key' => 'best_week']]], 'tieBreaks'];
+        yield 'the same tie-break twice' => [['tieBreaks' => [['key' => 'best_week'], ['key' => 'best_week']]], 'tieBreaks'];
+        yield 'too many awards' => [['awards' => array_map(static fn (int $i): array => ['key' => 'award_' . $i], range(1, 11))], 'awards'];
+        yield 'penalty out of range' => [['penaltySecondsPerPiece' => 601], 'penaltySecondsPerPiece'];
+        yield 'penalty as a string' => [['penaltySecondsPerPiece' => '10'], 'penaltySecondsPerPiece'];
+        yield 'unknown order' => [['order' => 'fastest'], 'order'];
     }
 
-    public function testTheLimitsAreAccepted(): void
+    /**
+     * @param array<mixed> $data
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('wrongShapes')]
+    public function testAWrongShapeIsRefused(array $data, string $field): void
     {
-        $rules = LeagueRules::fromArray(['countBest' => 60, 'groupTopK' => 50, 'pointsTable' => array_fill(0, 50, 1), 'penaltySecondsPerPiece' => 600]);
+        try {
+            LeagueRules::fromArray($data);
+            self::fail('Refused expected');
+        } catch (InvalidLeagueRules $exception) {
+            self::assertSame($field, $exception->field);
+        }
+    }
 
-        self::assertSame(60, $rules->countBest);
-        self::assertSame(50, $rules->groupTopK);
-        self::assertCount(50, $rules->effectivePointsTable());
+    public function testParamsAreCheckedAgainstTheirSchema(): void
+    {
+        $schema = [
+            LeagueRuleParam::int('n', null, 1, 60, nullable: true),
+            LeagueRuleParam::choice('dropTiming', 'at_end', ['at_end', 'every_week']),
+            LeagueRuleParam::bool('on', false),
+            LeagueRuleParam::intList('table', [3, 2, 1], 0, 100, 5, nonIncreasing: true),
+            LeagueRuleParam::seconds('seconds', 60, 0, 3600),
+        ];
+
+        self::assertSame(['n' => null, 'dropTiming' => 'at_end', 'on' => false, 'table' => [3, 2, 1], 'seconds' => 60], LeagueRuleParam::validateAll($schema, [], 'count'));
+        self::assertSame(4, LeagueRuleParam::validateAll($schema, ['n' => 4], 'count')['n']);
+
+        foreach ([['n' => 0], ['n' => '4'], ['dropTiming' => 'never'], ['on' => 1], ['table' => [1, 2]], ['table' => []], ['seconds' => null], ['other' => 1]] as $params) {
+            try {
+                LeagueRuleParam::validateAll($schema, $params, 'count');
+                self::fail('Refused expected: ' . json_encode($params));
+            } catch (InvalidLeagueRules $exception) {
+                self::assertStringStartsWith('count', $exception->field);
+            }
+        }
     }
 }

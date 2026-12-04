@@ -8,7 +8,9 @@ use SpeedPuzzling\Web\Services\MessengerMiddleware\SerializedByLock;
 use SpeedPuzzling\Web\Value\League\LeagueLock;
 
 /**
- * Removes a league team and its links; the results stay on the events (shown as "Not in the league yet" again).
+ * Removes a league team; the results stay on the events. A team with a ticket is kept as removed (a tombstone: links
+ * and tickets stay, a re-import does not bring it back, RestoreLeagueEntrant undoes it); one without is deleted with
+ * its links.
  */
 readonly final class RemoveLeagueEntrant implements SerializedByLock
 {

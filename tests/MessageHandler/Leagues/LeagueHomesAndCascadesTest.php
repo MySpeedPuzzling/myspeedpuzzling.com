@@ -27,8 +27,8 @@ final class LeagueHomesAndCascadesTest extends LeagueHandlerTestCase
             self::assertSame(1, $exception->leagueCount);
         }
 
-        self::assertSame(2, $this->count('SELECT COUNT(*) FROM competition WHERE series_id = :id', ['id' => LeagueFixture::SERIES_BROOKFIELD]));
-        self::assertSame(21, $this->count('SELECT COUNT(*) FROM league_week_round'));
+        self::assertSame(2, $this->rows('SELECT COUNT(*) FROM competition WHERE series_id = :id', ['id' => LeagueFixture::SERIES_BROOKFIELD]));
+        self::assertSame(21, $this->rows('SELECT COUNT(*) FROM league_week_round'));
     }
 
     public function testAnOrganizationWithALeagueIsNotDeleted(): void
@@ -50,26 +50,37 @@ final class LeagueHomesAndCascadesTest extends LeagueHandlerTestCase
     public function testADeletedRoundLeavesItsWeek(): void
     {
         $round = LeagueFixture::round('b', 'relaxed', 5);
-        self::assertSame(1, $this->count('SELECT COUNT(*) FROM league_week_round WHERE round_id = :id', ['id' => $round]));
+        self::assertSame(1, $this->rows('SELECT COUNT(*) FROM league_week_round WHERE round_id = :id', ['id' => $round]));
 
         // Its recorded results first - a round with official results is not deleted
         $this->connection->executeStatement('DELETE FROM competition_participant_round WHERE round_id = :id', ['id' => $round]);
         $this->connection->executeStatement('DELETE FROM competition_team WHERE round_id = :id', ['id' => $round]);
         $this->messageBus->dispatch(new DeleteCompetitionRound($round, LeagueFixture::VENUE_B));
 
-        self::assertSame(0, $this->count('SELECT COUNT(*) FROM competition_round WHERE id = :id', ['id' => $round]));
-        self::assertSame(0, $this->count('SELECT COUNT(*) FROM league_week_round WHERE round_id = :id', ['id' => $round]));
-        self::assertSame(20, $this->count('SELECT COUNT(*) FROM league_week_round'));
+        self::assertSame(0, $this->rows('SELECT COUNT(*) FROM competition_round WHERE id = :id', ['id' => $round]));
+        self::assertSame(0, $this->rows('SELECT COUNT(*) FROM league_week_round WHERE round_id = :id', ['id' => $round]));
+        self::assertSame(20, $this->rows('SELECT COUNT(*) FROM league_week_round'));
     }
 
     public function testADeletedParticipantLeavesItsLinks(): void
     {
         $participant = LeagueFixture::PARTICIPANT_A_SUB_SAM;
-        self::assertSame(1, $this->count('SELECT COUNT(*) FROM league_entrant_link WHERE participant_id = :id', ['id' => $participant]));
+        self::assertSame(2, $this->rows('SELECT COUNT(*) FROM league_entrant_link WHERE participant_id = :id', ['id' => $participant]));
 
         $this->connection->executeStatement('DELETE FROM competition_participant_round WHERE participant_id = :id', ['id' => $participant]);
         $this->connection->executeStatement('DELETE FROM competition_participant WHERE id = :id', ['id' => $participant]);
 
-        self::assertSame(0, $this->count('SELECT COUNT(*) FROM league_entrant_link WHERE participant_id = :id', ['id' => $participant]));
+        self::assertSame(0, $this->rows('SELECT COUNT(*) FROM league_entrant_link WHERE participant_id = :id', ['id' => $participant]));
+    }
+
+    public function testADeletedEntryLeavesItsOverride(): void
+    {
+        $team = LeagueFixture::TEAM_B_OWLS_KIM_4;
+        self::assertSame(1, $this->rows('SELECT COUNT(*) FROM league_entry_link WHERE team_id = :id', ['id' => $team]));
+
+        $this->connection->executeStatement('DELETE FROM competition_participant_round WHERE team_id = :id', ['id' => $team]);
+        $this->connection->executeStatement('DELETE FROM competition_team WHERE id = :id', ['id' => $team]);
+
+        self::assertSame(0, $this->rows('SELECT COUNT(*) FROM league_entry_link'));
     }
 }

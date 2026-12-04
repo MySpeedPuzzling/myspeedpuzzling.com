@@ -27,7 +27,7 @@ abstract class LeagueHandlerTestCase extends KernelTestCase
     /**
      * @param array<string, mixed> $params
      */
-    protected function count(string $sql, array $params = []): int
+    protected function rows(string $sql, array $params = []): int
     {
         $value = $this->connection->fetchOne($sql, $params);
 

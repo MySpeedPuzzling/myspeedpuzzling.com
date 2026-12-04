@@ -17060,6 +17060,40 @@ native_chrome:
 
 league:
     title: "Liga"
+    rules:
+        scoring:
+            total_time:
+                name: "Gesamtzeit"
+                help: "Jede Woche zählt die Zeit des Teams auf seinem besten Puzzle dieser Woche; ein nicht fertiges Puzzle zählt als Zeitlimit plus Strafe für jedes nicht gelegte Teil. Die niedrigste Summe gewinnt."
+                explain: "Die niedrigste Gesamtzeit gewinnt"
+        count:
+            best_n:
+                name: "Beste Wochen"
+                help: "Wähle, wie viele Wochen zählen. Die anderen werden gestrichen - am Saisonende oder laufend jede Woche. Eine verpasste Woche wird zuerst gestrichen."
+                explain_all: "Jede Woche zählt"
+                explain_at_end: "Die besten %n% Wochen zählen - die anderen werden am Saisonende gestrichen"
+                explain_every_week: "Die besten %n% Wochen zählen - die anderen werden laufend gestrichen"
+                params:
+                    n: "Zählende Wochen (leer = alle)"
+                    dropTiming: "Wann die anderen Wochen gestrichen werden"
+                    minWeeks: "Wochen nötig für eine Platzierung"
+                choices:
+                    dropTiming:
+                        at_end: "Am Saisonende"
+                        every_week: "Jede Woche"
+        missed_week:
+            not_counted:
+                name: "Zählt nicht"
+                help: "Eine verpasste Woche hat keine Zeit. Bei den besten Wochen wird sie zuerst gestrichen."
+                explain: "Eine verpasste Woche wird zuerst gestrichen"
+        sides:
+            sum_top_equal:
+                name: "Beste Teams jeder Seite"
+                help: "Jede Seite addiert die Summen ihrer besten Teams - so viele, wie die kleinere Seite platzierte Teams hat. In Zeitligen gewinnt die niedrigere Summe, in Punkteligen die höhere."
+                explain: "Jede Seite zählt so viele beste Teams, wie die kleinere Seite hat"
+                explain_k: "Jede Seite zählt ihre besten %k% Teams (oder weniger, wenn die kleinere Seite weniger hat)"
+                params:
+                    k: "Gezählte Teams je Seite (leer = wie die kleinere Seite)"
 
 league_manage:
     title: "Liga verwalten"

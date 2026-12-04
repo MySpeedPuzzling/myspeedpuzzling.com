@@ -8,17 +8,21 @@ use SpeedPuzzling\Web\Value\League\LeagueRules;
 use SpeedPuzzling\Web\Value\RoundCategory;
 
 /**
- * A league as its pages, JSON and API render it (LeagueReader): the league, its structure and its computed tables. The
- * public view has no warnings and no unlinked entries, and its hidden rows are dropped after ranking; the entrants'
- * ids are keys for the templates only, never printed.
+ * A league as its pages, JSON and API render it (LeagueReader): the league, its home, weeks with their rounds,
+ * divisions, sides, teams with their people and the computed tables. The organiser-only parts (`unlinked`,
+ * `removedTeams`, `tickets`) are empty in the public view, which also leaves out removed teams, warnings and the cells'
+ * puzzles, and drops hidden rows after ranking. Ids are keys for the templates only, never printed.
  */
 readonly final class LeagueView
 {
     /**
-     * @param list<LeagueWeekInput> $weeks
+     * @param list<LeagueViewWeek> $weeks
      * @param list<LeagueDivisionInput> $divisions
      * @param list<LeagueGroupInput> $groups
-     * @param array<string, LeagueEntrantInput> $entrants by id
+     * @param array<string, LeagueViewTeam> $teams by id
+     * @param list<LeagueUnlinkedEntry> $unlinked organiser only
+     * @param list<string> $removedTeams organiser only - team ids
+     * @param array<string, list<string>> $tickets organiser only - team id => its tickets
      */
     public function __construct(
         public string $leagueId,
@@ -27,14 +31,16 @@ readonly final class LeagueView
         public RoundCategory $category,
         public null|string $description,
         public LeagueRules $rules,
-        public null|string $seriesId,
-        public null|string $organizationId,
         public bool $published,
+        public LeagueHome $home,
         public array $weeks,
         public array $divisions,
         public array $groups,
-        public array $entrants,
+        public array $teams,
         public LeagueResult $result,
+        public array $unlinked = [],
+        public array $removedTeams = [],
+        public array $tickets = [],
     ) {
     }
 }

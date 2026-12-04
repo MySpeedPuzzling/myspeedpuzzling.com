@@ -11,25 +11,24 @@ use Doctrine\ORM\Mapping\Entity;
 use Doctrine\ORM\Mapping\Id;
 use Doctrine\ORM\Mapping\JoinColumn;
 use Doctrine\ORM\Mapping\ManyToOne;
-use Doctrine\ORM\Mapping\UniqueConstraint;
 use JetBrains\PhpStorm\Immutable;
 use Ramsey\Uuid\Doctrine\UuidType;
 use Ramsey\Uuid\UuidInterface;
 use SpeedPuzzling\Web\Value\League\LeagueEntrantSource;
 
 /**
- * A team of a league (the ticket): the organiser's name for it, its division (required once the league has divisions -
- * checked by the handlers) and side, and its ticket (`external_id`, unique per league; the handlers also refuse a
- * duplicate that differs only in case or outer spaces, the way the read side matches it). Who played for it comes from
- * the events' participants: links (LeagueEntrantLink) or the same ticket / the same MSP player, derived on every read
- * (docs/features/leagues/README.md "Who is which team"). At most League::MAX_ENTRANTS.
+ * A team of a league: the organiser's name for it, its division (required once the league has divisions - checked by
+ * the handlers) and side. Its tickets are LeagueEntrantTicket rows (0..n). Who played for it comes from the events'
+ * entries: entry overrides (LeagueEntryLink), participant links (LeagueEntrantLink) or the same ticket / the same MSP
+ * player, derived on every read (docs/features/leagues/README.md "Who is which team"). `removed_at` = removed by the
+ * organiser while it has a ticket (a tombstone: a re-import never brings it back; links and tickets stay, restore()
+ * undoes it); a team without a ticket is deleted. At most League::MAX_ENTRANTS, removed ones included.
  */
 #[Entity]
-#[UniqueConstraint(name: 'league_entrant_external_id_unique', columns: ['league_id', 'external_id'])]
 class LeagueEntrant
 {
     public const int NAME_MAX_LENGTH = 255;
-    public const int EXTERNAL_ID_MAX_LENGTH = 100;
+    public const int MAX_TICKETS = 20;
 
     public function __construct(
         #[Id]
@@ -58,35 +57,43 @@ class LeagueEntrant
         #[JoinColumn(nullable: true, onDelete: 'SET NULL')]
         public null|LeagueGroup $group = null,
         #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
-        #[Column(length: self::EXTERNAL_ID_MAX_LENGTH, nullable: true)]
-        public null|string $externalId = null,
+        #[Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
+        public null|DateTimeImmutable $removedAt = null,
     ) {
     }
 
     /**
-     * The ticket as stored and compared: outer spaces trimmed, empty = none.
-     */
-    public static function cleanExternalId(null|string $externalId): null|string
-    {
-        $externalId = trim((string) $externalId);
-
-        return $externalId === '' ? null : $externalId;
-    }
-
-    /**
-     * The key two tickets are the same by (case ignored) - the read side's trim/lower match.
+     * The key a ticket is stored and matched by (LeagueEntrantTicket::$externalId): outer spaces trimmed, lower case -
+     * the read side's trim/lower match of a participant's external id. Empty = no ticket.
      */
     public static function externalIdKey(string $externalId): string
     {
         return mb_strtolower(trim($externalId));
     }
 
-    public function change(string $name, null|LeagueDivision $division, null|LeagueGroup $group, null|string $externalId): void
+    public function change(string $name, null|LeagueDivision $division, null|LeagueGroup $group): void
     {
         $this->name = $name;
         $this->division = $division;
         $this->group = $group;
-        $this->externalId = $externalId;
+    }
+
+    public function isRemoved(): bool
+    {
+        return $this->removedAt !== null;
+    }
+
+    /**
+     * Removed by the organiser while it holds a ticket: kept as a tombstone, so a re-import does not bring it back.
+     */
+    public function remove(DateTimeImmutable $now): void
+    {
+        $this->removedAt ??= $now;
+    }
+
+    public function restore(): void
+    {
+        $this->removedAt = null;
     }
 
     public function rename(string $name): void

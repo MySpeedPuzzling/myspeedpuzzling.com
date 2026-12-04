@@ -8,7 +8,6 @@ use DateTimeImmutable;
 use DateTimeZone;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\Competition;
-use SpeedPuzzling\Web\Entity\CompetitionDivision;
 use SpeedPuzzling\Web\Entity\CompetitionRound;
 use SpeedPuzzling\Web\Entity\League;
 use SpeedPuzzling\Web\Entity\LeagueDivision;
@@ -18,28 +17,31 @@ use SpeedPuzzling\Web\Exceptions\CompetitionRoundNotFound;
 use SpeedPuzzling\Web\Exceptions\LeagueAccessDenied;
 use SpeedPuzzling\Web\Exceptions\LeagueInputRefused;
 use SpeedPuzzling\Web\Exceptions\LeagueRoundRefused;
-use SpeedPuzzling\Web\Repository\CompetitionDivisionRepository;
+use SpeedPuzzling\Web\Repository\CompetitionRoundPuzzleRepository;
 use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
 use SpeedPuzzling\Web\Repository\LeagueDivisionRepository;
 use SpeedPuzzling\Web\Value\League\LeagueWeekRoundSetting;
 
 /**
  * The rounds of a league's weeks (SetLeagueWeeks, AddRoundsToLeague - docs/features/leagues/README.md "Weeks"). A round
- * new to the league must be of its category, of an event under its home (Q16: a series home takes its editions; an
- * organization home its one-time events and the editions of its series) and of an event the acting player can edit. A
- * round already in the league is kept as it is, even when it moved out of the home since (the organiser page warns).
- * Reads rounds only - nothing of an event is written.
+ * new to the league must be of its category and of an event the acting player can edit (J16, Q16: also an event outside
+ * the home - isInHome() only labels it). A round already in the league is kept as it is. Reads rounds and their puzzles
+ * only - nothing of an event is written.
  */
 readonly final class LeagueRounds
 {
     public function __construct(
         private CompetitionRoundRepository $competitionRoundRepository,
-        private CompetitionDivisionRepository $competitionDivisionRepository,
+        private CompetitionRoundPuzzleRepository $competitionRoundPuzzleRepository,
         private LeagueDivisionRepository $leagueDivisionRepository,
         private LeagueHomeAccess $leagueHomeAccess,
     ) {
     }
 
+    /**
+     * Whether the round's event is under the league's home (a series home: its editions; an organization home: its
+     * one-time events and the editions of its series) - a label on the organiser page, never a refusal.
+     */
     public static function isInHome(League $league, Competition $competition): bool
     {
         if ($league->series !== null) {
@@ -78,8 +80,8 @@ readonly final class LeagueRounds
     }
 
     /**
-     * The week round to save - checked against the league (category, home, the acting player's rights for a round new to
-     * the league, the divisions).
+     * The week round to save - checked against the league (category and the acting player's rights for a round new to
+     * the league, the division).
      *
      * @param array<string, true> $roundIdsInLeague rounds the league holds already (lower case ids) - not checked again
      *
@@ -96,10 +98,6 @@ readonly final class LeagueRounds
                 throw new LeagueRoundRefused($setting->roundId, LeagueRoundRefused::CATEGORY);
             }
 
-            if (self::isInHome($league, $round->competition) === false) {
-                throw new LeagueRoundRefused($setting->roundId, LeagueRoundRefused::OUTSIDE_HOME);
-            }
-
             $this->leagueHomeAccess->assertCanEditCompetition($actingPlayerId, $round->competition->id->toString());
         }
 
@@ -108,7 +106,6 @@ readonly final class LeagueRounds
             week: $week,
             round: $round,
             leagueDivision: $this->leagueDivision($league, $setting->leagueDivisionId),
-            competitionDivision: $this->competitionDivision($round, $setting),
             makeUp: $setting->makeUp,
         );
     }
@@ -123,6 +120,20 @@ readonly final class LeagueRounds
         } catch (CompetitionRoundNotFound) {
             throw new LeagueRoundRefused($roundId, LeagueRoundRefused::UNKNOWN);
         }
+    }
+
+    /**
+     * The puzzles of the round (one for a classic round, the pool of a pick round), lower-case ids sorted - the
+     * make-up proposal of AddRoundsToLeague compares weeks by them.
+     *
+     * @return list<string>
+     */
+    public function puzzleIds(CompetitionRound $round): array
+    {
+        $ids = array_values(array_unique($this->competitionRoundPuzzleRepository->puzzleIdsOfRound($round)));
+        sort($ids);
+
+        return $ids;
     }
 
     /**
@@ -147,23 +158,5 @@ readonly final class LeagueRounds
         }
 
         throw new LeagueInputRefused('leagueDivisionId', LeagueInputRefused::UNKNOWN);
-    }
-
-    /**
-     * @throws LeagueRoundRefused
-     */
-    private function competitionDivision(CompetitionRound $round, LeagueWeekRoundSetting $setting): null|CompetitionDivision
-    {
-        if ($setting->competitionDivisionId === null) {
-            return null;
-        }
-
-        $division = Uuid::isValid($setting->competitionDivisionId) ? $this->competitionDivisionRepository->find($setting->competitionDivisionId) : null;
-
-        if ($division === null || $division->competition->id->equals($round->competition->id) === false) {
-            throw new LeagueRoundRefused($setting->roundId, LeagueRoundRefused::COMPETITION_DIVISION);
-        }
-
-        return $division;
     }
 }

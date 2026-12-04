@@ -21,7 +21,7 @@ use SpeedPuzzling\Web\Value\League\LeagueLinkVia;
 /**
  * A participant of an event in the league said to be (`linked`) or never to be derived as (`refused`) a league team
  * (docs/features/leagues/README.md "Who is which team"). Unique per (league, participant, team); the handlers keep one
- * `linked` per participant per league. An explicit `linked` beats the derived matches (same ticket, same MSP player);
+ * `linked` per participant per league DIVISION (a person may play for a team in each division). An explicit `linked` beats the derived matches (same ticket, same MSP player);
  * a `refused` vetoes them for that pair. `substitute` marks a stand-in who still counts for the team. On the league's
  * side, so nothing of the event is written; the participant's delete cascades it.
  */
@@ -38,7 +38,7 @@ class LeagueEntrantLink
         #[ManyToOne]
         #[JoinColumn(nullable: false, onDelete: 'CASCADE')]
         public League $league,
-        #[Immutable]
+        #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
         #[ManyToOne]
         #[JoinColumn(nullable: false, onDelete: 'CASCADE')]
         public LeagueEntrant $entrant,
@@ -75,6 +75,14 @@ class LeagueEntrantLink
         $this->via = $via;
         $this->createdAt = $now;
         $this->createdByPlayer = $by;
+    }
+
+    /**
+     * MergeLeagueEntrants: the link moves with the team merged into another one.
+     */
+    public function mergedInto(LeagueEntrant $entrant): void
+    {
+        $this->entrant = $entrant;
     }
 
     public function refuse(LeagueLinkVia $via, DateTimeImmutable $now, null|Player $by): void

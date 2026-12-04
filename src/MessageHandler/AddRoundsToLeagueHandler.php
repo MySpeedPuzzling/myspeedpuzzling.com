@@ -8,6 +8,7 @@ use DateTimeImmutable;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\League;
 use SpeedPuzzling\Web\Entity\LeagueWeek;
+use SpeedPuzzling\Web\Entity\LeagueWeekRound;
 use SpeedPuzzling\Web\Exceptions\LeagueAccessDenied;
 use SpeedPuzzling\Web\Exceptions\LeagueInputRefused;
 use SpeedPuzzling\Web\Exceptions\LeagueNotFound;
@@ -17,12 +18,15 @@ use SpeedPuzzling\Web\Repository\LeagueRepository;
 use SpeedPuzzling\Web\Repository\LeagueWeekRepository;
 use SpeedPuzzling\Web\Repository\LeagueWeekRoundRepository;
 use SpeedPuzzling\Web\Services\Leagues\LeagueRounds;
+use SpeedPuzzling\Web\Value\League\LeagueWeekRoundSetting;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
 /**
- * "Add these nights to my league" (docs/features/leagues/README.md "Weeks"): appends rounds to weeks; a round without a
- * week goes into the week its local day falls in (starts_on ≤ day < starts_on + 7), else into a new week starting that
- * day, placed among the dated weeks by date.
+ * "Add these nights to my league" (docs/features/leagues/README.md "Weeks"): appends rounds to weeks. An explicit week
+ * wins. Else the puzzle comes first (J15): a round whose puzzles are none of the regular puzzles of its by-date week and
+ * are exactly the regular puzzles of one earlier week of its division joins that week as a make-up. Else the date: the
+ * week its local day falls in (starts_on ≤ day < starts_on + 7), or a new week starting that day, placed among the
+ * dated weeks by date.
  */
 #[AsMessageHandler]
 readonly final class AddRoundsToLeagueHandler
@@ -53,11 +57,18 @@ readonly final class AddRoundsToLeagueHandler
 
         $roundIdsInLeague = [];
         $mapped = [];
+        $regularRounds = [];
 
         foreach ($weekRounds as $weekRound) {
             $roundIdsInLeague[$weekRound->round->id->toString()] = true;
             $mapped[$weekRound->round->id->toString() . '|' . (string) $weekRound->leagueDivision?->id->toString()] = true;
+
+            if ($weekRound->makeUp === false) {
+                $regularRounds[] = $weekRound;
+            }
         }
+
+        $regular = null;
 
         // Everything is checked before anything is saved - a refused message leaves nothing half added in the unit of
         // work
@@ -77,10 +88,16 @@ readonly final class AddRoundsToLeagueHandler
             if ($toAdd->weekId !== null) {
                 $week = self::weekById($weeks, $toAdd->weekId) ?? throw new LeagueInputRefused('weekId', LeagueInputRefused::UNKNOWN);
             } else {
-                $day = LeagueRounds::localDay($this->leagueRounds->round($setting->roundId));
+                $round = $this->leagueRounds->round($setting->roundId);
+                $day = LeagueRounds::localDay($round);
                 $week = self::weekByDay($weeks, $day);
+                $regular ??= $this->regularPuzzles($regularRounds);
+                $earlierWeek = self::makeUpWeek($weeks, $week, $day, (string) $setting->leagueDivisionId, $this->leagueRounds->puzzleIds($round), $regular);
 
-                if ($week === null) {
+                if ($earlierWeek !== null) {
+                    $week = $earlierWeek;
+                    $setting = new LeagueWeekRoundSetting($setting->roundId, $setting->leagueDivisionId, makeUp: true);
+                } elseif ($week === null) {
                     if (count($weeks) >= League::MAX_WEEKS) {
                         throw new LeagueInputRefused('weeks', LeagueInputRefused::TOO_MANY);
                     }
@@ -91,7 +108,18 @@ readonly final class AddRoundsToLeagueHandler
                 }
             }
 
-            $newWeekRounds[] = $this->leagueRounds->weekRound($league, $week, $setting, $roundIdsInLeague, $message->actingPlayerId);
+            $weekRound = $this->leagueRounds->weekRound($league, $week, $setting, $roundIdsInLeague, $message->actingPlayerId);
+            $newWeekRounds[] = $weekRound;
+
+            if ($weekRound->makeUp === false) {
+                $regularRounds[] = $weekRound;
+
+                if ($regular !== null) {
+                    foreach ($this->leagueRounds->puzzleIds($weekRound->round) as $puzzleId) {
+                        $regular[self::weekKey($week, $setting->leagueDivisionId)][$puzzleId] = true;
+                    }
+                }
+            }
         }
 
         foreach ($newWeeks as $week) {
@@ -105,6 +133,74 @@ readonly final class AddRoundsToLeagueHandler
         if ($newWeeks !== []) {
             self::renumber($weeks);
         }
+    }
+
+    /**
+     * @param list<LeagueWeekRound> $regularRounds
+     *
+     * @return array<string, array<string, true>> week|division => the puzzles of its regular rounds
+     */
+    private function regularPuzzles(array $regularRounds): array
+    {
+        $regular = [];
+
+        foreach ($regularRounds as $weekRound) {
+            foreach ($this->leagueRounds->puzzleIds($weekRound->round) as $puzzleId) {
+                $regular[self::weekKey($weekRound->week, $weekRound->leagueDivision?->id->toString())][$puzzleId] = true;
+            }
+        }
+
+        return $regular;
+    }
+
+    private static function weekKey(LeagueWeek $week, null|string $divisionId): string
+    {
+        return $week->id->toString() . '|' . strtolower((string) $divisionId);
+    }
+
+    /**
+     * The earlier week a round is a make-up for (J15, Q17): its puzzles are none of the regular puzzles of its by-date
+     * week and exactly the regular puzzles of ONE earlier week of the division. Under rotation (every week holds the
+     * same pool) no week matches - the organiser maps make-ups by hand.
+     *
+     * @param list<LeagueWeek> $weeks
+     * @param list<string> $puzzleIds sorted
+     * @param array<string, array<string, true>> $regular
+     */
+    private static function makeUpWeek(array $weeks, null|LeagueWeek $dateWeek, DateTimeImmutable $day, string $divisionId, array $puzzleIds, array $regular): null|LeagueWeek
+    {
+        if ($puzzleIds === []) {
+            return null;
+        }
+
+        if ($dateWeek !== null && array_intersect($puzzleIds, array_keys($regular[self::weekKey($dateWeek, $divisionId)] ?? [])) !== []) {
+            return null;
+        }
+
+        $match = null;
+
+        foreach ($weeks as $week) {
+            $earlier = $week->startsOn !== null
+                ? $week->startsOn->format('Y-m-d') < $day->format('Y-m-d')
+                : $dateWeek !== null && $week->position < $dateWeek->position;
+
+            if ($week === $dateWeek || $earlier === false) {
+                continue;
+            }
+
+            $weekPuzzles = array_map(strval(...), array_keys($regular[self::weekKey($week, $divisionId)] ?? []));
+            sort($weekPuzzles);
+
+            if ($weekPuzzles === $puzzleIds) {
+                if ($match !== null) {
+                    return null;
+                }
+
+                $match = $week;
+            }
+        }
+
+        return $match;
     }
 
     /**

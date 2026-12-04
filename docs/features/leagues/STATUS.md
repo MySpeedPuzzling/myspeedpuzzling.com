@@ -18,14 +18,26 @@ when it lands.
 
 ## Foundation - as built
 
-- Entities + plain repositories for the seven tables of the README's data model; one generated migration.
-- `src/Value/League/`: `LeagueRules`, the enums, `LeagueLock`, `LeagueSlug`, `LeagueWeeksVersion`, the message inputs
-  (`LeagueNamedItem`, `LeagueWeekSetting`, `LeagueWeekRoundSetting`, `LeagueRoundToAdd`, `LeagueEntrantUpsert`).
-- The 16 messages + handlers of the README's write model; `LeagueEditVoter`; `src/Services/Leagues/` helpers
-  (`LeagueHomeAccess`, `LeagueRounds`, `LeagueSlugs`, `LeagueEntrantPlacement`, `LeagueNamedItems`).
-- Contract stubs: `LeagueCalculator` (one empty table per division), `LeagueReader` (structure from the repositories, no
-  entries; `publicView()` checks only `published_at`), `LeagueLiveUpdates` (no-op); DTOs in `src/Results/League/`.
+- Entities + plain repositories for the eight tables of the README's data model (v2: `league_entry_link`,
+  `league_entrant_ticket`, `league_entrant.removed_at`; no `external_id`, no `competition_division_id`); one generated
+  migration.
+- `src/Value/League/`: `LeagueRules` + `LeagueRuleChoice` + `LeagueRuleParam` (rule families as `{key, params}`, J20),
+  the closed enums, `LeagueLock`, `LeagueSlug`, `LeagueWeeksVersion`, the message inputs (`LeagueNamedItem(s)`,
+  `LeagueWeekSetting`, `LeagueWeekRoundSetting`, `LeagueRoundToAdd`, `LeagueEntrantUpsert`, `LeagueEntrantFromEntry`).
+- `src/Services/Leagues/Rules/`: the family interfaces + `LeagueResultSource` seam, one registry per family, the
+  defaults `total_time`, `best_n` (n, dropTiming, minWeeks), `not_counted`, `sum_top_equal`; `LeagueRulesValidator`
+  (writes) and `LeagueRulesResolver` (reads, default + `unknown_rule` warning).
+- The 20 messages + handlers of the README's write model; `LeagueEditVoter`; helpers `LeagueHomeAccess`, `LeagueRounds`
+  (puzzle-first make-ups, outside-home label), `LeagueSlugs`, `LeagueEntrantPlacement` (tickets), `LeagueDivisionLinks`
+  (one team per person per division), `LeagueEntries`.
+- Contract stubs: `LeagueCalculator` (one empty table per division + `unknown_rule` warnings), `LeagueReader` (structure,
+  teams, people-free, organiser-only fields; no entries; `publicView()` checks only `published_at`),
+  `LeagueLiveUpdates` (no-op); DTOs in `src/Results/League/`.
 - Homes: an organization or a series with a league is not deleted.
-- Translations: empty blocks `league`, `league_manage`, `league_public`, `league_link`, `league_roster`,
-  `league_wizard`, `league_api` (one key each) in all 6 locales - each lane writes only inside its block.
-- Fixtures: `LeagueFixture`.
+- Translations: blocks `league` (with `league.rules.*` for the default strategies), `league_manage`, `league_public`,
+  `league_link`, `league_roster`, `league_wizard`, `league_api` in all 6 locales - each lane writes only inside its block.
+- Fixtures: `LeagueFixture` v2 (rotation week, entry override, both divisions, removed team, two tickets, sides 3 vs 2).
+  It adds `competition_round_puzzle` rows on PUZZLE_5000 / PUZZLE_6000 / PUZZLE_1000_05 in its own series' events; changed
+  tests: none outside `tests/**/Leagues/**` (see the F report).
+- Open: `SetLeagueDivisions` with `confirmClearing` can leave a person linked to two teams of one (cleared) division -
+  CORE's resolver treats it as a conflict; event delete flags do not mention leagues.

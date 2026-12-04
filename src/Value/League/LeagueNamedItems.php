@@ -2,13 +2,12 @@
 
 declare(strict_types=1);
 
-namespace SpeedPuzzling\Web\Services\Leagues;
+namespace SpeedPuzzling\Web\Value\League;
 
 use SpeedPuzzling\Web\Entity\League;
 use SpeedPuzzling\Web\Entity\LeagueDivision;
 use SpeedPuzzling\Web\Entity\LeagueGroup;
 use SpeedPuzzling\Web\Exceptions\LeagueInputRefused;
-use SpeedPuzzling\Web\Value\League\LeagueNamedItem;
 
 /**
  * The whole-list edit of a league's divisions or sides (SetLeagueDivisions, SetLeagueGroups): which existing ones stay

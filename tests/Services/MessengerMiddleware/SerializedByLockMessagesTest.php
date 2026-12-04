@@ -146,15 +146,19 @@ use SpeedPuzzling\Web\Value\StandingRules;
 use SpeedPuzzling\Web\Value\AdvancementStepSettings;
 use SpeedPuzzling\Web\Value\AdvanceDistribution;
 use SpeedPuzzling\Web\Message\AddLeagueEntrant;
+use SpeedPuzzling\Web\Message\AddLeagueEntrantsFromEntries;
 use SpeedPuzzling\Web\Message\AddRoundsToLeague;
 use SpeedPuzzling\Web\Message\CreateLeague;
 use SpeedPuzzling\Web\Message\DeleteLeague;
 use SpeedPuzzling\Web\Message\EditLeague;
 use SpeedPuzzling\Web\Message\EditLeagueEntrant;
+use SpeedPuzzling\Web\Message\LinkLeagueEntry;
 use SpeedPuzzling\Web\Message\LinkLeagueParticipant;
+use SpeedPuzzling\Web\Message\MergeLeagueEntrants;
 use SpeedPuzzling\Web\Message\MoveLeagueHome;
 use SpeedPuzzling\Web\Message\PublishLeague;
 use SpeedPuzzling\Web\Message\RemoveLeagueEntrant;
+use SpeedPuzzling\Web\Message\RestoreLeagueEntrant;
 use SpeedPuzzling\Web\Message\SetLeagueDivisions;
 use SpeedPuzzling\Web\Message\SetLeagueGroups;
 use SpeedPuzzling\Web\Message\SetLeagueWeeks;
@@ -163,6 +167,7 @@ use SpeedPuzzling\Web\Message\UnpublishLeague;
 use SpeedPuzzling\Web\Message\UpsertLeagueEntrants;
 use SpeedPuzzling\Web\Value\League\LeagueLock;
 use SpeedPuzzling\Web\Value\League\LeagueRules;
+use SpeedPuzzling\Web\Value\RoundEntryRef;
 use SplFileInfo;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 
@@ -425,6 +430,10 @@ final class SerializedByLockMessagesTest extends TestCase
             new UpsertLeagueEntrants($leagueId, []),
             new LinkLeagueParticipant($leagueId, 'participant', 'entrant'),
             new UnlinkLeagueParticipant($leagueId, 'participant', 'entrant'),
+            new RestoreLeagueEntrant('entrant', $leagueId),
+            new MergeLeagueEntrants($leagueId, 'from', 'into'),
+            new LinkLeagueEntry($leagueId, RoundEntryRef::team('018d0000-0000-0000-0000-000000000001'), null),
+            new AddLeagueEntrantsFromEntries($leagueId, []),
         ];
 
         self::assertSame('league:' . strtolower($leagueId), $key);
@@ -557,6 +566,8 @@ final class SerializedByLockMessagesTest extends TestCase
         AddRoundsToLeague::class => 'adds rounds to a league\'s weeks: reads rounds to check and date them, writes only league_week / league_week_round under the league\'s lock - never an entry, team or result',
         LinkLeagueParticipant::class => 'links a participant to a league team: reads the participant, writes only league_entrant_link under the league\'s lock - never a participant, entry or result',
         UnlinkLeagueParticipant::class => '"not this team": reads the participant, writes only league_entrant_link under the league\'s lock - never a participant, entry or result',
+        LinkLeagueEntry::class => 'an override for one entry of a league round: reads the entry to reference it, writes only league_entry_link under the league\'s lock - never a participant, entry or result',
+        AddLeagueEntrantsFromEntries::class => '"add as a new team": reads entries and their people to reference them, writes only league_entrant / league_entrant_link / league_entry_link under the league\'s lock - never a participant, entry or result',
         UpdateWjpcPlayerId::class => 'writes only remote_id, a column nothing else writes; its handler waits for worldjigsawpuzzle.org, and the event\'s lock held across that call would hold up every registration',
     ];
 

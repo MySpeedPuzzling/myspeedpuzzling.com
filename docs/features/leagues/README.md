@@ -27,13 +27,21 @@ Words people read: team, player, week, night, league, division, side - never "ri
 - **J7** A week holds one or more rounds per division; one score per team per week = its best, with a warning when it
   played twice.
 - **J10** Event standings get "count the best N" too, with the same selection rule (`Value\CountBest`, package S1).
-- **J12** "Versus" = sides inside one league. Comparing two separate leagues is a later view.
+- **J12/J16** "Versus" = sides inside one league; both sides' nights may sit in one event. Default side rule
+  `sum_top_equal`: the sum of the final totals of each side's best K teams, K = the smaller side's ranked team count,
+  plus each side's own top 3. Comparing two separate leagues is a later view.
+- **J14** When the dropped weeks are dropped is a setting (`dropTiming`: `at_end` default, `every_week`).
+- **J15** Puzzle rotation: a week's round may be a pick-1-of-N round; the counting unit stays the week, each cell carries
+  the puzzle when known; a make-up is matched to a week by its puzzle first.
+- **J20** Every rule family is an open **strategy** chosen by a string key (see "Rules"): a new approach = one class +
+  its translations + a test, no migration, no change to the calculator, forms or API.
 - Everything the organiser has not decided yet is a **setting** (`LeagueRules`), never a model choice.
 
 Defaults of the open questions: no admin approval (public = published + home publicly visible); the slug is unique over
-the whole site; the public page does not name the weekly puzzles; a side table per division; a side with fewer than K
-teams in a week has no score that week; no feature flag; removing a team is a hard delete (results stay on the events);
-a pair/team entry without people cannot be linked; rounds of events outside the home are refused.
+the whole site; the public page does not name the weekly puzzles; a side table per division; no feature flag; removing a
+team with a ticket leaves a tombstone (a re-import does not bring it back; restore is one click), one without a ticket is
+deleted (results stay on the events); rounds of events outside the home are taken when the acting player edits that
+event (labelled on the organiser page).
 
 ## Data model
 
@@ -45,13 +53,15 @@ All ids UUIDv7. Repositories are plain `readonly` classes that persist only; one
 | `league_division` / `LeagueDivision` | id, league CASCADE, `name` (60), `position` | ≤ 12; names unique per league, case ignored. |
 | `league_group` / `LeagueGroup` | id, league CASCADE, `name` (60), `position` | Sides; ≤ 12. |
 | `league_week` / `LeagueWeek` | id, league CASCADE, `position`, `name` (60, null = "Week N"), `starts_on` date, `counts` bool (default true) | ≤ 60. `counts = false`: a week that never counts (an awards night kept as a week). |
-| `league_week_round` / `LeagueWeekRound` | id, week CASCADE, `round_id` → competition_round CASCADE, `league_division_id` → league_division CASCADE (null = no divisions), `competition_division_id` → competition_division CASCADE (null = every entry), `make_up` | ≤ 400 per league. One round may serve two league divisions through the event's divisions. |
-| `league_entrant` / `LeagueEntrant` | id, league CASCADE, `name` (255), `division_id` SET NULL, `group_id` SET NULL, `external_id` (100, unique per league), `source` (manual/import/api), `created_at` | The team (ticket). Division required once the league has divisions. ≤ 2000. |
-| `league_entrant_link` / `LeagueEntrantLink` | id, `league_id` CASCADE, entrant CASCADE, `participant_id` → competition_participant CASCADE, `kind` (linked/refused), `substitute`, `via` (organiser/import/api/suggestion), `created_at`, `created_by_player_id` SET NULL | Unique (league, participant, entrant); one `linked` per participant per league. |
+| `league_week_round` / `LeagueWeekRound` | id, week CASCADE, `round_id` → competition_round CASCADE, `league_division_id` → league_division CASCADE (null = no divisions), `make_up` | ≤ 400 per league. A round shared by two league divisions (both in one room) = one row per division. |
+| `league_entrant` / `LeagueEntrant` | id, league CASCADE, `name` (255), `division_id` SET NULL, `group_id` SET NULL, `source` (manual/import/api), `created_at`, `removed_at` (tombstone) | The team. Division required once the league has divisions. ≤ 2000, removed teams included. |
+| `league_entrant_ticket` / `LeagueEntrantTicket` | id, `league_id` CASCADE, entrant CASCADE, `external_id` (100, trimmed + lower-cased), `created_at` | A team's tickets (order numbers of the ticketing export), ≤ 20 per team; unique per league. A merge moves them. |
+| `league_entrant_link` / `LeagueEntrantLink` | id, `league_id` CASCADE, entrant CASCADE, `participant_id` → competition_participant CASCADE, `kind` (linked/refused), `substitute`, `via` (organiser/import/api/suggestion), `created_at`, `created_by_player_id` SET NULL | Unique (league, participant, entrant); one `linked` per participant per league **division** (handler-enforced, `LeagueDivisionLinks`) - one person may play for a team in each division. |
+| `league_entry_link` / `LeagueEntryLink` | id, `league_id` CASCADE, `participant_round_id` → competition_participant_round CASCADE **or** `team_id` → competition_team CASCADE (exactly one), `entrant_id` CASCADE (null = "not in this league"), `substitute`, `week_id` → league_week SET NULL (a make-up's week), `created_at`, `created_by_player_id` SET NULL | Entry-level override, beats every other way of finding the team; also the only way a pair/team entry without people (`t:` row) counts. Unique (league, participant_round) and (league, team). |
 
 **Why the links sit on the league side:** no competition table and no `CompetitionParticipantsLock` write path is
-touched. A round's or a participant's delete cascades its league rows in the database. A round moved to an event
-outside the home stays in its week; the organiser page warns (`round_outside_home`).
+touched. A round's, a participant's or an entry's delete cascades its league rows in the database. A round of an event
+outside the home stays in its week; the organiser page labels it (`round_outside_home`, info only).
 
 **Homes:** `DeleteOrganizationHandler` refuses an organization with a league (`OrganizationNotEmpty::$leagueCount`),
 `DeleteCompetitionSeriesHandler` refuses a series with one (`CompetitionSeriesHasLeagues`, 409) before touching
@@ -59,27 +69,53 @@ anything. No new foreign key to `competition` or `puzzle`.
 
 ## Rules (`LeagueRules`, `league.rules` jsonb, `v: 1`)
 
-Read whole, never filtered in SQL; `fromArray()` gives a missing key its default, so a new setting needs no migration.
+Read whole, never filtered in SQL. Each **rule family** is stored as `{"key": "...", "params": {...}}`; the value object
+(`Value\League\LeagueRules`, `LeagueRuleChoice`) is pure: `fromArray()` checks the shape only, keeps unknown keys and
+params as they are, and gives a missing family its default - a new setting needs no migration.
 
-| Setting | Default | Range / values |
-|---|---|---|
-| `scoring` | `total_time` | `total_time`, `average_time`, `points_field_size`, `points_table`, `percent_of_best` |
-| `countBest` | null (all) | 1..60 |
-| `missedWeek` | `not_counted` | `not_counted`, `worst_of_week`, `time_limit` |
-| `penaltySecondsPerPiece` | 0 | 0..600 (as the event standings) |
-| `penaliseFinishedMissing` | false | |
-| `order` | `finished_rounds_first` | `finished_rounds_first`, `total_only` |
-| `pointsTable` | null (= 25, 18, 15, 12, 10, 8, 6, 4, 2, 1) | 1..50 whole numbers 0..10000, never rising |
-| `tieBreak` | `none` | `none`, `best_week` |
-| `groupRule` | `avg_top_k` | `avg_top_k`, `weeks_won`, `points_sum` |
-| `groupTopK` | 5 | 1..50; null (every team) only with `points_sum` |
-| `showVsExpected` / `showMostImproved` | false | award lines, never ranking inputs |
+```json
+{"v": 1, "scoring": {"key": "total_time", "params": {}},
+ "count": {"key": "best_n", "params": {"n": 4, "dropTiming": "at_end", "minWeeks": 0}},
+ "missedWeek": {"key": "not_counted", "params": {}}, "tieBreaks": [], "sides": {"key": "sum_top_equal", "params": {"k": null}},
+ "awards": [], "penaltySecondsPerPiece": 0, "penaliseFinishedMissing": false, "order": "finished_rounds_first"}
+```
+
+| Family | Interface (`src/Services/Leagues/Rules/`) | Registry | Default | Built in F |
+|---|---|---|---|---|
+| `scoring` | `LeagueScoringMode` | `LeagueScoringModes` | `total_time` | `total_time` |
+| `count` | `LeagueCountPolicy` | `LeagueCountPolicies` | `best_n` | `best_n` (params `n` 1..60/null = all, `dropTiming` at_end/every_week, `minWeeks` 0..60) |
+| `missedWeek` | `LeagueMissedWeekRule` | `LeagueMissedWeekRules` | `not_counted` | `not_counted` |
+| `tieBreaks` (ordered list, ≤ 5) | `LeagueTieBreak` | `LeagueTieBreaks` | none | - |
+| `sides` | `LeagueSideRule` | `LeagueSideRules` | `sum_top_equal` | `sum_top_equal` (param `k` 1..50/null = automatic) |
+| `awards` (list, ≤ 10) | `LeagueAward` | `LeagueAwards` | none | - |
+| (seam) | `LeagueResultSource` | - | official round results | interface only, not stored |
+
+Plain settings next to them: `penaltySecondsPerPiece` (0..600), `penaliseFinishedMissing`, `order`
+(`finished_rounds_first` / `total_only`) - they build the round score's `StandingRules`.
+
+Every strategy (`LeagueRule`): `key()`, `nameKey()` / `helpKey()` (translations under `league.rules.<family>.<key>.*`),
+`paramsSchema()` (a list of `Value\League\LeagueRuleParam`: int / seconds / bool / int list / choice with default and
+bounds - the settings form, the internal API and the wizard build their fields from it), `validate(params)` (fills
+defaults, refuses unknown or out-of-range params with `LeagueInputRefused` field `family.param`) and
+`explain(params): TranslatableMessage` (the rules line on public pages). Strategies are tagged by their interface
+(`#[AutoconfigureTag]`) and collected by the family's registry (`get()` throws `UnknownLeagueRule`, `has()`, `all()`).
+
+- **Writes** validate through `LeagueRulesValidator::validate()` (`CreateLeague`, `EditLeague`): an unknown key is
+  refused (field = the family), params are stored normalised.
+- **Reads** resolve through `LeagueRulesResolver::resolve(): LeagueResolvedRules` - an unknown key or invalid params
+  (a strategy removed later) fall back to the family's default and name the family in `unknownFamilies`; the
+  calculator turns each into an organiser warning `unknown_rule`, never a 500.
+- **Add a strategy:** one class implementing the family interface (+ translations in all 6 locales + a test). CORE adds
+  the rest of the built-in set (average_time, points_field_size, points_table, percent_of_best, percent_of_median;
+  worst_of_week, time_limit, fixed_penalty; tie-breaks; avg_top_k, weeks_won, points_sum; the award lines).
 
 ## Scoring
 
-**Count the best N** (shared with event standings, `Value\CountBest::select()`): the kept scores are the best
+**Count the best N** (the `best_n` count policy; shared with event standings, `Value\CountBest::select()`): the kept scores are the best
 `min(N, counted)`; under `finished_rounds_first` a finished score is kept before any unfinished one, then by value, then
-by position (a regular round before a make-up). Deterministic.
+by position (a regular round before a make-up). Deterministic. `dropTiming`: `at_end` = every score counts until every
+counting week is in, then the best N; `every_week` = required = max(1, counted − (counting − N)) at every moment.
+`minWeeks` = a team with fewer weeks played is listed unranked.
 
 **Round score** = the event standings' rule (`StandingCalculator::scoreOf()`): time + penalty; unfinished = limit × 60 +
 penalty × missing pieces. The league never re-implements it.
@@ -103,26 +139,28 @@ penalty × missing pieces. The league never re-implements it.
    | points_table | `table[place − 1] ?? 0` | sum of the best N | higher first | everyone |
    | percent_of_best | 10000 × week's best ÷ value (basis points) | average of the best N | higher first | everyone |
 
-5. **Ties** share a place; `best_week` first orders equal totals by their best single week.
+5. **Ties** share a place; the tie-break list (in order) separates equal totals first.
 6. **Hidden rows** (blocklist) are dropped after ranking, never renumbered.
-7. **Side tables**, one per division where sides have teams. Per week: `avg_top_k` = mean of the side's K best week
-   values; `weeks_won` = the week's best `avg_top_k` wins 1 (ties all win); `points_sum` = field-size points of the
-   side's best K (all when K is null). Fewer than K values = no side score that week. Season: mean / count / sum.
-   Computed before hidden rows drop (they name nobody).
+7. **Side tables**, one per division where sides have teams (a side rule). `sum_top_equal` (default): the sum of the
+   final totals of each side's best K ranked teams, K = the smaller side's ranked team count (capped by `k`), plus
+   each side's top 3. Other rules (CORE): `avg_top_k`, `weeks_won`, `points_sum` with K = 3 unless set. Computed before
+   hidden rows drop (they name nobody).
 8. **Awards**: time against expected (the puzzle's median for the category, only with enough data, one-puzzle rounds)
    and most improved (pieces per minute, last vs first finished week, ≥ 2 such weeks; top 3 per division).
 
 ## Who is which team
 
-One read covers every participant of every event holding a league round:
+One read covers every participant of every event holding a league round. In this order:
 
-- **participant → team**: (a) a `linked` link; (b) the same ticket (`trim/lower(external_id)`); (c) the same MSP player
-  as a participant resolved by (a)/(b) - one level, never transitive. (b) and (c) are derived on every read; a
-  `refused` link vetoes them for that pair; an explicit link beats them. A pair/team entry without people can never be
-  linked ("Not in the league yet" + "Add a person to this team").
+1. **entry override** (`league_entry_link`): the entry's team (or "not in this league"), its substitute mark and, for
+   a make-up, its week.
+2. **participant → team**: (a) a `linked` link (one per division); (b) the same ticket (any of the team's tickets,
+   trimmed + lower-cased); (c) the same MSP player as a participant resolved by a non-substitute (a)/(b) - one level,
+   never transitive. (b) and (c) are derived on every read; a `refused` link vetoes them for that pair; an explicit link
+   beats them. Removed participants and removed teams are left out.
 - **entry → team**: solo = the participant's; pair/team = the union over its members: exactly one → it (marked "with a
-  substitute" when a member resolves to nothing or its link has `substitute`); two or more → left out with a warning;
-  none → organiser-only "Not in the league yet".
+  substitute" only when a link or the override says so); two or more → left out with a warning; none →
+  organiser-only "Not in the league yet" (+ "Add as a new team", `AddLeagueEntrantsFromEntries`).
 - **Names are suggestions only** (folded like `ParticipantNameKey`); the organiser confirms.
 - **Division**: an entry counts for its team's division only when its round is mapped to that division in that week;
   otherwise it is left out with a warning.
@@ -142,7 +180,8 @@ Every write is a message handled under `LeagueLock::key($leagueId)` (`league:{id
 rounds or participants in `NOT_LOCKED`). Every handler checks everything before it changes anything. Refusals are
 exceptions in `src/Exceptions/League*` (`LeagueInputRefused` and `LeagueRoundRefused` 422 with a `reason`,
 `LeagueWeeksChanged` / `LeagueSlugTaken` / `LeagueExternalIdTaken` / `LeagueCategoryLocked` / `LeagueDivisionsInUse`
-409, `LeagueAccessDenied` 403, `LeagueNotFound` / `LeagueEntrantNotFound` 404).
+409, `LeagueLinkRefused` 422 or 409 (`TWO_TEAMS_IN_DIVISION`), `UnknownLeagueRule` 422, `LeagueAccessDenied` 403,
+`LeagueNotFound` / `LeagueEntrantNotFound` 404).
 
 | Message | What it does |
 |---|---|
@@ -152,32 +191,47 @@ exceptions in `src/Exceptions/League*` (`LeagueInputRefused` and `LeagueRoundRef
 | `PublishLeague` / `UnpublishLeague` / `DeleteLeague` | publish keeps the first moment; delete cascades everything of the league |
 | `SetLeagueDivisions` / `SetLeagueGroups` | the whole list (existing by id, new without); removing a division in use, or adding the first one while week rounds have none, needs `confirmClearing` |
 | `SetLeagueWeeks` | the whole list of weeks + their rounds, with `expectedVersion` = `LeagueWeeksVersion::of(LeagueWeeksVersion::settingsOf($weeks, $weekRounds))` as read (409 otherwise) |
-| `AddRoundsToLeague` | rounds into a named week, or into the week their local day falls in (`starts_on` ≤ day < `starts_on` + 7), else a new week placed by date |
-| `AddLeagueEntrant` / `EditLeagueEntrant` / `RemoveLeagueEntrant` | teams; the ticket is unique per league, case and outer spaces ignored |
-| `UpsertLeagueEntrants` | teams by ticket: creates late sign-ups, renames, fills (never clears) division and side |
-| `LinkLeagueParticipant` / `UnlinkLeagueParticipant` | one link per participant per league; unlink removes an explicit link or writes a `refused` veto for a derived one |
+| `AddRoundsToLeague` | rounds into a named week; without one, a make-up first by its puzzle (the earlier week whose regular rounds of the division had that puzzle, when the current week's did not) - joined as `make_up`; else into the week its local day falls in (`starts_on` ≤ day < `starts_on` + 7), else a new week placed by date |
+| `AddLeagueEntrant` / `EditLeagueEntrant` | a team with its whole list of tickets (unique per league, trimmed + lower-cased); a division change that would give a person two teams of one division is refused (`LeagueLinkRefused::TWO_TEAMS_IN_DIVISION`, 409, with the participant ids) |
+| `RemoveLeagueEntrant` / `RestoreLeagueEntrant` | a team with a ticket becomes a tombstone (`removed_at`, links and tickets kept); without one it is deleted; restore re-checks the one-team-per-division rule |
+| `MergeLeagueEntrants` | one team into another: links (a duplicate dropped), entry overrides and tickets move, the other is deleted; never into a removed team |
+| `UpsertLeagueEntrants` | teams by tickets: creates late sign-ups, renames, adds tickets, fills (never clears) division and side; a row matching a removed team or two teams is skipped and reported (`LeagueEntrantsUpserted`, the handler's return value) |
+| `LinkLeagueParticipant` / `UnlinkLeagueParticipant` | one `linked` link per participant per division (replaces a link to another team of that division); unlink removes an explicit link or writes a `refused` veto for a derived one; a removed team takes no link |
+| `LinkLeagueEntry` | sets, changes or clears (`clear`) an entry override: team or "not in this league", substitute, make-up week |
+| `AddLeagueEntrantsFromEntries` | "Add as a new team" from unlinked entries (bulk): one team per entry, its people linked; an entry without people gets an entry override; all-or-nothing |
 
-A round new to the league must be of its category, of an event under its home (a series home: its editions; an
-organization home: its one-time events and the editions of its series) and - with an acting player - of an event that
-player can edit. A round the league holds already keeps its place.
+A round new to the league must be of its category and - with an acting player - of an event that player can edit
+(`COMPETITION_EDIT`); an event outside the home is fine (labelled `round_outside_home`). A round the league holds
+already keeps its place.
 
 **Permissions:** `LeagueEditVoter::LEAGUE_EDIT` (subject = league id): admins, `COMPETITION_SERIES_EDIT` on a series
 home, `ORGANIZATION_EDIT` on an organization home.
 
 ## Contract (what the lanes build on)
 
-- `LeagueCalculator::compute(LeagueRules, LeagueInput): LeagueResult` - pure, static (`src/Services/Leagues/`). DTOs in
-  `src/Results/League/`: `LeagueInput` (weeks, divisions, groups, entrants, cells, `limitsByWeekDivision` keyed by
-  `LeagueInput::weekDivisionKey()`), `LeagueResult` (tables → rows → week cells, side tables, awards, warnings).
+- `LeagueCalculator::compute(LeagueResolvedRules $rules, LeagueInput $input): LeagueResult` - pure, static
+  (`src/Services/Leagues/`). It receives **resolved strategy objects** (`LeagueResolvedRule` = strategy + validated
+  params per family, the round score's `StandingRules`, `unknownFamilies`), never keys. DTOs in `src/Results/League/`:
+  `LeagueInput` (weeks, divisions, groups, entrants, cells with puzzle and entry ref, `limitsByWeekDivision` keyed by
+  `LeagueInput::weekDivisionKey()`), `LeagueResult` (tables → rows → week cells with `puzzleId` / `makeUpForWeekId`,
+  side tables with `k` and `topBySide`, award lines `LeagueAwardLine`, warnings with `family`).
 - `LeagueReader::organiserView(string $leagueId): LeagueView` and `publicView(string $leagueId, null|string
-  $viewerPlayerId, bool $asGuest = false): LeagueView`.
-- Closed lists: `LeagueWarningKind`, `LeagueCellStatus` (the core produces them, the pages translate them).
+  $viewerPlayerId, bool $asGuest = false): LeagueView`. `LeagueView`: id, name, slug, category, description, rules,
+  published, `home` (`LeagueHome`: series/organization, id, name, slug, organization name), `weeks`
+  (`LeagueViewWeek` → `LeagueViewRound`: event, round, start, published, make-up, division, `outsideHome`), divisions,
+  groups, `teams` (`LeagueViewTeam` keyed by id, with `removed` and `people`), `result`; organiser-only (empty in the
+  public view, which also leaves removed teams and warnings out): `unlinked` (`LeagueUnlinkedEntry`), `removedTeams`,
+  `tickets`.
+- Closed lists: `LeagueWarningKind`, `LeagueCellStatus`, `LeagueLinkKind`, `LeagueLinkVia`, `LeagueEntrantSource`.
+  Rule families are open (see "Rules").
 - `LeagueLiveUpdates::changed(string $leagueId)` - called by every league write controller after its dispatch.
 
 ## Fixtures
 
 `tests/DataFixtures/LeagueFixture.php` (see its class comment and `.claude/fixtures.md`): the Brookfield series with
-two venues × 5 weeks × 2 divisions of pairs rounds + a make-up round; "Brookfield Winter Pairs League" (published,
-best 4 of 5, two divisions, two sides, six teams with tickets, a linked substitute, an unlinked substitute, a conflict, a
-walk-in pair, the same player at the second venue, a team played twice, a private and blocked member); an unpublished
-league under the Riverbend organization; a published league under the draft Quiet Pines series.
+two venues × 5 weeks × 2 divisions of pairs rounds + a make-up round (week 2 Competitive on one puzzle; week 5
+Competitive a pick-1-of-3 rotation week); "Brookfield Winter Pairs League" (published, best 4 of 5, two divisions,
+sides 3 vs 2 in Competitive only, eight live teams + a removed one with its ticket, a team with two tickets, a linked
+substitute, an entry override, a person on teams in both divisions, a conflict, a walk-in pair, the same player at the
+second venue, a team played twice, a private and blocked member); an unpublished league under the Riverbend
+organization; a published league under the draft Quiet Pines series.

@@ -22,17 +22,21 @@ Skeleton (package F, 2026-12); the final as-built summary comes with the hardeni
 - **Every league write = a message under `LeagueLock::key($leagueId)`**, never `CompetitionParticipantsLock`. Handlers
   check everything before changing anything (a refused message must leave no entity half changed in the unit of work).
   Those that read rounds/participants are listed in `SerializedByLockMessagesTest::NOT_LOCKED` with a reason.
-- **`LeagueRules` is read whole** from `league.rules` jsonb (`v: 1`) - a new setting = a new constructor argument with
-  a default + `fromArray()`/`toArray()`, no migration. Never filter on it in SQL.
+- **Rule families are open strategies** (J20): `league.rules` jsonb (`v: 1`) stores `{key, params}` per family; a new
+  approach = one class implementing the family interface in `src/Services/Leagues/Rules/` (tagged automatically) +
+  `league.rules.<family>.<key>.*` in all 6 locales + a test - no migration, no enum, no calculator/form/API change.
+  Writes validate via `LeagueRulesValidator`, reads resolve via `LeagueRulesResolver` (unknown key = default +
+  `unknown_rule` warning, never a 500). `LeagueRules` stays pure; never filter on it in SQL.
 - **Weeks are written as a whole** (`SetLeagueWeeks`) against `LeagueWeeksVersion` (409 `LeagueWeeksChanged`), or
   appended (`AddRoundsToLeague`). A round new to the league is checked (category, home, `COMPETITION_EDIT` on its
   event); a round already in the league keeps its place even outside the home.
-- **Team identity** (README "Who is which team"): explicit link > same ticket (trim/lower) > same MSP player (one level);
-  `refused` vetoes; names are suggestions only; conflicts are left out with a warning; unlinked entries are
-  organiser-only.
-- **Contract:** `LeagueCalculator::compute()` (pure, static), `LeagueReader::organiserView()` / `publicView()`,
+- **Team identity** (README "Who is which team"): entry override (`league_entry_link`) > participant link (one per
+  person per division, `LeagueDivisionLinks`, 409 `TWO_TEAMS_IN_DIVISION`) > same ticket (`league_entrant_ticket`,
+  trim/lower) > same MSP player (one level); `refused` vetoes; names are suggestions only; conflicts are left out with
+  a warning; unlinked entries are organiser-only. A team with a ticket is removed as a tombstone (`removed_at`).
+- **Contract:** `LeagueCalculator::compute(LeagueResolvedRules, LeagueInput)` (pure, static, resolved strategies), `LeagueReader::organiserView()` / `publicView()`,
   `LeagueLiveUpdates::changed()` after every league write controller's dispatch; closed lists `LeagueWarningKind`,
-  `LeagueCellStatus`.
+  `LeagueCellStatus` (enums only for closed facts).
 - **Words people read:** team, player, week, night, league, division, side - never "rival", "edition", "leg",
   "entrant", "standing". Each lane writes translations only inside its own `league*` block, in all 6 locales.
 - **Public repo:** made-up names only; "the ticketing export", never a vendor name.

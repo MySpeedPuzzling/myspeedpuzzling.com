@@ -22,8 +22,10 @@ use SpeedPuzzling\Web\Value\League\LeagueLinkKind;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
 /**
- * "Link to …" (docs/features/leagues/README.md "Who is which team"): one `linked` per participant per league - a link
- * to another team is replaced, a refused pair becomes a link. The participant is only read.
+ * "Link to …" (docs/features/leagues/README.md "Who is which team"): one `linked` per participant per league DIVISION -
+ * a link to another team of the same division (no divisions = the league) is replaced, links to teams of other
+ * divisions stay (a person may play for a team in each), a refused pair becomes a link. A removed team takes no new
+ * link. The participant is only read.
  */
 #[AsMessageHandler]
 readonly final class LinkLeagueParticipantHandler
@@ -49,6 +51,11 @@ readonly final class LinkLeagueParticipantHandler
     {
         $league = $this->leagueRepository->get($message->leagueId);
         $entrant = $this->leagueEntrantRepository->getOfLeague($league, $message->entrantId);
+
+        if ($entrant->isRemoved()) {
+            throw new LeagueLinkRefused(LeagueLinkRefused::TEAM_REMOVED);
+        }
+
         $participant = $this->competitionParticipantRepository->get($message->participantId);
         $competitionId = $participant->competition->id;
         $inLeague = false;
@@ -72,8 +79,8 @@ readonly final class LinkLeagueParticipantHandler
         foreach ($this->leagueEntrantLinkRepository->ofParticipant($league, $participant) as $link) {
             if ($link->entrant->id->equals($entrant->id)) {
                 $own = $link;
-            } elseif ($link->kind === LeagueLinkKind::Linked) {
-                // One team per participant - the link to another one goes
+            } elseif ($link->kind === LeagueLinkKind::Linked && $link->entrant->isRemoved() === false && $link->entrant->division?->id->toString() === $entrant->division?->id->toString()) {
+                // One team per participant per division - the link to another one of the division goes
                 $this->leagueEntrantLinkRepository->delete($link);
             }
         }

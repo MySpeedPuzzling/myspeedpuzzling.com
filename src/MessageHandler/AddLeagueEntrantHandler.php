@@ -40,15 +40,19 @@ readonly final class AddLeagueEntrantHandler
             throw new LeagueInputRefused('entrants', LeagueInputRefused::TOO_MANY);
         }
 
-        $this->leagueEntrantRepository->save(new LeagueEntrant(
+        $now = $this->clock->now();
+        $entrant = new LeagueEntrant(
             id: $message->entrantId,
             league: $league,
             name: League::cleanName($message->name, 'name', LeagueEntrant::NAME_MAX_LENGTH),
             source: $message->source,
-            createdAt: $this->clock->now(),
+            createdAt: $now,
             division: $this->placement->division($league, $message->divisionId),
             group: $this->placement->group($league, $message->groupId),
-            externalId: $this->placement->externalId($league, $message->externalId, null),
-        ));
+        );
+        $tickets = $this->placement->tickets($league, $message->externalIds, null);
+
+        $this->leagueEntrantRepository->save($entrant);
+        $this->placement->addTickets($entrant, $tickets, $now);
     }
 }

@@ -7,7 +7,8 @@ namespace SpeedPuzzling\Web\Exceptions;
 use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 
 /**
- * Another team of the league has this ticket (external id, case and outer spaces ignored).
+ * Another team of the league (a removed one included) has this ticket (LeagueEntrantTicket, case and outer spaces
+ * ignored).
  */
 final class LeagueExternalIdTaken extends ConflictHttpException
 {

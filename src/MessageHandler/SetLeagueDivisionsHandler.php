@@ -14,7 +14,7 @@ use SpeedPuzzling\Web\Repository\LeagueDivisionRepository;
 use SpeedPuzzling\Web\Repository\LeagueEntrantRepository;
 use SpeedPuzzling\Web\Repository\LeagueRepository;
 use SpeedPuzzling\Web\Repository\LeagueWeekRoundRepository;
-use SpeedPuzzling\Web\Services\Leagues\LeagueNamedItems;
+use SpeedPuzzling\Web\Value\League\LeagueNamedItems;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
 #[AsMessageHandler]

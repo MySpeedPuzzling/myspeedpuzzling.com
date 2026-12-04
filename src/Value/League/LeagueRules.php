@@ -10,121 +10,157 @@ use SpeedPuzzling\Web\Value\StandingOrder;
 use SpeedPuzzling\Web\Value\StandingRules;
 
 /**
- * How a league adds up (docs/features/leagues/README.md "Rules"), stored whole in `league.rules` (jsonb, `v: 1`) and never
- * filtered in SQL - a new setting needs no migration: fromArray() fills a key it does not find with its default.
+ * How a league adds up (docs/features/leagues/README.md "Rules", J20), stored whole in `league.rules` (jsonb, `v: 1`)
+ * and never filtered in SQL. Every rule family is an open strategy chosen by key (LeagueRuleChoice) - the meaning and
+ * the params' validation live in the strategies (src/Services/Leagues/Rules/), so a new approach needs no migration
+ * and no change here:
  *
- * - `scoring`: the week value and the total (LeagueScoring).
- * - `countBest`: only the best N weeks count; null = all.
- * - `missedWeek`: what a counted week without a score is worth.
- * - `penaltySecondsPerPiece` / `penaliseFinishedMissing` / `order`: the round score of the event standings
- *   (StandingRules) - an unfinished round = the limit + the penalty per missing piece.
- * - `pointsTable`: points by place for `points_table`; null = DEFAULT_POINTS_TABLE.
- * - `tieBreak`, `groupRule` + `groupTopK` (the sides; null K = every team, `points_sum` only), `showVsExpected`,
- *   `showMostImproved` (award lines, never ranking inputs).
+ * - `scoring` (LeagueScoringMode): the week value, the total and its direction;
+ * - `count` (LeagueCountPolicy): which weeks count - best N, when the others drop, minimum weeks to be ranked;
+ * - `missedWeek` (LeagueMissedWeekRule): what a counted week without a score is worth;
+ * - `tieBreaks` (LeagueTieBreak): an ordered list, empty = equal totals share a place;
+ * - `sides` (LeagueSideRule): how the sides (league groups) score;
+ * - `awards` (LeagueAward): the award lines that are on (never ranking inputs).
+ *
+ * The round score is the event standings' (StandingRules - a closed fact): `penaltySecondsPerPiece`,
+ * `penaliseFinishedMissing`, `order`.
+ *
+ * Pure: fromArray() checks the shape only and keeps keys and params as stored (a strategy removed since is read as the
+ * family default by LeagueRulesResolver, with an organiser warning); LeagueRulesValidator checks them against the
+ * registered strategies in the handlers that write them.
  */
 final readonly class LeagueRules
 {
     public const int VERSION = 1;
-    public const int COUNT_BEST_MAX = 60;
-    public const int POINTS_TABLE_MAX_LENGTH = 50;
-    public const int POINTS_MAX = 10000;
-    public const int GROUP_TOP_K_MAX = 50;
-    /** @var list<int> */
-    public const array DEFAULT_POINTS_TABLE = [25, 18, 15, 12, 10, 8, 6, 4, 2, 1];
+    public const int TIE_BREAKS_MAX = 5;
+    public const int AWARDS_MAX = 10;
+
+    public const string SCORING = 'scoring';
+    public const string COUNT = 'count';
+    public const string MISSED_WEEK = 'missedWeek';
+    public const string TIE_BREAKS = 'tieBreaks';
+    public const string SIDES = 'sides';
+    public const string AWARDS = 'awards';
+
+    public const string DEFAULT_SCORING = 'total_time';
+    public const string DEFAULT_COUNT = 'best_n';
+    public const string DEFAULT_MISSED_WEEK = 'not_counted';
+    public const string DEFAULT_SIDES = 'sum_top_equal';
 
     /**
-     * @param null|list<int> $pointsTable
+     * @param list<LeagueRuleChoice> $tieBreaks in order
+     * @param list<LeagueRuleChoice> $awards
      *
      * @throws InvalidLeagueRules
      */
     public function __construct(
-        public LeagueScoring $scoring = LeagueScoring::TotalTime,
-        public null|int $countBest = null,
-        public LeagueMissedWeek $missedWeek = LeagueMissedWeek::NotCounted,
+        public LeagueRuleChoice $scoring = new LeagueRuleChoice(self::DEFAULT_SCORING),
+        public LeagueRuleChoice $count = new LeagueRuleChoice(self::DEFAULT_COUNT),
+        public LeagueRuleChoice $missedWeek = new LeagueRuleChoice(self::DEFAULT_MISSED_WEEK),
+        public array $tieBreaks = [],
+        public LeagueRuleChoice $sides = new LeagueRuleChoice(self::DEFAULT_SIDES),
+        public array $awards = [],
         public int $penaltySecondsPerPiece = 0,
         public bool $penaliseFinishedMissing = false,
         public StandingOrder $order = StandingOrder::FinishedRoundsFirst,
-        public null|array $pointsTable = null,
-        public LeagueTieBreak $tieBreak = LeagueTieBreak::None,
-        public LeagueGroupRule $groupRule = LeagueGroupRule::AvgTopK,
-        public null|int $groupTopK = 5,
-        public bool $showVsExpected = false,
-        public bool $showMostImproved = false,
     ) {
-        if ($countBest !== null && ($countBest < 1 || $countBest > self::COUNT_BEST_MAX)) {
-            throw new InvalidLeagueRules('countBest', sprintf('Count the best 1..%d weeks, or all.', self::COUNT_BEST_MAX));
-        }
-
         if ($penaltySecondsPerPiece < 0 || $penaltySecondsPerPiece > StandingRules::PENALTY_MAX) {
             throw new InvalidLeagueRules('penaltySecondsPerPiece', sprintf('The penalty per missing piece is 0..%d seconds.', StandingRules::PENALTY_MAX));
         }
 
-        if ($pointsTable !== null) {
-            self::checkPointsTable($pointsTable);
-        }
-
-        if ($groupTopK !== null && ($groupTopK < 1 || $groupTopK > self::GROUP_TOP_K_MAX)) {
-            throw new InvalidLeagueRules('groupTopK', sprintf('A side counts its best 1..%d teams.', self::GROUP_TOP_K_MAX));
-        }
-
-        if ($groupTopK === null && $groupRule !== LeagueGroupRule::PointsSum) {
-            throw new InvalidLeagueRules('groupTopK', 'Only the points rule of the sides can count every team.');
-        }
+        self::checkList($tieBreaks, self::TIE_BREAKS, self::TIE_BREAKS_MAX);
+        self::checkList($awards, self::AWARDS, self::AWARDS_MAX);
     }
 
     /**
-     * @param array<mixed> $data the stored jsonb (or an API body) - missing keys take their default
+     * @param array<mixed> $data the stored jsonb (or an API body) - a missing family takes its default
      *
-     * @throws InvalidLeagueRules for a value of a wrong type or out of its range
+     * @throws InvalidLeagueRules for a wrong shape
      */
     public static function fromArray(array $data): self
     {
         $defaults = new self();
+        $order = $data['order'] ?? null;
+        $penalty = $data['penaltySecondsPerPiece'] ?? $defaults->penaltySecondsPerPiece;
+        $penaliseFinishedMissing = $data['penaliseFinishedMissing'] ?? $defaults->penaliseFinishedMissing;
+
+        if (!is_int($penalty)) {
+            throw new InvalidLeagueRules('penaltySecondsPerPiece', 'penaltySecondsPerPiece is a whole number.');
+        }
+
+        if (!is_bool($penaliseFinishedMissing)) {
+            throw new InvalidLeagueRules('penaliseFinishedMissing', 'penaliseFinishedMissing is true or false.');
+        }
 
         return new self(
-            scoring: self::enum($data, 'scoring', LeagueScoring::class) ?? $defaults->scoring,
-            countBest: array_key_exists('countBest', $data) ? self::nullableInt($data, 'countBest') : $defaults->countBest,
-            missedWeek: self::enum($data, 'missedWeek', LeagueMissedWeek::class) ?? $defaults->missedWeek,
-            penaltySecondsPerPiece: self::nullableInt($data, 'penaltySecondsPerPiece') ?? $defaults->penaltySecondsPerPiece,
-            penaliseFinishedMissing: self::bool($data, 'penaliseFinishedMissing') ?? $defaults->penaliseFinishedMissing,
-            order: self::enum($data, 'order', StandingOrder::class) ?? $defaults->order,
-            pointsTable: self::pointsTable($data),
-            tieBreak: self::enum($data, 'tieBreak', LeagueTieBreak::class) ?? $defaults->tieBreak,
-            groupRule: self::enum($data, 'groupRule', LeagueGroupRule::class) ?? $defaults->groupRule,
-            groupTopK: array_key_exists('groupTopK', $data) ? self::nullableInt($data, 'groupTopK') : $defaults->groupTopK,
-            showVsExpected: self::bool($data, 'showVsExpected') ?? $defaults->showVsExpected,
-            showMostImproved: self::bool($data, 'showMostImproved') ?? $defaults->showMostImproved,
+            scoring: array_key_exists(self::SCORING, $data) ? LeagueRuleChoice::fromArray($data[self::SCORING], self::SCORING) : $defaults->scoring,
+            count: array_key_exists(self::COUNT, $data) ? LeagueRuleChoice::fromArray($data[self::COUNT], self::COUNT) : $defaults->count,
+            missedWeek: array_key_exists(self::MISSED_WEEK, $data) ? LeagueRuleChoice::fromArray($data[self::MISSED_WEEK], self::MISSED_WEEK) : $defaults->missedWeek,
+            tieBreaks: self::choices($data, self::TIE_BREAKS),
+            sides: array_key_exists(self::SIDES, $data) ? LeagueRuleChoice::fromArray($data[self::SIDES], self::SIDES) : $defaults->sides,
+            awards: self::choices($data, self::AWARDS),
+            penaltySecondsPerPiece: $penalty,
+            penaliseFinishedMissing: $penaliseFinishedMissing,
+            order: $order === null ? $defaults->order : (is_string($order) ? StandingOrder::tryFrom($order) : null) ?? throw new InvalidLeagueRules('order', 'Unknown value of order.'),
         );
     }
 
     /**
-     * @return array{v: int, scoring: string, countBest: null|int, missedWeek: string, penaltySecondsPerPiece: int, penaliseFinishedMissing: bool, order: string, pointsTable: null|list<int>, tieBreak: string, groupRule: string, groupTopK: null|int, showVsExpected: bool, showMostImproved: bool}
+     * @return array{v: int, scoring: array{key: string, params: array<string, mixed>}, count: array{key: string, params: array<string, mixed>}, missedWeek: array{key: string, params: array<string, mixed>}, tieBreaks: list<array{key: string, params: array<string, mixed>}>, sides: array{key: string, params: array<string, mixed>}, awards: list<array{key: string, params: array<string, mixed>}>, penaltySecondsPerPiece: int, penaliseFinishedMissing: bool, order: string}
      */
     public function toArray(): array
     {
         return [
             'v' => self::VERSION,
-            'scoring' => $this->scoring->value,
-            'countBest' => $this->countBest,
-            'missedWeek' => $this->missedWeek->value,
+            self::SCORING => $this->scoring->toArray(),
+            self::COUNT => $this->count->toArray(),
+            self::MISSED_WEEK => $this->missedWeek->toArray(),
+            self::TIE_BREAKS => array_map(static fn (LeagueRuleChoice $choice): array => $choice->toArray(), $this->tieBreaks),
+            self::SIDES => $this->sides->toArray(),
+            self::AWARDS => array_map(static fn (LeagueRuleChoice $choice): array => $choice->toArray(), $this->awards),
             'penaltySecondsPerPiece' => $this->penaltySecondsPerPiece,
             'penaliseFinishedMissing' => $this->penaliseFinishedMissing,
             'order' => $this->order->value,
-            'pointsTable' => $this->pointsTable,
-            'tieBreak' => $this->tieBreak->value,
-            'groupRule' => $this->groupRule->value,
-            'groupTopK' => $this->groupTopK,
-            'showVsExpected' => $this->showVsExpected,
-            'showMostImproved' => $this->showMostImproved,
         ];
     }
 
     /**
-     * @return list<int>
+     * The same rules with one single-choice family (scoring, count, missedWeek, sides) swapped - LeagueRulesValidator
+     * stores the normalised params, LeagueRulesResolver falls back to a default.
      */
-    public function effectivePointsTable(): array
+    public function withChoice(string $family, LeagueRuleChoice $choice): self
     {
-        return $this->pointsTable ?? self::DEFAULT_POINTS_TABLE;
+        return new self(
+            scoring: $family === self::SCORING ? $choice : $this->scoring,
+            count: $family === self::COUNT ? $choice : $this->count,
+            missedWeek: $family === self::MISSED_WEEK ? $choice : $this->missedWeek,
+            tieBreaks: $this->tieBreaks,
+            sides: $family === self::SIDES ? $choice : $this->sides,
+            awards: $this->awards,
+            penaltySecondsPerPiece: $this->penaltySecondsPerPiece,
+            penaliseFinishedMissing: $this->penaliseFinishedMissing,
+            order: $this->order,
+        );
+    }
+
+    /**
+     * The same rules with one list family (tieBreaks, awards) swapped.
+     *
+     * @param list<LeagueRuleChoice> $choices
+     */
+    public function withList(string $family, array $choices): self
+    {
+        return new self(
+            scoring: $this->scoring,
+            count: $this->count,
+            missedWeek: $this->missedWeek,
+            tieBreaks: $family === self::TIE_BREAKS ? $choices : $this->tieBreaks,
+            sides: $this->sides,
+            awards: $family === self::AWARDS ? $choices : $this->awards,
+            penaltySecondsPerPiece: $this->penaltySecondsPerPiece,
+            penaliseFinishedMissing: $this->penaliseFinishedMissing,
+            order: $this->order,
+        );
     }
 
     /**
@@ -137,115 +173,46 @@ final readonly class LeagueRules
     }
 
     /**
-     * Whether the week values are times (lower is better) - the points and % modes are higher-is-better.
-     */
-    public function lowerIsBetter(): bool
-    {
-        return $this->scoring === LeagueScoring::TotalTime || $this->scoring === LeagueScoring::AverageTime;
-    }
-
-    /**
-     * @param array<mixed> $pointsTable
+     * @param array<mixed> $choices
      *
      * @throws InvalidLeagueRules
      */
-    private static function checkPointsTable(array $pointsTable): void
+    private static function checkList(array $choices, string $field, int $max): void
     {
-        if ($pointsTable === [] || count($pointsTable) > self::POINTS_TABLE_MAX_LENGTH || array_is_list($pointsTable) === false) {
-            throw new InvalidLeagueRules('pointsTable', sprintf('A points table has 1..%d places.', self::POINTS_TABLE_MAX_LENGTH));
+        if (!array_is_list($choices) || count($choices) > $max) {
+            throw new InvalidLeagueRules($field, sprintf('%s is a list of up to %d rules.', $field, $max));
         }
 
-        $previous = null;
+        $keys = [];
 
-        foreach ($pointsTable as $points) {
-            if (!is_int($points) || $points < 0 || $points > self::POINTS_MAX) {
-                throw new InvalidLeagueRules('pointsTable', sprintf('Points are whole numbers 0..%d.', self::POINTS_MAX));
+        foreach ($choices as $choice) {
+            if (!$choice instanceof LeagueRuleChoice) {
+                throw new InvalidLeagueRules($field, sprintf('%s is a list of rules.', $field));
             }
 
-            if ($previous !== null && $points > $previous) {
-                throw new InvalidLeagueRules('pointsTable', 'A lower place never gets more points than a higher one.');
+            if (isset($keys[$choice->key])) {
+                throw new InvalidLeagueRules($field, sprintf('%s names %s twice.', $field, $choice->key));
             }
 
-            $previous = $points;
+            $keys[$choice->key] = true;
         }
-    }
-
-    /**
-     * @template T of \BackedEnum
-     *
-     * @param array<mixed> $data
-     * @param class-string<T> $enum
-     *
-     * @return null|T
-     *
-     * @throws InvalidLeagueRules
-     */
-    private static function enum(array $data, string $key, string $enum): null|\BackedEnum
-    {
-        if (!array_key_exists($key, $data)) {
-            return null;
-        }
-
-        $value = $data[$key];
-        $case = is_string($value) ? $enum::tryFrom($value) : null;
-
-        return $case ?? throw new InvalidLeagueRules($key, sprintf('Unknown value of %s.', $key));
     }
 
     /**
      * @param array<mixed> $data
      *
-     * @throws InvalidLeagueRules
-     */
-    private static function nullableInt(array $data, string $key): null|int
-    {
-        $value = $data[$key] ?? null;
-
-        if ($value === null || is_int($value)) {
-            return $value;
-        }
-
-        throw new InvalidLeagueRules($key, sprintf('%s is a whole number.', $key));
-    }
-
-    /**
-     * @param array<mixed> $data
+     * @return list<LeagueRuleChoice>
      *
      * @throws InvalidLeagueRules
      */
-    private static function bool(array $data, string $key): null|bool
+    private static function choices(array $data, string $field): array
     {
-        $value = $data[$key] ?? null;
+        $value = $data[$field] ?? [];
 
-        if ($value === null || is_bool($value)) {
-            return $value;
+        if (!is_array($value) || !array_is_list($value)) {
+            throw new InvalidLeagueRules($field, sprintf('%s is a list of rules.', $field));
         }
 
-        throw new InvalidLeagueRules($key, sprintf('%s is true or false.', $key));
-    }
-
-    /**
-     * @param array<mixed> $data
-     *
-     * @return null|list<int>
-     *
-     * @throws InvalidLeagueRules
-     */
-    private static function pointsTable(array $data): null|array
-    {
-        $value = $data['pointsTable'] ?? null;
-
-        if ($value === null) {
-            return null;
-        }
-
-        if (!is_array($value)) {
-            throw new InvalidLeagueRules('pointsTable', 'The points table is a list of whole numbers.');
-        }
-
-        self::checkPointsTable($value);
-
-        /** @var list<int> $value */
-        return $value;
+        return array_map(static fn (mixed $item): LeagueRuleChoice => LeagueRuleChoice::fromArray($item, $field), $value);
     }
 }

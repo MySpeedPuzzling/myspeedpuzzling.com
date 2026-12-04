@@ -15,10 +15,9 @@ use Ramsey\Uuid\UuidInterface;
 
 /**
  * A round of an event counted in a league week (J7: a week holds 1..n rounds per division - nights, venues, make-ups).
- * `league_division` null = the league has no divisions; `competition_division` limits it to the entries of one division
- * of the round's event (one round serving two league divisions, "two leagues, one room"), null = every entry. The
- * round's delete cascades its rows in the database; a round moved to an event outside the league's home stays and the
- * organiser page warns. Written only by SetLeagueWeeks / AddRoundsToLeague (category and home checked there). At most
+ * `league_division` null = the league has no divisions. A shared round (both divisions in one room) has one row per
+ * league division; the team's division decides which table an entry counts in. The round's delete cascades its rows in
+ * the database; a round moved to an event outside the league's home stays and the organiser page labels it. Written only by SetLeagueWeeks / AddRoundsToLeague (category and home checked there). At most
  * League::MAX_WEEK_ROUNDS per league.
  */
 #[Entity]
@@ -41,10 +40,6 @@ class LeagueWeekRound
         #[ManyToOne]
         #[JoinColumn(nullable: true, onDelete: 'CASCADE')]
         public null|LeagueDivision $leagueDivision = null,
-        #[Immutable]
-        #[ManyToOne]
-        #[JoinColumn(nullable: true, onDelete: 'CASCADE')]
-        public null|CompetitionDivision $competitionDivision = null,
         #[Immutable]
         #[Column(options: ['default' => false])]
         public bool $makeUp = false,

@@ -12,7 +12,9 @@ use SpeedPuzzling\Web\Exceptions\LeagueSlugTaken;
 use SpeedPuzzling\Web\Message\EditLeague;
 use SpeedPuzzling\Web\Repository\LeagueRepository;
 use SpeedPuzzling\Web\Repository\LeagueWeekRoundRepository;
+use SpeedPuzzling\Web\Services\Leagues\LeagueRulesValidator;
 use SpeedPuzzling\Web\Services\Leagues\LeagueSlugs;
+use SpeedPuzzling\Web\Exceptions\InvalidLeagueRules;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
 #[AsMessageHandler]
@@ -22,6 +24,7 @@ readonly final class EditLeagueHandler
         private LeagueRepository $leagueRepository,
         private LeagueWeekRoundRepository $leagueWeekRoundRepository,
         private LeagueSlugs $leagueSlugs,
+        private LeagueRulesValidator $leagueRulesValidator,
     ) {
     }
 
@@ -30,22 +33,26 @@ readonly final class EditLeagueHandler
      * @throws LeagueInputRefused
      * @throws LeagueSlugTaken
      * @throws LeagueCategoryLocked
+     * @throws InvalidLeagueRules
      */
     public function __invoke(EditLeague $message): void
     {
         $league = $this->leagueRepository->get($message->leagueId);
         $name = League::cleanName($message->name);
         $description = League::cleanDescription($message->description);
+        $rules = $this->leagueRulesValidator->validate($message->rules);
 
         // Its rounds are of the league's category - a league with rounds keeps it
         if ($message->category !== $league->category && $this->leagueWeekRoundRepository->ofLeague($league) !== []) {
             throw new LeagueCategoryLocked();
         }
 
-        if ($message->slug !== null) {
-            $league->changeSlug($this->leagueSlugs->checkedFree($message->slug, $league->id->toString()));
+        $slug = $message->slug !== null ? $this->leagueSlugs->checkedFree($message->slug, $league->id->toString()) : null;
+
+        if ($slug !== null) {
+            $league->changeSlug($slug);
         }
 
-        $league->edit($name, $description, $message->category, $message->rules);
+        $league->edit($name, $description, $message->category, $rules);
     }
 }

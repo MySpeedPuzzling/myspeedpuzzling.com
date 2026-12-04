@@ -12,7 +12,7 @@ use SpeedPuzzling\Web\Message\SetLeagueGroups;
 use SpeedPuzzling\Web\Repository\LeagueEntrantRepository;
 use SpeedPuzzling\Web\Repository\LeagueGroupRepository;
 use SpeedPuzzling\Web\Repository\LeagueRepository;
-use SpeedPuzzling\Web\Services\Leagues\LeagueNamedItems;
+use SpeedPuzzling\Web\Value\League\LeagueNamedItems;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
 #[AsMessageHandler]

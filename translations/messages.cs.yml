@@ -17064,6 +17064,40 @@ native_chrome:
 
 league:
     title: "Liga"
+    rules:
+        scoring:
+            total_time:
+                name: "Celkový čas"
+                help: "Každý týden se počítá čas týmu na jeho nejlepším puzzle toho týdne; nedokončené puzzle se počítá jako časový limit plus penalizace za každý nepoložený dílek. Vyhrává nejnižší součet."
+                explain: "Vyhrává nejnižší celkový čas"
+        count:
+            best_n:
+                name: "Nejlepší týdny"
+                help: "Zvolte, kolik týdnů se počítá. Ostatní se škrtají - na konci sezóny, nebo průběžně každý týden. Vynechaný týden se škrtá jako první."
+                explain_all: "Počítá se každý týden"
+                explain_at_end: "Počítá se nejlepších %n% týdnů - ostatní se škrtnou na konci sezóny"
+                explain_every_week: "Počítá se nejlepších %n% týdnů - ostatní se škrtají průběžně"
+                params:
+                    n: "Počítané týdny (prázdné = všechny)"
+                    dropTiming: "Kdy se ostatní týdny škrtají"
+                    minWeeks: "Týdny potřebné pro umístění"
+                choices:
+                    dropTiming:
+                        at_end: "Na konci sezóny"
+                        every_week: "Každý týden"
+        missed_week:
+            not_counted:
+                name: "Nepočítá se"
+                help: "Týden, který tým vynechal, nemá čas. U nejlepších týdnů se škrtá jako první."
+                explain: "Vynechaný týden se škrtá jako první"
+        sides:
+            sum_top_equal:
+                name: "Nejlepší týmy každé strany"
+                help: "Každá strana sečte součty svých nejlepších týmů - tolika, kolik umístěných týmů má menší strana. V časových ligách vyhrává nižší součet, v bodových vyšší."
+                explain: "Každá strana počítá tolik nejlepších týmů, kolik jich má menší strana"
+                explain_k: "Každá strana počítá svých %k% nejlepších týmů (nebo méně, má-li menší strana méně)"
+                params:
+                    k: "Počítané týmy každé strany (prázdné = podle menší strany)"
 
 league_manage:
     title: "Správa ligy"

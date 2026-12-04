@@ -15,6 +15,12 @@ use SpeedPuzzling\Web\Message\SetLeagueDivisions;
 use SpeedPuzzling\Web\Message\SetLeagueGroups;
 use SpeedPuzzling\Web\Message\SetLeagueWeeks;
 use SpeedPuzzling\Web\Tests\DataFixtures\LeagueFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
+use Doctrine\ORM\EntityManagerInterface;
+use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Entity\CompetitionRound;
+use SpeedPuzzling\Web\Entity\CompetitionRoundPuzzle;
+use SpeedPuzzling\Web\Entity\Puzzle;
 use SpeedPuzzling\Web\Tests\DataFixtures\OfficialResultsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Value\League\LeagueNamedItem;
@@ -44,13 +50,15 @@ final class LeagueStructureHandlersTest extends LeagueHandlerTestCase
 
     public function testDivisionNamesAreUniqueCaseIgnoredAndLimited(): void
     {
-        foreach ([
+        foreach (
+            [
             LeagueInputRefused::DUPLICATE => [new LeagueNamedItem(null, 'Open'), new LeagueNamedItem(null, 'OPEN')],
             LeagueInputRefused::EMPTY => [new LeagueNamedItem(null, ' ')],
             LeagueInputRefused::TOO_LONG => [new LeagueNamedItem(null, str_repeat('x', 61))],
             LeagueInputRefused::UNKNOWN => [new LeagueNamedItem(LeagueFixture::LEAGUE_GROUP_NORTH, 'Not a division')],
             LeagueInputRefused::TOO_MANY => array_map(static fn (int $i): LeagueNamedItem => new LeagueNamedItem(null, 'Division ' . $i), range(1, 13)),
-        ] as $reason => $divisions) {
+            ] as $reason => $divisions
+        ) {
             try {
                 $this->messageBus->dispatch(new SetLeagueDivisions(LeagueFixture::LEAGUE_RIVERBEND, $divisions));
                 self::fail('LeagueInputRefused expected: ' . $reason);
@@ -59,7 +67,7 @@ final class LeagueStructureHandlersTest extends LeagueHandlerTestCase
             }
         }
 
-        self::assertSame(0, $this->count('SELECT COUNT(*) FROM league_division WHERE league_id = :id', ['id' => LeagueFixture::LEAGUE_RIVERBEND]));
+        self::assertSame(0, $this->rows('SELECT COUNT(*) FROM league_division WHERE league_id = :id', ['id' => LeagueFixture::LEAGUE_RIVERBEND]));
     }
 
     public function testRemovingADivisionInUseNeedsAConfirmation(): void
@@ -79,16 +87,16 @@ final class LeagueStructureHandlersTest extends LeagueHandlerTestCase
         $this->clear();
         $this->messageBus->dispatch(new SetLeagueDivisions(LeagueFixture::LEAGUE_PAIRS, $keepCompetitive, confirmClearing: true));
 
-        self::assertSame(1, $this->count('SELECT COUNT(*) FROM league_division WHERE league_id = :id', ['id' => LeagueFixture::LEAGUE_PAIRS]));
-        self::assertSame(3, $this->count('SELECT COUNT(*) FROM league_entrant WHERE league_id = :id AND division_id IS NULL', ['id' => LeagueFixture::LEAGUE_PAIRS]));
-        self::assertSame(11, $this->count('SELECT COUNT(*) FROM league_week_round'));
+        self::assertSame(1, $this->rows('SELECT COUNT(*) FROM league_division WHERE league_id = :id', ['id' => LeagueFixture::LEAGUE_PAIRS]));
+        self::assertSame(3, $this->rows('SELECT COUNT(*) FROM league_entrant WHERE league_id = :id AND division_id IS NULL', ['id' => LeagueFixture::LEAGUE_PAIRS]));
+        self::assertSame(11, $this->rows('SELECT COUNT(*) FROM league_week_round'));
     }
 
     public function testTheFirstDivisionOfALeagueWithRoundsNeedsAConfirmation(): void
     {
         $this->messageBus->dispatch(new SetLeagueDivisions(LeagueFixture::LEAGUE_PAIRS, [], confirmClearing: true));
-        self::assertSame(0, $this->count('SELECT COUNT(*) FROM league_division WHERE league_id = :id', ['id' => LeagueFixture::LEAGUE_PAIRS]));
-        self::assertSame(0, $this->count('SELECT COUNT(*) FROM league_week_round'));
+        self::assertSame(0, $this->rows('SELECT COUNT(*) FROM league_division WHERE league_id = :id', ['id' => LeagueFixture::LEAGUE_PAIRS]));
+        self::assertSame(0, $this->rows('SELECT COUNT(*) FROM league_week_round'));
 
         $this->clear();
         $this->messageBus->dispatch(new SetLeagueWeeks(LeagueFixture::LEAGUE_PAIRS, [
@@ -109,7 +117,8 @@ final class LeagueStructureHandlersTest extends LeagueHandlerTestCase
         $this->messageBus->dispatch(new SetLeagueGroups(LeagueFixture::LEAGUE_PAIRS, [new LeagueNamedItem(LeagueFixture::LEAGUE_GROUP_SOUTH, 'South side')]));
 
         self::assertSame(['South side'], $this->connection->fetchFirstColumn('SELECT name FROM league_group WHERE league_id = :id', ['id' => LeagueFixture::LEAGUE_PAIRS]));
-        self::assertSame(3, $this->count('SELECT COUNT(*) FROM league_entrant WHERE league_id = :id AND group_id IS NULL', ['id' => LeagueFixture::LEAGUE_PAIRS]));
+        // North's four (one removed) + Relaxed's three, which have no side
+        self::assertSame(7, $this->rows('SELECT COUNT(*) FROM league_entrant WHERE league_id = :id AND group_id IS NULL', ['id' => LeagueFixture::LEAGUE_PAIRS]));
     }
 
     public function testWeeksNeedTheVersionTheyWereReadAt(): void
@@ -121,7 +130,7 @@ final class LeagueStructureHandlersTest extends LeagueHandlerTestCase
             self::assertSame($this->weeksVersion(LeagueFixture::LEAGUE_PAIRS), $exception->currentVersion);
         }
 
-        self::assertSame(5, $this->count('SELECT COUNT(*) FROM league_week WHERE league_id = :id', ['id' => LeagueFixture::LEAGUE_PAIRS]));
+        self::assertSame(5, $this->rows('SELECT COUNT(*) FROM league_week WHERE league_id = :id', ['id' => LeagueFixture::LEAGUE_PAIRS]));
     }
 
     public function testWeeksAreReplacedKeepingTheirIds(): void
@@ -138,8 +147,8 @@ final class LeagueStructureHandlersTest extends LeagueHandlerTestCase
         self::assertSame([
             ['id' => LeagueFixture::week(2), 'position' => 1, 'name' => 'Opening night', 'starts_on' => '2027-01-18', 'counts' => true],
         ], $this->connection->fetchAllAssociative('SELECT id, position, name, starts_on, counts FROM league_week WHERE league_id = :id AND counts ORDER BY position', ['id' => LeagueFixture::LEAGUE_PAIRS]));
-        self::assertSame(2, $this->count('SELECT COUNT(*) FROM league_week WHERE league_id = :id', ['id' => LeagueFixture::LEAGUE_PAIRS]));
-        self::assertSame(2, $this->count('SELECT COUNT(*) FROM league_week_round'));
+        self::assertSame(2, $this->rows('SELECT COUNT(*) FROM league_week WHERE league_id = :id', ['id' => LeagueFixture::LEAGUE_PAIRS]));
+        self::assertSame(2, $this->rows('SELECT COUNT(*) FROM league_week_round'));
         self::assertNotSame($version, $this->weeksVersion(LeagueFixture::LEAGUE_PAIRS));
     }
 
@@ -148,10 +157,7 @@ final class LeagueStructureHandlersTest extends LeagueHandlerTestCase
         // Riverbend's league is solo and lives under the organization
         $cases = [
             LeagueRoundRefused::CATEGORY => [LeagueFixture::LEAGUE_RIVERBEND, new LeagueWeekRoundSetting(LeagueFixture::round('a', 'competitive', 1))],
-            LeagueRoundRefused::OUTSIDE_HOME => [LeagueFixture::LEAGUE_PAIRS, new LeagueWeekRoundSetting(OfficialResultsFixture::ROUND_PAIRS, LeagueFixture::LEAGUE_DIVISION_COMPETITIVE)],
             LeagueRoundRefused::UNKNOWN => [LeagueFixture::LEAGUE_PAIRS, new LeagueWeekRoundSetting('018d0060-0000-0000-0000-00000000ffff', LeagueFixture::LEAGUE_DIVISION_COMPETITIVE)],
-            // A round the league holds (for Competitive) also for Relaxed - with a division of another event
-            LeagueRoundRefused::COMPETITION_DIVISION => [LeagueFixture::LEAGUE_PAIRS, new LeagueWeekRoundSetting(LeagueFixture::round('a', 'competitive', 1), LeagueFixture::LEAGUE_DIVISION_RELAXED, '018d0060-0000-0000-0000-00000000ffff')],
         ];
 
         foreach ($cases as $reason => [$leagueId, $setting]) {
@@ -164,15 +170,74 @@ final class LeagueStructureHandlersTest extends LeagueHandlerTestCase
         }
     }
 
+    public function testARoundOutsideTheHomeIsTakenAndASharedRoundMapsToEachDivision(): void
+    {
+        // Another organiser's pairs round (J16) - taken; the organiser page labels it
+        $this->messageBus->dispatch(new AddRoundsToLeague(LeagueFixture::LEAGUE_PAIRS, [
+            new LeagueRoundToAdd(new LeagueWeekRoundSetting(OfficialResultsFixture::ROUND_PAIRS, LeagueFixture::LEAGUE_DIVISION_COMPETITIVE), LeagueFixture::week(1)),
+            // A round of the league for the other division too (both divisions in one room)
+            new LeagueRoundToAdd(new LeagueWeekRoundSetting(LeagueFixture::round('a', 'competitive', 1), LeagueFixture::LEAGUE_DIVISION_RELAXED), LeagueFixture::week(1)),
+        ], null));
+
+        self::assertSame(1, $this->rows('SELECT COUNT(*) FROM league_week_round WHERE round_id = :round', ['round' => OfficialResultsFixture::ROUND_PAIRS]));
+        self::assertSame(2, $this->rows('SELECT COUNT(*) FROM league_week_round WHERE round_id = :round', ['round' => LeagueFixture::round('a', 'competitive', 1)]));
+    }
+
+    public function testAMakeUpIsProposedByItsPuzzleFirst(): void
+    {
+        // The make-up night of week 3 played week 2's puzzle: without a week named it joins week 2 as a make-up
+        $version = $this->weeksVersion(LeagueFixture::LEAGUE_PAIRS);
+        $weeks = [];
+
+        for ($week = 1; $week <= 5; $week++) {
+            $weeks[] = new LeagueWeekSetting(LeagueFixture::week($week), null, $this->startsOn($week), rounds: [
+                new LeagueWeekRoundSetting(LeagueFixture::round('a', 'competitive', $week), LeagueFixture::LEAGUE_DIVISION_COMPETITIVE),
+                new LeagueWeekRoundSetting(LeagueFixture::round('b', 'competitive', $week), LeagueFixture::LEAGUE_DIVISION_COMPETITIVE),
+            ]);
+        }
+
+        $this->messageBus->dispatch(new SetLeagueWeeks(LeagueFixture::LEAGUE_PAIRS, $weeks, $version, null));
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        $round = $entityManager->find(CompetitionRound::class, LeagueFixture::ROUND_A_MAKE_UP_3);
+        $puzzle = $entityManager->find(Puzzle::class, PuzzleFixture::PUZZLE_6000);
+        self::assertNotNull($round);
+        self::assertNotNull($puzzle);
+        $entityManager->persist(new CompetitionRoundPuzzle(Uuid::uuid7(), $round, $puzzle));
+        $entityManager->flush();
+        $this->clear();
+
+        $this->messageBus->dispatch(new AddRoundsToLeague(LeagueFixture::LEAGUE_PAIRS, [
+            new LeagueRoundToAdd(new LeagueWeekRoundSetting(LeagueFixture::ROUND_A_MAKE_UP_3, LeagueFixture::LEAGUE_DIVISION_COMPETITIVE)),
+        ], null));
+
+        self::assertSame(
+            ['week_id' => LeagueFixture::week(2), 'make_up' => true],
+            $this->connection->fetchAssociative('SELECT week_id, make_up FROM league_week_round WHERE round_id = :round', ['round' => LeagueFixture::ROUND_A_MAKE_UP_3]),
+        );
+
+        // For Relaxed (no regular puzzles anywhere) the date decides: week 3, a regular round
+        $this->clear();
+        $this->messageBus->dispatch(new AddRoundsToLeague(LeagueFixture::LEAGUE_PAIRS, [
+            new LeagueRoundToAdd(new LeagueWeekRoundSetting(LeagueFixture::ROUND_A_MAKE_UP_3, LeagueFixture::LEAGUE_DIVISION_RELAXED)),
+        ], null));
+
+        self::assertSame(
+            ['week_id' => LeagueFixture::week(3), 'make_up' => false],
+            $this->connection->fetchAssociative('SELECT week_id, make_up FROM league_week_round WHERE round_id = :round AND league_division_id = :division', ['round' => LeagueFixture::ROUND_A_MAKE_UP_3, 'division' => LeagueFixture::LEAGUE_DIVISION_RELAXED]),
+        );
+    }
+
     public function testTheDivisionOfAWeekRoundFollowsTheLeague(): void
     {
         $round = LeagueFixture::round('a', 'competitive', 1);
         $version = $this->weeksVersion(LeagueFixture::LEAGUE_PAIRS);
 
-        foreach ([
+        foreach (
+            [
             LeagueInputRefused::DIVISION_REQUIRED => null,
             LeagueInputRefused::UNKNOWN => LeagueFixture::LEAGUE_GROUP_NORTH,
-        ] as $reason => $divisionId) {
+            ] as $reason => $divisionId
+        ) {
             try {
                 $this->messageBus->dispatch(new SetLeagueWeeks(LeagueFixture::LEAGUE_PAIRS, [new LeagueWeekSetting(null, rounds: [new LeagueWeekRoundSetting($round, $divisionId)])], $version, null));
                 self::fail('LeagueInputRefused expected: ' . $reason);
@@ -191,7 +256,7 @@ final class LeagueStructureHandlersTest extends LeagueHandlerTestCase
             self::assertSame(LeagueRoundRefused::DUPLICATE, $exception->reason);
         }
 
-        self::assertSame(21, $this->count('SELECT COUNT(*) FROM league_week_round'), 'a refused message changes nothing');
+        self::assertSame(21, $this->rows('SELECT COUNT(*) FROM league_week_round'), 'a refused message changes nothing');
     }
 
     public function testOnlyTheEventsTeamAddsItsRoundAndARoundAlreadyInTheLeagueIsNotCheckedAgain(): void
@@ -215,7 +280,7 @@ final class LeagueStructureHandlersTest extends LeagueHandlerTestCase
 
         // A player who cannot edit the venues may still re-save the rounds the league holds
         $this->messageBus->dispatch(new SetLeagueWeeks(LeagueFixture::LEAGUE_PAIRS, $weeks, $version, PlayerFixture::PLAYER_REGULAR));
-        self::assertSame(14, $this->count('SELECT COUNT(*) FROM league_week_round'));
+        self::assertSame(14, $this->rows('SELECT COUNT(*) FROM league_week_round'));
 
         $add = new AddRoundsToLeague(LeagueFixture::LEAGUE_PAIRS, [new LeagueRoundToAdd(new LeagueWeekRoundSetting(LeagueFixture::round('a', 'competitive', 5), LeagueFixture::LEAGUE_DIVISION_COMPETITIVE))], PlayerFixture::PLAYER_REGULAR);
 
@@ -230,7 +295,7 @@ final class LeagueStructureHandlersTest extends LeagueHandlerTestCase
 
         // Into week 5 by its date
         self::assertSame(LeagueFixture::week(5), $this->connection->fetchOne('SELECT week_id FROM league_week_round WHERE round_id = :round', ['round' => LeagueFixture::round('a', 'competitive', 5)]));
-        self::assertSame(5, $this->count('SELECT COUNT(*) FROM league_week WHERE league_id = :id', ['id' => LeagueFixture::LEAGUE_PAIRS]));
+        self::assertSame(5, $this->rows('SELECT COUNT(*) FROM league_week WHERE league_id = :id', ['id' => LeagueFixture::LEAGUE_PAIRS]));
 
         $this->clear();
 
@@ -279,6 +344,9 @@ final class LeagueStructureHandlersTest extends LeagueHandlerTestCase
 
     private function startsOn(int $week): DateTimeImmutable
     {
-        return new DateTimeImmutable((string) $this->connection->fetchOne('SELECT starts_on FROM league_week WHERE id = :id', ['id' => LeagueFixture::week($week)]));
+        $startsOn = $this->connection->fetchOne('SELECT starts_on FROM league_week WHERE id = :id', ['id' => LeagueFixture::week($week)]);
+        self::assertIsString($startsOn);
+
+        return new DateTimeImmutable($startsOn);
     }
 }

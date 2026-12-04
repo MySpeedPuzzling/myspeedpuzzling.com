@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Results\League;
 
 /**
- * A side in a side table: `weeks` = its score per week (null = no score that week, e.g. fewer than K teams); `total` = the season score by the league's groupRule (mean, weeks won or points).
+ * A side in a side table: `weeks` = its score per week (null = no score that week, e.g. fewer than K teams); `total` = the season score by the league's side rule (LeagueSideRule).
  */
 readonly final class LeagueGroupRow
 {

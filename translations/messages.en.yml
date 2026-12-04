@@ -17321,6 +17321,40 @@ native_chrome:
 
 league:
     title: "League"
+    rules:
+        scoring:
+            total_time:
+                name: "Total time"
+                help: "Each week counts the team's time on its best puzzle that week; an unfinished puzzle counts as the time limit plus the penalty for each piece not placed. The lowest total wins."
+                explain: "Lowest total time wins"
+        count:
+            best_n:
+                name: "Best weeks"
+                help: "Choose how many weeks count. The others are dropped - at the end of the season, or every week as the season goes on. A missed week is the first one dropped."
+                explain_all: "Every week counts"
+                explain_at_end: "Best %n% weeks count - the others are dropped at the end of the season"
+                explain_every_week: "Best %n% weeks count - the others are dropped as the season goes on"
+                params:
+                    n: "Weeks that count (empty = all)"
+                    dropTiming: "When the other weeks are dropped"
+                    minWeeks: "Weeks needed to be ranked"
+                choices:
+                    dropTiming:
+                        at_end: "At the end of the season"
+                        every_week: "Every week"
+        missed_week:
+            not_counted:
+                name: "Not counted"
+                help: "A week a team missed has no time. With best weeks it is the first one dropped."
+                explain: "A missed week is the first one dropped"
+        sides:
+            sum_top_equal:
+                name: "Best teams of each side"
+                help: "Each side adds up the totals of its best teams, as many as the smaller side has ranked teams. The lower sum wins in time leagues, the higher in points leagues."
+                explain: "Each side counts as many best teams as the smaller side has"
+                explain_k: "Each side counts its best %k% teams (or fewer, if the smaller side has fewer)"
+                params:
+                    k: "Teams each side counts (empty = as many as the smaller side has)"
 
 league_manage:
     title: "Manage league"

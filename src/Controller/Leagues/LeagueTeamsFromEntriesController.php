@@ -19,13 +19,15 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Messenger\Stamp\HandledStamp;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * "Add as a new team" from the entries no team takes yet (AddLeagueEntrantsFromEntries, #28): one ticked entry or all
- * of a division at once (`entries[<ref>][add]`, its name and division). All or nothing.
+ * of a division at once (`entries[<ref>][add]`, its name, division and `also[]` - the entries grouped into the same
+ * team). All or nothing; sending it twice adds nothing.
  */
 #[IsGranted('IS_AUTHENTICATED_REMEMBERED')]
 final class LeagueTeamsFromEntriesController extends AbstractController
@@ -71,16 +73,22 @@ final class LeagueTeamsFromEntriesController extends AbstractController
             }
 
             $division = is_string($entry['divisionId'] ?? null) && $entry['divisionId'] !== '' ? $entry['divisionId'] : null;
-            $teams[] = new LeagueEntrantFromEntry(Uuid::uuid7(), $entryRef, is_string($entry['name'] ?? null) ? $entry['name'] : '', $division);
+            // "Add all": the entries grouped with this one (the same people, or the same name) join the same team
+            $also = array_values(array_filter(array_map(
+                static fn (mixed $value): null|RoundEntryRef => RoundEntryRef::tryFromString($value),
+                is_array($entry['also'] ?? null) ? $entry['also'] : [],
+            )));
+            $teams[] = new LeagueEntrantFromEntry(Uuid::uuid7(), $entryRef, is_string($entry['name'] ?? null) ? $entry['name'] : '', $division, alsoEntries: $also);
         }
 
         if ($teams === []) {
             $this->addFlash('warning', $this->translator->trans('league_link.flash.nothing_ticked'));
         } else {
             try {
-                $this->messageBus->dispatch(new AddLeagueEntrantsFromEntries($leagueId, $teams, $this->retrieveLoggedUserProfile->getProfile()?->playerId));
+                $envelope = $this->messageBus->dispatch(new AddLeagueEntrantsFromEntries($leagueId, $teams, $this->retrieveLoggedUserProfile->getProfile()?->playerId));
                 $this->leagueLiveUpdates->changed($leagueId);
-                $this->addFlash('success', $this->translator->trans('league_link.flash.teams_added', ['%count%' => count($teams)]));
+                $added = $envelope->last(HandledStamp::class)?->getResult();
+                $this->addFlash('success', $this->translator->trans('league_link.flash.teams_added', ['%count%' => is_int($added) ? $added : count($teams)]));
             } catch (LeagueInputRefused | LeagueLinkRefused $refused) {
                 $this->addFlash('danger', $this->refusals->message($refused));
             }

@@ -25,15 +25,33 @@
     {% set side_names = {} %}
     {% for group in league.groups %}{% set side_names = side_names|merge({(group.id): group.name}) %}{% endfor %}
 
+    {# A regular night of a counting week whose results are published but empty - a night that did not take place
+       counts publicly as missed by every team (review-core #12): the organiser may switch off the week #}
+    {% set published_empty = [] %}
+    {% for week in league.weeks|filter(w => w.counts) %}
+        {% for round in week.rounds|filter(r => not r.makeUp and r.published and not r.recorded) %}
+            {% set published_empty = published_empty|merge([{round: round, week: week}]) %}
+        {% endfor %}
+    {% endfor %}
+
     <div class="row g-4">
         <div class="col-lg-8">
             {# Warnings (organiser only) #}
-            {% if league.result.warnings is not empty %}
+            {% if league.result.warnings is not empty or published_empty is not empty %}
                 <div class="alert alert-warning" data-league-warnings>
                     <h2 class="h6">{{ 'league_manage.overview.warnings'|trans }}</h2>
                     <ul class="mb-0 ps-3">
                         {% for warning in league.result.warnings %}
-                            <li data-league-warning="{{ warning.kind.value }}">{{ include('league_manage/_warning_text.html.twig', {warning: warning, teams: league.teams, week_labels: week_labels, round_labels: round_labels}) }}</li>
+                            <li data-league-warning="{{ warning.kind.value }}">
+                                {%- if warning.kind.value == 'waiting_for_night' %}<i class="bi bi-hourglass-split me-1" aria-hidden="true"></i>{% endif -%}
+                                {{ include('league_manage/_warning_text.html.twig', {warning: warning, teams: league.teams, week_labels: week_labels, round_labels: round_labels}) }}
+                            </li>
+                        {% endfor %}
+                        {% for item in published_empty %}
+                            <li data-league-warning="published_empty" data-league-published-empty="{{ item.round.roundId }}">
+                                {{ 'league_manage.overview.published_empty'|trans({'%round%': round_labels[item.round.roundId] ?? '', '%week%': week_labels[item.week.id] ?? ''}) }}
+                                <a href="{{ path('league_weeks', {leagueId: league_id}) }}">{{ 'league_manage.overview.edit_weeks'|trans }}</a>
+                            </li>
                         {% endfor %}
                     </ul>
                 </div>
@@ -88,8 +106,10 @@
                                             </td>
                                             {% for week in league.weeks %}
                                                 {% set cell = row.cells[week.id] ?? null %}
-                                                <td class="text-end{{ cell and cell.dropped ? ' text-decoration-line-through text-muted' : '' }}" data-league-cell="{{ cell ? cell.status.value : '' }}">
+                                                <td class="text-end{{ cell and cell.dropped ? ' text-decoration-line-through text-muted' : '' }}{{ cell and cell.status.value == 'waiting' ? ' text-muted fst-italic' : '' }}" data-league-cell="{{ cell ? cell.status.value : '' }}">
                                                     {% if cell and cell.value is not null %}{{ include('league_manage/_value.html.twig', {value: cell.value, format: table.format}) }}{% endif %}
+                                                    {# Its night of a counting week is not recorded yet - not missed, nothing scored #}
+                                                    {% if cell and cell.status.value == 'waiting' %}<span class="small" data-league-cell-waiting title="{{ 'league_manage.overview.waiting_help'|trans }}"><i class="bi bi-hourglass-split" aria-hidden="true"></i> {{ 'league_manage.overview.waiting'|trans }}</span>{% endif %}
                                                     {% if cell and cell.playedTwice %}<i class="bi bi-exclamation-triangle text-warning" title="{{ 'league_manage.overview.played_twice'|trans }}"></i>{% endif %}
                                                     {% if cell and cell.withSubstitute %}<span class="small text-muted" title="{{ 'league_manage.overview.with_substitute'|trans }}">*</span>{% endif %}
                                                 </td>

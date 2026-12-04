@@ -21,6 +21,8 @@ use SpeedPuzzling\Web\Results\LeagueManage\LeagueTeamLink;
 use SpeedPuzzling\Web\Security\LeagueEditVoter;
 use SpeedPuzzling\Web\Services\Leagues\LeagueLiveUpdates;
 use SpeedPuzzling\Web\Services\Leagues\LeagueTeamRefusals;
+use SpeedPuzzling\Web\Services\Leagues\LeagueTeamsOverview;
+use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -48,6 +50,8 @@ final class LeagueTeamsEditController extends AbstractController
         private readonly LeagueLiveUpdates $leagueLiveUpdates,
         private readonly LeagueTeamRefusals $refusals,
         private readonly TranslatorInterface $translator,
+        private readonly LeagueTeamsOverview $leagueTeamsOverview,
+        private readonly RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
     ) {
     }
 
@@ -111,6 +115,7 @@ final class LeagueTeamsEditController extends AbstractController
         }
 
         $others = [];
+        $playerId = $this->retrieveLoggedUserProfile->getProfile()?->playerId;
 
         foreach ($this->leagueEntrantRepository->ofLeague($league) as $other) {
             if ($other->id->equals($entrant->id) === false && $other->isRemoved() === false) {
@@ -124,7 +129,12 @@ final class LeagueTeamsEditController extends AbstractController
             'team' => $team,
             'divisions' => $this->leagueDivisionRepository->ofLeague($league),
             'sides' => $this->leagueGroupRepository->ofLeague($league),
-            'links' => array_values(array_filter($this->getLeagueTeamLinks->ofLeague($leagueId), static fn (LeagueTeamLink $link): bool => $link->entrantId === $entrantId)),
+            // A participant of an event the viewer may not COMPETITION_EDIT is shown without a name or event - the
+            // teams page's rule
+            'links' => $this->leagueTeamsOverview->maskLinks(
+                array_values(array_filter($this->getLeagueTeamLinks->ofLeague($leagueId), static fn (LeagueTeamLink $link): bool => $link->entrantId === $entrantId)),
+                $playerId,
+            ),
             'others' => $others,
             'error' => $error,
         ], new Response(status: $error !== null ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK));

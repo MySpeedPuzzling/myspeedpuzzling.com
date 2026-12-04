@@ -17250,6 +17250,9 @@ league_manage:
         edit_divisions: "ディビジョンと陣営"
         edit_teams: "チーム"
         edit_rules: "結果の集計方法"
+        waiting: "待機中"
+        waiting_help: "このチームの夜はまだ記録されていません。欠席にはなりません。"
+        published_empty: "%round%（%week%）は公開されていますが、結果がありません。この週はその結果を待っています。その夜に誰もプレイしなかった場合は、この週の「カウントする」をオフにしてください。"
     publish:
         title: "公開ページ"
         is_published: "リーグは公開されています。"
@@ -17399,18 +17402,27 @@ league_link:
         save: "チームを保存"
         remove: "チームを削除"
         remove_help: "結果はイベントに残ります。チームは後で復元できます。"
+        weeks_played: "{0}まだプレイした週はありません|[0,Inf[%count%週プレイ"
+        partner_not_linked: "パートナーはまだリンクされていません"
+        partner_not_linked_help: "結果はすでにチームに加算されています。参加者シートでペアにパートナーを追加するか、パートナー列のあるチケットのエクスポートをもう一度アップロードしてください。"
+        open_sheet: "参加者シート"
     links:
         title: "リンクされたプレイヤー"
         none: "手動でリンクされた人はまだいません。"
         not_this_team: "このチームではない"
         refused: "このチームではない"
         link_again: "再度リンク"
+        other_event: "あなたが管理していないイベントのプレイヤー"
     unlinked:
         title: "まだリーグに入っていない結果"
         none: "すべての結果がいずれかのチームに属しています。"
         help: "まだどのチームにも属していない夜の結果です。あなただけに表示されます。"
         suggestions: "候補："
         add_as_teams: "チェックしたものを新しいチームとして追加"
+        add_all: "{1}新しいチームとして追加|[0,Inf[%count%件すべてを新しいチームとして追加"
+        add_all_division: "{1}%division%：新しいチームとして追加|[0,Inf[%division%：%count%件すべてを新しいチームとして追加"
+        add_all_help: "同じ人、または同じ名前の結果は1つのチームになります。"
+        nameless: "名前のない結果"
     entry:
         counts_for: "集計先"
         not_in_league: "このリーグに含めない"
@@ -17445,6 +17457,25 @@ league_link:
         team_removed: "このチームは削除されています。先に復元してください。"
         team_not_found: "このチームはもう存在しません。"
         participant_not_found: "このプレイヤーはもうイベントに参加していません。"
+        not_a_make_up: "別の週に集計できるのは振替の夜の結果だけです。"
+        not_an_earlier_week: "振替は、その夜の週より前の週にのみ集計できます。"
+    needs_look:
+        title: "確認が必要"
+        help: "まだ正しく集計されていない結果です。あなたにだけ表示されます。"
+        make_up: "%names%は%team%として振替の夜%round%をプレイしました。現在は%week%に集計されています（別の結果と重なっているか、集計されていません）。どの前の週の振替ですか？"
+    by_hand:
+        title: "手動で設定"
+        help: "あなたが自分で割り当てた結果です。「元に戻す」で通常のルールが再び判断します。"
+        counts_for: "%team%として集計"
+        not_in_league: "このリーグ外"
+        substitute: "代理メンバーあり"
+        week: "%week%の振替"
+        undo: "元に戻す"
+        other_event: "あなたが管理していないイベントの結果"
+    derived:
+        title: "自動でリンク："
+        ticket: "チケット%ticket%による"
+        player: "同じMySpeedPuzzlingプレイヤー"
 
 league_roster:
     title: "チケットのエクスポートをアップロード"

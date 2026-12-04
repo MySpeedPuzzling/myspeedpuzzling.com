@@ -17292,6 +17292,9 @@ league_manage:
         edit_divisions: "Divize a strany"
         edit_teams: "Týmy"
         edit_rules: "Jak se výsledky sčítají"
+        waiting: "čeká"
+        waiting_help: "Večer tohoto týmu ještě není zapsaný - nepočítá se jako vynechaný."
+        published_empty: "%round% (%week%) je zveřejněné, ale nemá žádné výsledky - týden na ně čeká. Pokud ten večer nikdo nehrál, vypněte u tohoto týdne „Počítá se“."
     publish:
         title: "Veřejná stránka"
         is_published: "Liga je veřejná."
@@ -17441,18 +17444,27 @@ league_link:
         save: "Uložit tým"
         remove: "Odebrat tým"
         remove_help: "Jeho výsledky na akcích zůstanou. Tým můžete později obnovit."
+        weeks_played: "{0}Zatím žádný odehraný týden|{1}1 odehraný týden|[2,4]%count% odehrané týdny|[0,Inf[%count% odehraných týdnů"
+        partner_not_linked: "Spoluhráč zatím není propojený"
+        partner_not_linked_help: "Jejich výsledky se týmu už počítají. Přidejte spoluhráče do dvojice v tabulce účastníků, nebo znovu nahrajte exporty vstupenek se sloupcem pro spoluhráče."
+        open_sheet: "Tabulka účastníků"
     links:
         title: "Propojení hráči"
         none: "Zatím nikdo není propojený ručně."
         not_this_team: "Není z tohoto týmu"
         refused: "není z tohoto týmu"
         link_again: "Znovu propojit"
+        other_event: "Hráč akce, kterou nespravujete"
     unlinked:
         title: "Zatím mimo ligu"
         none: "Každý výsledek patří nějakému týmu."
         help: "Výsledky vašich večerů, které zatím nepatří žádnému týmu. Vidíte je jen vy."
         suggestions: "Možná:"
         add_as_teams: "Přidat zaškrtnuté jako nové týmy"
+        add_all: "{1}Přidat jako nový tým|[2,4]Přidat všechny %count% jako nové týmy|[0,Inf[Přidat všech %count% jako nové týmy"
+        add_all_division: "{1}%division%: přidat jako nový tým|[2,4]%division%: přidat všechny %count% jako nové týmy|[0,Inf[%division%: přidat všech %count% jako nové týmy"
+        add_all_help: "Výsledky stejných lidí nebo se stejným jménem se stanou jedním týmem."
+        nameless: "Výsledek bez jmen"
     entry:
         counts_for: "Počítá se pro"
         not_in_league: "Není v této lize"
@@ -17487,6 +17499,25 @@ league_link:
         team_removed: "Tento tým je odebraný - nejdřív ho obnovte."
         team_not_found: "Tento tým už neexistuje."
         participant_not_found: "Tento hráč už v akci není."
+        not_a_make_up: "Za jiný týden se může počítat jen výsledek náhradního večera."
+        not_an_earlier_week: "Náhradní večer se může počítat jen za dřívější týden, než do kterého patří."
+    needs_look:
+        title: "Ke kontrole"
+        help: "Výsledky, které se zatím nepočítají tak, jak by měly. Vidíte je jen vy."
+        make_up: "%names% hráli náhradní večer %round% za tým %team% - teď se počítá do týdne %week%, vedle jiného výsledku nebo vůbec. Který dřívější týden nahrazuje?"
+    by_hand:
+        title: "Nastaveno ručně"
+        help: "Výsledky, které jste zařadili sami. Tlačítkem Vrátit zpět o nich znovu rozhodnou běžná pravidla."
+        counts_for: "počítá se za %team%"
+        not_in_league: "není v této lize"
+        substitute: "s náhradníkem"
+        week: "nahrazuje %week%"
+        undo: "Vrátit zpět"
+        other_event: "Výsledek akce, kterou nespravujete"
+    derived:
+        title: "Propojeno automaticky:"
+        ticket: "podle vstupenky %ticket%"
+        player: "stejný hráč MySpeedPuzzling"
 
 league_roster:
     title: "Nahrajte exporty vstupenek"

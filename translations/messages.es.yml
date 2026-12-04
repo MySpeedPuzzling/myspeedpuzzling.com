@@ -17289,6 +17289,9 @@ league_manage:
         edit_divisions: "Divisiones y bandos"
         edit_teams: "Equipos"
         edit_rules: "Cómo se suman los resultados"
+        waiting: "en espera"
+        waiting_help: "La noche de este equipo aún no está registrada; no cuenta como perdida."
+        published_empty: "%round% (%week%) está publicada pero no tiene resultados: la semana la espera. Desactiva «Cuenta» para esta semana si nadie jugó esa noche."
     publish:
         title: "Página pública"
         is_published: "La liga es pública."
@@ -17438,18 +17441,27 @@ league_link:
         save: "Guardar el equipo"
         remove: "Retirar el equipo"
         remove_help: "Sus resultados se quedan en los eventos. Puedes restaurar el equipo después."
+        weeks_played: "{0}Aún ninguna semana jugada|{1}1 semana jugada|[0,Inf[%count% semanas jugadas"
+        partner_not_linked: "Compañero aún sin vincular"
+        partner_not_linked_help: "Sus resultados ya cuentan para el equipo. Añade al compañero a la pareja en la hoja de participantes o vuelve a subir tus exportaciones de entradas con una columna de compañero."
+        open_sheet: "Hoja de participantes"
     links:
         title: "Jugadores vinculados"
         none: "Aún no hay nadie vinculado a mano."
         not_this_team: "No es de este equipo"
         refused: "no es de este equipo"
         link_again: "Volver a vincular"
+        other_event: "Un jugador de un evento que no gestionas"
     unlinked:
         title: "Aún fuera de la liga"
         none: "Cada resultado pertenece a un equipo."
         help: "Resultados de tus noches que aún no tiene ningún equipo. Solo tú los ves."
         suggestions: "Quizá:"
         add_as_teams: "Añadir los marcados como equipos nuevos"
+        add_all: "{1}Añadir como equipo nuevo|[0,Inf[Añadir los %count% como equipos nuevos"
+        add_all_division: "{1}%division%: añadir como equipo nuevo|[0,Inf[%division%: añadir los %count% como equipos nuevos"
+        add_all_help: "Los resultados de las mismas personas, o con el mismo nombre, se convierten en un solo equipo."
+        nameless: "Un resultado sin nombres"
     entry:
         counts_for: "Cuenta para"
         not_in_league: "No está en esta liga"
@@ -17484,6 +17496,25 @@ league_link:
         team_removed: "Ese equipo está retirado: restáuralo primero."
         team_not_found: "Ese equipo ya no existe."
         participant_not_found: "Ese jugador ya no está en el evento."
+        not_a_make_up: "Solo un resultado de una noche de recuperación puede contar para otra semana."
+        not_an_earlier_week: "Una recuperación solo cuenta para una semana anterior a la de su propia noche."
+    needs_look:
+        title: "Para revisar"
+        help: "Resultados que todavía no cuentan como deberían. Solo tú los ves."
+        make_up: "%names% jugaron la noche de recuperación %round% con %team%; ahora cuenta para %week%, junto a otro resultado o para nada. ¿Qué semana anterior recupera?"
+    by_hand:
+        title: "Asignado a mano"
+        help: "Resultados que colocaste tú. «Deshacer» deja que vuelvan a decidir las reglas habituales."
+        counts_for: "cuenta para %team%"
+        not_in_league: "no está en esta liga"
+        substitute: "con un suplente"
+        week: "recupera %week%"
+        undo: "Deshacer"
+        other_event: "Un resultado de un evento que no gestionas"
+    derived:
+        title: "Vinculado automáticamente:"
+        ticket: "por la entrada %ticket%"
+        player: "el mismo jugador de MySpeedPuzzling"
 
 league_roster:
     title: "Sube las exportaciones de entradas"

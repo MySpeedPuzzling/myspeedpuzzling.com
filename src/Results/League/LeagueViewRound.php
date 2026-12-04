@@ -30,6 +30,8 @@ readonly final class LeagueViewRound
         public bool $recorded = false,
         /** @var list<null|string> every league division it is mapped to in its week ($divisionId = the first) */
         public array $divisionIds = [],
+        /** @var list<null|string> the divisions it is a make-up night for in its week (a shared night may be regular for one, a make-up for another) */
+        public array $makeUpDivisionIds = [],
     ) {
     }
 }

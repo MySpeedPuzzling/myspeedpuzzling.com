@@ -55,7 +55,7 @@ use SpeedPuzzling\Web\Value\StandingRoundInput;
  * - publicView(): only rounds of publicly visible events, entries through OfficialEntrantsView (the viewer's blocklist
  *   and private profiles applied - hidden teams ranked, then their rows dropped; `asGuest` = the cacheable guest view),
  *   no warnings, no removed teams, no puzzles of cells. A week counts for a division once every regular round mapped to
- *   it is published and of a public event (a draft event's round holds the week - §3.2.4). A league that is
+ *   it is published with something recorded and of a public event (a published night without any result holds it) (a draft event's round holds the week - §3.2.4). A league that is
  *   unpublished, or whose home is not public, is LeagueNotFound.
  *
  * Statements - a flat number, whatever the season's size: GetLeagueStructure 1 + GetLeagueParticipantEntrants 1 +
@@ -160,7 +160,7 @@ readonly class LeagueReader
         $mapped = [];
         /** @var array<string, LeagueStructureRound> $roundsById */
         $roundsById = [];
-        /** @var array<string, array<string, array{round: LeagueStructureRound, divisionIds: list<null|string>, makeUp: bool}>> $roundsOfWeek */
+        /** @var array<string, array<string, array{round: LeagueStructureRound, divisionIds: list<null|string>, makeUp: bool, makeUpDivisionIds: list<null|string>}>> $roundsOfWeek */
         $roundsOfWeek = [];
         /** @var array<string, array{regular: int, ready: int, publicPending: int, waiting: list<string>}> $weekState week-division key => regular rounds, of them ready to count, of the others those read through the public gate, those read as organiser not recorded yet */
         $weekState = [];
@@ -197,8 +197,12 @@ readonly class LeagueReader
                 $mapped[$roundId][$weekId][(string) $divisionId] = ['divisionId' => $divisionId, 'makeUp' => $round['make_up']];
             }
 
-            $roundsOfWeek[$weekId][$roundId] ??= ['round' => $round, 'divisionIds' => [], 'makeUp' => $round['make_up']];
+            $roundsOfWeek[$weekId][$roundId] ??= ['round' => $round, 'divisionIds' => [], 'makeUp' => $round['make_up'], 'makeUpDivisionIds' => []];
             $roundsOfWeek[$weekId][$roundId]['divisionIds'] = array_values(array_unique([...$roundsOfWeek[$weekId][$roundId]['divisionIds'], ...$mappedDivisions]));
+
+            if ($round['make_up']) {
+                $roundsOfWeek[$weekId][$roundId]['makeUpDivisionIds'] = array_values(array_unique([...$roundsOfWeek[$weekId][$roundId]['makeUpDivisionIds'], ...$mappedDivisions]));
+            }
             $roundsOfWeek[$weekId][$roundId]['makeUp'] = $roundsOfWeek[$weekId][$roundId]['makeUp'] && $round['make_up'];
 
             if ($organiser && $round['in_home'] === false) {
@@ -213,8 +217,10 @@ readonly class LeagueReader
                 continue;
             }
 
-            // Ready: anything recorded in a round read as organiser; published results otherwise (its event is public - above)
-            $ready = $readsAsOrganiser ? $round['recorded'] : $round['published'];
+            // Ready: anything recorded in a round read as organiser; published results otherwise (its event is public -
+            // above) - and something recorded: a published night without any result (it did not take place, or was
+            // published by mistake) holds its week in both views, never a week every team missed
+            $ready = $readsAsOrganiser ? $round['recorded'] : $round['published'] && $round['recorded'];
             $noShowPieces = LeaguePieces::noShow($round['puzzle_format'], $round['puzzles_to_solve'], $round['pieces_total'], $round['pieces_by_round_puzzle']);
 
             foreach ($mappedDivisions as $divisionId) {
@@ -414,6 +420,7 @@ readonly class LeagueReader
                     readAsOrganiser: $asOrganiser[strtolower($shown['round']['competition_id'])] ?? false,
                     recorded: $shown['round']['recorded'],
                     divisionIds: $shown['divisionIds'],
+                    makeUpDivisionIds: $shown['makeUpDivisionIds'],
                 ), $roundsOfWeek[$week->id] ?? [])),
             ), $weekInputs),
             divisions: $divisions,
@@ -423,6 +430,7 @@ readonly class LeagueReader
             unlinked: $organiser ? $unlinked : [],
             removedTeams: $organiser ? array_keys(array_filter($teams, static fn (array $team): bool => $team['removed'])) : [],
             tickets: $tickets,
+            identity: $organiser ? $identity : null,
         );
     }
 

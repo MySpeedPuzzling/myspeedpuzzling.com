@@ -54,6 +54,7 @@ final class DraftVisibilityCoverageTest extends TestCase
         'Query/GetCompetitionRoundsForManagement.php' => self::ORGANISER,
         'Query/GetCompetitorPageSettings.php' => self::ORGANISER,
         'Query/GetLeagueCandidateRounds.php' => self::ORGANISER . ' The nights a league organiser may add (LEAGUE_EDIT + COMPETITION_EDIT) - their own draft events included.',
+        'Query/GetLeagueLinkParticipants.php' => self::ORGANISER . ' The participants of the league\'s events the viewer may COMPETITION_EDIT on its teams page (LEAGUE_EDIT) - only the event\'s name is read.',
         'Query/GetLeagueTeamLinks.php' => self::ORGANISER . ' A league\'s stored participant links on its teams page (LEAGUE_EDIT) - only the event\'s name is read.',
         'Query/GetManagedLeagues.php' => self::ORGANISER . ' The leagues of the homes a player edits (LEAGUE_EDIT) - only whether an event is in a league is read.',
         'Query/GetEventsWithParticipantEmails.php' => self::WRITE . ' The daily erasure of the organisers\' participant addresses (participant-linking.md D15) - every ended event, a draft too; nothing is shown.',

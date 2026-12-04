@@ -31,4 +31,13 @@ class AddFlowTest {
         assertTrue(AddFlow.isForOnePuzzle("https://x/en/puzzle-add/018d0002-0000-0000-0000-000000000001"))
         assertFalse(AddFlow.isForOnePuzzle("https://x/en/puzzle-add"))
     }
+
+    @Test
+    fun reTappingATabAtItsRootScrollsToTheTopExceptTheAddTab() {
+        assertEquals(AddFlow.Reselect.SCROLL_TO_TOP, AddFlow.reselect(isAddTab = false, atRoot = true))
+        // The Add tab's rule is Jan's (WP13): its root form starts over
+        assertEquals(AddFlow.Reselect.RELOAD, AddFlow.reselect(isAddTab = true, atRoot = true))
+        assertEquals(AddFlow.Reselect.POP_TO_ROOT, AddFlow.reselect(isAddTab = false, atRoot = false))
+        assertEquals(AddFlow.Reselect.POP_TO_ROOT, AddFlow.reselect(isAddTab = true, atRoot = false))
+    }
 }

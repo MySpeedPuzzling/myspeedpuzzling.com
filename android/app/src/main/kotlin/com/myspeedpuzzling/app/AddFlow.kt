@@ -77,6 +77,18 @@ object AddFlow {
     fun isForOnePuzzle(location: String) =
         uuid.matches(location.substringBefore('?').substringBefore('#').trimEnd('/').substringAfterLast('/'))
 
+    enum class Reselect { RELOAD, SCROLL_TO_TOP, POP_TO_ROOT }
+
+    /** What re-tapping the tab in front does (Navigator.reselect) */
+    fun reselect(isAddTab: Boolean, atRoot: Boolean): Reselect = when {
+        !atRoot -> Reselect.POP_TO_ROOT
+        isAddTab -> Reselect.RELOAD
+        else -> Reselect.SCROLL_TO_TOP
+    }
+
+    /** Smooth, like a native list; a page already at the top stays as it is (no reload: a typed search survives) */
+    const val SCROLL_TO_TOP = "window.scrollTo({top: 0, behavior: 'smooth'})"
+
     fun decide(isAddForm: Boolean, isAddTab: Boolean, atRoot: Boolean, topIsResult: Boolean): Move = when {
         isAddForm && isAddTab -> Move.NEW_ROOT
         isAddForm && topIsResult -> Move.REPLACE
@@ -100,15 +112,16 @@ object AddFlow {
 }
 
 /**
- * Re-tapping the Add tab starts it over: back to its root form, loaded fresh (Hotwire's `reset()` leaves the visible tab
- * blank in 1.4.1); other tabs pop to their root as before.
+ * Re-tapping a tab (MainActivity): the Add tab starts over - back to its root form, loaded fresh (Hotwire's `reset()`
+ * leaves the visible tab blank in 1.4.1); another tab pops to its root, and on its root scrolls to the top (R2-6, Night
+ * 2026-12-04, native-chrome.md - Hotwire's clearAll does nothing there).
  */
 fun Navigator.reselect(startLocation: String) {
-    if (AddFlow.isAddTab(startLocation) && isAtStartDestination()) {
+    when (AddFlow.reselect(isAddTab = AddFlow.isAddTab(startLocation), atRoot = isAtStartDestination())) {
         // Already on the root form: load it again, whatever was typed
-        currentDestination?.refresh(displayProgress = true)
-    } else {
-        // Pop to the root form; its restore visit loads it fresh (no snapshot cache)
-        clearAll()
+        AddFlow.Reselect.RELOAD -> currentDestination?.refresh(displayProgress = true)
+        AddFlow.Reselect.SCROLL_TO_TOP -> session.webView.evaluateJavascript(AddFlow.SCROLL_TO_TOP, null)
+        // Pop to the root; its restore visit loads it fresh (no snapshot cache)
+        AddFlow.Reselect.POP_TO_ROOT -> clearAll()
     }
 }

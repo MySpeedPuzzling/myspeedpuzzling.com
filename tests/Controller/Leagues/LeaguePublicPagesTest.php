@@ -6,6 +6,15 @@ namespace SpeedPuzzling\Web\Tests\Controller\Leagues;
 
 use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Query\GetCompetitionStandingsPresence;
+use SpeedPuzzling\Web\Query\GetLeaguePublicHead;
+use SpeedPuzzling\Web\Results\League\LeagueWeekCell;
+use SpeedPuzzling\Web\Services\CompetitionToolkit\CompetitionStandingsLiveUpdates;
+use SpeedPuzzling\Web\Services\Leagues\LeagueSnapshots;
+use SpeedPuzzling\Web\Tests\DataFixtures\OrganizationFixture;
+use SpeedPuzzling\Web\Tests\TestClock;
+use SpeedPuzzling\Web\Value\League\LeagueCellStatus;
+use SpeedPuzzling\Web\Value\League\LeagueValueFormat;
+use Twig\Environment;
 use SpeedPuzzling\Web\Services\Leagues\LeagueLiveUpdates;
 use SpeedPuzzling\Web\Tests\DataFixtures\LeagueFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
@@ -241,5 +250,98 @@ final class LeaguePublicPagesTest extends WebTestCase
         self::assertContains('/competition-standings/' . LeagueFixture::VENUE_A, $topics);
         self::assertContains('/competition-standings/' . LeagueFixture::VENUE_B, $topics);
         self::assertSame('/en/league-table/' . LeagueFixture::LEAGUE_PAIRS, $crawler->filter('[data-controller="standing-live"]')->attr('data-standing-live-url-value'));
+    }
+
+    /**
+     * The live path end to end (plan-review #2, option c): a result of a league round goes through the event's own hook
+     * (CompetitionStandingsLiveUpdates) and gives the guests' cache a new key - also when the event's round presence was
+     * read while the league was still unpublished and the league was published afterwards.
+     */
+    public function testAResultOfALeagueRoundGivesTheGuestsANewKey(): void
+    {
+        self::bootKernel();
+        $container = self::getContainer();
+        $container->set('competition_standings_cache', new FilesystemAdapter('lgl_' . bin2hex(random_bytes(6)), 0, sys_get_temp_dir() . '/league-live-test'));
+        $database = $container->get(Connection::class);
+        /** @var string $roundId */
+        $roundId = $database->fetchOne('SELECT lwr.round_id FROM league_week_round lwr INNER JOIN league_week w ON w.id = lwr.week_id INNER JOIN competition_round r ON r.id = lwr.round_id WHERE w.league_id = :league AND r.results_published_at IS NOT NULL LIMIT 1', ['league' => LeagueFixture::LEAGUE_PAIRS]);
+        $key = static fn (): string => $container->get(LeagueSnapshots::class)->key($container->get(GetLeaguePublicHead::class)->byId(LeagueFixture::LEAGUE_PAIRS));
+        $hook = $container->get(CompetitionStandingsLiveUpdates::class);
+
+        $before = $key();
+        $hook->resultsChanged($roundId);
+        self::assertNotSame($before, $key(), 'A result of a published league round leaves the guests\' cached league.');
+
+        // The presence read while the league was unpublished, then the league published through its own hook
+        $database->executeStatement('UPDATE league SET published_at = NULL WHERE id = :id', ['id' => LeagueFixture::LEAGUE_PAIRS]);
+        $hook->resultsChanged($roundId);
+        $database->executeStatement('UPDATE league SET published_at = ' . TestClock::SQL_NOW . ' WHERE id = :id', ['id' => LeagueFixture::LEAGUE_PAIRS]);
+        $container->get(LeagueLiveUpdates::class)->changed(LeagueFixture::LEAGUE_PAIRS);
+
+        $before = $key();
+        $hook->resultsChanged($roundId);
+        self::assertNotSame($before, $key(), 'The presence cached before the league was published silences its results.');
+    }
+
+    /**
+     * Every week published: the tables are final (Q24) and the week beyond the best 4 is struck through.
+     */
+    public function testOnceEveryWeekCountsTheTableIsFinalWithTheDroppedWeekStruckThrough(): void
+    {
+        $browser = self::createClient();
+        self::getContainer()->get(Connection::class)->executeStatement('UPDATE competition_round SET results_published_at = ' . TestClock::SQL_NOW . ' WHERE results_published_at IS NULL AND competition_id IN (:a, :b)', ['a' => LeagueFixture::VENUE_A, 'b' => LeagueFixture::VENUE_B]);
+
+        $crawler = $browser->request('GET', self::PAGE);
+        self::assertResponseIsSuccessful();
+        self::assertCount(0, $crawler->filter('[data-league-provisional]'));
+        self::assertCount(2, $crawler->filter('[data-league-final]'));
+        $dropped = $crawler->filter('[data-league-cell] [data-league-dropped]');
+        self::assertGreaterThan(0, $dropped->count());
+        self::assertStringContainsString('text-decoration-line-through', (string) $dropped->first()->attr('class'));
+    }
+
+    /**
+     * Every LeagueCellStatus renders something of its own - a new case must not fall through to a bare value.
+     */
+    public function testEveryCellStatusRenders(): void
+    {
+        self::bootKernel();
+        $twig = self::getContainer()->get(Environment::class);
+        $rendered = [];
+
+        foreach (LeagueCellStatus::cases() as $status) {
+            $html = trim($twig->render('league/_cell.html.twig', [
+                'cell' => new LeagueWeekCell($status, $status === LeagueCellStatus::Missed || $status === LeagueCellStatus::Waiting || $status === LeagueCellStatus::UnfinishedWithoutLimit ? null : 3600),
+                'format' => LeagueValueFormat::Seconds,
+            ]));
+            $rendered[$status->value] = $html;
+        }
+
+        self::assertStringContainsString('1:00:00', $rendered['scored']);
+        self::assertStringContainsString('text-decoration-line-through', $rendered['dropped']);
+        self::assertStringContainsString('data-league-missed', $rendered['missed']);
+        self::assertStringContainsString('fst-italic', $rendered['missed_scored']);
+        self::assertStringContainsString('…', $rendered['waiting']);
+        self::assertStringContainsString('title=', $rendered['unfinished_without_limit']);
+        self::assertStringContainsString('1:00:00', $rendered['not_counted']);
+        self::assertCount(count(LeagueCellStatus::cases()), array_unique($rendered), 'Two statuses render the same.');
+    }
+
+    /**
+     * A league whose home is an organization: its page links it, the crumb leads to it.
+     */
+    public function testALeagueOfAnOrganizationIsLinkedFromItsPage(): void
+    {
+        $browser = self::createClient();
+        self::getContainer()->get(Connection::class)->executeStatement('UPDATE league SET series_id = NULL, organization_id = :organization WHERE id = :id', ['organization' => OrganizationFixture::ORGANIZATION_RIVERBEND, 'id' => LeagueFixture::LEAGUE_PAIRS]);
+
+        $browser->request('GET', '/en/organizations/' . OrganizationFixture::ORGANIZATION_RIVERBEND_SLUG);
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('href="/en/leagues/' . LeagueFixture::LEAGUE_PAIRS_SLUG . '"', (string) $browser->getResponse()->getContent());
+
+        $crawler = $browser->request('GET', self::PAGE);
+        self::assertResponseIsSuccessful();
+        self::assertSame(OrganizationFixture::ORGANIZATION_RIVERBEND_NAME, $crawler->filter('[data-league-home]')->text());
+        self::assertSame('/en/organizations/' . OrganizationFixture::ORGANIZATION_RIVERBEND_SLUG, $crawler->filter('[data-league-home]')->attr('href'));
     }
 }

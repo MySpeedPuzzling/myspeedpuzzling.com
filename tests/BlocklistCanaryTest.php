@@ -912,7 +912,7 @@ final class BlocklistCanaryTest extends WebTestCase
     /**
      * **Documented exemption: the public league JSON and the embeddable league** (`public_league_state`, `league_embed`,
      * leagues PUB) - like the standing's: the guest view on the stateless firewall, the same for everybody, so no viewer's
-     * blocklist can apply (publicView asGuest ignores the signed-in user's explicitly). API v1 `leagues/{id}` serves the
+     * blocklist can apply (publicView asGuest ignores the signed-in user's explicitly). API v1 `leagues/{id}` (package API, not built yet) will serve the
      * same guest JSON to a token holder - the same no-viewer exemption (plan-review #37). The page keeps applying it.
      */
     public function testThePublicLeagueJsonAndEmbedHaveNoViewerAndSoNoBlocklist(): void

@@ -807,6 +807,7 @@
                 });
             })();
             </script>
+            {% if (app.request.attributes.get('_canonical_route') ?? currentRoute) not in constant('SpeedPuzzling\\Web\\Services\\Native\\NativePathConfiguration::ADD_FORM_ROUTES') %}<div hidden data-controller="native-feel"{% if native_bridge_component('haptic') %} data-native-feel-haptics-value="true"{% endif %}></div>{% endif %}{# pull-to-refresh after a touched form + haptics (native_feel_controller.js); never on the add form #}
         {% endif %}
 
     </body>

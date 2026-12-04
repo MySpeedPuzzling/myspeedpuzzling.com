@@ -58,7 +58,7 @@
                             id="page-section-{{ section.id }}"
                             data-section-id="{{ section.id }}"
                         >
-                            <span class="text-muted" style="cursor: grab;" data-drag-handle title="{{ 'page_sections.drag'|trans }}" aria-hidden="true">
+                            <span class="text-muted" style="cursor: grab;" data-drag-handle{% if is_native_app() %} data-native-prevent-pull-to-refresh{% endif %} title="{{ 'page_sections.drag'|trans }}" aria-hidden="true">
                                 <i class="bi bi-grip-vertical"></i>
                             </span>
 

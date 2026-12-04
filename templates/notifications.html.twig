@@ -1,4 +1,4 @@
-{% extends 'base.html.twig' %}
+{% extends 'base.html.twig' %}{# the apps: no Compare pill over these lists (R4-13) #}{% set hide_comparison_launcher = is_native_app() %}
 
 {% block title %}{{ 'notifications.title'|trans }}{% endblock %}
 
@@ -8,7 +8,15 @@
     {# The meaningful moment to offer pushes: the player is looking at their notifications (apps only) #}
     {{ include('push/_card.html.twig') }}
 
-    {% if notifications is empty %}
+    {% if notifications is empty and is_native_app() %}
+        {# The apps: an empty state with a way on, in the page's own style (night 2026-12-04, R4-15) #}
+        <div class="text-center py-5 px-3" data-testid="native-notifications-empty">
+            <i class="bi bi-bell fs-1 text-muted d-block mb-3" aria-hidden="true"></i>
+            <h2 class="h5 mb-2">{{ 'native_app.notifications.empty_title'|trans }}</h2>
+            <p class="text-muted mb-4">{{ 'native_app.notifications.empty_text'|trans }}</p>
+            <a href="{{ path('players') }}" class="btn btn-primary">{{ 'native_app.notifications.empty_action'|trans }}</a>
+        </div>
+    {% elseif notifications is empty %}
         <div class="alert alert-info d-flex" role="alert">
             <div class="alert-icon">
                 <i class="ci-announcement"></i>

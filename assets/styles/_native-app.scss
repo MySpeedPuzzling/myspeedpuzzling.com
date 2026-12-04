@@ -28,6 +28,63 @@ html.native-app {
         -webkit-touch-callout: none;
     }
 
+    // Night 2026-12-04 (polish.md): a long press on a link is not a browser's. No iOS link sheet ("Open / Add to Reading
+    // List / Copy / Share") and no Android drag shadow on any link or on a picture inside one; photos outside links keep
+    // the system's "Save image". Links that are UI (rows, cards, list items, chips) are not text either - a long press
+    // does not select their label. Links inside running text (a paragraph, a chat message, a description) stay
+    // selectable with the text around them.
+    a[href],
+    a[href] img {
+        -webkit-touch-callout: none;
+        -webkit-user-drag: none;
+    }
+
+    a[href]:not(p a):not(.message-content a):not(.conversation-message a):not(blockquote a),
+    [data-controller~="row-link"],
+    .puzzle-list-item .d-flex > div:first-child {
+        -webkit-user-select: none;
+        user-select: none;
+    }
+
+    // Pressed state for rows, cards and list items - the same quiet feedback a native list gives (buttons keep their
+    // opacity above). Instant on press, a short fade on release; Chromium and WebKit hold :active back while a touch
+    // scrolls, so a scroll that starts on a row does not flash it.
+    a.list-group-item,
+    a.d-flex:not(.btn),
+    a.d-block:not(.btn),
+    a.card,
+    [data-controller~="row-link"] > td,
+    .puzzle-list-item {
+        transition: background-color .15s ease-out;
+    }
+
+    a.list-group-item:active,
+    a.d-flex:not(.btn):active,
+    a.d-block:not(.btn):active,
+    a.card:active,
+    .puzzle-list-item:has(a[href]:not(.btn):active) {
+        background-color: rgba(43, 52, 69, .07);
+        transition: none;
+    }
+
+    // Table rows that open a page (row_link_controller.js): Bootstrap 5.2 paints cells with an inset shadow
+    [data-controller~="row-link"]:active > td {
+        --bs-table-accent-bg: rgba(43, 52, 69, .07);
+        transition: none;
+    }
+
+    // Two Back buttons (R4-5): the web's "← Back to …" links next to the native Back - the chat header's, the
+    // "Back to" chip (_return_back_button.html.twig and its copies: a wrapper holding only that link), the small
+    // "← Messages / Requests / Profile" links above a heading, the player and rating cards' page back. Step links of a
+    // flow (the import's Back, a period's Previous) are buttons of their own and stay.
+    .conversation-back,
+    .players-card-page-back,
+    :is(div, p):has(> a.btn-outline-secondary.py-1.px-2:only-child > i.ci-arrow-left:first-child),
+    p:has(> a:only-child > i.bi-arrow-left:first-child),
+    a.fs-sm.d-inline-block:has(> i.bi-arrow-left:first-child) {
+        display: none !important;
+    }
+
     // "Skip to content" (base.html.twig) is for keyboards: in the apps it only showed up after a sheet closed and the
     // focus fell back onto it
     body > a.visually-hidden-focusable {
@@ -35,32 +92,50 @@ html.native-app {
     }
 
     // The menu sheet's "Your account" (native/more.html.twig): the web dropdown's own items (_account_menu_items) drawn
-    // as the page's list rows
+    // as the page's other list rows (`.list-group` + `more.row`: coral icon, label, chevron). SCSS variables, not
+    // `--bs-*`: the theme's custom properties are `--cz-*`, so `var(--bs-border-color)` was empty and the rows came out
+    // bare (night 2026-12-04, R4-11)
     .native-account-menu {
-        border: 1px solid var(--bs-border-color);
-        border-radius: var(--bs-border-radius);
+        border: $list-group-border-width solid $list-group-border-color;
+        border-radius: $list-group-border-radius;
+        background: $list-group-bg;
         overflow: hidden;
 
         > li + li {
-            border-top: 1px solid var(--bs-border-color);
+            border-top: $list-group-border-width solid $list-group-border-color;
         }
 
         .dropdown-item {
             display: flex;
             align-items: center;
-            gap: .75rem;
-            padding: .875rem 1rem;
+            gap: 1rem;
+            padding: 1rem $list-group-item-padding-x;
+            font-size: $font-size-base;
+            color: $list-group-color;
             white-space: normal;
 
             > .bi {
                 font-size: 1.25rem;
-                color: var(--bs-primary);
+                color: $primary;
                 margin: 0 !important;
+            }
+
+            // The chevron the other rows have (more.row: bi-chevron-right)
+            &::after {
+                content: "\f285";
+                font-family: bootstrap-icons !important;
+                margin-left: auto;
+                color: $gray-500;
+                font-size: .875rem;
             }
 
             &.active {
                 color: inherit;
-                background: var(--bs-tertiary-bg);
+                background: $list-group-hover-bg;
+            }
+
+            &.text-danger > .bi {
+                color: inherit;
             }
         }
 
@@ -68,10 +143,10 @@ html.native-app {
             display: none;
         }
 
+        // The dropdown's divider: a quiet band between the two groups, as between grouped iOS / Android settings rows
         > li:has(> .dropdown-divider) {
-            border-top: 0;
             height: .5rem;
-            background: var(--bs-tertiary-bg);
+            background: $gray-100;
         }
     }
 

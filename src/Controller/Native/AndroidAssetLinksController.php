@@ -12,7 +12,9 @@ use Symfony\Component\Routing\Attribute\Route;
 /**
  * Digital Asset Links of the Android app (docs/features/mobile-apps/links-and-quick-actions.md): Android verifies its
  * App Links intent filter (`autoVerify`) against it, and Chrome's Auth Tab verifies the https redirect of the social
- * sign-in against it (social-sign-in.md, "Verified https callback").
+ * sign-in against it (social-sign-in.md, "Verified https callback"). `get_login_creds`: passwords saved for the site are
+ * offered in the app's sign-in and back (autofill / Google Password Manager; the app points here with its
+ * `asset_statements` resource).
  *
  * The SHA-256 fingerprints of the certificates that sign the installed app come from ANDROID_APP_CERT_SHA256
  * (comma-separated): the upload key's (sideloaded and CI builds) AND the Play App Signing key's - every app installed
@@ -46,7 +48,7 @@ final class AndroidAssetLinksController extends AbstractController
 
         $response = new JsonResponse([
             [
-                'relation' => ['delegate_permission/common.handle_all_urls'],
+                'relation' => ['delegate_permission/common.handle_all_urls', 'delegate_permission/common.get_login_creds'],
                 'target' => [
                     'namespace' => 'android_app',
                     'package_name' => self::PACKAGE_NAME,

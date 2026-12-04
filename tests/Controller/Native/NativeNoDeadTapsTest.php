@@ -37,6 +37,7 @@ final class NativeNoDeadTapsTest extends WebTestCase
     private const array FILES_NOT_LINKED_IN_THE_APPS = [
         'internal_api_finished_photo' => 'the internal admin API, a server-to-server call',
         'photo_stash_preview' => 'the preview <img> of a photo being uploaded, loaded by the page itself',
+        'voucher_image' => 'a printed voucher\'s picture, linked only from the vouchers console export (vouchers are web-only, D5)',
     ];
 
     public function testEveryFileAndTurbolessPageOpensInTheSystemBrowser(): void
@@ -65,7 +66,7 @@ final class NativeNoDeadTapsTest extends WebTestCase
             $source = $file === false ? '' : (string) file_get_contents($file);
 
             $isFile = preg_match('/DISPOSITION_ATTACHMENT|attachment;|BinaryFileResponse|->file\(/', $source) === 1
-                || str_contains($source, 'image/jpeg') && str_contains($source, 'Content-Type');
+                || preg_match('~[\'"]image/(?:jpeg|png|svg\+xml|webp)[\'"]~', $source) === 1 && str_contains($source, 'Content-Type');
             $isTurboless = array_any($turboless, static fn (string $template): bool => str_contains($source, "'{$template}'"))
                 || str_contains($source, "'analytics_studio/page.html.twig'");
 

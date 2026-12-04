@@ -70,6 +70,115 @@ final readonly class NativePathConfiguration
     ];
 
     /**
+     * More pages where a pull would lose work (night 2026-12-04, docs/features/mobile-apps/polish.md) - matched by the
+     * route's whole path (`exactPatternsFor`): a static prefix like `/en/puzzle` or `/{_locale}` would switch the
+     * refresh off on every page under it. Only pages the apps visit: a form that only answers into `modal-frame` (a
+     * Bootstrap modal over the page) is never a visit, and POST-only routes are never one either. iOS (Hotwire 1.3.1)
+     * knows only this list; Android also skips the pull for any touch inside `[data-native-prevent-pull-to-refresh]`,
+     * which `native_feel_controller.js` puts on the page once a form on it is touched.
+     */
+    public const array NO_PULL_TO_REFRESH_EXACT_ROUTES = [
+        // A running clock, a live entry, the camera
+        'round_stopwatch',
+        'manage_round_stopwatch',
+        'compete_page',
+        'competitor_page',
+        'live_results',
+        'live_results_shell',
+        'online_studio',
+        'multiscan',
+        'finish_stopwatch',
+        // A chat and a draft message
+        'conversation_detail',
+        'start_conversation',
+        'start_marketplace_conversation',
+        // Typed forms: the player's own data
+        'edit_time',
+        'edit_profile',
+        'finish_profile',
+        'change_account_email',
+        'change_account_password',
+        'account_set_password',
+        'private_profile_viewers',
+        'my_data',
+        'my_data_puzzle_row',
+        'my_data_result_row',
+        'my_fields',
+        'my_fields_edit',
+        'data_import_new',
+        'feedback',
+        'report_content',
+        'request_api_access',
+        'claim_voucher',
+        // Library, lists and the marketplace
+        'create_collection',
+        'edit_collection',
+        'edit_system_collection',
+        'edit_collection_item_comment',
+        'collection_add',
+        'collection_move',
+        'edit_solved_puzzles',
+        'edit_unsolved_puzzles',
+        'edit_wish_list',
+        'edit_lend_borrow_list_settings',
+        'edit_sell_swap_list_settings',
+        'edit_sell_swap_list_item',
+        'sellswap_add',
+        'sell_swap_mark_reserved',
+        'sellswap_mark_sold',
+        'lend_puzzle',
+        'borrow_puzzle',
+        'pass_puzzle',
+        // The catalogue and the community
+        'puzzle_suggest_change',
+        'unlisted_puzzle_add_to_catalogue',
+        'artist_claim',
+        'artist_page_request',
+        'edit_artist_page',
+        'feature_request_create',
+        'feature_request_edit',
+        'partner_listing_form',
+        // Events: the wizard, the organisers' editors and the drag editors
+        'event_wizard_basics',
+        'event_wizard_basics_edit',
+        'event_wizard_extras',
+        'event_wizard_link_results',
+        'event_wizard_past',
+        'event_wizard_past_puzzles',
+        'event_wizard_puzzle',
+        'event_wizard_puzzles',
+        'event_wizard_structure',
+        'event_wizard_series_basics',
+        'event_wizard_series_basics_edit',
+        'event_wizard_series_dates',
+        'event_wizard_series_next_dates',
+        'event_wizard_series_link_results',
+        'edit_competition',
+        'edit_competition_series',
+        'duplicate_competition',
+        'add_competition_round',
+        'edit_competition_round',
+        'add_puzzle_to_round',
+        'move_competition_round',
+        'move_edition',
+        'create_organization_from_series',
+        'add_organization',
+        'edit_organization',
+        'manage_competition_registration',
+        'participants_sheet',
+        'competition_referees',
+        'generate_table_layout',
+        'round_seating',
+        'edit_competition_display',
+        'competition_display_settings',
+        'add_competition_standing',
+        'edit_competition_standing',
+        'add_competition_advancement_step',
+        'edit_competition_advancement_step',
+        'online_round_settings',
+    ];
+
+    /**
      * Pages that start their tab over (`replace_root`): where signing out lands.
      */
     public const array REPLACE_ROOT_ROUTES = [
@@ -111,6 +220,10 @@ final readonly class NativePathConfiguration
         'participants_claim_links_csv',
         'result_image',
         'xp_share_card',
+        // QR codes to save or print (night 2026-12-04, R2-8): a WebView answers a `download` link with a visit
+        'puzzle_qr_code_image',
+        'ravensburger_puzzle_month_qr_code_image',
+        'competition_referees_qr_code',
     ];
 
     /**
@@ -173,9 +286,12 @@ final readonly class NativePathConfiguration
             'rules' => [
                 ['patterns' => ['.*'], 'properties' => $default],
                 ['patterns' => $this->patternsFor(self::NO_PULL_TO_REFRESH_ROUTES), 'properties' => ['pull_to_refresh_enabled' => false]],
+                ['patterns' => $this->exactPatternsFor(self::NO_PULL_TO_REFRESH_EXACT_ROUTES), 'properties' => ['pull_to_refresh_enabled' => false]],
                 ['patterns' => $this->patternsFor([...self::MODAL_ROUTES, ...self::MODAL_READING_ROUTES]), 'properties' => $modal],
-                // The menu sheet's whole path only - its static prefix is /native, every app page
-                ['patterns' => $this->exactPatternsFor(self::MENU_SHEET_ROUTES), 'properties' => $modal],
+                // The menu sheet's whole path only - its static prefix is /native, every app page. iOS opens it at half
+                // height, dragged up to full (Hotwire's `modal_style: medium` = detents medium + large, applied when the
+                // sheet is presented); Android's bottom sheet has no such property
+                ['patterns' => $this->exactPatternsFor(self::MENU_SHEET_ROUTES), 'properties' => $android ? $modal : [...$modal, 'modal_style' => 'medium']],
                 ['patterns' => $this->patternsFor(self::REPLACE_ROOT_ROUTES), 'properties' => ['presentation' => 'replace_root']],
                 ['patterns' => $this->exactPatternsFor(self::FORM_RESULT_ROUTES), 'properties' => ['form_result' => true]],
                 ['patterns' => $this->patternsFor(self::ADD_FORM_ROUTES), 'properties' => ['add_form' => true]],

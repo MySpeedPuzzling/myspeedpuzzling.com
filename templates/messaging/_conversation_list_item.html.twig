@@ -51,7 +51,9 @@
             {% if conversation.status.value in ['pending', 'ignored'] %}
                 <span class="badge bg-warning text-dark rounded-pill">{{ 'messaging.pending_status'|trans }}</span>
             {% elseif conversation.unreadCount > 0 %}
+                {%- if is_native_app() %}{# a dot: the top bar's badge counts conversations, not messages (R4-22) #}<span class="badge bg-primary rounded-pill p-1 d-inline-block" style="width: .625rem; height: .625rem;"><span class="visually-hidden">{{ 'native_app.messages.unread'|trans }}</span></span>{% else %}
                 <span class="badge bg-primary rounded-pill">{{ conversation.unreadCount }}</span>
+{% endif %}
             {% endif %}
 
             {% if conversation_ratings is defined and conversation.conversationId in conversation_ratings|keys %}

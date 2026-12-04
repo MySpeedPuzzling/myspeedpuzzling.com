@@ -138,6 +138,9 @@ progress: `STATUS.md` there.
   `base.html.twig` (apps only) → `POST /native/js-error` (`NativeJsErrorController`, max 5 per page, cleaned by
   `NativeJsError` - never a query, token, path or page text, the route name only); first report of an error an hour =
   warning → Sentry (fingerprint message + file, `NativeJsErrorSentryGrouping`, budget 30/h), the rest info (Loki).
+  Quiet while the page is left or hidden; a ChunkLoadError is always info (Play's pre-launch robot leaves pages
+  mid-load); build hashes and chunk numbers are cut from the message. **Portrait only** (iOS in `AppDelegate`, the
+  plist keeps all four for upload validation; Android `screenOrientation`, large screens still turn).
   `NATIVE_APP_MIN_VERSION_IOS/_ANDROID` + `NATIVE_APP_MIN_BUILD_IOS/_ANDROID` = the "please update" page (off; GET pages
   only, the shells' and widgets' JSON exempt - `ALWAYS_ALLOWED_ROUTES`). Sentry tags
   `app.platform` / `app.version` / `app.build`. Every layout the apps visit has `turbo-cache-control: no-cache`

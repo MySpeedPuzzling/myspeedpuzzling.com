@@ -752,7 +752,10 @@
                (NativeJsErrorController). Inline, ES5, no dependency - it must work when a bundle does not. Turbo runs
                this again on every visit: one listener for the WebView's life, a fresh budget of 5 per page. Sends the
                message, the script's file name, line, column and the page's path only (the server keeps the route name),
-               never a query, a form value or the page's text. Executed by NativeJsErrorScriptTest. #}
+               never a query, a form value or the page's text. Quiet while the page is being left or the app is in the
+               background (pagehide / hidden; beforeunload for 10 s - it also fires for a download that never leaves):
+               loads cut off by leaving fail then (Google Play's pre-launch robot, WEB-HJ/HK/HM), nobody's bug. A chunk
+               load failing while the page is not visible is skipped too. Executed by NativeJsErrorScriptTest. #}
             <script data-native-js-error-beacon>
             (function () {
                 if (window.mspJsErrorBeacon) {
@@ -763,7 +766,22 @@
                 var url = {{ path('native_js_error')|json_encode|raw }};
                 var sent = 0;
                 var seen = {};
-                window.mspJsErrorBeacon = { reset: function () { sent = 0; seen = {}; } };
+                var away = false;
+                var unloadingUntil = 0;
+                window.mspJsErrorBeacon = { reset: function () { sent = 0; seen = {}; away = false; unloadingUntil = 0; } };
+
+                function now() { return new Date().getTime(); }
+                function hidden() { return !!window.document && window.document.visibilityState === 'hidden'; }
+
+                window.addEventListener('pagehide', function () { away = true; });
+                window.addEventListener('pageshow', function () { away = false; unloadingUntil = 0; });
+                window.addEventListener('beforeunload', function () { unloadingUntil = now() + 10000; });
+                if (window.document && window.document.addEventListener) {
+                    window.document.addEventListener('visibilitychange', function () {
+                        away = hidden();
+                        if (!away) { unloadingUntil = 0; }
+                    });
+                }
 
                 function fileName(source) {
                     if (typeof source !== 'string') { return ''; }
@@ -774,6 +792,8 @@
                 function report(kind, message, file, line, column) {
                     message = String(message || '').slice(0, 300);
                     if (message === '' || /^(Uncaught )?Script error\.?$/.test(message) || /^ResizeObserver loop/.test(message)) { return; }
+                    if (away || now() < unloadingUntil) { return; }
+                    if (hidden() && /ChunkLoadError|Loading (CSS )?chunk \S+ failed/i.test(message)) { return; }
                     var key = kind + '|' + message + '|' + file + '|' + line;
                     if (sent >= MAX_PER_PAGE || seen[key]) { return; }
                     seen[key] = true;

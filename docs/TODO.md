@@ -139,10 +139,11 @@ trial and the one-time offer modal at once. Watch for trial abuse for a month:
 - [x] In-app store billing: after `touch /var/lib/myspeedpuzzling/store-reconcile.on` on lily, **verify the store
       reconcile makes no Sentry noise** (hourly at :46 - no warnings while there is nothing to reconcile) - Google-only
       runs 2026-12-04 04:46 + 05:46 UTC: exit 0, synced 2, 0 warnings
-- [ ] Apps: an app page left open across a deploy fails to load a lazy webpack chunk (`ChunkLoadError`, the JS error
-      beacon's first catch 2026-12-04, WEB-HJ/WEB-HK) - in the apps reload the page once on a stale chunk (the web has
-      the service worker's asset self-heal, `.claude/rules/service-worker.md`); also group the beacon's ChunkLoadError
-      by message without the chunk hash
+- [x] Apps: `ChunkLoadError` from the JS error beacon (its first catch 2026-12-04, WEB-HJ/HK/HM) - not a page left open
+      across a deploy but Google Play's pre-launch robot leaving `native_welcome` mid-load (the chunks were never
+      requested). The beacon is quiet while a page is left or hidden, a reported chunk load is info (Loki only), and
+      build hashes and chunk numbers are dropped from the message so one kind is one issue (native-chrome.md "JS error
+      beacon")
 - [ ] Store reconcile per store (architecture review R3-1, #561): **live 2026-12-04** - lily 426c49b runs
       `myspeedpuzzling:store:reconcile --store=google_play` hourly at :46, marker renamed back to `.on`, a manual run
       synced 2 Google rows with no warnings; after the App Store release drop `--store` so both stores are reconciled

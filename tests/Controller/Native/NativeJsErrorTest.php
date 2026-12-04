@@ -76,6 +76,32 @@ final class NativeJsErrorTest extends WebTestCase
         self::assertSame('', $records[0]->context['file']);
     }
 
+    /**
+     * A lazy chunk that did not load (Google Play's pre-launch robot leaving pages mid-load - WEB-HJ/HK/HM): counted in
+     * Loki, never a Sentry issue - also the first one, and it takes nothing of the hourly budget
+     */
+    public function testAChunkThatDidNotLoadIsCountedOnly(): void
+    {
+        $browser = self::createClient();
+        $handler = $this->captureLogs($browser);
+        $chunk = random_int(1000, 9999);
+
+        $this->report($browser, NativeChromeTest::android(), [
+            'kind' => 'unhandledrejection',
+            'message' => "ChunkLoadError: Loading chunk {$chunk} failed.\n(error: https://myspeedpuzzling.com/build/{$chunk}.7d864b41.js)",
+            'file' => 'https://myspeedpuzzling.com/build/runtime.43465583.js',
+            'line' => 1,
+            'column' => 6236,
+            'path' => '/en/welcome',
+        ]);
+
+        $records = $this->records($handler);
+        self::assertCount(1, $records);
+        self::assertSame(Level::Info, $records[0]->level);
+        self::assertSame('ChunkLoadError: Loading chunk <n> failed. (error: https://myspeedpuzzling.com/build/<n>.js)', $records[0]->context['error_message']);
+        self::assertSame(['native-js-error', $records[0]->context['error_message'], 'runtime.js'], $records[0]->context['fingerprint']);
+    }
+
     public function testNobodyElseCanPostToIt(): void
     {
         $browser = self::createClient();

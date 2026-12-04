@@ -25,6 +25,13 @@ final readonly class NativeJsError
      */
     private const string NETWORK_NOISE = '~^(?:TypeError: )?(?:Load failed|Failed to fetch|NetworkError when attempting to fetch resource\.?|The network connection was lost\.?|The Internet connection appears to be offline\.?|cancelled|AbortError: .*|The operation was aborted\.?)$~i';
 
+    /**
+     * A lazy webpack chunk (or its CSS) that did not load - webpack's ChunkLoadError. Seen from Google Play's pre-launch
+     * robot leaving pages mid-load (WEB-HJ/HK/HM, the chunks were never requested); a real stale page after a deploy
+     * looks the same. Counted in Loki, never a Sentry issue
+     */
+    private const string CHUNK_LOAD_FAILURE = '~\bChunkLoadError\b|\bLoading (?:CSS )?chunk \S+ failed~i';
+
     private function __construct(
         public string $kind,
         public string $message,
@@ -64,6 +71,11 @@ final readonly class NativeJsError
         return preg_match(self::NETWORK_NOISE, $this->message) === 1;
     }
 
+    public function isChunkLoadFailure(): bool
+    {
+        return preg_match(self::CHUNK_LOAD_FAILURE, $this->message) === 1;
+    }
+
     /**
      * Sentry groups by this (NativeJsErrorSentryGrouping): the message and the file without the build's content hash,
      * so one bug stays one issue across deploys and lines
@@ -83,6 +95,13 @@ final readonly class NativeJsError
             [
                 // A URL keeps scheme, host and path - never its query or fragment
                 '~(\b[a-z][a-z0-9+.-]*://[^\s?#\'"<>]*)[?#][^\s\'"<>]*~i',
+                // A build file without its content hash (`/build/123.7d864b41.js` → `/build/123.js`, `runtime.<hash>.js` →
+                // `runtime.js`): one error is one Sentry issue across deploys. Before the number rule below, which would
+                // cut an all-digit hash
+                '~\b([A-Za-z0-9_-]+)\.[0-9a-f]{8,}(?=\.(?:m?js|css)\b)~i',
+                // The chunk's number - a chunk that failed to load is one kind of error, whichever chunk it was
+                '~(/build/)\d+(?=\.(?:m?js|css)\b)~',
+                '~\b(Loading (?:CSS )?chunk )\d+(?= failed)~i',
                 '~[^\s@\'"<>(),;:]+@[^\s@\'"<>(),;:]+\.[a-z]{2,}~i',
                 '~\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b~i',
                 // Token-like: 16+ letters, digits, `_` or `-` with at least one digit
@@ -90,7 +109,7 @@ final readonly class NativeJsError
                 '~\d{4,}~',
                 '~\s+~u',
             ],
-            ['$1', '<email>', '<uuid>', '<token>', '<n>', ' '],
+            ['$1', '$1', '$1<n>', '$1<n>', '<email>', '<uuid>', '<token>', '<n>', ' '],
             $message,
         );
 

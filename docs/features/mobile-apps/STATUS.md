@@ -67,7 +67,7 @@ fixed for 1.0, **low** = cosmetic or rare. Simulator/emulator walk 2026-12-03 (r
 | # | Issue | Platform | Severity | Status / owner |
 |---|---|---|---|---|
 | 1 | **E-mailed sign-in link** (an account that has a password, so no "Set a fresh password?" step): signed in, but the Profile tab never settled - Android looped `/native/after-sign-in` → `/refresh_historical_location` (the refresh reloaded a screen whose own URL was that path, ~20 requests a second), iOS ended on "No connection" (the page's self-submit cut into the Turbo visit that brought it). Fixed server-side: the link lands on the profile (the code in the sheet keeps the sheet-closing path), submits through Turbo in the apps, and `/native/after-sign-in` refreshes only at the end of a Turbo form submission - links-and-quick-actions.md "Where the link lands in the apps". Walked on both simulators; check once on a phone after the deploy | both | **high** | fixed in #542 (merged + deployed 2026-12-03, server-side - works in every build) |
-| 2 | Landscape: the keyboard covers the e-mail field of the sign-in sheet | Android | medium | fixed in #540 (merged 2026-12-03; in the next build), real-phone keyboards open (keyboard.md) |
+| 2 | Landscape: the keyboard covers the e-mail field of the sign-in sheet | Android | medium | fixed in #540 (merged 2026-12-03; in the next build), real-phone keyboards open (keyboard.md); moot since portrait only (Jan 2026-12-04) - only large screens (sw600dp) still turn |
 | 3 | Scanner: after "Don't allow" for the camera the Barcode reader sheet stays empty - no message how to allow it (V1-PLAN §6.6; `barcode_scanner_controller.js` only stops on the error, so the web and iOS likely too) | Android (seen) | medium | fixed in #545 (rc-fixes): message + Open settings (`app-settings`) + Try again + type instead; verified Android (add form, multiscan, search), iOS with a forced refusal - the real prompt needs an iPhone |
 | 4 | System Back on a tab root closes the app even while a web overlay is open (the search bar, the Barcode reader) - it should close the overlay first | Android | medium | fixed in #545 (rc-fixes): bridge component `overlay`, predictive back kept; verified on the emulator (search, scanner, dropdown, tab switch) |
 | 5 | A larger text size (iOS Dynamic Type, accessibility sizes) enlarges only the native bars, not the page text; Android follows the system font scale | iOS | medium | fixed in #545 (rc-fixes): text follows Dynamic Type up to 200 % (`PageTextSize`); verified simulator XXXL + AX5 |
@@ -78,7 +78,7 @@ fixed for 1.0, **low** = cosmetic or rare. Simulator/emulator walk 2026-12-03 (r
 | 10 | Guest quick actions Stopwatch / Scan land on the Add tab's gate "Add your puzzle times"; on iOS Add / Stopwatch stack a second gate (Back) | both | low | wording fixed in #545 (`?for=stopwatch|scan`, then the page after sign-in); the iOS second gate (Back) stays open |
 | 11 | "Browse puzzles without an account" on the guest Home opens the puzzle list inside the Home tab, not the Puzzles tab | iOS (seen) | low | open |
 | 12 | The stopwatch wraps 4-digit hours onto two lines (a stopwatch left running for 42+ days) | both | low | fixed in #545 (rc-fixes), also the digits at the largest text size (both); verified simulator + emulator |
-| 13 | Landscape: top bar + labelled tab bar leave about 40 % of the height for the page | Android | low | part of the tab bar redesign |
+| 13 | Landscape: top bar + labelled tab bar leave about 40 % of the height for the page | Android | low | moot since portrait only (Jan 2026-12-04, native-chrome.md "Portrait only") |
 | 14 | Hotwire Native iOS 1.3.1 (#274) re-requests a tapped link up to 3 times on a fast redirect | iOS | low | mitigated: no state change on GET (`StateChangingGetRoutesTest`); upstream fix pending |
 | 15 | Rare crash when the screen density changes while a page loads (Hotwire Native Android) | Android | low | upstream (`Navigator.route` without `isReady()`, keyboard.md §2); not reproduced, watching Play vitals |
 | 16 | Small: the puzzle list's ☰ action button has no accessible name; the 200 % font cuts the "From" filter placeholder; the welcome page counts mix "12779+" and "618 995+"; the Search quick action does not focus the search field | both | low | #545: ☰ named "Actions"; the counts follow the site's number rule (not a bug); "From" at 200 % and the Search focus stay open (rc-fixes.md) |
@@ -1155,7 +1155,8 @@ the tray (background + killed), notification channel sounds on a phone that had 
 autofill with the Play-signed app, the full-screen scanner reading a real barcode, Back on a scrolled list.
 
 **Open from the night** (docs/TODO.md): iOS recap after Save sometimes opens mid-page (not traced); the JS beacon's
-first catch - `ChunkLoadError` in an app page left open across a deploy (needs a reload-on-stale-chunk in the apps);
+first catch - `ChunkLoadError` (WEB-HJ/HK/HM) was Google Play's pre-launch robot leaving pages mid-load, not a deploy: the
+beacon is quiet while a page is left or hidden and logs chunk loads at info (native-chrome.md "JS error beacon");
 R2-9 system photo picker (touches the add form), R2-7 page transitions, R3-5 end-to-end shell tests, R3-7 TestFlight
 job's silent Xcode fallback, R3-10 path configuration refresh on foreground, R4-2 brand focus on a slow connection,
 R4-18/R4-23, R1-10 stopwatch wake lock on iOS, R1-11 app-icon badge.

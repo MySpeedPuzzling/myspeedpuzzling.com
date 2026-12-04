@@ -484,7 +484,10 @@ export function standingIncompleteText(row, standing, texts) {
         return '';
     }
 
-    return template(texts.standingRoundsOf ?? '%scored% / %count%', { '%scored%': number(row.roundsScored, 0), '%count%': number(standing.roundsCounted, 0) });
+    // Count the best N: a row needs `roundsRequired` scores (fewer than the rounds counted) - absent = every counted round
+    const required = typeof standing.roundsRequired === 'number' ? standing.roundsRequired : standing.roundsCounted;
+
+    return template(texts.standingRoundsOf ?? '%scored% / %count%', { '%scored%': number(row.roundsScored, 0), '%count%': number(required, 0) });
 }
 
 // ---- bracket (competition toolkit v2 S6)
@@ -1523,6 +1526,8 @@ export function createRenderer({ document, root, design, competitionId, kind }) 
             cells.rounds.forEach((cell, at) => {
                 set(`round${at}`, cell, standingScoreText(perRound[at] ?? null));
                 setStyle(cell, 'opacity', rounds[at]?.counted === false ? '0.45' : '');
+                // Count the best N: a score that is not among the row's best is struck through (not in the total)
+                setStyle(cell, 'textDecoration', perRound[at]?.dropped === true ? 'line-through' : '');
             });
 
             if (cells.total) {

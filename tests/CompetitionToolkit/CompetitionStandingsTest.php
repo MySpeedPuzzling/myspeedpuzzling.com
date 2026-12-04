@@ -19,13 +19,16 @@ use SpeedPuzzling\Web\Message\EditCompetitionStanding;
 use SpeedPuzzling\Web\Message\MoveRoundToCompetition;
 use SpeedPuzzling\Web\Query\GetCompetitionStandings;
 use SpeedPuzzling\Web\Query\GetStandingResults;
+use SpeedPuzzling\Web\Repository\CompetitionStandingRepository;
 use SpeedPuzzling\Web\Results\StandingRow;
 use SpeedPuzzling\Web\Results\StandingTable;
 use SpeedPuzzling\Web\Tests\DataFixtures\OfficialResultsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Value\CompetitionLineupId;
 use SpeedPuzzling\Web\Value\RoundCategory;
+use SpeedPuzzling\Web\Value\StandingDropTiming;
 use SpeedPuzzling\Web\Value\StandingMissing;
+use SpeedPuzzling\Web\Value\StandingMode;
 use SpeedPuzzling\Web\Value\StandingOrder;
 use SpeedPuzzling\Web\Value\StandingRules;
 use SpeedPuzzling\Web\Value\StandingScoreStatus;
@@ -251,6 +254,71 @@ final class CompetitionStandingsTest extends KernelTestCase
         self::assertCount(2, self::getContainer()->get(GetCompetitionStandings::class)->ofCompetition(self::WS_COMPETITION));
     }
 
+    /**
+     * Count the best N (leagues J10): best 5 of 6 - Dora (a "did not start" in round 4) is complete and ranked with her 5
+     * scores; Bob keeps his 5 finished rounds, his unfinished round 6 is dropped. The organiser's table says "5 of 5".
+     */
+    public function testCountBestRanksByTheBestRoundsAndCompletesWhoMissedOne(): void
+    {
+        $standingId = $this->create('World Series - Solo', RoundCategory::Solo, $this->soloRounds, new StandingRules(countBest: 5));
+        $table = $this->table($standingId);
+
+        self::assertSame(5, $table->standing->rules->countBest);
+        self::assertSame(5, $table->roundsRequired());
+        self::assertTrue($table->hasDroppedScores());
+        self::assertTrue(array_all($table->rows, static fn (StandingRow $row): bool => $row->complete && $row->rank !== null));
+
+        $byName = [];
+        foreach ($table->rows as $row) {
+            $byName[$row->name] = $row;
+        }
+
+        self::assertFalse(array_any($byName['Dora']->perRound, static fn ($score): bool => $score->dropped));
+        self::assertTrue($byName['Bob']->perRound[$this->soloRounds[5]]->dropped);
+        self::assertSame(5, $byName['Bob']->roundsFinished);
+        self::assertSame(8100 - 3600, $byName['Bob']->totalSeconds);
+
+        // The rules' JSON carries it
+        self::assertSame(5, $table->standing->rules->toArray()['countBest'] ?? null);
+        // The organiser JSON says how many scores count now
+        self::assertSame(5, self::at($table->toArray(), 'standing.roundsRequired'));
+        self::assertArrayNotHasKey('roundsRequired', (array) $this->table($this->create('Plain', RoundCategory::Solo, $this->soloRounds))->toArray()['standing']);
+    }
+
+    public function testCountBestIsRefusedForAStagesStandingAndKeptByAnEditCarryingTheStoredRules(): void
+    {
+        $this->assertRefused('count_best_with_stages', fn () => $this->messageBus->dispatch(new CreateCompetitionStanding(Uuid::uuid7(), self::WS_COMPETITION, 'Final', RoundCategory::Solo, [], new StandingRules(countBest: 3), StandingMode::Stages)));
+
+        $standingId = $this->create('Solo', RoundCategory::Solo, $this->soloRounds, new StandingRules(countBest: 4));
+        $this->assertRefused('count_best_with_stages', fn () => $this->messageBus->dispatch(new EditCompetitionStanding($standingId, self::WS_COMPETITION, 'Solo', RoundCategory::Solo, [], new StandingRules(countBest: 4), StandingMode::Stages)));
+
+        // What the event wizard does when rounds are added later: the stored rules ride along - best N stays
+        $entity = self::getContainer()->get(CompetitionStandingRepository::class)->get($standingId);
+        $this->messageBus->dispatch(new EditCompetitionStanding($standingId, self::WS_COMPETITION, 'Solo', RoundCategory::Solo, array_slice($this->soloRounds, 0, 5), $entity->rules()));
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+        self::assertSame(4, self::getContainer()->get(GetCompetitionStandings::class)->byId($standingId)->rules->countBest);
+
+        // Cleared = every round again
+        $this->messageBus->dispatch(new EditCompetitionStanding($standingId, self::WS_COMPETITION, 'Solo', RoundCategory::Solo, $this->soloRounds, new StandingRules()));
+        self::assertNull(self::getContainer()->get(GetCompetitionStandings::class)->byId($standingId)->rules->countBest);
+    }
+
+    public function testDuplicatingTheEventCopiesCountBest(): void
+    {
+        $this->create('World Series - Solo', RoundCategory::Solo, $this->soloRounds, new StandingRules(countBest: 4, dropTiming: StandingDropTiming::EveryWeek));
+
+        $copyId = Uuid::uuid7();
+        $this->messageBus->dispatch(new DuplicateCompetition(
+            sourceCompetitionId: self::WS_COMPETITION,
+            newCompetitionId: $copyId,
+            actingPlayerId: self::WS_ORGANISER,
+        ));
+
+        $copied = self::getContainer()->get(GetCompetitionStandings::class)->ofCompetition($copyId->toString())[0]->rules;
+        self::assertSame(4, $copied->countBest);
+        self::assertSame(StandingDropTiming::EveryWeek, $copied->dropTiming);
+    }
+
     public function testDeletingTheEventDeletesItsStandings(): void
     {
         $this->create('Solo', RoundCategory::Solo, $this->soloRounds);
@@ -316,6 +384,17 @@ final class CompetitionStandingsTest extends KernelTestCase
         } catch (CompetitionStandingNotFound) {
             self::addToAssertionCount(1);
         }
+    }
+
+    private static function at(mixed $value, string $path): mixed
+    {
+        foreach (explode('.', $path) as $part) {
+            self::assertIsArray($value, $path);
+            self::assertArrayHasKey($part, $value, $path);
+            $value = $value[$part];
+        }
+
+        return $value;
     }
 
     private function countRows(string $sql, string $id): int

@@ -16,13 +16,14 @@ use SpeedPuzzling\Web\Value\StandingEntrant;
  * passed through as they are (a status added later needs no change here). A `stages` standing (competition toolkit v2
  * S5) adds `numberedAcrossStages`, `stagesClassified` + `stagesTotal` (the displays' "after 1 of 2 stages", v2 S5b)
  * and its rows' stage fields - a `sum` snapshot has none of them. A standing limited to one division (real events L2a)
- * adds `division` {name, shortName}.
+ * adds `division` {name, shortName}. Count the best N adds `rules.countBest`, `roundsRequired` (the scores a row needs to be complete) and `dropped: true` on a score that does not
+ * count - a snapshot without it has neither.
  *
  * @phpstan-type SnapshotEntrant array{name: string, country: null|string, playerCode: null|string}
- * @phpstan-type SnapshotScore array{roundId: string, status: string, scoreSeconds: null|int, timeSeconds: null|int, missingPieces: int, penaltySeconds: int, rank: null|int, result: null|array{seconds: null|int, piecesPlaced: null|int}}
+ * @phpstan-type SnapshotScore array{roundId: string, status: string, scoreSeconds: null|int, timeSeconds: null|int, missingPieces: int, penaltySeconds: int, rank: null|int, result: null|array{seconds: null|int, piecesPlaced: null|int}, dropped?: true}
  * @phpstan-type SnapshotRow array{key: string, rank: null|int, complete: bool, name: string, countries: list<string>, entrants: list<SnapshotEntrant>, totalSeconds: int, totalTimeSeconds: int, totalMissingPieces: int, totalPenaltySeconds: int, roundsScored: int, roundsFinished: int, perRound: list<SnapshotScore>, stage?: int, stageName?: null|string, stageRoundId?: null|string, stageRank?: null|int, qualifiedForStage?: bool}
  * @phpstan-type SnapshotRound array{id: string, name: string, slug: null|string, minutesLimit: null|int, published: bool, counted: bool}
- * @phpstan-type SnapshotData array{competitionId: string, standingId: string, name: string, slug: string, category: string, mode: string, numberedAcrossStages?: bool, division?: array{name: string, shortName: null|string}, published: bool, position: int, rules: array{penaltySecondsPerPiece: int, order: string, missing: string, penaliseFinishedMissing: bool}, provisional: bool, stagesClassified?: int, stagesTotal?: int, roundsCounted: int, roundsTotal: int, eventSlug: null|string, seriesSlug: null|string, rounds: list<SnapshotRound>, rows: list<SnapshotRow>, generatedAtMs: int}
+ * @phpstan-type SnapshotData array{competitionId: string, standingId: string, name: string, slug: string, category: string, mode: string, numberedAcrossStages?: bool, division?: array{name: string, shortName: null|string}, published: bool, position: int, rules: array{penaltySecondsPerPiece: int, order: string, missing: string, penaliseFinishedMissing: bool, countBest?: int, dropTiming?: string}, provisional: bool, stagesClassified?: int, stagesTotal?: int, roundsCounted: int, roundsRequired?: int, roundsTotal: int, eventSlug: null|string, seriesSlug: null|string, rounds: list<SnapshotRound>, rows: list<SnapshotRow>, generatedAtMs: int}
  */
 readonly final class PublicStandingSnapshot
 {
@@ -64,6 +65,7 @@ readonly final class PublicStandingSnapshot
             'provisional' => $table->isProvisional(),
             ...($table->table->stages !== null ? ['stagesClassified' => $table->table->stagesClassified(), 'stagesTotal' => $table->table->stagesTotal()] : []),
             'roundsCounted' => $table->roundsCounted(),
+            ...($head->standing->rules->countBest !== null ? ['roundsRequired' => $table->roundsRequired()] : []),
             'roundsTotal' => $table->roundsTotal(),
             'rounds' => array_map(static fn (StandingRoundColumn $round): array => [
                 'id' => $round->id,
@@ -97,7 +99,7 @@ readonly final class PublicStandingSnapshot
     }
 
     /**
-     * @return array{competitionId: string, standingId: string, name: string, slug: string, category: string, mode: string, numberedAcrossStages?: bool, division?: array{name: string, shortName: null|string}, position: int, rules: array{penaltySecondsPerPiece: int, order: string, missing: string, penaliseFinishedMissing: bool}, eventSlug: null|string, seriesSlug: null|string}
+     * @return array{competitionId: string, standingId: string, name: string, slug: string, category: string, mode: string, numberedAcrossStages?: bool, division?: array{name: string, shortName: null|string}, position: int, rules: array{penaltySecondsPerPiece: int, order: string, missing: string, penaliseFinishedMissing: bool, countBest?: int, dropTiming?: string}, eventSlug: null|string, seriesSlug: null|string}
      */
     private static function headData(PublicStandingHead $head): array
     {
@@ -154,6 +156,8 @@ readonly final class PublicStandingSnapshot
                 'result' => $score->result !== null && ($score->result->seconds !== null || $score->result->piecesPlaced !== null)
                     ? ['seconds' => $score->result->seconds, 'piecesPlaced' => $score->result->piecesPlaced]
                     : null,
+                // Count the best N: only a score that does not count has the key
+                ...($score->dropped ? ['dropped' => true] : []),
             ], $row->perRound)),
         ];
 

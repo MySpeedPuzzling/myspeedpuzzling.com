@@ -210,6 +210,57 @@ final class CompetitionStandingsPagesTest extends WebTestCase
     }
 
     /**
+     * Count the best N (leagues J10): the form's field saves `count_best`, empty = every round; a classification across
+     * the bracket refuses it with a form error, nothing changed.
+     */
+    public function testTheFormSetsAndClearsCountBest(): void
+    {
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_ADMIN);
+
+        $crawler = $this->browser->request('GET', '/en/manage-event-standings/' . self::WS_COMPETITION . '/new');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('[data-standing-count-best] input');
+        $this->submitForm($crawler, ['name' => 'Solo best 5', 'category' => 'solo', 'countBest' => '5', 'dropTiming' => 'every_week', 'roundIds' => $this->soloRounds]);
+        self::assertResponseRedirects('/en/manage-event-standings/' . self::WS_COMPETITION, 303);
+
+        /** @var array{id: string, count_best: null|int, drop_timing: string} $row */
+        $row = $this->database->fetchAssociative('SELECT id, count_best, drop_timing FROM competition_standing WHERE competition_id = :id', ['id' => self::WS_COMPETITION]);
+        self::assertSame(5, $row['count_best']);
+        self::assertSame('every_week', $row['drop_timing']);
+
+        $editUrl = '/en/manage-event-standings/' . self::WS_COMPETITION . '/' . $row['id'] . '/edit';
+        $crawler = $this->browser->request('GET', $editUrl);
+        self::assertSame('5', $crawler->filter('[data-standing-count-best] input')->attr('value'));
+        self::assertSelectorExists('[data-standing-preview] s[data-standing-dropped]');
+
+        $this->submitForm($crawler, ['countBest' => '0']);
+        self::assertResponseStatusCodeSame(422);
+
+        $crawler = $this->browser->request('GET', $editUrl);
+        $this->submitForm($crawler, ['countBest' => '']);
+        self::assertResponseRedirects('/en/manage-event-standings/' . self::WS_COMPETITION, 303);
+        self::assertNull($this->database->fetchOne('SELECT count_best FROM competition_standing WHERE id = :id', ['id' => $row['id']]));
+    }
+
+    public function testAFormLoadedBeforeTheDropTimingSettingSavesAtEnd(): void
+    {
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_ADMIN);
+
+        $crawler = $this->browser->request('GET', '/en/manage-event-standings/' . self::WS_COMPETITION . '/new');
+        $form = $crawler->filter('[data-standing-form]')->form();
+        $values = $form->getPhpValues();
+        /** @var array<string, mixed> $data */
+        $data = $values['competition_standing_form'];
+        // No dropTiming radio in the posted form
+        unset($data['dropTiming']);
+        $values['competition_standing_form'] = [...$data, 'name' => 'Solo best 4', 'category' => 'solo', 'countBest' => '4', 'roundIds' => $this->soloRounds];
+        $this->browser->request('POST', $form->getUri(), $values);
+        self::assertResponseRedirects('/en/manage-event-standings/' . self::WS_COMPETITION, 303);
+
+        self::assertSame('at_end', $this->database->fetchOne('SELECT drop_timing FROM competition_standing WHERE competition_id = :id', ['id' => self::WS_COMPETITION]));
+    }
+
+    /**
      * Submits the standing form with these fields changed (the rest as the page rendered them).
      *
      * @param array<string, string|list<string>> $fields

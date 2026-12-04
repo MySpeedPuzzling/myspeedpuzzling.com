@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Results\StandingRow;
 use SpeedPuzzling\Web\Results\StandingStage;
 use SpeedPuzzling\Web\Services\AdvancementSeeding;
 use SpeedPuzzling\Web\Services\OfficialResultsRanking;
+use SpeedPuzzling\Web\Value\CountBest;
 use SpeedPuzzling\Web\Value\RoundEntryResult;
 use SpeedPuzzling\Web\Value\StandingEntryInput;
 use SpeedPuzzling\Web\Value\StandingMissing;
@@ -44,6 +45,13 @@ use SpeedPuzzling\Web\Value\StandingScoreStatus;
  * results are published - entrants still solving are "not yet", never no-shows). A round without a limit, an unfinished
  * result without a limit and a pair/team without people (`t:` key, W1-a) stay missing. A NoShow scores like any
  * round, so the entrant is complete and ranked by `order_rule`.
+ *
+ * Count the best N (`rules.countBest`, leagues J10, standings.md): of M rounds after k counted, an entrant needs
+ * CountBest::required() scores to be complete (by `dropTiming`: `at_end` = k until all M count, then N; `every_week` =
+ * max(1, k − (M − N))); its total, the total's parts and `roundsFinished`
+ * (kept finished) are then those of exactly that many best ones, `roundsScored` = all its scores (CountBest - under
+ * `finished_rounds_first` a finished score is kept before any unfinished one; a NoShow is the largest, dropped first),
+ * the other scores are marked `dropped`. An incomplete entrant keeps all its scores. null = the code path of before.
  *
  * Entrants are matched across rounds by `key` (participant id / line-up id). An entrant without a real score (finished
  * or unfinished) in any counted round is left out - also one whose every score is a NoShow, so the organiser preview
@@ -81,7 +89,7 @@ final readonly class StandingCalculator
             $countedRounds++;
 
             foreach (self::bestPerKey($round->entries) as $key => $entry) {
-                $scores[$key][$round->roundId] = self::score($rules, $round, $entry);
+                $scores[$key][$round->roundId] = self::scoreOf($rules, $round, $entry);
                 $latest[$key] = $entry;
             }
         }
@@ -133,11 +141,23 @@ final readonly class StandingCalculator
                 continue;
             }
 
+            $complete = $scored === $countedRounds;
+
+            // Count the best N (standings.md): complete with the best CountBest::required() scores, the rest dropped
+            if ($rules->countBest !== null) {
+                $required = CountBest::required($rules->countBest, $countedRounds, count($rounds), $rules->dropTiming);
+                $complete = $scored >= $required;
+
+                if ($complete) {
+                    [$perRound, $total, $totalTime, $totalMissing, $totalPenalty, $finished] = self::keepBest($rules, $perRound, $required);
+                }
+            }
+
             $entry = $latest[$key];
             $rows[] = new StandingRow(
                 key: $key,
                 rank: null,
-                complete: $scored === $countedRounds,
+                complete: $complete,
                 name: $entry->name,
                 countries: $entry->countries,
                 entrants: $entry->entrants,
@@ -285,7 +305,7 @@ final readonly class StandingCalculator
                 $previous = $candidate;
             }
 
-            $score = self::score($rules, $round, $entry);
+            $score = self::scoreOf($rules, $round, $entry);
             $stage = $stages[$candidate['group']];
 
             $rows[] = new StandingRow(
@@ -339,6 +359,53 @@ final readonly class StandingCalculator
         }
 
         return $stages;
+    }
+
+    /**
+     * Count the best N of a complete row: the `$required` best scores (CountBest, by the standing's order rule) make the
+     * total and its parts and the rounds finished; every other score is marked dropped.
+     *
+     * @param array<string, StandingRoundScore> $perRound
+     * @return array{array<string, StandingRoundScore>, int, int, int, int, int} perRound, total, total time, missing pieces, penalty, rounds finished
+     */
+    private static function keepBest(StandingRules $rules, array $perRound, int $required): array
+    {
+        $scores = [];
+        $position = 0;
+
+        foreach ($perRound as $score) {
+            if ($score->scoreSeconds !== null) {
+                $scores[] = ['index' => $position, 'value' => $score->scoreSeconds, 'finished' => $score->status === StandingScoreStatus::Finished, 'order' => $position];
+            }
+
+            $position++;
+        }
+
+        $kept = array_flip(CountBest::select($scores, $required, true, $rules->order));
+        $total = 0;
+        $totalTime = 0;
+        $totalMissing = 0;
+        $totalPenalty = 0;
+        $finished = 0;
+        $position = 0;
+
+        foreach ($perRound as $roundId => $score) {
+            if ($score->scoreSeconds !== null) {
+                if (isset($kept[$position])) {
+                    $total += $score->scoreSeconds;
+                    $totalTime += $score->timeSeconds ?? $score->scoreSeconds;
+                    $totalMissing += $score->missingPieces;
+                    $totalPenalty += $score->penaltySeconds;
+                    $finished += $score->status === StandingScoreStatus::Finished ? 1 : 0;
+                } else {
+                    $perRound[$roundId] = $score->asDropped();
+                }
+            }
+
+            $position++;
+        }
+
+        return [$perRound, $total, $totalTime, $totalMissing, $totalPenalty, $finished];
     }
 
     /**
@@ -413,7 +480,11 @@ final readonly class StandingCalculator
         return $ranked;
     }
 
-    private static function score(StandingRules $rules, StandingRoundInput $round, StandingEntryInput $entry): StandingRoundScore
+    /**
+     * The score one round gives one entry (the class comment's round score: time + penalty; unfinished = limit × 60 +
+     * penalty × missing pieces) - public so a league scores its rounds by the same rule (leagues plan §3.2).
+     */
+    public static function scoreOf(StandingRules $rules, StandingRoundInput $round, StandingEntryInput $entry): StandingRoundScore
     {
         $result = $entry->result;
 

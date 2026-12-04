@@ -15465,6 +15465,15 @@ time_proposal:
         too_many_puzzles: "このラウンドで解く数より多くのパズルが選ばれました。もう一度選んでください。"
         invalid_puzzles: "パズルの選択を読み取れませんでした。もう一度選んでください。"
 competition_standing:
+    rule_count_best_at_end: "%rounds%ラウンド中ベスト%count%ラウンドを集計 - 遅いラウンドは全ラウンド終了後に除外"
+    rule_count_best_every_week: "%rounds%ラウンド中ベスト%count%ラウンドを集計 - 遅いラウンドはラウンドごとに除外"
+    drop_timing:
+        at_end: "全ラウンド終了後"
+        at_end_help: "すべてのラウンドの結果が出るまでは全ラウンドを合計し、欠場したラウンドがある人は他の全員の後に表示されます。すべて揃った時点でベストのみを集計します。"
+        every_week: "ラウンドごと"
+        every_week_help: "最初から、まだ集計できる数だけのベストのラウンドを残します。欠場したラウンドがあっても順位表に残ります。"
+    rule_count_best_short: "ベスト%count%ラウンドを集計"
+    dropped: "集計外 - ベスト%count%ラウンドのみ集計"
     challenge_time: "%label% %time%"
     rounds_count: "{0}ラウンドなし|{1}%count%ラウンド|]1,Inf[%count%ラウンド"
     per_category_name: "総合 - %category%"
@@ -15494,6 +15503,9 @@ competition_standing:
         penalty_help: "時間内に完成しなかったラウンドは、そのラウンドの制限時間に、はめていないピース1個につきこの秒数を加えたものとして数えます。0 = 制限時間のみ。"
         missing_rule: "いずれかのラウンドに結果がない人（未開始、未出場）は、順位なしで他の全員の後に表示されます。"
         save: "保存"
+        count_best: "ベスト…ラウンドのみ集計"
+        count_best_help: "空欄 = すべてのラウンドを集計。4にすると、各プレイヤーまたはチームのベスト4ラウンドのスコアの合計になり、それ以外は取り消し線で表示されます。"
+        drop_timing: "最も遅いラウンドはいつ除外しますか？"
     order:
         finished_rounds_first: "完成したラウンドが多い順、次に合計の少ない順"
         finished_rounds_first_help: "タイムに関係なく、完成したラウンドが多い人が上位になります。おすすめです。"
@@ -15534,6 +15546,7 @@ competition_standing:
         limit_reached: "1つのイベントに作成できる総合順位は20件までです。"
         invalid_name: "総合順位には名前が必要です。"
         no_steps: "このカテゴリーには有効な進出ステップがありません（未設定、または矛盾しています）。最終順位にはそれが必要です。"
+        count_best_with_stages: "ベストのラウンドを集計できるのはラウンドを合計する順位表だけです。トーナメント表による最終順位では使えません。"
 public_standing:
     event_links: "総合順位："
     part_of: "%name%の一部"
@@ -15558,6 +15571,7 @@ public_standing:
         incomplete: "いずれかのラウンドに結果がない人は、順位なしで他の全員の後に表示されます。"
         not_published: "– = そのラウンドの結果はまだ公開されていません。"
         stages: "到達したステージ順（最も先が最初）。(n.) = そのラウンドでの順位。"
+        dropped: "取り消し線 = 集計外：各プレイヤーまたはチームのベストのラウンドだけを合計します。"
     organiser:
         published: "公開中"
         not_published: "非公開"

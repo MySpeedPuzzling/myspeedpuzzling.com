@@ -32,6 +32,9 @@ readonly final class StandingRoundScore
         public int $penaltySeconds = 0,
         // A solve-all block's challenge times in solving order (real events W4) - pick rounds of K ≥ 2 with splits only
         public array $challengeTimes = [],
+        // Count the best N (standings.md): a score that is not among the entrant's best N - shown struck through, not in
+        // the total
+        public bool $dropped = false,
     ) {
     }
 
@@ -44,9 +47,9 @@ readonly final class StandingRoundScore
     }
 
     /**
-     * `challengeTimes` only when there are some - every other round's JSON stays as it was.
+     * `challengeTimes` only when there are some, `dropped` only when true - every other round's JSON stays as it was.
      *
-     * @return array{roundId: string, status: string, result: null|array<string, int|true>, scoreSeconds: null|int, rank: null|int, timeSeconds: null|int, missingPieces: int, penaltySeconds: int, challengeTimes?: list<array{label: string, seconds: int}>}
+     * @return array{roundId: string, status: string, result: null|array<string, int|true>, scoreSeconds: null|int, rank: null|int, timeSeconds: null|int, missingPieces: int, penaltySeconds: int, challengeTimes?: list<array{label: string, seconds: int}>, dropped?: true}
      */
     public function toArray(): array
     {
@@ -65,6 +68,29 @@ readonly final class StandingRoundScore
             $array['challengeTimes'] = array_map(static fn (RoundChallengeTime $time): array => $time->toArray(), $this->challengeTimes);
         }
 
+        if ($this->dropped) {
+            $array['dropped'] = true;
+        }
+
         return $array;
+    }
+
+    /**
+     * The same score, not counted (count the best N)
+     */
+    public function asDropped(): self
+    {
+        return new self(
+            $this->roundId,
+            $this->status,
+            $this->result,
+            $this->scoreSeconds,
+            $this->rank,
+            timeSeconds: $this->timeSeconds,
+            missingPieces: $this->missingPieces,
+            penaltySeconds: $this->penaltySeconds,
+            challengeTimes: $this->challengeTimes,
+            dropped: true,
+        );
     }
 }

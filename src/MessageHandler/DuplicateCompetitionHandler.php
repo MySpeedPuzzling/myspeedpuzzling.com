@@ -253,6 +253,8 @@ readonly final class DuplicateCompetitionHandler
                 penaliseFinishedMissing: $standing->penaliseFinishedMissing,
                 numberedAcrossStages: $standing->numberedAcrossStages,
                 division: $standing->division !== null ? ($divisionCopies[$standing->division->id->toString()] ?? null) : null,
+                countBest: $standing->countBest,
+                dropTiming: $standing->dropTiming,
             ));
         }
     }

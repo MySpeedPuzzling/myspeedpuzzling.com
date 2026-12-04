@@ -1,6 +1,8 @@
 import { Controller } from '@hotwired/stimulus';
 
-const CJK = /[　-鿿＀-￯]/;
+const CJK = /[\u3000-\u9fff\uff00-\uffef]/;
+// Frames to wait for a laid-out sheet before the word check gives up (the text-scale rule applies meanwhile)
+const MAX_LAYOUT_TRIES = 10;
 
 /**
  * The apps' menu (native/more.html.twig, docs/features/mobile-apps/native-chrome.md "Menu sheet"): one column of tiles
@@ -14,21 +16,45 @@ const CJK = /[　-鿿＀-￯]/;
  * - the text is scaled to 1.25 or more (Android's 1.3 step and up), or
  * - any word of a tile's label (Japanese breaks anywhere and is left out) is wider than the tile's line.
  * Measured with the label's computed font, which includes both text sizes. Portrait only, so no resize handling.
+ * A sheet that is not laid out yet (width 0 - every word would count as too wide) is measured again on the next
+ * animation frame, at most MAX_LAYOUT_TRIES times.
  */
 export default class extends Controller {
     static LARGE_TEXT_SCALE = 1.25;
 
     connect() {
+        this.layoutTries = 0;
         this.update();
         // A web font that arrives after the first layout changes the widths
         document.fonts?.ready.then(() => this.element.isConnected && this.update());
     }
 
-    update() {
-        this.element.classList.remove('is-large-text');
-        const scale = parseFloat(getComputedStyle(document.documentElement).fontSize) / 16;
+    disconnect() {
+        cancelAnimationFrame(this.retry);
+    }
 
-        this.element.classList.toggle('is-large-text', scale >= this.constructor.LARGE_TEXT_SCALE || this.aWordDoesNotFit());
+    update() {
+        cancelAnimationFrame(this.retry);
+        const scale = parseFloat(getComputedStyle(document.documentElement).fontSize) / 16;
+        const largeText = scale >= this.constructor.LARGE_TEXT_SCALE;
+
+        if (!largeText && !this.isLaidOut()) {
+            if (this.layoutTries < MAX_LAYOUT_TRIES) {
+                this.layoutTries += 1;
+                this.retry = requestAnimationFrame(() => this.element.isConnected && this.update());
+            }
+
+            return;
+        }
+
+        this.element.classList.remove('is-large-text');
+        this.element.classList.toggle('is-large-text', largeText || this.aWordDoesNotFit());
+    }
+
+    isLaidOut() {
+        const tiles = this.element.querySelectorAll('.native-menu-tile');
+
+        return tiles.length > 0 && [...tiles].every((tile) => tile.clientWidth > 0);
     }
 
     aWordDoesNotFit() {

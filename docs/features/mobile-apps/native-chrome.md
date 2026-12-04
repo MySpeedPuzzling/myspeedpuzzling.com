@@ -336,7 +336,8 @@ guest buttons and the language row (`max(3.25em, a sixth)`) wrap the same way. *
 mid-word), but the computed font size shows it (the root's 16 px reads 32 px). `native_menu_controller.js` therefore
 adds `is-large-text` (one column) when the text scale is 1.25 or more, **or when any word of a tile's label is wider
 than the tile's line** (measured with the label's computed font, so it covers both platforms, every width and every
-locale; Japanese breaks anywhere and is left out). Measured on a 360 dp Android: all 6 locales two columns at 1.0;
+locale; Japanese breaks anywhere and is left out; a sheet not laid out yet - width 0 - is measured again on the
+next animation frame, at most 10 times, and keeps two columns meanwhile). Measured on a 360 dp Android: all 6 locales two columns at 1.0;
 at 1.15 German and Spanish switch to one ("Veranstaltungen", "Clasificaciones"), the others stay two; on the iPhone 17
 English keeps two columns up to XXXL, German goes to one from XXL. Labels clamp at two
 lines (`overflow-wrap: anywhere` for a word longer than a line, no hyphenation - Safari hyphenated "Exporter les

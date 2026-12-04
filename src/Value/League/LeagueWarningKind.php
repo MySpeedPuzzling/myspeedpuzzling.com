@@ -25,4 +25,8 @@ enum LeagueWarningKind: string
     case RemovedTeam = 'removed_team';
     /** a stored rule no strategy takes any more - the table uses the family default (J20) */
     case UnknownRule = 'unknown_rule';
+    /** a stored param its strategy does not take (any more), or with an invalid value - dropped, the default used; the strategy stays */
+    case RuleParamDropped = 'rule_param_dropped';
+    /** the rules were stored by a newer version (`v`) - read as far as understood */
+    case RulesNewerVersion = 'rules_newer_version';
 }

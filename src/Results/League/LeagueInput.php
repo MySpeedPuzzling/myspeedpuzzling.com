@@ -5,7 +5,8 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Results\League;
 
 /**
- * Everything LeagueCalculator::compute() needs, built by LeagueReader. `limitsByWeekDivision` is keyed by weekDivisionKey().
+ * Everything LeagueCalculator::compute() needs, built by LeagueReader. `limitsByWeekDivision` and `countedByWeekDivision` (a week counts for one division once
+ * every regular round mapped to it is in - plan §3.2.4) are keyed by weekDivisionKey().
  */
 readonly final class LeagueInput
 {
@@ -16,6 +17,7 @@ readonly final class LeagueInput
      * @param array<string, LeagueEntrantInput> $entrants by id
      * @param list<LeagueRoundCell> $cells
      * @param array<string, LeagueWeekLimit> $limitsByWeekDivision
+     * @param array<string, bool> $countedByWeekDivision a missing key = the week's own `counted`
      */
     public function __construct(
         public array $weeks,
@@ -24,7 +26,16 @@ readonly final class LeagueInput
         public array $entrants,
         public array $cells,
         public array $limitsByWeekDivision = [],
+        public array $countedByWeekDivision = [],
     ) {
+    }
+
+    /**
+     * Whether a week counts now for a division (null = the league has no divisions).
+     */
+    public function isCounted(LeagueWeekInput $week, null|string $divisionId): bool
+    {
+        return $week->countsAtAll && ($this->countedByWeekDivision[self::weekDivisionKey($week->id, $divisionId)] ?? $week->counted);
     }
 
     /**

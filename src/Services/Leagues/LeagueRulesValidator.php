@@ -37,6 +37,10 @@ readonly final class LeagueRulesValidator
      */
     public function validate(LeagueRules $rules): LeagueRules
     {
+        if ($rules->version > LeagueRules::VERSION) {
+            throw new InvalidLeagueRules('v', sprintf('These rules were written by a newer version (v%d).', $rules->version));
+        }
+
         return $rules
             ->withChoice(LeagueRules::SCORING, self::checked($this->scoringModes, $rules->scoring, LeagueRules::SCORING))
             ->withChoice(LeagueRules::COUNT, self::checked($this->countPolicies, $rules->count, LeagueRules::COUNT))

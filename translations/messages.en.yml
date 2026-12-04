@@ -6254,6 +6254,7 @@ series:
     no_editions: "No editions yet. Add an edition to get started."
     flash:
         deleted: "Series was deleted."
+        has_leagues: "The series still has a league - move the league to another home or delete it first."
     delete:
         danger_zone_title: "Danger zone"
         description: "Deleting this series removes all its editions, rounds, participants and assignments. This cannot be undone."
@@ -9893,7 +9894,7 @@ organization:
         approved: "The organization is approved."
         rejected: "The organization is rejected."
         deleted: "The organization is deleted."
-        not_empty: "The organization still has series or events - move them to another organization or out of it first."
+        not_empty: "The organization still has series, events or leagues - move them to another organization or out of it first."
     menu:
         edit: "Edit organization"
     directory_title: "Organizations"

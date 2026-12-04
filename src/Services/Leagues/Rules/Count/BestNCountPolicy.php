@@ -27,14 +27,19 @@ final readonly class BestNCountPolicy implements LeagueCountPolicy
         return self::KEY;
     }
 
+    public function translationPrefix(): string
+    {
+        return 'league.rules.count.best_n';
+    }
+
     public function nameKey(): string
     {
-        return 'league.rules.count.best_n.name';
+        return $this->translationPrefix() . '.name';
     }
 
     public function helpKey(): string
     {
-        return 'league.rules.count.best_n.help';
+        return $this->translationPrefix() . '.help';
     }
 
     public function paramsSchema(): array

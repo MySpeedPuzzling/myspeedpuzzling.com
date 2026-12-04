@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Services\Leagues\Rules\Scoring;
 
+use SpeedPuzzling\Web\Results\League\LeagueTotalContext;
 use SpeedPuzzling\Web\Results\StandingRoundScore;
 use SpeedPuzzling\Web\Services\Leagues\Rules\LeagueScoringMode;
 use SpeedPuzzling\Web\Value\League\LeagueRuleParam;
+use SpeedPuzzling\Web\Value\League\LeagueValueFormat;
 use Symfony\Component\Translation\TranslatableMessage;
 
 /**
@@ -22,14 +24,19 @@ final readonly class TotalTimeScoring implements LeagueScoringMode
         return self::KEY;
     }
 
+    public function translationPrefix(): string
+    {
+        return 'league.rules.scoring.total_time';
+    }
+
     public function nameKey(): string
     {
-        return 'league.rules.scoring.total_time.name';
+        return $this->translationPrefix() . '.name';
     }
 
     public function helpKey(): string
     {
-        return 'league.rules.scoring.total_time.help';
+        return $this->translationPrefix() . '.help';
     }
 
     public function paramsSchema(): array
@@ -45,6 +52,11 @@ final readonly class TotalTimeScoring implements LeagueScoringMode
     public function explain(array $params): TranslatableMessage
     {
         return new TranslatableMessage('league.rules.scoring.total_time.explain');
+    }
+
+    public function valueFormat(array $params): LeagueValueFormat
+    {
+        return LeagueValueFormat::Seconds;
     }
 
     public function lowerIsBetter(array $params): bool
@@ -67,8 +79,13 @@ final readonly class TotalTimeScoring implements LeagueScoringMode
         return $cell->scoreSeconds;
     }
 
-    public function total(array $keptValues, int $weeksForAverage, array $params): int
+    public function missedWeekValue(null|StandingRoundScore $missed, array $field, array $params): null|int
     {
-        return array_sum($keptValues);
+        return $missed?->scoreSeconds;
+    }
+
+    public function total(LeagueTotalContext $context, array $params): int
+    {
+        return array_sum($context->keptValues);
     }
 }

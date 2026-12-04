@@ -10,32 +10,43 @@ use SpeedPuzzling\Web\Results\League\LeagueRow;
 use SpeedPuzzling\Web\Results\League\LeagueTable;
 use SpeedPuzzling\Web\Services\Leagues\Rules\LeagueSideRule;
 use SpeedPuzzling\Web\Value\League\LeagueRuleParam;
+use SpeedPuzzling\Web\Value\League\LeagueValueFormat;
 use Symfony\Component\Translation\TranslatableMessage;
 
 /**
  * `sum_top_equal` (the default, J16): K = the number of ranked teams of the smaller side in the division table (`k`
- * set = at most k); a side's score = the sum of the totals (after the drop) of its K best ranked teams; a side with no
- * ranked team has no score. Plus each side's top 3 in table order.
+ * set = at most k); a side's score = the sum of the totals (after the drop) of its K best ranked teams. Only the sides
+ * with a team in the division take part; when one of them has no ranked team yet, K = 0 and no side has a score (the
+ * other side never wins alone). The top 3 per side is the calculator's.
  */
 final readonly class SumTopEqualSides implements LeagueSideRule
 {
     public const string KEY = 'sum_top_equal';
     public const int K_MAX = 50;
-    public const int TOP = 3;
 
     public function key(): string
     {
         return self::KEY;
     }
 
+    public function translationPrefix(): string
+    {
+        return 'league.rules.sides.sum_top_equal';
+    }
+
     public function nameKey(): string
     {
-        return 'league.rules.sides.sum_top_equal.name';
+        return $this->translationPrefix() . '.name';
     }
 
     public function helpKey(): string
     {
-        return 'league.rules.sides.sum_top_equal.help';
+        return $this->translationPrefix() . '.help';
+    }
+
+    public function valueFormat(LeagueValueFormat $modeFormat, array $params): LeagueValueFormat
+    {
+        return $modeFormat;
     }
 
     public function paramsSchema(): array
@@ -60,24 +71,24 @@ final readonly class SumTopEqualSides implements LeagueSideRule
     public function sides(LeagueTable $table, array $sideOfTeam, array $sideIds, bool $lowerIsBetter, array $params): LeagueGroupTable
     {
         $ranked = array_fill_keys($sideIds, []);
-        $topBySide = [];
+        $present = [];
 
         foreach ($table->rows as $row) {
             $sideId = $sideOfTeam[$row->entrantId] ?? null;
 
-            if ($sideId === null || !array_key_exists($sideId, $ranked) || $row->rank === null || $row->total === null) {
+            if ($sideId === null || !array_key_exists($sideId, $ranked)) {
                 continue;
             }
 
-            $ranked[$sideId][] = $row;
+            $present[$sideId] = true;
 
-            if (count($topBySide[$sideId] ?? []) < self::TOP) {
-                $topBySide[$sideId][] = $row->entrantId;
+            if ($row->rank !== null && $row->total !== null) {
+                $ranked[$sideId][] = $row;
             }
         }
 
-        $counts = array_filter(array_map(count(...), $ranked));
-        $k = $counts === [] ? null : min($counts);
+        $counts = array_map(static fn (string $sideId): int => count($ranked[$sideId]), array_map(strval(...), array_keys($present)));
+        $k = $counts === [] || min($counts) === 0 ? null : min($counts);
         $paramK = $params['k'] ?? null;
 
         if ($k !== null && is_int($paramK)) {
@@ -92,7 +103,7 @@ final readonly class SumTopEqualSides implements LeagueSideRule
                 : array_sum(array_map(static fn (LeagueRow $row): int => (int) $row->total, array_slice($rows, 0, $k)));
         }
 
-        return new LeagueGroupTable($table->divisionId, self::ranked($scores, $lowerIsBetter), $k, $topBySide);
+        return new LeagueGroupTable($table->divisionId, self::ranked($scores, $lowerIsBetter), $k);
     }
 
     /**

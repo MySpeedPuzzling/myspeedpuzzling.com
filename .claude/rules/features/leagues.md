@@ -1,9 +1,18 @@
 ---
 paths:
-  - "src/**/*League*"
-  - "src/**/Leagues/**"
-  - "tests/**/*League*"
+  - "src/Entity/League*.php"
+  - "src/Message/*League*.php"
+  - "src/MessageHandler/*League*.php"
+  - "src/Exceptions/*League*.php"
+  - "src/Repository/League*.php"
+  - "src/Security/League*.php"
+  - "src/Services/Leagues/**"
+  - "src/Value/League/**"
+  - "src/Results/League/**"
   - "tests/**/Leagues/**"
+  - "tests/Entity/LeagueTest.php"
+  - "tests/Value/League/**"
+  - "tests/DataFixtures/LeagueFixture.php"
   - "docs/features/leagues/**"
 ---
 # Leagues
@@ -34,6 +43,12 @@ Skeleton (package F, 2026-12); the final as-built summary comes with the hardeni
   person per division, `LeagueDivisionLinks`, 409 `TWO_TEAMS_IN_DIVISION`) > same ticket (`league_entrant_ticket`,
   trim/lower) > same MSP player (one level); `refused` vetoes; names are suggestions only; conflicts are left out with
   a warning; unlinked entries are organiser-only. A team with a ticket is removed as a tombstone (`removed_at`).
+- **"Not this team" is a stored `refused` link** (never a delete), so nothing derives the pair again; a merge relinks it.
+- **Values are generic:** cells, totals, side and award values are one `value` + a closed `LeagueValueFormat` from the
+  scoring mode - never format by mode key. Rules reads never 500: unknown key = default, unknown param = dropped, newer
+  `v` = warning (`LeagueRulesResolver`).
+- **`organiserView($leagueId, $viewerPlayerId)`** reads a round as organiser only when the viewer may
+  `COMPETITION_EDIT` its event (`LeagueViewRound::$readAsOrganiser`); null = internal API.
 - **Contract:** `LeagueCalculator::compute(LeagueResolvedRules, LeagueInput)` (pure, static, resolved strategies), `LeagueReader::organiserView()` / `publicView()`,
   `LeagueLiveUpdates::changed()` after every league write controller's dispatch; closed lists `LeagueWarningKind`,
   `LeagueCellStatus` (enums only for closed facts).

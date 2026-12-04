@@ -9,7 +9,9 @@ use SpeedPuzzling\Web\Exceptions\InvalidLeagueRules;
 /**
  * One typed param of a league rule strategy (LeagueRule::paramsSchema()): its name, type, default and bounds. The
  * settings form, the internal API and the wizard build their fields from it generically; validateAll() checks a params
- * object against a schema. Its label is the translation `league.rules.<family>.<key>.params.<name>`.
+ * object against a schema (writes - strict), readAll() reads stored params leniently. Translations (LeagueRule::
+ * translationPrefix() = `league.rules.<family segment>.<key>`): the label `<prefix>.params.<name>`, a choice's label
+ * `<prefix>.choices.<name>.<value>`.
  */
 final readonly class LeagueRuleParam
 {
@@ -92,6 +94,44 @@ final readonly class LeagueRuleParam
         }
 
         return $clean;
+    }
+
+    /**
+     * The stored params read leniently (LeagueRulesResolver - never fails on read): an unknown param is dropped, an
+     * invalid value takes the default. `dropped` names both, for the organiser's warning.
+     *
+     * @param list<self> $schema
+     * @param array<mixed> $params
+     *
+     * @return array{params: array<string, mixed>, dropped: list<string>}
+     */
+    public static function readAll(array $schema, array $params): array
+    {
+        $clean = [];
+        $dropped = [];
+
+        foreach ($schema as $param) {
+            if (!array_key_exists($param->name, $params)) {
+                $clean[$param->name] = $param->default;
+
+                continue;
+            }
+
+            try {
+                $clean[$param->name] = $param->check($params[$param->name], 'read');
+            } catch (InvalidLeagueRules) {
+                $clean[$param->name] = $param->default;
+                $dropped[] = $param->name;
+            }
+        }
+
+        foreach (array_keys($params) as $name) {
+            if (!array_key_exists((string) $name, $clean)) {
+                $dropped[] = (string) $name;
+            }
+        }
+
+        return ['params' => $clean, 'dropped' => $dropped];
     }
 
     /**

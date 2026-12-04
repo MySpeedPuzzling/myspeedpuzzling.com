@@ -49,8 +49,9 @@ readonly final class UnlinkLeagueParticipantHandler
 
         foreach ($this->leagueEntrantLinkRepository->ofParticipant($league, $participant) as $link) {
             if ($link->entrant->id->equals($entrant->id)) {
+                // "Not this team": a link becomes a refusal, so the same ticket or player never brings them back (§3.3)
                 if ($link->kind === LeagueLinkKind::Linked) {
-                    $this->leagueEntrantLinkRepository->delete($link);
+                    $link->refuse($message->via, $this->clock->now(), $message->actingPlayerId !== null ? $this->playerRepository->get($message->actingPlayerId) : null);
                 }
 
                 return;

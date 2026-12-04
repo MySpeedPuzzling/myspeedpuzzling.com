@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\Message\LinkLeagueParticipant;
 use SpeedPuzzling\Web\Message\MergeLeagueEntrants;
 use SpeedPuzzling\Web\Message\RemoveLeagueEntrant;
 use SpeedPuzzling\Web\Message\RestoreLeagueEntrant;
+use SpeedPuzzling\Web\Message\UnlinkLeagueParticipant;
 use SpeedPuzzling\Web\Message\UpsertLeagueEntrants;
 use SpeedPuzzling\Web\Results\League\LeagueEntrantsUpserted;
 use SpeedPuzzling\Web\Tests\DataFixtures\LeagueFixture;
@@ -186,6 +187,19 @@ final class LeagueEntrantHandlersTest extends LeagueHandlerTestCase
         } catch (LeagueLinkRefused $exception) {
             self::assertSame(LeagueLinkRefused::TEAM_REMOVED, $exception->reason);
         }
+    }
+
+    public function testAMergeOverAnEarlierRefusalKeepsTheLink(): void
+    {
+        // Owls' second player once said "Not Lazy Edges"; then the two teams turn out to be one
+        $this->messageBus->dispatch(new UnlinkLeagueParticipant(LeagueFixture::LEAGUE_PAIRS, LeagueFixture::PARTICIPANT_B_OWLS_2, LeagueFixture::ENTRANT_LAZY_EDGES));
+        $this->clear();
+        $this->messageBus->dispatch(new MergeLeagueEntrants(LeagueFixture::LEAGUE_PAIRS, LeagueFixture::ENTRANT_NIGHT_OWLS, LeagueFixture::ENTRANT_LAZY_EDGES));
+
+        self::assertSame(
+            [[LeagueFixture::ENTRANT_LAZY_EDGES, 'linked']],
+            array_map(static fn (array $row): array => array_values($row), $this->connection->fetchAllAssociative('SELECT entrant_id, kind FROM league_entrant_link WHERE participant_id = :id', ['id' => LeagueFixture::PARTICIPANT_B_OWLS_2])),
+        );
     }
 
     public function testAMergeAcrossDivisionsIsRefusedWhenAPersonWouldHaveTwoTeams(): void

@@ -8,7 +8,9 @@ use DateTimeImmutable;
 
 /**
  * One round in a league week as the pages list it. `published` = its results are published; `outsideHome` = its event
- * is not under the league's home (labelled with the event, never refused - J16).
+ * is not under the league's home (labelled with the event, never refused - J16). `readAsOrganiser` = this viewer may
+ * `COMPETITION_EDIT` its event, so the organiser view reads its unpublished results too (plan §3.4); otherwise it is
+ * read as public - published results only - and labelled. Always false in the public view.
  */
 readonly final class LeagueViewRound
 {
@@ -23,6 +25,7 @@ readonly final class LeagueViewRound
         public bool $makeUp,
         public null|string $divisionId,
         public bool $outsideHome = false,
+        public bool $readAsOrganiser = false,
     ) {
     }
 }

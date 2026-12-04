@@ -159,6 +159,8 @@ readonly final class UpsertLeagueEntrantsHandler
         }
 
         foreach ($updates as [$entrant, $name, $division, $group, $newKeys]) {
+            // The name follows the roster on purpose (unlike division and side, which are only filled): the ticketing
+            // export is where the team names itself; an organiser's rename lasts until the next import of that team
             if ($entrant->name !== $name) {
                 $entrant->rename($name);
             }

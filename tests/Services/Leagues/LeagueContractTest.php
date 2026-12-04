@@ -8,9 +8,12 @@ use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Exceptions\LeagueNotFound;
 use SpeedPuzzling\Web\Results\League\LeagueHome;
 use SpeedPuzzling\Web\Results\League\LeagueTable;
+use SpeedPuzzling\Web\Results\League\LeagueView;
 use SpeedPuzzling\Web\Services\Leagues\LeagueLiveUpdates;
 use SpeedPuzzling\Web\Services\Leagues\LeagueReader;
 use SpeedPuzzling\Web\Tests\DataFixtures\LeagueFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Value\League\LeagueValueFormat;
 use SpeedPuzzling\Web\Value\RoundCategory;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
@@ -23,7 +26,7 @@ final class LeagueContractTest extends KernelTestCase
     public function testTheOrganiserViewHoldsTheStructureAndATablePerDivision(): void
     {
         self::bootKernel();
-        $view = self::getContainer()->get(LeagueReader::class)->organiserView(LeagueFixture::LEAGUE_PAIRS);
+        $view = self::getContainer()->get(LeagueReader::class)->organiserView(LeagueFixture::LEAGUE_PAIRS, PlayerFixture::PLAYER_WITH_STRIPE);
 
         self::assertSame(LeagueFixture::LEAGUE_PAIRS_NAME, $view->name);
         self::assertSame(LeagueFixture::LEAGUE_PAIRS_SLUG, $view->slug);
@@ -38,6 +41,7 @@ final class LeagueContractTest extends KernelTestCase
         self::assertSame(LeagueFixture::VENUE_A_NAME, $view->weeks[2]->rounds[0]->competitionName);
         self::assertFalse($view->weeks[2]->rounds[0]->outsideHome);
         self::assertTrue($view->weeks[2]->rounds[0]->published);
+        self::assertTrue($view->weeks[2]->rounds[0]->readAsOrganiser, 'the series organiser edits its events');
         self::assertFalse($view->weeks[4]->rounds[0]->published, 'week 5 is recorded only');
         self::assertSame([LeagueFixture::DIVISION_COMPETITIVE_NAME, LeagueFixture::DIVISION_RELAXED_NAME], array_map(static fn ($division): string => $division->name, $view->divisions));
         self::assertSame([LeagueFixture::LEAGUE_GROUP_NORTH_NAME, LeagueFixture::LEAGUE_GROUP_SOUTH_NAME], array_map(static fn ($group): string => $group->name, $view->groups));
@@ -52,13 +56,31 @@ final class LeagueContractTest extends KernelTestCase
             array_map(static fn (LeagueTable $table): null|string => $table->divisionId, $view->result->tables),
         );
         self::assertSame(5, $view->result->tables[0]->weeksCounting);
+        self::assertSame(LeagueValueFormat::Seconds, $view->result->tables[0]->format);
 
         // A league without divisions has one table
-        $riverbend = self::getContainer()->get(LeagueReader::class)->organiserView(LeagueFixture::LEAGUE_RIVERBEND);
+        $riverbend = self::getContainer()->get(LeagueReader::class)->organiserView(LeagueFixture::LEAGUE_RIVERBEND, null);
         self::assertCount(1, $riverbend->result->tables);
         self::assertNull($riverbend->result->tables[0]->divisionId);
 
         self::getContainer()->get(LeagueLiveUpdates::class)->changed(LeagueFixture::LEAGUE_PAIRS);
+    }
+
+    public function testARoundIsReadAsOrganiserOnlyByWhoEditsItsEvent(): void
+    {
+        self::bootKernel();
+        $reader = self::getContainer()->get(LeagueReader::class);
+        $readAsOrganiser = static fn (LeagueView $view): array => array_values(array_unique(array_merge(...array_map(
+            static fn ($week): array => array_map(static fn ($round): bool => $round->readAsOrganiser, $week->rounds),
+            $view->weeks,
+        ))));
+
+        // Another series team member without the events' edit rights (plan §3.4): every round read as public
+        self::assertSame([false], $readAsOrganiser($reader->organiserView(LeagueFixture::LEAGUE_PAIRS, PlayerFixture::PLAYER_REGULAR)));
+        // The internal API and admins are trusted
+        self::assertSame([true], $readAsOrganiser($reader->organiserView(LeagueFixture::LEAGUE_PAIRS, null)));
+        self::assertSame([true], $readAsOrganiser($reader->organiserView(LeagueFixture::LEAGUE_PAIRS, PlayerFixture::PLAYER_ADMIN)));
+        self::assertSame([false], $readAsOrganiser($reader->publicView(LeagueFixture::LEAGUE_PAIRS, PlayerFixture::PLAYER_WITH_STRIPE)));
     }
 
     public function testAnUnpublishedLeagueHasNoPublicView(): void

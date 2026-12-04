@@ -19,6 +19,10 @@ use Ramsey\Uuid\UuidInterface;
  * league division; the team's division decides which table an entry counts in. The round's delete cascades its rows in
  * the database; a round moved to an event outside the league's home stays and the organiser page labels it. Written only by SetLeagueWeeks / AddRoundsToLeague (category and home checked there). At most
  * League::MAX_WEEK_ROUNDS per league.
+ *
+ * No unique key on (week, round, division) on purpose: SetLeagueWeeks rewrites every row and Doctrine inserts before it
+ * deletes, so a plain unique would trip - both handlers dedupe under LeagueLock instead (a deferrable constraint would
+ * be the database-side alternative).
  */
 #[Entity]
 class LeagueWeekRound

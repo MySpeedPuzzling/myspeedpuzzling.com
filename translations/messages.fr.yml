@@ -6299,6 +6299,7 @@ series:
     "modal_cancel": "Annuler"
   "flash":
     "deleted": "La série a été supprimée."
+    "has_leagues": "La série a encore une ligue – déplacez d'abord la ligue ailleurs ou supprimez-la."
 edition:
   "edit": "Modifier l'édition"
   "date_not_set": "Date à définir"
@@ -9634,7 +9635,7 @@ organization:
         approved: "L'organisation a été approuvée."
         rejected: "L'organisation a été rejetée."
         deleted: "L'organisation a été supprimée."
-        not_empty: "L'organisation compte encore des séries ou des événements – déplacez-les d'abord vers une autre organisation ou sortez-les de celle-ci."
+        not_empty: "L'organisation compte encore des séries, des événements ou des ligues – déplacez-les d'abord vers une autre organisation ou sortez-les de celle-ci."
     menu:
         edit: "Modifier l'organisation"
     directory_title: "Organisations"

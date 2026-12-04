@@ -6,8 +6,14 @@ namespace SpeedPuzzling\Web\Tests\Services\Leagues;
 
 use SpeedPuzzling\Web\Exceptions\InvalidLeagueRules;
 use SpeedPuzzling\Web\Exceptions\UnknownLeagueRule;
+use SpeedPuzzling\Web\Results\League\LeagueDivisionInput;
+use SpeedPuzzling\Web\Results\League\LeagueEntrantInput;
+use SpeedPuzzling\Web\Results\League\LeagueInput;
 use SpeedPuzzling\Web\Results\League\LeagueRow;
 use SpeedPuzzling\Web\Results\League\LeagueTable;
+use SpeedPuzzling\Web\Results\League\LeagueTotalContext;
+use SpeedPuzzling\Web\Results\League\LeagueWeekInput;
+use SpeedPuzzling\Web\Services\Leagues\LeagueCalculator;
 use SpeedPuzzling\Web\Services\Leagues\LeagueRulesResolver;
 use SpeedPuzzling\Web\Services\Leagues\LeagueRulesValidator;
 use SpeedPuzzling\Web\Services\Leagues\Rules\Count\BestNCountPolicy;
@@ -18,9 +24,13 @@ use SpeedPuzzling\Web\Services\Leagues\Rules\LeagueRule;
 use SpeedPuzzling\Web\Services\Leagues\Rules\LeagueScoringModes;
 use SpeedPuzzling\Web\Services\Leagues\Rules\LeagueSideRules;
 use SpeedPuzzling\Web\Services\Leagues\Rules\LeagueTieBreaks;
+use SpeedPuzzling\Web\Services\Leagues\Rules\Scoring\TotalTimeScoring;
 use SpeedPuzzling\Web\Services\Leagues\Rules\Sides\SumTopEqualSides;
 use SpeedPuzzling\Web\Value\League\LeagueRuleChoice;
+use SpeedPuzzling\Web\Value\League\LeagueRuleParam;
 use SpeedPuzzling\Web\Value\League\LeagueRules;
+use SpeedPuzzling\Web\Value\League\LeagueValueFormat;
+use SpeedPuzzling\Web\Value\League\LeagueWarningKind;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
@@ -63,9 +73,24 @@ final class LeagueRulesStrategiesTest extends KernelTestCase
             $catalogue = $translator->getCatalogue($locale);
 
             foreach ($rules as $rule) {
-                $explain = $rule->explain($rule->validate([]));
+                $prefix = $rule->translationPrefix();
+                $keys = [$rule->nameKey(), $rule->helpKey()];
+                self::assertStringStartsWith($prefix . '.', $rule->nameKey());
 
-                foreach ([$rule->nameKey(), $rule->helpKey(), $explain->getMessage()] as $key) {
+                foreach ($rule->paramsSchema() as $param) {
+                    $keys[] = $prefix . '.params.' . $param->name;
+
+                    foreach ($param->choices as $choice) {
+                        $keys[] = $prefix . '.choices.' . $param->name . '.' . $choice;
+                    }
+                }
+
+                // Every explain variant: the defaults, then each param at each of its choices / its null and its minimum
+                foreach (self::paramVariants($rule) as $params) {
+                    $keys[] = $rule->explain($rule->validate($params))->getMessage();
+                }
+
+                foreach (array_unique($keys) as $key) {
                     self::assertTrue($catalogue->defines($key), sprintf('%s missing in %s', $key, $locale));
                 }
             }
@@ -98,22 +123,49 @@ final class LeagueRulesStrategiesTest extends KernelTestCase
         }
     }
 
+    public function testTheResolverDropsAnUnknownOrInvalidParamButKeepsTheStrategy(): void
+    {
+        self::bootKernel();
+        $resolved = self::getContainer()->get(LeagueRulesResolver::class)->resolve(new LeagueRules(
+            count: new LeagueRuleChoice('best_n', ['n' => 4, 'renamedSince' => true, 'minWeeks' => -3]),
+        ));
+
+        self::assertSame(BestNCountPolicy::KEY, $resolved->count->rule->key());
+        self::assertSame(['n' => 4, 'dropTiming' => 'at_end', 'minWeeks' => 0], $resolved->count->params);
+        self::assertSame(['count.minWeeks', 'count.renamedSince'], $resolved->droppedParams);
+        self::assertSame([], $resolved->unknownFamilies);
+    }
+
+    public function testRulesOfANewerVersionAreReadWithAWarningAndNeverStored(): void
+    {
+        self::bootKernel();
+        $rules = LeagueRules::fromArray(['v' => 2, 'count' => ['key' => 'best_n', 'params' => ['n' => 3]]]);
+        self::assertSame(2, $rules->version);
+        self::assertTrue(self::getContainer()->get(LeagueRulesResolver::class)->resolve($rules)->newerVersion);
+        self::assertSame(1, LeagueRules::fromArray([])->version);
+
+        $this->expectException(InvalidLeagueRules::class);
+        self::getContainer()->get(LeagueRulesValidator::class)->validate($rules);
+    }
+
     public function testTheResolverReadsAnUnknownRuleAsTheDefault(): void
     {
         self::bootKernel();
         $resolver = self::getContainer()->get(LeagueRulesResolver::class);
 
         $resolved = $resolver->resolve(new LeagueRules(
-            count: new LeagueRuleChoice('best_n', ['n' => 'four']),
+            scoring: new LeagueRuleChoice('removed_since'),
             sides: new LeagueRuleChoice('removed_since'),
             tieBreaks: [new LeagueRuleChoice('removed_since')],
         ));
 
-        self::assertSame(BestNCountPolicy::KEY, $resolved->count->rule->key());
-        self::assertSame(['n' => null, 'dropTiming' => 'at_end', 'minWeeks' => 0], $resolved->count->params);
+        self::assertSame(TotalTimeScoring::KEY, $resolved->scoring->rule->key());
         self::assertSame(SumTopEqualSides::KEY, $resolved->sides->rule->key());
         self::assertSame([], $resolved->tieBreaks);
-        self::assertSame(['tieBreaks', 'count', 'sides'], $resolved->unknownFamilies);
+        self::assertSame(['tieBreaks', 'scoring', 'sides'], $resolved->unknownFamilies);
+
+        $warnings = LeagueCalculator::compute($resolved, new LeagueInput([], [], [], [], []))->warnings;
+        self::assertSame([LeagueWarningKind::UnknownRule], array_values(array_unique(array_map(static fn ($warning): LeagueWarningKind => $warning->kind, $warnings), SORT_REGULAR)));
         self::assertSame([], $resolver->resolve(new LeagueRules())->unknownFamilies);
     }
 
@@ -146,11 +198,71 @@ final class LeagueRulesStrategiesTest extends KernelTestCase
         self::assertSame(2, $sides->k);
         self::assertSame(['north', 'south'], array_map(static fn ($side): string => $side->groupId, $sides->rows));
         self::assertSame([220, 250], array_map(static fn ($side): null|int => $side->total, $sides->rows));
-        self::assertSame(['north' => ['n1', 'n2', 'n3'], 'south' => ['s1', 's2']], $sides->topBySide);
+        self::assertSame(LeagueValueFormat::Points, $rule->valueFormat(LeagueValueFormat::Points, []));
 
-        // A side without ranked teams has no score; higher wins in points leagues; k caps
+        // A side with no team in the division takes no part; higher wins in points leagues; k caps
         $points = $rule->sides($table, $sideOf, ['north', 'south', 'east'], false, ['k' => 1]);
         self::assertSame(1, $points->k);
         self::assertSame([['south', 1, 110], ['north', 2, 100], ['east', null, null]], array_map(static fn ($side): array => [$side->groupId, $side->rank, $side->total], $points->rows));
+
+        // A side with teams but none ranked yet: K = 0, no side scores (the other never wins alone)
+        $early = $rule->sides($table, ['n1' => 'north', 's3' => 'south'], ['north', 'south'], true, ['k' => null]);
+        self::assertNull($early->k);
+        self::assertSame([null, null], array_map(static fn ($side): null|int => $side->total, $early->rows));
+    }
+
+    public function testEachSidesTopThreeSkipsHiddenTeamsSoTheNextMovesUp(): void
+    {
+        $row = static fn (string $id, null|int $rank): LeagueRow => new LeagueRow($id, $rank, $rank !== null, 100, 4, 4, []);
+        $table = new LeagueTable('division', false, 4, 4, [$row('n1', 1), $row('n2', 2), $row('n3', 3), $row('n4', 4), $row('n5', null)]);
+        $sideOf = ['n1' => 'north', 'n2' => 'north', 'n3' => 'north', 'n4' => 'north', 'n5' => 'north'];
+        $entrants = ['n2' => new LeagueEntrantInput('n2', 'Two', 'division', 'north', hiddenFromViewer: true)];
+
+        self::assertSame(['north' => ['n1', 'n3', 'n4']], LeagueCalculator::topBySide($table, $sideOf, $entrants));
+    }
+
+    public function testTheTablesCarryTheScoringModesFormatAndCountPerDivision(): void
+    {
+        self::bootKernel();
+        $rules = self::getContainer()->get(LeagueRulesResolver::class)->resolve(new LeagueRules());
+        $weeks = [new LeagueWeekInput('w1', 1, null, true, false), new LeagueWeekInput('w2', 1, null, true, false)];
+        $input = new LeagueInput($weeks, [new LeagueDivisionInput('a', 'A'), new LeagueDivisionInput('b', 'B')], [], [], [], countedByWeekDivision: [
+            LeagueInput::weekDivisionKey('w1', 'a') => true,
+        ]);
+
+        $result = LeagueCalculator::compute($rules, $input);
+        self::assertSame([1, 0], array_map(static fn (LeagueTable $table): int => $table->weeksCounted, $result->tables));
+        self::assertSame([LeagueValueFormat::Seconds, LeagueValueFormat::Seconds], array_map(static fn (LeagueTable $table): LeagueValueFormat => $table->format, $result->tables));
+        self::assertNull((new TotalTimeScoring())->missedWeekValue(null, [], []));
+        self::assertSame(700, (new TotalTimeScoring())->total(new LeagueTotalContext([300, 400], 3, 3, 4, 2), []));
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    private static function paramVariants(LeagueRule $rule): array
+    {
+        $variants = [[]];
+
+        foreach ($rule->paramsSchema() as $param) {
+            foreach ($param->choices as $choice) {
+                $variants[] = [$param->name => $choice];
+            }
+
+            if ($param->type === LeagueRuleParam::INT || $param->type === LeagueRuleParam::SECONDS) {
+                $variants[] = [$param->name => $param->min];
+            }
+        }
+
+        // Combinations of two (e.g. n set + a drop timing)
+        foreach ($variants as $a) {
+            foreach ($variants as $b) {
+                if (array_intersect_key($a, $b) === []) {
+                    $variants[] = $a + $b;
+                }
+            }
+        }
+
+        return $variants;
     }
 }

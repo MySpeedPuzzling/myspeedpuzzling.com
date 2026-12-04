@@ -56,20 +56,28 @@ readonly final class MergeLeagueEntrantsHandler
             throw new LeagueLinkRefused(LeagueLinkRefused::TEAM_REMOVED);
         }
 
-        $intoParticipants = [];
+        $intoLinks = [];
 
         foreach ($this->leagueEntrantLinkRepository->ofEntrant($into) as $link) {
-            $intoParticipants[$link->participant->id->toString()] = true;
+            $intoLinks[$link->participant->id->toString()] = $link;
         }
 
         $moved = [];
         $dropped = [];
         $added = [];
+        $relinked = [];
 
         foreach ($this->leagueEntrantLinkRepository->ofEntrant($from) as $link) {
             $participantId = $link->participant->id->toString();
+            $intoLink = $intoLinks[$participantId] ?? null;
 
-            if (isset($intoParticipants[$participantId])) {
+            if ($intoLink !== null) {
+                // Both teams know the person: a link wins over a refusal (the refusal row takes the link - one row per pair)
+                if ($link->kind === LeagueLinkKind::Linked && $intoLink->kind === LeagueLinkKind::Refused) {
+                    $relinked[] = [$intoLink, $link];
+                    $added[] = [$participantId, $into->id->toString()];
+                }
+
                 $dropped[] = $link;
 
                 continue;
@@ -86,6 +94,10 @@ readonly final class MergeLeagueEntrantsHandler
 
         foreach ($moved as $link) {
             $link->mergedInto($into);
+        }
+
+        foreach ($relinked as [$intoLink, $link]) {
+            $intoLink->relink($link->substitute, $link->via, $link->createdAt, $link->createdByPlayer);
         }
 
         foreach ($dropped as $link) {

@@ -48,7 +48,8 @@ class LeagueEntryLink
         #[ManyToOne]
         #[JoinColumn(nullable: true, onDelete: 'CASCADE')]
         public null|CompetitionParticipantRound $participantRound,
-        #[Immutable]
+        // Changed only by regroupedInto() - the pair/team was regrouped into another team of the same round
+        #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
         #[ManyToOne]
         #[JoinColumn(nullable: true, onDelete: 'CASCADE')]
         public null|CompetitionTeam $team,
@@ -97,6 +98,19 @@ class LeagueEntryLink
     public function mergedInto(LeagueEntrant $entrant): void
     {
         $this->entrant = $entrant;
+    }
+
+    /**
+     * The participants import / sheet regrouped the team: its people now form another team of the same round, which
+     * keeps the organiser's override (ParticipantImportApplier) - a team link only.
+     */
+    public function regroupedInto(CompetitionTeam $team): void
+    {
+        if ($this->team === null) {
+            throw new LogicException('Only a team entry is regrouped.');
+        }
+
+        $this->team = $team;
     }
 
     public function entryRef(): RoundEntryRef

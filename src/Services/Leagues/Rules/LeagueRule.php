@@ -23,6 +23,12 @@ interface LeagueRule
     public function key(): string;
 
     /**
+     * `league.rules.<family segment>.<key>` - its translations: `.name`, `.help`, the explain keys, `.params.<name>`,
+     * `.choices.<name>.<value>` (LeagueRulesStrategiesTest checks every one in all 6 locales).
+     */
+    public function translationPrefix(): string;
+
+    /**
      * The translation of its name (e.g. in the settings' choice list).
      */
     public function nameKey(): string;

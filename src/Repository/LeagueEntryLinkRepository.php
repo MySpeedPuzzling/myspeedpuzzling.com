@@ -35,6 +35,32 @@ readonly final class LeagueEntryLinkRepository
     }
 
     /**
+     * Every league's overrides of these teams (pair/team entries) - ParticipantImportApplier keeps them across a regroup.
+     *
+     * @param list<string> $teamIds
+     *
+     * @return list<LeagueEntryLink>
+     */
+    public function ofTeams(array $teamIds): array
+    {
+        if ($teamIds === []) {
+            return [];
+        }
+
+        /** @var list<LeagueEntryLink> $links */
+        $links = $this->entityManager->createQueryBuilder()
+            ->select('link')
+            ->from(LeagueEntryLink::class, 'link')
+            ->where('link.team IN (:teams)')
+            ->setParameter('teams', $teamIds)
+            ->orderBy('link.id')
+            ->getQuery()
+            ->getResult();
+
+        return $links;
+    }
+
+    /**
      * @return list<LeagueEntryLink>
      */
     public function ofEntrant(LeagueEntrant $entrant): array

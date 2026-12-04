@@ -76,7 +76,7 @@ final class LeagueTest extends TestCase
 
         $league->edit('Renamed', null, RoundCategory::Duo, new LeagueRules(count: new LeagueRuleChoice('best_n', ['n' => 4])));
         self::assertSame(['n' => 4], $league->rules()->count->params);
-        self::assertSame('winter-league', $league->slug, 'a rename keeps the address');
+        self::assertSame('frost-cup', $league->slug, 'a rename keeps the address');
     }
 
     public function testAnEntryLinkNamesExactlyOneEntryAndASubstituteNeedsATeam(): void
@@ -117,7 +117,7 @@ final class LeagueTest extends TestCase
 
     public function testNames(): void
     {
-        self::assertSame('Winter League', League::cleanName("  Winter\tLeague "));
+        self::assertSame('Frost Cup', League::cleanName("  Frost\tCup "));
         self::assertNull(League::cleanDescription("  \n "));
 
         foreach (['', '   ', str_repeat('x', 81)] as $name) {
@@ -132,7 +132,7 @@ final class LeagueTest extends TestCase
 
     private function league(null|CompetitionSeries $series, null|Organization $organization): League
     {
-        return new League(Uuid::uuid7(), 'Winter League', 'winter-league', $series, $organization, RoundCategory::Duo, new LeagueRules(), new DateTimeImmutable('2027-01-01'));
+        return new League(Uuid::uuid7(), 'Frost Cup', 'frost-cup', $series, $organization, RoundCategory::Duo, new LeagueRules(), new DateTimeImmutable('2027-01-01'));
     }
 
     private function series(): CompetitionSeries

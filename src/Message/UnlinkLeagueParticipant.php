@@ -9,7 +9,7 @@ use SpeedPuzzling\Web\Services\MessengerMiddleware\SerializedByLock;
 use SpeedPuzzling\Web\Value\League\LeagueLock;
 
 /**
- * "Not this team": removes the participant's explicit link to the team; when there is none (the link was derived - same ticket, same MSP player), writes a `refused` link that vetoes it.
+ * "Not this team": always ends in a `refused` link for the pair - an explicit link turns into one, a derived link (same ticket, same MSP player) gets one - so nothing derives the pair again. Linking the pair lifts it.
  */
 readonly final class UnlinkLeagueParticipant implements SerializedByLock
 {

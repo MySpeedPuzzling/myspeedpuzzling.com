@@ -16,12 +16,15 @@ use SpeedPuzzling\Web\Services\Leagues\Rules\LeagueScoringModes;
 use SpeedPuzzling\Web\Services\Leagues\Rules\LeagueSideRules;
 use SpeedPuzzling\Web\Services\Leagues\Rules\LeagueTieBreaks;
 use SpeedPuzzling\Web\Value\League\LeagueRuleChoice;
+use SpeedPuzzling\Web\Value\League\LeagueRuleParam;
 use SpeedPuzzling\Web\Value\League\LeagueRules;
 
 /**
- * A league's stored rules as strategy objects for the calculator (J20). Never fails on read: a key no strategy takes
- * any more (or params it refuses) becomes the family default - an unknown tie-break or award is left out - and the
- * family is listed in `unknownFamilies` for the organiser's warning.
+ * A league's stored rules as strategy objects for the calculator (J20). Never fails on read, and falls back to a
+ * family's default strategy only for a key no strategy takes any more (an unknown tie-break or award is left out) -
+ * `unknownFamilies`. Params are read leniently: an unknown param is dropped and an invalid value takes its default,
+ * the strategy stays - `droppedParams`. A `v` newer than LeagueRules::VERSION is read as far as understood -
+ * `newerVersion`. The calculator turns each into an organiser warning.
  */
 readonly final class LeagueRulesResolver
 {
@@ -38,11 +41,12 @@ readonly final class LeagueRulesResolver
     public function resolve(LeagueRules $rules): LeagueResolvedRules
     {
         $unknown = [];
+        $dropped = [];
         $tieBreaks = [];
         $awards = [];
 
         foreach ($rules->tieBreaks as $choice) {
-            $resolved = self::resolveOrNull($this->tieBreaks, $choice);
+            $resolved = self::resolveOrNull($this->tieBreaks, $choice, LeagueRules::TIE_BREAKS, $dropped);
 
             if ($resolved === null) {
                 $unknown[LeagueRules::TIE_BREAKS] = true;
@@ -52,7 +56,7 @@ readonly final class LeagueRulesResolver
         }
 
         foreach ($rules->awards as $choice) {
-            $resolved = self::resolveOrNull($this->awards, $choice);
+            $resolved = self::resolveOrNull($this->awards, $choice, LeagueRules::AWARDS, $dropped);
 
             if ($resolved === null) {
                 $unknown[LeagueRules::AWARDS] = true;
@@ -62,14 +66,16 @@ readonly final class LeagueRulesResolver
         }
 
         return new LeagueResolvedRules(
-            scoring: self::resolveOrDefault($this->scoringModes, $rules->scoring, LeagueRules::DEFAULT_SCORING, $unknown, LeagueRules::SCORING),
-            count: self::resolveOrDefault($this->countPolicies, $rules->count, LeagueRules::DEFAULT_COUNT, $unknown, LeagueRules::COUNT),
-            missedWeek: self::resolveOrDefault($this->missedWeekRules, $rules->missedWeek, LeagueRules::DEFAULT_MISSED_WEEK, $unknown, LeagueRules::MISSED_WEEK),
+            scoring: self::resolveOrDefault($this->scoringModes, $rules->scoring, LeagueRules::DEFAULT_SCORING, $unknown, $dropped, LeagueRules::SCORING),
+            count: self::resolveOrDefault($this->countPolicies, $rules->count, LeagueRules::DEFAULT_COUNT, $unknown, $dropped, LeagueRules::COUNT),
+            missedWeek: self::resolveOrDefault($this->missedWeekRules, $rules->missedWeek, LeagueRules::DEFAULT_MISSED_WEEK, $unknown, $dropped, LeagueRules::MISSED_WEEK),
             tieBreaks: $tieBreaks,
-            sides: self::resolveOrDefault($this->sideRules, $rules->sides, LeagueRules::DEFAULT_SIDES, $unknown, LeagueRules::SIDES),
+            sides: self::resolveOrDefault($this->sideRules, $rules->sides, LeagueRules::DEFAULT_SIDES, $unknown, $dropped, LeagueRules::SIDES),
             awards: $awards,
             roundRules: $rules->standingRules(),
             unknownFamilies: array_map(strval(...), array_keys($unknown)),
+            droppedParams: $dropped,
+            newerVersion: $rules->version > LeagueRules::VERSION,
         );
     }
 
@@ -78,12 +84,13 @@ readonly final class LeagueRulesResolver
      *
      * @param LeagueRuleRegistry<T> $registry
      * @param array<string, true> $unknown
+     * @param list<string> $dropped
      *
      * @return LeagueResolvedRule<T>
      */
-    private static function resolveOrDefault(LeagueRuleRegistry $registry, LeagueRuleChoice $choice, string $defaultKey, array &$unknown, string $family): LeagueResolvedRule
+    private static function resolveOrDefault(LeagueRuleRegistry $registry, LeagueRuleChoice $choice, string $defaultKey, array &$unknown, array &$dropped, string $family): LeagueResolvedRule
     {
-        $resolved = self::resolveOrNull($registry, $choice);
+        $resolved = self::resolveOrNull($registry, $choice, $family, $dropped);
 
         if ($resolved !== null) {
             return $resolved;
@@ -99,21 +106,30 @@ readonly final class LeagueRulesResolver
      * @template T of LeagueRule
      *
      * @param LeagueRuleRegistry<T> $registry
+     * @param list<string> $dropped
      *
-     * @return null|LeagueResolvedRule<T> null = no strategy takes the key or its params any more
+     * @return null|LeagueResolvedRule<T> null = no strategy takes the key any more
      */
-    private static function resolveOrNull(LeagueRuleRegistry $registry, LeagueRuleChoice $choice): null|LeagueResolvedRule
+    private static function resolveOrNull(LeagueRuleRegistry $registry, LeagueRuleChoice $choice, string $family, array &$dropped): null|LeagueResolvedRule
     {
         if ($registry->has($choice->key) === false) {
             return null;
         }
 
         $rule = $registry->get($choice->key);
+        $read = LeagueRuleParam::readAll($rule->paramsSchema(), $choice->params);
+
+        foreach ($read['dropped'] as $param) {
+            $dropped[] = $family . '.' . $param;
+        }
 
         try {
-            return new LeagueResolvedRule($rule, $rule->validate($choice->params));
+            return new LeagueResolvedRule($rule, $rule->validate($read['params']));
         } catch (InvalidLeagueRules) {
-            return null;
+            // The params pass one by one but not together (a strategy's own cross-check) - its defaults
+            $dropped[] = $family . '.*';
+
+            return new LeagueResolvedRule($rule, $rule->validate([]));
         }
     }
 }

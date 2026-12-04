@@ -93,7 +93,9 @@ params as they are, and gives a missing family its default - a new setting needs
 Plain settings next to them: `penaltySecondsPerPiece` (0..600), `penaliseFinishedMissing`, `order`
 (`finished_rounds_first` / `total_only`) - they build the round score's `StandingRules`.
 
-Every strategy (`LeagueRule`): `key()`, `nameKey()` / `helpKey()` (translations under `league.rules.<family>.<key>.*`),
+Every strategy (`LeagueRule`): `key()`, `translationPrefix()` (`league.rules.<family>.<key>`; under it `name`, `help`,
+`params.<param>`, `choices.<param>.<value>` and the explain variants - every one in all 6 locales, pinned by
+`LeagueRulesStrategiesTest`), `nameKey()` / `helpKey()`,
 `paramsSchema()` (a list of `Value\League\LeagueRuleParam`: int / seconds / bool / int list / choice with default and
 bounds - the settings form, the internal API and the wizard build their fields from it), `validate(params)` (fills
 defaults, refuses unknown or out-of-range params with `LeagueInputRefused` field `family.param`) and
@@ -102,9 +104,17 @@ defaults, refuses unknown or out-of-range params with `LeagueInputRefused` field
 
 - **Writes** validate through `LeagueRulesValidator::validate()` (`CreateLeague`, `EditLeague`): an unknown key is
   refused (field = the family), params are stored normalised.
-- **Reads** resolve through `LeagueRulesResolver::resolve(): LeagueResolvedRules` - an unknown key or invalid params
-  (a strategy removed later) fall back to the family's default and name the family in `unknownFamilies`; the
-  calculator turns each into an organiser warning `unknown_rule`, never a 500.
+- **Reads** resolve through `LeagueRulesResolver::resolve(): LeagueResolvedRules`, never a 500:
+  - an unknown **key** (a strategy removed later) falls back to the family's default and names the family in
+    `unknownFamilies` → organiser warning `unknown_rule`;
+  - an unknown or invalid **param** is dropped (the default takes its place) and the strategy stays →
+    `droppedParams` (`family.param`) → warning `rule_param_dropped`;
+  - `v` is read (missing = 1); a newer `v` than the code knows is read as far as it goes → `newerVersion` → warning
+    `rules_newer_version`. Writes refuse a newer `v` (field `v`). A future `v: 2` adds its upgrade step in
+    `LeagueRules::fromArray()`.
+- **Value formats:** a scoring mode names the format of its values (`valueFormat(params): LeagueValueFormat` - closed:
+  `seconds`, `points`, `basis_points`, `count`, `hundredths`); tables, side tables and award lines carry it, so pages,
+  JSON and the API format every value generically - nothing reads a mode key to format.
 - **Add a strategy:** one class implementing the family interface (+ translations in all 6 locales + a test). CORE adds
   the rest of the built-in set (average_time, points_field_size, points_table, percent_of_best, percent_of_median;
   worst_of_week, time_limit, fixed_penalty; tie-breaks; avg_top_k, weeks_won, points_sum; the award lines).
@@ -129,23 +139,32 @@ penalty × missing pieces. The league never re-implements it.
    count. Different puzzles in one field → organiser warning (the puzzles are never shown).
 3. **Missed week** (a team that appeared at least once in the division, no cell in a counted week): `not_counted` = no
    value; `worst_of_week` = the field's worst; `time_limit` = limit × 60 + penalty × pieces of the week's round (no
-   limit = no value). Points and % modes: 0.
+   limit = no value). Points and % modes: 0 - through the mode's `missedWeekValue()` hook (it gets the rule's value
+   and the field and returns the week value; total_time passes the rule's value on, points modes return 0), so the
+   calculator has no per-mode branch.
 4. **Week value per mode** (places shared 1, 2, 2, 4):
 
-   | Mode | Week value | Total | Order | Ranked |
+   | Mode | Week value | Total | Order | Complete |
    |---|---|---|---|---|
-   | total_time | seconds | sum of the best `min(N, counted)` | lower first | played ≥ required |
-   | average_time | seconds | average of the best `min(N, played)` | lower first | played ≥ 1 |
-   | points_field_size | field size − place + 1 | sum of the best N | higher first | everyone |
-   | points_table | `table[place − 1] ?? 0` | sum of the best N | higher first | everyone |
-   | percent_of_best | 10000 × week's best ÷ value (basis points) | average of the best N | higher first | everyone |
+   | total_time | scoreSeconds | sum of the kept | asc | weeks played ≥ `required` |
+   | average_time | scoreSeconds | average of the kept | asc | weeks played ≥ `required` |
+   | points_field_size | F − place + 1, place in the field by `OfficialResultsRanking::compare()` (finished by time, unfinished by pieces placed - no limit needed) | sum of the kept | desc | everyone |
+   | points_table | `table[place-1] ?? 0` (place as above) | sum of the kept | desc | everyone |
+   | percent_of_best | 10000 × fieldBest ÷ value (basis points; finished only, unfinished = 0) | sum of kept ÷ min(N, counted) | desc | everyone |
+
+   For points and % the selector runs `total_only`, higher is better. `required` = `CountBest::required()` with
+   `dropTiming`. Only `total_time` is built in F; the table is the plan of record for CORE (plan v2 §3.2.7).
 
 5. **Ties** share a place; the tie-break list (in order) separates equal totals first.
-6. **Hidden rows** (blocklist) are dropped after ranking, never renumbered.
+6. **Hidden rows** (blocklist): a team is hidden for a viewer when any of its entries in a counted round is
+   `hiddenFromViewer` (`LeagueEntrantInput::$hiddenFromViewer`); its row drops after ranking, never renumbered. Award
+   lines and each side's top 3 skip hidden teams (the next moves up in the list, never in rank).
 7. **Side tables**, one per division where sides have teams (a side rule). `sum_top_equal` (default): the sum of the
-   final totals of each side's best K ranked teams, K = the smaller side's ranked team count (capped by `k`), plus
-   each side's top 3. Other rules (CORE): `avg_top_k`, `weeks_won`, `points_sum` with K = 3 unless set. Computed before
-   hidden rows drop (they name nobody).
+   final totals of each side's best K ranked teams, K = the smaller side's ranked team count (capped by `k`); only sides
+   with a team in the division take part, and when one of them has no ranked team yet there is no side score (K = 0).
+   Each side's top 3 is the calculator's (`LeagueCalculator::topBySide()`, ranked rows in table order, hidden teams
+   skipped). Other rules (CORE): `avg_top_k`, `weeks_won`, `points_sum` with K = 3 unless set. Side scores are computed
+   before hidden rows drop (they name nobody).
 8. **Awards**: time against expected (the puzzle's median for the category, only with enough data, one-puzzle rounds)
    and most improved (pieces per minute, last vs first finished week, ≥ 2 such weeks; top 3 per division).
 
@@ -190,16 +209,25 @@ exceptions in `src/Exceptions/League*` (`LeagueInputRefused` and `LeagueRoundRef
 | `EditLeague` | name, slug (null = kept), description, category (refused once it has rounds), rules |
 | `MoveLeagueHome` | another home, with the acting player's rights on it |
 | `PublishLeague` / `UnpublishLeague` / `DeleteLeague` | publish keeps the first moment; delete cascades everything of the league |
-| `SetLeagueDivisions` / `SetLeagueGroups` | the whole list (existing by id, new without); removing a division in use, or adding the first one while week rounds have none, needs `confirmClearing` |
+| `SetLeagueDivisions` / `SetLeagueGroups` | the whole list (existing by id, new without); removing a division in use, or adding the first one while week rounds have none, needs `confirmClearing`; under it a person linked to two teams that now share "no division" keeps the link to the team already without one, else of the earliest division (then by name) - the handler returns the unlinked participant ids |
 | `SetLeagueWeeks` | the whole list of weeks + their rounds, with `expectedVersion` = `LeagueWeeksVersion::of(LeagueWeeksVersion::settingsOf($weeks, $weekRounds))` as read (409 otherwise) |
 | `AddRoundsToLeague` | rounds into a named week; without one, a make-up first by its puzzle (the earlier week whose regular rounds of the division had that puzzle, when the current week's did not) - joined as `make_up`; else into the week its local day falls in (`starts_on` ≤ day < `starts_on` + 7), else a new week placed by date |
 | `AddLeagueEntrant` / `EditLeagueEntrant` | a team with its whole list of tickets (unique per league, trimmed + lower-cased); a division change that would give a person two teams of one division is refused (`LeagueLinkRefused::TWO_TEAMS_IN_DIVISION`, 409, with the participant ids) |
 | `RemoveLeagueEntrant` / `RestoreLeagueEntrant` | a team with a ticket becomes a tombstone (`removed_at`, links and tickets kept); without one it is deleted; restore re-checks the one-team-per-division rule |
-| `MergeLeagueEntrants` | one team into another: links (a duplicate dropped), entry overrides and tickets move, the other is deleted; never into a removed team |
+| `MergeLeagueEntrants` | one team into another: links (a duplicate dropped; a `linked` link beats a `refused` one of the same person, which is relinked), entry overrides and tickets move, the other is deleted; never into a removed team |
 | `UpsertLeagueEntrants` | teams by tickets: creates late sign-ups, renames, adds tickets, fills (never clears) division and side; a row matching a removed team or two teams is skipped and reported (`LeagueEntrantsUpserted`, the handler's return value) |
-| `LinkLeagueParticipant` / `UnlinkLeagueParticipant` | one `linked` link per participant per division (replaces a link to another team of that division); unlink removes an explicit link or writes a `refused` veto for a derived one; a removed team takes no link |
+| `LinkLeagueParticipant` / `UnlinkLeagueParticipant` | one `linked` link per participant per division (replaces a link to another team of that division); "Not this team" always ends in a `refused` link for the pair (an explicit link turns into one, a derived one gets one), so neither a ticket nor the same MSP player derives it again; linking lifts it; a removed team takes no link |
 | `LinkLeagueEntry` | sets, changes or clears (`clear`) an entry override: team or "not in this league", substitute, make-up week |
 | `AddLeagueEntrantsFromEntries` | "Add as a new team" from unlinked entries (bulk): one team per entry, its people linked; an entry without people gets an entry override; all-or-nothing |
+
+**Entry overrides survive a regroup:** when the participants import or sheet deletes a pair/team whose people now
+form exactly one other team of the round, `ParticipantImportApplier` moves every league's override of it to that team
+(`LeagueEntryLink::regroupedInto()`); otherwise the override goes with the team (foreign key cascade). A solo entry is
+removed only when the person leaves the round, and its override goes with it.
+
+A **series or organization that is a league's home** is not deleted: `CompetitionSeriesHasLeagues` /
+`OrganizationNotEmpty` → the delete controllers redirect with a warning flash (`series.flash.has_leagues`,
+`organization.flash.not_empty`).
 
 A round new to the league must be of its category and - with an acting player - of an event that player can edit
 (`COMPETITION_EDIT`); an event outside the home is fine (labelled `round_outside_home`). A round the league holds
@@ -213,11 +241,22 @@ home, `ORGANIZATION_EDIT` on an organization home.
 - `LeagueCalculator::compute(LeagueResolvedRules $rules, LeagueInput $input): LeagueResult` - pure, static
   (`src/Services/Leagues/`). It receives **resolved strategy objects** (`LeagueResolvedRule` = strategy + validated
   params per family, the round score's `StandingRules`, `unknownFamilies`), never keys. DTOs in `src/Results/League/`:
-  `LeagueInput` (weeks, divisions, groups, entrants, cells with puzzle and entry ref, `limitsByWeekDivision` keyed by
-  `LeagueInput::weekDivisionKey()`), `LeagueResult` (tables → rows → week cells with `puzzleId` / `makeUpForWeekId`,
-  side tables with `k` and `topBySide`, award lines `LeagueAwardLine`, warnings with `family`).
-- `LeagueReader::organiserView(string $leagueId): LeagueView` and `publicView(string $leagueId, null|string
-  $viewerPlayerId, bool $asGuest = false): LeagueView`. `LeagueView`: id, name, slug, category, description, rules,
+  `LeagueInput` (weeks, divisions, groups, entrants with `hiddenFromViewer`, cells with puzzle and entry ref,
+  `limitsByWeekDivision` and `countedByWeekDivision` keyed by `LeagueInput::weekDivisionKey()`;
+  `isCounted(week, divisionId)` = the week counts at all and for that division - per (week, division), not per week),
+  `LeagueResult` (tables with `format` → rows → week cells with one generic `value` (+ the table's `format`),
+  `puzzleId` / `makeUpForWeekId`; side tables with `k`, `format` and `topBySide`; award lines `LeagueAwardLine` with
+  `format`; warnings with `family` and `param`).
+- Strategy contexts: `LeagueScoringMode::total(LeagueTotalContext $context, array $params): int` (`keptValues`,
+  `played`, `counted`, `counting`, `required` - participation points need `played`),
+  `missedWeekValue(null|StandingRoundScore $missed, array $field, array $params): null|int`;
+  `LeagueTieBreak::compare(LeagueRow $a, LeagueRow $b, LeagueTieBreakContext $context, array $params): int`
+  (`weekIds`, every row of the table, `lowerIsBetter`, `divisionId` - e.g. head-to-head or best week need them);
+  `LeagueSideRule::valueFormat(modeFormat, params)`, `LeagueAward::valueFormat(params)`.
+- `LeagueReader::organiserView(string $leagueId, null|string $viewerPlayerId): LeagueView` and `publicView(string
+  $leagueId, null|string $viewerPlayerId, bool $asGuest = false): LeagueView`. In the organiser view, rounds of events
+  the viewer may not `COMPETITION_EDIT` read as public (published results only); `LeagueViewRound::$readAsOrganiser`
+  says which (null viewer = internal API, and admins: every round). `LeagueView`: id, name, slug, category, description, rules,
   published, `home` (`LeagueHome`: series/organization, id, name, slug, organization name), `weeks`
   (`LeagueViewWeek` → `LeagueViewRound`: event, round, start, published, make-up, division, `outsideHome`), divisions,
   groups, `teams` (`LeagueViewTeam` keyed by id, with `removed` and `people`), `result`; organiser-only (empty in the

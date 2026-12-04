@@ -5,8 +5,8 @@ when it lands.
 
 | Lane | What | State | Notes |
 |---|---|---|---|
-| S1 | Count the best N on event standings + standings over the internal API | in progress | `competition_standing.count_best`, `Value\CountBest` |
-| F | Foundation: schema, values, write model, contract stubs, fixtures | built (branch `lg/f`) | one generated migration; reader / calculator / live hook are stubs |
+| S1 | Count the best N on event standings + standings over the internal API | merged (#565) | `competition_standing.count_best`, `Value\CountBest` |
+| F | Foundation: schema, values, write model, contract stubs, fixtures | built + review fixed (branch `lg/f`) | one generated migration; reader / calculator / live hook are stubs |
 | CORE | League reader + calculator + organiser preview data | waiting for F, S1 | replaces the `LeagueCalculator` / `LeagueReader` stubs |
 | ORG | Organiser pages: settings, divisions + sides, weeks, publish, "Add these nights" | waiting for F | |
 | ROSTER | Two-file roster import (ticketing exports joined on the order number) | waiting for F | |
@@ -25,19 +25,32 @@ when it lands.
   the closed enums, `LeagueLock`, `LeagueSlug`, `LeagueWeeksVersion`, the message inputs (`LeagueNamedItem(s)`,
   `LeagueWeekSetting`, `LeagueWeekRoundSetting`, `LeagueRoundToAdd`, `LeagueEntrantUpsert`, `LeagueEntrantFromEntry`).
 - `src/Services/Leagues/Rules/`: the family interfaces + `LeagueResultSource` seam, one registry per family, the
-  defaults `total_time`, `best_n` (n, dropTiming, minWeeks), `not_counted`, `sum_top_equal`; `LeagueRulesValidator`
-  (writes) and `LeagueRulesResolver` (reads, default + `unknown_rule` warning).
+  defaults `total_time`, `best_n` (n, dropTiming, minWeeks - through S1's `CountBest::required()`), `not_counted`,
+  `sum_top_equal`; `LeagueRulesValidator` (writes, refuses a newer `v`) and `LeagueRulesResolver` (reads: unknown key =
+  default + `unknown_rule`, unknown/invalid param = dropped + `rule_param_dropped`, newer `v` = `rules_newer_version`).
+  Value formats (`LeagueValueFormat`), `LeagueTotalContext`, `LeagueTieBreakContext`, `missedWeekValue()`.
 - The 20 messages + handlers of the README's write model; `LeagueEditVoter`; helpers `LeagueHomeAccess`, `LeagueRounds`
   (puzzle-first make-ups, outside-home label), `LeagueSlugs`, `LeagueEntrantPlacement` (tickets), `LeagueDivisionLinks`
   (one team per person per division), `LeagueEntries`.
-- Contract stubs: `LeagueCalculator` (one empty table per division + `unknown_rule` warnings), `LeagueReader` (structure,
-  teams, people-free, organiser-only fields; no entries; `publicView()` checks only `published_at`),
+- Contract stubs: `LeagueCalculator` (one empty table per division with the mode's format and weeks counted per
+  (week, division) + the rules warnings; `topBySide()`), `LeagueReader` (structure, teams, people-free, organiser-only
+  fields, `readAsOrganiser` per round by the viewer's `COMPETITION_EDIT`; no entries; `publicView()` checks only
+  `published_at`),
   `LeagueLiveUpdates` (no-op); DTOs in `src/Results/League/`.
-- Homes: an organization or a series with a league is not deleted.
+- Homes: an organization or a series with a league is not deleted - the delete controllers answer with a warning flash.
 - Translations: blocks `league` (with `league.rules.*` for the default strategies), `league_manage`, `league_public`,
   `league_link`, `league_roster`, `league_wizard`, `league_api` in all 6 locales - each lane writes only inside its block.
 - Fixtures: `LeagueFixture` v2 (rotation week, entry override, both divisions, removed team, two tickets, sides 3 vs 2).
-  It adds `competition_round_puzzle` rows on PUZZLE_5000 / PUZZLE_6000 / PUZZLE_1000_05 in its own series' events; changed
-  tests: none outside `tests/**/Leagues/**` (see the F report).
-- Open: `SetLeagueDivisions` with `confirmClearing` can leave a person linked to two teams of one (cleared) division -
-  CORE's resolver treats it as a conflict; event delete flags do not mention leagues.
+  It adds `competition_round_puzzle` rows on PUZZLE_5000 / PUZZLE_6000 / PUZZLE_1000_05 in its own series' events.
+- Tests changed outside the league ones:
+  - `tests/CompetitionToolkit/RoundPuzzleFormatTest.php` - leaves the league fixture's venues out (their round puzzles are
+    fixture data of another feature, not a format case);
+  - `tests/Services/MessengerMiddleware/SerializedByLockMessagesTest.php` - every league write takes the league lock;
+    the ones that read rounds or participants are listed in `NOT_LOCKED` with their reason.
+- Import side: `ParticipantImportApplier` keeps a league's entry override when a pair/team is regrouped into one
+  other team (`LeagueEntryOverrideRegroupTest`).
+- Tests run for the review fixes (2026-12-04): every league test (103), the canary / guard / coverage tests,
+  `SerializedByLockMessagesTest`, `RoundPuzzleFormatTest`, `ClaudeInstructionsTest`, `SystemClockCoverageTest`, the
+  participants import and sheet tests, `EventsAdminReturnTest` (862); phpstan on the changed files, phpcs,
+  `doctrine:schema:validate`, migration diff against the committed migrations: empty.
+- Open: event delete flags do not mention leagues.

@@ -63,7 +63,14 @@ final readonly class LeagueRules
         public int $penaltySecondsPerPiece = 0,
         public bool $penaliseFinishedMissing = false,
         public StandingOrder $order = StandingOrder::FinishedRoundsFirst,
+        // The stored document's `v` (missing = 1). A newer one than VERSION (a later deploy wrote it) is read as far as
+        // this code understands it - LeagueRulesResolver warns, LeagueRulesValidator refuses to store it.
+        public int $version = self::VERSION,
     ) {
+        if ($version < 1) {
+            throw new InvalidLeagueRules('v', 'v is a whole number from 1.');
+        }
+
         if ($penaltySecondsPerPiece < 0 || $penaltySecondsPerPiece > StandingRules::PENALTY_MAX) {
             throw new InvalidLeagueRules('penaltySecondsPerPiece', sprintf('The penalty per missing piece is 0..%d seconds.', StandingRules::PENALTY_MAX));
         }
@@ -81,6 +88,14 @@ final readonly class LeagueRules
     {
         $defaults = new self();
         $order = $data['order'] ?? null;
+        $version = $data['v'] ?? 1;
+
+        if (!is_int($version)) {
+            throw new InvalidLeagueRules('v', 'v is a whole number.');
+        }
+
+        // An upgrade step from an older `v` goes here (v1 is the first)
+
         $penalty = $data['penaltySecondsPerPiece'] ?? $defaults->penaltySecondsPerPiece;
         $penaliseFinishedMissing = $data['penaliseFinishedMissing'] ?? $defaults->penaliseFinishedMissing;
 
@@ -102,6 +117,7 @@ final readonly class LeagueRules
             penaltySecondsPerPiece: $penalty,
             penaliseFinishedMissing: $penaliseFinishedMissing,
             order: $order === null ? $defaults->order : (is_string($order) ? StandingOrder::tryFrom($order) : null) ?? throw new InvalidLeagueRules('order', 'Unknown value of order.'),
+            version: $version,
         );
     }
 
@@ -111,7 +127,7 @@ final readonly class LeagueRules
     public function toArray(): array
     {
         return [
-            'v' => self::VERSION,
+            'v' => $this->version,
             self::SCORING => $this->scoring->toArray(),
             self::COUNT => $this->count->toArray(),
             self::MISSED_WEEK => $this->missedWeek->toArray(),
@@ -140,6 +156,7 @@ final readonly class LeagueRules
             penaltySecondsPerPiece: $this->penaltySecondsPerPiece,
             penaliseFinishedMissing: $this->penaliseFinishedMissing,
             order: $this->order,
+            version: $this->version,
         );
     }
 
@@ -160,6 +177,7 @@ final readonly class LeagueRules
             penaltySecondsPerPiece: $this->penaltySecondsPerPiece,
             penaliseFinishedMissing: $this->penaliseFinishedMissing,
             order: $this->order,
+            version: $this->version,
         );
     }
 

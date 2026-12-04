@@ -6308,6 +6308,7 @@ official_results:
     "modal_cancel": "Zrušit"
   "flash":
     "deleted": "Série byla smazána."
+    "has_leagues": "Série má stále ligu – nejprve ligu přesuňte jinam nebo ji smažte."
 "edition":
   "edit": "Upravit edici"
   "date_not_set": "Datum zatím není určeno"
@@ -9642,7 +9643,7 @@ organization:
         approved: "Organizace byla schválena."
         rejected: "Organizace byla zamítnuta."
         deleted: "Organizace byla smazána."
-        not_empty: "Organizace má stále série nebo události – nejprve je přesuňte k jiné organizaci nebo je z této organizace vyjměte."
+        not_empty: "Organizace má stále série, události nebo ligy – nejprve je přesuňte k jiné organizaci nebo je z této organizace vyjměte."
     menu:
         edit: "Upravit organizaci"
     directory_title: "Organizace"

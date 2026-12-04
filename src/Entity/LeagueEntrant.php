@@ -65,6 +65,9 @@ class LeagueEntrant
     /**
      * The key a ticket is stored and matched by (LeagueEntrantTicket::$externalId): outer spaces trimmed, lower case -
      * the read side's trim/lower match of a participant's external id. Empty = no ticket.
+     *
+     * PHP's trim() also strips tabs and line breaks and mb_strtolower() folds beyond ASCII, unlike PostgreSQL's
+     * trim()/lower(): the read side folds participants' external ids with this method in PHP, never in SQL.
      */
     public static function externalIdKey(string $externalId): string
     {

@@ -23,14 +23,19 @@ final readonly class NotCountedMissedWeek implements LeagueMissedWeekRule
         return self::KEY;
     }
 
+    public function translationPrefix(): string
+    {
+        return 'league.rules.missed_week.not_counted';
+    }
+
     public function nameKey(): string
     {
-        return 'league.rules.missed_week.not_counted.name';
+        return $this->translationPrefix() . '.name';
     }
 
     public function helpKey(): string
     {
-        return 'league.rules.missed_week.not_counted.help';
+        return $this->translationPrefix() . '.help';
     }
 
     public function paramsSchema(): array

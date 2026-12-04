@@ -22,6 +22,9 @@ readonly final class MoveLeagueHomeHandler
     }
 
     /**
+     * Checks the acting player's rights on the target home only; the current home is the controller's LEAGUE_EDIT
+     * (LeagueEditVoter) - the internal API (no acting player) and admins move freely.
+     *
      * @throws LeagueNotFound
      * @throws LeagueHomeInvalid
      * @throws LeagueAccessDenied

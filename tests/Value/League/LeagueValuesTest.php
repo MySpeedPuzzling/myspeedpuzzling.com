@@ -21,16 +21,16 @@ final class LeagueValuesTest extends TestCase
 
     public function testSlugs(): void
     {
-        self::assertSame('winter-pairs-league-2027', LeagueSlug::fromName('Winter Pairs League 2027!'));
+        self::assertSame('frost-pairs-league-2027', LeagueSlug::fromName('Frost Pairs League 2027!'));
         self::assertSame('cafe-puzzle-league', LeagueSlug::fromName('Café Puzzle League'));
         self::assertSame('league', LeagueSlug::fromName('!!!'));
         self::assertLessThanOrEqual(LeagueSlug::MAX_LENGTH, strlen(LeagueSlug::withSuffix(LeagueSlug::fromName(str_repeat('long name ', 30)), 199)));
-        self::assertSame('winter', LeagueSlug::withSuffix('winter', 1));
-        self::assertSame('winter-3', LeagueSlug::withSuffix('winter', 3));
+        self::assertSame('frost', LeagueSlug::withSuffix('frost', 1));
+        self::assertSame('frost-3', LeagueSlug::withSuffix('frost', 3));
 
-        self::assertTrue(LeagueSlug::isValid('winter-pairs-2027'));
-        self::assertFalse(LeagueSlug::isValid('Winter'));
-        self::assertFalse(LeagueSlug::isValid('winter--pairs'));
+        self::assertTrue(LeagueSlug::isValid('frost-pairs-2027'));
+        self::assertFalse(LeagueSlug::isValid('Frost'));
+        self::assertFalse(LeagueSlug::isValid('frost--pairs'));
         self::assertFalse(LeagueSlug::isValid('-winter'));
         self::assertFalse(LeagueSlug::isValid(''));
         self::assertFalse(LeagueSlug::isValid(str_repeat('a', 101)));

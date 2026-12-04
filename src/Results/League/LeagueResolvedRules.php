@@ -14,8 +14,10 @@ use SpeedPuzzling\Web\Value\StandingRules;
 
 /**
  * A league's rules resolved to strategy objects (LeagueRulesResolver) - what LeagueCalculator::compute() receives.
- * `unknownFamilies` = the families whose stored key or params no strategy takes any more: read as the family default,
- * the organiser page warns (LeagueWarningKind::UnknownRule).
+ * `unknownFamilies` = the families whose stored key no strategy takes any more: read as the family default
+ * (LeagueWarningKind::UnknownRule). `droppedParams` = `family.param` of stored params the strategy does not take or
+ * with invalid values: dropped, the default used, the strategy kept (RuleParamDropped). `newerVersion` = the rules'
+ * `v` is newer than this code (RulesNewerVersion).
  */
 readonly final class LeagueResolvedRules
 {
@@ -27,6 +29,7 @@ readonly final class LeagueResolvedRules
      * @param LeagueResolvedRule<LeagueSideRule> $sides
      * @param list<LeagueResolvedRule<LeagueAward>> $awards
      * @param list<string> $unknownFamilies
+     * @param list<string> $droppedParams
      */
     public function __construct(
         public LeagueResolvedRule $scoring,
@@ -37,6 +40,8 @@ readonly final class LeagueResolvedRules
         public array $awards,
         public StandingRules $roundRules,
         public array $unknownFamilies = [],
+        public array $droppedParams = [],
+        public bool $newerVersion = false,
     ) {
     }
 }

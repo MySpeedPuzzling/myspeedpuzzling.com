@@ -31,8 +31,10 @@ use SpeedPuzzling\Web\Results\League\LeagueWeekInput;
 
 /**
  * Reads a league for its pages, JSON and API (docs/features/leagues/README.md "Contract"):
- * - organiserView(): everything recorded, with the warnings, the entries not in the league yet, removed teams and the
- *   tickets;
+ * - organiserView(): for a viewer with LEAGUE_EDIT (the caller checks it) - the warnings, the entries not in the league
+ *   yet, removed teams and the tickets; a round is read as organiser (unpublished results too) only when the viewer may
+ *   COMPETITION_EDIT its event (plan §3.4 - rounds of other organisers' events, J16), any other round as public
+ *   (published results only), marked `readAsOrganiser = false`. `viewerPlayerId` null = the internal API (trusted);
  * - publicView(): only published rounds of publicly visible events, entries through OfficialEntrantsView (viewer's
  *   blocklist and private profiles applied, `asGuest` = the cacheable guest view), no warnings, no removed teams, no
  *   puzzles of cells, hidden rows dropped after ranking. A league that is not public is LeagueNotFound.
@@ -53,15 +55,16 @@ readonly class LeagueReader
         private LeagueEntrantRepository $leagueEntrantRepository,
         private LeagueEntrantTicketRepository $leagueEntrantTicketRepository,
         private LeagueRulesResolver $leagueRulesResolver,
+        private LeagueHomeAccess $leagueHomeAccess,
     ) {
     }
 
     /**
      * @throws LeagueNotFound
      */
-    public function organiserView(string $leagueId): LeagueView
+    public function organiserView(string $leagueId, null|string $viewerPlayerId): LeagueView
     {
-        return $this->view($this->leagueRepository->get($leagueId), organiser: true);
+        return $this->view($this->leagueRepository->get($leagueId), organiser: true, viewerPlayerId: $viewerPlayerId);
     }
 
     /**
@@ -75,16 +78,19 @@ readonly class LeagueReader
             throw new LeagueNotFound();
         }
 
-        return $this->view($league, organiser: false);
+        return $this->view($league, organiser: false, viewerPlayerId: $viewerPlayerId);
     }
 
-    private function view(League $league, bool $organiser): LeagueView
+    private function view(League $league, bool $organiser, null|string $viewerPlayerId): LeagueView
     {
         $leagueWeeks = $this->leagueWeekRepository->ofLeague($league);
         $roundsOfWeek = [];
+        $readAsOrganiser = [];
 
         foreach ($this->leagueWeekRoundRepository->ofLeague($league) as $weekRound) {
             $round = $weekRound->round;
+            $competitionId = $round->competition->id->toString();
+            $readAsOrganiser[$competitionId] ??= $organiser && $this->leagueHomeAccess->canEditCompetition($viewerPlayerId, $competitionId);
             $roundsOfWeek[$weekRound->week->id->toString()][] = new LeagueViewRound(
                 roundId: $round->id->toString(),
                 competitionId: $round->competition->id->toString(),
@@ -96,6 +102,7 @@ readonly class LeagueReader
                 makeUp: $weekRound->makeUp,
                 divisionId: $weekRound->leagueDivision?->id->toString(),
                 outsideHome: LeagueRounds::isInHome($league, $round->competition) === false,
+                readAsOrganiser: $readAsOrganiser[$competitionId],
             );
         }
 

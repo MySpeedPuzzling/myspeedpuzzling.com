@@ -84,6 +84,16 @@ readonly final class LeagueHomeAccess
     }
 
     /**
+     * Whether a viewer may read a competition as its organiser (the organiser view of a league - plan §3.4); null = the
+     * internal API.
+     */
+    public function canEditCompetition(null|string $viewerPlayerId, string $competitionId): bool
+    {
+        return $this->isTrusted($viewerPlayerId)
+            || $this->getCompetitionPermissions->forPlayer((string) $viewerPlayerId)->canEditCompetition($competitionId);
+    }
+
+    /**
      * The internal API (no acting player) or an admin.
      */
     private function isTrusted(null|string $actingPlayerId): bool

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Services\Leagues\Rules;
 
 use SpeedPuzzling\Web\Results\League\LeagueRow;
+use SpeedPuzzling\Web\Results\League\LeagueTieBreakContext;
 use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
 
 /**
@@ -21,5 +22,5 @@ interface LeagueTieBreak extends LeagueRule
      *
      * @param array<string, mixed> $params
      */
-    public function compare(LeagueRow $a, LeagueRow $b, bool $lowerIsBetter, array $params): int;
+    public function compare(LeagueRow $a, LeagueRow $b, LeagueTieBreakContext $context, array $params): int;
 }

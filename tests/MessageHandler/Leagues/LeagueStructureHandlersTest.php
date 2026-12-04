@@ -5,6 +5,11 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\MessageHandler\Leagues;
 
 use DateTimeImmutable;
+use Doctrine\ORM\EntityManagerInterface;
+use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Entity\CompetitionRound;
+use SpeedPuzzling\Web\Entity\CompetitionRoundPuzzle;
+use SpeedPuzzling\Web\Entity\Puzzle;
 use SpeedPuzzling\Web\Exceptions\LeagueAccessDenied;
 use SpeedPuzzling\Web\Exceptions\LeagueDivisionsInUse;
 use SpeedPuzzling\Web\Exceptions\LeagueInputRefused;
@@ -15,18 +20,14 @@ use SpeedPuzzling\Web\Message\SetLeagueDivisions;
 use SpeedPuzzling\Web\Message\SetLeagueGroups;
 use SpeedPuzzling\Web\Message\SetLeagueWeeks;
 use SpeedPuzzling\Web\Tests\DataFixtures\LeagueFixture;
-use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
-use Doctrine\ORM\EntityManagerInterface;
-use Ramsey\Uuid\Uuid;
-use SpeedPuzzling\Web\Entity\CompetitionRound;
-use SpeedPuzzling\Web\Entity\CompetitionRoundPuzzle;
-use SpeedPuzzling\Web\Entity\Puzzle;
 use SpeedPuzzling\Web\Tests\DataFixtures\OfficialResultsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Value\League\LeagueNamedItem;
 use SpeedPuzzling\Web\Value\League\LeagueRoundToAdd;
 use SpeedPuzzling\Web\Value\League\LeagueWeekRoundSetting;
 use SpeedPuzzling\Web\Value\League\LeagueWeekSetting;
+use Symfony\Component\Messenger\Stamp\HandledStamp;
 
 /**
  * SetLeagueDivisions, SetLeagueGroups, SetLeagueWeeks, AddRoundsToLeague (docs/features/leagues/README.md "Write model").
@@ -94,8 +95,14 @@ final class LeagueStructureHandlersTest extends LeagueHandlerTestCase
 
     public function testTheFirstDivisionOfALeagueWithRoundsNeedsAConfirmation(): void
     {
-        $this->messageBus->dispatch(new SetLeagueDivisions(LeagueFixture::LEAGUE_PAIRS, [], confirmClearing: true));
+        $unlinked = $this->messageBus->dispatch(new SetLeagueDivisions(LeagueFixture::LEAGUE_PAIRS, [], confirmClearing: true))->last(HandledStamp::class)?->getResult();
         self::assertSame(0, $this->rows('SELECT COUNT(*) FROM league_division WHERE league_id = :id', ['id' => LeagueFixture::LEAGUE_PAIRS]));
+        // Sam was on a team in each division; now both share "no division" - the earlier division's team keeps him
+        self::assertSame([LeagueFixture::PARTICIPANT_A_SUB_SAM], $unlinked);
+        self::assertSame(
+            [LeagueFixture::ENTRANT_SKY_PIECES],
+            $this->connection->fetchFirstColumn("SELECT entrant_id FROM league_entrant_link WHERE participant_id = :id AND kind = 'linked'", ['id' => LeagueFixture::PARTICIPANT_A_SUB_SAM]),
+        );
         self::assertSame(0, $this->rows('SELECT COUNT(*) FROM league_week_round'));
 
         $this->clear();

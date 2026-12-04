@@ -6233,6 +6233,7 @@ official_results:
     "modal_title": "Eliminar serie"
   "flash":
     "deleted": "La serie ha sido eliminada."
+    "has_leagues": "La serie todavía tiene una liga: muévela antes a otro lugar o elimínala."
 "edition":
   "edit": "Editar edición"
   "date_not_set": "Fecha por definir"
@@ -9552,7 +9553,7 @@ organization:
         approved: "La organización ha sido aprobada."
         rejected: "La organización ha sido rechazada."
         deleted: "La organización ha sido eliminada."
-        not_empty: "La organización todavía tiene series o eventos: muévelos antes a otra organización o sácalos de esta."
+        not_empty: "La organización todavía tiene series, eventos o ligas: muévelos antes a otra organización o sácalos de esta."
     menu:
         edit: "Editar organización"
     directory_title: "Organizaciones"

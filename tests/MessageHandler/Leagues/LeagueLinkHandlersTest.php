@@ -63,11 +63,15 @@ final class LeagueLinkHandlersTest extends LeagueHandlerTestCase
         $this->messageBus->dispatch(new LinkLeagueParticipant(LeagueFixture::LEAGUE_PAIRS, 'not-a-uuid', LeagueFixture::ENTRANT_CORNER_CREW));
     }
 
-    public function testUnlinkRemovesAnExplicitLinkAndVetoesADerivedOne(): void
+    public function testUnlinkAlwaysEndsInARefusalSoNothingDerivesThePairAgain(): void
     {
-        // Explicit: Sam's substitute link goes, his link to Tea & Tiles (Relaxed) stays
-        $this->messageBus->dispatch(new UnlinkLeagueParticipant(LeagueFixture::LEAGUE_PAIRS, LeagueFixture::PARTICIPANT_A_SUB_SAM, LeagueFixture::ENTRANT_SKY_PIECES));
-        self::assertSame([LeagueFixture::ENTRANT_TEA_AND_TILES], array_column($this->links(LeagueFixture::PARTICIPANT_A_SUB_SAM), 'entrant_id'));
+        // Explicit: Sam's substitute link turns into a refusal, his link to Tea & Tiles (Relaxed) stays
+        $this->messageBus->dispatch(new UnlinkLeagueParticipant(LeagueFixture::LEAGUE_PAIRS, LeagueFixture::PARTICIPANT_A_SUB_SAM, LeagueFixture::ENTRANT_SKY_PIECES, actingPlayerId: PlayerFixture::PLAYER_WITH_STRIPE));
+        self::assertSame(
+            [LeagueFixture::ENTRANT_TEA_AND_TILES => 'linked', LeagueFixture::ENTRANT_SKY_PIECES => 'refused'],
+            array_column($this->links(LeagueFixture::PARTICIPANT_A_SUB_SAM), 'kind', 'entrant_id'),
+        );
+        self::assertSame(1, $this->rows("SELECT COUNT(*) FROM league_entrant_link WHERE participant_id = :id AND entrant_id = :team AND NOT substitute AND created_by_player_id = :by", ['id' => LeagueFixture::PARTICIPANT_A_SUB_SAM, 'team' => LeagueFixture::ENTRANT_SKY_PIECES, 'by' => PlayerFixture::PLAYER_WITH_STRIPE]));
 
         // Derived (the ticket on the first member): a refused link
         $this->clear();

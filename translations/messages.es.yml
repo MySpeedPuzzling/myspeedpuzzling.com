@@ -17291,6 +17291,7 @@ league_manage:
         division_not_allowed: "Esta liga no tiene divisiones."
         invalid_slug: "Usa solo minúsculas, números y guiones."
         slug_taken: "Otra liga ya tiene esta dirección."
+        invalid_characters: "Un lugar no puede contener una barra vertical ni saltos de línea."
     overview:
         warnings: "Necesita revisión"
         unlinked: "1 resultado aún no está en la liga.|%count% resultados aún no están en la liga."
@@ -17316,6 +17317,7 @@ league_manage:
         waiting: "en espera"
         waiting_help: "La noche de este equipo aún no está registrada; no cuenta como perdida."
         published_empty: "%round% (%week%) está publicada pero no tiene resultados: la semana la espera. Desactiva «Cuenta» para esta semana si nadie jugó esa noche."
+        night_without_place: "%round% (%week%) no tiene lugar, aunque las demás noches de su evento sí - no se inscribe ningún equipo en ella. Elige su lugar."
     publish:
         title: "Página pública"
         is_published: "La liga es pública."
@@ -17430,6 +17432,9 @@ league_manage:
         place: "Lugar"
         side: "Bando"
         no_side: "Sin bando"
+        no_place: "Sin lugar"
+        places_title: "Lugares"
+        places_help: "Al renombrar aquí un lugar, se renombra en todas las noches que se juegan allí. Un lugar nuevo llega con una noche añadida arriba."
     add_nights:
         title: "Añadir estas noches"
         heading: "Noches de %event%"
@@ -17772,6 +17777,7 @@ league_wizard:
         preview_help: "¿Algo no cuadra? Cambia las respuestas de abajo y vuelve a mostrar las noches. Una vez creadas, las noches se mueven en la página de semanas de la liga."
         round_name_place: "Semana %week% - %place%"
         round_name_place_division: "Semana %week% - %place% - %division%"
+        place_characters: "El nombre de un lugar no puede contener una barra vertical ni saltos de línea."
     summary:
         nights: "{1}%count% noche|[0,Inf[%count% noches"
         weeks: "{1}%count% semana|[0,Inf[%count% semanas"

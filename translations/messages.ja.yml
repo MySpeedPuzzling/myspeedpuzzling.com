@@ -17252,6 +17252,7 @@ league_manage:
         division_not_allowed: "このリーグにはディビジョンがありません。"
         invalid_slug: "小文字、数字、ハイフンのみを使ってください。"
         slug_taken: "このアドレスは別のリーグが使っています。"
+        invalid_characters: "場所に縦線や改行は使えません。"
     overview:
         warnings: "確認が必要"
         unlinked: "%count%件の結果がまだリーグに入っていません。"
@@ -17277,6 +17278,7 @@ league_manage:
         waiting: "待機中"
         waiting_help: "このチームの夜はまだ記録されていません。欠席にはなりません。"
         published_empty: "%round%（%week%）は公開されていますが、結果がありません。この週はその結果を待っています。その夜に誰もプレイしなかった場合は、この週の「カウントする」をオフにしてください。"
+        night_without_place: "%round%（%week%）には場所がありませんが、同じイベントの他の夜にはあります。どのチームも登録されません。場所を選んでください。"
     publish:
         title: "公開ページ"
         is_published: "リーグは公開されています。"
@@ -17391,6 +17393,9 @@ league_manage:
         place: "場所"
         side: "側"
         no_side: "側なし"
+        no_place: "場所なし"
+        places_title: "場所"
+        places_help: "ここで場所の名前を変えると、そこで行うすべての夜で変わります。新しい場所は上で夜を追加するときに入力します。"
     add_nights:
         title: "この夜を追加"
         heading: "%event%の夜"
@@ -17733,6 +17738,7 @@ league_wizard:
         preview_help: "違っていたら、下の回答を変更して再表示してください。作成後の夜の移動はリーグの週ページで行います。"
         round_name_place: "第%week%週 - %place%"
         round_name_place_division: "第%week%週 - %place% - %division%"
+        place_characters: "場所の名前に縦線や改行は使えません。"
     summary:
         nights: "%count%回の夜"
         weeks: "%count%週"

@@ -153,8 +153,10 @@ readonly final class LeagueRosterApi
                 $fields = array_map(static fn (mixed $value): mixed => $value ?? '', $fields);
 
                 foreach ($fields as $field => $value) {
-                    if (!LeagueRosterChoices::isValue($value)) {
-                        throw new InternalApiInvalidInput([$kind . '.' . $name . '.' . $field => 'must be an id, or null / "" to clear.']);
+                    if (!LeagueRosterChoices::isValue($value, (string) $field)) {
+                        throw new InternalApiInvalidInput([$kind . '.' . $name . '.' . $field => $field === 'event'
+                            ? 'must be an event id, or "<event id>|<place>" for a place of an event holding several, or null / "" to clear.'
+                            : 'must be an id, or null / "" to clear.']);
                     }
                 }
 

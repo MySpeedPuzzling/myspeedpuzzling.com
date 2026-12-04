@@ -19,7 +19,7 @@ readonly final class LeagueRosterTargets
      * @param list<LeagueRosterEvent> $events
      * @param array<string, array{entrantId: string, name: string, removed: bool, divisionId: null|string, sideId: null|string}> $teamsByTicket ticket key => its team
      * @param array<string, string> $eventOfTicket ticket key => the league event a participant holds it in
-     * @param array<string, string> $placeOfTicket ticket key => the place of the nights it is entered in there
+     * @param array<string, list<string>> $placesOfTicket ticket key => the places of the nights it is entered in there
      */
     public function __construct(
         public string $leagueId,
@@ -33,7 +33,7 @@ readonly final class LeagueRosterTargets
         /** The league's teams, removed ones included - what League::MAX_ENTRANTS counts */
         public int $teamCount,
         public string $stateHash,
-        public array $placeOfTicket = [],
+        public array $placesOfTicket = [],
     ) {
     }
 
@@ -59,7 +59,7 @@ readonly final class LeagueRosterTargets
             foreach ($places as $place) {
                 $venues[] = [
                     'id' => self::venueKey($event->id, $place),
-                    'name' => $place === null ? $event->name : $event->name . ' – ' . $place,
+                    'name' => $event->name . ' – ' . $place,
                     'eventId' => $event->id,
                     'place' => $place,
                     'sideId' => $event->sideOf($place),
@@ -78,7 +78,7 @@ readonly final class LeagueRosterTargets
     public function venue(string $key): null|array
     {
         foreach ($this->venues() as $venue) {
-            if (strtolower($venue['id']) === strtolower(trim($key))) {
+            if (mb_strtolower($venue['id']) === mb_strtolower(trim($key))) {
                 return $venue;
             }
         }

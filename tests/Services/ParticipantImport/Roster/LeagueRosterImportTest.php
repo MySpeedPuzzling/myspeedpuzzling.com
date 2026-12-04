@@ -248,12 +248,7 @@ final class LeagueRosterImportTest extends KernelTestCase
      */
     public function testTwoPlacesOfOneEventOnTheSameWeekdayKeepTheirOwnNights(): void
     {
-        $this->database->executeStatement(
-            "UPDATE league_week_round lwr SET place = CASE WHEN lwr.league_division_id = :competitive THEN 'Taproom Front' ELSE 'Taproom Back' END,
-                league_group_id = CASE WHEN lwr.league_division_id = :competitive THEN CAST(:north AS uuid) ELSE CAST(:south AS uuid) END
-             FROM competition_round cr WHERE cr.id = lwr.round_id AND cr.competition_id = :venue",
-            ['competitive' => LeagueFixture::LEAGUE_DIVISION_COMPETITIVE, 'north' => LeagueFixture::LEAGUE_GROUP_NORTH, 'south' => LeagueFixture::LEAGUE_GROUP_SOUTH, 'venue' => LeagueFixture::VENUE_A],
-        );
+        $this->placeVenueA();
         $targets = $this->targets->byId(self::LEAGUE);
         $venueA = $targets->event(LeagueFixture::VENUE_A);
         self::assertNotNull($venueA);
@@ -283,6 +278,61 @@ final class LeagueRosterImportTest extends KernelTestCase
         $plan = $this->plan(new RosterTable(teams: [new RosterTeam(4, 'T-4003', 'T-4003', 'Cy Sample', 'Undecided', title: 'Relaxed')], hasTitle: true), ['teams' => ['t-4003' => ['event' => LeagueFixture::VENUE_A . '|taproom back']]]);
         self::assertSame([LeagueRosterTeamPlan::NEW, 'Taproom Back', LeagueFixture::LEAGUE_GROUP_SOUTH], [$plan->teams[0]->status, $plan->teams[0]->place, $plan->teams[0]->sideId]);
         self::assertSame($this->nightsAt('Taproom Back'), $plan->teams[0]->rounds);
+    }
+
+    /**
+     * A night without a place (or a make-up) in an event holding places is no venue of its own; a re-import keeps a team at
+     * the place of the nights it is entered in - also against a title naming another place; a known team keeps its own
+     * side at a place of another side
+     */
+    public function testPlacesSurviveAReImportAndNightsWithoutAPlaceAreNoVenue(): void
+    {
+        $this->placeVenueA();
+        // One regular night of Taproom Front loses its place (a night added on the weeks page without one)
+        $unplaced = LeagueFixture::round('a', 'competitive', 5);
+        $this->database->executeStatement('UPDATE league_week_round SET place = NULL WHERE round_id = :round', ['round' => $unplaced]);
+        $targets = $this->targets->byId(self::LEAGUE);
+        self::assertSame([LeagueFixture::VENUE_A . '|taproom front', LeagueFixture::VENUE_A . '|taproom back', LeagueFixture::VENUE_B], array_column($targets->venues(), 'id'), 'No venue of the event alone');
+
+        $roster = new RosterTable(teams: [new RosterTeam(2, 'T-4002', 'T-4002', 'Bo Sample', 'Back Benchers', title: 'Taproom Back - Relaxed')], hasTitle: true);
+        $plan = $this->plan($roster);
+        self::assertSame('Taproom Back', $plan->teams[0]->place);
+        $this->confirm($roster, [], $plan);
+
+        // Re-imported with a title naming the other place: it stays at the place it is entered at
+        $again = $this->plan(new RosterTable(teams: [new RosterTeam(2, 'T-4002', 'T-4002', 'Bo Sample', 'Back Benchers', title: 'Taproom Front - Relaxed')], hasTitle: true));
+        self::assertSame([LeagueRosterTeamPlan::KNOWN, LeagueFixture::VENUE_A, 'Taproom Back', LeagueFixture::LEAGUE_GROUP_SOUTH], [$again->teams[0]->status, $again->teams[0]->eventId, $again->teams[0]->place, $again->teams[0]->sideId]);
+        self::assertSame($this->nightsAt('Taproom Back'), $again->teams[0]->rounds);
+        // ... and so against a stale choice of the other place
+        $front = LeagueFixture::VENUE_A . '|taproom front';
+        $chosen = $this->plan(new RosterTable(teams: [new RosterTeam(2, 'T-4002', 'T-4002', 'Bo Sample', 'Back Benchers', title: 'Taproom Back - Relaxed')], hasTitle: true), ['teams' => ['t-4002' => ['event' => $front]]]);
+        self::assertSame('Taproom Back', $chosen->teams[0]->place);
+
+        // A known team with a side of its own keeps it at a place of the other side
+        $this->database->executeStatement("UPDATE league_entrant SET group_id = :north WHERE id = (SELECT entrant_id FROM league_entrant_ticket WHERE external_id = 't-4002')", ['north' => LeagueFixture::LEAGUE_GROUP_NORTH]);
+        $own = $this->plan($roster);
+        self::assertSame(['Taproom Back', LeagueFixture::LEAGUE_GROUP_NORTH], [$own->teams[0]->place, $own->teams[0]->sideId]);
+    }
+
+    public function testTheLongestPlaceNamedInTheTitleWins(): void
+    {
+        $this->database->executeStatement(
+            "UPDATE league_week_round lwr SET place = CASE WHEN lwr.league_division_id = :competitive THEN 'Harbour Hall' ELSE 'HARBOUR  hall annex' END
+             FROM competition_round cr WHERE cr.id = lwr.round_id AND cr.competition_id = :venue",
+            ['competitive' => LeagueFixture::LEAGUE_DIVISION_COMPETITIVE, 'venue' => LeagueFixture::VENUE_A],
+        );
+        $plan = $this->plan(new RosterTable(teams: [new RosterTeam(2, 'T-4005', 'T-4005', 'Di Sample', 'Annex Ants', title: 'Harbour Hall Annex - Relaxed')], hasTitle: true));
+        self::assertSame([LeagueRosterTeamPlan::NEW, 'HARBOUR  hall annex'], [$plan->teams[0]->status, $plan->teams[0]->place]);
+    }
+
+    private function placeVenueA(): void
+    {
+        $this->database->executeStatement(
+            "UPDATE league_week_round lwr SET place = CASE WHEN lwr.league_division_id = :competitive THEN 'Taproom Front' ELSE 'Taproom Back' END,
+                league_group_id = CASE WHEN lwr.league_division_id = :competitive THEN CAST(:north AS uuid) ELSE CAST(:south AS uuid) END
+             FROM competition_round cr WHERE cr.id = lwr.round_id AND cr.competition_id = :venue",
+            ['competitive' => LeagueFixture::LEAGUE_DIVISION_COMPETITIVE, 'north' => LeagueFixture::LEAGUE_GROUP_NORTH, 'south' => LeagueFixture::LEAGUE_GROUP_SOUTH, 'venue' => LeagueFixture::VENUE_A],
+        );
     }
 
     /**

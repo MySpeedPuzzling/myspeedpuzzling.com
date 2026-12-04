@@ -225,6 +225,26 @@ final class LeaguesInternalApiTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSame([['Taproom Front', $sideIds[0]]], self::placedNights($kept));
 
+        // Refused, nothing changed: a place with `|` or a line break, a side of another league (422), over 80 characters (400, the input's shape)
+        $refusedNight = static function (string $key, string $value, int $status, string $code) use ($browser, $base, $withoutPlaces, $kept): void {
+            $bad = $withoutPlaces;
+            $rounds = self::list($bad[0]['rounds']);
+            $rounds[0][$key] = $value;
+            $bad[0]['rounds'] = $rounds;
+            $refused = self::callInternalApi($browser, 'PUT', $base . '/weeks', ['weeks' => $bad, 'expectedVersion' => $kept['weeksVersion']]);
+            self::assertSame($status, $browser->getResponse()->getStatusCode(), (string) json_encode($refused));
+
+            if ($code !== '') {
+                self::assertSame([$code, $key], [$refused['code'] ?? null, $refused['field'] ?? null]);
+            }
+        };
+        $refusedNight('place', "Taproom\nFront", 422, 'invalid_characters');
+        $refusedNight('place', 'Taproom|Front', 422, 'invalid_characters');
+        $refusedNight('place', str_repeat('t', 81), 400, '');
+        $refusedNight('sideId', LeagueFixture::LEAGUE_GROUP_NORTH, 422, 'unknown');
+
+        self::assertSame([['Taproom Front', $sideIds[0]]], self::placedNights(self::callInternalApi($browser, 'GET', $base . '/weeks')));
+
         // Teams by ticket - idempotent
         $upsert = ['entrants' => [
             ['tickets' => [LeagueFixture::TICKET_CORNER_CREW], 'name' => 'Corner Crew', 'divisionId' => $divisionIds[0], 'groupId' => $sideIds[0]],

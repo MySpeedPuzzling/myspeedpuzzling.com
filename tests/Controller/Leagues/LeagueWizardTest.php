@@ -187,22 +187,49 @@ final class LeagueWizardTest extends WebTestCase
         // The weeks page shows them and keeps them on a save that does not touch them, and changes them when asked
         $crawler = $this->browser->request('GET', '/en/manage-league/' . $leagueId . '/weeks');
         self::assertResponseIsSuccessful();
-        self::assertSame('Harbour Hall', $crawler->filter('[data-league-week-round-place]')->first()->attr('value'));
+        self::assertSame('Harbour Hall', $crawler->filter('[data-league-week-round-place] option[selected]')->first()->attr('value'));
         $weeksForm = $crawler->filter('form[data-league-weeks-form]')->form();
         $this->browser->submit($weeksForm);
         self::assertResponseRedirects('/en/manage-league/' . $leagueId . '/weeks');
         self::assertSame($expectedPlaces, array_map(static fn (array $row): array => [$row['place'], $row['name'], self::toInt($row['count'])], $this->database->fetchAllAssociative($placesAndSides, ['id' => $leagueId])));
+
+        // A place renamed under "Places" is renamed for every night of it at once, a night's side changes on its own
         $crawler = $this->browser->request('GET', '/en/manage-league/' . $leagueId . '/weeks');
         $weeksForm = $crawler->filter('form[data-league-weeks-form]')->form();
-        $placeField = (string) $crawler->filter('[data-league-week-round-place]')->first()->attr('name');
+        $renameField = (string) $crawler->filter('[data-league-week-place-rename="Harbour Hall"]')->attr('name');
         $sideField = (string) $crawler->filter('[data-league-week-round-side]')->first()->attr('name');
         $southId = $this->database->fetchOne("SELECT id::text FROM league_group WHERE league_id = :id AND name = 'South'", ['id' => $leagueId]);
         self::assertIsString($southId);
-        $weeksForm[$placeField] = 'Harbour Hall Upstairs';
+        $weeksForm[$renameField] = '  Harbour   Hall Upstairs ';
         $weeksForm[$sideField] = $southId;
         $this->browser->submit($weeksForm);
         self::assertResponseRedirects('/en/manage-league/' . $leagueId . '/weeks');
+        self::assertSame(12, $this->number("SELECT COUNT(*) FROM league_week_round lwr JOIN league_week lw ON lw.id = lwr.week_id WHERE lw.league_id = :id AND lwr.place = 'Harbour Hall Upstairs'", ['id' => $leagueId]));
+        self::assertSame(0, $this->number("SELECT COUNT(*) FROM league_week_round lwr JOIN league_week lw ON lw.id = lwr.week_id WHERE lw.league_id = :id AND lwr.place = 'Harbour Hall'", ['id' => $leagueId]));
         self::assertSame(1, $this->number("SELECT COUNT(*) FROM league_week_round lwr JOIN league_week lw ON lw.id = lwr.week_id JOIN league_group g ON g.id = lwr.league_group_id WHERE lw.league_id = :id AND lwr.place = 'Harbour Hall Upstairs' AND g.name = 'South'", ['id' => $leagueId]));
+
+        // Refused (422, nothing saved): a place with `|` or over 80 characters, a side of another league
+        $crawler = $this->browser->request('GET', '/en/manage-league/' . $leagueId . '/weeks');
+        $renameField = (string) $crawler->filter('[data-league-week-place-rename="Harbour Hall Upstairs"]')->attr('name');
+
+        foreach ([[$renameField, 'Harbour | Upstairs'], [$renameField, str_repeat('h', 81)], [$sideField, LeagueFixture::LEAGUE_GROUP_NORTH]] as [$field, $value]) {
+            $weeksForm = $crawler->filter('form[data-league-weeks-form]')->form();
+            $weeksForm->disableValidation();
+            $weeksForm[$field] = $value;
+            $this->browser->submit($weeksForm);
+            self::assertResponseStatusCodeSame(422, $value);
+        }
+
+        self::assertSame(12, $this->number("SELECT COUNT(*) FROM league_week_round lwr JOIN league_week lw ON lw.id = lwr.week_id WHERE lw.league_id = :id AND lwr.place = 'Harbour Hall Upstairs'", ['id' => $leagueId]));
+
+        // A regular night left without a place in an event whose other nights have one is a warning on the organiser page
+        $crawler = $this->browser->request('GET', '/en/manage-league/' . $leagueId);
+        self::assertCount(0, $crawler->filter('[data-league-night-without-place]'));
+        $this->database->executeStatement("UPDATE league_week_round SET place = NULL WHERE id = (SELECT lwr.id FROM league_week_round lwr JOIN league_week lw ON lw.id = lwr.week_id WHERE lw.league_id = :id AND lwr.place = 'Pine Street Library' AND lwr.make_up = false ORDER BY lw.position LIMIT 1)", ['id' => $leagueId]);
+        $crawler = $this->browser->request('GET', '/en/manage-league/' . $leagueId);
+        self::assertResponseIsSuccessful();
+        self::assertCount(1, $crawler->filter('[data-league-night-without-place]'));
+        $this->database->executeStatement("UPDATE league_week_round lwr SET place = 'Pine Street Library' FROM league_week lw WHERE lw.id = lwr.week_id AND lw.league_id = :id AND lwr.place IS NULL", ['id' => $leagueId]);
 
         // Sending the nights again (another tab, the back button) creates nothing and goes on
         $this->post($places, $form);

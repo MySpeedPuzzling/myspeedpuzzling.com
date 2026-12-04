@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Results\LeagueRoster;
 
+use SpeedPuzzling\Web\Value\League\LeaguePlaceName;
+
 /**
  * An event with rounds in a league's weeks, and those rounds. An event holding several places (J16: the league wizard's
  * places competing as sides, or the weeks page) is one venue per place - a team plays only its own place's nights.
@@ -44,19 +46,22 @@ readonly final class LeagueRosterEvent
     }
 
     /**
-     * Its places in the order of their first night (null = nights without a place) - [] when the event is the place
+     * Its places in the order of their first regular night - [] when the event is the place. Make-ups never make a place,
+     * and a regular night without a place belongs to none (the organiser page warns about it), never to an extra venue.
      *
-     * @return list<null|string>
+     * @return list<string>
      */
     public function places(): array
     {
         $places = [];
 
         foreach ($this->rounds as $round) {
-            $places[self::placeKey($round->place)] ??= $round->place;
+            if ($round->makeUp === false && $round->place !== null) {
+                $places[self::placeKey($round->place)] ??= $round->place;
+            }
         }
 
-        return array_values($places) === [null] ? [] : array_values($places);
+        return array_values($places);
     }
 
     /**
@@ -78,36 +83,16 @@ readonly final class LeagueRosterEvent
     }
 
     /**
-     * Does the event hold that place (null: its nights without a place, or the event is the place)?
-     */
-    public function hasPlace(null|string $place): bool
-    {
-        $places = $this->places();
-
-        if ($places === []) {
-            return $place === null;
-        }
-
-        foreach ($places as $candidate) {
-            if (self::placeKey($candidate) === self::placeKey($place)) {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    /**
-     * Places are told apart case-insensitively (a chosen venue key is stored lower-cased)
+     * Places are told apart as LeaguePlaceName compares them (a chosen venue key is stored lower-cased)
      */
     public static function placeKey(null|string $place): string
     {
-        return $place === null ? '' : strtolower(trim($place));
+        return LeaguePlaceName::key($place);
     }
 
     private function atPlace(LeagueRosterRound $round, null|string $place): bool
     {
-        return $this->places() === [] || self::placeKey($round->place) === self::placeKey($place);
+        return $this->places() === [] || ($place !== null && $round->place !== null && self::placeKey($round->place) === self::placeKey($place));
     }
 
     public function hasRound(string $roundId): bool

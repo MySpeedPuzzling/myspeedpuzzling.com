@@ -17551,6 +17551,7 @@ league_manage:
         division_not_allowed: "This league has no divisions."
         invalid_slug: "Use lower case letters, numbers and hyphens only."
         slug_taken: "Another league has this address already."
+        invalid_characters: "A place cannot contain a vertical bar or line breaks."
     overview:
         warnings: "Needs a look"
         unlinked: "1 result is not in the league yet.|%count% results are not in the league yet."
@@ -17576,6 +17577,7 @@ league_manage:
         waiting: "waiting"
         waiting_help: "This team's night is not recorded yet - it is not counted as missed."
         published_empty: "%round% (%week%) is published but has no results - the week waits for it. Switch off “Counts” for this week if nobody played that night."
+        night_without_place: "%round% (%week%) has no place, though the other nights of its event have one - no team is entered into it. Pick its place."
     publish:
         title: "Public page"
         is_published: "The league is public."
@@ -17690,6 +17692,9 @@ league_manage:
         place: "Place"
         side: "Side"
         no_side: "No side"
+        no_place: "No place"
+        places_title: "Places"
+        places_help: "Renaming a place here renames it for every night played there. A new place comes with a night added above."
     add_nights:
         title: "Add these nights"
         heading: "Nights of %event%"
@@ -18032,6 +18037,7 @@ league_wizard:
         preview_help: "Not right? Change the answers below and show the nights again. Once created, nights are moved on the league's weeks page."
         round_name_place: "Week %week% - %place%"
         round_name_place_division: "Week %week% - %place% - %division%"
+        place_characters: "A place name cannot contain a vertical bar or line breaks."
     summary:
         nights: "{1}%count% night|[0,Inf[%count% nights"
         weeks: "{1}%count% week|[0,Inf[%count% weeks"

@@ -26,6 +26,7 @@ use SpeedPuzzling\Web\Services\Leagues\LeagueCandidateRounds;
 use SpeedPuzzling\Web\Services\Leagues\LeagueLiveUpdates;
 use SpeedPuzzling\Web\Services\Leagues\LeagueRounds;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
+use SpeedPuzzling\Web\Value\League\LeaguePlaceName;
 use SpeedPuzzling\Web\Value\League\LeagueWeekRoundSetting;
 use SpeedPuzzling\Web\Value\League\LeagueWeeksVersion;
 use SpeedPuzzling\Web\Value\League\LeagueWeekSetting;
@@ -41,7 +42,9 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * A league's weeks (plan v2 ORG `league_weeks`): each week with its name, first day and whether it counts, and the
  * nights in it per division - a night shared by two divisions is put in once per division, a make-up night is marked
  * so (the week it sits in is the week it makes up for), and each night's place and side (J16: an event holding several
- * places - ROSTER enters a team only into its own place's nights). Nights come from the events under the league's home and from
+ * places - ROSTER enters a team only into its own place's nights). A night picks one of its event's places (never a
+ * free text that would split a place in two); a new place comes with a night added, and "Places" renames a place for
+ * every night of it at once. Nights come from the events under the league's home and from
  * any event the organiser may edit (J16); each shows its puzzles (a pool for a rotation night).
  *
  * Saved whole (SetLeagueWeeks) against the version read with the page (`version`, LeagueWeeksVersion): a change by
@@ -103,7 +106,7 @@ final class ManageLeagueWeeksController extends AbstractController
             }
 
             $divisionIds = array_map(static fn (LeagueDivision $division): string => $division->id->toString(), $divisions);
-            $settings = self::submitted($request, $divisionIds);
+            $settings = self::renamed(self::submitted($request, $divisionIds), $request, self::eventOfRounds($weekRounds));
 
             try {
                 $this->messageBus->dispatch(new SetLeagueWeeks(
@@ -127,7 +130,11 @@ final class ManageLeagueWeeksController extends AbstractController
                 // What the organiser typed stays on the page; only a 409 shows what is saved now
                 $rows = self::rowsOfSettings($settings);
             } catch (LeagueInputRefused $refused) {
-                $error = $this->translator->trans('league_manage.errors.' . $refused->reason, ['%max%' => $refused->field === 'weeks' ? League::MAX_WEEKS : League::MAX_WEEK_ROUNDS]);
+                $error = $this->translator->trans('league_manage.errors.' . $refused->reason, ['%max%' => match ($refused->field) {
+                    'weeks' => League::MAX_WEEKS,
+                    'place' => LeagueWeekRound::PLACE_MAX_LENGTH,
+                    default => League::MAX_WEEK_ROUNDS,
+                }]);
                 $status = Response::HTTP_UNPROCESSABLE_ENTITY;
                 // What the organiser typed stays on the page; only a 409 shows what is saved now
                 $rows = self::rowsOfSettings($settings);
@@ -159,6 +166,8 @@ final class ManageLeagueWeeksController extends AbstractController
             'rows' => $rows,
             'divisions' => $divisions,
             'sides' => $this->leagueGroupRepository->ofLeague($league),
+            'event_of_round' => self::eventOfRounds($weekRounds),
+            'places' => self::placesOf($weekRounds),
             'candidates' => $candidates,
             'labels' => $labels,
             'puzzles' => $puzzles,
@@ -199,6 +208,91 @@ final class ManageLeagueWeeksController extends AbstractController
             'counts' => $week->counts,
             'rounds' => $roundsByWeek[$week->id->toString()] ?? [],
         ], $weeks);
+    }
+
+    /**
+     * @param list<LeagueWeekRound> $weekRounds
+     *
+     * @return array<string, string> round id => its event
+     */
+    private static function eventOfRounds(array $weekRounds): array
+    {
+        $events = [];
+
+        foreach ($weekRounds as $weekRound) {
+            $events[$weekRound->round->id->toString()] = $weekRound->round->competition->id->toString();
+        }
+
+        return $events;
+    }
+
+    /**
+     * Each event's places as its nights name them (the "Places" rename list, a night's choice)
+     *
+     * @param list<LeagueWeekRound> $weekRounds
+     *
+     * @return array<string, array{name: string, places: array<string, string>}> event id => its name and places (key => name)
+     */
+    private static function placesOf(array $weekRounds): array
+    {
+        $places = [];
+
+        foreach ($weekRounds as $weekRound) {
+            if ($weekRound->place === null) {
+                continue;
+            }
+
+            $eventId = $weekRound->round->competition->id->toString();
+            $places[$eventId]['name'] = $weekRound->round->competition->name;
+            $places[$eventId]['places'][LeaguePlaceName::key($weekRound->place)] ??= $weekRound->place;
+        }
+
+        return $places;
+    }
+
+    /**
+     * "Places": a place renamed for every night of it at once (`rename[n]` = event, the place's key, the new name) - a
+     * place is never split by renaming one night of it.
+     *
+     * @param list<LeagueWeekSetting> $settings
+     * @param array<string, string> $eventOfRound
+     *
+     * @return list<LeagueWeekSetting>
+     */
+    private static function renamed(array $settings, Request $request, array $eventOfRound): array
+    {
+        $renames = [];
+
+        foreach ($request->request->all('rename') as $rename) {
+            if (!is_array($rename) || !is_string($rename['event'] ?? null) || !is_string($rename['from'] ?? null) || !is_string($rename['to'] ?? null)) {
+                continue;
+            }
+
+            $to = LeaguePlaceName::normalize($rename['to']);
+
+            // Left empty: the place keeps its name
+            if ($to !== null) {
+                $renames[strtolower($rename['event']) . '|' . $rename['from']] = $to;
+            }
+        }
+
+        if ($renames === []) {
+            return $settings;
+        }
+
+        return array_map(static fn (LeagueWeekSetting $week): LeagueWeekSetting => new LeagueWeekSetting(
+            id: $week->id,
+            name: $week->name,
+            startsOn: $week->startsOn,
+            counts: $week->counts,
+            rounds: array_map(static function (LeagueWeekRoundSetting $round) use ($renames, $eventOfRound): LeagueWeekRoundSetting {
+                $key = ($eventOfRound[strtolower($round->roundId)] ?? '') . '|' . LeaguePlaceName::key($round->place);
+
+                return $round->placeName() !== null && isset($renames[$key])
+                    ? new LeagueWeekRoundSetting($round->roundId, $round->leagueDivisionId, $round->makeUp, place: $renames[$key], sideId: $round->sideId)
+                    : $round;
+            }, $week->rounds),
+        ), $settings);
     }
 
     /**
@@ -270,9 +364,11 @@ final class ManageLeagueWeeksController extends AbstractController
                 $division = is_string($add['divisionId'] ?? null) ? $add['divisionId'] : '';
                 $makeUp = ($add['makeUp'] ?? '') === '1';
                 $addDivisions = $division === self::ALL_DIVISIONS ? $divisionIds : [$division !== '' ? $division : null];
+                $addPlace = is_string($add['place'] ?? null) ? $add['place'] : null;
+                $addSide = is_string($add['sideId'] ?? null) && $add['sideId'] !== '' ? $add['sideId'] : null;
 
                 foreach ($addDivisions === [] ? [null] : $addDivisions as $divisionId) {
-                    $rounds[] = new LeagueWeekRoundSetting($addRoundId, $divisionId, $makeUp);
+                    $rounds[] = new LeagueWeekRoundSetting($addRoundId, $divisionId, $makeUp, place: $addPlace, sideId: $addSide);
                 }
             }
 

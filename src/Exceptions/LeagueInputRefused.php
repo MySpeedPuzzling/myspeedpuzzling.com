@@ -28,6 +28,8 @@ final class LeagueInputRefused extends UnprocessableEntityHttpException
     public const string DIVISION_NOT_ALLOWED = 'division_not_allowed';
     // An address that is not lower case words joined by hyphens
     public const string INVALID_SLUG = 'invalid_slug';
+    // A place holding `|` or a control character (LeaguePlaceName::isAllowed())
+    public const string INVALID_CHARACTERS = 'invalid_characters';
 
     public function __construct(
         readonly public string $field,

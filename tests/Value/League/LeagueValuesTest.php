@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Tests\Value\League;
 use DateTimeImmutable;
 use PHPUnit\Framework\TestCase;
 use SpeedPuzzling\Web\Value\League\LeagueLock;
+use SpeedPuzzling\Web\Value\League\LeaguePlaceName;
 use SpeedPuzzling\Web\Value\League\LeagueSlug;
 use SpeedPuzzling\Web\Value\League\LeagueWeekRoundSetting;
 use SpeedPuzzling\Web\Value\League\LeagueWeeksVersion;
@@ -49,5 +50,19 @@ final class LeagueValuesTest extends TestCase
         self::assertNotSame($version, LeagueWeeksVersion::of([$week([$a])]));
         self::assertNotSame($version, LeagueWeeksVersion::of([$week([$a, $b], counts: false)]));
         self::assertNotSame($version, LeagueWeeksVersion::of([]));
+
+        // Pinned: nights without a place or side hash as before they existed (an open weeks page stays valid)
+        self::assertSame('2d5eb51d5208a2c77e927b38fdacbaed', $version);
+        self::assertNotSame($version, LeagueWeeksVersion::of([$week([$a, new LeagueWeekRoundSetting($b->roundId, $b->leagueDivisionId, true, place: 'Harbour Hall')])]));
+    }
+
+    public function testPlaceNames(): void
+    {
+        self::assertSame('Harbour Hall', LeaguePlaceName::normalize("  Harbour \t Hall "));
+        self::assertNull(LeaguePlaceName::normalize('   '));
+        self::assertSame(LeaguePlaceName::key('Ústí  Hall'), LeaguePlaceName::key('ÚSTÍ hall'));
+        self::assertTrue(LeaguePlaceName::isAllowed('Café – Back Room'));
+        self::assertFalse(LeaguePlaceName::isAllowed('Front|Back'));
+        self::assertFalse(LeaguePlaceName::isAllowed("Front\nBack"));
     }
 }

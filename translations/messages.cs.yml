@@ -17294,6 +17294,7 @@ league_manage:
         division_not_allowed: "Tato liga nemá divize."
         invalid_slug: "Použijte jen malá písmena, číslice a pomlčky."
         slug_taken: "Tuto adresu už má jiná liga."
+        invalid_characters: "Místo nesmí obsahovat svislou čáru ani zalomení řádku."
     overview:
         warnings: "Potřebuje kontrolu"
         unlinked: "%count% výsledek ještě není v lize.|%count% výsledky ještě nejsou v lize.|%count% výsledků ještě není v lize."
@@ -17319,6 +17320,7 @@ league_manage:
         waiting: "čeká"
         waiting_help: "Večer tohoto týmu ještě není zapsaný - nepočítá se jako vynechaný."
         published_empty: "%round% (%week%) je zveřejněné, ale nemá žádné výsledky - týden na ně čeká. Pokud ten večer nikdo nehrál, vypněte u tohoto týdne „Počítá se“."
+        night_without_place: "%round% (%week%) nemá místo, ačkoli ostatní večery jeho události ho mají - žádný tým do něj není zapsán. Vyberte jeho místo."
     publish:
         title: "Veřejná stránka"
         is_published: "Liga je veřejná."
@@ -17433,6 +17435,9 @@ league_manage:
         place: "Místo"
         side: "Strana"
         no_side: "Bez strany"
+        no_place: "Bez místa"
+        places_title: "Místa"
+        places_help: "Přejmenováním místa zde se přejmenuje u všech večerů, které se tam hrají. Nové místo přidáte s přidaným večerem výše."
     add_nights:
         title: "Přidat tyto večery"
         heading: "Večery akce %event%"
@@ -17775,6 +17780,7 @@ league_wizard:
         preview_help: "Nesedí to? Změňte odpovědi níže a zobrazte večery znovu. Vytvořené večery se přesouvají na stránce týdnů ligy."
         round_name_place: "Týden %week% - %place%"
         round_name_place_division: "Týden %week% - %place% - %division%"
+        place_characters: "Název místa nesmí obsahovat svislou čáru ani zalomení řádku."
     summary:
         nights: "{1}%count% večer|[2,4]%count% večery|[0,Inf[%count% večerů"
         weeks: "{1}%count% týden|[2,4]%count% týdny|[0,Inf[%count% týdnů"

@@ -27,7 +27,8 @@ use Symfony\Component\Messenger\Exception\HandlerFailedException;
 use Symfony\Component\Messenger\MessageBusInterface;
 
 /**
- * H §12.7. Every read goes through SyncStoreSubscription - the same path as a notification, so the reconcile can never
+ * H §12.7. Only the stores the message names (`--store`): their candidates, their warnings, and Apple's history only
+ * with the App Store. Every read goes through SyncStoreSubscription - the same path as a notification, so the reconcile can never
  * decide anything a notification would not. One subscription failing (a store outage) never stops the others; the
  * failures are summed into one warning per run instead of one Sentry issue per subscription.
  */
@@ -57,13 +58,16 @@ readonly final class ReconcileStoreSubscriptionsHandler
             $this->logger->warning('A store selling switch is on, but LEGAL_TEXTS_V2 is off - the apps sell nothing until the Terms with the in-app subscription section are published');
         }
 
-        // The history first: a notification caught up here syncs its subscription, often one of the candidates below
-        [$historyRead, $historyCaughtUp, $historyFailed] = $this->catchUpAppleHistory($now, $message->historyHours);
+        // The history first: a notification caught up here syncs its subscription, often one of the candidates below.
+        // Only when the run includes the App Store - a Google-only run (App Store paused) never calls Apple
+        [$historyRead, $historyCaughtUp, $historyFailed] = $message->includes(StoreKind::AppStore)
+            ? $this->catchUpAppleHistory($now, $message->historyHours)
+            : [false, 0, 0];
 
         $synced = 0;
         $failed = $historyFailed;
 
-        foreach ($this->getStoreSubscriptionsToReconcile->candidates($now, $this->settings->acceptSandbox) as $candidate) {
+        foreach ($this->getStoreSubscriptionsToReconcile->candidates($now, $this->settings->acceptSandbox, $message->stores) as $candidate) {
             try {
                 $this->messageBus->dispatch(new SyncStoreSubscription(
                     store: $candidate['store'],
@@ -97,7 +101,7 @@ readonly final class ReconcileStoreSubscriptionsHandler
             ]);
         }
 
-        $unacknowledged = $this->getStoreSubscriptionsToReconcile->unacknowledgedTooLong($now, $this->settings->acceptSandbox);
+        $unacknowledged = $this->getStoreSubscriptionsToReconcile->unacknowledgedTooLong($now, $this->settings->acceptSandbox, $message->stores);
 
         if ($unacknowledged !== []) {
             $this->logger->warning('Google Play purchases still unacknowledged after 48 hours - Google refunds them after three days', [
@@ -105,7 +109,7 @@ readonly final class ReconcileStoreSubscriptionsHandler
             ]);
         }
 
-        $unmapped = $this->getStoreSubscriptionsToReconcile->unmappedTooLong($now);
+        $unmapped = $this->getStoreSubscriptionsToReconcile->unmappedTooLong($now, $message->stores);
 
         if ($unmapped !== []) {
             $this->logger->warning('Paid store subscriptions without a player after 48 hours - assign them on /admin/store-subscriptions', [
@@ -113,7 +117,7 @@ readonly final class ReconcileStoreSubscriptionsHandler
             ]);
         }
 
-        $pending = $this->getStoreSubscriptionsToReconcile->pendingTooLong($now);
+        $pending = $this->getStoreSubscriptionsToReconcile->pendingTooLong($now, $message->stores);
 
         if ($pending !== []) {
             $this->logger->warning('Store purchases still pending after 48 hours', [

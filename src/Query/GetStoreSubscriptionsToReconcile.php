@@ -5,13 +5,15 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Query;
 
 use DateTimeImmutable;
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Value\StoreEnvironment;
 use SpeedPuzzling\Web\Value\StoreKind;
 
 /**
  * What the daily store reconcile (H §12.7, ReconcileStoreSubscriptions) reads again from the stores, and what it warns
- * about (H §12.8) - each row once (`warned_at`, review S6). Ledger rows only - no player identity.
+ * about (H §12.8) - each row once (`warned_at`, review S6). Ledger rows only - no player identity. Every method takes the
+ * stores the run covers (`--store`), so a Google-only run neither reads nor warns about App Store rows.
  */
 readonly final class GetStoreSubscriptionsToReconcile
 {
@@ -38,10 +40,16 @@ readonly final class GetStoreSubscriptionsToReconcile
      * (it is sent after a sync that finds them unacknowledged), and every subscription a recent notification failed for -
      * also one whose first sync failed before it had a ledger row.
      *
+     * @param list<StoreKind> $stores
+     *
      * @return list<array{store: StoreKind, store_key: string, environment: null|StoreEnvironment}>
      */
-    public function candidates(DateTimeImmutable $now, bool $acceptSandbox): array
+    public function candidates(DateTimeImmutable $now, bool $acceptSandbox, array $stores): array
     {
+        if ($stores === []) {
+            return [];
+        }
+
         $acknowledgeable = self::acknowledgeable($acceptSandbox);
         $query = <<<SQL
 SELECT s.store, s.store_key, s.environment
@@ -59,6 +67,7 @@ WHERE (
         )
     )
     AND NOT (s.store = 'google_play' AND s.expires_at < :googleTokenGoneBefore)
+    AND s.store IN (:stores)
 UNION
 SELECT n.store, n.store_key, n.environment
 FROM store_notification n
@@ -66,6 +75,7 @@ WHERE n.store_key IS NOT NULL
     AND n.received_at >= :failedSince
     AND (n.outcome = 'failed' OR (n.outcome IS NULL AND n.received_at < :stuckBefore))
     AND NOT EXISTS (SELECT 1 FROM store_subscription s WHERE s.store = n.store AND s.store_key = n.store_key)
+    AND n.store IN (:stores)
 ORDER BY store, store_key
 SQL;
 
@@ -76,7 +86,8 @@ SQL;
             'failedSince' => $this->format($now->modify(sprintf('-%d days', self::FAILED_NOTIFICATION_DAYS))),
             'stuckBefore' => $this->format($now->modify('-10 minutes')),
             'googleTokenGoneBefore' => $this->format($now->modify(sprintf('-%d days', self::GOOGLE_TOKEN_DAYS_AFTER_EXPIRY))),
-        ]);
+            'stores' => self::values($stores),
+        ], ['stores' => ArrayParameterType::STRING]);
 
         $candidates = [];
         $seen = [];
@@ -104,10 +115,16 @@ SQL;
      * Google purchases that give access but were not acknowledged for 48 hours - Google refunds an unacknowledged purchase
      * after three days (H §12.6).
      *
+     * @param list<StoreKind> $stores
+     *
      * @return list<string> ledger row ids
      */
-    public function unacknowledgedTooLong(DateTimeImmutable $now, bool $acceptSandbox): array
+    public function unacknowledgedTooLong(DateTimeImmutable $now, bool $acceptSandbox, array $stores): array
     {
+        if (!in_array(StoreKind::GooglePlay, $stores, true)) {
+            return [];
+        }
+
         $acknowledgeable = self::acknowledgeable($acceptSandbox, '');
 
         /** @var list<string> $ids */
@@ -123,14 +140,21 @@ SQL;
      * Paid subscriptions no player matches (no account token of ours, never attached) for 48 hours - support has to
      * assign them (H §12.5, §12.8).
      *
+     * @param list<StoreKind> $stores
+     *
      * @return list<string> ledger row ids
      */
-    public function unmappedTooLong(DateTimeImmutable $now): array
+    public function unmappedTooLong(DateTimeImmutable $now, array $stores): array
     {
+        if ($stores === []) {
+            return [];
+        }
+
         /** @var list<string> $ids */
         $ids = $this->database->fetchFirstColumn(
-            "SELECT id FROM store_subscription WHERE conflict = 'unknown_account' AND state IN ('active', 'grace', 'billing_retry') AND created_at < :before AND warned_at IS NULL ORDER BY id",
-            ['before' => $this->format($now->modify(sprintf('-%d hours', self::WARNING_AFTER_HOURS)))],
+            "SELECT id FROM store_subscription WHERE conflict = 'unknown_account' AND state IN ('active', 'grace', 'billing_retry') AND created_at < :before AND warned_at IS NULL AND store IN (:stores) ORDER BY id",
+            ['before' => $this->format($now->modify(sprintf('-%d hours', self::WARNING_AFTER_HOURS))), 'stores' => self::values($stores)],
+            ['stores' => ArrayParameterType::STRING],
         );
 
         return $ids;
@@ -139,14 +163,21 @@ SQL;
     /**
      * Purchases still pending (Ask to Buy, SCA, a slow card) 48 hours after we first saw them (H §12.6).
      *
+     * @param list<StoreKind> $stores
+     *
      * @return list<string> ledger row ids
      */
-    public function pendingTooLong(DateTimeImmutable $now): array
+    public function pendingTooLong(DateTimeImmutable $now, array $stores): array
     {
+        if ($stores === []) {
+            return [];
+        }
+
         /** @var list<string> $ids */
         $ids = $this->database->fetchFirstColumn(
-            "SELECT id FROM store_subscription WHERE state = 'pending' AND created_at < :before AND warned_at IS NULL ORDER BY id",
-            ['before' => $this->format($now->modify(sprintf('-%d hours', self::WARNING_AFTER_HOURS)))],
+            "SELECT id FROM store_subscription WHERE state = 'pending' AND created_at < :before AND warned_at IS NULL AND store IN (:stores) ORDER BY id",
+            ['before' => $this->format($now->modify(sprintf('-%d hours', self::WARNING_AFTER_HOURS))), 'stores' => self::values($stores)],
+            ['stores' => ArrayParameterType::STRING],
         );
 
         return $ids;
@@ -163,6 +194,16 @@ SQL;
             $alias,
             $acceptSandbox ? '' : sprintf(" AND %senvironment = 'production'", $alias),
         );
+    }
+
+    /**
+     * @param list<StoreKind> $stores
+     *
+     * @return list<string>
+     */
+    private static function values(array $stores): array
+    {
+        return array_map(static fn (StoreKind $store): string => $store->value, $stores);
     }
 
     private function format(DateTimeImmutable $moment): string

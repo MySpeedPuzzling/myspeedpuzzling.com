@@ -7,6 +7,8 @@ namespace SpeedPuzzling\Web\Tests\Controller\Native;
 use PHPUnit\Framework\Attributes\DataProvider;
 use SpeedPuzzling\Web\Services\Native\NativeAuthBinding;
 use SpeedPuzzling\Web\Services\PlatformDetector;
+use SpeedPuzzling\Web\Tests\ConfiguresSocialLoginProviders;
+use SpeedPuzzling\Web\Value\OauthProvider;
 use SpeedPuzzling\Web\Value\Platform;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
@@ -19,6 +21,8 @@ use Symfony\Component\HttpFoundation\Request;
  */
 final class NativeContractTest extends WebTestCase
 {
+    use ConfiguresSocialLoginProviders;
+
     private const string ROOT = __DIR__ . '/../../..';
 
     /** The tab start URLs compiled into the shells (ios Tabs.swift, android MainTabs.kt) */
@@ -208,6 +212,46 @@ final class NativeContractTest extends WebTestCase
         $browser->request('GET', '/en/faq');
         self::assertTrue(PlatformDetector::requestHasBridgeComponent($browser->getRequest(), 'auth-state'));
         self::assertFalse(PlatformDetector::requestHasBridgeComponent($browser->getRequest(), 'button'));
+    }
+
+    protected function tearDown(): void
+    {
+        $this->restoreSocialLoginEnv();
+        parent::tearDown();
+    }
+
+    /**
+     * The social sign-in's `begin` answer and the `start` message the page sends the shell (social-sign-in.md
+     * "Callback policy"): `callback` (https|scheme) and the boolean `schemeFallback` - new shells switch to the custom
+     * scheme after a cancel only when it is true or absent (R3-2)
+     */
+    public function testTheSocialSignInBeginAnswer(): void
+    {
+        $this->enableSocialLoginProvider(OauthProvider::Google);
+
+        $shells = [
+            'Mozilla/5.0 (iPhone) MySpeedPuzzling iOS/1.0.0; Hotwire Native iOS; Turbo Native iOS; bridge-components: [social-sign-in]',
+            'MySpeedPuzzling Android/1.0.0; Hotwire Native Android; Turbo Native Android; bridge-components: [social-sign-in]; Mozilla/5.0 (Linux; Android 15; wv)',
+        ];
+
+        foreach ($shells as $userAgent) {
+            self::ensureKernelShutdown();
+            $browser = self::createClient(server: ['HTTP_USER_AGENT' => $userAgent]);
+            $browser->request('POST', '/native/auth/google/begin');
+            self::assertResponseIsSuccessful();
+
+            /** @var array<string, mixed> $answer */
+            $answer = json_decode((string) $browser->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
+            self::assertIsString($answer['challenge'] ?? null);
+            self::assertContains($answer['callback'] ?? null, ['https', 'scheme']);
+            self::assertIsBool($answer['schemeFallback'] ?? null, 'schemeFallback is a JSON boolean');
+        }
+
+        $controller = (string) file_get_contents(self::ROOT . '/assets/controllers/native_social_sign_in_controller.js');
+        foreach (['provider', 'challenge', 'returnPath', 'callback', 'schemeFallback'] as $field) {
+            self::assertMatchesRegularExpression('/\b' . $field . '\b/', $controller, "The start message lost {$field}");
+        }
+        self::assertStringContainsString("this.send('start'", $controller);
     }
 
     public function testTheSocialSignInCallback(): void

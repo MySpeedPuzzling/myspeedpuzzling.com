@@ -72,7 +72,7 @@ progress: `STATUS.md` there.
 - **Detection**: `PlatformDetector` (+ Twig `is_web()` / `is_native_app()` / `is_ios()` / `is_android()`, functions, never a
   global - worker mode) matches `Hotwire Native iOS|Android`, `Turbo Native iOS|Android` and our `MySpeedPuzzling iOS|Android`
   prefix (`MySpeedPuzzling iOS/1.0.0; build/1116;` - `appVersion()` / `appBuild()`, the build token null for older
-  builds and never compared; shells build it in `AppUserAgent.swift|kt`); `assets/app.js` (`window.isNativeApp`, `html.native-app`), `assets/live_entry.js` and `live_results_controller.js`
+  builds, compared only by the minimum build gate; shells build it in `AppUserAgent.swift|kt`); `assets/app.js` (`window.isNativeApp`, `html.native-app`), `assets/live_entry.js` and `live_results_controller.js`
   test the same markers - change them together. App HTML is never marked shared-cacheable.
 - **No purchase in the apps (D5, permanent, never a flag)**: a controller that sells, unlocks or rewards membership carries
   `#[NotInNativeApp]` → `NativeAppPurchaseGuardSubscriber` answers 404 to app user agents before security runs; live
@@ -106,7 +106,9 @@ progress: `STATUS.md` there.
 - **Verified https callback + links + quick actions** (`docs/features/mobile-apps/links-and-quick-actions.md`,
   social-sign-in.md "Verified https callback" / "Callback policy"): `NativeAuthCallbackPolicy` - `begin` answers
   `callback: https|scheme` (https only to shells advertising `social-sign-in-https`, per platform
-  `NATIVE_AUTH_HTTPS_CALLBACK_IOS|ANDROID`, default off), `start` refuses the custom scheme where
+  `NATIVE_AUTH_HTTPS_CALLBACK_IOS|ANDROID`, default off) and `schemeFallback` (bool, the app's platform's scheme switch,
+  forwarded in the bridge `start` message only when sent - shells latch to the scheme after a cancel only when it is not
+  false; pinned by `NativeContractTest`), `start` refuses the custom scheme where
   `NATIVE_AUTH_SCHEME_FALLBACK_IOS|ANDROID` is off (the system browser's platform). The shell adds `callback=https` to the
   start URL → mode kept by the OAuth state (`NativeAuthHandoffStore::rememberMode`, never in `OauthFlowState`) →
   pending confirmation → **every exit through `NativeAuthAppRedirect`**
@@ -131,7 +133,12 @@ progress: `STATUS.md` there.
   shell's callback is enabled only while one is open, so predictive back stays) - docs/features/mobile-apps/rc-fixes.md. The apps' bridge
   elements sit at the END of `base.html.twig` with `{%~` (the web output and the live components' line-based ids stay
   byte-identical - golden tests). Native error screen + `POST /native/visit-error` beacon (`native_app` log channel),
-  localized alerts, light only. `NATIVE_APP_MIN_VERSION_IOS/_ANDROID` = the "please update" page (off). Sentry tags
+  localized alerts, light only. **JS error beacon** (native-chrome.md): inline ES5 listener at the end of
+  `base.html.twig` (apps only) → `POST /native/js-error` (`NativeJsErrorController`, max 5 per page, cleaned by
+  `NativeJsError` - never a query, token, path or page text, the route name only); first report of an error an hour =
+  warning → Sentry (fingerprint message + file, `NativeJsErrorSentryGrouping`, budget 30/h), the rest info (Loki).
+  `NATIVE_APP_MIN_VERSION_IOS/_ANDROID` + `NATIVE_APP_MIN_BUILD_IOS/_ANDROID` = the "please update" page (off; GET pages
+  only, the shells' and widgets' JSON exempt - `ALWAYS_ALLOWED_ROUTES`). Sentry tags
   `app.platform` / `app.version` / `app.build`. Every layout the apps visit has `turbo-cache-control: no-cache`
   (`NativeSnapshotCacheTest`).
 - **The apps render a slimmed web header** (only shells without the `button` component, e.g. TestFlight 1.0.0) until native chrome exists (phase 5; README "Web chrome in the apps"): no
@@ -242,7 +249,8 @@ progress: `STATUS.md` there.
   (2.3.10: notices, Terms section, deletion notice say "outside this app"). Web page / e-mails / deletion notice of a
   store subscriber point to the store, never Stripe. Tests: `InAppMembershipTest`, canary `SELLING_APP_USER_AGENTS`.
 - **In-app store billing - operations** (`docs/features/mobile-apps/billing-runbook.md` = console checklist, env vars,
-  runbook): reconcile `myspeedpuzzling:store:reconcile` → `ReconcileStoreSubscriptions` (re-reads through
+  runbook): reconcile `myspeedpuzzling:store:reconcile [--store=google_play|app_store]` (repeatable, default both; one
+  store's rows, warnings and - only with the App Store - Apple's history) → `ReconcileStoreSubscriptions` (re-reads through
   `SyncStoreSubscription` what `GetStoreSubscriptionsToReconcile` names - expiry ±3 days, pending / grace / retry,
   unacknowledged Google, failed notifications - plus Apple's notification history; never fails on an outage, one summed
   warning; 48 h warnings). `/admin/store-subscriptions` (+ detail, POST re-sync). Trial = 1-week intro offer,

@@ -185,10 +185,62 @@ final class StoreReconcileTest extends KernelTestCase
         self::assertSame(0, $this->reconcile()->historyCaughtUp);
     }
 
-    private function reconcile(): StoreReconcileReport
+    /**
+     * `--store=google_play` (billing-runbook.md "Cron"): Google Play is reconciled while the App Store stays paused - no
+     * App Store row is read, warned about or marked warned, and Apple's notification history is not asked for
+     */
+    public function testAGoogleOnlyRunLeavesTheAppStoreAlone(): void
+    {
+        $this->google->answer(StoreSnapshots::make(store: StoreKind::GooglePlay, storeKey: 'google-token-1', accountToken: $this->tokenOf(PlayerFixture::PLAYER_REGULAR), acknowledged: false));
+        $this->sync(StoreKind::GooglePlay, 'google-token-1');
+        $this->apple->answer(StoreSnapshots::make(state: StoreSubscriptionState::Pending, storeKey: '2000000000000077', accountToken: $this->tokenOf(PlayerFixture::PLAYER_WITH_STRIPE)));
+        $this->sync(StoreKind::AppStore, '2000000000000077');
+
+        $threeDaysAgo = TestClock::now()->modify('-3 days')->format('Y-m-d H:i:s');
+        self::getContainer()->get(Connection::class)->executeStatement('UPDATE store_subscription SET access_granted_at = :at, created_at = :at', ['at' => $threeDaysAgo]);
+        // Configured, so a history read would show as a request to Apple
+        $this->configureAppStoreApi(new AppStoreTestPki());
+        $appleReads = $this->apple->reads;
+        $googleReads = $this->google->reads;
+
+        $report = $this->reconcile([StoreKind::GooglePlay]);
+
+        self::assertSame($appleReads, $this->apple->reads, 'No App Store row is read again');
+        self::assertSame($googleReads + 1, $this->google->reads);
+        self::assertSame(1, $report->synced);
+        self::assertFalse($report->historyRead);
+        self::assertSame([], StoreBillingHttpMock::requests(), 'Apple\'s notification history is not asked for');
+        self::assertSame(1, $report->unacknowledged);
+        self::assertSame(0, $report->pending, 'The App Store row is not warned about');
+
+        // Not marked warned either: the App Store's own run still warns about it
+        StoreBillingHttpMock::queue('POST https://api.storekit.apple.com/inApps/v1/notifications/history', ['notificationHistory' => [], 'hasMore' => false]);
+        StoreBillingHttpMock::queue('POST https://api.storekit-sandbox.apple.com/inApps/v1/notifications/history', ['notificationHistory' => [], 'hasMore' => false]);
+        $googleReads = $this->google->reads;
+
+        $appleRun = $this->reconcile([StoreKind::AppStore]);
+
+        self::assertSame($googleReads, $this->google->reads, 'No Google Play row is read again');
+        self::assertTrue($appleRun->historyRead);
+        self::assertSame(1, $appleRun->pending);
+        self::assertSame(0, $appleRun->unacknowledged);
+    }
+
+    public function testTheStoresOfARun(): void
+    {
+        self::assertSame([StoreKind::AppStore, StoreKind::GooglePlay], new ReconcileStoreSubscriptions()->stores, 'Every store by default');
+        self::assertSame([StoreKind::AppStore, StoreKind::GooglePlay], new ReconcileStoreSubscriptions(stores: [StoreKind::GooglePlay, StoreKind::AppStore, StoreKind::GooglePlay])->stores);
+        self::assertSame([StoreKind::GooglePlay], new ReconcileStoreSubscriptions(stores: [StoreKind::GooglePlay])->stores);
+        self::assertFalse(new ReconcileStoreSubscriptions(stores: [StoreKind::GooglePlay])->includes(StoreKind::AppStore));
+    }
+
+    /**
+     * @param list<StoreKind> $stores
+     */
+    private function reconcile(array $stores = []): StoreReconcileReport
     {
         $report = self::getContainer()->get(MessageBusInterface::class)
-            ->dispatch(new ReconcileStoreSubscriptions())
+            ->dispatch(new ReconcileStoreSubscriptions(stores: $stores))
             ->last(HandledStamp::class)?->getResult();
         self::assertInstanceOf(StoreReconcileReport::class, $report);
 

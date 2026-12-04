@@ -49,6 +49,20 @@ final readonly class NativeAuthCallbackPolicy
         };
     }
 
+    /**
+     * At `begin` (the app's WebView, its own platform): does the custom-scheme fallback exist for this shell? Told to the
+     * shell as `schemeFallback`, so it switches to the scheme after a cancelled https attempt only where `start` would
+     * accept it - with the fallback closed, that switch would only lead to the "Update the app" refusal (R3-2).
+     */
+    public function offersSchemeFallback(Request $begin): bool
+    {
+        return match (PlatformDetector::fromRequest($begin)) {
+            Platform::Ios => $this->nativeAuthSchemeFallbackIos,
+            Platform::Android => $this->nativeAuthSchemeFallbackAndroid,
+            Platform::Web => false,
+        };
+    }
+
     /** At `start` (the system browser): is the custom-scheme mode allowed on this platform? */
     public function allowsScheme(Request $start): bool
     {

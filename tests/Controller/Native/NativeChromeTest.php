@@ -74,10 +74,65 @@ final class NativeChromeTest extends WebTestCase
         self::assertFalse(NativeAppMinimumVersionSubscriber::isTooOld('1.1.0', '1.1.0'));
         self::assertFalse(NativeAppMinimumVersionSubscriber::isTooOld('2.0.0', '1.1.0'));
 
-        // The build number never reaches the comparison: only the marketing version counts
+        // The build number never reaches the version comparison (NATIVE_APP_MIN_BUILD_* is its own - below)
         $withBuild = 'Mozilla/5.0 (iPhone) MySpeedPuzzling iOS/1.0.0; build/1116; Hotwire Native iOS; Turbo Native iOS; bridge-components: []';
         self::assertFalse(NativeAppMinimumVersionSubscriber::isTooOld(PlatformDetector::appVersion($withBuild), '1.0.0'));
         self::assertTrue(NativeAppMinimumVersionSubscriber::isTooOld(PlatformDetector::appVersion($withBuild), '1.0.1'));
+    }
+
+    public function testBuildComparison(): void
+    {
+        self::assertTrue(NativeAppMinimumVersionSubscriber::isBuildTooOld('1123', '1200'));
+        self::assertTrue(NativeAppMinimumVersionSubscriber::isBuildTooOld('999', '1000'), 'Numbers, not strings');
+        self::assertTrue(NativeAppMinimumVersionSubscriber::isBuildTooOld(null, '1200'), 'A binary from before the build token');
+        self::assertFalse(NativeAppMinimumVersionSubscriber::isBuildTooOld('1200', '1200'));
+        self::assertFalse(NativeAppMinimumVersionSubscriber::isBuildTooOld('10000', '1200'));
+        self::assertFalse(NativeAppMinimumVersionSubscriber::isBuildTooOld(null, ''), 'Off without a minimum build');
+        self::assertFalse(NativeAppMinimumVersionSubscriber::isBuildTooOld('1', '1.2'), 'A minimum that is no number counts as off');
+    }
+
+    /**
+     * NATIVE_APP_MIN_BUILD_ANDROID (R3-4): one bad build of a version gets the update page; the JSON the shells and the
+     * widgets fetch stays JSON
+     */
+    public function testAMinimumBuildTargetsOneBuildAndLeavesTheShellsJsonAlone(): void
+    {
+        $previous = $_SERVER['NATIVE_APP_MIN_BUILD_ANDROID'] ?? null;
+        $_SERVER['NATIVE_APP_MIN_BUILD_ANDROID'] = '1200';
+        $android = static fn (string $build): string => 'MySpeedPuzzling Android/1.0.0; ' . $build . 'Hotwire Native Android; Turbo Native Android; bridge-components: []; Mozilla/5.0 (Linux; Android 15; Pixel 8; wv)';
+
+        try {
+            $browser = self::createClient();
+
+            $browser->request('GET', '/en/faq', server: ['HTTP_USER_AGENT' => $android('build/1123; ')]);
+            self::assertResponseIsSuccessful();
+            self::assertSelectorExists('[data-testid="native-update-required"]');
+
+            $browser->request('GET', '/en/faq', server: ['HTTP_USER_AGENT' => $android('')]);
+            self::assertSelectorExists('[data-testid="native-update-required"]', 'A binary without the build token is older');
+
+            // The fixed build of the same version, iOS (no minimum build) and the web are untouched
+            foreach ([$android('build/1200; '), self::ios('auth-state'), self::WEB] as $userAgent) {
+                $browser->request('GET', '/en/faq', server: ['HTTP_USER_AGENT' => $userAgent]);
+                self::assertSelectorNotExists('[data-testid="native-update-required"]');
+            }
+
+            // What the shells and the widgets fetch: JSON, never the update page
+            $browser->request('GET', '/native/widget/community_v1.json', server: ['HTTP_USER_AGENT' => 'MySpeedPuzzling Android/1.0.0; widget']);
+            self::assertResponseIsSuccessful();
+            self::assertResponseHeaderSame('Content-Type', 'application/json');
+            $browser->request('GET', '/native/path-configuration/android_v1.json', server: ['HTTP_USER_AGENT' => $android('build/1123; ')]);
+            self::assertResponseIsSuccessful();
+            self::assertResponseHeaderSame('Content-Type', 'application/json');
+            $browser->request('GET', '/native/widget/open', server: ['HTTP_USER_AGENT' => $android('build/1123; ')]);
+            self::assertResponseRedirects();
+        } finally {
+            if ($previous === null) {
+                unset($_SERVER['NATIVE_APP_MIN_BUILD_ANDROID']);
+            } else {
+                $_SERVER['NATIVE_APP_MIN_BUILD_ANDROID'] = $previous;
+            }
+        }
     }
 
     public function testAnOldAppGetsTheUpdatePageAndKeepsTheLegalPages(): void

@@ -105,6 +105,26 @@ return App::config([
                 'limit' => 60,
                 'interval' => '15 minutes',
             ],
+            // The apps' JavaScript error beacon (NativeJsErrorController): a page sends at most 5, so this is a phone stuck
+            // on a broken page or somebody posting by hand
+            'native_js_error_ip' => [
+                'policy' => 'sliding_window',
+                'limit' => 30,
+                'interval' => '15 minutes',
+            ],
+            // ... and what of it becomes a Sentry issue (warning): one report per error (message + file) an hour - the
+            // rest is info, counted in Loki ...
+            'native_js_error_sentry' => [
+                'policy' => 'fixed_window',
+                'limit' => 1,
+                'interval' => '1 hour',
+            ],
+            // ... and at most 30 such warnings an hour in all: the Sentry DSN takes 1,000 events an hour for everything
+            'native_js_error_sentry_budget' => [
+                'policy' => 'sliding_window',
+                'limit' => 30,
+                'interval' => '1 hour',
+            ],
             // Pushes to one player's phones (docs/features/mobile-apps/push-notifications.md): a burst of notifications
             // must not buzz the phone fifty times - the bell keeps everything, the phone gets the first 20 of 10 minutes
             'push_per_player' => [

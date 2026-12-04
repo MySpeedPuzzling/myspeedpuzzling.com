@@ -84,6 +84,9 @@ final class NativeAuthBeginController extends AbstractController
         $response = new JsonResponse([
             'challenge' => $challenge,
             'callback' => ($https ? NativeAuthCallback::Https : NativeAuthCallback::Scheme)->value,
+            // Whether `start` accepts the custom scheme on this platform: a shell switches to it after a cancelled https
+            // attempt only when this is true (or absent - pages from before). Shells from before ignore the field
+            'schemeFallback' => $this->callbackPolicy->offersSchemeFallback($request),
         ]);
         $response->headers->setCookie(NativeAuthBinding::verifierCookie($request, $verifier));
 

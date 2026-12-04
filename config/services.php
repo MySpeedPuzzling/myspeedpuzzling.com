@@ -158,6 +158,12 @@ return static function (ContainerConfigurator $configurator): void {
     $parameters->set('nativeAppMinVersionIos', '%env(trim:string:NATIVE_APP_MIN_VERSION_IOS)%');
     $parameters->set('env(NATIVE_APP_MIN_VERSION_ANDROID)', '');
     $parameters->set('nativeAppMinVersionAndroid', '%env(trim:string:NATIVE_APP_MIN_VERSION_ANDROID)%');
+    // ... and for one bad build of a version (the `build/<n>` token): empty = off (the default); an app without the token
+    // counts as older only while it is set
+    $parameters->set('env(NATIVE_APP_MIN_BUILD_IOS)', '');
+    $parameters->set('nativeAppMinBuildIos', '%env(trim:string:NATIVE_APP_MIN_BUILD_IOS)%');
+    $parameters->set('env(NATIVE_APP_MIN_BUILD_ANDROID)', '');
+    $parameters->set('nativeAppMinBuildAndroid', '%env(trim:string:NATIVE_APP_MIN_BUILD_ANDROID)%');
 
     // The apps' links and the verified https callback of their social sign-in (docs/features/mobile-apps/
     // links-and-quick-actions.md): defaults here as well as in .env, so a missing variable never breaks sign-in.

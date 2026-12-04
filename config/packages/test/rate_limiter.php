@@ -48,6 +48,17 @@ return App::config([
                 'limit' => 100000,
                 'interval' => '15 minutes',
             ],
+            'native_js_error_ip' => [
+                'policy' => 'sliding_window',
+                'limit' => 100000,
+                'interval' => '15 minutes',
+            ],
+            // Per error (message + file) the production limit stays: each test reports an error of its own
+            'native_js_error_sentry_budget' => [
+                'policy' => 'sliding_window',
+                'limit' => 100000,
+                'interval' => '1 hour',
+            ],
             'native_auth_complete_ip' => [
                 'policy' => 'sliding_window',
                 'limit' => 100000,

@@ -124,6 +124,15 @@ trial and the one-time offer modal at once. Watch for trial abuse for a month:
       Apple step 10 - the one sent before the app was live was answered 401) and check the `store_notification` row
 - [ ] In-app store billing: after `touch /var/lib/myspeedpuzzling/store-reconcile.on` on lily, **verify the store
       reconcile makes no Sentry noise** (hourly at :46 - no warnings while there is nothing to reconcile)
+- [ ] Store reconcile per store (architecture review R3-1, PR "server robustness"): until the App Store release the
+      lily cron row runs `myspeedpuzzling:store:reconcile --store=google_play` (marker `.on` back in place); after the
+      release drop `--store` so both stores are reconciled (billing-runbook.md "Cron")
+- [ ] JS error beacon follow-ups (native-chrome.md "JS error beacon", R3-3): a Loki/Grafana alert on `native_app` lines
+      per `app_build` per 15 minutes above a baseline; the bridge controllers reporting a missing shell reply after N
+      seconds (`kind: bridge_timeout`, component + event names)
+- [ ] "Please update" gate (R3-4): walk the update page once on both RC builds against the sandbox
+      (`NATIVE_APP_MIN_VERSION_*=9.9.9` there, tap the store button - Android's `market://` routing is unverified, then
+      clear it); give `android.yml`'s dispatch a required `version_name` input so a release cannot ship as "1.0.0" again
 
 ## Artists (`docs/features/artists/README.md`, P1 2026-12-01)
 

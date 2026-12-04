@@ -148,7 +148,7 @@ server still allows it - "Callback policy" below):
 
 **Negotiation**: the shell advertises that it can receive the https callback - bridge component
 **`social-sign-in-https`** in its user agent (iOS always; Android only when the browser has Auth Tab at app start). `begin`
-answers `{challenge, callback: "https"|"scheme"}`: https only for such a shell and only where that platform's switch
+answers `{challenge, callback: "https"|"scheme", schemeFallback: true|false}` ("Callback policy" below): https only for such a shell and only where that platform's switch
 `NATIVE_AUTH_HTTPS_CALLBACK_IOS` / `_ANDROID` is on (`NativeAuthCallbackPolicy`; production default **off** until the
 device walk - `docs/features/feature_flags.md`). The page passes `callback` to the shell; the shell adds `callback=https`
 to the start URL it builds. The start route keeps the mode by the OAuth state it mints (`NativeAuthHandoffStore::
@@ -175,8 +175,21 @@ it is the server **refusing the custom scheme**:
   platform's scheme switch is on - refusing it while the switch is on would protect nothing (an attacker never holds our
   flow's challenge and verifier; it starts its own, unmarked flow) and would only remove the fallback that keeps sign-in
   working. So the switch is the one control; the mark makes the fallbacks visible.
+- **`schemeFallback` in the `begin` answer** (architecture review R3-2, 2026-12-04): `begin` answers
+  `{challenge, callback, schemeFallback}` - `schemeFallback` is a JSON boolean, the switch of the **app's own** platform
+  (`NativeAuthCallbackPolicy::offersSchemeFallback()`, from the WebView's user agent). The page forwards it in the
+  bridge `start` message (`{provider, challenge, returnPath, callback, schemeFallback}`; only when the server sent a
+  boolean - absent stays absent). Why: both shells latch to the custom scheme for the rest of the app run after any
+  cancelled https attempt (the recovery for a missing association, above). With the fallback closed, that latch only
+  leads to the "Update the app to sign in" refusal until the app is force-quit - for anybody who once closed the sheet.
+  Shells built from 2026-12-04 latch only when `schemeFallback` is true **or absent**; with `false` a cancel stays a
+  cancel and the next tap tries https again (the instant-failure path - association missing before any sheet - keeps
+  falling back; with the fallback closed the refusal is then the honest answer). Older shells ignore the field. Pinned
+  by `NativeContractTest::testTheSocialSignInBeginAnswer` and `NativeSocialSignInTest`.
 - **Plan**: iOS - after the device walk shows the https callback works, `NATIVE_AUTH_SCHEME_FALLBACK_IOS=0` (every iOS
-  shell from this build on can use https; the downgrade is then closed on iOS). Android - keep it **on** until the share
+  shell from this build on can use https; the downgrade is then closed on iOS). **Precondition:** the minimum iOS
+  version/build (`NATIVE_APP_MIN_VERSION_IOS` / `NATIVE_APP_MIN_BUILD_IOS`) must first be a binary that reads
+  `schemeFallback` - an older one latches after a cancel and is refused until the app is force-quit. Android - keep it **on** until the share
   of Android shells without Auth Tab is measured (`begin` logs `offered: scheme` for them). **Residual risk while on:** an
   Android phone whose browser has no Auth Tab, and any attacker app on Android, still go through the custom scheme, where
   the confirmation page (the player's Continue, naming the account) is the only defence.

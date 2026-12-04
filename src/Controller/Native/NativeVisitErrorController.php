@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Controller\Native;
 
 use Psr\Log\LoggerInterface;
+use SpeedPuzzling\Web\Services\Native\NativeRouteName;
 use SpeedPuzzling\Web\Services\PlatformDetector;
 use SpeedPuzzling\Web\Services\UserLocaleListener;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -13,8 +14,6 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Symfony\Component\Routing\Attribute\Route;
-use Symfony\Component\Routing\Exception\ExceptionInterface as RoutingException;
-use Symfony\Component\Routing\RouterInterface;
 
 /**
  * The apps' visit-error beacon (docs/features/mobile-apps/native-chrome.md, V1-PLAN WP12 - no crash-reporting SDK in
@@ -33,7 +32,7 @@ final class NativeVisitErrorController extends AbstractController
         #[Autowire(service: 'monolog.logger.native_app')]
         readonly private LoggerInterface $logger,
         readonly private RateLimiterFactoryInterface $nativeVisitErrorIpLimiter,
-        readonly private RouterInterface $router,
+        readonly private NativeRouteName $routeName,
     ) {
     }
 
@@ -62,7 +61,7 @@ final class NativeVisitErrorController extends AbstractController
             // The route's name only: paths carry tokens (displays, personal links, password resets), and a name is a
             // bounded label to count by
             $this->logger->info('A page did not load in the app', [
-                'route' => $this->routeName($payload['url']),
+                'route' => $this->routeName->of($payload['url']),
                 'kind' => $payload['kind'],
                 'status' => is_int($payload['status'] ?? null) ? $payload['status'] : null,
                 'platform' => $platform->value,
@@ -72,29 +71,5 @@ final class NativeVisitErrorController extends AbstractController
         }
 
         return new Response(status: Response::HTTP_NO_CONTENT);
-    }
-
-    private function routeName(string $url): string
-    {
-        $path = parse_url($url, PHP_URL_PATH);
-
-        if (!is_string($path) || $path === '') {
-            return 'unknown';
-        }
-
-        $context = $this->router->getContext();
-        $method = $context->getMethod();
-        $context->setMethod('GET');
-
-        try {
-            $match = $this->router->match($path);
-            $name = $match['_canonical_route'] ?? $match['_route'] ?? 'unknown';
-
-            return is_string($name) ? $name : 'unknown';
-        } catch (RoutingException) {
-            return 'unknown';
-        } finally {
-            $context->setMethod($method);
-        }
     }
 }

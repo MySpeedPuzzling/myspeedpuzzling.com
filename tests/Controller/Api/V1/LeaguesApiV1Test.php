@@ -150,11 +150,32 @@ final class LeaguesApiV1Test extends WebTestCase
     public function testTheDetailCostsTheSameWhateverItsTeams(): void
     {
         $browser = self::createClient();
+        $browser->disableReboot();
         $this->authenticatePat($browser);
+        $uri = '/api/v1/leagues/' . LeagueFixture::LEAGUE_PAIRS;
 
         $this->startCountingQueries($browser);
-        $this->fetch($browser, '/api/v1/leagues/' . LeagueFixture::LEAGUE_PAIRS);
-        $this->assertQueryCountAtMost($browser, 20, 'The league detail reads a fixed number of statements (LeagueReader), never one per team');
+        $before = $this->fetch($browser, $uri);
+        $statements = $this->queryCount($browser);
+
+        // Three more teams, one of them with people (the walk-in pair), through the internal API
+        $internal = ['HTTP_AUTHORIZATION' => 'Bearer test-internal-api-token', 'CONTENT_TYPE' => 'application/json'];
+        $browser->request('PUT', '/internal-api/leagues/' . LeagueFixture::LEAGUE_PAIRS . '/entrants', server: $internal, content: (string) json_encode(['entrants' => [
+            ['tickets' => ['X-9001'], 'name' => 'Edge Hunters', 'divisionId' => LeagueFixture::LEAGUE_DIVISION_RELAXED],
+            ['tickets' => ['X-9002'], 'name' => 'Sorted Pieces', 'divisionId' => LeagueFixture::LEAGUE_DIVISION_RELAXED],
+        ]]));
+        self::assertResponseIsSuccessful();
+        $browser->request('POST', '/internal-api/leagues/' . LeagueFixture::LEAGUE_PAIRS . '/entrants/from-entries', server: $internal, content: (string) json_encode(['teams' => [
+            ['entry' => 'team:' . LeagueFixture::TEAM_A_WALK_IN_1, 'name' => 'The Walkers', 'divisionId' => LeagueFixture::LEAGUE_DIVISION_RELAXED],
+        ]]));
+        self::assertResponseStatusCodeSame(201);
+
+        $this->startCountingQueries($browser);
+        $after = $this->fetch($browser, $uri);
+        $rows = static fn (array $league): int => array_sum(array_map(static fn (array $table): int => count(self::list($table['rows'])), self::list($league['tables'])));
+        self::assertSame($rows($before) + 3, $rows($after));
+        self::assertSame($statements, $this->queryCount($browser), 'More teams and people cost no statement more.');
+        self::assertSame(4, $statements, 'The PAT lookup and LeagueReader\'s fixed statements.');
     }
 
     public function testOpenApiDocumentsTheEndpoints(): void

@@ -343,7 +343,40 @@ final class LeaguesInternalApiTest extends WebTestCase
         self::assertSame('refused', $sam[0]['kind']);
 
         $notInLeague = self::callInternalApi($browser, 'POST', $base . '/links', ['participantId' => LeagueFixture::PARTICIPANT_A_SUB_SAM, 'entrantId' => '018d0060-0000-0000-0000-000000009997']);
-        self::assertContains($browser->getResponse()->getStatusCode(), [404, 422], (string) json_encode($notInLeague));
+        self::assertSame(404, $browser->getResponse()->getStatusCode(), (string) json_encode($notInLeague));
+    }
+
+    public function testEveryListAHomeMoveAndTheConflictsOfALeagueInUse(): void
+    {
+        $browser = self::createClient();
+        $base = '/internal-api/leagues/' . LeagueFixture::LEAGUE_PAIRS;
+
+        foreach (['divisions' => 'divisions', 'groups' => 'groups', 'weeks' => 'weeks', 'entrants' => 'entrants', 'links' => 'links', 'entry-links' => 'entryLinks'] as $part => $key) {
+            $answer = self::callInternalApi($browser, 'GET', $base . '/' . $part);
+            self::assertResponseIsSuccessful();
+            self::assertNotEmpty(self::list($answer[$key]), $part);
+        }
+
+        // The category is locked once the league has rounds
+        $locked = self::callInternalApi($browser, 'PATCH', $base, ['category' => 'solo']);
+        self::assertResponseStatusCodeSame(409);
+        self::assertSame('category_locked', $locked['code']);
+
+        // A division with teams and rounds cannot just go
+        $divisions = [['id' => LeagueFixture::LEAGUE_DIVISION_COMPETITIVE, 'name' => 'Competitive']];
+        $inUse = self::callInternalApi($browser, 'PUT', $base . '/divisions', ['divisions' => $divisions]);
+        self::assertResponseStatusCodeSame(409);
+        self::assertSame('divisions_in_use', $inUse['code']);
+        self::assertSame(['Relaxed'], $inUse['divisionNames']);
+
+        // The home: both or neither is refused; a move to a series
+        $riverbend = '/internal-api/leagues/' . LeagueFixture::LEAGUE_RIVERBEND;
+        $both = self::callInternalApi($browser, 'PUT', $riverbend . '/home', ['seriesId' => LeagueFixture::SERIES_BROOKFIELD, 'organizationId' => LeagueFixture::SERIES_BROOKFIELD]);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame('home_invalid', $both['code']);
+        $moved = self::callInternalApi($browser, 'PUT', $riverbend . '/home', ['seriesId' => LeagueFixture::SERIES_BROOKFIELD]);
+        self::assertResponseIsSuccessful();
+        self::assertSame(['kind' => 'series', 'id' => LeagueFixture::SERIES_BROOKFIELD, 'name' => LeagueFixture::SERIES_BROOKFIELD_NAME], $moved['home']);
     }
 
     public function testARosterIsUploadedPreviewedChosenAndImported(): void

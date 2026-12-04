@@ -5400,10 +5400,6 @@ components:
           type: string
         param:
           type: string
-        known:
-          type: array
-          items:
-            type: string
         slug:
           type: string
         ticket:

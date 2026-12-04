@@ -69,6 +69,47 @@ final class PuzzleDetailControllerTest extends WebTestCase
         $this->assertResponseIsSuccessful();
     }
 
+    /**
+     * "Pending proposal" (moderation in progress) is for signed-in players only (Jan, 2026-12-04). The guest page is the
+     * one a shared cache may keep, so it must not carry the badge; a signed-in page is never shared-cacheable.
+     * PUZZLE_500_01 has CHANGE_REQUEST_PENDING.
+     */
+    public function testPendingProposalBadgeIsShownToSignedInPlayersOnly(): void
+    {
+        $browser = self::createClient();
+        $badge = 'a[href="/en/puzzle/' . PuzzleFixture::PUZZLE_500_01 . '/pending-proposals"]';
+
+        $crawler = $browser->request('GET', '/en/puzzle/' . PuzzleFixture::PUZZLE_500_01);
+
+        $this->assertResponseIsSuccessful();
+        self::assertCount(0, $crawler->filter($badge), 'guest');
+        self::assertStringNotContainsString('Pending Proposal', (string) $browser->getResponse()->getContent());
+        self::assertStringContainsString('s-maxage=', (string) $browser->getResponse()->headers->get('Cache-Control'), 'the guest page is the shared-cacheable one');
+
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        $crawler = $browser->request('GET', '/en/puzzle/' . PuzzleFixture::PUZZLE_500_01);
+
+        $this->assertResponseIsSuccessful();
+        self::assertCount(1, $crawler->filter($badge), 'signed-in player');
+        $cacheControl = (string) $browser->getResponse()->headers->get('Cache-Control');
+        self::assertStringNotContainsString('public', $cacheControl);
+        self::assertStringNotContainsString('s-maxage', $cacheControl);
+    }
+
+    public function testPendingProposalsAreForSignedInPlayersOnly(): void
+    {
+        $browser = self::createClient();
+        $url = '/en/puzzle/' . PuzzleFixture::PUZZLE_500_01 . '/pending-proposals';
+
+        $browser->request('GET', $url);
+        self::assertResponseRedirects();
+
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        $crawler = $browser->request('GET', $url);
+        $this->assertResponseIsSuccessful();
+        self::assertGreaterThan(0, $crawler->filter('.card-body .border.rounded')->count(), 'the pending change request is listed');
+    }
+
     public function testPuzzleDetailShowsOffersSection(): void
     {
         $browser = self::createClient();

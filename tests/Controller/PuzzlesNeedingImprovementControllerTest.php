@@ -106,6 +106,27 @@ final class PuzzlesNeedingImprovementControllerTest extends WebTestCase
         self::assertCount(1, $crawler->filter('#improvement-brand option[value="' . ManufacturerFixture::MANUFACTURER_RAVENSBURGER . '"][selected]'));
     }
 
+    /**
+     * A suggestion waiting for review is moderation in progress, shown to signed-in players only like the puzzle page's
+     * "Pending proposal" (Jan, 2026-12-04): a guest sees what the catalogue has now. CHANGE_REQUEST_WITH_IMAGE proposes a
+     * new photo of PUZZLE_500_02.
+     */
+    public function testASuggestionWaitingForReviewIsShownToSignedInPlayersOnly(): void
+    {
+        $browser = $this->client();
+        $badge = '#improvement-image-' . PuzzleFixture::PUZZLE_500_02;
+
+        $crawler = $browser->request('GET', '/en/puzzles-needing-improvement?missing=image');
+        $this->assertResponseIsSuccessful();
+        self::assertCount(1, $crawler->filter($badge . '.bg-info'), 'guest: "Image needs improvement"');
+        self::assertCount(0, $crawler->filter('[id^="improvement-"].bg-success'), 'guest: nothing "suggested"');
+
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        $crawler = $browser->request('GET', '/en/puzzles-needing-improvement?missing=image');
+        $this->assertResponseIsSuccessful();
+        self::assertCount(1, $crawler->filter($badge . '.bg-success'), 'player: "suggested, waiting for review"');
+    }
+
     public function testTheProposalAnswerMarksTheBadgesItCovers(): void
     {
         self::bootKernel();

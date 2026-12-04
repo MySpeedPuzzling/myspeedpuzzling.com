@@ -55,6 +55,10 @@
 
     <p class="fs-sm mb-2">{{ ('puzzles_needing_improvement.count.' ~ (need.value ?: 'all')|replace({'-': '_'}))|trans({'%count%': total, '%total%': total|plain_number}) }}</p>
 
+    {# A suggestion waiting for review ("EAN suggested, waiting for review") is shown to signed-in players only, like the
+       puzzle page's "Pending proposal" (Jan, 2026-12-04) - guests see what the catalogue has now #}
+    {% set show_proposed = logged_user.profile is not null %}
+
     {% if puzzles is empty %}
         <p class="text-muted">{{ 'puzzles_needing_improvement.empty'|trans }}</p>
     {% else %}
@@ -76,12 +80,12 @@
                            (puzzle-report/_stream.html.twig, mark_improvement_row) #}
                         <div class="d-flex flex-wrap gap-1 mt-1" id="improvement-badges-{{ puzzle.puzzleId }}">
                             {% if puzzle.eanMissing %}
-                                {{ include('puzzle-report/_improvement_badge.html.twig', {puzzle_id: puzzle.puzzleId, need: 'ean', proposed: puzzle.eanProposed}, with_context = false) }}
+                                {{ include('puzzle-report/_improvement_badge.html.twig', {puzzle_id: puzzle.puzzleId, need: 'ean', proposed: show_proposed and puzzle.eanProposed}, with_context = false) }}
                             {% endif %}
                             {% if puzzle.wrongPicture %}
-                                {{ include('puzzle-report/_improvement_badge.html.twig', {puzzle_id: puzzle.puzzleId, need: 'wrong_picture', proposed: puzzle.imageProposed}, with_context = false) }}
+                                {{ include('puzzle-report/_improvement_badge.html.twig', {puzzle_id: puzzle.puzzleId, need: 'wrong_picture', proposed: show_proposed and puzzle.imageProposed}, with_context = false) }}
                             {% elseif puzzle.imageNeedsImprovement %}
-                                {{ include('puzzle-report/_improvement_badge.html.twig', {puzzle_id: puzzle.puzzleId, need: 'image', proposed: puzzle.imageProposed}, with_context = false) }}
+                                {{ include('puzzle-report/_improvement_badge.html.twig', {puzzle_id: puzzle.puzzleId, need: 'image', proposed: show_proposed and puzzle.imageProposed}, with_context = false) }}
                             {% endif %}
                             <span class="d-none" id="improvement-proposed-{{ puzzle.puzzleId }}"></span>
                         </div>

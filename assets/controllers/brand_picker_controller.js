@@ -1,5 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
-import { renderCreateOption } from '../tom_select_create_option.js';
+import { realMatchesFirst, renderCreateOption } from '../tom_select_create_option.js';
 
 // Options built by the server (BrandChoicesBuilder) carry a plain `name` and an HTML `text` escaped where it was built.
 // Any other option is text a player typed - a new brand, also when a refused form comes back with it - and is escaped.
@@ -21,14 +21,22 @@ export default class extends Controller {
 
     initialize() {
         this._onConnect = this._onConnect.bind(this);
+        this._onConnected = this._onConnected.bind(this);
     }
 
     connect() {
         this.element.addEventListener('autocomplete:pre-connect', this._onConnect);
+        this.element.addEventListener('autocomplete:connect', this._onConnected);
     }
 
     disconnect() {
         this.element.removeEventListener('autocomplete:pre-connect', this._onConnect);
+        this.element.removeEventListener('autocomplete:connect', this._onConnected);
+    }
+
+    // Real matches first, "Add as a new brand" last (assets/tom_select_create_option.js)
+    _onConnected(event) {
+        realMatchesFirst(event.detail?.tomSelect);
     }
 
     _onConnect(event) {

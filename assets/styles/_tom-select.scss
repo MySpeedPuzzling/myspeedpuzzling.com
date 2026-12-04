@@ -462,8 +462,9 @@
     padding-left: 0.75rem;
 }
 
-// "Add as a new puzzle / brand" (`assets/tom_select_create_option.js`): an action card above the results, never a grey
-// line - players read the old one as a hint and searched past it. #c53037 = 5.1:1 on the tinted background.
+// "Add as a new puzzle / brand" (`assets/tom_select_create_option.js`): an action card, never a grey line - players read
+// the old one as a hint and searched past it. The brand and puzzle pickers list it below the real matches (since
+// 2026-12-04). #c53037 = 5.1:1 on the tinted background.
 .ts-dropdown .create.create--new {
     display: flex;
     align-items: center;

@@ -116,6 +116,14 @@
             {% endif %}
 
             {% if pending %}
+                {% include 'admin/_moderation_traps.html.twig' with {
+                    kind: 'change',
+                    dismissed: traps_dismissed|default(false),
+                    is_wasgij: 'wasgij' in (request.puzzleName ~ ' ' ~ (request.proposedName ?? '') ~ ' ' ~ (request.puzzleManufacturerName ?? '') ~ ' ' ~ (request.proposedManufacturerName ?? ''))|lower,
+                    pieces_apply: request.hasPiecesCountChange(),
+                    ean_applies: request.hasEanChange(),
+                } only %}
+
                 {{ include('admin/_puzzle_change_request_review.html.twig', {locked: locked, can_escalate: can_escalate}) }}
             {% else %}
                 {{ include('admin/_puzzle_change_request_outcome.html.twig') }}

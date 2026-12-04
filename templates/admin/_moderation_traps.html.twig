@@ -1,0 +1,53 @@
+{#
+    "Always verify" on the merge and change-request reviews (docs/features/puzzle-approvals.md "Verify before you merge"):
+    a proposal is a player's guess. Open until the reviewer clicks "Got it" (HintType::ModerationVerifyTraps, stored
+    per player - collapsible_hint_controller.js), then only the red summary line stays; a click opens it again.
+    A trap that applies to the reviewed puzzles is marked.
+
+    Expects: kind ('merge' | 'change'), dismissed (bool), is_wasgij (bool), pieces_apply (bool), ean_applies (bool)
+#}
+{% macro applies() -%}
+    <span class="badge bg-danger ms-1" data-role="merge-trap-applies">Applies here</span>
+{%- endmacro %}
+
+<details class="border border-2 border-danger rounded-3 mb-4 bg-danger bg-opacity-10" data-role="merge-traps"{{ dismissed ? '' : ' open' }}
+         {{ stimulus_controller('collapsible-hint', {url: path('dismiss_hint'), type: 'moderation_verify_traps', signedIn: true}) }}>
+    <summary class="d-flex align-items-center gap-2 px-3 py-2 text-danger fw-bold" style="cursor: pointer;">
+        <i class="bi bi-shield-exclamation fs-5" aria-hidden="true"></i>
+        <span class="flex-grow-1">Always verify. Never assume the proposal is right.</span>
+        {% if is_wasgij or pieces_apply or ean_applies %}<span class="badge bg-danger">A trap applies</span>{% endif %}
+        <i class="bi bi-chevron-down small" aria-hidden="true"></i>
+    </summary>
+
+    <div class="px-3 pb-3 small">
+        <p class="mb-2">
+            {% if kind == 'merge' %}
+                A merge request is a player's guess, and approving it deletes a puzzle. Merge only when the box photos show
+                <strong>the same picture, the same piece count and the same edition</strong>.
+            {% else %}
+                A change request is a player's guess. Check every proposed value against the box photo - a wrong one
+                changes the puzzle for everybody who has it.
+            {% endif %}
+            When in doubt, don't approve - ask, or pass it to the team.
+        </p>
+
+        <ul class="mb-2 ps-3">
+            <li class="mb-1" data-trap="wasgij">
+                <strong>Wasgij - be extremely careful.</strong>{% if is_wasgij %}{{ _self.applies() }}{% endif %}
+                The box picture is not the puzzle's picture, the titles look alike, and the series (Original, Mystery,
+                Destiny, Christmas, Retro…) reuse the same numbers. Series, number and piece count must all match.
+            </li>
+            <li class="mb-1" data-trap="pieces">
+                <strong>The same image in different piece counts is a different puzzle.</strong>{% if pieces_apply %}{{ _self.applies() }}{% endif %}
+                Brands sell one picture as 500, 1000 and 1500 pieces.
+                {% if kind == 'merge' %}Those are never merged.{% else %}A changed piece count must match the box, not another edition.{% endif %}
+            </li>
+            <li data-trap="ean">
+                <strong>The same EAN does not prove the same puzzle.</strong>{% if ean_applies %}{{ _self.applies() }}{% endif %}
+                Some brands reuse an EAN for another puzzle. Compare the pictures, not just the codes.
+            </li>
+        </ul>
+
+        <button type="button" class="btn btn-sm btn-outline-danger" {{ stimulus_action('collapsible-hint', 'hide') }}>Got it - collapse</button>
+    </div>
+</details>

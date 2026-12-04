@@ -20,6 +20,9 @@ enum HintType: string
     // The partner finder card on an event page (docs/features/partner-finder.md D8) - dismissed once for good, the
     // "Find a partner" button stays
     case PartnerFinderCard = 'partner_finder_card';
+    // "Always verify" with the common traps on the merge and change-request reviews (docs/features/puzzle-approvals.md
+    // "Verify before you merge") - collapses to its red summary line once the reviewer clicked "Got it"
+    case ModerationVerifyTraps = 'moderation_verify_traps';
 
     // Not banners: "the player opened this from the Getting started guide", stored the same
     // way so the guide can tick steps that leave no other trace (docs/features/getting-started-guide.md)

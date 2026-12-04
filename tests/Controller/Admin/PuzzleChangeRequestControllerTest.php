@@ -41,6 +41,24 @@ final class PuzzleChangeRequestControllerTest extends WebTestCase
     use ProposesPuzzleNames;
     use ChangesPuzzleRecords;
 
+    public function testThePendingReviewSaysAlwaysVerifyAndMarksTheEanTrap(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+
+        $browser->request('GET', '/admin/puzzle-change-requests/' . PuzzleReportFixture::CHANGE_REQUEST_PENDING);
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('details[data-role="merge-traps"][open]');
+        self::assertSelectorTextContains('[data-role="merge-traps"]', 'A change request is a player\'s guess');
+        // The fixture proposes an EAN and keeps the piece count
+        self::assertSelectorExists('[data-trap="ean"] [data-role="merge-trap-applies"]');
+        self::assertSelectorNotExists('[data-trap="pieces"] [data-role="merge-trap-applies"]');
+
+        $browser->request('GET', '/admin/puzzle-change-requests/' . PuzzleReportFixture::CHANGE_REQUEST_APPROVED);
+        self::assertSelectorNotExists('[data-role="merge-traps"]');
+    }
+
     public function testListIsNotAccessibleByAnonymous(): void
     {
         $browser = self::createClient();

@@ -92,4 +92,31 @@ final class LinksAndSignInTests: XCTestCase {
         XCTAssertEqual(SocialSignInComponent.reply(for: URL(string: "com.myspeedpuzzling.app:/native-auth?error=provider_cancelled")!), .init(error: "provider_cancelled"))
         XCTAssertEqual(SocialSignInComponent.reply(for: URL(string: "com.myspeedpuzzling.app:/native-auth?error=%3Cscript%3E")!), .init(error: "provider_error"))
     }
+
+    /// Review R3-2: a cancelled https sheet switches the run to the custom scheme only while the server still accepts it
+    func testACancelLatchesTheSchemeOnlyWhereTheServerStillHasTheFallback() {
+        XCTAssertTrue(SocialSignInComponent.latchesAfterCancel(schemeFallback: true))
+        // An older page (no field) keeps the latch as before
+        XCTAssertTrue(SocialSignInComponent.latchesAfterCancel(schemeFallback: nil))
+        XCTAssertFalse(SocialSignInComponent.latchesAfterCancel(schemeFallback: false))
+    }
+
+    func testWithTheFallbackOffTheNextStartStillTriesHttps() {
+        let host = { (latched: Bool, fallback: Bool?) in
+            SocialSignInComponent.callbackHost(requested: "https", schemeFallback: fallback, latched: latched, baseURL: self.production)
+        }
+        XCTAssertEqual(host(false, false), "myspeedpuzzling.com")
+        XCTAssertEqual(host(true, false), "myspeedpuzzling.com", "a latch from earlier in the run must not lead to the refusal page")
+        XCTAssertNil(host(true, true))
+        XCTAssertNil(host(true, nil))
+        XCTAssertEqual(host(false, nil), "myspeedpuzzling.com")
+        // The page asks for the scheme: the scheme
+        XCTAssertNil(SocialSignInComponent.callbackHost(requested: "scheme", schemeFallback: false, latched: false, baseURL: production))
+    }
+
+    func testTheStartMessageReadsSchemeFallbackWhenPresent() throws {
+        let decode = { (json: String) in try JSONDecoder().decode(SocialSignInComponent.StartData.self, from: Data(json.utf8)) }
+        XCTAssertEqual(try decode(#"{"provider":"google","challenge":"c","callback":"https","schemeFallback":false}"#).schemeFallback, false)
+        XCTAssertNil(try decode(#"{"provider":"google","challenge":"c","callback":"https"}"#).schemeFallback)
+    }
 }

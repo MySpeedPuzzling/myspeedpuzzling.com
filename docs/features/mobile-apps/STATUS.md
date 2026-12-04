@@ -56,9 +56,10 @@ App Store Connect invite loop (retry with a fresh invite later).
 
 ## Known issues (RC)
 
-**Release candidate for Jan's UI+UX round (refreshed 2026-12-04 morning, after the night's review round - "Night
-2026-12-04" below):** iOS TestFlight **1.0.0 (1145)**, Android internal testing **1.0.0 (1152)** (both main 05518e6c4:
-the night's work + portrait only, #570; before it iOS 1.0.0 (1135), Android 1.0.0 (1146)). First RC 2026-12-03: iOS 1.0.0 (1120), Android 1.0.0 (1130). Purchase test passed on production the same day (Android test +
+**Release candidate for Jan's UI+UX round (refreshed 2026-12-04 evening, Jan's decisions of the day):** iOS TestFlight
+**1.0.0 (1159)**, Android internal testing **1.0.0 (1167)** (both main f6b0bd15c: white launch screen #571, blocked-by-
+protection screen #574, new ☰ menu Variant 1 #575, picker order + guest badge #573 (server), portrait #570). Before it
+iOS 1.0.0 (1145), Android 1.0.0 (1152) (main 05518e6c4, the night's work), then iOS 1.0.0 (1135), Android 1.0.0 (1146). First RC 2026-12-03: iOS 1.0.0 (1120), Android 1.0.0 (1130). Purchase test passed on production the same day (Android test +
 real charge with refund, iOS TestFlight) - `billing-runbook.md`.
 
 Already known - no need to report them in the review round. Severity: **high** = blocks launch, **medium** = should be

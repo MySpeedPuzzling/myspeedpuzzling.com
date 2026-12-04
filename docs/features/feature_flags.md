@@ -38,16 +38,25 @@ Jan: no flag - the event creation wizard (`docs/features/competitions-management
 - **Removal:** when Jan has picked for good - keep the chosen layout and drop the other two from the template and the
   shells.
 
-## Old app versions: "please update" (`NATIVE_APP_MIN_VERSION_IOS` / `NATIVE_APP_MIN_VERSION_ANDROID`)
+## Old app versions: "please update" (`NATIVE_APP_MIN_VERSION_IOS` / `_ANDROID`, `NATIVE_APP_MIN_BUILD_IOS` / `_ANDROID`)
 
 - **Feature:** the emergency brake for installed app versions that must not be used any more (V1-PLAN.md WP14, §5.4;
   `docs/features/mobile-apps/native-chrome.md`). An app whose own version (`MySpeedPuzzling iOS/1.0.0;` in the user
-  agent; the `build/<n>;` token after it never counts) is lower than the minimum gets `native/update_required.html.twig` - a normal 200 page with the store link -
+  agent; the `build/<n>;` token after it counts only for the minimum build below) is lower than the minimum gets `native/update_required.html.twig` - a normal 200 page with the store link -
   instead of every GET page, except the path configuration, the legal pages, support and sign-out
   (`NativeAppMinimumVersionSubscriber::ALWAYS_ALLOWED_ROUTES`). A shell without our version prefix counts as older.
-- **Flag:** env vars → parameters `nativeAppMinVersionIos` / `nativeAppMinVersionAndroid` (`config/services.php`,
-  default empty as `env(...)` parameters - no `.env` line needed), injected into the subscriber. Not a Twig global.
-- **Default:** **OFF** (empty). Set e.g. `NATIVE_APP_MIN_VERSION_IOS=1.1.0` on the box to switch it on for iOS.
+  Exempt as well: the JSON the shells and the home-screen widgets fetch (`native_widget_community`,
+  `native_widget_open`, `native_unread_counts`, `native_store_apple_intro_eligibility`); every POST passes.
+- **Minimum build** (`NATIVE_APP_MIN_BUILD_IOS` / `NATIVE_APP_MIN_BUILD_ANDROID`, architecture review R3-4): targets one
+  bad build of a version (nothing enforces a version bump - a hotfix can ship as the same "1.0.0"). An app whose
+  `build/<n>` token is lower gets the same page; an app without the token (a binary from before it) counts as older
+  only while a minimum build is set. Integers; a value that is no number counts as off. Either check alone is enough to
+  send an app to the page.
+- **Flag:** env vars → parameters `nativeAppMinVersionIos` / `nativeAppMinVersionAndroid` / `nativeAppMinBuildIos` /
+  `nativeAppMinBuildAndroid` (`config/services.php`, default empty as `env(...)` parameters - no `.env` line needed),
+  injected into the subscriber. Not a Twig global.
+- **Default:** **OFF** (empty). Set e.g. `NATIVE_APP_MIN_VERSION_IOS=1.1.0` or `NATIVE_APP_MIN_BUILD_ANDROID=1200` on the
+  box to switch it on for that platform.
 - **Removal:** never - it is the permanent switch for old versions (no native code needed).
 
 ## Privacy policy + Terms drafts of the mobile apps (`LEGAL_TEXTS_V2`)

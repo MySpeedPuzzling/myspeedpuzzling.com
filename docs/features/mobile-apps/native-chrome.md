@@ -112,12 +112,19 @@ background) - the add form must never lose what was entered. `mercure_hub_contro
 
 **Old versions**: `NativeAppMinimumVersionSubscriber` - env `NATIVE_APP_MIN_VERSION_IOS` / `_ANDROID` (empty = off,
 the default; `docs/features/feature_flags.md`). An app below the version gets `native/update_required.html.twig` (a
-200 page with the store link) instead of every GET page except the path configuration, legal pages, support and
-sign-out.
+200 page with the store link) instead of every GET page except the path configuration, the JSON the shells and the
+widgets fetch (`native_widget_community`, `native_widget_open`, `native_unread_counts`,
+`native_store_apple_intro_eligibility` - a widget would freeze on an HTML answer), legal pages, support and sign-out.
+POSTs always pass (push register, store purchases, the beacons). **Minimum build** (architecture review R3-4,
+2026-12-04): `NATIVE_APP_MIN_BUILD_IOS` / `_ANDROID` (empty = off) - nothing enforces a version bump, so a hotfix can ship
+as the same "1.0.0"; the build token (`; build/1116;`) below the minimum build gets the same page, compared as integers,
+and a binary without the token counts as older only while a minimum build is set. The widgets' user agent has no build
+token - their routes are exempt. Still to do: walk the update page once on both RC builds against the sandbox
+(`NATIVE_APP_MIN_VERSION_*=9.9.9` there, tap the store button, clear it).
 
 **Sentry**: events from app requests carry the tags `app.platform`, `app.version` and, from builds that send it,
 `app.build` (`NativeAppSentryTagger`, read from the event's own request headers - never kept between requests). The
-minimum version compares `app.version` only, never the build.
+minimum version compares `app.version` only; the minimum build compares the build.
 
 ## WP12 - Native basics and crash hardening
 
@@ -131,6 +138,23 @@ minimum version compares `app.version` only, never the build.
   posts `{url, kind, status}` with its user agent to `POST /native/visit-error` (`NativeVisitErrorController`: apps
   only, 2 KB cap, 60 per 15 min per IP, the path without the query string). One info line on the `native_app` channel
   - its own prod handler, counted in Loki, never a Sentry issue (a 500 behind it is one already).
+- **JS error beacon** (architecture review R3-3, 2026-12-04; no browser Sentry, so app-only web code - the paywall,
+  push, the bridge controllers - failing was invisible): an inline ES5 listener at the end of `base.html.twig`, rendered
+  only under `is_native_app()` (inside the `{%~` block - the web's output stays byte-identical), reports `error` and
+  `unhandledrejection` to `POST /native/js-error` (`NativeJsErrorController`) with `sendBeacon` (fetch `keepalive` as
+  the fallback): `{kind, message, file, line, column, path}` - the message (300 chars), the script's file name (no path,
+  no query), `location.pathname`. At most 5 per page, each error once per page (Turbo re-runs the script on every visit:
+  one listener per WebView, the budget reset); "Script error." and ResizeObserver loop notices are skipped. Server: apps
+  only (404), 4 KB cap, `native_js_error_ip` 30 per 15 min, always 204, no CSRF token (like visit-error - it changes
+  nothing). `NativeJsError` cleans what is kept: the message without queries, e-mails, UUIDs, token-like strings or
+  4+ digit numbers, 200 chars; the path only to find the **route name** (paths carry tokens - the path is never logged);
+  platform, version and build from the user agent. Log level: the **first report of an error (message + file without
+  the build hash) an hour is a warning** (`native_js_error_sentry`, fixed window) **within 30 warnings an hour in all**
+  (`native_js_error_sentry_budget` - the DSN takes 1,000 events an hour for everything) → a Sentry issue grouped by that
+  fingerprint (`NativeJsErrorSentryGrouping` in `before_send`, which also withholds the beacon's raw body); the rest, and
+  the phone's network failures ("Load failed", "Failed to fetch", aborts), are info on `native_app` - Loki has the volume,
+  Sentry only "it happens". Loki: `{…} |= "JavaScript error in the app"` by `route` / `app_build`. Tests:
+  `NativeJsErrorTest` (controller + value), `NativeJsErrorSentryGroupingTest`.
 - **Alerts**: `alert()` / `confirm()` / `data-turbo-confirm` are native alerts with localized buttons - iOS
   `UIController.swift` (a `WKUIController` subclass set on every tab's navigator), Android overrides Hotwire's
   `hotwire_dialog_ok/cancel` (and the file chooser titles) in every locale.

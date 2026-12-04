@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\Entity\PuzzleMergeRequest;
 use SpeedPuzzling\Web\Entity\PuzzleModerationDecision;
 use SpeedPuzzling\Web\Entity\PuzzleRedirect;
 use SpeedPuzzling\Web\Exceptions\InvalidPuzzleValues;
+use SpeedPuzzling\Web\Exceptions\PuzzleMergeRequestAlreadyReviewed;
 use SpeedPuzzling\Web\Exceptions\PuzzleNotFound;
 use SpeedPuzzling\Web\Message\ApprovePuzzleChangeRequest;
 use SpeedPuzzling\Web\Message\ApprovePuzzleMergeRequest;
@@ -112,7 +113,8 @@ final class OutdatedPuzzleRequestsTest extends KernelTestCase
         $merged = $this->report(PuzzleFixture::PUZZLE_500_04, [PuzzleFixture::PUZZLE_500_05]);
         $this->approve($merged, PuzzleFixture::PUZZLE_500_04);
 
-        $this->expectException(InvalidPuzzleValues::class);
+        // The controllers turn it into "X approved this ... Your merge was not saved." (moderation-presence.md)
+        $this->expectException(PuzzleMergeRequestAlreadyReviewed::class);
         $this->approve($merged, PuzzleFixture::PUZZLE_500_04);
     }
 

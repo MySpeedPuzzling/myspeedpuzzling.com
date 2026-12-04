@@ -16,6 +16,18 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Dark standings embed (`?theme=dark`, `standing_embed.scss`): the title, headings and podium numbers have no contrast on a dark host page; the league embed patches its own parts inline (`templates/league/embed.html.twig`) - fix it once in the shared stylesheet
 - [ ] A ticket is stored trimmed + lower-cased, so the teams page shows `t-1001` for the organiser's `T-1001` - keeping the typed spelling needs a schema change (the unique index `league_entrant_ticket_unique` on `league_id, external_id` becomes a functional `lower(external_id)` index, or a second display column), and the ticket queries match on the stored value
 
+## Mobile apps - Jan's decisions 2026-12-04 (morning after the night's review round)
+- [x] Portrait only on phones, iOS + Android, everywhere (also the online competition page) - #570
+- [ ] Add form pickers: real matches before "Add as a new puzzle / brand", the first match highlighted (web + apps) - in progress
+- [ ] Pending-proposal badge hidden from guests (web + apps) - in progress
+- [ ] Android launch screen background white - in progress
+- [ ] Ban page pre-fill "Hi," instead of "Hi Jan," (bot-blocker) - in progress; and **keep the apps away from the ban page
+      if possible** (Jan) - options being researched
+- [ ] ☰ menu rework (Jan: "the nav is a disaster"): links smaller and closer, 2 columns, better layout, "what is mine"
+      grouped; mockups of two variants first (profile header in ☰ vs avatar top left), Jan picks
+- [ ] Signed-in Home (apps): **the latest activity feed stays on Home** (a loved feature, hub-like); personalisation
+      (a "You" card) is welcome but belongs to the bigger hub rework later - not now
+
 ## Mobile apps - release QA fixes left open (`docs/features/mobile-apps/native-chrome.md` "QA fixes", 2026-12-04)
 - [ ] iOS: the recap after Save sometimes opens mid-page (2 of 2 saves without a probe on the 26.1 simulator; cause not traced, regression status undetermined) - bisect with several saves per side, then 27.2
 - [ ] iOS sign-out landing (`animated: false`): walk on 27.2, from Profile, with a page pushed on Home, and with the pre-#563 TestFlight build

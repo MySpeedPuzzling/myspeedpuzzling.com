@@ -5,16 +5,16 @@ when it lands.
 
 | Lane | What | State | Notes |
 |---|---|---|---|
-| S1 | Count the best N on event standings + standings over the internal API | merged (#565) | `competition_standing.count_best`, `Value\CountBest` |
-| F | Foundation: schema, values, write model, contract stubs, fixtures | built + review fixed (branch `lg/f`) | one generated migration; reader / calculator / live hook are stubs |
-| CORE | League reader + calculator + organiser preview data | built (branch `lg/core`) | calculator, 18 built-in strategies, `LeagueReader` from the database, `LeaguePublicJson` |
-| ORG | Organiser pages: settings, divisions + sides, weeks, publish, "Add these nights" | built (branch `lg/org`) | also the teams page under LINK's names (`LeagueTeams*Controller`, `teams*.html.twig`, `league_link.*`) - LINK adds the derived links / people once CORE lands |
-| ROSTER | Two-file roster import (ticketing exports joined on the order number) | waiting for F | |
-| PUB | Public page, table fragment, JSON, embed, live signal, links, sitemap, canaries | built (branch `lg/pub`) | fills `LeagueLiveUpdates`; JS not browser-walked (H) |
-| LINK | Teams and links page | built (branch `lg/link`) | extends ORG's teams page: needs a look, set by hand + Undo, linked automatically, weeks played, partner not linked yet, add all per division |
-| API | Internal API for leagues + public API v1 `leagues` | waiting for CORE | |
-| WIZ | The wizard's league path | built + review fixed (branch `lg/wiz`) | "A league" card → 6 steps in the organiser's words, composites over existing messages; nights carry place + side (ROSTER per place; place review fixed on `lg/wiz2`: one `LeaguePlaceName`, rename per place, no venue from make-ups or unplaced nights); JS not browser-walked (H) |
-| H | Hardening: docs, translations parity, browser walk, review | waiting for everything | |
+| S1 | Count the best N on event standings + standings over the internal API | on main (#565) | `competition_standing.count_best`, `Value\CountBest` |
+| F | Foundation: schema, values, write model, contract, fixtures | merged into `leagues` | one generated migration (`Version20261204030259`) |
+| CORE | League reader + calculator + organiser preview data | merged into `leagues` | calculator, 18 built-in strategies, `LeagueReader` from the database, `LeaguePublicJson` |
+| ORG | Organiser pages: settings, divisions + sides, weeks, publish, "Add these nights" | merged into `leagues` | also the teams page under LINK's names (`LeagueTeams*Controller`, `teams*.html.twig`, `league_link.*`) |
+| ROSTER | Roster import (ticketing exports joined on the order number) | merged into `leagues` | [roster-import.md](roster-import.md) |
+| PUB | Public page, table fragment, JSON, embed, live signal, links, sitemap, canaries | merged into `leagues` | live JS walked in H |
+| LINK | Teams and links page | merged into `leagues` | extends ORG's teams page: needs a look, set by hand + Undo, linked automatically, weeks played, partner not linked yet, add all per division |
+| API | Internal API for leagues + public API v1 `leagues` | merged into `leagues` | 34 internal endpoints, v1 `leagues`, openapi |
+| WIZ | The wizard's league path | merged into `leagues` | "A league" card → 6 steps in the organiser's words, composites over existing messages; nights carry place + side (ROSTER per place; place review fixed on `lg/wiz2`: one `LeaguePlaceName`, rename per place, no venue from make-ups or unplaced nights); walked in H |
+| H | Hardening: docs, translations parity, canaries, browser walk, review | built (branch `lg/h`) | see "Hardening" below |
 
 ## Foundation - as built
 
@@ -32,11 +32,8 @@ when it lands.
 - The 20 messages + handlers of the README's write model; `LeagueEditVoter`; helpers `LeagueHomeAccess`, `LeagueRounds`
   (puzzle-first make-ups, outside-home label), `LeagueSlugs`, `LeagueEntrantPlacement` (tickets), `LeagueDivisionLinks`
   (one team per person per division), `LeagueEntries`.
-- Contract stubs: `LeagueCalculator` (one empty table per division with the mode's format and weeks counted per
-  (week, division) + the rules warnings; `topBySide()`), `LeagueReader` (structure, teams, people-free, organiser-only
-  fields, `readAsOrganiser` per round by the viewer's `COMPETITION_EDIT`; no entries; `publicView()` checks only
-  `published_at`),
-  `LeagueLiveUpdates` (no-op); DTOs in `src/Results/League/`.
+- The contract (`LeagueCalculator`, `LeagueReader`, `LeagueLiveUpdates`, DTOs in `src/Results/League/`) shipped as
+  stubs here; CORE and PUB filled them with the signatures kept.
 - Homes: an organization or a series with a league is not deleted - the delete controllers answer with a warning flash.
 - Translations: blocks `league` (with `league.rules.*` for the default strategies), `league_manage`, `league_public`,
   `league_link`, `league_roster`, `league_wizard`, `league_api` in all 6 locales - each lane writes only inside its block.
@@ -55,7 +52,7 @@ when it lands.
   `SerializedByLockMessagesTest`, `RoundPuzzleFormatTest`, `ClaudeInstructionsTest`, `SystemClockCoverageTest`, the
   participants import and sheet tests, `EventsAdminReturnTest`; phpstan on the changed files, phpcs,
   `doctrine:schema:validate`, migration diff against the committed migrations: empty.
-- Open: event delete flags do not mention leagues.
+- Open (docs/TODO.md "Leagues"): event delete warnings do not mention leagues.
 
 ## CORE - as built
 
@@ -122,15 +119,12 @@ when it lands.
 - "Add a make-up night" = the event's own add-round page, then "Make-up" on the week it makes up for (no new event
   write).
 - Teams page (built here under LINK's names): add / edit (name, division, side, tickets) / remove + restore / merge,
-  stored links with "Not this team", "Not in the league yet" with "Add as new teams" and "Counts for team …". It shows
-  what `LeagueReader::organiserView()` gives - derived links, people per team and the unlinked entries arrive with
-  CORE.
+  stored links with "Not this team", "Not in the league yet" with "Add as new teams" and "Counts for team …", all from
+  `LeagueReader::organiserView()`; LINK added the rest (below).
 - Review fixes (review-org.md): "Not this team" refuses a participant of an event the league does not hold
   (`UnlinkLeagueParticipantHandler`, as the link handler); a refused home move says the rest is saved; a refused weeks
   save keeps what was typed; the publish card says when the home is not public (`LeagueHome::$publiclyVisible`); the
-  weeks page offers only nights within 8 weeks of the league's own (or of now). Still LINK's (not delivered here):
-  the list of entries set by hand with Undo (`LinkLeagueEntry` `clear`), "Needs a look", "Linked automatically",
-  "partner not linked yet", weeks played per team, and "Add all N as new teams" per division. Open question for Jan:
+  weeks page offers only nights within 8 weeks of the league's own (or of now). Open question for Jan (docs/TODO.md):
   should deleting a league be owner-only like deleting its home (today every home editor may)?
 
 ## Teams and links (LINK) - as built
@@ -169,6 +163,30 @@ when it lands.
   in another organiser's hands), `ManageLeagueWaitingNightTest`, `LeagueEntryHandlersTest` (make-up week, division,
   earlier week, grouped + idempotent), `LeagueReaderTest` (published empty night), `LeagueTeamsPageBudgetTest` (8
   statements).
+## Roster import (ROSTER) - as built
+
+- The record is [roster-import.md](roster-import.md): the export registry (tickets export, orders export,
+  questionnaire - one class each), the pure `RosterJoin`, the column whitelist (`RosterField`), the stash, the event
+  path (the participants sheet's import) and the league path (`league_roster_import` → preview → choices → confirm,
+  `ImportLeagueRoster` under the league lock, then every venue's participants lock).
+- Decision ROSTER #1: a single file goes the roster way only when it is a tickets or orders export beyond doubt
+  (`recognisedAlone()`); every other single file keeps today's participant import path exactly.
+- Changed outside its new files (BC-checked): `ColumnMapping`, `ParticipantImportRowData`, `ParticipantImportPlanner`,
+  `ParticipantImportStash` (`leagueScope()`, `keepRoster()`), `ParticipantFileReader`, the import controllers +
+  preview template, `participant-import-preview.md` "As built: ticketing roster".
+
+## Internal API + API v1 (API) - as built
+
+- Internal API `/internal-api/leagues/*` (34 endpoints): everything the organiser pages do, through the same messages
+  with `actingPlayerId` null; refusals → `LeagueApiRefusal` codes (every one tested in `LeaguesInternalApiTest`); rules
+  prechecked by `LeagueRulesInput`; the roster upload/preview/choices/confirm over `LeagueRosterApi`; `GET …/standings`
+  = the organiser view (`LeagueOrganiserJson`). Docs: `docs/features/internal-api.md` "Leagues", openapi.
+- Public API v1 `GET /api/v1/leagues` (`GetApiLeagueList`, one statement) + `/api/v1/leagues/{id}`: the public view for
+  the token's player (blocklist + allow list like the rest of v1 - review decision B1), typed DTO whitelist, values raw
+  in the table's `format` + `*_text` (`LeagueValueText`). Docs: `docs/features/api/README.md` "Leagues"; "For
+  developers" endpoints table.
+- Guards: `LeaguesInternalApiTest`, `LeaguesApiV1Test`, canaries (Blocklist, PrivateProfile, Draft) for v1.
+
 ## Public league (PUB) - as built
 
 - **Surfaces** (`src/Controller/Leagues/`): `league_detail` (cs `/ligy/{slug}`, en `/en/leagues/{slug}`, es `/es/ligas`, ja `/ja/リーグ`, fr `/fr/ligues`, de `/de/ligen`; crumb Events → the home), `league_table` fragment (`/{_locale}/league-table/{id}`, the `standing-table` frame, noindex), `public_league_state` JSON (`/api/leagues/{id}`: `LeaguePublicJson` + `league.url` in `?locale=` + `generatedAtMs`; ETag/304, CORS `*`, 404 `{"error":"not_found"}`) and `league_embed` (`/embed/league/{id}/{_locale}`, `?theme=dark`, `frame-ancestors *`). JSON and embed are on the stateless firewall.
@@ -209,3 +227,27 @@ when it lands.
 - Deviations from plan v2: the time
   limit is asked with the nights (stored on each night), the penalty per piece with the scoring; make-up nights and the
   awards night (J17) are explained, not created; "Bring your teams" only links ROSTER's import and the teams page.
+
+## Hardening (H) - as built
+
+- Docs: README as built (built-in strategies per family, surfaces, J8/J9/J17/J18), this file, `leagues.md` final with
+  globs for every league file (checked by script against the diff), CLAUDE.md row, `docs/TODO.md` "Leagues",
+  `.claude/rules/translations.md` league words.
+- Translations: every key the delivery added (league blocks + `series.flash.has_leagues`,
+  `competition.participants.import.add_partner_on_sheet`, `organization.flash.not_empty`) in 6 locales with the same
+  placeholders; no forbidden word in English; plurals by `PluralMessagesTest`.
+- Canaries: + `DraftCanaryTest::testTheLeagueOfADraftOrUnapprovedOrganizationHomeIsNotThere` (an organization home,
+  public / draft / pending - page, fragment, JSON, embed, API v1 detail + list). `SeriesEditionResolverTest`: two venue
+  editions with the same puzzle on one night stay series-level (plan #38).
+- Independent review (public leaks, privacy, Turbo, worker mode, authorization): one finding fixed - the two-teams
+  refusal and the divisions flash named people of events the organiser does not manage; now counted
+  (`LeagueTeamRefusals::names()`, `LeagueTeamsLinkSectionsTest`).
+- Browser walk (own container + Mercure hub, Selenium Chrome, 390 px and 1280 px, en/cs/de/ja; screenshots outside the
+  repo): organiser pages, teams page (Needs a look, Add as new team), settings with an out-of-range param (422 on the
+  field), divisions + weeks saves, add nights, roster import with the tickets export + questionnaire (xlsx) and the
+  orders export + questionnaire (csv, known and new orders), the public page, fragment, JSON, embed light + dark, and
+  live updates (`assets/standing_live.js`: a league write and a member event's standings signal both refetch the
+  table without a reload). Fixed: Czech roster paths (`/sprava-ligy/{id}/soupiska…`), long team names wrapping
+  (public table, side top lists, teams page, roster preview), selects widened by long names on a phone, the embed's
+  division nav (a bulleted list without the site CSS), dark embed contrast of the league's headings/sides/podium
+  (inline in the league embed), the compact week line listing weeks not played yet.

@@ -12,6 +12,8 @@ final class SceneController: UIResponder {
     /// The launch screen until the first page has drawn (LaunchCover.swift)
     private let launchCover = LaunchCover()
     private var renderObserver: NSObjectProtocol?
+    /// A sign-in/out was reported while a sheet was up: the other tabs start over once it is gone
+    private var startOverPending = false
 }
 
 extension SceneController: UIWindowSceneDelegate {
@@ -103,6 +105,23 @@ extension SceneController: UIWindowSceneDelegate {
     /// After a sign-in or sign-out every tab except the one in front starts over from its start URL (the server
     /// redirects it to the right page for the new state). Tabs never opened have nothing to reset.
     private func startOtherTabsOver() {
+        // A sheet is up (the sign-in sheet going on to "Set a fresh password?"): a restart is Hotwire's `replace_root`,
+        // whose `dismiss` on a tab's navigation controller reaches the sheet the tab bar presents and closes it. The
+        // restart waits until the sheet is gone - with the tabs loading in the background (TabPreload) the other tabs
+        // always have a page to restart
+        guard tabBarController.presentedViewController == nil else {
+            guard !startOverPending else { return }
+            startOverPending = true
+            Task { @MainActor [weak self] in
+                while let self, self.tabBarController.presentedViewController != nil {
+                    try? await Task.sleep(nanoseconds: 300_000_000)
+                }
+                self?.startOverPending = false
+                self?.startOtherTabsOver()
+            }
+            return
+        }
+
         let active = tabBarController.activeNavigator
 
         for tab in HotwireTab.all {

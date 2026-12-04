@@ -6,7 +6,6 @@ namespace SpeedPuzzling\Web\Tests\Controller\Native;
 
 use Monolog\Handler\TestHandler;
 use Monolog\Level;
-use Monolog\Logger;
 use Monolog\LogRecord;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -136,7 +135,6 @@ final class NativeJsErrorTest extends WebTestCase
         $browser->disableReboot();
         $handler = new TestHandler();
         $logger = self::getContainer()->get('monolog.logger.native_app');
-        self::assertInstanceOf(Logger::class, $logger);
         $logger->pushHandler($handler);
 
         return $handler;
@@ -158,7 +156,7 @@ final class NativeJsErrorTest extends WebTestCase
         $letters = '';
 
         for ($i = 0; $i < 12; $i++) {
-            $letters .= chr(random_int(ord('a'), ord('z')));
+            $letters .= chr(random_int(97, 122));
         }
 
         return $letters;

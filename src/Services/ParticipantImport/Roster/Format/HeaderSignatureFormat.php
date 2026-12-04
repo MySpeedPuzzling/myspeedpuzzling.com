@@ -1,0 +1,97 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Services\ParticipantImport\Roster\Format;
+
+use SpeedPuzzling\Web\Services\ParticipantImport\Roster\RosterHeaders;
+use SpeedPuzzling\Web\Value\Roster\RosterField;
+
+/**
+ * A format recognised by a set of headers it must have (and some it must not - so two shapes sharing columns never both
+ * claim a file), reading each field from the first column whose header is one of its names or matches its pattern.
+ * Headers are compared by RosterHeaders::normalise().
+ */
+abstract class HeaderSignatureFormat implements RosterExportFormat
+{
+    /**
+     * @return list<string> normalised headers that must all be there
+     */
+    abstract protected function signature(): array;
+
+    /**
+     * @return array<value-of<RosterField>, list<string>> field => normalised header names
+     */
+    abstract protected function names(): array;
+
+    /**
+     * @return array<value-of<RosterField>, string> field => a regular expression over the normalised header
+     */
+    protected function patterns(): array
+    {
+        return [];
+    }
+
+    /**
+     * @return list<value-of<RosterField>> fields without which the file is not this shape (the order number always)
+     */
+    protected function requiredFields(): array
+    {
+        return [RosterField::OrderNumber->value];
+    }
+
+    /**
+     * @return list<string> normalised headers that rule this format out
+     */
+    protected function excluded(): array
+    {
+        return [];
+    }
+
+    public function columns(array $headers): null|array
+    {
+        $normalised = array_map(RosterHeaders::normalise(...), $headers);
+
+        foreach ($this->signature() as $header) {
+            if (!in_array($header, $normalised, true)) {
+                return null;
+            }
+        }
+
+        foreach ($this->excluded() as $header) {
+            if (in_array($header, $normalised, true)) {
+                return null;
+            }
+        }
+
+        $columns = [];
+        $taken = [];
+        $names = $this->names();
+        $patterns = $this->patterns();
+
+        foreach (RosterField::cases() as $field) {
+            foreach ($normalised as $index => $header) {
+                if ($header === '' || isset($taken[$index])) {
+                    continue;
+                }
+
+                $pattern = $patterns[$field->value] ?? null;
+
+                if (in_array($header, $names[$field->value] ?? [], true) || ($pattern !== null && preg_match($pattern, $header) === 1)) {
+                    $columns[$field->value] = $index;
+                    $taken[$index] = true;
+
+                    break;
+                }
+            }
+        }
+
+        foreach (array_unique([RosterField::OrderNumber->value, ...$this->requiredFields()]) as $field) {
+            if (!isset($columns[$field])) {
+                return null;
+            }
+        }
+
+        return $columns;
+    }
+}

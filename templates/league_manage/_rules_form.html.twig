@@ -1,0 +1,81 @@
+{#
+    The generic rules form (LeagueRulesFormType, J20): every rule family lists every registered strategy, each with the
+    fields of its paramsSchema() - nothing here names a strategy, so a new strategy class shows up without a change.
+    The fields of a strategy show only while it is chosen (CSS :has(), no script - without :has() they all show).
+    Variables: rules (the form view of LeagueRulesFormType).
+#}
+{% set single_families = constant('SpeedPuzzling\\Web\\Services\\Leagues\\LeagueRuleFamilies::SINGLE') %}
+{% set list_families = constant('SpeedPuzzling\\Web\\Services\\Leagues\\LeagueRuleFamilies::LISTS') %}
+
+<style>
+    {% for family in single_families %}
+        {% for choice in rules[family].key %}
+            [data-rule-family="{{ family }}"]:not(:has(input[name$="[key]"][value="{{ choice.vars.value }}"]:checked)) [data-rule-params="{{ choice.vars.value }}"] { display: none; }
+        {% endfor %}
+    {% endfor %}
+    [data-rule-item]:not(:has(input[name$="[on]"]:checked)) [data-rule-item-params] { display: none; }
+</style>
+
+<div data-league-rules>
+    {{ form_errors(rules) }}
+
+    {% for family in single_families %}
+        {% set family_form = rules[family] %}
+        <fieldset class="mb-4" data-rule-family="{{ family }}">
+            <legend class="h5 mb-1">{{ ('league_manage.rules.family.' ~ family)|trans }}</legend>
+            <div class="form-text mt-0 mb-2">{{ ('league_manage.rules.family_help.' ~ family)|trans }}</div>
+            {{ form_errors(family_form.key) }}
+            {% for choice in family_form.key %}
+                <div class="mb-2" data-rule-choice="{{ choice.vars.value }}">
+                    <div class="form-check">
+                        {{ form_widget(choice) }}{{ form_label(choice) }}
+                        <div class="form-text mt-0">{{ choice.vars.attr['data-rule-help']|trans }}</div>
+                    </div>
+                    {% set params = family_form.params[choice.vars.value] %}
+                    {% if params.children is not empty %}
+                        <div class="ms-4 mt-2 p-2 border-start" data-rule-params="{{ choice.vars.value }}">
+                            {% for field in params %}
+                                {{ form_row(field, {row_attr: {class: 'mb-2', 'data-rule-param': field.vars.name}}) }}
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                    {% do params.setRendered %}
+                </div>
+            {% endfor %}
+            {% do family_form.key.setRendered %}
+            {% do family_form.params.setRendered %}
+        </fieldset>
+    {% endfor %}
+
+    {% for family in list_families %}
+        {% set family_form = rules[family] %}
+        <fieldset class="mb-4" data-rule-family="{{ family }}">
+            <legend class="h5 mb-1">{{ ('league_manage.rules.family.' ~ family)|trans }}</legend>
+            <div class="form-text mt-0 mb-2">{{ ('league_manage.rules.family_help.' ~ family)|trans }}</div>
+            {{ form_errors(family_form) }}
+            {% for item in family_form %}
+                <div class="mb-2" data-rule-item="{{ item.vars.name }}">
+                    {{ form_row(item.on, {row_attr: {class: 'mb-1'}}) }}
+                    <div class="ms-4 p-2 border-start" data-rule-item-params>
+                        {% if item.position is defined %}
+                            {{ form_row(item.position, {row_attr: {class: 'mb-2'}}) }}
+                        {% endif %}
+                        {% for field in item.params %}
+                            {{ form_row(field, {row_attr: {class: 'mb-2', 'data-rule-param': field.vars.name}}) }}
+                        {% endfor %}
+                        {% do item.params.setRendered %}
+                    </div>
+                </div>
+            {% else %}
+                <p class="small text-muted mb-0" data-rule-family-empty>{{ 'league_manage.rules.none_available'|trans }}</p>
+            {% endfor %}
+        </fieldset>
+    {% endfor %}
+
+    <fieldset class="mb-4" data-rule-round-score>
+        <legend class="h5 mb-1">{{ 'league_manage.rules.round_score'|trans }}</legend>
+        {{ form_row(rules.penaltySecondsPerPiece, {row_attr: {class: 'mb-2'}}) }}
+        {{ form_row(rules.penaliseFinishedMissing, {row_attr: {class: 'mb-2'}}) }}
+        {{ form_row(rules.order, {row_attr: {class: 'mb-2'}}) }}
+    </fieldset>
+</div>

@@ -1,0 +1,14 @@
+{#
+    The stored rules' own warnings (J20, LeagueRulesResolver): a rule no strategy takes any more (`unknown_rule` - the
+    family default is used), a dropped param (`rule_param_dropped`), rules saved by a newer version
+    (`rules_newer_version`). Variables: warnings (list<LeagueWarning> of those kinds).
+#}
+{% if warnings is not empty %}
+    <div class="alert alert-warning" data-league-rule-warnings>
+        <ul class="mb-0 ps-3">
+            {% for warning in warnings %}
+                <li data-league-warning="{{ warning.kind.value }}">{{ include('league_manage/_warning_text.html.twig', {warning: warning}) }}</li>
+            {% endfor %}
+        </ul>
+    </div>
+{% endif %}

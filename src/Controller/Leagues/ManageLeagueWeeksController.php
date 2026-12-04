@@ -1,0 +1,255 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Controller\Leagues;
+
+use DateTimeImmutable;
+use SpeedPuzzling\Web\Controller\FirstTry\FirstTryConflictsController;
+use SpeedPuzzling\Web\Entity\LeagueDivision;
+use SpeedPuzzling\Web\Entity\LeagueWeek;
+use SpeedPuzzling\Web\Entity\LeagueWeekRound;
+use SpeedPuzzling\Web\Exceptions\LeagueAccessDenied;
+use SpeedPuzzling\Web\Exceptions\LeagueInputRefused;
+use SpeedPuzzling\Web\Exceptions\LeagueRoundRefused;
+use SpeedPuzzling\Web\Exceptions\LeagueWeeksChanged;
+use SpeedPuzzling\Web\Message\SetLeagueWeeks;
+use SpeedPuzzling\Web\Repository\LeagueDivisionRepository;
+use SpeedPuzzling\Web\Repository\LeagueRepository;
+use SpeedPuzzling\Web\Repository\LeagueWeekRepository;
+use SpeedPuzzling\Web\Repository\LeagueWeekRoundRepository;
+use SpeedPuzzling\Web\Security\AdminAccessVoter;
+use SpeedPuzzling\Web\Security\LeagueEditVoter;
+use SpeedPuzzling\Web\Services\Leagues\LeagueCandidateRounds;
+use SpeedPuzzling\Web\Services\Leagues\LeagueLiveUpdates;
+use SpeedPuzzling\Web\Services\Leagues\LeagueRounds;
+use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
+use SpeedPuzzling\Web\Value\League\LeagueWeekRoundSetting;
+use SpeedPuzzling\Web\Value\League\LeagueWeeksVersion;
+use SpeedPuzzling\Web\Value\League\LeagueWeekSetting;
+use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
+use Symfony\Contracts\Translation\TranslatorInterface;
+
+/**
+ * A league's weeks (plan v2 ORG `league_weeks`): each week with its name, first day and whether it counts, and the
+ * nights in it per division - a night shared by two divisions is put in once per division, a make-up night is marked
+ * so (the week it sits in is the week it makes up for). Nights come from the events under the league's home and from
+ * any event the organiser may edit (J16); each shows its puzzles (a pool for a rotation night).
+ *
+ * Saved whole (SetLeagueWeeks) against the version read with the page (`version`, LeagueWeeksVersion): a change by
+ * somebody else since answers 409 with the page read again. Every night already in a week rides along in the form, also
+ * one of an event the organiser cannot edit - nothing is dropped by a save that did not touch it.
+ */
+#[IsGranted('IS_AUTHENTICATED_REMEMBERED')]
+final class ManageLeagueWeeksController extends AbstractController
+{
+    public const string ALL_DIVISIONS = 'all';
+
+    public function __construct(
+        private readonly MessageBusInterface $messageBus,
+        private readonly LeagueRepository $leagueRepository,
+        private readonly LeagueWeekRepository $leagueWeekRepository,
+        private readonly LeagueWeekRoundRepository $leagueWeekRoundRepository,
+        private readonly LeagueDivisionRepository $leagueDivisionRepository,
+        private readonly LeagueCandidateRounds $leagueCandidateRounds,
+        private readonly RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
+        private readonly LeagueLiveUpdates $leagueLiveUpdates,
+        private readonly TranslatorInterface $translator,
+    ) {
+    }
+
+    #[Route(
+        path: [
+            'cs' => '/sprava-ligy/{leagueId}/tydny',
+            'en' => '/en/manage-league/{leagueId}/weeks',
+            'es' => '/es/manage-league/{leagueId}/weeks',
+            'ja' => '/ja/manage-league/{leagueId}/weeks',
+            'fr' => '/fr/manage-league/{leagueId}/weeks',
+            'de' => '/de/manage-league/{leagueId}/weeks',
+        ],
+        name: 'league_weeks',
+        requirements: ['leagueId' => FirstTryConflictsController::ID_REQUIREMENT],
+        methods: ['GET', 'POST'],
+    )]
+    public function __invoke(Request $request, string $leagueId): Response
+    {
+        $leagueId = strtolower($leagueId);
+        $this->denyAccessUnlessGranted(LeagueEditVoter::LEAGUE_EDIT, $leagueId);
+
+        $playerId = $this->retrieveLoggedUserProfile->getProfile()?->playerId;
+        assert($playerId !== null);
+
+        $league = $this->leagueRepository->get($leagueId);
+        $weeks = $this->leagueWeekRepository->ofLeague($league);
+        $weekRounds = $this->leagueWeekRoundRepository->ofLeague($league);
+        $divisions = $this->leagueDivisionRepository->ofLeague($league);
+        $version = LeagueWeeksVersion::of(LeagueWeeksVersion::settingsOf($weeks, $weekRounds));
+        $rows = self::rowsOf($weeks, $weekRounds);
+        $error = null;
+        $status = Response::HTTP_OK;
+
+        if ($request->isMethod('POST')) {
+            if ($this->isCsrfTokenValid('league-weeks-' . $leagueId, $request->request->getString('_token')) === false) {
+                throw $this->createAccessDeniedException();
+            }
+
+            $divisionIds = array_map(static fn (LeagueDivision $division): string => $division->id->toString(), $divisions);
+            $settings = self::submitted($request, $divisionIds);
+
+            try {
+                $this->messageBus->dispatch(new SetLeagueWeeks(
+                    leagueId: $leagueId,
+                    weeks: $settings,
+                    expectedVersion: $request->request->getString('version'),
+                    actingPlayerId: $playerId,
+                ));
+
+                $this->leagueLiveUpdates->changed($leagueId);
+                $this->addFlash('success', $this->translator->trans('league_manage.weeks.saved'));
+
+                return $this->redirectToRoute('league_weeks', ['leagueId' => $leagueId], Response::HTTP_SEE_OTHER);
+            } catch (LeagueWeeksChanged) {
+                // Somebody saved the weeks meanwhile - the page shows what is saved now
+                $error = $this->translator->trans('league_manage.weeks.changed_meanwhile');
+                $status = Response::HTTP_CONFLICT;
+            } catch (LeagueRoundRefused $refused) {
+                $error = $this->translator->trans('league_manage.weeks.round_refused.' . $refused->reason);
+                $status = Response::HTTP_UNPROCESSABLE_ENTITY;
+            } catch (LeagueInputRefused $refused) {
+                $error = $this->translator->trans('league_manage.errors.' . $refused->reason, ['%max%' => \SpeedPuzzling\Web\Entity\League::MAX_WEEKS]);
+                $status = Response::HTTP_UNPROCESSABLE_ENTITY;
+            } catch (LeagueAccessDenied) {
+                $error = $this->translator->trans('league_manage.weeks.round_not_yours');
+                $status = Response::HTTP_UNPROCESSABLE_ENTITY;
+            }
+        }
+
+        $candidates = $this->leagueCandidateRounds->of($league, $playerId, $this->isGranted(AdminAccessVoter::ADMIN_ACCESS));
+        $labels = [];
+        $puzzles = [];
+        $events = [];
+
+        foreach ($candidates as $candidate) {
+            $labels[$candidate->roundId] = $candidate->competitionName . ' – ' . $candidate->roundName . ' (' . $candidate->localDay()->format('Y-m-d') . ')';
+            $puzzles[$candidate->roundId] = array_column($candidate->puzzles, 'name');
+            $events[$candidate->competitionId] = $candidate->competitionName;
+        }
+
+        foreach ($weekRounds as $weekRound) {
+            $labels[$weekRound->round->id->toString()] ??= $weekRound->round->competition->name . ' – ' . $weekRound->round->name . ' (' . LeagueRounds::localDay($weekRound->round)->format('Y-m-d') . ')';
+        }
+
+        $response = $this->render('league_manage/weeks.html.twig', [
+            'league' => $league,
+            'rows' => $rows,
+            'divisions' => $divisions,
+            'candidates' => $candidates,
+            'labels' => $labels,
+            'puzzles' => $puzzles,
+            'events' => $events,
+            'version' => $version,
+            'error' => $error,
+        ], new Response(status: $status));
+        $response->setPrivate();
+        $response->headers->addCacheControlDirective('no-store');
+
+        return $response;
+    }
+
+    /**
+     * @param list<LeagueWeek> $weeks
+     * @param list<LeagueWeekRound> $weekRounds
+     *
+     * @return list<array{id: string, name: string, startsOn: string, counts: bool, rounds: list<array{roundId: string, divisionId: null|string, makeUp: bool}>}>
+     */
+    private static function rowsOf(array $weeks, array $weekRounds): array
+    {
+        $roundsByWeek = [];
+
+        foreach ($weekRounds as $weekRound) {
+            $roundsByWeek[$weekRound->week->id->toString()][] = [
+                'roundId' => $weekRound->round->id->toString(),
+                'divisionId' => $weekRound->leagueDivision?->id->toString(),
+                'makeUp' => $weekRound->makeUp,
+            ];
+        }
+
+        return array_map(static fn (LeagueWeek $week): array => [
+            'id' => $week->id->toString(),
+            'name' => $week->name ?? '',
+            'startsOn' => $week->startsOn?->format('Y-m-d') ?? '',
+            'counts' => $week->counts,
+            'rounds' => $roundsByWeek[$week->id->toString()] ?? [],
+        ], $weeks);
+    }
+
+    /**
+     * The weeks as posted (in their order; a week ticked "remove" and an untouched new row left out), each with its
+     * kept nights and the night added to it ("all" divisions = one per division).
+     *
+     * @param list<string> $divisionIds
+     *
+     * @return list<LeagueWeekSetting>
+     */
+    private static function submitted(Request $request, array $divisionIds): array
+    {
+        $weeks = [];
+
+        foreach ($request->request->all('weeks') as $index => $week) {
+            if (!is_array($week) || ($week['remove'] ?? '') === '1') {
+                continue;
+            }
+
+            $id = is_string($week['id'] ?? null) && $week['id'] !== '' ? $week['id'] : null;
+            $name = is_string($week['name'] ?? null) ? trim($week['name']) : '';
+            $startsOnText = is_string($week['startsOn'] ?? null) ? trim($week['startsOn']) : '';
+            $startsOn = preg_match('/^\d{4}-\d{2}-\d{2}$/', $startsOnText) === 1 ? DateTimeImmutable::createFromFormat('!Y-m-d', $startsOnText) : false;
+            $rounds = [];
+
+            foreach (is_array($week['rounds'] ?? null) ? $week['rounds'] : [] as $round) {
+                if (!is_array($round) || ($round['remove'] ?? '') === '1' || !is_string($round['roundId'] ?? null) || $round['roundId'] === '') {
+                    continue;
+                }
+
+                $division = is_string($round['divisionId'] ?? null) && $round['divisionId'] !== '' ? $round['divisionId'] : null;
+                $rounds[] = new LeagueWeekRoundSetting($round['roundId'], $division, ($round['makeUp'] ?? '') === '1');
+            }
+
+            $add = is_array($week['add'] ?? null) ? $week['add'] : [];
+            $addRoundId = is_string($add['roundId'] ?? null) ? $add['roundId'] : '';
+
+            if ($addRoundId !== '') {
+                $division = is_string($add['divisionId'] ?? null) ? $add['divisionId'] : '';
+                $makeUp = ($add['makeUp'] ?? '') === '1';
+                $addDivisions = $division === self::ALL_DIVISIONS ? $divisionIds : [$division !== '' ? $division : null];
+
+                foreach ($addDivisions === [] ? [null] : $addDivisions as $divisionId) {
+                    $rounds[] = new LeagueWeekRoundSetting($addRoundId, $divisionId, $makeUp);
+                }
+            }
+
+            // An empty new row is no week
+            if ($id === null && $name === '' && $startsOn === false && $rounds === []) {
+                continue;
+            }
+
+            $position = is_numeric($week['position'] ?? null) ? (int) $week['position'] : ((int) $index) + 1;
+            $weeks[] = [$position, (int) $index, new LeagueWeekSetting(
+                id: $id,
+                name: $name !== '' ? $name : null,
+                startsOn: $startsOn !== false ? $startsOn : null,
+                counts: ($week['counts'] ?? '') === '1',
+                rounds: $rounds,
+            )];
+        }
+
+        usort($weeks, static fn (array $a, array $b): int => [$a[0], $a[1]] <=> [$b[0], $b[1]]);
+
+        return array_map(static fn (array $week): LeagueWeekSetting => $week[2], $weeks);
+    }
+}

@@ -1,0 +1,43 @@
+{% extends 'base.html.twig' %}
+
+{#
+    "Add these nights to my league" from an event (ManageLeagueAddEventController). Variables: competition
+    (CompetitionEvent), leagues (list<ManagedLeague> - the ones holding a night of the event first).
+#}
+
+{% set hide_comparison_launcher = true %}
+
+{% block title %}{{ 'league_manage.add_event.title'|trans }} - {{ competition.name }}{% endblock %}
+
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+
+{% block content %}
+    {{ include('_breadcrumb.html.twig', {items: [
+        {label: 'events.title'|trans, url: path('events')},
+        {label: competition.name, url: path('edit_competition', {competitionId: competition.id})},
+        {label: 'league_manage.add_event.title'|trans},
+    ]}) }}
+
+    <div class="pb-4" data-league-add-event style="max-width: 44rem;">
+        <h1 class="h2">{{ 'league_manage.add_event.title'|trans }}</h1>
+        <p class="text-muted">{{ 'league_manage.add_event.intro'|trans({'%event%': competition.name}) }}</p>
+
+        {% if leagues is not empty %}
+            <div class="list-group mb-3">
+                {% for league in leagues %}
+                    <a href="{{ path('league_add_rounds', {leagueId: league.id, competition: competition.id}) }}" class="list-group-item list-group-item-action" data-league-add-event-league="{{ league.id }}">
+                        <strong>{{ league.name }}</strong>
+                        <span class="small text-muted">· {{ league.homeName }} · {{ ('league_manage.form.category_choice.' ~ league.category.value)|trans }}</span>
+                        {% if league.holdsEvent %}<span class="badge text-bg-light ms-1">{{ 'league_manage.add_event.has_nights'|trans }}</span>{% endif %}
+                    </a>
+                {% endfor %}
+            </div>
+        {% else %}
+            <p data-league-add-event-none>{{ 'league_manage.add_event.none'|trans }}</p>
+        {% endif %}
+
+        <a href="{{ path('league_new', {competition: competition.id}) }}" class="btn btn-primary" data-league-add-event-new>
+            <i class="bi bi-plus-lg me-1"></i>{{ 'league_manage.add_event.new'|trans }}
+        </a>
+    </div>
+{% endblock %}

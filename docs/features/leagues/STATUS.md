@@ -8,7 +8,7 @@ when it lands.
 | S1 | Count the best N on event standings + standings over the internal API | merged (#565) | `competition_standing.count_best`, `Value\CountBest` |
 | F | Foundation: schema, values, write model, contract stubs, fixtures | built + review fixed (branch `lg/f`) | one generated migration; reader / calculator / live hook are stubs |
 | CORE | League reader + calculator + organiser preview data | waiting for F, S1 | replaces the `LeagueCalculator` / `LeagueReader` stubs |
-| ORG | Organiser pages: settings, divisions + sides, weeks, publish, "Add these nights" | waiting for F | |
+| ORG | Organiser pages: settings, divisions + sides, weeks, publish, "Add these nights" | built (branch `lg/org`) | also the teams page under LINK's names (`LeagueTeams*Controller`, `teams*.html.twig`, `league_link.*`) - LINK adds the derived links / people once CORE lands |
 | ROSTER | Two-file roster import (ticketing exports joined on the order number) | waiting for F | |
 | PUB | Public page, table fragment, JSON, embed, live signal, links, sitemap, canaries | waiting for CORE | fills `LeagueLiveUpdates` |
 | LINK | Teams and links page | waiting for CORE | |
@@ -56,3 +56,26 @@ when it lands.
   participants import and sheet tests, `EventsAdminReturnTest`; phpstan on the changed files, phpcs,
   `doctrine:schema:validate`, migration diff against the committed migrations: empty.
 - Open: event delete flags do not mention leagues.
+
+## Organiser pages (ORG) - as built
+
+- Routes (all `LeagueEditVoter`, `noindex`, private no-store): `league_list` (`/my-leagues`, `?series=` /
+  `?organization=`), `league_new` (`?series=` / `?organization=` / `?competition=` - an event without a home gets
+  "put it into your organization first"), `league_manage` (preview of the organiser view, warnings, publish card with
+  the J17 explainer), `league_settings` (basics, home move, the generic rules form, delete), `league_divisions_groups`
+  (divisions + sides; "in use" asks first; the unlinked participants of `SetLeagueDivisions` are named in a flash),
+  `league_weeks` (one form for every week; `LeagueWeeksVersion` - a stale save answers 409; every stored mapping
+  round-trips), `league_add_rounds` (the nights of one event not in the league yet; "Choose for me" = automatic
+  placement, puzzle-first make-up) and `league_add_event` (the event's leagues, the ones holding it first).
+- The rules form is generic (J20): `LeagueRuleFamilies` + `LeagueRulesFormType` + `LeagueRulesFormData` walk the
+  registries and `paramsSchema()`; labels come from each strategy's translation prefix. `LeagueRulesFormTest`
+  registers a made-up strategy and proves it is offered and saved without a form change. A refusal of the validator
+  lands on the field it names, with the param's bounds.
+- Entry links: the event ⋯ menu (series, organization → its leagues; event → "Add these nights to a league"), the
+  series page's Leagues button, the toolkit hub's league card.
+- "Add a make-up night" = the event's own add-round page, then "Make-up" on the week it makes up for (no new event
+  write).
+- Teams page (built here under LINK's names): add / edit (name, division, side, tickets) / remove + restore / merge,
+  stored links with "Not this team", "Not in the league yet" with "Add as new teams" and "Counts for team …". It shows
+  what `LeagueReader::organiserView()` gives - derived links, people per team and the unlinked entries arrive with
+  CORE.

@@ -4,6 +4,7 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
@@ -24,6 +25,19 @@ class MspWebFragment : HotwireWebFragment() {
     // page still asks for one (an older layout).
     override fun shouldObserveTitleChanges() = false
 
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+        // The white top bar's lower edge over a white page (R2-1): the tab bar's hairline
+        view.findViewById<View>(dev.hotwire.navigation.R.id.app_bar)?.foreground =
+            ContextCompat.getDrawable(view.context, R.drawable.top_bar_hairline)
+        // The tab's last known actions until this page sends its own (R2-2)
+        toolbarForNavigation()?.let { toolbar ->
+            NavBarPrefill.show(toolbar, navigator.configuration.name, navigator.isAtStartDestination()) { tab ->
+                (activity as? MainActivity)?.selectTabNamed(tab)
+            }
+        }
+    }
+
     override fun onWebViewAttached(webView: HotwireWebView) {
         super.onWebViewAttached(webView)
         KeyboardFocus.attach(webView)
@@ -36,6 +50,21 @@ class MspWebFragment : HotwireWebFragment() {
         VisitErrorBeacon.send(location, error)
         OverlayComponent.releaseFor(this)
         super.onVisitErrorReceived(location, error)
+        FirstPaint.pageShown()
+        // The error screen answers no action
+        toolbarForNavigation()?.let { NavBarPrefill.drop(it) }
+    }
+
+    override fun onVisitRendered(location: String) {
+        super.onVisitRendered(location)
+        FirstPaint.pageShown()
+    }
+
+    override fun onVisitCompleted(location: String, completedOffline: Boolean) {
+        super.onVisitCompleted(location, completedOffline)
+        FirstPaint.pageShown()
+        (activity as? MainActivity)?.takeIf { it.isFrontPageTracked() }?.let { FrontPage.update(it) }
+        toolbarForNavigation()?.let { NavBarPrefill.dropIfNotConnected(it) }
     }
 
     // A new page (or none, on an error) has nothing open over it yet: system Back is not held for the old one
@@ -47,6 +76,19 @@ class MspWebFragment : HotwireWebFragment() {
     override fun onColdBootPageStarted(location: String) {
         OverlayComponent.releaseFor(this)
         super.onColdBootPageStarted(location)
+    }
+
+    // The page's HTML is in: Turbo reports the render only after the next repaints (requestAnimationFrame), which the
+    // held splash may keep from coming - let the app draw from here on
+    override fun onColdBootPageCompleted(location: String) {
+        super.onColdBootPageCompleted(location)
+        FirstPaint.pageShown()
+    }
+
+    // Back to a page (its visit may come from the snapshot): it is the one in front for push suppression (FrontPage)
+    override fun onResume() {
+        super.onResume()
+        (activity as? MainActivity)?.takeIf { it.isFrontPageTracked() }?.let { FrontPage.update(it) }
     }
 }
 
@@ -60,6 +102,7 @@ class MspWebBottomSheetFragment : HotwireWebBottomSheetFragment() {
         super.onViewCreated(view, savedInstanceState)
         // Too little room with the keyboard up (a phone in landscape): the top bar steps aside until it goes down
         val appBar = view.findViewById<View>(dev.hotwire.navigation.R.id.app_bar) ?: return
+        val handle = view.findViewById<View>(R.id.msp_sheet_handle)
         val density = resources.displayMetrics.density
         view.findViewById<View>(dev.hotwire.navigation.R.id.hotwire_view)?.addOnLayoutChangeListener { content, _, top, _, bottom, _, _, _, _ ->
             val visible = SheetKeyboard.topBarVisible(
@@ -67,7 +110,11 @@ class MspWebBottomSheetFragment : HotwireWebBottomSheetFragment() {
                 keyboardVisible = SheetScrollView.keyboardVisible(content),
                 contentHeightDp = (bottom - top) / density
             )
-            if (visible != appBar.isVisible) content.post { appBar.isVisible = visible }
+            // The drag handle steps aside with it
+            if (visible != appBar.isVisible) content.post {
+                appBar.isVisible = visible
+                handle?.isVisible = visible
+            }
         }
     }
 

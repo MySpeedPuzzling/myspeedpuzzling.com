@@ -11,6 +11,12 @@
     <string name="push_channel_events">イベントと結果</string>
     <string name="push_channel_catalogue">パズルカタログ</string>
     <string name="push_channel_followed">フォロー中のパズラー</string>
+    <string name="push_channel_messages_description">新しいメッセージと会話リクエスト</string>
+    <string name="push_channel_marketplace_description">あなたのパズルへのリクエスト、あなたのリクエストへの返答、貸し出し・返却されたパズル、評価</string>
+    <string name="push_channel_together_description">パートナー探し、ペアとチーム、他の人があなたと一緒に追加した結果</string>
+    <string name="push_channel_events_description">公式結果、イベントの参加者リスト、スプレッドシートのインポート</string>
+    <string name="push_channel_catalogue_description">あなたの変更提案、重複報告、モデレーター向けのお知らせ</string>
+    <string name="push_channel_followed_description">フォロー中のパズラーが追加するすべての結果 - 多くなることがあります</string>
     <!-- Store billing failures (store-subscription bridge component), a fallback text for the page -->
     <string name="store_billing_error_not_allowed">このデバイスまたはアカウントでは購入が許可されていません。</string>
     <string name="store_billing_error_network">Google Play に接続できません。インターネット接続を確認して、もう一度お試しください。</string>

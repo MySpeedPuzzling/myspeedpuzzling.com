@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Hotwire Native 1.4.1's sheet layout (hotwire_fragment_web_bottom_sheet + hotwire_view_bottom_sheet) with the same
-     ids, except for the WebView's scroll container: SheetScrollView keeps the focused field above the keyboard
+     ids and a drag handle on top, except for the WebView's scroll container: SheetScrollView keeps the focused field above the keyboard
      (SheetKeyboard.kt, docs/features/mobile-apps/keyboard.md). Compare with the library's layouts on a Hotwire upgrade. -->
 <LinearLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
@@ -9,20 +9,38 @@
     android:layout_height="match_parent"
     android:orientation="vertical">
 
-    <com.google.android.material.appbar.AppBarLayout
-        android:id="@id/app_bar"
+    <!-- The top bar with Material's grab handle over its middle (R2-14, Night 2026-12-04): shows that the sheet drags
+         down and gives TalkBack its collapse / dismiss actions. Over the bar, not above it, so the sheet loses no
+         height; as wide as the handle, so the bar's close button stays free -->
+    <FrameLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:background="@android:color/transparent"
-        android:stateListAnimator="@null">
+        android:layout_height="wrap_content">
 
-        <com.google.android.material.appbar.MaterialToolbar
-            android:id="@id/toolbar"
+        <com.google.android.material.appbar.AppBarLayout
+            android:id="@id/app_bar"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="@android:color/transparent" />
+            android:background="@android:color/transparent"
+            android:stateListAnimator="@null">
 
-    </com.google.android.material.appbar.AppBarLayout>
+            <com.google.android.material.appbar.MaterialToolbar
+                android:id="@id/toolbar"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@android:color/transparent" />
+
+        </com.google.android.material.appbar.AppBarLayout>
+
+        <com.google.android.material.bottomsheet.BottomSheetDragHandleView
+            android:id="@+id/msp_sheet_handle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="top|center_horizontal"
+            android:minHeight="0dp"
+            android:paddingTop="10dp"
+            android:paddingBottom="10dp" />
+
+    </FrameLayout>
 
     <dev.hotwire.navigation.views.HotwireView
         android:id="@id/hotwire_view"

@@ -34,7 +34,14 @@ class MainActivity : HotwireActivity() {
     val pushPermission = PushPermission(this)
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        installSplashScreen() // before super.onCreate: switches MspTheme.Starting -> MspTheme
+        // Before super.onCreate: switches MspTheme.Starting -> MspTheme. On a launch kept until the first page is on
+        // screen (FirstPaint), never longer than FirstPaint.MAX_HOLD_MS. Not on a recreation (a configuration change
+        // the activity does not handle): no splash shows then, and the condition would hold back its first frames
+        val splash = installSplashScreen()
+        if (savedInstanceState == null) {
+            FirstPaint.start()
+            splash.setKeepOnScreenCondition { FirstPaint.keepSplash() }
+        }
         // Light only (MspTheme): dark status and navigation bar icons on a dark-mode phone too
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT),
@@ -56,7 +63,10 @@ class MainActivity : HotwireActivity() {
         )
         bottomNavigationController.load(tabs, savedInstanceState?.getInt(SELECTED_TAB) ?: 0)
         // Back closes a page's open overlay only on the tab in front (OverlayComponent)
-        bottomNavigationController.setOnTabSelectedListener { _, _ -> OverlayComponent.refreshAll() }
+        bottomNavigationController.setOnTabSelectedListener { _, _ ->
+            OverlayComponent.refreshAll()
+            if (isFrontPageTracked()) FrontPage.update(this)
+        }
         // Replaces Hotwire's own reselect listener (it clears the tab): the Add tab starts over (AddFlow.kt)
         findViewById<BottomNavigationView>(R.id.bottom_nav).setOnItemReselectedListener { item ->
             val tab = tabs[item.itemId]
@@ -106,6 +116,7 @@ class MainActivity : HotwireActivity() {
 
     override fun onResume() {
         super.onResume()
+        FrontPage.update(this)
         // Purchases that completed while the app was away (H row G24) - kept for the paywall's next `connect`;
         // Play's declined-payment messages once per process (H row G26)
         storeBilling?.let { billing ->
@@ -115,6 +126,14 @@ class MainActivity : HotwireActivity() {
             }
         }
     }
+
+    override fun onPause() {
+        FrontPage.clear()
+        super.onPause()
+    }
+
+    /** The page in front counts for push suppression only while the app is resumed (FrontPage) */
+    fun isFrontPageTracked() = lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
@@ -145,7 +164,11 @@ class MainActivity : HotwireActivity() {
      * routeWhenTabSettled, which waits for a tab that was never opened. Only a path on our site, never a URL.
      */
     private fun openPush(intent: Intent?) {
-        val path = PushNotifications.safePath(intent?.getStringExtra(PushNotifications.EXTRA_PATH)) ?: return
+        // Only a tap on our own notification - the non-exported alias - never another app's intent (R3-6)
+        val path = PushNotifications.openablePath(
+            arrivedVia = intent?.component?.className,
+            path = intent?.getStringExtra(PushNotifications.EXTRA_PATH)
+        ) ?: return
         val pushTab = intent?.getStringExtra(PushNotifications.EXTRA_TAB)
         // Used up: a recreation of the activity must not open it again
         intent?.removeExtra(PushNotifications.EXTRA_PATH)

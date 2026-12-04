@@ -4,6 +4,7 @@ import android.app.PendingIntent
 import android.content.Intent
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
 
@@ -17,8 +18,12 @@ class MspMessagingService : FirebaseMessagingService() {
         val notification = message.notification ?: return
         val category = message.data["category"]?.takeIf { it in PushNotifications.categories } ?: "messages"
         val thread = message.data["thread"] ?: category
+        // The conversation is open on screen and shows the message live: no notification over it (R2-10)
+        if (PushNotifications.isOnScreen(category, message.data["thread"], message.data["path"], FrontPage.location)) return
 
-        val intent = Intent(this, MainActivity::class.java)
+        // Through the non-exported alias, like the system's own pushes (MainActivity opens a push path only from there)
+        val intent = Intent(PushNotifications.ACTION_OPEN)
+            .setClassName(this, PushNotifications.OPEN_ALIAS)
             .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
             .putExtra(PushNotifications.EXTRA_PATH, message.data["path"])
             .putExtra(PushNotifications.EXTRA_TAB, message.data["tab"])
@@ -31,6 +36,8 @@ class MspMessagingService : FirebaseMessagingService() {
 
         val built = NotificationCompat.Builder(this, category)
             .setSmallIcon(R.drawable.ic_notification)
+            // Brand coral, as the system's own pushes get it (manifest default_notification_color)
+            .setColor(ContextCompat.getColor(this, R.color.msp_primary))
             .setContentTitle(notification.title)
             .setContentText(notification.body)
             .setStyle(NotificationCompat.BigTextStyle().bigText(notification.body))

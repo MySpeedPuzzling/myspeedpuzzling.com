@@ -16914,14 +16914,25 @@ native_app:
         language: "言語"
         # Menu sheet rows in sentence case (the web keeps its own labels)
         rows:
-            latest_times: "最新のパズルタイム"
             all_achievements: "すべての実績"
-            guides: "スピードパズルガイド"
             methodology: "難易度とレーティング"
             feature_requests: "機能リクエスト"
             for_organizers: "主催者向け"
             for_artists: "アーティスト向け"
             for_developers: "開発者向け"
+        # The menu sheet's chips: pages to read (native/more.html.twig)
+        learn: "学ぶ・参加する"
+        # Short labels of the menu sheet's compact tiles and chips, where the page's own name is long
+        short:
+            activity_calendar: "カレンダー"
+            favorite_puzzlers: "お気に入り"
+            artists: "アーティスト"
+            latest_times: "最新タイム"
+            brands: "ブランド"
+            improve_puzzles: "パズル情報の改善"
+            wjpc: "WJPC"
+            guides: "ガイド"
+            import: "インポート"
     # The apps' photo fields: no "drag and drop" on a phone
     forms:
         drop_photo: "写真を撮るか、スマホから選んでください"

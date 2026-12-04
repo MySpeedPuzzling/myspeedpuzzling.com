@@ -1,10 +1,16 @@
 {#
-    The signed-in player's own menu - the web header's avatar dropdown (base.html.twig) and the "Your account" section of
-    the apps' menu sheet (native/more.html.twig) render these same items, so the two never drift apart
-    (NativeAccountMenuParityTest). Items behind is_web() are web-only (D5 purchase paths, the profile the app has as a
-    tab). `account_menu_logout: false` leaves out Log out (the apps' menu ends with its own Sign out button).
-    The markup is the dropdown's: the apps restyle `.native-account-menu` (assets/styles/_native-app.scss).
+    The signed-in player's own menu - ONE list of items for the web header's avatar dropdown (base.html.twig) and the
+    apps' menu sheet (native/more.html.twig), so the two never drift apart (NativeAccountMenuParityTest). Each item is
+    one call of _account_menu_macros.html.twig, drawn by `account_menu_mode`:
+      - `dropdown` (default) - the web's dropdown, byte for byte the markup it always had;
+      - `tiles` - the sheet's "Your account" tiles (an item's `short` label when it has one), the `learn` items left out;
+      - `chips` - only the `learn` items (pages to read), as the sheet's chips.
+    Items behind is_web() are web-only (D5 purchase paths, the profile the app has as a tab); they stay literal markup.
+    `account_menu_logout: false` leaves out Log out (the apps' menu ends with its own Log out).
+    Keep the control-flow lines and the call's column as they are: the dropdown's whitespace comes from them.
 #}
+{% import '_account_menu_macros.html.twig' as account_menu %}
+{% set account_menu_mode = account_menu_mode ?? 'dropdown' %}
                                     {% if is_web() %}
                                     <li>
                                         <a class="dropdown-item {% if currentRoute == 'player_profile' and routeParams.playerId == logged_user.profile.playerId %}active{% endif %}" href="{{ path('my_profile') }}">
@@ -12,98 +18,36 @@
                                         </a>
                                     </li>
                                     {% endif %}
-                                    <li>
-                                        <a class="dropdown-item {% if currentRoute == 'player_statistics' and routeParams.playerId == logged_user.profile.playerId %}active{% endif %}" rel="nofollow" href="{{ path('player_statistics', {'playerId': logged_user.profile.playerId}) }}">
-                                            <i class="bi bi-bar-chart-line me-1"></i> {{ 'menu.statistics'|trans }}
-                                        </a>
-                                    </li>
+                                    {{ account_menu.item(account_menu_mode, {href: path('player_statistics', {'playerId': logged_user.profile.playerId}), icon: 'bi-bar-chart-line', label: 'menu.statistics'|trans, rel_first: true, active: currentRoute == 'player_statistics' and routeParams.playerId == logged_user.profile.playerId}) }}
                                     {# Insights (docs/features/insights/page.md): the player's own, behind INSIGHTS_PUBLIC until the launch (admins always) #}
                                     {% if insights_visible() %}
-                                        <li>
-                                            <a class="dropdown-item {% if currentRoute == 'insights' %}active{% endif %}" href="{{ path('insights') }}" data-testid="menu-insights">
-                                                <i class="bi bi-lightbulb me-1"></i> {{ 'menu.insights'|trans }}
-                                               
-                                            </a>
-                                        </li>
+                                        {{ account_menu.item(account_menu_mode, {href: path('insights'), icon: 'bi-lightbulb', label: 'menu.insights'|trans, testid: 'menu-insights', nested: true, spacer: true, active: currentRoute == 'insights'}) }}
                                     {% endif %}
-                                    <li>
-                                        <a class="dropdown-item {% if currentRoute == 'activity_calendar' and routeParams.playerId == logged_user.profile.playerId %}active{% endif %}" href="{{ path('activity_calendar', {'playerId': logged_user.profile.playerId}) }}">
-                                            <i class="bi bi-calendar-event me-1"></i> {{ 'menu.activity_calendar'|trans }}
-                                        </a>
-                                    </li>
-                                    <li>
-                                        <a class="dropdown-item {% if currentRoute == 'player_favorite_puzzlers' and routeParams.playerId == logged_user.profile.playerId %}active{% endif %}" href="{{ path('player_favorite_puzzlers', {'playerId': logged_user.profile.playerId}) }}">
-                                            <i class="bi bi-eye me-1"></i> {{ 'menu.favorite_puzzlers'|trans }}
-                                        </a>
-                                    </li>
+                                    {{ account_menu.item(account_menu_mode, {href: path('activity_calendar', {'playerId': logged_user.profile.playerId}), icon: 'bi-calendar-event', label: 'menu.activity_calendar'|trans, short: 'native_app.menu.short.activity_calendar', active: currentRoute == 'activity_calendar' and routeParams.playerId == logged_user.profile.playerId}) }}
+                                    {{ account_menu.item(account_menu_mode, {href: path('player_favorite_puzzlers', {'playerId': logged_user.profile.playerId}), icon: 'bi-eye', label: 'menu.favorite_puzzlers'|trans, short: 'native_app.menu.short.favorite_puzzlers', active: currentRoute == 'player_favorite_puzzlers' and routeParams.playerId == logged_user.profile.playerId}) }}
                                     {# Progression (docs/features/xp-levels/launch-2026-10.md): own achievements, own XP audit, the hub - behind the xp-system gate until launch #}
                                     {% if xp_system_visible() %}
                                     {% if not logged_user.profile.achievementsOptedOut %}
-                                        <li>
-                                            <a class="dropdown-item {% if currentRoute == 'player_achievements' and routeParams.playerId == logged_user.profile.playerId %}active{% endif %}" href="{{ path('player_achievements', {playerId: logged_user.profile.playerId}) }}">
-                                                <i class="bi bi-award me-1"></i> {{ 'badges.my_title'|trans }}
-                                               
-                                            </a>
-                                        </li>
+                                        {{ account_menu.item(account_menu_mode, {href: path('player_achievements', {playerId: logged_user.profile.playerId}), icon: 'bi-award', label: 'badges.my_title'|trans, nested: true, spacer: true, active: currentRoute == 'player_achievements' and routeParams.playerId == logged_user.profile.playerId}) }}
                                     {% endif %}
                                     {% if not logged_user.profile.experienceSystemOptedOut %}
-                                        <li>
-                                            <a class="dropdown-item {% if currentRoute == 'xp_history' %}active{% endif %}" href="{{ path('xp_history') }}">
-                                                <i class="bi bi-receipt me-1"></i> {{ 'xp.history.title'|trans }}
-                                               
-                                            </a>
-                                        </li>
+                                        {{ account_menu.item(account_menu_mode, {href: path('xp_history'), icon: 'bi-receipt', label: 'xp.history.title'|trans, nested: true, spacer: true, active: currentRoute == 'xp_history'}) }}
                                     {% endif %}
-                                    <li>
-                                        <a class="dropdown-item {% if currentRoute == 'progression_hub' %}active{% endif %}" href="{{ currentRoute == 'progression_hub' or is_native_app() ? path('progression_hub') : path('progression_hub', {return: app.request.requestUri}) }}" rel="nofollow">
-                                            <i class="bi bi-question-circle me-1"></i> {{ 'progression_hub.menu_label'|trans }}
-                                           
-                                        </a>
-                                    </li>
+                                    {{ account_menu.item(account_menu_mode, {href: currentRoute == 'progression_hub' or is_native_app() ? path('progression_hub') : path('progression_hub', {return: app.request.requestUri}), icon: 'bi-question-circle', label: 'progression_hub.menu_label'|trans, rel: true, spacer: true, group: 'learn', active: currentRoute == 'progression_hub'}) }}
                                     {% endif %}
-                                    <li>
-                                        <a class="dropdown-item {% if currentRoute == 'pairs_and_teams' %}active{% endif %}" href="{{ path('pairs_and_teams') }}">
-                                            <i class="bi bi-people me-1"></i> {{ 'menu.pairs_and_teams'|trans }}
-                                           
-                                        </a>
-                                    </li>
+                                    {{ account_menu.item(account_menu_mode, {href: path('pairs_and_teams'), icon: 'bi-people', label: 'menu.pairs_and_teams'|trans, spacer: true, active: currentRoute == 'pairs_and_teams'}) }}
 
-                                    <li><hr class="dropdown-divider"></li>
+                                    {{ account_menu.divider(account_menu_mode) }}
 
-                                    <li>
-                                        <a class="dropdown-item {% if currentRoute == 'puzzle_library' and routeParams.playerId == logged_user.profile.playerId %}active{% endif %}" href="{{ path('puzzle_library', {'playerId': logged_user.profile.playerId}) }}">
-                                            <i class="bi bi-collection me-1"></i> {{ 'menu.puzzle_library'|trans }}
-                                        </a>
-                                    </li>
-                                    <li>
-                                        <a class="dropdown-item {% if currentRoute == 'puzzle_picker' %}active{% endif %}" href="{{ path('puzzle_picker') }}">
-                                            <i class="bi bi-shuffle me-1"></i> {{ 'puzzle_picker.menu_label'|trans }}
-                                           
-                                        </a>
-                                    </li>
-                                    <li>
-                                        <a class="dropdown-item {% if currentRoute == 'my_data' %}active{% endif %}" href="{{ path('my_data') }}" data-testid="menu-my-data">
-                                            <i class="bi bi-table me-1"></i> {{ 'my_data.title'|trans }}
-                                        </a>
-                                    </li>
+                                    {{ account_menu.item(account_menu_mode, {href: path('puzzle_library', {'playerId': logged_user.profile.playerId}), icon: 'bi-collection', label: 'menu.puzzle_library'|trans, active: currentRoute == 'puzzle_library' and routeParams.playerId == logged_user.profile.playerId}) }}
+                                    {{ account_menu.item(account_menu_mode, {href: path('puzzle_picker'), icon: 'bi-shuffle', label: 'puzzle_picker.menu_label'|trans, spacer: true, active: currentRoute == 'puzzle_picker'}) }}
+                                    {{ account_menu.item(account_menu_mode, {href: path('my_data'), icon: 'bi-table', label: 'my_data.title'|trans, testid: 'menu-my-data', active: currentRoute == 'my_data'}) }}
                                     {# Only for a player who has some - the answer is remembered in the session (ViewerUnlistedPuzzles) #}
                                     {% if viewer_unlisted.hasAny %}
-                                        <li>
-                                            <a class="dropdown-item {% if currentRoute == 'unlisted_puzzles' %}active{% endif %}" href="{{ path('unlisted_puzzles') }}" data-testid="menu-unlisted-puzzles">
-                                                <i class="bi bi-bookmark me-1"></i> {{ 'unlisted_puzzles.title'|trans }}
-                                            </a>
-                                        </li>
+                                        {{ account_menu.item(account_menu_mode, {href: path('unlisted_puzzles'), icon: 'bi-bookmark', label: 'unlisted_puzzles.title'|trans, testid: 'menu-unlisted-puzzles', nested: true, active: currentRoute == 'unlisted_puzzles'}) }}
                                     {% endif %}
-                                    <li>
-                                        <a class="dropdown-item {% if currentRoute == 'data_imports' %}active{% endif %}" href="{{ path('data_imports') }}" data-testid="menu-import">
-                                            <i class="bi bi-file-earmark-spreadsheet me-1"></i> {{ 'data_import.home.import_button'|trans }}
-                                        </a>
-                                    </li>
-                                    <li>
-                                        <a class="dropdown-item {% if currentRoute == 'export_puzzler_data' %}active{% endif %}" href="{{ path('export_puzzler_data', {'playerId': logged_user.profile.playerId}) }}">
-                                            <i class="bi bi-download me-1"></i> {{ 'menu.export_data'|trans }}
-                                        </a>
-                                    </li>
+                                    {{ account_menu.item(account_menu_mode, {href: path('data_imports'), icon: 'bi-file-earmark-spreadsheet', label: 'data_import.home.import_button'|trans, short: 'native_app.menu.short.import', testid: 'menu-import', active: currentRoute == 'data_imports'}) }}
+                                    {{ account_menu.item(account_menu_mode, {href: path('export_puzzler_data', {'playerId': logged_user.profile.playerId}), icon: 'bi-download', label: 'menu.export_data'|trans, active: currentRoute == 'export_puzzler_data'}) }}
                                     {% if is_web() %}
                                     <li>
                                         <a class="dropdown-item {% if currentRoute == 'affiliate_dashboard' %}active{% endif %}" href="{{ path('affiliate_dashboard') }}">
@@ -111,16 +55,8 @@
                                         </a>
                                     </li>
                                     {% endif %}
-                                    <li>
-                                        <a class="dropdown-item {% if currentRoute == 'edit_profile' %}active{% endif %}" href="{{ path('edit_profile') }}">
-                                            <i class="bi bi-pencil-square me-1"></i> {{ 'menu.edit_profile'|trans }}
-                                        </a>
-                                    </li>
-                                    <li>
-                                        <a class="dropdown-item {% if currentRoute == 'getting_started' %}active{% endif %}" href="{{ path('getting_started') }}">
-                                            <i class="bi bi-signpost-2 me-1"></i> {{ 'onboarding.guide.link'|trans }}
-                                        </a>
-                                    </li>
+                                    {{ account_menu.item(account_menu_mode, {href: path('edit_profile'), icon: 'bi-pencil-square', label: 'menu.edit_profile'|trans, active: currentRoute == 'edit_profile'}) }}
+                                    {{ account_menu.item(account_menu_mode, {href: path('getting_started'), icon: 'bi-signpost-2', label: 'onboarding.guide.link'|trans, group: 'learn', active: currentRoute == 'getting_started'}) }}
 {% if account_menu_logout ?? true %}
                                     <li>
                                         <a class="dropdown-item text-danger" href="{{ path('logout') }}">

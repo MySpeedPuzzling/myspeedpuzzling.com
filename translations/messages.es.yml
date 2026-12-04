@@ -16953,14 +16953,25 @@ native_app:
         language: "Idioma"
         # Menu sheet rows in sentence case (the web keeps its own labels)
         rows:
-            latest_times: "Últimos tiempos"
             all_achievements: "Todos los logros"
-            guides: "Guías de speed puzzling"
             methodology: "Dificultad y rating"
             feature_requests: "Sugerencias"
             for_organizers: "Para organizadores"
             for_artists: "Para artistas"
             for_developers: "Para desarrolladores"
+        # The menu sheet's chips: pages to read (native/more.html.twig)
+        learn: "Aprende y participa"
+        # Short labels of the menu sheet's compact tiles and chips, where the page's own name is long
+        short:
+            activity_calendar: "Calendario de actividad"
+            favorite_puzzlers: "Puzzleros favoritos"
+            artists: "Artistas de puzles"
+            latest_times: "Últimos tiempos"
+            brands: "Marcas"
+            improve_puzzles: "Mejorar puzzles"
+            wjpc: "WJPC"
+            guides: "Guías"
+            import: "Importar"
     # The apps' photo fields: no "drag and drop" on a phone
     forms:
         drop_photo: "Haz una foto o elige una de tu móvil"

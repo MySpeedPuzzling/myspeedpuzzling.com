@@ -164,7 +164,10 @@ progress: `STATUS.md` there.
 - **Top bar (Jan 2026-12-02)**: shells advertising `top-bar` get no title text (`no-title`, the `<h1>` is the title),
   the same actions on every non-sheet page (v5), the logo → Home (`data-tab`) only on a tab's first screen (the shells
   decide by the stack), Search, Messages, Notifications / Sign in, ☰ = the menu sheet
-  `native_menu` ("Your account" from `_account_menu_items.html.twig`, the web dropdown's partial -
+  `native_menu` (Jan's Variant 1, 2026-12-04 - native-chrome.md "Menu sheet": player row, compact 2-column tiles,
+  chips, language row, small help/legal links; `.native-menu*` in `_native-app.scss`). "Your account" + two chips come
+  from `_account_menu_items.html.twig`, the web dropdown's own list (`_account_menu_macros.html.twig` `item()`, modes
+  dropdown / tiles / chips - **the dropdown's bytes must not change**: keep its control-flow lines and call columns;
   `NativeAccountMenuParityTest`), the player's picture as the Profile tab icon (auth-state `avatar`/`initials`);
   older shells keep `native_top_bar_variant` (native-chrome.md "Top bar"). Unread **count badges** for shells
   advertising `nav-badges`: `button` fields `badge` / `badgeLabel` from the web header's own count queries (Messages

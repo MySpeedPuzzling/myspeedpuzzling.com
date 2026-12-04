@@ -548,8 +548,8 @@ update, like the pages.
 | `GET` | `/internal-api/leagues/{leagueId}/{divisions,groups,weeks,entrants,links,entry-links}` | the pages' lists | that list |
 | `PUT` | `…/divisions` | the divisions page (`SetLeagueDivisions`) | `divisions` [{id?, name}] - the whole list, an `id` keeps one; `confirmClearing` → `{divisions, unlinkedParticipantIds}` |
 | `PUT` | `…/groups` | the sides page (`SetLeagueGroups`) | `groups` [{id?, name}] - the whole list |
-| `PUT` | `…/weeks` | the weeks page (`SetLeagueWeeks`) | `weeks` [{id?, name?, startsOn?, counts?, rounds: [{roundId, divisionId?, makeUp?}]}], `expectedVersion` (`weeksVersion` of the last read) |
-| `POST` | `…/rounds` | "Add rounds" (`AddRoundsToLeague`) | `rounds` [{roundId, divisionId?, makeUp?, weekId?}] - no week = by puzzle, then by date → the weeks |
+| `PUT` | `…/weeks` | the weeks page (`SetLeagueWeeks`) | `weeks` [{id?, name?, startsOn?, counts?, rounds: [{roundId, divisionId?, makeUp?, place?, sideId?}]}], `expectedVersion` (`weeksVersion` of the last read); a night leaving out `place` / `sideId` keeps them, `null` clears |
+| `POST` | `…/rounds` | "Add rounds" (`AddRoundsToLeague`) | `rounds` [{roundId, divisionId?, makeUp?, weekId?, place?, sideId?}] - no week = by puzzle, then by date → the weeks |
 | `PUT` | `…/entrants` | teams by ticket (`UpsertLeagueEntrants`, source `api`) | `entrants` [{tickets: [...], name, divisionId?, groupId?}] → `{created, updated, skippedRemoved, skippedConflicting, entrants}` - idempotent |
 | `POST` | `…/entrants` | "Add a team" (`AddLeagueEntrant`) | `name`, `divisionId`, `groupId`, `tickets` → `201` the team |
 | `PATCH` / `DELETE` | `…/entrants/{entrantId}` | "Edit" / "Remove" | `name`, `divisionId`, `groupId`, `tickets` (the whole list) / - (with a ticket: kept `removed`, else `deleted`) |
@@ -560,7 +560,7 @@ update, like the pages.
 | `PUT` / `DELETE` | `…/entry-links` | "Counts for team …" (`LinkLeagueEntry`) | `entry`, `entrantId` (null = not in this league), `substitute`, `weekId` / `entry` → the overrides |
 | `POST` | `…/roster` | the roster upload | multipart `files[]` (1-3 exports) → `201` the preview with `token`, `fingerprint` |
 | `GET` / `DELETE` | `…/roster/{token}` | the preview / "Discard" | the preview / `204` |
-| `PUT` | `…/roster/{token}/choices` | the preview's choices | `tickets` {"<ticket type>": {division, event, side}}, `teams` {"<ticket>": {…}}, `orders` ["<order number>"] → the preview |
+| `PUT` | `…/roster/{token}/choices` | the preview's choices | `tickets` {"<ticket type>": {division, event, side}}, `teams` {"<ticket>": {…}}, `orders` ["<order number>"] → the preview; `event` = an event id, or `"<event id>\|<place>"` for a place of an event holding several (a team's `eventId` + `place` in the preview) |
 | `POST` | `…/roster/{token}/confirm` | "Import" (`ImportLeagueRoster`) | `fingerprint` (the preview's) → `{created, updated, peopleAdded, skippedRemoved}` |
 | `GET` | `…/leagues/{leagueId}/standings` | the organiser preview (`LeagueReader::organiserView`) | the whole view (below), `Cache-Control: private, no-store` |
 

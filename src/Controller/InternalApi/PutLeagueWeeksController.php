@@ -44,7 +44,7 @@ final class PutLeagueWeeksController extends AbstractController
 
         $dispatched = LeagueApiRefusal::dispatch($this->messageBus, new SetLeagueWeeks(
             leagueId: $league->id->toString(),
-            weeks: LeagueApiBody::weeks($body),
+            weeks: LeagueApiBody::weeks($body, LeagueApiBody::keptPlaces($this->reader->weekSettings($league))),
             expectedVersion: (string) $expectedVersion,
             actingPlayerId: null,
         ));

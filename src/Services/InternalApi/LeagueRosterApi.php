@@ -98,6 +98,7 @@ readonly final class LeagueRosterApi
                 'orderToConfirm' => $team->orderToConfirm,
                 'divisionId' => $team->divisionId,
                 'eventId' => $team->eventId,
+                'place' => $team->place,
                 'groupId' => $team->sideId,
                 'roundIds' => $team->rounds,
                 'messages' => $this->texts($plan->messagesOf($team)),

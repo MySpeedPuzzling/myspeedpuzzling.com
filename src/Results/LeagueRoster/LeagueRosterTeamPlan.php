@@ -45,6 +45,8 @@ readonly final class LeagueRosterTeamPlan
         public null|string $refusal = null,
         /** Its order has several tickets and a known one changed its name - the organiser confirms the order's teams */
         public bool $orderToConfirm = false,
+        /** The place of $eventId it plays at, when the event holds several (its venue = LeagueRosterTargets::venueKey()) */
+        public null|string $place = null,
     ) {
     }
 

@@ -77,6 +77,12 @@ readonly final class SetUpLeagueWizardPlacesHandler
             $divisionIds[self::key($division->name)] = $division->id->toString();
         }
 
+        $sideIds = [];
+
+        foreach ($this->leagueGroupRepository->ofLeague($league) as $side) {
+            $sideIds[self::key($side->name)] = $side->id->toString();
+        }
+
         $weeks = [];
 
         foreach ($message->weeks as $week) {
@@ -87,6 +93,8 @@ readonly final class SetUpLeagueWizardPlacesHandler
                     static fn (array $round): LeagueWeekRoundSetting => new LeagueWeekRoundSetting(
                         roundId: $round['roundId'],
                         leagueDivisionId: $round['division'] === null ? null : ($divisionIds[self::key($round['division'])] ?? throw new \LogicException('The division was just set.')),
+                        place: $round['place'] ?? null,
+                        sideId: ($round['side'] ?? null) === null ? null : ($sideIds[self::key($round['side'])] ?? throw new \LogicException('The side was just set.')),
                     ),
                     $week->rounds,
                 ),

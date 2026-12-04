@@ -19,6 +19,7 @@ readonly final class LeagueRosterTargets
      * @param list<LeagueRosterEvent> $events
      * @param array<string, array{entrantId: string, name: string, removed: bool, divisionId: null|string, sideId: null|string}> $teamsByTicket ticket key => its team
      * @param array<string, string> $eventOfTicket ticket key => the league event a participant holds it in
+     * @param array<string, string> $placeOfTicket ticket key => the place of the nights it is entered in there
      */
     public function __construct(
         public string $leagueId,
@@ -32,7 +33,67 @@ readonly final class LeagueRosterTargets
         /** The league's teams, removed ones included - what League::MAX_ENTRANTS counts */
         public int $teamCount,
         public string $stateHash,
+        public array $placeOfTicket = [],
     ) {
+    }
+
+    /**
+     * Where a team can play: an event, or each place of an event holding several - `id` is what a choice names
+     * (the event's id, or "<event id>|<place>")
+     *
+     * @return list<array{id: string, name: string, eventId: string, place: null|string, sideId: null|string}>
+     */
+    public function venues(): array
+    {
+        $venues = [];
+
+        foreach ($this->events as $event) {
+            $places = $event->places();
+
+            if ($places === []) {
+                $venues[] = ['id' => $event->id, 'name' => $event->name, 'eventId' => $event->id, 'place' => null, 'sideId' => $event->sideOf(null)];
+
+                continue;
+            }
+
+            foreach ($places as $place) {
+                $venues[] = [
+                    'id' => self::venueKey($event->id, $place),
+                    'name' => $place === null ? $event->name : $event->name . ' – ' . $place,
+                    'eventId' => $event->id,
+                    'place' => $place,
+                    'sideId' => $event->sideOf($place),
+                ];
+            }
+        }
+
+        return $venues;
+    }
+
+    /**
+     * The venue a choice names (case-insensitive - choices are kept lower-cased), or null when the league has none such
+     *
+     * @return null|array{id: string, name: string, eventId: string, place: null|string, sideId: null|string}
+     */
+    public function venue(string $key): null|array
+    {
+        foreach ($this->venues() as $venue) {
+            if (strtolower($venue['id']) === strtolower(trim($key))) {
+                return $venue;
+            }
+        }
+
+        return null;
+    }
+
+    public static function venueKey(string $eventId, null|string $place): string
+    {
+        return $place === null ? $eventId : $eventId . '|' . LeagueRosterEvent::placeKey($place);
+    }
+
+    public function venueName(null|string $eventId, null|string $place): null|string
+    {
+        return $eventId === null ? null : $this->venue(self::venueKey($eventId, $place))['name'] ?? $this->event($eventId)?->name;
     }
 
     public function event(string $competitionId): null|LeagueRosterEvent

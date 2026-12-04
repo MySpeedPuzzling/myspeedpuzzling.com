@@ -242,6 +242,64 @@ final class LeagueRosterImportTest extends KernelTestCase
         self::assertSame($teamsBefore, self::number($database->fetchOne('SELECT COUNT(*) FROM league_entrant WHERE league_id = ?', [self::LEAGUE])));
     }
 
+    /**
+     * J16: one event holding two places on the same weekday (the nights carry their place and side) - a team is entered
+     * only into its own place's nights, and plays for that place's side
+     */
+    public function testTwoPlacesOfOneEventOnTheSameWeekdayKeepTheirOwnNights(): void
+    {
+        $this->database->executeStatement(
+            "UPDATE league_week_round lwr SET place = CASE WHEN lwr.league_division_id = :competitive THEN 'Taproom Front' ELSE 'Taproom Back' END,
+                league_group_id = CASE WHEN lwr.league_division_id = :competitive THEN CAST(:north AS uuid) ELSE CAST(:south AS uuid) END
+             FROM competition_round cr WHERE cr.id = lwr.round_id AND cr.competition_id = :venue",
+            ['competitive' => LeagueFixture::LEAGUE_DIVISION_COMPETITIVE, 'north' => LeagueFixture::LEAGUE_GROUP_NORTH, 'south' => LeagueFixture::LEAGUE_GROUP_SOUTH, 'venue' => LeagueFixture::VENUE_A],
+        );
+        $targets = $this->targets->byId(self::LEAGUE);
+        $venueA = $targets->event(LeagueFixture::VENUE_A);
+        self::assertNotNull($venueA);
+        self::assertSame(['Taproom Front', 'Taproom Back'], $venueA->places());
+        self::assertCount(1, array_unique(array_map(static fn ($round): int => $round->weekday, array_filter($venueA->rounds, static fn ($round): bool => $round->makeUp === false))), 'Both places play on the same weekday');
+        self::assertSame([LeagueFixture::VENUE_A . '|taproom front', LeagueFixture::VENUE_A . '|taproom back', LeagueFixture::VENUE_B], array_column($targets->venues(), 'id'));
+
+        $plan = $this->plan(new RosterTable(teams: [
+            new RosterTeam(2, 'T-4001', 'T-4001', 'Ada Sample', 'Front Runners', title: 'Taproom Front - Competitive'),
+            new RosterTeam(3, 'T-4002', 'T-4002', 'Bo Sample', 'Back Benchers', title: 'Taproom Back - Relaxed'),
+            // A team chosen at the event alone, without its place: asked, never entered into both places' nights
+            new RosterTeam(4, 'T-4003', 'T-4003', 'Cy Sample', 'Undecided', title: 'Relaxed'),
+        ], hasTitle: true), ['teams' => ['t-4003' => ['event' => LeagueFixture::VENUE_A]]]);
+
+        $front = $plan->teams[0];
+        self::assertSame([LeagueRosterTeamPlan::NEW, LeagueFixture::VENUE_A, 'Taproom Front', LeagueFixture::LEAGUE_GROUP_NORTH], [$front->status, $front->eventId, $front->place, $front->sideId]);
+        self::assertSame($this->nightsAt('Taproom Front'), $front->rounds);
+        $back = $plan->teams[1];
+        self::assertSame([LeagueRosterTeamPlan::NEW, LeagueFixture::VENUE_A, 'Taproom Back', LeagueFixture::LEAGUE_GROUP_SOUTH], [$back->status, $back->eventId, $back->place, $back->sideId]);
+        self::assertSame($this->nightsAt('Taproom Back'), $back->rounds);
+        self::assertCount(5, $back->rounds);
+        self::assertSame([], array_intersect($front->rounds, $back->rounds));
+        self::assertSame(LeagueRosterTeamPlan::NEEDS_CHOICE, $plan->teams[2]->status);
+        self::assertSame([], $plan->teams[2]->rounds);
+
+        // The place chosen for it: its place's nights only
+        $plan = $this->plan(new RosterTable(teams: [new RosterTeam(4, 'T-4003', 'T-4003', 'Cy Sample', 'Undecided', title: 'Relaxed')], hasTitle: true), ['teams' => ['t-4003' => ['event' => LeagueFixture::VENUE_A . '|taproom back']]]);
+        self::assertSame([LeagueRosterTeamPlan::NEW, 'Taproom Back', LeagueFixture::LEAGUE_GROUP_SOUTH], [$plan->teams[0]->status, $plan->teams[0]->place, $plan->teams[0]->sideId]);
+        self::assertSame($this->nightsAt('Taproom Back'), $plan->teams[0]->rounds);
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function nightsAt(string $place): array
+    {
+        /** @var list<string> $ids */
+        $ids = $this->database->fetchFirstColumn(
+            'SELECT lwr.round_id::text FROM league_week_round lwr INNER JOIN league_week lw ON lw.id = lwr.week_id INNER JOIN competition_round cr ON cr.id = lwr.round_id
+             WHERE lw.league_id = :league AND lwr.place = :place AND lwr.make_up = false ORDER BY cr.starts_at, cr.id',
+            ['league' => self::LEAGUE, 'place' => $place],
+        );
+
+        return $ids;
+    }
+
     private static function roster(string $partner = ''): RosterTable
     {
         return new RosterTable(teams: [

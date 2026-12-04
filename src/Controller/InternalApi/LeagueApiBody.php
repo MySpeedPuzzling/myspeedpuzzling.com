@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Value\League\LeagueEntrantFromEntry;
 use SpeedPuzzling\Web\Value\League\LeagueEntrantUpsert;
 use SpeedPuzzling\Web\Value\League\LeagueNamedItem;
 use SpeedPuzzling\Web\Value\League\LeagueRoundToAdd;
+use SpeedPuzzling\Web\Entity\LeagueWeekRound;
 use SpeedPuzzling\Web\Value\League\LeagueWeekRoundSetting;
 use SpeedPuzzling\Web\Value\League\LeagueWeekSetting;
 use SpeedPuzzling\Web\Value\RoundEntryRef;
@@ -83,15 +84,17 @@ final class LeagueApiBody
 
     /**
      * SetLeagueWeeks' whole list: `[{"id"?, "name"?, "startsOn"?, "counts"?, "rounds": [{"roundId", "divisionId"?,
-     * "makeUp"?}]}]`.
+     * "makeUp"?, "place"?, "sideId"?}]}]`. A night that leaves out `place` / `sideId` keeps what it has (`$kept`, by
+     * round and division) - a client that does not know them never erases them; `null` clears.
      *
      * @param array<string, mixed> $body
+     * @param array<string, array{place: null|string, sideId: null|string}> $kept "roundId|divisionId" (lower case) => stored
      *
      * @return list<LeagueWeekSetting>
      *
      * @throws InternalApiInvalidInput
      */
-    public static function weeks(array $body): array
+    public static function weeks(array $body, array $kept = []): array
     {
         $weeks = [];
 
@@ -107,7 +110,7 @@ final class LeagueApiBody
             $rounds = [];
 
             foreach (self::objects($week, 'rounds', required: false) as $roundIndex => $round) {
-                $rounds[] = self::weekRound($round, sprintf('%s.rounds[%d]', $prefix, $roundIndex));
+                $rounds[] = self::weekRound($round, sprintf('%s.rounds[%d]', $prefix, $roundIndex), $kept);
             }
 
             $weeks[] = new LeagueWeekSetting(id: $id, name: $name, startsOn: $startsOn instanceof DateTimeImmutable ? $startsOn : null, counts: $counts, rounds: $rounds);
@@ -117,7 +120,32 @@ final class LeagueApiBody
     }
 
     /**
-     * AddRoundsToLeague: `[{"roundId", "divisionId"?, "makeUp"?, "weekId"?}]` - no week = by puzzle, then by date.
+     * The stored place and side of each mapped night, keyed as weeks() looks them up
+     *
+     * @param list<LeagueWeekSetting> $settings
+     *
+     * @return array<string, array{place: null|string, sideId: null|string}>
+     */
+    public static function keptPlaces(array $settings): array
+    {
+        $kept = [];
+
+        foreach ($settings as $week) {
+            foreach ($week->rounds as $round) {
+                $kept[self::nightKey($round->roundId, $round->leagueDivisionId)] = ['place' => $round->placeName(), 'sideId' => $round->sideId];
+            }
+        }
+
+        return $kept;
+    }
+
+    private static function nightKey(string $roundId, null|string $divisionId): string
+    {
+        return strtolower($roundId) . '|' . strtolower((string) $divisionId);
+    }
+
+    /**
+     * AddRoundsToLeague: `[{"roundId", "divisionId"?, "makeUp"?, "weekId"?, "place"?, "sideId"?}]` - no week = by puzzle, then by date.
      *
      * @param array<string, mixed> $body
      *
@@ -131,7 +159,7 @@ final class LeagueApiBody
 
         foreach (self::objects($body, 'rounds') as $index => $item) {
             $prefix = sprintf('rounds[%d]', $index);
-            $input = self::item($item, ['roundId', 'divisionId', 'makeUp', 'weekId']);
+            $input = self::item($item, ['roundId', 'divisionId', 'makeUp', 'weekId', 'place', 'sideId']);
             $weekId = $input->id('weekId');
             self::throwIfInvalid($input, $prefix);
             unset($item['weekId']);
@@ -217,13 +245,19 @@ final class LeagueApiBody
 
     /**
      * @param array<string, mixed> $item
+     * @param array<string, array{place: null|string, sideId: null|string}> $kept
      *
      * @throws InternalApiInvalidInput
      */
-    private static function weekRound(array $item, string $prefix): LeagueWeekRoundSetting
+    private static function weekRound(array $item, string $prefix, array $kept = []): LeagueWeekRoundSetting
     {
-        $input = self::item($item, ['roundId', 'divisionId', 'makeUp']);
-        $round = new LeagueWeekRoundSetting($input->id('roundId', required: true) ?? '', $input->id('divisionId'), $input->bool('makeUp') ?? false);
+        $input = self::item($item, ['roundId', 'divisionId', 'makeUp', 'place', 'sideId']);
+        $roundId = $input->id('roundId', required: true) ?? '';
+        $divisionId = $input->id('divisionId');
+        $stored = $kept[self::nightKey($roundId, $divisionId)] ?? ['place' => null, 'sideId' => null];
+        $place = $input->has('place') ? $input->string('place', maxLength: LeagueWeekRound::PLACE_MAX_LENGTH) : $stored['place'];
+        $sideId = $input->has('sideId') ? $input->id('sideId') : $stored['sideId'];
+        $round = new LeagueWeekRoundSetting($roundId, $divisionId, $input->bool('makeUp') ?? false, place: $place, sideId: $sideId);
         self::throwIfInvalid($input, $prefix);
 
         return $round;

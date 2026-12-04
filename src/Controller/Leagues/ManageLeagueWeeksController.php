@@ -16,6 +16,7 @@ use SpeedPuzzling\Web\Exceptions\LeagueRoundRefused;
 use SpeedPuzzling\Web\Exceptions\LeagueWeeksChanged;
 use SpeedPuzzling\Web\Message\SetLeagueWeeks;
 use SpeedPuzzling\Web\Repository\LeagueDivisionRepository;
+use SpeedPuzzling\Web\Repository\LeagueGroupRepository;
 use SpeedPuzzling\Web\Repository\LeagueRepository;
 use SpeedPuzzling\Web\Repository\LeagueWeekRepository;
 use SpeedPuzzling\Web\Repository\LeagueWeekRoundRepository;
@@ -39,7 +40,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 /**
  * A league's weeks (plan v2 ORG `league_weeks`): each week with its name, first day and whether it counts, and the
  * nights in it per division - a night shared by two divisions is put in once per division, a make-up night is marked
- * so (the week it sits in is the week it makes up for). Nights come from the events under the league's home and from
+ * so (the week it sits in is the week it makes up for), and each night's place and side (J16: an event holding several
+ * places - ROSTER enters a team only into its own place's nights). Nights come from the events under the league's home and from
  * any event the organiser may edit (J16); each shows its puzzles (a pool for a rotation night).
  *
  * Saved whole (SetLeagueWeeks) against the version read with the page (`version`, LeagueWeeksVersion): a change by
@@ -57,6 +59,7 @@ final class ManageLeagueWeeksController extends AbstractController
         private readonly LeagueWeekRepository $leagueWeekRepository,
         private readonly LeagueWeekRoundRepository $leagueWeekRoundRepository,
         private readonly LeagueDivisionRepository $leagueDivisionRepository,
+        private readonly LeagueGroupRepository $leagueGroupRepository,
         private readonly LeagueCandidateRounds $leagueCandidateRounds,
         private readonly RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         private readonly LeagueLiveUpdates $leagueLiveUpdates,
@@ -155,6 +158,7 @@ final class ManageLeagueWeeksController extends AbstractController
             'league' => $league,
             'rows' => $rows,
             'divisions' => $divisions,
+            'sides' => $this->leagueGroupRepository->ofLeague($league),
             'candidates' => $candidates,
             'labels' => $labels,
             'puzzles' => $puzzles,
@@ -172,7 +176,7 @@ final class ManageLeagueWeeksController extends AbstractController
      * @param list<LeagueWeek> $weeks
      * @param list<LeagueWeekRound> $weekRounds
      *
-     * @return list<array{id: string, name: string, startsOn: string, counts: bool, rounds: list<array{roundId: string, divisionId: null|string, makeUp: bool}>}>
+     * @return list<array{id: string, name: string, startsOn: string, counts: bool, rounds: list<array{roundId: string, divisionId: null|string, makeUp: bool, place: string, sideId: null|string}>}>
      */
     private static function rowsOf(array $weeks, array $weekRounds): array
     {
@@ -183,6 +187,8 @@ final class ManageLeagueWeeksController extends AbstractController
                 'roundId' => $weekRound->round->id->toString(),
                 'divisionId' => $weekRound->leagueDivision?->id->toString(),
                 'makeUp' => $weekRound->makeUp,
+                'place' => $weekRound->place ?? '',
+                'sideId' => $weekRound->leagueGroup?->id->toString(),
             ];
         }
 
@@ -200,7 +206,7 @@ final class ManageLeagueWeeksController extends AbstractController
      *
      * @param list<LeagueWeekSetting> $settings
      *
-     * @return list<array{id: string, name: string, startsOn: string, counts: bool, rounds: list<array{roundId: string, divisionId: null|string, makeUp: bool}>}>
+     * @return list<array{id: string, name: string, startsOn: string, counts: bool, rounds: list<array{roundId: string, divisionId: null|string, makeUp: bool, place: string, sideId: null|string}>}>
      */
     private static function rowsOfSettings(array $settings): array
     {
@@ -213,6 +219,8 @@ final class ManageLeagueWeeksController extends AbstractController
                 'roundId' => $round->roundId,
                 'divisionId' => $round->leagueDivisionId,
                 'makeUp' => $round->makeUp,
+                'place' => $round->place ?? '',
+                'sideId' => $round->sideId,
             ], $week->rounds),
         ], $settings);
     }
@@ -246,7 +254,13 @@ final class ManageLeagueWeeksController extends AbstractController
                 }
 
                 $division = is_string($round['divisionId'] ?? null) && $round['divisionId'] !== '' ? $round['divisionId'] : null;
-                $rounds[] = new LeagueWeekRoundSetting($round['roundId'], $division, ($round['makeUp'] ?? '') === '1');
+                $rounds[] = new LeagueWeekRoundSetting(
+                    $round['roundId'],
+                    $division,
+                    ($round['makeUp'] ?? '') === '1',
+                    place: is_string($round['place'] ?? null) ? $round['place'] : null,
+                    sideId: is_string($round['sideId'] ?? null) && $round['sideId'] !== '' ? $round['sideId'] : null,
+                );
             }
 
             $add = is_array($week['add'] ?? null) ? $week['add'] : [];

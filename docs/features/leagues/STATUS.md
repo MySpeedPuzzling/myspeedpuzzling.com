@@ -13,7 +13,7 @@ when it lands.
 | PUB | Public page, table fragment, JSON, embed, live signal, links, sitemap, canaries | built (branch `lg/pub`) | fills `LeagueLiveUpdates`; JS not browser-walked (H) |
 | LINK | Teams and links page | built (branch `lg/link`) | extends ORG's teams page: needs a look, set by hand + Undo, linked automatically, weeks played, partner not linked yet, add all per division |
 | API | Internal API for leagues + public API v1 `leagues` | waiting for CORE | |
-| WIZ | The wizard's league path | built + review fixed (branch `lg/wiz`) | "A league" card → 6 steps in the organiser's words, composites over existing messages; #9 (side per night) open; JS not browser-walked (H) |
+| WIZ | The wizard's league path | built + review fixed (branch `lg/wiz`) | "A league" card → 6 steps in the organiser's words, composites over existing messages; nights carry place + side (ROSTER per place); JS not browser-walked (H) |
 | H | Hardening: docs, translations parity, browser walk, review | waiting for everything | |
 
 ## Foundation - as built
@@ -201,9 +201,11 @@ when it lands.
   are a 422; only events the player may COMPETITION_EDIT are read, changed or published (others masked, "managed by
   someone else"); truthful publish message; typed puzzles idempotent; one up-front row lock for all nights' rounds;
   solo/pair leagues say players/pairs.
-- Open (#9): a team's side is not derived from the place it plays at - no night carries a side
-  (`league_week_round` has none). Proposal: a nullable `league_week_round.league_group_id` set by the wizard, read by
-  ROSTER's planner and LINK. Until then the wizard says sides are given on the league's page.
+- #9 + the shared-weekday risk (orchestrator decision): `league_week_round.place` + `league_group_id` (migration
+  `Version20261204073508`). The wizard sets both on every night; the weeks page and the internal API show and edit them
+  (the API keeps them when a client leaves them out); ROSTER treats each place of an event as a venue of its own (its
+  nights only, the place's side as default); the reader exposes `place` / `sideId` on `LeagueViewRound` (organiser
+  JSON). The public page lists no nights, so it shows no place yet.
 - Deviations from plan v2: the time
   limit is asked with the nights (stored on each night), the penalty per piece with the scoring; make-up nights and the
   awards night (J17) are explained, not created; "Bring your teams" only links ROSTER's import and the teams page.

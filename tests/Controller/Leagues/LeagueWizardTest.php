@@ -178,6 +178,32 @@ final class LeagueWizardTest extends WebTestCase
             ['id' => $leagueId],
         ));
 
+        // Every night knows its place and the place's side (ROSTER enters a team only into its own place's nights)
+        $placesAndSides = "SELECT lwr.place, g.name, COUNT(*) FROM league_week_round lwr JOIN league_week lw ON lw.id = lwr.week_id LEFT JOIN league_group g ON g.id = lwr.league_group_id
+            WHERE lw.league_id = :id GROUP BY lwr.place, g.name ORDER BY lwr.place";
+        $expectedPlaces = [['Harbour Hall', 'North', 12], ['Harbour Hall Annex', 'North', 12], ['Pine Street Library', 'South', 12]];
+        self::assertSame($expectedPlaces, array_map(static fn (array $row): array => [$row['place'], $row['name'], self::toInt($row['count'])], $this->database->fetchAllAssociative($placesAndSides, ['id' => $leagueId])));
+
+        // The weeks page shows them and keeps them on a save that does not touch them, and changes them when asked
+        $crawler = $this->browser->request('GET', '/en/manage-league/' . $leagueId . '/weeks');
+        self::assertResponseIsSuccessful();
+        self::assertSame('Harbour Hall', $crawler->filter('[data-league-week-round-place]')->first()->attr('value'));
+        $weeksForm = $crawler->filter('form[data-league-weeks-form]')->form();
+        $this->browser->submit($weeksForm);
+        self::assertResponseRedirects('/en/manage-league/' . $leagueId . '/weeks');
+        self::assertSame($expectedPlaces, array_map(static fn (array $row): array => [$row['place'], $row['name'], self::toInt($row['count'])], $this->database->fetchAllAssociative($placesAndSides, ['id' => $leagueId])));
+        $crawler = $this->browser->request('GET', '/en/manage-league/' . $leagueId . '/weeks');
+        $weeksForm = $crawler->filter('form[data-league-weeks-form]')->form();
+        $placeField = (string) $crawler->filter('[data-league-week-round-place]')->first()->attr('name');
+        $sideField = (string) $crawler->filter('[data-league-week-round-side]')->first()->attr('name');
+        $southId = $this->database->fetchOne("SELECT id::text FROM league_group WHERE league_id = :id AND name = 'South'", ['id' => $leagueId]);
+        self::assertIsString($southId);
+        $weeksForm[$placeField] = 'Harbour Hall Upstairs';
+        $weeksForm[$sideField] = $southId;
+        $this->browser->submit($weeksForm);
+        self::assertResponseRedirects('/en/manage-league/' . $leagueId . '/weeks');
+        self::assertSame(1, $this->number("SELECT COUNT(*) FROM league_week_round lwr JOIN league_week lw ON lw.id = lwr.week_id JOIN league_group g ON g.id = lwr.league_group_id WHERE lw.league_id = :id AND lwr.place = 'Harbour Hall Upstairs' AND g.name = 'South'", ['id' => $leagueId]));
+
         // Sending the nights again (another tab, the back button) creates nothing and goes on
         $this->post($places, $form);
         self::assertResponseRedirects('/en/league-wizard/' . $leagueId . '/scoring');

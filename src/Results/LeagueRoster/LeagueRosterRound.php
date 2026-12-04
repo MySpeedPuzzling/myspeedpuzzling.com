@@ -20,6 +20,10 @@ readonly final class LeagueRosterRound
         public null|string $divisionId,
         public bool $makeUp,
         public int $week,
+        /** The place the night is played at (one event holding several places, J16) - null = the event is the place */
+        public null|string $place = null,
+        /** The side playing that night (the place's side) */
+        public null|string $sideId = null,
     ) {
     }
 }

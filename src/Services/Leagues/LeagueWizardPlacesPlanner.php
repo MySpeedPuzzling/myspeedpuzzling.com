@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Services\Leagues;
 use DateTimeImmutable;
 use Ramsey\Uuid\Uuid;
 use Ramsey\Uuid\UuidInterface;
+use SpeedPuzzling\Web\Entity\LeagueWeekRound;
 use SpeedPuzzling\Web\Exceptions\LeagueWizardNightTimeRefused;
 use SpeedPuzzling\Web\FormData\LeagueWizardPlaceFormData;
 use SpeedPuzzling\Web\FormData\LeagueWizardPlacesFormData;
@@ -141,7 +142,8 @@ readonly final class LeagueWizardPlacesPlanner
                     badgeTextColor: null,
                     category: $state->category,
                 );
-                $weekRounds[] = ['roundId' => $roundId->toString(), 'division' => $division];
+                // Every night knows its place and the place's side: ROSTER enters a team only into its own place's nights
+                $weekRounds[] = ['roundId' => $roundId->toString(), 'division' => $division, 'place' => mb_substr($placeNames[$night->place], 0, LeagueWeekRound::PLACE_MAX_LENGTH), 'side' => $sides[$night->place] ?? null];
             }
 
             $weeks[$night->week] = [...($weeks[$night->week] ?? []), ...$weekRounds];

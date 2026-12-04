@@ -41,9 +41,13 @@ final class LeagueRosterChoices
         return $keys;
     }
 
+    /**
+     * An id, or "" - for `event` also a venue of an event holding several places: "<event id>|<place>"
+     * (LeagueRosterTargets::venues())
+     */
     public static function isValue(mixed $value): bool
     {
-        return is_string($value) && ($value === '' || preg_match('/^[0-9a-fA-F-]{36}$/', $value) === 1);
+        return is_string($value) && ($value === '' || preg_match('/^[0-9a-fA-F-]{36}(\|[^\x00-\x1F|]{1,320})?$/u', $value) === 1);
     }
 
     /**

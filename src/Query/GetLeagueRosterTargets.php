@@ -47,7 +47,7 @@ SQL, ['leagueId' => $leagueId]);
         $rounds = $this->database->fetchAllAssociative(<<<SQL
 SELECT c.id AS competition_id, c.name AS competition_name, cr.id AS round_id, cr.name AS round_name, cr.starts_at,
     cr.timezone, c.location_country_code, cs.location_country_code AS series_country_code,
-    lwr.league_division_id, lwr.make_up, lw.position AS week
+    lwr.league_division_id, lwr.make_up, lw.position AS week, lwr.place, lwr.league_group_id
 FROM league_week_round lwr
 INNER JOIN league_week lw ON lw.id = lwr.week_id
 INNER JOIN competition_round cr ON cr.id = lwr.round_id
@@ -67,7 +67,15 @@ SQL, ['leagueId' => $leagueId]);
 
         // Where a ticket was imported before: a team already playing at a venue stays there on a re-import
         $placed = $this->database->fetchAllAssociative(<<<SQL
-SELECT DISTINCT ON (lower(trim(cp.external_id))) lower(trim(cp.external_id)) AS ticket, cp.competition_id
+SELECT DISTINCT ON (lower(trim(cp.external_id))) lower(trim(cp.external_id)) AS ticket, cp.competition_id,
+    (
+        SELECT lwr.place FROM competition_participant_round cpr
+        INNER JOIN league_week_round lwr ON lwr.round_id = cpr.round_id
+        INNER JOIN league_week lw ON lw.id = lwr.week_id
+        WHERE cpr.participant_id = cp.id AND lw.league_id = :leagueId AND lwr.place IS NOT NULL
+        ORDER BY lw.position, lwr.place
+        LIMIT 1
+    ) AS place
 FROM competition_participant cp
 WHERE cp.deleted_at IS NULL
     AND cp.external_id IS NOT NULL
@@ -81,9 +89,15 @@ ORDER BY lower(trim(cp.external_id)), cp.competition_id
 SQL, ['leagueId' => $leagueId]);
 
         $eventOfTicket = [];
+        $placeOfTicket = [];
 
         foreach ($placed as $row) {
             $eventOfTicket[self::text($row['ticket'])] = self::text($row['competition_id']);
+
+            // The place of the nights it is entered in - a re-import keeps a team at its place
+            if (self::nullable($row['place']) !== null) {
+                $placeOfTicket[self::text($row['ticket'])] = self::text($row['place']);
+            }
         }
 
         /** @var array<string, array{name: string, rounds: list<LeagueRosterRound>}> $events */
@@ -103,6 +117,8 @@ SQL, ['leagueId' => $leagueId]);
                 divisionId: self::nullable($row['league_division_id']),
                 makeUp: (bool) $row['make_up'],
                 week: (int) self::text($row['week']),
+                place: self::nullable($row['place']),
+                sideId: self::nullable($row['league_group_id']),
             );
         }
 
@@ -134,6 +150,7 @@ SQL, ['leagueId' => $leagueId]);
             ),
             teamsByTicket: $teamsByTicket,
             eventOfTicket: $eventOfTicket,
+            placeOfTicket: $placeOfTicket,
             teamCount: (int) self::text($league['teams']),
             stateHash: hash('sha256', json_encode($state, JSON_THROW_ON_ERROR)),
         );

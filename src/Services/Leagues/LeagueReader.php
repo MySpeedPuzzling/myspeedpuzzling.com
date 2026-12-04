@@ -421,6 +421,8 @@ readonly class LeagueReader
                     recorded: $shown['round']['recorded'],
                     divisionIds: $shown['divisionIds'],
                     makeUpDivisionIds: $shown['makeUpDivisionIds'],
+                    place: $shown['round']['place'],
+                    sideId: $shown['round']['side_id'],
                 ), $roundsOfWeek[$week->id] ?? [])),
             ), $weekInputs),
             divisions: $divisions,

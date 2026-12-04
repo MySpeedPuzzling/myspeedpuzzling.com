@@ -400,6 +400,11 @@ memory is per picture (fingerprint), so it may propose a crop of the restored pi
 
 ## Box-text mismatches
 
+**Experimental - admins only since 2026-12-04** (Jan): hidden from moderators (no key-menu / app link, no section in the
+moderator guide, the routes fall under the catch-all `^/admin` = `ADMIN_ACCESS`). The moderator behaviour below (no
+hidden puzzles, 404 on their dismiss) stays in the code for when it opens to them again: re-add the `access_control`
+rule, `PUZZLE_MODERATION_ACCESS` on both controllers, the links and the guide section (git history of this change).
+
 `/admin/box-text-mismatches` lists what the box says - piece counts, EANs, brand codes, brand names, read from the box
 picture by the image pipeline's `box_text` analysis (OCR + barcodes, [`insights/image-taxonomy.md`](./insights/image-taxonomy.md)
 §11.2) - and the catalogue does not. Jan's decision (insights README §3): **never an automatic change proposal** (boxes
@@ -431,8 +436,8 @@ edit ("Edit puzzle", back to the list), or **Dismiss**.
 - **Secret puzzles**: the detection leaves out puzzles hidden now (`hide_until` / `hide_image_until` ahead);
   moderators never see a hidden puzzle on the list and their dismiss of one is a 404, admins see one (marked "Hidden
   now") - the picture review's convention.
-- Access: `PUZZLE_MODERATION_ACCESS`, its own `access_control` rule `^/admin/box-text-mismatches` above `^/admin`. Key
-  menu → "Box-text mismatches". English only like the other review pages.
+- Access: `ADMIN_ACCESS` (experimental, see above). Key menu → "Box-text mismatches" (badge "experimental"), admins only.
+  English only like the other review pages.
 - **Cron (lily.srv)**, daily after the M3's nightly pass (01:30 Prague, derive at its end):
   `45 7 * * * docker compose exec web php bin/console myspeedpuzzling:detect-box-text-mismatches`.
 

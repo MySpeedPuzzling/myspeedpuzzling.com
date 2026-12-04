@@ -378,7 +378,7 @@ final class SecretPuzzleRoutesTest extends WebTestCase
         }
     }
 
-    public function testAModeratorNeitherSeesNorDismissesABoxTextMismatchOfASecretPuzzle(): void
+    public function testOnlyAnAdminSeesABoxTextMismatchOfASecretPuzzle(): void
     {
         $browser = self::createClient();
         $puzzleId = $this->secretPuzzle();
@@ -392,17 +392,12 @@ final class SecretPuzzleRoutesTest extends WebTestCase
             );
         }
 
-        // The list shows a moderator only the public puzzle's mismatch
+        // The list is admins-only while experimental - a moderator reaches neither it nor the dismissal
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
-        $crawler = $browser->request('GET', '/admin/box-text-mismatches');
-        self::assertResponseIsSuccessful();
-        self::assertStringNotContainsString(self::SECRET_NAME, (string) $browser->getResponse()->getContent());
-        self::assertCount(1, $crawler->filter('[data-testid="box-text-mismatch"]'));
-        $token = (string) $crawler->filter('form[action$="/dismiss"] input[name="_token"]')->attr('value');
-
-        // Dismissing the secret one with a valid token: no such puzzle for a moderator
-        $browser->request('POST', str_replace('{id}', $puzzleId, '/admin/box-text-mismatches/{id}/dismiss'), ['_token' => $token, 'field' => 'pieces', 'value' => '999']);
-        self::assertResponseStatusCodeSame(404, 'a moderator');
+        $browser->request('GET', '/admin/box-text-mismatches');
+        self::assertResponseStatusCodeSame(403);
+        $browser->request('POST', str_replace('{id}', $puzzleId, '/admin/box-text-mismatches/{id}/dismiss'), ['field' => 'pieces', 'value' => '999']);
+        self::assertResponseStatusCodeSame(403);
         self::assertSame(0, $connection->fetchOne('SELECT count(*) FROM box_text_mismatch_decision WHERE puzzle_id = ?', [$puzzleId]));
 
         // An admin sees it, marked

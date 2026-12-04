@@ -6,7 +6,6 @@ namespace SpeedPuzzling\Web\Controller\Admin;
 
 use SpeedPuzzling\Web\Message\DismissBoxTextMismatch;
 use SpeedPuzzling\Web\Security\AdminAccessVoter;
-use SpeedPuzzling\Web\Security\PuzzleModerationVoter;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\BoxTextField;
 use SpeedPuzzling\Web\Value\BoxTextMismatchSort;
@@ -37,7 +36,7 @@ final class DismissBoxTextMismatchController extends AbstractController
         name: 'admin_box_text_mismatch_dismiss',
         methods: ['POST'],
     )]
-    #[IsGranted(PuzzleModerationVoter::PUZZLE_MODERATION_ACCESS)]
+    #[IsGranted(AdminAccessVoter::ADMIN_ACCESS)]
     public function __invoke(string $puzzleId, Request $request): Response
     {
         if ($this->isCsrfTokenValid(BoxTextMismatchesController::CSRF_TOKEN_ID, $request->request->getString('_token')) === false) {

@@ -45,7 +45,6 @@
     's-artist-twice': {title: 'The same artist exists twice', where: 'Artists', keywords: 'merge duplicate'},
     's-artist-not-artist': {title: 'An “artist” is really a brand, a title or nonsense', where: 'Artists', keywords: 'delete wrong remove'},
     's-artist-page': {title: 'An artist page needs a photo, bio or links', where: 'Artists', keywords: 'edit page profile'},
-    's-box-text': {title: 'The box says something the catalogue does not', where: 'Box-text mismatches', keywords: 'pieces ean brand code reading dismiss'},
     's-wrong-picture': {title: 'A puzzle shows the wrong picture', where: 'Needs improvement', keywords: 'image photo wrong picture'},
     's-time-typo': {title: 'A time is clearly a typo', where: 'Time verification', keywords: 'too fast too slow hours minutes pair solo'},
     's-time-real': {title: 'A time is surprising, but could be real', where: 'Time verification', keywords: 'fast top puzzler plausible looks fine'},
@@ -107,7 +106,6 @@
                 <a href="#approvals"><i class="bi bi-patch-check" aria-hidden="true"></i>New puzzles and brands</a>
                 <a href="#direct-edits"><i class="bi bi-clock-history" aria-hidden="true"></i>Edit and history</a>
                 <a href="#artists"><i class="bi bi-palette" aria-hidden="true"></i>Artists</a>
-                <a href="#box-text"><i class="bi bi-upc-scan" aria-hidden="true"></i>Box-text mismatches</a>
                 <a href="#improvement"><i class="bi bi-wrench-adjustable" aria-hidden="true"></i>Needing improvement</a>
                 <a href="#time-verification"><i class="bi bi-stopwatch" aria-hidden="true"></i>Time verification</a>
                 <p class="mg-toc-group">Good to know</p>
@@ -178,7 +176,6 @@
                                 <tr><td><a href="{{ path('admin_puzzle_change_requests') }}">Puzzle Change Requests</a></td><td>Corrections players suggest - <a href="#change-requests">more</a>. Pictures alone go faster in the <a href="{{ path('admin_puzzle_change_request_pictures') }}">picture review</a>.</td></tr>
                                 <tr><td><a href="{{ path('admin_puzzle_merge_requests') }}">Puzzle Merge Requests</a></td><td>Two or more entries reported as the same puzzle - <a href="#merge-requests">more</a>.</td></tr>
                                 <tr><td><a href="{{ path('admin_puzzle_approvals') }}">Puzzle Approvals</a></td><td>New puzzles and brands that are not public yet - <a href="#approvals">more</a>.</td></tr>
-                                <tr><td><a href="{{ path('admin_box_text_mismatches') }}">Box-text mismatches</a></td><td>The box says one thing, the catalogue another - <a href="#box-text">more</a>.</td></tr>
                                 <tr><td><a href="{{ path('admin_artists') }}">Artists</a></td><td>Rename, merge and delete artists - <a href="#artists">more</a>.</td></tr>
                                 <tr><td><a href="{{ path('admin_time_verification') }}">Time verification</a></td><td>Times far too fast or too slow for the player - <a href="#time-verification">more</a>.</td></tr>
                                 <tr><td><a href="{{ path('admin_escalations') }}">Passed to the team</a></td><td>What moderators were not sure about, and what the team decided - <a href="#help">more</a>.</td></tr>
@@ -404,18 +401,6 @@
                         </div></details>
                         {{ _self.situation_start(situations, 's-artist-page') }}
                             <p class="mg-do"><span class="mg-do-label">Do</span>On the public artist page press <span class="mg-btn">Edit page</span> - photo, short bio, country, links. Use only what the artist publishes themselves.</p>
-                        </div></details>
-                    </div>
-                </section>
-
-                {# ---------- Box text ---------- #}
-                <section id="box-text" class="mg-section">
-                    <h2><span class="mg-section-icon"><i class="bi bi-upc-scan" aria-hidden="true"></i></span>Box-text mismatches</h2>
-                    <div class="mg-where"><i class="ci-key" aria-hidden="true"></i>Key menu → <a href="{{ path('admin_box_text_mismatches') }}">Box-text mismatches</a></div>
-                    <p>Our picture analysis reads the box - pieces, EAN, brand code, brand - and lists where it disagrees with the catalogue. The reading is not always right, so nothing changes by itself. Filter by field; “Most solved first” puts the puzzles that matter most on top.</p>
-                    <div class="mg-situations">
-                        {{ _self.situation_start(situations, 's-box-text') }}
-                            <p class="mg-do"><span class="mg-do-label">Do</span>Catalogue wrong → <span class="mg-btn is-primary">Edit puzzle</span> and fix it. Reading wrong, or both fine → <span class="mg-btn">Dismiss</span> - it won't come back while the box reads the same.</p>
                         </div></details>
                     </div>
                 </section>

@@ -17338,6 +17338,7 @@ league_link:
         none: "Noch niemand ist von Hand verknüpft."
         not_this_team: "Nicht dieses Team"
         refused: "nicht dieses Team"
+        link_again: "Wieder verknüpfen"
     unlinked:
         title: "Noch nicht in der Liga"
         none: "Jedes Ergebnis gehört zu einem Team."
@@ -17364,6 +17365,7 @@ league_link:
         team_restored: "Team wiederhergestellt."
         teams_merged: "Teams zusammengeführt."
         unlinked: "Erledigt - dieser Spieler zählt nicht mehr für das Team."
+        linked: "Erledigt - dieser Spieler zählt für das Team."
         entry_saved: "Gespeichert."
         teams_added: "1 Team hinzugefügt.|%count% Teams hinzugefügt."
         nothing_ticked: "Hake mindestens ein Ergebnis an."

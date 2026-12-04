@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Services\Leagues;
 
+use SpeedPuzzling\Web\Entity\League;
 use SpeedPuzzling\Web\Exceptions\LeagueEntrantNotFound;
 use SpeedPuzzling\Web\Exceptions\LeagueExternalIdTaken;
 use SpeedPuzzling\Web\Exceptions\LeagueInputRefused;
@@ -31,7 +32,7 @@ readonly final class LeagueTeamRefusals
                 '%names%' => implode(', ', $this->getLeagueParticipantNames->byIds($refused->participantIds)),
             ]),
             $refused instanceof LeagueEntrantNotFound => $this->translator->trans('league_link.errors.team_not_found'),
-            default => $this->translator->trans('league_manage.errors.' . $refused->reason, ['%max%' => '']),
+            default => $this->translator->trans('league_manage.errors.' . $refused->reason, ['%max%' => League::MAX_ENTRANTS]),
         };
     }
 }

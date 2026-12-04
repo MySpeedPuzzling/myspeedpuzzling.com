@@ -17339,6 +17339,7 @@ league_link:
         none: "Aún no hay nadie vinculado a mano."
         not_this_team: "No es de este equipo"
         refused: "no es de este equipo"
+        link_again: "Volver a vincular"
     unlinked:
         title: "Aún fuera de la liga"
         none: "Cada resultado pertenece a un equipo."
@@ -17365,6 +17366,7 @@ league_link:
         team_restored: "Equipo restaurado."
         teams_merged: "Equipos unidos."
         unlinked: "Hecho: este jugador ya no cuenta para el equipo."
+        linked: "Hecho: este jugador cuenta para el equipo."
         entry_saved: "Guardado."
         teams_added: "1 equipo añadido.|%count% equipos añadidos."
         nothing_ticked: "Marca al menos un resultado."

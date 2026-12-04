@@ -50,7 +50,7 @@ final class LeagueTeamsPagesTest extends WebTestCase
         self::assertResponseRedirects(self::TEAMS, 303);
         $id = $this->database->fetchOne("SELECT id FROM league_entrant WHERE league_id = :id AND name = 'Edge Runners'", ['id' => LeagueFixture::LEAGUE_PAIRS]);
         self::assertIsString($id);
-        self::assertSame(2, (int) $this->database->fetchOne('SELECT COUNT(*) FROM league_entrant_ticket WHERE entrant_id = :id', ['id' => $id]));
+        self::assertSame(2, $this->number('SELECT COUNT(*) FROM league_entrant_ticket WHERE entrant_id = :id', ['id' => $id]));
     }
 
     public function testATicketOfAnotherTeamIsRefusedWith422(): void
@@ -114,8 +114,8 @@ final class LeagueTeamsPagesTest extends WebTestCase
         self::assertResponseRedirects(self::TEAMS, 303);
         $this->browser->followRedirect();
         self::assertSame('', $this->browser->getCrawler()->filter('.alert-danger')->text(''));
-        self::assertSame(0, (int) $this->database->fetchOne('SELECT COUNT(*) FROM league_entrant WHERE id = :id', ['id' => LeagueFixture::ENTRANT_PIECE_KEEPERS]));
-        self::assertSame(1, (int) $this->database->fetchOne('SELECT COUNT(*) FROM league_entrant_ticket WHERE entrant_id = :id AND external_id = :ticket', ['id' => LeagueFixture::ENTRANT_CORNER_CREW, 'ticket' => strtolower(LeagueFixture::TICKET_PIECE_KEEPERS)]));
+        self::assertSame(0, $this->number('SELECT COUNT(*) FROM league_entrant WHERE id = :id', ['id' => LeagueFixture::ENTRANT_PIECE_KEEPERS]));
+        self::assertSame(1, $this->number('SELECT COUNT(*) FROM league_entrant_ticket WHERE entrant_id = :id AND external_id = :ticket', ['id' => LeagueFixture::ENTRANT_CORNER_CREW, 'ticket' => strtolower(LeagueFixture::TICKET_PIECE_KEEPERS)]));
     }
 
     public function testNotThisTeamKeepsTheLinkAsARefusal(): void
@@ -126,5 +126,31 @@ final class LeagueTeamsPagesTest extends WebTestCase
 
         self::assertResponseRedirects(self::TEAMS, 303);
         self::assertSame('refused', $this->database->fetchOne('SELECT kind FROM league_entrant_link WHERE participant_id = :p AND entrant_id = :e', ['p' => LeagueFixture::PARTICIPANT_A_SUB_SAM, 'e' => LeagueFixture::ENTRANT_SKY_PIECES]));
+    }
+
+    public function testLinkAgainLiftsTheRefusal(): void
+    {
+        $selector = sprintf('[data-league-team="%s"] [data-league-link="%s"]', LeagueFixture::ENTRANT_SKY_PIECES, LeagueFixture::PARTICIPANT_A_SUB_SAM);
+        $page = $this->browser->request('GET', self::TEAMS);
+        $this->browser->submit($page->filter($selector . ' [data-league-not-this-team]')->form());
+
+        $page = $this->browser->request('GET', self::TEAMS);
+        $again = $page->filter($selector . ' [data-league-link-again]');
+        self::assertCount(1, $again);
+        $this->browser->submit($again->form());
+
+        self::assertResponseRedirects(self::TEAMS, 303);
+        self::assertSame('linked', $this->database->fetchOne('SELECT kind FROM league_entrant_link WHERE participant_id = :p AND entrant_id = :e', ['p' => LeagueFixture::PARTICIPANT_A_SUB_SAM, 'e' => LeagueFixture::ENTRANT_SKY_PIECES]));
+    }
+
+    /**
+     * @param array<string, mixed> $params
+     */
+    private function number(string $sql, array $params = []): int
+    {
+        $value = $this->database->fetchOne($sql, $params);
+        self::assertTrue(is_int($value) || is_string($value));
+
+        return (int) $value;
     }
 }

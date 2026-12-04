@@ -11,8 +11,6 @@ use SpeedPuzzling\Web\Exceptions\LeagueRoundRefused;
 use SpeedPuzzling\Web\Services\Leagues\LeagueRuleFamilies;
 use SpeedPuzzling\Web\Value\League\LeagueWarningKind;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
-use Symfony\Component\Translation\TranslatorBagInterface;
-use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * The organiser pages' texts built from a value (a warning kind, a refusal reason, a rule family) exist in all 6
@@ -35,8 +33,7 @@ final class LeagueManageTranslationsTest extends KernelTestCase
     #[DataProvider('locales')]
     public function testEveryKeyBuiltFromAValueExists(string $locale): void
     {
-        $translator = self::getContainer()->get(TranslatorInterface::class);
-        self::assertInstanceOf(TranslatorBagInterface::class, $translator);
+        $translator = self::getContainer()->get('translator');
         $catalogue = $translator->getCatalogue($locale);
 
         $keys = [];
@@ -62,13 +59,44 @@ final class LeagueManageTranslationsTest extends KernelTestCase
         }
     }
 
+    /**
+     * The rules form labels every strategy by its translation prefix (J20) - name, help, each param and each choice.
+     */
+    #[DataProvider('locales')]
+    public function testEveryRegisteredStrategyIsLabelled(string $locale): void
+    {
+        $translator = self::getContainer()->get('translator');
+        $catalogue = $translator->getCatalogue($locale);
+        $families = self::getContainer()->get(LeagueRuleFamilies::class);
+        $missing = [];
+
+        foreach ([...LeagueRuleFamilies::SINGLE, ...LeagueRuleFamilies::LISTS] as $family) {
+            foreach ($families->strategies($family) as $strategy) {
+                $keys = [$strategy->nameKey(), $strategy->helpKey()];
+                foreach ($strategy->paramsSchema() as $param) {
+                    $keys[] = $strategy->translationPrefix() . '.params.' . $param->name;
+                    foreach ($param->choices as $choice) {
+                        $keys[] = $strategy->translationPrefix() . '.choices.' . $param->name . '.' . $choice;
+                    }
+                }
+                foreach ($keys as $key) {
+                    if ($catalogue->defines($key) === false) {
+                        $missing[] = $key;
+                    }
+                }
+            }
+        }
+
+        self::assertSame([], $missing, $locale);
+    }
+
     public function testTheEnglishTextsAvoidTheFeaturesForbiddenWords(): void
     {
-        $translator = self::getContainer()->get(TranslatorInterface::class);
-        self::assertInstanceOf(TranslatorBagInterface::class, $translator);
+        $translator = self::getContainer()->get('translator');
 
         foreach ($translator->getCatalogue('en')->all('messages') as $key => $text) {
             if (str_starts_with($key, 'league_manage.') || str_starts_with($key, 'league_link.')) {
+                self::assertIsString($text);
                 self::assertDoesNotMatchRegularExpression('/\b(editions?|entrants?|standings?|legs?|rivals?)\b/i', $text, $key);
             }
         }

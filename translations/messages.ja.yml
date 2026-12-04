@@ -17300,6 +17300,7 @@ league_link:
         none: "手動でリンクされた人はまだいません。"
         not_this_team: "このチームではない"
         refused: "このチームではない"
+        link_again: "再度リンク"
     unlinked:
         title: "まだリーグに入っていない結果"
         none: "すべての結果がいずれかのチームに属しています。"
@@ -17326,6 +17327,7 @@ league_link:
         team_restored: "チームを復元しました。"
         teams_merged: "チームを統合しました。"
         unlinked: "完了しました。このプレイヤーはもうこのチームに集計されません。"
+        linked: "完了しました。このプレイヤーはこのチームに集計されます。"
         entry_saved: "保存しました。"
         teams_added: "%count%チームを追加しました。"
         nothing_ticked: "少なくとも1つの結果にチェックしてください。"

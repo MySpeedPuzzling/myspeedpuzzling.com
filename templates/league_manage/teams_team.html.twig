@@ -24,14 +24,16 @@
 
         <h3 class="h5">{{ 'league_link.links.title'|trans }}</h3>
         {% for link in links %}
-            <form method="post" action="{{ path('league_unlink', {leagueId: league_id}) }}" class="small d-flex gap-2 align-items-center" data-league-link="{{ link.participantId }}">
+            <form method="post" action="{{ path(link.refused ? 'league_link_participant' : 'league_unlink', {leagueId: league_id}) }}" class="small d-flex gap-2 align-items-center" data-league-link="{{ link.participantId }}">
                 <span class="{{ link.refused ? 'text-decoration-line-through text-muted' : '' }}">{{ link.participantName }}</span>
                 <span class="text-muted">· {{ link.competitionName }}{% if link.refused %} · {{ 'league_link.links.refused'|trans }}{% endif %}</span>
-                {% if not link.refused %}
-                    <input type="hidden" name="_token" value="{{ csrf_token('league-unlink-' ~ league_id) }}">
-                    <input type="hidden" name="participantId" value="{{ link.participantId }}">
-                    <input type="hidden" name="entrantId" value="{{ entrant.id.toString }}">
-                    <button type="submit" class="btn btn-link btn-sm p-0">{{ 'league_link.links.not_this_team'|trans }}</button>
+                <input type="hidden" name="_token" value="{{ csrf_token((link.refused ? 'league-link-participant-' : 'league-unlink-') ~ league_id) }}">
+                <input type="hidden" name="participantId" value="{{ link.participantId }}">
+                <input type="hidden" name="entrantId" value="{{ entrant.id.toString }}">
+                {% if link.refused %}
+                    <button type="submit" class="btn btn-link btn-sm p-0" data-league-link-again>{{ 'league_link.links.link_again'|trans }}</button>
+                {% else %}
+                    <button type="submit" class="btn btn-link btn-sm p-0" data-league-not-this-team>{{ 'league_link.links.not_this_team'|trans }}</button>
                 {% endif %}
             </form>
         {% else %}

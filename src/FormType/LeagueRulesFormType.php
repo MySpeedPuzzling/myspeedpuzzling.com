@@ -129,7 +129,7 @@ final class LeagueRulesFormType extends AbstractType
     /**
      * One strategy's params as a compound field (named after the strategy key, or `$name`), a field per schema param.
      *
-     * @param FormBuilderInterface<mixed> $root
+     * @param FormBuilderInterface<*> $root
      *
      * @return FormBuilderInterface<mixed>
      */

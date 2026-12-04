@@ -6,7 +6,6 @@ namespace SpeedPuzzling\Web\Controller\Leagues;
 
 use SpeedPuzzling\Web\Controller\FirstTry\FirstTryConflictsController;
 use SpeedPuzzling\Web\Entity\LeagueEntrantTicket;
-use SpeedPuzzling\Web\Exceptions\LeagueEntrantNotFound;
 use SpeedPuzzling\Web\Exceptions\LeagueExternalIdTaken;
 use SpeedPuzzling\Web\Exceptions\LeagueInputRefused;
 use SpeedPuzzling\Web\Exceptions\LeagueLinkRefused;
@@ -73,11 +72,8 @@ final class LeagueTeamsEditController extends AbstractController
 
         $league = $this->leagueRepository->get($leagueId);
 
-        try {
-            $entrant = $this->leagueEntrantRepository->getOfLeague($league, $entrantId);
-        } catch (LeagueEntrantNotFound) {
-            throw $this->createNotFoundException();
-        }
+        // A team of another league: LeagueEntrantNotFound is a 404
+        $entrant = $this->leagueEntrantRepository->getOfLeague($league, $entrantId);
 
         $tickets = array_map(static fn (LeagueEntrantTicket $ticket): string => $ticket->externalId, $this->leagueEntrantTicketRepository->ofEntrant($entrant));
 

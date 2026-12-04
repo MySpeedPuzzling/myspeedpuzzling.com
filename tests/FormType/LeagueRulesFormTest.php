@@ -14,7 +14,6 @@ use SpeedPuzzling\Web\Services\Leagues\Rules\LeagueMissedWeekRules;
 use SpeedPuzzling\Web\Services\Leagues\Rules\LeagueScoringModes;
 use SpeedPuzzling\Web\Services\Leagues\Rules\LeagueSideRules;
 use SpeedPuzzling\Web\Services\Leagues\Rules\LeagueTieBreaks;
-use SpeedPuzzling\Web\Value\League\LeagueRuleParam;
 use SpeedPuzzling\Web\Value\League\LeagueRules;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
@@ -25,8 +24,9 @@ use Symfony\Component\Form\Extension\Validator\ValidatorExtension;
 use Symfony\Component\Form\FormFactoryInterface;
 use Symfony\Component\Form\FormView;
 use Symfony\Component\Form\Forms;
-use Symfony\Component\Translation\TranslatableMessage;
 use Symfony\Component\Validator\Validation;
+use Symfony\Component\DomCrawler\Crawler;
+use Twig\Environment;
 
 /**
  * J20: the rules form is built from the registries - a strategy class nobody wrote a form field for shows up with its
@@ -43,7 +43,9 @@ final class LeagueRulesFormTest extends KernelTestCase
 
         $key = $form->get('count')->get('key');
         self::assertInstanceOf(ChoiceType::class, $key->getConfig()->getType()->getInnerType());
-        self::assertContains(MadeUpCountPolicy::KEY, $key->getConfig()->getOption('choices'));
+        $choices = $key->getConfig()->getOption('choices');
+        self::assertIsArray($choices);
+        self::assertContains(MadeUpCountPolicy::KEY, $choices);
 
         $params = $form->get('count')->get('params')->get(MadeUpCountPolicy::KEY);
         self::assertInstanceOf(IntegerType::class, $params->get('laps')->getConfig()->getType()->getInnerType());
@@ -55,6 +57,20 @@ final class LeagueRulesFormTest extends KernelTestCase
         self::assertSame(3, $params->get('laps')->getData());
     }
 
+    public function testThePageTemplateRendersItWithoutAChange(): void
+    {
+        [$factory, $families] = $this->formWithTheMadeUpPolicy();
+        $form = $factory->create(LeagueRulesFormType::class, LeagueRulesFormData::fromRules(new LeagueRules(), $families));
+
+        $html = self::getContainer()->get(Environment::class)->render('league_manage/_rules_form.html.twig', ['rules' => $form->createView()]);
+        $page = new Crawler($html);
+
+        self::assertCount(1, $page->filter(sprintf('[data-rule-family="count"] input[type="radio"][name$="[count][key]"][value="%s"]', MadeUpCountPolicy::KEY)));
+        foreach (['laps', 'loud', 'pace', 'marks'] as $param) {
+            self::assertGreaterThan(0, $page->filter(sprintf('[data-rule-params="%s"] [name*="[count][params][%s][%s]"]', MadeUpCountPolicy::KEY, MadeUpCountPolicy::KEY, $param))->count(), $param);
+        }
+    }
+
     public function testItsSubmittedValuesBecomeTheLeaguesRules(): void
     {
         [$factory, $families] = $this->formWithTheMadeUpPolicy();
@@ -62,13 +78,16 @@ final class LeagueRulesFormTest extends KernelTestCase
         $form = $factory->create(LeagueRulesFormType::class, LeagueRulesFormData::fromRules($current, $families));
 
         $submitted = $this->viewData($form->createView());
-        $submitted['count']['key'] = MadeUpCountPolicy::KEY;
-        $submitted['count']['params'][MadeUpCountPolicy::KEY] = ['laps' => '5', 'loud' => '1', 'pace' => 'brisk', 'marks' => '3, 2, 1'];
+        $count = $submitted['count'] ?? null;
+        self::assertIsArray($count);
+        $params = $count['params'] ?? null;
+        self::assertIsArray($params);
+        $params[MadeUpCountPolicy::KEY] = ['laps' => '5', 'loud' => '1', 'pace' => 'brisk', 'marks' => '3, 2, 1'];
+        $submitted['count'] = ['key' => MadeUpCountPolicy::KEY, 'params' => $params];
         $form->submit($submitted);
 
         self::assertTrue($form->isSynchronized());
         $data = $form->getData();
-        self::assertIsArray($data);
         $rules = LeagueRulesFormData::toRules($data, $current, $families);
 
         self::assertSame(MadeUpCountPolicy::KEY, $rules->count->key);
@@ -124,7 +143,7 @@ final class LeagueRulesFormTest extends KernelTestCase
     /**
      * The form's view values as a browser would post them back.
      *
-     * @return array<mixed>
+     * @return array<string, mixed>
      */
     private function viewData(FormView $view): array
     {
@@ -132,80 +151,22 @@ final class LeagueRulesFormTest extends KernelTestCase
 
         foreach ($view->children as $name => $child) {
             if ($child->children !== [] && ($child->vars['expanded'] ?? false) === false) {
-                $data[$name] = $this->viewData($child);
+                $data[(string) $name] = $this->viewData($child);
                 continue;
             }
 
             $value = $child->vars['value'] ?? null;
 
-            if (($child->vars['checked'] ?? null) !== null || in_array('checkbox', $child->vars['block_prefixes'], true)) {
+            if (($child->vars['checked'] ?? null) !== null || in_array('checkbox', (array) ($child->vars['block_prefixes'] ?? []), true)) {
                 if (($child->vars['checked'] ?? false) === true) {
-                    $data[$name] = '1';
+                    $data[(string) $name] = '1';
                 }
                 continue;
             }
 
-            $data[$name] = $value;
+            $data[(string) $name] = $value;
         }
 
         return $data;
-    }
-}
-
-/**
- * A count policy no form was written for (J20 proof) - one param of every kind the form builds.
- */
-final readonly class MadeUpCountPolicy implements LeagueCountPolicy
-{
-    public const string KEY = 'zz_made_up';
-
-    public function key(): string
-    {
-        return self::KEY;
-    }
-
-    public function translationPrefix(): string
-    {
-        return 'league.rules.count.made_up';
-    }
-
-    public function nameKey(): string
-    {
-        return $this->translationPrefix() . '.name';
-    }
-
-    public function helpKey(): string
-    {
-        return $this->translationPrefix() . '.help';
-    }
-
-    public function paramsSchema(): array
-    {
-        return [
-            LeagueRuleParam::int('laps', 3, 1, 9),
-            LeagueRuleParam::bool('loud', false),
-            LeagueRuleParam::choice('pace', 'calm', ['calm', 'brisk']),
-            LeagueRuleParam::intList('marks', null, 0, 10, 5, nullable: true),
-        ];
-    }
-
-    public function validate(array $params): array
-    {
-        return LeagueRuleParam::validateAll($this->paramsSchema(), $params, 'count');
-    }
-
-    public function explain(array $params): TranslatableMessage
-    {
-        return new TranslatableMessage('league.rules.count.made_up.name');
-    }
-
-    public function required(int $counted, int $counting, array $params): int
-    {
-        return $counting;
-    }
-
-    public function minWeeksToRank(array $params): int
-    {
-        return 0;
     }
 }

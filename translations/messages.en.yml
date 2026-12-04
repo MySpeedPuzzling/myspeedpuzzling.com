@@ -17599,6 +17599,7 @@ league_link:
         none: "Nobody is linked by hand yet."
         not_this_team: "Not this team"
         refused: "not this team"
+        link_again: "Link again"
     unlinked:
         title: "Not in the league yet"
         none: "Every result belongs to a team."
@@ -17625,6 +17626,7 @@ league_link:
         team_restored: "Team restored."
         teams_merged: "Teams merged."
         unlinked: "Done - this player no longer counts for the team."
+        linked: "Done - this player counts for the team."
         entry_saved: "Saved."
         teams_added: "1 team added.|%count% teams added."
         nothing_ticked: "Tick at least one result."

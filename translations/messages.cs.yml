@@ -17342,6 +17342,7 @@ league_link:
         none: "Zatím nikdo není propojený ručně."
         not_this_team: "Není z tohoto týmu"
         refused: "není z tohoto týmu"
+        link_again: "Znovu propojit"
     unlinked:
         title: "Zatím mimo ligu"
         none: "Každý výsledek patří nějakému týmu."
@@ -17368,6 +17369,7 @@ league_link:
         team_restored: "Tým obnoven."
         teams_merged: "Týmy sloučeny."
         unlinked: "Hotovo - tento hráč se už týmu nepočítá."
+        linked: "Hotovo - tento hráč se počítá týmu."
         entry_saved: "Uloženo."
         teams_added: "Přidán %count% tým.|Přidány %count% týmy.|Přidáno %count% týmů."
         nothing_ticked: "Zaškrtněte aspoň jeden výsledek."

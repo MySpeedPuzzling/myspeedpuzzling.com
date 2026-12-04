@@ -73,6 +73,12 @@ them before they start, and we keep a record that they agreed.
 4. **Withdraw** - an admin takes back an open invitation (`WithdrawModeratorInvitation`, CSRF); the player is not told,
    the guide simply stops offering the pledge.
 
+**The guide is built around situations (rewritten 2026-12-04):** a "Find your situation" search on top (Stimulus
+`moderator_guide_finder`, groups by queue, diacritics ignored), then one section per queue with the screen's buttons
+(named exactly as the review pages show them) and a `<details id="s-…">` per situation ("If you see X" → what to do).
+A new situation = one entry in the `situations` map of the template + its `<details>` block (ids are linkable, keep
+them). Unfinished parts are said openly in red "TODO, sorry :-)" boxes (Simona's routine, screenshots - docs/TODO.md).
+
 The motto is **"Leave it better than you found it."** (`ModeratorGuide::MOTTO`). Bump `ModeratorGuide::VERSION` when
 what we ask of moderators changes, not for wording - accepted invitations keep the version they agreed to.
 

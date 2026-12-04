@@ -1,0 +1,186 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Controller\LeagueWizard;
+
+use SpeedPuzzling\Web\Exceptions\LeagueAccessDenied;
+use SpeedPuzzling\Web\Exceptions\LeagueDivisionsInUse;
+use SpeedPuzzling\Web\Exceptions\LeagueInputRefused;
+use SpeedPuzzling\Web\Exceptions\LeagueRoundRefused;
+use SpeedPuzzling\Web\Exceptions\LeagueWizardNightTimeRefused;
+use SpeedPuzzling\Web\Exceptions\OrganizationNotManaged;
+use SpeedPuzzling\Web\FormData\LeagueWizardPlaceFormData;
+use SpeedPuzzling\Web\FormData\LeagueWizardPlacesFormData;
+use SpeedPuzzling\Web\FormType\LeagueWizardPlacesFormType;
+use SpeedPuzzling\Web\Results\LeagueManage\LeagueWizardState;
+use SpeedPuzzling\Web\Security\AdminAccessVoter;
+use SpeedPuzzling\Web\Services\EventWizard\EventWizardAccess;
+use SpeedPuzzling\Web\Services\Leagues\LeagueLiveUpdates;
+use SpeedPuzzling\Web\Services\Leagues\LeagueWizardPages;
+use SpeedPuzzling\Web\Services\Leagues\LeagueWizardPlacesPlanner;
+use SpeedPuzzling\Web\Services\Leagues\LeagueWizardTimezones;
+use SpeedPuzzling\Web\Value\League\LeagueWizardPlacesPlan;
+use SpeedPuzzling\Web\Value\League\LeagueWizardStep;
+use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\Form\FormError;
+use Symfony\Component\Form\FormInterface;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
+use Symfony\Contracts\Translation\TranslatorInterface;
+
+/**
+ * The league wizard's "Where and when do you play?" (creation-wizard.md "A league", J5/J16) in two moves, as the event
+ * wizard's Structure step: the answers are a GET form ("Show the nights") answered with a preview of what will be
+ * created - each event with its places' first and last nights in their local time - and "Create the nights" POSTs the
+ * same answers (read again from the query string, checked again) to SetUpLeagueWizardPlaces, one transaction
+ * (LeagueWizardPlacesPlanner). Once the league has weeks the step only shows them (a POST goes on to the next step):
+ * nights are changed on the league's weeks page, never re-created here.
+ */
+#[IsGranted('IS_AUTHENTICATED_REMEMBERED')]
+final class LeagueWizardPlacesController extends AbstractController
+{
+    public const string FORM = 'places';
+
+    public function __construct(
+        private readonly MessageBusInterface $messageBus,
+        private readonly EventWizardAccess $access,
+        private readonly LeagueWizardPages $pages,
+        private readonly LeagueWizardPlacesPlanner $planner,
+        private readonly LeagueLiveUpdates $leagueLiveUpdates,
+        private readonly TranslatorInterface $translator,
+    ) {
+    }
+
+    #[Route(
+        path: [
+            'cs' => '/pruvodce-ligou/{leagueId}/mista',
+            'en' => '/en/league-wizard/{leagueId}/places',
+            'es' => '/es/league-wizard/{leagueId}/places',
+            'ja' => '/ja/league-wizard/{leagueId}/places',
+            'fr' => '/fr/league-wizard/{leagueId}/places',
+            'de' => '/de/league-wizard/{leagueId}/places',
+        ],
+        name: 'league_wizard_places',
+        requirements: ['leagueId' => '[0-9a-fA-F-]{36}'],
+        methods: ['GET', 'POST'],
+    )]
+    public function __invoke(Request $request, string $leagueId): Response
+    {
+        $player = $this->access->player();
+        $state = $this->pages->state($leagueId);
+
+        if ($state->weeksCount > 0) {
+            // A stale tab or the back button: the nights exist - on to the next step, never a 200 to a POST (Turbo)
+            if ($request->isMethod('POST')) {
+                return $this->redirectToRoute(LeagueWizardStep::Scoring->route(), ['leagueId' => $state->leagueId], Response::HTTP_SEE_OTHER);
+            }
+
+            return LeagueWizardPages::private($this->render('league_wizard/places_done.html.twig', [
+                'state' => $state,
+                'step' => LeagueWizardStep::Places,
+            ]));
+        }
+
+        $country = $state->homeCountryCode ?? $player->countryCode?->name;
+        $data = new LeagueWizardPlacesFormData();
+        $data->country = $country;
+        $place = new LeagueWizardPlaceFormData();
+        $place->timezone = LeagueWizardTimezones::onlyZoneOf($country);
+        $data->places = [$place];
+        $data->hasDivisions = $state->divisions !== [];
+        $data->divisions = $state->divisions !== [] ? array_map(static fn (array $division): string => $division['name'], $state->divisions) : ['', ''];
+
+        $form = $this->container->get('form.factory')->createNamed(self::FORM, LeagueWizardPlacesFormType::class, $data, [
+            'method' => 'GET',
+            'csrf_protection' => false,
+            'country' => $country,
+            'action' => $this->generateUrl('league_wizard_places', ['leagueId' => $state->leagueId]),
+        ]);
+
+        $answers = $request->query->all(self::FORM);
+
+        if ($request->isMethod('POST')) {
+            if ($this->isCsrfTokenValid('league-wizard-places-' . $state->leagueId, $request->request->getString('_token')) === false) {
+                throw $this->createAccessDeniedException();
+            }
+
+            $form->submit($answers, true);
+        } elseif ($answers !== []) {
+            $form->submit($answers, true);
+        }
+
+        $plan = null;
+
+        if ($form->isSubmitted() && $form->isValid()) {
+            try {
+                $plan = $this->planner->plan($state, $data, $player->playerId, $this->isGranted(AdminAccessVoter::ADMIN_ACCESS) === false);
+            } catch (LeagueWizardNightTimeRefused $refused) {
+                $form->get('places')->get((string) $this->formIndexOf($data, $refused->place))->get('startTime')->addError(new FormError($this->translator->trans('league_wizard.places.time_clock_change', [
+                    '%date%' => $refused->day->format('Y-m-d'),
+                ])));
+            }
+        }
+
+        if ($plan !== null && $request->isMethod('POST')) {
+            try {
+                $this->messageBus->dispatch($plan->message);
+                $this->leagueLiveUpdates->changed($state->leagueId);
+
+                return $this->redirectToRoute(LeagueWizardStep::Scoring->route(), ['leagueId' => $state->leagueId], Response::HTTP_SEE_OTHER);
+            } catch (LeagueRoundRefused | LeagueInputRefused | LeagueAccessDenied | OrganizationNotManaged) {
+                $form->addError(new FormError($this->translator->trans('league_wizard.places.refused')));
+            } catch (LeagueDivisionsInUse) {
+                $form->get('divisions')->addError(new FormError($this->translator->trans('league_wizard.places.divisions_in_use')));
+            }
+
+            $plan = null;
+        }
+
+        return $this->page($form, $state, $plan, $request);
+    }
+
+    /**
+     * The form row of the n-th filled place (empty rows are skipped by the plan)
+     */
+    private function formIndexOf(LeagueWizardPlacesFormData $data, int $filledIndex): int
+    {
+        $filled = 0;
+
+        foreach ($data->places as $index => $place) {
+            if ($place->isFilled()) {
+                if ($filled === $filledIndex) {
+                    return $index;
+                }
+
+                $filled++;
+            }
+        }
+
+        return 0;
+    }
+
+    /**
+     * @param FormInterface<LeagueWizardPlacesFormData> $form
+     */
+    private function page(FormInterface $form, LeagueWizardState $state, null|LeagueWizardPlacesPlan $plan, Request $request): Response
+    {
+        $response = $this->render('league_wizard/places.html.twig', [
+            'form' => $form,
+            'state' => $state,
+            'step' => LeagueWizardStep::Places,
+            'plan' => $plan,
+            'confirm_url' => $request->getRequestUri(),
+        ]);
+
+        // A refused POST is a 422 also when the form itself was fine (the transaction refused) - Turbo shows it
+        if ($request->isMethod('POST') && $response->getStatusCode() === Response::HTTP_OK) {
+            $response->setStatusCode(Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+
+        return LeagueWizardPages::private($response);
+    }
+}

@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Entity\Competition;
 use SpeedPuzzling\Web\Entity\CompetitionRound;
 use SpeedPuzzling\Web\Entity\League;
 use SpeedPuzzling\Web\Entity\LeagueDivision;
+use SpeedPuzzling\Web\Entity\LeagueGroup;
 use SpeedPuzzling\Web\Entity\LeagueWeek;
 use SpeedPuzzling\Web\Entity\LeagueWeekRound;
 use SpeedPuzzling\Web\Exceptions\CompetitionRoundNotFound;
@@ -20,6 +21,7 @@ use SpeedPuzzling\Web\Exceptions\LeagueRoundRefused;
 use SpeedPuzzling\Web\Repository\CompetitionRoundPuzzleRepository;
 use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
 use SpeedPuzzling\Web\Repository\LeagueDivisionRepository;
+use SpeedPuzzling\Web\Repository\LeagueGroupRepository;
 use SpeedPuzzling\Web\Value\League\LeagueWeekRoundSetting;
 
 /**
@@ -34,6 +36,7 @@ readonly final class LeagueRounds
         private CompetitionRoundRepository $competitionRoundRepository,
         private CompetitionRoundPuzzleRepository $competitionRoundPuzzleRepository,
         private LeagueDivisionRepository $leagueDivisionRepository,
+        private LeagueGroupRepository $leagueGroupRepository,
         private LeagueHomeAccess $leagueHomeAccess,
     ) {
     }
@@ -107,7 +110,37 @@ readonly final class LeagueRounds
             round: $round,
             leagueDivision: $this->leagueDivision($league, $setting->leagueDivisionId),
             makeUp: $setting->makeUp,
+            place: $this->place($setting),
+            leagueGroup: $this->side($league, $setting->sideId),
         );
+    }
+
+    /**
+     * @throws LeagueInputRefused
+     */
+    private function place(LeagueWeekRoundSetting $setting): null|string
+    {
+        $place = $setting->placeName();
+
+        if ($place !== null && mb_strlen($place) > LeagueWeekRound::PLACE_MAX_LENGTH) {
+            throw new LeagueInputRefused('place', LeagueInputRefused::TOO_LONG);
+        }
+
+        return $place;
+    }
+
+    /**
+     * The side playing the night - one of the league's
+     *
+     * @throws LeagueInputRefused
+     */
+    private function side(League $league, null|string $sideId): null|LeagueGroup
+    {
+        if ($sideId === null || $sideId === '') {
+            return null;
+        }
+
+        return $this->leagueGroupRepository->findOfLeague($league, $sideId) ?? throw new LeagueInputRefused('sideId', LeagueInputRefused::UNKNOWN);
     }
 
     /**

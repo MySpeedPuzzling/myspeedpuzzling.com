@@ -170,6 +170,10 @@
                     </form>
                     {# J17: holding the final table = keeping the results of every night of the last week unpublished #}
                     <p class="small text-muted mt-2 mb-0" data-league-publish-explainer>{{ 'league_manage.publish.explainer'|trans }}</p>
+                    {# Set up in the league wizard and not published yet: its steps go on where they stand (creation-wizard.md "A league") #}
+                    {% if not league.published %}
+                        <a href="{{ path('league_wizard_continue', {leagueId: league_id}) }}" class="btn btn-sm btn-link px-0 mt-1" data-league-wizard-continue>{{ 'league_wizard.entry.continue_title'|trans }}</a>
+                    {% endif %}
                 </div>
             </div>
 

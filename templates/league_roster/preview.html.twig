@@ -8,7 +8,7 @@
     {% set csrf = csrf_token(csrf_token_id) %}
     {% set has_divisions = league.divisions is not empty %}
     {% set has_sides = league.sides is not empty %}
-    {% set has_many_venues = league.events|length > 1 %}
+    {% set has_many_venues = league.venues|length > 1 %}
 
     <div class="pb-4">
         <h1 class="h2">{{ league.name }}</h1>
@@ -52,7 +52,8 @@
                     {% endfor %}
                 </select>
             {% endmacro %}
-            {% set venues = league.events|map(event => {id: event.id, name: event.name}) %}
+            {#- An event, or each place of an event holding several (J16) #}
+            {% set venues = league.venues|map(venue => {id: venue.id, name: venue.name}) %}
 
             {# An order of several tickets whose known team changed its name: its teams side by side, confirmed once #}
             {% set orders_to_confirm = plan.ordersToConfirm %}
@@ -140,10 +141,10 @@
                                 {# A team's select holds only its own choice - what it gets otherwise (ticket type, the league, a guess) is the empty option, so a ticket type's choice still moves it #}
                                 {% set own = choices.teams[key] ?? {} %}
                                 {% set division_name = league.divisionName(row.divisionId) %}
-                                {% set venue = row.eventId is not null ? league.event(row.eventId) : null %}
+                                {% set venue_name = league.venueName(row.eventId, row.place) %}
                                 {% set side_name = league.sideName(row.sideId) %}
                                 {% if has_divisions %}<td>{{ _self.select('teams[' ~ key ~ '][division]', league.divisions, known_division ? row.divisionId : (own.division ?? ''), division_name is not null ? 'league_roster.preview.suggested'|trans({'%name%': division_name}) : 'league_roster.preview.choose'|trans, known_division) }}</td>{% endif %}
-                                <td>{{ _self.select('teams[' ~ key ~ '][event]', venues, own.event ?? '', venue is not null ? 'league_roster.preview.suggested'|trans({'%name%': venue.name}) : 'league_roster.preview.choose'|trans, row.status == 'removed') }}</td>
+                                <td>{{ _self.select('teams[' ~ key ~ '][event]', venues, own.event ?? '', venue_name is not null ? 'league_roster.preview.suggested'|trans({'%name%': venue_name}) : 'league_roster.preview.choose'|trans, row.status == 'removed') }}</td>
                                 {% if has_sides %}<td>{{ _self.select('teams[' ~ key ~ '][side]', league.sides, own.side ?? '', side_name is not null ? 'league_roster.preview.suggested'|trans({'%name%': side_name}) : 'league_roster.preview.no_side'|trans, row.status == 'removed') }}</td>{% endif %}
                                 <td class="text-nowrap">{{ row.rounds|length }}</td>
                             </tr>

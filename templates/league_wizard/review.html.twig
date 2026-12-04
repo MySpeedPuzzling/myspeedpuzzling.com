@@ -1,0 +1,75 @@
+{% extends 'league_wizard/_layout.html.twig' %}
+
+{% macro section(title, url, content) %}
+    <div class="d-flex justify-content-between align-items-start gap-2 border-bottom py-3">
+        <div>
+            <div class="small text-muted">{{ title }}</div>
+            <div>{{ content }}</div>
+        </div>
+        <a href="{{ url }}" class="btn btn-sm btn-link flex-shrink-0">{{ 'league_wizard.review.edit'|trans }}</a>
+    </div>
+{% endmacro %}
+
+{% block wizard_title %}{{ 'league_wizard.review.title'|trans }}{% endblock %}
+
+{% block wizard_content %}
+    <div data-league-wizard-review>
+        {{ _self.section('league_wizard.review.league'|trans, path('league_wizard_basics', {league: state.leagueId}),
+            state.name ~ ' · ' ~ ('league_wizard.basics.category_choice.' ~ state.category.value)|trans ~ ' · ' ~ 'league_wizard.review.home'|trans({'%name%': state.homeName})) }}
+
+        <div class="d-flex justify-content-between align-items-start gap-2 border-bottom py-3">
+            <div>
+                <div class="small text-muted">{{ 'league_wizard.review.nights'|trans }}</div>
+                {% if state.hasNights %}
+                    {{ include('league_wizard/_nights_summary.html.twig', {state: state}, with_context = false) }}
+                {% else %}
+                    <div class="text-warning">{{ 'league_wizard.review.no_nights'|trans }}</div>
+                {% endif %}
+            </div>
+            <a href="{{ path('league_wizard_places', {leagueId: state.leagueId}) }}" class="btn btn-sm btn-link flex-shrink-0">{{ 'league_wizard.review.edit'|trans }}</a>
+        </div>
+
+        {% if state.hasNights %}
+            <div class="d-flex justify-content-between align-items-start gap-2 border-bottom py-3">
+                <div>
+                    <div class="small text-muted">{{ 'league_wizard.review.scoring'|trans }}</div>
+                    <ul class="mb-0 ps-3" data-league-wizard-rules>
+                        {% for line in rules_lines %}<li>{{ line|trans }}</li>{% endfor %}
+                        {% if state.rules.penaltySecondsPerPiece > 0 %}<li>{{ 'league_wizard.review.penalty'|trans({'%seconds%': state.rules.penaltySecondsPerPiece}) }}</li>{% endif %}
+                    </ul>
+                </div>
+                <a href="{{ path('league_wizard_scoring', {leagueId: state.leagueId}) }}" class="btn btn-sm btn-link flex-shrink-0">{{ 'league_wizard.review.edit'|trans }}</a>
+            </div>
+
+            {{ _self.section('league_wizard.review.puzzles'|trans, path('league_wizard_puzzles', {leagueId: state.leagueId}),
+                'league_wizard.review.puzzles_count'|trans({'%count%': state.nightsWithPuzzles, '%total%': state.editableNights|length})) }}
+
+            {%- set who = state.category.value -%}
+            {{ _self.section(('league_wizard.step.teams_' ~ who)|trans, path('league_wizard_teams', {leagueId: state.leagueId}),
+                state.teamsCount > 0 ? ('league_wizard.teams.' ~ who ~ '.count')|trans({'%count%': state.teamsCount}) : ('league_wizard.teams.' ~ who ~ '.none')|trans) }}
+        {% endif %}
+
+        <div class="alert alert-light border small mt-3" data-league-wizard-awards>
+            {{ 'league_wizard.review.awards_help'|trans }}
+        </div>
+    </div>
+
+    {% if state.published %}
+        <div class="alert alert-success">{{ 'league_wizard.review.is_published'|trans }}</div>
+        <a href="{{ path('league_manage', {leagueId: state.leagueId}) }}" class="btn btn-primary">{{ 'league_wizard.review.open_league'|trans }}</a>
+    {% elseif state.hasNights %}
+        <form method="post" action="{{ path('league_wizard_review', {leagueId: state.leagueId}) }}" class="d-flex flex-wrap align-items-center gap-3 mt-4" data-league-wizard-publish>
+            <input type="hidden" name="_token" value="{{ csrf_token('league-wizard-publish-' ~ state.leagueId) }}">
+            <button type="submit" class="btn btn-primary">{{ 'league_wizard.review.publish'|trans }}</button>
+            <a href="{{ path('league_manage', {leagueId: state.leagueId}) }}" class="btn btn-link">{{ 'league_wizard.review.keep_draft'|trans }}</a>
+        </form>
+        <p class="small text-muted mt-2">{{ 'league_wizard.review.publish_help'|trans }}</p>
+        {% if state.seriesId is not null and state.homeDraft %}
+            <p class="small text-muted" data-league-wizard-publishes-home>{{ 'league_wizard.review.publishes_home'|trans({'%name%': state.homeName}) }}</p>
+        {% elseif state.organizationId is not null and state.homeDraft %}
+            <p class="small text-warning" data-league-wizard-organization-draft>{{ 'league_wizard.review.organization_draft'|trans({'%name%': state.homeName}) }}</p>
+        {% endif %}
+    {% else %}
+        <a href="{{ path('league_wizard_places', {leagueId: state.leagueId}) }}" class="btn btn-primary">{{ 'league_wizard.step.places'|trans }}</a>
+    {% endif %}
+{% endblock %}

@@ -32,6 +32,9 @@ readonly final class LeagueViewRound
         public array $divisionIds = [],
         /** @var list<null|string> the divisions it is a make-up night for in its week (a shared night may be regular for one, a make-up for another) */
         public array $makeUpDivisionIds = [],
+        // Where the night is played and the side playing there (one event holding several places, J16) - null = not said
+        public null|string $place = null,
+        public null|string $sideId = null,
     ) {
     }
 }

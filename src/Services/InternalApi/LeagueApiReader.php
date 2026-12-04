@@ -133,13 +133,21 @@ readonly final class LeagueApiReader
     }
 
     /**
+     * @return list<LeagueWeekSetting>
+     */
+    public function weekSettings(League $league): array
+    {
+        return LeagueWeeksVersion::settingsOf($this->weekRepository->ofLeague($league), $this->weekRoundRepository->ofLeague($league));
+    }
+
+    /**
      * The weeks in SetLeagueWeeks' own shape and their version (`expectedVersion` of the next PUT).
      *
      * @return array{weeksVersion: string, weeks: list<array<string, mixed>>}
      */
     public function weeks(League $league): array
     {
-        $settings = LeagueWeeksVersion::settingsOf($this->weekRepository->ofLeague($league), $this->weekRoundRepository->ofLeague($league));
+        $settings = $this->weekSettings($league);
 
         return [
             'weeksVersion' => LeagueWeeksVersion::of($settings),
@@ -155,6 +163,8 @@ readonly final class LeagueApiReader
                         'roundId' => $round['roundId'],
                         'divisionId' => $round['leagueDivisionId'],
                         'makeUp' => $round['makeUp'],
+                        'place' => $round['place'] ?? null,
+                        'sideId' => $round['sideId'] ?? null,
                     ], $data['rounds']),
                 ];
             }, $settings),

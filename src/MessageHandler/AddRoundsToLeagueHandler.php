@@ -96,7 +96,7 @@ readonly final class AddRoundsToLeagueHandler
 
                 if ($earlierWeek !== null) {
                     $week = $earlierWeek;
-                    $setting = new LeagueWeekRoundSetting($setting->roundId, $setting->leagueDivisionId, makeUp: true);
+                    $setting = new LeagueWeekRoundSetting($setting->roundId, $setting->leagueDivisionId, makeUp: true, place: $setting->place, sideId: $setting->sideId);
                 } elseif ($week === null) {
                     if (count($weeks) >= League::MAX_WEEKS) {
                         throw new LeagueInputRefused('weeks', LeagueInputRefused::TOO_MANY);

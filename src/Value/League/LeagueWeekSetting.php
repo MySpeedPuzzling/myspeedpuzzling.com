@@ -25,7 +25,7 @@ final readonly class LeagueWeekSetting
     }
 
     /**
-     * @return array{id: null|string, name: null|string, startsOn: null|string, counts: bool, rounds: list<array{roundId: string, leagueDivisionId: null|string, makeUp: bool}>}
+     * @return array{id: null|string, name: null|string, startsOn: null|string, counts: bool, rounds: list<array{roundId: string, leagueDivisionId: null|string, makeUp: bool, place?: string, sideId?: string}>}
      */
     public function toArray(): array
     {

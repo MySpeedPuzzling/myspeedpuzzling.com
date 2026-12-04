@@ -162,6 +162,10 @@ use SpeedPuzzling\Web\Message\RestoreLeagueEntrant;
 use SpeedPuzzling\Web\Message\SetLeagueDivisions;
 use SpeedPuzzling\Web\Message\SetLeagueGroups;
 use SpeedPuzzling\Web\Message\SetLeagueWeeks;
+use SpeedPuzzling\Web\Message\SetUpLeagueWizardPlaces;
+use SpeedPuzzling\Web\Message\SetUpLeagueWizardPuzzles;
+use SpeedPuzzling\Web\Message\StartLeagueWizard;
+use SpeedPuzzling\Web\Message\PublishLeagueWizard;
 use SpeedPuzzling\Web\Message\UnlinkLeagueParticipant;
 use SpeedPuzzling\Web\Message\UnpublishLeague;
 use SpeedPuzzling\Web\Message\UpsertLeagueEntrants;
@@ -438,6 +442,12 @@ final class SerializedByLockMessagesTest extends TestCase
             new AddLeagueEntrantsFromEntries($leagueId, []),
             // ROSTER: the league's key first, each venue event's participants lock besides (testALeagueRosterAlsoLocksEveryVenue)
             new ImportLeagueRoster($leagueId, new RosterTable(), [], [], 'fingerprint'),
+            // WIZ: the league wizard's composites - the league's key first; the puzzles step also each night's event
+            // participants lock (it edits their rounds), never a league message under an event's lock
+            new StartLeagueWizard(new CreateLeague(Uuid::fromString($leagueId), 'League', RoundCategory::Duo, 'series', null, null)),
+            new SetUpLeagueWizardPlaces($leagueId, 'player', [], [], [], [], []),
+            new SetUpLeagueWizardPuzzles($leagueId, [], []),
+            new PublishLeagueWizard(new PublishLeague($leagueId), []),
         ];
 
         self::assertSame('league:' . strtolower($leagueId), $key);
@@ -569,6 +579,7 @@ final class SerializedByLockMessagesTest extends TestCase
     private const array NOT_LOCKED = [
         ImportLeagueRoster::class => 'a league roster writes several venue events at once: it takes every venue\'s CompetitionParticipantsLock in moreLockKeys() besides the league\'s key (testALeagueRosterAlsoLocksEveryVenue), the handler refuses a plan touching a venue it holds no lock of, and each venue is written by ApplyParticipantImport',
         AddCompetitionRound::class => 'creates an empty round - nobody is entered, nothing official exists yet',
+        SetUpLeagueWizardPuzzles::class => 'the league wizard sets the puzzles of a league\'s nights in several events at once: it takes every one of those events\' CompetitionParticipantsLock in moreLockKeys() besides the league\'s key, row-locks the rounds up front (SecretPuzzleHides) and changes each night only through SetCompetitionRoundPuzzles / EditCompetitionRound',
         ApplyEventResultsTab::class => 'an organizer\'s results sheet tab: creates the event and its round, keeps the round\'s limit and start as the sheet says, writes solving times - never a participant, entry or official result; serialized per tab (docs/features/event-results-import)',
         ClaimEventResultSlot::class => 'only reads the round of an imported event result (one spot per person per round) - never a participant, entry, team or official result; serialized per result with its release and removal (docs/features/event-results-import/README.md "Claiming a spot")',
         AddPuzzleSolvingTime::class => 'a player\'s own time - reads the round to link the time, never writes entries or official results',

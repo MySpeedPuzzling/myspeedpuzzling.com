@@ -190,6 +190,8 @@ final class LeaguesInternalApiTest extends WebTestCase
             $rounds[] = ['roundId' => LeagueFixture::round('a', 'competitive', $week), 'divisionId' => $divisionIds[0]];
             $rounds[] = ['roundId' => LeagueFixture::round('a', 'relaxed', $week), 'divisionId' => $divisionIds[1]];
         }
+        // A night may say where it is played and which side plays there (one event holding several places)
+        $rounds[0] += ['place' => 'Taproom Front', 'sideId' => $sideIds[0]];
         $weeks = self::callInternalApi($browser, 'POST', $base . '/rounds', ['rounds' => $rounds]);
         self::assertResponseIsSuccessful();
         self::assertCount(2, self::list($weeks['weeks']));
@@ -209,6 +211,19 @@ final class LeaguesInternalApiTest extends WebTestCase
         $renamed = self::callInternalApi($browser, 'PUT', $base . '/weeks', ['weeks' => $named, 'expectedVersion' => $current['weeksVersion']]);
         self::assertResponseIsSuccessful();
         self::assertSame('Opening night', self::at($renamed, 'weeks.0.name'));
+        self::assertSame([['Taproom Front', $sideIds[0]]], self::placedNights($renamed));
+
+        // A client that does not know place / sideId leaves them as they are; null clears
+        $withoutPlaces = [];
+
+        foreach (self::list($renamed['weeks']) as $week) {
+            $week['rounds'] = array_map(static fn (array $round): array => array_diff_key($round, ['place' => true, 'sideId' => true]), self::list($week['rounds']));
+            $withoutPlaces[] = $week;
+        }
+
+        $kept = self::callInternalApi($browser, 'PUT', $base . '/weeks', ['weeks' => $withoutPlaces, 'expectedVersion' => $renamed['weeksVersion']]);
+        self::assertResponseIsSuccessful();
+        self::assertSame([['Taproom Front', $sideIds[0]]], self::placedNights($kept));
 
         // Teams by ticket - idempotent
         $upsert = ['entrants' => [
@@ -609,6 +624,26 @@ final class LeaguesInternalApiTest extends WebTestCase
     private static function cacheControl(KernelBrowser $browser): string
     {
         return (string) $browser->getResponse()->headers->get('Cache-Control');
+    }
+
+    /**
+     * @param array<string, mixed> $answer
+     *
+     * @return list<array{mixed, mixed}>
+     */
+    private static function placedNights(array $answer): array
+    {
+        $placed = [];
+
+        foreach (self::list($answer['weeks']) as $week) {
+            foreach (self::list($week['rounds']) as $round) {
+                if (($round['place'] ?? null) !== null) {
+                    $placed[] = [$round['place'], $round['sideId'] ?? null];
+                }
+            }
+        }
+
+        return $placed;
     }
 
     /**

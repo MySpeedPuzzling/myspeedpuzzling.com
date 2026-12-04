@@ -1,0 +1,41 @@
+{% extends 'league_wizard/_layout.html.twig' %}
+
+{% block wizard_title %}{{ 'league_wizard.scoring.title'|trans }}{% endblock %}
+
+{% block wizard_content %}
+    {{ form_start(form, {attr: {'data-league-wizard-scoring': ''}}) }}
+        {{ form_errors(form) }}
+
+        {{ include('league_wizard/_strategy_choices.html.twig', {field: form.scoring, strategies: scoring_strategies}, with_context = false) }}
+        <p class="small mb-4">
+            <a href="{{ path('league_settings', {leagueId: state.leagueId}) }}" data-league-wizard-other-ways>{{ 'league_wizard.scoring.other_ways'|trans }}</a>
+            <span class="text-muted">- {{ 'league_wizard.scoring.other_ways_help'|trans }}</span>
+        </p>
+
+        <h2 class="h6">{{ 'league_wizard.scoring.which_nights'|trans }}</h2>
+        {% if count_is_best_n %}
+            {{ form_row(form.bestOf) }}
+            {{ form_row(form.dropTiming) }}
+        {% else %}
+            {#- Another way to count, chosen on the settings page - kept, changed there -#}
+            <p class="small" data-league-wizard-count-elsewhere>{{ 'league_wizard.scoring.count_elsewhere'|trans }} <a href="{{ path('league_settings', {leagueId: state.leagueId}) }}">{{ 'league_wizard.scoring.other_ways'|trans }}</a></p>
+            {% do form.bestOf.setRendered %}
+            {% do form.dropTiming.setRendered %}
+        {% endif %}
+
+        {{ include('league_wizard/_strategy_choices.html.twig', {field: form.missedWeek, strategies: missed_week_strategies}, with_context = false) }}
+
+        <h2 class="h6">{{ 'league_wizard.scoring.unfinished'|trans }}</h2>
+        {{ form_row(form.penaltySecondsPerPiece) }}
+
+        <div class="alert alert-light border small mt-3" data-league-wizard-make-ups>
+            <span class="fw-semibold d-block">{{ 'league_wizard.scoring.make_up_title'|trans }}</span>
+            {{ 'league_wizard.scoring.make_up_help'|trans }}
+        </div>
+
+        <div class="d-flex flex-wrap align-items-center gap-3 mt-4">
+            <button type="submit" class="btn btn-primary">{{ 'event_wizard.continue'|trans }} <i class="ci-arrow-right ms-1"></i></button>
+            <a href="{{ path('league_wizard_places', {leagueId: state.leagueId}) }}" class="btn btn-link">{{ 'event_wizard.back'|trans }}</a>
+        </div>
+    {{ form_end(form) }}
+{% endblock %}

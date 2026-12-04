@@ -61,6 +61,11 @@ the league knows (a known team keeps its division and side; a ticket entered at 
 from the title (a division's name in it; a weekday only one venue plays on; one division or one venue = that one). Its
 nights = the venue's rounds of the division in the league's weeks (make-ups are added by hand), on the title's weekday
 when it names one. A team without a venue, division (when the league has divisions) or nights is left out and asked.
+**Places (J16):** when one event holds several places (its league nights carry `league_week_round.place`, set by the
+league wizard or on the weeks page), each place is a venue of its own (`LeagueRosterTargets::venues()`, a choice
+`"<event id>|<place>"`): a team gets only its place's nights, never another place's on the same weekday; the guess also
+takes a place named in the ticket title; a re-import keeps the place of the nights the ticket is entered in; a team
+without a side of its own gets the place's side (the side of its nights). The event alone is no venue then - asked.
 
 The league side mirrors `UpsertLeagueEntrants` read-only: a known ticket = an update (its name follows the file), a
 ticket of a removed team is skipped (nowhere entered) and listed, anything else is a new team. Each venue is planned by
@@ -91,4 +96,5 @@ no link rows are written by the import.
 and payment values appear nowhere), `RosterStashTest`, `ColumnMappingRosterTest`, `ParticipantImportRowsFingerprintTest`,
 `RosterEventImportTest` + `RosterEventImportFlowTest` (event), `LeagueRosterImportTest` (two venues; the orders shape
 asks; re-import adds one late team, skips a removed one, duplicates nothing; a stale preview writes nothing; venue B
-failing rolls back venue A; refusals and a renamed order wait; preview = handler) + `LeagueRosterFlowTest` (pages), `SerializedByLockMessagesTest` (the locks).
+failing rolls back venue A; refusals and a renamed order wait; preview = handler; two places of one event on the same
+weekday keep their own nights and sides) + `LeagueRosterFlowTest` (pages), `SerializedByLockMessagesTest` (the locks).

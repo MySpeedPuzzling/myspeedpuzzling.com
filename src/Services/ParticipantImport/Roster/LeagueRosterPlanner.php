@@ -24,8 +24,10 @@ use Symfony\Component\Translation\TranslatableMessage;
  * A league roster's plan (docs/features/leagues/roster-import.md "Into a league"): each team gets a division, a venue
  * event and a side - the organiser's choice for the team, else for its ticket type, else what the league knows (a known
  * team's division and side, the venue its ticket is entered at), else a guess from the ticket's title (a division's name,
- * a weekday only one venue plays on; one division or one venue = that one). Its rounds = the venue's league rounds of
- * the division (make-ups are added by hand), on the title's weekday when it names one.
+ * a weekday only one venue plays on, a place named in it; one division or one venue = that one). A venue is an event, or
+ * one place of an event holding several (J16, the nights carry their place): the team gets only that place's nights and,
+ * without a side of its own, the place's side. Its rounds = the venue's league rounds of the division (make-ups are
+ * added by hand), on the title's weekday when it names one.
  *
  * The league side mirrors UpsertLeagueEntrantsHandler read-only: a ticket of a removed team is skipped (and not entered
  * at any venue either), a known ticket keeps the team's division. Each venue is planned by the event's own participant
@@ -145,7 +147,7 @@ readonly final class LeagueRosterPlanner
                 $team = $teams[$index];
 
                 if ($team->isImported() || $team->status === LeagueRosterTeamPlan::NEEDS_CHOICE) {
-                    $teams[$index] = new LeagueRosterTeamPlan($team->team, LeagueRosterTeamPlan::NEEDS_CHOICE, $team->divisionId, $team->eventId, $team->sideId, [], $team->knownName, orderToConfirm: true);
+                    $teams[$index] = new LeagueRosterTeamPlan($team->team, LeagueRosterTeamPlan::NEEDS_CHOICE, $team->divisionId, $team->eventId, $team->sideId, [], $team->knownName, orderToConfirm: true, place: $team->place);
                 }
             }
         }
@@ -189,19 +191,24 @@ readonly final class LeagueRosterPlanner
         // The division of a known team is the league's: the import only fills an empty one
         $division = $known['divisionId'] ?? null;
         $division ??= self::pick($teamChoice['division'], $ticketChoice['division'], self::guessDivision($team->title, $targets), $targets->hasDivision(...));
-        $side = $known['sideId'] ?? null;
-        $side ??= self::pick($teamChoice['side'], $ticketChoice['side'], null, $targets->hasSide(...));
         $weekday = self::weekdayOf($team->title);
-        $event = self::pick(
+        $placed = isset($targets->eventOfTicket[$key]) ? LeagueRosterTargets::venueKey($targets->eventOfTicket[$key], $targets->placeOfTicket[$key] ?? null) : null;
+        $venueKey = self::pick(
             $teamChoice['event'],
             $ticketChoice['event'],
-            $targets->eventOfTicket[$key] ?? self::guessEvent($weekday, $division, $targets),
-            static fn (string $id): bool => $targets->event($id) !== null,
+            $placed !== null && $targets->venue($placed) !== null ? $placed : self::guessVenue($team->title, $weekday, $division, $targets),
+            static fn (string $id): bool => $targets->venue($id) !== null,
         );
-        $rounds = $event !== null ? ($targets->event($event)?->roundsOf($division, $weekday) ?? []) : [];
+        $venue = $venueKey !== null ? $targets->venue($venueKey) : null;
+        $event = $venue['eventId'] ?? null;
+        $place = $venue['place'] ?? null;
+        $rounds = $event !== null ? ($targets->event($event)?->roundsOf($division, $weekday, $place) ?? []) : [];
+        // Its own side, else the organiser's choice, else the side of the place it plays at
+        $side = $known['sideId'] ?? null;
+        $side ??= self::pick($teamChoice['side'], $ticketChoice['side'], $venue['sideId'] ?? null, $targets->hasSide(...));
 
         if ($known !== null && $known['removed']) {
-            return new LeagueRosterTeamPlan($team, LeagueRosterTeamPlan::REMOVED, $division, $event, $side, [], $known['name']);
+            return new LeagueRosterTeamPlan($team, LeagueRosterTeamPlan::REMOVED, $division, $event, $side, [], $known['name'], place: $place);
         }
 
         // What UpsertLeagueEntrantsHandler (and the venue's planner) would refuse - said on the team's row, not after Confirm
@@ -227,6 +234,7 @@ readonly final class LeagueRosterPlanner
             sideId: $side,
             rounds: $needsChoice ? [] : $rounds,
             knownName: $known['name'] ?? null,
+            place: $place,
         );
     }
 
@@ -311,19 +319,31 @@ readonly final class LeagueRosterPlanner
         return count($found) === 1 ? $found[0] : null;
     }
 
-    private static function guessEvent(null|int $weekday, null|string $division, LeagueRosterTargets $targets): null|string
+    /**
+     * The one venue, else the one place the ticket's title names, else the one venue playing on the title's weekday
+     */
+    private static function guessVenue(string $title, null|int $weekday, null|string $division, LeagueRosterTargets $targets): null|string
     {
-        if (count($targets->events) === 1) {
-            return $targets->events[0]->id;
+        $venues = $targets->venues();
+
+        if (count($venues) === 1) {
+            return $venues[0]['id'];
+        }
+
+        $named = array_values(array_filter($venues, static fn (array $venue): bool => $venue['place'] !== null && $title !== ''
+            && preg_match('/(?<!\w)' . preg_quote(mb_strtolower(trim($venue['place'])), '/') . '(?!\w)/u', mb_strtolower($title)) === 1));
+
+        if (count($named) === 1) {
+            return $named[0]['id'];
         }
 
         if ($weekday === null) {
             return null;
         }
 
-        $found = array_values(array_filter($targets->events, static fn (LeagueRosterEvent $event): bool => $event->playsOn($division, $weekday)));
+        $found = array_values(array_filter($venues, static fn (array $venue): bool => $targets->event($venue['eventId'])?->playsOn($division, $weekday, $venue['place']) === true));
 
-        return count($found) === 1 ? $found[0]->id : null;
+        return count($found) === 1 ? $found[0]['id'] : null;
     }
 
     private static function weekdayOf(string $title): null|int

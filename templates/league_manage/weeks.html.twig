@@ -3,7 +3,7 @@
 {#
     A league's weeks (ManageLeagueWeeksController): one card per week with its nights per division, and an empty card for
     a new week. Variables: league (League), rows (the saved weeks: list<{id, name, startsOn, counts, rounds: list<{roundId,
-    divisionId, makeUp}>}>), divisions (list<LeagueDivision>), candidates (list<LeagueCandidateRound>), labels (round id =>
+    divisionId, makeUp, place, sideId}>}>), divisions (list<LeagueDivision>), sides (list<LeagueGroup>), candidates (list<LeagueCandidateRound>), labels (round id =>
     "event – night (day)"), puzzles (round id => list<puzzle name>), events (competition id => name - the events the
     organiser may add a night to), version (LeagueWeeksVersion as read), error.
 #}
@@ -77,6 +77,18 @@
                                         <span class="small text-muted" data-league-round-puzzles>{{ puzzles[round.roundId]|join(' · ') }}</span>
                                     {% endif %}
                                     {{ _self.division_select('weeks[' ~ i ~ '][rounds][' ~ loop.index0 ~ '][divisionId]', divisions, round.divisionId, false) }}
+                                    {# Where the night is played and which side plays there (an event holding several places) #}
+                                    <input type="text" class="form-control form-control-sm" name="weeks[{{ i }}][rounds][{{ loop.index0 }}][place]" value="{{ round.place }}" maxlength="{{ constant('SpeedPuzzling\\Web\\Entity\\LeagueWeekRound::PLACE_MAX_LENGTH') }}" placeholder="{{ 'league_manage.weeks.place'|trans }}" aria-label="{{ 'league_manage.weeks.place'|trans }}" style="max-width: 12rem;" data-league-week-round-place>
+                                    {% if sides is not empty %}
+                                        <select class="form-select form-select-sm" name="weeks[{{ i }}][rounds][{{ loop.index0 }}][sideId]" aria-label="{{ 'league_manage.weeks.side'|trans }}" style="max-width: 12rem;" data-league-week-round-side>
+                                            <option value="">{{ 'league_manage.weeks.no_side'|trans }}</option>
+                                            {% for side in sides %}
+                                                <option value="{{ side.id.toString }}"{{ round.sideId == side.id.toString ? ' selected' }}>{{ side.name }}</option>
+                                            {% endfor %}
+                                        </select>
+                                    {% elseif round.sideId is not null %}
+                                        <input type="hidden" name="weeks[{{ i }}][rounds][{{ loop.index0 }}][sideId]" value="{{ round.sideId }}">
+                                    {% endif %}
                                     <label class="form-check small mb-0">
                                         <input type="checkbox" class="form-check-input" name="weeks[{{ i }}][rounds][{{ loop.index0 }}][makeUp]" value="1"{{ round.makeUp ? ' checked' }}>
                                         <span class="form-check-label">{{ 'league_manage.weeks.make_up'|trans }}</span>

@@ -4164,6 +4164,18 @@ paths:
                             makeUp:
                               type: boolean
                               default: false
+                            place:
+                              description: Where the night is played (an event holding several places). Left out = kept as stored; null clears.
+                              type:
+                              - string
+                              - 'null'
+                              maxLength: 80
+                            sideId:
+                              description: The side (group) playing that night - one of the league's. Left out = kept as stored; null clears.
+                              type:
+                              - string
+                              - 'null'
+                              format: uuid
                           required:
                           - roundId
                 expectedVersion:
@@ -4557,6 +4569,18 @@ paths:
                         format: uuid
                       makeUp:
                         type: boolean
+                      place:
+                        description: Where the night is played (an event holding several places)
+                        type:
+                        - string
+                        - 'null'
+                        maxLength: 80
+                      sideId:
+                        description: The side (group) playing that night - one of the league's
+                        type:
+                        - string
+                        - 'null'
+                        format: uuid
                       weekId:
                         type:
                         - string

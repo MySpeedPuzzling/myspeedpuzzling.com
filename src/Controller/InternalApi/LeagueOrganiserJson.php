@@ -74,6 +74,8 @@ final class LeagueOrganiserJson
                     'divisionIds' => $round->divisionIds !== [] ? $round->divisionIds : [$round->divisionId],
                     'outsideHome' => $round->outsideHome,
                     'readAsOrganiser' => $round->readAsOrganiser,
+                    'place' => $round->place,
+                    'sideId' => $round->sideId,
                 ], $week->rounds),
             ], $view->weeks),
             'teams' => array_values(array_map(static fn (LeagueViewTeam $team): array => [

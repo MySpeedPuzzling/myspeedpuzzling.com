@@ -16,7 +16,7 @@ use SpeedPuzzling\Web\Exceptions\LeagueNotFound;
  * results are published and whether anything is recorded. Rounds of draft or rejected events come with `public` false;
  * the reader decides what that means for each view.
  *
- * @phpstan-type LeagueStructureRound array{week_id: string, round_id: string, division_id: null|string, make_up: bool, competition_id: string, competition_name: string, competition_slug: null|string, public: bool, in_home: bool, round_name: string, starts_at: DateTimeImmutable, minutes_limit: null|int, category: string, puzzle_format: string, puzzles_to_solve: null|int, published: bool, recorded: bool, pieces_total: null|int, pieces_by_round_puzzle: array<string, int>, puzzle_by_round_puzzle: array<string, string>}
+ * @phpstan-type LeagueStructureRound array{week_id: string, round_id: string, division_id: null|string, make_up: bool, place: null|string, side_id: null|string, competition_id: string, competition_name: string, competition_slug: null|string, public: bool, in_home: bool, round_name: string, starts_at: DateTimeImmutable, minutes_limit: null|int, category: string, puzzle_format: string, puzzles_to_solve: null|int, published: bool, recorded: bool, pieces_total: null|int, pieces_by_round_puzzle: array<string, int>, puzzle_by_round_puzzle: array<string, string>}
  * @phpstan-type LeagueStructure array{id: string, name: string, slug: string, category: string, description: null|string, rules: array<mixed>, published: bool, series_id: null|string, organization_id: null|string, home_name: string, home_slug: null|string, home_organization_name: null|string, home_organization_public: bool, home_public: bool, divisions: list<array{id: string, name: string}>, groups: list<array{id: string, name: string}>, weeks: list<array{id: string, position: int, name: null|string, starts_on: null|DateTimeImmutable, counts: bool}>, rounds: list<LeagueStructureRound>}
  */
 readonly final class GetLeagueStructure
@@ -60,6 +60,8 @@ SELECT
             'round_id', r.id,
             'division_id', lwr.league_division_id,
             'make_up', lwr.make_up,
+            'place', lwr.place,
+            'side_id', lwr.league_group_id,
             'competition_id', c.id,
             'competition_name', c.name,
             'competition_slug', c.slug,
@@ -139,6 +141,8 @@ SQL, [
             'round_id' => self::string($item['round_id'] ?? ''),
             'division_id' => is_string($item['division_id'] ?? null) ? $item['division_id'] : null,
             'make_up' => ($item['make_up'] ?? false) === true,
+            'place' => is_string($item['place'] ?? null) ? $item['place'] : null,
+            'side_id' => is_string($item['side_id'] ?? null) ? strtolower($item['side_id']) : null,
             'competition_id' => self::string($item['competition_id'] ?? ''),
             'competition_name' => self::string($item['competition_name'] ?? ''),
             'competition_slug' => is_string($item['competition_slug'] ?? null) ? $item['competition_slug'] : null,

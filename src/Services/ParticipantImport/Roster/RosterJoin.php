@@ -220,7 +220,8 @@ readonly final class RosterJoin
                 ];
             }
 
-            usort($orderTeams, static fn (array $a, array $b): int => [mb_strtolower($a['title']), mb_strtolower($a['team'])] <=> [mb_strtolower($b['title']), mb_strtolower($b['team'])]);
+            // A team without a title (an answer beyond the tickets) sorts last: a ticketed team keeps its number
+            usort($orderTeams, static fn (array $a, array $b): int => [$a['title'] === '', mb_strtolower($a['title']), mb_strtolower($a['team'])] <=> [$b['title'] === '', mb_strtolower($b['title']), mb_strtolower($b['team'])]);
 
             $captains = [];
 

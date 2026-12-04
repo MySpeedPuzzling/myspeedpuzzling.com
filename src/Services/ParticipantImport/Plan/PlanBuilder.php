@@ -302,12 +302,13 @@ final class PlanBuilder
             }
 
             // A roster's late partner whose captain the organiser put into a team of another name on the site (Q23):
-            // never a pair of one person - the organiser adds them on the participants sheet
+            // never a pair of one person - the organiser adds them on the participants sheet. A partner already in
+            // that round (entered with the captain, or added on the sheet) is planned as usual.
             $kept = $row->teamRow !== null && ($this->firstMemberRow[$row->teamRow] ?? null) !== $row->rowNumber
                 ? $this->captainKeptInAnotherTeam($row->teamRow)
                 : null;
 
-            if ($kept !== null) {
+            if ($kept !== null && !$this->isInRound($row->name, $kept['roundId'])) {
                 $planRow = new PlanRow($row->rowNumber, $row->name);
                 $planRow->teamRow = $row->teamRow;
                 $planRow->member = $row->member;
@@ -859,7 +860,7 @@ final class PlanBuilder
      * A roster's team row (ParticipantImportRows::$captainCarriesTicket) whose captain - planned already, the first
      * member comes first - is in a round in a team of another name than the file's (renamed on the site): that team.
      *
-     * @return null|array{team: string, round: string}
+     * @return null|array{team: string, round: string, roundId: string}
      */
     private function captainKeptInAnotherTeam(int $teamRow): null|array
     {
@@ -879,12 +880,28 @@ final class PlanBuilder
                 $siteTeam = $entry !== null ? $this->teamName($entry->team) : null;
 
                 if ($siteTeam !== null && !self::sameTeamName($assignment['team'], $siteTeam)) {
-                    return ['team' => $siteTeam, 'round' => $this->roundsById[$roundId]->name];
+                    return ['team' => $siteTeam, 'round' => $this->roundsById[$roundId]->name, 'roundId' => $roundId];
                 }
             }
         }
 
         return null;
+    }
+
+    /**
+     * Has somebody of this name an entry in the round already?
+     */
+    private function isInRound(string $name, string $roundId): bool
+    {
+        $key = ParticipantNameKey::of($name);
+
+        foreach ($this->nameKeys as $personKey => $nameKey) {
+            if ($nameKey === $key && $this->entryOf($personKey, $roundId) !== null) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

@@ -215,14 +215,16 @@ final class RosterJoinTest extends TestCase
 
         $table = self::join()->join([$tickets, $answers]);
 
-        // The answer beyond the order's one ticket gets no title - nothing is guessed
+        // The answer beyond the order's one ticket gets no title - nothing is guessed - and sorts last: the ticketed
+        // team keeps the order number and is the one entered
         self::assertSame(
             [
-                ['2001', 'Avery Example', 'Edge Lords', '', ''],
-                ['2001-2', 'Avery Example', 'Corner Crew', 'Monday Night - Competitive', ''],
+                ['2001', 'Avery Example', 'Corner Crew', 'Monday Night - Competitive', ''],
+                ['2001-2', 'Avery Example', 'Edge Lords', '', ''],
             ],
             self::summary($table),
         );
+        self::assertSame([false, true], array_map(static fn (RosterTeam $team): bool => $team->captainRepeated, $table->teams));
         self::assertContains('league_roster.join.count_differs', self::noteKeys($table));
         self::assertContains('league_roster.join.captain_on_several_tickets', self::noteKeys($table));
     }

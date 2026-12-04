@@ -85,17 +85,17 @@ readonly final class RosterUpload
     private function recognisedSheet(UploadedFile $file): null|array
     {
         $format = self::formatOf($file);
+        // A CSV has one sheet - listing it would parse the whole file
+        $indexes = $format === ParticipantFileFormat::Csv
+            ? [0]
+            : array_map(static fn ($info): int => $info->index, array_filter($this->reader->sheets($file->getPathname(), $format), static fn ($info): bool => !$info->hidden));
 
-        foreach ($this->reader->sheets($file->getPathname(), $format) as $info) {
-            if ($info->hidden) {
-                continue;
-            }
-
-            $headers = $this->reader->read($file->getPathname(), $format, $info->index, maxColumns: ParticipantFileReader::ROSTER_MAX_COLUMNS, maxRows: self::HEADER_ROWS)->headers;
+        foreach ($indexes as $index) {
+            $headers = $this->reader->read($file->getPathname(), $format, $index, maxColumns: ParticipantFileReader::ROSTER_MAX_COLUMNS, maxRows: self::HEADER_ROWS)->headers;
             $recognised = $this->join->recognise(new ParticipantSheet($headers, []));
 
             if ($recognised !== null) {
-                return ['index' => $info->index, 'format' => $recognised, 'headers' => $headers];
+                return ['index' => $index, 'format' => $recognised, 'headers' => $headers];
             }
         }
 

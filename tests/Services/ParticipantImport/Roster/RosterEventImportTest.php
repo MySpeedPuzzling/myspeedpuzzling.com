@@ -130,6 +130,23 @@ final class RosterEventImportTest extends KernelTestCase
         self::assertSame(0, $plan->count(ParticipantImportRowAction::New), 'Nobody is added');
     }
 
+    /**
+     * Q23, the common case: a whole pair the organiser renamed on the site (or a partner added there by hand) - a
+     * re-import says only that both stay, nothing to add on the sheet.
+     */
+    public function testAPairRenamedOnTheSiteWithBothMembersStaysAsItIs(): void
+    {
+        $pair = self::table([new RosterTeam(2, '1001', '1001', 'Avery Example', 'Corner Crew', partner: 'Blake Sample', title: 'Monday Night')])->toSheet();
+        $this->apply($this->planner->plan(self::EVENT, $this->mapping($pair, $this->monday)->toRows($pair), ParticipantImportMode::Update));
+        $this->database->executeStatement("UPDATE competition_team SET name = 'Corner Crew Deluxe' WHERE round_id = ?", [$this->monday]);
+
+        $plan = $this->planner->plan(self::EVENT, $this->mapping($pair, $this->monday)->toRows($pair), ParticipantImportMode::Update);
+
+        self::assertSame('team_kept', self::messageKey($plan->rows[0]->messages));
+        self::assertSame('team_kept', self::messageKey($plan->rows[1]->messages));
+        self::assertSame(0, $plan->count(ParticipantImportRowAction::New));
+    }
+
     private function mapping(ParticipantSheet $sheet, string $rounds): ColumnMapping
     {
         $all = $this->planner->rounds(self::EVENT);

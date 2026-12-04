@@ -32,7 +32,8 @@ database. Another tool's export = one more format class + a test.
 teams as tickets or answers (whichever is more); tickets sorted by title and answers by team are paired by position,
 then numbered `order`, `order-2`, … after sorting by (title, team) - a re-sorted export keeps every team's number.
 Captain = the questionnaire's name, else the orders export's, else the buyer; team = the team answer (else the
-captain's name). An answer beyond the order's tickets gets no title (nothing guessed - the organiser chooses). A captain
+captain's name). An answer beyond the order's tickets gets no title (nothing guessed - the organiser chooses) and is numbered after
+the ticketed teams. A captain
 on two tickets of one order: the first team is entered, the others are marked `captainRepeated` and left out (one
 person can't play in two teams of a night). Notes for the preview: an order in one file only, tickets ≠ answers,
 several tickets in one order, a captain on several tickets.

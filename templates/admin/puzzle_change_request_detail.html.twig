@@ -77,6 +77,7 @@
             {% endif %}
 
             {% if pending %}
+                {{ include('admin/_moderation_presence.html.twig', {presence_url: path('admin_presence_change_request', {subjectId: request.id}), others: present_moderators|default([])}) }}
                 {{ escalation_ui.banner(escalation, app.request.requestUri) }}
             {% endif %}
 

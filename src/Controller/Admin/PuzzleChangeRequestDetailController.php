@@ -17,11 +17,13 @@ use SpeedPuzzling\Web\FormData\PuzzleRecordFormData;
 use SpeedPuzzling\Web\FormType\PuzzleRecordFormType;
 use SpeedPuzzling\Web\Message\ApprovePuzzleChangeRequest;
 use SpeedPuzzling\Web\Query\GetModerationEscalations;
+use SpeedPuzzling\Web\Query\GetModerationPresence;
 use SpeedPuzzling\Web\Query\GetPendingPuzzleProposals;
 use SpeedPuzzling\Web\Query\GetPuzzleChangeRequests;
 use SpeedPuzzling\Web\Results\PendingPuzzleProposal;
 use SpeedPuzzling\Web\Results\PuzzleChangeRequestOutcome;
 use SpeedPuzzling\Web\Security\PuzzleModerationVoter;
+use SpeedPuzzling\Web\Services\DecidedMeanwhile;
 use SpeedPuzzling\Web\Services\PhotoStash\FormPhotoStash;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\EscalationSubject;
@@ -63,6 +65,8 @@ final class PuzzleChangeRequestDetailController extends AbstractController
         private readonly FormPhotoStash $formPhotoStash,
         private readonly GetPendingPuzzleProposals $getPendingPuzzleProposals,
         private readonly GetModerationEscalations $getModerationEscalations,
+        private readonly DecidedMeanwhile $decidedMeanwhile,
+        private readonly GetModerationPresence $getModerationPresence,
     ) {
     }
 
@@ -135,9 +139,10 @@ final class PuzzleChangeRequestDetailController extends AbstractController
                 return $this->redirectToRoute('admin_puzzle_change_requests');
             } catch (PuzzleChangeRequestAlreadyReviewed) {
                 $this->formPhotoStash->forget($restoredPhotos, $player->playerId);
-                $this->addFlash('warning', $this->translator->trans('admin.puzzle_change_request.already_reviewed'));
+                // Somebody decided it while this page was open - who, what and when (docs/features/moderation-presence.md)
+                $this->addFlash('warning', $this->decidedMeanwhile->sentenceFor(EscalationSubject::ChangeRequest, $id, $player->playerId, $isAdmin) . ' Your review was not saved.');
 
-                return $this->redirectToRoute('admin_puzzle_change_request_detail', ['id' => $id]);
+                return $this->redirectToRoute('admin_puzzle_change_request_detail', ['id' => $id], Response::HTTP_SEE_OTHER);
             } catch (ModerationItemWithTheTeam $exception) {
                 // Another moderator passed it to the team while this page was open
                 $this->formPhotoStash->forget($restoredPhotos, $player->playerId);
@@ -168,6 +173,8 @@ final class PuzzleChangeRequestDetailController extends AbstractController
             'escalation' => $escalation,
             'locked' => $locked,
             'can_escalate' => $isAdmin === false && $escalation?->isOpen() !== true,
+            // Who else has it open right now (docs/features/moderation-presence.md)
+            'present_moderators' => $this->getModerationPresence->othersOn(EscalationSubject::ChangeRequest, $id, $player->playerId),
             // Several proposals of one puzzle may wait at once, each changing other fields (GetPendingPuzzleProposals)
             'other_pending_proposals' => array_values(array_filter(
                 $this->getPendingPuzzleProposals->forPuzzle($changeRequest->puzzleId),

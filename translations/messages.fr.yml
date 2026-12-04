@@ -3732,7 +3732,6 @@ competition_referees:
     "source": "Commencé depuis"
   "puzzle_change_request":
     "approved": "La demande de modification a été approuvée et le puzzle mis à jour."
-    "already_reviewed": "Cette demande de modification avait déjà été examinée par quelqu'un d'autre."
     "proposal_image_outdated": "L'image du puzzle a changé depuis que cette proposition a été faite à partir d'elle : l'image proposée ne peut plus être appliquée. Garde l'image actuelle ou rejette la proposition."
     "original_not_archived": "L'image actuelle n'a pas pu être copiée dans l'archive, rien n'a donc été approuvé. Réessaie dans un instant."
     "rejected": "La demande de modification a été rejetée."
@@ -3749,7 +3748,6 @@ competition_referees:
     "saved": "Puzzle enregistré."
   "puzzle_approval":
     "approved": "Le puzzle a été approuvé."
-    "already_approved": "Ce puzzle avait déjà été approuvé ou fusionné par quelqu'un d'autre."
     "merge_target_invalid": "Collez l'ID ou l'adresse d'un autre puzzle existant."
   "puzzle_merge_request":
     "approved": "La demande de fusion a été approuvée. Les puzzles ont été fusionnés."

@@ -7,6 +7,8 @@ namespace SpeedPuzzling\Web\Controller\Admin;
 use SpeedPuzzling\Web\Exceptions\InvalidPuzzleValues;
 use SpeedPuzzling\Web\Exceptions\ModerationItemWithTheTeam;
 use SpeedPuzzling\Web\Exceptions\PuzzleChangedMeanwhile;
+use SpeedPuzzling\Web\Exceptions\PuzzleMergeRequestAlreadyReviewed;
+use SpeedPuzzling\Web\Services\DecidedMeanwhile;
 use SpeedPuzzling\Web\Exceptions\PuzzleIsStillSecret;
 use SpeedPuzzling\Web\Exceptions\PuzzleMergeRequestNotFound;
 use SpeedPuzzling\Web\FormData\PuzzleMergeReviewFormData;
@@ -15,6 +17,7 @@ use SpeedPuzzling\Web\FormType\PuzzleMergeReviewFormType;
 use SpeedPuzzling\Web\Message\ApprovePuzzleMergeRequest;
 use SpeedPuzzling\Web\Query\GetCurrentPuzzleIds;
 use SpeedPuzzling\Web\Query\GetModerationEscalations;
+use SpeedPuzzling\Web\Query\GetModerationPresence;
 use SpeedPuzzling\Web\Query\GetPuzzleHistory;
 use SpeedPuzzling\Web\Query\GetPuzzleMergeRequests;
 use SpeedPuzzling\Web\Query\GetPuzzleOverview;
@@ -79,6 +82,8 @@ final class PuzzleMergeRequestDetailController extends AbstractController
         private readonly GetCurrentPuzzleIds $getCurrentPuzzleIds,
         private readonly GetPuzzleHistory $getPuzzleHistory,
         private readonly GetModerationEscalations $getModerationEscalations,
+        private readonly DecidedMeanwhile $decidedMeanwhile,
+        private readonly GetModerationPresence $getModerationPresence,
     ) {
     }
 
@@ -122,6 +127,8 @@ final class PuzzleMergeRequestDetailController extends AbstractController
         $escalation = $pending ? $this->getModerationEscalations->latestOf(EscalationSubject::MergeRequest, $mergeRequest->id) : null;
         $locked = $escalation?->isOpen() === true && $isAdmin === false;
 
+        $player = $this->retrieveLoggedUserProfile->getProfile() ?? throw $this->createAccessDeniedException();
+
         $parameters = [
             'request' => $mergeRequest,
             'puzzles' => $puzzles,
@@ -135,6 +142,12 @@ final class PuzzleMergeRequestDetailController extends AbstractController
             'escalation' => $escalation,
             'locked' => $locked,
             'can_escalate' => $pending && $isAdmin === false && $escalation?->isOpen() !== true,
+            // Who else has it open right now (docs/features/moderation-presence.md)
+            'present_moderators' => $pending ? $this->getModerationPresence->othersOn(
+                EscalationSubject::MergeRequest,
+                $mergeRequest->id,
+                $player->playerId,
+            ) : [],
         ];
 
         if ($locked) {
@@ -152,8 +165,6 @@ final class PuzzleMergeRequestDetailController extends AbstractController
         if ($pending === false || count($puzzles) < 2) {
             return $this->render('admin/puzzle_merge_request_detail.html.twig', $parameters);
         }
-
-        $player = $this->retrieveLoggedUserProfile->getProfile() ?? throw $this->createAccessDeniedException();
 
         $survivorId = $mergedData['survivor_puzzle_id'];
         assert($survivorId !== null);
@@ -201,6 +212,12 @@ final class PuzzleMergeRequestDetailController extends AbstractController
                 }
 
                 return $this->redirectToRoute('admin_puzzle_merge_requests');
+            } catch (PuzzleMergeRequestAlreadyReviewed) {
+                // Somebody decided it while this page was open - who, what and when (docs/features/moderation-presence.md)
+                $this->formPhotoStash->forget($restoredPhotos, $player->playerId);
+                $this->addFlash('warning', $this->decidedMeanwhile->sentenceFor(EscalationSubject::MergeRequest, $id, $player->playerId, $isAdmin) . ' Your merge was not saved.');
+
+                return $this->redirectToRoute('admin_puzzle_merge_request_detail', ['id' => $id], Response::HTTP_SEE_OTHER);
             } catch (PuzzleIsStillSecret) {
                 // A secret competition puzzle is approved, merged and edited only once revealed
                 $form->addError(new FormError($this->translator->trans('competition.reveal.puzzle_still_secret')));

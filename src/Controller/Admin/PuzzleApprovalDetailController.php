@@ -16,6 +16,7 @@ use SpeedPuzzling\Web\FormData\ApprovePuzzleFormData;
 use SpeedPuzzling\Web\FormType\ApprovePuzzleFormType;
 use SpeedPuzzling\Web\Message\ApprovePuzzle;
 use SpeedPuzzling\Web\Query\GetModerationEscalations;
+use SpeedPuzzling\Web\Query\GetModerationPresence;
 use SpeedPuzzling\Web\Query\GetPuzzleApprovals;
 use SpeedPuzzling\Web\Results\BrandSuggestion;
 use SpeedPuzzling\Web\Security\AdminAccessVoter;
@@ -24,6 +25,7 @@ use SpeedPuzzling\Web\Services\PhotoStash\FormPhotoStash;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\ArtistChoices;
 use SpeedPuzzling\Web\Value\EscalationSubject;
+use SpeedPuzzling\Web\Services\DecidedMeanwhile;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormError;
 use Symfony\Component\HttpFoundation\Request;
@@ -52,6 +54,8 @@ final class PuzzleApprovalDetailController extends AbstractController
         private readonly TranslatorInterface $translator,
         private readonly FormPhotoStash $formPhotoStash,
         private readonly GetModerationEscalations $getModerationEscalations,
+        private readonly DecidedMeanwhile $decidedMeanwhile,
+        private readonly GetModerationPresence $getModerationPresence,
     ) {
     }
 
@@ -85,6 +89,8 @@ final class PuzzleApprovalDetailController extends AbstractController
         $escalation = $puzzle->approved ? null : $this->getModerationEscalations->latestOf(EscalationSubject::PuzzleApproval, $puzzleId);
         $locked = $escalation?->isOpen() === true && $isAdmin === false;
 
+        $player = $this->retrieveLoggedUserProfile->getProfile() ?? throw $this->createAccessDeniedException();
+
         $parameters = [
             'puzzle' => $puzzle,
             'similar_puzzles' => $similarPuzzles,
@@ -94,6 +100,12 @@ final class PuzzleApprovalDetailController extends AbstractController
             'escalation' => $escalation,
             'locked' => $locked,
             'can_escalate' => $puzzle->approved === false && $isAdmin === false && $escalation?->isOpen() !== true,
+            // Who else has it open right now (docs/features/moderation-presence.md)
+            'present_moderators' => $puzzle->approved ? [] : $this->getModerationPresence->othersOn(
+                EscalationSubject::PuzzleApproval,
+                $puzzleId,
+                $player->playerId,
+            ),
         ];
 
         if ($locked && $request->isMethod('POST')) {
@@ -105,8 +117,6 @@ final class PuzzleApprovalDetailController extends AbstractController
         if ($puzzle->approved) {
             return $this->render('admin/puzzle_approval_detail.html.twig', $parameters);
         }
-
-        $player = $this->retrieveLoggedUserProfile->getProfile() ?? throw $this->createAccessDeniedException();
 
         $data = ApprovePuzzleFormData::fromPendingPuzzle($puzzle, $brandSuggestions[0]->manufacturerId ?? null);
         $form = $this->createForm(ApprovePuzzleFormType::class, $data, [
@@ -164,7 +174,8 @@ final class PuzzleApprovalDetailController extends AbstractController
 
                 if ($previous instanceof PuzzleAlreadyApproved) {
                     $this->formPhotoStash->forget($restoredPhotos, $player->playerId);
-                    $this->addFlash('warning', $this->translator->trans('admin.puzzle_approval.already_approved'));
+                    // Somebody approved or merged it while this page was open - who and when (docs/features/moderation-presence.md)
+                    $this->addFlash('warning', $this->decidedMeanwhile->sentenceFor(EscalationSubject::PuzzleApproval, $puzzleId, $player->playerId, $isAdmin) . ' Your approval was not saved.');
 
                     return $this->redirectToRoute('admin_puzzle_approvals');
                 }

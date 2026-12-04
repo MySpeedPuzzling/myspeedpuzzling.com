@@ -3657,7 +3657,6 @@ badges:
     "approved": "変更リクエストが承認され、パズルが更新されました。"
     "rejected": "変更リクエストが却下されました。"
     "rejection_reason_required": "却下理由は必須です。"
-    "already_reviewed": "この変更リクエストは、すでにほかの人が審査しています。"
     "proposal_image_outdated": "この提案の元になったパズルの画像はその後変更されたため、提案された画像はもう適用できません。現在の画像のままにするか、提案を却下してください。"
     "original_not_archived": "現在の画像をアーカイブにコピーできなかったため、何も承認されていません。しばらくしてからもう一度お試しください。"
     "no_picture_proposed": "このリクエストは画像を提案していません。リクエストのページで確認してください。"
@@ -3712,7 +3711,6 @@ badges:
     "saved": "パズルを保存しました。"
   "puzzle_approval":
     "approved": "パズルを承認しました。"
-    "already_approved": "このパズルは、すでにほかの人が承認または統合しています。"
     "merge_target_invalid": "既存の別のパズルのIDまたはURLを貼り付けてください。"
 "pending_proposals":
   "badge": "保留中の提案"

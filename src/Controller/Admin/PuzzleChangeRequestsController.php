@@ -6,6 +6,8 @@ namespace SpeedPuzzling\Web\Controller\Admin;
 
 use Symfony\Component\Security\Core\User\UserInterface;
 use SpeedPuzzling\Web\Query\GetModerationEscalations;
+use SpeedPuzzling\Web\Query\GetModerationPresence;
+use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Query\GetProposerTrackRecords;
 use SpeedPuzzling\Web\Query\GetPuzzleChangeRequests;
 use SpeedPuzzling\Web\Security\PuzzleModerationVoter;
@@ -27,6 +29,8 @@ final class PuzzleChangeRequestsController extends AbstractController
         private readonly GetPuzzleChangeRequests $getPuzzleChangeRequests,
         private readonly GetProposerTrackRecords $getProposerTrackRecords,
         private readonly GetModerationEscalations $getModerationEscalations,
+        private readonly GetModerationPresence $getModerationPresence,
+        private readonly RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
     ) {
     }
 
@@ -54,10 +58,17 @@ final class PuzzleChangeRequestsController extends AbstractController
 
         // Pending ones passed to the team ("Not sure") stay listed, marked, at the end (docs/features/moderation-escalation.md)
         $escalations = [];
+        $presence = [];
 
         if ($tab === 'pending') {
             $escalations = $this->getModerationEscalations->latestFor(EscalationSubject::ChangeRequest, array_map(static fn ($request): string => $request->id, $requests));
             $requests = WithTheTeamLast::sort($requests, $escalations, static fn ($request): string => $request->id);
+            // Who has which one open right now (docs/features/moderation-presence.md)
+            $presence = $this->getModerationPresence->othersOnEach(
+                EscalationSubject::ChangeRequest,
+                array_map(static fn ($request): string => $request->id, $requests),
+                ($this->retrieveLoggedUserProfile->getProfile() ?? throw $this->createAccessDeniedException())->playerId,
+            );
         }
 
         return $this->render('admin/puzzle_change_requests.html.twig', [
@@ -66,6 +77,7 @@ final class PuzzleChangeRequestsController extends AbstractController
             'track_records' => $this->getProposerTrackRecords->forPlayers(array_map(static fn ($request): string => $request->reporterId, $requests)),
             'active_tab' => $tab,
             'escalations' => $escalations,
+            'presence' => $presence,
             'counts' => $this->getPuzzleChangeRequests->countByStatus($isAdmin, $filter),
             'filter' => $filter,
             'sources' => PuzzleChangeRequestSource::cases(),

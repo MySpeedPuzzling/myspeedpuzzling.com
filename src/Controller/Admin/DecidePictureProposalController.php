@@ -24,6 +24,7 @@ use SpeedPuzzling\Web\Security\PuzzleModerationVoter;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\MergeDecisionSource;
 use SpeedPuzzling\Web\Value\PuzzleReportStatus;
+use SpeedPuzzling\Web\Services\DecidedMeanwhile;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -58,6 +59,7 @@ final class DecidePictureProposalController extends AbstractController
         private readonly MessageBusInterface $messageBus,
         private readonly TranslatorInterface $translator,
         private readonly GetModerationEscalations $getModerationEscalations,
+        private readonly DecidedMeanwhile $decidedMeanwhile,
     ) {
     }
 
@@ -87,7 +89,7 @@ final class DecidePictureProposalController extends AbstractController
         $isAdmin = $this->isGranted(AdminAccessVoter::ADMIN_ACCESS);
         $changeRequest = $this->getPuzzleChangeRequests->byId($id, includeSecret: $isAdmin) ?? throw new PuzzleChangeRequestNotFound();
 
-        $error = $this->refusal($changeRequest);
+        $error = $this->refusal($changeRequest, $player->playerId, $isAdmin);
         $decided = false;
 
         if ($error === null) {
@@ -114,7 +116,8 @@ final class DecidePictureProposalController extends AbstractController
 
                 $decided = true;
             } catch (PuzzleChangeRequestAlreadyReviewed) {
-                $error = $this->translator->trans('admin.puzzle_change_request.already_reviewed');
+                // Somebody decided it after the grid was loaded - who, what and when
+                $error = $this->decidedMeanwhile->sentenceFor(EscalationSubject::ChangeRequest, $id, $player->playerId, $isAdmin);
             } catch (PuzzleChangedMeanwhile) {
                 $error = $this->translator->trans('puzzle_names.record_changed_meanwhile');
             } catch (PuzzleIsStillSecret) {
@@ -159,10 +162,10 @@ final class DecidePictureProposalController extends AbstractController
     /**
      * What stops a decision from the grid before anything is dispatched - null when nothing does.
      */
-    private function refusal(PuzzleChangeRequestOverview $changeRequest): null|string
+    private function refusal(PuzzleChangeRequestOverview $changeRequest, string $viewerId, bool $isAdmin): null|string
     {
         if ($changeRequest->status !== PuzzleReportStatus::Pending) {
-            return $this->translator->trans('admin.puzzle_change_request.already_reviewed');
+            return $this->decidedMeanwhile->sentenceFor(EscalationSubject::ChangeRequest, $changeRequest->id, $viewerId, $isAdmin);
         }
 
         // Anything but a picture is reviewed on the request's own page

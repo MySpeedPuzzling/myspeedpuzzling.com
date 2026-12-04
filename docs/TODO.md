@@ -4,6 +4,18 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## Leagues (`docs/features/leagues/README.md`, `STATUS.md`, delivery 2026-12)
+- [ ] "First attempt counts" as a count option (plan Q20): J7 keeps a team's best result of the week, so a make-up re-solve of the week's puzzle can improve it
+- [ ] `LeagueSnapshots::key()` reads one standings generation per member event; a league over dozens of one-night events wants a batched read in `PublicStandingSnapshots`
+- [ ] Batched organiser reads (the organiser view is 5 statements flat today; the teams page 8) once a real season is large
+- [ ] robots + sitemap per division: the sitemap lists a league once any week counts publicly, a division without a counted week is still on the page
+- [ ] Plain participant import of ONE ticketing export (not recognised beyond doubt) keeps today's path, so the whole file (phone, address) sits in `tmp-imports/` for up to 24 h like any upload - decide whether a single export should be refused or reduced to the roster whitelist (review-roster, `RosterUpload::isRoster()`)
+- [ ] Comparing two separate leagues (J12 is sides inside one league); a display/overlay element for a league table; an auto-height embed (postMessage)
+- [ ] Event and series delete warnings do not mention that the event's rounds are in a league (the rows cascade; the league keeps its weeks without those rounds)
+- [ ] Participant import preview: "stays in team \"\"" for a pair or team without a name (`PlanBuilder` `team_kept`, also on main) - name the people instead
+- [ ] Dark standings embed (`?theme=dark`, `standing_embed.scss`): the title, headings and podium numbers have no contrast on a dark host page; the league embed patches its own parts inline (`templates/league/embed.html.twig`) - fix it once in the shared stylesheet
+- [ ] A ticket is stored trimmed + lower-cased, so the teams page shows `t-1001` for the organiser's `T-1001` - keeping the typed spelling needs a schema change (the unique index `league_entrant_ticket_unique` on `league_id, external_id` becomes a functional `lower(external_id)` index, or a second display column), and the ticket queries match on the stored value
+
 ## Mobile apps - release QA fixes left open (`docs/features/mobile-apps/native-chrome.md` "QA fixes", 2026-12-04)
 - [ ] iOS: the recap after Save sometimes opens mid-page (2 of 2 saves without a probe on the 26.1 simulator; cause not traced, regression status undetermined) - bisect with several saves per side, then 27.2
 - [ ] iOS sign-out landing (`animated: false`): walk on 27.2, from Profile, with a page pushed on Home, and with the pre-#563 TestFlight build
@@ -312,7 +324,7 @@ v2 leftovers (`toolkit/STATUS.md` "v2", 2026-11-18):
 
 Deferred by design (R §3):
 - [ ] Round formats: `every` as its own mode (= pick K = N today); ~~judge-side split times~~ (done 2026-11-17, real events W5 - round-formats.md "Judge split times"); ~~the participants sheet's per-puzzle popover~~ (done v2 C5 #439, read-only + desk deep link); ~~internal API **writes** of format/labels~~ (SPWS package D)
-- [ ] Standings: ~~the `stages` classification and `numbered_across_stages`~~ (v2 S5 #447/#450); ~~`missing_rule = as_zero_pieces`~~ (real events W1); ~~a standings Mercure topic~~ (v2 S4 #428); ~~public `public_standing_state` JSON~~ (v2 S1); ~~"drop worst round"~~ (leagues S1: standings.md "Count the best N"); season standings
+- [ ] Standings: ~~the `stages` classification and `numbered_across_stages`~~ (v2 S5 #447/#450); ~~`missing_rule = as_zero_pieces`~~ (real events W1); ~~a standings Mercure topic~~ (v2 S4 #428); ~~public `public_standing_state` JSON~~ (v2 S1); ~~"drop worst round"~~ (leagues S1: standings.md "Count the best N"); ~~season standings~~ (leagues, `docs/features/leagues/`)
 - [ ] QR / competitor pages: the `cards` layout (tags + tents ship); ~~a `competitor_list` page~~ (v2 C1 #429/#437); ~~proposal puzzle choice (`ChangeTimeProposalPuzzles`)~~ (v2 C2 #436 + C3 #459); a per-entry private Mercure topic (polling today); ~~a 90-day prune of decided proposals~~ (follow-ups FU-M #468: `myspeedpuzzling:prune-decided-time-proposals`, lily cron daily 03:27, lily.srv 6851a4f)
 - [ ] Judge page: ~~ETag/304 on the round state~~ (v2 J2: conditional entries instead of a 304); ~~continuous scanning with a warm camera~~ (v2 J4 #440); ~~a "My tables" filter~~ (v2 J3 #435); ~~a referees-page activity column~~ (v2 J1); organiser-assigned table ranges (v3); the one-tap proposal sweep (ruled out by Jan)
 - [ ] Displays: ~~the standings/bracket overlay element~~ (v2 S2 #423, S6 #460); ~~multi-select / align / distribute; snapping to siblings~~ (v2 E1 #449); ~~live control (spotlight + message elements and page)~~ (v2 L1+L2 #451); "Copy from another event"; ticker `marquee`; more fonts; scenes, animations, 4:3/portrait, a series library

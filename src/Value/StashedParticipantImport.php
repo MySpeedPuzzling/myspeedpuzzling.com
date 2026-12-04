@@ -22,6 +22,8 @@ readonly final class StashedParticipantImport
         public string $uploadedByPlayerId,
         /** CSV: the encoding + separator "Automatic" picks (shown next to the selects), null for .xlsx */
         public null|ParticipantFileOptions $detectedOptions = null,
+        /** A ticketing roster's joined table (ParticipantImportStash::keepRoster()) - the captain carries the ticket */
+        public bool $roster = false,
     ) {
     }
 

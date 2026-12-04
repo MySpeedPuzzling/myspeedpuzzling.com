@@ -1,0 +1,188 @@
+{#
+    The table part of a public league (leagues PUB): included by the page (templates/league/detail.html.twig), the
+    `league_table` fragment the open page swaps in on a signal, and the embed. Nothing here may depend on the viewer beyond
+    what the LeagueView already says (a guest's answer is cached and shared): the reader dropped hidden teams after
+    ranking (places kept, never renumbered) and masked private players.
+
+    Every number is formatted by its LeagueValueFormat only (league_manage/_value.html.twig) - never by a strategy key
+    (J20). The rules line is each chosen strategy's explain(). Divisions are stacked sections with a pill nav of anchors
+    (no JavaScript: the embed has none). Mobile first: place, team and total always; the week columns from lg up, a
+    compact per-week line under the team below that.
+
+    Variables: tables (LeaguePublicTables), division_anchor_prefix (string, optional).
+#}
+{%- set league = tables.view -%}
+{%- set anchor_prefix = division_anchor_prefix|default('league-division-') -%}
+{%- set division_names = {} -%}
+{%- for division in league.divisions %}{% set division_names = division_names|merge({(division.id): division.name}) %}{% endfor -%}
+{%- set side_names = {} -%}
+{%- for group in league.groups %}{% set side_names = side_names|merge({(group.id): group.name}) %}{% endfor -%}
+{%- set week_labels = {} -%}
+{%- for week in league.weeks %}{% set week_labels = week_labels|merge({(week.id): week.label ?? 'league_public.week'|trans({'%number%': week.position})}) %}{% endfor -%}
+{%- set counting_weeks = league.weeks|filter(w => w.counts) -%}
+
+<p class="small text-muted mb-3" data-league-rules>
+    {%- for rule in tables.rules %}{{ rule|trans }}{{ not loop.last ? ' · ' }}{% endfor -%}
+</p>
+
+{% if league.result.tables|length > 1 %}
+    <nav class="mb-3" aria-label="{{ 'league_public.divisions'|trans }}">
+        <ul class="nav nav-pills small standing-tabs list-unstyled d-flex flex-wrap gap-2" data-league-divisions>
+            {% for table in league.result.tables %}
+                <li class="nav-item"><a class="nav-link py-1 px-3" href="#{{ anchor_prefix ~ loop.index }}" target="_self" data-turbo="false">{{ division_names[table.divisionId] ?? '' }}</a></li>
+            {% endfor %}
+        </ul>
+    </nav>
+{% endif %}
+
+{% for table in league.result.tables %}
+    <section class="mb-4" id="{{ anchor_prefix ~ loop.index }}" data-league-table>
+        {% if table.divisionId is not null %}<h2 class="h5 mb-1" data-league-division>{{ division_names[table.divisionId] ?? '' }}</h2>{% endif %}
+
+        <p class="small mb-2" data-league-state>
+            {% if table.provisional %}
+                {# Q24: until every counting week counts the table is provisional - under "at the end" nothing is dropped yet #}
+                <span class="badge bg-warning text-dark" data-league-provisional>{{ 'league_public.provisional'|trans }}</span>
+                <span class="text-muted">{{ 'league_public.after_weeks'|trans({'%counted%': table.weeksCounted, '%count%': table.weeksCounting}) }}</span>
+            {% else %}
+                <span class="badge bg-success" data-league-final>{{ 'league_public.final'|trans({'%count%': table.weeksCounting}) }}</span>
+            {% endif %}
+        </p>
+
+        {# A team with no week played yet is not a row of the table - it is named in the muted group below it #}
+        {% set played_rows = table.rows|filter(r => r.played > 0) %}
+        {% set not_played = table.rows|filter(r => r.played == 0) %}
+        {% if played_rows is empty %}
+            <p class="text-muted" data-league-empty>{{ (table.weeksCounted == 0 ? 'league_public.nothing_counted' : 'league_public.no_teams')|trans }}</p>
+        {% else %}
+            <div class="custom-table-wrapper lb-wrapper mb-2">
+                <table class="table custom-table lb-table standing-table mb-0">
+                    <caption class="visually-hidden">{{ table.divisionId is not null ? division_names[table.divisionId] ?? league.name : league.name }}</caption>
+                    <thead>
+                    <tr>
+                        <th scope="col" class="lb-rank-head"><abbr title="{{ 'league_public.rank'|trans }}">#</abbr></th>
+                        <th scope="col">{{ 'league_public.team'|trans }}</th>
+                        {% for week in counting_weeks %}
+                            <th scope="col" class="text-end text-nowrap d-none d-lg-table-cell">{{ week_labels[week.id] }}</th>
+                        {% endfor %}
+                        <th scope="col" class="text-end">{{ 'league_public.total'|trans }}</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    {% for row in played_rows %}
+                        {% set team = league.teams[row.entrantId] ?? null %}
+                        <tr data-league-row data-league-rank="{{ row.rank }}">
+                            <td class="rank">
+                                {% if row.rank is not null %}
+                                    <span class="lb-rank{{ row.rank <= 3 ? ' lb-rank-podium lb-rank-podium-' ~ row.rank }}">{{ row.rank }}</span>
+                                {% else %}
+                                    <span class="text-muted">–</span>
+                                {% endif %}
+                            </td>
+                            <td class="lb-solver">
+                                <span class="fw-semibold text-break" data-league-team>{{ team.name ?? '' }}</span>
+                                {% if team is not null and team.groupId is not null and side_names[team.groupId] is defined %}
+                                    <span class="badge rounded-pill text-bg-light border ms-1" data-league-side>{{ side_names[team.groupId] }}</span>
+                                {% endif %}
+                                {% if not row.complete %}
+                                    <span class="badge rounded-pill text-bg-light border ms-1" data-league-incomplete>{{ 'league_public.weeks_of'|trans({'%played%': row.played, '%count%': table.weeksCounted}) }}</span>
+                                {% endif %}
+                                {% if team is not null and team.people is not empty %}
+                                    <div class="small text-muted" data-league-people>
+                                        {%- for person in team.people -%}
+                                            {%- if person.country %}<span class="shadow-custom fi fi-{{ person.country }} me-1" aria-hidden="true"></span>{% endif -%}
+                                            {%- if person.linkProfile and person.playerId is not null -%}
+                                                <a href="{{ path('player_profile', {playerId: person.playerId}) }}" data-league-person-link>{{ person.name }}</a>
+                                            {%- else -%}
+                                                <span data-league-person>{{ person.name }}</span>
+                                            {%- endif -%}
+                                            {{- not loop.last ? ', ' -}}
+                                        {%- endfor -%}
+                                    </div>
+                                {% endif %}
+                                {# Below lg the week columns are hidden - the same values in one compact line #}
+                                <ol class="standing-round-line list-inline small text-muted mb-0 mt-1 d-lg-none" data-league-week-line>
+                                    {# A week with nothing to show yet (not played so far) is left out of the line #}
+                                    {% for week in counting_weeks|filter(week => row.cells[week.id] is defined and row.cells[week.id] is not null) %}
+                                        <li class="list-inline-item text-nowrap me-2"><span class="fw-semibold">{{ 'league_public.week_short'|trans({'%number%': week.position}) }}</span> {{ include('league/_cell.html.twig', {cell: row.cells[week.id] ?? null, format: table.format}, with_context = false) }}</li>
+                                    {% endfor %}
+                                </ol>
+                            </td>
+                            {% for week in counting_weeks %}
+                                {% set cell = row.cells[week.id] ?? null %}
+                                <td class="text-end text-nowrap d-none d-lg-table-cell" data-league-cell="{{ cell ? cell.status.value : '' }}"><span class="lb-time-value small">{{ include('league/_cell.html.twig', {cell: cell, format: table.format}, with_context = false) }}</span></td>
+                            {% endfor %}
+                            <td class="lb-time text-end fw-semibold" data-league-total>{{ include('league_manage/_value.html.twig', {value: row.total, format: table.format}, with_context = false) }}</td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% endif %}
+
+        {% if not_played is not empty %}
+            <p class="small text-muted mb-3" data-league-not-played><span class="fw-semibold">{{ 'league_public.not_played'|trans }}:</span> {% for row in not_played %}<span class="text-break" data-league-not-played-team>{{ league.teams[row.entrantId].name ?? '' }}</span>{{ not loop.last ? ', ' }}{% endfor %}</p>
+        {% endif %}
+
+        {# J16: the sides of this division - their scores, then each side's own top 3 #}
+        {% for side_table in league.result.groupTables|filter(t => t.divisionId == table.divisionId) %}
+            <div class="mb-3" data-league-sides>
+                <h3 class="h6 mb-1">{{ 'league_public.sides.title'|trans }}</h3>
+                {% if tables.sidesRule is not null %}<p class="small text-muted mb-1" data-league-sides-rule>{{ tables.sidesRule|trans }}</p>{% endif %}
+                <table class="table table-sm w-auto mb-2">
+                    <tbody>
+                    {% for side_row in side_table.rows %}
+                        <tr data-league-side-row data-league-side-rank="{{ side_row.rank }}">
+                            <td>{{ side_row.rank ?? '–' }}</td>
+                            <td class="fw-semibold">{{ side_names[side_row.groupId] ?? '' }}</td>
+                            <td class="text-end">{{ include('league_manage/_value.html.twig', {value: side_row.total, format: side_table.format}, with_context = false) }}</td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+                <div class="row g-2">
+                    {% for side_id, team_ids in side_table.topBySide %}
+                        <div class="col-12 col-sm-6" data-league-side-top>
+                            <p class="small fw-semibold mb-1">{{ 'league_public.sides.top'|trans({'%side%': side_names[side_id] ?? ''}) }}</p>
+                            <ol class="small mb-0 ps-3 text-break">
+                                {% for team_id in team_ids %}<li>{{ league.teams[team_id].name ?? '' }}</li>{% endfor %}
+                            </ol>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+        {% endfor %}
+
+        {% for award in league.result.awards|filter(a => a.divisionId == table.divisionId and a.entries is not empty) %}
+            <p class="small mb-1" data-league-award="{{ award.key }}">
+                <strong>{{ award.nameKey|trans }}:</strong>
+                {% for entry in award.entries %}{{ league.teams[entry.entrantId].name ?? '' }} ({{ include('league_manage/_value.html.twig', {value: entry.value, format: award.format}, with_context = false) }}){{ not loop.last ? ', ' }}{% endfor %}
+                {% if tables.awardRules[award.key] is defined %}<span class="text-muted"> - {{ tables.awardRules[award.key]|trans }}</span>{% endif %}
+            </p>
+        {% endfor %}
+    </section>
+{% endfor %}
+
+{#- The legend explains only what these tables show (J20 - no line describes a rule the league did not choose) -#}
+{%- set shows = {dropped: false, incomplete: false, substitute: false, make_up: false, missed: false} -%}
+{%- for table in league.result.tables -%}
+    {%- for row in table.rows|filter(r => r.played > 0) -%}
+        {%- if not row.complete %}{% set shows = shows|merge({incomplete: true}) %}{% endif -%}
+        {%- for week in counting_weeks|filter(w => row.cells[w.id] is defined) -%}
+            {%- set cell = row.cells[week.id] -%}
+            {%- if cell.dropped or cell.status.value == 'dropped' %}{% set shows = shows|merge({dropped: true}) %}{% endif -%}
+            {%- if cell.withSubstitute %}{% set shows = shows|merge({substitute: true}) %}{% endif -%}
+            {%- if cell.makeUpForWeekId is not null %}{% set shows = shows|merge({make_up: true}) %}{% endif -%}
+            {%- if cell.status.value == 'missed' %}{% set shows = shows|merge({missed: true}) %}{% endif -%}
+        {%- endfor -%}
+    {%- endfor -%}
+{%- endfor %}
+{% if league.result.tables is not empty %}
+    <ul class="small text-muted list-unstyled mb-4" data-league-legend>
+        <li class="d-lg-none">{{ 'league_public.legend.weeks'|trans }}{% for week in counting_weeks %}{{ loop.first ? ' ' : ', ' }}{{ 'league_public.week_short'|trans({'%number%': week.position}) }} = {{ week_labels[week.id] }}{% endfor %}</li>
+        {% for key in ['dropped', 'incomplete', 'substitute', 'make_up', 'missed'] %}
+            {% if shows[key] %}<li data-league-legend-line="{{ key }}">{{ ('league_public.legend.' ~ key)|trans }}</li>{% endif %}
+        {% endfor %}
+        <li>{{ 'league_public.legend.not_published'|trans }}</li>
+    </ul>
+{% endif %}

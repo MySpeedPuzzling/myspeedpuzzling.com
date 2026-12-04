@@ -3657,6 +3657,1616 @@ paths:
         "422":
           $ref: "#/components/responses/InvalidDifficultyEstimate"
 
+  /internal-api/leagues:
+    get:
+      summary: Every league
+      operationId: listLeagues
+      description: Every league, unpublished ones too, by name; `series` / `organization` filter by home (400 for a filter that
+        is no id).
+      responses:
+        '200':
+          description: The leagues
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  leagues:
+                    type: array
+                    items:
+                      type: object
+                      description: '{id, name, slug, category, published, home {kind, id, name}}'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+      parameters:
+      - name: series
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: organization
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+    post:
+      summary: Create a league
+      operationId: createLeague
+      description: '"New league" (`CreateLeague`). Exactly one of `seriesId` / `organizationId` is the home. `rules` as in `PATCH`;
+        families left out take their defaults. 422 with `code` (`unknown_rule`, `unknown_rule_param`, `unknown_rule_field`,
+        `invalid_rule`, `home_invalid`, the input reasons), 409 `slug_taken`.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                name:
+                  type: string
+                category:
+                  enum:
+                  - solo
+                  - duo
+                  - team
+                seriesId:
+                  type:
+                  - string
+                  - 'null'
+                  format: uuid
+                organizationId:
+                  type:
+                  - string
+                  - 'null'
+                  format: uuid
+                slug:
+                  type:
+                  - string
+                  - 'null'
+                description:
+                  type:
+                  - string
+                  - 'null'
+                rules:
+                  $ref: '#/components/schemas/LeagueRulesInput'
+              required:
+              - name
+              - category
+      responses:
+        '201':
+          description: The new league
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/League'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/LeagueConflict'
+        '422':
+          $ref: '#/components/responses/LeagueRefused'
+  /internal-api/league-rules:
+    get:
+      summary: League rule strategies
+      operationId: listLeagueRules
+      description: Every rule family (`scoring`, `count`, `missedWeek`, `sides`, `tieBreaks`, `awards`) with its registry's
+        strategies and their `paramsSchema()` - enough for a client to build its own rules form. Names and help in English.
+      responses:
+        '200':
+          description: The families
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  families:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/LeagueRuleFamily'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /internal-api/leagues/{leagueId}:
+    get:
+      summary: A league
+      operationId: getLeague
+      description: Settings, home, rules, divisions, sides (`groups`), weeks with their rounds and `weeksVersion`.
+      parameters:
+      - $ref: '#/components/parameters/LeagueId'
+      responses:
+        '200':
+          description: The league
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/League'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      summary: Change a league's settings
+      operationId: updateLeague
+      description: Save settings (`EditLeague`). A field left out keeps its value, and so does a rule family left out of `rules`.
+        The home moves by `PUT …/home`. 409 `category_locked` once it has rounds, `slug_taken`.
+      parameters:
+      - $ref: '#/components/parameters/LeagueId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                name:
+                  type: string
+                category:
+                  enum:
+                  - solo
+                  - duo
+                  - team
+                slug:
+                  type: string
+                description:
+                  type:
+                  - string
+                  - 'null'
+                rules:
+                  $ref: '#/components/schemas/LeagueRulesInput'
+      responses:
+        '200':
+          description: The league
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/League'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/LeagueConflict'
+        '422':
+          $ref: '#/components/responses/LeagueRefused'
+    delete:
+      summary: Delete a league
+      operationId: deleteLeague
+      description: '`DeleteLeague` - the results stay on the events.'
+      parameters:
+      - $ref: '#/components/parameters/LeagueId'
+      responses:
+        '204':
+          description: Deleted
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /internal-api/leagues/{leagueId}/home:
+    put:
+      summary: Move a league to another home
+      operationId: putLeagueHome
+      description: '`MoveLeagueHome` - exactly one of `seriesId` / `organizationId` (else 422 `home_invalid`).'
+      parameters:
+      - $ref: '#/components/parameters/LeagueId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                seriesId:
+                  type:
+                  - string
+                  - 'null'
+                  format: uuid
+                organizationId:
+                  type:
+                  - string
+                  - 'null'
+                  format: uuid
+      responses:
+        '200':
+          description: The league
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/League'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/LeagueRefused'
+  /internal-api/leagues/{leagueId}/publish:
+    post:
+      summary: Publish a league
+      operationId: publishLeague
+      description: '`PublishLeague`.'
+      parameters:
+      - $ref: '#/components/parameters/LeagueId'
+      responses:
+        '200':
+          description: The league
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/League'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /internal-api/leagues/{leagueId}/unpublish:
+    post:
+      summary: Unpublish a league
+      operationId: unpublishLeague
+      description: '`UnpublishLeague`.'
+      parameters:
+      - $ref: '#/components/parameters/LeagueId'
+      responses:
+        '200':
+          description: The league
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/League'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /internal-api/leagues/{leagueId}/standings:
+    get:
+      summary: The organiser view of a league
+      operationId: getLeagueOrganiserView
+      description: '`LeagueReader::organiserView(id, null)` whole - tables per division with raw values in their `format` (seconds,
+        points, basis_points, count, hundredths) and as text, side tables, awards, warnings, entries not in the league yet (`unlinked`),
+        tickets and the puzzle of each cell. Organiser only: `Cache-Control: private, no-store`.'
+      parameters:
+      - $ref: '#/components/parameters/LeagueId'
+      responses:
+        '200':
+          description: The view
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LeagueOrganiserView'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /internal-api/leagues/{leagueId}/divisions:
+    get:
+      summary: A league's divisions
+      operationId: getLeagueDivisions
+      description: The stored list (`divisions`).
+      parameters:
+      - $ref: '#/components/parameters/LeagueId'
+      responses:
+        '200':
+          description: The list
+          content:
+            application/json:
+              schema:
+                type: object
+                description: '{leagueId, divisions: [...]}'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      summary: Set a league's divisions
+      operationId: putLeagueDivisions
+      description: 'The divisions page (`SetLeagueDivisions`): the whole list, an `id` keeps one. 409 `divisions_in_use` / `divisions_unmapped_rounds`
+        unless `confirmClearing`.'
+      parameters:
+      - $ref: '#/components/parameters/LeagueId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                divisions:
+                  type: array
+                  items:
+                    type: object
+                    additionalProperties: false
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                      name:
+                        type: string
+                        maxLength: 80
+                    required:
+                    - name
+                confirmClearing:
+                  type: boolean
+                  default: false
+              required:
+              - divisions
+      responses:
+        '200':
+          description: The divisions
+          content:
+            application/json:
+              schema:
+                type: object
+                description: '{leagueId, divisions, unlinkedParticipantIds}'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/LeagueConflict'
+        '422':
+          $ref: '#/components/responses/LeagueRefused'
+  /internal-api/leagues/{leagueId}/groups:
+    get:
+      summary: A league's groups
+      operationId: getLeagueGroups
+      description: The stored list (`groups`).
+      parameters:
+      - $ref: '#/components/parameters/LeagueId'
+      responses:
+        '200':
+          description: The list
+          content:
+            application/json:
+              schema:
+                type: object
+                description: '{leagueId, groups: [...]}'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      summary: Set a league's sides
+      operationId: putLeagueGroups
+      description: 'The sides page (`SetLeagueGroups`): the whole list.'
+      parameters:
+      - $ref: '#/components/parameters/LeagueId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                groups:
+                  type: array
+                  items:
+                    type: object
+                    additionalProperties: false
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                      name:
+                        type: string
+                        maxLength: 80
+                    required:
+                    - name
+              required:
+              - groups
+      responses:
+        '200':
+          description: The sides
+          content:
+            application/json:
+              schema:
+                type: object
+                description: '{leagueId, groups}'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/LeagueConflict'
+        '422':
+          $ref: '#/components/responses/LeagueRefused'
+  /internal-api/leagues/{leagueId}/weeks:
+    get:
+      summary: A league's weeks
+      operationId: getLeagueWeeks
+      description: The stored list (`weeks`).
+      parameters:
+      - $ref: '#/components/parameters/LeagueId'
+      responses:
+        '200':
+          description: The list
+          content:
+            application/json:
+              schema:
+                type: object
+                description: '{leagueId, weeks: [...]}, weeksVersion'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      summary: Set a league's weeks
+      operationId: putLeagueWeeks
+      description: 'The weeks page (`SetLeagueWeeks`): the whole list with their rounds and make-ups, against `expectedVersion`
+        (`weeksVersion` of the last read) - 409 `weeks_changed` + `currentVersion`. 422 `round_unknown` / `round_category` /
+        `round_duplicate`.'
+      parameters:
+      - $ref: '#/components/parameters/LeagueId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                weeks:
+                  type: array
+                  items:
+                    type: object
+                    additionalProperties: false
+                    properties:
+                      id:
+                        type:
+                        - string
+                        - 'null'
+                        format: uuid
+                      name:
+                        type:
+                        - string
+                        - 'null'
+                        maxLength: 80
+                      startsOn:
+                        type:
+                        - string
+                        - 'null'
+                        format: date
+                      counts:
+                        type: boolean
+                        default: true
+                      rounds:
+                        type: array
+                        items:
+                          type: object
+                          additionalProperties: false
+                          properties:
+                            roundId:
+                              type: string
+                              format: uuid
+                            divisionId:
+                              type:
+                              - string
+                              - 'null'
+                              format: uuid
+                            makeUp:
+                              type: boolean
+                              default: false
+                            place:
+                              description: Where the night is played (an event holding several places). Left out = kept as stored; null clears.
+                              type:
+                              - string
+                              - 'null'
+                              maxLength: 80
+                            sideId:
+                              description: The side (group) playing that night - one of the league's. Left out = kept as stored; null clears.
+                              type:
+                              - string
+                              - 'null'
+                              format: uuid
+                          required:
+                          - roundId
+                expectedVersion:
+                  type: string
+              required:
+              - weeks
+              - expectedVersion
+      responses:
+        '200':
+          description: The weeks
+          content:
+            application/json:
+              schema:
+                type: object
+                description: '{leagueId, weeksVersion, weeks}'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/LeagueConflict'
+        '422':
+          $ref: '#/components/responses/LeagueRefused'
+  /internal-api/leagues/{leagueId}/entrants:
+    get:
+      summary: A league's entrants
+      operationId: getLeagueEntrants
+      description: The stored list (`entrants`).
+      parameters:
+      - $ref: '#/components/parameters/LeagueId'
+      responses:
+        '200':
+          description: The list
+          content:
+            application/json:
+              schema:
+                type: object
+                description: '{leagueId, entrants: [...]}'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      summary: Teams by ticket
+      operationId: upsertLeagueEntrants
+      description: '`UpsertLeagueEntrants` (source `api`) - idempotent; rows of a removed team or of two teams are skipped and
+        named.'
+      parameters:
+      - $ref: '#/components/parameters/LeagueId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                entrants:
+                  type: array
+                  items:
+                    type: object
+                    additionalProperties: false
+                    properties:
+                      tickets:
+                        type: array
+                        minItems: 1
+                        items:
+                          type: string
+                      name:
+                        type: string
+                      divisionId:
+                        type:
+                        - string
+                        - 'null'
+                        format: uuid
+                      groupId:
+                        type:
+                        - string
+                        - 'null'
+                        format: uuid
+                    required:
+                    - tickets
+                    - name
+              required:
+              - entrants
+      responses:
+        '200':
+          description: What was done
+          content:
+            application/json:
+              schema:
+                type: object
+                description: '{leagueId, created, updated, skippedRemoved, skippedConflicting, entrants}'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/LeagueConflict'
+        '422':
+          $ref: '#/components/responses/LeagueRefused'
+    post:
+      summary: Add a team
+      operationId: addLeagueEntrant
+      description: '`AddLeagueEntrant`. 409 `ticket_taken`, 422 `division_required`.'
+      parameters:
+      - $ref: '#/components/parameters/LeagueId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                name:
+                  type: string
+                divisionId:
+                  type:
+                  - string
+                  - 'null'
+                  format: uuid
+                groupId:
+                  type:
+                  - string
+                  - 'null'
+                  format: uuid
+                tickets:
+                  type: array
+                  items:
+                    type: string
+              required:
+              - name
+      responses:
+        '201':
+          description: The team
+          content:
+            application/json:
+              schema:
+                type: object
+                description: '{id, name, divisionId, groupId, tickets, source, removed, removedAt} - or {id, deleted: true}'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/LeagueConflict'
+        '422':
+          $ref: '#/components/responses/LeagueRefused'
+  /internal-api/leagues/{leagueId}/links:
+    get:
+      summary: A league's links
+      operationId: getLeagueLinks
+      description: The stored list (`links`).
+      parameters:
+      - $ref: '#/components/parameters/LeagueId'
+      responses:
+        '200':
+          description: The list
+          content:
+            application/json:
+              schema:
+                type: object
+                description: '{leagueId, links: [...]}'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      summary: Link a participant to a team
+      operationId: linkLeagueParticipant
+      description: '"Link to …" (`LinkLeagueParticipant`, via `api`). 422 `not_in_league` / `team_removed`, 409 `two_teams_in_division`.'
+      parameters:
+      - $ref: '#/components/parameters/LeagueId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                participantId:
+                  type: string
+                  format: uuid
+                entrantId:
+                  type: string
+                  format: uuid
+                substitute:
+                  type: boolean
+                  default: false
+              required:
+              - participantId
+              - entrantId
+      responses:
+        '200':
+          description: The stored links
+          content:
+            application/json:
+              schema:
+                type: object
+                description: '{leagueId, links: [{id, participantId, participantName, competitionId, entrantId, kind, substitute,
+                  via, createdAt}]}'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/LeagueConflict'
+        '422':
+          $ref: '#/components/responses/LeagueRefused'
+    delete:
+      summary: Not this team
+      operationId: unlinkLeagueParticipant
+      description: '`UnlinkLeagueParticipant` - ends in a `refused` link.'
+      parameters:
+      - $ref: '#/components/parameters/LeagueId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                participantId:
+                  type: string
+                  format: uuid
+                entrantId:
+                  type: string
+                  format: uuid
+              required:
+              - participantId
+              - entrantId
+      responses:
+        '200':
+          description: The stored links
+          content:
+            application/json:
+              schema:
+                type: object
+                description: '{leagueId, links: [{id, participantId, participantName, competitionId, entrantId, kind, substitute,
+                  via, createdAt}]}'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/LeagueRefused'
+  /internal-api/leagues/{leagueId}/entry-links:
+    get:
+      summary: A league's entry-links
+      operationId: getLeagueEntryLinks
+      description: The stored list (`entryLinks`).
+      parameters:
+      - $ref: '#/components/parameters/LeagueId'
+      responses:
+        '200':
+          description: The list
+          content:
+            application/json:
+              schema:
+                type: object
+                description: '{leagueId, entryLinks: [...]}'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      summary: Override one entry
+      operationId: putLeagueEntryLink
+      description: '"Counts for team …" (`LinkLeagueEntry`): `entrantId` null = not in this league; `weekId` = the week a make-up
+        counts for.'
+      parameters:
+      - $ref: '#/components/parameters/LeagueId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                entry:
+                  type: string
+                  description: '"team:<id>" or "participant_round:<id>" - an organiser view `unlinked[].entry`'
+                entrantId:
+                  type:
+                  - string
+                  - 'null'
+                  format: uuid
+                substitute:
+                  type: boolean
+                weekId:
+                  type:
+                  - string
+                  - 'null'
+                  format: uuid
+              required:
+              - entry
+              - entrantId
+      responses:
+        '200':
+          description: The overrides
+          content:
+            application/json:
+              schema:
+                type: object
+                description: '{leagueId, entryLinks: [{id, entry, entrantId, notInLeague, substitute, weekId, createdAt}]}'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/LeagueConflict'
+        '422':
+          $ref: '#/components/responses/LeagueRefused'
+    delete:
+      summary: Clear an entry's override
+      operationId: deleteLeagueEntryLink
+      description: '`LinkLeagueEntry` with `clear`.'
+      parameters:
+      - $ref: '#/components/parameters/LeagueId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                entry:
+                  type: string
+                  description: '"team:<id>" or "participant_round:<id>" - an organiser view `unlinked[].entry`'
+              required:
+              - entry
+      responses:
+        '200':
+          description: The overrides
+          content:
+            application/json:
+              schema:
+                type: object
+                description: '{leagueId, entryLinks: [{id, entry, entrantId, notInLeague, substitute, weekId, createdAt}]}'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /internal-api/leagues/{leagueId}/rounds:
+    post:
+      summary: Add rounds to a league
+      operationId: addLeagueRounds
+      description: '"Add rounds" (`AddRoundsToLeague`): no `weekId` = by puzzle, then by date.'
+      parameters:
+      - $ref: '#/components/parameters/LeagueId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                rounds:
+                  type: array
+                  items:
+                    type: object
+                    additionalProperties: false
+                    properties:
+                      roundId:
+                        type: string
+                        format: uuid
+                      divisionId:
+                        type:
+                        - string
+                        - 'null'
+                        format: uuid
+                      makeUp:
+                        type: boolean
+                      place:
+                        description: Where the night is played (an event holding several places)
+                        type:
+                        - string
+                        - 'null'
+                        maxLength: 80
+                      sideId:
+                        description: The side (group) playing that night - one of the league's
+                        type:
+                        - string
+                        - 'null'
+                        format: uuid
+                      weekId:
+                        type:
+                        - string
+                        - 'null'
+                        format: uuid
+                    required:
+                    - roundId
+              required:
+              - rounds
+      responses:
+        '200':
+          description: The weeks
+          content:
+            application/json:
+              schema:
+                type: object
+                description: '{leagueId, weeksVersion, weeks}'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/LeagueConflict'
+        '422':
+          $ref: '#/components/responses/LeagueRefused'
+  /internal-api/leagues/{leagueId}/entrants/{entrantId}:
+    patch:
+      summary: Edit a team
+      operationId: updateLeagueEntrant
+      description: '`EditLeagueEntrant` - a field left out keeps its value; `tickets` is the whole list.'
+      parameters:
+      - $ref: '#/components/parameters/LeagueId'
+      - $ref: '#/components/parameters/EntrantId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                name:
+                  type: string
+                divisionId:
+                  type:
+                  - string
+                  - 'null'
+                  format: uuid
+                groupId:
+                  type:
+                  - string
+                  - 'null'
+                  format: uuid
+                tickets:
+                  type: array
+                  items:
+                    type: string
+      responses:
+        '200':
+          description: The team
+          content:
+            application/json:
+              schema:
+                type: object
+                description: '{id, name, divisionId, groupId, tickets, source, removed, removedAt} - or {id, deleted: true}'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/LeagueConflict'
+        '422':
+          $ref: '#/components/responses/LeagueRefused'
+    delete:
+      summary: Remove a team
+      operationId: removeLeagueEntrant
+      description: '`RemoveLeagueEntrant` - with a ticket kept as `removed`, without one deleted.'
+      parameters:
+      - $ref: '#/components/parameters/LeagueId'
+      - $ref: '#/components/parameters/EntrantId'
+      responses:
+        '200':
+          description: The team
+          content:
+            application/json:
+              schema:
+                type: object
+                description: '{id, name, divisionId, groupId, tickets, source, removed, removedAt} - or {id, deleted: true}'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /internal-api/leagues/{leagueId}/entrants/{entrantId}/restore:
+    post:
+      summary: Restore a removed team
+      operationId: restoreLeagueEntrant
+      description: '`RestoreLeagueEntrant`; 409 `two_teams_in_division`.'
+      parameters:
+      - $ref: '#/components/parameters/LeagueId'
+      - $ref: '#/components/parameters/EntrantId'
+      responses:
+        '200':
+          description: The team
+          content:
+            application/json:
+              schema:
+                type: object
+                description: '{id, name, divisionId, groupId, tickets, source, removed, removedAt} - or {id, deleted: true}'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/LeagueConflict'
+  /internal-api/leagues/{leagueId}/entrants/merge:
+    post:
+      summary: Merge two teams
+      operationId: mergeLeagueEntrants
+      description: '"Same team as …" (`MergeLeagueEntrants`).'
+      parameters:
+      - $ref: '#/components/parameters/LeagueId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                fromEntrantId:
+                  type: string
+                  format: uuid
+                intoEntrantId:
+                  type: string
+                  format: uuid
+              required:
+              - fromEntrantId
+              - intoEntrantId
+      responses:
+        '200':
+          description: The team merged into
+          content:
+            application/json:
+              schema:
+                type: object
+                description: '{id, name, divisionId, groupId, tickets, source, removed, removedAt} - or {id, deleted: true}'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/LeagueConflict'
+        '422':
+          $ref: '#/components/responses/LeagueRefused'
+  /internal-api/leagues/{leagueId}/entrants/from-entries:
+    post:
+      summary: Entries become new teams
+      operationId: addLeagueEntrantsFromEntries
+      description: '"Add as a new team" (`AddLeagueEntrantsFromEntries`).'
+      parameters:
+      - $ref: '#/components/parameters/LeagueId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                teams:
+                  type: array
+                  items:
+                    type: object
+                    additionalProperties: false
+                    properties:
+                      entry:
+                        type: string
+                        description: '"team:<id>" or "participant_round:<id>" - an organiser view `unlinked[].entry`'
+                      name:
+                        type: string
+                      divisionId:
+                        type:
+                        - string
+                        - 'null'
+                        format: uuid
+                      groupId:
+                        type:
+                        - string
+                        - 'null'
+                        format: uuid
+                    required:
+                    - entry
+                    - name
+              required:
+              - teams
+      responses:
+        '201':
+          description: The new teams
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  leagueId:
+                    type: string
+                    format: uuid
+                  entrantIds:
+                    type: array
+                    items:
+                      type: string
+                      format: uuid
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/LeagueConflict'
+        '422':
+          $ref: '#/components/responses/LeagueRefused'
+  /internal-api/leagues/{leagueId}/roster:
+    post:
+      summary: Upload a league roster
+      operationId: uploadLeagueRoster
+      description: The ticketing exports as they are (1-3 files, CSV or xlsx), joined on the order number, only whitelisted
+        columns kept. Nothing is imported yet. Needs `INTERNAL_API_REVIEWER_PLAYER_ID` (400 when empty). The page form's checks
+        (1-3 files, 5 MB each, CSV / XLSX, not empty) or no roster in them = 422 `roster_not_usable` + `errors`.
+      parameters:
+      - $ref: '#/components/parameters/LeagueId'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+              - files[]
+              properties:
+                files[]:
+                  type: array
+                  maxItems: 3
+                  items:
+                    type: string
+                    format: binary
+      responses:
+        '201':
+          description: The preview
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LeagueRosterPreview'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/LeagueRefused'
+  /internal-api/leagues/{leagueId}/roster/{token}:
+    get:
+      summary: A roster preview
+      operationId: getLeagueRoster
+      description: 404 `roster_gone` once imported, discarded or older than 24 h.
+      parameters:
+      - $ref: '#/components/parameters/LeagueId'
+      - $ref: '#/components/parameters/RosterToken'
+      responses:
+        '200':
+          description: The preview
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LeagueRosterPreview'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      summary: Discard a roster upload
+      operationId: discardLeagueRoster
+      description: ''
+      parameters:
+      - $ref: '#/components/parameters/LeagueId'
+      - $ref: '#/components/parameters/RosterToken'
+      responses:
+        '204':
+          description: Discarded
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /internal-api/leagues/{leagueId}/roster/{token}/choices:
+    put:
+      summary: Choices of a roster preview
+      operationId: putLeagueRosterChoices
+      description: 'Merged onto the kept ones: per ticket type (`tickets`, keys as in the file), per team (`teams`, keys = tickets),
+        `orders` = "These teams are right". An id `""` / null clears.'
+      parameters:
+      - $ref: '#/components/parameters/LeagueId'
+      - $ref: '#/components/parameters/RosterToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                tickets:
+                  type: object
+                  additionalProperties:
+                    type: object
+                    additionalProperties: false
+                    properties:
+                      division:
+                        type:
+                        - string
+                        - 'null'
+                        format: uuid
+                      event:
+                        type:
+                        - string
+                        - 'null'
+                        format: uuid
+                      side:
+                        type:
+                        - string
+                        - 'null'
+                        format: uuid
+                teams:
+                  type: object
+                  additionalProperties:
+                    type: object
+                    additionalProperties: false
+                    properties:
+                      division:
+                        type:
+                        - string
+                        - 'null'
+                        format: uuid
+                      event:
+                        type:
+                        - string
+                        - 'null'
+                        format: uuid
+                      side:
+                        type:
+                        - string
+                        - 'null'
+                        format: uuid
+                orders:
+                  type: array
+                  items:
+                    type: string
+      responses:
+        '200':
+          description: The preview
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LeagueRosterPreview'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /internal-api/leagues/{leagueId}/roster/{token}/confirm:
+    post:
+      summary: Import a previewed roster
+      operationId: confirmLeagueRoster
+      description: '`ImportLeagueRoster` with the preview''s `fingerprint` - 409 `roster_stale` (+ the current `fingerprint`)
+        when anything changed, 422 `roster_not_applicable`.'
+      parameters:
+      - $ref: '#/components/parameters/LeagueId'
+      - $ref: '#/components/parameters/RosterToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                fingerprint:
+                  type: string
+              required:
+              - fingerprint
+      responses:
+        '200':
+          description: What was done
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  leagueId:
+                    type: string
+                    format: uuid
+                  created:
+                    type: integer
+                  updated:
+                    type: integer
+                  peopleAdded:
+                    type: integer
+                  skippedRemoved:
+                    type: array
+                    items:
+                      type: string
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/LeagueConflict'
+        '422':
+          $ref: '#/components/responses/LeagueRefused'
+  /internal-api/competitions/{competitionId}/standings:
+    get:
+      summary: An event's standings
+      operationId: listCompetitionStandings
+      description: The standings page's list.
+      parameters:
+      - $ref: '#/components/parameters/CompetitionId'
+      responses:
+        '200':
+          description: The standings
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  competitionId:
+                    type: string
+                    format: uuid
+                  standings:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/CompetitionStanding'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      summary: Create a standing
+      operationId: createCompetitionStanding
+      description: '"New standing" (`CreateCompetitionStanding`) - `name` and (for `sum`) `roundIds` required.'
+      parameters:
+      - $ref: '#/components/parameters/CompetitionId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                name:
+                  type: string
+                  maxLength: 80
+                category:
+                  enum:
+                  - solo
+                  - duo
+                  - team
+                mode:
+                  enum:
+                  - sum
+                  - stages
+                roundIds:
+                  type: array
+                  items:
+                    type: string
+                    format: uuid
+                  description: The event's rounds of the category, in the standing's order - more than 50 is the 422 `too_many_rounds`
+                divisionId:
+                  type:
+                  - string
+                  - 'null'
+                  format: uuid
+                numberedAcrossStages:
+                  type: boolean
+                rules:
+                  type: object
+                  additionalProperties: false
+                  properties:
+                    penaltySecondsPerPiece:
+                      type: integer
+                      minimum: 0
+                      maximum: 600
+                    order:
+                      enum:
+                      - finished_rounds_first
+                      - total_only
+                    missing:
+                      enum:
+                      - incomplete
+                      - as_zero_pieces
+                    penaliseFinishedMissing:
+                      type: boolean
+                    countBest:
+                      type:
+                      - integer
+                      - 'null'
+                      minimum: 1
+                      maximum: 50
+                    dropTiming:
+                      enum:
+                      - at_end
+                      - every_week
+                      - null
+              required:
+              - name
+      responses:
+        '201':
+          description: The standing
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CompetitionStanding'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          description: 'Refused by the handler, nothing changed - `code`: no_rounds, too_many_rounds, unknown_round, wrong_category,
+            limit_reached, invalid_name, no_steps, unknown_division, division_not_in_round, count_best_with_stages'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /internal-api/standings/{standingId}:
+    put:
+      summary: Change a standing
+      operationId: updateCompetitionStanding
+      description: '"Edit" (`EditCompetitionStanding`) - a field left out keeps its value, also inside `rules` (an explicit
+        null `countBest` clears it).'
+      parameters:
+      - $ref: '#/components/parameters/StandingId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                name:
+                  type: string
+                  maxLength: 80
+                category:
+                  enum:
+                  - solo
+                  - duo
+                  - team
+                mode:
+                  enum:
+                  - sum
+                  - stages
+                roundIds:
+                  type: array
+                  items:
+                    type: string
+                    format: uuid
+                  description: The event's rounds of the category, in the standing's order - more than 50 is the 422 `too_many_rounds`
+                divisionId:
+                  type:
+                  - string
+                  - 'null'
+                  format: uuid
+                numberedAcrossStages:
+                  type: boolean
+                rules:
+                  type: object
+                  additionalProperties: false
+                  properties:
+                    penaltySecondsPerPiece:
+                      type: integer
+                      minimum: 0
+                      maximum: 600
+                    order:
+                      enum:
+                      - finished_rounds_first
+                      - total_only
+                    missing:
+                      enum:
+                      - incomplete
+                      - as_zero_pieces
+                    penaliseFinishedMissing:
+                      type: boolean
+                    countBest:
+                      type:
+                      - integer
+                      - 'null'
+                      minimum: 1
+                      maximum: 50
+                    dropTiming:
+                      enum:
+                      - at_end
+                      - every_week
+                      - null
+      responses:
+        '200':
+          description: The standing
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CompetitionStanding'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          description: 'Refused by the handler, nothing changed - `code`: no_rounds, too_many_rounds, unknown_round, wrong_category,
+            limit_reached, invalid_name, no_steps, unknown_division, division_not_in_round, count_best_with_stages'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    delete:
+      summary: Delete a standing
+      operationId: deleteCompetitionStanding
+      description: '`DeleteCompetitionStanding`.'
+      parameters:
+      - $ref: '#/components/parameters/StandingId'
+      responses:
+        '204':
+          description: Deleted
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /internal-api/standings/{standingId}/publish:
+    post:
+      summary: Publish a standing
+      operationId: publishCompetitionStanding
+      description: '`PublishCompetitionStanding` - its public JSON is `/api/competition-standings/{standingId}` once published.'
+      parameters:
+      - $ref: '#/components/parameters/StandingId'
+      responses:
+        '200':
+          description: The standing
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CompetitionStanding'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /internal-api/standings/{standingId}/unpublish:
+    post:
+      summary: Unpublish a standing
+      operationId: unpublishCompetitionStanding
+      description: '`UnpublishCompetitionStanding` - its public JSON is `/api/competition-standings/{standingId}` once published.'
+      parameters:
+      - $ref: '#/components/parameters/StandingId'
+      responses:
+        '200':
+          description: The standing
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CompetitionStanding'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
 components:
   securitySchemes:
     InternalApiBearer:
@@ -3666,6 +5276,39 @@ components:
       description: Static token from the `INTERNAL_API_TOKEN` env var.
 
   parameters:
+    LeagueId:
+      name: leagueId
+      in: path
+      required: true
+      description: UUID of the league.
+      schema:
+        type: string
+        format: uuid
+    EntrantId:
+      name: entrantId
+      in: path
+      required: true
+      description: UUID of a league team.
+      schema:
+        type: string
+        format: uuid
+    RosterToken:
+      name: token
+      in: path
+      required: true
+      description: The roster upload's token (32 hex).
+      schema:
+        type: string
+        pattern: ^[0-9a-f]{32}$
+    StandingId:
+      name: standingId
+      in: path
+      required: true
+      description: UUID of an event standing.
+      schema:
+        type: string
+        format: uuid
+
     CompetitionId:
       name: competitionId
       in: path
@@ -3765,6 +5408,416 @@ components:
         format: uuid
 
   schemas:
+    LeagueRefusal:
+      type: object
+      required:
+      - error
+      - code
+      description: 'A league refusal: `code` plus the fields naming what was refused.'
+      properties:
+        error:
+          type: string
+        code:
+          type: string
+          description: unknown_rule, unknown_rule_param, unknown_rule_field, invalid_rule, too_long, duplicate, too_many, unknown,
+            division_required, division_not_allowed, invalid_slug, invalid_characters, home_invalid, round_unknown, round_category, round_duplicate,
+            not_in_league, team_removed, roster_not_usable, roster_not_applicable (422); slug_taken, category_locked, divisions_in_use,
+            divisions_unmapped_rounds, weeks_changed, ticket_taken, two_teams_in_division, roster_stale (409); roster_gone (404)
+        field:
+          type: string
+        family:
+          type: string
+        key:
+          type: string
+        param:
+          type: string
+        slug:
+          type: string
+        ticket:
+          type: string
+        roundId:
+          type:
+          - string
+          - 'null'
+        currentVersion:
+          type: string
+        participantIds:
+          type: array
+          items:
+            type: string
+        divisionNames:
+          type: array
+          items:
+            type: string
+        entrantCount:
+          type: integer
+        weekRoundCount:
+          type: integer
+        fingerprint:
+          type: string
+        errors:
+          type: array
+          items:
+            type: string
+    LeagueRulesInput:
+      type: object
+      additionalProperties: false
+      description: 'Only the families sent change. Keys and params: GET /internal-api/league-rules.'
+      properties:
+        v:
+          type: integer
+        scoring:
+          type: object
+          additionalProperties: false
+          properties:
+            key:
+              type: string
+            params:
+              type: object
+          required:
+          - key
+        count:
+          type: object
+          additionalProperties: false
+          properties:
+            key:
+              type: string
+            params:
+              type: object
+          required:
+          - key
+        missedWeek:
+          type: object
+          additionalProperties: false
+          properties:
+            key:
+              type: string
+            params:
+              type: object
+          required:
+          - key
+        sides:
+          type: object
+          additionalProperties: false
+          properties:
+            key:
+              type: string
+            params:
+              type: object
+          required:
+          - key
+        tieBreaks:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              key:
+                type: string
+              params:
+                type: object
+            required:
+            - key
+        awards:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              key:
+                type: string
+              params:
+                type: object
+            required:
+            - key
+        penaltySecondsPerPiece:
+          type: integer
+        penaliseFinishedMissing:
+          type: boolean
+        order:
+          type: string
+    LeagueRuleFamily:
+      type: object
+      additionalProperties: false
+      properties:
+        family:
+          type: string
+        list:
+          type: boolean
+        default:
+          description: 'What a new league starts with: {key, params} for a single family, the list for tieBreaks / awards'
+        strategies:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              key:
+                type: string
+              name:
+                type: string
+              help:
+                type:
+                - string
+                - 'null'
+              params:
+                type: array
+                items:
+                  type: object
+                  required:
+                  - name
+                  - type
+                  properties:
+                    name:
+                      type: string
+                    label:
+                      type: string
+                    type:
+                      enum:
+                      - int
+                      - seconds
+                      - bool
+                      - int_list
+                      - choice
+                    default: {}
+                    nullable:
+                      type: boolean
+                    min:
+                      type: integer
+                    max:
+                      type: integer
+                    maxItems:
+                      type: integer
+                    nonIncreasing:
+                      type: boolean
+                    choices:
+                      type: array
+                      items:
+                        type: string
+    League:
+      type: object
+      description: A league as its organiser pages hold it.
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        slug:
+          type: string
+        category:
+          type: string
+        description:
+          type:
+          - string
+          - 'null'
+        published:
+          type: boolean
+        publishedAt:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        home:
+          type: object
+          additionalProperties: false
+          properties:
+            kind:
+              enum:
+              - series
+              - organization
+            id:
+              type: string
+              format: uuid
+            name:
+              type: string
+        rules:
+          type: object
+        divisions:
+          type: array
+          items:
+            type: object
+        groups:
+          type: array
+          items:
+            type: object
+        weeksVersion:
+          type: string
+        weeks:
+          type: array
+          items:
+            type: object
+    LeagueOrganiserView:
+      type: object
+      description: LeagueReader::organiserView() as JSON (docs/features/internal-api.md "Leagues").
+      properties:
+        league:
+          type: object
+        divisions:
+          type: array
+        groups:
+          type: array
+        weeks:
+          type: array
+        teams:
+          type: array
+        tables:
+          type: array
+        sideTables:
+          type: array
+        awards:
+          type: array
+        warnings:
+          type: array
+        unlinked:
+          type: array
+        removedTeams:
+          type: array
+    LeagueRosterPreview:
+      type: object
+      properties:
+        leagueId:
+          type: string
+          format: uuid
+        token:
+          type: string
+        fingerprint:
+          type: string
+        canBeImported:
+          type: boolean
+        counts:
+          type: object
+        files:
+          type: array
+          items:
+            type: object
+        notes:
+          type: array
+          items:
+            type: string
+        ordersToConfirm:
+          type: array
+        teams:
+          type: array
+          items:
+            type: object
+            properties:
+              row:
+                type: integer
+              ticket:
+                type: string
+              order:
+                type: string
+              title:
+                type: string
+              name:
+                type: string
+              captain:
+                type: string
+              partner:
+                type:
+                - string
+                - 'null'
+              status:
+                type: string
+              refusal:
+                type:
+                - string
+                - 'null'
+              knownName:
+                type:
+                - string
+                - 'null'
+              orderToConfirm:
+                type:
+                - string
+                - 'null'
+              divisionId:
+                type:
+                - string
+                - 'null'
+                format: uuid
+              eventId:
+                type:
+                - string
+                - 'null'
+                format: uuid
+              place:
+                description: The place of eventId the team plays at, when the event holds several (its venue choice = "<eventId>|<place>")
+                type:
+                - string
+                - 'null'
+              groupId:
+                type:
+                - string
+                - 'null'
+                format: uuid
+              roundIds:
+                type: array
+                items:
+                  type: string
+                  format: uuid
+              messages:
+                type: array
+                items:
+                  type: string
+        events:
+          type: array
+          items:
+            type: object
+        choices:
+          type: object
+    CompetitionStanding:
+      type: object
+      required:
+      - id
+      - name
+      - slug
+      - category
+      - mode
+      - published
+      - rules
+      - competitionId
+      - roundIds
+      - position
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        slug:
+          type: string
+        category:
+          enum:
+          - solo
+          - duo
+          - team
+        mode:
+          enum:
+          - sum
+          - stages
+        published:
+          type: boolean
+        rules:
+          type: object
+        numberedAcrossStages:
+          type: boolean
+          description: Present only for `stages`
+        division:
+          type: object
+          description: 'Present only for a standing of one division: {id, name, shortName}'
+        competitionId:
+          type: string
+          format: uuid
+        roundIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+        position:
+          type: integer
+
     EventResultsSheet:
       type: object
       properties:
@@ -5472,6 +7525,18 @@ components:
               answer: { type: [string, "null"], description: The moderators' answer to it }
 
   responses:
+    LeagueRefused:
+      description: A league refusal - nothing changed (`code` = the reason)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/LeagueRefusal'
+    LeagueConflict:
+      description: A league conflict - nothing changed (`code`)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/LeagueRefusal'
     InvalidDifficultyEstimate:
       description: An invalid model record, or an estimate batch that is no list of 1-500 items (an invalid single estimate is its item's `invalid` outcome)
       content:

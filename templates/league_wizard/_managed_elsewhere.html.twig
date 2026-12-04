@@ -1,0 +1,12 @@
+{#
+    The league's events this player may not change (nights linked by their own organiser): named when public, never
+    their puzzles - the wizard leaves them as they are. Required: state (LeagueWizardState)
+#}
+{%- set others = state.events|filter(event => not event.editable) -%}
+{% if others is not empty %}
+    <div class="alert alert-light border small" data-league-wizard-managed-elsewhere>
+        {% for event in others %}
+            <div>{{ 'league_wizard.events.managed_elsewhere'|trans({'%event%': event.name is not empty ? event.name : 'league_wizard.events.other_draft'|trans}) }}</div>
+        {% endfor %}
+    </div>
+{% endif %}

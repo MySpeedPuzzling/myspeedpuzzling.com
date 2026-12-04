@@ -17,6 +17,7 @@ use SpeedPuzzling\Web\Exceptions\ParticipantImportPreviewStale;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRoundRepository;
 use SpeedPuzzling\Web\Repository\CompetitionRepository;
 use SpeedPuzzling\Web\Repository\CompetitionTeamRepository;
+use SpeedPuzzling\Web\Repository\LeagueEntryLinkRepository;
 use SpeedPuzzling\Web\Repository\ParticipantLinkRequestRepository;
 use SpeedPuzzling\Web\Results\ParticipantImportPlan;
 use SpeedPuzzling\Web\Results\ParticipantImportResult;
@@ -46,6 +47,7 @@ readonly final class ParticipantImportApplier
         private ClockInterface $clock,
         private ParticipantLinks $participantLinks,
         private ParticipantLinkRequestRepository $requestRepository,
+        private LeagueEntryLinkRepository $leagueEntryLinkRepository,
     ) {
     }
 
@@ -161,6 +163,22 @@ readonly final class ParticipantImportApplier
         $entries = $this->load(CompetitionParticipantRound::class, array_keys($entryIds), static fn (CompetitionParticipantRound $entry): string => $entry->id->toString());
         $divisions = $this->load(CompetitionDivision::class, array_keys($divisionIds), static fn (CompetitionDivision $division): string => $division->id->toString());
         $membersOfDeletedTeams = $this->entriesOfTeams($operations->deletedTeams);
+        // League overrides of the teams going away (docs/features/leagues/README.md "Who is which team") - kept when the
+        // team's people are regrouped into another team, gone with the team otherwise (the foreign key cascades)
+        $leagueOverrides = [];
+        foreach ($this->leagueEntryLinkRepository->ofTeams($operations->deletedTeams) as $override) {
+            $leagueOverrides[$override->team?->id->toString() ?? ''][] = $override;
+        }
+        // "<league id>|<team object id>" => true: the existing teams these operations may regroup people into that
+        // already hold a league's override
+        $overrideTaken = [];
+        if ($leagueOverrides !== []) {
+            foreach ($this->leagueEntryLinkRepository->ofTeams(array_map(strval(...), array_keys($teamIds))) as $override) {
+                if ($override->team !== null) {
+                    $overrideTaken[$override->league->id->toString() . '|' . spl_object_id($override->team)] = true;
+                }
+            }
+        }
         $declinedRequests = $this->requestRepository->byIds($operations->declinedRequests);
 
         // 2. The changes
@@ -319,10 +337,29 @@ readonly final class ParticipantImportApplier
         foreach ($operations->deletedTeams as $teamId) {
             $team = $teams[$teamId];
 
+            $regroupedInto = [];
+
             foreach ($membersOfDeletedTeams[$teamId] ?? [] as $entry) {
                 // Read from the database: an entry these operations already moved elsewhere is not the team's
                 if ($entry->team === $team) {
                     $entry->removeFromTeam();
+                } elseif ($entry->team !== null) {
+                    $regroupedInto[spl_object_id($entry->team)] = $entry->team;
+                }
+            }
+
+            // Its people form exactly one other team now: a league override follows them - unless that team has an
+            // override of its own in the league (one per team per league), which then stays
+            if (count($regroupedInto) === 1) {
+                $target = array_values($regroupedInto)[0];
+
+                foreach ($leagueOverrides[$teamId] ?? [] as $override) {
+                    $slot = $override->league->id->toString() . '|' . spl_object_id($target);
+
+                    if (isset($overrideTaken[$slot]) === false) {
+                        $override->regroupedInto($target);
+                        $overrideTaken[$slot] = true;
+                    }
                 }
             }
 

@@ -1,0 +1,246 @@
+{% extends 'league_manage/_layout.html.twig' %}
+
+{#
+    A league's organiser page (ManageLeagueController): the publish switch with the J17 explainer, the warnings, the
+    preview of the tables (LeagueReader::organiserView() - every number is CORE's; this page formats them by their
+    LeagueValueFormat only), the side tables and award lines, and "Add these nights". Variables: league (LeagueView).
+#}
+
+{% set league_id = league.leagueId %}
+{% set league_name = league.name %}
+{% set page_title = 'league_manage.tabs.overview'|trans %}
+{% set active = 'overview' %}
+
+{% block league_content %}
+    {% set week_labels = {} %}
+    {% set round_labels = {} %}
+    {% for week in league.weeks %}
+        {% set week_labels = week_labels|merge({(week.id): week.label ?? 'league_manage.week_label'|trans({'%n%': week.position})}) %}
+        {% for round in week.rounds %}
+            {% set round_labels = round_labels|merge({(round.roundId): round.competitionName ~ ' – ' ~ round.roundName}) %}
+        {% endfor %}
+    {% endfor %}
+    {#- "Not public yet" once per event with its count of nights (a night of an event the viewer does not edit has no
+        round id - those are one group, unnamed) -#}
+    {% set round_events = {} %}
+    {% for week in league.weeks %}{% for round in week.rounds %}{% set round_events = round_events|merge({(round.roundId): {id: round.competitionId, name: round.competitionName}}) %}{% endfor %}{% endfor %}
+    {% set not_public = {} %}
+    {% set not_public_unnamed = 0 %}
+    {% for warning in league.result.warnings|filter(w => w.kind.value == 'round_not_public') %}
+        {% set event = warning.roundId and round_events[warning.roundId] is defined ? round_events[warning.roundId] : null %}
+        {% if event is null %}
+            {% set not_public_unnamed = not_public_unnamed + 1 %}
+        {% else %}
+            {% set not_public = not_public|merge({(event.id): {name: event.name, count: (not_public[event.id].count ?? 0) + 1}}) %}
+        {% endif %}
+    {% endfor %}
+    {% set division_names = {} %}
+    {% for division in league.divisions %}{% set division_names = division_names|merge({(division.id): division.name}) %}{% endfor %}
+    {% set side_names = {} %}
+    {% for group in league.groups %}{% set side_names = side_names|merge({(group.id): group.name}) %}{% endfor %}
+
+    {# A regular night of a counting week whose results are published but empty - a night that did not take place
+       counts publicly as missed by every team (review-core #12): the organiser may switch off the week #}
+    {% set published_empty = [] %}
+    {% for week in league.weeks|filter(w => w.counts) %}
+        {% for round in week.rounds|filter(r => not r.makeUp and r.published and not r.recorded) %}
+            {% set published_empty = published_empty|merge([{round: round, week: week}]) %}
+        {% endfor %}
+    {% endfor %}
+
+    {# A regular night without a place in an event whose other nights have places (J16): no team is entered into it by
+       the roster import - the organiser picks its place on the weeks page #}
+    {% set placed_events = [] %}
+    {% for week in league.weeks %}{% for round in week.rounds|filter(r => r.place is not null) %}{% set placed_events = placed_events|merge([round.competitionId]) %}{% endfor %}{% endfor %}
+    {% set unplaced = [] %}
+    {% for week in league.weeks %}
+        {% for round in week.rounds|filter(r => not r.makeUp and r.place is null and r.competitionId in placed_events) %}
+            {% set unplaced = unplaced|merge([{round: round, week: week}]) %}
+        {% endfor %}
+    {% endfor %}
+
+    <div class="row g-4">
+        <div class="col-lg-8">
+            {# Warnings (organiser only) #}
+            {% if league.result.warnings is not empty or published_empty is not empty or unplaced is not empty %}
+                <div class="alert alert-warning" data-league-warnings>
+                    <h2 class="h6">{{ 'league_manage.overview.warnings'|trans }}</h2>
+                    <ul class="mb-0 ps-3">
+                        {% for event_id, event in not_public %}
+                            <li data-league-warning="round_not_public" data-league-event-not-public="{{ event_id }}">{{ 'league_manage.overview.event_not_public'|trans({'%event%': event.name, '%count%': event.count}) }}</li>
+                        {% endfor %}
+                        {% if not_public_unnamed > 0 %}
+                            <li data-league-warning="round_not_public" data-league-event-not-public="">{{ 'league_manage.overview.events_not_public'|trans({'%count%': not_public_unnamed}) }}</li>
+                        {% endif %}
+                        {% for warning in league.result.warnings|filter(w => w.kind.value != 'round_not_public') %}
+                            <li data-league-warning="{{ warning.kind.value }}">
+                                {%- if warning.kind.value == 'waiting_for_night' %}<i class="bi bi-hourglass-split me-1" aria-hidden="true"></i>{% endif -%}
+                                {{ include('league_manage/_warning_text.html.twig', {warning: warning, teams: league.teams, week_labels: week_labels, round_labels: round_labels}) }}
+                            </li>
+                        {% endfor %}
+                        {% for item in unplaced %}
+                            <li data-league-warning="night_without_place" data-league-night-without-place="{{ item.round.roundId }}">
+                                {{ 'league_manage.overview.night_without_place'|trans({'%round%': round_labels[item.round.roundId] ?? '', '%week%': week_labels[item.week.id] ?? ''}) }}
+                                <a href="{{ path('league_weeks', {leagueId: league_id}) }}">{{ 'league_manage.overview.edit_weeks'|trans }}</a>
+                            </li>
+                        {% endfor %}
+                        {% for item in published_empty %}
+                            <li data-league-warning="published_empty" data-league-published-empty="{{ item.round.roundId }}">
+                                {{ 'league_manage.overview.published_empty'|trans({'%round%': round_labels[item.round.roundId] ?? '', '%week%': week_labels[item.week.id] ?? ''}) }}
+                                <a href="{{ path('league_weeks', {leagueId: league_id}) }}">{{ 'league_manage.overview.edit_weeks'|trans }}</a>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            {% endif %}
+
+            {% if league.unlinked is not empty %}
+                <p class="alert alert-info small" data-league-unlinked-count>
+                    {{ 'league_manage.overview.unlinked'|trans({'%count%': league.unlinked|length}) }}
+                    <a href="{{ path('league_teams', {leagueId: league_id}) }}">{{ 'league_manage.tabs.teams'|trans }}</a>
+                </p>
+            {% endif %}
+
+            {% if league.weeks is empty %}
+                <div class="card mb-3" data-league-no-weeks>
+                    <div class="card-body">
+                        <p class="mb-2">{{ 'league_manage.overview.no_weeks'|trans }}</p>
+                        <a href="{{ path('league_weeks', {leagueId: league_id}) }}" class="btn btn-sm btn-primary">{{ 'league_manage.overview.set_up_weeks'|trans }}</a>
+                    </div>
+                </div>
+            {% endif %}
+
+            <h2 class="h4">{{ 'league_manage.overview.preview'|trans }}</h2>
+            <p class="small text-muted">{{ 'league_manage.overview.preview_help'|trans }}</p>
+
+            {% for table in league.result.tables %}
+                <div class="mb-4" data-league-table="{{ table.divisionId ?? 'all' }}">
+                    {% if table.divisionId %}<h3 class="h5">{{ division_names[table.divisionId] ?? '' }}</h3>{% endif %}
+                    <p class="small text-muted mb-1" data-league-table-progress>
+                        {{ 'league_manage.overview.weeks_counted'|trans({'%counted%': table.weeksCounted, '%counting%': table.weeksCounting}) }}
+                        {% if table.provisional %} · {{ 'league_manage.overview.provisional'|trans }}{% endif %}
+                    </p>
+                    {# A team with no week played yet is not a row of the table - it is named in the muted group below it #}
+                    {% set played_rows = table.rows|filter(r => r.played > 0) %}
+                    {% set not_played = table.rows|filter(r => r.played == 0) %}
+                    {% if played_rows is empty %}
+                        <p class="small" data-league-table-empty>{{ 'league_manage.overview.table_empty'|trans }}</p>
+                    {% else %}
+                        <div class="table-responsive">
+                            <table class="table table-sm align-middle">
+                                <thead>
+                                    <tr>
+                                        <th scope="col">#</th>
+                                        <th scope="col">{{ 'league_manage.overview.team'|trans }}</th>
+                                        {% for week in league.weeks %}<th scope="col" class="text-end">{{ week_labels[week.id] }}</th>{% endfor %}
+                                        <th scope="col" class="text-end">{{ 'league_manage.overview.total'|trans }}</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for row in played_rows %}
+                                        <tr data-league-row="{{ row.entrantId }}">
+                                            <td>{{ row.rank ?? '' }}</td>
+                                            <td>
+                                                {{ league.teams[row.entrantId].name ?? '' }}
+                                                {% if not row.complete %}<span class="small text-muted">({{ 'league_manage.overview.played_of'|trans({'%played%': row.played, '%required%': table.weeksCounted}) }})</span>{% endif %}
+                                            </td>
+                                            {% for week in league.weeks %}
+                                                {% set cell = row.cells[week.id] ?? null %}
+                                                <td class="text-end{{ cell and cell.dropped ? ' text-decoration-line-through text-muted' : '' }}{{ cell and cell.status.value == 'waiting' ? ' text-muted fst-italic' : '' }}" data-league-cell="{{ cell ? cell.status.value : '' }}">
+                                                    {% if cell and cell.value is not null %}{{ include('league_manage/_value.html.twig', {value: cell.value, format: table.format}) }}{% endif %}
+                                                    {# Its night of a counting week is not recorded yet - not missed, nothing scored #}
+                                                    {% if cell and cell.status.value == 'waiting' %}<span class="small" data-league-cell-waiting title="{{ 'league_manage.overview.waiting_help'|trans }}"><i class="bi bi-hourglass-split" aria-hidden="true"></i> {{ 'league_manage.overview.waiting'|trans }}</span>{% endif %}
+                                                    {% if cell and cell.playedTwice %}<i class="bi bi-exclamation-triangle text-warning" title="{{ 'league_manage.overview.played_twice'|trans }}"></i>{% endif %}
+                                                    {% if cell and cell.withSubstitute %}<span class="small text-muted" title="{{ 'league_manage.overview.with_substitute'|trans }}">*</span>{% endif %}
+                                                </td>
+                                            {% endfor %}
+                                            <td class="text-end fw-semibold">{{ include('league_manage/_value.html.twig', {value: row.total, format: table.format}) }}</td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% endif %}
+
+                    {% if not_played is not empty %}
+                        <p class="small text-muted mb-2" data-league-not-played><span class="fw-semibold">{{ 'league_manage.overview.not_played'|trans }}:</span> {% for row in not_played %}<span class="text-break" data-league-not-played-team="{{ row.entrantId }}">{{ league.teams[row.entrantId].name ?? '' }}</span>{{ not loop.last ? ', ' }}{% endfor %}</p>
+                    {% endif %}
+
+                    {% for side_table in league.result.groupTables|filter(t => t.divisionId == table.divisionId) %}
+                        <div class="mb-2" data-league-side-table>
+                            <h4 class="h6">{{ 'league_manage.overview.sides'|trans }}</h4>
+                            <table class="table table-sm w-auto mw-100">
+                                <tbody>
+                                    {% for side_row in side_table.rows %}
+                                        <tr>
+                                            <td>{{ side_row.rank ?? '' }}</td>
+                                            <td>{{ side_names[side_row.groupId] ?? '' }}</td>
+                                            <td class="text-end">{{ include('league_manage/_value.html.twig', {value: side_row.total, format: side_table.format}) }}</td>
+                                            <td class="small text-muted text-break">{{ (side_table.topBySide[side_row.groupId] ?? [])|map(id => league.teams[id].name ?? '')|join(', ') }}</td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% endfor %}
+
+                    {% for award in league.result.awards|filter(a => a.divisionId == table.divisionId) %}
+                        <div class="mb-2 small" data-league-award="{{ award.key }}">
+                            <strong>{{ award.nameKey|trans }}:</strong>
+                            {% for entry in award.entries %}{{ league.teams[entry.entrantId].name ?? '' }} ({{ include('league_manage/_value.html.twig', {value: entry.value, format: award.format}) }}){{ not loop.last ? ', ' }}{% endfor %}
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endfor %}
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card mb-3" data-league-publish>
+                <div class="card-body">
+                    <h2 class="h5">{{ 'league_manage.publish.title'|trans }}</h2>
+                    {% if league.published and not league.home.publiclyVisible %}
+                        {# README "Public": published AND a publicly visible home - else the public page is a 404 #}
+                        {% set home_url = league.home.kind == 'series' ? path('manage_competition_series', {seriesId: league.home.id}) : path('edit_organization', {organizationId: league.home.id}) %}
+                        <p class="small mb-2" data-league-publish-state="home-hidden">{{ 'league_manage.publish.home_not_public'|trans({'%home%': league.home.name}) }} <a href="{{ home_url }}">{{ 'league_manage.publish.open_home'|trans }}</a></p>
+                    {% else %}
+                        <p class="small mb-2" data-league-publish-state>{{ (league.published ? 'league_manage.publish.is_published' : 'league_manage.publish.is_not_published')|trans }}</p>
+                    {% endif %}
+                    <form method="post" action="{{ path('league_publish', {leagueId: league_id}) }}">
+                        <input type="hidden" name="_token" value="{{ csrf_token('league-publish-' ~ league_id) }}">
+                        <input type="hidden" name="publish" value="{{ league.published ? '0' : '1' }}">
+                        <button type="submit" class="btn btn-sm {{ league.published ? 'btn-outline-secondary' : 'btn-primary' }}" data-league-publish-button>
+                            {{ (league.published ? 'league_manage.publish.unpublish' : 'league_manage.publish.publish')|trans }}
+                        </button>
+                    </form>
+                    {# J17: holding the final table = keeping the results of every night of the last week unpublished #}
+                    <p class="small text-muted mt-2 mb-0" data-league-publish-explainer>{{ 'league_manage.publish.explainer'|trans }}</p>
+                    {# Set up in the league wizard and not published yet: its steps go on where they stand (creation-wizard.md "A league") #}
+                    {% if not league.published %}
+                        <a href="{{ path('league_wizard_continue', {leagueId: league_id}) }}" class="btn btn-sm btn-link px-0 mt-1" data-league-wizard-continue>{{ 'league_wizard.entry.continue_title'|trans }}</a>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="card mb-3" data-league-home>
+                <div class="card-body small">
+                    <h2 class="h6">{{ 'league_manage.overview.home'|trans }}</h2>
+                    <p class="mb-1">{{ league.home.name }}{% if league.home.organizationName %} · {{ league.home.organizationName }}{% endif %}</p>
+                    <p class="mb-1">{{ ('league_manage.form.category_choice.' ~ league.category.value)|trans }}</p>
+                    <p class="mb-0">{{ 'league_manage.list.weeks'|trans({'%count%': league.weeks|length}) }} · {{ 'league_manage.list.teams'|trans({'%count%': league.teams|filter(t => not t.removed)|length}) }}</p>
+                </div>
+            </div>
+
+            <div class="card" data-league-next-steps>
+                <div class="card-body">
+                    <h2 class="h6">{{ 'league_manage.overview.next_steps'|trans }}</h2>
+                    <ul class="list-unstyled small mb-0">
+                        <li class="mb-1"><a href="{{ path('league_weeks', {leagueId: league_id}) }}">{{ 'league_manage.overview.edit_weeks'|trans }}</a></li>
+                        <li class="mb-1"><a href="{{ path('league_divisions_groups', {leagueId: league_id}) }}">{{ 'league_manage.overview.edit_divisions'|trans }}</a></li>
+                        <li class="mb-1"><a href="{{ path('league_teams', {leagueId: league_id}) }}">{{ 'league_manage.overview.edit_teams'|trans }}</a></li>
+                        <li><a href="{{ path('league_settings', {leagueId: league_id}) }}">{{ 'league_manage.overview.edit_rules'|trans }}</a></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}

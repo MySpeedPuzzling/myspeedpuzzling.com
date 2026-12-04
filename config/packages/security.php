@@ -92,9 +92,11 @@ return App::config([
                 // competition toolkit v2 S1) - the guest snapshot, the same for everybody (no blocklist, no allow list).
                 // /embed/standing/{standingId}(/{locale}): a published standing as an <iframe> page for organisers' websites
                 // (StandingEmbedController, real events L3) - the same for everybody, never a session or a cookie.
+                // /api/leagues/{leagueId} and /embed/league/{leagueId}(/{locale}): a public league's JSON and <iframe> page
+                // (leagues PUB, PublicLeagueStateController / LeagueEmbedController) - the guest view, the same for everybody.
                 // /native/widget/community_v1.json: the apps' home-screen widget snapshot (docs/features/mobile-apps/widget.md) -
                 // public, shared-cached, the same for everybody: it must never refresh a signed-in visitor's session cookie.
-                'pattern' => '^(/native/widget/community_v1\\.json$|/api/competition-standings/[0-9a-fA-F-]{36}$|/embed/standing/[0-9a-fA-F-]{36}(/(en|cs|es|ja|fr|de))?$|/(en|es|ja|fr|de)/live-results-shell$|/analytics-studio/[0-9a-fA-F-]{36}/(state|analytics|predictions|round-predictions|entrant/[0-9a-fA-F-]{36})$|/display/[1-9A-HJ-NP-Za-km-z]{22}(/state|/design)?$|/zadavani-vysledku-shell$|/-/health-check|/-/asset-load-failure$|/-/stale-document$|/-/time$|/-/competitor-heartbeat$|/-/livekit-webhook$|/media/cache|/sitemap|/homepage-stats$|/api/v0/wjpf-pairing$|/webhook/apple-sign-in$|/webhooks/app-store$|/webhooks/google-play$)',
+                'pattern' => '^(/native/widget/community_v1\\.json$|/api/competition-standings/[0-9a-fA-F-]{36}$|/embed/standing/[0-9a-fA-F-]{36}(/(en|cs|es|ja|fr|de))?$|/api/leagues/[0-9a-fA-F-]{36}$|/embed/league/[0-9a-fA-F-]{36}(/(en|cs|es|ja|fr|de))?$|/(en|es|ja|fr|de)/live-results-shell$|/analytics-studio/[0-9a-fA-F-]{36}/(state|analytics|predictions|round-predictions|entrant/[0-9a-fA-F-]{36})$|/display/[1-9A-HJ-NP-Za-km-z]{22}(/state|/design)?$|/zadavani-vysledku-shell$|/-/health-check|/-/asset-load-failure$|/-/stale-document$|/-/time$|/-/competitor-heartbeat$|/-/livekit-webhook$|/media/cache|/sitemap|/homepage-stats$|/api/v0/wjpf-pairing$|/webhook/apple-sign-in$|/webhooks/app-store$|/webhooks/google-play$)',
                 'stateless' => true,
                 'security' => false,
             ],

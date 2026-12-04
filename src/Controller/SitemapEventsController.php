@@ -98,6 +98,11 @@ final class SitemapEventsController extends AbstractController
             ]));
         }
 
+        // Public leagues with a week that counts (leagues PUB)
+        foreach ($this->getCompetitionSlugsForSitemap->leagueSlugs() as $slug) {
+            array_push($entries, ...$this->localizedEntries('league_detail', ['slug' => $slug]));
+        }
+
         // One page per year of past events (docs/features/events-page/README.md, "SEO")
         foreach ($this->getCompetitionSlugsForSitemap->archiveYears() as $year) {
             array_push($entries, ...$this->localizedEntries('events_archive', [

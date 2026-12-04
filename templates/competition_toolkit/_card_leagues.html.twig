@@ -1,0 +1,15 @@
+{#
+    Leagues (docs/features/leagues/README.md, plan v2 ORG): "Add these nights to my league" - the target page lists the
+    organiser's leagues (no statement here). Variables: competition.
+#}
+<div class="col-lg-6">
+    <div class="card shadow-sm h-100" data-toolkit-card="leagues">
+        <div class="card-body">
+            <h3 class="h5"><i class="bi bi-trophy me-2"></i>{{ 'league_manage.hub.title'|trans }}</h3>
+            <p class="small text-muted">{{ 'league_manage.hub.help'|trans }}</p>
+            <a href="{{ path('league_add_event', {competitionId: competition.id}) }}" class="btn btn-sm btn-outline-primary" data-toolkit-leagues-link>
+                <i class="bi bi-trophy me-1"></i>{{ 'league_manage.menu.add_to_league'|trans }}
+            </a>
+        </div>
+    </div>
+</div>

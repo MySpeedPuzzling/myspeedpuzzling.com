@@ -1,0 +1,22 @@
+{#
+    The league's places and nights in the organiser's words: each event with its nights (count, first and last), the
+    weeks, the divisions and the sides. Required: state (LeagueWizardState)
+#}
+<ul class="list-unstyled mb-2" data-league-wizard-nights>
+    {% for event in state.events %}
+        <li class="mb-1">
+            <span class="fw-semibold">{{ event.name is not empty ? event.name : 'league_wizard.events.other_draft'|trans }}</span>
+            <span class="small text-muted d-block">
+                {{ 'league_wizard.summary.nights'|trans({'%count%': event.nights}) }} · {{ event.first|events_date('yMMMd') }} – {{ event.last|events_date('yMMMd') }}
+            </span>
+        </li>
+    {% endfor %}
+</ul>
+{{ include('league_wizard/_managed_elsewhere.html.twig', {state: state}, with_context = false) }}
+<p class="small mb-1">{{ 'league_wizard.summary.weeks'|trans({'%count%': state.weeksCount}) }}</p>
+{% if state.divisions is not empty %}
+    <p class="small mb-1">{{ 'league_wizard.summary.divisions'|trans }} {{ state.divisions|map(d => d.name)|join(', ') }}</p>
+{% endif %}
+{% if state.sides is not empty %}
+    <p class="small mb-1">{{ 'league_wizard.summary.sides'|trans }} {{ state.sides|map(s => s.name)|join(' – ') }}</p>
+{% endif %}

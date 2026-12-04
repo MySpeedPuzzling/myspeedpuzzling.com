@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller;
 
+use SpeedPuzzling\Web\Exceptions\CompetitionSeriesHasLeagues;
 use SpeedPuzzling\Web\Message\DeleteCompetitionSeries;
 use SpeedPuzzling\Web\Security\CompetitionSeriesDeleteVoter;
 use SpeedPuzzling\Web\Value\ReturnUrl;
@@ -46,12 +47,19 @@ final class DeleteCompetitionSeriesController extends AbstractController
             throw $this->createAccessDeniedException();
         }
 
-        $this->messageBus->dispatch(new DeleteCompetitionSeries(seriesId: $seriesId));
-
-        $this->addFlash('success', $this->translator->trans('series.flash.deleted'));
-
         // The events page's ⋯ menu and "You organize" return to where they were opened (docs/features/events-page/README.md)
         $returnUrl = ReturnUrl::tryFrom($request->request->getString('return'));
+
+        try {
+            $this->messageBus->dispatch(new DeleteCompetitionSeries(seriesId: $seriesId));
+        } catch (CompetitionSeriesHasLeagues) {
+            // A league never loses its home (docs/features/leagues/README.md "Homes") - nothing was deleted
+            $this->addFlash('warning', $this->translator->trans('series.flash.has_leagues'));
+
+            return $returnUrl !== null ? $this->redirect($returnUrl->path) : $this->redirectToRoute('events');
+        }
+
+        $this->addFlash('success', $this->translator->trans('series.flash.deleted'));
 
         if ($returnUrl !== null) {
             return $this->redirect($returnUrl->path);

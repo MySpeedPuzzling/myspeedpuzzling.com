@@ -24,6 +24,10 @@
             <a href="{{ path('manage_series_page', {'seriesId': series.id, return: path('manage_competition_series', {seriesId: series.id}), return_title: 'series.manage'|trans}) }}" class="btn btn-outline-primary">
                 <i class="bi bi-layout-text-window-reverse me-1"></i>{{ 'page_sections.manage_button'|trans }}
             </a>
+            {# Leagues of this series (docs/features/leagues/README.md - plan v2 ORG) #}
+            <a href="{{ path('league_list', {series: series.id}) }}" class="btn btn-outline-primary" data-series-leagues-link>
+                <i class="bi bi-trophy me-1"></i>{{ 'league_manage.menu.leagues'|trans }}
+            </a>
             {# A series used as an organiser's bucket becomes an organization (docs/features/organizations/README.md) #}
             {% if series.organization is null %}
                 <a href="{{ path('create_organization_from_series', {'seriesId': series.id, return: path('manage_competition_series', {seriesId: series.id}), return_title: 'series.manage'|trans}) }}" class="btn btn-outline-primary" data-to-organization-link>

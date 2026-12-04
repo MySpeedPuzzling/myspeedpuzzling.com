@@ -1,0 +1,40 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Results\League;
+
+use SpeedPuzzling\Web\Value\RoundCategory;
+
+/**
+ * What every public league surface reads first, on every request and before anything cached (GetLeaguePublicHead,
+ * docs/features/leagues/README.md "Public"): whether the league is public at all (published AND its home publicly
+ * visible), the page's shell (name, description, home for the crumb), the member events - all of them and the ones
+ * public right now (they key the guest cache: a member turned draft never stays cached) - and whether any week counts
+ * publicly yet (the page's robots rule and the sitemap share that one SQL predicate).
+ */
+readonly final class LeaguePublicHead
+{
+    /**
+     * @param list<string> $memberCompetitionIds every event holding a round of the league, lower case, sorted
+     * @param list<string> $publicMemberCompetitionIds of them the publicly visible ones, lower case, sorted
+     */
+    public function __construct(
+        public string $id,
+        public string $slug,
+        public string $name,
+        public null|string $description,
+        public RoundCategory $category,
+        public bool $published,
+        public LeagueHome $home,
+        public array $memberCompetitionIds,
+        public array $publicMemberCompetitionIds,
+        public bool $hasCountedWeek,
+    ) {
+    }
+
+    public function isPublic(): bool
+    {
+        return $this->published && $this->home->publiclyVisible;
+    }
+}

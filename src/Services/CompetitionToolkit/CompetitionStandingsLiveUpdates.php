@@ -122,8 +122,10 @@ final class CompetitionStandingsLiveUpdates implements ResetInterface
             $presence = $this->presence->forRound($roundId);
 
             // An event without a published standing (nearly all) pays nothing: whether this round's results are published
-            // only matters once a standing is published, and publishing one forgets every answer of the event
-            if ($forgetFirst && $presence->anyPublished) {
+            // only matters once a standing is published, and publishing one forgets every answer of the event. A round of a
+            // published league (inPublishedStanding without anyPublished - leagues PUB) is read again too: otherwise the
+            // `roundPublished` cached before its results were published silences resultsChanged() for the cache's lifetime
+            if ($forgetFirst && ($presence->anyPublished || $presence->inPublishedStanding)) {
                 $this->presence->forgetRound($roundId);
                 $presence = $this->presence->forRound($roundId);
             }

@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\Query\GetUpcomingEventsCount;
 use SpeedPuzzling\Web\Tests\CompetitionToolkit\DeclaredAdvancementStep;
 use SpeedPuzzling\Web\Tests\CompetitionToolkit\PublishedStanding;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\LeagueFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\OAuth2ClientFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\OfficialResultsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\OrganizationFixture;
@@ -24,6 +25,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Value\CommunityScope;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Cache\Adapter\FilesystemAdapter;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -160,6 +162,22 @@ final class DraftCanaryTest extends WebTestCase
         yield 'sitemap - draft series and its editions' => [...$quietPines, self::SITEMAP, null, OrganizationFixture::SERIES_QUIET_PINES_DRAFT_SLUG];
         yield 'sitemap - draft organization' => [...$harborClub, self::SITEMAP, null, OrganizationFixture::ORGANIZATION_HARBOR_CLUB_DRAFT_SLUG];
         yield 'sitemap - past draft event' => [...$draftPast, self::SITEMAP, null, 'old-harbor-draft-classic'];
+
+        // Leagues (leagues PUB): a member event turned draft holds every week it plays in - its teams' people are not
+        // shown on any public league surface, and a league with no counted week leaves the sitemap
+        $venueB = [self::COMPETITION, LeagueFixture::VENUE_B];
+        $league = '/en/leagues/' . LeagueFixture::LEAGUE_PAIRS_SLUG;
+        yield 'league page - draft member event' => [...$venueB, $league, null, 'Finn Marsh'];
+        yield 'league page (player) - draft member event' => [...$venueB, $league, PlayerFixture::PLAYER_REGULAR, 'Finn Marsh'];
+        yield 'league table fragment - draft member event' => [...$venueB, '/en/league-table/' . LeagueFixture::LEAGUE_PAIRS, null, 'Finn Marsh'];
+        yield 'league JSON - draft member event' => [...$venueB, '/api/leagues/' . LeagueFixture::LEAGUE_PAIRS, null, 'Finn Marsh'];
+        yield 'league embed - draft member event' => [...$venueB, '/embed/league/' . LeagueFixture::LEAGUE_PAIRS, null, 'Finn Marsh'];
+        yield 'sitemap - league with a draft member event' => [...$venueB, self::SITEMAP, null, '/en/leagues/' . LeagueFixture::LEAGUE_PAIRS_SLUG . '<'];
+        // A public home series under a draft organization: the league JSON names no organization (the series page hides
+        // that byline too)
+        $underHarbor = ["UPDATE competition_series SET organization_id = '" . OrganizationFixture::ORGANIZATION_HARBOR_CLUB_DRAFT . "' WHERE id = '" . LeagueFixture::SERIES_BROOKFIELD . "'"];
+        yield 'league JSON - draft organization of the home series' => [self::ORGANIZATION, OrganizationFixture::ORGANIZATION_HARBOR_CLUB_DRAFT, '/api/leagues/' . LeagueFixture::LEAGUE_PAIRS, null, OrganizationFixture::ORGANIZATION_HARBOR_CLUB_DRAFT_NAME, null, $underHarbor];
+        yield 'sitemap - league of a draft series' => [self::SERIES, LeagueFixture::SERIES_BROOKFIELD, self::SITEMAP, null, '/en/leagues/' . LeagueFixture::LEAGUE_PAIRS_SLUG . '<'];
 
         // The add-time form's "Competition / event" picker (docs/features/events-page/high-frequency-series.md "The form"):
         // one-time events and series in the page, editions only by typing (S1) or in a series' preview list - and a
@@ -844,6 +862,171 @@ final class DraftCanaryTest extends WebTestCase
         }
 
         $browser->request('POST', $url, ['_token' => 'csrf-token', 'target' => $target, 'return' => $return], server: $server);
+    }
+
+    /**
+     * A league whose home series is a draft is a 404 on every public surface (leagues PUB), for its organiser too - and so
+     * is an unpublished league; the home's page omits a league that is not published.
+     */
+    public function testTheLeagueOfADraftHomeAndAnUnpublishedLeagueAreNotThere(): void
+    {
+        $browser = self::createClient();
+        $urls = ['/en/leagues/' . LeagueFixture::LEAGUE_PAIRS_SLUG, '/en/league-table/' . LeagueFixture::LEAGUE_PAIRS, '/api/leagues/' . LeagueFixture::LEAGUE_PAIRS, '/embed/league/' . LeagueFixture::LEAGUE_PAIRS];
+
+        foreach ($urls as $url) {
+            $browser->request('GET', $url);
+            self::assertResponseIsSuccessful('No canary: ' . $url);
+        }
+
+        $this->setDraft(self::SERIES, LeagueFixture::SERIES_BROOKFIELD, true);
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+
+        foreach ($urls as $url) {
+            $browser->request('GET', $url);
+            self::assertResponseStatusCodeSame(Response::HTTP_NOT_FOUND, 'A league of a draft home is shown: ' . $url);
+        }
+
+        $this->setDraft(self::SERIES, LeagueFixture::SERIES_BROOKFIELD, false);
+        $browser->request('GET', '/en/series/' . LeagueFixture::SERIES_BROOKFIELD_SLUG);
+        self::assertStringContainsString('/en/leagues/' . LeagueFixture::LEAGUE_PAIRS_SLUG, (string) $browser->getResponse()->getContent(), 'No canary: the series page does not link its league.');
+
+        self::getContainer()->get(Connection::class)->executeStatement('UPDATE league SET published_at = NULL WHERE id = :id', ['id' => LeagueFixture::LEAGUE_PAIRS]);
+        $browser->request('GET', '/en/series/' . LeagueFixture::SERIES_BROOKFIELD_SLUG);
+        self::assertStringNotContainsString('/en/leagues/' . LeagueFixture::LEAGUE_PAIRS_SLUG, (string) $browser->getResponse()->getContent(), 'The series page links an unpublished league.');
+
+        foreach ($urls as $url) {
+            $browser->request('GET', $url);
+            self::assertResponseStatusCodeSame(Response::HTTP_NOT_FOUND, 'An unpublished league is shown: ' . $url);
+        }
+    }
+
+    /**
+     * A league whose home is an organization (leagues H): public while the organization is, a 404 on every public surface
+     * (API v1 too) once it is a draft or still waits for approval - and its page no longer lists it.
+     */
+    public function testTheLeagueOfADraftOrUnapprovedOrganizationHomeIsNotThere(): void
+    {
+        $browser = self::createClient();
+        PatTestHelper::addBearerToken($browser, PatTestHelper::createToken($browser, PlayerFixture::PLAYER_WITH_STRIPE));
+        $database = self::getContainer()->get(Connection::class);
+        $urls = ['/en/leagues/' . LeagueFixture::LEAGUE_PAIRS_SLUG, '/en/league-table/' . LeagueFixture::LEAGUE_PAIRS, '/api/leagues/' . LeagueFixture::LEAGUE_PAIRS, '/embed/league/' . LeagueFixture::LEAGUE_PAIRS, '/api/v1/leagues/' . LeagueFixture::LEAGUE_PAIRS];
+        $moveTo = static fn (string $organization) => $database->executeStatement('UPDATE league SET series_id = NULL, organization_id = :organization WHERE id = :id', ['organization' => $organization, 'id' => LeagueFixture::LEAGUE_PAIRS]);
+
+        $moveTo(OrganizationFixture::ORGANIZATION_RIVERBEND);
+        foreach ($urls as $url) {
+            $browser->request('GET', $url);
+            self::assertResponseIsSuccessful('No canary: ' . $url);
+        }
+        $browser->request('GET', '/en/organizations/' . OrganizationFixture::ORGANIZATION_RIVERBEND_SLUG);
+        self::assertStringContainsString('/en/leagues/' . LeagueFixture::LEAGUE_PAIRS_SLUG, (string) $browser->getResponse()->getContent(), 'No canary: the organization page does not link its league.');
+
+        foreach ([OrganizationFixture::ORGANIZATION_HARBOR_CLUB_DRAFT, OrganizationFixture::ORGANIZATION_MAPLE_PENDING] as $hiddenHome) {
+            $moveTo($hiddenHome);
+            foreach ($urls as $url) {
+                $browser->request('GET', $url);
+                self::assertResponseStatusCodeSame(Response::HTTP_NOT_FOUND, 'A league of a hidden organization is shown: ' . $url);
+            }
+            $browser->request('GET', '/api/v1/leagues');
+            self::assertStringNotContainsString(LeagueFixture::LEAGUE_PAIRS, (string) $browser->getResponse()->getContent(), 'API v1 lists a league of a hidden organization.');
+        }
+    }
+
+    /**
+     * The league page and embed never name the draft organization of the home series either (the JSON: the provider).
+     */
+    public function testTheLeaguePageAndEmbedNeverNameADraftOrganizationOfTheHome(): void
+    {
+        $browser = self::createClient();
+        $database = self::getContainer()->get(Connection::class);
+        $database->executeStatement('UPDATE competition_series SET organization_id = :organization WHERE id = :id', ['organization' => OrganizationFixture::ORGANIZATION_HARBOR_CLUB_DRAFT, 'id' => LeagueFixture::SERIES_BROOKFIELD]);
+        $this->setDraft(self::ORGANIZATION, OrganizationFixture::ORGANIZATION_HARBOR_CLUB_DRAFT, true);
+
+        foreach (['/en/leagues/' . LeagueFixture::LEAGUE_PAIRS_SLUG, '/en/league-table/' . LeagueFixture::LEAGUE_PAIRS, '/embed/league/' . LeagueFixture::LEAGUE_PAIRS, '/api/leagues/' . LeagueFixture::LEAGUE_PAIRS] as $url) {
+            foreach ([null, PlayerFixture::PLAYER_REGULAR] as $viewer) {
+                $browser->restart();
+                if ($viewer !== null) {
+                    TestingLogin::asPlayer($browser, $viewer);
+                }
+
+                $content = $this->surface($browser, $url, null);
+                self::assertStringContainsString('Tea', $content, 'No canary: ' . $url);
+                self::assertStringNotContainsString(OrganizationFixture::ORGANIZATION_HARBOR_CLUB_DRAFT_NAME, $content, 'A draft organization is named on a league surface: ' . $url);
+            }
+        }
+    }
+
+    /**
+     * API v1 leagues (package API): an unpublished league and a league of a draft home are neither listed nor answered
+     * (404); a draft organization of the home series is never named; a draft member event's people are not in the
+     * tables.
+     */
+    public function testApiV1LeaguesLeaveDraftsOut(): void
+    {
+        $browser = self::createClient();
+        PatTestHelper::addBearerToken($browser, PatTestHelper::createToken($browser, PlayerFixture::PLAYER_WITH_STRIPE));
+        $list = function () use ($browser): string {
+            $browser->request('GET', '/api/v1/leagues');
+            self::assertResponseIsSuccessful();
+
+            return (string) $browser->getResponse()->getContent();
+        };
+        $detail = '/api/v1/leagues/' . LeagueFixture::LEAGUE_PAIRS;
+
+        self::assertStringContainsString(LeagueFixture::LEAGUE_PAIRS, $list(), 'No canary: the published league is not listed.');
+        $browser->request('GET', $detail);
+        self::assertStringContainsString('Finn Marsh', (string) $browser->getResponse()->getContent(), 'No canary: venue B\'s people are not in the tables.');
+
+        foreach ([LeagueFixture::LEAGUE_RIVERBEND, LeagueFixture::LEAGUE_QUIET_PINES] as $hidden) {
+            self::assertStringNotContainsString($hidden, $list());
+            $browser->request('GET', '/api/v1/leagues/' . $hidden);
+            self::assertResponseStatusCodeSame(Response::HTTP_NOT_FOUND);
+        }
+
+        // A draft member event: its people are not in the tables
+        $this->setDraft(self::COMPETITION, LeagueFixture::VENUE_B, true);
+        $browser->request('GET', $detail);
+        self::assertResponseIsSuccessful();
+        self::assertStringNotContainsString('Finn Marsh', (string) $browser->getResponse()->getContent());
+        $this->setDraft(self::COMPETITION, LeagueFixture::VENUE_B, false);
+
+        // The home series under a draft organization: listed and answered, the organization never named
+        self::getContainer()->get(Connection::class)->executeStatement('UPDATE competition_series SET organization_id = :organization WHERE id = :id', ['organization' => OrganizationFixture::ORGANIZATION_HARBOR_CLUB_DRAFT, 'id' => LeagueFixture::SERIES_BROOKFIELD]);
+        $this->setDraft(self::ORGANIZATION, OrganizationFixture::ORGANIZATION_HARBOR_CLUB_DRAFT, true);
+        $listed = $list();
+        self::assertStringContainsString(LeagueFixture::LEAGUE_PAIRS, $listed, 'No canary');
+        self::assertStringNotContainsString(OrganizationFixture::ORGANIZATION_HARBOR_CLUB_DRAFT_NAME, $listed);
+        $browser->request('GET', $detail);
+        self::assertResponseIsSuccessful();
+        self::assertStringNotContainsString(OrganizationFixture::ORGANIZATION_HARBOR_CLUB_DRAFT_NAME, (string) $browser->getResponse()->getContent());
+
+        // A draft home series: neither listed nor answered
+        $this->setDraft(self::SERIES, LeagueFixture::SERIES_BROOKFIELD, true);
+        self::assertStringNotContainsString(LeagueFixture::LEAGUE_PAIRS, $list());
+        $browser->request('GET', $detail);
+        self::assertResponseStatusCodeSame(Response::HTTP_NOT_FOUND);
+    }
+
+    /**
+     * A member event turned draft after a guest's league page was cached (leagues PUB): the cache key holds the member
+     * events public now, so the next guest never gets the cached page with the draft's teams - the visibility is not
+     * signalled, it is read on every request.
+     */
+    public function testADraftMemberEventIsNotCountedAlsoAfterTheLeaguePageWasCached(): void
+    {
+        $browser = self::createClient();
+        $browser->disableReboot();
+        self::getContainer()->set('competition_standings_cache', new FilesystemAdapter('lgd_' . bin2hex(random_bytes(6)), 0, sys_get_temp_dir() . '/league-draft-canary'));
+
+        foreach (['/en/leagues/' . LeagueFixture::LEAGUE_PAIRS_SLUG, '/api/leagues/' . LeagueFixture::LEAGUE_PAIRS, '/embed/league/' . LeagueFixture::LEAGUE_PAIRS] as $url) {
+            $this->setDraft(self::COMPETITION, LeagueFixture::VENUE_B, false);
+            $browser->request('GET', $url);
+            self::assertStringContainsString('Finn Marsh', (string) $browser->getResponse()->getContent(), 'No canary: ' . $url);
+
+            $this->setDraft(self::COMPETITION, LeagueFixture::VENUE_B, true);
+            $browser->request('GET', $url);
+            self::assertResponseIsSuccessful();
+            self::assertStringNotContainsString('Finn Marsh', (string) $browser->getResponse()->getContent(), 'A cached league answer still shows a draft member event: ' . $url);
+        }
     }
 
     /**

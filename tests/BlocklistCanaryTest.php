@@ -11,10 +11,12 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Tests\DataFixtures\ArtistFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\LeagueFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\MarketplaceEventFixture;
 use SpeedPuzzling\Web\Tests\CompetitionToolkit\DeclaredAdvancementStep;
 use SpeedPuzzling\Web\Tests\CompetitionToolkit\PublishedStanding;
 use SpeedPuzzling\Web\Tests\CompetitionToolkit\SolveAllBlockSetup;
+use SpeedPuzzling\Web\Tests\DataFixtures\OAuth2ClientFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\OfficialResultsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PartnerFinderFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
@@ -871,6 +873,96 @@ final class BlocklistCanaryTest extends WebTestCase
         self::assertStringNotContainsString('Ben Steady', (string) $browser->getResponse()->getContent(), 'No canary: the page shows the blocker the blocked row.');
         $browser->request('GET', $embed);
         self::assertSame($asGuest, (string) $browser->getResponse()->getContent(), 'The embed answers a blocker differently - it has a viewer.');
+    }
+
+    /**
+     * The public league page and its table fragment (leagues PUB): a team with a member the viewer blocked is not in the
+     * table for them - ranked first, then its row dropped, so everybody else keeps the league's places - while guests
+     * share one cached render that never carries the blocker's view, nor he theirs. LeagueFixture: PLAYER_REGULAR blocks
+     * the private first member of Tea & Tiles (first in the Relaxed division).
+     */
+    public function testATeamWithABlockedMemberIsNowhereOnThePublicLeague(): void
+    {
+        $browser = self::createClient();
+        // The guests' render is cached per generation: one kernel and a pool a reset does not empty, as on production
+        $browser->disableReboot();
+        self::getContainer()->set('competition_standings_cache', new FilesystemAdapter('lg_' . bin2hex(random_bytes(6)), 0, sys_get_temp_dir() . '/league-canary'));
+        $relaxed = static fn (Crawler $crawler): array => $crawler->filter('[data-league-table]')->eq(1)->filter('[data-league-row]')->each(static fn (Crawler $row): string => (string) $row->attr('data-league-rank'));
+
+        foreach (['/en/leagues/' . LeagueFixture::LEAGUE_PAIRS_SLUG, '/en/league-table/' . LeagueFixture::LEAGUE_PAIRS] as $url) {
+            TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+            $crawler = $browser->request('GET', $url);
+            self::assertResponseIsSuccessful();
+            self::assertStringNotContainsString('Tea &amp; Tiles', (string) $browser->getResponse()->getContent(), 'The blocker is shown the team of a player they blocked: ' . $url);
+            self::assertStringNotContainsString('Ivy Brook', (string) $browser->getResponse()->getContent(), $url);
+            self::assertSame(['2', '3'], $relaxed($crawler), 'The others keep their places: ' . $url);
+
+            $browser->restart();
+            $crawler = $browser->request('GET', $url);
+            self::assertStringContainsString('Tea &amp; Tiles', (string) $browser->getResponse()->getContent(), 'No canary (or the blocker\'s view was cached for the guests): ' . $url);
+            self::assertSame(['1', '2', '3'], $relaxed($crawler), $url);
+
+            // The guests' cached render never reaches him
+            TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+            $browser->request('GET', $url);
+            self::assertStringNotContainsString('Tea &amp; Tiles', (string) $browser->getResponse()->getContent(), 'The blocker is given the guests\' cached render: ' . $url);
+            $browser->restart();
+        }
+    }
+
+    /**
+     * **Documented exemption: the public league JSON and the embeddable league** (`public_league_state`, `league_embed`,
+     * leagues PUB) - like the standing's: the guest view on the stateless firewall, the same for everybody, so no viewer's
+     * blocklist can apply (publicView asGuest ignores the signed-in user's explicitly). The page keeps applying it, and so
+     * does API v1 `leagues/{id}`: a token has a viewer, its player (testApiV1LeagueHidesATeamWithABlockedMember).
+     */
+    public function testThePublicLeagueJsonAndEmbedHaveNoViewerAndSoNoBlocklist(): void
+    {
+        $browser = self::createClient();
+
+        foreach (['/api/leagues/' . LeagueFixture::LEAGUE_PAIRS, '/embed/league/' . LeagueFixture::LEAGUE_PAIRS] as $url) {
+            $browser->request('GET', $url);
+            self::assertResponseIsSuccessful();
+            $asGuest = (string) $browser->getResponse()->getContent();
+            self::assertStringContainsString('Tea', $asGuest, 'No canary: ' . $url);
+
+            TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+            $browser->request('GET', '/en/leagues/' . LeagueFixture::LEAGUE_PAIRS_SLUG);
+            self::assertStringNotContainsString('Tea &amp; Tiles', (string) $browser->getResponse()->getContent(), 'No canary: the page shows the blocker the team.');
+            $browser->request('GET', $url);
+            self::assertSame(self::withoutGeneratedAt($asGuest), self::withoutGeneratedAt((string) $browser->getResponse()->getContent()), 'It answers a blocker differently - it has a viewer: ' . $url);
+            $browser->restart();
+        }
+    }
+
+    /**
+     * API v1 `leagues/{id}` (package API) behaves like the rest of v1: the token's player is the viewer - the team with
+     * the member PLAYER_REGULAR blocks is not in the table for his token, while a client_credentials token (no viewer)
+     * gets it.
+     */
+    public function testApiV1LeagueHidesATeamWithABlockedMember(): void
+    {
+        $browser = self::createClient();
+        $uri = '/api/v1/leagues/' . LeagueFixture::LEAGUE_PAIRS;
+
+        OAuth2TestHelper::addBearerToken($browser, OAuth2TestHelper::createAccessToken($browser, OAuth2ClientFixture::CONFIDENTIAL_CLIENT_ID, OAuth2ClientFixture::CONFIDENTIAL_CLIENT_ID));
+        $browser->request('GET', $uri);
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('Tea & Tiles', (string) $browser->getResponse()->getContent(), 'No canary: the team is not in the league.');
+
+        $browser->restart();
+        PatTestHelper::addBearerToken($browser, PatTestHelper::createToken($browser, PlayerFixture::PLAYER_REGULAR));
+        $browser->request('GET', $uri);
+        self::assertResponseIsSuccessful();
+        $content = (string) $browser->getResponse()->getContent();
+        self::assertStringContainsString('Corner Crew', $content, 'No canary: the league has no teams.');
+        self::assertStringNotContainsString('Tea & Tiles', $content, 'The token of a blocker is given the team of the player he blocked.');
+        self::assertStringNotContainsString('Ivy Brook', $content);
+    }
+
+    private static function withoutGeneratedAt(string $content): string
+    {
+        return (string) preg_replace('/"generatedAtMs":\d+/', '', $content);
     }
 
     /**

@@ -19,6 +19,12 @@ readonly final class ParticipantImportRows
         public array $rows,
         public array $unmappedHeaders = [],
         public bool $roundsMapped = false,
+        /**
+         * A ticketing roster (ColumnMapping::$captainCarriesTicket): the first member of a team row is its captain - a
+         * late partner of a pair the organiser renamed on the site is never put into a pair of their own. Not part of
+         * hash(): only a roster's rows carry it, and they always do
+         */
+        public bool $captainCarriesTicket = false,
     ) {
     }
 

@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Controller\EventWizard;
 
 use SpeedPuzzling\Web\Query\GetEventsToCopy;
+use SpeedPuzzling\Web\Query\GetManagedLeagues;
+use SpeedPuzzling\Web\Results\LeagueManage\ManagedLeague;
 use SpeedPuzzling\Web\Security\AdminAccessVoter;
 use SpeedPuzzling\Web\Services\EventWizard\EventWizardAccess;
 use SpeedPuzzling\Web\Services\Organizations\OrganizationSelectChoices;
@@ -33,6 +35,7 @@ final class EventWizardEntryController extends AbstractController
         private readonly EventWizardAccess $access,
         private readonly OrganizationSelectChoices $organizationSelectChoices,
         private readonly GetEventsToCopy $getEventsToCopy,
+        private readonly GetManagedLeagues $getManagedLeagues,
     ) {
     }
 
@@ -61,6 +64,11 @@ final class EventWizardEntryController extends AbstractController
             'organization_choices' => $organizationChoices,
             'organization_id' => $organizationId,
             'events_to_copy' => $this->getEventsToCopy->forPlayer($player->playerId),
+            // "Continue setting up" a league not published yet (creation-wizard.md "A league")
+            'leagues_to_continue' => array_values(array_filter(
+                $this->getManagedLeagues->forPlayer($player->playerId, false),
+                static fn (ManagedLeague $league): bool => $league->published === false,
+            )),
         ]);
     }
 
@@ -75,6 +83,10 @@ final class EventWizardEntryController extends AbstractController
 
         if ($path === EventWizardPath::Backfill) {
             return $this->generateUrl('event_wizard_past', array_filter(['organization' => $organizationId]));
+        }
+
+        if ($path === EventWizardPath::League) {
+            return $this->generateUrl('league_wizard_basics', array_filter(['organization' => $organizationId]));
         }
 
         if ($path === EventWizardPath::Series) {

@@ -25,6 +25,9 @@ enum EventWizardPath: string
     // kind of event it is (its event types, asked on Basics, never "Competition") is what tells its draft apart from a
     // several-rounds draft that has no round yet (of())
     case Calendar = 'calendar';
+    // A league (creation-wizard.md "A league"): its own wizard (LeagueWizardStep) over a league and its events - never
+    // derived from a draft event (of()), so it has no event wizard steps
+    case League = 'league';
 
     /**
      * An edition belongs to a series; two rounds or more are "several rounds" - and so is a draft without any round: the
@@ -65,6 +68,7 @@ enum EventWizardPath: string
             // links are on the event's edit page and its "Get ready" checklist
             self::Calendar => [EventWizardStep::Basics, EventWizardStep::Review],
             self::Backfill => [EventWizardStep::PastEvent, EventWizardStep::PastPuzzles, EventWizardStep::LinkResults, EventWizardStep::PastDone],
+            self::League => [],
         };
     }
 }

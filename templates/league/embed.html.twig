@@ -1,0 +1,49 @@
+{#
+    The embeddable league (leagues PUB, LeagueEmbedController) - a page made for an <iframe> on an organiser's website,
+    built like the embeddable standing (templates/standing/embed.html.twig): standalone, the league's table part as a
+    guest sees it (the same partial as the page), "Results by MySpeedPuzzling". Every link opens in a new tab. Rendered once
+    per generation, locale and theme - nothing here may depend on the request beyond those two.
+
+    The Encore entry `standing_embed` (assets/standing_embed.js) refetches this page on the league's or its events' signal
+    and swaps [data-standing-embed-table] when it differs.
+
+    Variables: tables (LeaguePublicTables), theme ('light' / 'dark'), live_topics (space-separated).
+#}
+{%- set league = tables.view -%}
+<!doctype html>
+<html lang="{{ app.request.locale }}" class="standing-embed-root standing-embed-root--{{ theme }}">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex,nofollow">
+    <base target="_blank">
+    <title>{{ league.name }} · {{ league.home.name }}</title>
+    <style>@font-face{font-family:Rubik;font-style:normal;font-weight:300 700;font-display:swap;src:url({{ asset('fonts/rubik/rubik-latin-ext.woff2') }}) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}@font-face{font-family:Rubik;font-style:normal;font-weight:300 700;font-display:swap;src:url({{ asset('fonts/rubik/rubik-latin.woff2') }}) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}</style>
+    {{ encore_entry_link_tags('standing_embed') }}
+    {% if theme == 'dark' %}
+        {# The league's own parts on a dark host page: its headings, the sides table and the podium places keep their contrast #}
+        <style>.standing-embed--dark :is(h1,h2,h3,[data-league-sides] td){color:#e9ecf2}.standing-embed--dark [data-league-sides] td{border-color:rgba(255,255,255,.14)}.standing-embed--dark .lb-rank.lb-rank-podium-1{color:#5c4300}.standing-embed--dark .lb-rank.lb-rank-podium-2{color:#383d45}.standing-embed--dark .lb-rank.lb-rank-podium-3{color:#5e3512}</style>
+    {% endif %}
+    {{ encore_entry_script_tags('standing_embed') }}
+</head>
+<body class="standing-embed standing-embed--{{ theme }}">
+    <header class="standing-embed__head">
+        <p class="standing-embed__event" data-league-embed-home>{{ league.home.name }}</p>
+        <h1 class="standing-embed__title" data-league-title>{{ league.name }}</h1>
+    </header>
+
+    <main id="standing-embed"
+          data-url="{{ path('league_embed', {leagueId: league.leagueId, _locale: app.request.locale, theme: theme == 'dark' ? 'dark' : null}) }}"
+          data-topic="{{ live_topics }}"
+          data-hub="{{ mercure_public_url }}">
+        <div data-standing-embed-table>
+            {{- include('league/_tables.html.twig', {tables: tables, division_anchor_prefix: 'league-embed-division-'}, with_context = false) -}}
+        </div>
+    </main>
+
+    <footer class="standing-embed__foot">
+        <span class="standing-embed__updated" aria-live="polite" data-standing-embed-status data-updated="{{ 'league_public.updated'|trans }}"></span>
+        <a class="standing-embed__brand" href="{{ url('league_detail', {slug: league.slug, _locale: app.request.locale}) }}" rel="noopener" data-league-embed-brand>{{ 'league_public.embed.results_by'|trans }}</a>
+    </footer>
+</body>
+</html>

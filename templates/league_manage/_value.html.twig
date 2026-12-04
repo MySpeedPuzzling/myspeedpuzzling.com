@@ -1,0 +1,16 @@
+{#
+    One league number in its unit (LeagueValueFormat - generic: never by a strategy key). Variables: value (null|int),
+    format (LeagueValueFormat).
+#}
+{%- if value is null -%}
+    –
+{%- elseif format.value == 'seconds' -%}
+    {%- set hours = (value // 3600) -%}{%- set minutes = (value % 3600) // 60 -%}{%- set seconds = value % 60 -%}
+    {{- hours > 0 ? hours ~ ':' ~ ('%02d'|format(minutes)) : minutes -}}:{{- '%02d'|format(seconds) -}}
+{%- elseif format.value == 'basis_points' -%}
+    {{- (value / 100)|number_format(2) }} %
+{%- elseif format.value == 'hundredths' -%}
+    {{- (value / 100)|number_format(2) -}}
+{%- else -%}
+    {{- value -}}
+{%- endif -%}

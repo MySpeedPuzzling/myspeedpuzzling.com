@@ -69,6 +69,21 @@
                     </div>
                 </form>
 
+                {#- A league set up in the league wizard and not published yet - its wizard continues where it stands -#}
+                {% if leagues_to_continue is not empty %}
+                    <div class="mt-5" data-event-wizard-leagues-to-continue>
+                        <h2 class="h5 mb-1">{{ 'league_wizard.entry.continue_title'|trans }}</h2>
+                        <ul class="list-group">
+                            {% for league in leagues_to_continue %}
+                                <li class="list-group-item d-flex justify-content-between align-items-center gap-2">
+                                    <span class="text-truncate">{{ league.name }}</span>
+                                    <a href="{{ path('league_wizard_continue', {leagueId: league.id}) }}" class="btn btn-sm btn-outline-primary flex-shrink-0">{{ 'league_wizard.entry.continue'|trans }}</a>
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                {% endif %}
+
                 {% if events_to_copy is not empty %}
                     <div class="mt-5" data-event-wizard-copy>
                         <h2 class="h5 mb-1">{{ 'event_wizard.entry.copy_title'|trans }}</h2>

@@ -1,0 +1,22 @@
+{#
+    One week of a team on the public league table - every LeagueCellStatus case (a closed list), the value formatted by
+    the table's LeagueValueFormat only. Variables: cell (null|LeagueWeekCell), format (LeagueValueFormat).
+#}
+{%- if cell is null or cell.status.value == 'not_counted' -%}
+    <span class="text-muted">{{ cell is not null and cell.value is not null ? include('league_manage/_value.html.twig', {value: cell.value, format: format}, with_context = false) : '' }}</span>
+{%- elseif cell.status.value == 'missed' -%}
+    <span class="text-muted" title="{{ 'league_public.cell.missed'|trans }}" data-league-missed>–</span>
+{%- elseif cell.status.value == 'waiting' -%}
+    <span class="text-muted" title="{{ 'league_public.cell.waiting'|trans }}">…</span>
+{%- elseif cell.status.value == 'unfinished_without_limit' -%}
+    <span class="text-muted" title="{{ 'league_public.cell.unfinished_without_limit'|trans }}">{{ 'league_public.cell.unfinished_short'|trans }}</span>
+{%- else -%}
+    {%- set struck = cell.dropped or cell.status.value == 'dropped' -%}
+    <span class="{{ struck ? 'text-decoration-line-through text-muted' : '' }}{{ cell.status.value == 'missed_scored' ? ' fst-italic' : '' }}"
+        {%- if cell.status.value == 'missed_scored' %} title="{{ 'league_public.cell.missed_scored'|trans }}"{% elseif struck %} title="{{ 'league_public.cell.dropped'|trans }}"{% endif %}
+        {%- if struck %} data-league-dropped{% endif %}>
+        {{- include('league_manage/_value.html.twig', {value: cell.value, format: format}, with_context = false) -}}
+    </span>
+    {%- if cell.withSubstitute %}<span title="{{ 'league_public.cell.with_substitute'|trans }}">*</span>{% endif -%}
+    {%- if cell.makeUpForWeekId is not null %}<span title="{{ 'league_public.cell.make_up'|trans }}">↺</span>{% endif -%}
+{%- endif -%}

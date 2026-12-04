@@ -301,6 +301,23 @@ final class PlanBuilder
                 continue;
             }
 
+            // A roster's late partner whose captain the organiser put into a team of another name on the site (Q23):
+            // never a pair of one person - the organiser adds them on the participants sheet. A partner already in
+            // that round (entered with the captain, or added on the sheet) is planned as usual.
+            $kept = $row->teamRow !== null && ($this->firstMemberRow[$row->teamRow] ?? null) !== $row->rowNumber
+                ? $this->captainKeptInAnotherTeam($row->teamRow)
+                : null;
+
+            if ($kept !== null && !$this->isInRound($row->name, $kept['roundId'])) {
+                $planRow = new PlanRow($row->rowNumber, $row->name);
+                $planRow->teamRow = $row->teamRow;
+                $planRow->member = $row->member;
+                $planRow->messages[] = self::message('add_partner_on_sheet', ['%name%' => $row->name, '%team%' => $kept['team'], '%round%' => $kept['round']]);
+                $this->rows[$row->rowNumber] = $planRow;
+
+                continue;
+            }
+
             $this->planRow($row);
 
             if ($row->teamRow !== null && ($this->firstMemberRow[$row->teamRow] ?? null) === $row->rowNumber) {
@@ -566,12 +583,15 @@ final class PlanBuilder
             $person->roundsListed[$round->id] = true;
         }
 
-        // The round the organiser chose for the row's ticket type
-        $ticketRound = $data->ticketRound !== null ? ($this->roundsById[$data->ticketRound] ?? null) : null;
-        if ($ticketRound !== null) {
-            $rowRounds[$ticketRound->id] = $ticketRound;
-            $person->roundsListed[$ticketRound->id] = true;
-            $person->listsRounds = true;
+        // The round(s) the organiser chose for the row's ticket type
+        foreach ($data->ticketRoundIds() as $ticketRoundId) {
+            $ticketRound = $this->roundsById[$ticketRoundId] ?? null;
+
+            if ($ticketRound !== null) {
+                $rowRounds[$ticketRound->id] = $ticketRound;
+                $person->roundsListed[$ticketRound->id] = true;
+                $person->listsRounds = true;
+            }
         }
 
         $this->collectDivisions($data, $person, $row, $rowRounds);
@@ -771,8 +791,10 @@ final class PlanBuilder
             }
         }
 
-        if ($data->ticketRound !== null && isset($this->roundsById[$data->ticketRound])) {
-            $rounds[$data->ticketRound] = $this->roundsById[$data->ticketRound];
+        foreach ($data->ticketRoundIds() as $ticketRoundId) {
+            if (isset($this->roundsById[$ticketRoundId])) {
+                $rounds[$ticketRoundId] = $this->roundsById[$ticketRoundId];
+            }
         }
 
         return $rounds;
@@ -832,6 +854,54 @@ final class PlanBuilder
     private function relabelAll(array $messages): array
     {
         return $this->fileRowOf === [] ? $messages : array_map($this->relabel(...), $messages);
+    }
+
+    /**
+     * A roster's team row (ParticipantImportRows::$captainCarriesTicket) whose captain - planned already, the first
+     * member comes first - is in a round in a team of another name than the file's (renamed on the site): that team.
+     *
+     * @return null|array{team: string, round: string, roundId: string}
+     */
+    private function captainKeptInAnotherTeam(int $teamRow): null|array
+    {
+        $captainRow = $this->firstMemberRow[$teamRow] ?? null;
+
+        if (!$this->file->captainCarriesTicket || $captainRow === null) {
+            return null;
+        }
+
+        foreach ($this->assignments as $personKey => $personRounds) {
+            foreach ($personRounds as $roundId => $assignment) {
+                if ($assignment['row'] !== $captainRow || $assignment['team'] === null) {
+                    continue;
+                }
+
+                $entry = $this->entryOf($personKey, $roundId);
+                $siteTeam = $entry !== null ? $this->teamName($entry->team) : null;
+
+                if ($siteTeam !== null && !self::sameTeamName($assignment['team'], $siteTeam)) {
+                    return ['team' => $siteTeam, 'round' => $this->roundsById[$roundId]->name, 'roundId' => $roundId];
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Has somebody of this name an entry in the round already?
+     */
+    private function isInRound(string $name, string $roundId): bool
+    {
+        $key = ParticipantNameKey::of($name);
+
+        foreach ($this->nameKeys as $personKey => $nameKey) {
+            if ($nameKey === $key && $this->entryOf($personKey, $roundId) !== null) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

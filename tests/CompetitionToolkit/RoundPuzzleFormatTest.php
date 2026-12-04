@@ -14,6 +14,7 @@ use SpeedPuzzling\Web\Message\SetCompetitionRoundPuzzles;
 use SpeedPuzzling\Web\Query\RoundPuzzlesVisibleNow;
 use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
 use SpeedPuzzling\Web\Results\RoundPuzzleSlot;
+use SpeedPuzzling\Web\Tests\DataFixtures\LeagueFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\OfficialResultsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
@@ -50,7 +51,12 @@ final class RoundPuzzleFormatTest extends KernelTestCase
     public function testEveryRoundIsOneResultForTheRoundUntilTheOrganiserSaysOtherwise(): void
     {
         self::assertSame(['total', null], $this->format());
-        self::assertSame(0, $this->number("SELECT COUNT(*) FROM competition_round WHERE puzzle_format <> 'total' OR puzzles_to_solve IS NOT NULL"));
+        // LeagueFixture's rotation week (pick 1 of 3 at both venues) is the one arranged on purpose
+        self::assertSame(0, $this->number(sprintf(
+            "SELECT COUNT(*) FROM competition_round WHERE (puzzle_format <> 'total' OR puzzles_to_solve IS NOT NULL) AND competition_id NOT IN ('%s', '%s')",
+            LeagueFixture::VENUE_A,
+            LeagueFixture::VENUE_B,
+        )));
     }
 
     public function testRoundsNeverArrangedGetPlacesInAddOrderAndLetters(): void

@@ -1,0 +1,68 @@
+{% extends 'league_manage/_layout.html.twig' %}
+
+{#
+    One team (LeagueTeamsEditController). Variables: league (League), entrant (LeagueEntrant), team (the form as posted),
+    divisions, sides, links (list<LeagueTeamLink>), others (team id => name - "Same team as …"), error.
+#}
+
+{% set league_id = league.id.toString %}
+{% set league_name = league.name %}
+{% set page_title = entrant.name %}
+{% set active = 'teams' %}
+
+{% block league_content %}
+    {% set division_rows = divisions|map(d => {id: d.id.toString, name: d.name}) %}
+    {% set side_rows = sides|map(s => {id: s.id.toString, name: s.name}) %}
+    <div style="max-width: 40rem;" data-league-team-page>
+        <h2 class="h4 text-break">{{ entrant.name }}</h2>
+        {% if error %}<div class="alert alert-danger small" data-league-team-error>{{ error }}</div>{% endif %}
+        <form method="post" action="{{ path('league_team_edit', {leagueId: league_id, entrantId: entrant.id.toString}) }}" class="mb-4">
+            <input type="hidden" name="_token" value="{{ csrf_token('league-team-edit-' ~ entrant.id.toString) }}">
+            {{ include('league_manage/teams_fields.html.twig', {team: team, divisions: division_rows, sides: side_rows}) }}
+            <button type="submit" class="btn btn-primary btn-sm" data-league-team-save>{{ 'league_link.team.save'|trans }}</button>
+        </form>
+
+        <h3 class="h5">{{ 'league_link.links.title'|trans }}</h3>
+        {% for link in links %}
+            <form method="post" action="{{ path(link.refused ? 'league_link_participant' : 'league_unlink', {leagueId: league_id}) }}" class="small d-flex gap-2 align-items-center" data-league-link="{{ link.participantId }}">
+                {% if link.ofOwnEvent %}
+                    <span class="{{ link.refused ? 'text-decoration-line-through text-muted' : '' }}">{{ link.participantName }}</span>
+                    <span class="text-muted">· {{ link.competitionName }}{% if link.refused %} · {{ 'league_link.links.refused'|trans }}{% endif %}</span>
+                {% else %}
+                    {# A participant of an event the viewer does not manage - never named #}
+                    <span class="text-muted" data-league-link-masked>{{ 'league_link.links.other_event'|trans }}{% if link.refused %} · {{ 'league_link.links.refused'|trans }}{% endif %}</span>
+                {% endif %}
+                <input type="hidden" name="_token" value="{{ csrf_token((link.refused ? 'league-link-participant-' : 'league-unlink-') ~ league_id) }}">
+                <input type="hidden" name="participantId" value="{{ link.participantId }}">
+                <input type="hidden" name="entrantId" value="{{ entrant.id.toString }}">
+                {% if link.refused %}
+                    <button type="submit" class="btn btn-link btn-sm p-0" data-league-link-again>{{ 'league_link.links.link_again'|trans }}</button>
+                {% else %}
+                    <button type="submit" class="btn btn-link btn-sm p-0" data-league-not-this-team>{{ 'league_link.links.not_this_team'|trans }}</button>
+                {% endif %}
+            </form>
+        {% else %}
+            <p class="small text-muted">{{ 'league_link.links.none'|trans }}</p>
+        {% endfor %}
+
+        {% if others is not empty %}
+            <h3 class="h5 mt-4">{{ 'league_link.merge.title'|trans }}</h3>
+            <form method="post" action="{{ path('league_team_merge', {leagueId: league_id}) }}" class="d-flex flex-wrap gap-2 align-items-center" data-league-team-merge>
+                <input type="hidden" name="_token" value="{{ csrf_token('league-team-merge-' ~ league_id) }}">
+                <input type="hidden" name="fromEntrantId" value="{{ entrant.id.toString }}">
+                <select class="form-select form-select-sm w-auto mw-100" name="intoEntrantId" aria-label="{{ 'league_link.merge.title'|trans }}">
+                    {% for id, name in others %}<option value="{{ id }}">{{ name }}</option>{% endfor %}
+                </select>
+                <button type="submit" class="btn btn-sm btn-outline-primary">{{ 'league_link.merge.save'|trans }}</button>
+            </form>
+            <p class="form-text">{{ 'league_link.merge.help'|trans }}</p>
+        {% endif %}
+
+        <form method="post" action="{{ path('league_team_remove', {leagueId: league_id}) }}" class="mt-4" data-league-team-remove>
+            <input type="hidden" name="_token" value="{{ csrf_token('league-team-remove-' ~ league_id) }}">
+            <input type="hidden" name="entrantId" value="{{ entrant.id.toString }}">
+            <button type="submit" class="btn btn-sm btn-outline-danger">{{ 'league_link.team.remove'|trans }}</button>
+            <div class="form-text">{{ 'league_link.team.remove_help'|trans }}</div>
+        </form>
+    </div>
+{% endblock %}

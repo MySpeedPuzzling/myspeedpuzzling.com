@@ -1,0 +1,51 @@
+{% extends 'league_manage/_layout.html.twig' %}
+
+{#
+    A league's divisions and sides (ManageLeagueDivisionsController). Variables: league (League), lists ({divisions,
+    sides}: list<{id, name}> incl. empty rows), errors ({divisions, sides}: null|string), in_use (null|LeagueDivisionsInUse
+    - the confirmation of a division removal that clears teams or week nights).
+#}
+
+{% set league_id = league.id.toString %}
+{% set league_name = league.name %}
+{% set page_title = 'league_manage.tabs.divisions'|trans %}
+{% set active = 'divisions' %}
+
+{% block league_content %}
+    <div class="row g-4" data-league-divisions-page>
+        {% for list in ['divisions', 'sides'] %}
+            <div class="col-lg-6">
+                <h2 class="h4">{{ ('league_manage.divisions.' ~ list ~ '_title')|trans }}</h2>
+                <p class="small text-muted">{{ ('league_manage.divisions.' ~ list ~ '_help')|trans }}</p>
+
+                {% if errors[list] %}
+                    <div class="alert alert-danger small" data-league-list-error="{{ list }}">{{ errors[list] }}</div>
+                {% endif %}
+
+                <form method="post" action="{{ path('league_divisions_groups', {leagueId: league_id}) }}" data-league-list-form="{{ list }}">
+                    <input type="hidden" name="_token" value="{{ csrf_token('league-divisions-' ~ league_id) }}">
+                    <input type="hidden" name="list" value="{{ list }}">
+
+                    {% if list == 'divisions' and in_use %}
+                        <div class="alert alert-warning small" data-league-divisions-in-use>
+                            {{ ('league_manage.divisions.in_use_' ~ in_use.reason)|trans({'%teams%': in_use.entrantCount, '%nights%': in_use.weekRoundCount, '%names%': in_use.divisionNames|join(', ')}) }}
+                            <label class="form-check mt-2">
+                                <input type="checkbox" class="form-check-input" name="confirm_clearing" value="1" data-league-divisions-confirm>
+                                <span class="form-check-label">{{ 'league_manage.divisions.confirm'|trans }}</span>
+                            </label>
+                        </div>
+                    {% endif %}
+
+                    {% for row in lists[list] %}
+                        <div class="mb-2">
+                            <input type="hidden" name="items[{{ loop.index0 }}][id]" value="{{ row.id }}">
+                            <input type="text" class="form-control" name="items[{{ loop.index0 }}][name]" value="{{ row.name }}" maxlength="60" aria-label="{{ ('league_manage.divisions.' ~ list ~ '_name')|trans }}" placeholder="{{ ('league_manage.divisions.' ~ list ~ '_placeholder')|trans }}">
+                        </div>
+                    {% endfor %}
+                    <p class="form-text">{{ 'league_manage.divisions.empty_removes'|trans }}</p>
+                    <button type="submit" class="btn btn-primary btn-sm" data-league-list-save="{{ list }}">{{ ('league_manage.divisions.save_' ~ list)|trans }}</button>
+                </form>
+            </div>
+        {% endfor %}
+    </div>
+{% endblock %}

@@ -6,18 +6,20 @@ namespace SpeedPuzzling\Web\MessageHandler;
 
 use SpeedPuzzling\Web\Exceptions\OrganizationNotEmpty;
 use SpeedPuzzling\Web\Message\DeleteOrganization;
+use SpeedPuzzling\Web\Repository\LeagueRepository;
 use SpeedPuzzling\Web\Repository\OrganizationRepository;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
 /**
- * Only an empty organization goes (docs/features/organizations/README.md, P4) - nothing is detached by accident. Its
- * team rows, follows and redirect rows cascade.
+ * Only an empty organization goes (docs/features/organizations/README.md, P4) - nothing is detached by accident, and
+ * no league loses its home (docs/features/leagues/README.md "Home"). Its team rows, follows and redirect rows cascade.
  */
 #[AsMessageHandler]
 readonly final class DeleteOrganizationHandler
 {
     public function __construct(
         private OrganizationRepository $organizationRepository,
+        private LeagueRepository $leagueRepository,
     ) {
     }
 
@@ -28,9 +30,10 @@ readonly final class DeleteOrganizationHandler
     {
         $organization = $this->organizationRepository->get($message->organizationId);
         $items = $this->organizationRepository->countItems($organization);
+        $leagues = $this->leagueRepository->countOfOrganization($organization);
 
-        if ($items['series'] > 0 || $items['events'] > 0) {
-            throw new OrganizationNotEmpty($items['series'], $items['events']);
+        if ($items['series'] > 0 || $items['events'] > 0 || $leagues > 0) {
+            throw new OrganizationNotEmpty($items['series'], $items['events'], $leagues);
         }
 
         $this->organizationRepository->delete($organization);

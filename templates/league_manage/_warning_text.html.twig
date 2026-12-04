@@ -1,0 +1,20 @@
+{#
+    One organiser warning in words (LeagueWarningKind - every case has `league_manage.warnings.<kind>`, pinned by
+    LeagueManageTranslationsTest). Variables: warning (LeagueWarning, or a hash with kind/family/param), and optionally
+    teams (array<id, LeagueViewTeam>), week_labels (array<id, string>), round_labels (array<id, string>),
+    param_labels (`family.param` => translation key - a param the strategy knows is named in words).
+#}
+{%- set family_label = warning.family ? ('league_manage.rules.family.' ~ warning.family)|trans : '' -%}
+{%- set team_name = warning.entrantId is defined and warning.entrantId and teams is defined and teams[warning.entrantId] is defined ? teams[warning.entrantId].name : '' -%}
+{%- set week_label = warning.weekId is defined and warning.weekId and week_labels is defined and week_labels[warning.weekId] is defined ? week_labels[warning.weekId] : '' -%}
+{%- set param_key = warning.param and warning.family ? warning.family ~ '.' ~ warning.param : '' -%}
+{%- set param_label = param_key and param_labels is defined and param_labels[param_key] is defined ? param_labels[param_key]|trans : (warning.param ?? '') -%}
+{%- set round_label = warning.roundId is defined and warning.roundId and round_labels is defined and round_labels[warning.roundId] is defined ? round_labels[warning.roundId] : '' -%}
+{{- ('league_manage.warnings.' ~ warning.kind.value)|trans({
+    '%family%': family_label,
+    '%param%': param_label,
+    '%team%': team_name,
+    '%week%': week_label,
+    '%round%': round_label,
+    '%count%': warning.participantIds is defined ? warning.participantIds|length : 0,
+}) -}}

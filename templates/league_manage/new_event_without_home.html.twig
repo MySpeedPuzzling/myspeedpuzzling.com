@@ -1,0 +1,28 @@
+{% extends 'base.html.twig' %}
+
+{#
+    "Add these nights to my league" from an event that is in no series and no organization (#30): a league lives in a
+    series or an organization, so the event gets one first. Variables: competition (Competition).
+#}
+
+{% set hide_comparison_launcher = true %}
+
+{% block title %}{{ 'league_manage.new.title'|trans }}{% endblock %}
+
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+
+{% block content %}
+    {{ include('_breadcrumb.html.twig', {items: [
+        {label: 'league_manage.list.title'|trans, url: path('league_list')},
+        {label: 'league_manage.new.title'|trans},
+    ]}) }}
+
+    <div class="pb-4" data-league-new-without-home style="max-width: 40rem;">
+        <h1 class="h2">{{ 'league_manage.new.title'|trans }}</h1>
+        <p>{{ 'league_manage.new.event_without_home'|trans({'%event%': competition.name}) }}</p>
+        <div class="d-flex flex-wrap gap-2">
+            <a href="{{ path('edit_competition', {competitionId: competition.id.toString, return: app.request.requestUri, return_title: 'league_manage.new.title'|trans}) }}" class="btn btn-primary" data-league-new-edit-event>{{ 'league_manage.new.event_choose_organization'|trans }}</a>
+            <a href="{{ path('add_organization') }}" class="btn btn-outline-primary" data-league-new-add-organization>{{ 'league_manage.new.add_organization'|trans }}</a>
+        </div>
+    </div>
+{% endblock %}

@@ -1,0 +1,175 @@
+---
+paths:
+  - "src/Entity/League*.php"
+  - "src/Message/*League*.php"
+  - "src/MessageHandler/*League*.php"
+  - "src/Exceptions/*League*.php"
+  - "src/Repository/League*.php"
+  - "src/Security/League*.php"
+  - "src/Services/Leagues/**"
+  - "src/Value/League/**"
+  - "src/Results/League/**"
+  - "src/Results/LeagueManage/**"
+  - "src/Results/LeagueRoster/**"
+  - "src/Controller/Leagues/**"
+  - "src/Controller/LeagueWizard/**"
+  - "src/Controller/InternalApi/*League*.php"
+  - "src/Api/V1/League*.php"
+  - "src/Services/Api/League*.php"
+  - "src/Services/InternalApi/League*.php"
+  - "src/Services/ParticipantImport/Roster/**"
+  - "src/Value/Roster/**"
+  - "src/FormType/League*.php"
+  - "src/FormData/League*.php"
+  - "src/Query/Get*League*.php"
+  - "templates/league_manage/**"
+  - "templates/league/**"
+  - "templates/league_roster/**"
+  - "templates/league_wizard/**"
+  - "templates/competition_toolkit/_card_leagues.html.twig"
+  - "tests/FormType/LeagueRulesFormTest.php"
+  - "tests/**/Leagues/**"
+  - "tests/**/*League*Test.php"
+  - "tests/**/*Roster*Test.php"
+  - "tests/Services/ParticipantImport/Roster/**"
+  - "tests/Entity/LeagueTest.php"
+  - "tests/Value/League/**"
+  - "tests/DataFixtures/LeagueFixture.php"
+  - "docs/features/leagues/**"
+---
+# Leagues
+
+As built (delivery 2026-12, packages S1, F, CORE, ORG, ROSTER, PUB, LINK, API, WIZ, H). Design of record:
+`docs/features/leagues/README.md`; per-package as-built + review fixes: `docs/features/leagues/STATUS.md`; roster
+import: `docs/features/leagues/roster-import.md`; wizard: `docs/features/competitions-management/creation-wizard.md`
+"A league"; loose ends: `docs/TODO.md` "Leagues". A new glob here must match a file (`ClaudeInstructionsTest`).
+
+## Must-knows
+- **A league is its own object with exactly one home** - a series or an organization (`League` constructor /
+  `moveHome()` throw `LeagueHomeInvalid`). A home with a league is not deleted (`OrganizationNotEmpty::$leagueCount`,
+  `CompetitionSeriesHasLeagues`).
+- **Nothing of an event is written by a league.** Links live on the league side (`league_entrant_link`); a round's or
+  participant's delete cascades the league rows in the database. Never add a league column to a competition table.
+- **Every league write = a message under `LeagueLock::key($leagueId)`**, never `CompetitionParticipantsLock`. Handlers
+  check everything before changing anything (a refused message must leave no entity half changed in the unit of work).
+  Those that read rounds/participants are listed in `SerializedByLockMessagesTest::NOT_LOCKED` with a reason.
+- **Rule families are open strategies** (J20): `league.rules` jsonb (`v: 1`) stores `{key, params}` per family; a new
+  approach = one class implementing the family interface in `src/Services/Leagues/Rules/` (tagged automatically) +
+  `league.rules.<family>.<key>.*` in all 6 locales + a test - no migration, no enum, no calculator/form/API change.
+  Writes validate via `LeagueRulesValidator`, reads resolve via `LeagueRulesResolver` (unknown key = default +
+  `unknown_rule` warning, never a 500). `LeagueRules` stays pure; never filter on it in SQL.
+- **Weeks are written as a whole** (`SetLeagueWeeks`) against `LeagueWeeksVersion` (409 `LeagueWeeksChanged`), or
+  appended (`AddRoundsToLeague`). A round new to the league is checked (category, home, `COMPETITION_EDIT` on its
+  event); a round already in the league keeps its place even outside the home.
+- **Team identity** (README "Who is which team"): entry override (`league_entry_link`) > participant link (one per
+  person per division, `LeagueDivisionLinks`, 409 `TWO_TEAMS_IN_DIVISION`) > same ticket (`league_entrant_ticket`,
+  trim/lower) > same MSP player (one level); `refused` vetoes; names are suggestions only; conflicts are left out with
+  a warning; unlinked entries are organiser-only. A team with a ticket is removed as a tombstone (`removed_at`).
+- **One league write runs outside `LeagueLock`:** `ParticipantImportApplier` re-points a regrouped team's
+  `league_entry_link` (under the event's lock).
+- **"Not this team" is a stored `refused` link** (never a delete), so nothing derives the pair again; a merge relinks it.
+- **Values are generic:** cells, totals, side and award values are one `value` + a closed `LeagueValueFormat` from the
+  scoring mode - never format by mode key. Rules reads never 500: unknown key = default, unknown param = dropped, newer
+  `v` = warning (`LeagueRulesResolver`).
+- **`organiserView($leagueId, $viewerPlayerId)`** reads a round as organiser only when the viewer may
+  `COMPETITION_EDIT` its event (`LeagueViewRound::$readAsOrganiser`); null = internal API. Every other round goes
+  through the public gate there too (drafts hidden but hold their week, blocklist); organiser reads = one statement.
+- **`LeagueReader` reads raw SQL only** (`GetLeagueStructure`, `GetLeagueParticipantEntrants`,
+  `GetLeaguePuzzleExpectations` + the round reads); its statement budget is pinned in `LeagueReaderTest` - a new read
+  joins an existing statement. Pieces = `LeaguePieces` (parity with `GetStandingResults`); round scores =
+  `StandingCalculator::scoreOf()` - never re-implemented. A public week counts only when every regular round mapped to
+  the division is published and of a public event.
+- **Contract:** `LeagueCalculator::compute(LeagueResolvedRules, LeagueInput)` (pure, static, resolved strategies), `LeagueReader::organiserView()` / `publicView()`,
+  `LeagueLiveUpdates::changed()` after every league write controller's dispatch; closed lists `LeagueWarningKind`,
+  `LeagueCellStatus` (enums only for closed facts).
+- **Words people read:** team, player, week, night, league, division, side - never "rival", "edition", "leg",
+  "entrant", "standing". Each lane writes translations only inside its own `league*` block, in all 6 locales.
+- **Public repo:** made-up names only; "the ticketing export", never a vendor name.
+- **Permissions:** `LeagueEditVoter::LEAGUE_EDIT` (subject = league id) = admin or edit rights on the home.
+  `LEAGUE_DELETE` (same voter) = admin or the home's owner (`canDeleteSeries` / `canDeleteOrganization`, as deleting the
+  home) - the settings page shows the danger zone only to them, others see "Only the owner of … can delete".
+
+## Public league (PUB) - as built
+- **Routes:** `league_detail` (`/{_locale}/leagues/{slug}`, localized prefixes), `league_table` fragment (the
+  `standing-table` frame), `public_league_state` JSON (`/api/leagues/{id}`, `league.url` + `generatedAtMs`, ETag) and
+  `league_embed` (`/embed/league/{id}/{_locale}`) - JSON and embed on the stateless firewall.
+- **Visibility is read on every request, never cached:** `GetLeaguePublicHead` (1 statement) - published + home public
+  (`sqlHomePublic()`), member events with `IsCompetitionPubliclyVisible`; 404 otherwise (organisers too). The series'
+  organization is named only when it is public itself (`sqlHomeOrganizationName()`, `GetLeagueStructure`
+  `home_organization_public` - the public view drops the name). The visibility constants are used verbatim in
+  subqueries of their own, never rewritten by alias.
+- **Cache:** `LeagueSnapshots` (pool `competition_standings_cache`, 60 s) - guests only; key = league generation + each
+  member event's `PublicStandingSnapshots::generation()` + the member events public now. Signed-in viewers are rendered
+  for them (blocklist, allow list).
+- **Live:** `LeagueLiveUpdates::changed()` = new generation, forget the members' standings presence, a deferred public
+  `standing.signal` on `/leagues/{id}` (public leagues only). `GetCompetitionStandingsPresence::ofRound()` counts rounds
+  of a published league; `CompetitionStandingsLiveUpdates::forRound()` re-reads a league round's presence on a round
+  change (else a `roundPublished` cached for 300 s silenced corrections). Event-level presence is untouched
+  (`CompetitionDisplayLiveUpdatesTest`).
+- **Rendering (J20):** values only through `league_manage/_value.html.twig`; every `LeagueCellStatus` renders; the rules
+  line is each strategy's `explain()`; the legend lists only what the tables show.
+- **No-viewer exemption:** the JSON and embed are the guest view for everybody (no blocklist/allow list) - documented in
+  `BlocklistCanaryTest`; the page and fragment apply them.
+- **Guards:** `LeaguePublicPagesTest`, `LeaguePagesQueryBudgetTest` (guest cold 4, warm 1), canaries in
+  `BlocklistCanaryTest`, `PrivateProfileCanaryTest`, `DraftCanaryTest`.
+
+## Organiser pages + teams (ORG, LINK) - as built
+- Routes (all `LEAGUE_EDIT`, noindex, private no-store; cs paths under `/sprava-ligy/…`): `league_list`, `league_new`
+  (`?series=` / `?organization=` / `?competition=`), `league_manage` (organiser preview, warnings, publish card with the
+  J17 explainer), `league_settings` (generic rules form + home move + delete, the delete `LEAGUE_DELETE`), `league_divisions_groups`,
+  `league_weeks` (one form, `LeagueWeeksVersion`, stale save = 409), `league_add_rounds` + `league_add_event`
+  ("Add these nights", "Choose for me"), `league_teams` + `league_team_edit` and the teams POSTs.
+- **The rules form is generic** (J20): `LeagueRuleFamilies` + `LeagueRulesFormType` walk the registries and
+  `paramsSchema()`; a validator refusal lands on the field it names (`LeagueRulesFormTest`).
+- **Teams page** = `LeagueTeamsOverview` over `organiserView()` (`LeagueView::$identity`, never re-derived): Needs a
+  look, Not in the league yet (+ Add all per division, idempotent), Set by hand (`GetLeagueEntryOverrides`, Undo),
+  Linked automatically, weeks played, partner not linked yet. **People are named only from events the viewer may
+  `COMPETITION_EDIT`** - `maskLinks()` on the pages, `LeagueTeamRefusals::names()` in refusals and flashes (others
+  counted, `league_link.errors.others_elsewhere`). Make-ups move only to an earlier week (`NOT_AN_EARLIER_WEEK`).
+- A round counts only when published **and** recorded; a published empty night holds its week (`waiting_for_night`).
+
+## Roster import (ROSTER) - as built
+- Ticketing exports joined on the order number: tickets export or orders export + the questionnaire (`RosterJoin`,
+  pure); one class per export shape in `src/Services/ParticipantImport/Roster/Format/`; `RosterField` is the column
+  whitelist (phone, address, payment, check-in never read). A single file goes the roster way only when
+  `recognisedAlone()`; otherwise today's participant import path, unchanged.
+- League: `league_roster_import` → preview (`LeagueRosterPlanner`, choices per team / ticket type / bulk) → confirm
+  (`ImportLeagueRoster`: league lock first, then every venue's participants lock - the one lock order league → events;
+  never dispatch a league message under an event lock). Teams are matched by ticket (`UpsertLeagueEntrants`); no link
+  rows are written - the ticket links. Preview tokens are scoped to the league (`ParticipantImportStash::leagueScope`).
+- Late sign-ups (planner, with the clock - never in `LeagueRosterEvent::roundsOf()`): a first import (no team yet)
+  enters every night; once the league has teams nobody is added to a night that is over (a result recorded or its
+  start past) - a new team "Joins from Week N", a known team keeps the nights it is in, none left = added to the league at no night (`joinsNoNight`, no participant
+  at the venue - the organiser adds nights on the weeks page).
+
+## Internal API + API v1 (API) - as built
+- Internal: every organiser action over the league messages with `actingPlayerId` null (`.claude/rules/internal-api.md`
+  "Leagues"); refusals → `LeagueApiRefusal` codes; rules prechecked in `LeagueRulesInput`.
+- v1: `GET /api/v1/leagues` + `/{id}` = `publicView()` for the token's player (blocklist + allow list like the rest of
+  v1), typed DTO whitelist, values raw + `*_text` (`LeagueValueText`) - `.claude/rules/api.md` "Leagues".
+
+## Wizard (WIZ) - as built
+- "A league" card in the event wizard → `src/Controller/LeagueWizard/` steps in the organiser's words; composites
+  (`StartLeagueWizard`, `SetUpLeagueWizardPlaces`, `SetUpLeagueWizardPuzzles`, `PublishLeagueWizard`) take
+  `LeagueLock` first; places as sides = ONE event for all places (J16), else one event per place (J5); each place has
+  its own time zone; only events the player may `COMPETITION_EDIT` are touched. Record: creation-wizard.md "A league".
+- Nights carry `league_week_round.place` + `league_group_id` (the wizard sets both; the weeks page and the internal
+  API edit them). ROSTER treats each place of an event as a venue of its own (choice key `"<event id>|<place>"`, its
+  nights only, the place's side as the default side; make-ups and nights without a place are no venue; a re-import
+  keeps a team at the place it is entered at); the reader exposes `place` / `sideId` on `LeagueViewRound`. One place
+  name normaliser (`LeaguePlaceName`, compared case/space-insensitively); the weeks page picks a night's place from a
+  dropdown and its "Places" card renames a place for all its nights and in their titles (a title segment between
+  " - " that is exactly the old name, `EditCompetitionRound` with every other field kept, events the player may edit,
+  fail-open); a night without a place in an event holding places is a warning. The places step's text follows
+  "sides" (one shared event / an event each); the time zone list puts the answered country's zones first and drops a
+  zone of another country (the country's one zone, else empty). The overview says "not public yet" once per event
+  with its count of nights (grouped in `league_manage/manage.html.twig`; the reader still emits one per night).
+
+## Hardening (H) - checks that stay
+- Translations: every `league*` key in 6 locales with the same placeholders; words per `.claude/rules/translations.md`.
+- Canaries cover page, fragment, JSON, embed, API v1, sitemap and links (draft series/organization/unapproved
+  organization home, draft member event, unpublished league, blocklist, private profiles).
+- A team with 0 weeks played is no table row: public + organiser templates name it in a muted "Not played yet" group
+  (`LeagueRow::$played`); JSON/API keep the row.
+- Long team names wrap everywhere (`text-break`; selects `mw-100`); the embed styles its own parts for `?theme=dark`
+  inline (the shared `standing_embed.scss` dark title/podium contrast is a TODO).

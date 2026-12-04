@@ -1,0 +1,41 @@
+{% extends 'base.html.twig' %}
+
+{#
+    The organiser's league pages (plan v2 ORG, docs/features/leagues/README.md): crumbs, the league's name and the tabs.
+    Organiser-only - never indexed. Variables: league_id, league_name, page_title, active (overview|settings|divisions|
+    weeks|teams|null).
+#}
+
+{% set hide_comparison_launcher = true %}
+
+{% block title %}{{ page_title }} - {{ league_name }}{% endblock %}
+
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+
+{% block content %}
+    {{ include('_breadcrumb.html.twig', {items: [
+        {label: 'league_manage.list.title'|trans, url: path('league_list')},
+        {label: league_name, url: path('league_manage', {leagueId: league_id})},
+        {label: page_title},
+    ]}) }}
+
+    <div class="pb-4" data-league-manage>
+        <h1 class="h2 mb-2">{{ league_name }}</h1>
+
+        <ul class="nav nav-tabs mb-3" data-league-tabs>
+            {% for tab in [
+                {key: 'overview', route: 'league_manage', label: 'league_manage.tabs.overview'},
+                {key: 'settings', route: 'league_settings', label: 'league_manage.tabs.settings'},
+                {key: 'divisions', route: 'league_divisions_groups', label: 'league_manage.tabs.divisions'},
+                {key: 'weeks', route: 'league_weeks', label: 'league_manage.tabs.weeks'},
+                {key: 'teams', route: 'league_teams', label: 'league_manage.tabs.teams'},
+            ] %}
+                <li class="nav-item">
+                    <a class="nav-link{{ active == tab.key ? ' active' : '' }}" href="{{ path(tab.route, {leagueId: league_id}) }}" data-league-tab="{{ tab.key }}"{% if active == tab.key %} aria-current="page"{% endif %}>{{ tab.label|trans }}</a>
+                </li>
+            {% endfor %}
+        </ul>
+
+        {% block league_content %}{% endblock %}
+    </div>
+{% endblock %}

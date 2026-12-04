@@ -1,0 +1,30 @@
+{% extends 'league_wizard/_layout.html.twig' %}
+
+{% block wizard_title %}{{ 'league_wizard.basics.title'|trans }}{% endblock %}
+
+{% block wizard_content %}
+    <p class="text-muted">{{ 'league_wizard.basics.intro'|trans }}</p>
+
+    {{ form_start(form, {attr: {'data-controller': 'organizer-form', 'data-action': 'change->organizer-form#update', 'data-league-wizard-basics': ''}}) }}
+        {{ form_errors(form) }}
+        {{ form_row(form.name) }}
+        {{ form_row(form.category) }}
+
+        {% if form.home is defined %}
+            {{ form_row(form.home) }}
+            {#- The country of a new series (its nights' time zone) -#}
+            <div data-organizer-form-target="part" data-show-field="home" data-show-values="new">
+                {{ form_row(form.country) }}
+            </div>
+        {% elseif state is not null %}
+            <p class="small text-muted">{{ 'league_wizard.basics.home_is'|trans({'%name%': state.homeName}) }}</p>
+        {% endif %}
+
+        <div class="d-flex flex-wrap align-items-center gap-3 mt-4">
+            <button type="submit" class="btn btn-primary">{{ 'event_wizard.continue'|trans }} <i class="ci-arrow-right ms-1"></i></button>
+            {% if state is null %}
+                <a href="{{ path('event_wizard') }}" class="btn btn-link">{{ 'event_wizard.back'|trans }}</a>
+            {% endif %}
+        </div>
+    {{ form_end(form) }}
+{% endblock %}

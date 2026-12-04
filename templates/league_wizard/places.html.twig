@@ -1,0 +1,124 @@
+{% extends 'league_wizard/_layout.html.twig' %}
+
+{% macro place_row(place, removable) %}
+    <div class="border rounded p-2 mb-2" data-optional-rows-target="row" data-league-wizard-place>
+        <div class="row g-2">
+            <div class="col-12 col-md-5">{{ form_row(place.name) }}</div>
+            <div class="col-7 col-md-4">{{ form_row(place.weekday) }}</div>
+            <div class="col-5 col-md-3">{{ form_row(place.startTime) }}</div>
+            <div class="col-12">{{ form_row(place.timezone) }}</div>
+        </div>
+        <div data-organizer-form-target="part" data-show-field="sides" data-show-values="1">
+            {{ form_row(place.side) }}
+        </div>
+        {% if removable %}
+            <button type="button" class="btn btn-sm btn-link text-danger p-0" data-action="optional-rows#remove">{{ 'league_wizard.places.remove_place'|trans }}</button>
+        {% endif %}
+    </div>
+{% endmacro %}
+
+{% block wizard_title %}{{ 'league_wizard.places.title'|trans }}{% endblock %}
+
+{% block wizard_content %}
+    {% if plan is not null %}
+        {#- What "Create the nights" writes, before it is written - the answers stay below to change them -#}
+        <div class="card border-primary mb-4" data-league-wizard-preview>
+            <div class="card-body">
+                <h2 class="h5">{{ 'league_wizard.places.preview_title'|trans }}</h2>
+                {% for event in plan.events %}
+                    <div class="mb-3" data-league-wizard-preview-event>
+                        <div class="fw-semibold">{{ event.name }}</div>
+                        <div class="small text-muted">{{ 'league_wizard.summary.nights'|trans({'%count%': event.nights}) }}</div>
+                        <ul class="list-unstyled small mb-0 mt-1">
+                            {% for place in event.places %}
+                                <li class="mb-1" data-league-wizard-preview-place>
+                                    <span class="fw-semibold">{{ place.name }}</span>{% if place.side is not null %} · {{ place.side }}{% endif %}
+                                    <span class="d-block">{{ 'league_wizard.places.preview_place'|trans({
+                                        '%first%': place.first|events_date('yMMMEd') ~ ' ' ~ place.first|date('H:i', false),
+                                        '%last%': place.last|events_date('yMMMEd') ~ ' ' ~ place.last|date('H:i', false),
+                                        '%zone%': place.timezone|replace({'_': ' '}),
+                                    }) }}</span>
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                {% endfor %}
+                {% if plan.awardsNight is not null %}
+                    <p class="small mb-2">{{ 'league_wizard.places.preview_awards'|trans({'%date%': plan.awardsNight|events_date('yMMMd')}) }}</p>
+                {% endif %}
+                <p class="small text-muted">{{ 'league_wizard.places.preview_help'|trans }}</p>
+                <form method="post" action="{{ confirm_url }}" data-league-wizard-create-nights>
+                    <input type="hidden" name="_token" value="{{ csrf_token('league-wizard-places-' ~ state.leagueId) }}">
+                    <button type="submit" class="btn btn-primary">{{ 'league_wizard.places.submit'|trans }} <i class="ci-arrow-right ms-1"></i></button>
+                </form>
+            </div>
+        </div>
+    {% endif %}
+
+    {{ form_start(form, {attr: {'data-controller': 'organizer-form', 'data-action': 'change->organizer-form#update', 'data-league-wizard-places': ''}}) }}
+        {#- Places against each other share one event (J16), otherwise each place gets its own (J5) - the text follows "sides" -#}
+        {% set sides_on = form.sides.vars.data ?? false %}
+        <p class="text-muted" data-organizer-form-target="part" data-show-field="sides" data-show-values="" data-league-wizard-places-intro="own" {{ sides_on ? 'hidden' }}>{{ 'league_wizard.places.intro'|trans }}</p>
+        <p class="text-muted" data-organizer-form-target="part" data-show-field="sides" data-show-values="1" data-league-wizard-places-intro="shared" {{ sides_on ? '' : 'hidden' }}>{{ 'league_wizard.places.intro_sides'|trans }}</p>
+        {{ form_errors(form) }}
+
+        <h2 class="h6 mt-3">{{ 'league_wizard.places.where'|trans }}</h2>
+        {{ form_errors(form.places) }}
+        <div data-controller="optional-rows"
+             data-optional-rows-index-value="{{ form.places|length > 0 ? max(form.places|keys) + 1 : 0 }}"
+             data-optional-rows-max-value="{{ constant('SpeedPuzzling\\Web\\FormData\\LeagueWizardPlacesFormData::MAX_PLACES') }}">
+            <div data-optional-rows-target="rows">
+                {% for place in form.places %}
+                    {{ _self.place_row(place, not loop.first) }}
+                {% endfor %}
+            </div>
+            <template data-optional-rows-target="template">{{ _self.place_row(form.places.vars.prototype, true) }}</template>
+            <button type="button" class="btn btn-sm btn-outline-secondary mb-3" data-optional-rows-target="add" data-action="optional-rows#add" data-league-wizard-add-place>
+                <i class="ci-plus me-1"></i>{{ 'league_wizard.places.add_place'|trans }}
+            </button>
+        </div>
+        {{ form_row(form.country) }}
+
+        <h2 class="h6 mt-4">{{ 'league_wizard.places.when'|trans }}</h2>
+        <div class="row g-2">
+            <div class="col-12 col-sm-6">{{ form_row(form.firstNight) }}</div>
+            <div class="col-6 col-sm-3">{{ form_row(form.weeks) }}</div>
+            <div class="col-6 col-sm-3">{{ form_row(form.minutesLimit) }}</div>
+        </div>
+        {{ form_row(form.awardsNight) }}
+
+        <h2 class="h6 mt-4">{{ 'league_wizard.places.groups'|trans }}</h2>
+        {{ form_row(form.hasDivisions) }}
+        <div data-organizer-form-target="part" data-show-field="hasDivisions" data-show-values="1">
+            {{ form_errors(form.divisions) }}
+            <div data-controller="optional-rows"
+                 data-optional-rows-index-value="{{ form.divisions|length > 0 ? max(form.divisions|keys) + 1 : 0 }}"
+                 data-optional-rows-max-value="{{ constant('SpeedPuzzling\\Web\\FormData\\LeagueWizardPlacesFormData::MAX_DIVISIONS') }}">
+                <div data-optional-rows-target="rows">
+                    {% for division in form.divisions %}
+                        <div class="mb-2" data-optional-rows-target="row">
+                            {{ form_widget(division, {attr: {placeholder: (loop.index == 1 ? 'league_wizard.places.division_placeholder_1' : 'league_wizard.places.division_placeholder_2')|trans}}) }}
+                        </div>
+                    {% endfor %}
+                </div>
+                <template data-optional-rows-target="template">
+                    <div class="mb-2 d-flex gap-2" data-optional-rows-target="row">
+                        {{ form_widget(form.divisions.vars.prototype) }}
+                        <button type="button" class="btn btn-sm btn-link text-danger" data-action="optional-rows#remove" aria-label="{{ 'league_wizard.places.remove_division'|trans }}">×</button>
+                    </div>
+                </template>
+                <button type="button" class="btn btn-sm btn-outline-secondary mb-3" data-optional-rows-target="add" data-action="optional-rows#add">
+                    <i class="ci-plus me-1"></i>{{ 'league_wizard.places.add_division'|trans }}
+                </button>
+            </div>
+        </div>
+
+        <h2 class="h6 mt-4">{{ 'league_wizard.places.compete'|trans }}</h2>
+        {{ form_row(form.sides) }}
+
+        <div class="d-flex flex-wrap align-items-center gap-3 mt-4">
+            <button type="submit" class="btn {{ plan is null ? 'btn-primary' : 'btn-outline-primary' }}">{{ (plan is null ? 'league_wizard.places.preview' : 'league_wizard.places.preview_again')|trans }}</button>
+            <a href="{{ path('league_wizard_basics', {league: state.leagueId}) }}" class="btn btn-link">{{ 'event_wizard.back'|trans }}</a>
+        </div>
+    {{ form_end(form) }}
+{% endblock %}

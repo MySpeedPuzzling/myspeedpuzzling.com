@@ -1,0 +1,676 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Services\Leagues;
+
+use SpeedPuzzling\Web\Exceptions\LeagueNotFound;
+use SpeedPuzzling\Web\Query\GetLeagueParticipantEntrants;
+use SpeedPuzzling\Web\Query\GetLeaguePuzzleExpectations;
+use SpeedPuzzling\Web\Query\GetLeagueStructure;
+use SpeedPuzzling\Web\Query\GetLeagueRoundEntries;
+use SpeedPuzzling\Web\Query\OfficialEntrantsView;
+use SpeedPuzzling\Web\Results\League\LeagueDivisionInput;
+use SpeedPuzzling\Web\Results\League\LeagueEntrantInput;
+use SpeedPuzzling\Web\Results\League\LeagueEntryResolution;
+use SpeedPuzzling\Web\Results\League\LeagueGroupInput;
+use SpeedPuzzling\Web\Results\League\LeagueHome;
+use SpeedPuzzling\Web\Results\League\LeagueInput;
+use SpeedPuzzling\Web\Results\League\LeagueResult;
+use SpeedPuzzling\Web\Results\League\LeagueRoundCell;
+use SpeedPuzzling\Web\Results\League\LeagueRow;
+use SpeedPuzzling\Web\Results\League\LeagueTable;
+use SpeedPuzzling\Web\Results\League\LeagueUnlinkedEntry;
+use SpeedPuzzling\Web\Results\League\LeagueView;
+use SpeedPuzzling\Web\Results\League\LeagueViewPerson;
+use SpeedPuzzling\Web\Results\League\LeagueViewRound;
+use SpeedPuzzling\Web\Results\League\LeagueViewTeam;
+use SpeedPuzzling\Web\Results\League\LeagueViewWeek;
+use SpeedPuzzling\Web\Results\League\LeagueWarning;
+use SpeedPuzzling\Web\Results\League\LeagueWeekCell;
+use SpeedPuzzling\Web\Results\League\LeagueWeekInput;
+use SpeedPuzzling\Web\Results\League\LeagueWeekLimit;
+use SpeedPuzzling\Web\Results\PublishedRoundEntrant;
+use SpeedPuzzling\Web\Services\CompetitionToolkit\StandingCalculator;
+use SpeedPuzzling\Web\Services\Leagues\Rules\LeagueAwardNeedsExpectations;
+use SpeedPuzzling\Web\Services\ParticipantImport\Plan\ParticipantNameKey;
+use SpeedPuzzling\Web\Value\League\LeagueRules;
+use SpeedPuzzling\Web\Value\League\LeagueWarningKind;
+use SpeedPuzzling\Web\Value\RoundCategory;
+use SpeedPuzzling\Web\Value\RoundEntryPuzzles;
+use SpeedPuzzling\Web\Value\RoundEntryResult;
+use SpeedPuzzling\Web\Value\RoundPuzzleFormat;
+use SpeedPuzzling\Web\Value\StandingEntryInput;
+use SpeedPuzzling\Web\Value\StandingRoundInput;
+
+/**
+ * Reads a league for its pages, JSON and API (docs/features/leagues/README.md "Contract", plan §3.2-§3.4):
+ * - organiserView(): for a viewer with LEAGUE_EDIT (the caller checks it) - the warnings, the entries not in the league
+ *   yet, removed teams and the tickets. A round is read as organiser (unpublished results too, GetLeagueRoundEntries)
+ *   only when the viewer may COMPETITION_EDIT its event; every other round goes through exactly the public gate (shown
+ *   and read only when its event is public, published results only, the viewer's blocklist - a hidden entry keeps its
+ *   score, its people are not shown), marked `readAsOrganiser = false`. `viewerPlayerId` null = the internal API
+ *   (trusted). A week counts for a division once anything of its regular rounds is ready; the nights not recorded yet
+ *   are `waiting_for_night` and their teams' cells `waiting`.
+ * - publicView(): only rounds of publicly visible events, entries through OfficialEntrantsView (the viewer's blocklist
+ *   and private profiles applied - hidden teams ranked, then their rows dropped; `asGuest` = the cacheable guest view),
+ *   no warnings, no removed teams, no puzzles of cells. A week counts for a division once every regular round mapped to
+ *   it is published with something recorded and of a public event (a published night without any result holds it) (a draft event's round holds the week - §3.2.4). A league that is
+ *   unpublished, or whose home is not public, is LeagueNotFound.
+ *
+ * Statements - a flat number, whatever the season's size: GetLeagueStructure 1 + GetLeagueParticipantEntrants 1 +
+ * GetLeagueRoundEntries 1 (rounds read as organiser) + OfficialEntrantsView ≤ 2 (rounds read as public) +
+ * GetLeaguePuzzleExpectations 1 (only with an award that needs it) + GetCompetitionPermissions (organiser view, cached per
+ * request) - LeagueReaderTest pins it.
+ *
+ * @phpstan-import-type LeagueStructureRound from GetLeagueStructure
+ * @phpstan-type LeagueEntry array{ref: string, participantIds: list<string>, result: RoundEntryResult, puzzles: null|RoundEntryPuzzles, piecesCount: null|int, missingPieces: null|int, hidden: bool, people: list<LeagueViewPerson>}
+ */
+readonly class LeagueReader
+{
+    public function __construct(
+        private GetLeagueStructure $getLeagueStructure,
+        private GetLeagueParticipantEntrants $getLeagueParticipantEntrants,
+        private GetLeaguePuzzleExpectations $getLeaguePuzzleExpectations,
+        private GetLeagueRoundEntries $getLeagueRoundEntries,
+        private OfficialEntrantsView $officialEntrantsView,
+        private LeagueRulesResolver $leagueRulesResolver,
+        private LeagueHomeAccess $leagueHomeAccess,
+    ) {
+    }
+
+    /**
+     * @throws LeagueNotFound
+     */
+    public function organiserView(string $leagueId, null|string $viewerPlayerId): LeagueView
+    {
+        return $this->view($leagueId, organiser: true, viewerPlayerId: $viewerPlayerId, asGuest: false);
+    }
+
+    /**
+     * @throws LeagueNotFound also for a league that is not public
+     */
+    public function publicView(string $leagueId, null|string $viewerPlayerId, bool $asGuest = false): LeagueView
+    {
+        return $this->view($leagueId, organiser: false, viewerPlayerId: $viewerPlayerId, asGuest: $asGuest);
+    }
+
+    private function view(string $leagueId, bool $organiser, null|string $viewerPlayerId, bool $asGuest): LeagueView
+    {
+        $structure = $this->getLeagueStructure->byId($leagueId);
+
+        if ($organiser === false && ($structure['published'] === false || $structure['home_public'] === false)) {
+            throw new LeagueNotFound();
+        }
+
+        $leagueId = strtolower($structure['id']);
+        $rules = LeagueRules::fromArray($structure['rules']);
+        $resolved = $this->leagueRulesResolver->resolve($rules);
+        $category = RoundCategory::from($structure['category']);
+        $read = $this->getLeagueParticipantEntrants->read($leagueId);
+        $identity = $read['identity'];
+        $warnings = [];
+
+        $divisionIds = array_map(static fn (array $division): string => strtolower($division['id']), $structure['divisions']);
+        $weekPositions = [];
+
+        foreach ($structure['weeks'] as $week) {
+            $weekPositions[strtolower($week['id'])] = $week['position'];
+        }
+
+        // Every mapping's facts that show nothing: the regular puzzles per division and week (make-up placement, the same
+        // in both views) and which (week, division) has regular rounds at all (the division's season - S2)
+        /** @var array<string, array<string, list<string>>> $regularPuzzles division key => week id => puzzle ids */
+        $regularPuzzles = [];
+        /** @var array<string, array<string, true>> $regularDivisionsOfWeek week id => division key => true */
+        $regularDivisionsOfWeek = [];
+
+        foreach ($structure['rounds'] as $round) {
+            if ($round['make_up']) {
+                continue;
+            }
+
+            $weekId = strtolower($round['week_id']);
+
+            foreach (self::mappedDivisions($round, $divisionIds) as $divisionId) {
+                $regularPuzzles[(string) $divisionId][$weekId] = array_values(array_unique([...$regularPuzzles[(string) $divisionId][$weekId] ?? [], ...array_values($round['puzzle_by_round_puzzle'])]));
+                $regularDivisionsOfWeek[$weekId][(string) $divisionId] = true;
+            }
+        }
+
+        $outsideSeason = [];
+
+        foreach ($structure['weeks'] as $week) {
+            $weekId = strtolower($week['id']);
+
+            foreach ($divisionIds !== [] ? $divisionIds : [null] as $divisionId) {
+                if (isset($regularDivisionsOfWeek[$weekId]) && !isset($regularDivisionsOfWeek[$weekId][(string) $divisionId])) {
+                    $outsideSeason[LeagueInput::weekDivisionKey($weekId, $divisionId)] = true;
+                }
+            }
+        }
+
+        // The rounds this view shows, and how each is read. A round is read as organiser only when the viewer may
+        // COMPETITION_EDIT its event; every other round - in the organiser view too - goes through the public gate
+        // (published results of a public event, the viewer's blocklist), and one of a non-public event is not shown
+        // but holds its week
+        /** @var array<string, bool> $asOrganiser competition id => read as organiser */
+        $asOrganiser = [];
+        /** @var array<string, array<string, array<string, array{divisionId: null|string, makeUp: bool}>>> $mapped round id => week id => mappings */
+        $mapped = [];
+        /** @var array<string, LeagueStructureRound> $roundsById */
+        $roundsById = [];
+        /** @var array<string, array<string, array{round: LeagueStructureRound, divisionIds: list<null|string>, makeUp: bool, makeUpDivisionIds: list<null|string>}>> $roundsOfWeek */
+        $roundsOfWeek = [];
+        /** @var array<string, array{regular: int, ready: int, publicPending: int, waiting: list<string>}> $weekState week-division key => regular rounds, of them ready to count, of the others those read through the public gate, those read as organiser not recorded yet */
+        $weekState = [];
+        /** @var array<string, LeagueWeekLimit> $limits */
+        $limits = [];
+
+        foreach ($structure['rounds'] as $round) {
+            $roundId = strtolower($round['round_id']);
+            $weekId = strtolower($round['week_id']);
+            $competitionId = strtolower($round['competition_id']);
+            $mappedDivisions = self::mappedDivisions($round, $divisionIds);
+            $asOrganiser[$competitionId] ??= $organiser && $this->leagueHomeAccess->canEditCompetition($viewerPlayerId, $competitionId);
+            $readsAsOrganiser = $asOrganiser[$competitionId];
+
+            if ($readsAsOrganiser === false && $round['public'] === false) {
+                // Not shown (no event name, no round), but a regular round of a non-public event holds its week
+                foreach ($round['make_up'] ? [] : $mappedDivisions as $divisionId) {
+                    $key = LeagueInput::weekDivisionKey($weekId, $divisionId);
+                    $weekState[$key] ??= ['regular' => 0, 'ready' => 0, 'publicPending' => 0, 'waiting' => []];
+                    $weekState[$key]['regular']++;
+                    $weekState[$key]['publicPending']++;
+                }
+
+                if ($organiser) {
+                    $warnings[] = new LeagueWarning(LeagueWarningKind::RoundNotPublic, weekId: $weekId);
+                }
+
+                continue;
+            }
+
+            $roundsById[$roundId] = $round;
+
+            foreach ($mappedDivisions as $divisionId) {
+                $mapped[$roundId][$weekId][(string) $divisionId] = ['divisionId' => $divisionId, 'makeUp' => $round['make_up']];
+            }
+
+            $roundsOfWeek[$weekId][$roundId] ??= ['round' => $round, 'divisionIds' => [], 'makeUp' => $round['make_up'], 'makeUpDivisionIds' => []];
+            $roundsOfWeek[$weekId][$roundId]['divisionIds'] = array_values(array_unique([...$roundsOfWeek[$weekId][$roundId]['divisionIds'], ...$mappedDivisions]));
+
+            if ($round['make_up']) {
+                $roundsOfWeek[$weekId][$roundId]['makeUpDivisionIds'] = array_values(array_unique([...$roundsOfWeek[$weekId][$roundId]['makeUpDivisionIds'], ...$mappedDivisions]));
+            }
+            $roundsOfWeek[$weekId][$roundId]['makeUp'] = $roundsOfWeek[$weekId][$roundId]['makeUp'] && $round['make_up'];
+
+            if ($organiser && $round['in_home'] === false) {
+                $warnings[] = new LeagueWarning(LeagueWarningKind::RoundOutsideHome, weekId: $weekId, roundId: $roundId);
+            }
+
+            if ($organiser && $round['public'] === false) {
+                $warnings[] = new LeagueWarning(LeagueWarningKind::RoundNotPublic, weekId: $weekId, roundId: $roundId);
+            }
+
+            if ($round['make_up']) {
+                continue;
+            }
+
+            // Ready: anything recorded in a round read as organiser; published results otherwise (its event is public -
+            // above) - and something recorded: a published night without any result (it did not take place, or was
+            // published by mistake) holds its week in both views, never a week every team missed
+            $ready = $readsAsOrganiser ? $round['recorded'] : $round['published'] && $round['recorded'];
+            $noShowPieces = LeaguePieces::noShow($round['puzzle_format'], $round['puzzles_to_solve'], $round['pieces_total'], $round['pieces_by_round_puzzle']);
+
+            foreach ($mappedDivisions as $divisionId) {
+                $key = LeagueInput::weekDivisionKey($weekId, $divisionId);
+                $weekState[$key] ??= ['regular' => 0, 'ready' => 0, 'publicPending' => 0, 'waiting' => []];
+                $weekState[$key]['regular']++;
+                $weekState[$key]['ready'] += $ready ? 1 : 0;
+
+                if ($ready === false && $readsAsOrganiser) {
+                    $weekState[$key]['waiting'][] = $roundId;
+                } elseif ($ready === false) {
+                    $weekState[$key]['publicPending']++;
+                }
+
+                // The largest limit among the week's regular rounds for the division, with that round's no-show pieces
+                if ($round['minutes_limit'] !== null && ($limits[$key] ?? null)?->minutesLimit < $round['minutes_limit']) {
+                    $limits[$key] = new LeagueWeekLimit($round['minutes_limit'], $noShowPieces, $rules->penaltySecondsPerPiece);
+                }
+            }
+        }
+
+        // Counting (§3.2.4): publicly every regular round ready; the organiser once anything is and every round read
+        // through the public gate is (a draft or unpublished night of an event they do not edit holds the week, as
+        // publicly) - their own nights not recorded yet are "waiting for <night>" and their teams wait
+        $counted = [];
+        $waiting = [];
+
+        foreach ($weekState as $key => $state) {
+            $counted[$key] = $organiser ? $state['ready'] > 0 && $state['publicPending'] === 0 : $state['ready'] === $state['regular'];
+
+            if ($organiser && $counted[$key] && $state['waiting'] !== []) {
+                $waiting[$key] = true;
+                [$weekId] = explode('|', $key);
+
+                foreach ($state['waiting'] as $roundId) {
+                    $warnings[] = new LeagueWarning(LeagueWarningKind::WaitingForNight, weekId: $weekId, roundId: $roundId);
+                }
+            }
+        }
+
+        // The entries of every round, as this view may read them
+        $entries = $this->entries($roundsById, $asOrganiser, $organiser, $viewerPlayerId, $asGuest);
+
+        $teams = $read['teams'];
+        $cellDrafts = [];
+        /** @var array<string, list<LeagueViewPerson>> $peopleOf "round id|team id" => people */
+        $peopleOf = [];
+        $hidden = [];
+        $unlinked = [];
+
+        foreach ($entries as $roundId => $roundEntries) {
+            $round = $roundsById[$roundId];
+
+            foreach ($mapped[$roundId] ?? [] as $weekId => $mappings) {
+                $divisionsOfRound = array_values(array_map(static fn (array $mapping): null|string => $mapping['divisionId'], $mappings));
+
+                foreach ($roundEntries as $entry) {
+                    $resolution = $identity->resolve($entry['ref'], $entry['participantIds'], $divisionsOfRound);
+
+                    if ($resolution->outcome !== LeagueEntryResolution::TEAM) {
+                        if ($organiser) {
+                            $this->noteUnresolved($resolution, $entry, (string) $weekId, $roundId, $teams, $warnings, $unlinked);
+                        }
+
+                        continue;
+                    }
+
+                    $entrantId = (string) $resolution->entrantId;
+                    $divisionId = $teams[$entrantId]['divisionId'] ?? null;
+
+                    if ($organiser && $resolution->unlinkedParticipantIds !== []) {
+                        $warnings[] = new LeagueWarning(LeagueWarningKind::PartnerNotLinked, weekId: (string) $weekId, entrantId: $entrantId, roundId: $roundId, participantIds: $resolution->unlinkedParticipantIds);
+                    }
+
+                    $puzzleId = self::cellPuzzle($round['puzzle_format'], $round['puzzle_by_round_puzzle'], $entry['puzzles']);
+                    // A make-up per mapping (the team's division's), not per round
+                    $makeUp = ($mappings[(string) $divisionId] ?? array_first($mappings))['makeUp'] ?? false;
+                    $cellWeek = $makeUp
+                        ? LeagueMakeUpWeek::of((string) $weekId, $resolution->weekId, $puzzleId, $weekPositions, $regularPuzzles[(string) $divisionId] ?? [])
+                        : (string) $weekId;
+                    $score = StandingCalculator::scoreOf(
+                        $resolved->roundRules,
+                        new StandingRoundInput($roundId, $round['minutes_limit'], true, []),
+                        new StandingEntryInput($entry['ref'], $entry['result'], null, $entry['piecesCount'], $entrantId, missingPieces: $entry['missingPieces']),
+                    );
+
+                    $cellDrafts[] = [
+                        'week' => $cellWeek,
+                        'round' => $roundId,
+                        'division' => $divisionIds !== [] ? $divisionId : null,
+                        'team' => $entrantId,
+                        'score' => $score,
+                        'makeUp' => $makeUp,
+                        'substitute' => $resolution->withSubstitute,
+                        'pieces' => $entry['piecesCount'],
+                        'puzzle' => $puzzleId,
+                        'ref' => $entry['ref'],
+                    ];
+                    // An entry hidden from the viewer keeps its score; its people are never shown
+                    $peopleOf[$roundId . '|' . $entrantId] = $entry['hidden'] ? [] : $entry['people'];
+
+                    if ($organiser === false && $entry['hidden'] && ($counted[LeagueInput::weekDivisionKey($cellWeek, $divisionIds !== [] ? $divisionId : null)] ?? false)) {
+                        $hidden[$entrantId] = true;
+                    }
+                }
+            }
+        }
+
+        // The usual times of the cells' puzzles - only when an award asks for them
+        $expected = [];
+
+        if (array_any($resolved->awards, static fn ($award): bool => $award->rule instanceof LeagueAwardNeedsExpectations)) {
+            $expected = $this->getLeaguePuzzleExpectations->forPuzzles(array_values(array_filter(array_column($cellDrafts, 'puzzle'), is_string(...))), $category);
+        }
+
+        $cells = array_map(static fn (array $draft): LeagueRoundCell => new LeagueRoundCell(
+            $draft['week'],
+            $draft['round'],
+            $draft['division'],
+            $draft['team'],
+            $draft['score'],
+            $draft['makeUp'],
+            $draft['substitute'],
+            $draft['pieces'],
+            $draft['puzzle'] !== null ? $expected[$draft['puzzle']] ?? null : null,
+            $draft['puzzle'],
+            $draft['ref'],
+        ), $cellDrafts);
+
+        $entrants = [];
+
+        foreach ($teams as $id => $team) {
+            if ($team['removed'] === false) {
+                $entrants[$id] = new LeagueEntrantInput($id, $team['name'], $team['divisionId'], $team['groupId'], isset($hidden[$id]));
+            }
+        }
+
+        $weekInputs = array_map(static fn (array $week): LeagueWeekInput => new LeagueWeekInput(
+            id: strtolower($week['id']),
+            position: $week['position'],
+            name: $week['name'],
+            countsAtAll: $week['counts'],
+            counted: false,
+            startsOn: $week['starts_on'],
+        ), $structure['weeks']);
+        $divisions = array_map(static fn (array $division): LeagueDivisionInput => new LeagueDivisionInput(strtolower($division['id']), $division['name']), $structure['divisions']);
+        $groups = array_map(static fn (array $group): LeagueGroupInput => new LeagueGroupInput(strtolower($group['id']), $group['name']), $structure['groups']);
+
+        $result = LeagueCalculator::compute($resolved, new LeagueInput($weekInputs, $divisions, $groups, $entrants, $cells, $limits, $counted, $waiting, $outsideSeason));
+        $result = $organiser
+            ? new LeagueResult($result->tables, $result->groupTables, $result->awards, self::unique([...$result->warnings, ...$warnings]))
+            : self::publicResult($result, $entrants);
+
+        $viewTeams = [];
+        $tickets = [];
+
+        foreach ($teams as $id => $team) {
+            if ($organiser === false && ($team['removed'] || isset($hidden[$id]))) {
+                continue;
+            }
+
+            $viewTeams[$id] = new LeagueViewTeam($id, $team['name'], $team['divisionId'], $team['groupId'], $team['removed'], self::people($result, $id, $peopleOf));
+
+            if ($organiser && isset($read['tickets'][$id])) {
+                $tickets[$id] = $read['tickets'][$id];
+            }
+        }
+
+        return new LeagueView(
+            leagueId: $leagueId,
+            name: $structure['name'],
+            slug: $structure['slug'],
+            category: $category,
+            description: $structure['description'],
+            rules: $rules,
+            published: $structure['published'],
+            home: $structure['series_id'] !== null
+                ? new LeagueHome(LeagueHome::SERIES, strtolower($structure['series_id']), $structure['home_name'], $structure['home_slug'], $organiser || $structure['home_organization_public'] ? $structure['home_organization_name'] : null, $structure['home_public'])
+                : new LeagueHome(LeagueHome::ORGANIZATION, strtolower((string) $structure['organization_id']), $structure['home_name'], $structure['home_slug'], publiclyVisible: $structure['home_public']),
+            weeks: array_map(static fn (LeagueWeekInput $week): LeagueViewWeek => new LeagueViewWeek(
+                id: $week->id,
+                position: $week->position,
+                label: $week->name,
+                startsOn: $week->startsOn,
+                counts: $week->countsAtAll,
+                rounds: array_values(array_map(static fn (array $shown): LeagueViewRound => new LeagueViewRound(
+                    roundId: strtolower($shown['round']['round_id']),
+                    competitionId: strtolower($shown['round']['competition_id']),
+                    competitionName: $shown['round']['competition_name'],
+                    competitionSlug: $shown['round']['competition_slug'],
+                    roundName: $shown['round']['round_name'],
+                    startsAt: $shown['round']['starts_at'],
+                    published: $shown['round']['published'],
+                    makeUp: $shown['makeUp'],
+                    divisionId: $shown['divisionIds'][0] ?? null,
+                    outsideHome: $shown['round']['in_home'] === false,
+                    readAsOrganiser: $asOrganiser[strtolower($shown['round']['competition_id'])] ?? false,
+                    recorded: $shown['round']['recorded'],
+                    divisionIds: $shown['divisionIds'],
+                    makeUpDivisionIds: $shown['makeUpDivisionIds'],
+                    place: $shown['round']['place'],
+                    sideId: $shown['round']['side_id'],
+                ), $roundsOfWeek[$week->id] ?? [])),
+            ), $weekInputs),
+            divisions: $divisions,
+            groups: $groups,
+            teams: $viewTeams,
+            result: $result,
+            unlinked: $organiser ? $unlinked : [],
+            removedTeams: $organiser ? array_keys(array_filter($teams, static fn (array $team): bool => $team['removed'])) : [],
+            tickets: $tickets,
+            identity: $organiser ? $identity : null,
+        );
+    }
+
+    /**
+     * Every shown round's entries, normalised: rounds of events the viewer may edit with anything recorded through one
+     * GetLeagueRoundEntries statement (unpublished results too), all others through OfficialEntrantsView (published
+     * results of public events only - the others are not in $roundsById - with the viewer's blocklist).
+     *
+     * @param array<string, LeagueStructureRound> $roundsById
+     * @param array<string, bool> $asOrganiser
+     * @return array<string, list<LeagueEntry>>
+     */
+    private function entries(array $roundsById, array $asOrganiser, bool $organiser, null|string $viewerPlayerId, bool $asGuest): array
+    {
+        $entries = [];
+        $recorded = [];
+        $public = [];
+
+        foreach ($roundsById as $roundId => $round) {
+            if ($asOrganiser[strtolower($round['competition_id'])] ?? false) {
+                if ($round['recorded']) {
+                    $recorded[] = (string) $roundId;
+                }
+
+                continue;
+            }
+
+            if ($round['published'] && $round['public']) {
+                $public[$roundId] = RoundCategory::from($round['category']);
+            }
+        }
+
+        $viewer = $viewerPlayerId !== null ? strtolower($viewerPlayerId) : null;
+
+        foreach ($recorded !== [] ? $this->getLeagueRoundEntries->forRounds($recorded) : [] as $roundId => $roundEntries) {
+            $round = $roundsById[$roundId] ?? null;
+
+            if ($round === null) {
+                continue;
+            }
+
+            foreach ($roundEntries as $entry) {
+                $entries[$roundId][] = [
+                    'ref' => $entry['ref']->toString(),
+                    'participantIds' => array_map(static fn (array $member): string => $member['participantId'], $entry['members']),
+                    'result' => $entry['result'],
+                    'puzzles' => $entry['puzzles'],
+                    'piecesCount' => LeaguePieces::ofEntry($round['puzzle_format'], $round['puzzles_to_solve'], $round['pieces_total'], $round['pieces_by_round_puzzle'], $entry['puzzles']),
+                    'missingPieces' => $entry['missingPieces'],
+                    'hidden' => false,
+                    'people' => array_map(static fn (array $member): LeagueViewPerson => self::publicPerson(OfficialEntrantsView::entrant($member['name'], $member['country'], $member['playerId'], $member['playerCode'], null, null, $member['playerIsPrivate'], $viewer)), $entry['members']),
+                ];
+            }
+        }
+
+        if ($public === []) {
+            return $entries;
+        }
+
+        foreach ($this->officialEntrantsView->forRounds($public, $viewerPlayerId, keepHidden: true, asGuest: $asGuest && $organiser === false) as $roundId => $official) {
+            $round = $roundsById[$roundId];
+
+            foreach ($official->entries as $entry) {
+                $entries[$roundId][] = [
+                    'ref' => $entry->ref->toString(),
+                    'participantIds' => array_map(strtolower(...), $entry->participantIds),
+                    'result' => $entry->result,
+                    'puzzles' => $entry->puzzles,
+                    'piecesCount' => LeaguePieces::ofEntry($round['puzzle_format'], $round['puzzles_to_solve'], $round['pieces_total'], $round['pieces_by_round_puzzle'], $entry->puzzles),
+                    'missingPieces' => $entry->missingPieces,
+                    'hidden' => $entry->hiddenFromViewer,
+                    'people' => array_map(self::publicPerson(...), $entry->entrants),
+                ];
+            }
+        }
+
+        return $entries;
+    }
+
+    /**
+     * The league divisions a mapping row covers: its own, or every division (null = all; [null] = a league without).
+     *
+     * @param LeagueStructureRound $round
+     * @param list<string> $divisionIds
+     * @return list<null|string>
+     */
+    private static function mappedDivisions(array $round, array $divisionIds): array
+    {
+        return $round['division_id'] !== null ? [strtolower($round['division_id'])] : ($divisionIds !== [] ? $divisionIds : [null]);
+    }
+
+    private static function publicPerson(PublishedRoundEntrant $entrant): LeagueViewPerson
+    {
+        return new LeagueViewPerson(
+            name: $entrant->playerName,
+            country: $entrant->playerCountry?->name,
+            playerCode: $entrant->playerId !== null ? $entrant->linkedPlayerCode : null,
+            linkProfile: $entrant->playerId !== null,
+            playerId: $entrant->playerId,
+        );
+    }
+
+    /**
+     * The puzzle of a cell (J15): the round's puzzle for a one-puzzle round, the chosen one of a `pick` entry with
+     * exactly one chosen, else none.
+     *
+     * @param array<string, string> $puzzleByRoundPuzzle
+     */
+    private static function cellPuzzle(string $puzzleFormat, array $puzzleByRoundPuzzle, null|RoundEntryPuzzles $puzzles): null|string
+    {
+        if ($puzzleFormat === RoundPuzzleFormat::Pick->value) {
+            if ($puzzles === null || count($puzzles->items) !== 1) {
+                return null;
+            }
+
+            $puzzleId = $puzzleByRoundPuzzle[strtolower($puzzles->items[0]->roundPuzzleId)] ?? null;
+
+            return $puzzleId !== null ? strtolower($puzzleId) : null;
+        }
+
+        return count($puzzleByRoundPuzzle) === 1 ? strtolower((string) array_first($puzzleByRoundPuzzle)) : null;
+    }
+
+    /**
+     * @param LeagueEntry $entry
+     * @param array<string, array{name: string, divisionId: null|string, groupId: null|string, removed: bool}> $teams
+     * @param list<LeagueWarning> $warnings
+     * @param list<LeagueUnlinkedEntry> $unlinked
+     */
+    private function noteUnresolved(LeagueEntryResolution $resolution, array $entry, string $weekId, string $roundId, array $teams, array &$warnings, array &$unlinked): void
+    {
+        match ($resolution->outcome) {
+            LeagueEntryResolution::CONFLICT => $warnings[] = new LeagueWarning(LeagueWarningKind::Conflict, weekId: $weekId, roundId: $roundId, participantIds: $entry['participantIds']),
+            LeagueEntryResolution::WRONG_DIVISION => $warnings[] = new LeagueWarning(LeagueWarningKind::WrongDivision, weekId: $weekId, entrantId: $resolution->entrantId, roundId: $roundId, participantIds: $entry['participantIds']),
+            LeagueEntryResolution::REMOVED_TEAM => $warnings[] = new LeagueWarning(LeagueWarningKind::RemovedTeam, weekId: $weekId, entrantId: $resolution->entrantId, roundId: $roundId),
+            LeagueEntryResolution::UNLINKED => $entry['participantIds'] === []
+                ? $warnings[] = new LeagueWarning(LeagueWarningKind::TeamWithoutPeople, weekId: $weekId, roundId: $roundId)
+                : $unlinked[] = new LeagueUnlinkedEntry($weekId, $roundId, $entry['ref'], $entry['hidden'] ? [] : array_map(static fn (LeagueViewPerson $person): string => $person->name, $entry['people']), $entry['hidden'] ? [] : self::suggestions($entry['people'], $teams)),
+            default => null,
+        };
+    }
+
+    /**
+     * Teams whose name folds like a person's name of the entry - a suggestion only, nothing links by name (§3.3).
+     *
+     * @param list<LeagueViewPerson> $people
+     * @param array<string, array{name: string, divisionId: null|string, groupId: null|string, removed: bool}> $teams
+     * @return list<string>
+     */
+    private static function suggestions(array $people, array $teams): array
+    {
+        $keys = array_map(static fn (LeagueViewPerson $person): string => ParticipantNameKey::of($person->name), $people);
+        $suggestions = [];
+
+        foreach ($teams as $id => $team) {
+            $teamKey = ParticipantNameKey::of($team['name']);
+
+            if ($team['removed'] === false && $teamKey !== '' && array_any($keys, static fn (string $key): bool => $key !== '' && (str_contains($teamKey, $key) || str_contains($key, $teamKey)))) {
+                $suggestions[] = (string) $id;
+            }
+        }
+
+        return $suggestions;
+    }
+
+    /**
+     * The people of a team = the members of its kept cells, deduplicated (§3.2.9).
+     *
+     * @param array<string, list<LeagueViewPerson>> $peopleOf
+     * @return list<LeagueViewPerson>
+     */
+    private static function people(LeagueResult $result, string $entrantId, array $peopleOf): array
+    {
+        $people = [];
+
+        foreach ($result->tables as $table) {
+            foreach ($table->rows as $row) {
+                if ($row->entrantId !== $entrantId) {
+                    continue;
+                }
+
+                foreach ($row->cells as $cell) {
+                    if ($cell->roundId === null || $cell->dropped || $cell->value === null) {
+                        continue;
+                    }
+
+                    foreach ($peopleOf[$cell->roundId . '|' . $entrantId] ?? [] as $person) {
+                        $people[$person->name . '|' . $person->playerCode] ??= $person;
+                    }
+                }
+            }
+        }
+
+        return array_values($people);
+    }
+
+    /**
+     * The public result: hidden teams' rows dropped after ranking (never renumbered), no puzzles of cells, no warnings.
+     *
+     * @param array<string, LeagueEntrantInput> $entrants
+     */
+    private static function publicResult(LeagueResult $result, array $entrants): LeagueResult
+    {
+        $tables = array_map(static fn (LeagueTable $table): LeagueTable => new LeagueTable(
+            divisionId: $table->divisionId,
+            provisional: $table->provisional,
+            weeksCounted: $table->weeksCounted,
+            weeksCounting: $table->weeksCounting,
+            rows: array_values(array_map(
+                static fn (LeagueRow $row): LeagueRow => new LeagueRow(
+                    $row->entrantId,
+                    $row->rank,
+                    $row->complete,
+                    $row->total,
+                    $row->played,
+                    $row->kept,
+                    array_map(static fn (LeagueWeekCell $cell): LeagueWeekCell => new LeagueWeekCell($cell->status, $cell->value, $cell->dropped, $cell->playedTwice, $cell->withSubstitute, $cell->roundId, null, $cell->makeUpForWeekId), $row->cells),
+                ),
+                array_filter($table->rows, static fn (LeagueRow $row): bool => ($entrants[$row->entrantId] ?? null)?->hiddenFromViewer !== true),
+            )),
+            format: $table->format,
+        ), $result->tables);
+
+        return new LeagueResult($tables, $result->groupTables, $result->awards);
+    }
+
+    /**
+     * @param list<LeagueWarning> $warnings
+     * @return list<LeagueWarning>
+     */
+    private static function unique(array $warnings): array
+    {
+        $unique = [];
+
+        foreach ($warnings as $warning) {
+            $unique[serialize($warning)] = $warning;
+        }
+
+        return array_values($unique);
+    }
+}

@@ -1,0 +1,7 @@
+{#
+    The `league_table` fragment (leagues PUB): the league page's table part, which the open page swaps in on a signal
+    (assets/standing_live.js) - the frame's content replaces the page's. Variables: tables_html.
+#}
+<turbo-frame id="standing-table" target="_top">
+    {{- tables_html|raw -}}
+</turbo-frame>

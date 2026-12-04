@@ -107,7 +107,7 @@ final class OrganizedEventsTest extends WebTestCase
         // Riverbend's maintainer: edit, add an event under it, back to draft - deleting is for its creator (and it is
         // not empty)
         $riverbend = $this->ownActions($this->item($crawler, OrganizationFixture::ORGANIZATION_RIVERBEND));
-        self::assertSame(['Edit organization', 'Add event', 'Unpublish…'], $this->labels($riverbend));
+        self::assertSame(['Edit organization', 'Add event', 'Leagues', 'Unpublish…'], $this->labels($riverbend));
         $addEvent = (string) $riverbend->filter('a.ev-action')->eq(1)->attr('href');
         // Straight to the event creation wizard with the organization chosen
         self::assertSame('/en/new-event?organization=' . OrganizationFixture::ORGANIZATION_RIVERBEND, $addEvent);
@@ -115,7 +115,7 @@ final class OrganizedEventsTest extends WebTestCase
 
         // Cedar: its creator's empty draft - Publish first, Delete last
         $cedar = $this->ownActions($this->item($crawler, OrganizationFixture::ORGANIZATION_CEDAR_PENDING_DRAFT));
-        self::assertSame(['Publish', 'Edit organization', 'Add event', 'Delete organization'], $this->labels($cedar));
+        self::assertSame(['Publish', 'Edit organization', 'Add event', 'Leagues', 'Delete organization'], $this->labels($cedar));
         $publish = $cedar->filter('button[data-publish]')->closest('form');
         self::assertNotNull($publish);
         self::assertSame('/en/publish-organization/' . OrganizationFixture::ORGANIZATION_CEDAR_PENDING_DRAFT, $publish->attr('action'));

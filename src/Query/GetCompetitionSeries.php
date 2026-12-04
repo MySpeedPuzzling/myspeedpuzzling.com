@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Query;
 
+use SpeedPuzzling\Web\Results\League\LeagueLink;
 use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use Psr\Clock\ClockInterface;
@@ -103,13 +104,16 @@ SQL;
     {
         $shownOnPage = GetCompetitionPageSections::sqlShownOnSeriesPage('s', 'cs');
         $organizationVisible = IsOrganizationPubliclyVisible::SQL_CONDITION;
+        // The public leagues living in the series (leagues PUB) - the series page links them at no statement of its own
+        $publicLeagues = GetLeaguePublicHead::sqlPublicLeaguesJson('l.series_id = cs.id');
 
         return <<<SQL
 cs.id, cs.name, cs.slug, cs.logo, cs.description, cs.link, cs.is_online, cs.location, cs.location_country_code, cs.added_by_player_id, cs.approved_at, cs.rejected_at,
        EXISTS (SELECT 1 FROM competition_page_section s WHERE {$shownOnPage}) AS has_page_sections,
        cs.eligibility, cs.schedule, cs.is_draft, cs.event_types,
        o.id AS organization_id, o.name AS organization_name, o.short_name AS organization_short_name, o.slug AS organization_slug,
-       COALESCE(({$organizationVisible}), false) AS organization_public
+       COALESCE(({$organizationVisible}), false) AS organization_public,
+       {$publicLeagues} AS public_leagues
 SQL;
     }
 
@@ -253,6 +257,7 @@ SQL;
          *     schedule?: null|string,
          *     is_draft?: bool,
          *     event_types?: null|string,
+         *     public_leagues?: null|string,
          * } $row
          */
 
@@ -281,6 +286,7 @@ SQL;
             schedule: $row['schedule'] ?? null,
             isDraft: $row['is_draft'] ?? false,
             eventTypes: EventTypes::fromJson($row['event_types'] ?? null),
+            leagues: LeagueLink::listFromJson($row['public_leagues'] ?? null),
         );
     }
 }

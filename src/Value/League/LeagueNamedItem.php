@@ -1,0 +1,18 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Value\League;
+
+/**
+ * A division or a side in SetLeagueDivisions / SetLeagueGroups: an existing one by its id (renamed in place), or a new
+ * one (id null). The list's order is their order.
+ */
+final readonly class LeagueNamedItem
+{
+    public function __construct(
+        public null|string $id,
+        public string $name,
+    ) {
+    }
+}

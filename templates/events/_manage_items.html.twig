@@ -40,6 +40,7 @@
         {%- set links = [
             {label: 'organization.menu.edit', url: path('edit_organization', {organizationId: item.id}|merge(back))},
             {label: 'organizer_tools.menu.add_event', url: path('event_wizard', {organization: item.id})},
+            {label: 'league_manage.menu.leagues', url: path('league_list', {organization: item.id}|merge(back))},
         ] -%}
         {#- Its results import page - only where an admin set up a results source (docs/features/event-results-import/results-import-page.md) -#}
         {%- if item.resultsSourceCount > 0 and item.slug -%}
@@ -69,6 +70,7 @@
             {label: 'events_organizer.menu.manage_series', url: path('manage_competition_series', {seriesId: item.id}|merge(back))},
             {label: 'event_wizard_series.next_dates.button', url: path('event_wizard_series_next_dates', {seriesId: item.id})},
             {label: 'events_organizer.menu.page_content', url: path('manage_series_page', {seriesId: item.id}|merge(back))},
+            {label: 'league_manage.menu.leagues', url: path('league_list', {series: item.id}|merge(back))},
         ] -%}
         {%- if item.organizationId is null -%}
             {%- set links = links|merge([{label: 'organizer_tools.menu.to_organization', url: path('create_organization_from_series', {seriesId: item.id}|merge(back))}]) -%}
@@ -116,6 +118,8 @@
             {%- set links = links|merge([{label: 'online_rounds.menu.online_timing', url: path('online_links', {competitionId: item.id}|merge(back))}]) -%}
         {%- endif -%}
         {%- set links = links|merge([{label: 'events_organizer.menu.page_content', url: path('manage_competition_page', {competitionId: item.id}|merge(back))}]) -%}
+        {#- Leagues (plan v2 ORG): put the event's nights into a league - the target page lists the leagues -#}
+        {%- set links = links|merge([{label: 'league_manage.menu.add_to_league', url: path('league_add_event', {competitionId: item.id}|merge(back))}]) -%}
         {#- Moving an edition is for its series' team: the target is another series they manage -#}
         {%- if item.isEdition and item.seriesId and is_granted('COMPETITION_SERIES_EDIT', item.seriesId) -%}
             {%- set links = links|merge([{label: 'organizer_tools.menu.move_edition', url: path('move_edition', {competitionId: item.id}|merge(back))}]) -%}

@@ -566,3 +566,28 @@ solo range has more than 30 in the fixtures, so the scan computes that one from 
 
 No check rows are stored - the first scan in a test checks everything. Tests dispatch `DetectSuspiciousTimes` /
 `NotifySuspiciousTimes` and clear the entity manager between runs (rows changed by SQL are read again).
+
+## Leagues (`LeagueFixture`)
+
+Made-up, docs/features/leagues/README.md. Ids `018d0060-…`; `LeagueFixture::round($venue, $division, $week)` and
+`LeagueFixture::week($n)` give the round and week ids.
+
+- **Series "Brookfield Pub Puzzle Nights"** (`SERIES_BROOKFIELD`, published, no organization, owner PLAYER_WITH_STRIPE)
+  with two past editions as venues: `VENUE_A` "Maplewood Taproom League Nights", `VENUE_B` "Old Mill League Nights"
+  (the next day). Each: a pairs round per division ("Week N · Competitive" 90 min / "· Relaxed" 120 min) per week, week 1
+  = 35 days ago … week 5 = 7 days ago; `ROUND_A_MAKE_UP_3` (week 3, Competitive). Weeks 1-4 published, week 5 recorded
+  only. Week 2 Competitive (both venues) = PUZZLE_6000; week 5 Competitive (both venues) = pick 1 of 3 (PUZZLE_5000,
+  PUZZLE_6000, PUZZLE_1000_05) with each pair's chosen puzzle recorded. Its own series, so no other fixture's counts change.
+- **`LEAGUE_PAIRS`** "Brookfield Frost Pairs League" (published, best 4 of 5): divisions Competitive / Relaxed, sides
+  North / South in Competitive only (3 vs 2: Corner Crew, Blue Border, Piece Keepers vs Sky Pieces, Quick Corners);
+  tickets (`league_entrant_ticket`, lower-cased) match the first member's participant, second members linked by import.
+  Cases: Corner Crew (make-up in week 3; week 5 at venue B with PLAYER_ADMIN - same player, no ticket), Sky Pieces (week 2
+  with Sam Stand-in, linked `substitute`; week 5 on PUZZLE_5000), Blue Border (week 3 did not start; week 4 a conflict
+  pair with a Night Owls member; week 5 on PUZZLE_6000 - Sky Pieces' week 2 puzzle), Quick Corners / Piece Keepers
+  (venue B, every week), Tea & Tiles (first member = PLAYER_PRIVATE: private, blocked by PLAYER_REGULAR; week 3 with Sam
+  - linked to it too: one person, a team in each division), Night Owls (week 4 with Kim; entry override
+  `ENTRY_LINK_OWLS_KIM` on `TEAM_B_OWLS_KIM_4` marks it a substitute entry), Lazy Edges (two tickets T-2003 / T-2004;
+  week 5 at both venues - played twice), Paper Moons (T-1004, removed - a tombstone, no entries); a walk-in pair
+  (`TEAM_A_WALK_IN_1`, week 1, Relaxed, venue A) linked to nobody.
+- **`LEAGUE_RIVERBEND`** (unpublished, home = ORGANIZATION_RIVERBEND, solo, no weeks) and **`LEAGUE_QUIET_PINES`**
+  (published, home = the draft SERIES_QUIET_PINES_DRAFT → not public, pairs, no weeks).

@@ -1,0 +1,192 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Api\V1;
+
+use ApiPlatform\Metadata\Operation;
+use ApiPlatform\State\ProviderInterface;
+use SpeedPuzzling\Web\Results\League\LeagueAwardEntry;
+use SpeedPuzzling\Web\Results\League\LeagueAwardLine;
+use SpeedPuzzling\Web\Results\League\LeagueGroupRow;
+use SpeedPuzzling\Web\Results\League\LeagueGroupTable;
+use SpeedPuzzling\Web\Results\League\LeagueRow;
+use SpeedPuzzling\Web\Results\League\LeagueTable;
+use SpeedPuzzling\Web\Results\League\LeagueView;
+use SpeedPuzzling\Web\Results\League\LeagueViewPerson;
+use SpeedPuzzling\Web\Results\League\LeagueViewWeek;
+use SpeedPuzzling\Web\Services\Api\LeagueValueText;
+use SpeedPuzzling\Web\Services\Leagues\LeagueReader;
+use SpeedPuzzling\Web\Security\ApiUser;
+use SpeedPuzzling\Web\Value\League\LeagueRuleChoice;
+use Symfony\Bundle\SecurityBundle\Security;
+use Symfony\Component\Serializer\NameConverter\CamelCaseToSnakeCaseNameConverter;
+
+/**
+ * GET /api/v1/leagues/{id} (docs/features/api/README.md "Leagues") - the league's public view as the token's player
+ * sees it, like the rest of v1 (LeagueReader::publicView(id, owner) - HiddenPlayers and PrivateProfileAccess read the
+ * same player through ApiViewerRelations): a team with a member the owner blocked is ranked, then its row dropped;
+ * private profiles masked unless the owner is allowed; a `client_credentials` token = no viewer. Published results of
+ * public events only, unpublished league or hidden home = 404. A whitelist like
+ * LeaguePublicJson: no id but the league's and its home's, never a participant, ticket, link, round or the puzzle of a
+ * cell. Values raw in their table's format + as text (LeagueValueText - generic, never by a strategy key).
+ *
+ * @implements ProviderInterface<LeagueDetailResponse>
+ */
+final readonly class LeagueDetailResponseProvider implements ProviderInterface
+{
+    public function __construct(
+        private LeagueReader $leagueReader,
+        private Security $security,
+    ) {
+    }
+
+    public function provide(Operation $operation, array $uriVariables = [], array $context = []): LeagueDetailResponse
+    {
+        /** @var string $leagueId */
+        $leagueId = $uriVariables['id'];
+        $user = $this->security->getUser();
+        $view = $this->leagueReader->publicView(strtolower($leagueId), $user instanceof ApiUser ? $user->getPlayer()->id->toString() : null);
+
+        $divisionNames = [];
+
+        foreach ($view->divisions as $division) {
+            $divisionNames[$division->id] = $division->name;
+        }
+
+        $sideNames = [];
+
+        foreach ($view->groups as $group) {
+            $sideNames[$group->id] = $group->name;
+        }
+
+        $weekPositions = [];
+
+        foreach ($view->weeks as $week) {
+            $weekPositions[$week->id] = $week->position;
+        }
+
+        $teamName = static fn (string $entrantId): string => $view->teams[$entrantId]->name ?? '';
+        $division = static fn (null|string $divisionId): null|string => $divisionId !== null ? $divisionNames[$divisionId] ?? null : null;
+        $rules = $view->rules;
+
+        return new LeagueDetailResponse(
+            id: $view->leagueId,
+            name: $view->name,
+            slug: $view->slug,
+            category: $view->category->value,
+            description: $view->description,
+            home: new LeagueHomeResponse($view->home->kind, $view->home->id, $view->home->name, $view->home->slug, $view->home->organizationName),
+            rules: new LeagueRulesResponse(
+                scoring: self::choice($rules->scoring),
+                count: self::choice($rules->count),
+                missedWeek: self::choice($rules->missedWeek),
+                tieBreaks: array_map(self::choice(...), $rules->tieBreaks),
+                sides: self::choice($rules->sides),
+                awards: array_map(self::choice(...), $rules->awards),
+                penaltySecondsPerPiece: $rules->penaltySecondsPerPiece,
+                penaliseFinishedMissing: $rules->penaliseFinishedMissing,
+                order: $rules->order->value,
+            ),
+            weeks: array_map(static fn (LeagueViewWeek $week): LeagueWeekResponse => new LeagueWeekResponse(
+                position: $week->position,
+                label: $week->label,
+                startsOn: $week->startsOn?->format('Y-m-d'),
+                counts: $week->counts,
+            ), $view->weeks),
+            tables: array_map(static fn (LeagueTable $table): LeagueTableResponse => new LeagueTableResponse(
+                division: $division($table->divisionId),
+                provisional: $table->provisional,
+                weeksCounted: $table->weeksCounted,
+                weeksCounting: $table->weeksCounting,
+                format: $table->format->value,
+                rows: array_map(static fn (LeagueRow $row): LeagueRowResponse => self::row($row, $table, $view, $sideNames, $weekPositions), $table->rows),
+            ), $view->result->tables),
+            sideTables: array_map(static fn (LeagueGroupTable $table): LeagueSideTableResponse => new LeagueSideTableResponse(
+                division: $division($table->divisionId),
+                k: $table->k,
+                format: $table->format->value,
+                rows: array_map(static fn (LeagueGroupRow $row): LeagueSideRowResponse => new LeagueSideRowResponse(
+                    name: $sideNames[$row->groupId] ?? '',
+                    rank: $row->rank,
+                    total: $row->total,
+                    totalText: LeagueValueText::of($row->total, $table->format),
+                    weeks: array_map(
+                        static fn (string $weekId, null|int $value): LeagueSideWeekResponse => new LeagueSideWeekResponse($weekPositions[$weekId] ?? 0, $value, LeagueValueText::of($value, $table->format)),
+                        array_map(strval(...), array_keys($row->weeks)),
+                        array_values($row->weeks),
+                    ),
+                ), $table->rows),
+                topBySide: array_map(
+                    static fn (string $sideId, array $entrantIds): LeagueSideTopResponse => new LeagueSideTopResponse($sideNames[$sideId] ?? '', array_map($teamName, $entrantIds)),
+                    array_map(strval(...), array_keys($table->topBySide)),
+                    array_values($table->topBySide),
+                ),
+            ), $view->result->groupTables),
+            awards: array_map(static fn (LeagueAwardLine $line): LeagueAwardResponse => new LeagueAwardResponse(
+                key: $line->key,
+                division: $division($line->divisionId),
+                format: $line->format->value,
+                entries: array_map(
+                    static fn (LeagueAwardEntry $entry): LeagueAwardEntryResponse => new LeagueAwardEntryResponse($teamName($entry->entrantId), $entry->value, LeagueValueText::of($entry->value, $line->format)),
+                    $line->entries,
+                ),
+            ), $view->result->awards),
+        );
+    }
+
+    /**
+     * @param array<string, string> $sideNames
+     * @param array<string, int> $weekPositions
+     */
+    private static function row(LeagueRow $row, LeagueTable $table, LeagueView $view, array $sideNames, array $weekPositions): LeagueRowResponse
+    {
+        $team = $view->teams[$row->entrantId] ?? null;
+        $cells = [];
+
+        foreach ($row->cells as $weekId => $cell) {
+            $cells[] = new LeagueCellResponse(
+                week: $weekPositions[(string) $weekId] ?? 0,
+                status: $cell->status->value,
+                value: $cell->value,
+                valueText: LeagueValueText::of($cell->value, $table->format),
+                dropped: $cell->dropped,
+                playedTwice: $cell->playedTwice,
+                withSubstitute: $cell->withSubstitute,
+                makeUp: $cell->makeUpForWeekId !== null,
+            );
+        }
+
+        return new LeagueRowResponse(
+            rank: $row->rank,
+            complete: $row->complete,
+            name: $team->name ?? '',
+            side: $team?->groupId !== null ? $sideNames[$team->groupId] ?? null : null,
+            people: array_map(static fn (LeagueViewPerson $person): LeaguePersonResponse => new LeaguePersonResponse(
+                name: $person->name,
+                country: $person->country,
+                playerCode: $person->linkProfile ? $person->playerCode : null,
+            ), $team->people ?? []),
+            total: $row->total,
+            totalText: LeagueValueText::of($row->total, $table->format),
+            played: $row->played,
+            kept: $row->kept,
+            cells: $cells,
+        );
+    }
+
+    /**
+     * The strategy's params with snake_case keys like every other v1 key, always a JSON object (`{}` when it has none).
+     */
+    private static function choice(LeagueRuleChoice $choice): LeagueRuleChoiceResponse
+    {
+        $converter = new CamelCaseToSnakeCaseNameConverter();
+        $params = [];
+
+        foreach ($choice->params as $name => $value) {
+            $params[$converter->normalize((string) $name)] = $value;
+        }
+
+        return new LeagueRuleChoiceResponse($choice->key, new \ArrayObject($params));
+    }
+}

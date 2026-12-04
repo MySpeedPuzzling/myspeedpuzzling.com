@@ -1,0 +1,54 @@
+{% extends 'base.html.twig' %}
+
+{#
+    The public page of a league (leagues PUB, docs/features/leagues/README.md "Public"): a crumb to the events page and
+    the league's home, the name and description, then the table part - per division its table, its sides with each
+    side's top 3, its award lines, and the rules line. The table part follows the league's signal and its events'
+    standings signals (standing_live_controller.js - the frame id `standing-table` and the signal are the standings
+    page's). For guests the table part comes from LeagueSnapshots (rendered once per generation and locale).
+
+    Variables: head (LeaguePublicHead), home_url, tables_html (the rendered table part), live_topics (space-separated).
+#}
+
+{% block title %}{{ 'league_public.meta.title'|trans({'%name%': head.name, '%home%': head.home.name}) }}{% endblock %}
+
+{% block meta_description %}
+    {%- if head.description -%}
+        {%- set about = head.description|split("\n")|map(line => line|trim)|filter(line => line is not empty)|join(' ') -%}
+        {{- about|length > 160 ? about|slice(0, 157)|trim ~ '…' : about -}}
+    {%- else -%}
+        {{- 'league_public.meta.description'|trans({'%name%': head.name, '%home%': head.home.name}) -}}
+    {%- endif -%}
+{% endblock %}
+
+{# Nothing counted yet = nothing to index (the sitemap lists the same leagues: GetLeaguePublicHead::sqlHasCountedWeek()) #}
+{% block robots %}{% if not head.hasCountedWeek %}<meta name="robots" content="noindex, follow">{% else %}{{ parent() }}{% endif %}{% endblock %}
+
+{% block content %}
+    {{ include('_return_back_button.html.twig', {fallbackUrl: home_url, fallbackTitle: head.home.name}) }}
+
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb small mb-1" data-league-crumb>
+            <li class="breadcrumb-item"><a href="{{ path('events') }}">{{ 'league_public.crumb_events'|trans }}</a></li>
+            <li class="breadcrumb-item"><a href="{{ home_url }}" data-league-home>{{ head.home.name }}</a></li>
+        </ol>
+    </nav>
+
+    <h1 class="h4 mb-2" data-league-title>
+        <i class="bi bi-trophy me-1" aria-hidden="true"></i>{{ head.name }}
+        {# the category only when the league's own name does not say it already (like the standing page) #}
+        {% set category_label = ('competition.round.category.' ~ head.category.value)|trans %}
+        {% if category_label|lower not in head.name|lower %}<span class="badge text-bg-light border align-middle fw-normal small" data-league-category>{{ category_label }}</span>{% endif %}
+    </h1>
+
+    {% if head.description %}
+        <p class="mb-3" data-league-description>{{ head.description|nl2br }}</p>
+    {% endif %}
+
+    <div data-controller="standing-live" data-standing-live-url-value="{{ path('league_table', {leagueId: head.id, _locale: app.request.locale}) }}" data-standing-live-topic-value="{{ live_topics }}" data-standing-live-hub-value="{{ mercure_public_url }}">
+        <turbo-frame id="standing-table" target="_top" data-standing-live-target="frame">
+            {{- tables_html|raw -}}
+        </turbo-frame>
+        <p class="small text-muted mb-0" style="min-height: 1lh" aria-live="polite" data-standing-live-target="status" data-standing-live-updated="{{ 'league_public.updated'|trans }}"></p>
+    </div>
+{% endblock %}

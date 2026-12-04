@@ -463,7 +463,9 @@ final class PuzzleChangeRequestControllerTest extends WebTestCase
         $browser->request('POST', $url . '/reject', ['rejection_reason' => 'Still not on any box']);
         self::assertResponseRedirects($url);
         $browser->followRedirect();
-        self::assertSelectorTextContains('body', 'This change request had already been reviewed by someone else.');
+        // Who decided it and when - the same reviewer in another tab here
+        self::assertSelectorTextContains('body', 'You rejected this');
+        self::assertSelectorTextContains('body', 'Your rejection was not saved.');
 
         $changeRequest = $browser->getContainer()->get(PuzzleChangeRequestRepository::class)->get($changeRequestId);
         self::assertSame('Not on any box', $changeRequest->rejectionReason);

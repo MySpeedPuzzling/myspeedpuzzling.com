@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Controller\Admin;
 
 use SpeedPuzzling\Web\Query\GetModerationEscalations;
+use SpeedPuzzling\Web\Query\GetModerationPresence;
+use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\EscalationSubject;
 use SpeedPuzzling\Web\Value\WithTheTeamLast;
 use SpeedPuzzling\Web\Query\GetProposerTrackRecords;
@@ -22,6 +24,8 @@ final class PuzzleApprovalsController extends AbstractController
         private readonly GetPuzzleApprovals $getPuzzleApprovals,
         private readonly GetProposerTrackRecords $getProposerTrackRecords,
         private readonly GetModerationEscalations $getModerationEscalations,
+        private readonly GetModerationPresence $getModerationPresence,
+        private readonly RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
     ) {
     }
 
@@ -38,6 +42,12 @@ final class PuzzleApprovalsController extends AbstractController
         // Passed to the team ("Not sure") stay listed, marked, at the end of the page (docs/features/moderation-escalation.md)
         $escalations = $this->getModerationEscalations->latestFor(EscalationSubject::PuzzleApproval, array_map(static fn ($puzzle): string => $puzzle->puzzleId, $pending));
         $pending = WithTheTeamLast::sort($pending, $escalations, static fn ($puzzle): string => $puzzle->puzzleId);
+        // Who has which one open right now (docs/features/moderation-presence.md)
+        $presence = $this->getModerationPresence->othersOnEach(
+            EscalationSubject::PuzzleApproval,
+            array_map(static fn ($puzzle): string => $puzzle->puzzleId, $pending),
+            ($this->retrieveLoggedUserProfile->getProfile() ?? throw $this->createAccessDeniedException())->playerId,
+        );
 
         return $this->render('admin/puzzle_approvals.html.twig', [
             'page' => $page,
@@ -45,6 +55,7 @@ final class PuzzleApprovalsController extends AbstractController
             'pending_count' => $pendingCount,
             'pending' => $pending,
             'escalations' => $escalations,
+            'presence' => $presence,
             // Karma (docs/features/karma.md): one statement for the whole page
             'track_records' => $this->getProposerTrackRecords->forPlayers(array_map(static fn ($puzzle): null|string => $puzzle->addedById, $pending)),
         ]);

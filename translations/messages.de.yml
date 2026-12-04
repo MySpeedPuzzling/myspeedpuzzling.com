@@ -3669,7 +3669,6 @@ badges:
     "approved": "Änderungsanfrage wurde genehmigt und das Puzzle aktualisiert."
     "rejected": "Änderungsanfrage wurde abgelehnt."
     "rejection_reason_required": "Ablehnungsgrund ist erforderlich."
-    "already_reviewed": "Diese Änderungsanfrage wurde bereits von jemand anderem geprüft."
     "proposal_image_outdated": "Das Bild des Puzzles hat sich geändert, seit dieser Vorschlag daraus erstellt wurde – das vorgeschlagene Bild kann nicht mehr übernommen werden. Behalte das aktuelle Bild oder lehne den Vorschlag ab."
     "original_not_archived": "Das aktuelle Bild konnte nicht im Archiv gesichert werden, daher wurde nichts genehmigt. Versuche es gleich noch einmal."
     "no_picture_proposed": "Diese Anfrage schlägt kein Bild vor – bitte prüfen Sie sie auf ihrer eigenen Seite."
@@ -3719,7 +3718,6 @@ badges:
     "agreed_before_invitations": "vor den Einladungen"
     "column_karma": "Karma"
   "puzzle_approval":
-    "already_approved": "Dieses Puzzle wurde bereits von jemand anderem genehmigt oder zusammengeführt."
     "approved": "Das Puzzle wurde genehmigt."
     "merge_target_invalid": "Fügen Sie die ID oder die Adresse eines anderen vorhandenen Puzzles ein."
   "puzzle_edit":

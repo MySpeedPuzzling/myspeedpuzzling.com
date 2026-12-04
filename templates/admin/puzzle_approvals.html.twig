@@ -31,7 +31,7 @@
                             {% endif %}
                         </div>
                         <div class="flex-grow-1 min-w-0">
-                            <div class="fw-semibold text-body text-break">{{ puzzle.puzzleName }}{% set row_escalation = escalations[puzzle.puzzleId] ?? null %}{% if row_escalation is not null and row_escalation.isOpen() %} <span class="badge bg-dark align-middle" data-role="with-the-team-badge" title="Passed to the team by {{ row_escalation.escalatedByLabel() }} - only an admin decides it">With the team</span>{% elseif row_escalation is not null %} <span class="badge bg-info text-dark align-middle" title="Handed back by the team with a note">Back from the team</span>{% endif %}</div>
+                            <div class="fw-semibold text-body text-break">{{ puzzle.puzzleName }}{% set row_escalation = escalations[puzzle.puzzleId] ?? null %}{% if row_escalation is not null and row_escalation.isOpen() %} <span class="badge bg-dark align-middle" data-role="with-the-team-badge" title="Passed to the team by {{ row_escalation.escalatedByLabel() }} - only an admin decides it">With the team</span>{% elseif row_escalation is not null %} <span class="badge bg-info text-dark align-middle" title="Handed back by the team with a note">Back from the team</span>{% endif %}{{ include('admin/_moderation_presence_badge.html.twig', {names: presence[puzzle.puzzleId|lower] ?? []}) }}</div>
                             <div class="small text-muted text-break">
                                 {{ puzzle.manufacturerName ?? 'No brand' }} &bull; {{ puzzle.piecesCount }} pcs
                             </div>

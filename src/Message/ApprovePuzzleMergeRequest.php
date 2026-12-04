@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Message;
 
-use SpeedPuzzling\Web\Services\MessengerMiddleware\SerializedByLock;
+use SpeedPuzzling\Web\Services\MessengerMiddleware\SerializedByLocks;
 use SpeedPuzzling\Web\Value\BrandCodeList;
 use SpeedPuzzling\Web\Value\EanList;
 use SpeedPuzzling\Web\Value\MergeDecisionConfidence;
@@ -14,12 +14,14 @@ use SpeedPuzzling\Web\Value\PuzzleRecordVersion;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 
 /**
- * Locked on the survivor - the lock takes one key. The handler then locks the row of every puzzle of the merge (the
+ * Locked on the survivor, and on the merge request itself (requestLockKey() - shared with RejectPuzzleMergeRequest), so
+ * two reviewers deciding one request at once - each picking another survivor, or one rejecting - wait for each other
+ * and the later one finds it decided (PuzzleMergeRequestAlreadyReviewed). The handler then locks the row of every puzzle of the merge (the
  * survivor and the ones it deletes, SELECT … FOR UPDATE) before it compares the record versions: an edit or an EAN link
  * of a merged puzzle committed before is seen by that check (the merge is refused), one committing later waits until
  * the merge committed.
  */
-readonly final class ApprovePuzzleMergeRequest implements SerializedByLock
+readonly final class ApprovePuzzleMergeRequest implements SerializedByLocks
 {
     /**
      * @param array<string, string> $recordVersions Puzzle id => the PuzzleRecordVersion the review was loaded with,
@@ -57,5 +59,18 @@ readonly final class ApprovePuzzleMergeRequest implements SerializedByLock
     public function lockKey(): string
     {
         return PuzzleRecordVersion::lockKey($this->survivorPuzzleId);
+    }
+
+    public function moreLockKeys(): array
+    {
+        return [self::requestLockKey($this->mergeRequestId)];
+    }
+
+    /**
+     * The key every decision of one merge request holds - approving and rejecting it never overlap.
+     */
+    public static function requestLockKey(string $mergeRequestId): string
+    {
+        return 'puzzle-merge-request-' . strtolower($mergeRequestId);
     }
 }

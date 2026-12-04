@@ -116,6 +116,8 @@ final class BlocklistQueryCoverageTest extends TestCase
         'GetPuzzleApprovals' => self::ADMIN,
         'GetPuzzleChangeRequests' => self::ADMIN,
         'GetPuzzleHistory' => self::ADMIN,
+        'GetModerationItemDecision' => self::ADMIN,
+        'GetModerationPresence' => self::ADMIN,
         'GetPuzzleMergeRequests' => self::ADMIN,
         'GetPuzzleMergeReviewQueue' => self::ADMIN,
         'GetPuzzleRecord' => self::ADMIN,

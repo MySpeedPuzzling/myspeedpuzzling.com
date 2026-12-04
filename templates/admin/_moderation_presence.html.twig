@@ -1,0 +1,28 @@
+{#
+    Who else has this review item open (docs/features/moderation-presence.md). English only, like the review pages.
+
+    On the item's page: include with `presence_url` (the item's presence route) and `others` (GetModerationPresence::othersOn())
+    - renders the wrapper the heartbeat (moderation_presence_controller.js) refreshes every minute.
+    As the heartbeat's answer (ModerationPresenceController): `fragment: true` with `others`, or `decided` - the sentence
+    saying who decided it meanwhile; `data-final` stops the heartbeat.
+#}
+{% set others = others|default([]) %}
+{% set decided = decided|default(null) %}
+
+{% if fragment|default(false) == false %}
+<div {{ stimulus_controller('moderation-presence', {url: presence_url, token: csrf_token(constant('SpeedPuzzling\\Web\\Controller\\Admin\\ModerationPresenceController::CSRF_TOKEN_ID'))}) }} data-role="moderation-presence">
+{% endif %}
+    {% if decided %}
+        <div class="alert alert-warning py-2 small d-flex gap-2 align-items-baseline" data-role="decided-meanwhile" data-final>
+            <i class="bi bi-check2-circle flex-shrink-0" aria-hidden="true"></i>
+            <span>{{ decided }} <a href="#" {{ stimulus_action('moderation-presence', 'reload') }}>Reload</a></span>
+        </div>
+    {% elseif others is not empty %}
+        <div class="alert alert-info py-2 small d-flex gap-2 align-items-baseline" data-role="others-here">
+            <i class="bi bi-eye flex-shrink-0" aria-hidden="true"></i>
+            <span><strong>{{ others|join(', ', ' and ') }}</strong> {{ others|length == 1 ? 'has' : 'have' }} this open right now - {{ others|length == 1 ? 'they may be' : 'one of them may be' }} deciding it.</span>
+        </div>
+    {% endif %}
+{% if fragment|default(false) == false %}
+</div>
+{% endif %}

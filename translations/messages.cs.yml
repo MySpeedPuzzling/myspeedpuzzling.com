@@ -3745,7 +3745,6 @@ recap_progress:
     "approved": "Žádost o změnu byla schválena a puzzle aktualizováno."
     "rejected": "Žádost o změnu byla zamítnuta."
     "rejection_reason_required": "Důvod zamítnutí je povinný."
-    "already_reviewed": "Tuto žádost o změnu už mezitím posoudil někdo jiný."
     "proposal_image_outdated": "Obrázek puzzle se změnil od chvíle, kdy z něj vznikl tento návrh, takže navržený obrázek už nelze použít. Ponech současný obrázek, nebo návrh zamítni."
     "original_not_archived": "Současný obrázek se nepodařilo uložit do archivu, proto se nic neschválilo. Zkus to za chvíli znovu."
     "no_picture_proposed": "Tato žádost nenavrhuje žádný obrázek – posuďte ji na její vlastní stránce."
@@ -3798,7 +3797,6 @@ recap_progress:
     "saved": "Puzzle uloženo."
   "puzzle_approval":
     "approved": "Puzzle bylo schváleno."
-    "already_approved": "Toto puzzle už mezitím schválil nebo sloučil někdo jiný."
     "merge_target_invalid": "Vložte ID nebo adresu jiného existujícího puzzle."
 "pending_proposals":
   "badge": "Čekající návrh"

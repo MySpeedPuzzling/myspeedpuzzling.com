@@ -925,6 +925,57 @@ final class DraftCanaryTest extends WebTestCase
     }
 
     /**
+     * API v1 leagues (package API): an unpublished league and a league of a draft home are neither listed nor answered
+     * (404); a draft organization of the home series is never named; a draft member event's people are not in the
+     * tables.
+     */
+    public function testApiV1LeaguesLeaveDraftsOut(): void
+    {
+        $browser = self::createClient();
+        PatTestHelper::addBearerToken($browser, PatTestHelper::createToken($browser, PlayerFixture::PLAYER_WITH_STRIPE));
+        $list = function () use ($browser): string {
+            $browser->request('GET', '/api/v1/leagues');
+            self::assertResponseIsSuccessful();
+
+            return (string) $browser->getResponse()->getContent();
+        };
+        $detail = '/api/v1/leagues/' . LeagueFixture::LEAGUE_PAIRS;
+
+        self::assertStringContainsString(LeagueFixture::LEAGUE_PAIRS, $list(), 'No canary: the published league is not listed.');
+        $browser->request('GET', $detail);
+        self::assertStringContainsString('Finn Marsh', (string) $browser->getResponse()->getContent(), 'No canary: venue B\'s people are not in the tables.');
+
+        foreach ([LeagueFixture::LEAGUE_RIVERBEND, LeagueFixture::LEAGUE_QUIET_PINES] as $hidden) {
+            self::assertStringNotContainsString($hidden, $list());
+            $browser->request('GET', '/api/v1/leagues/' . $hidden);
+            self::assertResponseStatusCodeSame(Response::HTTP_NOT_FOUND);
+        }
+
+        // A draft member event: its people are not in the tables
+        $this->setDraft(self::COMPETITION, LeagueFixture::VENUE_B, true);
+        $browser->request('GET', $detail);
+        self::assertResponseIsSuccessful();
+        self::assertStringNotContainsString('Finn Marsh', (string) $browser->getResponse()->getContent());
+        $this->setDraft(self::COMPETITION, LeagueFixture::VENUE_B, false);
+
+        // The home series under a draft organization: listed and answered, the organization never named
+        self::getContainer()->get(Connection::class)->executeStatement('UPDATE competition_series SET organization_id = :organization WHERE id = :id', ['organization' => OrganizationFixture::ORGANIZATION_HARBOR_CLUB_DRAFT, 'id' => LeagueFixture::SERIES_BROOKFIELD]);
+        $this->setDraft(self::ORGANIZATION, OrganizationFixture::ORGANIZATION_HARBOR_CLUB_DRAFT, true);
+        $listed = $list();
+        self::assertStringContainsString(LeagueFixture::LEAGUE_PAIRS, $listed, 'No canary');
+        self::assertStringNotContainsString(OrganizationFixture::ORGANIZATION_HARBOR_CLUB_DRAFT_NAME, $listed);
+        $browser->request('GET', $detail);
+        self::assertResponseIsSuccessful();
+        self::assertStringNotContainsString(OrganizationFixture::ORGANIZATION_HARBOR_CLUB_DRAFT_NAME, (string) $browser->getResponse()->getContent());
+
+        // A draft home series: neither listed nor answered
+        $this->setDraft(self::SERIES, LeagueFixture::SERIES_BROOKFIELD, true);
+        self::assertStringNotContainsString(LeagueFixture::LEAGUE_PAIRS, $list());
+        $browser->request('GET', $detail);
+        self::assertResponseStatusCodeSame(Response::HTTP_NOT_FOUND);
+    }
+
+    /**
      * A member event turned draft after a guest's league page was cached (leagues PUB): the cache key holds the member
      * events public now, so the next guest never gets the cached page with the draft's teams - the visibility is not
      * signalled, it is read on every request.

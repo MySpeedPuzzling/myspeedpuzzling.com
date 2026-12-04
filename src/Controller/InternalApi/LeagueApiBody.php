@@ -1,0 +1,258 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Controller\InternalApi;
+
+use DateTimeImmutable;
+use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Exceptions\InternalApiInvalidInput;
+use SpeedPuzzling\Web\Value\League\LeagueEntrantFromEntry;
+use SpeedPuzzling\Web\Value\League\LeagueEntrantUpsert;
+use SpeedPuzzling\Web\Value\League\LeagueNamedItem;
+use SpeedPuzzling\Web\Value\League\LeagueRoundToAdd;
+use SpeedPuzzling\Web\Value\League\LeagueWeekRoundSetting;
+use SpeedPuzzling\Web\Value\League\LeagueWeekSetting;
+use SpeedPuzzling\Web\Value\RoundEntryRef;
+
+/**
+ * The lists in the league endpoints' bodies (docs/features/internal-api.md "Leagues") read into the league messages'
+ * own inputs - shape only (types, ids, unknown keys, sizes the column holds); what the league takes is the handlers'
+ * call (their refusals: LeagueApiRefusal). A wrong shape is a 400 with `errors` naming the item (`weeks[2].rounds[0].
+ * roundId`), like InternalApiInput.
+ */
+final class LeagueApiBody
+{
+    /** One list in a body - above any league's own limit, so the handler's `too_many` decides */
+    public const int MAX_ITEMS = 2000;
+
+    /**
+     * @param array<string, mixed> $body
+     *
+     * @return list<array<string, mixed>>
+     *
+     * @throws InternalApiInvalidInput
+     */
+    public static function objects(array $body, string $field, bool $required = true): array
+    {
+        $value = $body[$field] ?? null;
+
+        if ($value === null && $required === false) {
+            return [];
+        }
+
+        if (!is_array($value) || !array_is_list($value) || count($value) > self::MAX_ITEMS) {
+            throw new InternalApiInvalidInput([$field => sprintf('must be a list of objects (at most %d).', self::MAX_ITEMS)]);
+        }
+
+        $items = [];
+
+        foreach ($value as $index => $item) {
+            if (!is_array($item) || ($item !== [] && array_is_list($item))) {
+                throw new InternalApiInvalidInput([sprintf('%s[%d]', $field, $index) => 'must be an object.']);
+            }
+
+            /** @var array<string, mixed> $item */
+            $items[] = $item;
+        }
+
+        return $items;
+    }
+
+    /**
+     * Divisions or sides: `[{"id"?, "name"}]` - an `id` keeps that one (renamed, moved), no id = a new one.
+     *
+     * @param array<string, mixed> $body
+     *
+     * @return list<LeagueNamedItem>
+     *
+     * @throws InternalApiInvalidInput
+     */
+    public static function namedItems(array $body, string $field): array
+    {
+        $items = [];
+
+        foreach (self::objects($body, $field) as $index => $item) {
+            $input = self::item($item, ['id', 'name']);
+            $items[] = new LeagueNamedItem($input->id('id'), $input->string('name', required: true) ?? '');
+            self::throwIfInvalid($input, sprintf('%s[%d]', $field, $index));
+        }
+
+        return $items;
+    }
+
+    /**
+     * SetLeagueWeeks' whole list: `[{"id"?, "name"?, "startsOn"?, "counts"?, "rounds": [{"roundId", "divisionId"?,
+     * "makeUp"?}]}]`.
+     *
+     * @param array<string, mixed> $body
+     *
+     * @return list<LeagueWeekSetting>
+     *
+     * @throws InternalApiInvalidInput
+     */
+    public static function weeks(array $body): array
+    {
+        $weeks = [];
+
+        foreach (self::objects($body, 'weeks') as $index => $week) {
+            $prefix = sprintf('weeks[%d]', $index);
+            $input = self::item($week, ['id', 'name', 'startsOn', 'counts', 'rounds']);
+            $startsOn = $input->date('startsOn');
+            $id = $input->id('id');
+            $name = $input->string('name', maxLength: 80);
+            $counts = $input->bool('counts') ?? true;
+            self::throwIfInvalid($input, $prefix);
+
+            $rounds = [];
+
+            foreach (self::objects($week, 'rounds', required: false) as $roundIndex => $round) {
+                $rounds[] = self::weekRound($round, sprintf('%s.rounds[%d]', $prefix, $roundIndex));
+            }
+
+            $weeks[] = new LeagueWeekSetting(id: $id, name: $name, startsOn: $startsOn instanceof DateTimeImmutable ? $startsOn : null, counts: $counts, rounds: $rounds);
+        }
+
+        return $weeks;
+    }
+
+    /**
+     * AddRoundsToLeague: `[{"roundId", "divisionId"?, "makeUp"?, "weekId"?}]` - no week = by puzzle, then by date.
+     *
+     * @param array<string, mixed> $body
+     *
+     * @return list<LeagueRoundToAdd>
+     *
+     * @throws InternalApiInvalidInput
+     */
+    public static function roundsToAdd(array $body): array
+    {
+        $rounds = [];
+
+        foreach (self::objects($body, 'rounds') as $index => $item) {
+            $prefix = sprintf('rounds[%d]', $index);
+            $input = self::item($item, ['roundId', 'divisionId', 'makeUp', 'weekId']);
+            $weekId = $input->id('weekId');
+            self::throwIfInvalid($input, $prefix);
+            unset($item['weekId']);
+            $rounds[] = new LeagueRoundToAdd(self::weekRound($item, $prefix), $weekId);
+        }
+
+        return $rounds;
+    }
+
+    /**
+     * UpsertLeagueEntrants: `[{"tickets": [...], "name", "divisionId"?, "groupId"?}]`.
+     *
+     * @param array<string, mixed> $body
+     *
+     * @return list<LeagueEntrantUpsert>
+     *
+     * @throws InternalApiInvalidInput
+     */
+    public static function entrantUpserts(array $body): array
+    {
+        $entrants = [];
+
+        foreach (self::objects($body, 'entrants') as $index => $item) {
+            $prefix = sprintf('entrants[%d]', $index);
+            $input = self::item($item, ['tickets', 'name', 'divisionId', 'groupId']);
+            $tickets = $input->stringList('tickets') ?? [];
+
+            if ($tickets === [] && $input->hasError('tickets') === false) {
+                $input->addError('tickets', 'needs at least one ticket - a team without one is added by POST …/entrants.');
+            }
+
+            $entrant = new LeagueEntrantUpsert($tickets, $input->string('name', required: true) ?? '', $input->id('divisionId'), $input->id('groupId'));
+            self::throwIfInvalid($input, $prefix);
+            $entrants[] = $entrant;
+        }
+
+        return $entrants;
+    }
+
+    /**
+     * AddLeagueEntrantsFromEntries: `[{"entry", "name", "divisionId"?, "groupId"?}]` - a new team id each (UUIDv7).
+     *
+     * @param array<string, mixed> $body
+     *
+     * @return list<LeagueEntrantFromEntry>
+     *
+     * @throws InternalApiInvalidInput
+     */
+    public static function entrantsFromEntries(array $body): array
+    {
+        $teams = [];
+
+        foreach (self::objects($body, 'teams') as $index => $item) {
+            $prefix = sprintf('teams[%d]', $index);
+            $input = self::item($item, ['entry', 'name', 'divisionId', 'groupId']);
+            $entry = RoundEntryRef::tryFromString($item['entry'] ?? null);
+
+            if ($entry === null) {
+                $input->addError('entry', 'must be an entry: "participant_round:<id>" or "team:<id>".');
+            }
+
+            $name = $input->string('name', required: true);
+            $divisionId = $input->id('divisionId');
+            $groupId = $input->id('groupId');
+            self::throwIfInvalid($input, $prefix);
+            assert($entry !== null);
+            $teams[] = new LeagueEntrantFromEntry(entrantId: Uuid::uuid7(), entry: $entry, name: (string) $name, divisionId: $divisionId, groupId: $groupId);
+        }
+
+        return $teams;
+    }
+
+    /**
+     * A round entry: `participant_round:<id>` or `team:<id>` (as the organiser view's `unlinked[].entry` names it).
+     *
+     * @throws InternalApiInvalidInput
+     */
+    public static function entry(mixed $value, string $field): RoundEntryRef
+    {
+        return RoundEntryRef::tryFromString($value)
+            ?? throw new InternalApiInvalidInput([$field => 'must be an entry: "participant_round:<id>" or "team:<id>".']);
+    }
+
+    /**
+     * @param array<string, mixed> $item
+     *
+     * @throws InternalApiInvalidInput
+     */
+    private static function weekRound(array $item, string $prefix): LeagueWeekRoundSetting
+    {
+        $input = self::item($item, ['roundId', 'divisionId', 'makeUp']);
+        $round = new LeagueWeekRoundSetting($input->id('roundId', required: true) ?? '', $input->id('divisionId'), $input->bool('makeUp') ?? false);
+        self::throwIfInvalid($input, $prefix);
+
+        return $round;
+    }
+
+    /**
+     * @param array<string, mixed> $item
+     * @param list<string> $fields
+     */
+    private static function item(array $item, array $fields): InternalApiInput
+    {
+        return new InternalApiInput($item, $fields);
+    }
+
+    /**
+     * @throws InternalApiInvalidInput the item's errors, named with their place in the body
+     */
+    private static function throwIfInvalid(InternalApiInput $input, string $prefix): void
+    {
+        try {
+            $input->throwIfInvalid();
+        } catch (InternalApiInvalidInput $invalid) {
+            $errors = [];
+
+            foreach ($invalid->errors as $field => $error) {
+                $errors[$prefix . '.' . $field] = $error;
+            }
+
+            throw new InternalApiInvalidInput($errors);
+        }
+    }
+}

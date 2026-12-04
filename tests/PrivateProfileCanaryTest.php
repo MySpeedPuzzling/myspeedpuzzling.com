@@ -689,6 +689,31 @@ final class PrivateProfileCanaryTest extends WebTestCase
     }
 
     /**
+     * API v1 `leagues/{id}` (package API), like the rest of v1: the token's player is the viewer - a stranger's token
+     * gets her organiser's name only (no profile name, #code or id), the allowed friend's token her profile code.
+     */
+    public function testApiV1LeagueShowsHerProfileToTheFriendOnly(): void
+    {
+        $browser = self::createClient();
+        /** @var string $code */
+        $code = self::getContainer()->get(Connection::class)->fetchOne('SELECT code FROM player WHERE id = :id', ['id' => self::OWNER]);
+        $uri = '/api/v1/leagues/' . LeagueFixture::LEAGUE_PAIRS;
+
+        PatTestHelper::addBearerToken($browser, PatTestHelper::createToken($browser, self::FRIEND));
+        self::assertStringContainsStringIgnoringCase('"player_code":"' . $code . '"', $this->get($browser, $uri), 'The allowed friend does not get her code - no canary.');
+
+        foreach (self::STRANGERS as $stranger) {
+            $browser->restart();
+            PatTestHelper::addBearerToken($browser, PatTestHelper::createToken($browser, $stranger));
+            $content = $this->get($browser, $uri);
+            self::assertStringContainsString('Ivy Brook', $content, 'No canary');
+            self::assertStringNotContainsString(self::OWNER_NAME, $content);
+            self::assertStringNotContainsString(self::OWNER, $content);
+            self::assertStringNotContainsStringIgnoringCase('"' . $code . '"', $content, 'A stranger\'s token is given a private player\'s code.');
+        }
+    }
+
+    /**
      * The public standing JSON (`public_standing_state`, competition toolkit v2 S1): the guest snapshot, the same for
      * everybody - her organiser's name only ("Gina Quick"), no profile name, #code or id, for the allowed friend too (no
      * viewer: one shared answer must never depend on whose allow list the computing request carried).

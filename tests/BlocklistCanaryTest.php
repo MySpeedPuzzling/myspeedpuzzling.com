@@ -16,6 +16,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\MarketplaceEventFixture;
 use SpeedPuzzling\Web\Tests\CompetitionToolkit\DeclaredAdvancementStep;
 use SpeedPuzzling\Web\Tests\CompetitionToolkit\PublishedStanding;
 use SpeedPuzzling\Web\Tests\CompetitionToolkit\SolveAllBlockSetup;
+use SpeedPuzzling\Web\Tests\DataFixtures\OAuth2ClientFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\OfficialResultsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PartnerFinderFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
@@ -912,8 +913,8 @@ final class BlocklistCanaryTest extends WebTestCase
     /**
      * **Documented exemption: the public league JSON and the embeddable league** (`public_league_state`, `league_embed`,
      * leagues PUB) - like the standing's: the guest view on the stateless firewall, the same for everybody, so no viewer's
-     * blocklist can apply (publicView asGuest ignores the signed-in user's explicitly). API v1 `leagues/{id}` (package API, not built yet) will serve the
-     * same guest JSON to a token holder - the same no-viewer exemption (plan-review #37). The page keeps applying it.
+     * blocklist can apply (publicView asGuest ignores the signed-in user's explicitly). The page keeps applying it, and so
+     * does API v1 `leagues/{id}`: a token has a viewer, its player (testApiV1LeagueHidesATeamWithABlockedMember).
      */
     public function testThePublicLeagueJsonAndEmbedHaveNoViewerAndSoNoBlocklist(): void
     {
@@ -932,6 +933,31 @@ final class BlocklistCanaryTest extends WebTestCase
             self::assertSame(self::withoutGeneratedAt($asGuest), self::withoutGeneratedAt((string) $browser->getResponse()->getContent()), 'It answers a blocker differently - it has a viewer: ' . $url);
             $browser->restart();
         }
+    }
+
+    /**
+     * API v1 `leagues/{id}` (package API) behaves like the rest of v1: the token's player is the viewer - the team with
+     * the member PLAYER_REGULAR blocks is not in the table for his token, while a client_credentials token (no viewer)
+     * gets it.
+     */
+    public function testApiV1LeagueHidesATeamWithABlockedMember(): void
+    {
+        $browser = self::createClient();
+        $uri = '/api/v1/leagues/' . LeagueFixture::LEAGUE_PAIRS;
+
+        OAuth2TestHelper::addBearerToken($browser, OAuth2TestHelper::createAccessToken($browser, OAuth2ClientFixture::CONFIDENTIAL_CLIENT_ID, OAuth2ClientFixture::CONFIDENTIAL_CLIENT_ID));
+        $browser->request('GET', $uri);
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('Tea & Tiles', (string) $browser->getResponse()->getContent(), 'No canary: the team is not in the league.');
+
+        $browser->restart();
+        PatTestHelper::addBearerToken($browser, PatTestHelper::createToken($browser, PlayerFixture::PLAYER_REGULAR));
+        $browser->request('GET', $uri);
+        self::assertResponseIsSuccessful();
+        $content = (string) $browser->getResponse()->getContent();
+        self::assertStringContainsString('Corner Crew', $content, 'No canary: the league has no teams.');
+        self::assertStringNotContainsString('Tea & Tiles', $content, 'The token of a blocker is given the team of the player he blocked.');
+        self::assertStringNotContainsString('Ivy Brook', $content);
     }
 
     private static function withoutGeneratedAt(string $content): string

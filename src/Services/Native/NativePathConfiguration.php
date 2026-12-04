@@ -176,6 +176,8 @@ final readonly class NativePathConfiguration
         'add_competition_advancement_step',
         'edit_competition_advancement_step',
         'online_round_settings',
+        'add_page_section',
+        'edit_page_section',
     ];
 
     /**
@@ -254,6 +256,17 @@ final readonly class NativePathConfiguration
 
     public const array ADD_FORM_ROUTES = [
         'puzzle_add',
+    ];
+
+    /**
+     * Every page that renders the add-result form (_solving_time_form.html.twig): the apps' native-feel helpers
+     * (native_feel_controller.js - haptics, the pull-to-refresh attribute) are never rendered there - the add form must
+     * never break.
+     */
+    public const array TIME_FORM_ROUTES = [
+        'puzzle_add',
+        'finish_stopwatch',
+        'edit_time',
     ];
 
     private const string ANDROID_DEFAULT_URI = 'hotwire://fragment/web';

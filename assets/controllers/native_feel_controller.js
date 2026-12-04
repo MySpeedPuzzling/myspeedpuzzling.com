@@ -4,8 +4,8 @@ import { haptic } from '../haptics.js';
 /* stimulusFetch: 'lazy' */
 /**
  * Small native-feel helpers of the apps (docs/features/mobile-apps/polish.md "Night 2026-12-04"), rendered at the end
- * of base.html.twig for app user agents only - never on the web, never on the add form (its submit path stays exactly
- * as it is). Every listener is passive and wrapped: nothing here may block a tap, a submit or a page.
+ * of base.html.twig for app user agents only - never on the web, never on a page with the add-result form
+ * (NativePathConfiguration::TIME_FORM_ROUTES - its submit path stays exactly as it is). Every listener is passive and wrapped: nothing here may block a tap, a submit or a page.
  *
  * - Pull-to-refresh: once a form on the page is touched, `<body data-native-prevent-pull-to-refresh>` - Hotwire
  *   Android skips its pull for touches inside that attribute (Hotwire iOS 1.3.1 does not read it; there the path

@@ -39,7 +39,7 @@ html.native-app {
         -webkit-user-drag: none;
     }
 
-    a[href]:not(p a):not(.message-content a):not(.conversation-message a):not(blockquote a),
+    a[href]:not(p a):not(.chat-bubble a):not(blockquote a),
     [data-controller~="row-link"],
     .puzzle-list-item .d-flex > div:first-child {
         -webkit-user-select: none;
@@ -69,7 +69,7 @@ html.native-app {
 
     // Table rows that open a page (row_link_controller.js): Bootstrap 5.2 paints cells with an inset shadow
     [data-controller~="row-link"]:active > td {
-        --bs-table-accent-bg: rgba(43, 52, 69, .07);
+        --#{$prefix}table-accent-bg: rgba(43, 52, 69, .07);
         transition: none;
     }
 

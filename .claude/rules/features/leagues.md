@@ -51,6 +51,11 @@ Skeleton (package F, 2026-12); the final as-built summary comes with the hardeni
   `v` = warning (`LeagueRulesResolver`).
 - **`organiserView($leagueId, $viewerPlayerId)`** reads a round as organiser only when the viewer may
   `COMPETITION_EDIT` its event (`LeagueViewRound::$readAsOrganiser`); null = internal API.
+- **`LeagueReader` reads raw SQL only** (`GetLeagueStructure`, `GetLeagueParticipantEntrants`,
+  `GetLeaguePuzzleExpectations` + the round reads); its statement budget is pinned in `LeagueReaderTest` - a new read
+  joins an existing statement. Pieces = `LeaguePieces` (parity with `GetStandingResults`); round scores =
+  `StandingCalculator::scoreOf()` - never re-implemented. A public week counts only when every regular round mapped to
+  the division is published and of a public event.
 - **Contract:** `LeagueCalculator::compute(LeagueResolvedRules, LeagueInput)` (pure, static, resolved strategies), `LeagueReader::organiserView()` / `publicView()`,
   `LeagueLiveUpdates::changed()` after every league write controller's dispatch; closed lists `LeagueWarningKind`,
   `LeagueCellStatus` (enums only for closed facts).

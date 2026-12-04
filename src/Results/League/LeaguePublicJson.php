@@ -1,0 +1,138 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Results\League;
+
+/**
+ * The guest JSON of a league (plan CORE "Guest JSON", §3.4) - a whitelist of a public LeagueView (publicView(asGuest:
+ * true)): no id but the league's, no participant or external ids, tickets, links or overrides, and never a cell's
+ * puzzle. Teams, sides and divisions are named, weeks are their positions. PUB adds the page URL and `generatedAtMs`.
+ */
+final class LeaguePublicJson
+{
+    /**
+     * @return array<string, mixed>
+     */
+    public static function of(LeagueView $view): array
+    {
+        $divisionNames = [];
+
+        foreach ($view->divisions as $division) {
+            $divisionNames[$division->id] = $division->name;
+        }
+
+        $sideNames = [];
+
+        foreach ($view->groups as $group) {
+            $sideNames[$group->id] = $group->name;
+        }
+
+        $weekPositions = [];
+
+        foreach ($view->weeks as $week) {
+            $weekPositions[$week->id] = $week->position;
+        }
+
+        $teamName = static fn (string $entrantId): string => $view->teams[$entrantId]->name ?? '';
+
+        return [
+            'league' => [
+                'id' => $view->leagueId,
+                'name' => $view->name,
+                'category' => $view->category->value,
+                'description' => $view->description,
+                'home' => ['kind' => $view->home->kind, 'name' => $view->home->name, 'organizationName' => $view->home->organizationName],
+                'rules' => $view->rules->toArray(),
+            ],
+            'weeks' => array_map(static fn (LeagueViewWeek $week): array => [
+                'position' => $week->position,
+                'label' => $week->label,
+                'startsOn' => $week->startsOn?->format('Y-m-d'),
+                'counts' => $week->counts,
+            ], $view->weeks),
+            'tables' => array_map(static fn (LeagueTable $table): array => [
+                'division' => $table->divisionId !== null ? $divisionNames[$table->divisionId] ?? null : null,
+                'provisional' => $table->provisional,
+                'weeksCounted' => $table->weeksCounted,
+                'weeksCounting' => $table->weeksCounting,
+                'format' => $table->format->value,
+                'rows' => array_map(static fn (LeagueRow $row): array => [
+                    'rank' => $row->rank,
+                    'complete' => $row->complete,
+                    'name' => $teamName($row->entrantId),
+                    'side' => ($side = $view->teams[$row->entrantId]->groupId ?? null) !== null ? $sideNames[$side] ?? null : null,
+                    'people' => array_map(static fn (LeagueViewPerson $person): array => [
+                        'name' => $person->name,
+                        'country' => $person->country,
+                        'playerCode' => $person->linkProfile ? $person->playerCode : null,
+                    ], $view->teams[$row->entrantId]->people ?? []),
+                    'total' => $row->total,
+                    'played' => $row->played,
+                    'kept' => $row->kept,
+                    'cells' => self::cells($row, $weekPositions),
+                ], $table->rows),
+            ], $view->result->tables),
+            'sideTables' => array_map(static fn (LeagueGroupTable $table): array => [
+                'division' => $table->divisionId !== null ? $divisionNames[$table->divisionId] ?? null : null,
+                'k' => $table->k,
+                'format' => $table->format->value,
+                'rows' => array_map(static fn (LeagueGroupRow $row): array => [
+                    'name' => $sideNames[$row->groupId] ?? '',
+                    'rank' => $row->rank,
+                    'total' => $row->total,
+                    'weeks' => self::sideWeeks($row, $weekPositions),
+                ], $table->rows),
+                'topBySide' => array_values(array_map(
+                    static fn (string $sideId, array $entrantIds): array => ['side' => $sideNames[$sideId] ?? '', 'teams' => array_map($teamName, $entrantIds)],
+                    array_keys($table->topBySide),
+                    $table->topBySide,
+                )),
+            ], $view->result->groupTables),
+            'awards' => array_map(static fn (LeagueAwardLine $line): array => [
+                'key' => $line->key,
+                'division' => $line->divisionId !== null ? $divisionNames[$line->divisionId] ?? null : null,
+                'format' => $line->format->value,
+                'entries' => array_map(static fn (LeagueAwardEntry $entry): array => ['name' => $teamName($entry->entrantId), 'value' => $entry->value], $line->entries),
+            ], $view->result->awards),
+        ];
+    }
+
+    /**
+     * @param array<string, int> $weekPositions
+     * @return list<array{week: int, status: string, value: null|int, dropped: bool, playedTwice: bool, withSubstitute: bool, makeUp: bool}>
+     */
+    private static function cells(LeagueRow $row, array $weekPositions): array
+    {
+        $cells = [];
+
+        foreach ($row->cells as $weekId => $cell) {
+            $cells[] = [
+                'week' => $weekPositions[(string) $weekId] ?? 0,
+                'status' => $cell->status->value,
+                'value' => $cell->value,
+                'dropped' => $cell->dropped,
+                'playedTwice' => $cell->playedTwice,
+                'withSubstitute' => $cell->withSubstitute,
+                'makeUp' => $cell->makeUpForWeekId !== null,
+            ];
+        }
+
+        return $cells;
+    }
+
+    /**
+     * @param array<string, int> $weekPositions
+     * @return list<array{week: int, value: null|int}>
+     */
+    private static function sideWeeks(LeagueGroupRow $row, array $weekPositions): array
+    {
+        $weeks = [];
+
+        foreach ($row->weeks as $weekId => $value) {
+            $weeks[] = ['week' => $weekPositions[(string) $weekId] ?? 0, 'value' => $value];
+        }
+
+        return $weeks;
+    }
+}

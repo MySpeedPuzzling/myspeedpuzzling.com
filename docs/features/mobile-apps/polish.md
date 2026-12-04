@@ -61,6 +61,9 @@ so the website's HTML stays the same (checked by diffing the web pages before an
 | Password autofill (R2-16) | `/.well-known/assetlinks.json` adds `delegate_permission/common.get_login_creds`; the Android app points back with `asset_statements` (`res/values/asset_statements.xml` + one manifest line). iOS already had `webcredentials` in the AASA and the entitlements |
 
 Walked on the iOS simulator (iPhone 17 Pro, iOS 27.2, the main build against a local server): the menu at half
-height, Sign in from it growing to full with the keyboard, the sign-in sheet large; the profile sub-tabs (Profile →
-Statistics pushed, → Calendar replaced, Back → the profile). Not walked: Android (the shared emulator was taken by the
+height, Sign in from it growing to full with the keyboard, the sign-in sheet large; the restyled account rows and Log
+out under them; the profile sub-tabs (Profile → Statistics pushed, → Calendar replaced, Back → the profile); the
+unread dot in Messages; a real save from the Add tab's form (the phone wording on the photo field) to the recap, no
+Compare pill there; the puzzle QR's Save → the share sheet with the PNG ("Save Image"). Web output: 19 pages as a
+guest and signed in plus the QR, player-card and achievement frames rendered identical before and after. Not walked: Android (the shared emulator was taken by the
 Android stream), haptics (no simulator has them), autofill across site and app (needs the Play-signed app).

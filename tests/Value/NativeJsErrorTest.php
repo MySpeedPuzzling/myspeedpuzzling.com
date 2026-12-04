@@ -57,6 +57,24 @@ final class NativeJsErrorTest extends TestCase
         self::assertSame(['native-js-error', 'Boom', 'store_subscription_controller.js'], $error->fingerprint());
     }
 
+    /**
+     * An error of an inline script names the page's own URL as its file - whose last segment can be a token
+     */
+    public function testThePagesOwnUrlIsNoFile(): void
+    {
+        foreach (
+            [
+            'https://myspeedpuzzling.com/en/reset-password/aB3dE5fG7hJ9kL1mN3pQ',
+            'https://myspeedpuzzling.com/display/0191e3c4-6a1b-7c2d-8e3f-4a5b6c7d8e9f',
+            'https://myspeedpuzzling.com/en/faq',
+            ] as $pageUrl
+        ) {
+            self::assertSame('', NativeJsError::fromPayload(['kind' => 'error', 'message' => 'x', 'file' => $pageUrl])?->file, $pageUrl);
+        }
+
+        self::assertSame('app.mjs', NativeJsError::fromPayload(['kind' => 'error', 'message' => 'x', 'file' => '/build/app.mjs'])?->file);
+    }
+
     public function testWhatIsNoReport(): void
     {
         self::assertNull(NativeJsError::fromPayload(null));

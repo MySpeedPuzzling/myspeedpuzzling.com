@@ -750,8 +750,8 @@
                (NativeJsErrorController). Inline, ES5, no dependency - it must work when a bundle does not. Turbo runs
                this again on every visit: one listener for the WebView's life, a fresh budget of 5 per page. Sends the
                message, the script's file name, line, column and the page's path only (the server keeps the route name),
-               never a query, a form value or the page's text. #}
-            <script>
+               never a query, a form value or the page's text. Executed by NativeJsErrorScriptTest. #}
+            <script data-native-js-error-beacon>
             (function () {
                 if (window.mspJsErrorBeacon) {
                     window.mspJsErrorBeacon.reset();

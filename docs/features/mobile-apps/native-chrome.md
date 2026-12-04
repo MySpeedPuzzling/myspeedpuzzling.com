@@ -147,7 +147,9 @@ minimum version compares `app.version` only; the minimum build compares the buil
   one listener per WebView, the budget reset); "Script error." and ResizeObserver loop notices are skipped. Server: apps
   only (404), 4 KB cap, `native_js_error_ip` 30 per 15 min, always 204, no CSRF token (like visit-error - it changes
   nothing). `NativeJsError` cleans what is kept: the message without queries, e-mails, UUIDs, token-like strings or
-  4+ digit numbers, 200 chars; the path only to find the **route name** (paths carry tokens - the path is never logged);
+  4+ digit numbers, 200 chars (a few characters of page data a browser quotes - a JSON parse error's "Unexpected token"
+  - can remain); the file name only when it is a `.js` / `.mjs` (an inline script's error names the page's own URL,
+  whose last segment can be a token); the path only to find the **route name** (paths carry tokens - never logged);
   platform, version and build from the user agent. Log level: the **first report of an error (message + file without
   the build hash) an hour is a warning** (`native_js_error_sentry`, fixed window) **within 30 warnings an hour in all**
   (`native_js_error_sentry_budget` - the DSN takes 1,000 events an hour for everything) → a Sentry issue grouped by that

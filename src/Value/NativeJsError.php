@@ -8,8 +8,9 @@ namespace SpeedPuzzling\Web\Value;
  * One JavaScript error a page reported from inside the apps (NativeJsErrorController, docs/features/mobile-apps/
  * native-chrome.md "JS error beacon"). Built only from what the beacon may carry, and cleaned here whatever the page
  * sent: the message without query strings, e-mail addresses, UUIDs, token-like strings or long numbers (a message can
- * quote a URL or a value - none of it may reach a log), at most 200 characters; the script's file name only (never a
- * path or query); the page's path only to find its route name - the path itself is never kept (paths carry tokens:
+ * quote a URL or a value), at most 200 characters - a few characters of page data quoted by the browser (e.g. a JSON
+ * parse error's "Unexpected token") can still remain; the script's file name only, and only a `.js` / `.mjs` one (never
+ * a path, a query or the page's own URL); the page's path only to find its route name - the path itself is never kept (paths carry tokens:
  * displays, personal links, password resets).
  */
 final readonly class NativeJsError
@@ -105,7 +106,8 @@ final readonly class NativeJsError
         $file = (string) preg_replace('~[?#].*$~s', '', $file);
         $name = substr($file, (int) strrpos('/' . $file, '/'));
 
-        return preg_match('~^[A-Za-z0-9._-]{1,100}$~', $name) === 1 ? $name : '';
+        // A script file only: an error of an inline script names the page's own URL, whose last segment can be a token
+        return preg_match('~^[A-Za-z0-9._-]{1,100}\.m?js$~', $name) === 1 ? $name : '';
     }
 
     private static function position(mixed $value): int

@@ -46,6 +46,24 @@ html.native-app {
     .stopwatch-actions > .btn-lg {
         min-height: 3.25rem;
     }
+
+    // A phone on its side (_stopwatch.scss compacts the page there): the three in one row
+    @media (orientation: landscape) and (max-height: 500px) {
+        .stopwatch-paused-actions {
+            flex-direction: row;
+            align-items: center;
+            justify-content: center;
+            max-width: none;
+
+            .btn-lg {
+                min-height: 0;
+            }
+        }
+
+        .stopwatch-actions > .btn-lg {
+            min-height: 0;
+        }
+    }
 }
 
 html.native-app {
@@ -117,6 +135,10 @@ html.native-app {
 
         a:not(.puzzle-name > a:first-child),
         button,
+        input,
+        label,
+        select,
+        summary,
         [role="button"],
         [data-bs-toggle] {
             position: relative;

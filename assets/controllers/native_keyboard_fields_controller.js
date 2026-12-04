@@ -89,8 +89,9 @@ export default class extends Controller {
 
             if (wrapperRect.bottom + wanted + margin > visibleBottom && wrapperRect.top > visibleTop + margin) {
                 // The field to the top of what is left: room for the list below it. The page's own scroller (or a
-                // modal's) moves, never the page behind a modal
-                wrapper.style.scrollMarginTop = `${margin}px`;
+                // modal's) moves, never the page behind a modal. Older shells still show the sticky web header
+                // (--header-height, 0 with native bar buttons): the field stops below it
+                wrapper.style.scrollMarginTop = `calc(var(--header-height, 0px) + ${margin}px)`;
                 wrapper.scrollIntoView({ block: 'start', behavior: 'instant' });
                 wrapper.style.scrollMarginTop = '';
             }

@@ -138,7 +138,8 @@ document keeps the keyboard-less height (675 px), so it never ran. It now measur
 chat itself; a body taller than the room - landscape, the card's minimum height - keeps the pan on purpose). The pan back
 is `scrollTo({behavior: 'instant'})`: the site's smooth scrolling fired the viewport's scroll event on every frame,
 each one started the scroll over, and the page crawled back for five seconds. The same code runs in mobile Safari
-(the web), where the old test failed the same way.
+(the web): it works there with the fix; the old behaviour was not reproduced in Safari (the old test reads the same
+document height there, so it most likely failed the same way). Desktop and phone-width Chrome were checked too.
 
 **R4-3, Android add form.** The Puzzle field sat right above the keyboard and Tom Select opened its list below it, so
 only "Add as a new puzzle" peeked out. The shell's `KeyboardFocus` (above) only moves a field that is itself hidden.
@@ -154,4 +155,5 @@ It also publishes the visible part as `--native-viewport-height` / `--native-vie
 Verified: iOS app (chat: composer on the keyboard, header and newest messages visible, typing keeps it; keyboard down:
 full height), mobile Safari (same), Android app (add form: after choosing the brand, typing in Puzzle shows five
 matches above the keyboard; saving a time with an existing puzzle works), iOS app (adding a time with a new puzzle and
-a photo works). Needs a real phone: other keyboards and the iOS predictive bar's height, a long conversation.
+a photo works). With an older shell's sticky web header the picker stops below it (`--header-height` in the scroll
+margin). Needs a real phone: other keyboards and the iOS predictive bar's height, a long conversation.

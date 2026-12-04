@@ -37,6 +37,7 @@ final class BlocklistQueryCoverageTest extends TestCase
         'GetAllowedPartnerCoMembers' => 'Write-side check of a partner finder listing\'s co-members: filters on user_block itself, in both directions, for the lister id the handler gives it.',
         'GetAchievementRarity' => self::AGGREGATE,
         'GetAdminCompetitions' => self::ADMIN,
+        'GetPuzzleMergeOverlap' => 'The merge review (admins and moderators): who has results on more than one of the reported puzzles and what the merge does with them - moderation tooling sees everyone by design; private players are masked through PrivateProfileAccess.',
         'GetEventClaimBlocks' => self::ADMIN,
         'GetAdminOrganizations' => self::ADMIN,
         'GetAdminReferralDetail' => self::ADMIN,

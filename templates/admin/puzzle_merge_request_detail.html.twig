@@ -178,6 +178,10 @@
                     </p>
                 {% endif %}
 
+                {% if pending and puzzles|length > 1 %}
+                    {% include 'admin/_merge_review_traps.html.twig' with {puzzles: puzzles, differs: differs} only %}
+                {% endif %}
+
                 <h2 class="h5 mb-3">Reported puzzles ({{ puzzles|length }})</h2>
 
                 {# What differs between the puzzles is highlighted #}
@@ -250,6 +254,10 @@
                         </div>
                     {% endfor %}
                 </div>
+
+                {% if overlap|default(null) is not null %}
+                    {% include 'admin/_puzzle_merge_overlap.html.twig' with {overlap: overlap, puzzles: puzzles} only %}
+                {% endif %}
 
                 {% if form %}
                     <h2 class="h5 mb-2">The merged puzzle</h2>

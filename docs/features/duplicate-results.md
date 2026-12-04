@@ -87,7 +87,8 @@ Compared with chance the same way (exact vs near misses / 20):
   duplicate results** - they are a catalogue signal (see Layer 4) and become twins only once the puzzles are merged.
 - Puzzle merges are a minor source (18 twin pairs involve a moved result, issue #221); player deletion
   (`transferOwnership`) and guest → player linking can also create twins. None needs its own logic - detection picks
-  up whatever they create.
+  up whatever they create. The merge review shows beforehand which pairs a merge will create (docs/features/puzzle-approvals.md
+  "Who has results on more than one").
 
 ## Causes in the code
 

@@ -1,0 +1,9 @@
+{#
+    A team's place on the public league grid (templates/league/_tables.html.twig): the podium look of the leaderboards,
+    "–" without a place (LeagueRow::$rank null - the calculator decides, never the template). Variables: row (LeagueRow).
+#}
+{%- if row.rank is not null -%}
+    <span class="lb-rank{{ row.rank <= 3 ? ' lb-rank-podium lb-rank-podium-' ~ row.rank }}">{{ row.rank }}</span>
+{%- else -%}
+    <span class="text-muted" data-league-no-place>–</span>
+{%- endif -%}

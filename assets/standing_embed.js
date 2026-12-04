@@ -7,6 +7,7 @@
 import 'bootstrap-icons/font/bootstrap-icons.min.css';
 import './styles/standing_embed.scss';
 import { StandingLive } from './standing_live.js';
+import { carryChoices, keepScroll } from './live_swap_choices.js';
 
 const FETCH_TIMEOUT_MS = 10000;
 
@@ -52,11 +53,20 @@ function start() {
     const apply = (html) => {
         const next = new DOMParser().parseFromString(html, 'text/html').querySelector('[data-standing-embed-table]');
 
-        if (next === null || next.innerHTML.trim() === table.innerHTML.trim()) {
+        if (next === null) {
             return false;
         }
 
+        // The visitor's division tab, open details and scroll stay - and alone never count as a change
+        carryChoices(table, next);
+
+        if (next.innerHTML.trim() === table.innerHTML.trim()) {
+            return false;
+        }
+
+        const restoreScroll = keepScroll(table);
         table.innerHTML = next.innerHTML;
+        restoreScroll();
 
         return true;
     };

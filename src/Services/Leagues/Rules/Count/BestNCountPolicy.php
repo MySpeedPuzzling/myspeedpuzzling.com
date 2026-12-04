@@ -70,6 +70,31 @@ final readonly class BestNCountPolicy implements LeagueCountPolicy
         );
     }
 
+    public function summary(array $params, int $counting): TranslatableMessage
+    {
+        $n = self::n($params);
+
+        if ($n === null || $n >= $counting) {
+            return new TranslatableMessage('league.rules.count.best_n.summary_all', ['%count%' => $counting]);
+        }
+
+        return new TranslatableMessage('league.rules.count.best_n.summary', ['%n%' => $n, '%count%' => $counting]);
+    }
+
+    public function describe(array $params, int $counting): TranslatableMessage
+    {
+        $n = self::n($params);
+
+        if ($n === null || $n >= $counting) {
+            return new TranslatableMessage('league.rules.count.best_n.describe_all', ['%count%' => $counting]);
+        }
+
+        return new TranslatableMessage(
+            self::dropTiming($params) === self::EVERY_WEEK ? 'league.rules.count.best_n.describe_every_week' : 'league.rules.count.best_n.describe_at_end',
+            ['%n%' => $n, '%count%' => $counting],
+        );
+    }
+
     public function required(int $counted, int $counting, array $params): int
     {
         return CountBest::required(self::n($params) ?? $counting, $counted, $counting, StandingDropTiming::from(self::dropTiming($params)));

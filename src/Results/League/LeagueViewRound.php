@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Results\League;
 
 use DateTimeImmutable;
+use SpeedPuzzling\Web\Value\RoundTimezone;
 
 /**
  * One round in a league week as the pages list it. `published` = its results are published; `outsideHome` = its event
@@ -35,6 +36,9 @@ readonly final class LeagueViewRound
         // Where the night is played and the side playing there (one event holding several places, J16) - null = not said
         public null|string $place = null,
         public null|string $sideId = null,
+        // The IANA zone the night is shown in (RoundTimezone) and whether its start time is known (else only the day)
+        public string $timezone = RoundTimezone::FALLBACK,
+        public bool $startTimeKnown = true,
     ) {
     }
 }

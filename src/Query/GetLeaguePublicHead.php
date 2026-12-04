@@ -9,12 +9,15 @@ use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Exceptions\LeagueNotFound;
 use SpeedPuzzling\Web\Results\League\LeagueHome;
 use SpeedPuzzling\Web\Results\League\LeaguePublicHead;
+use SpeedPuzzling\Web\Results\League\LeagueSeasonFacts;
 use SpeedPuzzling\Web\Value\RoundCategory;
 
 /**
  * The head of a league's public surfaces in ONE statement, read on every request before anything cached (leagues PUB,
  * docs/features/leagues/README.md "Public"): the league, its home with its public visibility, its member events (all
- * and the publicly visible ones - the guest cache key) and whether a week counts publicly yet.
+ * and the publicly visible ones - the guest cache key), whether a week counts publicly yet and the season facts of the
+ * page's facts box (LeagueSeasonFacts: the counting weeks, the regular nights of publicly visible events, the teams
+ * not removed and the divisions - subqueries of the same statement).
  *
  * Visibility is decided here (IsSeriesPubliclyVisible / IsOrganizationPubliclyVisible for the home,
  * IsCompetitionPubliclyVisible for every member event); callers 404 a league that is not isPublic().
@@ -130,7 +133,7 @@ SQL;
         $memberVisible = IsCompetitionPubliclyVisible::SQL_CONDITION;
         $homeOrganizationName = self::sqlHomeOrganizationName();
 
-        /** @var false|array{id: string, slug: string, name: string, description: null|string, category: string, published: bool, series_id: null|string, organization_id: null|string, home_name: null|string, home_slug: null|string, home_organization_name: null|string, home_public: bool, members: null|string, has_counted_week: bool} $row */
+        /** @var false|array{id: string, slug: string, name: string, description: null|string, category: string, published: bool, series_id: null|string, organization_id: null|string, home_name: null|string, home_slug: null|string, home_organization_name: null|string, home_public: bool, members: null|string, has_counted_week: bool, season_weeks: null|string, season_nights: null|string, season_teams: int|string, season_divisions: int|string} $row */
         $row = $this->database->fetchAssociative(<<<SQL
 SELECT
     l.id, l.slug, l.name, l.description, l.category, l.published_at IS NOT NULL AS published, l.series_id, l.organization_id,
@@ -147,7 +150,31 @@ SELECT
         LEFT JOIN competition_series cs ON cs.id = c.series_id
         WHERE mw.league_id = l.id
     ) AS members,
-    {$hasCountedWeek} AS has_counted_week
+    {$hasCountedWeek} AS has_counted_week,
+    (
+        SELECT json_agg(json_build_object('id', lower(sw.id::text), 'starts_on', sw.starts_on) ORDER BY sw.position, sw.id)
+        FROM league_week sw
+        WHERE sw.league_id = l.id AND sw.counts = true
+    ) AS season_weeks,
+    (
+        SELECT json_agg(json_build_object(
+            'week_id', lower(sw.id::text),
+            'starts_at', sr.starts_at,
+            'timezone', sr.timezone,
+            'country', c.location_country_code,
+            'series_country', cs.location_country_code,
+            'time_known', sr.start_time_known,
+            'place', COALESCE(sx.place, c.location)
+        ) ORDER BY sr.starts_at, sr.id)
+        FROM league_week sw
+        INNER JOIN league_week_round sx ON sx.week_id = sw.id AND sx.make_up = false
+        INNER JOIN competition_round sr ON sr.id = sx.round_id
+        INNER JOIN competition c ON c.id = sr.competition_id
+        LEFT JOIN competition_series cs ON cs.id = c.series_id
+        WHERE sw.league_id = l.id AND sw.counts = true AND {$memberVisible}
+    ) AS season_nights,
+    (SELECT COUNT(*) FROM league_entrant se WHERE se.league_id = l.id AND se.removed_at IS NULL) AS season_teams,
+    (SELECT COUNT(*) FROM league_division sd WHERE sd.league_id = l.id) AS season_divisions
 FROM league l
 LEFT JOIN competition_series hs ON hs.id = l.series_id
 LEFT JOIN organization ho ON ho.id = l.organization_id
@@ -192,6 +219,33 @@ SQL, ['key' => $key]);
             memberCompetitionIds: array_values(array_unique($members)),
             publicMemberCompetitionIds: array_values(array_unique($public)),
             hasCountedWeek: $row['has_counted_week'] === true,
+            season: LeagueSeasonFacts::fromRows(
+                array_map(static fn (array $week): array => [
+                    'id' => is_string($week['id'] ?? null) ? $week['id'] : '',
+                    'starts_on' => is_string($week['starts_on'] ?? null) ? $week['starts_on'] : null,
+                ], self::list($row['season_weeks'])),
+                array_map(static fn (array $night): array => [
+                    'week_id' => is_string($night['week_id'] ?? null) ? $night['week_id'] : '',
+                    'starts_at' => is_string($night['starts_at'] ?? null) ? $night['starts_at'] : '1970-01-01',
+                    'timezone' => is_string($night['timezone'] ?? null) ? $night['timezone'] : null,
+                    'country' => is_string($night['country'] ?? null) ? $night['country'] : null,
+                    'series_country' => is_string($night['series_country'] ?? null) ? $night['series_country'] : null,
+                    'time_known' => ($night['time_known'] ?? true) === true,
+                    'place' => is_string($night['place'] ?? null) ? $night['place'] : null,
+                ], self::list($row['season_nights'])),
+                (int) $row['season_teams'],
+                (int) $row['season_divisions'],
+            ),
         );
+    }
+
+    /**
+     * @return list<array<mixed>>
+     */
+    private static function list(null|string $json): array
+    {
+        $decoded = $json !== null ? json_decode($json, true, flags: JSON_THROW_ON_ERROR) : [];
+
+        return array_values(array_filter(is_array($decoded) ? $decoded : [], is_array(...)));
     }
 }

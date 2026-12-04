@@ -119,6 +119,9 @@
 @import "series-page";
 @import "event-rounds";
 
+// Public league page and its embed (docs/features/leagues/README.md "Public")
+@import "league";
+
 // Partner finder (docs/features/partner-finder.md): the finder page, the card on the event pages and the gate page
 @import "partner-finder";
 @import "partner-finder-card";

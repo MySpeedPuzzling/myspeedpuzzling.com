@@ -1,8 +1,9 @@
 {% extends 'base.html.twig' %}
 
 {#
-    The public page of a league (leagues PUB, docs/features/leagues/README.md "Public"): a crumb to the events page and
-    the league's home, the name and description, then the table part - per division its table, its sides with each
+    The public page of a league (leagues PUB, docs/features/leagues/README.md "Public", design "Scoreboard"): a crumb to
+    the events page and the league's home, the name, the description (clamped, "More") and the season facts box
+    (LeaguePublicHead::$season), then the table part - per division its table, its sides with each
     side's top 3, its award lines, and the rules line. The table part follows the league's signal and its events'
     standings signals (standing_live_controller.js - the frame id `standing-table` and the signal are the standings
     page's). For guests the table part comes from LeagueSnapshots (rendered once per generation and locale).
@@ -31,23 +32,35 @@
 
     {{ include('_return_back_button.html.twig', {fallbackUrl: home_url, fallbackTitle: head.home.name}) }}
 
-    <nav aria-label="breadcrumb">
-        <ol class="breadcrumb small mb-1" data-league-crumb>
-            <li class="breadcrumb-item"><a href="{{ path('events') }}">{{ 'league_public.crumb_events'|trans }}</a></li>
-            <li class="breadcrumb-item"><a href="{{ home_url }}" data-league-home>{{ head.home.name }}</a></li>
-        </ol>
-    </nav>
+    <div class="lg-head">
+        <div class="lg-head-main">
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb small mb-1" data-league-crumb>
+                    <li class="breadcrumb-item"><a href="{{ path('events') }}">{{ 'league_public.crumb_events'|trans }}</a></li>
+                    <li class="breadcrumb-item"><a href="{{ home_url }}" data-league-home>{{ head.home.name }}</a></li>
+                </ol>
+            </nav>
 
-    <h1 class="h4 mb-2" data-league-title>
-        <i class="bi bi-trophy me-1" aria-hidden="true"></i>{{ head.name }}
-        {# the category only when the league's own name does not say it already (like the standing page) #}
-        {% set category_label = ('competition.round.category.' ~ head.category.value)|trans %}
-        {% if category_label|lower not in head.name|lower %}<span class="badge text-bg-light border align-middle fw-normal small" data-league-category>{{ category_label }}</span>{% endif %}
-    </h1>
+            <h1 class="h3 mb-2" data-league-title>
+                <i class="bi bi-trophy lg-title-icon me-1" aria-hidden="true"></i>{{ head.name }}
+                {# the category only when the league's own name does not say it already (like the event standing page) #}
+                {% set category_label = ('competition.round.category.' ~ head.category.value)|trans %}
+                {% if category_label|lower not in head.name|lower %}<span class="badge text-bg-light border align-middle fw-normal small" data-league-category>{{ category_label }}</span>{% endif %}
+            </h1>
 
-    {% if head.description %}
-        <p class="mb-3" data-league-description>{{ head.description|nl2br }}</p>
-    {% endif %}
+            {% if head.description %}
+                {# Clamped to three lines; "More" opens the rest without JavaScript (a checkbox) - only when it is long #}
+                {% set long_description = head.description|length > 220 or head.description|split("\n")|length > 3 %}
+                <div class="lg-about{{ long_description ? ' lg-about--long' }}" data-league-description>
+                    {% if long_description %}<input type="checkbox" class="lg-about-toggle" id="league-about-more">{% endif %}
+                    <p class="lg-about-text mb-0">{{ head.description|nl2br }}</p>
+                    {% if long_description %}<label class="lg-about-more" for="league-about-more" data-league-more><span class="lg-about-more-open">{{ 'league_public.more'|trans }}</span><span class="lg-about-more-close">{{ 'league_public.less'|trans }}</span></label>{% endif %}
+                </div>
+            {% endif %}
+        </div>
+
+        {{ include('league/_facts.html.twig', {head: head, home_url: home_url}) }}
+    </div>
 
     {% if preview %}
         <turbo-frame id="standing-table" target="_top">

@@ -181,7 +181,11 @@ final readonly class LeagueCalculator
         /** @var array<string, LeagueEntrantInput> $entrants */
         $entrants = array_filter($input->entrants, static fn (LeagueEntrantInput $entrant): bool => self::sameId($entrant->divisionId, $divisionId));
         // M per division (S2): a counting week holding regular rounds of other divisions only is not part of this one's season
-        $weeksCounting = count(array_filter($input->weeks, static fn (LeagueWeekInput $week): bool => $week->countsAtAll && !($input->outsideSeasonByWeekDivision[LeagueInput::weekDivisionKey($week->id, $divisionId)] ?? false)));
+        $seasonWeekIds = array_values(array_map(
+            static fn (LeagueWeekInput $week): string => $week->id,
+            array_filter($input->weeks, static fn (LeagueWeekInput $week): bool => $week->countsAtAll && !($input->outsideSeasonByWeekDivision[LeagueInput::weekDivisionKey($week->id, $divisionId)] ?? false)),
+        ));
+        $weeksCounting = count($seasonWeekIds);
         /** @var array<string, LeagueWeekInput> $countedWeeks */
         $countedWeeks = [];
 
@@ -385,6 +389,8 @@ final readonly class LeagueCalculator
             weeksCounting: $weeksCounting,
             rows: self::ranked($built, $rules, $input, $divisionId, $lowerIsBetter),
             format: $format,
+            countedWeekIds: array_keys($countedWeeks),
+            seasonWeekIds: $seasonWeekIds,
         );
     }
 

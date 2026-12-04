@@ -4,25 +4,40 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Services\Leagues;
 
+use DateTimeImmutable;
+use DateTimeZone;
+use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Results\League\LeaguePublicTables;
+use SpeedPuzzling\Web\Results\League\LeaguePublicTableState;
+use SpeedPuzzling\Web\Results\League\LeaguePublicWeek;
 use SpeedPuzzling\Web\Results\League\LeagueResolvedRule;
+use SpeedPuzzling\Web\Results\League\LeagueResolvedRules;
+use SpeedPuzzling\Web\Results\League\LeagueTable;
 use SpeedPuzzling\Web\Results\League\LeagueView;
+use SpeedPuzzling\Web\Results\League\LeagueViewRound;
+use SpeedPuzzling\Web\Results\League\LeagueViewWeek;
+use Symfony\Component\Translation\TranslatableMessage;
 
 /**
- * The public league table part (leagues PUB): a public LeagueView with its rules line - each chosen strategy's
- * explain() with its validated params (LeagueRulesResolver: an unknown key reads as the family default, never a 500).
+ * The public league table part (leagues PUB): a public LeagueView with its rules - each chosen strategy's explain()
+ * with its validated params (LeagueRulesResolver: an unknown key reads as the family default, never a 500) - and per
+ * division what the grid shows beyond the computed table (LeaguePublicTableState): its season's weeks with their days,
+ * the gaps to the leader, the next night, the weeks played but not published yet, the chips and the plain words of
+ * "How scoring works", and why a team has no place. Every rule-dependent line comes from the strategies, never from a
+ * strategy key (J20). "Now" is the clock's: the guest cache lives 60 s, so a night that just started shows by then.
  */
 readonly final class LeaguePublicTablesBuilder
 {
     public function __construct(
         private LeagueRulesResolver $leagueRulesResolver,
+        private ClockInterface $clock,
     ) {
     }
 
     public function build(LeagueView $view): LeaguePublicTables
     {
         $resolved = $this->leagueRulesResolver->resolve($view->rules);
-        $explain = static fn (LeagueResolvedRule $rule) => $rule->rule->explain($rule->params);
+        $explain = static fn (LeagueResolvedRule $rule): TranslatableMessage => $rule->rule->explain($rule->params);
 
         $awardRules = [];
 
@@ -30,16 +45,150 @@ readonly final class LeaguePublicTablesBuilder
             $awardRules[$award->rule->key()] = $explain($award);
         }
 
+        $now = $this->clock->now();
+        $states = [];
+
+        foreach ($view->result->tables as $table) {
+            $states[] = self::state($view, $table, $resolved, $now);
+        }
+
+        $countRule = $explain($resolved->count);
+
         return new LeaguePublicTables(
             view: $view,
             rules: [
                 $explain($resolved->scoring),
-                $explain($resolved->count),
+                $countRule,
                 $explain($resolved->missedWeek),
                 ...array_map($explain, $resolved->tieBreaks),
             ],
             sidesRule: $view->result->groupTables !== [] ? $explain($resolved->sides) : null,
             awardRules: $awardRules,
+            states: $states,
+            countRule: $countRule,
         );
+    }
+
+    private static function state(LeagueView $view, LeagueTable $table, LeagueResolvedRules $resolved, DateTimeImmutable $now): LeaguePublicTableState
+    {
+        $divisionId = $table->divisionId;
+        $season = array_flip($table->seasonWeekIds);
+        $counted = array_flip($table->countedWeekIds);
+        $weeks = [];
+        $playedNotCounted = [];
+        $nextNight = null;
+
+        foreach ($view->weeks as $week) {
+            $nights = array_values(array_filter($week->rounds, static fn (LeagueViewRound $round): bool => self::forDivision($round, $divisionId)));
+
+            foreach ($nights as $night) {
+                if ($night->startsAt > $now && ($nextNight === null || $night->startsAt < $nextNight->startsAt)) {
+                    $nextNight = $night;
+                }
+            }
+
+            if (!isset($season[$week->id])) {
+                continue;
+            }
+
+            // Played (a regular night of it has started) but not counted: its results are not all published yet - dated by
+            // that night (a night may fall on any day of its week)
+            $started = array_values(array_filter($nights, static fn (LeagueViewRound $round): bool => $round->makeUp === false && $round->startsAt <= $now));
+            $isCounted = isset($counted[$week->id]);
+            $publicWeek = new LeaguePublicWeek(
+                $week->id,
+                $week->position,
+                $week->label,
+                self::day($week, $nights),
+                $isCounted,
+                $isCounted === false && $started !== [] ? self::localDay($started[0]) : null,
+            );
+            $weeks[] = $publicWeek;
+
+            if ($publicWeek->playedOn !== null) {
+                $playedNotCounted[] = $publicWeek;
+            }
+        }
+
+        $lowerIsBetter = $resolved->scoring->rule->lowerIsBetter($resolved->scoring->params);
+        $leader = null;
+        $behind = [];
+        $ranks = [];
+
+        foreach ($table->rows as $row) {
+            if ($row->rank === null || $row->total === null) {
+                continue;
+            }
+
+            $ranks[] = $row->rank;
+            $leader ??= $row->total;
+            $gap = $lowerIsBetter ? $row->total - $leader : $leader - $row->total;
+
+            if ($gap > 0) {
+                $behind[$row->entrantId] = $gap;
+            }
+        }
+
+        $count = $resolved->count;
+        $required = $count->rule->required($table->weeksCounted, $table->weeksCounting, $count->params);
+        $needed = max(
+            $count->rule->minWeeksToRank($count->params),
+            $resolved->scoring->rule->ranksOnlyComplete($resolved->scoring->params) ? $required : 1,
+        );
+
+        return new LeaguePublicTableState(
+            weeks: $weeks,
+            behind: $behind,
+            behindSign: $lowerIsBetter ? '+' : '−',
+            nextNight: $nextNight !== null ? $nextNight->startsAt->setTimezone(new DateTimeZone($nextNight->timezone)) : null,
+            nextNightTimeKnown: $nextNight !== null && $nextNight->startTimeKnown,
+            playedNotCounted: $playedNotCounted,
+            chips: [
+                $resolved->scoring->rule->explain($resolved->scoring->params),
+                $count->rule->summary($count->params, $table->weeksCounting),
+                $resolved->missedWeek->rule->explain($resolved->missedWeek->params),
+            ],
+            describe: $count->rule->describe($count->params, $table->weeksCounting),
+            noPlace: new TranslatableMessage('league_public.key.no_place', ['%count%' => max(1, $needed)]),
+            sharedPlaces: count($ranks) !== count(array_unique($ranks)),
+        );
+    }
+
+    private static function forDivision(LeagueViewRound $round, null|string $divisionId): bool
+    {
+        if ($divisionId === null || $round->divisionIds === []) {
+            return true;
+        }
+
+        return in_array($divisionId, $round->divisionIds, true) || in_array(null, $round->divisionIds, true);
+    }
+
+    /**
+     * @param list<LeagueViewRound> $nights
+     */
+    private static function day(LeagueViewWeek $week, array $nights): null|DateTimeImmutable
+    {
+        // A day at midnight UTC - the template formats it with timezone 'UTC', so it never shifts a day
+        if ($week->startsOn !== null) {
+            return new DateTimeImmutable($week->startsOn->format('Y-m-d'), new DateTimeZone('UTC'));
+        }
+
+        foreach ($nights as $night) {
+            if ($night->makeUp === false) {
+                return self::localDay($night);
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * The night's local day at midnight UTC (formatted with timezone 'UTC').
+     */
+    private static function localDay(LeagueViewRound $night): DateTimeImmutable
+    {
+        $local = $night->startsAt->setTimezone(new DateTimeZone($night->timezone));
+
+        return new DateTimeImmutable($local->format('Y-m-d'), new DateTimeZone('UTC'));
     }
 }

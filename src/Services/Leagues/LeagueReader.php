@@ -426,6 +426,8 @@ readonly class LeagueReader
                     makeUpDivisionIds: $shown['makeUpDivisionIds'],
                     place: $shown['round']['place'],
                     sideId: $shown['round']['side_id'],
+                    timezone: $shown['round']['timezone'],
+                    startTimeKnown: $shown['round']['time_known'],
                 ), $roundsOfWeek[$week->id] ?? [])),
             ), $weekInputs),
             divisions: $divisions,
@@ -657,6 +659,8 @@ readonly class LeagueReader
                 array_filter($table->rows, static fn (LeagueRow $row): bool => ($entrants[$row->entrantId] ?? null)?->hiddenFromViewer !== true),
             )),
             format: $table->format,
+            countedWeekIds: $table->countedWeekIds,
+            seasonWeekIds: $table->seasonWeekIds,
         ), $result->tables);
 
         return new LeagueResult($tables, $result->groupTables, $result->awards);

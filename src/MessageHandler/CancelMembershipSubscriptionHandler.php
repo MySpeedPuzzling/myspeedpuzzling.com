@@ -55,6 +55,9 @@ readonly final class CancelMembershipSubscriptionHandler
             return;
         }
 
+        // Read before cancel() - the billing writer may rewrite the subscription columns
+        $endedSubscriptionCouponId = $membership->stripeDiscountCouponId;
+
         if ($membership->storeSubscription !== null) {
             $this->logger->info('Stripe subscription deletion left the membership alone - an in-app store subscription writes it', [
                 'subscription_id' => $message->stripeSubscriptionId,
@@ -66,9 +69,16 @@ readonly final class CancelMembershipSubscriptionHandler
             $this->billingWriter->afterStripeWrite($membership, stripeEnded: true, now: $now);
         }
 
-        // Clear any claimed discount voucher so future subscriptions start fresh
+        // The discount voucher this subscription used is spent with it, so a future subscription starts fresh.
+        // A voucher claimed for the next subscription (entered while this one was ending, e.g. to switch to yearly)
+        // never was on this subscription and stays.
         $player = $this->playerRepository->get($membership->player->id->toString());
-        if ($player->claimedDiscountVoucher !== null) {
+        $claimedVoucher = $player->claimedDiscountVoucher;
+        if (
+            $claimedVoucher !== null
+            && $claimedVoucher->stripeCouponId !== null
+            && $claimedVoucher->stripeCouponId === $endedSubscriptionCouponId
+        ) {
             $player->clearClaimedDiscountVoucher();
 
             $this->logger->info('Cleared claimed discount voucher on subscription cancellation', [

@@ -152,7 +152,11 @@ import: `docs/features/leagues/roster-import.md`; wizard: `docs/features/competi
   its own time zone; only events the player may `COMPETITION_EDIT` are touched. Record: creation-wizard.md "A league".
 - Nights carry `league_week_round.place` + `league_group_id` (the wizard sets both; the weeks page and the internal
   API edit them). ROSTER treats each place of an event as a venue of its own (choice key `"<event id>|<place>"`, its
-  nights only, the place's side as the default side); the reader exposes `place` / `sideId` on `LeagueViewRound`.
+  nights only, the place's side as the default side; make-ups and nights without a place are no venue; a re-import
+  keeps a team at the place it is entered at); the reader exposes `place` / `sideId` on `LeagueViewRound`. One place
+  name normaliser (`LeaguePlaceName`, compared case/space-insensitively); the weeks page picks a night's place from a
+  dropdown and its "Places" card renames a place for all its nights; a night without a place in an event holding
+  places is a warning.
 
 ## Hardening (H) - checks that stay
 - Translations: every `league*` key in 6 locales with the same placeholders; words per `.claude/rules/translations.md`.

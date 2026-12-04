@@ -509,6 +509,32 @@ the app switched to Home with the guest bar over an empty white page until the n
   no `animated`). `modal_style: medium` stays. Pinned: `NativeEndpointsTest`, `NativeContractTest` (`animated`).
 - Side check: signing in from the ☰ sheet (on Home and on Puzzles) left Home on the signed-in hub - not reproduced.
 
+**A page loaded again kept the old scroll position (Android Add re-tap)** - a re-tap of the Add tab on its root form
+opened the fresh, empty form scrolled down at Save. Not tonight's work: the re-tap is Hotwire's `refresh()`, a cold
+boot that loads the same URL again in the same WebView, and Turbo hands `history.scrollRestoration` back to `auto` when
+a page unloads (`pageWillUnload`) - so the WebView restored the old offset like a browser reload. **Fix, server only**:
+`assets/native_scroll_restoration.js` (apps only, from `app.js`) sets it back to `manual` on `beforeunload` / `pagehide`,
+after Turbo's listener: such a load starts at the top (also pull-to-refresh, Try again, Android activity recreation).
+Back is a Turbo restore visit and keeps its own scroll position. Walked on the API 36 emulator: before - the re-tapped
+form at Save; after - at the top. The web is untouched.
+
+**The recap after Save opening mid-page (iOS) - open.** Reproduced on main, iOS 26.1 simulator, in 2 of 3 saves from
+the Add tab (the recap pushed over the root form). Measured in the shell (`visitableDidRender`): the recap renders with
+the form's offset (509 px, `window.scrollY` and the scroll view agree), and in the good run it is at 0 by 0.3 s (Turbo's
+scroll to the top after the render). In the bad runs that scroll did not stick. Not `html { scroll-behavior: smooth }`:
+with `scroll-behavior: auto` for the apps the recap still opened mid-page. Not separated: the server before #566 (the
+bisect run was not done), the 27.2 simulator (where the #567 walk saw the recap at the top). Next step: log the offset
+after the push transition ends and, if WebKit drops Turbo's `scrollTo(0, 0)` while the web view moves into the pushed
+screen, scroll a pushed non-restore visit to the top once the transition is over (shell, `MspWebViewController`).
+
+**Android: Messages without its count on tabs restarted by a sign-in** - after sign-out and sign-in from another
+tab's top bar, Home showed the Messages icon without its count (each page's `#native-nav-badge-messages` had it; a
+cold start was fine). Shell-side, older than tonight: a tab that starts over in the background builds its toolbar
+actions while hidden, and Material's `BadgeDrawable` takes its anchor's bounds once, when attached - on a view without a
+size, or one the toolbar replaced, the badge never showed, and nothing placed it again until the count changed. **Fix
+(Android binary)**: `ToolbarBadge` places the badge again on every layout of its toolbar (showing the tab lays it out).
+Walked on the emulator: Home, Community and Profile show the count after sign-out → sign-in on Puzzles.
+
 ## Verified
 
 **iOS simulator** (iPhone 17, iOS 26.1, Debug build against a local server on fixtures data, 2026-12-02; screenshots

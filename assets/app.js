@@ -44,6 +44,7 @@ installDefaultOptionBadges();
 // After a sign-out (or another player signing in) the live result entry's saved rounds and drafts of the previous
 // player leave the device (competition toolkit C4, live_entry_device.js) - one localStorage read on every other device
 import { leftLiveEntryCleanup } from './live_entry_device.js';
+import { keepScrollRestorationManualInApps } from './native_scroll_restoration.js';
 
 document.addEventListener('turbo:load', () => leftLiveEntryCleanup());
 
@@ -88,6 +89,11 @@ document.addEventListener('chartjs:init', function (event) {
         Chart.register(module.default);
     });
 });
+
+// A page loaded again in the apps starts at the top, not where the previous load was scrolled (native_scroll_restoration.js)
+if (window.isNativeApp) {
+    keepScrollRestorationManualInApps();
+}
 
 // The apps keep one WebView per tab: publish whether this page was rendered signed in (meta `msp-native-auth`, apps
 // only), so a guest page in another tab can follow a sign-in (controllers/native_auth_gate_controller.js listens for

@@ -14,6 +14,7 @@ use SpeedPuzzling\Web\Services\Leagues\LeagueReader;
 use SpeedPuzzling\Web\Tests\DataFixtures\LeagueFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Value\League\LeagueValueFormat;
+use SpeedPuzzling\Web\Value\League\LeagueWarningKind;
 use SpeedPuzzling\Web\Value\RoundCategory;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
@@ -50,7 +51,11 @@ final class LeagueContractTest extends KernelTestCase
         self::assertTrue($view->teams[LeagueFixture::ENTRANT_PAPER_MOONS]->removed);
         self::assertSame([LeagueFixture::ENTRANT_PAPER_MOONS], $view->removedTeams);
         self::assertSame(['t-2003', 't-2004'], $view->tickets[LeagueFixture::ENTRANT_LAZY_EDGES]);
-        self::assertSame([], $view->result->warnings);
+        // The fixture's two organiser notes (CORE): Lazy Edges played twice in week 5, Blue Border's week-4 pair is a conflict
+        self::assertSame(
+            [[LeagueWarningKind::PlayedTwice, LeagueFixture::week(5), LeagueFixture::ENTRANT_LAZY_EDGES], [LeagueWarningKind::Conflict, LeagueFixture::week(4), null]],
+            array_map(static fn ($warning): array => [$warning->kind, $warning->weekId, $warning->entrantId], $view->result->warnings),
+        );
         self::assertSame(
             [LeagueFixture::LEAGUE_DIVISION_COMPETITIVE, LeagueFixture::LEAGUE_DIVISION_RELAXED],
             array_map(static fn (LeagueTable $table): null|string => $table->divisionId, $view->result->tables),

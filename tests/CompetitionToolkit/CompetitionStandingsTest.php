@@ -26,6 +26,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\OfficialResultsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Value\CompetitionLineupId;
 use SpeedPuzzling\Web\Value\RoundCategory;
+use SpeedPuzzling\Web\Value\StandingDropTiming;
 use SpeedPuzzling\Web\Value\StandingMissing;
 use SpeedPuzzling\Web\Value\StandingMode;
 use SpeedPuzzling\Web\Value\StandingOrder;
@@ -279,6 +280,9 @@ final class CompetitionStandingsTest extends KernelTestCase
 
         // The rules' JSON carries it
         self::assertSame(5, $table->standing->rules->toArray()['countBest'] ?? null);
+        // The organiser JSON says how many scores count now
+        self::assertSame(5, self::at($table->toArray(), 'standing.roundsRequired'));
+        self::assertArrayNotHasKey('roundsRequired', (array) $this->table($this->create('Plain', RoundCategory::Solo, $this->soloRounds))->toArray()['standing']);
     }
 
     public function testCountBestIsRefusedForAStagesStandingAndKeptByAnEditCarryingTheStoredRules(): void
@@ -301,7 +305,7 @@ final class CompetitionStandingsTest extends KernelTestCase
 
     public function testDuplicatingTheEventCopiesCountBest(): void
     {
-        $this->create('World Series - Solo', RoundCategory::Solo, $this->soloRounds, new StandingRules(countBest: 4));
+        $this->create('World Series - Solo', RoundCategory::Solo, $this->soloRounds, new StandingRules(countBest: 4, dropTiming: StandingDropTiming::EveryWeek));
 
         $copyId = Uuid::uuid7();
         $this->messageBus->dispatch(new DuplicateCompetition(
@@ -310,7 +314,9 @@ final class CompetitionStandingsTest extends KernelTestCase
             actingPlayerId: self::WS_ORGANISER,
         ));
 
-        self::assertSame(4, self::getContainer()->get(GetCompetitionStandings::class)->ofCompetition($copyId->toString())[0]->rules->countBest);
+        $copied = self::getContainer()->get(GetCompetitionStandings::class)->ofCompetition($copyId->toString())[0]->rules;
+        self::assertSame(4, $copied->countBest);
+        self::assertSame(StandingDropTiming::EveryWeek, $copied->dropTiming);
     }
 
     public function testDeletingTheEventDeletesItsStandings(): void
@@ -378,6 +384,17 @@ final class CompetitionStandingsTest extends KernelTestCase
         } catch (CompetitionStandingNotFound) {
             self::addToAssertionCount(1);
         }
+    }
+
+    private static function at(mixed $value, string $path): mixed
+    {
+        foreach (explode('.', $path) as $part) {
+            self::assertIsArray($value, $path);
+            self::assertArrayHasKey($part, $value, $path);
+            $value = $value[$part];
+        }
+
+        return $value;
     }
 
     private function countRows(string $sql, string $id): int

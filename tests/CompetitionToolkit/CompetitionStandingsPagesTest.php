@@ -220,12 +220,13 @@ final class CompetitionStandingsPagesTest extends WebTestCase
         $crawler = $this->browser->request('GET', '/en/manage-event-standings/' . self::WS_COMPETITION . '/new');
         self::assertResponseIsSuccessful();
         self::assertSelectorExists('[data-standing-count-best] input');
-        $this->submitForm($crawler, ['name' => 'Solo best 5', 'category' => 'solo', 'countBest' => '5', 'roundIds' => $this->soloRounds]);
+        $this->submitForm($crawler, ['name' => 'Solo best 5', 'category' => 'solo', 'countBest' => '5', 'dropTiming' => 'every_week', 'roundIds' => $this->soloRounds]);
         self::assertResponseRedirects('/en/manage-event-standings/' . self::WS_COMPETITION, 303);
 
-        /** @var array{id: string, count_best: null|int} $row */
-        $row = $this->database->fetchAssociative('SELECT id, count_best FROM competition_standing WHERE competition_id = :id', ['id' => self::WS_COMPETITION]);
+        /** @var array{id: string, count_best: null|int, drop_timing: string} $row */
+        $row = $this->database->fetchAssociative('SELECT id, count_best, drop_timing FROM competition_standing WHERE competition_id = :id', ['id' => self::WS_COMPETITION]);
         self::assertSame(5, $row['count_best']);
+        self::assertSame('every_week', $row['drop_timing']);
 
         $editUrl = '/en/manage-event-standings/' . self::WS_COMPETITION . '/' . $row['id'] . '/edit';
         $crawler = $this->browser->request('GET', $editUrl);

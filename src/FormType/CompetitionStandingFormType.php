@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\FormType;
 use SpeedPuzzling\Web\Entity\CompetitionStanding;
 use SpeedPuzzling\Web\FormData\CompetitionStandingFormData;
 use SpeedPuzzling\Web\Value\RoundCategory;
+use SpeedPuzzling\Web\Value\StandingDropTiming;
 use SpeedPuzzling\Web\Value\StandingMissing;
 use SpeedPuzzling\Web\Value\StandingMode;
 use SpeedPuzzling\Web\Value\StandingOrder;
@@ -99,6 +100,13 @@ final class CompetitionStandingFormType extends AbstractType
             'label' => 'competition_standing.form.count_best',
             'help' => 'competition_standing.form.count_best_help',
             'attr' => ['min' => 1, 'max' => StandingRules::COUNT_BEST_MAX, 'inputmode' => 'numeric'],
+        ]);
+
+        $builder->add('dropTiming', EnumType::class, [
+            'class' => StandingDropTiming::class,
+            'expanded' => true,
+            'label' => 'competition_standing.form.drop_timing',
+            'choice_label' => static fn (StandingDropTiming $timing): string => 'competition_standing.drop_timing.' . $timing->value,
         ]);
 
         $builder->add('penaltySecondsPerPiece', IntegerType::class, [

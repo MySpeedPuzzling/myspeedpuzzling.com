@@ -46,8 +46,10 @@ use SpeedPuzzling\Web\Value\StandingScoreStatus;
  * result without a limit and a pair/team without people (`t:` key, W1-a) stay missing. A NoShow scores like any
  * round, so the entrant is complete and ranked by `order_rule`.
  *
- * Count the best N (`rules.countBest`, leagues J10, standings.md): an entrant needs only min(N, counted rounds) scores to
- * be complete; its total, the total's parts and `roundsFinished` are then those of the best of them (CountBest - under
+ * Count the best N (`rules.countBest`, leagues J10, standings.md): of M rounds after k counted, an entrant needs
+ * CountBest::required() scores to be complete (by `dropTiming`: `at_end` = k until all M count, then N; `every_week` =
+ * max(1, k − (M − N))); its total, the total's parts and `roundsFinished`
+ * (kept finished) are then those of exactly that many best ones, `roundsScored` = all its scores (CountBest - under
  * `finished_rounds_first` a finished score is kept before any unfinished one; a NoShow is the largest, dropped first),
  * the other scores are marked `dropped`. An incomplete entrant keeps all its scores. null = the code path of before.
  *
@@ -141,12 +143,13 @@ final readonly class StandingCalculator
 
             $complete = $scored === $countedRounds;
 
-            // Count the best N (standings.md): complete with the best min(N, counted rounds) scores, the rest dropped
+            // Count the best N (standings.md): complete with the best CountBest::required() scores, the rest dropped
             if ($rules->countBest !== null) {
-                $complete = $scored >= min($rules->countBest, $countedRounds);
+                $required = CountBest::required($rules->countBest, $countedRounds, count($rounds), $rules->dropTiming);
+                $complete = $scored >= $required;
 
                 if ($complete) {
-                    [$perRound, $total, $totalTime, $totalMissing, $totalPenalty, $finished] = self::keepBest($rules, $perRound, min($rules->countBest, $countedRounds));
+                    [$perRound, $total, $totalTime, $totalMissing, $totalPenalty, $finished] = self::keepBest($rules, $perRound, $required);
                 }
             }
 

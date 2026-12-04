@@ -254,6 +254,7 @@ readonly final class DuplicateCompetitionHandler
                 numberedAcrossStages: $standing->numberedAcrossStages,
                 division: $standing->division !== null ? ($divisionCopies[$standing->division->id->toString()] ?? null) : null,
                 countBest: $standing->countBest,
+                dropTiming: $standing->dropTiming,
             ));
         }
     }

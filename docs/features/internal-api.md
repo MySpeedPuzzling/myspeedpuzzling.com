@@ -504,7 +504,9 @@ so organisers can be set up from a script, e.g. a weekly league as one standing 
   solo), `mode` (`sum` default / `stages`), `roundIds` (the event's rounds of the category, in the standing's order,
   ≤ 50), `divisionId` (one of the event's divisions that every round uses; null = everybody), `numberedAcrossStages`
   (`stages`), `rules` {`penaltySecondsPerPiece` 0-600, `order` `finished_rounds_first`/`total_only`, `missing`
-  `incomplete`/`as_zero_pieces`, `penaliseFinishedMissing`, `countBest` (1-50, null = every round)}.
+  `incomplete`/`as_zero_pieces`, `penaliseFinishedMissing`, `countBest` (1-50; null = every round - on `PUT` a left-out
+  key keeps the stored value, an explicit `null` clears it), `dropTiming` (`at_end` default / `every_week` - when the
+  rest is dropped, see standings.md "Count the best N")}.
 - **Answers** (list: `{"competitionId", "standings": [...]}`): `{"id", "name", "slug", "category", "mode", "published",
   "rules", "numberedAcrossStages"? (stages), "division"? {id, name, shortName}, "competitionId", "roundIds",
   "position"}`; create `201`, update / publish / unpublish `200`, delete `204`. The public standing JSON is

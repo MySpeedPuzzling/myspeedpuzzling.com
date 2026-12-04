@@ -76,6 +76,7 @@ readonly final class CreateCompetitionStandingHandler
             numberedAcrossStages: $message->numberedAcrossStages,
             division: $division,
             countBest: $message->rules->countBest,
+            dropTiming: $message->rules->dropTiming,
         ));
     }
 }

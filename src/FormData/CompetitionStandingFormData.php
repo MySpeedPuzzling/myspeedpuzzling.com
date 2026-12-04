@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\FormData;
 use SpeedPuzzling\Web\Entity\CompetitionStanding;
 use SpeedPuzzling\Web\Results\CompetitionStandingOverview;
 use SpeedPuzzling\Web\Value\RoundCategory;
+use SpeedPuzzling\Web\Value\StandingDropTiming;
 use SpeedPuzzling\Web\Value\StandingMissing;
 use SpeedPuzzling\Web\Value\StandingMode;
 use SpeedPuzzling\Web\Value\StandingOrder;
@@ -64,6 +65,10 @@ final class CompetitionStandingFormData
     #[Assert\Range(min: 1, max: StandingRules::COUNT_BEST_MAX)]
     public null|int $countBest = null;
 
+    // When the rest is dropped (leagues J14) - only with countBest
+    #[Assert\NotNull]
+    public null|StandingDropTiming $dropTiming = StandingDropTiming::AtEnd;
+
     public static function fromStanding(CompetitionStandingOverview $standing): self
     {
         $data = new self();
@@ -78,6 +83,7 @@ final class CompetitionStandingFormData
         $data->numberedAcrossStages = $standing->numberedAcrossStages;
         $data->divisionId = $standing->division?->id;
         $data->countBest = $standing->rules->countBest;
+        $data->dropTiming = $standing->rules->dropTiming;
 
         return $data;
     }
@@ -90,6 +96,7 @@ final class CompetitionStandingFormData
             $this->missingRule ?? StandingMissing::Incomplete,
             penaliseFinishedMissing: $this->penaliseFinishedMissing,
             countBest: $this->countBest,
+            dropTiming: $this->dropTiming ?? StandingDropTiming::AtEnd,
         );
     }
 }

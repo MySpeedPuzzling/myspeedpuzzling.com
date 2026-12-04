@@ -23,7 +23,7 @@ use SpeedPuzzling\Web\Value\StandingEntrant;
  * @phpstan-type SnapshotScore array{roundId: string, status: string, scoreSeconds: null|int, timeSeconds: null|int, missingPieces: int, penaltySeconds: int, rank: null|int, result: null|array{seconds: null|int, piecesPlaced: null|int}, dropped?: true}
  * @phpstan-type SnapshotRow array{key: string, rank: null|int, complete: bool, name: string, countries: list<string>, entrants: list<SnapshotEntrant>, totalSeconds: int, totalTimeSeconds: int, totalMissingPieces: int, totalPenaltySeconds: int, roundsScored: int, roundsFinished: int, perRound: list<SnapshotScore>, stage?: int, stageName?: null|string, stageRoundId?: null|string, stageRank?: null|int, qualifiedForStage?: bool}
  * @phpstan-type SnapshotRound array{id: string, name: string, slug: null|string, minutesLimit: null|int, published: bool, counted: bool}
- * @phpstan-type SnapshotData array{competitionId: string, standingId: string, name: string, slug: string, category: string, mode: string, numberedAcrossStages?: bool, division?: array{name: string, shortName: null|string}, published: bool, position: int, rules: array{penaltySecondsPerPiece: int, order: string, missing: string, penaliseFinishedMissing: bool, countBest?: int}, provisional: bool, stagesClassified?: int, stagesTotal?: int, roundsCounted: int, roundsTotal: int, eventSlug: null|string, seriesSlug: null|string, rounds: list<SnapshotRound>, rows: list<SnapshotRow>, generatedAtMs: int}
+ * @phpstan-type SnapshotData array{competitionId: string, standingId: string, name: string, slug: string, category: string, mode: string, numberedAcrossStages?: bool, division?: array{name: string, shortName: null|string}, published: bool, position: int, rules: array{penaltySecondsPerPiece: int, order: string, missing: string, penaliseFinishedMissing: bool, countBest?: int, dropTiming?: string}, provisional: bool, stagesClassified?: int, stagesTotal?: int, roundsCounted: int, roundsTotal: int, eventSlug: null|string, seriesSlug: null|string, rounds: list<SnapshotRound>, rows: list<SnapshotRow>, generatedAtMs: int}
  */
 readonly final class PublicStandingSnapshot
 {
@@ -98,7 +98,7 @@ readonly final class PublicStandingSnapshot
     }
 
     /**
-     * @return array{competitionId: string, standingId: string, name: string, slug: string, category: string, mode: string, numberedAcrossStages?: bool, division?: array{name: string, shortName: null|string}, position: int, rules: array{penaltySecondsPerPiece: int, order: string, missing: string, penaliseFinishedMissing: bool, countBest?: int}, eventSlug: null|string, seriesSlug: null|string}
+     * @return array{competitionId: string, standingId: string, name: string, slug: string, category: string, mode: string, numberedAcrossStages?: bool, division?: array{name: string, shortName: null|string}, position: int, rules: array{penaltySecondsPerPiece: int, order: string, missing: string, penaliseFinishedMissing: bool, countBest?: int, dropTiming?: string}, eventSlug: null|string, seriesSlug: null|string}
      */
     private static function headData(PublicStandingHead $head): array
     {

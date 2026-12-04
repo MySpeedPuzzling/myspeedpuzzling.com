@@ -10,7 +10,7 @@ use Doctrine\Migrations\AbstractMigration;
 /**
  * Auto-generated Migration: Please modify to your needs!
  */
-final class Version20261204000901 extends AbstractMigration
+final class Version20261204003921 extends AbstractMigration
 {
     public function getDescription(): string
     {
@@ -21,11 +21,13 @@ final class Version20261204000901 extends AbstractMigration
     {
         // this up() migration is auto-generated, please modify it to your needs
         $this->addSql('ALTER TABLE competition_standing ADD count_best SMALLINT DEFAULT NULL');
+        $this->addSql('ALTER TABLE competition_standing ADD drop_timing VARCHAR(16) DEFAULT \'at_end\' NOT NULL');
     }
 
     public function down(Schema $schema): void
     {
         // this down() migration is auto-generated, please modify it to your needs
         $this->addSql('ALTER TABLE competition_standing DROP count_best');
+        $this->addSql('ALTER TABLE competition_standing DROP drop_timing');
     }
 }

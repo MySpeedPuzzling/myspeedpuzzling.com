@@ -15475,7 +15475,13 @@ time_proposal:
         too_many_puzzles: "Es wurden mehr Puzzles gewählt, als in dieser Runde gelegt werden - wählen Sie erneut."
         invalid_puzzles: "Die Puzzle-Auswahl konnte nicht gelesen werden - wählen Sie erneut."
 competition_standing:
-    rule_count_best: "Die besten %count% von %rounds% Runden zählen"
+    rule_count_best_at_end: "Die besten %count% von %rounds% Runden zählen - die langsamsten fallen am Ende weg"
+    rule_count_best_every_week: "Die besten %count% von %rounds% Runden zählen - die langsamsten fallen jede Woche weg"
+    drop_timing:
+        at_end: "Am Ende"
+        at_end_help: "Bis jede Runde Ergebnisse hat, zählen alle zusammen, und wer eine verpasst hat, steht hinter allen anderen. Sobald alle da sind, zählen nur die besten."
+        every_week: "Jede Woche"
+        every_week_help: "Von Anfang an behält jede Person oder jedes Team nur so viele beste Runden, wie noch zählen können - wer eine Runde verpasst hat, bleibt in der Wertung."
     rule_count_best_short: "Die besten %count% Runden zählen"
     dropped: "Zählt nicht - nur die besten %count% Runden zählen"
     challenge_time: "%label% %time%"
@@ -15508,7 +15514,8 @@ competition_standing:
         missing_rule: "Wer in einer der Runden kein Ergebnis hat (nicht gestartet, nicht dabei), steht nach allen anderen, ohne Rang."
         save: "Speichern"
         count_best: "Nur die besten … Runden zählen"
-        count_best_help: "Leer = jede Runde zählt. Bei 4 ergeben die 4 besten Rundenergebnisse jeder Person oder jedes Teams die Summe; die anderen werden durchgestrichen angezeigt. Solange noch keine 4 Runden Ergebnisse haben, wird in jeder davon ein Ergebnis gebraucht."
+        count_best_help: "Leer = jede Runde zählt. Bei 4 ergeben die 4 besten Rundenergebnisse jeder Person oder jedes Teams die Summe; die anderen werden durchgestrichen angezeigt."
+        drop_timing: "Wann fallen die langsamsten Runden weg?"
     order:
         finished_rounds_first: "Mehr beendete Runden zuerst, dann die niedrigste Summe"
         finished_rounds_first_help: "Wer mehr Runden beendet hat, liegt vorn, unabhängig von den Zeiten. Empfohlen."

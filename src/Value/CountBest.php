@@ -13,9 +13,32 @@ namespace SpeedPuzzling\Web\Value;
  * before a make-up). Sort key: under `finished_rounds_first` (default) finished before unfinished - a fast unfinished
  * score of a short-limit round never pushes out a finished one - then the value (ascending when `lowerIsBetter`, else
  * descending); under `total_only` the value only; then `order`, then `index`.
+ *
+ * `required()` - how many scores count while the season runs, by the drop timing (leagues J14): `at_end` = every
+ * counted round until all M are counted, then min(N, M); `every_week` (plan review #6 option ii) = max(1, k − (M − N)),
+ * at most k - the rounds that may still be dropped are spent first, a team that missed a week stays ranked. N ≥ M =
+ * every counted round either way.
  */
 final class CountBest
 {
+    /**
+     * @param int $countBest N
+     * @param int $counted the rounds (weeks) counted so far
+     * @param int $total every round (week) of the standing, counted or not (M)
+     */
+    public static function required(int $countBest, int $counted, int $total, StandingDropTiming $timing = StandingDropTiming::AtEnd): int
+    {
+        if ($counted <= 0) {
+            return 0;
+        }
+
+        if ($timing === StandingDropTiming::AtEnd) {
+            return $counted < $total ? $counted : min($countBest, $counted);
+        }
+
+        return min($counted, max(1, $counted - max(0, $total - $countBest)));
+    }
+
     /**
      * @param list<array{index: int, value: int, finished: bool, order: int}> $scores
      * @return list<int> the kept indices, in the order of `$scores` - all of them when `$n` ≥ their number, none for `$n` ≤ 0

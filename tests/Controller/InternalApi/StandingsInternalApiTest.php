@@ -64,10 +64,11 @@ final class StandingsInternalApiTest extends WebTestCase
                 'category' => 'duo',
                 'roundIds' => $rounds,
                 'divisionId' => $division['id'],
-                'rules' => ['countBest' => 4],
+                'rules' => ['countBest' => 4, 'dropTiming' => 'every_week'],
             ]);
             self::assertResponseStatusCodeSame(201);
             self::assertSame(4, self::at($standing, 'rules.countBest'));
+            self::assertSame('every_week', self::at($standing, 'rules.dropTiming'));
             self::assertSame($division['id'], self::at($standing, 'division.id'));
             self::assertSame(array_map(strtolower(...), $rounds), $standing['roundIds']);
             self::assertFalse($standing['published']);
@@ -91,6 +92,7 @@ final class StandingsInternalApiTest extends WebTestCase
         $json = json_decode((string) $browser->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
         self::assertIsArray($json);
         self::assertSame(4, self::at($json, 'standing.rules.countBest'));
+        self::assertSame('every_week', self::at($json, 'standing.rules.dropTiming'));
         self::assertSame(5, self::at($json, 'standing.roundsTotal'));
         self::assertTrue(self::at($json, 'standing.provisional'));
         self::assertSame('500 pieces', self::at($json, 'standing.division.name'));
@@ -145,12 +147,13 @@ final class StandingsInternalApiTest extends WebTestCase
         self::assertSame('unknown_round', $unknownRound['code']);
 
         // Field errors: 400, every one listed
-        $invalid = self::callInternalApi($browser, 'POST', $base, ['category' => 'quartet', 'rules' => ['countBest' => 0, 'colour' => 'red'], 'other' => 1]);
+        $invalid = self::callInternalApi($browser, 'POST', $base, ['category' => 'quartet', 'rules' => ['countBest' => 0, 'dropTiming' => 'never', 'colour' => 'red'], 'other' => 1]);
         self::assertResponseStatusCodeSame(400);
         self::assertIsArray($invalid['errors']);
         self::assertArrayHasKey('category', $invalid['errors']);
         self::assertArrayHasKey('rules.countBest', $invalid['errors']);
         self::assertArrayHasKey('rules.colour', $invalid['errors']);
+        self::assertArrayHasKey('rules.dropTiming', $invalid['errors']);
         self::assertArrayHasKey('other', $invalid['errors']);
         self::assertArrayHasKey('name', $invalid['errors']);
 

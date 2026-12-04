@@ -25,6 +25,7 @@ use SpeedPuzzling\Web\Tests\QueryCountAssertions;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Value\RoundCategory;
+use SpeedPuzzling\Web\Value\StandingDropTiming;
 use SpeedPuzzling\Web\Value\StandingRules;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -164,29 +165,40 @@ final class PublicStandingsTest extends WebTestCase
     }
 
     /**
-     * Count the best N (leagues J10): best 3 of 6 with 4 rounds published - Dora (no-show in round 4) is complete with her
-     * 3 rounds; everybody else's slowest round is struck through and left out of the total. The rules line says it.
+     * Count the best N (leagues J10/J14): best 3 of 6, dropped every week, with 4 rounds published - 3 rounds may still be
+     * dropped, so everybody needs max(1, 4 − 3) = 1 score now; Dora (did not start round 4) is ranked too. The other
+     * scores are struck through and left out of the total; the rules line says it, the table stays provisional. Dropped
+     * at the end (the default) nothing is dropped yet and Dora is "3 of 4".
      */
     public function testCountBestStrikesTheDroppedRoundsThrough(): void
     {
-        $standingId = $this->create('World Series - Solo', RoundCategory::Solo, $this->soloRounds, new StandingRules(countBest: 3));
+        $atEndId = $this->create('Solo - at the end', RoundCategory::Solo, $this->soloRounds, new StandingRules(countBest: 3));
+        $standingId = $this->create('World Series - Solo', RoundCategory::Solo, $this->soloRounds, new StandingRules(countBest: 3, dropTiming: StandingDropTiming::EveryWeek));
+        $this->publish($atEndId);
         $this->publish($standingId);
         $this->database->executeStatement('UPDATE competition_round SET results_published_at = ' . TestClock::SQL_NOW . ' WHERE id = :id', ['id' => $this->soloRounds[3]]);
 
+        $this->browser->request('GET', self::SOLO_URL . $this->slug($atEndId));
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('[data-standing-rule-count-best]', 'Best 3 of 6 rounds count - the slowest are dropped at the end');
+        self::assertSelectorNotExists('s[data-standing-dropped]');
+        self::assertSelectorTextContains('[data-standing-incomplete]', '3 of 4 rounds');
+
         $crawler = $this->browser->request('GET', self::SOLO_URL . $this->slug($standingId));
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('[data-standing-rule-count-best]', 'Best 3 of 6 rounds count');
+        self::assertSelectorTextContains('[data-standing-rule-count-best]', 'Best 3 of 6 rounds count - the slowest are dropped every week');
         self::assertSelectorNotExists('[data-standing-incomplete]');
-        self::assertSame(['1', '2', '3', '4'], array_map(static fn (array $row): string => $row[0], self::pageRows($crawler)));
-        // Bob, Alice and Cyril: one round dropped each - in the table cell and in the phones' round line
-        self::assertCount(3 * 2, $crawler->filter('s[data-standing-dropped]'));
+        self::assertSelectorExists('[data-standing-provisional]');
+        self::assertNotContains('', array_map(static fn (array $row): string => $row[0], self::pageRows($crawler)));
+        // Bob, Alice and Cyril keep 1 of 4 scores, Dora 1 of 3 - in the table cell and in the phones' round line
+        self::assertCount((3 * 3 + 2) * 2, $crawler->filter('s[data-standing-dropped]'));
         self::assertSelectorExists('[data-standing-legend-dropped]');
 
         // The organiser's preview strikes them through too and names the rule
         TestingLogin::asPlayer($this->browser, self::WS_ORGANISER);
         $this->browser->request('GET', '/en/manage-event-standings/' . self::WS_COMPETITION);
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('[data-standing-rule-count-best]', 'Best 3 of 6 rounds count');
+        self::assertSelectorTextContains('[data-standing="' . $standingId . '"] [data-standing-rule-count-best]', 'dropped every week');
         self::assertSelectorExists('[data-standing-dropped]');
     }
 

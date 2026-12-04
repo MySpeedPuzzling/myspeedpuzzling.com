@@ -10,6 +10,7 @@ use SpeedPuzzling\Web\Exceptions\InvalidCompetitionStanding;
 use SpeedPuzzling\Web\FormData\CompetitionStandingFormData;
 use SpeedPuzzling\Web\Results\CompetitionStandingOverview;
 use SpeedPuzzling\Web\Value\RoundCategory;
+use SpeedPuzzling\Web\Value\StandingDropTiming;
 use SpeedPuzzling\Web\Value\StandingMissing;
 use SpeedPuzzling\Web\Value\StandingMode;
 use SpeedPuzzling\Web\Value\StandingOrder;
@@ -27,13 +28,13 @@ use Symfony\Component\Validator\Validator\ValidatorInterface;
  *
  * Fields: `name`, `category` (solo|duo|team), `mode` (sum|stages), `roundIds` (in the standing's order), `divisionId`
  * (null = everybody), `numberedAcrossStages`, `rules` {`penaltySecondsPerPiece`, `order`, `missing`,
- * `penaliseFinishedMissing`, `countBest` (null = every round)}.
+ * `penaliseFinishedMissing`, `countBest` (null = every round), `dropTiming` (at_end|every_week)}.
  */
 final class StandingInput
 {
     public const array FIELDS = ['name', 'category', 'mode', 'roundIds', 'divisionId', 'numberedAcrossStages', 'rules'];
 
-    private const array RULE_FIELDS = ['penaltySecondsPerPiece', 'order', 'missing', 'penaliseFinishedMissing', 'countBest'];
+    private const array RULE_FIELDS = ['penaltySecondsPerPiece', 'order', 'missing', 'penaliseFinishedMissing', 'countBest', 'dropTiming'];
 
     /**
      * @throws InternalApiInvalidInput a 400 with every field error
@@ -96,6 +97,10 @@ final class StandingInput
                     $data->countBest = $ruleInput->int('countBest');
                 }
 
+                if ($ruleInput->has('dropTiming')) {
+                    $data->dropTiming = $ruleInput->parsed('dropTiming', static fn (): StandingDropTiming => self::enum(StandingDropTiming::class, $rules['dropTiming'], 'dropTiming'));
+                }
+
                 try {
                     $ruleInput->throwIfInvalid();
                 } catch (InternalApiInvalidInput $invalid) {
@@ -110,6 +115,7 @@ final class StandingInput
             $field = match ($violation->getPropertyPath()) {
                 'penaltySecondsPerPiece', 'countBest' => 'rules.' . $violation->getPropertyPath(),
                 'orderRule' => 'rules.order',
+                'dropTiming' => 'rules.dropTiming',
                 'missingRule' => 'rules.missing',
                 '' => 'body',
                 default => $violation->getPropertyPath(),

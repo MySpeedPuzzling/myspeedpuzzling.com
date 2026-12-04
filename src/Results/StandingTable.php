@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Results;
 
+use SpeedPuzzling\Web\Value\CountBest;
 use SpeedPuzzling\Web\Value\StandingMissing;
 use SpeedPuzzling\Web\Value\StandingScoreStatus;
 
@@ -67,14 +68,14 @@ readonly final class StandingTable
     }
 
     /**
-     * How many scores make an entrant complete: the rounds counted so far - with count the best N, at most N ("3 of 4")
+     * How many scores make an entrant complete: the rounds counted so far - with count the best N, CountBest::required()
+     * (the badge "1 of 2")
      */
     public function roundsRequired(): int
     {
-        $counted = $this->roundsCounted();
         $countBest = $this->standing->rules->countBest;
 
-        return $countBest !== null ? min($countBest, $counted) : $counted;
+        return $countBest !== null ? CountBest::required($countBest, $this->roundsCounted(), $this->roundsTotal(), $this->standing->rules->dropTiming) : $this->roundsCounted();
     }
 
     /**
@@ -168,6 +169,8 @@ readonly final class StandingTable
                 'includesUnpublished' => $this->includesUnpublished,
                 'roundsCounted' => $this->roundsCounted(),
                 'roundsTotal' => $this->roundsTotal(),
+                // Count the best N: the scores each entrant needs now - only on such a standing
+                ...($this->standing->rules->countBest !== null ? ['roundsRequired' => $this->roundsRequired()] : []),
             ],
             'rounds' => array_map(static fn (StandingRoundColumn $round): array => $round->toArray(), $this->rounds),
             'rows' => array_map(static fn (StandingRow $row): array => $row->toArray(), $this->rows),

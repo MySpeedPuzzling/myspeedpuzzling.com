@@ -17,6 +17,7 @@ use JetBrains\PhpStorm\Immutable;
 use Ramsey\Uuid\Doctrine\UuidType;
 use Ramsey\Uuid\UuidInterface;
 use SpeedPuzzling\Web\Value\RoundCategory;
+use SpeedPuzzling\Web\Value\StandingDropTiming;
 use SpeedPuzzling\Web\Value\StandingMissing;
 use SpeedPuzzling\Web\Value\StandingMode;
 use SpeedPuzzling\Web\Value\StandingOrder;
@@ -109,6 +110,10 @@ class CompetitionStanding
         #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
         #[Column(type: Types::SMALLINT, nullable: true)]
         public null|int $countBest = null,
+        // When the rest is dropped (leagues J14) - only meaningful with countBest
+        #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+        #[Column(length: 16, enumType: StandingDropTiming::class, options: ['default' => 'at_end'])]
+        public StandingDropTiming $dropTiming = StandingDropTiming::AtEnd,
     ) {
     }
 
@@ -130,7 +135,7 @@ class CompetitionStanding
 
     public function rules(): StandingRules
     {
-        return new StandingRules($this->unfinishedPenaltySecondsPerPiece, $this->orderRule, $this->missingRule, $this->penaliseFinishedMissing, $this->countBest);
+        return new StandingRules($this->unfinishedPenaltySecondsPerPiece, $this->orderRule, $this->missingRule, $this->penaliseFinishedMissing, $this->countBest, $this->dropTiming);
     }
 
     /**
@@ -155,6 +160,7 @@ class CompetitionStanding
         $this->missingRule = $rules->missing;
         $this->penaliseFinishedMissing = $rules->penaliseFinishedMissing;
         $this->countBest = $rules->countBest;
+        $this->dropTiming = $rules->dropTiming;
     }
 
     /**

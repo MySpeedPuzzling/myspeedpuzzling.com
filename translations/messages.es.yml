@@ -15476,7 +15476,13 @@ time_proposal:
         too_many_puzzles: "Se eligieron más puzles de los que se resuelven en esta ronda: elige de nuevo."
         invalid_puzzles: "No se pudo leer la elección de puzles: elige de nuevo."
 competition_standing:
-    rule_count_best: "Cuentan las mejores %count% de %rounds% rondas"
+    rule_count_best_at_end: "Cuentan las mejores %count% de %rounds% rondas: las más lentas se descartan al final"
+    rule_count_best_every_week: "Cuentan las mejores %count% de %rounds% rondas: las más lentas se descartan cada semana"
+    drop_timing:
+        at_end: "Al final"
+        at_end_help: "Hasta que todas las rondas tengan resultados, se suman todas y quien se perdió una aparece detrás de los demás. Cuando están todas, solo cuentan las mejores."
+        every_week: "Cada semana"
+        every_week_help: "Desde el principio, cada uno conserva solo tantas mejores rondas como aún pueden contar; quien se perdió una ronda sigue en la clasificación."
     rule_count_best_short: "Cuentan las mejores %count% rondas"
     dropped: "No cuenta: solo cuentan las mejores %count% rondas"
     challenge_time: "%label% %time%"
@@ -15509,7 +15515,8 @@ competition_standing:
         missing_rule: "Quien no tenga resultado en alguna de las rondas (no empezó, no inscrito) aparece después de todos los demás, sin posición."
         save: "Guardar"
         count_best: "Contar solo las mejores … rondas"
-        count_best_help: "Vacío = cuentan todas las rondas. Con 4, las 4 mejores puntuaciones de ronda de cada jugador o equipo forman el total; las demás se muestran tachadas. Hasta que 4 rondas tengan resultados, hace falta un resultado en cada una."
+        count_best_help: "Vacío = cuentan todas las rondas. Con 4, las 4 mejores puntuaciones de ronda de cada jugador o equipo forman el total; las demás se muestran tachadas."
+        drop_timing: "¿Cuándo se descartan las rondas más lentas?"
     order:
         finished_rounds_first: "Primero más rondas terminadas, luego el total más bajo"
         finished_rounds_first_help: "Quien terminó más rondas va delante, sean cuales sean los tiempos. Recomendado."

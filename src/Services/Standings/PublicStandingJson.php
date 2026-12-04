@@ -45,7 +45,7 @@ final class PublicStandingJson
                     'missing' => $data['rules']['missing'],
                     'penaliseFinishedMissing' => $data['rules']['penaliseFinishedMissing'],
                     // Count the best N: only a standing that counts its best N rounds
-                    ...(isset($data['rules']['countBest']) ? ['countBest' => $data['rules']['countBest']] : []),
+                    ...(isset($data['rules']['countBest']) ? ['countBest' => $data['rules']['countBest'], 'dropTiming' => $data['rules']['dropTiming'] ?? 'at_end'] : []),
                 ],
                 'url' => $standingUrl,
                 ...(isset($data['numberedAcrossStages']) ? ['numberedAcrossStages' => $data['numberedAcrossStages']] : []),

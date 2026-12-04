@@ -114,25 +114,36 @@ leagues run as event standings ("best 4 of 5 weeks") - the same selector the lea
   before unfinished (a fast unfinished score of a short-limit round never pushes out a finished one), then the value,
   then `order` (round position / week), then the index; under `total_only` the value only. Shared with
   `LeagueCalculator`, which also reuses the round score `StandingCalculator::scoreOf()` (public since this change).
-- **Required** = min(N, counted rounds) - mid-season everybody needs only as many scores as rounds counted so far; N
-  larger than the rounds behaves as "all" (rounds may be added later).
-- **Complete** = scored ≥ required: the total, its parts (time, missing pieces, penalty) and `roundsFinished` are those
-  of the kept scores; the others are `StandingRoundScore::$dropped` (`toArray()` adds `dropped: true` only then).
-  **Incomplete** (scored < required): listed after without a rank, every score counts, the badge says "3 of 4"
+- **`count_best` null = every round counts** (the meaning of every standing before; the internal API keeps it when the
+  key is left out and clears it with an explicit `null`).
+- **When the rest is dropped** = a setting, `competition_standing.drop_timing` (`StandingDropTiming`, leagues J14,
+  meaningful only with `count_best`): **`at_end`** (default - the organiser's own rule): until every round of the
+  standing is counted, all scores add up and whoever missed a round is listed after as incomplete ("3 of 4"); once all
+  M are counted, the best min(N, M). **`every_week`** (plan review #6 option ii): max(1, k − (M − N)), at most k, after
+  k counted - the rounds that may be dropped are spent first, so best 4 of 5 needs 1 score after 2 rounds, 2 after 3,
+  4 after 5; everybody keeps exactly that many best scores, a team that missed a week stays ranked. One rule:
+  `CountBest::required()`. N ≥ M = every counted round either way (rounds may be added later). The table stays
+  "Provisional" until every round counts; the organiser JSON carries `standing.roundsRequired` (only on such a
+  standing).
+- **Complete** = scored ≥ required: the total and all its parts (time, missing pieces, penalty) sum the kept scores
+  only, `roundsFinished` = kept finished, `roundsScored` = every score present; the others are
+  `StandingRoundScore::$dropped` (`toArray()` adds `dropped: true` only then).
+  **Incomplete** (scored < required): listed after without a rank, every score counts, the badge says "1 of 2"
   (`StandingTable::roundsRequired()`).
 - `as_zero_pieces`: a NoShow is a normal score - the largest, dropped first. A division standing applies it after
   `forDivision()`. `mode = stages` refuses it (`InvalidCompetitionStanding('count_best_with_stages')` - a form error,
   internal API 422).
-- **Pages**: the form field "Count only the best … rounds" (empty = all); the rule line "Best 4 of 5 rounds count"
-  (`standing/_rules.html.twig`, `rounds_total`); a dropped cell struck through (`<s data-standing-dropped>`) on the
+- **Pages**: the form fields "Count only the best … rounds" (empty = all) + "When are the slowest rounds dropped?"; the
+  rule line "Best 4 of 5 rounds count - the slowest are dropped at the end / every week" (`standing/_rules.html.twig`,
+  `rounds_total`); a dropped cell struck through (`<s data-standing-dropped>`) on the
   organiser preview, the public page, its fragment and the embed (`_score.html.twig`), legend line
-  `public_standing.legend.dropped`. JSON: `rules.countBest` and `perRound[].dropped` only when set - the organiser JSON,
+  `public_standing.legend.dropped`. JSON: `rules.countBest` + `rules.dropTiming` and `perRound[].dropped` only when set - the organiser JSON,
   the guest snapshot, `public_standing_state` and the displays' payload (`DisplayStandings` passes `dropped` as data;
   the display renderer does not strike it yet). Duplicate copies it; the wizard's later-rounds edit carries it through
   `CompetitionStanding::rules()`.
 - **Internal API**: `GET|POST /internal-api/competitions/{id}/standings`, `PUT|DELETE /internal-api/standings/{id}`,
   `POST /internal-api/standings/{id}/publish|unpublish` (`internal-api.md` "Standings").
-- Tests: `CountBestTest`, `StandingCalculatorTest::testCountBest*`, `CompetitionStandingsTest::testCountBest*` +
+- Tests: `CountBestTest`, `StandingCalculatorTest::testCountBest*` (a missed first week after 2, 3, 5 rounds, both timings), `CompetitionStandingsTest::testCountBest*` +
   `testDuplicatingTheEventCopiesCountBest`, `CompetitionStandingsPagesTest::testTheFormSetsAndClearsCountBest`,
   `PublicStandingsTest::testCountBestStrikesTheDroppedRoundsThrough`, `PublicStandingStateTest::testCountBestAddsItsKeysOnlyWhenSet`,
   `StandingsInternalApiTest`.

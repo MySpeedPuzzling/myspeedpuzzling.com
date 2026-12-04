@@ -95,6 +95,16 @@
 
                 {# Count the best N (standings.md) - empty = every round counts #}
                 {{ form_row(form.countBest, {row_attr: {class: 'mb-3', 'data-standing-count-best': ''}, attr: {style: 'max-width: 8rem;'}}) }}
+                <fieldset class="mb-3" data-standing-drop-timing>
+                    <legend class="form-label fw-semibold fs-6 mb-1">{{ form_label(form.dropTiming)|striptags }}</legend>
+                    {{ form_errors(form.dropTiming) }}
+                    {% for choice in form.dropTiming %}
+                        <div class="form-check mb-1">
+                            {{ form_widget(choice) }}{{ form_label(choice) }}
+                            <div class="form-text mt-0">{{ ('competition_standing.drop_timing.' ~ choice.vars.value ~ '_help')|trans }}</div>
+                        </div>
+                    {% endfor %}
+                </fieldset>
                 {{ form_row(form.penaltySecondsPerPiece, {row_attr: {class: 'mb-3'}, attr: {style: 'max-width: 8rem;'}}) }}
                 {{ form_row(form.penaliseFinishedMissing, {row_attr: {class: 'mb-3'}}) }}
 

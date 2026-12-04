@@ -12,7 +12,7 @@ use InvalidArgumentException;
  * without a score does. `penaliseFinishedMissing` (competition toolkit T6, default off): the same penalty also for the
  * pieces a finished puzzle lacked (a piece missing from the factory) - off, they are shown and counted, never timed.
  * `countBest` (leagues J10, standings.md "Count the best N"): only the best N round scores of an entrant count (CountBest),
- * null = every round (every standing before).
+ * null = every round (every standing before); `dropTiming` says when the rest is dropped (StandingDropTiming).
  */
 final readonly class StandingRules
 {
@@ -25,6 +25,8 @@ final readonly class StandingRules
         public StandingMissing $missing = StandingMissing::Incomplete,
         public bool $penaliseFinishedMissing = false,
         public null|int $countBest = null,
+        // When the best N drop the rest (leagues J14) - only meaningful with countBest
+        public StandingDropTiming $dropTiming = StandingDropTiming::AtEnd,
     ) {
         if ($penaltySecondsPerPiece < 0 || $penaltySecondsPerPiece > self::PENALTY_MAX) {
             throw new InvalidArgumentException(sprintf('The penalty per missing piece is 0..%d seconds.', self::PENALTY_MAX));
@@ -36,9 +38,9 @@ final readonly class StandingRules
     }
 
     /**
-     * `countBest` only when set - every other standing's JSON stays as it was.
+     * `countBest` + `dropTiming` only when countBest is set - every other standing's JSON stays as it was.
      *
-     * @return array{penaltySecondsPerPiece: int, order: string, missing: string, penaliseFinishedMissing: bool, countBest?: int}
+     * @return array{penaltySecondsPerPiece: int, order: string, missing: string, penaliseFinishedMissing: bool, countBest?: int, dropTiming?: string}
      */
     public function toArray(): array
     {
@@ -51,6 +53,7 @@ final readonly class StandingRules
 
         if ($this->countBest !== null) {
             $array['countBest'] = $this->countBest;
+            $array['dropTiming'] = $this->dropTiming->value;
         }
 
         return $array;

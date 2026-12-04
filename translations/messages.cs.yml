@@ -15479,7 +15479,13 @@ time_proposal:
         too_many_puzzles: "Vybrali jste víc puzzle, než kolik se v tomto kole skládá - vyberte znovu."
         invalid_puzzles: "Výběr puzzle se nepodařilo přečíst - vyberte znovu."
 competition_standing:
-    rule_count_best: "Počítá se nejlepších %count% z %rounds% kol"
+    rule_count_best_at_end: "Počítá se nejlepších %count% z %rounds% kol - nejpomalejší se škrtají na konci"
+    rule_count_best_every_week: "Počítá se nejlepších %count% z %rounds% kol - nejpomalejší se škrtají každý týden"
+    drop_timing:
+        at_end: "Na konci"
+        at_end_help: "Dokud nemají výsledky všechna kola, sčítají se všechna a kdo jedno vynechal, je uvedený až za ostatními. Jakmile jsou všechna, počítají se jen ta nejlepší."
+        every_week: "Každý týden"
+        every_week_help: "Od začátku si každý drží jen tolik nejlepších kol, kolik se ještě může počítat - kdo kolo vynechal, zůstává v pořadí."
     rule_count_best_short: "Počítá se nejlepších %count% kol"
     dropped: "Nepočítá se - počítá se jen nejlepších %count% kol"
     challenge_time: "%label% %time%"
@@ -15512,7 +15518,8 @@ competition_standing:
         missing_rule: "Kdo nemá výsledek v některém z kol (bez startu, nezapsán), je uveden za všemi ostatními, bez umístění."
         save: "Uložit"
         count_best: "Počítat jen nejlepší … kola"
-        count_best_help: "Prázdné = počítají se všechna kola. Při 4 dají součet 4 nejlepší výsledky kol každého hráče nebo týmu; ostatní jsou přeškrtnuté. Dokud nemají výsledky 4 kola, je potřeba výsledek v každém z nich."
+        count_best_help: "Prázdné = počítají se všechna kola. Při 4 dají součet 4 nejlepší výsledky kol každého hráče nebo týmu; ostatní jsou přeškrtnuté."
+        drop_timing: "Kdy se škrtají nejpomalejší kola?"
     order:
         finished_rounds_first: "Nejdřív víc dokončených kol, pak nejnižší součet"
         finished_rounds_first_help: "Kdo dokončil víc kol, je vpředu bez ohledu na časy. Doporučeno."

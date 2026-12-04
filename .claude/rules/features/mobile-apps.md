@@ -146,7 +146,7 @@ progress: `STATUS.md` there.
   typed-form page goes there; iOS 1.3.1 reads only this list) + Android's `data-native-prevent-pull-to-refresh`, set on
   `<body>` by `native_feel_controller.js` once a POST form is touched and on drag handles; the same controller does the
   opt-in haptics (`data-native-haptic` on a link/button/form, switches, 422, chat send) - rendered at the end of
-  `base.html.twig`, never on `TIME_FORM_ROUTES` (pages with the add-result form). Long press / press states / hidden web "← Back" links live in
+  `base.html.twig`, never on `TIME_FORM_ROUTES` (pages with the add-result form), and it ignores events inside `#modal-frame` (the edit-time modal) and the time form. Long press / press states / hidden web "← Back" links live in
   `_native-app.scss`; its custom properties are the theme's `--cz-*` (never `--bs-*`, undefined here) - prefer SCSS
   variables. `native_menu` opens at half height on iOS (`modal_style: medium`, iOS only). Profile sub-tabs replace each
   other in the apps (`data-turbo-action="replace"` on sub-tab pages only, never from the profile - a replaced tab root

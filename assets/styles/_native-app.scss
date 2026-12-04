@@ -30,18 +30,23 @@ html.native-app {
 
     // Night 2026-12-04 (polish.md): a long press on a link is not a browser's. No iOS link sheet ("Open / Add to Reading
     // List / Copy / Share") and no Android drag shadow on any link or on a picture inside one; photos outside links keep
-    // the system's "Save image". Links that are UI (rows, cards, list items, chips) are not text either - a long press
-    // does not select their label. Links inside running text (a paragraph, a chat message, a description) stay
-    // selectable with the text around them.
+    // the system's "Save image". Only links that ARE the UI - list rows, card links, tab and nav links, the menu
+    // sheet's rows, player-card actions - do not select their label on a long press (R2-17). Names, codes and times in
+    // headings, tables, paragraphs and detail pages stay selectable, links or not.
     a[href],
     a[href] img {
         -webkit-touch-callout: none;
         -webkit-user-drag: none;
     }
 
-    a[href]:not(p a):not(.chat-bubble a):not(blockquote a),
-    [data-controller~="row-link"],
-    .puzzle-list-item .d-flex > div:first-child {
+    a.list-group-item,
+    .list-group-item-action,
+    a.card,
+    .card > a.stretched-link,
+    .nav a,
+    .player-tabs a,
+    .native-more a,
+    .players-card-action {
         -webkit-user-select: none;
         user-select: none;
     }

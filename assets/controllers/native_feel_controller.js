@@ -1,11 +1,17 @@
 import { Controller } from '@hotwired/stimulus';
 import { haptic } from '../haptics.js';
 
+const TIME_FORM_OR_MODAL = '#modal-frame, form[data-controller~="first-try-check"]';
+
 /* stimulusFetch: 'lazy' */
 /**
  * Small native-feel helpers of the apps (docs/features/mobile-apps/polish.md "Night 2026-12-04"), rendered at the end
  * of base.html.twig for app user agents only - never on the web, never on a page with the add-result form
- * (NativePathConfiguration::TIME_FORM_ROUTES - its submit path stays exactly as it is). Every listener is passive and wrapped: nothing here may block a tap, a submit or a page.
+ * (NativePathConfiguration::TIME_FORM_ROUTES). The time form also opens as a modal (edit-time_modal.html.twig in
+ * `#modal-frame`) over pages that have this controller: every handler ignores events from inside `#modal-frame` and from
+ * the time form itself (`form[data-controller~="first-try-check"]`, _solving_time_form.html.twig) - its typing and its
+ * submit path stay exactly as they are. Every listener is passive and wrapped: nothing here may block a tap, a submit
+ * or a page.
  *
  * - Pull-to-refresh: once a form on the page is touched, `<body data-native-prevent-pull-to-refresh>` - Hotwire
  *   Android skips its pull for touches inside that attribute (Hotwire iOS 1.3.1 does not read it; there the path
@@ -18,13 +24,13 @@ export default class extends Controller {
     static values = { haptics: Boolean };
 
     connect() {
-        this._onInput = (event) => this._safely(() => this._markDirty(event.target));
-        this._onChange = (event) => this._safely(() => {
+        this._onInput = (event) => this._safely(event, () => this._markDirty(event.target));
+        this._onChange = (event) => this._safely(event, () => {
             this._markDirty(event.target);
             this._switchFlipped(event.target);
         });
-        this._onClick = (event) => this._safely(() => this._tapped(event.target));
-        this._onSubmitEnd = (event) => this._safely(() => this._submitted(event));
+        this._onClick = (event) => this._safely(event, () => this._tapped(event.target));
+        this._onSubmitEnd = (event) => this._safely(event, () => this._submitted(event));
 
         document.addEventListener('input', this._onInput, { capture: true, passive: true });
         document.addEventListener('change', this._onChange, { capture: true, passive: true });
@@ -42,8 +48,15 @@ export default class extends Controller {
         document.removeEventListener('turbo:submit-end', this._onSubmitEnd);
     }
 
-    _safely(callback) {
+    // Never anything for a modal over the page (it may be the edit-time form) or for the add / edit-time form itself
+    _safely(event, callback) {
         try {
+            const target = event.target;
+
+            if (!(target instanceof Element) || target.closest(TIME_FORM_OR_MODAL) !== null) {
+                return;
+            }
+
             callback();
         } catch {
             // Fail open: a missing haptic or attribute is never worth an error on the page

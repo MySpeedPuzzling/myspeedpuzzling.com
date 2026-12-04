@@ -259,9 +259,10 @@ final readonly class NativePathConfiguration
     ];
 
     /**
-     * Every page that renders the add-result form (_solving_time_form.html.twig): the apps' native-feel helpers
-     * (native_feel_controller.js - haptics, the pull-to-refresh attribute) are never rendered there - the add form must
-     * never break.
+     * Every page that renders the add-result form as the page (_solving_time_form.html.twig): the apps' native-feel
+     * helpers (native_feel_controller.js - haptics, the pull-to-refresh attribute) are never rendered there - the add
+     * form must never break. The edit-time form also opens as a modal over other pages (edit-time_modal.html.twig in
+     * `#modal-frame`); there the controller ignores every event from inside `#modal-frame` and the time form itself.
      */
     public const array TIME_FORM_ROUTES = [
         'puzzle_add',

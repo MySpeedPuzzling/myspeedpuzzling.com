@@ -126,6 +126,17 @@ $lg-tabs-max: 12;
     border-bottom: 1px solid $lg-line;
 }
 
+// "Divisions" - the organiser's names alone ("Development") do not say what the tabs are
+.lg-tabs-label {
+    align-self: center;
+    margin-right: .375rem;
+    color: $lg-muted;
+    font-size: .75rem;
+    font-weight: 600;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+}
+
 .lg-tab {
     display: inline-flex;
     gap: .5rem;
@@ -446,6 +457,10 @@ $lg-tabs-max: 12;
         &:hover {
             color: #e9ecf2;
         }
+    }
+
+    .lg-tabs-label {
+        color: #aab1bf;
     }
 
     @for $i from 1 through $lg-tabs-max {

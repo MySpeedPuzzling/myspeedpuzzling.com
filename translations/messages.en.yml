@@ -17747,6 +17747,8 @@ league_public:
     swipe: "Swipe the table to see every week."
     more: "More"
     less: "Less"
+    divisions: "Divisions"
+    division_heading: "Division: %name%"
     column:
         solo: "Player"
         duo: "Pair"

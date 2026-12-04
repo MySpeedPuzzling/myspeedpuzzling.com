@@ -17490,6 +17490,8 @@ league_public:
     swipe: "Posunutím tabulky uvidíte všechny týdny."
     more: "Více"
     less: "Méně"
+    divisions: "Divize"
+    division_heading: "Divize: %name%"
     column:
         solo: "Hráč"
         duo: "Dvojice"

@@ -17482,6 +17482,8 @@ league_public:
     swipe: "Faites glisser le tableau pour voir toutes les semaines."
     more: "Plus"
     less: "Moins"
+    divisions: "Divisions"
+    division_heading: "Division : %name%"
     column:
         solo: "Joueur"
         duo: "Duo"

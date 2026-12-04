@@ -122,6 +122,13 @@ import: `docs/features/leagues/roster-import.md`; wizard: `docs/features/competi
   `LeagueRow::$rank` is set); grid with place + team pinned left, total right; phones get one line per team with a
   week grid for seasons of ≤ 8 weeks (`_league.scss`, also imported by `standing_embed.scss`). Words: pair/team/player
   by category, "set aside" (never "dropped") in public texts.
+- **Polish (UI2, 2026-12):** "Divisions" label before the tabs, every table headed / captioned "Division: …" (one
+  division = no tabs, the heading shown). **A team's people from day one:** after who played its kept cells, its own
+  participants of the league's public events (`LeagueIdentity::teamsOf()`, substitute links name nobody) as the event
+  page's participant list may show them - `GetLeagueParticipantEntrants::read(withPeople:)` in the same statement:
+  `CompetitionParticipantGoing`, `IsCompetitionPubliclyVisible`, `HiddenPlayers` (a blocked person dropped, not the
+  team), private masked via `OfficialEntrantsView::entrant()` (stricter than the event list: organiser's name only);
+  guest view = raw setting, no blocklist. Canaries: "Fresh Starters" + `LeagueFixture::addRosterPerson()`.
 - **No-viewer exemption:** the JSON and embed are the guest view for everybody (no blocklist/allow list) - documented in
   `BlocklistCanaryTest`; the page and fragment apply them.
 - **Guards:** `LeaguePublicPagesTest`, `LeaguePagesQueryBudgetTest` (guest cold 4, warm 1), canaries in

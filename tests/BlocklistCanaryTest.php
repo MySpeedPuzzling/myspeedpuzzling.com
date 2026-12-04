@@ -911,6 +911,45 @@ final class BlocklistCanaryTest extends WebTestCase
     }
 
     /**
+     * A team's people from day one (leagues UI2): its own participants of the league's events, as the event page lists
+     * them - a player the viewer blocked is not named (the team stays: it has played nothing), others see them.
+     * LeagueFixture: PLAYER_REGULAR blocks PLAYER_PRIVATE.
+     */
+    public function testATeamsPeopleNeverNameABlockedPlayer(): void
+    {
+        $browser = self::createClient();
+        $browser->disableReboot();
+        self::getContainer()->set('competition_standings_cache', new FilesystemAdapter('lg_' . bin2hex(random_bytes(6)), 0, sys_get_temp_dir() . '/league-canary'));
+        $database = self::getContainer()->get(Connection::class);
+        $database->executeStatement(
+            "INSERT INTO league_entrant (id, name, source, created_at, league_id, division_id) VALUES ('018d0060-0000-0000-0000-000000009901', 'Fresh Starters', 'manual', " . TestClock::SQL_NOW . ', :league, :division)',
+            ['league' => LeagueFixture::LEAGUE_PAIRS, 'division' => LeagueFixture::LEAGUE_DIVISION_RELAXED],
+        );
+        LeagueFixture::addRosterPerson($database, '018d0060-0000-0000-0000-000000009911', LeagueFixture::VENUE_A, 'Cleo Captain', '018d0060-0000-0000-0000-000000009901');
+        LeagueFixture::addRosterPerson($database, '018d0060-0000-0000-0000-000000009912', LeagueFixture::VENUE_A, 'Hidden Hal', '018d0060-0000-0000-0000-000000009901', playerId: PlayerFixture::PLAYER_PRIVATE);
+
+        foreach (['/en/leagues/' . LeagueFixture::LEAGUE_PAIRS_SLUG, '/en/league-table/' . LeagueFixture::LEAGUE_PAIRS] as $url) {
+            foreach ([null, PlayerFixture::PLAYER_ADMIN] as $other) {
+                $browser->restart();
+                if ($other !== null) {
+                    TestingLogin::asPlayer($browser, $other);
+                }
+                $browser->request('GET', $url);
+                self::assertStringContainsString('Hidden Hal', (string) $browser->getResponse()->getContent(), 'No canary: ' . $url);
+            }
+
+            $browser->restart();
+            TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+            $browser->request('GET', $url);
+            self::assertResponseIsSuccessful();
+            $content = (string) $browser->getResponse()->getContent();
+            self::assertStringContainsString('Cleo Captain', $content, 'No canary: the team names nobody - ' . $url);
+            self::assertStringNotContainsString('Hidden Hal', $content, 'A team names a player the viewer blocked: ' . $url);
+            $browser->restart();
+        }
+    }
+
+    /**
      * **Documented exemption: the public league JSON and the embeddable league** (`public_league_state`, `league_embed`,
      * leagues PUB) - like the standing's: the guest view on the stateless firewall, the same for everybody, so no viewer's
      * blocklist can apply (publicView asGuest ignores the signed-in user's explicitly). The page keeps applying it, and so

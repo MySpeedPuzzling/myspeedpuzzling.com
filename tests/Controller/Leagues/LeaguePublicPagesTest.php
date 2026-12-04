@@ -44,7 +44,12 @@ final class LeaguePublicPagesTest extends WebTestCase
         self::assertSame(LeagueFixture::LEAGUE_PAIRS_NAME, trim($crawler->filter('[data-league-title]')->text()));
         self::assertSame(LeagueFixture::SERIES_BROOKFIELD_NAME, $crawler->filter('[data-league-home]')->text());
         self::assertCount(2, $crawler->filter('[data-league-table]'));
-        self::assertSame([LeagueFixture::DIVISION_COMPETITIVE_NAME, LeagueFixture::DIVISION_RELAXED_NAME], $crawler->filter('[data-league-division]')->each(static fn (Crawler $node): string => $node->text()));
+        // The organiser's division names alone do not say what they are: "Division: …" on each table, "Divisions" before the tabs
+        self::assertSame(['Division: ' . LeagueFixture::DIVISION_COMPETITIVE_NAME, 'Division: ' . LeagueFixture::DIVISION_RELAXED_NAME], $crawler->filter('[data-league-division]')->each(static fn (Crawler $node): string => $node->text()));
+        self::assertSame('Divisions', $crawler->filter('[data-league-divisions-label]')->text());
+        self::assertSame('Division: ' . LeagueFixture::DIVISION_RELAXED_NAME, $crawler->filter('[data-league-tab-input]')->last()->attr('aria-label'));
+        self::assertSame('Division: ' . LeagueFixture::DIVISION_COMPETITIVE_NAME, $crawler->filter('[data-league-grid]')->first()->attr('aria-label'));
+        self::assertSame('5 pairs', $crawler->filter('[data-league-tab-count]')->first()->attr('title'));
         // Weeks 1-4 are published, week 5 recorded only: 4 of 5 weeks counted, a notice for week 5 - nothing provisional
         self::assertCount(2, $crawler->filter('[data-league-state="running"]'));
         self::assertStringContainsString('4 of 5 weeks counted', $crawler->filter('[data-league-progress]')->first()->text());
@@ -360,6 +365,47 @@ final class LeaguePublicPagesTest extends WebTestCase
     }
 
     /**
+     * A team's people from day one (Jan 2026-12): before it has played, a team names its own participants of the
+     * league's public events - as the event page lists them: going only (not the waitlist), a substitute link names
+     * nobody, a linked player's profile linked (a public one); the same on the fragment, JSON and embed, and never an
+     * e-mail.
+     */
+    public function testATeamNamesItsPeopleBeforeItHasPlayed(): void
+    {
+        $browser = self::createClient();
+        $database = self::getContainer()->get(Connection::class);
+        $database->executeStatement(
+            "INSERT INTO league_entrant (id, name, source, created_at, league_id, division_id) VALUES ('018d0060-0000-0000-0000-000000009901', 'Fresh Starters', 'manual', " . TestClock::SQL_NOW . ', :league, :division)',
+            ['league' => LeagueFixture::LEAGUE_PAIRS, 'division' => LeagueFixture::LEAGUE_DIVISION_RELAXED],
+        );
+        $team = '018d0060-0000-0000-0000-000000009901';
+        LeagueFixture::addRosterPerson($database, '018d0060-0000-0000-0000-000000009911', LeagueFixture::VENUE_A, 'Cleo Captain', $team, email: 'cleo.captain@example.com');
+        LeagueFixture::addRosterPerson($database, '018d0060-0000-0000-0000-000000009912', LeagueFixture::VENUE_A, 'Pia Linked', $team, playerId: PlayerFixture::PLAYER_WITH_FAVORITES);
+        LeagueFixture::addRosterPerson($database, '018d0060-0000-0000-0000-000000009913', LeagueFixture::VENUE_A, 'Ned Standin', $team, substitute: true);
+        LeagueFixture::addRosterPerson($database, '018d0060-0000-0000-0000-000000009914', LeagueFixture::VENUE_A, 'Wanda Waitlist', $team, registrationStatus: 'waitlisted');
+        // The same MSP player at the other venue: named once
+        LeagueFixture::addRosterPerson($database, '018d0060-0000-0000-0000-000000009915', LeagueFixture::VENUE_B, 'Pia Linked', $team, playerId: PlayerFixture::PLAYER_WITH_FAVORITES);
+
+        $crawler = $browser->request('GET', self::PAGE);
+        self::assertResponseIsSuccessful();
+        $row = $crawler->filter('[data-league-table]')->eq(1)->filter('[data-league-row]')->reduce(static fn (Crawler $node): bool => $node->filter('[data-league-team]')->text() === 'Fresh Starters');
+        self::assertCount(1, $row);
+        self::assertSame('Cleo Captain, Pia Linked', $row->filter('[data-league-people]')->text());
+        self::assertSame('/en/player-profile/' . PlayerFixture::PLAYER_WITH_FAVORITES, $row->filter('[data-league-person-link]')->attr('href'));
+
+        foreach ([self::PAGE, self::FRAGMENT, self::JSON, self::EMBED] as $url) {
+            $browser->request('GET', $url);
+            self::assertResponseIsSuccessful();
+            $content = (string) $browser->getResponse()->getContent();
+            self::assertStringContainsString('Cleo Captain', $content, $url);
+            self::assertStringContainsString('Pia Linked', $content, $url);
+            self::assertStringNotContainsString('Ned Standin', $content, 'a substitute link names nobody: ' . $url);
+            self::assertStringNotContainsString('Wanda Waitlist', $content, 'the waitlist is not going: ' . $url);
+            self::assertStringNotContainsString('cleo.captain@example.com', $content, $url);
+        }
+    }
+
+    /**
      * Day one (no week counted yet, week 1 played but not published): every team is a row - no place, no total, every
      * week column empty - with the progress line, the next night, the notice for week 1 and no "without a place" key
      * yet.
@@ -513,6 +559,26 @@ final class LeaguePublicPagesTest extends WebTestCase
      * The embed has no JavaScript of its own for the tabs: a radio and a label per division (no link - its base target
      * is _blank), ids of their own (never a database id), the first division shown; the grid is there.
      */
+    /**
+     * A league with one division has no tabs (nothing to choose) - its table's heading says which division it is.
+     */
+    public function testALeagueWithOneDivisionHasNoTabsAndNamesItsDivision(): void
+    {
+        $browser = self::createClient();
+        $database = self::getContainer()->get(Connection::class);
+        $database->executeStatement('DELETE FROM league_entrant WHERE division_id = :division', ['division' => LeagueFixture::LEAGUE_DIVISION_RELAXED]);
+        $database->executeStatement('DELETE FROM league_division WHERE id = :division', ['division' => LeagueFixture::LEAGUE_DIVISION_RELAXED]);
+
+        $crawler = $browser->request('GET', self::PAGE);
+        self::assertResponseIsSuccessful();
+        self::assertCount(1, $crawler->filter('[data-league-table]'));
+        self::assertCount(0, $crawler->filter('[data-league-tab-input]'));
+        self::assertCount(0, $crawler->filter('[data-league-divisions-label]'));
+        $heading = $crawler->filter('[data-league-division]');
+        self::assertSame('Division: ' . LeagueFixture::DIVISION_COMPETITIVE_NAME, $heading->text());
+        self::assertStringNotContainsString('visually-hidden', (string) $heading->attr('class'));
+    }
+
     public function testTheEmbedsDivisionTabsWorkWithoutJavaScript(): void
     {
         $browser = self::createClient();

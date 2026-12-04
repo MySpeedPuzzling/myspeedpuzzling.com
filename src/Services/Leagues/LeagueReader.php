@@ -16,6 +16,7 @@ use SpeedPuzzling\Web\Results\League\LeagueEntryResolution;
 use SpeedPuzzling\Web\Results\League\LeagueGroupInput;
 use SpeedPuzzling\Web\Results\League\LeagueHome;
 use SpeedPuzzling\Web\Results\League\LeagueInput;
+use SpeedPuzzling\Web\Results\League\LeagueParticipantPerson;
 use SpeedPuzzling\Web\Results\League\LeagueResult;
 use SpeedPuzzling\Web\Results\League\LeagueRoundCell;
 use SpeedPuzzling\Web\Results\League\LeagueRow;
@@ -34,6 +35,7 @@ use SpeedPuzzling\Web\Results\PublishedRoundEntrant;
 use SpeedPuzzling\Web\Services\CompetitionToolkit\StandingCalculator;
 use SpeedPuzzling\Web\Services\Leagues\Rules\LeagueAwardNeedsExpectations;
 use SpeedPuzzling\Web\Services\ParticipantImport\Plan\ParticipantNameKey;
+use SpeedPuzzling\Web\Value\League\LeagueIdentity;
 use SpeedPuzzling\Web\Value\League\LeagueRules;
 use SpeedPuzzling\Web\Value\League\LeagueWarningKind;
 use SpeedPuzzling\Web\Value\RoundCategory;
@@ -54,7 +56,8 @@ use SpeedPuzzling\Web\Value\StandingRoundInput;
  *   are `waiting_for_night` and their teams' cells `waiting`.
  * - publicView(): only rounds of publicly visible events, entries through OfficialEntrantsView (the viewer's blocklist
  *   and private profiles applied - hidden teams ranked, then their rows dropped; `asGuest` = the cacheable guest view),
- *   no warnings, no removed teams, no puzzles of cells. A week counts for a division once every regular round mapped to
+ *   no warnings, no removed teams, no puzzles of cells; each team's people from day one - who played its kept cells, then
+ *   its own participants of the public events as the event page lists them (roster()). A week counts for a division once every regular round mapped to
  *   it is published with something recorded and of a public event (a published night without any result holds it) (a draft event's round holds the week - §3.2.4). A league that is
  *   unpublished, or whose home is not public, is LeagueNotFound.
  *
@@ -110,7 +113,7 @@ readonly class LeagueReader
         $rules = LeagueRules::fromArray($structure['rules']);
         $resolved = $this->leagueRulesResolver->resolve($rules);
         $category = RoundCategory::from($structure['category']);
-        $read = $this->getLeagueParticipantEntrants->read($leagueId);
+        $read = $this->getLeagueParticipantEntrants->read($leagueId, withPeople: $organiser === false, asGuest: $asGuest);
         $identity = $read['identity'];
         $warnings = [];
 
@@ -379,13 +382,14 @@ readonly class LeagueReader
 
         $viewTeams = [];
         $tickets = [];
+        $rosterOf = $organiser ? [] : self::roster($identity, $read['people'], $asGuest ? null : $viewerPlayerId);
 
         foreach ($teams as $id => $team) {
             if ($organiser === false && ($team['removed'] || isset($hidden[$id]))) {
                 continue;
             }
 
-            $viewTeams[$id] = new LeagueViewTeam($id, $team['name'], $team['divisionId'], $team['groupId'], $team['removed'], self::people($result, $id, $peopleOf));
+            $viewTeams[$id] = new LeagueViewTeam($id, $team['name'], $team['divisionId'], $team['groupId'], $team['removed'], self::people($result, $id, $peopleOf, $rosterOf[$id] ?? []));
 
             if ($organiser && isset($read['tickets'][$id])) {
                 $tickets[$id] = $read['tickets'][$id];
@@ -604,12 +608,45 @@ readonly class LeagueReader
     }
 
     /**
-     * The people of a team = the members of its kept cells, deduplicated (§3.2.9).
+     * The public view's people of each team from day one (Jan 2026-12: "puzzler names if we have them"): the
+     * participants of the league's public events that are the team's own (LeagueIdentity::teamsOf() - an explicit link,
+     * the ticket or the same MSP player; a substitute link names nobody), as the event page's public participant list
+     * may show them (GetLeagueParticipantEntrants `withPeople`: going, public event, the viewer's blocklist), masked like
+     * every person on the table (OfficialEntrantsView::entrant() - a private player is the organiser's name only). The
+     * same MSP player (or the same name) once per team, in name order.
+     *
+     * @param array<string, LeagueParticipantPerson> $people participant id => person
+     * @return array<string, list<LeagueViewPerson>> team id => people
+     */
+    private static function roster(LeagueIdentity $identity, array $people, null|string $viewerPlayerId): array
+    {
+        $viewer = $viewerPlayerId !== null ? strtolower($viewerPlayerId) : null;
+        $roster = [];
+
+        foreach ($people as $participantId => $person) {
+            foreach ($identity->teamsOf((string) $participantId) as $team) {
+                if ($team['substitute']) {
+                    continue;
+                }
+
+                $roster[$team['entrantId']][$person->playerId ?? 'name:' . ParticipantNameKey::of($person->name)] ??= self::publicPerson(
+                    OfficialEntrantsView::entrant($person->name, $person->country, $person->playerId, $person->playerCode, $person->playerCountry, null, $person->playerIsPrivate, $viewer),
+                );
+            }
+        }
+
+        return array_map(array_values(...), $roster);
+    }
+
+    /**
+     * The people of a team = the members of its kept cells, deduplicated (§3.2.9), then (the public view) the team's own
+     * people from its events not named yet (roster()).
      *
      * @param array<string, list<LeagueViewPerson>> $peopleOf
+     * @param list<LeagueViewPerson> $roster
      * @return list<LeagueViewPerson>
      */
-    private static function people(LeagueResult $result, string $entrantId, array $peopleOf): array
+    private static function people(LeagueResult $result, string $entrantId, array $peopleOf, array $roster = []): array
     {
         $people = [];
 
@@ -629,6 +666,10 @@ readonly class LeagueReader
                     }
                 }
             }
+        }
+
+        foreach ($roster as $person) {
+            $people[$person->name . '|' . $person->playerCode] ??= $person;
         }
 
         return array_values($people);

@@ -686,9 +686,10 @@ error screen per page without Turbo** - such a report on a visitable that alread
 Try again still retries the visit), and so is its visit-error beacon: Loki counts a Turbo-less page on iOS once, not
 twice as before. Any other failure replaces the screen shown (before, a second error screen stacked over the first).
 
-**Infra (lily.srv branch `msp-app-block-header`, D115 - prepared, NOT applied)**: `remediationHeadersCustomName:
-X-MSP-Remediation` on `crowdsec-msp` and `crowdsec-msp-api` - the plugin's own option, per instance, outside the
-decision cache. The shells work without it (the shape fallbacks above); with it the ban becomes a positive signal.
+**Infra (lily.srv D115, live since 2026-12-04 15:28 UTC)**: `remediationHeadersCustomName: X-MSP-Remediation` on
+`crowdsec-msp` and `crowdsec-msp-api` - the plugin's own option, per instance, outside the decision cache. With it the
+ban and the check page are positive signals; the shape fallbacks above stay for safety (and for a rollback of D115).
+Not yet seen on a live block response (no test decision was made).
 
 **Tests**: `BlockCheckTests` (iOS) / `BlockCheckTest` (Android) - the table above with pages shaped like each layer's
 (made-up reasons; the shells know no rule names), the address from the visible text only, the request URL, cookies,

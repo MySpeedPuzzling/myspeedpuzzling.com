@@ -23,9 +23,8 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Launch screen background white on iOS and Android - #571
 - [ ] Ban page pre-fill "Hi," instead of "Hi Jan," - done (lily.srv b79f759); **apps and the ban page** (Jan: option b,
       no bypass): a native "blocked" screen with Verify / Try again / Contact support - #574
-      (native-chrome.md "Blocked by the site's protection"); the `X-MSP-Remediation` header waits for Jan's review
-      (lily.srv branch `msp-app-block-header`, D115, not applied); the real Turnstile inside the plain Verify view is
-      proven only after launch
+      (native-chrome.md "Blocked by the site's protection"); the `X-MSP-Remediation` header is live (lily.srv D115,
+      2026-12-04); the real Turnstile inside the plain Verify view is proven only after launch
 - [x] ☰ menu rework (Jan: "the nav is a disaster"): links smaller and closer, 2 columns, better layout, "what is mine"
       grouped - Jan picked Variant 1 (profile header in ☰) from the mockups (#572), built in #575
       (native-chrome.md "Menu sheet")

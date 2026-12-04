@@ -34,7 +34,8 @@ final class SocialSignInComponent: BridgeComponent {
     private var current: StartData?
     private var startedAt: Date?
     /// After an https attempt that ended as "cancelled" (a real cancel, or our callback page shown because the
-    /// association is missing): the custom scheme for the rest of this app run
+    /// association is missing) while the server still accepts the custom scheme, or that failed at once: the custom
+    /// scheme for the rest of this app run - unless the server says it has no scheme fallback (`callbackHost`)
     private static var httpsUnavailableThisRun = false
     private let contextProvider = PresentationContextProvider()
 
@@ -46,7 +47,7 @@ final class SocialSignInComponent: BridgeComponent {
             return
         }
 
-        let httpsHost = Self.httpsUnavailableThisRun ? nil : Self.httpsCallbackHost(requested: data.callback, baseURL: Environment.baseURL)
+        let httpsHost = Self.callbackHost(requested: data.callback, schemeFallback: data.schemeFallback, latched: Self.httpsUnavailableThisRun, baseURL: Environment.baseURL)
 
         // One sheet at a time: a second tap while the sheet is up is ignored by the page as well
         guard session == nil else { return }
@@ -111,8 +112,11 @@ final class SocialSignInComponent: BridgeComponent {
                 return
             case .cancelled:
                 // A real cancel - or the sheet showed our "did not reach the app" page and the player closed it:
-                // the next attempt in this app run uses the custom scheme
-                Self.httpsUnavailableThisRun = true
+                // the next attempt in this app run uses the custom scheme, where the server still has it (review R3-2:
+                // with the fallback switched off a cancel stays a cancel, and the next tap tries https again)
+                if Self.latchesAfterCancel(schemeFallback: httpsAttempt.schemeFallback) {
+                    Self.httpsUnavailableThisRun = true
+                }
             }
         }
 
@@ -141,6 +145,23 @@ final class SocialSignInComponent: BridgeComponent {
             return nil
         }
         return host
+    }
+
+    /// The https callback's host for this attempt, or nil for the custom scheme (review R3-2). The run's latch only
+    /// counts while the server still accepts the custom scheme: `schemeFallback: false` (begin's answer) means a
+    /// scheme attempt would only meet the "update the app" refusal, so https is tried every time. A page without the
+    /// field (older server) keeps the latch as before.
+    static func callbackHost(requested: String?, schemeFallback: Bool?, latched: Bool, baseURL: URL) -> String? {
+        if latched && schemeFallback != false {
+            return nil
+        }
+        return httpsCallbackHost(requested: requested, baseURL: baseURL)
+    }
+
+    /// A cancelled https sheet switches the run to the custom scheme only where the server has that fallback (or does
+    /// not say - older servers)
+    static func latchesAfterCancel(schemeFallback: Bool?) -> Bool {
+        schemeFallback != false
     }
 
     enum HttpsFailure: Equatable {
@@ -215,6 +236,9 @@ final class SocialSignInComponent: BridgeComponent {
         let returnPath: String?
         /// "https" when the server wants the claimed https callback (begin's answer); absent from older pages
         let callback: String?
+        /// Whether the server still accepts the custom scheme from this platform (begin's answer, review R3-2); absent
+        /// from older pages = as if true
+        let schemeFallback: Bool?
     }
 
     struct Reply: Encodable, Equatable {

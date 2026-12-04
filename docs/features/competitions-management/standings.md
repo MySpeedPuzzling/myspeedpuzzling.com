@@ -103,6 +103,57 @@ no qualification, the winner per category has the lowest sum.
   only the entries carrying it, each cell with the place within the division; see
   [shared-puzzles-and-divisions.md](shared-puzzles-and-divisions.md) "As built: D7".
 
+## Count the best N (leagues J10)
+
+A `sum` standing may count only each entrant's best N round scores (`competition_standing.count_best`, smallint, null =
+every round - every standing before, on the very same code path; `StandingRules::$countBest`, 1..50). Made for weekly
+leagues run as event standings ("best 4 of 5 weeks") - the same selector the leagues reuse.
+
+- **The selector** `Value\CountBest::select(scores, n, lowerIsBetter, order)` - pure; each score `{index, value,
+  finished, order}`, returns the kept indices in the input's order. Sort key: under `finished_rounds_first` finished
+  before unfinished (a fast unfinished score of a short-limit round never pushes out a finished one), then the value,
+  then `order` (round position / week), then the index; under `total_only` the value only. Shared with
+  `LeagueCalculator`, which also reuses the round score `StandingCalculator::scoreOf()` (public since this change).
+- **`count_best` null = every round counts** (the meaning of every standing before; the internal API keeps it when the
+  key is left out and clears it with an explicit `null`).
+- **When the rest is dropped** = a setting, `competition_standing.drop_timing` (`StandingDropTiming`, leagues J14,
+  meaningful only with `count_best`): **`at_end`** (default - the organiser's own rule): until every round of the
+  standing is counted, all scores add up and whoever missed a round is listed after as incomplete ("3 of 4"); once all
+  M are counted, the best min(N, M). **`every_week`** (plan review #6 option ii): max(1, k − (M − N)), at most k, after
+  k counted - the rounds that may be dropped are spent first, so best 4 of 5 needs 1 score after 2 rounds, 2 after 3,
+  4 after 5; everybody keeps exactly that many best scores, a team that missed a week stays ranked. One rule:
+  `CountBest::required()`. N ≥ M = every counted round either way (rounds may be added later). The table stays
+  "Provisional" until every round counts; the organiser JSON carries `standing.roundsRequired` (only on such a
+  standing).
+- **Complete** = scored ≥ required: the total and all its parts (time, missing pieces, penalty) sum the kept scores
+  only, `roundsFinished` = kept finished, `roundsScored` = every score present; the others are
+  `StandingRoundScore::$dropped` (`toArray()` adds `dropped: true` only then).
+  **Incomplete** (scored < required): listed after without a rank, every score counts, the badge says "1 of 2"
+  (`StandingTable::roundsRequired()`).
+- `as_zero_pieces`: a NoShow is a normal score - the largest, dropped first. A division standing applies it after
+  `forDivision()`. `mode = stages` refuses it (`InvalidCompetitionStanding('count_best_with_stages')` - a form error,
+  internal API 422).
+- **Pages**: the form fields "Count only the best … rounds" (empty = all) + "When is the slowest dropped?" ("Once every
+  round is in" / "Round by round" - Jan's wording; a form loaded before the setting existed saves as `at_end`); in
+  stages mode the hidden field is ignored (a `SUBMIT` listener nulls it, as a division is dropped there; the internal
+  API keeps its 422). The rule line "Best 4 of 5 rounds count - the slowest dropped once every round is in / … dropped
+  round by round" (`standing/_rules.html.twig`, `rounds_total`); a dropped cell struck through (`<s data-standing-dropped>`) on the
+  organiser preview, the public page, its fragment and the embed (`_score.html.twig`), legend line
+  `public_standing.legend.dropped`. JSON: `rules.countBest` + `rules.dropTiming` and `perRound[].dropped` only when set - the organiser JSON,
+  the guest snapshot, `public_standing_state` and the displays' payload, plus `roundsRequired` (the "x of y" of an
+  incomplete row) in the snapshot, the public JSON and the displays' payload; the display renderer strikes a dropped
+  cell through and counts the "x / y" against `roundsRequired` when present.
+- A did-not-start or unfinished-without-limit cell has no score, so it is neither scored nor dropped: once `at_end`
+  counts every round, a row with 4 real scores + such a cell is complete on its 4 (the missed round is the dropped
+  one) - the cell is just not struck through. Duplicate copies it; the wizard's later-rounds edit carries it through
+  `CompetitionStanding::rules()`.
+- **Internal API**: `GET|POST /internal-api/competitions/{id}/standings`, `PUT|DELETE /internal-api/standings/{id}`,
+  `POST /internal-api/standings/{id}/publish|unpublish` (`internal-api.md` "Standings").
+- Tests: `CountBestTest`, `StandingCalculatorTest::testCountBest*` (a missed first week after 2, 3, 5 rounds, both timings), `CompetitionStandingsTest::testCountBest*` +
+  `testDuplicatingTheEventCopiesCountBest`, `CompetitionStandingsPagesTest::testTheFormSetsAndClearsCountBest`,
+  `PublicStandingsTest::testCountBestStrikesTheDroppedRoundsThrough`, `PublicStandingStateTest::testCountBestAddsItsKeysOnlyWhenSet`,
+  `StandingsInternalApiTest`.
+
 ## Public standings (competition toolkit A7)
 
 Design: `toolkit/A-round-formats.md` §3.4, §3.6, §8; R §2.2, §2.3, §2.9 (no public JSON, no Mercure topic in v1).
@@ -416,5 +467,5 @@ Design of record: `toolkit/` v2 note `displays-standings.md` §4.3; A-round-form
 
 ## Deferred to v2 (R §3, docs/TODO.md "Competition toolkit v2")
 
-"Drop the worst round" and season standings, a bracket overlay element for the displays (the standings element is built -
+~~"Drop the worst round"~~ (count the best N above) and season standings (leagues), a bracket overlay element for the displays (the standings element is built -
 v2 S2; the standings Mercure topic - v2 S4; the `stages` classification - v2 S5 above).

@@ -10,7 +10,8 @@ use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
  * A standing that cannot be saved as asked (competition toolkit A6) - nothing changed. `reason`: `no_rounds`,
  * `too_many_rounds`, `unknown_round` (not a round of the event), `wrong_category` (a round of another category),
  * `limit_reached` (CompetitionStanding::MAX_PER_COMPETITION), `invalid_name`, `invalid_penalty`; real events L2a:
- * `unknown_division` (not a division of the event), `division_not_in_round` (a round of the standing does not use it).
+ * `unknown_division` (not a division of the event), `division_not_in_round` (a round of the standing does not use it);
+ * count the best N: `count_best_with_stages` (only a `sum` standing counts its best N rounds).
  */
 final class InvalidCompetitionStanding extends ConflictHttpException
 {

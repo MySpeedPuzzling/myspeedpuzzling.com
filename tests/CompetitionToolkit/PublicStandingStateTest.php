@@ -14,6 +14,7 @@ use SpeedPuzzling\Web\Tests\QueryCountAssertions;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Value\RoundCategory;
+use SpeedPuzzling\Web\Value\StandingDropTiming;
 use SpeedPuzzling\Web\Value\StandingRules;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Component\Cache\Adapter\FilesystemAdapter;
@@ -223,6 +224,39 @@ final class PublicStandingStateTest extends WebTestCase
      * The test pool is an array adapter, emptied by the kernel's reset after every request (production: Redis, kept) -
      * one kernel for the test and a pool of its own that a reset does not empty, as on production.
      */
+    /**
+     * Count the best N (leagues J10): `rules.countBest` and `dropped: true` appear only on a standing that counts its best
+     * rounds - best 2 of 6 dropped every week, with 3 published: max(1, 3 − 4) = 1 score counts now, the other two are dropped, not in the
+     * total.
+     */
+    public function testCountBestAddsItsKeysOnlyWhenSet(): void
+    {
+        $standingId = $this->publishedSolo(new StandingRules(countBest: 2, dropTiming: StandingDropTiming::EveryWeek));
+        $json = $this->json($standingId);
+
+        self::assertSame(2, self::at($json, 'standing.rules.countBest'));
+        self::assertSame('every_week', self::at($json, 'standing.rules.dropTiming'));
+        self::assertSame(1, self::at($json, 'standing.roundsRequired'));
+        self::assertIsArray($json['rows']);
+        self::assertCount(4, $json['rows']);
+
+        foreach ($json['rows'] as $row) {
+            self::assertIsArray($row);
+            self::assertTrue($row['complete']);
+            self::assertIsArray($row['perRound']);
+            $dropped = array_filter($row['perRound'], static fn (mixed $score): bool => is_array($score) && ($score['dropped'] ?? false) === true);
+            self::assertCount(2, $dropped);
+            $kept = array_sum(array_map(static fn (mixed $score): int => is_array($score) && !isset($score['dropped']) && is_int($score['scoreSeconds']) ? $score['scoreSeconds'] : 0, $row['perRound']));
+            self::assertSame($kept, $row['totalSeconds']);
+        }
+
+        $plain = $this->json($this->publishedSolo());
+        self::assertArrayNotHasKey('countBest', (array) self::at($plain, 'standing.rules'));
+        self::assertArrayNotHasKey('dropTiming', (array) self::at($plain, 'standing.rules'));
+        self::assertArrayNotHasKey('roundsRequired', (array) $plain['standing']);
+        self::assertStringNotContainsString('dropped', (string) $this->browser->getResponse()->getContent());
+    }
+
     private function keepTheCacheAcrossRequests(): void
     {
         $this->browser->disableReboot();

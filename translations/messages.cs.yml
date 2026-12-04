@@ -15477,6 +15477,15 @@ time_proposal:
         too_many_puzzles: "Vybrali jste víc puzzle, než kolik se v tomto kole skládá - vyberte znovu."
         invalid_puzzles: "Výběr puzzle se nepodařilo přečíst - vyberte znovu."
 competition_standing:
+    rule_count_best_at_end: "Počítá se nejlepších %count% z %rounds% kol - nejpomalejší se škrtají, až jsou všechna kola odehraná"
+    rule_count_best_every_week: "Počítá se nejlepších %count% z %rounds% kol - nejpomalejší se škrtají kolo po kole"
+    drop_timing:
+        at_end: "Až jsou všechna kola odehraná"
+        at_end_help: "Dokud nemají výsledky všechna kola, sčítají se všechna a kdo jedno vynechal, je uvedený až za ostatními. Jakmile jsou všechna, počítají se jen ta nejlepší."
+        every_week: "Kolo po kole"
+        every_week_help: "Od začátku si každý drží jen tolik nejlepších kol, kolik se ještě může počítat - kdo kolo vynechal, zůstává v pořadí."
+    rule_count_best_short: "[0,1]Počítá se nejlepší kolo|[2,4]Počítají se nejlepší %count% kola|[5,Inf[Počítá se nejlepších %count% kol"
+    dropped: "[0,1]Nepočítá se - počítá se jen nejlepší kolo|[2,4]Nepočítá se - počítají se jen nejlepší %count% kola|[5,Inf[Nepočítá se - počítá se jen nejlepších %count% kol"
     challenge_time: "%label% %time%"
     rounds_count: "{0}Žádná kola|{1}%count% kolo|[2,4]%count% kola|[5,Inf[%count% kol"
     per_category_name: "Celkově - %category%"
@@ -15506,6 +15515,9 @@ competition_standing:
         penalty_help: "Kolo nedokončené v limitu se počítá jako časový limit kola plus tolik sekund za každý nepoložený dílek. 0 = jen časový limit."
         missing_rule: "Kdo nemá výsledek v některém z kol (bez startu, nezapsán), je uveden za všemi ostatními, bez umístění."
         save: "Uložit"
+        count_best: "Počítat jen nejlepší … kola"
+        count_best_help: "Prázdné = počítají se všechna kola. Při 4 dají součet 4 nejlepší výsledky kol každého hráče nebo týmu; ostatní jsou přeškrtnuté."
+        drop_timing: "Kdy se škrtá nejpomalejší?"
     order:
         finished_rounds_first: "Nejdřív víc dokončených kol, pak nejnižší součet"
         finished_rounds_first_help: "Kdo dokončil víc kol, je vpředu bez ohledu na časy. Doporučeno."
@@ -15546,6 +15558,7 @@ competition_standing:
         limit_reached: "Událost může mít nejvýše 20 celkových pořadí."
         invalid_name: "Celkové pořadí potřebuje název."
         no_steps: "Tato kategorie nemá funkční kroky postupu (žádné nejsou nastavené, nebo si odporují) - konečné pořadí je potřebuje."
+        count_best_with_stages: "Nejlepší kola umí počítat jen pořadí, které sčítá kola - ne konečné pořadí podle pavouka."
 public_standing:
     event_links: "Celková pořadí:"
     part_of: "Součást: %name%"
@@ -15570,6 +15583,7 @@ public_standing:
         incomplete: "Bez výsledku v některém z kol - uvedeni za všemi ostatními, bez umístění."
         not_published: "– = výsledky daného kola ještě nejsou zveřejněné."
         stages: "Seřazeno podle dosažené fáze - nejvzdálenější první; (n.) = místo v daném kole."
+        dropped: "Přeškrtnuté = nepočítá se: sčítají se jen nejlepší kola každého hráče nebo týmu."
     organiser:
         published: "Zveřejněno"
         not_published: "Nezveřejněno"

@@ -244,6 +244,31 @@ final class StagesStandingTest extends WebTestCase
         self::assertResponseStatusCodeSame(422);
     }
 
+    /**
+     * Count the best N is a sum-only field the page hides in stages mode - a value left in it is ignored, not refused
+     * (the internal API still refuses it, StandingsInternalApiTest)
+     */
+    public function testTheFormIgnoresAHiddenCountBestInStagesMode(): void
+    {
+        $this->declareSteps();
+        TestingLogin::asPlayer($this->browser, self::ORGANISER);
+
+        $crawler = $this->browser->request('GET', '/en/manage-event-standings/' . self::CUP . '/new');
+        $form = $crawler->filter('[data-standing-form]')->form();
+        $values = $form->getPhpValues();
+        /** @var array<string, mixed> $data */
+        $data = $values['competition_standing_form'];
+        unset($data['roundIds']);
+        $values['competition_standing_form'] = [...$data, 'name' => 'Final classification', 'category' => 'solo', 'mode' => 'stages', 'countBest' => '4'];
+        $this->browser->request('POST', $form->getUri(), $values);
+        self::assertResponseRedirects('/en/manage-event-standings/' . self::CUP, 303);
+
+        /** @var array{mode: string, count_best: null|int} $row */
+        $row = $this->database->fetchAssociative('SELECT mode, count_best FROM competition_standing WHERE competition_id = :id', ['id' => self::CUP]);
+        self::assertSame('stages', $row['mode']);
+        self::assertNull($row['count_best']);
+    }
+
     public function testDuplicatingTheEventCopiesTheClassification(): void
     {
         $this->declareSteps();

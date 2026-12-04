@@ -80,8 +80,9 @@ extension HotwireTabBarController {
         }
 
         let navigator = activeNavigator
+        let stack = navigator.rootViewController.viewControllers
 
-        guard navigator.rootViewController.viewControllers.isEmpty else {
+        guard stack.isEmpty || Self.isStartingUp(stack) else {
             navigator.route(url)
             return true
         }
@@ -89,8 +90,11 @@ extension HotwireTabBarController {
         // A lazily loaded tab that was never opened gets its root first, so Back leads somewhere. Its start URL
         // (/native/tab/<name>) redirects, and Hotwire finishes the redirect by replacing the top controller - a page
         // routed before that is replaced (seen on the Android emulator 2026-12-02 for a push; the same wait as Android's
-        // routeWhenTabSettled): routed once the root shows its real page, checked every 100 ms, anyway after 20 s
-        navigator.start()
+        // routeWhenTabSettled): routed once the root shows its real page, checked every 100 ms, anyway after 20 s.
+        // A tab loading in the background (TabPreload) and still on its start URL waits the same way.
+        if stack.isEmpty {
+            navigator.start()
+        }
         Task { @MainActor in
             var settled = 0
             for _ in 0..<200 {
@@ -104,5 +108,11 @@ extension HotwireTabBarController {
         }
 
         return true
+    }
+
+    /// The tab's only screen is still its start URL (`/native/tab/<name>`, before the redirect has been followed)
+    static func isStartingUp(_ stack: [UIViewController]) -> Bool {
+        guard stack.count == 1, let root = stack.first as? Visitable else { return false }
+        return root.currentVisitableURL.path.hasPrefix("/native/tab/")
     }
 }

@@ -34,10 +34,21 @@
         {% endfor %}
     {% endfor %}
 
+    {# A regular night without a place in an event whose other nights have places (J16): no team is entered into it by
+       the roster import - the organiser picks its place on the weeks page #}
+    {% set placed_events = [] %}
+    {% for week in league.weeks %}{% for round in week.rounds|filter(r => r.place is not null) %}{% set placed_events = placed_events|merge([round.competitionId]) %}{% endfor %}{% endfor %}
+    {% set unplaced = [] %}
+    {% for week in league.weeks %}
+        {% for round in week.rounds|filter(r => not r.makeUp and r.place is null and r.competitionId in placed_events) %}
+            {% set unplaced = unplaced|merge([{round: round, week: week}]) %}
+        {% endfor %}
+    {% endfor %}
+
     <div class="row g-4">
         <div class="col-lg-8">
             {# Warnings (organiser only) #}
-            {% if league.result.warnings is not empty or published_empty is not empty %}
+            {% if league.result.warnings is not empty or published_empty is not empty or unplaced is not empty %}
                 <div class="alert alert-warning" data-league-warnings>
                     <h2 class="h6">{{ 'league_manage.overview.warnings'|trans }}</h2>
                     <ul class="mb-0 ps-3">
@@ -45,6 +56,12 @@
                             <li data-league-warning="{{ warning.kind.value }}">
                                 {%- if warning.kind.value == 'waiting_for_night' %}<i class="bi bi-hourglass-split me-1" aria-hidden="true"></i>{% endif -%}
                                 {{ include('league_manage/_warning_text.html.twig', {warning: warning, teams: league.teams, week_labels: week_labels, round_labels: round_labels}) }}
+                            </li>
+                        {% endfor %}
+                        {% for item in unplaced %}
+                            <li data-league-warning="night_without_place" data-league-night-without-place="{{ item.round.roundId }}">
+                                {{ 'league_manage.overview.night_without_place'|trans({'%round%': round_labels[item.round.roundId] ?? '', '%week%': week_labels[item.week.id] ?? ''}) }}
+                                <a href="{{ path('league_weeks', {leagueId: league_id}) }}">{{ 'league_manage.overview.edit_weeks'|trans }}</a>
                             </li>
                         {% endfor %}
                         {% for item in published_empty %}

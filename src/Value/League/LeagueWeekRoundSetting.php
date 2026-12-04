@@ -26,9 +26,7 @@ final readonly class LeagueWeekRoundSetting
      */
     public function placeName(): null|string
     {
-        $place = trim((string) $this->place);
-
-        return $place === '' ? null : $place;
+        return LeaguePlaceName::normalize($this->place);
     }
 
     /**

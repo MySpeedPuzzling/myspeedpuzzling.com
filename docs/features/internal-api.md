@@ -548,7 +548,7 @@ update, like the pages.
 | `GET` | `/internal-api/leagues/{leagueId}/{divisions,groups,weeks,entrants,links,entry-links}` | the pages' lists | that list |
 | `PUT` | `…/divisions` | the divisions page (`SetLeagueDivisions`) | `divisions` [{id?, name}] - the whole list, an `id` keeps one; `confirmClearing` → `{divisions, unlinkedParticipantIds}` |
 | `PUT` | `…/groups` | the sides page (`SetLeagueGroups`) | `groups` [{id?, name}] - the whole list |
-| `PUT` | `…/weeks` | the weeks page (`SetLeagueWeeks`) | `weeks` [{id?, name?, startsOn?, counts?, rounds: [{roundId, divisionId?, makeUp?, place?, sideId?}]}], `expectedVersion` (`weeksVersion` of the last read); a night leaving out `place` / `sideId` keeps them, `null` clears |
+| `PUT` | `…/weeks` | the weeks page (`SetLeagueWeeks`) | `weeks` [{id?, name?, startsOn?, counts?, rounds: [{roundId, divisionId?, makeUp?, place?, sideId?}]}], `expectedVersion` (`weeksVersion` of the last read); a night leaving out `place` / `sideId` keeps them (matched by round + division - a night moved to another division without them loses them), `null` clears; a place never holds `|` or a line break (`invalid_characters`) |
 | `POST` | `…/rounds` | "Add rounds" (`AddRoundsToLeague`) | `rounds` [{roundId, divisionId?, makeUp?, weekId?, place?, sideId?}] - no week = by puzzle, then by date → the weeks |
 | `PUT` | `…/entrants` | teams by ticket (`UpsertLeagueEntrants`, source `api`) | `entrants` [{tickets: [...], name, divisionId?, groupId?}] → `{created, updated, skippedRemoved, skippedConflicting, entrants}` - idempotent |
 | `POST` | `…/entrants` | "Add a team" (`AddLeagueEntrant`) | `name`, `divisionId`, `groupId`, `tickets` → `201` the team |
@@ -581,7 +581,7 @@ update, like the pages.
 - **Refusals**: `400` field errors (`errors`, items named by their place: `weeks[2].rounds[0].roundId`,
   `teams[1].name`) - a blank value is refused here, before any handler; `404` unknown
   league / team / participant; `422` with `code`: the handler's reason (`too_long`, `duplicate`, `too_many`,
-  `unknown`, `division_required`, `division_not_allowed`, `invalid_slug` + `field`; a blank value never gets this far), `home_invalid`, `round_unknown` /
+  `unknown`, `division_required`, `division_not_allowed`, `invalid_slug`, `invalid_characters` (a place with `|` or a line break) + `field`; a blank value never gets this far), `home_invalid`, `round_unknown` /
   `round_category` / `round_duplicate` (+ `roundId`), `not_in_league` / `team_removed`,
   `roster_not_usable` (+ `errors`), `roster_not_applicable`; `409` with `code`: `slug_taken`, `category_locked`,
   `divisions_in_use` / `divisions_unmapped_rounds` (send `confirmClearing`), `weeks_changed` (+ `currentVersion` -

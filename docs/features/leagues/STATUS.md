@@ -13,7 +13,7 @@ when it lands.
 | PUB | Public page, table fragment, JSON, embed, live signal, links, sitemap, canaries | built (branch `lg/pub`) | fills `LeagueLiveUpdates`; JS not browser-walked (H) |
 | LINK | Teams and links page | built (branch `lg/link`) | extends ORG's teams page: needs a look, set by hand + Undo, linked automatically, weeks played, partner not linked yet, add all per division |
 | API | Internal API for leagues + public API v1 `leagues` | waiting for CORE | |
-| WIZ | The wizard's league path | built + review fixed (branch `lg/wiz`) | "A league" card → 6 steps in the organiser's words, composites over existing messages; nights carry place + side (ROSTER per place); JS not browser-walked (H) |
+| WIZ | The wizard's league path | built + review fixed (branch `lg/wiz`) | "A league" card → 6 steps in the organiser's words, composites over existing messages; nights carry place + side (ROSTER per place; place review fixed on `lg/wiz2`: one `LeaguePlaceName`, rename per place, no venue from make-ups or unplaced nights); JS not browser-walked (H) |
 | H | Hardening: docs, translations parity, browser walk, review | waiting for everything | |
 
 ## Foundation - as built

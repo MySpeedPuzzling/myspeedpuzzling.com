@@ -18,6 +18,7 @@ use SpeedPuzzling\Web\Message\SetUpLeagueWizardPlaces;
 use SpeedPuzzling\Web\Results\LeagueManage\LeagueWizardState;
 use SpeedPuzzling\Web\Value\EventType;
 use SpeedPuzzling\Web\Value\EventTypes;
+use SpeedPuzzling\Web\Value\League\LeaguePlaceName;
 use SpeedPuzzling\Web\Value\League\LeagueWizardNight;
 use SpeedPuzzling\Web\Value\League\LeagueWizardPlacesPlan;
 use SpeedPuzzling\Web\Value\League\LeagueWizardWeekPlan;
@@ -74,7 +75,7 @@ readonly final class LeagueWizardPlacesPlanner
         );
 
         $lastWeek = $data->weeks + ($data->awardsNight ? 1 : 0);
-        $placeNames = array_map(static fn (LeagueWizardPlaceFormData $place): string => trim((string) $place->name), $places);
+        $placeNames = array_map(static fn (LeagueWizardPlaceFormData $place): string => (string) LeaguePlaceName::normalize($place->name), $places);
 
         /** @var list<array{id: UuidInterface, name: string, location: string, places: list<int>}> $events */
         $events = [];

@@ -22,6 +22,7 @@ use SpeedPuzzling\Web\Repository\CompetitionRoundPuzzleRepository;
 use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
 use SpeedPuzzling\Web\Repository\LeagueDivisionRepository;
 use SpeedPuzzling\Web\Repository\LeagueGroupRepository;
+use SpeedPuzzling\Web\Value\League\LeaguePlaceName;
 use SpeedPuzzling\Web\Value\League\LeagueWeekRoundSetting;
 
 /**
@@ -124,6 +125,11 @@ readonly final class LeagueRounds
 
         if ($place !== null && mb_strlen($place) > LeagueWeekRound::PLACE_MAX_LENGTH) {
             throw new LeagueInputRefused('place', LeagueInputRefused::TOO_LONG);
+        }
+
+        // Checked on what was sent: a newline would be collapsed into a space otherwise
+        if ($setting->place !== null && LeaguePlaceName::isAllowed($setting->place) === false) {
+            throw new LeagueInputRefused('place', LeagueInputRefused::INVALID_CHARACTERS);
         }
 
         return $place;

@@ -3,7 +3,7 @@
 {#
     A league's weeks (ManageLeagueWeeksController): one card per week with its nights per division, and an empty card for
     a new week. Variables: league (League), rows (the saved weeks: list<{id, name, startsOn, counts, rounds: list<{roundId,
-    divisionId, makeUp, place, sideId}>}>), divisions (list<LeagueDivision>), sides (list<LeagueGroup>), candidates (list<LeagueCandidateRound>), labels (round id =>
+    divisionId, makeUp, place, sideId}>}>), divisions (list<LeagueDivision>), sides (list<LeagueGroup>), places (event id => {name, places: key => name}), event_of_round (round id => event id), candidates (list<LeagueCandidateRound>), labels (round id =>
     "event – night (day)"), puzzles (round id => list<puzzle name>), events (competition id => name - the events the
     organiser may add a night to), version (LeagueWeeksVersion as read), error.
 #}
@@ -77,8 +77,19 @@
                                         <span class="small text-muted" data-league-round-puzzles>{{ puzzles[round.roundId]|join(' · ') }}</span>
                                     {% endif %}
                                     {{ _self.division_select('weeks[' ~ i ~ '][rounds][' ~ loop.index0 ~ '][divisionId]', divisions, round.divisionId, false) }}
-                                    {# Where the night is played and which side plays there (an event holding several places) #}
-                                    <input type="text" class="form-control form-control-sm" name="weeks[{{ i }}][rounds][{{ loop.index0 }}][place]" value="{{ round.place }}" maxlength="{{ constant('SpeedPuzzling\\Web\\Entity\\LeagueWeekRound::PLACE_MAX_LENGTH') }}" placeholder="{{ 'league_manage.weeks.place'|trans }}" aria-label="{{ 'league_manage.weeks.place'|trans }}" style="max-width: 12rem;" data-league-week-round-place>
+                                    {# Where the night is played - one of its event's places (renamed under "Places", never split here) - and which side plays there #}
+                                    {%- set night_places = places[event_of_round[round.roundId] ?? '']['places'] ?? {} -%}
+                                    {% if night_places is not empty or round.place is not empty %}
+                                        <select class="form-select form-select-sm" name="weeks[{{ i }}][rounds][{{ loop.index0 }}][place]" aria-label="{{ 'league_manage.weeks.place'|trans }}" style="max-width: 12rem;" data-league-week-round-place>
+                                            <option value="">{{ 'league_manage.weeks.no_place'|trans }}</option>
+                                            {% for place in night_places %}
+                                                <option value="{{ place }}"{{ round.place is not empty and round.place|lower == place|lower ? ' selected' }}>{{ place }}</option>
+                                            {% endfor %}
+                                            {% if round.place is not empty and night_places|filter(p => p|lower == round.place|lower) is empty %}
+                                                <option value="{{ round.place }}" selected>{{ round.place }}</option>
+                                            {% endif %}
+                                        </select>
+                                    {% endif %}
                                     {% if sides is not empty %}
                                         <select class="form-select form-select-sm" name="weeks[{{ i }}][rounds][{{ loop.index0 }}][sideId]" aria-label="{{ 'league_manage.weeks.side'|trans }}" style="max-width: 12rem;" data-league-week-round-side>
                                             <option value="">{{ 'league_manage.weeks.no_side'|trans }}</option>
@@ -110,6 +121,13 @@
                             {% endfor %}
                         </select>
                         {{ _self.division_select('weeks[' ~ i ~ '][add][divisionId]', divisions, null, true) }}
+                        <input type="text" class="form-control form-control-sm" name="weeks[{{ i }}][add][place]" maxlength="{{ constant('SpeedPuzzling\\Web\\Entity\\LeagueWeekRound::PLACE_MAX_LENGTH') }}" placeholder="{{ 'league_manage.weeks.place'|trans }}" aria-label="{{ 'league_manage.weeks.place'|trans }}" style="max-width: 12rem;" list="league-week-places" data-league-week-add-place>
+                        {% if sides is not empty %}
+                            <select class="form-select form-select-sm" name="weeks[{{ i }}][add][sideId]" aria-label="{{ 'league_manage.weeks.side'|trans }}" style="max-width: 12rem;">
+                                <option value="">{{ 'league_manage.weeks.no_side'|trans }}</option>
+                                {% for side in sides %}<option value="{{ side.id.toString }}">{{ side.name }}</option>{% endfor %}
+                            </select>
+                        {% endif %}
                         <label class="form-check small mb-0">
                             <input type="checkbox" class="form-check-input" name="weeks[{{ i }}][add][makeUp]" value="1">
                             <span class="form-check-label">{{ 'league_manage.weeks.make_up'|trans }}</span>
@@ -118,6 +136,32 @@
                 </div>
             </div>
         {% endfor %}
+
+        <datalist id="league-week-places">
+            {% for event in places %}{% for place in event.places %}<option value="{{ place }}"></option>{% endfor %}{% endfor %}
+        </datalist>
+
+        {# A place renamed here is renamed for every night of it at once #}
+        {% if places is not empty %}
+            <div class="card mb-3" data-league-week-places>
+                <div class="card-body">
+                    <h2 class="h6">{{ 'league_manage.weeks.places_title'|trans }}</h2>
+                    <p class="small text-muted">{{ 'league_manage.weeks.places_help'|trans }}</p>
+                    {% set n = 0 %}
+                    {% for event_id, event in places %}
+                        {% for key, place in event.places %}
+                            <div class="d-flex flex-wrap gap-2 align-items-center mb-1">
+                                <span class="small text-muted">{{ event.name }}</span>
+                                <input type="hidden" name="rename[{{ n }}][event]" value="{{ event_id }}">
+                                <input type="hidden" name="rename[{{ n }}][from]" value="{{ key }}">
+                                <input type="text" class="form-control form-control-sm" name="rename[{{ n }}][to]" value="{{ place }}" maxlength="{{ constant('SpeedPuzzling\\Web\\Entity\\LeagueWeekRound::PLACE_MAX_LENGTH') }}" aria-label="{{ 'league_manage.weeks.place'|trans }}" style="max-width: 16rem;" data-league-week-place-rename="{{ place }}">
+                            </div>
+                            {% set n = n + 1 %}
+                        {% endfor %}
+                    {% endfor %}
+                </div>
+            </div>
+        {% endif %}
 
         <button type="submit" class="btn btn-primary" data-league-weeks-save>{{ 'league_manage.weeks.save'|trans }}</button>
     </form>

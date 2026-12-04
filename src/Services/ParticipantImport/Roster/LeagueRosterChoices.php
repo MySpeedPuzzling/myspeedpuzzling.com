@@ -43,11 +43,15 @@ final class LeagueRosterChoices
 
     /**
      * An id, or "" - for `event` also a venue of an event holding several places: "<event id>|<place>"
-     * (LeagueRosterTargets::venues())
+     * (LeagueRosterTargets::venues(); a place never holds `|` nor control characters, LeaguePlaceName)
      */
-    public static function isValue(mixed $value): bool
+    public static function isValue(mixed $value, string $field = 'event'): bool
     {
-        return is_string($value) && ($value === '' || preg_match('/^[0-9a-fA-F-]{36}(\|[^\x00-\x1F|]{1,320})?$/u', $value) === 1);
+        if (!is_string($value)) {
+            return false;
+        }
+
+        return $value === '' || preg_match($field === 'event' ? '/^[0-9a-fA-F-]{36}(\|[^|\p{Cc}]{1,320})?$/u' : '/^[0-9a-fA-F-]{36}$/', $value) === 1;
     }
 
     /**
@@ -63,7 +67,7 @@ final class LeagueRosterChoices
         foreach (self::FIELDS as $field) {
             $value = $fields[$field] ?? null;
 
-            if (self::isValue($value)) {
+            if (self::isValue($value, $field)) {
                 assert(is_string($value));
                 $current = is_array($choices[$kind] ?? null) ? $choices[$kind] : [];
                 $entry = is_array($current[$key] ?? null) ? $current[$key] : [];

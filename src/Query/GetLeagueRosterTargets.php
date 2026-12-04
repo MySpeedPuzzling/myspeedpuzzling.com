@@ -69,13 +69,11 @@ SQL, ['leagueId' => $leagueId]);
         $placed = $this->database->fetchAllAssociative(<<<SQL
 SELECT DISTINCT ON (lower(trim(cp.external_id))) lower(trim(cp.external_id)) AS ticket, cp.competition_id,
     (
-        SELECT lwr.place FROM competition_participant_round cpr
+        SELECT json_agg(DISTINCT lwr.place) FROM competition_participant_round cpr
         INNER JOIN league_week_round lwr ON lwr.round_id = cpr.round_id
         INNER JOIN league_week lw ON lw.id = lwr.week_id
-        WHERE cpr.participant_id = cp.id AND lw.league_id = :leagueId AND lwr.place IS NOT NULL
-        ORDER BY lw.position, lwr.place
-        LIMIT 1
-    ) AS place
+        WHERE cpr.participant_id = cp.id AND lw.league_id = :leagueId AND lwr.place IS NOT NULL AND lwr.make_up = false
+    ) AS places
 FROM competition_participant cp
 WHERE cp.deleted_at IS NULL
     AND cp.external_id IS NOT NULL
@@ -89,14 +87,16 @@ ORDER BY lower(trim(cp.external_id)), cp.competition_id
 SQL, ['leagueId' => $leagueId]);
 
         $eventOfTicket = [];
-        $placeOfTicket = [];
+        $placesOfTicket = [];
 
         foreach ($placed as $row) {
             $eventOfTicket[self::text($row['ticket'])] = self::text($row['competition_id']);
 
-            // The place of the nights it is entered in - a re-import keeps a team at its place
-            if (self::nullable($row['place']) !== null) {
-                $placeOfTicket[self::text($row['ticket'])] = self::text($row['place']);
+            // The places of the regular nights it is entered in - a re-import keeps a team at its place
+            $places = json_decode(self::nullable($row['places']) ?? '[]', true);
+
+            if (is_array($places) && $places !== []) {
+                $placesOfTicket[self::text($row['ticket'])] = array_values(array_map(strval(...), array_filter($places, is_string(...))));
             }
         }
 
@@ -150,7 +150,7 @@ SQL, ['leagueId' => $leagueId]);
             ),
             teamsByTicket: $teamsByTicket,
             eventOfTicket: $eventOfTicket,
-            placeOfTicket: $placeOfTicket,
+            placesOfTicket: $placesOfTicket,
             teamCount: (int) self::text($league['teams']),
             stateHash: hash('sha256', json_encode($state, JSON_THROW_ON_ERROR)),
         );

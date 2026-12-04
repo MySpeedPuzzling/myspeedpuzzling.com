@@ -17286,6 +17286,7 @@ league_manage:
         division_not_allowed: "Cette ligue n'a pas de divisions."
         invalid_slug: "Utilisez uniquement des minuscules, des chiffres et des tirets."
         slug_taken: "Une autre ligue utilise déjà cette adresse."
+        invalid_characters: "Un lieu ne peut pas contenir de barre verticale ni de retour à la ligne."
     overview:
         warnings: "À vérifier"
         unlinked: "1 résultat n'est pas encore dans la ligue.|%count% résultats ne sont pas encore dans la ligue."
@@ -17311,6 +17312,7 @@ league_manage:
         waiting: "en attente"
         waiting_help: "La soirée de cette équipe n'est pas encore saisie - elle ne compte pas comme manquée."
         published_empty: "%round% (%week%) est publiée mais n'a aucun résultat - la semaine l'attend. Désactivez « Compte » pour cette semaine si personne n'a joué ce soir-là."
+        night_without_place: "%round% (%week%) n'a pas de lieu, alors que les autres soirées de son événement en ont un - aucune équipe n'y est inscrite. Choisissez son lieu."
     publish:
         title: "Page publique"
         is_published: "La ligue est publique."
@@ -17425,6 +17427,9 @@ league_manage:
         place: "Lieu"
         side: "Camp"
         no_side: "Sans camp"
+        no_place: "Sans lieu"
+        places_title: "Lieux"
+        places_help: "Renommer un lieu ici le renomme pour toutes les soirées qui s'y jouent. Un nouveau lieu arrive avec une soirée ajoutée ci-dessus."
     add_nights:
         title: "Ajouter ces soirées"
         heading: "Soirées de %event%"
@@ -17767,6 +17772,7 @@ league_wizard:
         preview_help: "Quelque chose ne va pas ? Modifiez les réponses ci-dessous et affichez à nouveau les soirées. Une fois créées, les soirées se déplacent sur la page des semaines de la ligue."
         round_name_place: "Semaine %week% - %place%"
         round_name_place_division: "Semaine %week% - %place% - %division%"
+        place_characters: "Le nom d'un lieu ne peut pas contenir de barre verticale ni de retour à la ligne."
     summary:
         nights: "{1}%count% soirée|[0,Inf[%count% soirées"
         weeks: "{1}%count% semaine|[0,Inf[%count% semaines"

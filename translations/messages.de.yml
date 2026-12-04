@@ -17290,6 +17290,7 @@ league_manage:
         division_not_allowed: "Diese Liga hat keine Divisionen."
         invalid_slug: "Verwende nur Kleinbuchstaben, Ziffern und Bindestriche."
         slug_taken: "Eine andere Liga hat diese Adresse schon."
+        invalid_characters: "Ein Ort darf weder einen senkrechten Strich noch Zeilenumbrüche enthalten."
     overview:
         warnings: "Bitte prüfen"
         unlinked: "1 Ergebnis ist noch nicht in der Liga.|%count% Ergebnisse sind noch nicht in der Liga."
@@ -17315,6 +17316,7 @@ league_manage:
         waiting: "wartet"
         waiting_help: "Der Abend dieses Teams ist noch nicht erfasst - er zählt nicht als verpasst."
         published_empty: "%round% (%week%) ist veröffentlicht, hat aber keine Ergebnisse - die Woche wartet darauf. Schalte „Zählt“ für diese Woche aus, wenn an dem Abend niemand gespielt hat."
+        night_without_place: "%round% (%week%) hat keinen Ort, obwohl die anderen Abende seiner Veranstaltung einen haben - kein Team wird dafür eingetragen. Wähle seinen Ort."
     publish:
         title: "Öffentliche Seite"
         is_published: "Die Liga ist öffentlich."
@@ -17429,6 +17431,9 @@ league_manage:
         place: "Ort"
         side: "Seite"
         no_side: "Keine Seite"
+        no_place: "Kein Ort"
+        places_title: "Orte"
+        places_help: "Ein hier umbenannter Ort wird für alle dort gespielten Abende umbenannt. Ein neuer Ort kommt mit einem oben hinzugefügten Abend."
     add_nights:
         title: "Diese Abende hinzufügen"
         heading: "Abende von %event%"
@@ -17771,6 +17776,7 @@ league_wizard:
         preview_help: "Stimmt etwas nicht? Ändere die Antworten unten und zeige die Abende erneut an. Angelegte Abende werden auf der Wochenseite der Liga verschoben."
         round_name_place: "Woche %week% - %place%"
         round_name_place_division: "Woche %week% - %place% - %division%"
+        place_characters: "Ein Ortsname darf weder einen senkrechten Strich noch Zeilenumbrüche enthalten."
     summary:
         nights: "{1}%count% Abend|[0,Inf[%count% Abende"
         weeks: "{1}%count% Woche|[0,Inf[%count% Wochen"

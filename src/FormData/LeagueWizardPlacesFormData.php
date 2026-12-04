@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\FormData;
 
+use SpeedPuzzling\Web\Value\League\LeaguePlaceName;
 use DateTimeImmutable;
 use SpeedPuzzling\Web\Entity\League;
 use SpeedPuzzling\Web\Entity\LeagueDivision;
@@ -138,7 +139,11 @@ final class LeagueWizardPlacesFormData
                 $context->buildViolation('league_wizard.places.timezone_required')->setTranslationDomain('messages')->atPath('places[' . $index . '].timezone')->addViolation();
             }
 
-            $key = mb_strtolower(trim((string) $place->name));
+            if (LeaguePlaceName::isAllowed((string) $place->name) === false) {
+                $context->buildViolation('league_wizard.places.place_characters')->setTranslationDomain('messages')->atPath('places[' . $index . '].name')->addViolation();
+            }
+
+            $key = LeaguePlaceName::key($place->name);
 
             if (isset($names[$key])) {
                 $context->buildViolation('league_wizard.places.place_twice')->setTranslationDomain('messages')->atPath('places[' . $index . '].name')->addViolation();

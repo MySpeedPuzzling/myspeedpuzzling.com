@@ -64,8 +64,14 @@ when it names one. A team without a venue, division (when the league has divisio
 **Places (J16):** when one event holds several places (its league nights carry `league_week_round.place`, set by the
 league wizard or on the weeks page), each place is a venue of its own (`LeagueRosterTargets::venues()`, a choice
 `"<event id>|<place>"`): a team gets only its place's nights, never another place's on the same weekday; the guess also
-takes a place named in the ticket title; a re-import keeps the place of the nights the ticket is entered in; a team
-without a side of its own gets the place's side (the side of its nights). The event alone is no venue then - asked.
+takes a place named in the ticket title (the longest name when one holds another: "Harbour Hall Annex" over "Harbour
+Hall"); a re-import keeps the place of the regular nights the ticket is entered in, over any choice or title (entered at
+several places - asked, never moved); a team without a side of its own gets the place's side (the side of its nights),
+a team with one keeps it. The event alone is no venue then - asked. Places come from regular nights only: a make-up or a
+regular night without a place makes no venue (the organiser page warns "a night without a place"). Places compare
+through `LeaguePlaceName` (spaces trimmed and collapsed, case ignored in any script) and never hold `|` or control
+characters (`invalid_characters`). On the weeks page a night picks one of its event's places; "Places" renames a place
+for all its nights at once, so a rename never splits one place into two venues.
 
 The league side mirrors `UpsertLeagueEntrants` read-only: a known ticket = an update (its name follows the file), a
 ticket of a removed team is skipped (nowhere entered) and listed, anything else is a new team. Each venue is planned by

@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\Results\LeagueRoster\LeagueRosterTeamPlan;
 use SpeedPuzzling\Web\Services\ParticipantImport\ParticipantImportPlanner;
 use SpeedPuzzling\Web\Value\ColumnMapping;
 use SpeedPuzzling\Web\Value\League\LeagueEntrantUpsert;
+use SpeedPuzzling\Web\Value\League\LeaguePlaceName;
 use SpeedPuzzling\Web\Value\ParticipantImportMode;
 use SpeedPuzzling\Web\Value\Roster\RosterTable;
 use SpeedPuzzling\Web\Value\Roster\RosterTeam;
@@ -192,11 +193,14 @@ readonly final class LeagueRosterPlanner
         $division = $known['divisionId'] ?? null;
         $division ??= self::pick($teamChoice['division'], $ticketChoice['division'], self::guessDivision($team->title, $targets), $targets->hasDivision(...));
         $weekday = self::weekdayOf($team->title);
-        $placed = isset($targets->eventOfTicket[$key]) ? LeagueRosterTargets::venueKey($targets->eventOfTicket[$key], $targets->placeOfTicket[$key] ?? null) : null;
-        $venueKey = self::pick(
+        // Entered at one place of an event holding several: it stays there (a stale choice or another title never moves
+        // it to another place); else the organiser's choice, else where it is entered, else the guess - entered at
+        // several places, only a choice settles it
+        $placed = self::placedVenue($key, $targets);
+        $venueKey = $placed !== null && str_contains($placed, '|') && $targets->venue($placed) !== null ? $placed : self::pick(
             $teamChoice['event'],
             $ticketChoice['event'],
-            $placed !== null && $targets->venue($placed) !== null ? $placed : self::guessVenue($team->title, $weekday, $division, $targets),
+            $placed ?? self::guessVenue($team->title, $weekday, $division, $targets),
             static fn (string $id): bool => $targets->venue($id) !== null,
         );
         $venue = $venueKey !== null ? $targets->venue($venueKey) : null;
@@ -320,7 +324,33 @@ readonly final class LeagueRosterPlanner
     }
 
     /**
-     * The one venue, else the one place the ticket's title names, else the one venue playing on the title's weekday
+     * Where a ticket is entered already, as a venue (a re-import keeps the team there). At an event holding several places:
+     * the place of the nights it is entered in - entered at several (or at nights without one), it is asked, never moved
+     * to another place by a guess ('' = asked).
+     */
+    private static function placedVenue(string $ticket, LeagueRosterTargets $targets): null|string
+    {
+        $eventId = $targets->eventOfTicket[$ticket] ?? null;
+
+        if ($eventId === null) {
+            return null;
+        }
+
+        $event = $targets->event($eventId);
+
+        if ($event === null || $event->places() === []) {
+            return $eventId;
+        }
+
+        $places = array_values(array_unique(array_map(LeagueRosterEvent::placeKey(...), $targets->placesOfTicket[$ticket] ?? [])));
+
+        // '' is never a venue: the team is asked instead of guessed
+        return count($places) === 1 ? LeagueRosterTargets::venueKey($eventId, $places[0]) : '';
+    }
+
+    /**
+     * The one venue, else the one place the ticket's title names (the longest when one name holds another: "Harbour Hall
+     * Annex" over "Harbour Hall"), else the one venue playing on the title's weekday
      */
     private static function guessVenue(string $title, null|int $weekday, null|string $division, LeagueRosterTargets $targets): null|string
     {
@@ -330,8 +360,22 @@ readonly final class LeagueRosterPlanner
             return $venues[0]['id'];
         }
 
-        $named = array_values(array_filter($venues, static fn (array $venue): bool => $venue['place'] !== null && $title !== ''
-            && preg_match('/(?<!\w)' . preg_quote(mb_strtolower(trim($venue['place'])), '/') . '(?!\w)/u', mb_strtolower($title)) === 1));
+        $titleKey = LeaguePlaceName::key($title);
+        $named = array_values(array_filter($venues, static fn (array $venue): bool => $venue['place'] !== null && $titleKey !== ''
+            && preg_match('/(?<!\w)' . preg_quote(LeaguePlaceName::key($venue['place']), '/') . '(?!\w)/u', $titleKey) === 1));
+        // A name inside another matched name ("Harbour Hall" in "Harbour Hall Annex") is not a match of its own
+        $named = array_values(array_filter($named, static function (array $venue) use ($named): bool {
+            foreach ($named as $other) {
+                $key = LeaguePlaceName::key($venue['place']);
+                $otherKey = LeaguePlaceName::key($other['place']);
+
+                if ($otherKey !== $key && str_contains($otherKey, $key)) {
+                    return false;
+                }
+            }
+
+            return true;
+        }));
 
         if (count($named) === 1) {
             return $named[0]['id'];

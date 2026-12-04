@@ -7,6 +7,9 @@ else 1.1). Never needed for the app to work, never marketing.
 
 Every **in-app notification** (`Notification` entity, `NotificationType`) and every **chat message** - nothing else.
 A push says what the bell row says, in the player's language, and a tap opens the same page the row links to.
+A chat message's push is titled with the sender the way the conversation page shows them - their name, else their
+code `#LXTXPK` (never "a puzzler": the chat never masks a private player, so the push shows no more than the page) -
+and its body is the message text, like any messenger (no "says:").
 
 | Category (`PushCategory`) | Types | Default |
 |---|---|---|
@@ -38,7 +41,8 @@ newsletters, anything promotional.
    either way (`GetUserBlocks::blockedEitherWay()` - the worker has no viewer, `HiddenPlayers` hides nobody there), or
    the player's burst limit is used up (`PushFanOut`). The text comes from **the same read model and translation keys
    as the bell row** (`GetNotifications::oneForPlayer()` - the page query with a one-row page; private players come
-   back without a name and are "a puzzler"), composed by `PushComposer` in the player's locale (exhaustive `match` on
+   back without a name and are "a puzzler"; a public player without a name is shown by their code, as on the bell row),
+   composed by `PushComposer` in the player's locale (exhaustive `match` on
    `NotificationType` - a new type fails phpstan until it has a text, a path and a category). One `DeliverPush` per
    device.
 3. `DeliverPush` (async, `HandledOutsideTransaction`): one HTTP/2 request to APNs or FCM. Transient errors (network, 429,

@@ -334,6 +334,71 @@ final class PushNotificationsHandlersTest extends KernelTestCase
         self::assertSame([], $this->queuedPushes());
     }
 
+    public function testAChatMessageFromAPlayerWithoutANameIsTitledWithTheirCode(): void
+    {
+        // The conversation page shows a player without a name by their code - so does the push ("#PLAYER1", not "A puzzler")
+        $this->registerDevice(PlayerFixture::PLAYER_ADMIN);
+        $this->changePlayer(PlayerFixture::PLAYER_REGULAR, ['name' => null]);
+
+        $this->sendChatMessage(PlayerFixture::PLAYER_REGULAR, 'Hi');
+
+        $pushes = $this->queuedPushes();
+        self::assertCount(1, $pushes);
+        self::assertSame('#' . strtoupper($this->player(PlayerFixture::PLAYER_REGULAR)->code), $pushes[0]->message->title);
+        self::assertSame('Hi', $pushes[0]->message->body);
+    }
+
+    public function testAChatMessageFromAPrivatePlayerNamesThemLikeTheConversationDoes(): void
+    {
+        // The chat never masks a private player (the conversation page shows their name, else their code): the push
+        // never says more than that page
+        $this->registerDevice(PlayerFixture::PLAYER_ADMIN);
+        $this->changePlayer(PlayerFixture::PLAYER_REGULAR, ['is_private' => true]);
+
+        $this->sendChatMessage(PlayerFixture::PLAYER_REGULAR, 'Hi');
+        $pushes = $this->queuedPushes();
+        self::assertCount(1, $pushes);
+        self::assertSame(PlayerFixture::PLAYER_REGULAR_NAME, $pushes[0]->message->title);
+
+        $this->changePlayer(PlayerFixture::PLAYER_REGULAR, ['name' => null]);
+        $this->sendChatMessage(PlayerFixture::PLAYER_REGULAR, 'Hi again');
+        $pushes = $this->queuedPushes();
+        self::assertCount(1, $pushes);
+        self::assertSame('#' . strtoupper($this->player(PlayerFixture::PLAYER_REGULAR)->code), $pushes[0]->message->title);
+    }
+
+    public function testAFollowedPlayerWithoutANameIsNamedByTheirCode(): void
+    {
+        // TIME_01 is PLAYER_REGULAR's (public)
+        $this->registerDevice(PlayerFixture::PLAYER_ADMIN);
+        $this->messageBus->dispatch(new EditPushSettings(PlayerFixture::PLAYER_ADMIN, ['followed' => true]));
+        $this->changePlayer(PlayerFixture::PLAYER_REGULAR, ['name' => null]);
+        $this->async->reset();
+
+        self::getContainer()->get(PushFollowedPlayerTimeHandler::class)(new PushFollowedPlayerTime(Uuid::fromString(PuzzleSolvingTimeFixture::TIME_01), [PlayerFixture::PLAYER_ADMIN]));
+
+        $pushes = $this->queuedPushes();
+        self::assertCount(1, $pushes);
+        self::assertStringStartsWith('#' . strtoupper($this->player(PlayerFixture::PLAYER_REGULAR)->code) . ' added a time', $pushes[0]->message->body);
+    }
+
+    public function testANotificationAboutAPlayerWithoutANameNamesThemLikeTheBellRow(): void
+    {
+        // CONVERSATION_PENDING: PLAYER_WITH_STRIPE asks PLAYER_REGULAR. The bell row's read model falls back to the code,
+        // so the push never says "A puzzler" about a public player without a name
+        $this->registerDevice(PlayerFixture::PLAYER_REGULAR);
+        $this->changePlayer(PlayerFixture::PLAYER_WITH_STRIPE, ['name' => null]);
+        $conversation = $this->entityManager->find(Conversation::class, ConversationFixture::CONVERSATION_PENDING);
+        self::assertNotNull($conversation);
+
+        $this->pushFor($this->notifyAbout(PlayerFixture::PLAYER_REGULAR, NotificationType::NewConversationRequest, targetConversation: $conversation));
+
+        $pushes = $this->queuedPushes();
+        self::assertCount(1, $pushes);
+        self::assertStringContainsStringIgnoringCase($this->player(PlayerFixture::PLAYER_WITH_STRIPE)->code, $pushes[0]->message->body);
+        self::assertStringNotContainsString('A puzzler', $pushes[0]->message->body);
+    }
+
     public function testABurstIsCutAtThePlayersLimit(): void
     {
         $limiter = new RateLimiterFactory(['id' => 'push_test', 'policy' => 'sliding_window', 'limit' => 2, 'interval' => '10 minutes'], new InMemoryStorage());
@@ -471,6 +536,16 @@ final class PushNotificationsHandlersTest extends KernelTestCase
             new PushMessage(PushCategory::Messages, 'Messages', 'Hi there', '/en/notifications', 'notification-1'),
             $createdAt ?? self::getContainer()->get(ClockInterface::class)->now(),
         ));
+    }
+
+    /**
+     * @param array<string, null|bool|string> $columns
+     */
+    private function changePlayer(string $playerId, array $columns): void
+    {
+        $this->database->update('player', $columns, ['id' => $playerId], array_map(static fn (mixed $value): string => is_bool($value) ? 'boolean' : 'string', $columns));
+        // The handlers load the player again, as the worker does
+        $this->entityManager->clear();
     }
 
     private function player(string $playerId): Player

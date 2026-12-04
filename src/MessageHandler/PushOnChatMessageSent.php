@@ -58,7 +58,10 @@ readonly final class PushOnChatMessageSent
 
         $this->pushFanOut->send($recipientId, $deviceIds, $this->pushComposer->forChatMessage(
             $conversation->id->toString(),
+            // Named like the conversation page names them - the chat never masks a private player; without a name by
+            // their code. A sender whose account was deleted meanwhile keeps only the stored name
             $chatMessage->sender->name ?? $chatMessage->senderName,
+            $chatMessage->sender?->code,
             $chatMessage->content,
             $recipient->locale,
         ));

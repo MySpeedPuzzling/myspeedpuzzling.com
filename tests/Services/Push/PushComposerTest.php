@@ -86,12 +86,45 @@ final class PushComposerTest extends KernelTestCase
         self::bootKernel();
         $composer = self::getContainer()->get(PushComposer::class);
 
-        $message = $composer->forChatMessage(self::ID, 'Jane Example', str_repeat('word ', 100), 'cs');
+        $message = $composer->forChatMessage(self::ID, 'Jane Example', 'jane42', str_repeat('word ', 100), 'cs');
 
         self::assertSame('Jane Example', $message->title);
         self::assertLessThanOrEqual(180, mb_strlen($message->body));
         self::assertStringEndsWith('…', $message->body);
         self::assertSame('/cs/messages/' . self::ID, $message->path);
+    }
+
+    /**
+     * @return iterable<string, array{null|string, null|string, string}>
+     */
+    public static function senders(): iterable
+    {
+        yield 'a name' => ['Jane Example', 'lxtxpk', 'Jane Example'];
+        yield 'no name: the code, as the site shows it' => [null, 'lxtxpk', '#LXTXPK'];
+        yield 'neither (a deleted account)' => [null, null, 'A puzzler'];
+    }
+
+    #[DataProvider('senders')]
+    public function testAChatMessageIsTitledWithTheSendersNameElseTheirCode(null|string $name, null|string $code, string $title): void
+    {
+        self::bootKernel();
+        $composer = self::getContainer()->get(PushComposer::class);
+
+        $message = $composer->forChatMessage(self::ID, $name, $code, 'Do you still have it?', 'en');
+
+        self::assertSame($title, $message->title);
+        self::assertSame('Do you still have it?', $message->body);
+    }
+
+    #[DataProvider('senders')]
+    public function testAFollowedPlayerIsNamedByTheirNameElseTheirCode(null|string $name, null|string $code, string $player): void
+    {
+        self::bootKernel();
+        $composer = self::getContainer()->get(PushComposer::class);
+
+        $message = $composer->forFollowedTime($name, $code, 'Night Sky', 'en');
+
+        self::assertStringStartsWith($player . ' added a time', $message->body);
     }
 
     private static function notification(NotificationType $type, bool $targetIsPrivate = false, string $teamName = 'Speedsters'): PlayerNotification

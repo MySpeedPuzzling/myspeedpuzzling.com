@@ -215,8 +215,8 @@ progress: `STATUS.md` there.
   (`NotificationCreated` event, recorded by the entity) and every chat message of an accepted conversation, plus the
   followed players' times (bulk SQL → `PushFollowedPlayerTime` from `NotifyWhenPuzzleSolved`, off by default). Texts =
   the bell row's keys via `GetNotifications::oneForPlayer()` + `PushComposer` (exhaustive `match`: a new
-  `NotificationType` needs a text/path there and a category in `PushCategory::ofNotificationType()`); a push never
-  names a player blocked either way. Device lookup first, then category (`PushSettings`, page
+  `NotificationType` needs a text/path there and a category in `PushCategory::ofNotificationType()`); a chat push =
+  sender name (else `#CODE`, as the chat shows) + text; a push never names a player blocked either way. Device lookup first, then category (`PushSettings`, page
   `push_notification_settings`), then the burst limit `push_per_player` (`PushFanOut`), one async `DeliverPush` per
   device (`HandledOutsideTransaction`, APNs via ES256 JWT / FCM v1 via service-account token, both through Symfony
   HttpClient, no SDK; retried by the transport, dropped after an hour; dead token → `RemovePushDevice`). **Never a

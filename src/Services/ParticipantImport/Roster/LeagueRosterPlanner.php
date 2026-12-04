@@ -77,9 +77,14 @@ readonly final class LeagueRosterPlanner
                 $events[] = $eventPlan;
                 $tickets = [];
 
+                $captainOnly = [];
+
                 foreach ($ofEvent as $team) {
                     $tickets[$team->team->row] = $team->team->externalId;
+                    $captainOnly[$team->team->row] = trim($team->team->partner) === '';
                 }
+
+                $tooFewSaid = [];
 
                 // The venue's row messages on the team they are about - row numbers said as its ticket
                 foreach ($eventPlan->plan->rows as $row) {
@@ -88,6 +93,16 @@ readonly final class LeagueRosterPlanner
                     }
 
                     foreach ($row->messages as $message) {
+                        // The venue's planner says "only 1 of 2 people" for every night: a captain-only team's row
+                        // already says "partner later", any other team hears it once
+                        if (str_ends_with($message->getMessage(), '.too_few_members')) {
+                            if ($captainOnly[$row->teamRow] || isset($tooFewSaid[$row->teamRow])) {
+                                continue;
+                            }
+
+                            $tooFewSaid[$row->teamRow] = true;
+                        }
+
                         $parameters = $message->getParameters();
 
                         if (isset($parameters['%row%'])) {

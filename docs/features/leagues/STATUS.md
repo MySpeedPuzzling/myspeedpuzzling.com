@@ -258,3 +258,11 @@ when it lands.
   a team with 0 weeks played is listed in a muted "Not played yet" group under the table (public + organiser
   templates, `LeagueRow::$played`). Tickets keep their trimmed + lower-cased spelling: the unique index
   (`league_id`, `external_id`) would have to become a functional `lower()` index - a schema change, left in TODO.
+- Wizard walk (after the WIZ merge; 390 px + 1280 px, en + cs): the organiser's shape (3 places, two sides, Mon + Tue,
+  6 weeks, a pool of puzzles) from basics to publish, a solo one-place weekly league, the weeks page's place / side
+  fields (save + revert), the roster import into places (a place named in the ticket title is picked, two places on
+  the same Monday are asked, a re-import finds each team at its place). Fixed: the review counted a night per day per
+  event, so two places on one evening were one night (now a day at a place, `LeagueWizardNightState::$place`); the
+  roster preview repeated "only 1 of 2 people" for every night of a captain-only team (dropped - the row says
+  "partner later"; other teams hear it once) and the venue card listed the one-person pairs once per night (left to
+  the "only their captain so far" count).

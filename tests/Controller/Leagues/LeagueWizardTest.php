@@ -322,6 +322,9 @@ final class LeagueWizardTest extends WebTestCase
         self::assertResponseIsSuccessful();
         $this->assertNoInternalWords($crawler);
         self::assertStringContainsString('Puzzles set for 36 of 36 nights', $crawler->filter('[data-league-wizard-review]')->text());
+        // A night = a day at a place: two places on the same Tuesday are two nights, the two groups of one evening one
+        // (3 places × 6 weeks + the awards night)
+        self::assertStringContainsString('19 nights', $crawler->filter('[data-league-wizard-nights]')->text());
         $this->browser->submit($crawler->filter('form[data-league-wizard-publish]')->form());
         self::assertResponseRedirects('/en/manage-league/' . $leagueId);
         self::assertTrue((bool) $this->database->fetchOne('SELECT published_at IS NOT NULL FROM league WHERE id = :id', ['id' => $leagueId]));

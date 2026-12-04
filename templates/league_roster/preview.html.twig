@@ -175,7 +175,8 @@
                     <div class="small">{{ 'league_roster.preview.venue_people'|trans({'%new%': event.plan.count(constant('SpeedPuzzling\\Web\\Value\\ParticipantImportRowAction::New')), '%unchanged%': event.plan.count(constant('SpeedPuzzling\\Web\\Value\\ParticipantImportRowAction::Unchanged'))}) }}</div>
                     {# A venue the user can not edit: its name only, none of its people (review 6) #}
                     {% if not_editable[event.event.id] is not defined %}
-                        {% for message in event.plan.errors|merge(event.plan.warnings) %}
+                        {# One-person pairs/teams are counted once above ("only their captain so far"), not per night here #}
+                        {% for message in event.plan.errors|merge(event.plan.warnings|filter(m => not (m.message ends with '.warning.team_single'))) %}
                             <div class="small text-warning-emphasis">{{ message|trans }}</div>
                         {% endfor %}
                     {% endif %}

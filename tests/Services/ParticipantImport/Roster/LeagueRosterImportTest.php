@@ -390,6 +390,8 @@ final class LeagueRosterImportTest extends KernelTestCase
         self::assertSame(LeagueRosterTeamPlan::NEW, $plan->teams[2]->status);
         self::assertSame([LeagueFixture::round('b', 'relaxed', 5)], $plan->teams[2]->rounds);
         self::assertSame(5, $plan->teams[2]->joinsFromWeek);
+        // A captain-only team's row says "partner later" - not "only 1 of 2 people" for each night
+        self::assertSame([], array_values(array_filter($plan->messagesOf($plan->teams[2]), static fn ($message): bool => str_ends_with($message->getMessage(), '.too_few_members'))));
 
         // The clock after the last night: no night left - the late team is refused, the known one is imported as before
         $after = new LeagueRosterPlanner(self::getContainer()->get(ParticipantImportPlanner::class), new MockClock(TestClock::now()->modify('+60 days')));

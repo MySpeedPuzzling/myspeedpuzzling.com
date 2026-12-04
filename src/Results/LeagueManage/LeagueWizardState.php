@@ -112,7 +112,8 @@ final readonly class LeagueWizardState
         foreach ($this->nights as $night) {
             $local = RoundTimezone::toLocal($night->startsAt, $night->timezone);
             $event = $events[$night->competitionId] ?? ['name' => $night->competitionName, 'draft' => $night->competitionDraft, 'editable' => $night->editable, 'nights' => 0, 'rounds' => [], 'first' => $local, 'last' => $local];
-            $event['rounds'][$local->format('Y-m-d')] = true;
+            // A night = a day at a place: the divisions' rounds of one evening are one night, two places are two
+            $event['rounds'][$local->format('Y-m-d') . '|' . mb_strtolower(trim((string) $night->place))] = true;
             $event['nights'] = count($event['rounds']);
             $event['first'] = min($event['first'], $local);
             $event['last'] = max($event['last'], $local);

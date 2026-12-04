@@ -138,6 +138,11 @@ final class PuzzleDetailController extends AbstractController
             );
         }
 
+        // "Pending proposal" (and its link to the proposals) is moderation in progress - for signed-in players only
+        // (a player profile, the same rule as the improvement list's "suggested" badges; Jan, 2026-12-04). Guests get
+        // the page without it, the one a shared cache may keep (AnonymousCacheHeadersSubscriber)
+        $hasPendingProposals = $loggedPlayer !== null && $this->getPendingPuzzleProposals->hasPendingForPuzzle($puzzleId);
+
         return $this->render('puzzle_detail.html.twig', [
             'puzzle' => $puzzle,
             'puzzle_statuses' => $puzzleStatuses,
@@ -147,7 +152,7 @@ final class PuzzleDetailController extends AbstractController
             'offers_count' => $this->getSellSwapListItems->countByPuzzleId($puzzleId),
             'marketplace_offers' => $marketplaceOffers,
             'lowest_offer_prices' => PuzzleMarketplaceOffer::lowestPricePerCurrency($marketplaceOffers),
-            'has_pending_proposals' => $this->getPendingPuzzleProposals->hasPendingForPuzzle($puzzleId),
+            'has_pending_proposals' => $hasPendingProposals,
             'is_image_hidden' => $isImageHidden,
             'puzzle_difficulty' => $puzzleDifficulty,
             'time_prediction' => $timePrediction,

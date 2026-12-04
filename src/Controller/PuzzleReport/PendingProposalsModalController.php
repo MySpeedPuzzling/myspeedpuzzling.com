@@ -11,6 +11,7 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 final class PendingProposalsModalController extends AbstractController
 {
@@ -33,6 +34,8 @@ final class PendingProposalsModalController extends AbstractController
         name: 'puzzle_pending_proposals',
         methods: ['GET'],
     )]
+    // Moderation in progress is for signed-in players, like the puzzle page's "Pending proposal" badge that links here
+    #[IsGranted('IS_AUTHENTICATED_REMEMBERED')]
     public function __invoke(
         Request $request,
         string $puzzleId,

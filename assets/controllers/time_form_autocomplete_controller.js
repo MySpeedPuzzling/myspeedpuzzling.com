@@ -1,6 +1,6 @@
 import { Controller } from '@hotwired/stimulus';
 import * as bootstrap from 'bootstrap';
-import { renderCreateOption } from '../tom_select_create_option.js';
+import { realMatchesFirst, renderCreateOption } from '../tom_select_create_option.js';
 
 // Brand and puzzle show an option's `text` as HTML (`options_as_html`): whatever a player typed is escaped first
 const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({
@@ -46,6 +46,7 @@ export default class extends Controller {
     initialize() {
         this._onBrandConnect = this._onBrandConnect.bind(this);
         this._onPuzzleConnect = this._onPuzzleConnect.bind(this);
+        this._onTomSelectConnected = this._onTomSelectConnected.bind(this);
         this._handleBarcodeScanned = this._handleBarcodeScanned.bind(this);
         this._onFormSubmit = this._onFormSubmit.bind(this);
         this._onFieldInvalid = this._onFieldInvalid.bind(this);
@@ -59,6 +60,8 @@ export default class extends Controller {
         // once Tom Select initializes - capturing here would race browser form restore
         this.brandTarget.addEventListener('autocomplete:pre-connect', this._onBrandConnect);
         this.puzzleTarget.addEventListener('autocomplete:pre-connect', this._onPuzzleConnect);
+        this.brandTarget.addEventListener('autocomplete:connect', this._onTomSelectConnected);
+        this.puzzleTarget.addEventListener('autocomplete:connect', this._onTomSelectConnected);
 
         // Listen for barcode scanner events
         document.addEventListener('barcode-scanner:scanned', this._handleBarcodeScanned);
@@ -77,10 +80,17 @@ export default class extends Controller {
         // Remove listeners when the controller is disconnected to avoid side-effects
         this.brandTarget.removeEventListener('autocomplete:pre-connect', this._onBrandConnect);
         this.puzzleTarget.removeEventListener('autocomplete:pre-connect', this._onPuzzleConnect);
+        this.brandTarget.removeEventListener('autocomplete:connect', this._onTomSelectConnected);
+        this.puzzleTarget.removeEventListener('autocomplete:connect', this._onTomSelectConnected);
 
         document.removeEventListener('barcode-scanner:scanned', this._handleBarcodeScanned);
         document.removeEventListener('submit', this._onFormSubmit, true);
         this.formElement?.removeEventListener('invalid', this._onFieldInvalid, true);
+    }
+
+    // Real matches first, "Add as a new brand / puzzle" last (assets/tom_select_create_option.js)
+    _onTomSelectConnected(event) {
+        realMatchesFirst(event.detail?.tomSelect);
     }
 
     _onBrandConnect(event) {

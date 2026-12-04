@@ -462,8 +462,9 @@
     padding-left: 0.75rem;
 }
 
-// "Add as a new puzzle / brand" (`assets/tom_select_create_option.js`): an action card above the results, never a grey
-// line - players read the old one as a hint and searched past it. #c53037 = 5.1:1 on the tinted background.
+// "Add as a new puzzle / brand" (`assets/tom_select_create_option.js`): an action card, never a grey line - players read
+// the old one as a hint and searched past it. The brand and puzzle pickers list it below the real matches (since
+// 2026-12-04). #c53037 = 5.1:1 on the tinted background.
 .ts-dropdown .create.create--new {
     display: flex;
     align-items: center;
@@ -481,6 +482,19 @@
     border-style: solid;
     background: rgba(254, 105, 106, 0.14);
     color: #373f50;
+}
+// The brand and puzzle pickers (`realMatchesFirst`, class `ts-create-last`): the card is the last row and stays in view
+// at the bottom of the list - with a few tall puzzle rows it sat below the 200 px fold and a genuinely new puzzle had to
+// be scrolled for. Opaque (the tint over white) with a white skirt and a line above, so the rows scroll under it.
+.ts-create-last .ts-dropdown-content > .create.create--new {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    background: linear-gradient(rgba(254, 105, 106, 0.07), rgba(254, 105, 106, 0.07)), #fff;
+    box-shadow: 0 0 0 0.5rem #fff, 0 0 0 calc(0.5rem + 1px) #e3e9ef;
+}
+.ts-create-last .ts-dropdown-content > .create.create--new.active {
+    background: linear-gradient(rgba(254, 105, 106, 0.14), rgba(254, 105, 106, 0.14)), #fff;
 }
 .ts-dropdown .create--new .create__icon {
     flex: 0 0 auto;

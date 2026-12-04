@@ -1,6 +1,6 @@
 import { Controller } from '@hotwired/stimulus';
 import TomSelect from 'tom-select';
-import { renderCreateOption } from '../tom_select_create_option.js';
+import { realMatchesFirst, renderCreateOption } from '../tom_select_create_option.js';
 
 // Compared like the server does (ManufacturerResolver): spacing and case only - "Cech" is not "Čech"
 const normalizeName = (name) => name.trim().replace(/\s+/g, ' ').toLowerCase();
@@ -67,6 +67,11 @@ export default class extends Controller {
                 load: (query, callback) => this.loadBrands(callback),
             } : {}),
         });
+
+        // Quick-add's brand like the add form's: real matches first, "Add as a new brand" last
+        if (brand) {
+            realMatchesFirst(this.tomSelect);
+        }
 
         // Tom Select updates the underlying select silently; the on(change) model modifier needs a real event
         this.tomSelect.on('change', () => {

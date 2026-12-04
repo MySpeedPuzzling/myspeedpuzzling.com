@@ -30,3 +30,19 @@
 "store_billing.error.eligibility_required" = "L’offre n’a pas pu être vérifiée. Réessaie.";
 "store_billing.error.invalid_request" = "Une erreur s’est produite. Recharge la page et réessaie.";
 "store_billing.error.unknown" = "L’achat n’a pas pu être finalisé. Réessaie.";
+
+/* Blocked by the site's protection (BlockCheck.swift, docs/features/mobile-apps/native-chrome.md) */
+"blocked.title" = "Votre réseau est temporairement limité";
+"blocked.verify.message" = "Notre protection automatique veut s’assurer qu’une personne utilise cette connexion. Vérifiez une fois et l’application fonctionne à nouveau sur ce réseau.";
+"blocked.blocked.message" = "Notre protection automatique limite pour l’instant les requêtes venant de votre réseau. Cela peut arriver avec un VPN ou un réseau partagé - passer sur un autre réseau, par exemple les données mobiles, aide généralement.";
+"blocked.limited.message" = "Trop de requêtes sont venues de votre réseau en peu de temps. Attendez une minute et réessayez.";
+"blocked.verify" = "Vérifier";
+"blocked.support" = "Contacter le support";
+"blocked.checking" = "Vérification de la connexion";
+"blocked.verify.title" = "Vérification";
+"blocked.verify.close" = "Fermer";
+"blocked.mail.subject" = "L’application MySpeedPuzzling est bloquée sur mon réseau";
+"blocked.mail.intro" = "Bonjour, l’application MySpeedPuzzling indique que mon réseau est limité. Les détails sont ci-dessous.";
+"blocked.mail_failed.title" = "Aucune application e-mail";
+"blocked.mail_failed.message" = "Détails copiés. Envoyez-les à %@.";
+"blocked.mail_failed.ok" = "OK";

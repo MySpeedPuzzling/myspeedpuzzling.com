@@ -134,7 +134,11 @@ progress: `STATUS.md` there.
   shell's callback is enabled only while one is open, so predictive back stays) - docs/features/mobile-apps/rc-fixes.md. The apps' bridge
   elements sit at the END of `base.html.twig` with `{%~` (the web output and the live components' line-based ids stay
   byte-identical - golden tests). Native error screen + `POST /native/visit-error` beacon (`native_app` log channel),
-  localized alerts, light only. **JS error beacon** (native-chrome.md): inline ES5 listener at the end of
+  localized alerts, light only. **Blocked by the site's protection** (native-chrome.md): after a 401/403 or a page
+  without Turbo the shells send one GET of the page (`BlockCheck.swift|kt`) and, when the edge answered (CrowdSec
+  ban/check page, `X-Blocked-Reason`, 429), show "Your network is temporarily limited" with Verify (a plain in-app web
+  view), Try again, Contact support - never a bypass for the app user agent; the site's own pages are recognised by
+  their `turbo-cache-control` meta, so a new app layout keeps it (`NativeSnapshotCacheTest`). **JS error beacon** (native-chrome.md): inline ES5 listener at the end of
   `base.html.twig` (apps only) → `POST /native/js-error` (`NativeJsErrorController`, max 5 per page, cleaned by
   `NativeJsError` - never a query, token, path or page text, the route name only); first report of an error an hour =
   warning → Sentry (fingerprint message + file, `NativeJsErrorSentryGrouping`, budget 30/h), the rest info (Loki).

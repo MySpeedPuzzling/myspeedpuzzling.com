@@ -619,6 +619,91 @@ size, or one the toolbar replaced, the badge never showed, and nothing placed it
 (Android binary)**: `ToolbarBadge` places the badge again on every layout of its toolbar (showing the tab lays it out).
 Walked on the emulator: Home, Community and Profile show the count after sign-out → sign-in on Puzzles.
 
+## Blocked by the site's protection (2026-12-04)
+
+Jan's option (b) of the 2026-12-04 investigation (lily.srv D115): the edge keeps every block - **never a bypass for the
+app user agent** (it is public and spoofable) - and the shells say what happened instead of a dead end. Before, a
+CrowdSec ban (403) or a bot-protection refusal showed "Not available" with no way out, and the CrowdSec check page - an
+HTTP 200 page with a Turnstile widget and no Turbo, the realistic block (blocklisted VPN / carrier addresses, a venue's
+Wi-Fi) - showed "The page could not be loaded" and every Try again landed on it again. Binary only (iOS + Android); the
+shipped RC builds keep the old screens.
+
+**Detection - one extra request, only after a candidate failure** (`BlockCheck.swift|kt`). Hotwire hands the shell only
+a status code, so after a **401/403** or a page that loaded **without Turbo** (`.load(.notPresent | .notReady)` /
+`LoadError.NotPresent | NotReady`) the error screen shows a spinner and the shell sends ONE GET for the same page (`BlockProbe`):
+our host only, the path without its query (a link's token is never sent twice; another host → the site's root),
+redirects not followed (a redirect is the site's own answer), 8 s at most, the WebView's cookies for the site, an HTML
+`Accept`, the device's languages and the app's own user agent `Hotwire.config.userAgent` - the same identity as the
+visit-error beacon (checked against the bot protection: the extra request is judged like the WebView's page load). Its
+`Set-Cookie` answers are dropped: remember-me is signature-based (re-issued, the old cookie stays valid) and the session
+cookie only slides, so the WebView loses nothing; a page that answers it counts as one more page view in the activity
+analytics.
+One per page at a time - tabs failing on the same page share it, and a block is reused for 5 s for that page only (a
+real 403 on another tab keeps "Not available"; Try again and Verify start afresh). 8 s per request and a 10 s deadline
+in all on the main thread: a check that does not answer is no block, and the plain error screen follows. A
+**429** is a limit by itself: no extra request (it would only add to the count). Every other failure (offline, 404, 5xx)
+keeps its screen without a request. What answered (`BlockClassifier.classify`, positive signals first):
+
+| What answered | Signal | Kind | Screen |
+|---|---|---|---|
+| CrowdSec, proposed header (D115) | `X-MSP-Remediation: ban` / `captcha` | banned / captcha | as below |
+| the site's bot protection | `X-Blocked-Reason` (any value - passed on to support verbatim, never interpreted) + a Turnstile widget | challenge | Verify |
+| the same, no widget / 429 | `X-Blocked-Reason` | blocked / limited | Try again |
+| any 429 (also Traefik's rate limit) | status | limited | Try again |
+| the site's own page (a real 403, a page whose script failed) | `<meta name="turbo-cache-control">` (every layout the apps visit, `NativeSnapshotCacheTest`) | - | the old screen |
+| CrowdSec check page today | 200 + `cf-turnstile` + not a site page | captcha | Verify |
+| CrowdSec ban page today | 403 HTML, neither a site page nor `X-Blocked-Reason` (by elimination - the header makes it positive) | banned | Try again |
+
+**The screen** (`ErrorScreen` on both, 6 locales, the error screen's look with a shield): "Your network is temporarily
+limited" + a neutral line per kind (nobody did anything wrong: a check a person passes once / a VPN or shared network,
+another network usually helps / too many requests, wait a minute); **Verify** (checks only), **Try again**, **Contact
+support** = mailto `support@myspeedpuzzling.com` (`Value\SupportContact::EMAIL`) with a localized subject and first line
+and plain-English details: app platform + version (build), kind, status, the bot protection's reason, the public address
+when the block page prints one (the ban page and the bot protection's page do, the check page does not - no outside
+service is ever asked), the page's path - redacted like the server's `OnlineTokenRedactor` (every segment after
+`compete` / `soutezit` / `claim` / `display` and any token-like segment of 20+ `[A-Za-z0-9_-]` becomes "…"; the extra
+request and Verify keep the real path) - and the time (UTC). No mail app: the address + details go to the clipboard and an
+alert says so. The visit-error beacon is unchanged (sent before the check; a CrowdSec block stops it anyway).
+
+**Verify** (`VerifyScreen.swift`, `VerifyDialog.kt`): the failed page (same URL as the extra request) in a **plain
+in-app web view** - not a Hotwire screen (it would fail on the missing Turbo again), not Safari / a Custom Tab (another
+cookie jar; Safari may leave through another network path). The plain view uses the app's cookie store (iOS
+`WKWebsiteDataStore.default()`, Android's one `CookieManager`, third-party cookies on for Turnstile's frame) and its
+user agent, so both kinds of pass reach the Hotwire web views at once: CrowdSec's is bound to the network's address
+(the bouncer remembers a solved address for hours - read in the plugin source), the bot protection's is a cookie. It loads
+only the URL the shell built, keeps the main frame on our scheme + host + port (mailto and other https links open
+outside, the check's own frames load), and closes itself on the first page that carries the site's meta; Close / swipe
+/ Back close it too. Either way the page is tried again. On Android the dialog belongs to the error view that opened
+it: when that view leaves its window (a configuration change) the dialog closes without a retry - no leaked window.
+
+**iOS: a page without Turbo fails at once** (`TurboLessPage`): Hotwire iOS 1.3.1's `turbo.js` waits
+`TURBO_LOAD_TIMEOUT` = 30 s for Turbo before it reports "not present" - half a minute of spinner before the screen
+(Android: ~5 s). A user script (main frame, document end) calls the same `turboNative.pageLoadFailed()` 1 s after
+`load` when the page has no Turbo and no site meta; a site page is never touched (the meta is in its head).
+`BlockCheckTests` pins that Hotwire's script still has the function. Hotwire's own timer still reports the page again
+30 s later (and reports it twice, not ready + not present - both start the check): `SceneController` shows **one
+error screen per page without Turbo** - such a report on a visitable that already shows an error screen is dropped (its
+Try again still retries the visit), and so is its visit-error beacon: Loki counts a Turbo-less page on iOS once, not
+twice as before. Any other failure replaces the screen shown (before, a second error screen stacked over the first).
+
+**Infra (lily.srv D115, live since 2026-12-04 15:28 UTC)**: `remediationHeadersCustomName: X-MSP-Remediation` on
+`crowdsec-msp` and `crowdsec-msp-api` - the plugin's own option, per instance, outside the decision cache. With it the
+ban and the check page are positive signals; the shape fallbacks above stay for safety (and for a rollback of D115).
+Not yet seen on a live block response (no test decision was made).
+
+**Tests**: `BlockCheckTests` (iOS) / `BlockCheckTest` (Android) - the table above with pages shaped like each layer's
+(made-up reasons; the shells know no rule names), the address from the visible text only, the request URL, cookies,
+`Accept-Language`, the mailto encoding (`%20`, never `+`), Verify's host rule. **Walked 2026-12-04** (iOS 26.1
+simulator, Android API 36 emulator, Debug builds) against a local stand-in for the edge in front of the dev site (a
+small proxy answering like the ban page, the check page with Cloudflare's interactive test key, a cookie challenge, a
+refusal and both 429s): every kind's screen; Verify end to end on both - the check solved in the plain view, the view
+closed by itself, the app loaded Home, and the background tabs loaded too (iOS). The cookie challenge passed only with
+the cookie, so the plain view's cookie reached the Hotwire web views on both. The mail intent opens the mail app
+(Android) / the clipboard fallback (simulator). **Not proven**: production's real Turnstile (managed mode) inside the
+plain views - Cloudflare documents WebViews as supported with JavaScript, DOM storage and cookies on - and the same
+public address for the check and the app on a phone with both IPv4 and IPv6 (both are the app's own web views on the
+same network path, so they should leave alike). First real case after launch: check the beacon / support mail.
+
 ## Verified
 
 **iOS simulator** (iPhone 17, iOS 26.1, Debug build against a local server on fixtures data, 2026-12-02; screenshots

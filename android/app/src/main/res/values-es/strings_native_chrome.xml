@@ -19,4 +19,19 @@
     <string name="hotwire_error_message">No se pudo cargar la página</string>
     <string name="hotwire_file_chooser_select">Seleccionar archivo</string>
     <string name="hotwire_file_chooser_select_multiple">Seleccionar archivos</string>
+    <!-- Blocked by the site's protection (BlockCheck.kt, docs/features/mobile-apps/native-chrome.md) -->
+    <string name="msp_blocked_title">Tu red está limitada temporalmente</string>
+    <string name="msp_blocked_verify_message">Nuestra protección automática quiere comprobar que una persona usa esta conexión. Verifícalo una vez y la app vuelve a funcionar en esta red.</string>
+    <string name="msp_blocked_blocked_message">Nuestra protección automática está limitando por ahora las solicitudes de tu red. Puede pasar con una VPN o una red compartida; normalmente ayuda cambiar a otra red, como los datos móviles.</string>
+    <string name="msp_blocked_limited_message">Llegaron demasiadas solicitudes desde tu red en poco tiempo. Espera un minuto e inténtalo de nuevo.</string>
+    <string name="msp_blocked_verify">Verificar</string>
+    <string name="msp_blocked_support">Contactar con soporte</string>
+    <string name="msp_blocked_checking">Comprobando la conexión</string>
+    <string name="msp_blocked_verify_title">Verificación</string>
+    <string name="msp_blocked_verify_close">Cerrar</string>
+    <string name="msp_blocked_mail_subject">La app MySpeedPuzzling está bloqueada en mi red</string>
+    <string name="msp_blocked_mail_intro">Hola, la app MySpeedPuzzling dice que mi red está limitada. Los detalles están abajo.</string>
+    <string name="msp_blocked_mail_failed_title">No hay app de correo</string>
+    <string name="msp_blocked_mail_failed_message">Detalles copiados. Envíalos a %1$s.</string>
+    <string name="msp_blocked_mail_failed_ok">OK</string>
 </resources>

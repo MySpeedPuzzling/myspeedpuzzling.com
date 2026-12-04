@@ -19,4 +19,19 @@
     <string name="hotwire_error_message">Stránku se nepodařilo načíst</string>
     <string name="hotwire_file_chooser_select">Vybrat soubor</string>
     <string name="hotwire_file_chooser_select_multiple">Vybrat soubory</string>
+    <!-- Blocked by the site's protection (BlockCheck.kt, docs/features/mobile-apps/native-chrome.md) -->
+    <string name="msp_blocked_title">Vaše síť je dočasně omezená</string>
+    <string name="msp_blocked_verify_message">Naše automatická ochrana si chce ověřit, že toto připojení používá člověk. Stačí jedno ověření a aplikace v této síti zase funguje.</string>
+    <string name="msp_blocked_blocked_message">Naše automatická ochrana teď omezuje požadavky z vaší sítě. Může se to stát na VPN nebo ve sdílené síti - obvykle pomůže přepnout na jinou síť, třeba na mobilní data.</string>
+    <string name="msp_blocked_limited_message">Z vaší sítě přišlo v krátké době příliš mnoho požadavků. Počkejte chvilku a zkuste to znovu.</string>
+    <string name="msp_blocked_verify">Ověřit</string>
+    <string name="msp_blocked_support">Napsat podpoře</string>
+    <string name="msp_blocked_checking">Kontrolujeme připojení</string>
+    <string name="msp_blocked_verify_title">Ověření</string>
+    <string name="msp_blocked_verify_close">Zavřít</string>
+    <string name="msp_blocked_mail_subject">Aplikace MySpeedPuzzling je v mé síti blokovaná</string>
+    <string name="msp_blocked_mail_intro">Dobrý den, aplikace MySpeedPuzzling hlásí, že je moje síť omezená. Podrobnosti jsou níže.</string>
+    <string name="msp_blocked_mail_failed_title">Žádná e-mailová aplikace</string>
+    <string name="msp_blocked_mail_failed_message">Podrobnosti jsou zkopírované. Pošlete je na %1$s.</string>
+    <string name="msp_blocked_mail_failed_ok">OK</string>
 </resources>

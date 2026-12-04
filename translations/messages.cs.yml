@@ -17568,6 +17568,7 @@ league_link:
     errors:
         ticket_taken: "Vstupenku „%ticket%“ už má jiný tým."
         two_teams_in_division: "Stejný člověk by tak byl ve dvou týmech jedné divize: %names%"
+        others_elsewhere: "%count% člověk z večera, který nespravujete|%count% lidé z večerů, které nespravujete|%count% lidí z večerů, které nespravujete"
         not_in_league: "Toto není z večera ligy."
         team_removed: "Tento tým je odebraný - nejdřív ho obnovte."
         team_not_found: "Tento tým už neexistuje."

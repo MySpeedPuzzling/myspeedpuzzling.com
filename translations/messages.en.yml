@@ -17825,6 +17825,7 @@ league_link:
     errors:
         ticket_taken: "Another team has the ticket “%ticket%” already."
         two_teams_in_division: "That would put the same person on two teams of one division: %names%"
+        others_elsewhere: "1 person of a night you do not manage|%count% people of nights you do not manage"
         not_in_league: "This is not from a night of the league."
         team_removed: "That team is removed - restore it first."
         team_not_found: "That team no longer exists."

@@ -254,6 +254,31 @@ final class LeagueTeamsLinkSectionsTest extends WebTestCase
         }
     }
 
+    /**
+     * "That would put the same person on two teams of one division: …" (TWO_TEAMS_IN_DIVISION) names the people of the
+     * organiser's own nights only (leagues H review): Sam plays for Sky Pieces (Competitive) and Tea & Tiles (Relaxed);
+     * moving Tea & Tiles to Competitive is refused. Once venue A is another organiser's, Sam is counted, not named.
+     */
+    public function testTheTwoTeamsRefusalNamesOnlyPeopleOfTheOrganisersOwnNights(): void
+    {
+        $refusal = function (): string {
+            $page = $this->browser->request('GET', self::TEAMS . '/' . LeagueFixture::ENTRANT_TEA_AND_TILES);
+            $form = $page->filter('[data-league-team-save]')->form();
+            $form['divisionId'] = LeagueFixture::LEAGUE_DIVISION_COMPETITIVE;
+            $this->browser->submit($form);
+            self::assertResponseStatusCodeSame(422);
+
+            return (string) $this->browser->getResponse()->getContent();
+        };
+
+        self::assertStringContainsString('Sam Stand-in', $refusal(), 'No canary: the refusal does not name Sam.');
+
+        $this->database->executeStatement('UPDATE competition SET series_id = NULL, added_by_player_id = :other WHERE id = :venue', ['other' => PlayerFixture::PLAYER_REGULAR, 'venue' => LeagueFixture::VENUE_A]);
+        $content = $refusal();
+        self::assertStringNotContainsString('Sam Stand-in', $content);
+        self::assertStringContainsString('1 person of a night you do not manage', $content);
+    }
+
     public function testARegularNightsEntryCannotCountForAnotherWeek(): void
     {
         $page = $this->browser->request('GET', self::TEAMS);

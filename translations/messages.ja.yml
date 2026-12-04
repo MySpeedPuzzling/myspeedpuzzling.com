@@ -17526,6 +17526,7 @@ league_link:
     errors:
         ticket_taken: "チケット「%ticket%」はすでに別のチームにあります。"
         two_teams_in_division: "同じ人が1つのディビジョンの2チームに入ることになります：%names%"
+        others_elsewhere: "あなたが管理していない夜の%count%人"
         not_in_league: "これはリーグの夜のものではありません。"
         team_removed: "このチームは削除されています。先に復元してください。"
         team_not_found: "このチームはもう存在しません。"

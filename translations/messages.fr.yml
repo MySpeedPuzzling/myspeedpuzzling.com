@@ -17560,6 +17560,7 @@ league_link:
     errors:
         ticket_taken: "Une autre équipe a déjà le billet « %ticket% »."
         two_teams_in_division: "La même personne serait alors dans deux équipes d'une division : %names%"
+        others_elsewhere: "1 personne d'une soirée que vous ne gérez pas|%count% personnes de soirées que vous ne gérez pas"
         not_in_league: "Ceci ne provient pas d'une soirée de la ligue."
         team_removed: "Cette équipe est retirée : restaurez-la d'abord."
         team_not_found: "Cette équipe n'existe plus."

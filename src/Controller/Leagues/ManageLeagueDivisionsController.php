@@ -10,12 +10,12 @@ use SpeedPuzzling\Web\Exceptions\LeagueDivisionsInUse;
 use SpeedPuzzling\Web\Exceptions\LeagueInputRefused;
 use SpeedPuzzling\Web\Message\SetLeagueDivisions;
 use SpeedPuzzling\Web\Message\SetLeagueGroups;
-use SpeedPuzzling\Web\Query\GetLeagueParticipantNames;
 use SpeedPuzzling\Web\Repository\LeagueDivisionRepository;
 use SpeedPuzzling\Web\Repository\LeagueGroupRepository;
 use SpeedPuzzling\Web\Repository\LeagueRepository;
 use SpeedPuzzling\Web\Security\LeagueEditVoter;
 use SpeedPuzzling\Web\Services\Leagues\LeagueLiveUpdates;
+use SpeedPuzzling\Web\Services\Leagues\LeagueTeamRefusals;
 use SpeedPuzzling\Web\Value\League\LeagueNamedItem;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -44,7 +44,7 @@ final class ManageLeagueDivisionsController extends AbstractController
         private readonly LeagueRepository $leagueRepository,
         private readonly LeagueDivisionRepository $leagueDivisionRepository,
         private readonly LeagueGroupRepository $leagueGroupRepository,
-        private readonly GetLeagueParticipantNames $getLeagueParticipantNames,
+        private readonly LeagueTeamRefusals $leagueTeamRefusals,
         private readonly LeagueLiveUpdates $leagueLiveUpdates,
         private readonly TranslatorInterface $translator,
     ) {
@@ -105,7 +105,7 @@ final class ManageLeagueDivisionsController extends AbstractController
                 if ($unlinked !== []) {
                     $this->addFlash('warning', $this->translator->trans('league_manage.divisions.unlinked', [
                         '%count%' => count($unlinked),
-                        '%names%' => implode(', ', $this->getLeagueParticipantNames->byIds($unlinked)),
+                        '%names%' => $this->leagueTeamRefusals->names($unlinked),
                     ]));
                 }
 

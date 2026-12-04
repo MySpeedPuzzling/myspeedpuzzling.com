@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Controller\InternalApi;
 
 use SpeedPuzzling\Web\Controller\FirstTry\FirstTryConflictsController;
+use SpeedPuzzling\Web\FormData\ExcelImportFormData;
 use SpeedPuzzling\Web\EventSubscriber\InternalApiAuditSubscriber;
 use SpeedPuzzling\Web\Services\InternalApi\LeagueApiReader;
 use SpeedPuzzling\Web\Services\InternalApi\LeagueRosterApi;
@@ -20,6 +21,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Translation\TranslatableMessage;
+use Symfony\Component\Validator\Validator\ValidatorInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -38,6 +40,7 @@ final class UploadLeagueRosterController extends AbstractController
         private readonly ParticipantImportStash $stash,
         private readonly LeagueRosterApi $rosterApi,
         private readonly TranslatorInterface $translator,
+        private readonly ValidatorInterface $validator,
         #[Autowire(env: 'INTERNAL_API_REVIEWER_PLAYER_ID')]
         private readonly string $reviewerPlayerId,
     ) {
@@ -59,33 +62,42 @@ final class UploadLeagueRosterController extends AbstractController
         $files = $request->files->all()['files'] ?? null;
         $files = $files instanceof UploadedFile ? [$files] : $files;
 
-        if (!is_array($files) || $files === [] || array_filter($files, static fn (mixed $file): bool => !$file instanceof UploadedFile) !== []) {
+        if (!is_array($files) || array_filter($files, static fn (mixed $file): bool => !$file instanceof UploadedFile) !== []) {
             throw new BadRequestHttpException('Send the exports as multipart "files[]" (1-3 files).');
         }
 
-        /** @var list<UploadedFile> $files */
-        $files = array_values($files);
+        // The upload form's own checks (ExcelImportFormData: size, type, empty, a failed upload, how many), then the
+        // extension and the join - the roster page's order (LeagueRosterImportController)
+        /** @var list<UploadedFile> $uploaded checked above */
+        $uploaded = array_values($files);
+        $formData = new ExcelImportFormData();
+        $formData->file = $uploaded;
         $errors = [];
 
-        foreach ($files as $file) {
+        foreach ($this->validator->validate($formData) as $violation) {
+            $errors[] = $this->translator->trans((string) $violation->getMessageTemplate(), $violation->getParameters(), 'messages', 'en');
+        }
+
+        foreach ($errors === [] ? $formData->file : [] as $file) {
             if (ParticipantFileFormat::fromFileName($file->getClientOriginalName()) === null) {
-                $errors[] = new TranslatableMessage('league_roster.join.not_recognised', ['%file%' => mb_substr($file->getClientOriginalName(), 0, 100)]);
+                $errors[] = (new TranslatableMessage('league_roster.join.not_recognised', ['%file%' => mb_substr($file->getClientOriginalName(), 0, 100)]))->trans($this->translator, 'en');
             }
         }
 
-        $table = $errors === [] ? $this->rosterUpload->join($files) : null;
-        $errors = $table !== null && $table->isUsable() === false ? $table->errors : $errors;
+        $table = $errors === [] ? $this->rosterUpload->join($formData->file) : null;
 
-        if ($errors !== [] || $table === null) {
-            return LeagueApiRefusal::refused(Response::HTTP_UNPROCESSABLE_ENTITY, 'roster_not_usable', 'The files cannot be imported as a roster.', [
-                'errors' => array_map(fn (TranslatableMessage $error): string => $error->trans($this->translator, 'en'), $errors),
-            ]);
+        if ($table !== null && $table->isUsable() === false) {
+            $errors = array_map(fn (TranslatableMessage $error): string => $error->trans($this->translator, 'en'), $table->errors);
         }
 
-        $stashed = $this->stash->keepRoster($table, $table->toCsv(), ParticipantImportStash::leagueScope($leagueId), $this->reviewerPlayerId);
+        $stashed = $errors === [] && $table !== null
+            ? $this->stash->keepRoster($table, $table->toCsv(), ParticipantImportStash::leagueScope($leagueId), $this->reviewerPlayerId)
+            : null;
 
         if ($stashed === null) {
-            throw new \RuntimeException('The roster upload could not be kept.');
+            return LeagueApiRefusal::refused(Response::HTTP_UNPROCESSABLE_ENTITY, 'roster_not_usable', 'The files cannot be imported as a roster.', [
+                'errors' => $errors !== [] ? $errors : [$this->translator->trans('competition.participants.import.upload.failed', locale: 'en')],
+            ]);
         }
 
         $request->attributes->set(InternalApiAuditSubscriber::CREATED_ID_ATTRIBUTE, $stashed->token);

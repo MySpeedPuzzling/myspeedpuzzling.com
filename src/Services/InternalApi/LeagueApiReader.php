@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Services\InternalApi;
 
+use Doctrine\ORM\EntityManagerInterface;
 use SpeedPuzzling\Web\Entity\League;
 use SpeedPuzzling\Web\Entity\LeagueDivision;
 use SpeedPuzzling\Web\Entity\LeagueEntrant;
@@ -12,7 +13,6 @@ use SpeedPuzzling\Web\Entity\LeagueEntrantTicket;
 use SpeedPuzzling\Web\Entity\LeagueEntryLink;
 use SpeedPuzzling\Web\Entity\LeagueGroup;
 use SpeedPuzzling\Web\Repository\LeagueDivisionRepository;
-use SpeedPuzzling\Web\Repository\LeagueEntrantLinkRepository;
 use SpeedPuzzling\Web\Repository\LeagueEntrantRepository;
 use SpeedPuzzling\Web\Repository\LeagueEntrantTicketRepository;
 use SpeedPuzzling\Web\Repository\LeagueEntryLinkRepository;
@@ -20,6 +20,8 @@ use SpeedPuzzling\Web\Repository\LeagueGroupRepository;
 use SpeedPuzzling\Web\Repository\LeagueRepository;
 use SpeedPuzzling\Web\Repository\LeagueWeekRepository;
 use SpeedPuzzling\Web\Repository\LeagueWeekRoundRepository;
+use SpeedPuzzling\Web\Services\Leagues\LeagueRuleFamilies;
+use SpeedPuzzling\Web\Value\League\LeagueRules;
 use SpeedPuzzling\Web\Value\League\LeagueWeekSetting;
 use SpeedPuzzling\Web\Value\League\LeagueWeeksVersion;
 
@@ -39,8 +41,8 @@ readonly final class LeagueApiReader
         private LeagueWeekRoundRepository $weekRoundRepository,
         private LeagueEntrantRepository $entrantRepository,
         private LeagueEntrantTicketRepository $ticketRepository,
-        private LeagueEntrantLinkRepository $linkRepository,
         private LeagueEntryLinkRepository $entryLinkRepository,
+        private EntityManagerInterface $entityManager,
     ) {
     }
 
@@ -68,11 +70,32 @@ readonly final class LeagueApiReader
             'published' => $league->isPublished(),
             'publishedAt' => $league->publishedAt?->format(DATE_ATOM),
             'home' => self::home($league),
-            'rules' => $league->rules()->toArray(),
+            'rules' => self::rules($league->rules()),
             'divisions' => $this->divisions($league),
             'groups' => $this->groups($league),
             ...$this->weeks($league),
         ];
+    }
+
+    /**
+     * LeagueRules::toArray() with every `params` a JSON object - `{}` for a strategy without params, never `[]`.
+     *
+     * @return array<string, mixed>
+     */
+    public static function rules(LeagueRules $rules): array
+    {
+        $data = $rules->toArray();
+        $object = static fn (array $choice): array => ['key' => $choice['key'], 'params' => (object) $choice['params']];
+
+        foreach (LeagueRuleFamilies::SINGLE as $family) {
+            $data[$family] = $object($data[$family]);
+        }
+
+        foreach (LeagueRuleFamilies::LISTS as $family) {
+            $data[$family] = array_map($object, $data[$family]);
+        }
+
+        return $data;
     }
 
     /**
@@ -189,6 +212,20 @@ readonly final class LeagueApiReader
      */
     public function links(League $league): array
     {
+        // One statement with the participants (a name per link would load each - LeagueEntrantLinkRepository::ofLeague()
+        // reads the links alone)
+        /** @var list<LeagueEntrantLink> $links */
+        $links = $this->entityManager->createQueryBuilder()
+            ->select('link', 'participant')
+            ->from(LeagueEntrantLink::class, 'link')
+            ->innerJoin('link.participant', 'participant')
+            ->where('link.league = :league')
+            ->setParameter('league', $league)
+            ->orderBy('link.createdAt')
+            ->addOrderBy('link.id')
+            ->getQuery()
+            ->getResult();
+
         return array_map(static fn (LeagueEntrantLink $link): array => [
             'id' => $link->id->toString(),
             'participantId' => $link->participant->id->toString(),
@@ -199,7 +236,7 @@ readonly final class LeagueApiReader
             'substitute' => $link->substitute,
             'via' => $link->via->value,
             'createdAt' => $link->createdAt->format(DATE_ATOM),
-        ], $this->linkRepository->ofLeague($league));
+        ], $links);
     }
 
     /**

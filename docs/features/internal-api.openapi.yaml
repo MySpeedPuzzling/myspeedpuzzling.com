@@ -3661,7 +3661,8 @@ paths:
     get:
       summary: Every league
       operationId: listLeagues
-      description: Every league, unpublished ones too, by name; `series` / `organization` filter by home.
+      description: Every league, unpublished ones too, by name; `series` / `organization` filter by home (400 for a filter that
+        is no id).
       responses:
         '200':
           description: The leagues
@@ -3676,6 +3677,8 @@ paths:
                     items:
                       type: object
                       description: '{id, name, slug, category, published, home {kind, id, name}}'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
       parameters:
@@ -4296,6 +4299,8 @@ paths:
                   type: array
                   items:
                     type: string
+              required:
+              - name
       responses:
         '201':
           description: The team
@@ -4785,8 +4790,8 @@ paths:
       summary: Upload a league roster
       operationId: uploadLeagueRoster
       description: The ticketing exports as they are (1-3 files, CSV or xlsx), joined on the order number, only whitelisted
-        columns kept. Nothing is imported yet. Needs `INTERNAL_API_REVIEWER_PLAYER_ID` (400 when empty). 422 `roster_not_usable`
-        + `errors`.
+        columns kept. Nothing is imported yet. Needs `INTERNAL_API_REVIEWER_PLAYER_ID` (400 when empty). The page form's checks
+        (1-3 files, 5 MB each, CSV / XLSX, not empty) or no roster in them = 422 `roster_not_usable` + `errors`.
       parameters:
       - $ref: '#/components/parameters/LeagueId'
       requestBody:
@@ -5036,10 +5041,10 @@ paths:
                   - stages
                 roundIds:
                   type: array
-                  maxItems: 50
                   items:
                     type: string
                     format: uuid
+                  description: The event's rounds of the category, in the standing's order - more than 50 is the 422 `too_many_rounds`
                 divisionId:
                   type:
                   - string
@@ -5076,6 +5081,8 @@ paths:
                       - at_end
                       - every_week
                       - null
+              required:
+              - name
       responses:
         '201':
           description: The standing
@@ -5126,10 +5133,10 @@ paths:
                   - stages
                 roundIds:
                   type: array
-                  maxItems: 50
                   items:
                     type: string
                     format: uuid
+                  description: The event's rounds of the category, in the standing's order - more than 50 is the 422 `too_many_rounds`
                 divisionId:
                   type:
                   - string
@@ -5388,8 +5395,8 @@ components:
           type: string
         code:
           type: string
-          description: unknown_rule, unknown_rule_param, unknown_rule_field, invalid_rule, empty, too_long, duplicate, too_many,
-            unknown, division_required, division_not_allowed, invalid_slug, home_invalid, round_unknown, round_category, round_duplicate,
+          description: unknown_rule, unknown_rule_param, unknown_rule_field, invalid_rule, too_long, duplicate, too_many, unknown,
+            division_required, division_not_allowed, invalid_slug, home_invalid, round_unknown, round_category, round_duplicate,
             not_in_league, team_removed, roster_not_usable, roster_not_applicable (422); slug_taken, category_locked, divisions_in_use,
             divisions_unmapped_rounds, weeks_changed, ticket_taken, two_teams_in_division, roster_stale (409); roster_gone (404)
         field:
@@ -5513,7 +5520,8 @@ components:
           type: string
         list:
           type: boolean
-        default: {}
+        default:
+          description: 'What a new league starts with: {key, params} for a single family, the list for tieBreaks / awards'
         strategies:
           type: array
           items:
@@ -5669,6 +5677,61 @@ components:
           type: array
           items:
             type: object
+            properties:
+              row:
+                type: integer
+              ticket:
+                type: string
+              order:
+                type: string
+              title:
+                type: string
+              name:
+                type: string
+              captain:
+                type: string
+              partner:
+                type:
+                - string
+                - 'null'
+              status:
+                type: string
+              refusal:
+                type:
+                - string
+                - 'null'
+              knownName:
+                type:
+                - string
+                - 'null'
+              orderToConfirm:
+                type:
+                - string
+                - 'null'
+              divisionId:
+                type:
+                - string
+                - 'null'
+                format: uuid
+              eventId:
+                type:
+                - string
+                - 'null'
+                format: uuid
+              groupId:
+                type:
+                - string
+                - 'null'
+                format: uuid
+              roundIds:
+                type: array
+                items:
+                  type: string
+                  format: uuid
+              messages:
+                type: array
+                items:
+                  type: string
         events:
           type: array
           items:
@@ -5677,6 +5740,17 @@ components:
           type: object
     CompetitionStanding:
       type: object
+      required:
+      - id
+      - name
+      - slug
+      - category
+      - mode
+      - published
+      - rules
+      - competitionId
+      - roundIds
+      - position
       properties:
         id:
           type: string
@@ -5686,19 +5760,24 @@ components:
         slug:
           type: string
         category:
-          type: string
+          enum:
+          - solo
+          - duo
+          - team
         mode:
-          type: string
+          enum:
+          - sum
+          - stages
         published:
           type: boolean
         rules:
           type: object
         numberedAcrossStages:
           type: boolean
+          description: Present only for `stages`
         division:
-          type:
-          - object
-          - 'null'
+          type: object
+          description: 'Present only for a standing of one division: {id, name, shortName}'
         competitionId:
           type: string
           format: uuid

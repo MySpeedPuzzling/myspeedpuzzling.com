@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Controller\InternalApi;
 
 use DateTimeImmutable;
+use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Exceptions\InternalApiInvalidInput;
+use SpeedPuzzling\Web\Value\League\LeagueEntrantFromEntry;
 use SpeedPuzzling\Web\Value\League\LeagueEntrantUpsert;
 use SpeedPuzzling\Web\Value\League\LeagueNamedItem;
 use SpeedPuzzling\Web\Value\League\LeagueRoundToAdd;
@@ -167,6 +169,39 @@ final class LeagueApiBody
         }
 
         return $entrants;
+    }
+
+    /**
+     * AddLeagueEntrantsFromEntries: `[{"entry", "name", "divisionId"?, "groupId"?}]` - a new team id each (UUIDv7).
+     *
+     * @param array<string, mixed> $body
+     *
+     * @return list<LeagueEntrantFromEntry>
+     *
+     * @throws InternalApiInvalidInput
+     */
+    public static function entrantsFromEntries(array $body): array
+    {
+        $teams = [];
+
+        foreach (self::objects($body, 'teams') as $index => $item) {
+            $prefix = sprintf('teams[%d]', $index);
+            $input = self::item($item, ['entry', 'name', 'divisionId', 'groupId']);
+            $entry = RoundEntryRef::tryFromString($item['entry'] ?? null);
+
+            if ($entry === null) {
+                $input->addError('entry', 'must be an entry: "participant_round:<id>" or "team:<id>".');
+            }
+
+            $name = $input->string('name', required: true);
+            $divisionId = $input->id('divisionId');
+            $groupId = $input->id('groupId');
+            self::throwIfInvalid($input, $prefix);
+            assert($entry !== null);
+            $teams[] = new LeagueEntrantFromEntry(entrantId: Uuid::uuid7(), entry: $entry, name: (string) $name, divisionId: $divisionId, groupId: $groupId);
+        }
+
+        return $teams;
     }
 
     /**

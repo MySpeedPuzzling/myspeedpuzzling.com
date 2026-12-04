@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Controller\InternalApi;
 
 use SpeedPuzzling\Web\Exceptions\InvalidLeagueRules;
-use SpeedPuzzling\Web\Exceptions\LeagueAccessDenied;
 use SpeedPuzzling\Web\Exceptions\LeagueCategoryLocked;
 use SpeedPuzzling\Web\Exceptions\LeagueDivisionsInUse;
 use SpeedPuzzling\Web\Exceptions\LeagueExternalIdTaken;
@@ -55,7 +54,6 @@ final class LeagueApiRefusal
             $exception instanceof LeagueSlugTaken => self::json($exception, 'slug_taken', ['slug' => $exception->slug]),
             $exception instanceof LeagueCategoryLocked => self::json($exception, 'category_locked'),
             $exception instanceof LeagueHomeInvalid => self::json($exception, 'home_invalid'),
-            $exception instanceof LeagueAccessDenied => self::json($exception, 'access_denied'),
             $exception instanceof LeagueDivisionsInUse => self::json($exception, 'divisions_' . $exception->reason, [
                 'divisionNames' => $exception->divisionNames,
                 'entrantCount' => $exception->entrantCount,

@@ -21,6 +21,7 @@ use SpeedPuzzling\Web\Results\League\LeagueViewWeek;
 use SpeedPuzzling\Web\Results\League\LeagueWarning;
 use SpeedPuzzling\Web\Results\League\LeagueWeekCell;
 use SpeedPuzzling\Web\Services\Api\LeagueValueText;
+use SpeedPuzzling\Web\Services\InternalApi\LeagueApiReader;
 
 /**
  * The organiser view of a league as the internal API answers it (`GET /internal-api/leagues/{id}/standings`) -
@@ -51,7 +52,7 @@ final class LeagueOrganiserJson
                     'organizationName' => $view->home->organizationName,
                     'publiclyVisible' => $view->home->publiclyVisible,
                 ],
-                'rules' => $view->rules->toArray(),
+                'rules' => LeagueApiReader::rules($view->rules),
             ],
             'divisions' => array_map(static fn (LeagueDivisionInput $division): array => ['id' => $division->id, 'name' => $division->name], $view->divisions),
             'groups' => array_map(static fn (LeagueGroupInput $group): array => ['id' => $group->id, 'name' => $group->name], $view->groups),

@@ -61,7 +61,16 @@ final class LeaguesApiV1Test extends WebTestCase
 
         $league = $this->fetch($browser, '/api/v1/leagues/' . LeagueFixture::LEAGUE_PAIRS);
         self::assertSame(LeagueFixture::LEAGUE_PAIRS, $league['id']);
-        self::assertSame(['weeks', 'tables', 'side_tables', 'awards', 'id', 'name', 'slug', 'category', 'description', 'home', 'rules'], array_keys($league));
+        $keys = array_keys($league);
+        sort($keys);
+        self::assertSame(['awards', 'category', 'description', 'home', 'id', 'name', 'rules', 'side_tables', 'slug', 'tables', 'weeks'], $keys);
+
+        // Rule params: the strategy's names in snake_case, always an object - `{}` without params
+        $raw = (string) $browser->getResponse()->getContent();
+        self::assertSame(substr_count($raw, '"params":'), substr_count($raw, '"params":{'), 'every params is a JSON object');
+        self::assertStringContainsString('"params":{}', $raw, 'No canary: a strategy without params');
+        self::assertSame(4, self::at($league, 'rules.count.params.n'));
+        self::assertDoesNotMatchRegularExpression('/"params":\{[^}]*"[a-z0-9_]*[A-Z]/', $raw, 'a camelCase param key');
         self::assertCount(5, self::list($league['weeks']));
 
         $tables = array_column(self::list($league['tables']), null, 'division');
@@ -91,6 +100,29 @@ final class LeaguesApiV1Test extends WebTestCase
             self::assertStringNotContainsStringIgnoringCase($secret, $body);
         }
         self::assertStringNotContainsString('018d0060-0000-0000-0000-0000000001', $body, 'no round id');
+    }
+
+    /**
+     * Like the rest of v1, the token's player is the viewer: PLAYER_REGULAR blocks Tea & Tiles' first member - the team
+     * is ranked, then its row dropped, so the others keep their places; a client_credentials token has no viewer.
+     */
+    public function testTheTokenOwnersBlocksApply(): void
+    {
+        $browser = self::createClient();
+        $uri = '/api/v1/leagues/' . LeagueFixture::LEAGUE_PAIRS;
+        $relaxed = static fn (array $league): array => array_column(self::list(array_column(self::list($league['tables']), null, 'division')[LeagueFixture::DIVISION_RELAXED_NAME]['rows']), 'rank', 'name');
+
+        OAuth2TestHelper::addBearerToken($browser, OAuth2TestHelper::createAccessToken($browser, OAuth2ClientFixture::CONFIDENTIAL_CLIENT_ID, OAuth2ClientFixture::CONFIDENTIAL_CLIENT_ID));
+        $everybody = $relaxed($this->fetch($browser, $uri));
+        self::assertArrayHasKey('Tea & Tiles', $everybody, 'No canary');
+
+        $browser->restart();
+        $this->authenticatePat($browser, PlayerFixture::PLAYER_REGULAR);
+        $forTheBlocker = $relaxed($this->fetch($browser, $uri));
+        self::assertArrayNotHasKey('Tea & Tiles', $forTheBlocker);
+        self::assertStringNotContainsString('Ivy Brook', (string) $browser->getResponse()->getContent());
+        unset($everybody['Tea & Tiles']);
+        self::assertSame($everybody, $forTheBlocker, 'the others keep their places');
     }
 
     public function testAnUnpublishedLeagueOrAHiddenHomeIsNotFound(): void
@@ -175,7 +207,7 @@ final class LeaguesApiV1Test extends WebTestCase
         $rows = static fn (array $league): int => array_sum(array_map(static fn (array $table): int => count(self::list($table['rows'])), self::list($league['tables'])));
         self::assertSame($rows($before) + 3, $rows($after));
         self::assertSame($statements, $this->queryCount($browser), 'More teams and people cost no statement more.');
-        self::assertSame(4, $statements, 'The PAT lookup and LeagueReader\'s fixed statements.');
+        self::assertSame(5, $statements, 'The PAT lookup, the token owner\'s blocks and allow list (ApiViewerRelations) and LeagueReader\'s fixed statements.');
     }
 
     public function testOpenApiDocumentsTheEndpoints(): void
@@ -197,9 +229,10 @@ final class LeaguesApiV1Test extends WebTestCase
         self::assertSame(['weeks', 'tables', 'side_tables', 'awards', 'id', 'name', 'slug', 'category', 'description', 'home', 'rules'], array_keys($schemas['LeagueDetail']['properties']));
     }
 
-    private function authenticatePat(KernelBrowser $browser): void
+    private function authenticatePat(KernelBrowser $browser, string $player = PlayerFixture::PLAYER_WITH_STRIPE): void
     {
-        PatTestHelper::addBearerToken($browser, PatTestHelper::createToken($browser, PlayerFixture::PLAYER_REGULAR));
+        // Blocks nobody of the league and is not on the private member's allow list
+        PatTestHelper::addBearerToken($browser, PatTestHelper::createToken($browser, $player));
     }
 
     /**
@@ -214,6 +247,17 @@ final class LeaguesApiV1Test extends WebTestCase
         $response = json_decode((string) $browser->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR);
 
         return $response;
+    }
+
+    private static function at(mixed $value, string $path): mixed
+    {
+        foreach (explode('.', $path) as $part) {
+            self::assertIsArray($value, $path);
+            self::assertArrayHasKey($part, $value, $path);
+            $value = $value[$part];
+        }
+
+        return $value;
     }
 
     /**

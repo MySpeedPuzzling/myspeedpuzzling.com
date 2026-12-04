@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Results\LeagueRoster\LeagueRosterEventPlan;
 use SpeedPuzzling\Web\Results\LeagueRoster\LeagueRosterPlan;
 use SpeedPuzzling\Web\Results\LeagueRoster\LeagueRosterTeamPlan;
 use SpeedPuzzling\Web\Services\ParticipantImport\ParticipantImportStash;
+use SpeedPuzzling\Web\Services\ParticipantImport\Roster\LeagueRosterChoices;
 use SpeedPuzzling\Web\Services\ParticipantImport\Roster\LeagueRosterPlanner;
 use SpeedPuzzling\Web\Value\ColumnMapping;
 use SpeedPuzzling\Web\Value\ParticipantImportRowAction;
@@ -26,8 +27,6 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  */
 readonly final class LeagueRosterApi
 {
-    private const array CHOICE_FIELDS = ['division', 'event', 'side'];
-
     public function __construct(
         private GetLeagueRosterTargets $getLeagueRosterTargets,
         private ParticipantImportStash $stash,
@@ -128,19 +127,10 @@ readonly final class LeagueRosterApi
      */
     public function saveChoices(string $leagueId, string $token, RosterTable $roster, array $body): void
     {
-        $ticketKeys = [];
-        $teamKeys = [];
-        $orderKeys = [];
-
-        foreach ($roster->teams as $team) {
-            $ticketKeys[ColumnMapping::ticketKey($team->title)] = true;
-            $teamKeys[LeagueEntrant::externalIdKey($team->externalId)] = true;
-            $orderKeys[LeagueEntrant::externalIdKey($team->orderNumber)] = true;
-        }
-
+        $known = LeagueRosterChoices::knownKeys($roster);
         $choices = $this->choices($leagueId, $token);
 
-        foreach (['tickets' => [$ticketKeys, ColumnMapping::ticketKey(...)], 'teams' => [$teamKeys, LeagueEntrant::externalIdKey(...)]] as $kind => [$known, $keyOf]) {
+        foreach ([LeagueRosterChoices::TICKETS => ColumnMapping::ticketKey(...), LeagueRosterChoices::TEAMS => LeagueEntrant::externalIdKey(...)] as $kind => $keyOf) {
             $posted = $body[$kind] ?? [];
 
             if (!is_array($posted) || ($posted !== [] && array_is_list($posted))) {
@@ -150,27 +140,24 @@ readonly final class LeagueRosterApi
             foreach ($posted as $name => $fields) {
                 $key = $keyOf((string) $name);
 
-                if (!isset($known[$key])) {
+                if (!isset($known[$kind][$key])) {
                     throw new InternalApiInvalidInput([$kind . '.' . $name => 'is not in the uploaded files.']);
                 }
 
-                if (!is_array($fields) || array_diff(array_map(strval(...), array_keys($fields)), self::CHOICE_FIELDS) !== []) {
+                if (!is_array($fields) || array_diff(array_map(strval(...), array_keys($fields)), LeagueRosterChoices::FIELDS) !== []) {
                     throw new InternalApiInvalidInput([$kind . '.' . $name => 'must be an object with "division", "event" and/or "side".']);
                 }
 
-                $current = is_array($choices[$kind] ?? null) ? $choices[$kind] : [];
-                $entry = is_array($current[$key] ?? null) ? $current[$key] : [];
+                // null clears, like "" (the page's empty select)
+                $fields = array_map(static fn (mixed $value): mixed => $value ?? '', $fields);
 
                 foreach ($fields as $field => $value) {
-                    if ($value !== null && $value !== '' && (!is_string($value) || preg_match('/^[0-9a-fA-F-]{36}$/', $value) !== 1)) {
+                    if (!LeagueRosterChoices::isValue($value)) {
                         throw new InternalApiInvalidInput([$kind . '.' . $name . '.' . $field => 'must be an id, or null / "" to clear.']);
                     }
-
-                    $entry[(string) $field] = strtolower((string) $value);
                 }
 
-                $current[$key] = $entry;
-                $choices[$kind] = $current;
+                $choices = LeagueRosterChoices::with($choices, $kind, $key, $fields);
             }
         }
 
@@ -180,20 +167,19 @@ readonly final class LeagueRosterApi
             throw new InternalApiInvalidInput(['orders' => 'must be a list of order numbers.']);
         }
 
-        $confirmed = is_array($choices['orders'] ?? null) ? $choices['orders'] : [];
+        $confirmed = [];
 
         foreach ($orders as $order) {
             $key = is_string($order) || is_int($order) ? LeagueEntrant::externalIdKey((string) $order) : '';
 
-            if (!isset($orderKeys[$key])) {
+            if (!isset($known[LeagueRosterChoices::ORDERS][$key])) {
                 throw new InternalApiInvalidInput(['orders' => sprintf('%s is not an order of the uploaded files.', json_encode($order))]);
             }
 
-            $confirmed[$key] = 'confirmed';
+            $confirmed[] = $key;
         }
 
-        $choices['orders'] = $confirmed;
-        $this->stash->saveChoices($token, ParticipantImportStash::leagueScope($leagueId), $choices);
+        $this->stash->saveChoices($token, ParticipantImportStash::leagueScope($leagueId), LeagueRosterChoices::confirmOrders($choices, $confirmed));
     }
 
     /**

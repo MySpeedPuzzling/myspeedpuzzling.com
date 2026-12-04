@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller\InternalApi;
 
-use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Controller\FirstTry\FirstTryConflictsController;
 use SpeedPuzzling\Web\EventSubscriber\InternalApiAuditSubscriber;
 use SpeedPuzzling\Web\Message\AddLeagueEntrantsFromEntries;
@@ -43,22 +42,7 @@ final class AddLeagueEntrantsFromEntriesController extends AbstractController
         $leagueId = $this->reader->get($leagueId)->id->toString();
         $body = InternalApiJsonBody::parse($request);
         (new InternalApiInput($body, ['teams']))->throwIfInvalid();
-        $teams = [];
-
-        foreach (LeagueApiBody::objects($body, 'teams') as $index => $item) {
-            $input = new InternalApiInput($item, ['entry', 'name', 'divisionId', 'groupId']);
-            $name = $input->string('name', required: true);
-            $divisionId = $input->id('divisionId');
-            $groupId = $input->id('groupId');
-            $input->throwIfInvalid();
-            $teams[] = new LeagueEntrantFromEntry(
-                entrantId: Uuid::uuid7(),
-                entry: LeagueApiBody::entry($item['entry'] ?? null, sprintf('teams[%d].entry', $index)),
-                name: (string) $name,
-                divisionId: $divisionId,
-                groupId: $groupId,
-            );
-        }
+        $teams = LeagueApiBody::entrantsFromEntries($body);
 
         $dispatched = LeagueApiRefusal::dispatch($this->messageBus, new AddLeagueEntrantsFromEntries($leagueId, $teams));
 

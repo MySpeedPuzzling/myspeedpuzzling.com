@@ -9,6 +9,7 @@ use League\Flysystem\Filesystem;
 use Monolog\Handler\TestHandler;
 use Monolog\LogRecord;
 use SpeedPuzzling\Web\Tests\DataFixtures\LeagueFixture;
+use SpeedPuzzling\Web\Tests\QueryCountAssertions;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
@@ -21,6 +22,7 @@ use Symfony\Component\HttpFoundation\File\UploadedFile;
 final class LeaguesInternalApiTest extends WebTestCase
 {
     use InternalApiRequests;
+    use QueryCountAssertions;
 
     private const string ROSTER_FIXTURES = __DIR__ . '/../../Services/ParticipantImport/Roster/fixtures/';
 
@@ -74,6 +76,10 @@ final class LeaguesInternalApiTest extends WebTestCase
         self::assertSame(['scoring', 'count', 'missedWeek', 'sides', 'tieBreaks', 'awards'], array_keys($families));
         self::assertTrue($families['tieBreaks']['list']);
         self::assertFalse($families['scoring']['list']);
+        // The defaults are what a new league starts with; params always an object
+        self::assertSame('total_time', self::at($families, 'scoring.default.key'));
+        self::assertIsList($families['tieBreaks']['default']);
+        self::assertStringContainsString('"default":{"key":"total_time","params":{}}', (string) $browser->getResponse()->getContent());
         $scoring = array_column(self::list($families['scoring']['strategies']), null, 'key');
         self::assertArrayHasKey('points_table', $scoring);
         $table = array_column(self::list($scoring['points_table']['params']), null, 'name')['table'];
@@ -379,6 +385,111 @@ final class LeaguesInternalApiTest extends WebTestCase
         self::assertSame(['kind' => 'series', 'id' => LeagueFixture::SERIES_BROOKFIELD, 'name' => LeagueFixture::SERIES_BROOKFIELD_NAME], $moved['home']);
     }
 
+    /**
+     * Every refusal code the league endpoints document, through the API mapping (LeagueApiRefusal): status + code +
+     * the field naming what was refused.
+     */
+    public function testEveryRefusalCodeIsAnsweredWithItsStatus(): void
+    {
+        $browser = self::createClient();
+        $pairs = '/internal-api/leagues/' . LeagueFixture::LEAGUE_PAIRS;
+        $riverbend = '/internal-api/leagues/' . LeagueFixture::LEAGUE_RIVERBEND;
+        $refused = static function (int $status, string $code, array $answer) use ($browser): void {
+            self::assertSame($status, $browser->getResponse()->getStatusCode(), (string) json_encode($answer));
+            self::assertSame($code, $answer['code'] ?? null, (string) json_encode($answer));
+        };
+
+        // LeagueInputRefused reasons (422 + field)
+        $answer = self::callInternalApi($browser, 'PUT', $pairs . '/entrants', ['entrants' => [['tickets' => ['   '], 'name' => 'Blank Ticket']]]);
+        self::assertResponseStatusCodeSame(400);
+        self::assertArrayHasKey('entrants[0].tickets', self::list([$answer['errors']])[0]);
+        $refused(422, 'duplicate', self::callInternalApi($browser, 'PUT', $pairs . '/groups', ['groups' => [['name' => 'East'], ['name' => 'east']]]));
+        $refused(422, 'too_many', self::callInternalApi($browser, 'PUT', $pairs . '/groups', ['groups' => array_map(static fn (int $i): array => ['name' => 'Side ' . $i], range(1, 13))]));
+        $refused(422, 'unknown', self::callInternalApi($browser, 'PUT', $pairs . '/groups', ['groups' => [['id' => '018d0060-0000-0000-0000-000000009996', 'name' => 'Ghost']]]));
+        $refused(422, 'invalid_slug', self::callInternalApi($browser, 'PATCH', $pairs, ['slug' => 'Not A Slug!']));
+        // The handler's `empty` is never reached: a blank is the body check's 400 first
+        self::callInternalApi($browser, 'PATCH', $pairs, ['name' => '   ']);
+        self::assertResponseStatusCodeSame(400);
+        $refused(422, 'division_not_allowed', self::callInternalApi($browser, 'POST', $riverbend . '/entrants', ['name' => 'Solo Star', 'divisionId' => LeagueFixture::LEAGUE_DIVISION_COMPETITIVE]));
+
+        // Rounds (422 + roundId)
+        $answer = self::callInternalApi($browser, 'POST', $pairs . '/rounds', ['rounds' => [['roundId' => LeagueFixture::round('a', 'competitive', 1), 'divisionId' => LeagueFixture::LEAGUE_DIVISION_COMPETITIVE]]]);
+        $refused(422, 'round_duplicate', $answer);
+        self::assertSame(LeagueFixture::round('a', 'competitive', 1), $answer['roundId']);
+        $refused(422, 'round_category', self::callInternalApi($browser, 'POST', $riverbend . '/rounds', ['rounds' => [['roundId' => LeagueFixture::round('a', 'competitive', 1)]]]));
+
+        // Links: a removed team (422), a participant of an event the league does not use (422), one person in two
+        // teams of one division (409 + participantIds)
+        $refused(422, 'team_removed', self::callInternalApi($browser, 'POST', $pairs . '/links', ['participantId' => LeagueFixture::PARTICIPANT_A_SUB_SAM, 'entrantId' => LeagueFixture::ENTRANT_PAPER_MOONS]));
+        $solo = self::callInternalApi($browser, 'POST', $riverbend . '/entrants', ['name' => 'Solo Star']);
+        self::assertResponseStatusCodeSame(201);
+        $answer = self::callInternalApi($browser, 'POST', $riverbend . '/links', ['participantId' => LeagueFixture::PARTICIPANT_A_CORNER_1, 'entrantId' => $solo['id']]);
+        $refused(422, 'not_in_league', $answer);
+        // Sam is linked to Sky Pieces (Competitive) and Tea & Tiles (Relaxed): Tea & Tiles into Competitive
+        $answer = self::callInternalApi($browser, 'PATCH', $pairs . '/entrants/' . LeagueFixture::ENTRANT_TEA_AND_TILES, ['divisionId' => LeagueFixture::LEAGUE_DIVISION_COMPETITIVE]);
+        $refused(409, 'two_teams_in_division', $answer);
+        self::assertSame([LeagueFixture::PARTICIPANT_A_SUB_SAM], $answer['participantIds']);
+
+        // The first division of a league whose weeks hold rounds without one (409, nothing changed)
+        $league = self::callInternalApi($browser, 'POST', '/internal-api/leagues', ['name' => 'Lantern Late Pairs', 'category' => 'duo', 'seriesId' => LeagueFixture::SERIES_BROOKFIELD]);
+        self::assertResponseStatusCodeSame(201);
+        self::assertIsString($league['id']);
+        $late = '/internal-api/leagues/' . $league['id'];
+        self::callInternalApi($browser, 'POST', $late . '/rounds', ['rounds' => [['roundId' => LeagueFixture::round('b', 'relaxed', 2)]]]);
+        self::assertResponseIsSuccessful();
+        $answer = self::callInternalApi($browser, 'PUT', $late . '/divisions', ['divisions' => [['name' => 'Open']]]);
+        $refused(409, 'divisions_unmapped_rounds', $answer);
+        self::assertSame(1, $answer['weekRoundCount']);
+        self::callInternalApi($browser, 'PUT', $late . '/divisions', ['divisions' => [['name' => 'Open']], 'confirmClearing' => true]);
+        self::assertResponseIsSuccessful();
+
+        // Field errors of a list item are named by their place
+        $answer = self::callInternalApi($browser, 'POST', $pairs . '/entrants/from-entries', ['teams' => [
+            ['entry' => 'team:' . LeagueFixture::TEAM_A_WALK_IN_1, 'name' => 'Fine'],
+            ['entry' => 'team:' . LeagueFixture::TEAM_A_WALK_IN_1],
+        ]]);
+        self::assertResponseStatusCodeSame(400);
+        self::assertArrayHasKey('teams[1].name', self::list([$answer['errors']])[0]);
+    }
+
+    /**
+     * The internal reads cost the same whatever the number of teams and links (no statement per row).
+     */
+    public function testTheReadsCostTheSameWhateverTheTeamsAndLinks(): void
+    {
+        $browser = self::createClient();
+        $browser->disableReboot();
+        $base = '/internal-api/leagues/' . LeagueFixture::LEAGUE_PAIRS;
+        $reads = ['', '/entrants', '/links', '/entry-links', '/standings'];
+        $count = function () use ($browser, $base, $reads): array {
+            $counts = [];
+
+            foreach ($reads as $read) {
+                $this->startCountingQueries($browser);
+                self::callInternalApi($browser, 'GET', $base . $read);
+                self::assertResponseIsSuccessful();
+                $counts[$read] = $this->queryCount($browser);
+            }
+
+            return $counts;
+        };
+
+        $before = $count();
+        self::callInternalApi($browser, 'PUT', $base . '/entrants', ['entrants' => [
+            ['tickets' => ['X-9001'], 'name' => 'Edge Hunters', 'divisionId' => LeagueFixture::LEAGUE_DIVISION_RELAXED],
+            ['tickets' => ['X-9002'], 'name' => 'Sorted Pieces', 'divisionId' => LeagueFixture::LEAGUE_DIVISION_RELAXED],
+        ]]);
+        self::callInternalApi($browser, 'POST', $base . '/entrants/from-entries', ['teams' => [['entry' => 'team:' . LeagueFixture::TEAM_A_WALK_IN_1, 'name' => 'The Walkers', 'divisionId' => LeagueFixture::LEAGUE_DIVISION_RELAXED]]]);
+        self::assertResponseStatusCodeSame(201);
+        foreach ([LeagueFixture::PARTICIPANT_A_CORNER_2, LeagueFixture::PARTICIPANT_A_SKY_1, LeagueFixture::PARTICIPANT_B_BLUE_1] as $participant) {
+            self::callInternalApi($browser, 'POST', $base . '/links', ['participantId' => $participant, 'entrantId' => LeagueFixture::ENTRANT_PIECE_KEEPERS, 'substitute' => true]);
+            self::assertResponseIsSuccessful();
+        }
+
+        self::assertSame($before, $count(), 'More teams and links cost no statement more.');
+        self::assertSame(['' => 6, '/entrants' => 3, '/links' => 2, '/entry-links' => 2, '/standings' => 3], $before);
+    }
+
     public function testARosterIsUploadedPreviewedChosenAndImported(): void
     {
         $browser = self::createClient();
@@ -393,6 +504,12 @@ final class LeaguesInternalApiTest extends WebTestCase
         $teams = self::list($preview['teams']);
         self::assertCount(7, $teams);
         self::assertStringNotContainsString('555-01', (string) $browser->getResponse()->getContent(), 'no phone');
+
+        // Nothing chosen yet: no team can be imported
+        $notApplicable = self::callInternalApi($browser, 'POST', $base . '/' . $token . '/confirm', ['fingerprint' => $preview['fingerprint']]);
+        self::assertSame(422, $browser->getResponse()->getStatusCode(), (string) json_encode($notApplicable));
+        self::assertSame('roster_not_applicable', $notApplicable['code']);
+        self::assertFalse($preview['canBeImported']);
 
         // Every team: Competitive at venue A
         $choices = [];
@@ -440,6 +557,25 @@ final class LeaguesInternalApiTest extends WebTestCase
 
         $browser->request('POST', $base, [], [], ['HTTP_AUTHORIZATION' => 'Bearer ' . self::INTERNAL_API_TOKEN]);
         self::assertResponseStatusCodeSame(400);
+
+        // The page form's checks (ExcelImportFormData): an empty file, one over 5 MB, more than three files
+        $empty = (string) tempnam(sys_get_temp_dir(), 'roster-api-');
+        $big = (string) tempnam(sys_get_temp_dir(), 'roster-api-');
+        file_put_contents($big, "Name,Country\n" . str_repeat("Avery Example,CZ\n", 400_000));
+        foreach (
+            [
+            'empty' => [new UploadedFile($empty, 'empty.csv', 'text/csv', null, true)],
+            'too big' => [new UploadedFile($big, 'big.csv', 'text/csv', null, true)],
+            'four files' => [self::copy('tickets-export.csv'), self::copy('questionnaire.csv'), self::copy('tickets-export.csv'), self::copy('questionnaire.csv')],
+            ] as $case => $files
+        ) {
+            $browser->request('POST', $base, [], ['files' => $files], ['HTTP_AUTHORIZATION' => 'Bearer ' . self::INTERNAL_API_TOKEN]);
+            self::assertResponseStatusCodeSame(422, $case);
+            $refusal = self::json($browser);
+            self::assertSame('roster_not_usable', $refusal['code'], $case);
+            self::assertNotSame([], self::strings($refusal['errors']), $case);
+            self::assertDoesNotMatchRegularExpression('/^[a-z_]+(\.[a-z_]+)+$/', self::strings($refusal['errors'])[0], $case . ': a translated text, not a key');
+        }
 
         $browser->request('POST', $base, [], ['files' => [self::copy('tickets-export.csv'), self::copy('questionnaire.csv')]], ['HTTP_AUTHORIZATION' => 'Bearer ' . self::INTERNAL_API_TOKEN]);
         $token = self::json($browser)['token'];

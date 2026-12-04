@@ -4,10 +4,9 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller\Leagues;
 
-use SpeedPuzzling\Web\Entity\LeagueEntrant;
 use SpeedPuzzling\Web\Security\LeagueEditVoter;
 use SpeedPuzzling\Web\Services\ParticipantImport\ParticipantImportStash;
-use SpeedPuzzling\Web\Value\ColumnMapping;
+use SpeedPuzzling\Web\Services\ParticipantImport\Roster\LeagueRosterChoices;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -18,13 +17,12 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 /**
  * The organiser's choices on a league roster's preview - a division, venue and side per ticket type and per team, and
  * "Set for the selected" - kept with the upload (ParticipantImportStash::saveChoices(): the URL would be too long for
- * hundreds of teams). Only the shape is kept here; the planner takes only ids of this league. Always a 303 back.
+ * hundreds of teams). The stash format is LeagueRosterChoices' (shared with the internal API); what this page does
+ * not know is ignored. Always a 303 back.
  */
 #[IsGranted('IS_AUTHENTICATED_REMEMBERED')]
 final class LeagueRosterChoicesController extends AbstractController
 {
-    private const array FIELDS = ['division', 'event', 'side'];
-
     public function __construct(
         private readonly TranslatorInterface $translator,
         private readonly ParticipantImportStash $stash,
@@ -62,25 +60,16 @@ final class LeagueRosterChoicesController extends AbstractController
             return $back;
         }
 
-        $ticketKeys = [];
-        $teamKeys = [];
-        $orderKeys = [];
-
-        foreach ($roster->teams as $team) {
-            $ticketKeys[ColumnMapping::ticketKey($team->title)] = true;
-            $teamKeys[LeagueEntrant::externalIdKey($team->externalId)] = true;
-            $orderKeys[LeagueEntrant::externalIdKey($team->orderNumber)] = true;
-        }
-
+        $known = LeagueRosterChoices::knownKeys($roster);
         $choices = $this->stash->choices($token, $scope);
         $input = $request->request->all();
 
-        foreach (['tickets' => $ticketKeys, 'teams' => $teamKeys] as $kind => $known) {
+        foreach ([LeagueRosterChoices::TICKETS, LeagueRosterChoices::TEAMS] as $kind) {
             $posted = is_array($input[$kind] ?? null) ? $input[$kind] : [];
 
             foreach ($posted as $key => $fields) {
-                if (isset($known[(string) $key]) && is_array($fields)) {
-                    $choices = self::with($choices, $kind, (string) $key, $fields);
+                if (isset($known[$kind][(string) $key]) && is_array($fields)) {
+                    $choices = LeagueRosterChoices::with($choices, $kind, (string) $key, $fields);
                 }
             }
         }
@@ -90,12 +79,12 @@ final class LeagueRosterChoicesController extends AbstractController
             $confirmedOrders = [];
 
             foreach (is_array($input['orders'] ?? null) ? $input['orders'] : [] as $key => $value) {
-                if (isset($orderKeys[(string) $key]) && $value === 'confirmed') {
-                    $confirmedOrders[(string) $key] = 'confirmed';
+                if (isset($known[LeagueRosterChoices::ORDERS][(string) $key]) && $value === 'confirmed') {
+                    $confirmedOrders[] = (string) $key;
                 }
             }
 
-            $choices['orders'] = $confirmedOrders + (is_array($choices['orders'] ?? null) ? $choices['orders'] : []);
+            $choices = LeagueRosterChoices::confirmOrders($choices, $confirmedOrders);
         }
 
         // "Set for the selected": the bulk fields win over the selected teams' own selects
@@ -106,8 +95,8 @@ final class LeagueRosterChoicesController extends AbstractController
             $bulkFields = array_filter($bulk, static fn (mixed $value): bool => is_string($value) && $value !== '');
 
             foreach ($selected as $key) {
-                if (is_string($key) && isset($teamKeys[$key])) {
-                    $choices = self::with($choices, 'teams', $key, $bulkFields);
+                if (is_string($key) && isset($known[LeagueRosterChoices::TEAMS][$key])) {
+                    $choices = LeagueRosterChoices::with($choices, LeagueRosterChoices::TEAMS, $key, $bulkFields);
                 }
             }
         }
@@ -115,27 +104,5 @@ final class LeagueRosterChoicesController extends AbstractController
         $this->stash->saveChoices($token, $scope, $choices);
 
         return $back;
-    }
-
-    /**
-     * @param array<string, mixed> $choices
-     * @param array<mixed> $fields
-     * @return array<string, mixed>
-     */
-    private static function with(array $choices, string $kind, string $key, array $fields): array
-    {
-        foreach (self::FIELDS as $field) {
-            $value = $fields[$field] ?? null;
-
-            if (is_string($value) && ($value === '' || preg_match('/^[0-9a-fA-F-]{36}$/', $value) === 1)) {
-                $current = is_array($choices[$kind] ?? null) ? $choices[$kind] : [];
-                $entry = is_array($current[$key] ?? null) ? $current[$key] : [];
-                $entry[$field] = strtolower($value);
-                $current[$key] = $entry;
-                $choices[$kind] = $current;
-            }
-        }
-
-        return $choices;
     }
 }

@@ -18,6 +18,8 @@ use ApiPlatform\OpenApi\Model\Operation as OpenApiOperation;
                 summary: 'A league and its tables',
                 description: 'A published league of a publicly visible home - the same tables as its public page: one per division, with each team\'s weeks, the sides and the award lines. Only nights whose results are published count. Every value comes raw in its table\'s format (seconds, points, basis_points, count, hundredths) and as text. 404 for an unpublished league or a hidden home.',
             ),
+            // A strategy without params is `{}`, never `[]` (LeagueRuleChoiceResponse::$params)
+            normalizationContext: ['preserve_empty_objects' => true],
             security: "is_granted('IS_AUTHENTICATED_FULLY')",
             provider: LeagueDetailResponseProvider::class,
         ),

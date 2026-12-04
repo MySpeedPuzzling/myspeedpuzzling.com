@@ -538,7 +538,7 @@ update, like the pages.
 | `GET` | `/internal-api/leagues?series=&organization=` | - | `{"leagues": [{id, name, slug, category, published, home}]}` - every league, unpublished too |
 | `POST` | `/internal-api/leagues` | "New league" (`CreateLeague`) | `name`, `category` (`solo`/`duo`/`team`), `seriesId` **or** `organizationId`, `slug`?, `description`?, `rules`? → `201` the league |
 | `GET` | `/internal-api/leagues/{leagueId}` | the settings page | the league: settings, `home`, `rules`, `divisions`, `groups`, `weeksVersion`, `weeks` |
-| `PATCH` | `/internal-api/leagues/{leagueId}` | Save settings (`EditLeague`) | `name`, `slug`, `description`, `category`, `rules` - a field left out keeps its value, so does a rule family left out of `rules` |
+| `PATCH` | `/internal-api/leagues/{leagueId}` | Save settings (`EditLeague`) | `name`, `slug`, `description`, `category`, `rules` - a field left out keeps its value, so does a rule family left out of `rules`; last write wins (no version check - only the weeks have one) |
 | `PUT` | `/internal-api/leagues/{leagueId}/home` | "Move" (`MoveLeagueHome`) | `seriesId` or `organizationId` |
 | `DELETE` | `/internal-api/leagues/{leagueId}` | "Delete" (`DeleteLeague`) | `204` - the results stay on the events |
 | `POST` | `/internal-api/leagues/{leagueId}/publish`, `…/unpublish` | Publish / Unpublish | the league |
@@ -574,18 +574,25 @@ update, like the pages.
   `puzzleId`, `makeUpForWeekId`), `sideTables`, `awards`, `warnings`, `unlinked` (entries not in the league yet - their
   `entry` is what `…/entrants/from-entries` and `…/entry-links` take), `removedTeams`. `format` is one of `seconds`,
   `points`, `basis_points` (97.50 % = 9750), `count`, `hundredths`; texts are formatted from it, never by a strategy.
-- **Refusals**: `400` field errors (`errors`, items named by their place: `weeks[2].rounds[0].roundId`); `404` unknown
-  league / team / participant; `422` with `code`: the handler's reason (`empty`, `too_long`, `duplicate`, `too_many`,
-  `unknown`, `division_required`, `division_not_allowed`, `invalid_slug` + `field`), `home_invalid`, `round_unknown` /
-  `round_category` / `round_duplicate` (+ `roundId`), `not_in_league` / `team_removed` (+ `participantIds`),
+- **Rules** are `{key, params}` per family as stored (param names camelCase, like every internal answer); `params` is
+  always an object, `{}` without params.
+- **Refusals**: `400` field errors (`errors`, items named by their place: `weeks[2].rounds[0].roundId`,
+  `teams[1].name`) - a blank value is refused here, before any handler; `404` unknown
+  league / team / participant; `422` with `code`: the handler's reason (`too_long`, `duplicate`, `too_many`,
+  `unknown`, `division_required`, `division_not_allowed`, `invalid_slug` + `field`; a blank value never gets this far), `home_invalid`, `round_unknown` /
+  `round_category` / `round_duplicate` (+ `roundId`), `not_in_league` / `team_removed`,
   `roster_not_usable` (+ `errors`), `roster_not_applicable`; `409` with `code`: `slug_taken`, `category_locked`,
   `divisions_in_use` / `divisions_unmapped_rounds` (send `confirmClearing`), `weeks_changed` (+ `currentVersion` -
-  read and send again), `ticket_taken` (+ `ticket`), `two_teams_in_division`, `roster_stale` (+ `fingerprint` - read
+  read and send again), `ticket_taken` (+ `ticket`), `two_teams_in_division` (+ `participantIds`), `roster_stale` (+ `fingerprint` - read
   the preview again); `404 roster_gone` (imported, discarded or older than 24 h). Conflicts stay `409`, like the other
   internal endpoints.
 - **Roster**: the same services as the page (`RosterUpload`, `ParticipantImportStash`, `LeagueRosterPlanner`): only
   the whitelisted columns are kept, nothing is imported before the confirm, the upload is kept 24 h credited to
-  `INTERNAL_API_REVIEWER_PLAYER_ID` (empty = `400`). Texts in the preview are English.
+  `INTERNAL_API_REVIEWER_PLAYER_ID` (empty = `400`). The upload gets the page form's checks (`ExcelImportFormData`:
+  1-3 files, 5 MB each, CSV / XLSX types, not empty, upload not failed) - any of them is `422 roster_not_usable` with
+  the reasons in `errors`. Choices share the page's format (`LeagueRosterChoices`); the API refuses (`400`) a key not
+  in the files or a value that is no id, where the page ignores it; `null` clears like `""`. Texts in the preview are
+  English.
 
 ```bash
 API=https://sandbox.myspeedpuzzling.com/internal-api; AUTH="Authorization: Bearer $SANDBOX_INTERNAL_API_TOKEN"

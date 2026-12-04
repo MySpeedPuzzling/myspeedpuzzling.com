@@ -17,12 +17,17 @@ use SpeedPuzzling\Web\Results\League\LeagueViewPerson;
 use SpeedPuzzling\Web\Results\League\LeagueViewWeek;
 use SpeedPuzzling\Web\Services\Api\LeagueValueText;
 use SpeedPuzzling\Web\Services\Leagues\LeagueReader;
+use SpeedPuzzling\Web\Security\ApiUser;
 use SpeedPuzzling\Web\Value\League\LeagueRuleChoice;
+use Symfony\Bundle\SecurityBundle\Security;
+use Symfony\Component\Serializer\NameConverter\CamelCaseToSnakeCaseNameConverter;
 
 /**
- * GET /api/v1/leagues/{id} (docs/features/api/README.md "Leagues") - the league's public view, as a guest sees it
- * (LeagueReader::publicView(id, null, asGuest: true) - the API has no viewer of its own, review #37): published
- * results of public events only, private profiles masked, unpublished league or hidden home = 404. A whitelist like
+ * GET /api/v1/leagues/{id} (docs/features/api/README.md "Leagues") - the league's public view as the token's player
+ * sees it, like the rest of v1 (LeagueReader::publicView(id, owner) - HiddenPlayers and PrivateProfileAccess read the
+ * same player through ApiViewerRelations): a team with a member the owner blocked is ranked, then its row dropped;
+ * private profiles masked unless the owner is allowed; a `client_credentials` token = no viewer. Published results of
+ * public events only, unpublished league or hidden home = 404. A whitelist like
  * LeaguePublicJson: no id but the league's and its home's, never a participant, ticket, link, round or the puzzle of a
  * cell. Values raw in their table's format + as text (LeagueValueText - generic, never by a strategy key).
  *
@@ -32,6 +37,7 @@ final readonly class LeagueDetailResponseProvider implements ProviderInterface
 {
     public function __construct(
         private LeagueReader $leagueReader,
+        private Security $security,
     ) {
     }
 
@@ -39,7 +45,8 @@ final readonly class LeagueDetailResponseProvider implements ProviderInterface
     {
         /** @var string $leagueId */
         $leagueId = $uriVariables['id'];
-        $view = $this->leagueReader->publicView(strtolower($leagueId), null, asGuest: true);
+        $user = $this->security->getUser();
+        $view = $this->leagueReader->publicView(strtolower($leagueId), $user instanceof ApiUser ? $user->getPlayer()->id->toString() : null);
 
         $divisionNames = [];
 
@@ -168,8 +175,18 @@ final readonly class LeagueDetailResponseProvider implements ProviderInterface
         );
     }
 
+    /**
+     * The strategy's params with snake_case keys like every other v1 key, always a JSON object (`{}` when it has none).
+     */
     private static function choice(LeagueRuleChoice $choice): LeagueRuleChoiceResponse
     {
-        return new LeagueRuleChoiceResponse($choice->key, $choice->params);
+        $converter = new CamelCaseToSnakeCaseNameConverter();
+        $params = [];
+
+        foreach ($choice->params as $name => $value) {
+            $params[$converter->normalize((string) $name)] = $value;
+        }
+
+        return new LeagueRuleChoiceResponse($choice->key, new \ArrayObject($params));
     }
 }

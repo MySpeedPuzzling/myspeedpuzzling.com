@@ -90,23 +90,19 @@ readonly final class LeagueRulesInput
     /**
      * Every rule family with its strategies and their params - what a client needs to offer the choices itself.
      *
-     * @return list<array{family: string, list: bool, default: null|string, strategies: list<array<string, mixed>>}>
+     * @return list<array{family: string, list: bool, default: mixed, strategies: list<array<string, mixed>>}>
      */
     public function strategies(): array
     {
-        $defaults = [
-            LeagueRules::SCORING => LeagueRules::DEFAULT_SCORING,
-            LeagueRules::COUNT => LeagueRules::DEFAULT_COUNT,
-            LeagueRules::MISSED_WEEK => LeagueRules::DEFAULT_MISSED_WEEK,
-            LeagueRules::SIDES => LeagueRules::DEFAULT_SIDES,
-        ];
+        // What a new league starts with: {key, params} for a single family, the list for tieBreaks / awards
+        $defaults = LeagueApiReader::rules(new LeagueRules());
         $families = [];
 
         foreach ([...LeagueRuleFamilies::SINGLE, ...LeagueRuleFamilies::LISTS] as $family) {
             $families[] = [
                 'family' => $family,
                 'list' => LeagueRuleFamilies::isList($family),
-                'default' => $defaults[$family] ?? null,
+                'default' => $defaults[$family],
                 'strategies' => array_map($this->strategy(...), $this->families->strategies($family)),
             ];
         }

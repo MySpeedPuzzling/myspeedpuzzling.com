@@ -130,15 +130,19 @@ Jan: no flag - the event creation wizard (`docs/features/competitions-management
     `social-sign-in-https` to use the claimed https callback. **Default off** (`0`).
   - `NATIVE_AUTH_SCHEME_FALLBACK_IOS`, `NATIVE_AUTH_SCHEME_FALLBACK_ANDROID` - whether `start` accepts the custom-scheme
     mode at all on that platform (judged by the system browser's user agent). `0` closes the downgrade: no token ever goes
-    through the custom scheme there, our shells' fallback included. **Default on** (`1`).
+    through the custom scheme there, our shells' fallback included. **Default on** (`1`). `begin` also tells the shell
+    its own platform's value as `schemeFallback` (R3-2): shells from 2026-12-04 switch to the scheme after a cancelled
+    https attempt only while it is true.
   - Tests: `.env.test` switches the https callback on; `NativeSocialSignInTest` swaps the policy service for the rest.
 - **Rollout:**
   1. First deploy: https `0`/`0`, scheme `1`/`1` = exactly today's behaviour (custom scheme + confirmation page).
   2. After the association files are reachable from outside (sandbox gate, bot-blocker, CrowdSec) and the device walk
      passed on a platform: that platform's `NATIVE_AUTH_HTTPS_CALLBACK_*=1`. Watch `native_auth` in Loki
      (`https_callback_page` with `has_token`, `start` with `fallback: true`).
-  3. iOS, once https works there: `NATIVE_AUTH_SCHEME_FALLBACK_IOS=0`. Android: keep `1` until Auth Tab coverage is known
-     (`begin` with `offered: scheme` on Android) - residual risk documented in social-sign-in.md.
+  3. iOS, once https works there **and the minimum iOS version/build is a binary that reads `schemeFallback`**
+     (`NATIVE_APP_MIN_VERSION_IOS` / `NATIVE_APP_MIN_BUILD_IOS` - an older shell latches to the scheme after any cancel
+     and would be refused until the app is force-quit): `NATIVE_AUTH_SCHEME_FALLBACK_IOS=0`. Android: keep `1` until Auth
+     Tab coverage is known (`begin` with `offered: scheme` on Android) - residual risk documented in social-sign-in.md.
 - **Kill switch:** any of them back without a release; flows already started keep their mode.
 - **Remove when:** both platforms run https with the scheme closed for a while - then the https switches go (always on)
   and the scheme switches stay as the policy.

@@ -637,6 +637,42 @@ final class NativeSocialSignInTest extends WebTestCase
     }
 
     /**
+     * `schemeFallback` (social-sign-in.md "Callback policy", R3-2): the shell switches to the custom scheme after a
+     * cancelled https attempt only when `start` would accept it on its platform - per platform, both ways
+     */
+    public function testBeginTellsTheShellWhetherTheSchemeFallbackExistsOnItsPlatform(): void
+    {
+        $this->enableSocialLoginProvider(OauthProvider::Google);
+
+        // Production default: open on both platforms
+        self::assertSame([true, true], $this->schemeFallbackAnswers(null));
+        self::assertSame([false, true], $this->schemeFallbackAnswers(new NativeAuthCallbackPolicy(true, true, false, true)), 'iOS closed, Android open');
+        self::assertSame([true, false], $this->schemeFallbackAnswers(new NativeAuthCallbackPolicy(true, true, true, false)), 'iOS open, Android closed');
+    }
+
+    /**
+     * @return array{mixed, mixed} what `begin` answered as `schemeFallback` to the iOS and the Android shell
+     */
+    private function schemeFallbackAnswers(null|NativeAuthCallbackPolicy $policy): array
+    {
+        self::ensureKernelShutdown();
+        $browser = self::createClient();
+        // One container for both requests, so the swapped policy stays
+        $browser->disableReboot();
+
+        if ($policy !== null) {
+            self::getContainer()->set(NativeAuthCallbackPolicy::class, $policy);
+        }
+
+        $this->begin($browser);
+        $ios = $this->jsonOf($browser)['schemeFallback'] ?? null;
+        $browser->setServerParameter('HTTP_USER_AGENT', self::SCHEME_ONLY_APP_UA);
+        $browser->request('POST', '/native/auth/google/begin');
+
+        return [$ios, $this->jsonOf($browser)['schemeFallback'] ?? null];
+    }
+
+    /**
      * Closing the downgrade (social-sign-in.md "Callback policy"): with the platform's scheme fallback off, a start
      * without `callback=https` - an attacker's, or our own shell's fallback - never ends at the custom scheme. The
      * platform is the system browser's: claiming another one in `begin` does not help.

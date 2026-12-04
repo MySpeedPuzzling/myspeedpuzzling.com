@@ -17319,6 +17319,8 @@ league_manage:
         waiting_help: "La noche de este equipo aún no está registrada; no cuenta como perdida."
         published_empty: "%round% (%week%) está publicada pero no tiene resultados: la semana la espera. Desactiva «Cuenta» para esta semana si nadie jugó esa noche."
         night_without_place: "%round% (%week%) no tiene lugar, aunque las demás noches de su evento sí - no se inscribe ningún equipo en ella. Elige su lugar."
+        event_not_public: "{1}%event% aún no es público (1 noche) - cuenta públicamente cuando el evento sea público y sus resultados estén publicados.|]1,Inf[%event% aún no es público (%count% noches) - cuentan públicamente cuando el evento sea público y sus resultados estén publicados."
+        events_not_public: "{1}1 noche de un evento que no editas aún no es pública - cuenta públicamente cuando ese evento sea público y sus resultados estén publicados.|]1,Inf[%count% noches de eventos que no editas aún no son públicas - cuentan públicamente cuando esos eventos sean públicos y sus resultados estén publicados."
     publish:
         title: "Página pública"
         is_published: "La liga es pública."
@@ -17635,7 +17637,6 @@ league_roster:
         ticket_too_long: "El número de la entrada tiene más de %max% caracteres."
         too_many_teams: "Una liga tiene como máximo %max% equipos."
         captain_twice: "Su capitán ya es capitán de otro equipo de este pedido - añade este equipo a mano."
-        season_over: "Todas las noches de su local ya han pasado - un equipo que se apunta tarde solo entra en las noches que quedan. Añádelo a mano si debe estar en la liga."
     order_renumbered: "El pedido %order% tiene varias entradas y el nombre de un equipo cambió desde la última subida. Comprueba que cada entrada tiene el equipo correcto - los equipos del pedido quedan fuera hasta que lo confirmes."
     preview:
         title: "Revisa los equipos"
@@ -17667,6 +17668,7 @@ league_roster:
         nights: "Noches"
         renamed: "Ahora se llama %name% en la liga"
         joins_from: "Se une desde la semana %week%"
+        joins_no_night: "Aún no juega ninguna noche - añade noches en la página de semanas"
         name_from_file: "%new%: el nombre del archivo sustituye a %old%"
         partner_later: "pareja más tarde"
         bulk: "Aplicar a los seleccionados:"
@@ -17720,6 +17722,7 @@ league_wizard:
     places:
         title: "¿Dónde y cuándo jugáis?"
         intro: "Añade cada lugar donde jugáis y su día de la semana. Cada lugar tiene su propio evento en el calendario con todas sus noches."
+        intro_sides: "Añade cada lugar donde jugáis y su día de la semana. Los lugares compiten entre sí, así que todos comparten un único evento en el calendario con todas sus noches."
         where: "Lugares"
         place_name: "Lugar"
         place_name_placeholder: "p. ej. Café de la Esquina"

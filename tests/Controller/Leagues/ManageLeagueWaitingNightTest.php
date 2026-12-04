@@ -39,4 +39,20 @@ final class ManageLeagueWaitingNightTest extends WebTestCase
         self::assertCount(1, $cell);
         self::assertCount(1, $cell->filter('[data-league-cell-waiting]'));
     }
+
+    public function testADraftEventIsOneNotPublicWarningWithItsCountOfNights(): void
+    {
+        $browser = self::createClient();
+        self::getContainer()->get(Connection::class)->executeStatement('UPDATE competition SET is_draft = true WHERE id = :id', ['id' => LeagueFixture::VENUE_B]);
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+
+        $page = $browser->request('GET', '/en/manage-league/' . LeagueFixture::LEAGUE_PAIRS);
+        self::assertResponseIsSuccessful();
+
+        // Ten nights of venue B, one line naming the event - not a line per night
+        $notPublic = $page->filter('[data-league-warnings] [data-league-warning="round_not_public"]');
+        self::assertCount(1, $notPublic);
+        self::assertSame(LeagueFixture::VENUE_B, $notPublic->attr('data-league-event-not-public'));
+        self::assertStringContainsString('(10 nights)', $notPublic->text());
+    }
 }

@@ -102,6 +102,7 @@ readonly final class LeagueRosterApi
                 'groupId' => $team->sideId,
                 'roundIds' => $team->rounds,
                 'joinsFromWeek' => $team->joinsFromWeek,
+                'joinsNoNight' => $team->joinsNoNight,
                 'messages' => $this->texts($plan->messagesOf($team)),
             ], $plan->teams),
             'events' => array_map(fn (LeagueRosterEventPlan $event): array => [

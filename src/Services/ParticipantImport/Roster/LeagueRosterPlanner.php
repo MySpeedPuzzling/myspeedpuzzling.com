@@ -70,7 +70,7 @@ readonly final class LeagueRosterPlanner
         $teamMessages = [];
 
         foreach ($targets->events as $event) {
-            $ofEvent = array_values(array_filter($teams, static fn (LeagueRosterTeamPlan $team): bool => $team->isImported() && $team->eventId === $event->id));
+            $ofEvent = array_values(array_filter($teams, static fn (LeagueRosterTeamPlan $team): bool => $team->isImported() && $team->rounds !== [] && $team->eventId === $event->id));
 
             if ($ofEvent !== []) {
                 $eventPlan = $this->planEvent($event, $ofEvent, $targets);
@@ -260,6 +260,7 @@ readonly final class LeagueRosterPlanner
 
         $needsChoice = $event === null || $rounds === [] || ($targets->divisions !== [] && $division === null);
         $joinsFromWeek = null;
+        $joinsNoNight = false;
 
         // Once the league has teams, nobody is added to a night that is over - a known team keeps the nights it is in
         if ($targets->teamCount > 0 && !$needsChoice) {
@@ -271,13 +272,12 @@ readonly final class LeagueRosterPlanner
                     && (in_array($round->id, $entered, true) || ($round->recorded === false && $round->startsAt >= $now)),
             ));
 
-            if ($kept === []) {
-                return new LeagueRosterTeamPlan($team, LeagueRosterTeamPlan::REFUSED, $division, $event, $side, [], $known['name'] ?? null, refusal: LeagueRosterTeamPlan::SEASON_OVER, place: $place);
-            }
-
+            // Every night at its venue is over: the team is still added to the league, entered at no night - the
+            // organiser adds nights on the weeks page (a later re-import enters it there)
+            $joinsNoNight = $kept === [];
             $rounds = array_values(array_unique(array_map(static fn (LeagueRosterRound $round): string => $round->id, $kept)));
 
-            if ($known === null) {
+            if ($known === null && $kept !== []) {
                 $joinsFromWeek = min(array_map(static fn (LeagueRosterRound $round): int => $round->week, $kept));
             }
         }
@@ -292,6 +292,7 @@ readonly final class LeagueRosterPlanner
             knownName: $known['name'] ?? null,
             place: $place,
             joinsFromWeek: $joinsFromWeek,
+            joinsNoNight: $joinsNoNight,
         );
     }
 

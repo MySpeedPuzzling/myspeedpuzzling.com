@@ -55,9 +55,11 @@
         </div>
     {% endif %}
 
-    <p class="text-muted">{{ 'league_wizard.places.intro'|trans }}</p>
-
     {{ form_start(form, {attr: {'data-controller': 'organizer-form', 'data-action': 'change->organizer-form#update', 'data-league-wizard-places': ''}}) }}
+        {#- Places against each other share one event (J16), otherwise each place gets its own (J5) - the text follows "sides" -#}
+        {% set sides_on = form.sides.vars.data ?? false %}
+        <p class="text-muted" data-organizer-form-target="part" data-show-field="sides" data-show-values="" data-league-wizard-places-intro="own" {{ sides_on ? 'hidden' }}>{{ 'league_wizard.places.intro'|trans }}</p>
+        <p class="text-muted" data-organizer-form-target="part" data-show-field="sides" data-show-values="1" data-league-wizard-places-intro="shared" {{ sides_on ? '' : 'hidden' }}>{{ 'league_wizard.places.intro_sides'|trans }}</p>
         {{ form_errors(form) }}
 
         <h2 class="h6 mt-3">{{ 'league_wizard.places.where'|trans }}</h2>

@@ -14,12 +14,15 @@ use SpeedPuzzling\Web\Exceptions\LeagueAccessDenied;
 use SpeedPuzzling\Web\Exceptions\LeagueInputRefused;
 use SpeedPuzzling\Web\Exceptions\LeagueRoundRefused;
 use SpeedPuzzling\Web\Exceptions\LeagueWeeksChanged;
+use Psr\Log\LoggerInterface;
 use SpeedPuzzling\Web\Message\SetLeagueWeeks;
+use SpeedPuzzling\Web\Message\EditCompetitionRound;
 use SpeedPuzzling\Web\Repository\LeagueDivisionRepository;
 use SpeedPuzzling\Web\Repository\LeagueGroupRepository;
 use SpeedPuzzling\Web\Repository\LeagueRepository;
 use SpeedPuzzling\Web\Repository\LeagueWeekRepository;
 use SpeedPuzzling\Web\Repository\LeagueWeekRoundRepository;
+use SpeedPuzzling\Web\Security\CompetitionEditVoter;
 use SpeedPuzzling\Web\Security\AdminAccessVoter;
 use SpeedPuzzling\Web\Security\LeagueEditVoter;
 use SpeedPuzzling\Web\Services\Leagues\LeagueCandidateRounds;
@@ -35,6 +38,7 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Messenger\Exception\HandlerFailedException;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -56,6 +60,9 @@ final class ManageLeagueWeeksController extends AbstractController
 {
     public const string ALL_DIVISIONS = 'all';
 
+    /** CompetitionRoundFormData's limit on a round's name */
+    private const int ROUND_NAME_MAX_LENGTH = 250;
+
     public function __construct(
         private readonly MessageBusInterface $messageBus,
         private readonly LeagueRepository $leagueRepository,
@@ -67,6 +74,7 @@ final class ManageLeagueWeeksController extends AbstractController
         private readonly RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         private readonly LeagueLiveUpdates $leagueLiveUpdates,
         private readonly TranslatorInterface $translator,
+        private readonly LoggerInterface $logger,
     ) {
     }
 
@@ -107,6 +115,8 @@ final class ManageLeagueWeeksController extends AbstractController
 
             $divisionIds = array_map(static fn (LeagueDivision $division): string => $division->id->toString(), $divisions);
             $settings = self::renamed(self::submitted($request, $divisionIds), $request, self::eventOfRounds($weekRounds));
+            // Read before the save changes the nights' places in this request's entities
+            $titleRenames = $this->nightTitleRenames($request, $weekRounds);
 
             try {
                 $this->messageBus->dispatch(new SetLeagueWeeks(
@@ -115,6 +125,16 @@ final class ManageLeagueWeeksController extends AbstractController
                     expectedVersion: $request->request->getString('version'),
                     actingPlayerId: $playerId,
                 ));
+
+                // A renamed place renames it in its nights' titles too (each event's own round edit, after the league's)
+                foreach ($titleRenames as $titleRename) {
+                    try {
+                        $this->messageBus->dispatch($titleRename);
+                    } catch (HandlerFailedException $failed) {
+                        // The places are saved - a title left as it was is no reason to fail the save
+                        $this->logger->warning('A league night title kept its old place name', ['exception' => $failed, 'round' => $titleRename->roundId]);
+                    }
+                }
 
                 $this->leagueLiveUpdates->changed($leagueId);
                 $this->addFlash('success', $this->translator->trans('league_manage.weeks.saved'));
@@ -261,20 +281,7 @@ final class ManageLeagueWeeksController extends AbstractController
      */
     private static function renamed(array $settings, Request $request, array $eventOfRound): array
     {
-        $renames = [];
-
-        foreach ($request->request->all('rename') as $rename) {
-            if (!is_array($rename) || !is_string($rename['event'] ?? null) || !is_string($rename['from'] ?? null) || !is_string($rename['to'] ?? null)) {
-                continue;
-            }
-
-            $to = LeaguePlaceName::normalize($rename['to']);
-
-            // Left empty: the place keeps its name
-            if ($to !== null) {
-                $renames[strtolower($rename['event']) . '|' . $rename['from']] = $to;
-            }
-        }
+        $renames = self::renamesOf($request);
 
         if ($renames === []) {
             return $settings;
@@ -390,5 +397,80 @@ final class ManageLeagueWeeksController extends AbstractController
         usort($weeks, static fn (array $a, array $b): int => [$a[0], $a[1]] <=> [$b[0], $b[1]]);
 
         return array_map(static fn (array $week): LeagueWeekSetting => $week[2], $weeks);
+    }
+
+    /**
+     * The posted "Places" renames: event id (lower case) + '|' + the place's key => the new name
+     *
+     * @return array<string, string>
+     */
+    private static function renamesOf(Request $request): array
+    {
+        $renames = [];
+
+        foreach ($request->request->all('rename') as $rename) {
+            if (!is_array($rename) || !is_string($rename['event'] ?? null) || !is_string($rename['from'] ?? null) || !is_string($rename['to'] ?? null)) {
+                continue;
+            }
+
+            $to = LeaguePlaceName::normalize($rename['to']);
+
+            // Left empty: the place keeps its name
+            if ($to !== null) {
+                $renames[strtolower($rename['event']) . '|' . $rename['from']] = $to;
+            }
+        }
+
+        return $renames;
+    }
+
+    /**
+     * A renamed place in the titles of its nights: a title segment (" - " between them, as the wizard names nights)
+     * that is exactly the old place becomes the new one - nothing else of the title changes. Only nights of events the
+     * organiser may edit; only the name (EditCompetitionRound keeps every other field as the round has it).
+     *
+     * @param list<LeagueWeekRound> $weekRounds
+     *
+     * @return list<EditCompetitionRound>
+     */
+    private function nightTitleRenames(Request $request, array $weekRounds): array
+    {
+        $renames = self::renamesOf($request);
+        $messages = [];
+
+        foreach ($weekRounds as $weekRound) {
+            $round = $weekRound->round;
+            $eventId = $round->competition->id->toString();
+            $from = LeaguePlaceName::key($weekRound->place);
+            $to = $renames[strtolower($eventId) . '|' . $from] ?? null;
+
+            if ($from === '' || $to === null || isset($messages[$round->id->toString()]) || !$this->isGranted(CompetitionEditVoter::COMPETITION_EDIT, $eventId)) {
+                continue;
+            }
+
+            $segments = explode(' - ', $round->name);
+            $title = implode(' - ', array_map(static fn (string $segment): string => LeaguePlaceName::key($segment) === $from ? $to : $segment, $segments));
+
+            if ($title === $round->name || mb_strlen($title) > self::ROUND_NAME_MAX_LENGTH) {
+                continue;
+            }
+
+            $messages[$round->id->toString()] = new EditCompetitionRound(
+                roundId: $round->id->toString(),
+                competitionId: $eventId,
+                name: $title,
+                // Kept as the round has it (keepFields) - only the name is written
+                minutesLimit: $round->minutesLimit ?? 0,
+                startsAt: $round->startsAt,
+                timezone: $round->timezone ?? $round->displayTimezone(),
+                badgeBackgroundColor: $round->badgeBackgroundColor,
+                badgeTextColor: $round->badgeTextColor,
+                category: $round->category,
+                resultsLink: $round->resultsLink,
+                keepFields: array_values(array_diff(EditCompetitionRound::FIELDS, ['name'])),
+            );
+        }
+
+        return array_values($messages);
     }
 }

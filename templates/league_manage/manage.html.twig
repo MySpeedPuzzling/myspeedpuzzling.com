@@ -20,6 +20,20 @@
             {% set round_labels = round_labels|merge({(round.roundId): round.competitionName ~ ' – ' ~ round.roundName}) %}
         {% endfor %}
     {% endfor %}
+    {#- "Not public yet" once per event with its count of nights (a night of an event the viewer does not edit has no
+        round id - those are one group, unnamed) -#}
+    {% set round_events = {} %}
+    {% for week in league.weeks %}{% for round in week.rounds %}{% set round_events = round_events|merge({(round.roundId): {id: round.competitionId, name: round.competitionName}}) %}{% endfor %}{% endfor %}
+    {% set not_public = {} %}
+    {% set not_public_unnamed = 0 %}
+    {% for warning in league.result.warnings|filter(w => w.kind.value == 'round_not_public') %}
+        {% set event = warning.roundId and round_events[warning.roundId] is defined ? round_events[warning.roundId] : null %}
+        {% if event is null %}
+            {% set not_public_unnamed = not_public_unnamed + 1 %}
+        {% else %}
+            {% set not_public = not_public|merge({(event.id): {name: event.name, count: (not_public[event.id].count ?? 0) + 1}}) %}
+        {% endif %}
+    {% endfor %}
     {% set division_names = {} %}
     {% for division in league.divisions %}{% set division_names = division_names|merge({(division.id): division.name}) %}{% endfor %}
     {% set side_names = {} %}
@@ -52,7 +66,13 @@
                 <div class="alert alert-warning" data-league-warnings>
                     <h2 class="h6">{{ 'league_manage.overview.warnings'|trans }}</h2>
                     <ul class="mb-0 ps-3">
-                        {% for warning in league.result.warnings %}
+                        {% for event_id, event in not_public %}
+                            <li data-league-warning="round_not_public" data-league-event-not-public="{{ event_id }}">{{ 'league_manage.overview.event_not_public'|trans({'%event%': event.name, '%count%': event.count}) }}</li>
+                        {% endfor %}
+                        {% if not_public_unnamed > 0 %}
+                            <li data-league-warning="round_not_public" data-league-event-not-public="">{{ 'league_manage.overview.events_not_public'|trans({'%count%': not_public_unnamed}) }}</li>
+                        {% endif %}
+                        {% for warning in league.result.warnings|filter(w => w.kind.value != 'round_not_public') %}
                             <li data-league-warning="{{ warning.kind.value }}">
                                 {%- if warning.kind.value == 'waiting_for_night' %}<i class="bi bi-hourglass-split me-1" aria-hidden="true"></i>{% endif -%}
                                 {{ include('league_manage/_warning_text.html.twig', {warning: warning, teams: league.teams, week_labels: week_labels, round_labels: round_labels}) }}

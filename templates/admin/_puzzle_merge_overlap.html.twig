@@ -1,0 +1,93 @@
+{#
+    Who has results on more than one of the reported puzzles, and what approving the merge does with them
+    (PuzzleMergeOverlap, docs/features/puzzle-approvals.md "Who has results on more than one"). Nothing to choose here:
+    every result is moved, and the players decide afterwards what was saved twice. A private player hidden from the
+    reviewer is a nameless row with no times - only what will happen.
+
+    Expects: overlap (list<PuzzleMergeOverlapPerson>), puzzles (list<PuzzleOverview>)
+#}
+{% import 'admin/_puzzle_macros.html.twig' as macros %}
+
+{% set puzzle_names = {} %}
+{% for puzzle in puzzles %}
+    {% set puzzle_names = puzzle_names|merge({(puzzle.puzzleId): puzzle.puzzleName}) %}
+{% endfor %}
+
+{% macro time_line(time) -%}
+    <span class="fw-semibold">{{ time.secondsToSolve is not null ? time.secondsToSolve|puzzlingTime : '—' }}</span>
+    <span class="text-muted">{{ time.solvedDay }}
+        &middot; {{ time.groupSize == 1 ? 'solo' : (time.groupSize == 2 ? 'pair' : 'team of ' ~ time.groupSize) }}
+        {%- if time.firstAttempt %} &middot; first try{% endif %}
+        {%- if not time.finished %} &middot; unfinished{% endif %}
+        {%- if time.suspicious %} &middot; needs verification{% endif %}
+    </span>
+{%- endmacro %}
+
+<section class="mb-4" data-role="merge-overlap">
+    <h2 class="h5 mb-2">People with results on more than one of these puzzles{% if overlap is not empty %} ({{ overlap|length }}){% endif %}</h2>
+
+    {% if overlap is empty %}
+        <p class="small text-muted mb-0">No one has results on more than one of these puzzles - nobody ends up with two results by the merge.</p>
+    {% else %}
+        <p class="small text-muted mb-3">
+            Approving moves every result onto the kept puzzle - none is merged into another or deleted by you. Different
+            times stay as separate solves. The same time twice is a duplicate the player decides about on
+            "Review your results", exactly as for any other duplicate; first tries on two of the puzzles become a
+            first-try question there too.
+        </p>
+
+        <div class="list-group mb-0">
+            {% for person in overlap %}
+                <div class="list-group-item small" data-role="merge-overlap-person">
+                    <div class="fw-semibold mb-1 text-break">
+                        {% if person.masked %}
+                            <span class="fst-italic">A private player</span>
+                        {% else %}
+                            {{ macros.player(person.playerId, person.name, person.code) }}
+                        {% endif %}
+                    </div>
+
+                    {% if not person.masked %}
+                        {% for puzzle_id, times in person.timesByPuzzle %}
+                            <div class="mb-1 text-break">
+                                <div class="text-muted">{{ puzzle_names[puzzle_id] ?? puzzle_id }}</div>
+                                {% for time in times %}
+                                    <div class="ps-2">{{ _self.time_line(time) }}</div>
+                                {% endfor %}
+                            </div>
+                        {% endfor %}
+                    {% endif %}
+
+                    <ul class="mb-0 ps-3 mt-2">
+                        {% for duplicate in person.duplicates %}
+                            <li data-role="merge-overlap-duplicate" data-tier="{{ duplicate.tier.value }}">
+                                {% if not person.masked %}{{ duplicate.older.secondsToSolve|puzzlingTime }} on both -{% else %}The same time on two of the puzzles -{% endif %}
+                                {% if duplicate.tier.value == 'certain' %}
+                                    <span class="badge bg-danger">Saved twice for sure</span>
+                                    one copy is removed by the next daily duplicate check; the player is told and can undo it.
+                                {% elseif duplicate.tier.value == 'strong' %}
+                                    <span class="badge bg-warning text-dark">Most likely saved twice</span>
+                                    the player is asked (banner and e-mail) which copy to keep, the older one preselected.
+                                {% else %}
+                                    <span class="badge bg-secondary">Possibly saved twice</span>
+                                    shown to the player on "Review your results", nothing preselected.
+                                {% endif %}
+                            </li>
+                        {% endfor %}
+                        {% if person.firstTryConflict %}
+                            <li data-role="merge-overlap-first-try">
+                                <span class="badge bg-info text-dark">Two first tries</span>
+                                the player is asked which one is the first try.
+                            </li>
+                        {% endif %}
+                        {% if person.onlySeparateSolves %}
+                            <li class="text-muted" data-role="merge-overlap-separate">Different times - they stay as separate solves.</li>
+                        {% elseif person.duplicates is empty %}
+                            <li class="text-muted">Different times - they stay as separate solves.</li>
+                        {% endif %}
+                    </ul>
+                </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+</section>

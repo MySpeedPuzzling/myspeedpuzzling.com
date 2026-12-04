@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\Controller\Admin;
 
 use SpeedPuzzling\Web\Tests\TestClock;
+use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use League\Flysystem\Filesystem;
 use Ramsey\Uuid\Uuid;
@@ -79,6 +80,63 @@ final class PuzzleMergeRequestControllerTest extends WebTestCase
         self::assertSelectorTextContains('[data-role="puzzle-added-by"]', 'Admin User');
         // A new photo may replace the puzzles' images
         self::assertSelectorExists('.file-drop-area input[name="' . self::FORM . '[puzzlePhoto]"]');
+    }
+
+    public function testTheReviewSaysWhatTheMergeDoesWithPeopleOnBothPuzzles(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+
+        $browser->request('GET', '/admin/puzzle-merge-requests/' . PuzzleReportFixture::MERGE_REQUEST_PENDING);
+
+        self::assertResponseIsSuccessful();
+        // Every fixture player has results on both puzzles, none the same time on both
+        self::assertSelectorCount(5, '[data-role="merge-overlap-person"]');
+        self::assertSelectorNotExists('[data-role="merge-overlap-duplicate"]');
+        self::assertSelectorExists('[data-role="merge-overlap-first-try"]');
+        // The private player is not revealed to this reviewer: a nameless row
+        self::assertSelectorTextContains('[data-role="merge-overlap"]', 'A private player');
+        self::assertSelectorTextNotContains('[data-role="merge-overlap"]', 'Jane Smith');
+    }
+
+    public function testTheReviewWarnsToVerifyAndMarksTheTrapsThatApply(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+
+        $browser->request('GET', '/admin/puzzle-merge-requests/' . PuzzleReportFixture::MERGE_REQUEST_PENDING);
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('[data-role="merge-traps"]', 'Never assume the proposal is right');
+        self::assertSelectorCount(3, '[data-role="merge-traps"] [data-trap]');
+        // Both fixture puzzles: 500 pieces, no Wasgij - nothing marked
+        self::assertSelectorNotExists('[data-role="merge-trap-applies"]');
+
+        self::getContainer()->get(Connection::class)->executeStatement(
+            "UPDATE puzzle SET name = 'Wasgij Mystery 12', pieces_count = 1000 WHERE id = :id",
+            ['id' => PuzzleFixture::PUZZLE_500_02],
+        );
+        $browser->request('GET', '/admin/puzzle-merge-requests/' . PuzzleReportFixture::MERGE_REQUEST_PENDING);
+
+        self::assertSelectorExists('[data-trap="wasgij"] [data-role="merge-trap-applies"]');
+        self::assertSelectorExists('[data-trap="pieces"] [data-role="merge-trap-applies"]');
+        self::assertSelectorNotExists('[data-trap="ean"] [data-role="merge-trap-applies"]');
+    }
+
+    public function testADecidedRequestHasNoMergePreview(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+        self::getContainer()->get(Connection::class)->executeStatement(
+            "UPDATE puzzle_merge_request SET status = 'rejected' WHERE id = :id",
+            ['id' => PuzzleReportFixture::MERGE_REQUEST_PENDING],
+        );
+
+        $browser->request('GET', '/admin/puzzle-merge-requests/' . PuzzleReportFixture::MERGE_REQUEST_PENDING);
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorNotExists('[data-role="merge-overlap"]');
+        self::assertSelectorNotExists('[data-role="merge-traps"]');
     }
 
     public function testTheReviewReadsThePuzzlesInOneStatementEachNotOnePerPuzzle(): void

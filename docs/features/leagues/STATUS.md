@@ -178,4 +178,11 @@ when it lands.
 - **Links**: event/edition, series and organization pages list the public leagues (`GetLeaguePublicHead::sqlPublicLeaguesJson()`, +0 statements; `templates/league/_links.html.twig`). Sitemap: `league_detail` for leagues with a counted week.
 - **Budgets** (`LeaguePagesQueryBudgetTest`): guest cold 4 (head + 3 reader), warm 1 on page / fragment / JSON / embed; signed in: page 8, fragment 6.
 - **Guards**: `LeaguePublicPagesTest`; canaries in `BlocklistCanaryTest` (page + fragment; JSON / embed / API v1 a documented no-viewer exemption), `PrivateProfileCanaryTest`, `DraftCanaryTest` (draft home, unpublished league, draft member event also after caching, sitemap). Native: `league_embed` is external and sessionless.
+- **Deviations from the plan:** divisions are stacked sections with a pill nav of anchors (`target="_self"` - the embed
+  has `<base target="_blank">` and no JS), not tabs. `provisional`, `weeksCounted`, `weeksCounting` are per table in the
+  JSON (divisions), not under `league` - package API copies `LeaguePublicJson`'s shape.
+- **Review fixes (2026-12-04):** no organization name of a draft/unapproved organization; legend only for what is shown;
+  league round presence re-read on a round change; no signal for a league that is not public; explicit visibility SQL.
+  Open: `LeagueSnapshots::key()` reads one member generation per event (fine for one series; a league over dozens of
+  one-night events would want a batched read in `PublicStandingSnapshots`).
 

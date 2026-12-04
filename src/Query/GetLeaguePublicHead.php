@@ -33,7 +33,8 @@ readonly final class GetLeaguePublicHead
      */
     public static function sqlHasCountedWeek(): string
     {
-        $visible = str_replace(['c.', 'cs.'], ['hcw_c.', 'hcw_cs.'], IsCompetitionPubliclyVisible::SQL_CONDITION);
+        // The visibility rule verbatim: the subquery's own `c` / `cs` shadow any outer alias of the same name
+        $visible = IsCompetitionPubliclyVisible::SQL_CONDITION;
 
         return <<<SQL
 EXISTS (
@@ -44,8 +45,8 @@ EXISTS (
             SELECT 1
             FROM league_week_round hcw_x
             INNER JOIN competition_round hcw_r ON hcw_r.id = hcw_x.round_id
-            INNER JOIN competition hcw_c ON hcw_c.id = hcw_r.competition_id
-            LEFT JOIN competition_series hcw_cs ON hcw_cs.id = hcw_c.series_id
+            INNER JOIN competition c ON c.id = hcw_r.competition_id
+            LEFT JOIN competition_series cs ON cs.id = c.series_id
             WHERE hcw_x.week_id = hcw_w.id AND hcw_x.make_up = false
                 AND (hcw_r.results_published_at IS NULL OR NOT {$visible})
         )
@@ -54,14 +55,31 @@ SQL;
     }
 
     /**
-     * The home's public visibility of a league row `l` with its homes joined as `hs` (series) and `ho` (organization).
+     * The home's public visibility of a league row `l` - the visibility rules verbatim in subqueries of their own
+     * (their `cs` / `o` shadow any outer alias of the same name).
      */
     public static function sqlHomePublic(): string
     {
-        $seriesPublic = str_replace('cs.', 'hs.', IsSeriesPubliclyVisible::SQL_CONDITION);
-        $organizationPublic = str_replace('o.', 'ho.', IsOrganizationPubliclyVisible::SQL_CONDITION);
+        $seriesPublic = IsSeriesPubliclyVisible::SQL_CONDITION;
+        $organizationPublic = IsOrganizationPubliclyVisible::SQL_CONDITION;
 
-        return "(CASE WHEN l.series_id IS NOT NULL THEN COALESCE({$seriesPublic}, false) ELSE COALESCE({$organizationPublic}, false) END)";
+        return <<<SQL
+(CASE WHEN l.series_id IS NOT NULL
+    THEN EXISTS (SELECT 1 FROM competition_series cs WHERE cs.id = l.series_id AND {$seriesPublic})
+    ELSE EXISTS (SELECT 1 FROM organization o WHERE o.id = l.organization_id AND {$organizationPublic})
+END)
+SQL;
+    }
+
+    /**
+     * The organization of a league's home series named publicly - only when it is public itself (a public series may
+     * sit under a draft or unapproved organization). Needs `hs` (the home series).
+     */
+    public static function sqlHomeOrganizationName(): string
+    {
+        $organizationPublic = IsOrganizationPubliclyVisible::SQL_CONDITION;
+
+        return "(SELECT o.name FROM organization o WHERE o.id = hs.organization_id AND {$organizationPublic})";
     }
 
     /**
@@ -77,8 +95,6 @@ SQL;
 (
     SELECT json_agg(json_build_object('name', l.name, 'slug', l.slug) ORDER BY l.name, l.id)
     FROM league l
-    LEFT JOIN competition_series hs ON hs.id = l.series_id
-    LEFT JOIN organization ho ON ho.id = l.organization_id
     WHERE l.published_at IS NOT NULL AND {$homePublic} AND ({$condition})
 )
 SQL;
@@ -112,6 +128,7 @@ SQL;
         $homePublic = self::sqlHomePublic();
         $hasCountedWeek = self::sqlHasCountedWeek();
         $memberVisible = IsCompetitionPubliclyVisible::SQL_CONDITION;
+        $homeOrganizationName = self::sqlHomeOrganizationName();
 
         /** @var false|array{id: string, slug: string, name: string, description: null|string, category: string, published: bool, series_id: null|string, organization_id: null|string, home_name: null|string, home_slug: null|string, home_organization_name: null|string, home_public: bool, members: null|string, has_counted_week: bool} $row */
         $row = $this->database->fetchAssociative(<<<SQL
@@ -119,7 +136,7 @@ SELECT
     l.id, l.slug, l.name, l.description, l.category, l.published_at IS NOT NULL AS published, l.series_id, l.organization_id,
     COALESCE(hs.name, ho.name) AS home_name,
     COALESCE(hs.slug, ho.slug) AS home_slug,
-    hso.name AS home_organization_name,
+    {$homeOrganizationName} AS home_organization_name,
     {$homePublic} AS home_public,
     (
         SELECT json_agg(DISTINCT jsonb_build_object('id', lower(c.id::text), 'public', {$memberVisible}))
@@ -133,7 +150,6 @@ SELECT
     {$hasCountedWeek} AS has_counted_week
 FROM league l
 LEFT JOIN competition_series hs ON hs.id = l.series_id
-LEFT JOIN organization hso ON hso.id = hs.organization_id
 LEFT JOIN organization ho ON ho.id = l.organization_id
 WHERE {$where}
 SQL, ['key' => $key]);

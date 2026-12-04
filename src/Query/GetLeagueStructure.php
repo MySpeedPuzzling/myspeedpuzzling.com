@@ -17,7 +17,7 @@ use SpeedPuzzling\Web\Exceptions\LeagueNotFound;
  * the reader decides what that means for each view.
  *
  * @phpstan-type LeagueStructureRound array{week_id: string, round_id: string, division_id: null|string, make_up: bool, competition_id: string, competition_name: string, competition_slug: null|string, public: bool, in_home: bool, round_name: string, starts_at: DateTimeImmutable, minutes_limit: null|int, category: string, puzzle_format: string, puzzles_to_solve: null|int, published: bool, recorded: bool, pieces_total: null|int, pieces_by_round_puzzle: array<string, int>, puzzle_by_round_puzzle: array<string, string>}
- * @phpstan-type LeagueStructure array{id: string, name: string, slug: string, category: string, description: null|string, rules: array<mixed>, published: bool, series_id: null|string, organization_id: null|string, home_name: string, home_slug: null|string, home_organization_name: null|string, home_public: bool, divisions: list<array{id: string, name: string}>, groups: list<array{id: string, name: string}>, weeks: list<array{id: string, position: int, name: null|string, starts_on: null|DateTimeImmutable, counts: bool}>, rounds: list<LeagueStructureRound>}
+ * @phpstan-type LeagueStructure array{id: string, name: string, slug: string, category: string, description: null|string, rules: array<mixed>, published: bool, series_id: null|string, organization_id: null|string, home_name: string, home_slug: null|string, home_organization_name: null|string, home_organization_public: bool, home_public: bool, divisions: list<array{id: string, name: string}>, groups: list<array{id: string, name: string}>, weeks: list<array{id: string, position: int, name: null|string, starts_on: null|DateTimeImmutable, counts: bool}>, rounds: list<LeagueStructureRound>}
  */
 readonly final class GetLeagueStructure
 {
@@ -39,14 +39,17 @@ readonly final class GetLeagueStructure
         $competitionPublic = IsCompetitionPubliclyVisible::SQL_CONDITION;
         $seriesPublic = str_replace('cs.', 'hs.', IsSeriesPubliclyVisible::SQL_CONDITION);
         $organizationPublic = str_replace('o.', 'ho.', IsOrganizationPubliclyVisible::SQL_CONDITION);
+        // The series' organization is named publicly only when it is public itself (a public series may sit under a draft)
+        $organizationVisible = IsOrganizationPubliclyVisible::SQL_CONDITION;
 
-        /** @var false|array{id: string, name: string, slug: string, category: string, description: null|string, rules: string, published: bool, series_id: null|string, organization_id: null|string, home_name: null|string, home_slug: null|string, home_organization_name: null|string, home_public: null|bool, divisions: null|string, groups: null|string, weeks: null|string, rounds: null|string} $row */
+        /** @var false|array{id: string, name: string, slug: string, category: string, description: null|string, rules: string, published: bool, series_id: null|string, organization_id: null|string, home_name: null|string, home_slug: null|string, home_organization_name: null|string, home_organization_public: null|bool, home_public: null|bool, divisions: null|string, groups: null|string, weeks: null|string, rounds: null|string} $row */
         $row = $this->database->fetchAssociative(<<<SQL
 SELECT
     l.id, l.name, l.slug, l.category, l.description, l.rules, l.published_at IS NOT NULL AS published, l.series_id, l.organization_id,
     COALESCE(hs.name, ho.name) AS home_name,
     COALESCE(hs.slug, ho.slug) AS home_slug,
     hso.name AS home_organization_name,
+    EXISTS (SELECT 1 FROM organization o WHERE o.id = hs.organization_id AND {$organizationVisible}) AS home_organization_public,
     CASE WHEN l.series_id IS NOT NULL THEN {$seriesPublic} ELSE {$organizationPublic} END AS home_public,
     (SELECT json_agg(json_build_object('id', d.id, 'name', d.name) ORDER BY d.position, d.id) FROM league_division d WHERE d.league_id = l.id) AS divisions,
     (SELECT json_agg(json_build_object('id', g.id, 'name', g.name) ORDER BY g.position, g.id) FROM league_group g WHERE g.league_id = l.id) AS groups,
@@ -110,6 +113,7 @@ SQL, [
             'home_name' => $row['home_name'],
             'home_slug' => $row['home_slug'],
             'home_organization_name' => $row['home_organization_name'],
+            'home_organization_public' => $row['home_organization_public'] === true,
             'home_public' => $row['home_public'] === true,
             'divisions' => array_map(static fn (array $item): array => ['id' => self::string($item['id'] ?? ''), 'name' => self::string($item['name'] ?? '')], self::list($row['divisions'])),
             'groups' => array_map(static fn (array $item): array => ['id' => self::string($item['id'] ?? ''), 'name' => self::string($item['name'] ?? '')], self::list($row['groups'])),

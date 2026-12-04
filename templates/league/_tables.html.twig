@@ -29,7 +29,7 @@
     <nav class="mb-3" aria-label="{{ 'league_public.divisions'|trans }}">
         <ul class="nav nav-pills small standing-tabs" data-league-divisions>
             {% for table in league.result.tables %}
-                <li class="nav-item"><a class="nav-link py-1 px-3" href="#{{ anchor_prefix ~ loop.index }}" data-turbo="false">{{ division_names[table.divisionId] ?? '' }}</a></li>
+                <li class="nav-item"><a class="nav-link py-1 px-3" href="#{{ anchor_prefix ~ loop.index }}" target="_self" data-turbo="false">{{ division_names[table.divisionId] ?? '' }}</a></li>
             {% endfor %}
         </ul>
     </nav>
@@ -155,12 +155,26 @@
     </section>
 {% endfor %}
 
+{#- The legend explains only what these tables show (J20 - no line describes a rule the league did not choose) -#}
+{%- set shows = {dropped: false, incomplete: false, substitute: false, make_up: false, missed: false} -%}
+{%- for table in league.result.tables -%}
+    {%- for row in table.rows -%}
+        {%- if not row.complete %}{% set shows = shows|merge({incomplete: true}) %}{% endif -%}
+        {%- for week in counting_weeks|filter(w => row.cells[w.id] is defined) -%}
+            {%- set cell = row.cells[week.id] -%}
+            {%- if cell.dropped or cell.status.value == 'dropped' %}{% set shows = shows|merge({dropped: true}) %}{% endif -%}
+            {%- if cell.withSubstitute %}{% set shows = shows|merge({substitute: true}) %}{% endif -%}
+            {%- if cell.makeUpForWeekId is not null %}{% set shows = shows|merge({make_up: true}) %}{% endif -%}
+            {%- if cell.status.value == 'missed' %}{% set shows = shows|merge({missed: true}) %}{% endif -%}
+        {%- endfor -%}
+    {%- endfor -%}
+{%- endfor %}
 {% if league.result.tables is not empty %}
     <ul class="small text-muted list-unstyled mb-4" data-league-legend>
         <li class="d-lg-none">{{ 'league_public.legend.weeks'|trans }}{% for week in counting_weeks %}{{ loop.first ? ' ' : ', ' }}{{ 'league_public.week_short'|trans({'%number%': week.position}) }} = {{ week_labels[week.id] }}{% endfor %}</li>
-        <li>{{ 'league_public.legend.dropped'|trans }}</li>
-        <li>{{ 'league_public.legend.incomplete'|trans }}</li>
-        <li>{{ 'league_public.legend.marks'|trans }}</li>
+        {% for key in ['dropped', 'incomplete', 'substitute', 'make_up', 'missed'] %}
+            {% if shows[key] %}<li data-league-legend-line="{{ key }}">{{ ('league_public.legend.' ~ key)|trans }}</li>{% endif %}
+        {% endfor %}
         <li>{{ 'league_public.legend.not_published'|trans }}</li>
     </ul>
 {% endif %}

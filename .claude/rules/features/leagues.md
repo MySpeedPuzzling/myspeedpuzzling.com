@@ -15,6 +15,7 @@ paths:
   - "src/FormData/League*.php"
   - "src/Query/Get*League*.php"
   - "templates/league_manage/**"
+  - "templates/league/**"
   - "templates/competition_toolkit/_card_leagues.html.twig"
   - "tests/FormType/LeagueRulesFormTest.php"
   - "tests/**/Leagues/**"
@@ -72,3 +73,28 @@ Skeleton (package F, 2026-12); the final as-built summary comes with the hardeni
   "entrant", "standing". Each lane writes translations only inside its own `league*` block, in all 6 locales.
 - **Public repo:** made-up names only; "the ticketing export", never a vendor name.
 - **Permissions:** `LeagueEditVoter::LEAGUE_EDIT` (subject = league id) = admin or edit rights on the home.
+
+## Public league (PUB) - as built
+- **Routes:** `league_detail` (`/{_locale}/leagues/{slug}`, localized prefixes), `league_table` fragment (the
+  `standing-table` frame), `public_league_state` JSON (`/api/leagues/{id}`, `league.url` + `generatedAtMs`, ETag) and
+  `league_embed` (`/embed/league/{id}/{_locale}`) - JSON and embed on the stateless firewall.
+- **Visibility is read on every request, never cached:** `GetLeaguePublicHead` (1 statement) - published + home public
+  (`sqlHomePublic()`), member events with `IsCompetitionPubliclyVisible`; 404 otherwise (organisers too). The series'
+  organization is named only when it is public itself (`sqlHomeOrganizationName()`, `GetLeagueStructure`
+  `home_organization_public` - the public view drops the name). The visibility constants are used verbatim in
+  subqueries of their own, never rewritten by alias.
+- **Cache:** `LeagueSnapshots` (pool `competition_standings_cache`, 60 s) - guests only; key = league generation + each
+  member event's `PublicStandingSnapshots::generation()` + the member events public now. Signed-in viewers are rendered
+  for them (blocklist, allow list).
+- **Live:** `LeagueLiveUpdates::changed()` = new generation, forget the members' standings presence, a deferred public
+  `standing.signal` on `/leagues/{id}` (public leagues only). `GetCompetitionStandingsPresence::ofRound()` counts rounds
+  of a published league; `CompetitionStandingsLiveUpdates::forRound()` re-reads a league round's presence on a round
+  change (else a `roundPublished` cached for 300 s silenced corrections). Event-level presence is untouched
+  (`CompetitionDisplayLiveUpdatesTest`).
+- **Rendering (J20):** values only through `league_manage/_value.html.twig`; every `LeagueCellStatus` renders; the rules
+  line is each strategy's `explain()`; the legend lists only what the tables show.
+- **No-viewer exemption:** the JSON and embed are the guest view for everybody (no blocklist/allow list) - documented in
+  `BlocklistCanaryTest`; the page and fragment apply them.
+- **Guards:** `LeaguePublicPagesTest`, `LeaguePagesQueryBudgetTest` (guest cold 4, warm 1), canaries in
+  `BlocklistCanaryTest`, `PrivateProfileCanaryTest`, `DraftCanaryTest`.
+

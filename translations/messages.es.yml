@@ -17445,9 +17445,11 @@ league_public:
         top: "Top 3 de %side%"
     legend:
         weeks: "Semanas:"
-        dropped: "Tachado = no cuenta: solo se suman las mejores semanas de cada equipo."
+        dropped: "Tachado = no cuenta según las reglas de esta liga (arriba)."
         incomplete: "Sin resultado en alguna de las semanas que cuentan hasta ahora - aparecen después de los demás, sin puesto."
-        marks: "* = con un sustituto · ↺ = noche de recuperación · – = sin resultado esa semana"
+        substitute: "* = con un sustituto"
+        make_up: "↺ = noche de recuperación"
+        missed: "– = sin resultado esa semana"
         not_published: "Una semana cuenta cuando se publican los resultados de todas sus noches."
     cell:
         missed: "Sin resultado esta semana"
@@ -17455,7 +17457,7 @@ league_public:
         unfinished_without_limit: "Sin terminar - la noche no tiene límite de tiempo, así que no se puede puntuar"
         unfinished_short: "s/t"
         missed_scored: "Sin resultado esta semana - puntuado según las reglas de la liga"
-        dropped: "No cuenta - solo se suman las mejores semanas"
+        dropped: "No cuenta según las reglas de esta liga"
         with_substitute: "Con un sustituto"
         make_up: "De una noche de recuperación"
     meta:

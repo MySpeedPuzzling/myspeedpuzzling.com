@@ -173,6 +173,10 @@ final class DraftCanaryTest extends WebTestCase
         yield 'league JSON - draft member event' => [...$venueB, '/api/leagues/' . LeagueFixture::LEAGUE_PAIRS, null, 'Finn Marsh'];
         yield 'league embed - draft member event' => [...$venueB, '/embed/league/' . LeagueFixture::LEAGUE_PAIRS, null, 'Finn Marsh'];
         yield 'sitemap - league with a draft member event' => [...$venueB, self::SITEMAP, null, '/en/leagues/' . LeagueFixture::LEAGUE_PAIRS_SLUG . '<'];
+        // A public home series under a draft organization: the league JSON names no organization (the series page hides
+        // that byline too)
+        $underHarbor = ["UPDATE competition_series SET organization_id = '" . OrganizationFixture::ORGANIZATION_HARBOR_CLUB_DRAFT . "' WHERE id = '" . LeagueFixture::SERIES_BROOKFIELD . "'"];
+        yield 'league JSON - draft organization of the home series' => [self::ORGANIZATION, OrganizationFixture::ORGANIZATION_HARBOR_CLUB_DRAFT, '/api/leagues/' . LeagueFixture::LEAGUE_PAIRS, null, OrganizationFixture::ORGANIZATION_HARBOR_CLUB_DRAFT_NAME, null, $underHarbor];
         yield 'sitemap - league of a draft series' => [self::SERIES, LeagueFixture::SERIES_BROOKFIELD, self::SITEMAP, null, '/en/leagues/' . LeagueFixture::LEAGUE_PAIRS_SLUG . '<'];
 
         // The add-time form's "Competition / event" picker (docs/features/events-page/high-frequency-series.md "The form"):
@@ -893,6 +897,30 @@ final class DraftCanaryTest extends WebTestCase
         foreach ($urls as $url) {
             $browser->request('GET', $url);
             self::assertResponseStatusCodeSame(Response::HTTP_NOT_FOUND, 'An unpublished league is shown: ' . $url);
+        }
+    }
+
+    /**
+     * The league page and embed never name the draft organization of the home series either (the JSON: the provider).
+     */
+    public function testTheLeaguePageAndEmbedNeverNameADraftOrganizationOfTheHome(): void
+    {
+        $browser = self::createClient();
+        $database = self::getContainer()->get(Connection::class);
+        $database->executeStatement('UPDATE competition_series SET organization_id = :organization WHERE id = :id', ['organization' => OrganizationFixture::ORGANIZATION_HARBOR_CLUB_DRAFT, 'id' => LeagueFixture::SERIES_BROOKFIELD]);
+        $this->setDraft(self::ORGANIZATION, OrganizationFixture::ORGANIZATION_HARBOR_CLUB_DRAFT, true);
+
+        foreach (['/en/leagues/' . LeagueFixture::LEAGUE_PAIRS_SLUG, '/en/league-table/' . LeagueFixture::LEAGUE_PAIRS, '/embed/league/' . LeagueFixture::LEAGUE_PAIRS, '/api/leagues/' . LeagueFixture::LEAGUE_PAIRS] as $url) {
+            foreach ([null, PlayerFixture::PLAYER_REGULAR] as $viewer) {
+                $browser->restart();
+                if ($viewer !== null) {
+                    TestingLogin::asPlayer($browser, $viewer);
+                }
+
+                $content = $this->surface($browser, $url, null);
+                self::assertStringContainsString('Tea', $content, 'No canary: ' . $url);
+                self::assertStringNotContainsString(OrganizationFixture::ORGANIZATION_HARBOR_CLUB_DRAFT_NAME, $content, 'A draft organization is named on a league surface: ' . $url);
+            }
         }
     }
 

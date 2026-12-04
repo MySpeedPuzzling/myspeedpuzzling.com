@@ -17406,9 +17406,11 @@ league_public:
         top: "%side%のトップ3"
     legend:
         weeks: "週:"
-        dropped: "取り消し線 = 集計外: 各チームのベストの週だけが合計されます。"
+        dropped: "取り消し線 = このリーグのルール(上記)により集計外。"
         incomplete: "これまで集計された週のどれかに結果がない - 他のチームの後に順位なしで表示されます。"
-        marks: "* = 交代メンバーあり · ↺ = 振替の夜 · – = その週は結果なし"
+        substitute: "* = 交代メンバーあり"
+        make_up: "↺ = 振替の夜"
+        missed: "– = その週は結果なし"
         not_published: "週は、そのすべての夜の結果が公開されると集計されます。"
     cell:
         missed: "この週は結果なし"
@@ -17416,7 +17418,7 @@ league_public:
         unfinished_without_limit: "未完成 - この夜には制限時間がないため集計できません"
         unfinished_short: "未完"
         missed_scored: "この週は結果なし - リーグのルールで採点"
-        dropped: "集計外 - ベストの週だけが合計されます"
+        dropped: "このリーグのルールにより集計外"
         with_substitute: "交代メンバーあり"
         make_up: "振替の夜から"
     meta:

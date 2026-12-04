@@ -17440,9 +17440,11 @@ league_public:
         top: "Top 3 de %side%"
     legend:
         weeks: "Semaines :"
-        dropped: "Barré = non compté : seules les meilleures semaines de chaque équipe s'additionnent."
+        dropped: "Barré = non compté selon les règles de cette ligue (ci-dessus)."
         incomplete: "Sans résultat dans l'une des semaines qui comptent jusqu'ici - après les autres, sans place."
-        marks: "* = avec un remplaçant · ↺ = soirée de rattrapage · – = pas de résultat cette semaine"
+        substitute: "* = avec un remplaçant"
+        make_up: "↺ = soirée de rattrapage"
+        missed: "– = pas de résultat cette semaine"
         not_published: "Une semaine compte dès que les résultats de toutes ses soirées sont publiés."
     cell:
         missed: "Pas de résultat cette semaine"
@@ -17450,7 +17452,7 @@ league_public:
         unfinished_without_limit: "Non terminé - la soirée n'a pas de limite de temps, elle ne peut donc pas être comptée"
         unfinished_short: "n. t."
         missed_scored: "Pas de résultat cette semaine - compté selon les règles de la ligue"
-        dropped: "Non compté - seules les meilleures semaines s'additionnent"
+        dropped: "Non compté selon les règles de cette ligue"
         with_substitute: "Avec un remplaçant"
         make_up: "D'une soirée de rattrapage"
     meta:

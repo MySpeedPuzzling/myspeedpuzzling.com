@@ -17444,9 +17444,11 @@ league_public:
         top: "Top 3 von %side%"
     legend:
         weeks: "Wochen:"
-        dropped: "Durchgestrichen = zählt nicht: nur die besten Wochen jedes Teams werden addiert."
+        dropped: "Durchgestrichen = zählt nach den Regeln dieser Liga nicht (oben)."
         incomplete: "Ohne Ergebnis in einer der bisher zählenden Wochen - nach den anderen aufgeführt, ohne Platz."
-        marks: "* = mit Ersatz · ↺ = Nachholabend · – = in dieser Woche kein Ergebnis"
+        substitute: "* = mit Ersatz"
+        make_up: "↺ = Nachholabend"
+        missed: "– = in dieser Woche kein Ergebnis"
         not_published: "Eine Woche zählt, sobald die Ergebnisse aller ihrer Abende veröffentlicht sind."
     cell:
         missed: "Kein Ergebnis in dieser Woche"
@@ -17454,7 +17456,7 @@ league_public:
         unfinished_without_limit: "Nicht fertig - der Abend hat kein Zeitlimit, daher kann er nicht gewertet werden"
         unfinished_short: "n. f."
         missed_scored: "Kein Ergebnis in dieser Woche - nach den Regeln der Liga gewertet"
-        dropped: "Zählt nicht - nur die besten Wochen werden addiert"
+        dropped: "Zählt nach den Regeln dieser Liga nicht"
         with_substitute: "Mit Ersatz"
         make_up: "Von einem Nachholabend"
     meta:

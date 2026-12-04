@@ -344,4 +344,61 @@ final class LeaguePublicPagesTest extends WebTestCase
         self::assertSame(OrganizationFixture::ORGANIZATION_RIVERBEND_NAME, $crawler->filter('[data-league-home]')->text());
         self::assertSame('/en/organizations/' . OrganizationFixture::ORGANIZATION_RIVERBEND_SLUG, $crawler->filter('[data-league-home]')->attr('href'));
     }
+
+    /**
+     * Review #3: a league round's presence read before its results were published (roundPublished false, cached 300 s)
+     * must not silence the corrections right after publishing - publishing reads it again.
+     */
+    public function testACorrectionRightAfterPublishingALeagueRoundGivesTheGuestsANewKey(): void
+    {
+        self::bootKernel();
+        $container = self::getContainer();
+        $container->set('competition_standings_cache', new FilesystemAdapter('lgp_' . bin2hex(random_bytes(6)), 0, sys_get_temp_dir() . '/league-live-test'));
+        $database = $container->get(Connection::class);
+        /** @var string $roundId */
+        $roundId = $database->fetchOne('SELECT lwr.round_id FROM league_week_round lwr INNER JOIN league_week w ON w.id = lwr.week_id INNER JOIN competition_round r ON r.id = lwr.round_id WHERE w.league_id = :league AND r.results_published_at IS NULL LIMIT 1', ['league' => LeagueFixture::LEAGUE_PAIRS]);
+        $key = static fn (): string => $container->get(LeagueSnapshots::class)->key($container->get(GetLeaguePublicHead::class)->byId(LeagueFixture::LEAGUE_PAIRS));
+        $hook = $container->get(CompetitionStandingsLiveUpdates::class);
+
+        // Results entered while unpublished: the presence is cached with roundPublished = false
+        $hook->resultsChanged($roundId);
+
+        $database->executeStatement('UPDATE competition_round SET results_published_at = ' . TestClock::SQL_NOW . ' WHERE id = :id', ['id' => $roundId]);
+        $hook->roundChanged($roundId);
+
+        $before = $key();
+        $hook->resultsChanged($roundId);
+        self::assertNotSame($before, $key(), 'A correction right after publishing a league round is not signalled.');
+    }
+
+    /**
+     * Review #4 (J20): the legend explains only what the tables show - nothing is struck through while no week is dropped.
+     */
+    public function testTheLegendExplainsOnlyWhatTheTablesShow(): void
+    {
+        $browser = self::createClient();
+        $crawler = $browser->request('GET', self::PAGE);
+        $lines = $crawler->filter('[data-league-legend-line]')->each(static fn (Crawler $line): string => (string) $line->attr('data-league-legend-line'));
+
+        // Weeks 1-4 of a best-4 league: nothing dropped yet; a substitute, a make-up, an incomplete team and a missed week are shown
+        self::assertCount(0, $crawler->filter('[data-league-dropped]'));
+        self::assertNotContains('dropped', $lines);
+        self::assertSame(['incomplete', 'substitute', 'make_up', 'missed'], $lines);
+
+        self::getContainer()->get(Connection::class)->executeStatement('UPDATE competition_round SET results_published_at = ' . TestClock::SQL_NOW . ' WHERE results_published_at IS NULL AND competition_id IN (:a, :b)', ['a' => LeagueFixture::VENUE_A, 'b' => LeagueFixture::VENUE_B]);
+        $crawler = $browser->request('GET', self::PAGE);
+        self::assertContains('dropped', $crawler->filter('[data-league-legend-line]')->each(static fn (Crawler $line): string => (string) $line->attr('data-league-legend-line')));
+    }
+
+    /**
+     * Review #2: the embed's base target is _blank - the division links stay in the frame.
+     */
+    public function testTheEmbedsDivisionLinksStayInTheFrame(): void
+    {
+        $browser = self::createClient();
+        $crawler = $browser->request('GET', self::EMBED);
+        $links = $crawler->filter('[data-league-divisions] a');
+        self::assertCount(2, $links);
+        self::assertSame(['_self', '_self'], $links->each(static fn (Crawler $link): string => (string) $link->attr('target')));
+    }
 }

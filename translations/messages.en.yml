@@ -17705,9 +17705,11 @@ league_public:
         top: "Top 3 of %side%"
     legend:
         weeks: "Weeks:"
-        dropped: "Struck through = not counted: only each team's best weeks add up."
+        dropped: "Struck through = not counted under this league's rules (above)."
         incomplete: "Without a result in every week that counts so far - listed after the others, without a place."
-        marks: "* = with a substitute · ↺ = a make-up night · – = no result that week"
+        substitute: "* = with a substitute"
+        make_up: "↺ = a make-up night"
+        missed: "– = no result that week"
         not_published: "A week counts once the results of all its nights are published."
     cell:
         missed: "No result this week"
@@ -17715,7 +17717,7 @@ league_public:
         unfinished_without_limit: "Not finished - the night has no time limit, so it cannot be scored"
         unfinished_short: "n/f"
         missed_scored: "No result this week - scored by the league's rules"
-        dropped: "Not counted - only the best weeks add up"
+        dropped: "Not counted under this league's rules"
         with_substitute: "With a substitute"
         make_up: "From a make-up night"
     meta:

@@ -17448,9 +17448,11 @@ league_public:
         top: "Nejlepší 3 – %side%"
     legend:
         weeks: "Týdny:"
-        dropped: "Přeškrtnuté = nepočítá se: sčítají se jen nejlepší týdny každého týmu."
+        dropped: "Přeškrtnuté = nepočítá se podle pravidel této ligy (výše)."
         incomplete: "Bez výsledku v některém z dosud počítaných týdnů - uvedeni za ostatními, bez pořadí."
-        marks: "* = s náhradníkem · ↺ = náhradní večer · – = ten týden bez výsledku"
+        substitute: "* = s náhradníkem"
+        make_up: "↺ = náhradní večer"
+        missed: "– = ten týden bez výsledku"
         not_published: "Týden se počítá, jakmile jsou zveřejněné výsledky všech jeho večerů."
     cell:
         missed: "Tento týden bez výsledku"
@@ -17458,7 +17460,7 @@ league_public:
         unfinished_without_limit: "Nedokončeno - večer nemá časový limit, takže ho nelze započítat"
         unfinished_short: "nedok."
         missed_scored: "Tento týden bez výsledku - započítáno podle pravidel ligy"
-        dropped: "Nepočítá se - sčítají se jen nejlepší týdny"
+        dropped: "Nepočítá se podle pravidel této ligy"
         with_substitute: "S náhradníkem"
         make_up: "Z náhradního večera"
     meta:

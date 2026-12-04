@@ -221,8 +221,6 @@ SQL;
         $query = <<<SQL
 SELECT l.slug
 FROM league l
-LEFT JOIN competition_series hs ON hs.id = l.series_id
-LEFT JOIN organization ho ON ho.id = l.organization_id
 WHERE l.published_at IS NOT NULL AND {$homePublic} AND {$hasCountedWeek}
 ORDER BY l.slug
 SQL;

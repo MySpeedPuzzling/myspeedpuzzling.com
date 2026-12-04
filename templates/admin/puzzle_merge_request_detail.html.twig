@@ -250,6 +250,10 @@
                     {% endfor %}
                 </div>
 
+                {% if overlap|default(null) is not null %}
+                    {% include 'admin/_puzzle_merge_overlap.html.twig' with {overlap: overlap, puzzles: puzzles} only %}
+                {% endif %}
+
                 {% if form %}
                     <h2 class="h5 mb-2">The merged puzzle</h2>
                     <p class="small text-muted mb-3">

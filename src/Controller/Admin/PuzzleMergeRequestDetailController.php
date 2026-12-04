@@ -24,6 +24,7 @@ use SpeedPuzzling\Web\Results\PuzzleOverview;
 use SpeedPuzzling\Web\Results\PuzzleRecord;
 use SpeedPuzzling\Web\Security\PuzzleModerationVoter;
 use SpeedPuzzling\Web\Services\PhotoStash\FormPhotoStash;
+use SpeedPuzzling\Web\Services\PuzzleMergeOverlap;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\BrandCodeList;
 use SpeedPuzzling\Web\Value\EanList;
@@ -79,6 +80,7 @@ final class PuzzleMergeRequestDetailController extends AbstractController
         private readonly GetCurrentPuzzleIds $getCurrentPuzzleIds,
         private readonly GetPuzzleHistory $getPuzzleHistory,
         private readonly GetModerationEscalations $getModerationEscalations,
+        private readonly PuzzleMergeOverlap $puzzleMergeOverlap,
     ) {
     }
 
@@ -135,6 +137,10 @@ final class PuzzleMergeRequestDetailController extends AbstractController
             'escalation' => $escalation,
             'locked' => $locked,
             'can_escalate' => $pending && $isAdmin === false && $escalation?->isOpen() !== true,
+            // Who has results on more than one of the puzzles, and what the merge will do with them - whoever reviews
+            'overlap' => $pending && count($puzzles) > 1
+                ? $this->puzzleMergeOverlap->of(array_map(static fn (PuzzleOverview $puzzle): string => $puzzle->puzzleId, $puzzles))
+                : null,
         ];
 
         if ($locked) {

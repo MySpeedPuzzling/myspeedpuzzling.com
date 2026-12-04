@@ -41,6 +41,29 @@ readonly final class GetDuplicateCandidates
     }
 
     /**
+     * The pairs a merge of these puzzles would create (the merge review, docs/features/puzzle-approvals.md): the
+     * puzzles count as one, and only pairs whose copies sit on two different of them now come back - twins on one
+     * puzzle are cases already. A pair's puzzle is its older copy's.
+     *
+     * @param list<string> $puzzleIds
+     * @return list<DuplicateCandidate> ordered by person, then by when the older copy was saved
+     */
+    public function acrossPuzzles(array $puzzleIds): array
+    {
+        if (count($puzzleIds) < 2) {
+            return [];
+        }
+
+        return $this->find(
+            'AND pst.puzzle_id IN (:puzzleIds)',
+            'AND pst.puzzle_id IN (:puzzleIds)',
+            ['puzzleIds' => $puzzleIds],
+            samePuzzle: 'b.puzzle_id <> a.puzzle_id',
+            otherOnSamePuzzle: 'other.puzzle_id = ANY(CAST(:puzzleIds AS uuid[]))',
+        );
+    }
+
+    /**
      * The same pairs, only of the given people on one puzzle - the detection right after a result was saved
      * or edited, and the re-check before an automatic removal. Rides on the (player_id, puzzle_id) index.
      *
@@ -62,10 +85,18 @@ readonly final class GetDuplicateCandidates
 
     /**
      * @param array<string, mixed> $parameters
+     * @param string $samePuzzle the pair's two copies are of the same puzzle (scoped to the merged puzzles: of two
+     *     different ones)
+     * @param string $otherOnSamePuzzle another result of the person is of the pair's puzzle (the practice session)
      * @return list<DuplicateCandidate>
      */
-    private function find(string $soloScope, string $groupScope, array $parameters): array
-    {
+    private function find(
+        string $soloScope,
+        string $groupScope,
+        array $parameters,
+        string $samePuzzle = 'b.puzzle_id = a.puzzle_id',
+        string $otherOnSamePuzzle = 'other.puzzle_id = a.puzzle_id',
+    ): array {
         // "The same day" is the same day, or the same month / year of two results that know no more - never the first
         // day a period is stored on against a real day (docs/features/data-import/date-precision.md)
         $period = DatePrecision::sqlSolvedPeriod(...);
@@ -90,7 +121,7 @@ SELECT a.person_id, a.id AS a_id, b.id AS b_id
 FROM person_result a
 INNER JOIN person_result b
     ON b.person_id = a.person_id
-    AND b.puzzle_id = a.puzzle_id
+    AND {$samePuzzle}
     AND b.seconds_to_solve = a.seconds_to_solve
     AND (b.tracked_at, b.id) > (a.tracked_at, a.id)
     AND (
@@ -108,7 +139,7 @@ SQL;
         $pairs = $this->database->fetchAllAssociative(
             $pairsQuery,
             $parameters,
-            isset($parameters['personIds']) ? ['personIds' => ArrayParameterType::STRING] : [],
+            array_map(static fn (): ArrayParameterType => ArrayParameterType::STRING, array_intersect_key($parameters, ['personIds' => true, 'puzzleIds' => true])),
         );
 
         if ($pairs === []) {
@@ -132,7 +163,7 @@ SELECT
             SELECT 1
             FROM puzzle_solving_time other
             WHERE other.player_id = pair.person_id
-                AND other.puzzle_id = a.puzzle_id
+                AND {$otherOnSamePuzzle}
                 AND other.puzzling_team_id IS NULL
                 AND other.id NOT IN (a.id, b.id)
                 AND other.seconds_to_solve IS DISTINCT FROM a.seconds_to_solve
@@ -143,7 +174,7 @@ SELECT
             FROM puzzling_team_member other_member
             INNER JOIN puzzle_solving_time other ON other.puzzling_team_id = other_member.team_id
             WHERE other_member.player_id = pair.person_id
-                AND other.puzzle_id = a.puzzle_id
+                AND {$otherOnSamePuzzle}
                 AND other.id NOT IN (a.id, b.id)
                 AND other.seconds_to_solve IS DISTINCT FROM a.seconds_to_solve
                 AND {$period('other')} IN ({$period('a')}, {$period('b')})
@@ -165,11 +196,19 @@ INNER JOIN player b_tracker ON b_tracker.id = b.player_id
 ORDER BY pair.person_id, a.tracked_at, a.id, b.tracked_at, b.id
 SQL;
 
-        $rows = $this->database->fetchAllAssociative($detailsQuery, [
+        $detailsParameters = [
             'personIds' => self::uuidArray(array_column($pairs, 'person_id')),
             'olderIds' => self::uuidArray(array_column($pairs, 'a_id')),
             'newerIds' => self::uuidArray(array_column($pairs, 'b_id')),
-        ]);
+        ];
+
+        if (isset($parameters['puzzleIds'])) {
+            /** @var list<string> $puzzleIds */
+            $puzzleIds = $parameters['puzzleIds'];
+            $detailsParameters['puzzleIds'] = self::uuidArray($puzzleIds);
+        }
+
+        $rows = $this->database->fetchAllAssociative($detailsQuery, $detailsParameters);
 
         return array_map(fn (array $row): DuplicateCandidate => $this->hydrate($row), $rows);
     }

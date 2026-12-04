@@ -261,6 +261,31 @@ is gone) - "B was merged into C since it was reported" and C is reviewed in B's 
 that is not pending or has fewer than two puzzles left. A pending request with fewer than two puzzles shows "Nothing
 left to merge" and the Reject button - normally it is closed as already done first (next section).
 
+### Who has results on more than one
+
+Asked by Simona (2026-12): "what if the same person has a time on both puzzles?" The review answers it before anybody
+approves, under the reported puzzles: **People with results on more than one of these puzzles** (`PuzzleMergeOverlap`,
+partial `admin/_puzzle_merge_overlap.html.twig`) - every person (a solo result's player or a registered member of a
+pair/team result; guests and tracker-less imports are nobody) with results on two or more of the puzzles, their results
+per puzzle, and what the merge does with them. Read-only, there is nothing to choose: the merge moves every result and
+**never merges or deletes one** - players own their results (docs/features/duplicate-results.md), so the existing
+machinery takes over once the results sit on one puzzle:
+
+- **The same time twice** → a duplicate case, predicted with the detection's own code: `GetDuplicateCandidates::acrossPuzzles()`
+  (the puzzles count as one, only pairs whose copies sit on two different puzzles now - twins on one puzzle are cases
+  already) + `DuplicateClassifier`. Certain = one copy removed by the next daily `detect-duplicate-results` (the save-time
+  detection right after the merge only records cases; the player is told and can undo it), strong = banner + e-mail with
+  the older copy preselected, possible = "Review your results" only.
+- **First tries on two of the puzzles** → a first-try conflict the player resolves on "Review your results".
+- **Different times** → separate solves.
+- Nobody on more than one puzzle → one line saying so.
+
+It does not depend on which puzzle keeps its address, so it is computed once; shown only while the request is pending
+with two or more puzzles (the moderator's read-only "With the team" view too). Moderation tooling: the blocklist does
+not apply (`BlocklistQueryCoverageTest`), a private player hidden from the reviewer is a row "A private player" with
+only what will happen - no name, no times. `PuzzleMergeOverlapTest` pins that the prediction equals what the detection
+finds once the results are moved.
+
 ### Reverting a merge (admins)
 
 An approved merge can be undone from the request's page: **"Revert this merge"** (admins only - `ADMIN_ACCESS`, a
@@ -441,7 +466,7 @@ moderator in `tests/Controller/Admin/ModeratorAccessTest.php`. Direct edit + his
 `tests/Query/GetPuzzleHistoryTest.php`, `tests/Controller/Admin/EditPuzzleControllerTest.php`; filters + picture review:
 `tests/Controller/Admin/PictureProposalReviewControllerTest.php`; restore: `RestorePuzzleImageHandlerTest`,
 `tests/Controller/Admin/RestorePuzzleImageControllerTest.php`; merge review page:
-`PuzzleMergeRequestControllerTest`. Outdated requests: `tests/Services/OutdatedPuzzleRequestsTest.php`,
+`PuzzleMergeRequestControllerTest`, its people on more than one puzzle `tests/Services/PuzzleMergeOverlapTest.php`. Outdated requests: `tests/Services/OutdatedPuzzleRequestsTest.php`,
 `tests/Entity/PuzzleChangeRequestTest.php`, `tests/Value/MergeRequestPuzzlesTest.php`,
 `tests/PuzzleMergeForeignKeyCoverageTest.php`. Box-text mismatches:
 `tests/Services/BoxText/BoxTextMismatchDetectorTest.php`, `tests/Controller/Admin/BoxTextMismatchesControllerTest.php`,

@@ -4,6 +4,12 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## Mobile apps - release QA fixes left open (`docs/features/mobile-apps/native-chrome.md` "QA fixes", 2026-12-04)
+- [ ] iOS: the recap after Save sometimes opens mid-page (2 of 2 saves without a probe on the 26.1 simulator; cause not traced, regression status undetermined) - bisect with several saves per side, then 27.2
+- [ ] iOS sign-out landing (`animated: false`): walk on 27.2, from Profile, with a page pushed on Home, and with the pre-#563 TestFlight build
+- [ ] iOS: why the sign-out `replace_root` landing at Home is routed twice (SceneController) - harmless since `animated: false`
+- [ ] Walk Back on a scrolled list after `native_scroll_restoration.js` (both shells; it should keep its place - Turbo restore visit)
+
 ## Mobile apps - in-app flows left from the UX walk (`docs/features/mobile-apps/polish.md` "Night 2026-12-04", 2026-12-04)
 - [ ] R4-2: typing right after choosing a brand lands in Brand while the puzzles load (slow connection) - needs a careful focus change in the shared add-form controller
 - [ ] R4-8: the search keyboard on open (iOS needs a tap) - native search field, new binary

@@ -514,18 +514,20 @@ opened the fresh, empty form scrolled down at Save. Not tonight's work: the re-t
 boot that loads the same URL again in the same WebView, and Turbo hands `history.scrollRestoration` back to `auto` when
 a page unloads (`pageWillUnload`) - so the WebView restored the old offset like a browser reload. **Fix, server only**:
 `assets/native_scroll_restoration.js` (apps only, from `app.js`) sets it back to `manual` on `beforeunload` / `pagehide`,
-after Turbo's listener: such a load starts at the top (also pull-to-refresh, Try again, Android activity recreation).
-Back is a Turbo restore visit and keeps its own scroll position. Walked on the API 36 emulator: before - the re-tapped
-form at Save; after - at the top. The web is untouched.
+after Turbo's listener: such a load starts at the top. **Also changed by it**: the page under a sign-in sheet reloads
+at the top after signing in (`/refresh_historical_location` is the same in-place reload on both shells), and so do
+pull to refresh (at the top anyway), Try again and an Android activity recreation. Back is a Turbo restore visit and
+keeps its own scroll position (not walked again). Walked on the API 36 emulator: before - the re-tapped form at Save;
+after - at the top. Not walked on iOS. The web is untouched.
 
-**The recap after Save opening mid-page (iOS) - open.** Reproduced on main, iOS 26.1 simulator, in 2 of 3 saves from
-the Add tab (the recap pushed over the root form). Measured in the shell (`visitableDidRender`): the recap renders with
-the form's offset (509 px, `window.scrollY` and the scroll view agree), and in the good run it is at 0 by 0.3 s (Turbo's
-scroll to the top after the render). In the bad runs that scroll did not stick. Not `html { scroll-behavior: smooth }`:
-with `scroll-behavior: auto` for the apps the recap still opened mid-page. Not separated: the server before #566 (the
-bisect run was not done), the 27.2 simulator (where the #567 walk saw the recap at the top). Next step: log the offset
-after the push transition ends and, if WebKit drops Turbo's `scrollTo(0, 0)` while the web view moves into the pushed
-screen, scroll a pushed non-restore visit to the top once the transition is over (shell, `MspWebViewController`).
+**The recap after Save opening mid-page (iOS) - open** (docs/TODO.md). On main, iOS 26.1 simulator, saves from the
+Add tab (the recap pushed over the root form): both saves without a probe opened mid-page. The one save with a probe in
+the shell (`visitableDidRender` logging the scroll view's offset and `window.scrollY` through `evaluateJavaScript`)
+landed at the top: it rendered with the form's offset (509 px, both agree) and was at 0 by 0.3 s - what moved it was not
+traced, and the probe may have changed the timing. `html { scroll-behavior: smooth }` is not it: with
+`scroll-behavior: auto` for the apps the recap still opened mid-page. Regression status undetermined: it is
+intermittent, so the earlier 27.2 walk with the recap at the top proves nothing, and the bisect against `42b0a5773`
+was not run. Next: several saves per side of the bisect, then the offset after the push transition ends.
 
 **Android: Messages without its count on tabs restarted by a sign-in** - after sign-out and sign-in from another
 tab's top bar, Home showed the Messages icon without its count (each page's `#native-nav-badge-messages` had it; a

@@ -422,6 +422,67 @@ Notifications: marketplace / events no pop-up, catalogue silent); signed in, the
 pushed screen and their hand-over to the page (walked as a guest only); a Material dialog (e.g. the WebView update
 prompt) on white.
 
+## Night 2026-12-04 - iOS native feel and robustness
+
+From the night reviews R1 (iOS native feel) and R3 (architecture); binary only, nothing changes for the web or for
+older shells. Owner decisions untouched (tab bar C, top bar v5, coral badge, light only).
+
+- **Cold start (R1-6)** - `LaunchCover.swift`: a copy of the launch screen (LaunchBackground + LaunchMark, centred on
+  the whole screen as `UILaunchScreen` draws it) stays over the window until the first page renders
+  (`MspWebViewController.visitableDidRender` posts `didRender`), then fades out in 0.2 s (none under Reduce Motion).
+  It goes at once on an error screen (`visitableDidFailRequest`) and after 2.5 s at the latest. The loading spinner
+  waits 0.35 s, so a fast page never flashes it. **Tab preload** (`TabPreload`): 1 s after that first render, Puzzles,
+  Community and Profile start in the background, 0.6 s apart (Hotwire's own non-lazy mode, later). Their first tap shows
+  a page, not a blank screen with a spinner. The Add tab stays lazy on purpose: its form should be fresh when opened, and
+  the add form is never loaded behind the player's back. The cost is 3 more page loads per cold start, which server-side
+  activity analytics count as views of those tab roots. `openIncoming` also waits for a tab that is still on its
+  `/native/tab/*` start URL, as it did for an empty one.
+- **Glass tab bar (R1-2)** - `GlassTabBar` / `MspWebView` (TabBar.swift), `MspWebViewController`: on iOS 26+ the web
+  view runs under the floating tab bar (`edgesForExtendedLayout = .bottom`), so the glass shows the page scrolling
+  through it. WebKit gives a web view no inset for the bar by itself (seen: the page's last 83 pt stayed behind it, and
+  `position: fixed; bottom: 0` sat under the bar), so the bar's strip (measured from the tab bar's frame) becomes the
+  web view's `obscuredContentInsets.bottom` (iOS 26 API: the layout viewport ends above the bar, so fixed elements stay
+  above it) and its scroll view's `contentInset.bottom` (the last row scrolls up above the bar). iOS 26.1's WebKit
+  still counted the strip in `env(safe-area-inset-bottom)` (83 px on top; 27.2 does not), so `MspWebView` reports its
+  safe area net of the obscured inset. Measured with a probe on both runtimes: `innerHeight` 675 and `env()` 0 at the
+  top, in the middle and at the end of a long page - the same viewport the page had when it ended above the bar.
+  Sheets have no bar and are unchanged. iOS 17-18 keep `[]` (no runtime to check locally - real device). The top
+  stays `[]`.
+- **In-chat push (R1-9)** - `PushPresentation` (PushNotifications.swift): a push of category `messages` whose path is
+  the conversation on screen (`/{locale}/messages/{id}`, compared by id, any locale; the top screen of the tab in front,
+  no sheet over it, the app active) shows nothing: no banner, no sound, not kept in the Notification Center (`[]`). It
+  arrives in the page live. Everything else shows the banner as before.
+- **Social sign-in latch (R3-2)** - `SocialSignInComponent`: `begin`'s new `schemeFallback` (passed on by
+  `native_social_sign_in_controller.js` only when the server sends it) decides the run's latch. Absent or `true`: a
+  cancelled https sheet switches the run to the custom scheme, as before. `false`: a cancel stays a cancel, and every
+  start tries https again even after an earlier latch (the scheme would only meet the "update the app" refusal). The
+  instant-failure retry (association missing) is unchanged. `NATIVE_AUTH_SCHEME_FALLBACK_IOS` can go off only once a
+  build with this is the minimum iOS version.
+- **Bridge messages only from the page (R3-8)** - `FrameGuard.swift`: every web view gets a
+  `FrameGuardedUserContentController` (set in `makeCustomWebView`, before Hotwire's `Bridge.initialize` adds its
+  handler). It wraps the `bridge` handler and drops a message from a sub-frame or from another origin than the site's
+  own (scheme, host, port). `FrameGuardTests` pins that Hotwire 1.3.1 still adds `bridge` through it. Turbo's own
+  `turbo` handler is not wrapped.
+- **Push installation id (R3-9)** - `InstallationId.swift`: kept in the Keychain as
+  `kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly` (never restored to another iPhone). The UserDefaults value is moved
+  once and then deleted. Only `errSecItemNotFound` counts as absent: an unreadable Keychain (not unlocked since boot)
+  never mints and stores a new id. Phones already cloned from a backup before this build keep sharing the moved id.
+- **Re-tap scrolls to the top (R1-14)** - `MspTabBarController`: a tap on the tab in front, on its first screen,
+  scrolls the page to the top (deeper in, UIKit pops to the first screen as before; Add still starts over). The logo on
+  Home's own first screen does the same.
+- **VoiceOver / Large Content Viewer (R1-12, R1-15)** - the unread count is already in the badged buttons' label (#555,
+  `NavBadge.accessibilityLabel`). The bar's custom views (the logo, the player's picture, the badged buttons before
+  iOS 26) now show the Large Content Viewer on a long press at the accessibility text sizes (`LargeContent`).
+- **Destructive confirmations (R1-13)** - `ConfirmHints` (FrameGuard.swift) + `UIController`: an element with
+  `data-turbo-confirm` can add `data-native-confirm-style="destructive"` and `data-native-confirm-button="<verb in
+  the page's language>"`. A small main-frame script posts them on the tap, and the alert then shows that verb in red
+  instead of "OK". The hint counts only for the same question within 3 s. Without the attributes the alert stays
+  Cancel / OK, localized in 6 languages as before. No page sets the attributes yet (a server change, no binary needed
+  then).
+- **Sheets (R1-5b)** - `MspWebViewController`: a presented sheet shows the grabber where it can be swiped away (not
+  when `modal_dismiss_gesture_enabled` is false). Half height for the menu sheet needs only `modal_style: medium` in
+  the path configuration: Hotwire 1.3.1 applies `[.medium(), .large()]` itself.
+
 ## Verified
 
 **iOS simulator** (iPhone 17, iOS 26.1, Debug build against a local server on fixtures data, 2026-12-02; screenshots

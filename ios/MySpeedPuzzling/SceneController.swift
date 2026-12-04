@@ -8,6 +8,10 @@ final class SceneController: UIResponder {
         navigatorDelegate: self,
         lazyLoadTabs: true
     )
+
+    /// The launch screen until the first page has drawn (LaunchCover.swift)
+    private let launchCover = LaunchCover()
+    private var renderObserver: NSObjectProtocol?
 }
 
 extension SceneController: UIWindowSceneDelegate {
@@ -17,6 +21,14 @@ extension SceneController: UIWindowSceneDelegate {
         window = UIWindow(windowScene: windowScene)
         window?.rootViewController = tabBarController
         window?.makeKeyAndVisible()
+        if let window {
+            launchCover.show(in: window)
+        }
+        // The first page drawn (whichever tab - a link or a push may have chosen it): the cover goes, the other tabs
+        // load in the background (TabPreload)
+        renderObserver = NotificationCenter.default.addObserver(forName: MspWebViewController.didRender, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.firstPageDidRender() }
+        }
 
         tabBarController.load(HotwireTab.all)
         // A tapped push (PushNotifications) - also one that launched the app, opened now that the tabs exist
@@ -77,6 +89,15 @@ extension SceneController: UIWindowSceneDelegate {
         guard let url = IncomingLinks.shortcutURL(type: shortcutItem.type, baseURL: Environment.baseURL) else { return false }
 
         return tabBarController.openIncoming(url)
+    }
+
+    private func firstPageDidRender() {
+        if let renderObserver {
+            NotificationCenter.default.removeObserver(renderObserver)
+        }
+        renderObserver = nil
+        launchCover.dismiss()
+        TabPreload.start(in: tabBarController)
     }
 
     /// After a sign-in or sign-out every tab except the one in front starts over from its start URL (the server
@@ -145,6 +166,8 @@ extension SceneController: NavigatorDelegate {
     /// Our own error screen (ErrorScreen, via Hotwire.config.makeCustomErrorView) - and a line on the server about it
     func visitableDidFailRequest(_ visitable: Visitable, error: HotwireNativeError, retryHandler: RetryBlock?) {
         VisitErrorBeacon.send(url: visitable.initialVisitableURL, error: error)
+        // The error screen is the first thing to see: no launch screen over it (and no background tab loads)
+        launchCover.dismiss(after: 0)
 
         if let errorPresenter = visitable as? ErrorPresenter {
             errorPresenter.presentError(error, retryHandler: retryHandler)

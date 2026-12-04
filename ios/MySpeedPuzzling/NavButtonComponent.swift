@@ -118,6 +118,7 @@ final class NavButtonComponent: BridgeComponent {
             logoButton.widthAnchor.constraint(equalToConstant: 32).isActive = true
             logoButton.heightAnchor.constraint(equalToConstant: 28).isActive = true
             logoButton.accessibilityLabel = button.title
+            LargeContent.enable(on: logoButton, title: button.title, image: logo)
             logoButton.addAction(UIAction { [weak self] _ in self?.tapped(button) }, for: .touchUpInside)
             return UIBarButtonItem(customView: logoButton)
         }
@@ -127,6 +128,7 @@ final class NavButtonComponent: BridgeComponent {
                 self?.tapped(button)
             }
             avatar.accessibilityLabel = button.title
+            LargeContent.enable(on: avatar, title: button.title, image: nil)
             return UIBarButtonItem(customView: avatar)
         }
 
@@ -167,6 +169,13 @@ final class NavButtonComponent: BridgeComponent {
     /// A button naming a tab switches to it natively (the logo → Home); every other one the page handles
     @MainActor private func tapped(_ button: Button) {
         if let tab = button.tab, let controller = (delegate?.destination as? UIViewController)?.tabBarController as? HotwireTabBarController {
+            // The logo on Home's own first screen: back to the top (R1-14); else Home's first screen
+            let active = controller.activeNavigator
+            if HotwireTab.all.first(where: { controller.navigator(for: $0) === active })?.url.lastPathComponent == tab,
+               active.rootViewController.viewControllers.count == 1 {
+                controller.scrollToTopIfAtRoot(active)
+                return
+            }
             controller.selectTab(named: tab)
             return
         }
@@ -315,5 +324,18 @@ final class SearchFieldButton: UIButton {
 
     override var intrinsicContentSize: CGSize {
         CGSize(width: UIView.layoutFittingExpandedSize.width, height: 36)
+    }
+}
+
+/// The Large Content Viewer for the bar's custom views (review R1-15): at the accessibility text sizes a long press on a
+/// system bar button shows its icon and title large in the middle of the screen; custom views (the logo, the player's
+/// picture, the badged buttons before iOS 26) need it switched on. `image` nil = the button's current image.
+enum LargeContent {
+    @MainActor static func enable(on button: UIButton, title: String, image: UIImage?) {
+        button.showsLargeContentViewer = true
+        button.largeContentTitle = title
+        button.largeContentImage = image
+        button.scalesLargeContentImage = true
+        button.addInteraction(UILargeContentViewerInteraction())
     }
 }

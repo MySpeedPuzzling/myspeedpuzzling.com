@@ -3,7 +3,8 @@ import WebKit
 
 /// The WebView's UI delegate (docs/features/mobile-apps/native-chrome.md, V1-PLAN WP12):
 /// - JavaScript `alert()` / `confirm()` (and Turbo's `data-turbo-confirm`) as native alerts with buttons in the
-///   player's language - Hotwire's own say "Close" / "OK" / "Cancel" in English;
+///   player's language - Hotwire's own say "Close" / "OK" / "Cancel" in English; a question the page marks as
+///   destructive gets its verb in the destructive style (ConfirmHints, FrameGuard.swift);
 /// - the camera for the web barcode scanner (getUserMedia) on our own site without WebKit's second, per-site prompt
 ///   on top of the system one. Any other site keeps WebKit's prompt.
 /// Set on every tab's navigator by SceneController.
@@ -32,11 +33,13 @@ final class UIController: WKUIController {
             completionHandler(false)
             return
         }
+        // The action's own verb in red where the page marks the question as destructive (FrameGuard.swift ConfirmHints)
+        let style = ConfirmHints.style(for: message, defaultButton: NSLocalizedString("alert.ok", comment: "Alert button"))
         let alert = UIAlertController(title: message, message: nil, preferredStyle: .alert)
         alert.addAction(UIAlertAction(title: NSLocalizedString("alert.cancel", comment: "Alert button"), style: .cancel) { _ in
             completionHandler(false)
         })
-        alert.addAction(UIAlertAction(title: NSLocalizedString("alert.ok", comment: "Alert button"), style: .default) { _ in
+        alert.addAction(UIAlertAction(title: style.button, style: style.destructive ? .destructive : .default) { _ in
             completionHandler(true)
         })
         presenter.present(alert, animated: true)

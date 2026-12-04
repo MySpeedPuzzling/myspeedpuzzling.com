@@ -64,6 +64,7 @@ extension UIBarButtonItem {
         }
         let button = BadgedBarButton(image: image, action: action)
         button.accessibilityLabel = title
+        LargeContent.enable(on: button, title: title, image: image)
         let item = UIBarButtonItem(customView: button)
         item.accessibilityLabel = title
         return item

@@ -46,11 +46,12 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         // The site recognises the app by this prefix (AppUserAgent.swift, src/Services/PlatformDetector.php)
         Hotwire.config.applicationUserAgentPrefix = AppUserAgent.current
         Hotwire.config.backButtonDisplayMode = .minimal
-        // The web page starts below the navigation bar and ends above the tab bar instead of running behind them:
-        // behind the bars the site's sticky header (search, menu) and the top of every page sat under the bar
+        // The web page starts below the navigation bar instead of running behind it: behind the bar the site's sticky
+        // header (search, menu) and the top of every page sat under it. At the bottom it runs under the floating Liquid
+        // Glass tab bar on iOS 26+ (GlassTabBar), and ends above the classic bar before that
         Hotwire.config.defaultViewController = { url in
             let controller = MspWebViewController(url: url)
-            controller.edgesForExtendedLayout = []
+            controller.edgesForExtendedLayout = GlassTabBar.extendedEdges
             return controller
         }
         // Sheets get a close (✕) instead of Hotwire's Done (ModalClose.swift)
@@ -65,7 +66,13 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
             // Camera previews (the web scanner, the online competition's page and studio) are <video playsinline>; an
             // iPhone's WKWebView honours playsinline only with this on - else the live picture goes full screen
             configuration.allowsInlineMediaPlayback = true
-            let webView = WKWebView(frame: .zero, configuration: configuration)
+            // Messages to the app only from the page itself - not from an iframe of another site (FrameGuard.swift).
+            // Set before Hotwire's Bridge adds its handler (HotwireConfig.makeWebView runs this block first)
+            let contentController = FrameGuardedUserContentController()
+            contentController.addUserScript(ConfirmHints.script)
+            contentController.add(ConfirmHints.handler, name: ConfirmHints.handlerName)
+            configuration.userContentController = contentController
+            let webView = MspWebView(frame: .zero, configuration: configuration)
             webView.allowsLinkPreview = false
             // The page text follows the player's text size (PageTextSize.swift)
             PageTextSize.install(on: webView)

@@ -89,6 +89,7 @@ class MspWebBottomSheetFragment : HotwireWebBottomSheetFragment() {
         super.onViewCreated(view, savedInstanceState)
         // Too little room with the keyboard up (a phone in landscape): the top bar steps aside until it goes down
         val appBar = view.findViewById<View>(dev.hotwire.navigation.R.id.app_bar) ?: return
+        val handle = view.findViewById<View>(R.id.msp_sheet_handle)
         val density = resources.displayMetrics.density
         view.findViewById<View>(dev.hotwire.navigation.R.id.hotwire_view)?.addOnLayoutChangeListener { content, _, top, _, bottom, _, _, _, _ ->
             val visible = SheetKeyboard.topBarVisible(
@@ -96,7 +97,11 @@ class MspWebBottomSheetFragment : HotwireWebBottomSheetFragment() {
                 keyboardVisible = SheetScrollView.keyboardVisible(content),
                 contentHeightDp = (bottom - top) / density
             )
-            if (visible != appBar.isVisible) content.post { appBar.isVisible = visible }
+            // The drag handle steps aside with it
+            if (visible != appBar.isVisible) content.post {
+                appBar.isVisible = visible
+                handle?.isVisible = visible
+            }
         }
     }
 

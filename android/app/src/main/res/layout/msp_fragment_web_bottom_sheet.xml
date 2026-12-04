@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Hotwire Native 1.4.1's sheet layout (hotwire_fragment_web_bottom_sheet + hotwire_view_bottom_sheet) with the same
-     ids, except for the WebView's scroll container: SheetScrollView keeps the focused field above the keyboard
+     ids and a drag handle on top, except for the WebView's scroll container: SheetScrollView keeps the focused field above the keyboard
      (SheetKeyboard.kt, docs/features/mobile-apps/keyboard.md). Compare with the library's layouts on a Hotwire upgrade. -->
 <LinearLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
@@ -8,6 +8,15 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical">
+
+    <!-- Material's grab handle (R2-14, Night 2026-12-04): shows that the sheet drags down, and gives TalkBack its
+         collapse / dismiss actions. Slimmer than Material's 48 dp touch strip - the sheet is dragged anywhere on its top -->
+    <com.google.android.material.bottomsheet.BottomSheetDragHandleView
+        android:id="@+id/msp_sheet_handle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingTop="12dp"
+        android:paddingBottom="4dp" />
 
     <com.google.android.material.appbar.AppBarLayout
         android:id="@id/app_bar"

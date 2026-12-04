@@ -17121,7 +17121,7 @@ league_roster:
         no_division: "Keine Division"
     join:
         too_many_files: "Lade höchstens %max% Dateien auf einmal hoch."
-        not_recognised: "Wir erkennen „%file%“ nicht als Ticket-Export. Lade den Ticket- oder Bestellungs-Export und die Antworten aus dem Fragebogen hoch - oder eine Teilnehmerliste allein."
+        not_recognised: "Wir erkennen „%file%“ nicht als Ticket-Export. Lade den Ticket- oder Bestellungs-Export und die Antworten aus dem Fragebogen hoch."
         ambiguous: "„%file%“ sieht aus wie zwei Arten von Export zugleich - wir können nicht sagen, welche."
         role_twice: "„%file%“ und „%other%“ sind dieselbe Art von Export. Lade von jeder Art einen hoch."
         unreadable: "„%file%“ konnte nicht gelesen werden: %reason%"
@@ -17160,6 +17160,7 @@ league_roster:
         side: "Seite"
         no_side: "Keine Seite"
         choose: "Auswählen…"
+        suggested: "%name% (vorgeschlagen)"
         teams: "Teams"
         select: "Auswählen"
         ticket: "Ticket"

@@ -167,7 +167,6 @@ use SpeedPuzzling\Web\Message\UnpublishLeague;
 use SpeedPuzzling\Web\Message\UpsertLeagueEntrants;
 use SpeedPuzzling\Web\Message\ImportLeagueRoster;
 use SpeedPuzzling\Web\Value\Roster\RosterTable;
-use SpeedPuzzling\Web\Services\MessengerMiddleware\SerializedByLocks;
 use SpeedPuzzling\Web\Value\League\LeagueLock;
 use SpeedPuzzling\Web\Value\League\LeagueRules;
 use SpeedPuzzling\Web\Value\RoundEntryRef;
@@ -467,7 +466,6 @@ final class SerializedByLockMessagesTest extends TestCase
     {
         $message = new ImportLeagueRoster('018d0060-0000-0000-0000-000000000401', new RosterTable(), [], ['018d0060-0000-0000-0000-000000000001', '018d0060-0000-0000-0000-000000000002'], 'fingerprint');
 
-        self::assertInstanceOf(SerializedByLocks::class, $message);
         self::assertSame(LeagueLock::key('018d0060-0000-0000-0000-000000000401'), $message->lockKey());
         self::assertSame([
             CompetitionParticipantsLock::key('018d0060-0000-0000-0000-000000000001'),

@@ -10,6 +10,7 @@ use League\Flysystem\StorageAttributes;
 use SpeedPuzzling\Web\Tests\DataFixtures\LeagueFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\TestingLogin;
+use SpeedPuzzling\Web\Value\ColumnMapping;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Field\ChoiceFormField;
@@ -34,6 +35,14 @@ final class LeagueRosterFlowTest extends WebTestCase
         $this->browser->disableReboot();
     }
 
+    protected function tearDown(): void
+    {
+        // The kept uploads count against the event's few at a time - never left behind for the next test
+        self::getContainer()->get(Filesystem::class)->deleteDirectory('tmp-imports/league-' . self::LEAGUE);
+
+        parent::tearDown();
+    }
+
     public function testTheOrganiserUploadsChoosesAndConfirms(): void
     {
         TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_STRIPE);
@@ -50,6 +59,16 @@ final class LeagueRosterFlowTest extends WebTestCase
         self::assertStringContainsString('questionnaire.csv', $crawler->filter('[data-roster-files]')->text());
         self::assertCount(7, $crawler->filter('[data-roster-team]'));
         $this->assertStashHoldsNo(['555-01', 'Checked In', 'Buyer Email']);
+
+        // The title names the division; a save of the page keeps it a suggestion, so the ticket type's choice still moves the team
+        self::assertSame(LeagueFixture::LEAGUE_DIVISION_COMPETITIVE, $crawler->filter('[data-roster-team="1001"]')->attr('data-division'));
+        $this->browser->submit($crawler->filter('#league-roster-choices')->form());
+        $crawler = $this->browser->request('GET', $location);
+        $form = $crawler->filter('#league-roster-choices')->form();
+        $form['tickets[' . ColumnMapping::ticketKey('Monday Night - Competitive') . '][division]'] = LeagueFixture::LEAGUE_DIVISION_RELAXED;
+        $this->browser->submit($form);
+        $crawler = $this->browser->request('GET', $location);
+        self::assertSame(LeagueFixture::LEAGUE_DIVISION_RELAXED, $crawler->filter('[data-roster-team="1001"]')->attr('data-division'));
 
         // Every team: Competitive at venue A, by "Set for the selected"
         $form = $crawler->filter('#league-roster-choices button[name="apply_bulk"]')->form();

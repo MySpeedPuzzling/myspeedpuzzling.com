@@ -42,6 +42,14 @@ final class RosterEventImportFlowTest extends WebTestCase
         $this->browser->disableReboot();
     }
 
+    protected function tearDown(): void
+    {
+        // The kept uploads count against the event's few at a time - never left behind for the next test
+        self::getContainer()->get(Filesystem::class)->deleteDirectory('tmp-imports/' . self::COMPETITION);
+
+        parent::tearDown();
+    }
+
     public function testTwoExportsAreJoinedAndATicketMeansEveryNight(): void
     {
         $week1 = $this->addRound('Monday week 1', '+40 days');
@@ -87,9 +95,14 @@ final class RosterEventImportFlowTest extends WebTestCase
             array_values((array) $database->fetchAssociative('SELECT external_id, email FROM competition_participant WHERE competition_id = ? AND name = ?', [self::COMPETITION, 'Avery Example'])),
         );
         // Corner Crew plays both nights; the questionnaire-only order was skipped
-        self::assertSame(2, (int) $database->fetchOne("SELECT COUNT(*) FROM competition_team WHERE name = 'Corner Crew' AND round_id IN (?, ?)", [$week1, $week2]));
-        self::assertSame(0, (int) $database->fetchOne("SELECT COUNT(*) FROM competition_participant WHERE competition_id = ? AND name = 'Finley Mock'", [self::COMPETITION]));
+        self::assertSame(2, self::number($database->fetchOne("SELECT COUNT(*) FROM competition_team WHERE name = 'Corner Crew' AND round_id IN (?, ?)", [$week1, $week2])));
+        self::assertSame(0, self::number($database->fetchOne("SELECT COUNT(*) FROM competition_participant WHERE competition_id = ? AND name = 'Finley Mock'", [self::COMPETITION])));
         $this->assertStashHoldsNo(['Avery Example']);
+    }
+
+    private static function number(mixed $value): int
+    {
+        return is_numeric($value) ? (int) $value : -1;
     }
 
     public function testASingleExportIsReadAsARosterToo(): void

@@ -101,9 +101,9 @@ final class LeagueRosterChoicesController extends AbstractController
     }
 
     /**
-     * @param array<mixed> $choices
+     * @param array<string, mixed> $choices
      * @param array<mixed> $fields
-     * @return array<mixed>
+     * @return array<string, mixed>
      */
     private static function with(array $choices, string $kind, string $key, array $fields): array
     {

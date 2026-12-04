@@ -17122,7 +17122,7 @@ league_roster:
         no_division: "Sin división"
     join:
         too_many_files: "Sube como máximo %max% archivos a la vez."
-        not_recognised: "No reconocemos «%file%» como una exportación de entradas. Sube la exportación de entradas o de pedidos y las respuestas del cuestionario - o una lista de participantes sola."
+        not_recognised: "No reconocemos «%file%» como una exportación de entradas. Sube la exportación de entradas o de pedidos y las respuestas del cuestionario."
         ambiguous: "«%file%» parece dos tipos de exportación a la vez - no sabemos cuál es."
         role_twice: "«%file%» y «%other%» son el mismo tipo de exportación. Sube uno de cada tipo."
         unreadable: "No se pudo leer «%file%»: %reason%"
@@ -17161,6 +17161,7 @@ league_roster:
         side: "Bando"
         no_side: "Sin bando"
         choose: "Elegir…"
+        suggested: "%name% (sugerido)"
         teams: "Equipos"
         select: "Seleccionar"
         ticket: "Entrada"

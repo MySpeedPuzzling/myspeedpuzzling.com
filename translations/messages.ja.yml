@@ -17083,7 +17083,7 @@ league_roster:
         no_division: "ディビジョンなし"
     join:
         too_many_files: "一度にアップロードできるのは%max%ファイルまでです。"
-        not_recognised: "「%file%」はチケットのエクスポートとして認識できません。チケットまたは注文のエクスポートとアンケートの回答をアップロードしてください - または参加者リストだけをアップロードしてください。"
+        not_recognised: "「%file%」はチケットのエクスポートとして認識できません。チケットまたは注文のエクスポートとアンケートの回答をアップロードしてください。"
         ambiguous: "「%file%」は2種類のエクスポートのように見えるため、どちらか判断できません。"
         role_twice: "「%file%」と「%other%」は同じ種類のエクスポートです。種類ごとに1つずつアップロードしてください。"
         unreadable: "「%file%」を読み込めませんでした: %reason%"
@@ -17122,6 +17122,7 @@ league_roster:
         side: "サイド"
         no_side: "サイドなし"
         choose: "選択…"
+        suggested: "%name%(提案)"
         teams: "チーム"
         select: "選択"
         ticket: "チケット"

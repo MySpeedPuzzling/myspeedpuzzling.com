@@ -17382,7 +17382,7 @@ league_roster:
         no_division: "No division"
     join:
         too_many_files: "Upload at most %max% files at once."
-        not_recognised: "We don't recognise “%file%” as a ticket export. Upload the tickets or orders export and the questionnaire answers - or one participant list on its own."
+        not_recognised: "We don't recognise “%file%” as a ticket export. Upload the tickets or orders export and the questionnaire answers."
         ambiguous: "“%file%” looks like two kinds of export at once - we can't tell which."
         role_twice: "“%file%” and “%other%” are the same kind of export. Upload one of each kind."
         unreadable: "“%file%” could not be read: %reason%"
@@ -17421,6 +17421,7 @@ league_roster:
         side: "Side"
         no_side: "No side"
         choose: "Choose…"
+        suggested: "%name% (as suggested)"
         teams: "Teams"
         select: "Select"
         ticket: "Ticket"

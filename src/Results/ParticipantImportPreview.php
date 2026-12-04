@@ -203,7 +203,7 @@ readonly final class ParticipantImportPreview
      * The ticket types of the file and the round each is imported into (a Ticket type column mapped) - the preview's
      * "Ticket types" choices.
      *
-     * @return list<array{key: string, value: string, rows: int, choice: null|string, guessed: bool}>
+     * @return list<array{key: string, value: string, rows: int, choice: null|string, guessed: bool, rounds: list<string>, division: null|string}>
      */
     public function ticketTypes(): array
     {

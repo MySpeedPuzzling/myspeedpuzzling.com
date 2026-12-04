@@ -17125,7 +17125,7 @@ league_roster:
         no_division: "Bez divize"
     join:
         too_many_files: "Nahrajte najednou nejvýš %max% soubory."
-        not_recognised: "Soubor „%file%“ nepoznáváme jako export vstupenek. Nahrajte export vstupenek nebo objednávek spolu s odpověďmi z dotazníku - nebo samotný seznam účastníků."
+        not_recognised: "Soubor „%file%“ nepoznáváme jako export vstupenek. Nahrajte export vstupenek nebo objednávek spolu s odpověďmi z dotazníku."
         ambiguous: "Soubor „%file%“ vypadá jako dva druhy exportu najednou - nepoznáme, který to je."
         role_twice: "„%file%“ a „%other%“ jsou stejný druh exportu. Nahrajte od každého druhu jeden."
         unreadable: "Soubor „%file%“ se nepodařilo přečíst: %reason%"
@@ -17164,6 +17164,7 @@ league_roster:
         side: "Strana"
         no_side: "Bez strany"
         choose: "Vyberte…"
+        suggested: "%name% (navrženo)"
         teams: "Týmy"
         select: "Vybrat"
         ticket: "Vstupenka"

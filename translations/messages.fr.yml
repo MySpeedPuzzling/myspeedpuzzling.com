@@ -17117,7 +17117,7 @@ league_roster:
         no_division: "Sans division"
     join:
         too_many_files: "Envoyez au maximum %max% fichiers à la fois."
-        not_recognised: "Nous ne reconnaissons pas « %file% » comme un export de billets. Envoyez l'export des billets ou des commandes et les réponses au questionnaire - ou une liste de participants seule."
+        not_recognised: "Nous ne reconnaissons pas « %file% » comme un export de billets. Envoyez l'export des billets ou des commandes et les réponses au questionnaire."
         ambiguous: "« %file% » ressemble à deux sortes d'export à la fois - impossible de savoir laquelle."
         role_twice: "« %file% » et « %other% » sont la même sorte d'export. Envoyez-en un de chaque sorte."
         unreadable: "Impossible de lire « %file% » : %reason%"
@@ -17156,6 +17156,7 @@ league_roster:
         side: "Camp"
         no_side: "Sans camp"
         choose: "Choisir…"
+        suggested: "%name% (suggéré)"
         teams: "Équipes"
         select: "Sélectionner"
         ticket: "Billet"

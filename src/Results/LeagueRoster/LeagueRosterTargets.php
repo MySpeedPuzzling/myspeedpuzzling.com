@@ -64,4 +64,15 @@ readonly final class LeagueRosterTargets
 
         return null;
     }
+
+    public function sideName(null|string $sideId): null|string
+    {
+        foreach ($this->sides as $side) {
+            if ($side['id'] === $sideId) {
+                return $side['name'];
+            }
+        }
+
+        return null;
+    }
 }

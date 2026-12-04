@@ -58,7 +58,7 @@ readonly final class ParticipantImportRowData
     public function ticketRoundIds(): array
     {
         if ($this->ticketRounds !== []) {
-            return array_values($this->ticketRounds);
+            return $this->ticketRounds;
         }
 
         return $this->ticketRound !== null && $this->ticketRound !== ColumnMapping::TICKET_SKIP ? [$this->ticketRound] : [];

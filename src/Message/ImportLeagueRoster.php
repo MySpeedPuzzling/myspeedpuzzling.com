@@ -36,6 +36,6 @@ readonly final class ImportLeagueRoster implements SerializedByLocks
 
     public function moreLockKeys(): array
     {
-        return array_values(array_map(CompetitionParticipantsLock::key(...), $this->competitionIds));
+        return array_map(CompetitionParticipantsLock::key(...), $this->competitionIds);
     }
 }

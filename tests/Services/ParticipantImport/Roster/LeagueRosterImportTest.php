@@ -14,7 +14,6 @@ use SpeedPuzzling\Web\Results\LeagueRoster\LeagueRosterTeamPlan;
 use SpeedPuzzling\Web\Services\ParticipantImport\Plan\ParticipantImportOperations;
 use SpeedPuzzling\Web\Services\ParticipantImport\Roster\LeagueRosterPlanner;
 use SpeedPuzzling\Web\Tests\DataFixtures\LeagueFixture;
-use SpeedPuzzling\Web\Value\ColumnMapping;
 use SpeedPuzzling\Web\Value\Roster\RosterTable;
 use SpeedPuzzling\Web\Value\Roster\RosterTeam;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -60,7 +59,7 @@ final class LeagueRosterImportTest extends KernelTestCase
         self::assertSame(LeagueRosterTeamPlan::NEW, $plan->teams[2]->status);
         self::assertCount(5, $plan->teams[2]->rounds, 'Every week of the venue in the division');
         self::assertContains(LeagueFixture::round('b', 'relaxed', 1), $plan->teams[2]->rounds);
-        self::assertSame(2, count($plan->upserts));
+        self::assertCount(2, $plan->upserts);
         self::assertSame(['T-1004'], $plan->skippedRemoved());
     }
 
@@ -150,8 +149,8 @@ final class LeagueRosterImportTest extends KernelTestCase
         self::ensureKernelShutdown();
         self::bootKernel();
         $database = self::getContainer()->get(Connection::class);
-        self::assertSame($teamsBefore, (int) $database->fetchOne('SELECT COUNT(*) FROM league_entrant WHERE league_id = ?', [self::LEAGUE]));
-        self::assertSame(0, (int) $database->fetchOne("SELECT COUNT(*) FROM competition_participant WHERE name = 'Rory Sample'"));
+        self::assertSame($teamsBefore, self::number($database->fetchOne('SELECT COUNT(*) FROM league_entrant WHERE league_id = ?', [self::LEAGUE])));
+        self::assertSame(0, self::number($database->fetchOne("SELECT COUNT(*) FROM competition_participant WHERE name = 'Rory Sample'")));
     }
 
     private static function roster(string $partner = ''): RosterTable
@@ -198,6 +197,11 @@ final class LeagueRosterImportTest extends KernelTestCase
      */
     private function rowCount(string $sql, array $parameters = []): int
     {
-        return (int) $this->database->fetchOne($sql, $parameters);
+        return self::number($this->database->fetchOne($sql, $parameters));
+    }
+
+    private static function number(mixed $value): int
+    {
+        return is_numeric($value) ? (int) $value : -1;
     }
 }

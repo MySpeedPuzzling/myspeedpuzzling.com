@@ -17336,6 +17336,7 @@ league_manage:
         delete: "Supprimer la ligue…"
         delete_confirm: "Supprimer « %name% » définitivement ?"
         delete_yes: "Oui, supprimer"
+        delete_owner_only: "Seul le propriétaire de %home% peut supprimer cette ligue."
     rules:
         family:
             scoring: "Comment une semaine est notée"

@@ -17340,6 +17340,7 @@ league_manage:
         delete: "Liga löschen…"
         delete_confirm: "„%name%“ endgültig löschen?"
         delete_yes: "Ja, löschen"
+        delete_owner_only: "Nur der Inhaber von „%home%“ kann diese Liga löschen."
     rules:
         family:
             scoring: "Wie eine Woche gewertet wird"

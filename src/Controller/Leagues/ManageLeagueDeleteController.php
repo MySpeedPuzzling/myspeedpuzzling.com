@@ -19,7 +19,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 /**
  * The settings page's danger zone (#40): deletes the league with its weeks, teams and links (DeleteLeague). The events,
  * their rounds and results stay as they are. Confirmed in place on the settings page (the typed name is not needed - the
- * events keep everything that took work).
+ * events keep everything that took work). Only the home's owner and admins (LEAGUE_DELETE) - the home's co-editors manage
+ * the league but do not delete it.
  */
 #[IsGranted('IS_AUTHENTICATED_REMEMBERED')]
 final class ManageLeagueDeleteController extends AbstractController
@@ -47,7 +48,7 @@ final class ManageLeagueDeleteController extends AbstractController
     public function __invoke(Request $request, string $leagueId): Response
     {
         $leagueId = strtolower($leagueId);
-        $this->denyAccessUnlessGranted(LeagueEditVoter::LEAGUE_EDIT, $leagueId);
+        $this->denyAccessUnlessGranted(LeagueEditVoter::LEAGUE_DELETE, $leagueId);
 
         if ($this->isCsrfTokenValid('league-delete-' . $leagueId, $request->request->getString('_token')) === false) {
             throw $this->createAccessDeniedException();

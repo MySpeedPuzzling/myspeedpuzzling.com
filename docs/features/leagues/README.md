@@ -255,7 +255,10 @@ A round new to the league must be of its category and - with an acting player - 
 already keeps its place.
 
 **Permissions:** `LeagueEditVoter::LEAGUE_EDIT` (subject = league id): admins, `COMPETITION_SERIES_EDIT` on a series
-home, `ORGANIZATION_EDIT` on an organization home.
+home, `ORGANIZATION_EDIT` on an organization home. Deleting the league is narrower: `LeagueEditVoter::LEAGUE_DELETE` =
+admins and the home's owner only - the same people who may delete the home itself (`COMPETITION_SERIES_DELETE` /
+`ORGANIZATION_DELETE`); the home's co-editors manage the league but see "Only the owner of … can delete this league"
+instead of the danger zone. The internal API `DELETE /internal-api/leagues/{id}` stays admin-level by its token.
 
 ## Contract (what the lanes build on)
 

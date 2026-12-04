@@ -17302,6 +17302,7 @@ league_manage:
         delete: "リーグを削除…"
         delete_confirm: "「%name%」を完全に削除しますか？"
         delete_yes: "はい、削除します"
+        delete_owner_only: "このリーグを削除できるのは %home% のオーナーだけです。"
     rules:
         family:
             scoring: "週の採点方法"

@@ -221,6 +221,31 @@ final class ManageLeaguePagesTest extends WebTestCase
         self::assertSame(0, $this->number('SELECT COUNT(*) FROM league WHERE id = :id', ['id' => LeagueFixture::LEAGUE_RIVERBEND]));
     }
 
+    public function testAMaintainerOfTheHomeCannotDeleteTheLeague(): void
+    {
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_FAVORITES);
+        $this->browser->request('GET', self::RIVERBEND . '/settings');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorNotExists('[data-league-danger-zone]');
+        self::assertSelectorNotExists('[data-league-delete-confirm]');
+        self::assertSelectorTextContains('[data-league-delete-owner-only]', OrganizationFixture::ORGANIZATION_RIVERBEND_NAME);
+
+        $this->browser->request('POST', self::RIVERBEND . '/delete', ['_token' => 'x']);
+        self::assertResponseStatusCodeSame(403);
+        self::assertSame(1, $this->number('SELECT COUNT(*) FROM league WHERE id = :id', ['id' => LeagueFixture::LEAGUE_RIVERBEND]));
+    }
+
+    public function testAnAdminDeletesALeague(): void
+    {
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_ADMIN);
+        $page = $this->browser->request('GET', self::RIVERBEND . '/settings');
+        self::assertSelectorNotExists('[data-league-delete-owner-only]');
+        $this->browser->submit($page->filter('[data-league-delete-confirm]')->form());
+
+        self::assertResponseRedirects('/en/my-leagues', 303);
+        self::assertSame(0, $this->number('SELECT COUNT(*) FROM league WHERE id = :id', ['id' => LeagueFixture::LEAGUE_RIVERBEND]));
+    }
+
     public function testAWrongTokenDeletesNothing(): void
     {
         TestingLogin::asPlayer($this->browser, self::ORGANISER);

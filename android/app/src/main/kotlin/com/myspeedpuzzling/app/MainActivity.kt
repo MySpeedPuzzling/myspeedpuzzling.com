@@ -34,7 +34,10 @@ class MainActivity : HotwireActivity() {
     val pushPermission = PushPermission(this)
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        installSplashScreen() // before super.onCreate: switches MspTheme.Starting -> MspTheme
+        // Before super.onCreate: switches MspTheme.Starting -> MspTheme. Kept until the first page is on screen
+        // (FirstPaint), never longer than FirstPaint.MAX_HOLD_MS
+        FirstPaint.start()
+        installSplashScreen().setKeepOnScreenCondition { FirstPaint.keepSplash() }
         // Light only (MspTheme): dark status and navigation bar icons on a dark-mode phone too
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT),

@@ -44,6 +44,17 @@ class MspWebFragment : HotwireWebFragment() {
         VisitErrorBeacon.send(location, error)
         OverlayComponent.releaseFor(this)
         super.onVisitErrorReceived(location, error)
+        FirstPaint.pageShown()
+    }
+
+    override fun onVisitRendered(location: String) {
+        super.onVisitRendered(location)
+        FirstPaint.pageShown()
+    }
+
+    override fun onVisitCompleted(location: String, completedOffline: Boolean) {
+        super.onVisitCompleted(location, completedOffline)
+        FirstPaint.pageShown()
     }
 
     // A new page (or none, on an error) has nothing open over it yet: system Back is not held for the old one

@@ -90,8 +90,11 @@ SQL;
     }
 
     /**
-     * The newest result's date - the statistics page opens on its month when the current one has nothing yet.
-     * The same results as getOldestResultDate().
+     * The newest result's date that the statistics page counts - the page opens on its month when the current one has
+     * nothing yet (PlayerStatisticsController). Exactly the rows soloByPlayerId() / groupByPlayerId() give the page
+     * with a period (a finished_at, the hidden-player filters) and PerCategoryStatistics then counts: never a
+     * suspicious result, never an unfinished one (CountsAsSolve). Otherwise the chosen month could show nothing again.
+     * Each branch reads only the player's own rows (the player_id index, the team GIN index).
      */
     public function getNewestResultDate(string $playerId): null|DateTimeImmutable
     {
@@ -99,13 +102,43 @@ SQL;
             throw new PlayerNotFound();
         }
 
+        $countsAsSolve = CountsAsSolve::condition('pst');
+        $notHiddenSolo = $this->hiddenPlayers->sqlExclude('pst.player_id');
+        $notHiddenTeam = $this->hiddenPlayers->sqlExcludeTeam('pst.team');
+
         $query = <<<SQL
-SELECT MAX(finished_at) AS last_date
-FROM puzzle_solving_time
-WHERE
-    player_id = :playerId
-    OR (team::jsonb -> 'puzzlers') @> jsonb_build_array(jsonb_build_object('player_id', CAST(:playerId AS UUID)))
-LIMIT 1
+SELECT GREATEST(
+    (
+        SELECT MAX(own.finished_at)
+        FROM (
+            SELECT pst.finished_at
+            FROM puzzle_solving_time pst
+            WHERE pst.player_id = :playerId
+                AND pst.puzzling_type = 'solo'
+                AND pst.finished_at IS NOT NULL
+                AND pst.suspicious = false
+                AND {$countsAsSolve}
+                {$notHiddenSolo}
+            -- A fence: the player's own rows through the player_id index. Without it the planner walked every solo
+            -- result newest first (custom_pst_finished_at_solo) until it met this player's - 121k rows for a busy
+            -- player whose last solve was months ago
+            OFFSET 0
+        ) own
+    ),
+    (
+        SELECT pst.finished_at
+        FROM puzzle_solving_time pst
+        WHERE pst.team IS NOT NULL
+            AND (pst.team::jsonb -> 'puzzlers') @> jsonb_build_array(jsonb_build_object('player_id', CAST(:playerId AS UUID)))
+            AND pst.puzzling_type IN ('duo', 'team')
+            AND pst.finished_at IS NOT NULL
+            AND pst.suspicious = false
+            AND {$countsAsSolve}
+            {$notHiddenTeam}
+        ORDER BY pst.finished_at DESC
+        LIMIT 1
+    )
+) AS last_date
 SQL;
 
         /** @var false|null|string $result */

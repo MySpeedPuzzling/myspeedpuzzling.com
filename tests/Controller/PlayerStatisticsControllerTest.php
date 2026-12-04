@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\Controller;
 
+use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
 use SpeedPuzzling\Web\Tests\DataFixtures\DuplicateResultsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
@@ -113,6 +114,25 @@ final class PlayerStatisticsControllerTest extends WebTestCase
 
         $this->assertResponseIsSuccessful();
         self::assertStringContainsString('September 2026', $crawler->filter('.dropdown-toggle .ci-calendar')->ancestors()->first()->text());
+    }
+
+    public function testPageWithoutPeriodSkipsAMonthWithOnlySuspiciousResults(): void
+    {
+        $browser = self::createClient();
+
+        // The twins' September results are all suspicious: the statistics would count nothing there
+        self::getContainer()->get(Connection::class)->executeStatement(
+            "UPDATE puzzle_solving_time SET suspicious = true
+             WHERE (player_id = :player OR (team::jsonb -> 'puzzlers') @> jsonb_build_array(jsonb_build_object('player_id', CAST(:player AS UUID))))
+               AND finished_at >= '2026-09-01'",
+            ['player' => DuplicateResultsFixture::PLAYER_TWINS],
+        );
+
+        $crawler = $browser->request('GET', '/en/player-statistics/' . DuplicateResultsFixture::PLAYER_TWINS);
+
+        $this->assertResponseIsSuccessful();
+        self::assertStringContainsString('August 2026', $crawler->filter('.dropdown-toggle .ci-calendar')->ancestors()->first()->text());
+        self::assertStringNotContainsString('Zilch', $crawler->text());
     }
 
     public function testPageWithoutPeriodStaysOnCurrentMonthWhenItHasResults(): void

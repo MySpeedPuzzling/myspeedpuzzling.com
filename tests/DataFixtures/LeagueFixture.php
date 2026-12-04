@@ -43,6 +43,7 @@ use SpeedPuzzling\Web\Value\ParticipantSource;
 use SpeedPuzzling\Web\Value\RoundCategory;
 use SpeedPuzzling\Web\Value\RoundEntryPuzzle;
 use SpeedPuzzling\Web\Value\RoundEntryPuzzles;
+use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Value\RoundEntryResult;
 use SpeedPuzzling\Web\Value\RoundPuzzleFormat;
 
@@ -225,7 +226,7 @@ final class LeagueFixture extends Fixture implements DependentFixtureInterface
             ['id' => $participantId, 'name' => $name, 'player' => $playerId, 'competition' => $competitionId, 'status' => $registrationStatus, 'email' => $email],
         );
         $database->executeStatement(
-            "INSERT INTO league_entrant_link (id, kind, via, created_at, substitute, league_id, entrant_id, participant_id) VALUES (:id, 'linked', 'organiser', NOW(), :substitute, :league, :entrant, :participant)",
+            "INSERT INTO league_entrant_link (id, kind, via, created_at, substitute, league_id, entrant_id, participant_id) VALUES (:id, 'linked', 'organiser', " . TestClock::SQL_NOW . ", :substitute, :league, :entrant, :participant)",
             ['id' => Uuid::uuid7()->toString(), 'substitute' => $substitute ? 'true' : 'false', 'league' => self::LEAGUE_PAIRS, 'entrant' => $entrantId, 'participant' => $participantId],
         );
     }

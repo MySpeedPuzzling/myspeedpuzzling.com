@@ -176,7 +176,7 @@ final class DraftCanaryTest extends WebTestCase
         // A team's people from day one (leagues UI2): a participant of a draft member event is not named on its team
         $roster = [
             "INSERT INTO competition_participant (id, name, source, competition_id) VALUES ('018d0060-0000-0000-0000-000000009921', 'Rory Roster', 'imported', '" . LeagueFixture::VENUE_B . "')",
-            "INSERT INTO league_entrant_link (id, kind, via, created_at, substitute, league_id, entrant_id, participant_id) VALUES ('018d0060-0000-0000-0000-000000009922', 'linked', 'organiser', NOW(), false, '" . LeagueFixture::LEAGUE_PAIRS . "', '" . LeagueFixture::ENTRANT_PIECE_KEEPERS . "', '018d0060-0000-0000-0000-000000009921')",
+            "INSERT INTO league_entrant_link (id, kind, via, created_at, substitute, league_id, entrant_id, participant_id) VALUES ('018d0060-0000-0000-0000-000000009922', 'linked', 'organiser', " . TestClock::SQL_NOW . ", false, '" . LeagueFixture::LEAGUE_PAIRS . "', '" . LeagueFixture::ENTRANT_PIECE_KEEPERS . "', '018d0060-0000-0000-0000-000000009921')",
         ];
         yield 'league page - a team\'s person of a draft member event' => [...$venueB, $league, null, 'Rory Roster', null, $roster];
         yield 'league page (player) - a team\'s person of a draft member event' => [...$venueB, $league, PlayerFixture::PLAYER_REGULAR, 'Rory Roster', null, $roster];

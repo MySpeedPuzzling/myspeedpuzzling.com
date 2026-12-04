@@ -56,8 +56,9 @@ App Store Connect invite loop (retry with a fresh invite later).
 
 ## Known issues (RC)
 
-**Release candidate for Jan's UI+UX round (2026-12-03 evening):** iOS TestFlight **1.0.0 (1120)** (main e95cac19d),
-Android internal testing **1.0.0 (1130)** (main 7350a7788). Purchase test passed on production the same day (Android test +
+**Release candidate for Jan's UI+UX round (refreshed 2026-12-04 morning, after the night's review round - "Night
+2026-12-04" below):** iOS TestFlight **1.0.0 (1135)** (main 1bf3947df), Android internal testing **1.0.0 (1146)**
+(main 4c5cb5297; 1.0.0 (1142) the same minus the badge relayout of #569). First RC 2026-12-03: iOS 1.0.0 (1120), Android 1.0.0 (1130). Purchase test passed on production the same day (Android test +
 real charge with refund, iOS TestFlight) - `billing-runbook.md`.
 
 Already known - no need to report them in the review round. Severity: **high** = blocks launch, **medium** = should be
@@ -1098,6 +1099,66 @@ existing action view, in queue order.
   bar without a reload (shared store); VoiceOver / TalkBack labels ("Messages, unread: 1", back to "Notifications" at
   0 - Material's badge detach leaves an empty description, `ToolbarBadge.speakTitle`). Not seen: iOS 17/18's
   custom-view badge (no runtime on the Mac), real phones.
+
+## Night 2026-12-04 - review round as product owner (Claude, Jan asleep)
+
+Jan (2026-12-04 ~01:00): "review, improve, UX, UI, native feel, architecture, multiple reviews with different angles -
+if you do not break the web you have my permission to keep improving the apps overnight". Rules kept: the web output
+unchanged (golden/byte-identical comparisons in every PR; three deliberate web improvements in #567 named below), the
+add-result form walked on web + both apps before merge, every PR reviewed by an independent agent before the merge,
+Jan's fixed decisions untouched (tab bar C, top bar v5, coral badges, light only, soft-ask rules).
+
+**Reviews** (reports kept in the session scratchpad, findings carried into the PRs or docs/TODO.md): iOS native feel
+(17 findings), Android native feel (18), architecture/robustness/security (10), in-app UX walk on both platforms (24),
+then a release QA walk of the merged result.
+
+**Merged + deployed**
+- **#561 server robustness**: `myspeedpuzzling:store:reconcile --store=…` (Google Play reconciled hourly on lily since
+  2026-12-04 - a failed Play acknowledge is retried before Google refunds; App Store after its release), the
+  acknowledge failure is a warning; `schemeFallback` in the native social sign-in `begin` answer; JS error beacon for
+  the apps (`POST /native/js-error`, apps only, first report of an error per hour = a Sentry issue "JavaScript error in
+  the app", max 30/h); `NATIVE_APP_MIN_BUILD_IOS/_ANDROID` (off) + the widget/unread JSON exempt from the update gate.
+- **#562 Android shell**: white surfaces (no Material lilac) + hairline under the top bar; notification channel
+  importances (messages/together high, marketplace/events default, catalogue/followed low) with descriptions in 6
+  locales; splash held until the first page (cap 2.5 s); top bar pre-filled with the tab's last buttons (no blink);
+  push taps through a non-exported alias (other apps can no longer open paths in the app; logout/sign-in-link/native
+  paths refused); no latch to the custom scheme after a cancelled social sign-in; tab re-tap scrolls to the top; no
+  notification for the conversation on screen; drag handle on sheets.
+- **#563 iOS shell**: launch screen held until the first page draws (cap 2.5 s), spinner after 0.35 s, Puzzles /
+  Community / Profile loaded in the background after the first paint (Add stays fresh); iOS 26+ pages scroll under the
+  glass tab bar (insets, iOS 26.1 double safe-area workaround; iOS 17/18 unchanged); no banner for a chat push of the
+  conversation on screen; `schemeFallback`; bridge messages only from our main frame; push installation id in the
+  Keychain (this device only, migrated once); re-tap / logo scrolls to top; Large Content Viewer; destructive confirm
+  style (data attributes, no template uses it yet); sheet grabber.
+- **#566 server native feel**: pull-to-refresh off on ~90 clock/live/chat/form routes (+ Android: once a form is
+  touched); no link sheet / selection on UI links and cards (text stays selectable); press states on rows and cards;
+  iOS ☰ menu as a half-height sheet, account rows restyled, Log out higher, sentence case; haptics (switches, failed
+  form, chat send, favourite/wishlist - never on the time forms); QR images open outside the app (share sheet); web
+  "Back to …" links hidden in the apps; profile sub-tabs replace instead of stacking; phone wording on photo fields;
+  no Compare pill on recap/Messages/Notifications; notifications empty state with an action; unread dots in the
+  Messages list; welcome copy leads with tracking + library + community; Android password sharing with the website.
+- **#567 in-app flows**: chat composer no longer jumps under the top bar on iOS (**also the web**: the fit test uses the
+  chat, not the document); add-form pickers open above the keyboard on Android (`native_keyboard_fields_controller.js`,
+  scroll/size only); search results fill the room above the keyboard; stopwatch "Completed! Add time" primary, Reset
+  small with a confirmation; Edit profile: name/photo/country first, developer sections collapsed; puzzle list filters
+  behind "Filters (n)" + whole-card tap; full-screen barcode reader; statistics opens on the newest month with a
+  counted result when the current month is empty (**also the web**, explicit month URLs untouched); no
+  autocapitalize/autocorrect on handles, codes, e-mails (**also the web**, attributes only); library toolbar.
+- **#569 release QA fixes**: iOS sign-out from the ☰ sheet on another tab left Home blank (older shell behaviour,
+  bisected: not #566) → `animated: false` on the sign-out landing (server, reaches every build); a page loaded again in
+  the apps starts at the top (Android Add re-tap opened the fresh form at Save); Android badge placed again on layout
+  (Messages count after sign-out → sign-in; in 1.0.0 (1146)).
+
+**Check on a real phone** (simulators/emulators cannot): launch screen → page on mobile data, glass tab bar on iOS 26/27
+incl. the add form with the keyboard, long press on cards, press tint, haptics, in-chat push silence, push tap from
+the tray (background + killed), notification channel sounds on a phone that had 1.0, splash on Android, password
+autofill with the Play-signed app, the full-screen scanner reading a real barcode, Back on a scrolled list.
+
+**Open from the night** (docs/TODO.md): iOS recap after Save sometimes opens mid-page (not traced); the JS beacon's
+first catch - `ChunkLoadError` in an app page left open across a deploy (needs a reload-on-stale-chunk in the apps);
+R2-9 system photo picker (touches the add form), R2-7 page transitions, R3-5 end-to-end shell tests, R3-7 TestFlight
+job's silent Xcode fallback, R3-10 path configuration refresh on foreground, R4-2 brand focus on a slow connection,
+R4-18/R4-23, R1-10 stopwatch wake lock on iOS, R1-11 app-icon badge.
 
 ## Later phases
 

@@ -18,9 +18,12 @@
             </p>
 
             <div class="d-flex gap-2 justify-content-center">
-                <a href="{{ qr_image_url }}" download="{{ puzzle.puzzleName|slug }}-qr.png" class="btn btn-primary btn-sm">
+                {% if is_native_app() and native_bridge_component('share') %}{# the apps: Save = the native share sheet with the image (Save to Photos / Files) - a WebView cannot download #}<button type="button" class="btn btn-primary btn-sm" data-controller="share-image" data-share-image-image-url-value="{{ qr_image_url }}" data-share-image-title-value="{{ puzzle.puzzleName|slug }}-qr" data-action="share-image#shareImageAsset">
+                    <i class="bi bi-download me-1"></i> {{ 'qr_code.save'|trans }}
+                </button>{% else %}<a href="{{ qr_image_url }}" download="{{ puzzle.puzzleName|slug }}-qr.png" class="btn btn-primary btn-sm">
                     <i class="bi bi-download me-1"></i> {{ 'qr_code.save'|trans }}
                 </a>
+{% endif %}
                 <button class="btn btn-outline-primary btn-sm" style="display: none;"
                         {{ stimulus_target('qr-code', 'shareButton') }}
                         data-action="qr-code#share">

@@ -475,9 +475,9 @@
                         <i class="ci-cloud-upload"></i>
                     </div>
 
-                    <span class="file-drop-message">{{ 'forms.drop_file'|trans }}</span>
+                    <span class="file-drop-message">{{ (is_native_app() ? 'native_app.forms.drop_photo' : 'forms.drop_file')|trans }}</span>
                     {{ form_widget(edit_profile_form.avatar, {'attr': {'class': 'file-drop-input'}}) }}
-                    <button type="button" class="file-drop-btn btn btn-outline-primary btn-sm">{{ 'forms.choose_file'|trans }}</button>
+                    <button type="button" class="file-drop-btn btn btn-outline-primary btn-sm">{{ (is_native_app() ? 'native_app.forms.choose_photo' : 'forms.choose_file')|trans }}</button>
                 </div>
 
 

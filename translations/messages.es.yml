@@ -16900,6 +16900,8 @@ native_app:
         sign_in: "Iniciar sesión"
         create_account: "Crear una cuenta"
         browse: "Ver puzzles sin cuenta"
+        # The apps' welcome page (night 2026-12-04): Track + library + community, never "compete" first
+        subline: "Registra tus tiempos, crea tu biblioteca de puzzles y mira qué están armando puzzleros de todo el mundo."
     # Short native titles of the tab roots - the same words as the apps' tab bar (android strings.xml, ios Localizable)
     titles:
         home: "Inicio"
@@ -16945,6 +16947,28 @@ native_app:
             text: "Inicia sesión para escanear el código de barras de una caja de puzzle y llevar el control de tus puzzles."
     menu:
         language: "Idioma"
+        # Menu sheet rows in sentence case (the web keeps its own labels)
+        rows:
+            latest_times: "Últimos tiempos"
+            all_achievements: "Todos los logros"
+            guides: "Guías de speed puzzling"
+            methodology: "Dificultad y rating"
+            feature_requests: "Sugerencias"
+            for_organizers: "Para organizadores"
+            for_artists: "Para artistas"
+            for_developers: "Para desarrolladores"
+    # The apps' photo fields: no "drag and drop" on a phone
+    forms:
+        drop_photo: "Haz una foto o elige una de tu móvil"
+        choose_photo: "Elegir una foto"
+    # The apps' notifications page with nothing in it
+    notifications:
+        empty_title: "Todavía no tienes notificaciones"
+        empty_text: "Añade puzzleros a tus favoritos y verás aquí sus nuevos tiempos."
+        empty_action: "Buscar puzzleros"
+    # The apps' conversation list: an unread dot instead of a message count (the top bar counts conversations)
+    messages:
+        unread: "Sin leer"
     # The claimed https callback of the apps' social sign-in, shown only when a browser did not hand it to the app
     auth_callback:
         meta_title: "Volver a la app"

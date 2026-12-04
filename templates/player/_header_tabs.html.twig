@@ -12,6 +12,9 @@
             {% set is_current = tab == header.currentTab %}
             <a class="player-tab{{ is_current ? ' active' }}"
                href="{{ path(tab.routeName, tab.routeParameters(player.playerId)) }}"
+               {#- The apps: from the profile one sub-tab is pushed, between sub-tabs the screen is replaced (the stack stays
+                   profile → one sub-tab; the profile again is the previous screen, so both shells pop to it) - polish.md #}
+               {%- if is_native_app() and header.currentTab is not null and header.currentTab.value != 'profile' %} data-turbo-action="replace"{% endif %}
                {%- if tab.nofollow %} rel="nofollow"{% endif %}
                {%- if is_current %} aria-current="{{ current_route == tab.routeName ? 'page' : 'true' }}"{% endif %}
             >{{ tab.translationKey|trans }}</a>

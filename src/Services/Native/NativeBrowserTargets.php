@@ -25,6 +25,8 @@ final readonly class NativeBrowserTargets
         'asset_recovery',
         'result_image',
         'xp_share_card',
+        'puzzle_qr_code_image',
+        'ravensburger_puzzle_month_qr_code_image',
     ];
 
     public function __construct(

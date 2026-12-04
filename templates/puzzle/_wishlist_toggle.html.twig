@@ -10,7 +10,7 @@
     {% if puzzle_id in puzzle_statuses.wishlist %}
         <form action="{{ path('remove_puzzle_from_wish_list', {puzzleId: puzzle_id}) }}" method="post" data-turbo="true">
             <input type="hidden" name="context" value="wishlist-toggle">
-            <button type="submit" class="btn btn-outline-primary shadow btn-xs" aria-pressed="true"
+            <button type="submit" class="btn btn-outline-primary shadow btn-xs" aria-pressed="true"{% if is_native_app() %} data-native-haptic="light"{% endif %}
                     title="{{ 'wish_list.remove.button'|trans }}" aria-label="{{ 'wish_list.remove.button'|trans }}">
                 <i class="bi bi-heart-fill" aria-hidden="true"></i>
             </button>
@@ -25,7 +25,7 @@
             {# The same default as the "Add to wish list" dialog #}
             <input type="hidden" name="removeOnCollectionAdd" value="1">
             <input type="hidden" name="context" value="wishlist-toggle">
-            <button type="submit" class="btn btn-outline-primary shadow btn-xs" aria-pressed="false"
+            <button type="submit" class="btn btn-outline-primary shadow btn-xs" aria-pressed="false"{% if is_native_app() %} data-native-haptic="success"{% endif %}
                     title="{{ 'wish_list.add.button'|trans }}" aria-label="{{ 'wish_list.add.button'|trans }}">
                 <i class="bi bi-heart" aria-hidden="true"></i>
             </button>

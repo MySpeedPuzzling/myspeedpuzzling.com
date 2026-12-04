@@ -185,7 +185,7 @@
                 <i class="bi bi-star-fill" aria-hidden="true"></i> {{ 'players.card.favorite_on'|trans }}
             </a>
         {% elseif favorite == 'off' %}
-            <a class="btn btn-sm btn-outline-secondary players-card-action players-card-favorite" href="{{ path('add_player_to_favorite', {playerId: player.playerId, return: card_path}) }}" rel="nofollow" data-turbo-prefetch="false" title="{{ 'profile.add_to_favorites'|trans }}" aria-label="{{ 'profile.add_to_favorites'|trans }}">
+            <a class="btn btn-sm btn-outline-secondary players-card-action players-card-favorite" href="{{ path('add_player_to_favorite', {playerId: player.playerId, return: card_path}) }}"{% if is_native_app() %} data-native-haptic="success"{% endif %} rel="nofollow" data-turbo-prefetch="false" title="{{ 'profile.add_to_favorites'|trans }}" aria-label="{{ 'profile.add_to_favorites'|trans }}">
                 <i class="bi bi-star" aria-hidden="true"></i> {{ 'players.card.favorite'|trans }}
             </a>
         {% elseif favorite == 'sign_in' %}

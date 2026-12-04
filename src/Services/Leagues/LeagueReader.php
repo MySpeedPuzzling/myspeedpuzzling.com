@@ -88,18 +88,21 @@ readonly class LeagueReader
     }
 
     /**
-     * @throws LeagueNotFound also for a league that is not public
+     * `$preview` = the organisers' preview of an unpublished league (LeagueDetailController - the caller asked
+     * LEAGUE_EDIT): the public view as it will be, without the "is it public" refusal.
+     *
+     * @throws LeagueNotFound also for a league that is not public (unless `$preview`)
      */
-    public function publicView(string $leagueId, null|string $viewerPlayerId, bool $asGuest = false): LeagueView
+    public function publicView(string $leagueId, null|string $viewerPlayerId, bool $asGuest = false, bool $preview = false): LeagueView
     {
-        return $this->view($leagueId, organiser: false, viewerPlayerId: $viewerPlayerId, asGuest: $asGuest);
+        return $this->view($leagueId, organiser: false, viewerPlayerId: $viewerPlayerId, asGuest: $asGuest, preview: $preview);
     }
 
-    private function view(string $leagueId, bool $organiser, null|string $viewerPlayerId, bool $asGuest): LeagueView
+    private function view(string $leagueId, bool $organiser, null|string $viewerPlayerId, bool $asGuest, bool $preview = false): LeagueView
     {
         $structure = $this->getLeagueStructure->byId($leagueId);
 
-        if ($organiser === false && ($structure['published'] === false || $structure['home_public'] === false)) {
+        if ($organiser === false && $preview === false && ($structure['published'] === false || $structure['home_public'] === false)) {
             throw new LeagueNotFound();
         }
 

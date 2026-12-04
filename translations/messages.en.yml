@@ -17601,6 +17601,8 @@ league_manage:
         explainer: "Results of a night count publicly once you publish them. Want to keep the final table a secret until your awards night? Keep the results of every night of the last week unpublished until then."
         home_not_public: "Published - visible to everybody once “%home%” is public."
         open_home: "Open it"
+        preview_public: "Preview the public page"
+        view_public: "View the public page"
     settings:
         title: "Settings"
         basics: "The league"
@@ -17748,6 +17750,10 @@ league_public:
     crumb_events: "Events"
     updated: "Updated at %time%"
     links: "[0,1]League:|]1,Inf[Leagues:"
+    preview:
+        banner: "Preview - this league is not published yet. Only you and the other organisers can see it."
+        publish: "Publish"
+        back_to_manage: "Back to managing the league"
     sides:
         title: "Sides"
         top: "Top 3 of %side%"

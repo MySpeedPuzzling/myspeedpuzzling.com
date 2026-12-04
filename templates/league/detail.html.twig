@@ -7,7 +7,9 @@
     standings signals (standing_live_controller.js - the frame id `standing-table` and the signal are the standings
     page's). For guests the table part comes from LeagueSnapshots (rendered once per generation and locale).
 
-    Variables: head (LeaguePublicHead), home_url, tables_html (the rendered table part), live_topics (space-separated).
+    Variables: head (LeaguePublicHead), home_url, tables_html (the rendered table part), live_topics (space-separated),
+    preview (the organisers' preview of an unpublished league - LeagueDetailController: the banner, noindex, no live
+    wiring, as the fragment and the live signal stay 404 / silent until it is public).
 #}
 
 {% block title %}{{ 'league_public.meta.title'|trans({'%name%': head.name, '%home%': head.home.name}) }}{% endblock %}
@@ -22,9 +24,11 @@
 {% endblock %}
 
 {# Nothing counted yet = nothing to index (the sitemap lists the same leagues: GetLeaguePublicHead::sqlHasCountedWeek()) #}
-{% block robots %}{% if not head.hasCountedWeek %}<meta name="robots" content="noindex, follow">{% else %}{{ parent() }}{% endif %}{% endblock %}
+{% block robots %}{% if preview %}<meta name="robots" content="noindex, nofollow">{% elseif not head.hasCountedWeek %}<meta name="robots" content="noindex, follow">{% else %}{{ parent() }}{% endif %}{% endblock %}
 
 {% block content %}
+    {% if preview %}{{ include('league/_preview_banner.html.twig', {head: head}) }}{% endif %}
+
     {{ include('_return_back_button.html.twig', {fallbackUrl: home_url, fallbackTitle: head.home.name}) }}
 
     <nav aria-label="breadcrumb">
@@ -45,10 +49,16 @@
         <p class="mb-3" data-league-description>{{ head.description|nl2br }}</p>
     {% endif %}
 
-    <div data-controller="standing-live" data-standing-live-url-value="{{ path('league_table', {leagueId: head.id, _locale: app.request.locale}) }}" data-standing-live-topic-value="{{ live_topics }}" data-standing-live-hub-value="{{ mercure_public_url }}">
-        <turbo-frame id="standing-table" target="_top" data-standing-live-target="frame">
+    {% if preview %}
+        <turbo-frame id="standing-table" target="_top">
             {{- tables_html|raw -}}
         </turbo-frame>
-        <p class="small text-muted mb-0" style="min-height: 1lh" aria-live="polite" data-standing-live-target="status" data-standing-live-updated="{{ 'league_public.updated'|trans }}"></p>
-    </div>
+    {% else %}
+        <div data-controller="standing-live" data-standing-live-url-value="{{ path('league_table', {leagueId: head.id, _locale: app.request.locale}) }}" data-standing-live-topic-value="{{ live_topics }}" data-standing-live-hub-value="{{ mercure_public_url }}">
+            <turbo-frame id="standing-table" target="_top" data-standing-live-target="frame">
+                {{- tables_html|raw -}}
+            </turbo-frame>
+            <p class="small text-muted mb-0" style="min-height: 1lh" aria-live="polite" data-standing-live-target="status" data-standing-live-updated="{{ 'league_public.updated'|trans }}"></p>
+        </div>
+    {% endif %}
 {% endblock %}

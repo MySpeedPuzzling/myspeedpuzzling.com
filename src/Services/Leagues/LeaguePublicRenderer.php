@@ -45,6 +45,25 @@ readonly final class LeaguePublicRenderer
     }
 
     /**
+     * The head whether public or not - only for the page's organiser preview (LeagueDetailController decides).
+     *
+     * @throws LeagueNotFound
+     */
+    public function headBySlug(string $slug): LeaguePublicHead
+    {
+        return $this->getLeaguePublicHead->bySlug($slug);
+    }
+
+    /**
+     * The table part of the organisers' preview of an unpublished league: the public view rendered for them, never
+     * through the guest cache (LeagueSnapshots must never hold a league that is not public).
+     */
+    public function previewTablesHtml(LeaguePublicHead $head, string $viewerPlayerId): string
+    {
+        return $this->render($this->leaguePublicTablesBuilder->build($this->leagueReader->publicView($head->id, $viewerPlayerId, preview: true)));
+    }
+
+    /**
      * The table part for a viewer (null = a guest - cached and shared).
      */
     public function tablesHtml(LeaguePublicHead $head, string $locale, null|string $viewerPlayerId): string

@@ -98,6 +98,9 @@ import: `docs/features/leagues/roster-import.md`; wizard: `docs/features/competi
   organization is named only when it is public itself (`sqlHomeOrganizationName()`, `GetLeagueStructure`
   `home_organization_public` - the public view drops the name). The visibility constants are used verbatim in
   subqueries of their own, never rewritten by alias.
+- **Organisers' preview:** an unpublished league's page (only it - fragment/JSON/embed/live stay 404) renders for
+  `LEAGUE_EDIT` via `publicView(…, preview: true)` (never the guest cache), banner + Publish (`return` here) + manage
+  link, noindex, `private, no-store`, no live wiring (`LeaguePreviewTest`); published + hidden home stays 404 for all.
 - **Cache:** `LeagueSnapshots` (pool `competition_standings_cache`, 60 s) - guests only; key = league generation + each
   member event's `PublicStandingSnapshots::generation()` + the member events public now. Signed-in viewers are rendered
   for them (blocklist, allow list).

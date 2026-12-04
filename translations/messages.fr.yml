@@ -17336,6 +17336,8 @@ league_manage:
         explainer: "Les résultats d'une soirée comptent publiquement dès que vous les publiez. Vous voulez garder le tableau final secret jusqu'à la soirée de remise des prix ? Laissez les résultats de toutes les soirées de la dernière semaine non publiés jusque-là."
         home_not_public: "Publiée : visible par tous dès que « %home% » sera public."
         open_home: "Ouvrir"
+        preview_public: "Aperçu de la page publique"
+        view_public: "Voir la page publique"
     settings:
         title: "Paramètres"
         basics: "La ligue"
@@ -17483,6 +17485,10 @@ league_public:
     crumb_events: "Événements"
     updated: "Mis à jour à %time%"
     links: "[0,1]Ligue :|]1,Inf[Ligues :"
+    preview:
+        banner: "Aperçu - cette ligue n'est pas encore publiée. Seuls vous et les autres organisateurs pouvez la voir."
+        publish: "Publier"
+        back_to_manage: "Retour à la gestion de la ligue"
     sides:
         title: "Camps"
         top: "Top 3 de %side%"

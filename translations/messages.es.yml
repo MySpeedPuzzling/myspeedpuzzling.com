@@ -17341,6 +17341,8 @@ league_manage:
         explainer: "Los resultados de una noche cuentan públicamente en cuanto los publicas. ¿Quieres guardar en secreto la tabla final hasta la noche de premios? Deja sin publicar los resultados de todas las noches de la última semana hasta entonces."
         home_not_public: "Publicada: será visible para todos cuando «%home%» sea público."
         open_home: "Abrir"
+        preview_public: "Vista previa de la página pública"
+        view_public: "Ver la página pública"
     settings:
         title: "Ajustes"
         basics: "La liga"
@@ -17488,6 +17490,10 @@ league_public:
     crumb_events: "Eventos"
     updated: "Actualizado a las %time%"
     links: "[0,1]Liga:|]1,Inf[Ligas:"
+    preview:
+        banner: "Vista previa - esta liga aún no está publicada. Solo tú y los demás organizadores podéis verla."
+        publish: "Publicar"
+        back_to_manage: "Volver a la gestión de la liga"
     sides:
         title: "Bandos"
         top: "Top 3 de %side%"

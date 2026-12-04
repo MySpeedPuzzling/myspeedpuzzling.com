@@ -17340,6 +17340,8 @@ league_manage:
         explainer: "Die Ergebnisse eines Abends zählen öffentlich, sobald du sie veröffentlichst. Soll die Abschlusstabelle bis zum Siegerabend geheim bleiben? Lass die Ergebnisse aller Abende der letzten Woche bis dahin unveröffentlicht."
         home_not_public: "Veröffentlicht - für alle sichtbar, sobald „%home%“ öffentlich ist."
         open_home: "Öffnen"
+        preview_public: "Vorschau der öffentlichen Seite"
+        view_public: "Öffentliche Seite ansehen"
     settings:
         title: "Einstellungen"
         basics: "Die Liga"
@@ -17487,6 +17489,10 @@ league_public:
     crumb_events: "Events"
     updated: "Aktualisiert um %time%"
     links: "[0,1]Liga:|]1,Inf[Ligen:"
+    preview:
+        banner: "Vorschau - diese Liga ist noch nicht veröffentlicht. Nur du und die anderen Organisatoren sehen sie."
+        publish: "Veröffentlichen"
+        back_to_manage: "Zurück zur Verwaltung der Liga"
     sides:
         title: "Seiten"
         top: "Top 3 von %side%"

@@ -212,6 +212,12 @@
                             {{ (league.published ? 'league_manage.publish.unpublish' : 'league_manage.publish.publish')|trans }}
                         </button>
                     </form>
+                    {# The public page: the organisers' preview while unpublished; a published league's only while its home is public (else a 404) #}
+                    {% if not league.published %}
+                        <a href="{{ path('league_detail', {slug: league.slug}) }}" class="d-inline-block small mt-2" data-league-public-link="preview">{{ 'league_manage.publish.preview_public'|trans }}</a>
+                    {% elseif league.home.publiclyVisible %}
+                        <a href="{{ path('league_detail', {slug: league.slug}) }}" class="d-inline-block small mt-2" data-league-public-link="view">{{ 'league_manage.publish.view_public'|trans }}</a>
+                    {% endif %}
                     {# J17: holding the final table = keeping the results of every night of the last week unpublished #}
                     <p class="small text-muted mt-2 mb-0" data-league-publish-explainer>{{ 'league_manage.publish.explainer'|trans }}</p>
                     {# Set up in the league wizard and not published yet: its steps go on where they stand (creation-wizard.md "A league") #}

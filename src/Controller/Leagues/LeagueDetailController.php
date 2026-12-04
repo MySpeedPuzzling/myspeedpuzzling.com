@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller\Leagues;
 
+use SpeedPuzzling\Web\Exceptions\LeagueNotFound;
 use SpeedPuzzling\Web\Results\League\LeagueHome;
+use SpeedPuzzling\Web\Security\LeagueEditVoter;
 use SpeedPuzzling\Web\Services\Leagues\LeaguePublicRenderer;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -14,8 +16,13 @@ use Symfony\Component\Routing\Attribute\Route;
 
 /**
  * The public page of a league (leagues PUB, J8, docs/features/leagues/README.md "Public"): 404 unless the league is
- * published and its home publicly visible - for its own team too (they have the organiser preview). Guests: the head
- * (1 statement, every request) + the table part from LeagueSnapshots; signed in: the table part for the viewer.
+ * published and its home publicly visible. Guests: the head (1 statement, every request) + the table part from
+ * LeagueSnapshots; signed in: the table part for the viewer.
+ *
+ * Preview: an unpublished league is shown to whoever may edit it (LEAGUE_EDIT - admins and the home's editors) as the
+ * public will see it (LeagueReader::publicView with `preview`), with the preview banner + Publish, `noindex` and
+ * `private, no-store`, without the live wiring (the fragment, JSON, embed and live signal stay 404 / silent for it).
+ * Everybody else - and anybody for a published league whose home is not public - gets the 404.
  */
 final class LeagueDetailController extends AbstractController
 {
@@ -39,16 +46,31 @@ final class LeagueDetailController extends AbstractController
     )]
     public function __invoke(Request $request, string $slug): Response
     {
-        $head = $this->leaguePublicRenderer->publicHeadBySlug($slug);
+        $head = $this->leaguePublicRenderer->headBySlug($slug);
         $viewer = $this->getUser() !== null ? $this->retrieveLoggedUserProfile->getProfile() : null;
+        $preview = $head->isPublic() === false;
 
-        return $this->render('league/detail.html.twig', [
+        // The voter is asked only for a league that is not public - the guest path stays at the head's 1 statement
+        if ($preview && ($head->published || $viewer === null || $this->isGranted(LeagueEditVoter::LEAGUE_EDIT, $head->id) === false)) {
+            throw new LeagueNotFound();
+        }
+
+        $response = $this->render('league/detail.html.twig', [
             'head' => $head,
             'home_url' => $head->home->kind === LeagueHome::SERIES
                 ? $this->generateUrl('competition_series_detail', ['slug' => $head->home->slug])
                 : $this->generateUrl('organization_detail', ['slug' => $head->home->slug]),
-            'tables_html' => $this->leaguePublicRenderer->tablesHtml($head, $request->getLocale(), $viewer?->playerId),
+            'tables_html' => $preview
+                ? $this->leaguePublicRenderer->previewTablesHtml($head, $viewer->playerId)
+                : $this->leaguePublicRenderer->tablesHtml($head, $request->getLocale(), $viewer?->playerId),
             'live_topics' => LeaguePublicRenderer::liveTopics($head),
+            'preview' => $preview,
         ]);
+
+        if ($preview) {
+            $response->headers->set('Cache-Control', 'private, no-store');
+        }
+
+        return $response;
     }
 }

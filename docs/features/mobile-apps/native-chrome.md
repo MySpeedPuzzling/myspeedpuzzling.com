@@ -55,7 +55,7 @@ Every message the web sends carries `metadata.url` (the bridge library adds it).
 
 `context` (`default` / `modal`), `presentation` (`replace_root`), `pull_to_refresh_enabled`, Android
 `uri`, `open_externally` (`true`: the shell opens the URL in the system browser - WP13), `form_result` and `add_form`
-(`true`: the add flow, WP13).
+(`true`: the add flow, WP13), iOS `animated` (`false` on the sign-out landing - "QA fixes" below).
 
 ### Endpoints
 
@@ -421,6 +421,121 @@ over mobile data (ends with the page, not after 2.5 s); the channels of a phone 
 Notifications: marketplace / events no pop-up, catalogue silent); signed in, the pre-filled Messages / Bell badges on a
 pushed screen and their hand-over to the page (walked as a guest only); a Material dialog (e.g. the WebView update
 prompt) on white.
+
+## Night 2026-12-04 - iOS native feel and robustness
+
+From the night reviews R1 (iOS native feel) and R3 (architecture); binary only, nothing changes for the web or for
+older shells. Owner decisions untouched (tab bar C, top bar v5, coral badge, light only).
+
+- **Cold start (R1-6)** - `LaunchCover.swift`: a copy of the launch screen (LaunchBackground + LaunchMark, centred on
+  the whole screen as `UILaunchScreen` draws it) stays over the window until the first page renders
+  (`MspWebViewController.visitableDidRender` posts `didRender`), then fades out in 0.2 s (none under Reduce Motion).
+  It goes at once on an error screen (`visitableDidFailRequest`) and after 2.5 s at the latest. The loading spinner
+  waits 0.35 s, so a fast page never flashes it. **Tab preload** (`TabPreload`): 1 s after that first render, Puzzles,
+  Community and Profile start in the background, 0.6 s apart (Hotwire's own non-lazy mode, later). Their first tap shows
+  a page, not a blank screen with a spinner. The Add tab stays lazy on purpose: its form should be fresh when opened, and
+  the add form is never loaded behind the player's back. The cost is 3 more page loads per cold start, which server-side
+  activity analytics count as views of those tab roots. `openIncoming` also waits for a tab that is still on its
+  `/native/tab/*` start URL, as it did for an empty one. With tabs always loaded, a sign-in from the sheet restarted them at
+  once, and Hotwire's `replace_root` (`dismiss` on the tab's navigation controller) closed the sheet with it - the
+  "Set a fresh password?" page vanished. `startOtherTabsOver` now waits until no sheet is presented.
+- **Glass tab bar (R1-2)** - `GlassTabBar` / `MspWebView` (TabBar.swift), `MspWebViewController`: on iOS 26+ the web
+  view runs under the floating tab bar (`edgesForExtendedLayout = .bottom`), so the glass shows the page scrolling
+  through it. WebKit gives a web view no inset for the bar by itself (seen: the page's last 83 pt stayed behind it, and
+  `position: fixed; bottom: 0` sat under the bar), so the bar's strip (measured from the tab bar's frame) becomes the
+  web view's `obscuredContentInsets.bottom` (iOS 26 API: the layout viewport ends above the bar, so fixed elements stay
+  above it) and its scroll view's `contentInset.bottom` (the last row scrolls up above the bar). iOS 26.1's WebKit
+  still counted the strip in `env(safe-area-inset-bottom)` (83 px on top; 27.2 does not), so `MspWebView` reports its
+  safe area net of the obscured inset. Measured with a probe on both runtimes: `innerHeight` 675 and `env()` 0 at the
+  top, in the middle and at the end of a long page - the same viewport the page had when it ended above the bar.
+  With the keyboard up, the chat composer sits right on it (26.1 and 27.2).
+  Sheets have no bar and are unchanged. iOS 17-18 keep `[]` (no runtime to check locally - real device). The top
+  stays `[]`.
+- **In-chat push (R1-9)** - `PushPresentation` (PushNotifications.swift): a push of category `messages` whose path is
+  the conversation on screen (`/{locale}/messages/{id}`, compared by id, any locale; the top screen of the tab in front,
+  no sheet over it, the app active) shows nothing: no banner, no sound, not kept in the Notification Center (`[]`). It
+  arrives in the page live. Everything else shows the banner as before.
+- **Social sign-in latch (R3-2)** - `SocialSignInComponent`: `begin`'s new `schemeFallback` (passed on by
+  `native_social_sign_in_controller.js` only when the server sends it) decides the run's latch. Absent or `true`: a
+  cancelled https sheet switches the run to the custom scheme, as before. `false`: a cancel stays a cancel, and every
+  start tries https again even after an earlier latch (the scheme would only meet the "update the app" refusal). The
+  instant-failure retry (association missing) is unchanged. `NATIVE_AUTH_SCHEME_FALLBACK_IOS` can go off only once a
+  build with this is the minimum iOS version.
+- **Bridge messages only from the page (R3-8)** - `FrameGuard.swift`: every web view gets a
+  `FrameGuardedUserContentController` (set in `makeCustomWebView`, before Hotwire's `Bridge.initialize` adds its
+  handler). It wraps the `bridge` handler and drops a message from a sub-frame or from another origin than the site's
+  own (scheme, host, port). `FrameGuardTests` pins that Hotwire 1.3.1 still adds `bridge` through it. Turbo's own
+  `turbo` handler is not wrapped.
+- **Push installation id (R3-9)** - `InstallationId.swift`: kept in the Keychain as
+  `kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly` (never restored to another iPhone). The UserDefaults value is moved
+  once and then deleted. Only `errSecItemNotFound` counts as absent: an unreadable Keychain (not unlocked since boot)
+  never mints and stores a new id. Phones already cloned from a backup before this build keep sharing the moved id.
+- **Re-tap scrolls to the top (R1-14)** - `MspTabBarController`: a tap on the tab in front, on its first screen,
+  scrolls the page to the top (deeper in, UIKit pops to the first screen as before; Add still starts over). The logo on
+  Home's own first screen does the same.
+- **VoiceOver / Large Content Viewer (R1-12, R1-15)** - the unread count is already in the badged buttons' label (#555,
+  `NavBadge.accessibilityLabel`). The bar's custom views (the logo, the player's picture, the badged buttons before
+  iOS 26) now show the Large Content Viewer on a long press at the accessibility text sizes (`LargeContent`).
+- **Destructive confirmations (R1-13)** - `ConfirmHints` (FrameGuard.swift) + `UIController`: an element with
+  `data-turbo-confirm` can add `data-native-confirm-style="destructive"` and `data-native-confirm-button="<verb in
+  the page's language>"`. A small main-frame script posts them on the tap, and the alert then shows that verb in red
+  instead of "OK". The hint counts only for the same question within 3 s. Without the attributes the alert stays
+  Cancel / OK, localized in 6 languages as before. No page sets the attributes yet (a server change, no binary needed
+  then).
+- **Sheets (R1-5b)** - `MspWebViewController`: a presented sheet shows the grabber where it can be swiped away (not
+  when `modal_dismiss_gesture_enabled` is false). Half height for the menu sheet needs only `modal_style: medium` in
+  the path configuration: Hotwire 1.3.1 applies `[.medium(), .large()]` itself.
+
+## QA fixes (release QA, night 2026-12-04)
+
+**Sign-out from the menu sheet on another tab left Home blank (iOS)** - Puzzles (or Add, Profile, ...) → ☰ → Log out:
+the app switched to Home with the guest bar over an empty white page until the next tab switch.
+- **Not #566's half-height sheet, not the new binary**: the same iOS Debug build (main) against a local server at
+  `42b0a5773` (before #566: the menu sheet at full height, fresh app install so the 5-minute HTTP cache of the path
+  configuration did not serve main's copy) blanked Home the same way as against main (simulator iOS 26.1). The QA run
+  also saw it with the pre-#563 shell. So it is older shell behaviour in `SceneController` that the night's runs on 26.1
+  hit; the walk that passed earlier was on 27.2.
+- **Root cause** (shell logs on 26.1): three root swaps of Home's navigation controller within ~0.4 s - the auth-state
+  restart (Puzzles' web view rendered the signed-out page first and reported the guest state, so Home started over
+  on the welcome page, not animated), then the `replace_root` landing at Home **routed twice**, both **animated**
+  (Hotwire's `replace_root` = `setViewControllers(_, animated: true)` unless the path says otherwise). The second
+  animated swap overlapped the first: the navigation controller listed the signed-out page as its root, but that page's
+  view was never put into the window (frame zero, `window == nil`) - its web view loaded the page, `visibilityState`
+  hidden. Why the landing is proposed twice was not traced further (it stays doubled after the fix, harmlessly).
+- **Fix, server only (reaches the shipped binaries)**: the iOS path configuration gives the sign-out landing
+  (`REPLACE_ROOT_ROUTES`) `animated: false` - every root swap is then immediate and a later one simply replaces the
+  earlier one. Walked on iOS 26.1 against the fix: log out from the sheet on Puzzles (twice), Add and Home itself →
+  the welcome page on Home at once, the Puzzles tab started over as a guest. Android's JSON is unchanged (its shell has
+  no `animated`). `modal_style: medium` stays. Pinned: `NativeEndpointsTest`, `NativeContractTest` (`animated`).
+- Side check: signing in from the ☰ sheet (on Home and on Puzzles) left Home on the signed-in hub - not reproduced.
+
+**A page loaded again kept the old scroll position (Android Add re-tap)** - a re-tap of the Add tab on its root form
+opened the fresh, empty form scrolled down at Save. Not tonight's work: the re-tap is Hotwire's `refresh()`, a cold
+boot that loads the same URL again in the same WebView, and Turbo hands `history.scrollRestoration` back to `auto` when
+a page unloads (`pageWillUnload`) - so the WebView restored the old offset like a browser reload. **Fix, server only**:
+`assets/native_scroll_restoration.js` (apps only, from `app.js`) sets it back to `manual` on `beforeunload` / `pagehide`,
+after Turbo's listener: such a load starts at the top. **Also changed by it**: the page under a sign-in sheet reloads
+at the top after signing in (`/refresh_historical_location` is the same in-place reload on both shells), and so do
+pull to refresh (at the top anyway), Try again and an Android activity recreation. Back is a Turbo restore visit and
+keeps its own scroll position (not walked again). Walked on the API 36 emulator: before - the re-tapped form at Save;
+after - at the top. Not walked on iOS. The web is untouched.
+
+**The recap after Save opening mid-page (iOS) - open** (docs/TODO.md). On main, iOS 26.1 simulator, saves from the
+Add tab (the recap pushed over the root form): both saves without a probe opened mid-page. The one save with a probe in
+the shell (`visitableDidRender` logging the scroll view's offset and `window.scrollY` through `evaluateJavaScript`)
+landed at the top: it rendered with the form's offset (509 px, both agree) and was at 0 by 0.3 s - what moved it was not
+traced, and the probe may have changed the timing. `html { scroll-behavior: smooth }` is not it: with
+`scroll-behavior: auto` for the apps the recap still opened mid-page. Regression status undetermined: it is
+intermittent, so the earlier 27.2 walk with the recap at the top proves nothing, and the bisect against `42b0a5773`
+was not run. Next: several saves per side of the bisect, then the offset after the push transition ends.
+
+**Android: Messages without its count on tabs restarted by a sign-in** - after sign-out and sign-in from another
+tab's top bar, Home showed the Messages icon without its count (each page's `#native-nav-badge-messages` had it; a
+cold start was fine). Shell-side, older than tonight: a tab that starts over in the background builds its toolbar
+actions while hidden, and Material's `BadgeDrawable` takes its anchor's bounds once, when attached - on a view without a
+size, or one the toolbar replaced, the badge never showed, and nothing placed it again until the count changed. **Fix
+(Android binary)**: `ToolbarBadge` places the badge again on every layout of its toolbar (showing the tab lays it out).
+Walked on the emulator: Home, Community and Profile show the count after sign-out → sign-in on Puzzles.
 
 ## Verified
 

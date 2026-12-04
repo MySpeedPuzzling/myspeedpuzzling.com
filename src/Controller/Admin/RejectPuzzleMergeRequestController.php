@@ -8,6 +8,10 @@ use SpeedPuzzling\Web\Exceptions\ModerationItemWithTheTeam;
 use SpeedPuzzling\Web\Message\RejectPuzzleMergeRequest;
 use SpeedPuzzling\Web\Security\PuzzleModerationVoter;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
+use SpeedPuzzling\Web\Exceptions\PuzzleMergeRequestAlreadyReviewed;
+use SpeedPuzzling\Web\Services\DecidedMeanwhile;
+use SpeedPuzzling\Web\Value\EscalationSubject;
+use SpeedPuzzling\Web\Security\AdminAccessVoter;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -22,6 +26,7 @@ final class RejectPuzzleMergeRequestController extends AbstractController
         private readonly MessageBusInterface $messageBus,
         private readonly RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         private readonly TranslatorInterface $translator,
+        private readonly DecidedMeanwhile $decidedMeanwhile,
     ) {
     }
 
@@ -56,6 +61,12 @@ final class RejectPuzzleMergeRequestController extends AbstractController
                     rejectionReason: $rejectionReason,
                 ),
             );
+        } catch (PuzzleMergeRequestAlreadyReviewed) {
+            // Somebody decided it while this page was open - who, what and when
+            $sentence = $this->decidedMeanwhile->sentenceFor(EscalationSubject::MergeRequest, $id, $player->playerId, $this->isGranted(AdminAccessVoter::ADMIN_ACCESS));
+            $this->addFlash('warning', $sentence . ' Your rejection was not saved.');
+
+            return $this->redirectToRoute('admin_puzzle_merge_request_detail', ['id' => $id], Response::HTTP_SEE_OTHER);
         } catch (ModerationItemWithTheTeam $exception) {
             // A moderator passed it to the team ("Not sure") - only an admin decides it now
             $this->addFlash('warning', $exception->getMessage());

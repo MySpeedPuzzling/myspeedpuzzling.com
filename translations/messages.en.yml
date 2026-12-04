@@ -4381,7 +4381,6 @@ admin:
         source: "Started from"
     puzzle_change_request:
         approved: "Change request has been approved and puzzle updated."
-        already_reviewed: "This change request had already been reviewed by someone else."
         proposal_image_outdated: "The puzzle's picture changed after this proposal was made from it, so the proposed picture can no longer be applied. Keep the current picture or reject the proposal."
         original_not_archived: "The current picture could not be copied to the archive, so nothing was approved. Try again in a moment."
         rejected: "Change request has been rejected."
@@ -4400,7 +4399,6 @@ admin:
         dismissed: "Dismissed - this mismatch will not come back while the box reads the same."
     puzzle_approval:
         approved: "Puzzle has been approved."
-        already_approved: "This puzzle had already been approved or merged by someone else."
         merge_target_invalid: "Paste the ID or the address of another existing puzzle."
     puzzle_merge_request:
         approved: "Merge request has been approved. Puzzles have been merged."
@@ -17164,6 +17162,8 @@ native_app:
         sign_in: "Sign in"
         create_account: "Create an account"
         browse: "Browse puzzles without an account"
+        # The apps' welcome page (night 2026-12-04): Track + library + community, never "compete" first
+        subline: "Track your solve times, build your puzzle library and see what puzzlers around the world are solving."
     # Short native titles of the tab roots - the same words as the apps' tab bar (android strings.xml, ios Localizable)
     titles:
         home: "Home"
@@ -17209,6 +17209,28 @@ native_app:
             text: "Sign in to scan the barcode on a puzzle box and keep track of your puzzles."
     menu:
         language: "Language"
+        # Menu sheet rows in sentence case (the web keeps its own labels)
+        rows:
+            latest_times: "Latest puzzle times"
+            all_achievements: "All achievements"
+            guides: "Speed puzzling guides"
+            methodology: "Difficulty and rating"
+            feature_requests: "Feature requests"
+            for_organizers: "For organizers"
+            for_artists: "For artists"
+            for_developers: "For developers"
+    # The apps' photo fields: no "drag and drop" on a phone
+    forms:
+        drop_photo: "Take a photo or pick one from your phone"
+        choose_photo: "Choose a photo"
+    # The apps' notifications page with nothing in it
+    notifications:
+        empty_title: "No notifications yet"
+        empty_text: "Add puzzlers to your favorites and their new times show up here."
+        empty_action: "Find puzzlers"
+    # The apps' conversation list: an unread dot instead of a message count (the top bar counts conversations)
+    messages:
+        unread: "Unread"
     # The claimed https callback of the apps' social sign-in, shown only when a browser did not hand it to the app
     auth_callback:
         meta_title: "Back to the app"

@@ -124,6 +124,7 @@
                 </div>
             {% else %}
 
+            {{ include('admin/_moderation_presence.html.twig', {presence_url: path('admin_presence_puzzle_approval', {subjectId: puzzle.puzzleId}), others: present_moderators|default([])}) }}
             {{ escalation_ui.banner(escalation, app.request.requestUri) }}
 
             {% if locked %}<fieldset disabled data-role="locked-review">{% endif %}

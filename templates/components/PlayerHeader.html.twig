@@ -152,11 +152,11 @@
                     {# Filled while the player is in the viewer's favorites - a toggle that shows its state. Below 380 px,
                        next to Message, only its star: the label is in aria-label/title (_player-header.scss) #}
                     {% if this.isInViewersFavorites %}
-                        <a class="btn btn-primary player-head-favorite" data-turbo-prefetch="false" rel="nofollow" href="{{ path('remove_player_from_favorite', {playerId: player.playerId, return: return_path}) }}" title="{{ 'profile.remove_from_favorites'|trans }}" aria-label="{{ 'profile.remove_from_favorites'|trans }}">
+                        <a class="btn btn-primary player-head-favorite" data-turbo-prefetch="false"{% if is_native_app() %} data-native-haptic="light"{% endif %} rel="nofollow" href="{{ path('remove_player_from_favorite', {playerId: player.playerId, return: return_path}) }}" title="{{ 'profile.remove_from_favorites'|trans }}" aria-label="{{ 'profile.remove_from_favorites'|trans }}">
                             <i class="bi bi-star-fill me-1" aria-hidden="true"></i> <span class="player-head-favorite-label">{{ 'player_header.favorite_on'|trans }}</span>
                         </a>
                     {% else %}
-                        <a class="btn btn-outline-primary player-head-favorite" data-turbo-prefetch="false" rel="nofollow" href="{{ path('add_player_to_favorite', {playerId: player.playerId, return: return_path}) }}" title="{{ 'profile.add_to_favorites'|trans }}" aria-label="{{ 'profile.add_to_favorites'|trans }}">
+                        <a class="btn btn-outline-primary player-head-favorite" data-turbo-prefetch="false"{% if is_native_app() %} data-native-haptic="success"{% endif %} rel="nofollow" href="{{ path('add_player_to_favorite', {playerId: player.playerId, return: return_path}) }}" title="{{ 'profile.add_to_favorites'|trans }}" aria-label="{{ 'profile.add_to_favorites'|trans }}">
                             <i class="bi bi-star me-1" aria-hidden="true"></i> <span class="player-head-favorite-label">{{ 'player_header.favorite'|trans }}</span>
                         </a>
                     {% endif %}

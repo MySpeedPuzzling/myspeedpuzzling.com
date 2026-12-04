@@ -59,17 +59,30 @@
                 {% if profile.activeMembership or sells_membership() %}
                     <li><a class="dropdown-item" href="{{ path('membership') }}"><i class="bi bi-person-check me-1"></i> {{ 'menu.membership'|trans }}</a></li>
                 {% endif %}
-                <li><a class="dropdown-item" href="{{ path('edit_profile') }}#danger-zone" data-testid="native-more-delete-account"><i class="bi bi-person-x me-1"></i> {{ 'native_chrome.more.delete_account'|trans }}</a></li>
             </ul>
+
+            {# Log out one screen down, not after the whole menu (night 2026-12-04, R4-11), and account deletion beside it -
+               two taps from any tab (Apple 5.1.1(v)) #}
+            <div class="list-group mb-4" data-testid="native-more-session">
+                <a class="list-group-item list-group-item-action text-danger d-flex align-items-center gap-3 py-3" href="{{ path('logout') }}" data-testid="native-more-sign-out">
+                    <i class="bi bi-box-arrow-right fs-5" aria-hidden="true"></i>
+                    <span class="flex-grow-1">{{ 'my_profile.logout'|trans }}</span>
+                </a>
+                <a class="list-group-item list-group-item-action d-flex align-items-center gap-3 py-3" href="{{ path('edit_profile') }}#danger-zone" data-testid="native-more-delete-account">
+                    <i class="bi bi-person-x fs-5 text-muted" aria-hidden="true"></i>
+                    <span class="flex-grow-1">{{ 'native_chrome.more.delete_account'|trans }}</span>
+                    <i class="bi bi-chevron-right text-body-tertiary" aria-hidden="true"></i>
+                </a>
+            </div>
         {% endif %}
 
         {% if is_granted('PUZZLE_MODERATION_ACCESS') %}
             <h2 class="h6 text-uppercase text-body-secondary mb-2">{{ 'native_chrome.more.moderation'|trans }}</h2>
             <div class="list-group mb-4" data-testid="native-more-moderation">
                 {{ more.row(path('moderator_guide'), 'bi-book', 'Moderator guide') }}
-                {{ more.row(path('admin_puzzle_change_requests'), 'bi-pencil', 'Puzzle Change Requests') }}
-                {{ more.row(path('admin_puzzle_merge_requests'), 'bi-intersect', 'Puzzle Merge Requests') }}
-                {{ more.row(path('admin_puzzle_approvals'), 'bi-check2-square', 'Puzzle Approvals') }}
+                {{ more.row(path('admin_puzzle_change_requests'), 'bi-pencil', 'Puzzle change requests') }}
+                {{ more.row(path('admin_puzzle_merge_requests'), 'bi-intersect', 'Puzzle merge requests') }}
+                {{ more.row(path('admin_puzzle_approvals'), 'bi-check2-square', 'Puzzle approvals') }}
                 {{ more.row(path('admin_artists'), 'bi-palette', 'Artists') }}
                 {% if is_granted('REVIEW_SUSPICIOUS_TIMES') %}
                     {{ more.row(path('admin_time_verification'), 'bi-stopwatch', 'Time verification') }}
@@ -77,7 +90,7 @@
                 {{ more.row(path('admin_escalations'), 'bi-people', 'Passed to the team') }}
                 {% if is_granted('ADMIN_ACCESS') %}
                     {{ more.row(path('admin_moderation_dashboard'), 'bi-flag', 'Moderation') }}
-                    {{ more.row(path('admin_competition_approvals'), 'bi-calendar-check', 'Competition Approvals') }}
+                    {{ more.row(path('admin_competition_approvals'), 'bi-calendar-check', 'Competition approvals') }}
                     {{ more.row(path('admin_artist_claims'), 'bi-person-badge', 'Artist claims') }}
                     {{ more.row(path('admin_duplicate_results'), 'bi-files', 'Duplicate results') }}
                     {{ more.row(path('admin_box_text_mismatches'), 'bi-type', 'Box-text mismatches (experimental)') }}
@@ -98,10 +111,10 @@
                 {{ more.row(path('puzzle_picker'), 'bi-shuffle', 'puzzle_picker.title'|trans) }}
             {% endif %}
             {{ more.row(path('partner_finder'), 'bi-person-plus', 'partner_finder.gate.footer_link'|trans) }}
-            {{ more.row(path('recent_activity'), 'bi-clock-history', 'footer.latest_puzzle_times'|trans) }}
+            {{ more.row(path('recent_activity'), 'bi-clock-history', 'native_app.menu.rows.latest_times'|trans) }}
             {{ more.row(path('artists'), 'bi-palette', 'artists.footer.artists'|trans) }}
             {% if xp_system_visible() %}
-                {{ more.row(path('badges_overview'), 'bi-award', 'badges.overview_title'|trans) }}
+                {{ more.row(path('badges_overview'), 'bi-award', 'native_app.menu.rows.all_achievements'|trans) }}
                 {% if profile is null %}
                     {{ more.row(path('progression_hub'), 'bi-question-circle', 'progression_hub.menu_label'|trans) }}
                 {% endif %}
@@ -113,13 +126,13 @@
                 {{ more.row(path('import_guide'), 'bi-file-earmark-spreadsheet', 'data_import.home.import_button'|trans) }}
                 {{ more.row(path('getting_started'), 'bi-signpost-2', 'onboarding.guide.link'|trans) }}
             {% endif %}
-            {{ more.row(path('guides'), 'bi-journal-text', 'footer.guides'|trans) }}
+            {{ more.row(path('guides'), 'bi-journal-text', 'native_app.menu.rows.guides'|trans) }}
             {{ more.row(path('faq'), 'bi-patch-question', 'menu.faq'|trans) }}
-            {{ more.row(path('methodology'), 'bi-calculator', 'footer.methodology'|trans) }}
-            {{ more.row(path('feature_requests'), 'bi-lightbulb', 'menu.feature_requests'|trans) }}
-            {{ more.row(path('for_organizers'), 'bi-calendar-plus', 'menu.for_organizers'|trans) }}
-            {{ more.row(path('for_artists'), 'bi-brush', 'artists.footer.for_artists'|trans) }}
-            {{ more.row(path('for_developers'), 'bi-code-slash', 'menu.for_developers'|trans) }}
+            {{ more.row(path('methodology'), 'bi-calculator', 'native_app.menu.rows.methodology'|trans) }}
+            {{ more.row(path('feature_requests'), 'bi-lightbulb', 'native_app.menu.rows.feature_requests'|trans) }}
+            {{ more.row(path('for_organizers'), 'bi-calendar-plus', 'native_app.menu.rows.for_organizers'|trans) }}
+            {{ more.row(path('for_artists'), 'bi-brush', 'native_app.menu.rows.for_artists'|trans) }}
+            {{ more.row(path('for_developers'), 'bi-code-slash', 'native_app.menu.rows.for_developers'|trans) }}
         </div>
 
         <h2 class="h6 text-uppercase text-body-secondary mb-2">{{ 'native_chrome.more.about'|trans }}</h2>
@@ -144,15 +157,6 @@
                 </a>
             {% endfor %}
         </div>
-
-        {% if profile is not null %}
-            <div class="list-group mb-4">
-                <a class="list-group-item list-group-item-action text-danger d-flex align-items-center gap-3 py-3" href="{{ path('logout') }}" data-testid="native-more-sign-out">
-                    <i class="bi bi-box-arrow-right fs-5" aria-hidden="true"></i>
-                    <span>{{ 'my_profile.logout'|trans }}</span>
-                </a>
-            </div>
-        {% endif %}
 
         <p class="text-center text-body-tertiary small mb-4" data-testid="native-more-version">
             MySpeedPuzzling{% if app_version %} · {{ 'native_chrome.more.app_version'|trans({'%version%': app_version}) }}{% endif %}

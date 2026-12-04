@@ -11,6 +11,9 @@ use SpeedPuzzling\Web\Message\RejectPuzzleChangeRequest;
 use SpeedPuzzling\Web\Query\GetPuzzleChangeRequests;
 use SpeedPuzzling\Web\Security\PuzzleModerationVoter;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
+use SpeedPuzzling\Web\Services\DecidedMeanwhile;
+use SpeedPuzzling\Web\Value\EscalationSubject;
+use SpeedPuzzling\Web\Security\AdminAccessVoter;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -26,6 +29,7 @@ final class RejectPuzzleChangeRequestController extends AbstractController
         private readonly RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         private readonly TranslatorInterface $translator,
         private readonly GetPuzzleChangeRequests $getPuzzleChangeRequests,
+        private readonly DecidedMeanwhile $decidedMeanwhile,
     ) {
     }
 
@@ -64,10 +68,11 @@ final class RejectPuzzleChangeRequestController extends AbstractController
                 ),
             );
         } catch (PuzzleChangeRequestAlreadyReviewed) {
-            // Like the approval: somebody decided it meanwhile
-            $this->addFlash('warning', $this->translator->trans('admin.puzzle_change_request.already_reviewed'));
+            // Like the approval: somebody decided it meanwhile - who, what and when
+            $sentence = $this->decidedMeanwhile->sentenceFor(EscalationSubject::ChangeRequest, $id, $player->playerId, $this->isGranted(AdminAccessVoter::ADMIN_ACCESS));
+            $this->addFlash('warning', $sentence . ' Your rejection was not saved.');
 
-            return $this->redirectToRoute('admin_puzzle_change_request_detail', ['id' => $id]);
+            return $this->redirectToRoute('admin_puzzle_change_request_detail', ['id' => $id], Response::HTTP_SEE_OTHER);
         } catch (ModerationItemWithTheTeam $exception) {
             // A moderator passed it to the team ("Not sure") - only an admin decides it now
             $this->addFlash('warning', $exception->getMessage());

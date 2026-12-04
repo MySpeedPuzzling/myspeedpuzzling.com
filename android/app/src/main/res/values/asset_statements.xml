@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The app and myspeedpuzzling.com share saved passwords (autofill / Google Password Manager): the site's
+         /.well-known/assetlinks.json names this app with delegate_permission/common.get_login_creds
+         (AndroidAssetLinksController), this points back at it. docs/features/mobile-apps/polish.md "Night 2026-12-04" -->
+    <string name="asset_statements" translatable="false">[{\"include\": \"https://myspeedpuzzling.com/.well-known/assetlinks.json\"}]</string>
+</resources>

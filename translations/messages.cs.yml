@@ -3745,7 +3745,6 @@ recap_progress:
     "approved": "Žádost o změnu byla schválena a puzzle aktualizováno."
     "rejected": "Žádost o změnu byla zamítnuta."
     "rejection_reason_required": "Důvod zamítnutí je povinný."
-    "already_reviewed": "Tuto žádost o změnu už mezitím posoudil někdo jiný."
     "proposal_image_outdated": "Obrázek puzzle se změnil od chvíle, kdy z něj vznikl tento návrh, takže navržený obrázek už nelze použít. Ponech současný obrázek, nebo návrh zamítni."
     "original_not_archived": "Současný obrázek se nepodařilo uložit do archivu, proto se nic neschválilo. Zkus to za chvíli znovu."
     "no_picture_proposed": "Tato žádost nenavrhuje žádný obrázek – posuďte ji na její vlastní stránce."
@@ -3798,7 +3797,6 @@ recap_progress:
     "saved": "Puzzle uloženo."
   "puzzle_approval":
     "approved": "Puzzle bylo schváleno."
-    "already_approved": "Toto puzzle už mezitím schválil nebo sloučil někdo jiný."
     "merge_target_invalid": "Vložte ID nebo adresu jiného existujícího puzzle."
 "pending_proposals":
   "badge": "Čekající návrh"
@@ -16907,6 +16905,8 @@ native_app:
         sign_in: "Přihlásit se"
         create_account: "Vytvořit účet"
         browse: "Procházet puzzle bez účtu"
+        # The apps' welcome page (night 2026-12-04): Track + library + community, never "compete" first
+        subline: "Zapisuj si časy skládání, buduj svou puzzle knihovnu a sleduj, co skládají puzzleři z celého světa."
     # Short native titles of the tab roots - the same words as the apps' tab bar (android strings.xml, ios Localizable)
     titles:
         home: "Domů"
@@ -16952,6 +16952,28 @@ native_app:
             text: "Přihlas se, naskenuj čárový kód na krabici puzzle a měj přehled o svých puzzle."
     menu:
         language: "Jazyk"
+        # Menu sheet rows in sentence case (the web keeps its own labels)
+        rows:
+            latest_times: "Nejnovější časy"
+            all_achievements: "Všechny úspěchy"
+            guides: "Průvodce speed puzzlingem"
+            methodology: "Obtížnost a rating"
+            feature_requests: "Návrhy funkcí"
+            for_organizers: "Pro organizátory"
+            for_artists: "Pro umělce"
+            for_developers: "Pro vývojáře"
+    # The apps' photo fields: no "drag and drop" on a phone
+    forms:
+        drop_photo: "Pořiď fotku, nebo ji vyber z telefonu"
+        choose_photo: "Vybrat fotku"
+    # The apps' notifications page with nothing in it
+    notifications:
+        empty_title: "Zatím žádné notifikace"
+        empty_text: "Přidej si puzzlery do oblíbených a jejich nové časy uvidíš tady."
+        empty_action: "Najít puzzlery"
+    # The apps' conversation list: an unread dot instead of a message count (the top bar counts conversations)
+    messages:
+        unread: "Nepřečteno"
     # The claimed https callback of the apps' social sign-in, shown only when a browser did not hand it to the app
     auth_callback:
         meta_title: "Zpět do aplikace"

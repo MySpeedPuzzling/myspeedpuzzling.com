@@ -3657,7 +3657,6 @@ badges:
     "approved": "変更リクエストが承認され、パズルが更新されました。"
     "rejected": "変更リクエストが却下されました。"
     "rejection_reason_required": "却下理由は必須です。"
-    "already_reviewed": "この変更リクエストは、すでにほかの人が審査しています。"
     "proposal_image_outdated": "この提案の元になったパズルの画像はその後変更されたため、提案された画像はもう適用できません。現在の画像のままにするか、提案を却下してください。"
     "original_not_archived": "現在の画像をアーカイブにコピーできなかったため、何も承認されていません。しばらくしてからもう一度お試しください。"
     "no_picture_proposed": "このリクエストは画像を提案していません。リクエストのページで確認してください。"
@@ -3712,7 +3711,6 @@ badges:
     "saved": "パズルを保存しました。"
   "puzzle_approval":
     "approved": "パズルを承認しました。"
-    "already_approved": "このパズルは、すでにほかの人が承認または統合しています。"
     "merge_target_invalid": "既存の別のパズルのIDまたはURLを貼り付けてください。"
 "pending_proposals":
   "badge": "保留中の提案"
@@ -16865,6 +16863,8 @@ native_app:
         sign_in: "サインイン"
         create_account: "アカウントを作成"
         browse: "アカウントなしでパズルを見る"
+        # The apps' welcome page (night 2026-12-04): Track + library + community, never "compete" first
+        subline: "完成タイムを記録して、パズルライブラリを育て、世界中のパズラーがいま何を組んでいるかをチェックしましょう。"
     # Short native titles of the tab roots - the same words as the apps' tab bar (android strings.xml, ios Localizable)
     titles:
         home: "ホーム"
@@ -16910,6 +16910,28 @@ native_app:
             text: "サインインすると、パズルの箱のバーコードをスキャンして、自分のパズルを管理できます。"
     menu:
         language: "言語"
+        # Menu sheet rows in sentence case (the web keeps its own labels)
+        rows:
+            latest_times: "最新のパズルタイム"
+            all_achievements: "すべての実績"
+            guides: "スピードパズルガイド"
+            methodology: "難易度とレーティング"
+            feature_requests: "機能リクエスト"
+            for_organizers: "主催者向け"
+            for_artists: "アーティスト向け"
+            for_developers: "開発者向け"
+    # The apps' photo fields: no "drag and drop" on a phone
+    forms:
+        drop_photo: "写真を撮るか、スマホから選んでください"
+        choose_photo: "写真を選ぶ"
+    # The apps' notifications page with nothing in it
+    notifications:
+        empty_title: "通知はまだありません"
+        empty_text: "パズラーをお気に入りに追加すると、新しいタイムがここに表示されます。"
+        empty_action: "パズラーを探す"
+    # The apps' conversation list: an unread dot instead of a message count (the top bar counts conversations)
+    messages:
+        unread: "未読"
     # The claimed https callback of the apps' social sign-in, shown only when a browser did not hand it to the app
     auth_callback:
         meta_title: "アプリに戻る"

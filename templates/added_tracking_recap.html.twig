@@ -1,4 +1,4 @@
-{% extends 'base.html.twig' %}
+{% extends 'base.html.twig' %}{# the apps: no Compare pill over these lists (R4-13) #}{% set hide_comparison_launcher = is_native_app() %}
 
 {% block title %}{{ 'added_tracking_recap.meta.title'|trans }}{% endblock %}
 

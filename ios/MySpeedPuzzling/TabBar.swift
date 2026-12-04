@@ -1,5 +1,6 @@
 import HotwireNative
 import UIKit
+import WebKit
 
 /// The bottom tab bar's look (Jan's pick 2026-12-03, proposal C - docs/features/mobile-apps/native-chrome.md "Tab bar"):
 /// the system UITabBar (Liquid Glass on iOS 26+, the classic bar before), Phosphor outlines in grey when idle, the
@@ -145,5 +146,45 @@ extension MspTabBarController {
             return (profileImages.idle, strategy == .tintOnly ? nil : profileImages.selected)
         }
         return TabIcons.images(tab: name, strategy: strategy)
+    }
+}
+
+/// iOS 26+ (review R1-2): the page scrolls on under the floating Liquid Glass tab bar, as native lists do - the glass
+/// shows the content through it instead of a hard edge and an empty band around the capsule. MspWebViewController gives
+/// the web view the bar's strip as obscured inset (WebKit's layout viewport ends above the bar, so `position: fixed`
+/// elements stay above it) and as scroll inset (the last row scrolls up above the bar); MspWebView keeps the strip out
+/// of `env(safe-area-inset-bottom)`. The page sees the same viewport as when it ended above the bar (simulator iOS 26.1
+/// and 27.2, native-chrome.md "Night 2026-12-04"). iOS 17-18 keep the page ending at the opaque classic bar.
+enum GlassTabBar {
+    static var extendedEdges: UIRectEdge {
+        if #available(iOS 26.0, *) { return .bottom }
+        return []
+    }
+
+    /// The part of a screen the bar covers (MspWebViewController): from the bar's top edge to the screen's bottom, never
+    /// more than the bar itself. A bar not laid out yet (frame `.zero`: top 0, height 0) or a screen without a size covers
+    /// nothing - else the whole page would sit behind the obscured inset until the next layout pass
+    static func overlap(barTop: CGFloat, barHeight: CGFloat, viewHeight: CGFloat) -> CGFloat {
+        guard barHeight > 0, viewHeight > 0 else { return 0 }
+        return min(max(0, viewHeight - barTop), barHeight).rounded()
+    }
+
+    /// The bottom safe area the page sees: what the bar does not already cover
+    static func safeAreaBottom(reported: CGFloat, obscured: CGFloat) -> CGFloat {
+        max(0, reported - obscured)
+    }
+}
+
+/// The app's web view (AppDelegate `makeCustomWebView`). Under the glass tab bar (iOS 26+, MspWebViewController) the
+/// bar's strip is an obscured inset, but WebKit 26.x still counts it in `env(safe-area-inset-bottom)` (iOS 26.1: 83 px
+/// on top of a viewport that already ends above the bar; 27.2 does not): the safe area reported to WebKit leaves the
+/// obscured part out, so a page padding with env() gets the home-indicator gap it had before, never the bar twice.
+final class MspWebView: WKWebView {
+    override var safeAreaInsets: UIEdgeInsets {
+        var insets = super.safeAreaInsets
+        if #available(iOS 26.0, *) {
+            insets.bottom = GlassTabBar.safeAreaBottom(reported: insets.bottom, obscured: obscuredContentInsets.bottom)
+        }
+        return insets
     }
 }

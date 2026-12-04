@@ -1,0 +1,2 @@
+{# A queue row somebody else has open right now (docs/features/moderation-presence.md) - `names` from GetModerationPresence::othersOnEach() #}
+{% if names is not empty %} <span class="badge text-bg-light border fw-normal align-middle" data-role="presence-badge" title="{{ names|join(', ', ' and ') }} {{ names|length == 1 ? 'has' : 'have' }} this open right now"><i class="bi bi-eye" aria-hidden="true"></i> {{ names|join(', ') }}</span>{% endif %}

@@ -36,6 +36,7 @@ use SpeedPuzzling\Web\Exceptions\ManufacturerNotFound;
 use SpeedPuzzling\Web\Exceptions\PlayerNotFound;
 use SpeedPuzzling\Web\Exceptions\PuzzleChangedMeanwhile;
 use SpeedPuzzling\Web\Exceptions\PuzzleIsStillSecret;
+use SpeedPuzzling\Web\Exceptions\PuzzleMergeRequestAlreadyReviewed;
 use SpeedPuzzling\Web\Exceptions\PuzzleMergeRequestNotFound;
 use SpeedPuzzling\Web\Exceptions\PuzzleNotFound;
 use SpeedPuzzling\Web\Message\ApprovePuzzleMergeRequest;
@@ -94,6 +95,7 @@ readonly final class ApprovePuzzleMergeRequestHandler
 
     /**
      * @throws PuzzleMergeRequestNotFound
+     * @throws PuzzleMergeRequestAlreadyReviewed
      * @throws PuzzleNotFound
      * @throws PlayerNotFound
      * @throws ManufacturerNotFound
@@ -108,7 +110,7 @@ readonly final class ApprovePuzzleMergeRequestHandler
         $survivorPuzzleId = strtolower($message->survivorPuzzleId);
 
         if ($mergeRequest->status !== PuzzleReportStatus::Pending) {
-            throw new InvalidPuzzleValues('This merge request is not waiting for a decision any more.');
+            throw new PuzzleMergeRequestAlreadyReviewed();
         }
 
         // Passed to the team by a moderator ("Not sure") - only an admin decides it now

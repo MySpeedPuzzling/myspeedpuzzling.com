@@ -3732,7 +3732,6 @@ competition_referees:
     "source": "Commencé depuis"
   "puzzle_change_request":
     "approved": "La demande de modification a été approuvée et le puzzle mis à jour."
-    "already_reviewed": "Cette demande de modification avait déjà été examinée par quelqu'un d'autre."
     "proposal_image_outdated": "L'image du puzzle a changé depuis que cette proposition a été faite à partir d'elle : l'image proposée ne peut plus être appliquée. Garde l'image actuelle ou rejette la proposition."
     "original_not_archived": "L'image actuelle n'a pas pu être copiée dans l'archive, rien n'a donc été approuvé. Réessaie dans un instant."
     "rejected": "La demande de modification a été rejetée."
@@ -3749,7 +3748,6 @@ competition_referees:
     "saved": "Puzzle enregistré."
   "puzzle_approval":
     "approved": "Le puzzle a été approuvé."
-    "already_approved": "Ce puzzle avait déjà été approuvé ou fusionné par quelqu'un d'autre."
     "merge_target_invalid": "Collez l'ID ou l'adresse d'un autre puzzle existant."
   "puzzle_merge_request":
     "approved": "La demande de fusion a été approuvée. Les puzzles ont été fusionnés."
@@ -16899,6 +16897,8 @@ native_app:
         sign_in: "Se connecter"
         create_account: "Créer un compte"
         browse: "Parcourir les puzzles sans compte"
+        # The apps' welcome page (night 2026-12-04): Track + library + community, never "compete" first
+        subline: "Notez vos temps, constituez votre bibliothèque de puzzles et découvrez ce que font les puzzleurs du monde entier."
     # Short native titles of the tab roots - the same words as the apps' tab bar (android strings.xml, ios Localizable)
     titles:
         home: "Accueil"
@@ -16944,6 +16944,28 @@ native_app:
             text: "Connectez-vous pour scanner le code-barres d'une boîte de puzzle et garder une trace de vos puzzles."
     menu:
         language: "Langue"
+        # Menu sheet rows in sentence case (the web keeps its own labels)
+        rows:
+            latest_times: "Derniers temps de puzzle"
+            all_achievements: "Tous les succès"
+            guides: "Guides du speed puzzling"
+            methodology: "Difficulté et rating"
+            feature_requests: "Suggestions"
+            for_organizers: "Pour les organisateurs"
+            for_artists: "Pour les artistes"
+            for_developers: "Pour les développeurs"
+    # The apps' photo fields: no "drag and drop" on a phone
+    forms:
+        drop_photo: "Prenez une photo ou choisissez-en une sur votre téléphone"
+        choose_photo: "Choisir une photo"
+    # The apps' notifications page with nothing in it
+    notifications:
+        empty_title: "Aucune notification pour l'instant"
+        empty_text: "Ajoutez des puzzleurs à vos favoris : leurs nouveaux temps s'afficheront ici."
+        empty_action: "Trouver des puzzleurs"
+    # The apps' conversation list: an unread dot instead of a message count (the top bar counts conversations)
+    messages:
+        unread: "Non lu"
     # The claimed https callback of the apps' social sign-in, shown only when a browser did not hand it to the app
     auth_callback:
         meta_title: "Retour à l'application"

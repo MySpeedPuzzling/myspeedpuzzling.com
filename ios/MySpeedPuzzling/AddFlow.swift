@@ -83,7 +83,7 @@ final class MspTabBarController: HotwireTabBarController {
 
     @objc func tabBarController(_ tabBarController: UITabBarController, shouldSelect viewController: UIViewController) -> Bool {
         if viewController === selectedViewController {
-            startAddTabOverIfShown(viewController)
+            reselected(viewController)
         }
         return true
     }
@@ -91,18 +91,41 @@ final class MspTabBarController: HotwireTabBarController {
     @available(iOS 18.0, *)
     @objc func tabBarController(_ tabBarController: UITabBarController, shouldSelectTab tab: UITab) -> Bool {
         if tab === selectedTab, let viewController = tab.viewController {
-            startAddTabOverIfShown(viewController)
+            reselected(viewController)
         }
         return true
     }
 
-    /// Back to the root form and a fresh load of it (`clearAll` pops and reloads the root), whatever it showed
-    private func startAddTabOverIfShown(_ viewController: UIViewController) {
+    /// A tap on the tab already in front: Add starts over; any other tab on its first screen scrolls to the top, as in
+    /// every iOS app (review R1-14) - deeper in, UIKit pops back to the first screen itself
+    private func reselected(_ viewController: UIViewController) {
+        if startAddTabOverIfShown(viewController) { return }
+        guard let navigator = HotwireTab.all.compactMap({ navigator(for: $0) }).first(where: { $0.rootViewController === viewController }) else { return }
+        scrollToTopIfAtRoot(navigator)
+    }
+
+    /// Back to the root form and a fresh load of it (`clearAll` pops and reloads the root), whatever it showed; false
+    /// when the tab is not Add
+    @discardableResult
+    private func startAddTabOverIfShown(_ viewController: UIViewController) -> Bool {
         guard let addTab = HotwireTab.all.first(where: { $0.url.path.hasSuffix("/native/tab/add") }),
               let navigator = navigator(for: addTab),
-              navigator.rootViewController === viewController,
-              !navigator.rootViewController.viewControllers.isEmpty else { return }
+              navigator.rootViewController === viewController else { return false }
 
-        navigator.clearAll(animated: false)
+        if !navigator.rootViewController.viewControllers.isEmpty {
+            navigator.clearAll(animated: false)
+        }
+        return true
+    }
+}
+
+extension HotwireTabBarController {
+    /// The tab's first screen, nothing over it: back to the top of the page (a re-tap of the tab, the logo)
+    func scrollToTopIfAtRoot(_ navigator: Navigator) {
+        let stack = navigator.rootViewController
+        guard stack.viewControllers.count == 1, stack.presentedViewController == nil,
+              let scrollView = (stack.topViewController as? Visitable)?.visitableView.webView?.scrollView else { return }
+
+        scrollView.setContentOffset(CGPoint(x: -scrollView.adjustedContentInset.left, y: -scrollView.adjustedContentInset.top), animated: true)
     }
 }

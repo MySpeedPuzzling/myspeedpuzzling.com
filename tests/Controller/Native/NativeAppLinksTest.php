@@ -51,7 +51,8 @@ final class NativeAppLinksTest extends WebTestCase
         $links = $this->fetchJson($browser, '/.well-known/assetlinks.json');
 
         self::assertCount(1, $links);
-        self::assertSame(['delegate_permission/common.handle_all_urls'], $links[0]['relation']);
+        // App Links + Auth Tab, and saved passwords shared between the site and the app (night 2026-12-04, R2-16)
+        self::assertSame(['delegate_permission/common.handle_all_urls', 'delegate_permission/common.get_login_creds'], $links[0]['relation']);
         self::assertSame('android_app', $links[0]['target']['namespace']);
         self::assertSame(AndroidAssetLinksController::PACKAGE_NAME, $links[0]['target']['package_name']);
         self::assertNotEmpty($links[0]['target']['sha256_cert_fingerprints']);

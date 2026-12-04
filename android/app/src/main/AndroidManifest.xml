@@ -144,6 +144,8 @@
         <meta-data
             android:name="google_analytics_adid_collection_enabled"
             android:value="false" />
+        <!-- Passwords saved for the website are offered in the app and back (res/values/asset_statements.xml) -->
+        <meta-data android:name="asset_statements" android:resource="@string/asset_statements" />
 
         <!-- The home-screen widget (docs/features/mobile-apps/widget.md) -->
         <receiver

@@ -109,6 +109,41 @@ final class NativeEndpointsTest extends WebTestCase
         }
 
         self::assertTrue($this->propertiesFor($configuration, '/en/puzzle')['pull_to_refresh_enabled']);
+
+        // Night 2026-12-04: clocks, the chat and the typed forms - by the whole path, never their list or detail page
+        $conversation = '/en/messages/0190aaaa-0000-7000-8000-000000000001';
+        foreach ([$conversation, '/cs/messages/0190aaaa-0000-7000-8000-000000000001', '/en/edit-profile', '/en/edit-time/0190aaaa', '/en/compete/abc123', '/en/live-results/0190aaaa', '/en/round-stopwatch/0190aaaa', '/en/my-data', '/en/feedback?url=/en/hub', '/en/puzzle/018d0002-0000-0000-0000-000000000001/suggest-change', '/de/new-event/basics', '/en/multiscan'] as $url) {
+            self::assertFalse($this->propertiesFor($configuration, $url)['pull_to_refresh_enabled'], $url);
+        }
+
+        foreach (['/en/messages', '/en/puzzle/018d0002-0000-0000-0000-000000000001', '/en/player-profile/018d0000-0000-0000-0000-000000000001', '/en/hub', '/en/notifications', '/en/competitor/0190aaaa', '/de/puzzle'] as $url) {
+            self::assertTrue($this->propertiesFor($configuration, $url)['pull_to_refresh_enabled'], $url);
+        }
+    }
+
+    public function testEveryListedNoPullRouteExists(): void
+    {
+        $router = self::getContainer()->get(RouterInterface::class);
+        $names = [];
+
+        foreach ($router->getRouteCollection()->all() as $name => $route) {
+            $canonical = $route->getDefault('_canonical_route');
+            $names[] = is_string($canonical) ? $canonical : $name;
+        }
+
+        foreach ([...NativePathConfiguration::NO_PULL_TO_REFRESH_ROUTES, ...NativePathConfiguration::NO_PULL_TO_REFRESH_EXACT_ROUTES] as $listed) {
+            self::assertContains($listed, $names, "{$listed} is not a route - a renamed route would quietly get its pull-to-refresh back");
+        }
+    }
+
+    public function testTheMenuSheetOpensAtHalfHeightOnIos(): void
+    {
+        $browser = self::createClient();
+
+        self::assertSame('medium', $this->propertiesFor($this->pathConfiguration($browser, 'ios'), '/native/en/menu')['modal_style'] ?? null);
+        self::assertArrayNotHasKey('modal_style', $this->propertiesFor($this->pathConfiguration($browser, 'android'), '/native/en/menu'));
+        // The sign-in sheet stays full height (the keyboard)
+        self::assertArrayNotHasKey('modal_style', $this->propertiesFor($this->pathConfiguration($browser, 'ios'), '/login'));
     }
 
     /**
@@ -387,6 +422,10 @@ final class NativeEndpointsTest extends WebTestCase
         // The path configuration makes it the tab's new root
         $configuration = $this->pathConfiguration($browser, 'ios');
         self::assertSame('replace_root', $this->propertiesFor($configuration, '/native/de/abgemeldet')['presentation']);
+        // iOS: without an animation - overlapping animated root swaps blanked Home after a sign-out from the menu sheet
+        self::assertFalse($this->propertiesFor($configuration, '/native/de/abgemeldet')['animated'] ?? null);
+        self::assertArrayNotHasKey('animated', $this->propertiesFor($configuration, '/native/de/willkommen'));
+        self::assertArrayNotHasKey('animated', $this->propertiesFor($this->pathConfiguration($browser, 'android'), '/native/de/abgemeldet'));
         self::assertArrayNotHasKey('presentation', $this->propertiesFor($configuration, '/native/de/willkommen'));
 
         // The web keeps its own target

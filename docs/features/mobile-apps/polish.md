@@ -40,3 +40,60 @@ simulator/emulator items of the other streams. Progress: [STATUS.md](STATUS.md) 
 
 - The keyboard over the focused field of the sign-in sheet in landscape (STATUS.md polish, #531 c) was fixed by stream
   android-keyboard; the density-change crash is analysed there too: [keyboard.md](keyboard.md).
+
+## Night 2026-12-04: native feel on the server side
+
+Fixes from the night's reviews of the apps (iOS R1, Android R2, the walk R4), all on the server: every change sits
+behind `is_native_app()`, an app-only template, `html.native-app` CSS rendered by the server or the path configuration,
+so the website's HTML stays the same (checked by diffing the web pages before and after, guest and signed in).
+
+| What | How |
+|---|---|
+| Pull-to-refresh lost work (R1-3, R2-4) | `NativePathConfiguration::NO_PULL_TO_REFRESH_EXACT_ROUTES`: the clocks and live pages (round stopwatch, compete, competitor page, live entry, studio, multiscan), the chat and new-conversation pages, and every form page the apps visit (the player's settings, library and marketplace forms, catalogue proposals, the event wizard and the organisers' editors, seating and display editors) - matched by the route's whole path (`exactPatternsFor`), so `/en/messages`, a puzzle page or a profile keep their refresh (`NativeEndpointsTest`). A form that only opens in `modal-frame` is never a visit and needs no entry. Android only: `native_feel_controller.js` puts `data-native-prevent-pull-to-refresh` on `<body>` once a POST form (or a text field outside a form) is touched - Hotwire Android skips the pull for touches inside it; Hotwire iOS 1.3.1 does not read the attribute, there the list is the only lever. Drag handles (the achievement sheet's top, the page-sections handles) carry the attribute in the apps |
+| Long press (R1-1, R2-17) | `_native-app.scss`: no `-webkit-touch-callout` and no drag on any link or picture inside a link (no iOS link sheet, no Android drag shadow); only links that are the UI (list rows, card links, tab and nav links, the menu sheet's rows, player-card actions) do not select their label. Names, codes and times in headings, tables, paragraphs and detail pages stay selectable; photos outside links keep "Save image" |
+| Press feedback (R2-5) | A quiet tint (`rgba(43,52,69,.07)`) on `:active` for list-group links, block/flex links, card links, row-link table rows (the cells' inset shadow, `--cz-table-accent-bg`) and a puzzle card while one of its links is pressed; instant on press, 0.15 s fade on release. Buttons keep their 0.7 opacity |
+| Menu sheet (R1-5a, R4-11) | iOS opens ☰ at half height, dragged to full (path property `modal_style: medium` on `native_menu`, iOS only - Hotwire 1.3.1 applies it when the sheet is presented; a sign-in pushed inside it grows to full height with the keyboard; the sign-in sheet itself stays large). "Your account" rows now look like the other rows: the old CSS used `var(--bs-*)`, which the theme never defines (its custom properties are `--cz-*`), so borders and coral icons were missing - SCSS variables now, plus the chevron. Log out and Delete account sit right under "Your account" (Data deletion stays under Help); sentence case through `native_app.menu.rows.*` (the web keeps its labels); Explore's Achievements is "All achievements" next to the account's "My achievements" |
+| Haptics (R1-8) | `native_feel_controller.js` (shells with `haptic`, never on a page with the add-result form - not rendered on `TIME_FORM_ROUTES`: the add form, the stopwatch save, edit time; on other pages it ignores every event from inside `#modal-frame` - the edit-time modal - and from the time form itself): selection when a switch or `.btn-check` changes, error when a form answers 422, success after a sent chat message, and `data-native-haptic` on a tapped link/button (favourite: success, unfavourite: light; the wish-list heart) or a form (after a successful submit). Passive listeners, try/catch, fail open |
+| QR Save (R2-8) | `puzzle_qr_code_image`, `ravensburger_puzzle_month_qr_code_image` (sessionless) and `competition_referees_qr_code` in `DOWNLOAD_ROUTES`; the puzzle QR modal's Save in an app with `share` is the native share sheet with the image (Save to Photos / Files). `NativeNoDeadTapsTest` now also finds controllers answering PNG / SVG / WebP |
+| Two Back buttons (R4-5) | Hidden in the apps by CSS: the chat header's back, the "Back to" chip (`_return_back_button.html.twig` and its copies - a wrapper holding only that link), the small "← list" links above a heading, the player / rating cards' page back. Step links of a flow stay |
+| Profile sub-tabs (R4-6) | On a sub-tab page (Statistics, Calendar, …) the tab links carry `data-turbo-action="replace"` in the apps: the stack stays profile → one sub-tab and Back returns to the profile. Both Hotwire versions turn a replace action into a replace presentation (iOS `pushOrReplace`, Android `NavigatorRule`); from the profile itself the first sub-tab is still pushed, so a tab's root is never replaced (Hotwire Android 1.4.1 blanks a replaced visible root). Tapping "Profile" from a sub-tab replaces it with the profile (one Back to the root profile on the Profile tab, whose root URL is the tab's start URL) |
+| Copy and layout (R4-12, 13, 15, 17, 22) | Photo fields say "Take a photo or pick one from your phone" / "Choose a photo" (`native_app.forms.*`, text only - the add form's markup is unchanged); no Compare pill on the recap, Messages and Notifications; the notifications page's empty state with "Find puzzlers"; a dot instead of a message count on an unread conversation (the top bar counts conversations); the welcome page leads with tracking, the library and the community (`native_app.welcome.subline`) - all 6 locales |
+| Password autofill (R2-16) | `/.well-known/assetlinks.json` adds `delegate_permission/common.get_login_creds`; the Android app points back with `asset_statements` (`res/values/asset_statements.xml` + one manifest line). iOS already had `webcredentials` in the AASA and the entitlements |
+
+Walked on the iOS simulator (iPhone 17 Pro, iOS 27.2, the main build against a local server): the menu at half
+height, Sign in from it growing to full with the keyboard, the sign-in sheet large; the restyled account rows and Log
+out under them; the profile sub-tabs (Profile → Statistics pushed, → Calendar replaced, Back → the profile); the
+unread dot in Messages; a real save from the Add tab's form (the phone wording on the photo field) to the recap, no
+Compare pill there; the puzzle QR's Save → the share sheet with the PNG ("Save Image"). Web output: 19 pages as a
+guest and signed in plus the QR, player-card and achievement frames rendered identical before and after. Not walked: Android (the shared emulator was taken by the
+Android stream), haptics (no simulator has them), autofill across site and app (needs the Play-signed app).
+
+## Night 2026-12-04: key flows in the apps (UX walk R4)
+
+Branch `night-app-flows`. Fixes for the in-app findings of the night's UX walk (R4) in the key flows. Server side only,
+no new binary. The apps-only parts sit behind `is_native_app()` in Twig and under `html.native-app` in
+`assets/styles/_native-flows.scss`; the web output of those pages is unchanged. The parts that also reach the web are
+marked **web too**.
+
+| Finding | What changed |
+|---|---|
+| R4-1 chat: while typing, the composer jumped under the top bar and the messages blanked (iOS) | **Web too.** `chat_viewport_controller.js` pans back when the chat fits above the keyboard. It now measures the body, not the document: on iOS the document keeps its keyboard-less height, so the old test never passed. The pan back is `behavior: 'instant'`: a smooth scroll fired the handler on every frame and crawled back for seconds. Details in [keyboard.md](keyboard.md) "Night 2026-12-04" |
+| R4-3 add form: the puzzle suggestions opened under the keyboard (Android) | `native_keyboard_fields_controller.js` (apps only, rendered at the end of `base.html.twig`): when a Tom Select picker is focused and its list does not fit above the keyboard, the picker is scrolled to the top of what is left and the list gets the room down to the keyboard. It never opens, selects or types; the add form's controllers are untouched. [keyboard.md](keyboard.md) |
+| R4-8 global search | The bar stays at the top of the visible part (`--native-viewport-top`) and the results fill the room above the keyboard (`--native-viewport-height`) instead of the web's `100vh - 210px`. The keyboard on open (iOS needs a tap) needs a native search field: a new binary |
+| R4-7 stopwatch after Stop | One column: "Completed! Add time" first, as the big primary button; Continue second (outline); Reset as a quiet text button that asks first (`stopwatch.delete_confirm`, the controller's `reset` takes an optional `confirm` param - the web's button has none). A phone on its side gets the three in one row. The mobile web has the same order (small "Add time" next to Reset); left as it is |
+| R4-4 Edit profile | Name, photo, country, time zone first (`order-first`); the everyday settings next; the feature options at the end and the developer sections (tokens, connected and own applications) collapsed under "For Developers" |
+| R4-9 puzzle list | Only the search field stays open; brand, artist, competition, list, pieces and difficulty sit behind one "Filters (n)" control (`<details>`, its `open` survives the Live Component's re-renders). The whole card opens the puzzle (the name's link is stretched; the brand link, badges and ≡ menu stay above it) |
+| R4-10 barcode reader in the add form | A full-screen modal instead of a bottom sheet between the bars; the picture keeps every scanner's 8:5 window, the hint and the light/zoom pill (44 px buttons) sit under it instead of over the barcode. Seen on the Android emulator's virtual camera; a real read after the change still needs a phone |
+| R4-14 statistics | **Web too.** Without a period the page opens on the month of the newest result the statistics count (never a suspicious or unfinished one) when the current month has none yet (`GetPlayerSolvedPuzzles::getNewestResultDate()`, the player's own rows through the player_id and team GIN indexes, ≤ 5 ms for the busiest players on the dev DB); a month in the URL stays as asked. An empty period's button says "Add a time" to a player with results, "Log your first puzzle" only to one without |
+| R4-16 form attributes | **Web too.** Facebook, Instagram, Twitch and the player code: no capitalising, correction or spell check; name `autocomplete=name`, city `address-level2`; the new e-mail `autocapitalize=none`; puzzle codes (EAN, brand code) no correction or spell check (EANs keep their number pad) |
+| R4-21 library toolbar | Add puzzle + Scan as full-size buttons, the rest (What next, Create collection, My data, Import, Export) behind ⋯ |
+
+Not done here (listed in `docs/TODO.md`): R4-2 (typing right after choosing a brand lands in Brand on a slow answer - every fix touches the add
+form's focus handling, which is shared with the web and the edit form; needs its own careful change), R4-18 (World
+twice on Community - the guest HTML is shared-cached and the guess runs in JS), R4-23 (the guest puzzle detail's
+moderation badge), the camera "why" line before the first OS prompt (R4-10).
+
+Walked on: the iOS simulator (iPhone 17, iOS 27.2, own Debug build against a local server, driven by a throwaway
+XCUITest + `ios_webkit_debug_proxy` for the page), mobile Safari on the same simulator, the Android emulator
+(Pixel 8, Android 16, debug build) and a headless Chrome at desktop and phone width (web add form, chat). Screenshots in the session's scratchpad
+(`night/flows/`), not committed.

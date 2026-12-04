@@ -104,6 +104,19 @@ final class PlayerStatisticsController extends AbstractController
             return $this->redirectToRoute('player_statistics', ['playerId' => $playerId]);
         }
 
+        // The page without a period opens on the current month. Early in a month that is empty for nearly everybody
+        // ("nothing. Zero. Zilch."), so it opens on the month of the newest result instead (R4-14) - the month
+        // picker shows which one. A month or year in the URL stays exactly what was asked for.
+        if ($month === 0 && $year === 0 && $activeShowAll === false && $firstResultDate !== null) {
+            $newestResultDate = $this->getPlayerSolvedPuzzles->getNewestResultDate($playerId);
+            $currentMonthStart = $this->clock->now()->modify('first day of this month')->setTime(0, 0);
+
+            if ($newestResultDate !== null && $newestResultDate < $currentMonthStart && $newestResultDate >= $firstResultDate) {
+                $month = (int) $newestResultDate->format('m');
+                $year = (int) $newestResultDate->format('Y');
+            }
+        }
+
         [$dateFrom, $dateTo] = $this->calculateDates($month, $year);
 
         if ($activeShowAll === true) {

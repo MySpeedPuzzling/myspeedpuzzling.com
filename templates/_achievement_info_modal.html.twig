@@ -18,7 +18,7 @@
 {% set record = personal and tiered and show_record ? group.progressToNext : null %}
 <turbo-frame id="modal-frame">
     <div class="achievement-sheet" data-modal-size="" data-modal-scrollable data-controller="achievement-sheet">
-        <div class="achievement-sheet-top" data-achievement-sheet-target="handle">
+        <div class="achievement-sheet-top" data-achievement-sheet-target="handle"{% if is_native_app() %} data-native-prevent-pull-to-refresh{% endif %}>
             <span class="achievement-sheet-grab" aria-hidden="true"></span>
             <div class="modal-header">
                 <h5 class="modal-title" tabindex="-1" data-achievement-sheet-target="heading">{{ achievement_name }}</h5>

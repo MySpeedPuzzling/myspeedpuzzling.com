@@ -14,6 +14,7 @@ use SpeedPuzzling\Web\Message\AddPuzzleSolvingTime;
 use SpeedPuzzling\Web\Query\GetPlayerSolvedPuzzles;
 use SpeedPuzzling\Web\Results\SolvedPuzzleOverview;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionSeriesFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\DuplicateResultsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleSolvingTimeFixture;
@@ -153,6 +154,44 @@ final class GetPlayerSolvedPuzzlesTest extends KernelTestCase
         $date = $this->query->getOldestResultDate(PlayerFixture::PLAYER_REGULAR);
 
         self::assertNotNull($date);
+    }
+
+    public function testGetNewestResultDateReturnsTheLatestFinishedAt(): void
+    {
+        $newest = $this->query->getNewestResultDate(PlayerFixture::PLAYER_REGULAR);
+        $oldest = $this->query->getOldestResultDate(PlayerFixture::PLAYER_REGULAR);
+
+        self::assertNotNull($newest);
+        self::assertNotNull($oldest);
+        self::assertGreaterThanOrEqual($oldest, $newest);
+        self::assertNull($this->query->getNewestResultDate('00000000-0000-0000-0000-000000000000'));
+    }
+
+    public function testGetNewestResultDateSkipsResultsTheStatisticsDoNotCount(): void
+    {
+        $twins = DuplicateResultsFixture::PLAYER_TWINS;
+        $mine = "(player_id = :player OR (team::jsonb -> 'puzzlers') @> jsonb_build_array(jsonb_build_object('player_id', CAST(:player AS UUID))))";
+
+        $newest = $this->query->getNewestResultDate($twins);
+        self::assertNotNull($newest);
+        self::assertSame('2026-09', $newest->format('Y-m'));
+
+        // Everything from September on is suspicious: the statistics count none of it, so September would show nothing
+        $this->database->executeStatement(
+            "UPDATE puzzle_solving_time SET suspicious = true WHERE {$mine} AND finished_at >= '2026-09-01'",
+            ['player' => $twins],
+        );
+
+        $newest = $this->query->getNewestResultDate($twins);
+        self::assertNotNull($newest);
+        self::assertLessThan(new DateTimeImmutable('2026-09-01'), $newest);
+
+        // Nothing counted at all (suspicious or unfinished): no month to open on
+        $this->database->executeStatement(
+            "UPDATE puzzle_solving_time SET suspicious = true WHERE {$mine}",
+            ['player' => $twins],
+        );
+        self::assertNull($this->query->getNewestResultDate($twins));
     }
 
     public function testGetOldestResultDateReturnsNullForPlayerWithNoSolves(): void

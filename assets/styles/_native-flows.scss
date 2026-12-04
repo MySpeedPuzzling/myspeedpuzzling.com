@@ -1,0 +1,227 @@
+// The native apps only: the key flows of a phone screen (docs/features/mobile-apps/polish.md "Night 2026-12-04").
+// Everything sits under html.native-app, which the server renders for an app's user agent - the web never sees it.
+
+html.native-app {
+    // Global search (R4-8): the bar stays at the top of what is visible, also when iOS pans the page for the keyboard,
+    // and the results fill the room down to the keyboard (native_keyboard_fields_controller.js publishes it). The web's
+    // `100vh - 210px` counted its own header, which the apps do not have - on Android that left two results and a dead band
+    .global-search {
+        top: calc(var(--header-height) + 13px + var(--native-viewport-top, 0px));
+    }
+
+    .global-search-results {
+        // 13px above the bar + the bar (input group) + 15px between + the box's 15px padding below
+        max-height: calc(var(--native-viewport-height, 100dvh) - var(--header-height) - 100px);
+        overscroll-behavior: contain;
+    }
+}
+
+html.native-app {
+    // Stopwatch after Stop (R4-7, stopwatch.html.twig): one column of full-width buttons - "Completed! Add time" first
+    // and biggest, Continue second, Reset a quiet text button under them
+    .stopwatch-paused-actions {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: .75rem;
+        width: 100%;
+        max-width: 22rem;
+        margin: 0 auto;
+
+        &.d-none {
+            display: none !important;
+        }
+
+        .btn-lg {
+            min-width: 0;
+            min-height: 3.25rem;
+        }
+
+        .stopwatch-reset-link {
+            align-self: center;
+            text-decoration: none;
+        }
+    }
+
+    .stopwatch-actions > .btn-lg {
+        min-height: 3.25rem;
+    }
+
+    // A phone on its side (_stopwatch.scss compacts the page there): the three in one row
+    @media (orientation: landscape) and (max-height: 500px) {
+        .stopwatch-paused-actions {
+            flex-direction: row;
+            align-items: center;
+            justify-content: center;
+            max-width: none;
+
+            .btn-lg {
+                min-height: 0;
+            }
+        }
+
+        .stopwatch-actions > .btn-lg {
+            min-height: 0;
+        }
+    }
+}
+
+html.native-app {
+    // Edit profile (R4-4, edit-profile.html.twig): the settings as one column with even gaps, so the rarely changed
+    // feature options and the collapsed developer sections can move to its end
+    .edit-profile-settings {
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+
+        > .card,
+        > .edit-profile-developers > .card {
+            margin-top: 0 !important;
+            margin-bottom: 0 !important;
+        }
+    }
+
+    .edit-profile-rare {
+        order: 1;
+    }
+
+    .edit-profile-developers {
+        order: 2;
+
+        > summary {
+            padding: .75rem 0;
+            cursor: pointer;
+        }
+
+        &[open] > summary {
+            margin-bottom: .25rem !important;
+        }
+
+        > .card + .card {
+            margin-top: 1rem !important;
+        }
+    }
+}
+
+html.native-app {
+    // Puzzle list (R4-9, components/PuzzleSearch.html.twig): the filters behind one "Filters (n)" control
+    .puzzle-search-native-filters {
+        > summary {
+            list-style: none;
+
+            &::-webkit-details-marker {
+                display: none;
+            }
+        }
+
+        &[open] > summary {
+            background-color: var(--bs-secondary-bg);
+        }
+    }
+
+    // A whole puzzle card opens the puzzle (_puzzle_item.html.twig): the name's link is stretched over the card, the
+    // card's own links and buttons (brand, badges, the members lock) stay above it; the ≡ menu sits outside the card
+    .puzzle-list-item {
+        .puzzle-name > a:first-child {
+            text-decoration: none !important;
+
+            &::after {
+                content: '';
+                position: absolute;
+                inset: 0;
+                z-index: 1;
+            }
+        }
+
+        a:not(.puzzle-name > a:first-child),
+        button,
+        input,
+        label,
+        select,
+        summary,
+        [role="button"],
+        [data-bs-toggle] {
+            position: relative;
+            z-index: 2;
+        }
+    }
+
+    // Above the stretched link; the open one above every other card's ≡ (each wrapper is its own stacking context now)
+    .puzzle-list-dropdown {
+        z-index: 3;
+
+        &:has(> .dropdown-menu.show) {
+            z-index: $zindex-dropdown;
+        }
+    }
+}
+
+html.native-app {
+    // The add form's barcode reader (R4-10, _solving_time_form.html.twig): a full-screen page instead of a sheet squeezed
+    // between the bars. The picture keeps every scanner's 8:5 window (app.scss .barcode-scanner-viewfinder - one window
+    // reads the same everywhere); the hint and the light/zoom pill move under it instead of covering the barcode
+    [data-native-scanner-sheet] {
+        // The theme pads every modal 15px at the sides; a full-screen one would stick out on the right
+        padding: 0 !important;
+
+        .modal-content {
+            border: 0;
+        }
+
+        .modal-header {
+            border-bottom: 0;
+            padding: 1rem 1rem .5rem;
+        }
+
+        .modal-body {
+            padding: 0 .75rem 1rem !important;
+        }
+
+        .barcode-scanner-viewfinder {
+            padding: 0;
+
+            video {
+                max-height: none;
+                border-radius: 12px;
+            }
+
+            // Exactly over the picture: the hint now sits under it inside the same box
+            canvas {
+                top: 0 !important;
+                left: 0 !important;
+                width: 100% !important;
+                height: auto !important;
+                aspect-ratio: 8 / 5;
+            }
+        }
+
+        .barcode-scanner-hud {
+            position: static;
+            gap: .75rem;
+            padding: 1rem 0 0;
+            pointer-events: auto;
+        }
+
+        .barcode-scanner-hint {
+            padding: 0 1rem;
+            background: none;
+            color: var(--bs-secondary-color);
+            font-size: .875rem;
+        }
+
+        .barcode-scanner-pill .btn {
+            width: 44px;
+            height: 44px;
+        }
+    }
+}
+
+html.native-app {
+    // Library (R4-21, puzzle_library.html.twig): Add puzzle + Scan as full-size buttons, the rest behind ⋯
+    .native-library-toolbar .btn {
+        min-height: 2.75rem;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+}

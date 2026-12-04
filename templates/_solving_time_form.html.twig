@@ -28,7 +28,7 @@
             'data-submit-prevention-max-photo-bytes-value': constant('SpeedPuzzling\\Web\\Value\\PhotoUploadLimits::MAX_PHOTO_BYTES'),
             'data-submit-prevention-max-request-bytes-value': constant('SpeedPuzzling\\Web\\Value\\PhotoUploadLimits::MAX_REQUEST_BYTES'),
             'data-submit-prevention-photo-too-large-text-value': 'forms.photo_too_large'|trans,
-            'data-submit-prevention-drop-file-text-value': 'forms.drop_file'|trans,
+            'data-submit-prevention-drop-file-text-value': (is_native_app() ? 'native_app.forms.drop_photo' : 'forms.drop_file')|trans,
             'data-submit-prevention-save-failed-text-value': 'forms.save_did_not_finish'|trans,
             'data-submit-prevention-photo-unreadable-text-value': 'photo_upload.unreadable'|trans,
             'data-submit-prevention-photo-unreadable-required-text-value': 'photo_upload.unreadable_required'|trans,
@@ -338,9 +338,9 @@
                                 {% else %}
                                     <div class="file-drop-icon ci-cloud-upload"></div>
                                 {% endif %}
-                                <span class="file-drop-message" data-kept-photo-target="message">{{ kept_photo is not null ? kept_photo.fileName : 'forms.drop_file'|trans }}</span>
+                                <span class="file-drop-message" data-kept-photo-target="message">{{ kept_photo is not null ? kept_photo.fileName : (is_native_app() ? 'native_app.forms.drop_photo' : 'forms.drop_file')|trans }}</span>
                                 {{ form_widget(solving_time_form.puzzlePhoto, {'attr': {'class': 'file-drop-input'}}) }}
-                                <button type="button" class="file-drop-btn btn btn-outline-primary btn-sm">{{ 'forms.choose_file'|trans }}</button>
+                                <button type="button" class="file-drop-btn btn btn-outline-primary btn-sm">{{ (is_native_app() ? 'native_app.forms.choose_photo' : 'forms.choose_file')|trans }}</button>
                                 {{ include('photo_stash/_kept_photo_input.html.twig', {photo: kept_photo, field: 'puzzlePhoto'}) }}
                             </div>
                         </div>
@@ -505,9 +505,9 @@
                             {% if kept_photo is null %}<i class="ci-cloud-upload"></i>{% endif %}
                         </div>
 
-                        <span class="file-drop-message" data-kept-photo-target="message">{{ kept_photo is not null ? kept_photo.fileName : 'forms.drop_file'|trans }}</span>
+                        <span class="file-drop-message" data-kept-photo-target="message">{{ kept_photo is not null ? kept_photo.fileName : (is_native_app() ? 'native_app.forms.drop_photo' : 'forms.drop_file')|trans }}</span>
                         {{ form_widget(solving_time_form.finishedPuzzlesPhoto, {'attr': {'class': 'file-drop-input'}}) }}
-                        <button type="button" class="file-drop-btn btn btn-outline-primary btn-sm">{{ 'forms.choose_file'|trans }}</button>
+                        <button type="button" class="file-drop-btn btn btn-outline-primary btn-sm">{{ (is_native_app() ? 'native_app.forms.choose_photo' : 'forms.choose_file')|trans }}</button>
                         {{ include('photo_stash/_kept_photo_input.html.twig', {photo: kept_photo, field: 'finishedPuzzlesPhoto'}) }}
                     </div>
                 </div>
@@ -565,8 +565,9 @@
                      role="dialog"
                      data-time-form-autocomplete-target="scannerModal"
                      data-controller="barcode-scanner"
-                     id="barcodeScannerModal">
-                    <div class="modal-dialog modal-dialog-centered" role="document">
+                     id="barcodeScannerModal"{% if is_native_app() %} data-native-scanner-sheet{% endif %}>
+                    {# The apps (R4-10): the whole screen, the picture at the top and the hint under it, nothing cut by the bars #}
+                    <div class="modal-dialog {{ is_native_app() ? 'modal-fullscreen' : 'modal-dialog-centered' }}" role="document">
                         <div class="modal-content">
                             <div class="modal-header">
                                 <h5 class="modal-title">{{ 'scan.title'|trans }}</h5>

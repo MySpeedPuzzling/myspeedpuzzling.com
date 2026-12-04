@@ -21,9 +21,11 @@
         </div>
     {% endfor %}
 
+    {# The apps (R4-4, polish.md "Night 2026-12-04"): name, photo, country first; the everyday settings next; the rarely
+       changed feature options and the developer sections (tokens, applications) at the end, the latter collapsed #}
     <div class="row">
-        <div class="col-sm-6">
-            <div class="card card-body shadow-lg">
+        <div class="col-sm-6{{ is_native_app() ? ' edit-profile-settings' }}">
+            <div class="card card-body shadow-lg{{ is_native_app() ? ' edit-profile-rare' }}">
                 <h3 class="h5">{{ 'edit_profile.features_options'|trans }}</h3>
 
                 {{ form_start(features_options_form) }}
@@ -325,6 +327,7 @@
                 </p>
             </div>
 
+            {% if is_native_app() %}<details class="edit-profile-developers" data-testid="edit-profile-developers"><summary class="h5 mb-0">{{ 'menu.for_developers'|trans }}</summary>{% endif %}
             <div class="card card-body shadow-lg my-3">
                 <h3 class="h5">{{ 'edit_profile.personal_access_tokens'|trans }}</h3>
                 <p class="text-muted fs-sm mb-2">{{ 'edit_profile.personal_access_tokens_description'|trans }}</p>
@@ -449,9 +452,10 @@
                     </a>
                 {% endif %}
             </div>
+            {% if is_native_app() %}</details>{% endif %}
         </div>
 
-        <div class="col-sm-6">
+        <div class="col-sm-6{{ is_native_app() ? ' order-first mb-3' }}">
             <div class="card card-body shadow-lg">
                 {{ form_start(edit_profile_form) }}
                 {{ form_row(edit_profile_form.name) }}
@@ -475,9 +479,9 @@
                         <i class="ci-cloud-upload"></i>
                     </div>
 
-                    <span class="file-drop-message">{{ 'forms.drop_file'|trans }}</span>
+                    <span class="file-drop-message">{{ (is_native_app() ? 'native_app.forms.drop_photo' : 'forms.drop_file')|trans }}</span>
                     {{ form_widget(edit_profile_form.avatar, {'attr': {'class': 'file-drop-input'}}) }}
-                    <button type="button" class="file-drop-btn btn btn-outline-primary btn-sm">{{ 'forms.choose_file'|trans }}</button>
+                    <button type="button" class="file-drop-btn btn btn-outline-primary btn-sm">{{ (is_native_app() ? 'native_app.forms.choose_photo' : 'forms.choose_file')|trans }}</button>
                 </div>
 
 

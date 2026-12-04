@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\Controller;
 
+use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
+use SpeedPuzzling\Web\Tests\DataFixtures\DuplicateResultsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -101,6 +103,58 @@ final class PlayerStatisticsControllerTest extends WebTestCase
         $browser->request('GET', '/en/player-statistics/' . PlayerFixture::PLAYER_REGULAR . '?show-all=1');
 
         $this->assertResponseIsSuccessful();
+    }
+
+    public function testPageWithoutPeriodOpensOnNewestResultMonthWhenCurrentMonthIsEmpty(): void
+    {
+        $browser = self::createClient();
+
+        // The frozen clock is in October 2026; the twins' newest result is from 4 September 2026 (R4-14)
+        $crawler = $browser->request('GET', '/en/player-statistics/' . DuplicateResultsFixture::PLAYER_TWINS);
+
+        $this->assertResponseIsSuccessful();
+        self::assertStringContainsString('September 2026', $crawler->filter('.dropdown-toggle .ci-calendar')->ancestors()->first()->text());
+    }
+
+    public function testPageWithoutPeriodSkipsAMonthWithOnlySuspiciousResults(): void
+    {
+        $browser = self::createClient();
+
+        // The twins' September results are all suspicious: the statistics would count nothing there
+        self::getContainer()->get(Connection::class)->executeStatement(
+            "UPDATE puzzle_solving_time SET suspicious = true
+             WHERE (player_id = :player OR (team::jsonb -> 'puzzlers') @> jsonb_build_array(jsonb_build_object('player_id', CAST(:player AS UUID))))
+               AND finished_at >= '2026-09-01'",
+            ['player' => DuplicateResultsFixture::PLAYER_TWINS],
+        );
+
+        $crawler = $browser->request('GET', '/en/player-statistics/' . DuplicateResultsFixture::PLAYER_TWINS);
+
+        $this->assertResponseIsSuccessful();
+        self::assertStringContainsString('August 2026', $crawler->filter('.dropdown-toggle .ci-calendar')->ancestors()->first()->text());
+        self::assertStringNotContainsString('Zilch', $crawler->text());
+    }
+
+    public function testPageWithoutPeriodStaysOnCurrentMonthWhenItHasResults(): void
+    {
+        $browser = self::createClient();
+
+        $crawler = $browser->request('GET', '/en/player-statistics/' . PlayerFixture::PLAYER_REGULAR);
+
+        $this->assertResponseIsSuccessful();
+        self::assertStringContainsString('October 2026', $crawler->filter('.dropdown-toggle .ci-calendar')->ancestors()->first()->text());
+    }
+
+    public function testExplicitEmptyMonthOffersAddingATimeToAPlayerWithResults(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, DuplicateResultsFixture::PLAYER_TWINS);
+
+        $crawler = $browser->request('GET', '/en/player-statistics/' . DuplicateResultsFixture::PLAYER_TWINS . '?month=10&year=2026');
+
+        $this->assertResponseIsSuccessful();
+        self::assertStringNotContainsString('Log your first puzzle', $crawler->text());
+        self::assertGreaterThan(0, $crawler->filter('a[href="/en/puzzle-add"]')->reduce(static fn (Crawler $node): bool => str_contains($node->text(), 'Add a time'))->count());
     }
 
     /**

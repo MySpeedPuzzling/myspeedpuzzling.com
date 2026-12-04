@@ -6,6 +6,8 @@ namespace SpeedPuzzling\Web\Controller\Admin;
 
 use Symfony\Component\Security\Core\User\UserInterface;
 use SpeedPuzzling\Web\Query\GetModerationEscalations;
+use SpeedPuzzling\Web\Query\GetModerationPresence;
+use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Query\GetProposerTrackRecords;
 use SpeedPuzzling\Web\Value\EscalationSubject;
 use SpeedPuzzling\Web\Value\WithTheTeamLast;
@@ -24,6 +26,8 @@ final class PuzzleMergeRequestsController extends AbstractController
         private readonly GetPuzzleMergeRequests $getPuzzleMergeRequests,
         private readonly GetProposerTrackRecords $getProposerTrackRecords,
         private readonly GetModerationEscalations $getModerationEscalations,
+        private readonly GetModerationPresence $getModerationPresence,
+        private readonly RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
     ) {
     }
 
@@ -47,11 +51,18 @@ final class PuzzleMergeRequestsController extends AbstractController
 
         // Pending ones passed to the team ("Not sure") stay listed, marked, at the end (docs/features/moderation-escalation.md)
         $escalations = [];
+        $presence = [];
 
         if ($tab === 'pending') {
             $requests = array_values($requests);
             $escalations = $this->getModerationEscalations->latestFor(EscalationSubject::MergeRequest, array_map(static fn ($request): string => $request->id, $requests));
             $requests = WithTheTeamLast::sort($requests, $escalations, static fn ($request): string => $request->id);
+            // Who has which one open right now (docs/features/moderation-presence.md)
+            $presence = $this->getModerationPresence->othersOnEach(
+                EscalationSubject::MergeRequest,
+                array_map(static fn ($request): string => $request->id, $requests),
+                ($this->retrieveLoggedUserProfile->getProfile() ?? throw $this->createAccessDeniedException())->playerId,
+            );
         }
 
         return $this->render('admin/puzzle_merge_requests.html.twig', [
@@ -60,6 +71,7 @@ final class PuzzleMergeRequestsController extends AbstractController
             'track_records' => $this->getProposerTrackRecords->forPlayers(array_map(static fn ($request): null|string => $request->reporterId, $requests)),
             'active_tab' => $tab,
             'escalations' => $escalations,
+            'presence' => $presence,
             'counts' => $this->getPuzzleMergeRequests->countByStatus(),
         ]);
     }

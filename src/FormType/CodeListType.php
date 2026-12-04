@@ -57,7 +57,8 @@ final class CodeListType extends AbstractType
 
         $resolver->setNormalizer('entry_options', static function (Options $options, mixed $value): array {
             $value = is_array($value) ? $value : [];
-            $attr = ['autocomplete' => 'off'];
+            // A code is never a word: no capitalising, correcting or underlining by the phone (R4-16)
+            $attr = ['autocomplete' => 'off', 'autocorrect' => 'off', 'spellcheck' => 'false'];
 
             if ($options['numeric'] === true) {
                 $attr['inputmode'] = 'numeric';

@@ -25,6 +25,7 @@ paths:
   - "docs/features/mobile-apps/**"
   - "assets/controllers/native_*"
   - "assets/styles/_native-app.scss"
+  - "assets/styles/_native-flows.scss"
   - "src/EventSubscriber/NativeAppMinimumVersionSubscriber.php"
   - "src/Services/Sentry/NativeAppSentryTagger.php"
   - "src/Services/Push/**"
@@ -141,6 +142,16 @@ progress: `STATUS.md` there.
   only, the shells' and widgets' JSON exempt - `ALWAYS_ALLOWED_ROUTES`). Sentry tags
   `app.platform` / `app.version` / `app.build`. Every layout the apps visit has `turbo-cache-control: no-cache`
   (`NativeSnapshotCacheTest`).
+- **Native feel on the server** (polish.md "Night 2026-12-04"): pull-to-refresh off for clocks, the chat and every
+  form page the apps visit = `NativePathConfiguration::NO_PULL_TO_REFRESH_EXACT_ROUTES` (whole-path patterns - a new
+  typed-form page goes there; iOS 1.3.1 reads only this list) + Android's `data-native-prevent-pull-to-refresh`, set on
+  `<body>` by `native_feel_controller.js` once a POST form is touched and on drag handles; the same controller does the
+  opt-in haptics (`data-native-haptic` on a link/button/form, switches, 422, chat send) - rendered at the end of
+  `base.html.twig`, never on `TIME_FORM_ROUTES` (pages with the add-result form), and it ignores events inside `#modal-frame` (the edit-time modal) and the time form. Long press / press states / hidden web "← Back" links live in
+  `_native-app.scss`; its custom properties are the theme's `--cz-*` (never `--bs-*`, undefined here) - prefer SCSS
+  variables. `native_menu` opens at half height on iOS (`modal_style: medium`, iOS only). Profile sub-tabs replace each
+  other in the apps (`data-turbo-action="replace"` on sub-tab pages only, never from the profile - a replaced tab root
+  blanks on Android).
 - **The apps render a slimmed web header** (only shells without the `button` component, e.g. TestFlight 1.0.0) until native chrome exists (phase 5; README "Web chrome in the apps"): no
   topbar (feedback, language and a member's Membership link live at the end of the site menu, `native/_menu_items`;
   moderators keep the topbar), no logo / sign-in / register / add icons / guest bell / My profile / Hub-Puzzles-Players

@@ -68,6 +68,34 @@ class ToolbarBadge(private val toolbar: Toolbar) {
     }
     private var anchor: View? = null
     private var released = false
+    private var label: String? = null
+
+    /**
+     * The toolbar laid out again: the badge follows its action. A tab that started over in the background (a sign-in on
+     * another tab, AuthStateComponent) builds its actions while it is hidden: the badge was placed on a view without a
+     * size (Material reads the anchor's bounds once, when attached) or on one the toolbar replaced, and Home showed
+     * Messages without its count until the count changed (release QA 2026-12-04, native-chrome.md "QA fixes"). Showing
+     * the tab lays the toolbar out: the badge is placed again.
+     */
+    private val relayout = View.OnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+        val current = label
+        if (released || !drawable.isVisible || current == null) return@OnLayoutChangeListener
+        toolbar.post {
+            if (released || !drawable.isVisible) return@post
+            val view = NavButtons.actionView(toolbar, current) ?: return@post
+            if (view === anchor) {
+                BadgeUtils.setBadgeDrawableBounds(drawable, view, null)
+            } else {
+                detachFromAnchor()
+                BadgeUtils.attachBadgeDrawable(drawable, view)
+                anchor = view
+            }
+        }
+    }
+
+    init {
+        toolbar.addOnLayoutChangeListener(relayout)
+    }
 
     /** [text] null = no badge; [label] = the action's current description, which finds its view */
     fun show(text: String?, label: String) {
@@ -79,6 +107,7 @@ class ToolbarBadge(private val toolbar: Toolbar) {
         }
         drawable.text = text
         drawable.isVisible = true
+        this.label = label
         attachWhenLaidOut(label, attempts = 3)
     }
 
@@ -105,6 +134,7 @@ class ToolbarBadge(private val toolbar: Toolbar) {
     /** Before the actions are rebuilt: off its view at once, and nothing queued attaches it again */
     fun release() {
         released = true
+        toolbar.removeOnLayoutChangeListener(relayout)
         detachFromAnchor()
     }
 }

@@ -15,6 +15,8 @@ readonly final class LeagueViewPerson
         public null|string $country,
         public null|string $playerCode,
         public bool $linkProfile,
+        // The profile to link (only when linkProfile) - for the HTML pages; never in LeaguePublicJson or the API
+        public null|string $playerId = null,
     ) {
     }
 }

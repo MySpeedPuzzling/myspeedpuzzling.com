@@ -529,6 +529,7 @@ readonly class LeagueReader
             country: $entrant->playerCountry?->name,
             playerCode: $entrant->playerId !== null ? $entrant->linkedPlayerCode : null,
             linkProfile: $entrant->playerId !== null,
+            playerId: $entrant->playerId,
         );
     }
 

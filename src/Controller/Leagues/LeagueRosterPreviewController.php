@@ -14,6 +14,7 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * A league roster's preview (docs/features/leagues/roster-import.md "Preview"): every team with its division, venue and
@@ -27,6 +28,7 @@ final class LeagueRosterPreviewController extends AbstractController
     public const string TOKEN_REQUIREMENT = '[0-9a-f]{32}';
 
     public function __construct(
+        private readonly TranslatorInterface $translator,
         private readonly GetLeagueRosterTargets $getLeagueRosterTargets,
         private readonly ParticipantImportStash $stash,
         private readonly LeagueRosterPlanner $planner,
@@ -55,7 +57,7 @@ final class LeagueRosterPreviewController extends AbstractController
         $roster = $stashed !== null && $stashed->appliedAt === null ? $this->stash->roster($token, $scope) : null;
 
         if ($roster === null) {
-            $this->addFlash('warning', 'league_roster.preview.gone');
+            $this->addFlash('warning', $this->translator->trans('league_roster.preview.gone'));
 
             return $this->redirectToRoute('league_roster_import', ['leagueId' => $leagueId], Response::HTTP_SEE_OTHER);
         }
@@ -65,7 +67,8 @@ final class LeagueRosterPreviewController extends AbstractController
 
         foreach ($plan->events as $event) {
             if (!$this->isGranted(CompetitionEditVoter::COMPETITION_EDIT, $event->event->id)) {
-                $notEditable[] = $event->event->name;
+                // event id => name: only its name is shown - none of its people (review 6)
+                $notEditable[$event->event->id] = $event->event->name;
             }
         }
 

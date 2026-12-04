@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Services\ParticipantImport\Roster;
 
 use SpeedPuzzling\Web\Exceptions\ParticipantFileUnreadable;
 use SpeedPuzzling\Web\Services\ParticipantImport\ParticipantFileReader;
+use SpeedPuzzling\Web\Services\ParticipantImport\Roster\Format\RosterExportFormat;
 use SpeedPuzzling\Web\Value\ParticipantFileFormat;
 use SpeedPuzzling\Web\Value\ParticipantSheet;
 use SpeedPuzzling\Web\Value\Roster\RosterFile;
@@ -26,17 +27,23 @@ readonly final class RosterUpload
     ) {
     }
 
+    /** Rows read to recognise a file - the header row is among the first (ParticipantSheet finds it) */
+    private const int HEADER_ROWS = 10;
+
     /**
-     * Is this single upload a ticketing export? Then it goes through the roster join (and its whitelist) too - never
-     * stashed as it is.
+     * Is this single upload a ticketing export beyond doubt (RosterExportFormat::recognisedAlone() - a tickets or orders
+     * export by columns no participant list has)? Then it goes through the roster join and its whitelist. Every other
+     * single file keeps the participant import's own path exactly. Reads only the first rows of each sheet.
      */
     public function isRoster(UploadedFile $file): bool
     {
         try {
-            return $this->recognisedSheet($file) !== null;
+            $found = $this->recognisedSheet($file);
         } catch (ParticipantFileUnreadable) {
             return false;
         }
+
+        return $found !== null && $found['format']->recognisedAlone($found['headers']);
     }
 
     /**
@@ -54,7 +61,8 @@ readonly final class RosterUpload
             $name = mb_substr($file->getClientOriginalName(), 0, 100);
 
             try {
-                $sheet = $this->recognisedSheet($file) ?? $this->firstSheet($file);
+                // The recognised sheet (else the first) is read in full once - recognition read only its first rows
+                $sheet = $this->readWhole($file, $this->recognisedSheet($file)['index'] ?? 0);
             } catch (ParticipantFileUnreadable $e) {
                 return new RosterTable(errors: [new TranslatableMessage('league_roster.join.unreadable', [
                     '%file%' => $name,
@@ -69,21 +77,25 @@ readonly final class RosterUpload
     }
 
     /**
+     * The first visible sheet a ticketing export format recognises by its headers.
+     *
+     * @return null|array{index: int, format: RosterExportFormat, headers: list<string>}
      * @throws ParticipantFileUnreadable
      */
-    private function recognisedSheet(UploadedFile $file): null|ParticipantSheet
+    private function recognisedSheet(UploadedFile $file): null|array
     {
-        $format = ParticipantFileFormat::fromFileName($file->getClientOriginalName()) ?? throw new ParticipantFileUnreadable('not a list');
+        $format = self::formatOf($file);
 
         foreach ($this->reader->sheets($file->getPathname(), $format) as $info) {
             if ($info->hidden) {
                 continue;
             }
 
-            $sheet = $this->reader->read($file->getPathname(), $format, $info->index, maxColumns: ParticipantFileReader::ROSTER_MAX_COLUMNS);
+            $headers = $this->reader->read($file->getPathname(), $format, $info->index, maxColumns: ParticipantFileReader::ROSTER_MAX_COLUMNS, maxRows: self::HEADER_ROWS)->headers;
+            $recognised = $this->join->recognise(new ParticipantSheet($headers, []));
 
-            if ($this->join->recognise($sheet) !== null) {
-                return $sheet;
+            if ($recognised !== null) {
+                return ['index' => $info->index, 'format' => $recognised, 'headers' => $headers];
             }
         }
 
@@ -93,10 +105,16 @@ readonly final class RosterUpload
     /**
      * @throws ParticipantFileUnreadable
      */
-    private function firstSheet(UploadedFile $file): ParticipantSheet
+    private function readWhole(UploadedFile $file, int $sheet): ParticipantSheet
     {
-        $format = ParticipantFileFormat::fromFileName($file->getClientOriginalName()) ?? throw new ParticipantFileUnreadable('not a list');
+        return $this->reader->read($file->getPathname(), self::formatOf($file), $sheet, maxColumns: ParticipantFileReader::ROSTER_MAX_COLUMNS);
+    }
 
-        return $this->reader->read($file->getPathname(), $format, 0, maxColumns: ParticipantFileReader::ROSTER_MAX_COLUMNS);
+    /**
+     * @throws ParticipantFileUnreadable
+     */
+    private static function formatOf(UploadedFile $file): ParticipantFileFormat
+    {
+        return ParticipantFileFormat::fromFileName($file->getClientOriginalName()) ?? throw new ParticipantFileUnreadable('not a list');
     }
 }

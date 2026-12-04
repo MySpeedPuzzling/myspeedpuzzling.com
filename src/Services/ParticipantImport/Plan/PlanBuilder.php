@@ -301,6 +301,22 @@ final class PlanBuilder
                 continue;
             }
 
+            // A roster's late partner whose captain the organiser put into a team of another name on the site (Q23):
+            // never a pair of one person - the organiser adds them on the participants sheet
+            $kept = $row->teamRow !== null && ($this->firstMemberRow[$row->teamRow] ?? null) !== $row->rowNumber
+                ? $this->captainKeptInAnotherTeam($row->teamRow)
+                : null;
+
+            if ($kept !== null) {
+                $planRow = new PlanRow($row->rowNumber, $row->name);
+                $planRow->teamRow = $row->teamRow;
+                $planRow->member = $row->member;
+                $planRow->messages[] = self::message('add_partner_on_sheet', ['%name%' => $row->name, '%team%' => $kept['team'], '%round%' => $kept['round']]);
+                $this->rows[$row->rowNumber] = $planRow;
+
+                continue;
+            }
+
             $this->planRow($row);
 
             if ($row->teamRow !== null && ($this->firstMemberRow[$row->teamRow] ?? null) === $row->rowNumber) {
@@ -837,6 +853,38 @@ final class PlanBuilder
     private function relabelAll(array $messages): array
     {
         return $this->fileRowOf === [] ? $messages : array_map($this->relabel(...), $messages);
+    }
+
+    /**
+     * A roster's team row (ParticipantImportRows::$captainCarriesTicket) whose captain - planned already, the first
+     * member comes first - is in a round in a team of another name than the file's (renamed on the site): that team.
+     *
+     * @return null|array{team: string, round: string}
+     */
+    private function captainKeptInAnotherTeam(int $teamRow): null|array
+    {
+        $captainRow = $this->firstMemberRow[$teamRow] ?? null;
+
+        if (!$this->file->captainCarriesTicket || $captainRow === null) {
+            return null;
+        }
+
+        foreach ($this->assignments as $personKey => $personRounds) {
+            foreach ($personRounds as $roundId => $assignment) {
+                if ($assignment['row'] !== $captainRow || $assignment['team'] === null) {
+                    continue;
+                }
+
+                $entry = $this->entryOf($personKey, $roundId);
+                $siteTeam = $entry !== null ? $this->teamName($entry->team) : null;
+
+                if ($siteTeam !== null && !self::sameTeamName($assignment['team'], $siteTeam)) {
+                    return ['team' => $siteTeam, 'round' => $this->roundsById[$roundId]->name];
+                }
+            }
+        }
+
+        return null;
     }
 
     /**

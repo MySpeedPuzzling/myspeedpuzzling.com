@@ -29,4 +29,12 @@ interface RosterExportFormat
      * @return null|array<value-of<RosterField>, int> field => column index; always has the order number
      */
     public function columns(array $headers): null|array;
+
+    /**
+     * Is a file of these headers this export beyond doubt - by columns no ordinary participant list has? Only then is a
+     * single uploaded file read as a roster; any other single file keeps the participant import's own path.
+     *
+     * @param list<string> $headers as written in the file
+     */
+    public function recognisedAlone(array $headers): bool;
 }

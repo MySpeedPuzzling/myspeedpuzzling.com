@@ -17,8 +17,17 @@ readonly final class LeagueRosterTeamPlan
     public const string KNOWN = 'known';
     /** The ticket of a team the organiser removed - skipped, restore the team first */
     public const string REMOVED = 'removed';
-    /** No venue, no division or no night chosen yet - left out until chosen */
+    /** No venue, no division or no night chosen yet, or an order whose teams swapped names - left out until chosen */
     public const string NEEDS_CHOICE = 'needs_choice';
+    /** The league would refuse it (UpsertLeagueEntrantsHandler's rules, checked here) - left out, `refusal` says why */
+    public const string REFUSED = 'refused';
+
+    /** Reasons of REFUSED (league_roster.refused.*) */
+    public const string NO_NAME = 'no_name';
+    public const string NAME_TOO_LONG = 'name_too_long';
+    public const string TICKET_TOO_LONG = 'ticket_too_long';
+    public const string TOO_MANY_TEAMS = 'too_many_teams';
+    public const string CAPTAIN_TWICE = 'captain_twice';
 
     /**
      * @param list<string> $rounds the event's rounds the team is entered in
@@ -32,6 +41,10 @@ readonly final class LeagueRosterTeamPlan
         public array $rounds,
         /** The league's current name of a known or removed team */
         public null|string $knownName = null,
+        /** REFUSED: why (one of the reason constants) */
+        public null|string $refusal = null,
+        /** Its order has several tickets and a known one changed its name - the organiser confirms the order's teams */
+        public bool $orderToConfirm = false,
     ) {
     }
 

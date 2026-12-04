@@ -5,6 +5,10 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\Services\ParticipantImport\Roster;
 
 use Doctrine\DBAL\Connection;
+use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\Event\PrePersistEventArgs;
+use Doctrine\ORM\Events;
+use SpeedPuzzling\Web\Entity\CompetitionParticipant;
 use SpeedPuzzling\Web\Exceptions\ParticipantImportPreviewStale;
 use SpeedPuzzling\Web\Message\ImportLeagueRoster;
 use SpeedPuzzling\Web\Query\GetLeagueRosterTargets;
@@ -151,6 +155,91 @@ final class LeagueRosterImportTest extends KernelTestCase
         $database = self::getContainer()->get(Connection::class);
         self::assertSame($teamsBefore, self::number($database->fetchOne('SELECT COUNT(*) FROM league_entrant WHERE league_id = ?', [self::LEAGUE])));
         self::assertSame(0, self::number($database->fetchOne("SELECT COUNT(*) FROM competition_participant WHERE name = 'Rory Sample'")));
+    }
+
+    /**
+     * Review 3: what the league would refuse is said on the team's row before Confirm, and only that team is left out.
+     */
+    public function testATeamTheLeagueWouldRefuseIsLeftOutWithItsReason(): void
+    {
+        $plan = $this->plan(new RosterTable(teams: [
+            ...self::roster()->teams,
+            new RosterTeam(5, 'T-3002', 'T-3002', '', ''),
+            new RosterTeam(6, 'T-3003', 'T-3003', 'Ivy Sample', str_repeat('x', 256)),
+        ], hasPartner: true), self::lateTeamAtVenueB());
+
+        self::assertSame([LeagueRosterTeamPlan::REFUSED, LeagueRosterTeamPlan::REFUSED], [$plan->teams[3]->status, $plan->teams[4]->status]);
+        self::assertSame([LeagueRosterTeamPlan::NO_NAME, LeagueRosterTeamPlan::NAME_TOO_LONG], [$plan->teams[3]->refusal, $plan->teams[4]->refusal]);
+        self::assertCount(2, $plan->upserts, 'Corner Crew and Late Bloomers only');
+        self::assertTrue($plan->canBeApplied());
+    }
+
+    /**
+     * Review 9: an order of several tickets whose known team changed its name waits for the organiser's confirmation.
+     */
+    public function testAnOrderWhoseTeamsSwappedNamesIsConfirmedFirst(): void
+    {
+        $order = LeagueFixture::TICKET_CORNER_CREW;
+        $roster = new RosterTable(teams: [
+            new RosterTeam(2, $order, $order, 'Mia Hollow', 'Edge Lords', partner: 'Noah Hollow'),
+            new RosterTeam(3, $order . '-2', $order, 'Rory Sample', 'Corner Crew'),
+        ], hasPartner: true);
+        $choices = ['teams' => [strtolower($order) . '-2' => ['division' => LeagueFixture::LEAGUE_DIVISION_RELAXED, 'event' => LeagueFixture::VENUE_B]]];
+
+        $plan = $this->plan($roster, $choices);
+        self::assertSame([LeagueRosterTeamPlan::NEEDS_CHOICE, LeagueRosterTeamPlan::NEEDS_CHOICE], [$plan->teams[0]->status, $plan->teams[1]->status]);
+        self::assertSame([$order], $plan->ordersToConfirm());
+        self::assertSame([], $plan->upserts);
+
+        $plan = $this->plan($roster, [...$choices, 'orders' => [strtolower($order) => 'confirmed']]);
+        self::assertSame([LeagueRosterTeamPlan::KNOWN, LeagueRosterTeamPlan::NEW], [$plan->teams[0]->status, $plan->teams[1]->status]);
+        self::assertSame([], $plan->ordersToConfirm());
+    }
+
+    /**
+     * One transaction (review 5): a venue that fails after another venue was written leaves both untouched.
+     */
+    public function testAVenueFailingRollsBackTheVenueWrittenBeforeIt(): void
+    {
+        $roster = new RosterTable(teams: [
+            ...self::roster()->teams,
+            new RosterTeam(5, 'T-3002', 'T-3002', 'Ivy Sample', 'Night Owls'),
+        ], hasPartner: true);
+        $choices = ['teams' => [
+            't-3001' => ['division' => LeagueFixture::LEAGUE_DIVISION_RELAXED, 'event' => LeagueFixture::VENUE_B],
+            't-3002' => ['division' => LeagueFixture::LEAGUE_DIVISION_RELAXED, 'event' => LeagueFixture::VENUE_A],
+        ]];
+        $plan = $this->plan($roster, $choices);
+        self::assertSame([LeagueFixture::VENUE_A, LeagueFixture::VENUE_B], array_map(static fn ($event): string => $event->event->id, $plan->events), 'Venue A is written first');
+        $teamsBefore = $this->rowCount('SELECT COUNT(*) FROM league_entrant WHERE league_id = ?', [self::LEAGUE]);
+
+        // Venue B refuses its new participant - after venue A has written Ivy Sample
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        $entityManager->getEventManager()->addEventListener(Events::prePersist, new class {
+            public function prePersist(PrePersistEventArgs $event): void
+            {
+                $entity = $event->getObject();
+
+                if ($entity instanceof CompetitionParticipant && $entity->competition->id->toString() === LeagueFixture::VENUE_B) {
+                    throw new \RuntimeException('venue B fails');
+                }
+            }
+        });
+
+        try {
+            $this->confirm($roster, $choices, $plan);
+            self::fail('Venue B must fail');
+        } catch (HandlerFailedException $e) {
+            self::assertStringContainsString('venue B fails', $e->getMessage());
+        } catch (\RuntimeException $e) {
+            self::assertSame('venue B fails', $e->getMessage());
+        }
+
+        self::ensureKernelShutdown();
+        self::bootKernel();
+        $database = self::getContainer()->get(Connection::class);
+        self::assertSame(0, self::number($database->fetchOne("SELECT COUNT(*) FROM competition_participant WHERE name = 'Ivy Sample'")), 'Venue A rolled back');
+        self::assertSame($teamsBefore, self::number($database->fetchOne('SELECT COUNT(*) FROM league_entrant WHERE league_id = ?', [self::LEAGUE])));
     }
 
     private static function roster(string $partner = ''): RosterTable

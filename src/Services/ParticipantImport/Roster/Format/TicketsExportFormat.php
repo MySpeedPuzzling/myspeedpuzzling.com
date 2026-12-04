@@ -31,6 +31,14 @@ final class TicketsExportFormat extends HeaderSignatureFormat
         return ['order#', 'title', 'buyer name'];
     }
 
+    /**
+     * Columns of this export no participant list has - a tickets export uploaded on its own is read as a roster
+     */
+    protected function aloneSignature(): array
+    {
+        return ['ticket/add-on', 'buyer name'];
+    }
+
     protected function names(): array
     {
         return [

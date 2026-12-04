@@ -63,7 +63,7 @@ final class LeagueRosterConfirmController extends AbstractController
         $back = $this->redirectToRoute('league_roster_preview', ['leagueId' => $leagueId, 'token' => $token], Response::HTTP_SEE_OTHER);
 
         if (!$this->isCsrfTokenValid(LeagueRosterPreviewController::CSRF_TOKEN_ID, $request->request->getString('_token'))) {
-            $this->addFlash('danger', 'league_roster.preview.expired');
+            $this->addFlash('danger', $this->translator->trans('league_roster.preview.expired'));
 
             return $back;
         }
@@ -72,7 +72,7 @@ final class LeagueRosterConfirmController extends AbstractController
         $roster = $stashed !== null && $stashed->appliedAt === null ? $this->stash->roster($token, $scope) : null;
 
         if ($roster === null) {
-            $this->addFlash('warning', 'league_roster.preview.gone');
+            $this->addFlash('warning', $this->translator->trans('league_roster.preview.gone'));
 
             return $this->redirectToRoute('league_roster_import', ['leagueId' => $leagueId], Response::HTTP_SEE_OTHER);
         }
@@ -82,7 +82,12 @@ final class LeagueRosterConfirmController extends AbstractController
         $competitionIds = [];
 
         foreach ($plan->events as $event) {
-            $this->denyAccessUnlessGranted(CompetitionEditVoter::COMPETITION_EDIT, $event->event->id);
+            if (!$this->isGranted(CompetitionEditVoter::COMPETITION_EDIT, $event->event->id)) {
+                $this->addFlash('danger', $this->translator->trans('league_roster.preview.not_editable', ['%events%' => $event->event->name]));
+
+                return $back;
+            }
+
             $competitionIds[] = $event->event->id;
         }
 
@@ -95,11 +100,11 @@ final class LeagueRosterConfirmController extends AbstractController
                 expectedFingerprint: $request->request->getString('fingerprint'),
             ))->last(HandledStamp::class)?->getResult();
         } catch (ParticipantImportPreviewStale) {
-            $this->addFlash('warning', 'league_roster.preview.stale');
+            $this->addFlash('warning', $this->translator->trans('league_roster.preview.stale'));
 
             return $back;
         } catch (ParticipantImportNotApplicable | LeagueInputRefused | LeagueLinkRefused) {
-            $this->addFlash('danger', 'league_roster.preview.not_applicable');
+            $this->addFlash('danger', $this->translator->trans('league_roster.preview.not_applicable'));
 
             return $back;
         }

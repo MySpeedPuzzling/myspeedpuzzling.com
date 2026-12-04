@@ -656,6 +656,7 @@ readonly final class ColumnMapping
             roundsMapped: $this->column(ParticipantImportField::Rounds) !== null
                 || $this->column(ParticipantImportField::Round) !== null
                 || $this->column(ParticipantImportField::TicketType) !== null,
+            captainCarriesTicket: $this->captainCarriesTicket,
         );
     }
 

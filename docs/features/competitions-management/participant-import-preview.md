@@ -194,7 +194,9 @@ together (up to 3 files) instead of a participant list. The whole design is `doc
 what changed in this import:
 
 - **Upload.** `ExcelImportFormData::$file` is a list (1-3 files, `ExcelImportFormType` `multiple`, a single file is
-  wrapped). Several files, or one file a ticketing format recognises, go through the roster join
+  wrapped). Several files, or one file that is a tickets or orders export beyond doubt
+  (`RosterExportFormat::recognisedAlone()`: `Ticket/Add-on` + `Buyer Name`, or `Order Place By` + `Order Status`), go
+  through the roster join
   (`RosterUpload` → `RosterJoin`) **in the request**: only the joined table is stashed (`ParticipantImportStash::keepRoster()`:
   the synthetic CSV + `<token>.roster.json` with the files read and the join's notes) - never an export with its phone,
   address or payment columns. Any other single file takes the old path unchanged. `ParticipantFileReader::read()` takes
@@ -212,7 +214,9 @@ what changed in this import:
   division are chosen for every team at once (fix single teams on the participants sheet).
 - **Late partners (Q23, settled).** In update mode a new member whose team name matches exactly one team of the round
   joins it - a re-upload with a partner column fills a captain-only pair. A pair renamed on the site is not guessed: the
-  partner gets a pair of the file's name and the captain's row says `team_kept`.
+  captain's row says `team_kept` and the partner's row is skipped with `add_partner_on_sheet` ("add them to %team% on
+  the participants sheet") - never a pair of one person. Only a roster's rows do this
+  (`ParticipantImportRows::$captainCarriesTicket`, not hashed).
 - **Preview.** A roster's card lists the files read (`league_roster/_files.html.twig`, shared with the league preview),
   what is read and never read, the captain-only count and the join's notes; the ticket cell is a checkbox list of the
   rounds + a division select.

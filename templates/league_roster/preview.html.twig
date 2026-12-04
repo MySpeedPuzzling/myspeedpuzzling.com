@@ -36,6 +36,9 @@
             {% if plan.count('needs_choice') > 0 %}
                 <li class="text-danger" data-roster-needs-choice>{{ 'league_roster.preview.needs_choice'|trans({'%count%': plan.count('needs_choice')}) }}</li>
             {% endif %}
+            {% if plan.count('refused') > 0 %}
+                <li class="text-danger" data-roster-refused>{{ 'league_roster.preview.refused'|trans({'%count%': plan.count('refused')}) }}</li>
+            {% endif %}
         </ul>
 
         <form method="post" action="{{ path('league_roster_choices', {leagueId: league.leagueId, token: token}) }}" data-turbo="false" id="league-roster-choices">
@@ -50,6 +53,28 @@
                 </select>
             {% endmacro %}
             {% set venues = league.events|map(event => {id: event.id, name: event.name}) %}
+
+            {# An order of several tickets whose known team changed its name: its teams side by side, confirmed once #}
+            {% set orders_to_confirm = plan.ordersToConfirm %}
+            {% if orders_to_confirm is not empty %}
+                <div class="alert alert-warning" data-roster-orders>
+                    <input type="hidden" name="orders_shown" value="1">
+                    {% for order in orders_to_confirm %}
+                        <div class="mb-2">
+                            <div>{{ 'league_roster.order_renumbered'|trans({'%order%': order}) }}</div>
+                            <ul class="small mb-1">
+                                {% for row in plan.teams|filter(row => row.team.orderNumber == order) %}
+                                    <li>{{ row.team.externalId }}: {% if row.knownName is not null and row.knownName != row.team.name %}<s>{{ row.knownName }}</s> → {% endif %}{{ row.team.name }}</li>
+                                {% endfor %}
+                            </ul>
+                            <label class="form-check">
+                                <input type="checkbox" class="form-check-input" name="orders[{{ order|lower|trim }}]" value="confirmed">
+                                <span class="form-check-label">{{ 'league_roster.preview.order_right'|trans }}</span>
+                            </label>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
 
             {% if titles is not empty and (has_divisions or has_many_venues or has_sides) %}
                 <h3 class="h5">{{ 'league_roster.preview.ticket_types'|trans }}</h3>
@@ -99,6 +124,14 @@
                                 <td>
                                     {{ row.team.name }}
                                     <span class="badge {{ row.status == 'new' ? 'text-bg-success' : (row.status == 'known' ? 'text-bg-secondary' : (row.status == 'removed' ? 'text-bg-warning' : 'text-bg-danger')) }}">{{ ('league_roster.status.' ~ row.status)|trans }}</span>
+                                    {% if row.refusal is not null %}
+                                        <div class="small text-danger" data-roster-refusal="{{ row.refusal }}">{{ ('league_roster.refused.' ~ row.refusal)|trans({'%max%': row.refusal == 'too_many_teams' ? constant('SpeedPuzzling\\Web\\Entity\\League::MAX_ENTRANTS') : (row.refusal == 'ticket_too_long' ? constant('SpeedPuzzling\\Web\\Entity\\LeagueEntrantTicket::EXTERNAL_ID_MAX_LENGTH') : constant('SpeedPuzzling\\Web\\Entity\\LeagueEntrant::NAME_MAX_LENGTH'))}) }}</div>
+                                    {% endif %}
+                                    {% if row.eventId is null or not_editable[row.eventId] is not defined %}
+                                        {% for message in plan.messagesOf(row) %}
+                                            <div class="small text-warning-emphasis" data-roster-team-message>{{ message|trans }}</div>
+                                        {% endfor %}
+                                    {% endif %}
                                     {% if row.knownName is not null and row.knownName != row.team.name and row.status == 'known' %}
                                         <div class="small text-muted">{{ 'league_roster.preview.renamed'|trans({'%name%': row.knownName}) }}</div>
                                     {% endif %}
@@ -136,9 +169,12 @@
                 <div class="card-body py-2">
                     <div class="fw-semibold">{{ event.event.name }}</div>
                     <div class="small">{{ 'league_roster.preview.venue_people'|trans({'%new%': event.plan.count(constant('SpeedPuzzling\\Web\\Value\\ParticipantImportRowAction::New')), '%unchanged%': event.plan.count(constant('SpeedPuzzling\\Web\\Value\\ParticipantImportRowAction::Unchanged'))}) }}</div>
-                    {% for message in event.plan.errors|merge(event.plan.warnings) %}
-                        <div class="small text-warning-emphasis">{{ message|trans }}</div>
-                    {% endfor %}
+                    {# A venue the user can not edit: its name only, none of its people (review 6) #}
+                    {% if not_editable[event.event.id] is not defined %}
+                        {% for message in event.plan.errors|merge(event.plan.warnings) %}
+                            <div class="small text-warning-emphasis">{{ message|trans }}</div>
+                        {% endfor %}
+                    {% endif %}
                 </div>
             </div>
         {% else %}

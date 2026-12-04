@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Services\ParticipantImport\Roster;
 
+use SpeedPuzzling\Web\Entity\League;
 use SpeedPuzzling\Web\Entity\LeagueEntrant;
+use SpeedPuzzling\Web\Entity\LeagueEntrantTicket;
 use SpeedPuzzling\Web\Results\LeagueRoster\LeagueRosterEvent;
 use SpeedPuzzling\Web\Results\LeagueRoster\LeagueRosterEventPlan;
 use SpeedPuzzling\Web\Results\LeagueRoster\LeagueRosterPlan;
@@ -16,6 +18,7 @@ use SpeedPuzzling\Web\Value\League\LeagueEntrantUpsert;
 use SpeedPuzzling\Web\Value\ParticipantImportMode;
 use SpeedPuzzling\Web\Value\Roster\RosterTable;
 use SpeedPuzzling\Web\Value\Roster\RosterTeam;
+use Symfony\Component\Translation\TranslatableMessage;
 
 /**
  * A league roster's plan (docs/features/leagues/roster-import.md "Into a league"): each team gets a division, a venue
@@ -49,13 +52,40 @@ readonly final class LeagueRosterPlanner
             $teams[] = $this->planTeam($team, $targets, self::choiceOf($choices, 'teams', LeagueEntrant::externalIdKey($team->externalId)), self::choiceOf($choices, 'tickets', ColumnMapping::ticketKey($team->title)));
         }
 
+        $teams = self::confirmRenamedOrders($teams, $choices);
+        $teams = self::refuseOverTheLimit($teams, $targets);
+
         $events = [];
+        $teamMessages = [];
 
         foreach ($targets->events as $event) {
             $ofEvent = array_values(array_filter($teams, static fn (LeagueRosterTeamPlan $team): bool => $team->isImported() && $team->eventId === $event->id));
 
             if ($ofEvent !== []) {
-                $events[] = $this->planEvent($event, $ofEvent, $targets);
+                $eventPlan = $this->planEvent($event, $ofEvent, $targets);
+                $events[] = $eventPlan;
+                $tickets = [];
+
+                foreach ($ofEvent as $team) {
+                    $tickets[$team->team->row] = $team->team->externalId;
+                }
+
+                // The venue's row messages on the team they are about - row numbers said as its ticket
+                foreach ($eventPlan->plan->rows as $row) {
+                    if ($row->teamRow === null || !isset($tickets[$row->teamRow])) {
+                        continue;
+                    }
+
+                    foreach ($row->messages as $message) {
+                        $parameters = $message->getParameters();
+
+                        if (isset($parameters['%row%'])) {
+                            $parameters['%row%'] = $tickets[$row->teamRow];
+                        }
+
+                        $teamMessages[$row->teamRow][] = new TranslatableMessage($message->getMessage(), $parameters, $message->getDomain());
+                    }
+                }
             }
         }
 
@@ -73,7 +103,78 @@ readonly final class LeagueRosterPlanner
             array_map(static fn (LeagueEntrantUpsert $upsert): array => [$upsert->externalIds, $upsert->name, $upsert->divisionId, $upsert->groupId], $upserts),
         ], JSON_THROW_ON_ERROR));
 
-        return new LeagueRosterPlan($teams, $events, $upserts, $targets->stateHash, $fingerprint);
+        return new LeagueRosterPlan($teams, $events, $upserts, $targets->stateHash, $fingerprint, $teamMessages);
+    }
+
+    /**
+     * An order of several tickets is numbered by (title, team answer) - a late or changed answer can swap its numbers,
+     * and a known ticket then takes the other team's name. When a known ticket of such an order changes its name, the
+     * order's teams wait for the organiser's "These teams are right" (choices `orders`).
+     *
+     * @param list<LeagueRosterTeamPlan> $teams
+     * @param array<mixed> $choices
+     * @return list<LeagueRosterTeamPlan>
+     */
+    private static function confirmRenamedOrders(array $teams, array $choices): array
+    {
+        $byOrder = [];
+
+        foreach ($teams as $index => $team) {
+            $byOrder[LeagueEntrant::externalIdKey($team->team->orderNumber)][] = $index;
+        }
+
+        $confirmed = is_array($choices['orders'] ?? null) ? $choices['orders'] : [];
+
+        foreach ($byOrder as $order => $indexes) {
+            if (count($indexes) < 2 || ($confirmed[$order] ?? null) === 'confirmed') {
+                continue;
+            }
+
+            $renamed = false;
+
+            foreach ($indexes as $index) {
+                $team = $teams[$index];
+                $renamed = $renamed || ($team->status === LeagueRosterTeamPlan::KNOWN && $team->knownName !== null && $team->knownName !== $team->team->name());
+            }
+
+            if (!$renamed) {
+                continue;
+            }
+
+            foreach ($indexes as $index) {
+                $team = $teams[$index];
+
+                if ($team->isImported() || $team->status === LeagueRosterTeamPlan::NEEDS_CHOICE) {
+                    $teams[$index] = new LeagueRosterTeamPlan($team->team, LeagueRosterTeamPlan::NEEDS_CHOICE, $team->divisionId, $team->eventId, $team->sideId, [], $team->knownName, orderToConfirm: true);
+                }
+            }
+        }
+
+        return array_values($teams);
+    }
+
+    /**
+     * More new teams than the league may hold (League::MAX_ENTRANTS, removed ones counted): the ones past it are refused.
+     *
+     * @param list<LeagueRosterTeamPlan> $teams
+     * @return list<LeagueRosterTeamPlan>
+     */
+    private static function refuseOverTheLimit(array $teams, LeagueRosterTargets $targets): array
+    {
+        $count = $targets->teamCount;
+
+        foreach ($teams as $index => $team) {
+            if ($team->status === LeagueRosterTeamPlan::NEW && ++$count > League::MAX_ENTRANTS) {
+                $teams[$index] = self::refused($team->team, LeagueRosterTeamPlan::TOO_MANY_TEAMS, $team->knownName);
+            }
+        }
+
+        return $teams;
+    }
+
+    private static function refused(RosterTeam $team, string $reason, null|string $knownName = null): LeagueRosterTeamPlan
+    {
+        return new LeagueRosterTeamPlan($team, LeagueRosterTeamPlan::REFUSED, null, null, null, [], $knownName, refusal: $reason);
     }
 
     /**
@@ -101,6 +202,19 @@ readonly final class LeagueRosterPlanner
 
         if ($known !== null && $known['removed']) {
             return new LeagueRosterTeamPlan($team, LeagueRosterTeamPlan::REMOVED, $division, $event, $side, [], $known['name']);
+        }
+
+        // What UpsertLeagueEntrantsHandler (and the venue's planner) would refuse - said on the team's row, not after Confirm
+        $refusal = match (true) {
+            $team->captainRepeated => LeagueRosterTeamPlan::CAPTAIN_TWICE,
+            trim($team->name()) === '' => LeagueRosterTeamPlan::NO_NAME,
+            mb_strlen(trim($team->name())) > LeagueEntrant::NAME_MAX_LENGTH => LeagueRosterTeamPlan::NAME_TOO_LONG,
+            mb_strlen($key) > LeagueEntrantTicket::EXTERNAL_ID_MAX_LENGTH => LeagueRosterTeamPlan::TICKET_TOO_LONG,
+            default => null,
+        };
+
+        if ($refusal !== null) {
+            return self::refused($team, $refusal, $known['name'] ?? null);
         }
 
         $needsChoice = $event === null || $rounds === [] || ($targets->divisions !== [] && $division === null);

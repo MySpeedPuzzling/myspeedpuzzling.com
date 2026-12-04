@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\FormData;
 
+use SpeedPuzzling\Web\Services\ParticipantImport\Roster\RosterJoin;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\Validator\Constraints\All;
 use Symfony\Component\Validator\Constraints\Count;
@@ -35,7 +36,7 @@ final class ExcelImportFormData
     ];
 
     /** A participant list, or the files of a ticketing roster (RosterJoin::MAX_FILES at most) */
-    public const int MAX_FILES = 3;
+    public const int MAX_FILES = RosterJoin::MAX_FILES;
 
     /**
      * @var list<UploadedFile>

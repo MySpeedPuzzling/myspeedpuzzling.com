@@ -215,15 +215,72 @@ final class RosterJoinTest extends TestCase
 
         $table = self::join()->join([$tickets, $answers]);
 
+        // The answer beyond the order's one ticket gets no title - nothing is guessed
         self::assertSame(
             [
-                ['2001', 'Avery Example', 'Corner Crew', 'Monday Night - Competitive', ''],
-                ['2001-2', 'Avery Example', 'Edge Lords', 'Monday Night - Competitive', ''],
+                ['2001', 'Avery Example', 'Edge Lords', '', ''],
+                ['2001-2', 'Avery Example', 'Corner Crew', 'Monday Night - Competitive', ''],
             ],
             self::summary($table),
         );
         self::assertContains('league_roster.join.count_differs', self::noteKeys($table));
         self::assertContains('league_roster.join.captain_on_several_tickets', self::noteKeys($table));
+    }
+
+    /**
+     * Review 7: one person can't captain two teams of a night - the first team is entered, the other left out (both
+     * would be blocked at the venue), and the mark survives the stash.
+     */
+    public function testACaptainOnTwoTicketsOfAnOrderIsEnteredOnce(): void
+    {
+        $tickets = new RosterFile('tickets.csv', new ParticipantSheet(['Order #', 'Title', 'Buyer Name'], [
+            2 => ['2001', 'Monday Night - Competitive', 'Avery Example'],
+            3 => ['2001', 'Monday Night - Relaxed', 'Avery Example'],
+        ]));
+
+        $table = self::join()->join([$tickets]);
+
+        self::assertSame([false, true], array_map(static fn (RosterTeam $team): bool => $team->captainRepeated, $table->teams));
+        self::assertSame([false, true], array_map(static fn (RosterTeam $team): bool => $team->captainRepeated, RosterTable::fromArray($table->toArray())->teams ?? []));
+        self::assertCount(1, $table->toSheet()->rows, 'Only the first team reaches the venue');
+        self::assertContains('league_roster.join.captain_on_several_tickets', self::noteKeys($table));
+    }
+
+    /**
+     * Review 1: a single file is a roster only by columns no participant list has.
+     *
+     * @param list<string> $headers
+     */
+    #[DataProvider('singleFiles')]
+    public function testOnlyARealExportIsRecognisedAlone(array $headers, bool $alone): void
+    {
+        $format = self::join()->recognise(new ParticipantSheet($headers, []));
+
+        self::assertSame($alone, $format !== null && $format->recognisedAlone($headers));
+    }
+
+    /**
+     * @return iterable<string, array{list<string>, bool}>
+     */
+    public static function singleFiles(): iterable
+    {
+        yield 'tickets as exported' => [['Buyer Name', 'Buyer Email', 'Buyer Cell Phone', 'Event Start Date/Time', 'Ticket/Add-on', 'Title', 'Status', 'Order #'], true];
+        yield 'orders as exported' => [['Order#', 'Order Date', 'Order Status', 'Payment Status', 'Order Type', 'Description', 'Order Place By', 'Quantity', 'Order Amount', 'First Name', 'Last Name', 'Email', 'Address', 'City'], true];
+        yield 'a list with order, title and status' => [['Order #', 'Buyer Name', 'Title', 'Status'], false];
+        yield 'a list with order and team' => [['Order #', 'First Name', 'Last Name', 'Team', 'Country'], false];
+        yield 'orders without who placed them' => [['Order #', 'Order Status', 'Payment Status', 'First Name', 'Last Name'], false];
+        yield 'questionnaire answers' => [['Order #', 'First Name', 'Last Name', 'Email', 'Phone', 'What is the name of your Team?'], false];
+    }
+
+    /**
+     * Review 10: the team question is the whole header - "… team captain" is another question.
+     */
+    public function testTheTeamQuestionIsTheWholeHeader(): void
+    {
+        $format = new TeamQuestionnaireFormat();
+
+        self::assertNull($format->columns(['Order #', 'First Name', 'Last Name', 'What is the name of your team captain?']));
+        self::assertSame(4, $format->columns(['Order #', 'First Name', 'Last Name', 'What is the name of your team captain?', 'What is the name of your team?'])[RosterField::TeamName->value] ?? null);
     }
 
     private function csv(string $name): RosterFile

@@ -48,6 +48,26 @@ abstract class HeaderSignatureFormat implements RosterExportFormat
         return [];
     }
 
+    /**
+     * @return list<string> normalised headers (besides the signature) that make a single file this export beyond doubt -
+     *                      none = a single file of this shape is never read as a roster
+     */
+    protected function aloneSignature(): array
+    {
+        return [];
+    }
+
+    public function recognisedAlone(array $headers): bool
+    {
+        if ($this->aloneSignature() === [] || $this->columns($headers) === null) {
+            return false;
+        }
+
+        $normalised = array_map(RosterHeaders::normalise(...), $headers);
+
+        return array_diff($this->aloneSignature(), $normalised) === [];
+    }
+
     public function columns(array $headers): null|array
     {
         $normalised = array_map(RosterHeaders::normalise(...), $headers);

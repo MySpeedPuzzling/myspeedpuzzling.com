@@ -121,9 +121,13 @@ final class RosterEventImportTest extends KernelTestCase
         $withPartner = self::table([new RosterTeam(2, '1001', '1001', 'Avery Example', 'Corner Crew', partner: 'Blake Sample', title: 'Monday Night')])->toSheet();
         $plan = $this->planner->plan(self::EVENT, $this->mapping($withPartner, $this->monday)->toRows($withPartner), ParticipantImportMode::Update);
 
-        // The partner gets a pair of the file's name; the captain stays where the organiser put them
-        self::assertSame(['Monday week 1' => 'Corner Crew'], $plan->rows[1]->teams);
+        // The captain stays where the organiser put them; the partner gets no pair of one person - added on the sheet
         self::assertSame('team_kept', self::messageKey($plan->rows[0]->messages));
+        self::assertSame([], $plan->rows[1]->teams);
+        self::assertSame([], $plan->rows[1]->roundsAdded);
+        self::assertSame('add_partner_on_sheet', self::messageKey($plan->rows[1]->messages));
+        self::assertSame(['%name%' => 'Blake Sample', '%team%' => 'Corner Crew Deluxe', '%round%' => 'Monday week 1'], $plan->rows[1]->messages[0]->getParameters());
+        self::assertSame(0, $plan->count(ParticipantImportRowAction::New), 'Nobody is added');
     }
 
     private function mapping(ParticipantSheet $sheet, string $rounds): ColumnMapping

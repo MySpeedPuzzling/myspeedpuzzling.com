@@ -474,6 +474,53 @@ final class SerializedByLockMessagesTest extends TestCase
     }
 
     /**
+     * One lock order everywhere (LeagueLock): league → events. ImportLeagueRoster takes the league's key, then the
+     * venues' participants locks; so no handler holding an event's participants lock may dispatch a league message
+     * (event → league would wait crosswise with a parallel roster confirm). A step that writes both dispatches the
+     * league message on its own, not nested.
+     */
+    public function testNoHandlerHoldingAnEventsLockDispatchesALeagueMessage(): void
+    {
+        $root = dirname(__DIR__, 3) . '/src/';
+        $leagueMessages = [];
+        $eventMessages = [];
+
+        foreach (self::phpFiles($root . 'Message') as $file) {
+            [$class, , $source] = self::read($file);
+
+            if (str_contains($source, 'LeagueLock::key(')) {
+                $leagueMessages[] = $class;
+            } elseif (str_contains($source, 'CompetitionParticipantsLock::key(')) {
+                $eventMessages[] = $class;
+            }
+        }
+
+        self::assertContains(ImportLeagueRoster::class, $leagueMessages);
+        self::assertContains(ApplyParticipantImport::class, $eventMessages);
+        $problems = [];
+
+        foreach (self::phpFiles($root . 'MessageHandler') as $file) {
+            [$handlerClass, $namespace, $source] = self::read($file);
+
+            if (!class_exists($handlerClass) || !method_exists($handlerClass, '__invoke')) {
+                continue;
+            }
+
+            $type = (new ReflectionMethod($handlerClass, '__invoke'))->getParameters()[0]->getType();
+
+            if (!$type instanceof ReflectionNamedType || !in_array($type->getName(), $eventMessages, true)) {
+                continue;
+            }
+
+            foreach (self::references($namespace, $source, $leagueMessages) as $leagueMessage) {
+                $problems[] = $handlerClass . ' dispatches ' . $leagueMessage;
+            }
+        }
+
+        self::assertSame([], $problems, 'Dispatch the league message on its own (league → events is the one lock order)');
+    }
+
+    /**
      * The guard behind the test above (review 2, A-F2 / B-M1): a message whose handler touches an event's participants,
      * round entries or pairs/teams - or deletes or changes a round, which can take official results with it - must take
      * the event's participants lock (SerializedByLock with CompetitionParticipantsLock::key($this->competitionId)), or

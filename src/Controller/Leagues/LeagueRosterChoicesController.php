@@ -13,6 +13,7 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * The organiser's choices on a league roster's preview - a division, venue and side per ticket type and per team, and
@@ -25,6 +26,7 @@ final class LeagueRosterChoicesController extends AbstractController
     private const array FIELDS = ['division', 'event', 'side'];
 
     public function __construct(
+        private readonly TranslatorInterface $translator,
         private readonly ParticipantImportStash $stash,
     ) {
     }
@@ -49,7 +51,7 @@ final class LeagueRosterChoicesController extends AbstractController
         $back = $this->redirectToRoute('league_roster_preview', ['leagueId' => $leagueId, 'token' => $token], Response::HTTP_SEE_OTHER);
 
         if (!$this->isCsrfTokenValid(LeagueRosterPreviewController::CSRF_TOKEN_ID, $request->request->getString('_token'))) {
-            $this->addFlash('danger', 'league_roster.preview.expired');
+            $this->addFlash('danger', $this->translator->trans('league_roster.preview.expired'));
 
             return $back;
         }
@@ -62,10 +64,12 @@ final class LeagueRosterChoicesController extends AbstractController
 
         $ticketKeys = [];
         $teamKeys = [];
+        $orderKeys = [];
 
         foreach ($roster->teams as $team) {
             $ticketKeys[ColumnMapping::ticketKey($team->title)] = true;
             $teamKeys[LeagueEntrant::externalIdKey($team->externalId)] = true;
+            $orderKeys[LeagueEntrant::externalIdKey($team->orderNumber)] = true;
         }
 
         $choices = $this->stash->choices($token, $scope);
@@ -79,6 +83,19 @@ final class LeagueRosterChoicesController extends AbstractController
                     $choices = self::with($choices, $kind, (string) $key, $fields);
                 }
             }
+        }
+
+        // An order whose teams swapped names (LeagueRosterPlanner::confirmRenamedOrders): "These teams are right"
+        if ($request->request->has('orders_shown')) {
+            $confirmedOrders = [];
+
+            foreach (is_array($input['orders'] ?? null) ? $input['orders'] : [] as $key => $value) {
+                if (isset($orderKeys[(string) $key]) && $value === 'confirmed') {
+                    $confirmedOrders[(string) $key] = 'confirmed';
+                }
+            }
+
+            $choices['orders'] = $confirmedOrders + (is_array($choices['orders'] ?? null) ? $choices['orders'] : []);
         }
 
         // "Set for the selected": the bulk fields win over the selected teams' own selects

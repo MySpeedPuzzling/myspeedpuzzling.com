@@ -130,13 +130,15 @@ final class ParticipantFileReader
         int $sheet = 0,
         ParticipantFileOptions $options = new ParticipantFileOptions(),
         int $maxColumns = self::MAX_COLUMNS,
+        /** Only the first rows - enough to find the header row (the roster's recognition reads no more) */
+        null|int $maxRows = null,
     ): ParticipantSheet {
         if ($format === ParticipantFileFormat::Csv) {
             if ($sheet !== 0) {
                 throw new ParticipantFileUnreadable(sprintf('a CSV file has no sheet %d', $sheet));
             }
 
-            [$records] = $this->csv($path, $options, $maxColumns);
+            [$records] = $this->csv($path, $options, $maxColumns, $maxRows);
 
             return self::sheet($records, [], $maxColumns);
         }
@@ -144,11 +146,11 @@ final class ParticipantFileReader
         $sheets = $this->xlsxSheets($path);
         $info = $sheets[$sheet] ?? throw new ParticipantFileUnreadable(sprintf('the workbook has no sheet %d', $sheet));
 
-        if ($info->rows > self::MAX_ROWS) {
+        if ($maxRows === null && $info->rows > self::MAX_ROWS) {
             throw ParticipantFileUnreadable::tooManyRows(self::MAX_ROWS);
         }
 
-        return self::sheet($this->xlsxRows($path, $info->name, $maxColumns), $this->xlsxMergedRanges($path, $info->name), $maxColumns);
+        return self::sheet($this->xlsxRows($path, $info->name, $maxColumns, min($maxRows ?? self::MAX_ROWS, self::MAX_ROWS)), $this->xlsxMergedRanges($path, $info->name), $maxColumns);
     }
 
     /**
@@ -204,11 +206,11 @@ final class ParticipantFileReader
     /**
      * @return array<int, array<int, string>> row number => column index (0-based) => value
      */
-    private function xlsxRows(string $path, string $sheetName, int $maxColumns): array
+    private function xlsxRows(string $path, string $sheetName, int $maxColumns, int $maxRows = self::MAX_ROWS): array
     {
         $reader = $this->xlsxReader();
         $reader->setLoadSheetsOnly([$sheetName]);
-        $reader->setReadFilter(new class (self::MAX_ROWS, $maxColumns, self::MAX_CELLS) implements IReadFilter {
+        $reader->setReadFilter(new class ($maxRows, $maxColumns, self::MAX_CELLS) implements IReadFilter {
             private int $cells = 0;
 
             public function __construct(
@@ -522,7 +524,7 @@ final class ParticipantFileReader
      * @return array{array<int, array<int, string>>, ParticipantFileOptions} record number => cells, and the encoding +
      *                                                                       separator actually used
      */
-    private function csv(string $path, ParticipantFileOptions $options, int $maxColumns = self::MAX_COLUMNS): array
+    private function csv(string $path, ParticipantFileOptions $options, int $maxColumns = self::MAX_COLUMNS, null|int $maxRows = null): array
     {
         $bytes = is_file($path) && is_readable($path) ? @file_get_contents($path) : false;
 
@@ -565,7 +567,7 @@ final class ParticipantFileReader
             $separator = self::detectSeparator($content);
         }
 
-        $records = self::parseCsv($content, ParticipantFileOptions::SEPARATORS[$separator], null, $maxColumns);
+        $records = self::parseCsv($content, ParticipantFileOptions::SEPARATORS[$separator], $maxRows, $maxColumns);
 
         return [$records, new ParticipantFileOptions($encoding, $separator)];
     }

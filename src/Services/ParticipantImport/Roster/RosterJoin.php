@@ -25,7 +25,9 @@ use Symfony\Component\Translation\TranslatableMessage;
  *   leave this class.
  * - An order is n tickets: n = the most rows it has in the tickets export or the questionnaire (at least 1). The
  *   tickets (by title) and the answers (by team name) are each sorted and paired in that order; the teams are numbered
- *   after sorting by (title, team): `<order>`, `<order>-2`, … - a re-sorted export keeps every team's number.
+ *   after sorting by (title, team): `<order>`, `<order>-2`, … - a re-sorted export keeps every team's number. An answer
+ *   beyond the order's tickets gets no title (nothing is guessed).
+ * - A captain on two tickets of one order: the first team is imported, the others are marked captainRepeated and left out.
  * - Captain = the questionnaire's first + last name, else the orders export's, else the ticket's buyer.
  */
 readonly final class RosterJoin
@@ -195,7 +197,8 @@ readonly final class RosterJoin
             $orderTeams = [];
 
             for ($i = 0; $i < $count; $i++) {
-                $ticket = $orderTickets[$i] ?? ($orderTickets !== [] ? $orderTickets[count($orderTickets) - 1] : null);
+                // More answers than tickets: the extra team has no title - nothing is guessed, the organiser chooses
+                $ticket = $orderTickets[$i] ?? null;
                 $answer = $orderAnswers[$i] ?? null;
 
                 $captain = $answer !== null ? self::fullName($answer['first'], $answer['last']) : '';
@@ -222,6 +225,8 @@ readonly final class RosterJoin
             $captains = [];
 
             foreach ($orderTeams as $position => $team) {
+                $captainKey = $team['captain'] !== '' ? ParticipantNameKey::of($team['captain']) : null;
+
                 $teams[] = new RosterTeam(
                     row: $row++,
                     externalId: $position === 0 ? $order : $order . '-' . ($position + 1),
@@ -231,10 +236,11 @@ readonly final class RosterJoin
                     partner: $team['partner'],
                     title: $team['title'],
                     email: $team['email'],
+                    captainRepeated: $captainKey !== null && isset($captains[$captainKey]),
                 );
 
-                if ($team['captain'] !== '') {
-                    $captains[ParticipantNameKey::of($team['captain'])][] = $team['captain'];
+                if ($captainKey !== null) {
+                    $captains[$captainKey][] = $team['captain'];
                 }
             }
 

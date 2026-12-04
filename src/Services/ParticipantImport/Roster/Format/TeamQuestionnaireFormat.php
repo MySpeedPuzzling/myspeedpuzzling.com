@@ -52,8 +52,9 @@ final class TeamQuestionnaireFormat extends HeaderSignatureFormat
     protected function patterns(): array
     {
         return [
-            RosterField::TeamName->value => '/\bname of (?:your|the) team\b|\byour team(?:\'s)? name\b/u',
-            RosterField::PartnerName->value => '/\b(?:partner|teammate)(?:\'s)? (?:full )?name\b|\bname of your (?:partner|teammate)\b/u',
+            // Anchored at the end: "name of your team captain" or "… team's sponsor" is another question
+            RosterField::TeamName->value => '/\bname of (?:your|the) team$|\byour team(?:\'s)? name$/u',
+            RosterField::PartnerName->value => '/\b(?:partner|teammate)(?:\'s)? (?:full )?name$|\bname of your (?:partner|teammate)$/u',
         ];
     }
 

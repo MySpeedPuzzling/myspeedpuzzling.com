@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Results\LeagueRoster;
 
 use SpeedPuzzling\Web\Value\League\LeagueEntrantUpsert;
+use Symfony\Component\Translation\TranslatableMessage;
 
 /**
  * A league roster's preview (LeagueRosterPlanner): every team with its choices and status, the participant import of
@@ -17,6 +18,8 @@ readonly final class LeagueRosterPlan
      * @param list<LeagueRosterTeamPlan> $teams
      * @param list<LeagueRosterEventPlan> $events
      * @param list<LeagueEntrantUpsert> $upserts
+     * @param array<int, list<TranslatableMessage>> $teamMessages roster row => what its venue's plan says about the team
+     *        (row numbers given as its ticket)
      */
     public function __construct(
         public array $teams,
@@ -24,7 +27,32 @@ readonly final class LeagueRosterPlan
         public array $upserts,
         public string $stateHash,
         public string $fingerprint,
+        public array $teamMessages = [],
     ) {
+    }
+
+    /**
+     * @return list<TranslatableMessage>
+     */
+    public function messagesOf(LeagueRosterTeamPlan $team): array
+    {
+        return $this->teamMessages[$team->team->row] ?? [];
+    }
+
+    /**
+     * @return list<string> order numbers whose teams the organiser confirms (a known ticket of the order changed its name)
+     */
+    public function ordersToConfirm(): array
+    {
+        $orders = [];
+
+        foreach ($this->teams as $team) {
+            if ($team->orderToConfirm) {
+                $orders[$team->team->orderNumber] = true;
+            }
+        }
+
+        return array_map(strval(...), array_keys($orders));
     }
 
     public function count(string $status): int

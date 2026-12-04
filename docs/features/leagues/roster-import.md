@@ -13,7 +13,14 @@ a spreadsheet first - and joined on the order number. Package ROSTER of the leag
 |---|---|---|
 | tickets export (`TicketsExportFormat`) | order #, title, buyer name | order #, title (night + division), buyer name |
 | orders export (`OrdersExportFormat`) | order #, order status, payment status, first name, last name | order #, first and last name - no title |
-| questionnaire (`TeamQuestionnaireFormat`) | order #, first, last name + a team question ("name of your team", any case) | order #, names, e-mail, the team question, an optional partner column / question |
+| questionnaire (`TeamQuestionnaireFormat`) | order #, first, last name + a team question (the whole header: "… name of your team", "your team's name", any case - "… team captain" is not) | order #, names, e-mail, the team question, an optional partner column / question |
+
+**A single file** goes the roster way only when it is a tickets or orders export beyond doubt -
+`RosterExportFormat::recognisedAlone()`: columns no participant list has (tickets: `Ticket/Add-on` + `Buyer Name`;
+orders: `Order Place By` + `Order Status`). Every other single file - a list with `Order #`, `Title` or `Team` included
+- keeps the participant import's own path exactly (`RosterEventImportFlowTest`). Recognition reads only the first rows
+of each sheet; the recognised sheet is read in full once. `RosterExportFormatsTest` checks that every known export is
+claimed by exactly one registered format. A new file **role** is a change of `RosterJoin`, not only a format.
 
 **Only these columns are read** (`RosterField` is the whitelist). Phone numbers, addresses, payments, check-in status
 and every other column are dropped when the sheet is read and never reach the stash, the plan, a flash, a log or the
@@ -25,8 +32,10 @@ database. Another tool's export = one more format class + a test.
 teams as tickets or answers (whichever is more); tickets sorted by title and answers by team are paired by position,
 then numbered `order`, `order-2`, … after sorting by (title, team) - a re-sorted export keeps every team's number.
 Captain = the questionnaire's name, else the orders export's, else the buyer; team = the team answer (else the
-captain's name). Notes for the preview: an order in one file only, tickets ≠ answers, several tickets in one order, a
-captain on several tickets (only one can carry the order number).
+captain's name). An answer beyond the order's tickets gets no title (nothing guessed - the organiser chooses). A captain
+on two tickets of one order: the first team is entered, the others are marked `captainRepeated` and left out (one
+person can't play in two teams of a night). Notes for the preview: an order in one file only, tickets ≠ answers,
+several tickets in one order, a captain on several tickets.
 
 ## Storage
 
@@ -57,11 +66,20 @@ ticket of a removed team is skipped (nowhere entered) and listed, anything else 
 the event's own participant import planner (update only) - so a re-import duplicates nothing and a partner column
 fills a captain-only pair.
 
-**Confirm**: `ImportLeagueRoster` (`SerializedByLocks`: the league's key + every venue's participants lock) plans again
+Left out before Confirm, the reason on the team's row (status `refused`, `league_roster.refused.*`): no name, a name
+over 255 or a ticket over 100 characters, more teams than `League::MAX_ENTRANTS`, a repeated captain. The venue
+plan's row messages are shown on the team they are about (row = its ticket). An order of several tickets whose known
+team changed its name since the last upload (the numbering by title and team may have swapped) waits: its teams are
+shown side by side (old → new name) and are left out until "These teams are right" (choice `orders[<order>]`).
+A venue the user can't `COMPETITION_EDIT` shows its name only, none of its people's messages.
+
+**Confirm**: `ImportLeagueRoster` (`SerializedByLocks`: the league's key first, then every venue's participants lock,
+sorted - the one lock order, league → events, `LeagueLock`; no handler holding an event's lock dispatches a league
+message, `SerializedByLockMessagesTest`) plans again
 and goes on only when the whole fingerprint (teams and tickets of the league, every venue's plan fingerprint, the
 teams to upsert) is the previewed one and every venue is one it holds the lock of; then it dispatches one
 `ApplyParticipantImport` per venue and `UpsertLeagueEntrants` - one transaction, any refusal writes nothing. Every venue
-must be the organiser's to edit (`COMPETITION_EDIT`). `LeagueLiveUpdates::changed()` after the commit.
+must be the organiser's to edit (`COMPETITION_EDIT`, else a flash and back to the preview). `LeagueLiveUpdates::changed()` after the commit.
 
 Linking the imported participants to the league's teams is by ticket (the captain's external id = the team's ticket):
 no link rows are written by the import.
@@ -71,5 +89,5 @@ no link rows are written by the import.
 `RosterJoinTest` (both shapes + questionnaire, CSV and a wide xlsx, header variants, partner, refusals; phone, address
 and payment values appear nowhere), `RosterStashTest`, `ColumnMappingRosterTest`, `ParticipantImportRowsFingerprintTest`,
 `RosterEventImportTest` + `RosterEventImportFlowTest` (event), `LeagueRosterImportTest` (two venues; the orders shape
-asks; re-import adds one late team, skips a removed one, duplicates nothing; a stale preview writes nothing; preview =
-handler) + `LeagueRosterFlowTest` (pages), `SerializedByLockMessagesTest` (the locks).
+asks; re-import adds one late team, skips a removed one, duplicates nothing; a stale preview writes nothing; venue B
+failing rolls back venue A; refusals and a renamed order wait; preview = handler) + `LeagueRosterFlowTest` (pages), `SerializedByLockMessagesTest` (the locks).

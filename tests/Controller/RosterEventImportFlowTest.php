@@ -11,6 +11,7 @@ use League\Flysystem\StorageAttributes;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\Competition;
 use SpeedPuzzling\Web\Entity\CompetitionRound;
+use SpeedPuzzling\Web\Services\ParticipantImport\Roster\RosterUpload;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\TestClock;
@@ -105,7 +106,27 @@ final class RosterEventImportFlowTest extends WebTestCase
         return is_numeric($value) ? (int) $value : -1;
     }
 
-    public function testASingleExportIsReadAsARosterToo(): void
+    /**
+     * Review 1: a single file goes the roster way only when it is a tickets or orders export beyond doubt
+     * (RosterExportFormat::recognisedAlone()) - an ordinary list with an order number keeps today's path exactly.
+     */
+    public function testAPlainListWithAnOrderNumberKeepsTodaysPath(): void
+    {
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_ADMIN);
+        $list = (string) tempnam(sys_get_temp_dir(), 'roster-flow-');
+        file_put_contents($list, "Order #,First Name,Last Name,Team,Country\n1001,Avery,Example,Corner Crew,CZ\n");
+
+        $this->upload([new UploadedFile($list, 'list.csv', 'text/csv', null, true)]);
+
+        $crawler = $this->browser->request('GET', (string) $this->browser->getResponse()->headers->get('Location'));
+        $this->assertResponseIsSuccessful();
+        self::assertCount(0, $crawler->filter('[data-roster-files]'), 'Not read as a roster');
+        self::assertFalse(self::getContainer()->get(RosterUpload::class)->isRoster(new UploadedFile($list, 'list.csv', 'text/csv', null, true)));
+        // Today's path keeps the uploaded file itself (the roster path keeps only the joined table)
+        $this->assertStashHolds('Order #,First Name,Last Name,Team,Country');
+    }
+
+    public function testATicketsExportAloneIsReadAsARoster(): void
     {
         TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_ADMIN);
 
@@ -179,6 +200,18 @@ final class RosterEventImportFlowTest extends WebTestCase
                 self::assertStringNotContainsString($value, $content, $file->path());
             }
         }
+    }
+
+    private function assertStashHolds(string $value): void
+    {
+        $filesystem = self::getContainer()->get(Filesystem::class);
+        $found = false;
+
+        foreach ($filesystem->listContents('tmp-imports/' . self::COMPETITION, true) as $item) {
+            $found = $found || ($item->isFile() && str_contains($filesystem->read($item->path()), $value));
+        }
+
+        self::assertTrue($found, 'The stash keeps the uploaded file');
     }
 
     private function addRound(string $name, string $when): string

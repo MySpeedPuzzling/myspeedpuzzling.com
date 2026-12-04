@@ -53,6 +53,11 @@ readonly final class RosterTable
         $rows = [];
 
         foreach ($this->teams as $team) {
+            // Never two teams of one captain (RosterTeam::$captainRepeated) - the planner would block both
+            if ($team->captainRepeated) {
+                continue;
+            }
+
             $rows[$team->row] = [
                 $team->captain,
                 $team->partner,
@@ -112,6 +117,7 @@ readonly final class RosterTable
                 'partner' => $team->partner,
                 'title' => $team->title,
                 'email' => $team->email,
+                'captainRepeated' => $team->captainRepeated,
             ], $this->teams),
             'files' => array_map(static fn (array $file): array => ['name' => $file['name'], 'format' => $file['format'], 'role' => $file['role']->value], $this->files),
             'notes' => $messages($this->notes),
@@ -144,6 +150,7 @@ readonly final class RosterTable
                 partner: $string($team['partner'] ?? null),
                 title: $string($team['title'] ?? null),
                 email: $string($team['email'] ?? null),
+                captainRepeated: ($team['captainRepeated'] ?? false) === true,
             );
         }
 

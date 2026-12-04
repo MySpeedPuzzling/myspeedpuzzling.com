@@ -88,7 +88,7 @@ final class LeagueRosterFlowTest extends WebTestCase
         $this->browser->submit($crawler->filter('#league-roster-confirm')->form());
         self::assertResponseRedirects(self::IMPORT_URL, 303);
         $this->browser->followRedirect();
-        self::assertSelectorExists('.alert-success');
+        self::assertSelectorTextContains('.alert-success', 'Done. New teams:');
 
         $database = self::getContainer()->get(Connection::class);
         self::assertSame(LeagueFixture::LEAGUE_DIVISION_COMPETITIVE, $database->fetchOne("SELECT e.division_id FROM league_entrant e INNER JOIN league_entrant_ticket t ON t.entrant_id = e.id WHERE t.league_id = ? AND t.external_id = '1004-2'", [self::LEAGUE]));

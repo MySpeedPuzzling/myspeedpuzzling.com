@@ -29,6 +29,8 @@ readonly final class LeagueRosterTargets
         public array $events,
         public array $teamsByTicket,
         public array $eventOfTicket,
+        /** The league's teams, removed ones included - what League::MAX_ENTRANTS counts */
+        public int $teamCount,
         public string $stateHash,
     ) {
     }

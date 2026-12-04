@@ -32,6 +32,14 @@ final class OrdersExportFormat extends HeaderSignatureFormat
         return ['order#', 'order status', 'payment status', 'first name', 'last name'];
     }
 
+    /**
+     * Columns of this export no participant list has - an orders export uploaded on its own is read as a roster
+     */
+    protected function aloneSignature(): array
+    {
+        return ['order place by', 'order status'];
+    }
+
     protected function names(): array
     {
         return [

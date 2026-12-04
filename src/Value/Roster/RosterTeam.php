@@ -20,6 +20,11 @@ readonly final class RosterTeam
         public string $partner = '',
         public string $title = '',
         public string $email = '',
+        /**
+         * The captain already captains an earlier ticket of the same order: one person can not play in two teams of a
+         * night, so this team is left out (the organiser adds it by hand) - the first one is imported
+         */
+        public bool $captainRepeated = false,
     ) {
     }
 

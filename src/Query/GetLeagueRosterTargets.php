@@ -34,7 +34,8 @@ readonly final class GetLeagueRosterTargets
         $league = $this->database->fetchAssociative(<<<SQL
 SELECT l.id, l.name, l.category,
     COALESCE((SELECT json_agg(json_build_array(d.id, d.name) ORDER BY d.position, d.id) FROM league_division d WHERE d.league_id = l.id), '[]') AS divisions,
-    COALESCE((SELECT json_agg(json_build_array(g.id, g.name) ORDER BY g.position, g.id) FROM league_group g WHERE g.league_id = l.id), '[]') AS sides
+    COALESCE((SELECT json_agg(json_build_array(g.id, g.name) ORDER BY g.position, g.id) FROM league_group g WHERE g.league_id = l.id), '[]') AS sides,
+    (SELECT COUNT(*) FROM league_entrant e WHERE e.league_id = l.id) AS teams
 FROM league l
 WHERE l.id = :leagueId
 SQL, ['leagueId' => $leagueId]);
@@ -133,6 +134,7 @@ SQL, ['leagueId' => $leagueId]);
             ),
             teamsByTicket: $teamsByTicket,
             eventOfTicket: $eventOfTicket,
+            teamCount: (int) self::text($league['teams']),
             stateHash: hash('sha256', json_encode($state, JSON_THROW_ON_ERROR)),
         );
     }

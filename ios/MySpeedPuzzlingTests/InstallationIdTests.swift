@@ -88,10 +88,13 @@ final class InstallationIdTests: XCTestCase {
         XCTAssertEqual(defaults.string(forKey: key), "minted")
     }
 
-    /// The real Keychain of the simulator: add once, read back, never added twice
-    func testTheRealKeychainRoundTrip() {
+    /// The real Keychain of the simulator: add once, read back, never added twice. A test host without code signing
+    /// (CI builds with CODE_SIGNING_ALLOWED=NO) has no Keychain at all (errSecMissingEntitlement) - skipped there
+    func testTheRealKeychainRoundTrip() throws {
         let keychain = InstallationId.Keychain(service: "com.myspeedpuzzling.app.tests.\(UUID().uuidString)")
-        XCTAssertEqual(keychain.read(), .notFound)
+        let first = keychain.read()
+        try XCTSkipIf(first == .failed, "No Keychain for an unsigned test host")
+        XCTAssertEqual(first, .notFound)
         XCTAssertTrue(keychain.add("abc"))
         XCTAssertEqual(keychain.read(), .found("abc"))
         XCTAssertFalse(keychain.add("other"), "a second add is refused - the stored id is never replaced")

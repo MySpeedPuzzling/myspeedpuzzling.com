@@ -156,7 +156,8 @@ minimum version compares `app.version` only; the minimum build compares the buil
   fingerprint (`NativeJsErrorSentryGrouping` in `before_send`, which also withholds the beacon's raw body); the rest, and
   the phone's network failures ("Load failed", "Failed to fetch", aborts), are info on `native_app` - Loki has the volume,
   Sentry only "it happens". Loki: `{…} |= "JavaScript error in the app"` by `route` / `app_build`. Tests:
-  `NativeJsErrorTest` (controller + value), `NativeJsErrorSentryGroupingTest`.
+  `NativeJsErrorTest` (controller + value), `NativeJsErrorSentryGroupingTest`, `NativeJsErrorScriptTest` (runs the
+  rendered listener under node, `tests/native-js-error-harness.js`).
 - **Alerts**: `alert()` / `confirm()` / `data-turbo-confirm` are native alerts with localized buttons - iOS
   `UIController.swift` (a `WKUIController` subclass set on every tab's navigator), Android overrides Hotwire's
   `hotwire_dialog_ok/cancel` (and the file chooser titles) in every locale.

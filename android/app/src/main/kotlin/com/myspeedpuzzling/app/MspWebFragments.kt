@@ -43,10 +43,14 @@ class MspWebFragment : HotwireWebFragment() {
         KeyboardFocus.attach(webView)
     }
 
+    // The page that failed: Hotwire builds the error view inside super.onVisitErrorReceived, from the error alone
+    private var failedLocation: String? = null
+
     override fun createErrorView(error: VisitError): View =
-        ErrorScreen.create(layoutInflater, error) { refresh(displayProgress = true) }
+        ErrorScreen.create(layoutInflater, error, failedLocation) { refresh(displayProgress = true) }
 
     override fun onVisitErrorReceived(location: String, error: VisitError) {
+        failedLocation = location
         VisitErrorBeacon.send(location, error)
         OverlayComponent.releaseFor(this)
         super.onVisitErrorReceived(location, error)
@@ -131,10 +135,13 @@ class MspWebBottomSheetFragment : HotwireWebBottomSheetFragment() {
         KeyboardFocus.attach(webView)
     }
 
+    private var failedLocation: String? = null
+
     override fun createErrorView(error: VisitError): View =
-        ErrorScreen.create(layoutInflater, error) { refresh(displayProgress = true) }
+        ErrorScreen.create(layoutInflater, error, failedLocation) { refresh(displayProgress = true) }
 
     override fun onVisitErrorReceived(location: String, error: VisitError) {
+        failedLocation = location
         VisitErrorBeacon.send(location, error)
         super.onVisitErrorReceived(location, error)
     }

@@ -66,8 +66,9 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         Hotwire.config.showDoneButtonOnModals = false
 
         // A friendly, localized error screen with "Try again" (ErrorScreen) instead of Hotwire's English one
+        // and, when the site's protection answered instead of the page, a screen that says so (BlockCheck.swift)
         Hotwire.config.makeCustomErrorView = { error, handler in
-            ErrorScreen(error: error, handler: handler)
+            ErrorScreen(error: error, pageURL: ErrorScreen.takePendingPageURL(), handler: handler)
         }
         // No Safari-style link preview on a long press: an app's links do not peek
         Hotwire.config.makeCustomWebView = { configuration in
@@ -78,6 +79,8 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
             // Set before Hotwire's Bridge adds its handler (HotwireConfig.makeWebView runs this block first)
             let contentController = FrameGuardedUserContentController()
             contentController.addUserScript(ConfirmHints.script)
+            // A page without Turbo (the edge's check page) fails at once, not after Hotwire's 30 s (BlockCheck.swift)
+            contentController.addUserScript(TurboLessPage.script)
             contentController.add(ConfirmHints.handler, name: ConfirmHints.handlerName)
             configuration.userContentController = contentController
             let webView = MspWebView(frame: .zero, configuration: configuration)

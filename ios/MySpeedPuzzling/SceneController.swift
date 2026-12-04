@@ -184,12 +184,21 @@ extension SceneController: NavigatorDelegate {
 
     /// Our own error screen (ErrorScreen, via Hotwire.config.makeCustomErrorView) - and a line on the server about it
     func visitableDidFailRequest(_ visitable: Visitable, error: HotwireNativeError, retryHandler: RetryBlock?) {
+        // One error screen per failed page: Hotwire reports a page without Turbo twice (not ready, then not present),
+        // and its own 30 s timer reports it again after TurboLessPage did - the screen already shown stays (its Try
+        // again still retries the visit)
+        if let presenter = visitable as? UIViewController, ErrorScreen.isShown(on: presenter) {
+            return
+        }
         VisitErrorBeacon.send(url: visitable.initialVisitableURL, error: error)
         // The error screen is the first thing to see: no launch screen over it (and no background tab loads)
         launchCover.dismiss(after: 0)
 
         if let errorPresenter = visitable as? ErrorPresenter {
+            // The factory (AppDelegate) gets only the error; the blocked check needs the page
+            ErrorScreen.pendingPageURL = visitable.currentVisitableURL
             errorPresenter.presentError(error, retryHandler: retryHandler)
+            ErrorScreen.pendingPageURL = nil
         }
     }
 }

@@ -19,4 +19,19 @@
     <string name="hotwire_error_message">ページを読み込めませんでした</string>
     <string name="hotwire_file_chooser_select">ファイルを選択</string>
     <string name="hotwire_file_chooser_select_multiple">ファイルを選択</string>
+    <!-- Blocked by the site's protection (BlockCheck.kt, docs/features/mobile-apps/native-chrome.md) -->
+    <string name="msp_blocked_title">お使いのネットワークは一時的に制限されています</string>
+    <string name="msp_blocked_verify_message">自動保護機能が、この接続を人が使っていることを確認しようとしています。一度確認すると、このネットワークでアプリを再び使えるようになります。</string>
+    <string name="msp_blocked_blocked_message">自動保護機能が、現在お使いのネットワークからのリクエストを制限しています。VPNや共有ネットワークで起こることがあります。モバイルデータなど別のネットワークに切り替えると、たいてい解決します。</string>
+    <string name="msp_blocked_limited_message">短時間にお使いのネットワークから多くのリクエストが届きました。1分ほど待ってから、もう一度お試しください。</string>
+    <string name="msp_blocked_verify">確認する</string>
+    <string name="msp_blocked_support">サポートに連絡</string>
+    <string name="msp_blocked_checking">接続を確認しています</string>
+    <string name="msp_blocked_verify_title">確認</string>
+    <string name="msp_blocked_verify_close">閉じる</string>
+    <string name="msp_blocked_mail_subject">MySpeedPuzzlingアプリが私のネットワークでブロックされています</string>
+    <string name="msp_blocked_mail_intro">こんにちは。MySpeedPuzzlingアプリで、ネットワークが制限されていると表示されます。詳細は以下のとおりです。</string>
+    <string name="msp_blocked_mail_failed_title">メールアプリがありません</string>
+    <string name="msp_blocked_mail_failed_message">詳細をコピーしました。%1$s に送ってください。</string>
+    <string name="msp_blocked_mail_failed_ok">OK</string>
 </resources>

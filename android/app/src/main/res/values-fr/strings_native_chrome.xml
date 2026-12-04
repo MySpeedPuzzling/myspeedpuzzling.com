@@ -19,4 +19,19 @@
     <string name="hotwire_error_message">La page n\'a pas pu être chargée</string>
     <string name="hotwire_file_chooser_select">Choisir un fichier</string>
     <string name="hotwire_file_chooser_select_multiple">Choisir des fichiers</string>
+    <!-- Blocked by the site's protection (BlockCheck.kt, docs/features/mobile-apps/native-chrome.md) -->
+    <string name="msp_blocked_title">Votre réseau est temporairement limité</string>
+    <string name="msp_blocked_verify_message">Notre protection automatique veut s’assurer qu’une personne utilise cette connexion. Vérifiez une fois et l’application fonctionne à nouveau sur ce réseau.</string>
+    <string name="msp_blocked_blocked_message">Notre protection automatique limite pour l’instant les requêtes venant de votre réseau. Cela peut arriver avec un VPN ou un réseau partagé - passer sur un autre réseau, par exemple les données mobiles, aide généralement.</string>
+    <string name="msp_blocked_limited_message">Trop de requêtes sont venues de votre réseau en peu de temps. Attendez une minute et réessayez.</string>
+    <string name="msp_blocked_verify">Vérifier</string>
+    <string name="msp_blocked_support">Contacter le support</string>
+    <string name="msp_blocked_checking">Vérification de la connexion</string>
+    <string name="msp_blocked_verify_title">Vérification</string>
+    <string name="msp_blocked_verify_close">Fermer</string>
+    <string name="msp_blocked_mail_subject">L’application MySpeedPuzzling est bloquée sur mon réseau</string>
+    <string name="msp_blocked_mail_intro">Bonjour, l’application MySpeedPuzzling indique que mon réseau est limité. Les détails sont ci-dessous.</string>
+    <string name="msp_blocked_mail_failed_title">Aucune application e-mail</string>
+    <string name="msp_blocked_mail_failed_message">Détails copiés. Envoyez-les à %1$s.</string>
+    <string name="msp_blocked_mail_failed_ok">OK</string>
 </resources>

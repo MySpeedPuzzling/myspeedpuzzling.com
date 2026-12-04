@@ -19,4 +19,19 @@
     <string name="hotwire_error_message">Die Seite konnte nicht geladen werden</string>
     <string name="hotwire_file_chooser_select">Datei auswählen</string>
     <string name="hotwire_file_chooser_select_multiple">Dateien auswählen</string>
+    <!-- Blocked by the site's protection (BlockCheck.kt, docs/features/mobile-apps/native-chrome.md) -->
+    <string name="msp_blocked_title">Dein Netzwerk ist vorübergehend eingeschränkt</string>
+    <string name="msp_blocked_verify_message">Unser automatischer Schutz möchte sicherstellen, dass ein Mensch diese Verbindung nutzt. Bestätige es einmal, dann funktioniert die App in diesem Netzwerk wieder.</string>
+    <string name="msp_blocked_blocked_message">Unser automatischer Schutz schränkt Anfragen aus deinem Netzwerk gerade ein. Das kann bei einem VPN oder einem geteilten Netzwerk passieren - meist hilft es, in ein anderes Netzwerk zu wechseln, zum Beispiel zu mobilen Daten.</string>
+    <string name="msp_blocked_limited_message">Aus deinem Netzwerk kamen in kurzer Zeit zu viele Anfragen. Warte eine Minute und versuche es erneut.</string>
+    <string name="msp_blocked_verify">Bestätigen</string>
+    <string name="msp_blocked_support">Support kontaktieren</string>
+    <string name="msp_blocked_checking">Verbindung wird geprüft</string>
+    <string name="msp_blocked_verify_title">Bestätigung</string>
+    <string name="msp_blocked_verify_close">Schließen</string>
+    <string name="msp_blocked_mail_subject">Die MySpeedPuzzling-App ist in meinem Netzwerk gesperrt</string>
+    <string name="msp_blocked_mail_intro">Hallo, die MySpeedPuzzling-App meldet, dass mein Netzwerk eingeschränkt ist. Die Details stehen unten.</string>
+    <string name="msp_blocked_mail_failed_title">Keine E-Mail-App</string>
+    <string name="msp_blocked_mail_failed_message">Details kopiert. Schick sie an %1$s.</string>
+    <string name="msp_blocked_mail_failed_ok">OK</string>
 </resources>

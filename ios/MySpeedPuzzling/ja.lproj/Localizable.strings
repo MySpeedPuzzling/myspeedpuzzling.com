@@ -30,3 +30,19 @@
 "store_billing.error.eligibility_required" = "オファーを確認できませんでした。もう一度お試しください。";
 "store_billing.error.invalid_request" = "問題が発生しました。ページを再読み込みして、もう一度お試しください。";
 "store_billing.error.unknown" = "購入を完了できませんでした。もう一度お試しください。";
+
+/* Blocked by the site's protection (BlockCheck.swift, docs/features/mobile-apps/native-chrome.md) */
+"blocked.title" = "お使いのネットワークは一時的に制限されています";
+"blocked.verify.message" = "自動保護機能が、この接続を人が使っていることを確認しようとしています。一度確認すると、このネットワークでアプリを再び使えるようになります。";
+"blocked.blocked.message" = "自動保護機能が、現在お使いのネットワークからのリクエストを制限しています。VPNや共有ネットワークで起こることがあります。モバイルデータなど別のネットワークに切り替えると、たいてい解決します。";
+"blocked.limited.message" = "短時間にお使いのネットワークから多くのリクエストが届きました。1分ほど待ってから、もう一度お試しください。";
+"blocked.verify" = "確認する";
+"blocked.support" = "サポートに連絡";
+"blocked.checking" = "接続を確認しています";
+"blocked.verify.title" = "確認";
+"blocked.verify.close" = "閉じる";
+"blocked.mail.subject" = "MySpeedPuzzlingアプリが私のネットワークでブロックされています";
+"blocked.mail.intro" = "こんにちは。MySpeedPuzzlingアプリで、ネットワークが制限されていると表示されます。詳細は以下のとおりです。";
+"blocked.mail_failed.title" = "メールアプリがありません";
+"blocked.mail_failed.message" = "詳細をコピーしました。%@ に送ってください。";
+"blocked.mail_failed.ok" = "OK";

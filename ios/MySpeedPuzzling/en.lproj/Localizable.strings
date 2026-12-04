@@ -30,3 +30,19 @@
 "store_billing.error.eligibility_required" = "The offer could not be checked. Please try again.";
 "store_billing.error.invalid_request" = "Something went wrong. Please reload the page and try again.";
 "store_billing.error.unknown" = "The purchase could not be completed. Please try again.";
+
+/* Blocked by the site's protection (BlockCheck.swift, docs/features/mobile-apps/native-chrome.md) */
+"blocked.title" = "Your network is temporarily limited";
+"blocked.verify.message" = "Our automatic protection wants to make sure a person is using this connection. Verify once and the app works again on this network.";
+"blocked.blocked.message" = "Our automatic protection is limiting requests from your network for now. This can happen on a VPN or a shared network - switching to another network, such as mobile data, usually helps.";
+"blocked.limited.message" = "Too many requests came from your network in a short time. Wait a minute and try again.";
+"blocked.verify" = "Verify";
+"blocked.support" = "Contact support";
+"blocked.checking" = "Checking the connection";
+"blocked.verify.title" = "Verification";
+"blocked.verify.close" = "Close";
+"blocked.mail.subject" = "The MySpeedPuzzling app is blocked on my network";
+"blocked.mail.intro" = "Hi, the MySpeedPuzzling app says my network is limited. The details are below.";
+"blocked.mail_failed.title" = "No e-mail app";
+"blocked.mail_failed.message" = "Details copied. Send them to %@.";
+"blocked.mail_failed.ok" = "OK";

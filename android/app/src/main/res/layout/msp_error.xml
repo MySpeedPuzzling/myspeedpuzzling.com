@@ -37,11 +37,47 @@
         android:textAppearance="?attr/textAppearanceBodyMedium"
         android:textColor="?android:textColorSecondary" />
 
+    <!-- While the shell checks whether the site's protection answered instead of the page (BlockCheck.kt) -->
+    <ProgressBar
+        android:id="@+id/msp_error_progress"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:contentDescription="@string/msp_blocked_checking"
+        android:indeterminateTint="@color/msp_primary"
+        android:visibility="gone" />
+
+    <!-- Blocked by a check a person can pass: Verify first, Try again second -->
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/msp_error_verify"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="24dp"
+        android:text="@string/msp_blocked_verify"
+        android:visibility="gone" />
+
     <com.google.android.material.button.MaterialButton
         android:id="@+id/msp_error_retry"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="24dp"
         android:text="@string/msp_error_retry" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/msp_error_retry_secondary"
+        style="@style/Widget.Material3.Button.TextButton"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:text="@string/msp_error_retry"
+        android:visibility="gone" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/msp_error_support"
+        style="@style/Widget.Material3.Button.TextButton"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:text="@string/msp_blocked_support"
+        android:visibility="gone" />
 
 </LinearLayout>

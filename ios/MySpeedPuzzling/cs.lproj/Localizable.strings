@@ -30,3 +30,19 @@
 "store_billing.error.eligibility_required" = "Nabídku se nepodařilo ověřit. Zkus to prosím znovu.";
 "store_billing.error.invalid_request" = "Něco se pokazilo. Obnov prosím stránku a zkus to znovu.";
 "store_billing.error.unknown" = "Nákup se nepodařilo dokončit. Zkus to prosím znovu.";
+
+/* Blocked by the site's protection (BlockCheck.swift, docs/features/mobile-apps/native-chrome.md) */
+"blocked.title" = "Vaše síť je dočasně omezená";
+"blocked.verify.message" = "Naše automatická ochrana si chce ověřit, že toto připojení používá člověk. Stačí jedno ověření a aplikace v této síti zase funguje.";
+"blocked.blocked.message" = "Naše automatická ochrana teď omezuje požadavky z vaší sítě. Může se to stát na VPN nebo ve sdílené síti - obvykle pomůže přepnout na jinou síť, třeba na mobilní data.";
+"blocked.limited.message" = "Z vaší sítě přišlo v krátké době příliš mnoho požadavků. Počkejte chvilku a zkuste to znovu.";
+"blocked.verify" = "Ověřit";
+"blocked.support" = "Napsat podpoře";
+"blocked.checking" = "Kontrolujeme připojení";
+"blocked.verify.title" = "Ověření";
+"blocked.verify.close" = "Zavřít";
+"blocked.mail.subject" = "Aplikace MySpeedPuzzling je v mé síti blokovaná";
+"blocked.mail.intro" = "Dobrý den, aplikace MySpeedPuzzling hlásí, že je moje síť omezená. Podrobnosti jsou níže.";
+"blocked.mail_failed.title" = "Žádná e-mailová aplikace";
+"blocked.mail_failed.message" = "Podrobnosti jsou zkopírované. Pošlete je na %@.";
+"blocked.mail_failed.ok" = "OK";

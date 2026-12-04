@@ -30,3 +30,19 @@
 "store_billing.error.eligibility_required" = "Das Angebot konnte nicht geprüft werden. Bitte versuche es erneut.";
 "store_billing.error.invalid_request" = "Etwas ist schiefgelaufen. Bitte lade die Seite neu und versuche es erneut.";
 "store_billing.error.unknown" = "Der Kauf konnte nicht abgeschlossen werden. Bitte versuche es erneut.";
+
+/* Blocked by the site's protection (BlockCheck.swift, docs/features/mobile-apps/native-chrome.md) */
+"blocked.title" = "Dein Netzwerk ist vorübergehend eingeschränkt";
+"blocked.verify.message" = "Unser automatischer Schutz möchte sicherstellen, dass ein Mensch diese Verbindung nutzt. Bestätige es einmal, dann funktioniert die App in diesem Netzwerk wieder.";
+"blocked.blocked.message" = "Unser automatischer Schutz schränkt Anfragen aus deinem Netzwerk gerade ein. Das kann bei einem VPN oder einem geteilten Netzwerk passieren - meist hilft es, in ein anderes Netzwerk zu wechseln, zum Beispiel zu mobilen Daten.";
+"blocked.limited.message" = "Aus deinem Netzwerk kamen in kurzer Zeit zu viele Anfragen. Warte eine Minute und versuche es erneut.";
+"blocked.verify" = "Bestätigen";
+"blocked.support" = "Support kontaktieren";
+"blocked.checking" = "Verbindung wird geprüft";
+"blocked.verify.title" = "Bestätigung";
+"blocked.verify.close" = "Schließen";
+"blocked.mail.subject" = "Die MySpeedPuzzling-App ist in meinem Netzwerk gesperrt";
+"blocked.mail.intro" = "Hallo, die MySpeedPuzzling-App meldet, dass mein Netzwerk eingeschränkt ist. Die Details stehen unten.";
+"blocked.mail_failed.title" = "Keine E-Mail-App";
+"blocked.mail_failed.message" = "Details kopiert. Schick sie an %@.";
+"blocked.mail_failed.ok" = "OK";

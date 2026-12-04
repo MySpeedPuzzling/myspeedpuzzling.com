@@ -17360,6 +17360,7 @@ league_manage:
         unknown_rule: "%family%: uložená volba už není k dispozici - dokud nevyberete znovu, platí výchozí."
         rule_param_dropped: "%family%: uloženou hodnotu (%param%) nelze použít - dokud znovu neuložíte, platí výchozí."
         rules_newer_version: "Toto nastavení uložila novější verze MySpeedPuzzling - část z něj tu nemusí být vidět."
+        waiting_for_night: "%round% (%week%) ještě není zapsané - jeho týmy čekají, nepočítají se jako chybějící."
     divisions:
         divisions_title: "Divize"
         divisions_help: "Týmy v různých divizích mají samostatné tabulky - například Soutěžní a Pohodová. Pro jednu tabulku nechte prázdné."

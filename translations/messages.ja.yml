@@ -17318,6 +17318,7 @@ league_manage:
         unknown_rule: "%family%：保存された選択肢はもう利用できません。選び直すまで既定値が使われます。"
         rule_param_dropped: "%family%：保存された値（%param%）を使えませんでした。再度保存するまで既定値が使われます。"
         rules_newer_version: "この設定はMySpeedPuzzlingの新しいバージョンで保存されました。一部がここに表示されない場合があります。"
+        waiting_for_night: "%round%(%week%)はまだ記録されていません。そのチームは欠席ではなく「待機中」と表示されます。"
     divisions:
         divisions_title: "ディビジョン"
         divisions_help: "ディビジョンが違うチームは別々の表になります（例：競技とエンジョイ）。表を1つにする場合は空欄のままにしてください。"

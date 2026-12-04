@@ -17352,6 +17352,7 @@ league_manage:
         unknown_rule: "%family% : l'option enregistrée n'est plus disponible ; la valeur par défaut s'applique jusqu'à un nouveau choix."
         rule_param_dropped: "%family% : une valeur enregistrée (%param%) n'a pas pu être utilisée ; la valeur par défaut s'applique jusqu'au prochain enregistrement."
         rules_newer_version: "Ces paramètres ont été enregistrés par une version plus récente de MySpeedPuzzling : certains peuvent ne pas apparaître ici."
+        waiting_for_night: "%round% (%week%) n’est pas encore saisie : ses équipes sont en attente, pas absentes."
     divisions:
         divisions_title: "Divisions"
         divisions_help: "Les équipes de divisions différentes ont des tableaux séparés, par exemple Compétition et Détente. Laissez vide pour un seul tableau."

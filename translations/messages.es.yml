@@ -17357,6 +17357,7 @@ league_manage:
         unknown_rule: "%family%: la opción guardada ya no está disponible; se usa la predeterminada hasta que vuelvas a elegir."
         rule_param_dropped: "%family%: un valor guardado (%param%) no se pudo usar; se usa el predeterminado hasta que vuelvas a guardar."
         rules_newer_version: "Estos ajustes los guardó una versión más nueva de MySpeedPuzzling: puede que algunos no se muestren aquí."
+        waiting_for_night: "%round% (%week%) aún no está registrada: sus equipos aparecen en espera, no como ausentes."
     divisions:
         divisions_title: "Divisiones"
         divisions_help: "Los equipos de divisiones distintas tienen tablas separadas, por ejemplo Competitiva y Relajada. Déjalo vacío para una sola tabla."

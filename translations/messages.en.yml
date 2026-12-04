@@ -17617,6 +17617,7 @@ league_manage:
         unknown_rule: "%family%: the saved option is no longer available - the default is used until you choose again."
         rule_param_dropped: "%family%: a saved value (%param%) could not be used - the default is used until you save again."
         rules_newer_version: "These settings were saved by a newer version of MySpeedPuzzling - some of them may not be shown here."
+        waiting_for_night: "%round% (%week%) is not recorded yet - its teams show as waiting, not as missed."
     divisions:
         divisions_title: "Divisions"
         divisions_help: "Teams in different divisions have separate tables - for example Competitive and Relaxed. Leave it empty for one table."

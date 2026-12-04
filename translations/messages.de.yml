@@ -17356,6 +17356,7 @@ league_manage:
         unknown_rule: "%family%: die gespeicherte Option gibt es nicht mehr - bis du neu wählst, gilt der Standard."
         rule_param_dropped: "%family%: ein gespeicherter Wert (%param%) konnte nicht verwendet werden - bis du erneut speicherst, gilt der Standard."
         rules_newer_version: "Diese Einstellungen wurden von einer neueren Version von MySpeedPuzzling gespeichert - manches davon wird hier eventuell nicht angezeigt."
+        waiting_for_night: "%round% (%week%) ist noch nicht erfasst - seine Teams stehen auf „wartet“, nicht auf „fehlt“."
     divisions:
         divisions_title: "Divisionen"
         divisions_help: "Teams in verschiedenen Divisionen haben getrennte Tabellen - zum Beispiel Wettkampf und Entspannt. Für eine einzige Tabelle leer lassen."

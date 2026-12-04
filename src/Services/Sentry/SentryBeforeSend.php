@@ -14,7 +14,8 @@ use Sentry\EventHint;
  * (OnlineTokenSentryScrubber), nothing a player typed into their own fields (OwnFieldsSentryScrubber), nothing of the
  * apps' social sign-in hand-off - token, verifier, confirmation cookie, nonce (NativeAuthSentryScrubber), no phone's push
  * token (PushTokenSentryScrubber). Breadcrumbs (`before_breadcrumb`) lose the online tokens and the push tokens. Events
- * from the apps are tagged with the app's platform and version (NativeAppSentryTagger).
+ * from the apps are tagged with the app's platform and version (NativeAppSentryTagger); the apps' JavaScript errors are
+ * grouped by message + file and lose the beacon's raw body (NativeJsErrorSentryGrouping).
  */
 final readonly class SentryBeforeSend
 {
@@ -24,6 +25,7 @@ final readonly class SentryBeforeSend
         private NativeAuthSentryScrubber $nativeAuthScrubber,
         private NativeAppSentryTagger $nativeAppTagger,
         private PushTokenSentryScrubber $pushTokenScrubber,
+        private NativeJsErrorSentryGrouping $nativeJsErrorGrouping,
     ) {
     }
 
@@ -32,9 +34,9 @@ final readonly class SentryBeforeSend
      */
     public function beforeSend(): \Closure
     {
-        return fn (Event $event, null|EventHint $hint = null): Event => $this->nativeAppTagger->tag($this->pushTokenScrubber->scrub(
+        return fn (Event $event, null|EventHint $hint = null): Event => $this->nativeJsErrorGrouping->apply($this->nativeAppTagger->tag($this->pushTokenScrubber->scrub(
             $this->nativeAuthScrubber->scrub($this->ownFieldsScrubber->scrub($this->onlineTokenScrubber->scrub($event))),
-        ));
+        )));
     }
 
     /**

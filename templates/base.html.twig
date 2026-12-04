@@ -745,6 +745,66 @@
             {% if native_bridge_component('overlay') %}
                 <div hidden data-controller="native-overlay"></div>
             {% endif %}
+            {# JS error beacon (docs/features/mobile-apps/native-chrome.md "JS error beacon"): no browser Sentry, so
+               uncaught errors and unhandled rejections of the apps' pages go to POST /native/js-error
+               (NativeJsErrorController). Inline, ES5, no dependency - it must work when a bundle does not. Turbo runs
+               this again on every visit: one listener for the WebView's life, a fresh budget of 5 per page. Sends the
+               message, the script's file name, line, column and the page's path only (the server keeps the route name),
+               never a query, a form value or the page's text. #}
+            <script>
+            (function () {
+                if (window.mspJsErrorBeacon) {
+                    window.mspJsErrorBeacon.reset();
+                    return;
+                }
+                var MAX_PER_PAGE = 5;
+                var url = {{ path('native_js_error')|json_encode|raw }};
+                var sent = 0;
+                var seen = {};
+                window.mspJsErrorBeacon = { reset: function () { sent = 0; seen = {}; } };
+
+                function fileName(source) {
+                    if (typeof source !== 'string') { return ''; }
+                    source = source.split('#')[0].split('?')[0];
+                    return source.substring(source.lastIndexOf('/') + 1).slice(0, 100);
+                }
+
+                function report(kind, message, file, line, column) {
+                    message = String(message || '').slice(0, 300);
+                    if (message === '' || /^(Uncaught )?Script error\.?$/.test(message) || /^ResizeObserver loop/.test(message)) { return; }
+                    var key = kind + '|' + message + '|' + file + '|' + line;
+                    if (sent >= MAX_PER_PAGE || seen[key]) { return; }
+                    seen[key] = true;
+                    sent++;
+                    var body = JSON.stringify({ kind: kind, message: message, file: file, line: line || 0, column: column || 0, path: window.location.pathname });
+                    try {
+                        if (navigator.sendBeacon && navigator.sendBeacon(url, new Blob([body], { type: 'application/json' }))) { return; }
+                    } catch (e) {}
+                    try {
+                        window.fetch(url, { method: 'POST', body: body, headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin', keepalive: true })['catch'](function () {});
+                    } catch (e) {}
+                }
+
+                window.addEventListener('error', function (event) {
+                    // A failed <img> / <script> load is no ErrorEvent (and does not bubble here) - only thrown errors
+                    if (!window.ErrorEvent || !(event instanceof window.ErrorEvent)) { return; }
+                    report('error', event.message, fileName(event.filename), event.lineno, event.colno);
+                });
+
+                window.addEventListener('unhandledrejection', function (event) {
+                    var reason = event.reason;
+                    var message;
+                    var at = null;
+                    if (reason && typeof reason === 'object' && typeof reason.message === 'string') {
+                        message = (typeof reason.name === 'string' && reason.name !== '' ? reason.name + ': ' : '') + reason.message;
+                        at = typeof reason.stack === 'string' ? reason.stack.match(/(https?:\/\/[^\s()]+?):(\d+):(\d+)/) : null;
+                    } else {
+                        message = typeof reason === 'string' ? reason : Object.prototype.toString.call(reason);
+                    }
+                    report('unhandledrejection', message, at ? fileName(at[1]) : '', at ? parseInt(at[2], 10) : 0, at ? parseInt(at[3], 10) : 0);
+                });
+            })();
+            </script>
         {% endif %}
 
     </body>

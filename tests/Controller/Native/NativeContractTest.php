@@ -229,10 +229,12 @@ final class NativeContractTest extends WebTestCase
     {
         $this->enableSocialLoginProvider(OauthProvider::Google);
 
-        foreach ([
+        $shells = [
             'Mozilla/5.0 (iPhone) MySpeedPuzzling iOS/1.0.0; Hotwire Native iOS; Turbo Native iOS; bridge-components: [social-sign-in]',
             'MySpeedPuzzling Android/1.0.0; Hotwire Native Android; Turbo Native Android; bridge-components: [social-sign-in]; Mozilla/5.0 (Linux; Android 15; wv)',
-        ] as $userAgent) {
+        ];
+
+        foreach ($shells as $userAgent) {
             self::ensureKernelShutdown();
             $browser = self::createClient(server: ['HTTP_USER_AGENT' => $userAgent]);
             $browser->request('POST', '/native/auth/google/begin');

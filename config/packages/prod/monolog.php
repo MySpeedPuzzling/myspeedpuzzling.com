@@ -116,8 +116,11 @@ return App::config([
                 'channels' => ['native_auth'],
                 'formatter' => 'monolog.formatter.json',
             ],
-            // Pages that did not load in the apps (NativeVisitErrorController, docs/features/mobile-apps/native-chrome.md):
-            // info lines to count in Loki, written as they come - never a Sentry issue
+            // Pages that did not load in the apps (NativeVisitErrorController) and the apps' JavaScript errors
+            // (NativeJsErrorController, docs/features/mobile-apps/native-chrome.md): info lines to count in Loki, written
+            // as they come. The channel is not excluded from the Sentry handlers above: a JS error's first report an
+            // hour (within a budget of 30 an hour) is a warning and becomes a Sentry issue, grouped by message + file
+            // (NativeJsErrorSentryGrouping); the visit-error beacon logs info only
             'native_app' => [
                 'type' => 'stream',
                 'path' => 'php://stderr',

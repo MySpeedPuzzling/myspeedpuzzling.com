@@ -22,6 +22,7 @@ final readonly class NativeBrowserTargets
     public const array SESSIONLESS_ROUTES = [
         'competition_display',
         'standing_embed',
+        'league_embed',
         'asset_recovery',
         'result_image',
         'xp_share_card',

@@ -562,6 +562,7 @@ final class LeaguesInternalApiTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSame(7, self::at($chosen, 'counts.new'));
         self::assertSame(4, self::list($chosen['teams'])[0]['joinsFromWeek'] ?? null);
+        self::assertFalse(self::list($chosen['teams'])[0]['joinsNoNight'] ?? null);
         self::assertSame($chosen, self::callInternalApi($browser, 'GET', $base . '/' . $token));
 
         $stale = self::callInternalApi($browser, 'POST', $base . '/' . $token . '/confirm', ['fingerprint' => $preview['fingerprint']]);

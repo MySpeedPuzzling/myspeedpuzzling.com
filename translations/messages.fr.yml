@@ -17314,6 +17314,8 @@ league_manage:
         waiting_help: "La soirée de cette équipe n'est pas encore saisie - elle ne compte pas comme manquée."
         published_empty: "%round% (%week%) est publiée mais n'a aucun résultat - la semaine l'attend. Désactivez « Compte » pour cette semaine si personne n'a joué ce soir-là."
         night_without_place: "%round% (%week%) n'a pas de lieu, alors que les autres soirées de son événement en ont un - aucune équipe n'y est inscrite. Choisissez son lieu."
+        event_not_public: "{1}%event% n'est pas encore public (1 soirée) - elle compte publiquement dès que l'événement est public et ses résultats publiés.|]1,Inf[%event% n'est pas encore public (%count% soirées) - elles comptent publiquement dès que l'événement est public et ses résultats publiés."
+        events_not_public: "{1}1 soirée d'un événement que vous ne modifiez pas n'est pas encore publique - elle compte publiquement dès que cet événement est public et ses résultats publiés.|]1,Inf[%count% soirées d'événements que vous ne modifiez pas ne sont pas encore publiques - elles comptent publiquement dès que ces événements sont publics et leurs résultats publiés."
     publish:
         title: "Page publique"
         is_published: "La ligue est publique."
@@ -17630,7 +17632,6 @@ league_roster:
         ticket_too_long: "Le numéro du billet dépasse %max% caractères."
         too_many_teams: "Une ligue compte au plus %max% équipes."
         captain_twice: "Son capitaine est déjà capitaine d'une autre équipe de cette commande - ajoutez cette équipe à la main."
-        season_over: "Toutes les soirées de son lieu sont déjà passées - une équipe inscrite en retard ne rejoint que les soirées à venir. Ajoutez-la à la main si elle doit être dans la ligue."
     order_renumbered: "La commande %order% contient plusieurs billets et le nom d'une équipe a changé depuis le dernier envoi. Vérifiez que chaque billet a la bonne équipe - les équipes de la commande restent de côté jusqu'à votre confirmation."
     preview:
         title: "Vérifiez les équipes"
@@ -17662,6 +17663,7 @@ league_roster:
         nights: "Soirées"
         renamed: "S'appelle maintenant %name% dans la ligue"
         joins_from: "Rejoint à partir de la semaine %week%"
+        joins_no_night: "Ne joue encore aucune soirée - ajoutez des soirées sur la page des semaines"
         name_from_file: "%new% : le nom du fichier remplace %old%"
         partner_later: "partenaire plus tard"
         bulk: "Appliquer à la sélection :"
@@ -17715,6 +17717,7 @@ league_wizard:
     places:
         title: "Où et quand jouez-vous ?"
         intro: "Ajoutez chaque lieu où vous jouez et son jour de la semaine. Chaque lieu a son propre événement dans le calendrier avec toutes ses soirées."
+        intro_sides: "Ajoutez chaque lieu où vous jouez et son jour de la semaine. Les lieux s'affrontent, donc tous les lieux partagent un seul événement dans le calendrier avec toutes leurs soirées."
         where: "Lieux"
         place_name: "Lieu"
         place_name_placeholder: "p. ex. Le Café du Coin"

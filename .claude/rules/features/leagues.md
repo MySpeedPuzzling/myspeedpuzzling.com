@@ -137,7 +137,8 @@ import: `docs/features/leagues/roster-import.md`; wizard: `docs/features/competi
   rows are written - the ticket links. Preview tokens are scoped to the league (`ParticipantImportStash::leagueScope`).
 - Late sign-ups (planner, with the clock - never in `LeagueRosterEvent::roundsOf()`): a first import (no team yet)
   enters every night; once the league has teams nobody is added to a night that is over (a result recorded or its
-  start past) - a new team "Joins from Week N", a known team keeps the nights it is in, none left = `season_over`.
+  start past) - a new team "Joins from Week N", a known team keeps the nights it is in, none left = added to the league at no night (`joinsNoNight`, no participant
+  at the venue - the organiser adds nights on the weeks page).
 
 ## Internal API + API v1 (API) - as built
 - Internal: every organiser action over the league messages with `actingPlayerId` null (`.claude/rules/internal-api.md`
@@ -155,8 +156,12 @@ import: `docs/features/leagues/roster-import.md`; wizard: `docs/features/competi
   nights only, the place's side as the default side; make-ups and nights without a place are no venue; a re-import
   keeps a team at the place it is entered at); the reader exposes `place` / `sideId` on `LeagueViewRound`. One place
   name normaliser (`LeaguePlaceName`, compared case/space-insensitively); the weeks page picks a night's place from a
-  dropdown and its "Places" card renames a place for all its nights; a night without a place in an event holding
-  places is a warning.
+  dropdown and its "Places" card renames a place for all its nights and in their titles (a title segment between
+  " - " that is exactly the old name, `EditCompetitionRound` with every other field kept, events the player may edit,
+  fail-open); a night without a place in an event holding places is a warning. The places step's text follows
+  "sides" (one shared event / an event each); the time zone list puts the answered country's zones first and drops a
+  zone of another country (the country's one zone, else empty). The overview says "not public yet" once per event
+  with its count of nights (grouped in `league_manage/manage.html.twig`; the reader still emits one per night).
 
 ## Hardening (H) - checks that stay
 - Translations: every `league*` key in 6 locales with the same placeholders; words per `.claude/rules/translations.md`.

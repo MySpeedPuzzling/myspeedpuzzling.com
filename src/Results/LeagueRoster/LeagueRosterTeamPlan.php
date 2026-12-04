@@ -28,8 +28,6 @@ readonly final class LeagueRosterTeamPlan
     public const string TICKET_TOO_LONG = 'ticket_too_long';
     public const string TOO_MANY_TEAMS = 'too_many_teams';
     public const string CAPTAIN_TWICE = 'captain_twice';
-    /** A late sign-up (the league had teams before) whose venue has no night left that is not over */
-    public const string SEASON_OVER = 'season_over';
 
     /**
      * @param list<string> $rounds the event's rounds the team is entered in
@@ -51,6 +49,8 @@ readonly final class LeagueRosterTeamPlan
         public null|string $place = null,
         /** A late sign-up (a new team of a league that had teams): entered only from this week on - its nights not over yet */
         public null|int $joinsFromWeek = null,
+        /** A late sign-up whose venue has no night left that is not over: added to the league, entered at no night */
+        public bool $joinsNoNight = false,
     ) {
     }
 

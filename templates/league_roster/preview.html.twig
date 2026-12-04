@@ -149,6 +149,7 @@
                                 <td class="text-nowrap">
                                     {{ row.rounds|length }}
                                     {% if row.joinsFromWeek is not null %}<div class="small text-muted" data-roster-joins-from="{{ row.joinsFromWeek }}">{{ 'league_roster.preview.joins_from'|trans({'%week%': row.joinsFromWeek}) }}</div>{% endif %}
+                                    {% if row.joinsNoNight %}<div class="small text-muted text-wrap" data-roster-joins-no-night>{{ 'league_roster.preview.joins_no_night'|trans }}</div>{% endif %}
                                 </td>
                             </tr>
                         {% endfor %}

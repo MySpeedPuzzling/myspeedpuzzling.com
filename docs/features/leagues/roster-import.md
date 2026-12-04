@@ -78,7 +78,9 @@ season is a main use. Once the league has teams, no team is added to a night tha
 result is recorded in its round or its start has passed (the clock). A new team (a late sign-up) joins only the
 nights still to come and its row says "Joins from Week N"; a known team keeps the nights its ticket's participant is
 already entered in (`LeagueRosterTargets::$roundsOfTicket`) and is added only to nights not over. A team with no such
-night left is refused (`season_over`, add it by hand). Preview and confirm both read the clock, so a night that starts
+night left is still added to the league, entered at no night: its row says "Joins no night yet - add nights on the
+weeks page" (`LeagueRosterTeamPlan::$joinsNoNight`, `joinsNoNight` in the internal API) - the league entrant and its
+ticket are written, no participant at the venue; a re-import after nights are added enters it there. Preview and confirm both read the clock, so a night that starts
 in between makes the preview stale.
 
 The league side mirrors `UpsertLeagueEntrants` read-only: a known ticket = an update (its name follows the file), a

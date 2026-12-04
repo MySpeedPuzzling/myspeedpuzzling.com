@@ -17322,6 +17322,8 @@ league_manage:
         waiting_help: "Večer tohoto týmu ještě není zapsaný - nepočítá se jako vynechaný."
         published_empty: "%round% (%week%) je zveřejněné, ale nemá žádné výsledky - týden na ně čeká. Pokud ten večer nikdo nehrál, vypněte u tohoto týdne „Počítá se“."
         night_without_place: "%round% (%week%) nemá místo, ačkoli ostatní večery jeho události ho mají - žádný tým do něj není zapsán. Vyberte jeho místo."
+        event_not_public: "{1}%event% zatím není veřejná (1 večer) - veřejně se započítá, až bude událost veřejná a její výsledky zveřejněné.|[2,4]%event% zatím není veřejná (%count% večery) - veřejně se započítají, až bude událost veřejná a její výsledky zveřejněné.|[5,Inf[%event% zatím není veřejná (%count% večerů) - veřejně se započítají, až bude událost veřejná a její výsledky zveřejněné."
+        events_not_public: "{1}1 večer události, kterou neupravujete, zatím není veřejný - veřejně se započítá, až bude událost veřejná a její výsledky zveřejněné.|[2,4]%count% večery událostí, které neupravujete, zatím nejsou veřejné - veřejně se započítají, až budou události veřejné a jejich výsledky zveřejněné.|[5,Inf[%count% večerů událostí, které neupravujete, zatím není veřejných - veřejně se započítají, až budou události veřejné a jejich výsledky zveřejněné."
     publish:
         title: "Veřejná stránka"
         is_published: "Liga je veřejná."
@@ -17638,7 +17640,6 @@ league_roster:
         ticket_too_long: "Číslo vstupenky je delší než %max% znaků."
         too_many_teams: "Liga může mít nejvýše %max% týmů."
         captain_twice: "Jeho kapitán už je kapitánem jiného týmu této objednávky - přidejte tento tým ručně."
-        season_over: "Všechny večery na jeho místě už proběhly - tým přihlášený později se zapojí jen do večerů, které teprve budou. Pokud má být v lize, přidejte ho ručně."
     order_renumbered: "Objednávka %order% obsahuje více vstupenek a od posledního nahrání se změnil název týmu. Zkontrolujte, že každá vstupenka má správný tým - týmy objednávky se nepřidají, dokud to nepotvrdíte."
     preview:
         title: "Zkontrolujte týmy"
@@ -17670,6 +17671,7 @@ league_roster:
         nights: "Večery"
         renamed: "V lize se teď jmenuje %name%"
         joins_from: "Hraje od %week%. týdne"
+        joins_no_night: "Zatím se neúčastní žádného večera - přidejte večery na stránce týdnů"
         name_from_file: "%new%: jméno ze souboru nahradí %old%"
         partner_later: "parťák později"
         bulk: "Nastavit vybraným:"
@@ -17723,6 +17725,7 @@ league_wizard:
     places:
         title: "Kde a kdy hrajete?"
         intro: "Přidejte každé místo, kde hrajete, a jeho den v týdnu. Každé místo dostane v kalendáři vlastní událost se všemi svými večery."
+        intro_sides: "Přidejte každé místo, kde hrajete, a jeho den v týdnu. Místa soutěží proti sobě, takže všechna místa sdílejí jednu událost v kalendáři se všemi svými večery."
         where: "Místa"
         place_name: "Místo"
         place_name_placeholder: "např. Kavárna Na Rohu"

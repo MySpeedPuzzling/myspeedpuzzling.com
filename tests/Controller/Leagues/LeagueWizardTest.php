@@ -136,6 +136,9 @@ final class LeagueWizardTest extends WebTestCase
         $this->assertNoInternalWords($crawler);
         self::assertCount(1, $crawler->filter('[data-league-wizard-preview-event]'));
         self::assertCount(3, $crawler->filter('[data-league-wizard-preview-place]'));
+        // Places against each other: the text says all places share one event
+        self::assertNull($crawler->filter('[data-league-wizard-places-intro="shared"]')->attr('hidden'));
+        self::assertNotNull($crawler->filter('[data-league-wizard-places-intro="own"]')->attr('hidden'));
         self::assertStringContainsString('America/Denver', str_replace(' ', '_', $crawler->filter('[data-league-wizard-preview]')->text()));
         $this->assertShape($leagueId, events: 0, rounds: 0, weeks: 0);
         $this->browser->submit($crawler->filter('form[data-league-wizard-create-nights]')->form());
@@ -207,6 +210,10 @@ final class LeagueWizardTest extends WebTestCase
         self::assertSame(12, $this->number("SELECT COUNT(*) FROM league_week_round lwr JOIN league_week lw ON lw.id = lwr.week_id WHERE lw.league_id = :id AND lwr.place = 'Harbour Hall Upstairs'", ['id' => $leagueId]));
         self::assertSame(0, $this->number("SELECT COUNT(*) FROM league_week_round lwr JOIN league_week lw ON lw.id = lwr.week_id WHERE lw.league_id = :id AND lwr.place = 'Harbour Hall'", ['id' => $leagueId]));
         self::assertSame(1, $this->number("SELECT COUNT(*) FROM league_week_round lwr JOIN league_week lw ON lw.id = lwr.week_id JOIN league_group g ON g.id = lwr.league_group_id WHERE lw.league_id = :id AND lwr.place = 'Harbour Hall Upstairs' AND g.name = 'South'", ['id' => $leagueId]));
+        // ...and in its nights' titles: only the segment that is exactly the old name ("Week 1 - Harbour Hall - Competitive")
+        $titles = $this->database->fetchFirstColumn("SELECT cr.name FROM league_week_round lwr JOIN league_week lw ON lw.id = lwr.week_id JOIN competition_round cr ON cr.id = lwr.round_id WHERE lw.league_id = :id AND lwr.place = 'Harbour Hall Upstairs' ORDER BY cr.name", ['id' => $leagueId]);
+        self::assertCount(12, $titles);
+        self::assertSame([], array_values(array_filter($titles, static fn (mixed $title): bool => !is_string($title) || !str_contains($title, ' - Harbour Hall Upstairs'))));
 
         // Refused (422, nothing saved): a place with `|` or over 80 characters, a side of another league
         $crawler = $this->browser->request('GET', '/en/manage-league/' . $leagueId . '/weeks');
@@ -341,6 +348,9 @@ final class LeagueWizardTest extends WebTestCase
         TestingLogin::asPlayer($this->browser, self::ORGANISER);
         $leagueId = $this->startLeague('Elm Park League', RoundCategory::Team);
         $crawler = $this->browser->request('GET', $this->placesUrl($leagueId));
+        // Without sides each place gets its own event - the text with sides (one shared event) waits hidden
+        self::assertNull($crawler->filter('[data-league-wizard-places-intro="own"]')->attr('hidden'));
+        self::assertNotNull($crawler->filter('[data-league-wizard-places-intro="shared"]')->attr('hidden'));
         $this->createNights($this->placesUrl($leagueId), $this->fill($this->values($crawler, 'form[data-league-wizard-places]'), [
             'places' => [
                 ['name' => 'Elm Park Hall', 'weekday' => '1', 'startTime' => '19:00', 'timezone' => 'Europe/London'],
@@ -384,6 +394,23 @@ final class LeagueWizardTest extends WebTestCase
         ]));
         self::assertResponseStatusCodeSame(422);
         self::assertStringContainsString('Pick the time zone of this place', (string) $this->browser->getResponse()->getContent());
+        $this->assertShape($leagueId, events: 0, rounds: 0, weeks: 0);
+
+        // A zone filled in for the country before (Europe/Prague) is no answer for the United States: asked again, with
+        // the country's own zones first and nothing chosen
+        $this->showNights($this->placesUrl($leagueId), $this->fill($form, [
+            'country' => $unitedStates,
+            'places' => [['name' => 'Prairie Hall', 'weekday' => '1', 'startTime' => '19:00', 'timezone' => 'Europe/Prague']],
+            'firstNight' => self::FIRST_NIGHT,
+            'weeks' => '2',
+            'minutesLimit' => '60',
+            'hasDivisions' => '0',
+        ]));
+        self::assertResponseStatusCodeSame(422);
+        $page = $this->browser->getCrawler();
+        $zones = $page->filter('select[name$="[timezone]"]')->first();
+        self::assertCount(0, $zones->filter('option[selected]'));
+        self::assertContains($zones->filter('option')->eq(1)->attr('value'), \DateTimeZone::listIdentifiers(\DateTimeZone::PER_COUNTRY, 'US'), 'The United States zones come first');
         $this->assertShape($leagueId, events: 0, rounds: 0, weeks: 0);
     }
 

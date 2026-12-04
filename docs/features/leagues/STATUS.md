@@ -253,7 +253,7 @@ when it lands.
   (inline in the league embed), the compact week line listing weeks not played yet.
 - After the walk (orchestrator's list): a roster re-import enters a late sign-up only into nights not over (no result
   recorded and start not past - `LeagueRosterPlanner` with the clock, `GetLeagueRosterTargets` `recorded` +
-  `roundsOfTicket`; a known team keeps the nights it is in; none left = refused `season_over`; first import unchanged),
+  `roundsOfTicket`; a known team keeps the nights it is in; none left = added to the league at no night, "Joins no night yet" (lg/h2); first import unchanged),
   the preview says "Joins from Week N" and "the name from the file replaces …" for a participant renamed by ticket;
   a team with 0 weeks played is listed in a muted "Not played yet" group under the table (public + organiser
   templates, `LeagueRow::$played`). Tickets keep their trimmed + lower-cased spelling: the unique index
@@ -266,3 +266,10 @@ when it lands.
   roster preview repeated "only 1 of 2 people" for every night of a captain-only team (dropped - the row says
   "partner later"; other teams hear it once) and the venue card listed the one-person pairs once per night (left to
   the "only their captain so far" count).
+- Polish (lg/h2): the places step's text says all places share one event when sides are on; the time zone list puts
+  the answered country's zones first and drops a zone filled in for another country (US → asked again, nothing
+  chosen; a one-zone country gets its zone); renaming a place in the weeks page's "Places" card renames it in the
+  nights' titles too (only a " - " segment that is exactly the old name, through `EditCompetitionRound`, fail-open);
+  the overview's "not public yet" is one line per event with its count of nights; a late sign-up with every night at
+  its venue over is added to the league at no night ("Joins no night yet - add nights on the weeks page") instead of
+  being refused.

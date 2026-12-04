@@ -393,13 +393,38 @@ final class LeagueRosterImportTest extends KernelTestCase
         // A captain-only team's row says "partner later" - not "only 1 of 2 people" for each night
         self::assertSame([], array_values(array_filter($plan->messagesOf($plan->teams[2]), static fn ($message): bool => str_ends_with($message->getMessage(), '.too_few_members'))));
 
-        // The clock after the last night: no night left - the late team is refused, the known one is imported as before
+        // The clock after the last night: no night left - the late team is still offered, entered at no night
         $after = new LeagueRosterPlanner(self::getContainer()->get(ParticipantImportPlanner::class), new MockClock(TestClock::now()->modify('+60 days')));
         $plan = $after->plan(self::roster(), $this->targets->byId(self::LEAGUE), self::lateTeamAtVenueB());
-        self::assertSame([LeagueRosterTeamPlan::REFUSED, LeagueRosterTeamPlan::SEASON_OVER], [$plan->teams[2]->status, $plan->teams[2]->refusal]);
+        self::assertSame(LeagueRosterTeamPlan::NEW, $plan->teams[2]->status);
+        self::assertSame([], $plan->teams[2]->rounds);
+        self::assertTrue($plan->teams[2]->joinsNoNight);
+        self::assertNull($plan->teams[2]->joinsFromWeek);
         self::assertSame(LeagueFixture::VENUE_B, $plan->teams[2]->eventId, 'Its venue still shown');
         self::assertSame(LeagueRosterTeamPlan::KNOWN, $plan->teams[0]->status);
-        self::assertCount(1, $plan->upserts);
+        self::assertFalse($plan->teams[0]->joinsNoNight);
+        self::assertCount(2, $plan->upserts);
+    }
+
+    /**
+     * Every night at the venue over: the confirm adds the late team to the league and enters it at no night - the
+     * organiser adds nights on the weeks page, never types the team by hand.
+     */
+    public function testALateSignUpWithNoNightLeftIsAddedToTheLeagueAtNoNight(): void
+    {
+        $this->database->executeStatement(
+            "UPDATE competition_round SET starts_at = starts_at - INTERVAL '60 days' WHERE id IN (?, ?)",
+            [LeagueFixture::round('b', 'relaxed', 4), LeagueFixture::round('b', 'relaxed', 5)],
+        );
+
+        $plan = $this->plan(self::roster(), self::lateTeamAtVenueB());
+        self::assertTrue($plan->teams[2]->joinsNoNight);
+        self::assertSame([], $plan->teams[2]->rounds);
+
+        $this->confirm(self::roster(), self::lateTeamAtVenueB(), $plan);
+
+        self::assertSame(1, $this->rowCount('SELECT COUNT(*) FROM league_entrant_ticket t JOIN league_entrant e ON e.id = t.entrant_id WHERE e.league_id = ? AND lower(t.external_id) = ?', [self::LEAGUE, 't-3001']));
+        self::assertSame(0, $this->rowCount('SELECT COUNT(*) FROM competition_participant WHERE competition_id = ? AND lower(external_id) = ?', [LeagueFixture::VENUE_B, 't-3001']));
     }
 
     /**

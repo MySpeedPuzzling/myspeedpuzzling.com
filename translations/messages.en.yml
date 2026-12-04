@@ -17579,6 +17579,8 @@ league_manage:
         waiting_help: "This team's night is not recorded yet - it is not counted as missed."
         published_empty: "%round% (%week%) is published but has no results - the week waits for it. Switch off “Counts” for this week if nobody played that night."
         night_without_place: "%round% (%week%) has no place, though the other nights of its event have one - no team is entered into it. Pick its place."
+        event_not_public: "{1}%event% is not public yet (1 night) - it counts publicly once the event is public and its results are published.|]1,Inf[%event% is not public yet (%count% nights) - they count publicly once the event is public and its results are published."
+        events_not_public: "{1}1 night of an event you do not edit is not public yet - it counts publicly once that event is public and its results are published.|]1,Inf[%count% nights of events you do not edit are not public yet - they count publicly once those events are public and their results are published."
     publish:
         title: "Public page"
         is_published: "The league is public."
@@ -17895,7 +17897,6 @@ league_roster:
         ticket_too_long: "The ticket number is longer than %max% characters."
         too_many_teams: "A league holds at most %max% teams."
         captain_twice: "Its captain already captains another team of this order - add this team by hand."
-        season_over: "Every night at its venue is already over - a team that signs up late joins only the nights still to come. Add it by hand if it should be in the league."
     order_renumbered: "Order %order% holds several tickets and a team's name changed since the last upload. Check that each ticket has the right team - the order's teams are left out until you confirm."
     preview:
         title: "Check the teams"
@@ -17927,6 +17928,7 @@ league_roster:
         nights: "Nights"
         renamed: "Now called %name% in the league"
         joins_from: "Joins from Week %week%"
+        joins_no_night: "Joins no night yet - add nights on the weeks page"
         name_from_file: "%new%: the name from the file replaces %old%"
         partner_later: "partner later"
         bulk: "Set for the selected:"
@@ -17980,6 +17982,7 @@ league_wizard:
     places:
         title: "Where and when do you play?"
         intro: "Add each place you play at and its weekday. Every place gets its own event in the calendar with all its nights."
+        intro_sides: "Add each place you play at and its weekday. The places compete against each other, so all places share one event in the calendar with all their nights."
         where: "Places"
         place_name: "Place"
         place_name_placeholder: "e.g. The Corner Café"

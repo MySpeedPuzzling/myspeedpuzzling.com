@@ -94,22 +94,29 @@ final class LeagueWizardPlacesController extends AbstractController
         $data->hasDivisions = $state->divisions !== [];
         $data->divisions = $state->divisions !== [] ? array_map(static fn (array $division): string => $division['name'], $state->divisions) : ['', ''];
 
-        $form = $this->container->get('form.factory')->createNamed(self::FORM, LeagueWizardPlacesFormType::class, $data, [
-            'method' => 'GET',
-            'csrf_protection' => false,
-            'country' => $country,
-            'action' => $this->generateUrl('league_wizard_places', ['leagueId' => $state->leagueId]),
-        ]);
-
         $answers = $request->query->all(self::FORM);
 
-        if ($request->isMethod('POST')) {
-            if ($this->isCsrfTokenValid('league-wizard-places-' . $state->leagueId, $request->request->getString('_token')) === false) {
-                throw $this->createAccessDeniedException();
-            }
+        // The answers name another country (read through the form - its values are not the codes): its zones are
+        // offered first, and a zone of another country (filled in for the country before) is no answer - the place's
+        // zone is asked again (or filled in, when the country has one)
+        if ($answers !== []) {
+            $probe = new LeagueWizardPlacesFormData();
+            $this->placesForm($probe, $country, $state->leagueId)->submit($answers, true);
+            $zones = LeagueWizardTimezones::ofCountry($probe->country);
 
-            $form->submit($answers, true);
-        } elseif ($answers !== []) {
+            if ($probe->country !== $country && $zones !== []) {
+                $country = $probe->country;
+                $answers = self::withoutZonesOutside($answers, $zones);
+            }
+        }
+
+        $form = $this->placesForm($data, $country, $state->leagueId);
+
+        if ($request->isMethod('POST') && $this->isCsrfTokenValid('league-wizard-places-' . $state->leagueId, $request->request->getString('_token')) === false) {
+            throw $this->createAccessDeniedException();
+        }
+
+        if ($request->isMethod('POST') || $answers !== []) {
             $form->submit($answers, true);
         }
 
@@ -182,5 +189,41 @@ final class LeagueWizardPlacesController extends AbstractController
         }
 
         return LeagueWizardPages::private($response);
+    }
+
+    /**
+     * @return FormInterface<LeagueWizardPlacesFormData>
+     */
+    private function placesForm(LeagueWizardPlacesFormData $data, null|string $country, string $leagueId): FormInterface
+    {
+        return $this->container->get('form.factory')->createNamed(self::FORM, LeagueWizardPlacesFormType::class, $data, [
+            'method' => 'GET',
+            'csrf_protection' => false,
+            'country' => $country,
+            'action' => $this->generateUrl('league_wizard_places', ['leagueId' => $leagueId]),
+        ]);
+    }
+
+    /**
+     * @param array<mixed> $answers
+     * @param list<string> $zones
+     *
+     * @return array<mixed>
+     */
+    private static function withoutZonesOutside(array $answers, array $zones): array
+    {
+        if (!is_array($answers['places'] ?? null)) {
+            return $answers;
+        }
+
+        foreach ($answers['places'] as $index => $place) {
+            if (is_array($place) && is_string($place['timezone'] ?? null) && $place['timezone'] !== '' && !in_array($place['timezone'], $zones, true)) {
+                // The country's one zone, else empty - the organiser picks
+                $place['timezone'] = count($zones) === 1 ? $zones[0] : '';
+                $answers['places'][$index] = $place;
+            }
+        }
+
+        return $answers;
     }
 }

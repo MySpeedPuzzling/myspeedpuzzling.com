@@ -57,6 +57,7 @@ final class LeaguePublicPagesTest extends WebTestCase
         self::assertStringNotContainsString('total_time', $crawler->filter('[data-league-rules]')->text());
         // How scoring works: best N of M once, in plain words
         self::assertStringContainsString('Of the 5 weeks of the season, the best 4 count.', $crawler->filter('[data-league-how-count]')->first()->text());
+        self::assertStringNotContainsString('Best 4 weeks count', $crawler->filter('[data-league-how]')->first()->text(), 'best N of M is explained once');
         // Division tabs without JavaScript: a radio each, the first checked, the count of its rows
         self::assertCount(2, $crawler->filter('[data-league-tab-input]'));
         self::assertNotNull($crawler->filter('[data-league-tab-input]')->first()->attr('checked'));
@@ -524,6 +525,55 @@ final class LeaguePublicPagesTest extends WebTestCase
         self::assertNull($crawler->filter('[data-league-tab-input]')->last()->attr('checked'));
         self::assertCount(2, $crawler->filter('[data-league-grid]'));
         self::assertStringNotContainsString(LeagueFixture::LEAGUE_DIVISION_COMPETITIVE, (string) $browser->getResponse()->getContent());
+    }
+
+    /**
+     * Every regular night at the same local weekday and time: the facts box says it ("Every Wednesday from 19:00"), in
+     * the nights' own zone; a long description is clamped with "More".
+     */
+    public function testTheFactsBoxNamesTheSharedNightAndALongDescriptionHasMore(): void
+    {
+        $browser = self::createClient();
+        $database = self::getContainer()->get(Connection::class);
+        // Every night of the league to a Wednesday 19:00 in Chicago (= 00:00 UTC on Thursday), the week it is in kept
+        $database->executeStatement(
+            "UPDATE competition_round r SET timezone = 'America/Chicago', start_time_known = true,
+                starts_at = ((date_trunc('week', r.starts_at) + INTERVAL '2 days 19 hours') AT TIME ZONE 'America/Chicago') AT TIME ZONE 'UTC'
+            WHERE r.id IN (SELECT x.round_id FROM league_week_round x INNER JOIN league_week w ON w.id = x.week_id WHERE w.league_id = :league)",
+            ['league' => LeagueFixture::LEAGUE_PAIRS],
+        );
+        $database->executeStatement('UPDATE league SET description = :description WHERE id = :id', ['description' => str_repeat('A long evening of pairs puzzling. ', 12), 'id' => LeagueFixture::LEAGUE_PAIRS]);
+
+        $crawler = $browser->request('GET', self::PAGE);
+        self::assertResponseIsSuccessful();
+        self::assertSame('Every Wednesday from 19:00', trim($crawler->filter('[data-league-fact="time"]')->text()));
+        self::assertCount(1, $crawler->filter('[data-league-description] [data-league-more]'));
+    }
+
+    /**
+     * A season of more than 8 weeks: no phone rows - the grid shows on phones too (pinned place, team and total, the
+     * weeks scroll) with the swipe hint.
+     */
+    public function testALongSeasonKeepsTheGridOnPhones(): void
+    {
+        $browser = self::createClient();
+        $database = self::getContainer()->get(Connection::class);
+
+        foreach (range(6, 9) as $position) {
+            $database->executeStatement(
+                'INSERT INTO league_week (id, league_id, position, name, starts_on, counts) VALUES (:id, :league, :position, NULL, NULL, true)',
+                ['id' => sprintf('018d0060-0000-0000-0000-%012d', 9800 + $position), 'league' => LeagueFixture::LEAGUE_PAIRS, 'position' => $position],
+            );
+        }
+        self::getContainer()->get(LeagueLiveUpdates::class)->changed(LeagueFixture::LEAGUE_PAIRS);
+
+        $crawler = $browser->request('GET', self::PAGE);
+        self::assertResponseIsSuccessful();
+        self::assertCount(9, $crawler->filter('[data-league-table]')->first()->filter('[data-league-week-head]'));
+        self::assertCount(0, $crawler->filter('[data-league-phone-rows]'));
+        self::assertStringNotContainsString('d-none', (string) $crawler->filter('[data-league-grid]')->first()->attr('class'));
+        self::assertStringContainsString('Swipe the table to see every week.', (string) $browser->getResponse()->getContent());
+        self::assertStringContainsString('4 of 9 weeks counted', $crawler->filter('[data-league-progress]')->first()->text());
     }
 
     /**

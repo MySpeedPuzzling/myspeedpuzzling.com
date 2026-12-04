@@ -52,17 +52,20 @@ readonly final class LeaguePublicTablesBuilder
             $states[] = self::state($view, $table, $resolved, $now);
         }
 
+        $countRule = $explain($resolved->count);
+
         return new LeaguePublicTables(
             view: $view,
             rules: [
                 $explain($resolved->scoring),
-                $explain($resolved->count),
+                $countRule,
                 $explain($resolved->missedWeek),
                 ...array_map($explain, $resolved->tieBreaks),
             ],
             sidesRule: $view->result->groupTables !== [] ? $explain($resolved->sides) : null,
             awardRules: $awardRules,
             states: $states,
+            countRule: $countRule,
         );
     }
 
@@ -88,13 +91,21 @@ readonly final class LeaguePublicTablesBuilder
                 continue;
             }
 
-            $publicWeek = new LeaguePublicWeek($week->id, $week->position, $week->label, self::day($week, $nights), isset($counted[$week->id]));
+            // Played (a regular night of it has started) but not counted: its results are not all published yet - dated by
+            // that night (a night may fall on any day of its week)
+            $started = array_values(array_filter($nights, static fn (LeagueViewRound $round): bool => $round->makeUp === false && $round->startsAt <= $now));
+            $isCounted = isset($counted[$week->id]);
+            $publicWeek = new LeaguePublicWeek(
+                $week->id,
+                $week->position,
+                $week->label,
+                self::day($week, $nights),
+                $isCounted,
+                $isCounted === false && $started !== [] ? self::localDay($started[0]) : null,
+            );
             $weeks[] = $publicWeek;
 
-            // Played (a regular night of it has started) but not counted: its results are not all published yet
-            $started = array_filter($nights, static fn (LeagueViewRound $round): bool => $round->makeUp === false && $round->startsAt <= $now);
-
-            if ($publicWeek->counted === false && $started !== []) {
+            if ($publicWeek->playedOn !== null) {
                 $playedNotCounted[] = $publicWeek;
             }
         }
@@ -164,12 +175,20 @@ readonly final class LeaguePublicTablesBuilder
 
         foreach ($nights as $night) {
             if ($night->makeUp === false) {
-                $local = $night->startsAt->setTimezone(new DateTimeZone($night->timezone));
-
-                return new DateTimeImmutable($local->format('Y-m-d'), new DateTimeZone('UTC'));
+                return self::localDay($night);
             }
         }
 
         return null;
+    }
+
+    /**
+     * The night's local day at midnight UTC (formatted with timezone 'UTC').
+     */
+    private static function localDay(LeagueViewRound $night): DateTimeImmutable
+    {
+        $local = $night->startsAt->setTimezone(new DateTimeZone($night->timezone));
+
+        return new DateTimeImmutable($local->format('Y-m-d'), new DateTimeZone('UTC'));
     }
 }

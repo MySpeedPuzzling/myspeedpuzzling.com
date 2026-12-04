@@ -36,7 +36,7 @@
 <div class="lg-board{{ with_tabs ? ' lg-board--tabs' }}" data-league-board>
     {% if with_tabs %}
         {% for table in league.result.tables %}
-            <input type="radio" class="lg-tab-input" name="{{ prefix }}tab" id="{{ prefix }}tab-{{ loop.index }}" aria-label="{{ division_names[table.divisionId] ?? '' }}"{{ loop.first ? ' checked' }} data-league-tab-input>
+            <input type="radio" class="lg-tab-input" name="{{ prefix }}tab" id="{{ prefix }}tab-{{ loop.index }}" aria-label="{{ division_names[table.divisionId] ?? '' }}" data-league-tab-input{{ loop.first ? ' checked' }}>
         {% endfor %}
         <div class="lg-tabs" data-league-divisions>
             {% for table in league.result.tables %}
@@ -87,8 +87,8 @@
                 <p class="lg-notice" role="status" data-league-pending>
                     <i class="bi bi-info-circle" aria-hidden="true"></i>
                     <span>
-                        {%- if week.day -%}
-                            {{ 'league_public.pending.played_on'|trans({'%week%': _self.week_label(week), '%date%': week.day|format_date(pattern: 'league_public.date.night'|trans, timezone: 'UTC')}) }}
+                        {%- if week.playedOn -%}
+                            {{ 'league_public.pending.played_on'|trans({'%week%': _self.week_label(week), '%date%': week.playedOn|format_date(pattern: 'league_public.date.night'|trans, timezone: 'UTC')}) }}
                         {%- else -%}
                             {{ 'league_public.pending.played'|trans({'%week%': _self.week_label(week)}) }}
                         {%- endif %}
@@ -235,7 +235,8 @@
                 <div class="lg-how-body">
                     {% if state %}<p class="mb-2" data-league-how-count>{{ state.describe|trans }}</p>{% endif %}
                     <ul class="mb-2 ps-3">
-                        {% for rule in tables.rules %}<li>{{ rule|trans }}</li>{% endfor %}
+                        {# The count policy's line is said above in its own words (describe()) #}
+                        {% for rule in state ? tables.rules|filter(r => r != tables.countRule) : tables.rules %}<li>{{ rule|trans }}</li>{% endfor %}
                         {% if tables.sidesRule is not null and league.result.groupTables|filter(t => t.divisionId == table.divisionId) is not empty %}<li>{{ tables.sidesRule|trans }}</li>{% endif %}
                     </ul>
                     <p class="mb-0 text-muted">{{ 'league_public.how.published'|trans }}</p>

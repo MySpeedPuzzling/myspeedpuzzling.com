@@ -324,6 +324,13 @@ $lg-tabs-max: 12;
     }
 }
 
+// The place column is exactly $lg-rank-width wide (the team column is pinned right after it) - no edge padding of the
+// site's tables (15 px on phones) may widen it
+.lg-grid-wrap .lg-grid > :not(caption) > tr > .lg-col-rank {
+    padding-right: 0;
+    padding-left: 0;
+}
+
 .lg-people a {
     color: $lg-muted;
 }
@@ -480,6 +487,18 @@ $lg-tabs-max: 12;
 
         .lg-col-behind {
             color: #aab1bf;
+        }
+
+        .lg-col-team {
+            box-shadow: inset -1px 0 0 rgba(255, 255, 255, .14);
+        }
+
+        .lg-col-total {
+            box-shadow: inset 1px 0 0 rgba(255, 255, 255, .14);
+        }
+
+        .lg-first-unplaced > * {
+            border-top-color: rgba(255, 255, 255, .24);
         }
     }
 

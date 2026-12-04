@@ -18,8 +18,8 @@ export function carryChoices(current, next) {
             const twin = next.querySelector(`input[type="radio"][id="${CSS.escape(radio.id)}"]`);
 
             if (twin !== null) {
-                next.querySelectorAll(`input[type="radio"][name="${CSS.escape(twin.name)}"]`).forEach((other) => other.removeAttribute('checked'));
-                twin.setAttribute('checked', '');
+                // toggleAttribute keeps an attribute that is there in its place - the serialised HTML stays comparable
+                next.querySelectorAll(`input[type="radio"][name="${CSS.escape(twin.name)}"]`).forEach((other) => other.toggleAttribute('checked', other === twin));
             }
         }
     });

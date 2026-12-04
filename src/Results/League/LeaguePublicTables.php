@@ -24,6 +24,8 @@ readonly final class LeaguePublicTables
         public null|TranslatableMessage $sidesRule,
         public array $awardRules,
         public array $states = [],
+        // The count policy's explain() (one of $rules) - "How scoring works" says it with describe() instead
+        public null|TranslatableMessage $countRule = null,
     ) {
     }
 }

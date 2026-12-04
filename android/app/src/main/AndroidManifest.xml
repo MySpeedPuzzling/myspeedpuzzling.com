@@ -88,12 +88,21 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="com.myspeedpuzzling.app" />
             </intent-filter>
-            <!-- A tap on a push the system showed (FCM click_action, FcmClient on the server): path + tab as extras -->
+        </activity>
+        <!-- A tap on a push (R3-6, Night 2026-12-04, push-notifications.md "Tap"): the system's notification (FCM
+             click_action, FcmClient on the server - an intent with this action and our package, sent as this app) and
+             our own foreground one (MspMessagingService) come through this alias, path + tab as extras. Not exported:
+             no other app can hand MainActivity a path to open - MainActivity reads the extras only when the intent came
+             this way (PushNotifications.openablePath). -->
+        <activity-alias
+            android:name=".PushOpen"
+            android:targetActivity=".MainActivity"
+            android:exported="false">
             <intent-filter>
                 <action android:name="com.myspeedpuzzling.app.OPEN_PUSH" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
-        </activity>
+        </activity-alias>
         <!-- The result images the share sheet takes (ShareComponent) -->
         <provider
             android:name="androidx.core.content.FileProvider"

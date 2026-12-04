@@ -148,7 +148,11 @@ class MainActivity : HotwireActivity() {
      * routeWhenTabSettled, which waits for a tab that was never opened. Only a path on our site, never a URL.
      */
     private fun openPush(intent: Intent?) {
-        val path = PushNotifications.safePath(intent?.getStringExtra(PushNotifications.EXTRA_PATH)) ?: return
+        // Only a tap on our own notification - the non-exported alias - never another app's intent (R3-6)
+        val path = PushNotifications.openablePath(
+            arrivedVia = intent?.component?.className,
+            path = intent?.getStringExtra(PushNotifications.EXTRA_PATH)
+        ) ?: return
         val pushTab = intent?.getStringExtra(PushNotifications.EXTRA_TAB)
         // Used up: a recreation of the activity must not open it again
         intent?.removeExtra(PushNotifications.EXTRA_PATH)

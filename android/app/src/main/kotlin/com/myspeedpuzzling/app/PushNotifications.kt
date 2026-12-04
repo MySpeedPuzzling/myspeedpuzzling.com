@@ -109,6 +109,47 @@ object PushNotifications {
     /** Only a path on our own site - never a URL a payload hands us */
     fun safePath(path: String?): String? =
         path?.takeIf { it.startsWith("/") && !it.startsWith("//") && !it.contains('\\') && it.length < 2048 }
+
+    /** The tap's action (FcmClient's click_action) and the non-exported alias it arrives through (AndroidManifest.xml) */
+    const val ACTION_OPEN = "com.myspeedpuzzling.app.OPEN_PUSH"
+    const val OPEN_ALIAS = "com.myspeedpuzzling.app.PushOpen"
+
+    /** Never opened from a push, whatever the payload says: sign-out, sign-in links and the shell's own endpoints */
+    private val neverOpened = setOf("logout", "app-logout", "login-link", "native")
+
+    /**
+     * The path a tapped push opens (R3-6): only from an intent that came through our non-exported alias ([arrivedVia] =
+     * the intent's component class - another app can start MainActivity itself, never the alias), only a path on our
+     * site, and never one under [neverOpened] - checked on the decoded path with `.` / `..` resolved, so an encoded or
+     * dotted `/en/../logout` is caught too.
+     */
+    fun openablePath(arrivedVia: String?, path: String?): String? {
+        if (arrivedVia != OPEN_ALIAS) return null
+        val safe = safePath(path) ?: return null
+        val segments = decodedSegments(safe) ?: return null
+        if (segments.any { it in neverOpened }) return null
+        return safe
+    }
+
+    /** The path's segments, percent-decoded, lower-cased, with `.` and `..` resolved; null when it does not decode */
+    fun decodedSegments(path: String): List<String>? {
+        val raw = path.substringBefore('#').substringBefore('?')
+        val decoded = try {
+            java.net.URLDecoder.decode(raw.replace("+", "%2B"), "UTF-8")
+        } catch (e: IllegalArgumentException) {
+            return null
+        }
+        if (decoded.contains('\\')) return null
+        val segments = ArrayDeque<String>()
+        decoded.lowercase().split('/').forEach { segment ->
+            when (segment) {
+                "", "." -> Unit
+                ".." -> segments.removeLastOrNull()
+                else -> segments.addLast(segment)
+            }
+        }
+        return segments.toList()
+    }
 }
 
 /**

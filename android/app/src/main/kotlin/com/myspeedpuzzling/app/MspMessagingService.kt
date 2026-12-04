@@ -19,7 +19,9 @@ class MspMessagingService : FirebaseMessagingService() {
         val category = message.data["category"]?.takeIf { it in PushNotifications.categories } ?: "messages"
         val thread = message.data["thread"] ?: category
 
-        val intent = Intent(this, MainActivity::class.java)
+        // Through the non-exported alias, like the system's own pushes (MainActivity opens a push path only from there)
+        val intent = Intent(PushNotifications.ACTION_OPEN)
+            .setClassName(this, PushNotifications.OPEN_ALIAS)
             .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
             .putExtra(PushNotifications.EXTRA_PATH, message.data["path"])
             .putExtra(PushNotifications.EXTRA_TAB, message.data["tab"])

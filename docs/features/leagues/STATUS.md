@@ -11,7 +11,7 @@ when it lands.
 | ORG | Organiser pages: settings, divisions + sides, weeks, publish, "Add these nights" | built (branch `lg/org`) | also the teams page under LINK's names (`LeagueTeams*Controller`, `teams*.html.twig`, `league_link.*`) - LINK adds the derived links / people once CORE lands |
 | ROSTER | Two-file roster import (ticketing exports joined on the order number) | waiting for F | |
 | PUB | Public page, table fragment, JSON, embed, live signal, links, sitemap, canaries | waiting for CORE | fills `LeagueLiveUpdates` |
-| LINK | Teams and links page | waiting for CORE | |
+| LINK | Teams and links page | built (branch `lg/link`) | extends ORG's teams page: needs a look, set by hand + Undo, linked automatically, weeks played, partner not linked yet, add all per division |
 | API | Internal API for leagues + public API v1 `leagues` | waiting for CORE | |
 | WIZ | The wizard's league path | waiting for ORG, ROSTER | |
 | H | Hardening: docs, translations parity, browser walk, review | waiting for everything | |
@@ -132,3 +132,30 @@ when it lands.
   the list of entries set by hand with Undo (`LinkLeagueEntry` `clear`), "Needs a look", "Linked automatically",
   "partner not linked yet", weeks played per team, and "Add all N as new teams" per division. Open question for Jan:
   should deleting a league be owner-only like deleting its home (today every home editor may)?
+
+## Teams and links (LINK) - as built
+
+- `LeagueTeamsOverview` (+ `Results\LeagueManage\LeagueTeamsPage`) adds to `LeagueReader::organiserView()` on the teams
+  page: "Needs a look" (conflict, wrong division, played twice, removed team from CORE's warnings; a conflict / wrong
+  division names its entry and offers "Counts for team …"; make-up results without an override, their team
+  preselected, with "Counts for week …"), "Set by hand" (`GetLeagueEntryOverrides` - every `league_entry_link` with
+  Undo = `LinkLeagueEntry` `clear`, a make-up's week changeable), "Linked automatically" per team (derived through
+  `LeagueIdentity::teamsOf()` - never re-implemented - minus the stored links; "by the ticket …" / "the same
+  MySpeedPuzzling player"; "Not this team" stores a refusal), weeks played (`LeagueRow::$played`), "partner not linked
+  yet" (from `partner_not_linked`, with a link to the event's participants sheet - J18), and "Add all N as new teams"
+  per division (the night's division preselected; one team per pair - the same people or the same name; nameless
+  entries never).
+- Privacy: people are named only from events the viewer may COMPETITION_EDIT (`GetLeagueLinkParticipants` is asked
+  for those events only); a stored link of another organiser's participant is shown masked (`LeagueTeamLink::masked()`)
+  on the teams page and the team page.
+- `LinkLeagueEntryHandler` takes a week only for an entry of a make-up night (`LeagueLinkRefused::NOT_A_MAKE_UP`, 422);
+  the forms offer the week select only there.
+- `SumTopEqualSides` no longer lists a side with no team in the division (the other side rules still do, through
+  `LeagueSideScores::ranked()` - left as they are).
+- Organiser overview (ORG's page, on the orchestrator's order): `waiting` cells styled ("waiting", hourglass), the
+  `waiting_for_night` warning marked, and a "published but no results - switch off Counts for the week" note per
+  regular night of a counting week (derived in the template from `published` / `recorded`). Note for CORE: such a
+  night is `waiting` in the organiser view but counted with every team missed publicly.
+- No player-facing part: the plan's LINK package has none.
+- Tests: `LeagueTeamsLinkSectionsTest`, `ManageLeagueWaitingNightTest`, `LeagueEntryHandlersTest` (make-up week).
+

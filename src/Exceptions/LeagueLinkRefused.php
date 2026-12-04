@@ -18,6 +18,9 @@ final class LeagueLinkRefused extends HttpException
     public const string TEAM_REMOVED = 'team_removed';
     // The change would give a participant two linked teams in one league division (409) - `participantIds` names them
     public const string TWO_TEAMS_IN_DIVISION = 'two_teams_in_division';
+    // An entry override names a week, but the entry's round is no make-up night in the league - only a make-up counts
+    // for another week than its own (422)
+    public const string NOT_A_MAKE_UP = 'not_a_make_up';
 
     /**
      * @param list<string> $participantIds

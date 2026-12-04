@@ -17288,6 +17288,9 @@ league_manage:
         edit_divisions: "Divisionen und Seiten"
         edit_teams: "Teams"
         edit_rules: "Wie Ergebnisse zusammengezählt werden"
+        waiting: "wartet"
+        waiting_help: "Der Abend dieses Teams ist noch nicht erfasst - er zählt nicht als verpasst."
+        published_empty: "%round% (%week%) ist veröffentlicht, hat aber keine Ergebnisse. Wenn der Abend nicht stattgefunden hat, schalte „Zählt“ für die Woche aus, sonst verpassen ihn alle Teams."
     publish:
         title: "Öffentliche Seite"
         is_published: "Die Liga ist öffentlich."
@@ -17437,18 +17440,27 @@ league_link:
         save: "Team speichern"
         remove: "Team entfernen"
         remove_help: "Seine Ergebnisse bleiben bei den Events. Du kannst das Team später wiederherstellen."
+        weeks_played: "{0}Noch keine Woche gespielt|{1}1 Woche gespielt|[0,Inf[%count% Wochen gespielt"
+        partner_not_linked: "Partner noch nicht verknüpft"
+        partner_not_linked_help: "Ihre Ergebnisse zählen schon für das Team. Füge den Partner im Teilnehmerblatt zum Paar hinzu oder lade deine Ticket-Exporte erneut mit einer Partnerspalte hoch."
+        open_sheet: "Teilnehmerblatt"
     links:
         title: "Verknüpfte Spieler"
         none: "Noch niemand ist von Hand verknüpft."
         not_this_team: "Nicht dieses Team"
         refused: "nicht dieses Team"
         link_again: "Wieder verknüpfen"
+        other_event: "Ein Spieler eines Events, das du nicht verwaltest"
     unlinked:
         title: "Noch nicht in der Liga"
         none: "Jedes Ergebnis gehört zu einem Team."
         help: "Ergebnisse deiner Abende, die noch kein Team hat. Nur du siehst sie."
         suggestions: "Vielleicht:"
         add_as_teams: "Angehakte als neue Teams hinzufügen"
+        add_all: "{1}Als neues Team hinzufügen|[0,Inf[Alle %count% als neue Teams hinzufügen"
+        add_all_division: "{1}%division%: als neues Team hinzufügen|[0,Inf[%division%: alle %count% als neue Teams hinzufügen"
+        add_all_help: "Ergebnisse derselben Personen oder mit demselben Namen werden ein Team."
+        nameless: "Ein Ergebnis ohne Namen"
     entry:
         counts_for: "Zählt für"
         not_in_league: "Nicht in dieser Liga"
@@ -17483,6 +17495,24 @@ league_link:
         team_removed: "Dieses Team ist entfernt - stelle es zuerst wieder her."
         team_not_found: "Dieses Team gibt es nicht mehr."
         participant_not_found: "Dieser Spieler ist nicht mehr im Event."
+        not_a_make_up: "Nur ein Ergebnis eines Nachholabends kann für eine andere Woche zählen."
+    needs_look:
+        title: "Bitte prüfen"
+        help: "Ergebnisse, die noch nicht so zählen, wie sie sollten. Nur du siehst sie."
+        make_up: "%names% haben den Nachholabend %round% für %team% gespielt. Welche Woche holt er nach?"
+    by_hand:
+        title: "Von Hand festgelegt"
+        help: "Ergebnisse, die du selbst zugeordnet hast. „Rückgängig“ lässt wieder die üblichen Regeln entscheiden."
+        counts_for: "zählt für %team%"
+        not_in_league: "nicht in dieser Liga"
+        substitute: "mit Ersatzspieler"
+        week: "holt %week% nach"
+        undo: "Rückgängig"
+        other_event: "Ein Ergebnis eines Events, das du nicht verwaltest"
+    derived:
+        title: "Automatisch verknüpft:"
+        ticket: "über das Ticket %ticket%"
+        player: "derselbe MySpeedPuzzling-Spieler"
 
 league_roster:
     title: "Ticket-Exporte hochladen"

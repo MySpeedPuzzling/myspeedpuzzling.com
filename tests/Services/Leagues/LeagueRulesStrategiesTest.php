@@ -200,10 +200,10 @@ final class LeagueRulesStrategiesTest extends KernelTestCase
         self::assertSame([220, 250], array_map(static fn ($side): null|int => $side->total, $sides->rows));
         self::assertSame(LeagueValueFormat::Points, $rule->valueFormat(LeagueValueFormat::Points, []));
 
-        // A side with no team in the division takes no part; higher wins in points leagues; k caps
+        // A side with no team in the division takes no part and is not listed; higher wins in points leagues; k caps
         $points = $rule->sides($table, $sideOf, ['north', 'south', 'east'], false, ['k' => 1]);
         self::assertSame(1, $points->k);
-        self::assertSame([['south', 1, 110], ['north', 2, 100], ['east', null, null]], array_map(static fn ($side): array => [$side->groupId, $side->rank, $side->total], $points->rows));
+        self::assertSame([['south', 1, 110], ['north', 2, 100]], array_map(static fn ($side): array => [$side->groupId, $side->rank, $side->total], $points->rows));
 
         // A side with teams but none ranked yet: K = 0, no side scores (the other never wins alone)
         $early = $rule->sides($table, ['n1' => 'north', 's3' => 'south'], ['north', 'south'], true, ['k' => null]);

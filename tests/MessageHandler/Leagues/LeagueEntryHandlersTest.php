@@ -26,9 +26,9 @@ final class LeagueEntryHandlersTest extends LeagueHandlerTestCase
     {
         $entry = RoundEntryRef::team(LeagueFixture::TEAM_A_WALK_IN_1);
 
-        $this->messageBus->dispatch(new LinkLeagueEntry(LeagueFixture::LEAGUE_PAIRS, $entry, LeagueFixture::ENTRANT_TEA_AND_TILES, substitute: true, weekId: LeagueFixture::week(2), actingPlayerId: PlayerFixture::PLAYER_WITH_STRIPE));
+        $this->messageBus->dispatch(new LinkLeagueEntry(LeagueFixture::LEAGUE_PAIRS, $entry, LeagueFixture::ENTRANT_TEA_AND_TILES, substitute: true, actingPlayerId: PlayerFixture::PLAYER_WITH_STRIPE));
         self::assertSame(
-            ['entrant_id' => LeagueFixture::ENTRANT_TEA_AND_TILES, 'substitute' => true, 'week_id' => LeagueFixture::week(2), 'participant_round_id' => null, 'created_by_player_id' => PlayerFixture::PLAYER_WITH_STRIPE],
+            ['entrant_id' => LeagueFixture::ENTRANT_TEA_AND_TILES, 'substitute' => true, 'week_id' => null, 'participant_round_id' => null, 'created_by_player_id' => PlayerFixture::PLAYER_WITH_STRIPE],
             $this->override(LeagueFixture::TEAM_A_WALK_IN_1),
         );
 
@@ -70,6 +70,29 @@ final class LeagueEntryHandlersTest extends LeagueHandlerTestCase
         }
 
         self::assertSame(1, $this->rows('SELECT COUNT(*) FROM league_entry_link'));
+    }
+
+    public function testOnlyAMakeUpEntryCountsForAnotherWeek(): void
+    {
+        // A regular night always counts for its own week
+        try {
+            $this->messageBus->dispatch(new LinkLeagueEntry(LeagueFixture::LEAGUE_PAIRS, RoundEntryRef::team(LeagueFixture::TEAM_A_WALK_IN_1), LeagueFixture::ENTRANT_TEA_AND_TILES, weekId: LeagueFixture::week(2)));
+            self::fail('LeagueLinkRefused expected');
+        } catch (LeagueLinkRefused $exception) {
+            self::assertSame(LeagueLinkRefused::NOT_A_MAKE_UP, $exception->reason);
+            self::assertSame(422, $exception->getStatusCode());
+        }
+
+        self::assertFalse($this->override(LeagueFixture::TEAM_A_WALK_IN_1));
+
+        // Corner Crew's make-up (week 3's make-up night) counted for week 2 instead
+        $makeUp = $this->connection->fetchOne('SELECT id FROM competition_team WHERE round_id = :round', ['round' => LeagueFixture::ROUND_A_MAKE_UP_3]);
+        self::assertIsString($makeUp);
+        $this->messageBus->dispatch(new LinkLeagueEntry(LeagueFixture::LEAGUE_PAIRS, RoundEntryRef::team($makeUp), LeagueFixture::ENTRANT_CORNER_CREW, weekId: LeagueFixture::week(2)));
+        self::assertSame(
+            ['entrant_id' => LeagueFixture::ENTRANT_CORNER_CREW, 'substitute' => false, 'week_id' => LeagueFixture::week(2), 'participant_round_id' => null, 'created_by_player_id' => null],
+            $this->override($makeUp),
+        );
     }
 
     public function testANewTeamFromAnEntryLinksItsPeople(): void

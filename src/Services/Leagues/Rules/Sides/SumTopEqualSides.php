@@ -97,7 +97,8 @@ final readonly class SumTopEqualSides implements LeagueSideRule
 
         $scores = [];
 
-        foreach ($ranked as $sideId => $rows) {
+        // Only the sides with a team in the division are listed - a side of the other division is no row here
+        foreach (array_intersect_key($ranked, $present) as $sideId => $rows) {
             $scores[$sideId] = $k === null || $rows === []
                 ? null
                 : array_sum(array_map(static fn (LeagueRow $row): int => (int) $row->total, array_slice($rows, 0, $k)));

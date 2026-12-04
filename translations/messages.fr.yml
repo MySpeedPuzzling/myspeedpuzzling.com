@@ -17284,6 +17284,9 @@ league_manage:
         edit_divisions: "Divisions et camps"
         edit_teams: "Équipes"
         edit_rules: "Comment les résultats s'additionnent"
+        waiting: "en attente"
+        waiting_help: "La soirée de cette équipe n'est pas encore saisie - elle ne compte pas comme manquée."
+        published_empty: "%round% (%week%) est publiée mais n'a aucun résultat. Si la soirée n'a pas eu lieu, désactivez « Compte » pour la semaine, sinon toutes les équipes la manquent."
     publish:
         title: "Page publique"
         is_published: "La ligue est publique."
@@ -17433,18 +17436,27 @@ league_link:
         save: "Enregistrer l'équipe"
         remove: "Retirer l'équipe"
         remove_help: "Ses résultats restent sur les événements. Vous pourrez restaurer l'équipe plus tard."
+        weeks_played: "{0}Aucune semaine jouée pour l'instant|{1}1 semaine jouée|[0,Inf[%count% semaines jouées"
+        partner_not_linked: "Partenaire pas encore relié"
+        partner_not_linked_help: "Leurs résultats comptent déjà pour l'équipe. Ajoutez le partenaire à la paire dans la feuille des participants, ou importez à nouveau vos exports de billets avec une colonne partenaire."
+        open_sheet: "Feuille des participants"
     links:
         title: "Joueurs liés"
         none: "Personne n'est encore lié à la main."
         not_this_team: "Pas cette équipe"
         refused: "pas cette équipe"
         link_again: "Lier à nouveau"
+        other_event: "Un joueur d'un événement que vous ne gérez pas"
     unlinked:
         title: "Pas encore dans la ligue"
         none: "Chaque résultat appartient à une équipe."
         help: "Résultats de vos soirées qu'aucune équipe ne prend encore. Vous seul les voyez."
         suggestions: "Peut-être :"
         add_as_teams: "Ajouter les résultats cochés comme nouvelles équipes"
+        add_all: "{1}L'ajouter comme nouvelle équipe|[0,Inf[Ajouter les %count% comme nouvelles équipes"
+        add_all_division: "{1}%division% : l'ajouter comme nouvelle équipe|[0,Inf[%division% : ajouter les %count% comme nouvelles équipes"
+        add_all_help: "Les résultats des mêmes personnes, ou portant le même nom, deviennent une seule équipe."
+        nameless: "Un résultat sans nom"
     entry:
         counts_for: "Compte pour"
         not_in_league: "Pas dans cette ligue"
@@ -17479,6 +17491,24 @@ league_link:
         team_removed: "Cette équipe est retirée : restaurez-la d'abord."
         team_not_found: "Cette équipe n'existe plus."
         participant_not_found: "Ce joueur ne participe plus à l'événement."
+        not_a_make_up: "Seul un résultat d'une soirée de rattrapage peut compter pour une autre semaine."
+    needs_look:
+        title: "À vérifier"
+        help: "Des résultats qui ne comptent pas encore comme ils le devraient. Vous seul les voyez."
+        make_up: "%names% ont joué la soirée de rattrapage %round% pour %team%. Quelle semaine rattrape-t-elle ?"
+    by_hand:
+        title: "Placés à la main"
+        help: "Les résultats que vous avez placés vous-même. « Annuler » laisse de nouveau décider les règles habituelles."
+        counts_for: "compte pour %team%"
+        not_in_league: "pas dans cette ligue"
+        substitute: "avec un remplaçant"
+        week: "rattrape %week%"
+        undo: "Annuler"
+        other_event: "Un résultat d'un événement que vous ne gérez pas"
+    derived:
+        title: "Reliés automatiquement :"
+        ticket: "par le billet %ticket%"
+        player: "le même joueur MySpeedPuzzling"
 
 league_roster:
     title: "Importez vos exports de billets"

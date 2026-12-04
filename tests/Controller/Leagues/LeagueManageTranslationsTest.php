@@ -46,7 +46,7 @@ final class LeagueManageTranslationsTest extends KernelTestCase
         foreach ([LeagueRoundRefused::UNKNOWN, LeagueRoundRefused::CATEGORY, LeagueRoundRefused::DUPLICATE] as $reason) {
             $keys[] = 'league_manage.weeks.round_refused.' . $reason;
         }
-        foreach ([LeagueLinkRefused::NOT_IN_LEAGUE, LeagueLinkRefused::TEAM_REMOVED, LeagueLinkRefused::TWO_TEAMS_IN_DIVISION] as $reason) {
+        foreach ([LeagueLinkRefused::NOT_IN_LEAGUE, LeagueLinkRefused::TEAM_REMOVED, LeagueLinkRefused::TWO_TEAMS_IN_DIVISION, LeagueLinkRefused::NOT_A_MAKE_UP] as $reason) {
             $keys[] = 'league_link.errors.' . $reason;
         }
         foreach ([...LeagueRuleFamilies::SINGLE, ...LeagueRuleFamilies::LISTS] as $family) {

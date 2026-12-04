@@ -20,7 +20,9 @@ use SpeedPuzzling\Web\Repository\LeagueRepository;
 use SpeedPuzzling\Web\Results\LeagueManage\LeagueTeamLink;
 use SpeedPuzzling\Web\Security\LeagueEditVoter;
 use SpeedPuzzling\Web\Services\Leagues\LeagueLiveUpdates;
+use SpeedPuzzling\Web\Services\Leagues\LeagueHomeAccess;
 use SpeedPuzzling\Web\Services\Leagues\LeagueTeamRefusals;
+use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -48,6 +50,8 @@ final class LeagueTeamsEditController extends AbstractController
         private readonly LeagueLiveUpdates $leagueLiveUpdates,
         private readonly LeagueTeamRefusals $refusals,
         private readonly TranslatorInterface $translator,
+        private readonly LeagueHomeAccess $leagueHomeAccess,
+        private readonly RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
     ) {
     }
 
@@ -111,6 +115,7 @@ final class LeagueTeamsEditController extends AbstractController
         }
 
         $others = [];
+        $playerId = $this->retrieveLoggedUserProfile->getProfile()?->playerId;
 
         foreach ($this->leagueEntrantRepository->ofLeague($league) as $other) {
             if ($other->id->equals($entrant->id) === false && $other->isRemoved() === false) {
@@ -124,7 +129,11 @@ final class LeagueTeamsEditController extends AbstractController
             'team' => $team,
             'divisions' => $this->leagueDivisionRepository->ofLeague($league),
             'sides' => $this->leagueGroupRepository->ofLeague($league),
-            'links' => array_values(array_filter($this->getLeagueTeamLinks->ofLeague($leagueId), static fn (LeagueTeamLink $link): bool => $link->entrantId === $entrantId)),
+            // A participant of an event the viewer may not COMPETITION_EDIT is shown without a name or event
+            'links' => array_values(array_map(
+                fn (LeagueTeamLink $link): LeagueTeamLink => $playerId !== null && $this->leagueHomeAccess->canEditCompetition($playerId, $link->competitionId) ? $link : $link->masked(),
+                array_filter($this->getLeagueTeamLinks->ofLeague($leagueId), static fn (LeagueTeamLink $link): bool => $link->entrantId === $entrantId),
+            )),
             'others' => $others,
             'error' => $error,
         ], new Response(status: $error !== null ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK));

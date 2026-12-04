@@ -11,11 +11,11 @@ use SpeedPuzzling\Web\FormData\LeagueTeamFormData;
 use SpeedPuzzling\Web\Exceptions\LeagueInputRefused;
 use SpeedPuzzling\Web\Exceptions\LeagueLinkRefused;
 use SpeedPuzzling\Web\Message\AddLeagueEntrant;
-use SpeedPuzzling\Web\Query\GetLeagueTeamLinks;
 use SpeedPuzzling\Web\Security\LeagueEditVoter;
 use SpeedPuzzling\Web\Services\Leagues\LeagueLiveUpdates;
 use SpeedPuzzling\Web\Services\Leagues\LeagueReader;
 use SpeedPuzzling\Web\Services\Leagues\LeagueTeamRefusals;
+use SpeedPuzzling\Web\Services\Leagues\LeagueTeamsOverview;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -26,11 +26,12 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
- * A league's teams (plan v2 LINK `league_teams`, built in the ORG lane): every team with its division, side, tickets
- * and stored links (each with "Not this team"), "Add a team", "Not in the league yet" (the entries no team takes -
- * organiser-only, from LeagueReader::organiserView(): "Add as a new team" / "Counts for team …") and the removed teams
- * (restore). The links derived on every read (same ticket, same player) and the people seen per team come from the
- * reader (CORE).
+ * A league's teams (plan v2 LINK `league_teams`): "Needs a look" (conflicts, wrong division, played twice, make-up
+ * results to place - each with "Counts for team …"), "Not in the league yet" (organiser-only, from
+ * LeagueReader::organiserView(): "Add as a new team", "Add all N as new teams" per division, "Counts for team …"), the
+ * entries set by hand with Undo, every team with its division, side, tickets, weeks played, "partner not linked yet",
+ * stored links and the links derived on every read (same ticket, same MSP player - each with "Not this team"), "Add a
+ * team" and the removed teams (restore). The facts next to the reader's are LeagueTeamsOverview's.
  */
 #[IsGranted('IS_AUTHENTICATED_REMEMBERED')]
 final class LeagueTeamsController extends AbstractController
@@ -38,7 +39,7 @@ final class LeagueTeamsController extends AbstractController
     public function __construct(
         private readonly MessageBusInterface $messageBus,
         private readonly LeagueReader $leagueReader,
-        private readonly GetLeagueTeamLinks $getLeagueTeamLinks,
+        private readonly LeagueTeamsOverview $leagueTeamsOverview,
         private readonly RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         private readonly LeagueLiveUpdates $leagueLiveUpdates,
         private readonly LeagueTeamRefusals $refusals,
@@ -93,15 +94,10 @@ final class LeagueTeamsController extends AbstractController
         }
 
         $view = $this->leagueReader->organiserView($leagueId, $this->retrieveLoggedUserProfile->getProfile()?->playerId);
-        $links = [];
-
-        foreach ($this->getLeagueTeamLinks->ofLeague($leagueId) as $link) {
-            $links[$link->entrantId][] = $link;
-        }
 
         $response = $this->render('league_manage/teams.html.twig', [
             'league' => $view,
-            'links' => $links,
+            'page' => $this->leagueTeamsOverview->of($view),
             'team' => $team,
             'error' => $error,
         ], new Response(status: $error !== null ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK));

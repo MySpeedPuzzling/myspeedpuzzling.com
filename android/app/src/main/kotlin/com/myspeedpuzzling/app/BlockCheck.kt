@@ -168,28 +168,38 @@ object BlockClassifier {
  * The extra request. Same identity as the app's other native requests (the visit-error beacon): the app's user agent
  * (`Hotwire.config.userAgent`), the WebView's cookies for the site, an HTML Accept and the device's languages - so it is
  * judged like the page load it repeats. GET (a check page answers only that), redirects not followed (a redirect came
- * from the site itself), 8 s at most. One at a time: tabs failing together share it.
+ * from the site itself), 8 s per connect / read and a 10 s deadline in all on the main thread - a check that does not
+ * answer is no block, and the screen falls back to the plain error. One per page at a time: tabs failing on the same
+ * page share it, and a block found for a page is reused for 5 s - never for another page, so the site's own 403 on
+ * another tab keeps its "Not available".
  */
 object BlockProbe {
-    private val executor = Executors.newSingleThreadExecutor()
-    private val main = Handler(Looper.getMainLooper())
-    private val waiting = mutableListOf<(BlockReport?) -> Unit>()
-    private var lastBlock: Pair<BlockReport, Long>? = null
+    private const val TIMEOUT_MS = 8_000
+    private const val DEADLINE_MS = 10_000L
 
-    /** Calls back on the main thread: a report, or null when the failure was not a block (or the check failed) */
+    private val executor = Executors.newCachedThreadPool()
+    private val main = Handler(Looper.getMainLooper())
+    private val waiting = mutableMapOf<String, MutableList<(BlockReport?) -> Unit>>()
+    private val recent = mutableMapOf<String, Pair<BlockReport, Long>>()
+
+    /** Calls back on the main thread: a report, or null when the failure was not a block (or the check failed / timed out) */
     fun check(location: String?, completion: (BlockReport?) -> Unit) {
-        // A block is the network's, not the page's: a second tab failing right after reuses it
-        lastBlock?.let { (report, at) ->
+        val url = BlockClassifier.probeUrl(location, BuildConfig.BASE_URL)
+
+        recent[url]?.let { (report, at) ->
             if (SystemClock.elapsedRealtime() - at < 5_000) {
                 completion(report)
                 return
             }
         }
 
-        waiting.add(completion)
-        if (waiting.size > 1) return
+        val callbacks = waiting.getOrPut(url) { mutableListOf() }
+        callbacks.add(completion)
+        if (callbacks.size > 1) return
 
-        val url = BlockClassifier.probeUrl(location, BuildConfig.BASE_URL)
+        // The way out, whatever happens to the request
+        main.postDelayed({ finish(url, null) }, DEADLINE_MS)
+
         val cookies = runCatching { CookieManager.getInstance().getCookie(url) }.getOrNull()
         val userAgent = Hotwire.config.userAgent
         val languages = LocaleList.getDefault().toLanguageTags().split(',').filter { it.isNotBlank() }
@@ -201,19 +211,19 @@ object BlockProbe {
                 Log.d("BlockProbe", "Check failed", e)
                 null
             }
-            main.post { finish(report) }
+            main.post { finish(url, report) }
         }
     }
 
     /** After Verify or a retry: the next failure is checked afresh */
     fun forget() {
-        lastBlock = null
+        recent.clear()
     }
 
-    private fun finish(report: BlockReport?) {
-        if (report != null) lastBlock = report to SystemClock.elapsedRealtime()
-        val callbacks = waiting.toList()
-        waiting.clear()
+    /** Once per check: the first of the answer and the deadline wins, the other finds nobody waiting */
+    private fun finish(url: String, report: BlockReport?) {
+        val callbacks = waiting.remove(url) ?: return
+        if (report != null) recent[url] = report to SystemClock.elapsedRealtime()
         callbacks.forEach { it(report) }
     }
 
@@ -223,8 +233,8 @@ object BlockProbe {
             connection.requestMethod = "GET"
             connection.instanceFollowRedirects = false
             connection.useCaches = false
-            connection.connectTimeout = 8_000
-            connection.readTimeout = 8_000
+            connection.connectTimeout = TIMEOUT_MS
+            connection.readTimeout = TIMEOUT_MS
             connection.setRequestProperty("User-Agent", userAgent)
             connection.setRequestProperty("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8")
             connection.setRequestProperty("Accept-Language", BlockClassifier.acceptLanguage(languages))
@@ -236,10 +246,12 @@ object BlockProbe {
                 .mapKeys { (name, _) -> name.lowercase(Locale.ROOT) }
                 .mapValues { (_, values) -> values.joinToString(", ") }
             val stream = if (status >= 400) connection.errorStream else connection.inputStream
+            val started = SystemClock.elapsedRealtime()
             val body = stream?.use { input ->
                 val bytes = ByteArray(524_288)
                 var read = 0
-                while (read < bytes.size) {
+                // A slow page is not read for ever: the answer's head is what tells a block anyway
+                while (read < bytes.size && SystemClock.elapsedRealtime() - started < TIMEOUT_MS) {
                     val n = input.read(bytes, read, bytes.size - read)
                     if (n < 0) break
                     read += n
@@ -269,10 +281,35 @@ object SupportMail {
             report.reason?.let { lines += "Reason: $it" }
             report.ip?.let { lines += "IP: $it" }
         }
-        location?.let { runCatching { URI(it).rawPath }.getOrNull() }?.takeIf { it.isNotEmpty() }?.let { lines += "Page: $it" }
+        location?.let { runCatching { URI(it).rawPath }.getOrNull() }?.takeIf { it.isNotEmpty() }
+            ?.let { lines += "Page: ${redactedPath(it)}" }
         val format = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.ROOT).apply { timeZone = TimeZone.getTimeZone("UTC") }
         lines += "Time: ${format.format(now)}"
         return lines.joinToString("\n")
+    }
+
+    private val markers = setOf("compete", "soutezit", "claim", "display")
+    private val tokenLike = Regex("^[A-Za-z0-9_-]{20,}$")
+
+    /**
+     * Paths can carry secrets (a personal competition link, a claim link, a display link - the server's
+     * OnlineTokenRedactor): every segment after `compete` / `soutezit` / `claim` / `display`, and any token-like segment
+     * (20+ letters, digits, `_` or `-`), becomes "…". The extra request and Verify keep the real path.
+     */
+    fun redactedPath(path: String): String {
+        var afterMarker = false
+        return path.split('/').joinToString("/") { segment ->
+            when {
+                segment.isEmpty() -> segment
+                afterMarker -> "…"
+                segment.lowercase() in markers -> {
+                    afterMarker = true
+                    segment
+                }
+                tokenLike.matches(segment) -> "…"
+                else -> segment
+            }
+        }
     }
 
     fun uri(subject: String, intro: String, details: String): String =

@@ -174,6 +174,25 @@ final class BlockCheckTests: XCTestCase {
         XCTAssertFalse(url.contains("+"))
     }
 
+    func testTheMailNeverCarriesALinksSecret() {
+        XCTAssertEqual(SupportMail.redactedPath("/en/compete/AbC123xyz"), "/en/compete/…")
+        XCTAssertEqual(SupportMail.redactedPath("/compete/AbC123xyz/round/2"), "/compete/…/…/…")
+        XCTAssertEqual(SupportMail.redactedPath("/cs/soutezit/AbC123xyz"), "/cs/soutezit/…")
+        XCTAssertEqual(SupportMail.redactedPath("/en/claim/k3y"), "/en/claim/…")
+        XCTAssertEqual(SupportMail.redactedPath("/display/abc"), "/display/…")
+        XCTAssertEqual(SupportMail.redactedPath("/en/puzzle/018d0003-0000-0000-0000-000000000001"), "/en/puzzle/…")
+        XCTAssertEqual(SupportMail.redactedPath("/en/x/aB3_dE5-gH7iJ9kL1mN3"), "/en/x/…")
+        XCTAssertEqual(SupportMail.redactedPath("/en/puzzles"), "/en/puzzles")
+        XCTAssertEqual(SupportMail.redactedPath("/native/tab/home"), "/native/tab/home")
+
+        let details = SupportMail.details(
+            report: nil, pageURL: URL(string: "https://myspeedpuzzling.com/en/compete/S3cretT0ken?x=1"),
+            platform: "iOS", appVersion: "1", now: Date(timeIntervalSince1970: 0)
+        )
+        XCTAssertTrue(details.contains("Page: /en/compete/…"))
+        XCTAssertFalse(details.contains("S3cretT0ken"))
+    }
+
     // MARK: Verify
 
     func testVerifyStaysOnTheSite() {

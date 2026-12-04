@@ -147,28 +147,43 @@ enum BlockClassifier {
 /// The extra request. Same identity as the app's other native requests (the visit-error beacon): the app's user agent
 /// (`Hotwire.config.userAgent`), the WebView's cookies for the site, an HTML Accept and the device's languages - so it
 /// is judged like the page load it repeats. GET (a check page answers only that), redirects not followed (a redirect
-/// came from the site itself), 8 s at most. One at a time: tabs failing together share it.
+/// came from the site itself), 8 s in all (`timeoutIntervalForResource`) and a 10 s deadline on the main queue besides -
+/// a check that does not answer is no block, and the screen falls back to the plain error. One per page at a time:
+/// tabs failing on the same page share it, and a block found for a page is reused for 5 s - never for another page,
+/// so the site's own 403 on another tab keeps its "Not available".
 final class BlockProbe: NSObject, URLSessionTaskDelegate {
     static let shared = BlockProbe()
+    static let timeout: TimeInterval = 8
+    static let deadline: TimeInterval = 10
 
-    private var waiting: [(BlockReport?) -> Void] = []
-    private var lastBlock: (report: BlockReport, at: Date)?
-    private lazy var session = URLSession(configuration: .ephemeral, delegate: self, delegateQueue: .main)
+    private var waiting: [URL: [(BlockReport?) -> Void]] = [:]
+    private var recent: [URL: (report: BlockReport, at: Date)] = [:]
+    private lazy var session: URLSession = {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.timeoutIntervalForRequest = Self.timeout
+        configuration.timeoutIntervalForResource = Self.timeout
+        configuration.httpCookieStorage = nil
+        configuration.urlCache = nil
+        return URLSession(configuration: configuration, delegate: self, delegateQueue: .main)
+    }()
 
-    /// Calls back on the main queue: a report, or nil when the failure was not a block (or the check failed)
+    /// Calls back on the main queue: a report, or nil when the failure was not a block (or the check failed / timed out)
     func check(pageURL: URL?, completion: @escaping (BlockReport?) -> Void) {
         dispatchPrecondition(condition: .onQueue(.main))
+        let url = BlockClassifier.probeURL(for: pageURL, baseURL: Environment.baseURL)
 
-        // A block is the network's, not the page's: a second tab failing right after reuses it
-        if let lastBlock, Date().timeIntervalSince(lastBlock.at) < 5 {
-            completion(lastBlock.report)
+        if let recent = recent[url], Date().timeIntervalSince(recent.at) < 5 {
+            completion(recent.report)
             return
         }
 
-        waiting.append(completion)
-        guard waiting.count == 1 else { return }
+        waiting[url, default: []].append(completion)
+        guard waiting[url]?.count == 1 else { return }
 
-        let url = BlockClassifier.probeURL(for: pageURL, baseURL: Environment.baseURL)
+        // The way out, whatever happens to the request (or to the cookie store's answer)
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.deadline) { [weak self] in
+            self?.finish(url: url, report: nil)
+        }
         WKWebsiteDataStore.default().httpCookieStore.getAllCookies { [weak self] cookies in
             self?.send(url: url, cookies: cookies)
         }
@@ -176,11 +191,12 @@ final class BlockProbe: NSObject, URLSessionTaskDelegate {
 
     /// After Verify or a retry: the next failure is checked afresh
     func forget() {
-        lastBlock = nil
+        recent = [:]
     }
 
     private func send(url: URL, cookies: [HTTPCookie]) {
-        var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalAndRemoteCacheData, timeoutInterval: 8)
+        guard waiting[url] != nil else { return }
+        var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalAndRemoteCacheData, timeoutInterval: Self.timeout)
         request.httpMethod = "GET"
         request.httpShouldHandleCookies = false
         request.setValue(Hotwire.config.userAgent, forHTTPHeaderField: "User-Agent")
@@ -201,14 +217,14 @@ final class BlockProbe: NSObject, URLSessionTaskDelegate {
                 let body = data.map { String(decoding: $0.prefix(524_288), as: UTF8.self) } ?? ""
                 report = BlockClassifier.classify(status: http.statusCode, headers: headers, body: body)
             }
-            self?.finish(report)
+            self?.finish(url: url, report: report)
         }.resume()
     }
 
-    private func finish(_ report: BlockReport?) {
-        if let report { lastBlock = (report, Date()) }
-        let callbacks = waiting
-        waiting = []
+    /// Once per check: the first of the answer and the deadline wins, the other finds nobody waiting
+    private func finish(url: URL, report: BlockReport?) {
+        guard let callbacks = waiting.removeValue(forKey: url) else { return }
+        if let report { recent[url] = (report, Date()) }
         callbacks.forEach { $0(report) }
     }
 
@@ -251,11 +267,32 @@ enum SupportMail {
             if let reason = report.reason { lines.append("Reason: \(reason)") }
             if let ip = report.ip { lines.append("IP: \(ip)") }
         }
-        if let path = pageURL?.path, !path.isEmpty { lines.append("Page: \(path)") }
+        if let path = pageURL?.path, !path.isEmpty { lines.append("Page: \(redactedPath(path))") }
         let formatter = ISO8601DateFormatter()
         formatter.formatOptions = [.withInternetDateTime]
         lines.append("Time: \(formatter.string(from: now))")
         return lines.joined(separator: "\n")
+    }
+
+    /// Paths can carry secrets (a personal competition link, a claim link, a display link - the server's
+    /// OnlineTokenRedactor): every segment after `compete` / `soutezit` / `claim` / `display`, and any token-like
+    /// segment (20+ letters, digits, `_` or `-`), becomes "…". The extra request and Verify keep the real path.
+    static func redactedPath(_ path: String) -> String {
+        let markers: Set<String> = ["compete", "soutezit", "claim", "display"]
+        var afterMarker = false
+        return path.split(separator: "/", omittingEmptySubsequences: false).map { piece -> String in
+            let segment = String(piece)
+            if segment.isEmpty { return segment }
+            if afterMarker { return "…" }
+            if markers.contains(segment.lowercased()) {
+                afterMarker = true
+                return segment
+            }
+            let tokenLike = segment.count >= 20 && segment.unicodeScalars.allSatisfy {
+                $0.isASCII && (CharacterSet.alphanumerics.contains($0) || $0 == "_" || $0 == "-")
+            }
+            return tokenLike ? "…" : segment
+        }.joined(separator: "/")
     }
 
     static func url(subject: String, intro: String, details: String) -> URL? {

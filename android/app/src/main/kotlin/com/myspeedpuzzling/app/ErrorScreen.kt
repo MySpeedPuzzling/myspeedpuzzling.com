@@ -154,7 +154,7 @@ object ErrorScreen {
         view.findViewById<Button>(R.id.msp_error_verify).apply {
             visibility = if (verify) View.VISIBLE else View.GONE
             setOnClickListener {
-                VerifyDialog.show(view.context, BlockClassifier.probeUrl(location, BuildConfig.BASE_URL)) { retry() }
+                VerifyDialog.show(view, BlockClassifier.probeUrl(location, BuildConfig.BASE_URL)) { retry() }
             }
         }
         view.findViewById<Button>(R.id.msp_error_retry).apply {

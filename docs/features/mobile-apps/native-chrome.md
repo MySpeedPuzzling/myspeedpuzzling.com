@@ -638,7 +638,9 @@ visit-error beacon (checked against the bot protection: the extra request is jud
 `Set-Cookie` answers are dropped: remember-me is signature-based (re-issued, the old cookie stays valid) and the session
 cookie only slides, so the WebView loses nothing; a page that answers it counts as one more page view in the activity
 analytics.
-One at a time - tabs failing together share it, and a block is reused for 5 s (Try again and Verify start afresh). A
+One per page at a time - tabs failing on the same page share it, and a block is reused for 5 s for that page only (a
+real 403 on another tab keeps "Not available"; Try again and Verify start afresh). 8 s per request and a 10 s deadline
+in all on the main thread: a check that does not answer is no block, and the plain error screen follows. A
 **429** is a limit by itself: no extra request (it would only add to the count). Every other failure (offline, 404, 5xx)
 keeps its screen without a request. What answered (`BlockClassifier.classify`, positive signals first):
 
@@ -658,7 +660,9 @@ another network usually helps / too many requests, wait a minute); **Verify** (c
 support** = mailto `support@myspeedpuzzling.com` (`Value\SupportContact::EMAIL`) with a localized subject and first line
 and plain-English details: app platform + version (build), kind, status, the bot protection's reason, the public address
 when the block page prints one (the ban page and the bot protection's page do, the check page does not - no outside
-service is ever asked), the page's path, the time (UTC). No mail app: the address + details go to the clipboard and an
+service is ever asked), the page's path - redacted like the server's `OnlineTokenRedactor` (every segment after
+`compete` / `soutezit` / `claim` / `display` and any token-like segment of 20+ `[A-Za-z0-9_-]` becomes "…"; the extra
+request and Verify keep the real path) - and the time (UTC). No mail app: the address + details go to the clipboard and an
 alert says so. The visit-error beacon is unchanged (sent before the check; a CrowdSec block stops it anyway).
 
 **Verify** (`VerifyScreen.swift`, `VerifyDialog.kt`): the failed page (same URL as the extra request) in a **plain
@@ -669,16 +673,18 @@ user agent, so both kinds of pass reach the Hotwire web views at once: CrowdSec'
 (the bouncer remembers a solved address for hours - read in the plugin source), the bot protection's is a cookie. It loads
 only the URL the shell built, keeps the main frame on our scheme + host + port (mailto and other https links open
 outside, the check's own frames load), and closes itself on the first page that carries the site's meta; Close / swipe
-/ Back close it too. Either way the page is tried again.
+/ Back close it too. Either way the page is tried again. On Android the dialog belongs to the error view that opened
+it: when that view leaves its window (a configuration change) the dialog closes without a retry - no leaked window.
 
 **iOS: a page without Turbo fails at once** (`TurboLessPage`): Hotwire iOS 1.3.1's `turbo.js` waits
 `TURBO_LOAD_TIMEOUT` = 30 s for Turbo before it reports "not present" - half a minute of spinner before the screen
 (Android: ~5 s). A user script (main frame, document end) calls the same `turboNative.pageLoadFailed()` 1 s after
 `load` when the page has no Turbo and no site meta; a site page is never touched (the meta is in its head).
 `BlockCheckTests` pins that Hotwire's script still has the function. Hotwire's own timer still reports the page again
-30 s later (and reports it twice, not ready + not present - both start the check): `SceneController` now shows **one
-error screen per failed page** - a failure on a visitable that already shows one is dropped (its Try again still
-retries the visit), and so is its visit-error beacon: Loki counts a Turbo-less page on iOS once, not twice as before.
+30 s later (and reports it twice, not ready + not present - both start the check): `SceneController` shows **one
+error screen per page without Turbo** - such a report on a visitable that already shows an error screen is dropped (its
+Try again still retries the visit), and so is its visit-error beacon: Loki counts a Turbo-less page on iOS once, not
+twice as before. Any other failure replaces the screen shown (before, a second error screen stacked over the first).
 
 **Infra (lily.srv branch `msp-app-block-header`, D115 - prepared, NOT applied)**: `remediationHeadersCustomName:
 X-MSP-Remediation` on `crowdsec-msp` and `crowdsec-msp-api` - the plugin's own option, per instance, outside the

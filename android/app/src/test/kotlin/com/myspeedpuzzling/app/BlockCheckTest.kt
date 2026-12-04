@@ -190,6 +190,25 @@ class BlockCheckTest {
         assertEquals("%C4%8C", SupportMail.encode("Č"))
     }
 
+    @Test
+    fun theMailNeverCarriesALinksSecret() {
+        assertEquals("/en/compete/…", SupportMail.redactedPath("/en/compete/AbC123xyz"))
+        assertEquals("/compete/…/…/…", SupportMail.redactedPath("/compete/AbC123xyz/round/2"))
+        assertEquals("/cs/soutezit/…", SupportMail.redactedPath("/cs/soutezit/AbC123xyz"))
+        assertEquals("/en/claim/…", SupportMail.redactedPath("/en/claim/k3y"))
+        assertEquals("/display/…", SupportMail.redactedPath("/display/abc"))
+        assertEquals("/en/puzzle/…", SupportMail.redactedPath("/en/puzzle/018d0003-0000-0000-0000-000000000001"))
+        assertEquals("/en/x/…", SupportMail.redactedPath("/en/x/aB3_dE5-gH7iJ9kL1mN3"))
+        assertEquals("/en/puzzles", SupportMail.redactedPath("/en/puzzles"))
+        assertEquals("/native/tab/home", SupportMail.redactedPath("/native/tab/home"))
+
+        val details = SupportMail.details(
+            null, "https://myspeedpuzzling.com/en/compete/S3cretT0ken?x=1", "Android", "1", Date(0)
+        )
+        assertTrue(details.contains("Page: /en/compete/…"))
+        assertFalse(details.contains("S3cretT0ken"))
+    }
+
     // Verify
 
     @Test

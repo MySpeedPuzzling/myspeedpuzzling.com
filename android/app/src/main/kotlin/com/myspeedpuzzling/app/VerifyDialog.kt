@@ -3,9 +3,9 @@ package com.myspeedpuzzling.app
 import android.annotation.SuppressLint
 import android.app.Dialog
 import android.content.ActivityNotFoundException
-import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.view.View
 import android.view.ViewGroup
 import android.webkit.CookieManager
 import android.webkit.WebResourceRequest
@@ -27,9 +27,15 @@ import dev.hotwire.core.config.Hotwire
  */
 object VerifyDialog {
     @SuppressLint("SetJavaScriptEnabled")
-    fun show(context: Context, url: String, onClose: () -> Unit) {
+    /**
+     * [owner] is the error screen that opened it: when that view leaves its window (a configuration change, the screen
+     * destroyed) the dialog goes with it, without trying the page again - nothing is left to retry, and no window leaks.
+     */
+    fun show(owner: View, url: String, onClose: () -> Unit) {
+        val context = owner.context
         val dialog = Dialog(context, R.style.MspVerifyDialog)
         var closed = false
+        var ownerGone = false
         lateinit var webView: WebView
 
         fun finish() {
@@ -38,8 +44,19 @@ object VerifyDialog {
             CookieManager.getInstance().flush()
             BlockProbe.forget()
             webView.destroy()
-            onClose()
+            if (!ownerGone) onClose()
         }
+
+        val ownerListener = object : View.OnAttachStateChangeListener {
+            override fun onViewAttachedToWindow(view: View) = Unit
+
+            override fun onViewDetachedFromWindow(view: View) {
+                ownerGone = true
+                view.removeOnAttachStateChangeListener(this)
+                if (dialog.isShowing) dialog.dismiss()
+            }
+        }
+        owner.addOnAttachStateChangeListener(ownerListener)
 
         val toolbar = MaterialToolbar(context).apply {
             title = context.getString(R.string.msp_blocked_verify_title)
@@ -95,7 +112,10 @@ object VerifyDialog {
 
         dialog.setContentView(content)
         // Closed, backed out of or let through: the page is tried again either way
-        dialog.setOnDismissListener { finish() }
+        dialog.setOnDismissListener {
+            owner.removeOnAttachStateChangeListener(ownerListener)
+            finish()
+        }
         dialog.show()
         dialog.window?.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
         webView.loadUrl(url)

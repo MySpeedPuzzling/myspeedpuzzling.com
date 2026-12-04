@@ -178,7 +178,17 @@
                 {% endif %}
 
                 {% if pending and puzzles|length > 1 %}
-                    {% include 'admin/_merge_review_traps.html.twig' with {puzzles: puzzles, differs: differs} only %}
+                    {% set is_wasgij = false %}
+                    {% for puzzle in puzzles %}
+                        {% if 'wasgij' in (puzzle.puzzleName ~ ' ' ~ puzzle.manufacturerName)|lower %}{% set is_wasgij = true %}{% endif %}
+                    {% endfor %}
+                    {% include 'admin/_moderation_traps.html.twig' with {
+                        kind: 'merge',
+                        dismissed: traps_dismissed|default(false),
+                        is_wasgij: is_wasgij,
+                        pieces_apply: differs.pieces,
+                        ean_applies: false,
+                    } only %}
                 {% endif %}
 
                 <h2 class="h5 mb-3">Reported puzzles ({{ puzzles|length }})</h2>

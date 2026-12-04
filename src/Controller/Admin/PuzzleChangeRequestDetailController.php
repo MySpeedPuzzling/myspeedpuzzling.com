@@ -35,6 +35,8 @@ use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Contracts\Translation\TranslatorInterface;
+use SpeedPuzzling\Web\Query\IsHintDismissed;
+use SpeedPuzzling\Web\Value\HintType;
 
 /**
  * The review of a change request. A decided one shows what became of every proposed change (PuzzleChangeRequestOutcome). A pending one is approved through a form holding the whole puzzle
@@ -63,6 +65,7 @@ final class PuzzleChangeRequestDetailController extends AbstractController
         private readonly FormPhotoStash $formPhotoStash,
         private readonly GetPendingPuzzleProposals $getPendingPuzzleProposals,
         private readonly GetModerationEscalations $getModerationEscalations,
+        private readonly IsHintDismissed $isHintDismissed,
     ) {
     }
 
@@ -168,6 +171,8 @@ final class PuzzleChangeRequestDetailController extends AbstractController
             'escalation' => $escalation,
             'locked' => $locked,
             'can_escalate' => $isAdmin === false && $escalation?->isOpen() !== true,
+            // "Always verify" collapsed once the reviewer clicked "Got it"
+            'traps_dismissed' => ($this->isHintDismissed)($player->playerId, HintType::ModerationVerifyTraps),
             // Several proposals of one puzzle may wait at once, each changing other fields (GetPendingPuzzleProposals)
             'other_pending_proposals' => array_values(array_filter(
                 $this->getPendingPuzzleProposals->forPuzzle($changeRequest->puzzleId),

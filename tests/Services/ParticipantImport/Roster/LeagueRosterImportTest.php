@@ -15,12 +15,15 @@ use SpeedPuzzling\Web\Query\GetLeagueRosterTargets;
 use SpeedPuzzling\Web\Results\LeagueRoster\LeagueRosterImported;
 use SpeedPuzzling\Web\Results\LeagueRoster\LeagueRosterPlan;
 use SpeedPuzzling\Web\Results\LeagueRoster\LeagueRosterTeamPlan;
+use SpeedPuzzling\Web\Services\ParticipantImport\ParticipantImportPlanner;
 use SpeedPuzzling\Web\Services\ParticipantImport\Plan\ParticipantImportOperations;
 use SpeedPuzzling\Web\Services\ParticipantImport\Roster\LeagueRosterPlanner;
 use SpeedPuzzling\Web\Tests\DataFixtures\LeagueFixture;
+use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Value\Roster\RosterTable;
 use SpeedPuzzling\Web\Value\Roster\RosterTeam;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Clock\MockClock;
 use Symfony\Component\Messenger\Exception\HandlerFailedException;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Stamp\HandledStamp;
@@ -45,6 +48,8 @@ final class LeagueRosterImportTest extends KernelTestCase
         $this->planner = self::getContainer()->get(LeagueRosterPlanner::class);
         $this->targets = self::getContainer()->get(GetLeagueRosterTargets::class);
         $this->database = self::getContainer()->get(Connection::class);
+        // Mid-season: weeks 1-3 are over, weeks 4 and 5 still to come - a late team joins those two
+        LeagueFixture::reopenWeeks($this->database, 4, 5);
     }
 
     public function testWithoutATitleANewTeamsDivisionAndVenueAreAsked(): void
@@ -61,8 +66,9 @@ final class LeagueRosterImportTest extends KernelTestCase
         $plan = $this->plan(self::roster(), self::lateTeamAtVenueB());
 
         self::assertSame(LeagueRosterTeamPlan::NEW, $plan->teams[2]->status);
-        self::assertCount(5, $plan->teams[2]->rounds, 'Every week of the venue in the division');
-        self::assertContains(LeagueFixture::round('b', 'relaxed', 1), $plan->teams[2]->rounds);
+        self::assertSame([LeagueFixture::round('b', 'relaxed', 4), LeagueFixture::round('b', 'relaxed', 5)], $plan->teams[2]->rounds, 'A late team: the weeks of the venue in the division still to come');
+        self::assertSame(4, $plan->teams[2]->joinsFromWeek);
+        self::assertNull($plan->teams[0]->joinsFromWeek, 'A known team is no late sign-up');
         self::assertCount(2, $plan->upserts);
         self::assertSame(['T-1004'], $plan->skippedRemoved());
     }
@@ -97,7 +103,7 @@ final class LeagueRosterImportTest extends KernelTestCase
             [LeagueFixture::LEAGUE_DIVISION_RELAXED, 'Late Bloomers'],
             array_values((array) $this->database->fetchAssociative("SELECT e.division_id, e.name FROM league_entrant e INNER JOIN league_entrant_ticket t ON t.entrant_id = e.id WHERE t.external_id = 't-3001'")),
         );
-        self::assertSame(5, $this->rowCount("SELECT COUNT(*) FROM competition_team WHERE name = 'Late Bloomers' AND round_id IN (SELECT id FROM competition_round WHERE competition_id = ?)", [LeagueFixture::VENUE_B]));
+        self::assertSame(2, $this->rowCount("SELECT COUNT(*) FROM competition_team WHERE name = 'Late Bloomers' AND round_id IN (SELECT id FROM competition_round WHERE competition_id = ?)", [LeagueFixture::VENUE_B]));
         self::assertSame('T-3001', $this->database->fetchOne("SELECT external_id FROM competition_participant WHERE competition_id = ? AND name = 'Rory Sample'", [LeagueFixture::VENUE_B]));
         // The removed team stays removed and is entered nowhere
         self::assertSame(0, $this->rowCount("SELECT COUNT(*) FROM competition_participant WHERE name = 'Paper Moon Captain'"));
@@ -129,7 +135,7 @@ final class LeagueRosterImportTest extends KernelTestCase
         self::assertSame(0, $plan->captainOnly());
         $this->confirm($withPartner, $choices, $plan);
 
-        self::assertSame(5, $this->rowCount("SELECT COUNT(*) FROM competition_participant_round cpr INNER JOIN competition_participant cp ON cp.id = cpr.participant_id INNER JOIN competition_team ct ON ct.id = cpr.team_id WHERE cp.name = 'Sky Demo' AND ct.name = 'Late Bloomers'"));
+        self::assertSame(2, $this->rowCount("SELECT COUNT(*) FROM competition_participant_round cpr INNER JOIN competition_participant cp ON cp.id = cpr.participant_id INNER JOIN competition_team ct ON ct.id = cpr.team_id WHERE cp.name = 'Sky Demo' AND ct.name = 'Late Bloomers'"));
     }
 
     public function testAStalePreviewWritesNothing(): void
@@ -269,7 +275,7 @@ final class LeagueRosterImportTest extends KernelTestCase
         $back = $plan->teams[1];
         self::assertSame([LeagueRosterTeamPlan::NEW, LeagueFixture::VENUE_A, 'Taproom Back', LeagueFixture::LEAGUE_GROUP_SOUTH], [$back->status, $back->eventId, $back->place, $back->sideId]);
         self::assertSame($this->nightsAt('Taproom Back'), $back->rounds);
-        self::assertCount(5, $back->rounds);
+        self::assertCount(2, $back->rounds, 'A late team: weeks 4 and 5, still to come');
         self::assertSame([], array_intersect($front->rounds, $back->rounds));
         self::assertSame(LeagueRosterTeamPlan::NEEDS_CHOICE, $plan->teams[2]->status);
         self::assertSame([], $plan->teams[2]->rounds);
@@ -336,6 +342,8 @@ final class LeagueRosterImportTest extends KernelTestCase
     }
 
     /**
+     * The place's nights still to come (setUp reopens weeks 4 and 5) - what a late team joins
+     *
      * @return list<string>
      */
     private function nightsAt(string $place): array
@@ -343,8 +351,8 @@ final class LeagueRosterImportTest extends KernelTestCase
         /** @var list<string> $ids */
         $ids = $this->database->fetchFirstColumn(
             'SELECT lwr.round_id::text FROM league_week_round lwr INNER JOIN league_week lw ON lw.id = lwr.week_id INNER JOIN competition_round cr ON cr.id = lwr.round_id
-             WHERE lw.league_id = :league AND lwr.place = :place AND lwr.make_up = false ORDER BY cr.starts_at, cr.id',
-            ['league' => self::LEAGUE, 'place' => $place],
+             WHERE lw.league_id = :league AND lwr.place = :place AND lwr.make_up = false AND cr.starts_at >= CAST(:now AS timestamp) ORDER BY cr.starts_at, cr.id',
+            ['league' => self::LEAGUE, 'place' => $place, 'now' => TestClock::sqlParameter()],
         );
 
         return $ids;
@@ -365,6 +373,67 @@ final class LeagueRosterImportTest extends KernelTestCase
     private static function lateTeamAtVenueB(): array
     {
         return ['teams' => ['t-3001' => ['division' => LeagueFixture::LEAGUE_DIVISION_RELAXED, 'event' => LeagueFixture::VENUE_B]]];
+    }
+
+    /**
+     * A late sign-up joins only the nights not over yet: a night is over when a result is recorded in it or its start
+     * has passed - either alone is enough. Its preview says from which week.
+     */
+    public function testALateSignUpJoinsOnlyTheNightsNotOverYet(): void
+    {
+        // Week 3: nothing recorded, but its start has passed. Week 4: still to come, but a result is already recorded.
+        $this->database->executeStatement('UPDATE competition_team SET result_entered_at = NULL WHERE round_id = ?', [LeagueFixture::round('b', 'relaxed', 3)]);
+        $this->database->executeStatement('UPDATE competition_participant_round SET result_entered_at = NULL WHERE round_id = ?', [LeagueFixture::round('b', 'relaxed', 3)]);
+        $this->database->executeStatement('UPDATE competition_team SET result_entered_at = starts_at FROM competition_round cr WHERE cr.id = competition_team.round_id AND cr.id = ?', [LeagueFixture::round('b', 'relaxed', 4)]);
+
+        $plan = $this->plan(self::roster(), self::lateTeamAtVenueB());
+        self::assertSame(LeagueRosterTeamPlan::NEW, $plan->teams[2]->status);
+        self::assertSame([LeagueFixture::round('b', 'relaxed', 5)], $plan->teams[2]->rounds);
+        self::assertSame(5, $plan->teams[2]->joinsFromWeek);
+        // A captain-only team's row says "partner later" - not "only 1 of 2 people" for each night
+        self::assertSame([], array_values(array_filter($plan->messagesOf($plan->teams[2]), static fn ($message): bool => str_ends_with($message->getMessage(), '.too_few_members'))));
+
+        // The clock after the last night: no night left - the late team is refused, the known one is imported as before
+        $after = new LeagueRosterPlanner(self::getContainer()->get(ParticipantImportPlanner::class), new MockClock(TestClock::now()->modify('+60 days')));
+        $plan = $after->plan(self::roster(), $this->targets->byId(self::LEAGUE), self::lateTeamAtVenueB());
+        self::assertSame([LeagueRosterTeamPlan::REFUSED, LeagueRosterTeamPlan::SEASON_OVER], [$plan->teams[2]->status, $plan->teams[2]->refusal]);
+        self::assertSame(LeagueFixture::VENUE_B, $plan->teams[2]->eventId, 'Its venue still shown');
+        self::assertSame(LeagueRosterTeamPlan::KNOWN, $plan->teams[0]->status);
+        self::assertCount(1, $plan->upserts);
+    }
+
+    /**
+     * A ticket that matches a participant renames them from the file - the preview says so on the team's row.
+     */
+    public function testARenameFromTheFileIsSaidOnTheTeamsRow(): void
+    {
+        $roster = new RosterTable(teams: [
+            new RosterTeam(2, LeagueFixture::TICKET_CORNER_CREW, LeagueFixture::TICKET_CORNER_CREW, 'Mia Hollowell', 'Corner Crew', partner: 'Noah Hollow'),
+        ], hasPartner: true);
+
+        $plan = $this->plan($roster);
+        $messages = array_map(static fn ($message): string => $message->getMessage(), $plan->messagesOf($plan->teams[0]));
+        self::assertContains('league_roster.preview.name_from_file', $messages);
+
+        foreach ($plan->messagesOf($plan->teams[0]) as $message) {
+            if ($message->getMessage() === 'league_roster.preview.name_from_file') {
+                self::assertSame(['%old%' => 'Mia Hollow', '%new%' => 'Mia Hollowell'], $message->getParameters());
+            }
+        }
+    }
+
+    /**
+     * A first import - the league has no team yet - backfills: every night, past and recorded ones included.
+     */
+    public function testAFirstImportEntersEveryNight(): void
+    {
+        $this->database->executeStatement('DELETE FROM league_entrant WHERE league_id = ?', [self::LEAGUE]);
+
+        $plan = $this->plan(self::roster(), self::lateTeamAtVenueB());
+        self::assertSame(LeagueRosterTeamPlan::NEW, $plan->teams[2]->status);
+        self::assertCount(5, $plan->teams[2]->rounds);
+        self::assertContains(LeagueFixture::round('b', 'relaxed', 1), $plan->teams[2]->rounds);
+        self::assertNull($plan->teams[2]->joinsFromWeek);
     }
 
     /**

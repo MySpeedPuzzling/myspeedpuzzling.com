@@ -9,8 +9,8 @@ use Doctrine\DBAL\Connection;
 
 /**
  * The names (as the event lists them) of participants a league write reported back - e.g. the people whose second team
- * link SetLeagueDivisions removed - for the organiser's flash. Organiser tooling behind LEAGUE_EDIT; the participant
- * name the organiser typed or imported is theirs to see. One statement, none for no ids.
+ * link SetLeagueDivisions removed - for the organiser's flash. Organiser tooling behind LEAGUE_EDIT; the caller names
+ * only people of events the viewer may COMPETITION_EDIT. One statement, none for no ids.
  */
 readonly final class GetLeagueParticipantNames
 {
@@ -20,21 +20,24 @@ readonly final class GetLeagueParticipantNames
     }
 
     /**
+     * The names with the event each participant is in, so the caller names only people of events the viewer may edit
+     * (LeagueTeamRefusals::names()).
+     *
      * @param list<string> $participantIds
      *
-     * @return list<string> sorted
+     * @return list<array{name: string, competition_id: string}> sorted by name
      */
-    public function byIds(array $participantIds): array
+    public function withEvents(array $participantIds): array
     {
         if ($participantIds === []) {
             return [];
         }
 
-        /** @var list<string> $names */
-        $names = $this->database->fetchFirstColumn(<<<SQL
-SELECT cp.name FROM competition_participant cp WHERE cp.id::text IN (:ids) ORDER BY cp.name
+        /** @var list<array{name: string, competition_id: string}> $rows */
+        $rows = $this->database->fetchAllAssociative(<<<SQL
+SELECT cp.name, CAST(cp.competition_id AS TEXT) AS competition_id FROM competition_participant cp WHERE cp.id::text IN (:ids) ORDER BY cp.name
 SQL, ['ids' => array_map(strtolower(...), $participantIds)], ['ids' => ArrayParameterType::STRING]);
 
-        return $names;
+        return $rows;
     }
 }

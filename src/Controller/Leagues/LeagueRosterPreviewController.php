@@ -37,7 +37,7 @@ final class LeagueRosterPreviewController extends AbstractController
 
     #[Route(
         path: [
-            'cs' => '/manage-league/{leagueId}/roster/{token}',
+            'cs' => '/sprava-ligy/{leagueId}/soupiska/{token}',
             'en' => '/en/manage-league/{leagueId}/roster/{token}',
             'es' => '/es/manage-league/{leagueId}/roster/{token}',
             'ja' => '/ja/manage-league/{leagueId}/roster/{token}',

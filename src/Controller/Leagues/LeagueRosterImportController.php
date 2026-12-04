@@ -37,7 +37,7 @@ final class LeagueRosterImportController extends AbstractController
 
     #[Route(
         path: [
-            'cs' => '/manage-league/{leagueId}/roster',
+            'cs' => '/sprava-ligy/{leagueId}/soupiska',
             'en' => '/en/manage-league/{leagueId}/roster',
             'es' => '/es/manage-league/{leagueId}/roster',
             'ja' => '/ja/manage-league/{leagueId}/roster',

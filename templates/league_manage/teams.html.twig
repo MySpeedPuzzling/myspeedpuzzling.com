@@ -168,7 +168,7 @@
                                         <input type="hidden" name="entry" value="{{ override.entryRef }}">
                                         <input type="hidden" name="entrantId" value="{{ override.entrantId }}">
                                         {% if override.substitute %}<input type="hidden" name="substitute" value="1">{% endif %}
-                                        <select class="form-select form-select-sm w-auto" name="weekId" aria-label="{{ 'league_link.entry.counts_for_week'|trans }}">
+                                        <select class="form-select form-select-sm w-auto mw-100" name="weekId" aria-label="{{ 'league_link.entry.counts_for_week'|trans }}">
                                             <option value="">{{ 'league_link.entry.own_week'|trans }}</option>
                                             {% for week in week_choices|filter(w => w.id in item.weeks) %}<option value="{{ week.id }}"{{ week.id == override.weekId ? ' selected' }}>{{ 'league_link.entry.counts_for_week'|trans }}: {{ week.label }}</option>{% endfor %}
                                         </select>
@@ -186,7 +186,7 @@
                 {% for team in live_teams %}
                     <div class="border rounded p-2 mb-2" data-league-team="{{ team.id }}">
                         <div class="d-flex flex-wrap gap-2 align-items-baseline">
-                            <a href="{{ path('league_team_edit', {leagueId: league_id, entrantId: team.id}) }}" class="fw-semibold">{{ team.name }}</a>
+                            <a href="{{ path('league_team_edit', {leagueId: league_id, entrantId: team.id}) }}" class="fw-semibold text-break">{{ team.name }}</a>
                             {% if team.divisionId %}<span class="badge text-bg-light">{{ division_names[team.divisionId] ?? '' }}</span>{% endif %}
                             {% if team.groupId %}<span class="badge text-bg-light">{{ side_names[team.groupId] ?? '' }}</span>{% endif %}
                             <span class="small text-muted" data-league-team-weeks="{{ page.weeksPlayed[team.id] ?? 0 }}">{{ 'league_link.team.weeks_played'|trans({'%count%': page.weeksPlayed[team.id] ?? 0}) }}</span>

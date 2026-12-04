@@ -100,7 +100,10 @@
                         {{ 'league_manage.overview.weeks_counted'|trans({'%counted%': table.weeksCounted, '%counting%': table.weeksCounting}) }}
                         {% if table.provisional %} · {{ 'league_manage.overview.provisional'|trans }}{% endif %}
                     </p>
-                    {% if table.rows is empty %}
+                    {# A team with no week played yet is not a row of the table - it is named in the muted group below it #}
+                    {% set played_rows = table.rows|filter(r => r.played > 0) %}
+                    {% set not_played = table.rows|filter(r => r.played == 0) %}
+                    {% if played_rows is empty %}
                         <p class="small" data-league-table-empty>{{ 'league_manage.overview.table_empty'|trans }}</p>
                     {% else %}
                         <div class="table-responsive">
@@ -114,7 +117,7 @@
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    {% for row in table.rows %}
+                                    {% for row in played_rows %}
                                         <tr data-league-row="{{ row.entrantId }}">
                                             <td>{{ row.rank ?? '' }}</td>
                                             <td>
@@ -139,17 +142,21 @@
                         </div>
                     {% endif %}
 
+                    {% if not_played is not empty %}
+                        <p class="small text-muted mb-2" data-league-not-played><span class="fw-semibold">{{ 'league_manage.overview.not_played'|trans }}:</span> {% for row in not_played %}<span class="text-break" data-league-not-played-team="{{ row.entrantId }}">{{ league.teams[row.entrantId].name ?? '' }}</span>{{ not loop.last ? ', ' }}{% endfor %}</p>
+                    {% endif %}
+
                     {% for side_table in league.result.groupTables|filter(t => t.divisionId == table.divisionId) %}
                         <div class="mb-2" data-league-side-table>
                             <h4 class="h6">{{ 'league_manage.overview.sides'|trans }}</h4>
-                            <table class="table table-sm w-auto">
+                            <table class="table table-sm w-auto mw-100">
                                 <tbody>
                                     {% for side_row in side_table.rows %}
                                         <tr>
                                             <td>{{ side_row.rank ?? '' }}</td>
                                             <td>{{ side_names[side_row.groupId] ?? '' }}</td>
                                             <td class="text-end">{{ include('league_manage/_value.html.twig', {value: side_row.total, format: side_table.format}) }}</td>
-                                            <td class="small text-muted">{{ (side_table.topBySide[side_row.groupId] ?? [])|map(id => league.teams[id].name ?? '')|join(', ') }}</td>
+                                            <td class="small text-muted text-break">{{ (side_table.topBySide[side_row.groupId] ?? [])|map(id => league.teams[id].name ?? '')|join(', ') }}</td>
                                         </tr>
                                     {% endfor %}
                                 </tbody>

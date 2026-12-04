@@ -901,6 +901,37 @@ final class DraftCanaryTest extends WebTestCase
     }
 
     /**
+     * A league whose home is an organization (leagues H): public while the organization is, a 404 on every public surface
+     * (API v1 too) once it is a draft or still waits for approval - and its page no longer lists it.
+     */
+    public function testTheLeagueOfADraftOrUnapprovedOrganizationHomeIsNotThere(): void
+    {
+        $browser = self::createClient();
+        PatTestHelper::addBearerToken($browser, PatTestHelper::createToken($browser, PlayerFixture::PLAYER_WITH_STRIPE));
+        $database = self::getContainer()->get(Connection::class);
+        $urls = ['/en/leagues/' . LeagueFixture::LEAGUE_PAIRS_SLUG, '/en/league-table/' . LeagueFixture::LEAGUE_PAIRS, '/api/leagues/' . LeagueFixture::LEAGUE_PAIRS, '/embed/league/' . LeagueFixture::LEAGUE_PAIRS, '/api/v1/leagues/' . LeagueFixture::LEAGUE_PAIRS];
+        $moveTo = static fn (string $organization) => $database->executeStatement('UPDATE league SET series_id = NULL, organization_id = :organization WHERE id = :id', ['organization' => $organization, 'id' => LeagueFixture::LEAGUE_PAIRS]);
+
+        $moveTo(OrganizationFixture::ORGANIZATION_RIVERBEND);
+        foreach ($urls as $url) {
+            $browser->request('GET', $url);
+            self::assertResponseIsSuccessful('No canary: ' . $url);
+        }
+        $browser->request('GET', '/en/organizations/' . OrganizationFixture::ORGANIZATION_RIVERBEND_SLUG);
+        self::assertStringContainsString('/en/leagues/' . LeagueFixture::LEAGUE_PAIRS_SLUG, (string) $browser->getResponse()->getContent(), 'No canary: the organization page does not link its league.');
+
+        foreach ([OrganizationFixture::ORGANIZATION_HARBOR_CLUB_DRAFT, OrganizationFixture::ORGANIZATION_MAPLE_PENDING] as $hiddenHome) {
+            $moveTo($hiddenHome);
+            foreach ($urls as $url) {
+                $browser->request('GET', $url);
+                self::assertResponseStatusCodeSame(Response::HTTP_NOT_FOUND, 'A league of a hidden organization is shown: ' . $url);
+            }
+            $browser->request('GET', '/api/v1/leagues');
+            self::assertStringNotContainsString(LeagueFixture::LEAGUE_PAIRS, (string) $browser->getResponse()->getContent(), 'API v1 lists a league of a hidden organization.');
+        }
+    }
+
+    /**
      * The league page and embed never name the draft organization of the home series either (the JSON: the provider).
      */
     public function testTheLeaguePageAndEmbedNeverNameADraftOrganizationOfTheHome(): void

@@ -20,6 +20,7 @@ readonly final class LeagueRosterTargets
      * @param array<string, array{entrantId: string, name: string, removed: bool, divisionId: null|string, sideId: null|string}> $teamsByTicket ticket key => its team
      * @param array<string, string> $eventOfTicket ticket key => the league event a participant holds it in
      * @param array<string, list<string>> $placesOfTicket ticket key => the places of the nights it is entered in there
+     * @param array<string, list<string>> $roundsOfTicket ticket key => the league rounds its participant is entered in
      */
     public function __construct(
         public string $leagueId,
@@ -34,6 +35,7 @@ readonly final class LeagueRosterTargets
         public int $teamCount,
         public string $stateHash,
         public array $placesOfTicket = [],
+        public array $roundsOfTicket = [],
     ) {
     }
 

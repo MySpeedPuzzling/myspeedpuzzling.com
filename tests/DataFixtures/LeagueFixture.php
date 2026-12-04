@@ -9,6 +9,8 @@ use DateTimeImmutable;
 use DateTimeZone;
 use Doctrine\Bundle\FixturesBundle\Fixture;
 use Doctrine\Common\DataFixtures\DependentFixtureInterface;
+use Doctrine\DBAL\ArrayParameterType;
+use Doctrine\DBAL\Connection;
 use Doctrine\Persistence\ObjectManager;
 use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
@@ -189,6 +191,27 @@ final class LeagueFixture extends Fixture implements DependentFixtureInterface
     public static function week(int $week): string
     {
         return sprintf('018d0060-0000-0000-0000-%012d', 410 + $week);
+    }
+
+    /**
+     * The season mid-way for a test: the nights of these weeks (both venues, both divisions) move four weeks later -
+     * past TestClock - and lose their recorded results, so they are still to come.
+     */
+    public static function reopenWeeks(Connection $database, int ...$weeks): void
+    {
+        $rounds = [];
+
+        foreach ($weeks as $week) {
+            foreach (['a', 'b'] as $venue) {
+                foreach (['competitive', 'relaxed'] as $division) {
+                    $rounds[] = self::round($venue, $division, $week);
+                }
+            }
+        }
+
+        $database->executeStatement("UPDATE competition_round SET starts_at = starts_at + INTERVAL '28 days' WHERE id IN (:rounds)", ['rounds' => $rounds], ['rounds' => ArrayParameterType::STRING]);
+        $database->executeStatement('UPDATE competition_team SET result_entered_at = NULL WHERE round_id IN (:rounds)', ['rounds' => $rounds], ['rounds' => ArrayParameterType::STRING]);
+        $database->executeStatement('UPDATE competition_participant_round SET result_entered_at = NULL WHERE round_id IN (:rounds)', ['rounds' => $rounds], ['rounds' => ArrayParameterType::STRING]);
     }
 
     public function load(ObjectManager $manager): void

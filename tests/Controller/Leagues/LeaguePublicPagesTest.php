@@ -301,6 +301,34 @@ final class LeaguePublicPagesTest extends WebTestCase
     }
 
     /**
+     * A team with no week played yet is no row of the table: it is named in the muted "Not played yet" group below it -
+     * on the public page and on the organiser's.
+     */
+    public function testATeamWithNoWeekPlayedIsListedUnderTheTable(): void
+    {
+        $browser = self::createClient();
+        $browser->disableReboot();
+        self::getContainer()->set('competition_standings_cache', new FilesystemAdapter('lg_' . bin2hex(random_bytes(6)), 0, sys_get_temp_dir() . '/league-public-test'));
+        self::getContainer()->get(Connection::class)->executeStatement(
+            "INSERT INTO league_entrant (id, name, source, created_at, league_id, division_id) VALUES ('018d0060-0000-0000-0000-000000009901', 'Fresh Starters', 'manual', " . TestClock::SQL_NOW . ', :league, :division)',
+            ['league' => LeagueFixture::LEAGUE_PAIRS, 'division' => LeagueFixture::LEAGUE_DIVISION_RELAXED],
+        );
+        self::getContainer()->get(LeagueLiveUpdates::class)->changed(LeagueFixture::LEAGUE_PAIRS);
+
+        $crawler = $browser->request('GET', self::PAGE);
+        self::assertResponseIsSuccessful();
+        self::assertSame(['Fresh Starters'], $crawler->filter('[data-league-not-played] [data-league-not-played-team]')->each(static fn (Crawler $node): string => $node->text()));
+        self::assertStringContainsString('Not played yet', $crawler->filter('[data-league-not-played]')->text());
+        self::assertStringNotContainsString('Fresh Starters', implode(' ', $crawler->filter('[data-league-row]')->each(static fn (Crawler $node): string => $node->text())));
+
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+        $crawler = $browser->request('GET', '/en/manage-league/' . LeagueFixture::LEAGUE_PAIRS);
+        self::assertResponseIsSuccessful();
+        self::assertCount(1, $crawler->filter('[data-league-not-played] [data-league-not-played-team="018d0060-0000-0000-0000-000000009901"]'));
+        self::assertCount(0, $crawler->filter('[data-league-row="018d0060-0000-0000-0000-000000009901"]'));
+    }
+
+    /**
      * Every LeagueCellStatus renders something of its own - a new case must not fall through to a bare value.
      */
     public function testEveryCellStatusRenders(): void

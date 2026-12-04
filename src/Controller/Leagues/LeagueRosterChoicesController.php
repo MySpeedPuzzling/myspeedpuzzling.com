@@ -31,7 +31,7 @@ final class LeagueRosterChoicesController extends AbstractController
 
     #[Route(
         path: [
-            'cs' => '/manage-league/{leagueId}/roster/{token}/choices',
+            'cs' => '/sprava-ligy/{leagueId}/soupiska/{token}/volby',
             'en' => '/en/manage-league/{leagueId}/roster/{token}/choices',
             'es' => '/es/manage-league/{leagueId}/roster/{token}/choices',
             'ja' => '/ja/manage-league/{leagueId}/roster/{token}/choices',

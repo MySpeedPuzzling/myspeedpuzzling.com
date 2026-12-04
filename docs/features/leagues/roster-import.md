@@ -52,7 +52,7 @@ ticket and e-mail; a ticket type may mean several rounds and a division) - see
 
 ## Into a league
 
-`league_roster_import` (`/{_locale}/manage-league/{leagueId}/roster`, `LEAGUE_EDIT`): upload →
+`league_roster_import` (`/en/manage-league/{leagueId}/roster`, cs `/sprava-ligy/{leagueId}/soupiska`, `LEAGUE_EDIT`): upload →
 `league_roster_preview` → `league_roster_choices` (POST, 303) → `league_roster_confirm` (POST, 303), `league_roster_discard`.
 
 **Preview** (`LeagueRosterPlanner` over `GetLeagueRosterTargets`): each team gets a division, a venue event and a side -
@@ -73,6 +73,14 @@ through `LeaguePlaceName` (spaces trimmed and collapsed, case ignored in any scr
 characters (`invalid_characters`). On the weeks page a night picks one of its event's places; "Places" renames a place
 for all its nights at once, so a rename never splits one place into two venues.
 
+**Late sign-ups.** A first import (the league has no team yet) enters every night, past ones included - backfilling a
+season is a main use. Once the league has teams, no team is added to a night that is over: a night is over when a
+result is recorded in its round or its start has passed (the clock). A new team (a late sign-up) joins only the
+nights still to come and its row says "Joins from Week N"; a known team keeps the nights its ticket's participant is
+already entered in (`LeagueRosterTargets::$roundsOfTicket`) and is added only to nights not over. A team with no such
+night left is refused (`season_over`, add it by hand). Preview and confirm both read the clock, so a night that starts
+in between makes the preview stale.
+
 The league side mirrors `UpsertLeagueEntrants` read-only: a known ticket = an update (its name follows the file), a
 ticket of a removed team is skipped (nowhere entered) and listed, anything else is a new team. Each venue is planned by
 the event's own participant import planner (update only) - so a re-import duplicates nothing and a partner column
@@ -80,7 +88,9 @@ fills a captain-only pair.
 
 Left out before Confirm, the reason on the team's row (status `refused`, `league_roster.refused.*`): no name, a name
 over 255 or a ticket over 100 characters, more teams than `League::MAX_ENTRANTS`, a repeated captain. The venue
-plan's row messages are shown on the team they are about (row = its ticket). An order of several tickets whose known
+plan's row messages are shown on the team they are about (row = its ticket), and a participant the ticket matches
+whose name the file changes is said plainly there: "the name from the file replaces <old>" (`name_from_file`) - the
+existing import rule renames them, a linked player included. An order of several tickets whose known
 team changed its name since the last upload (the numbering by title and team may have swapped) waits: its teams are
 shown side by side (old → new name) and are left out until "These teams are right" (choice `orders[<order>]`).
 A venue the user can't `COMPETITION_EDIT` shows its name only, none of its people's messages.
@@ -101,6 +111,8 @@ no link rows are written by the import.
 `RosterJoinTest` (both shapes + questionnaire, CSV and a wide xlsx, header variants, partner, refusals; phone, address
 and payment values appear nowhere), `RosterStashTest`, `ColumnMappingRosterTest`, `ParticipantImportRowsFingerprintTest`,
 `RosterEventImportTest` + `RosterEventImportFlowTest` (event), `LeagueRosterImportTest` (two venues; the orders shape
-asks; re-import adds one late team, skips a removed one, duplicates nothing; a stale preview writes nothing; venue B
-failing rolls back venue A; refusals and a renamed order wait; preview = handler; two places of one event on the same
-weekday keep their own nights and sides) + `LeagueRosterFlowTest` (pages), `SerializedByLockMessagesTest` (the locks).
+asks; re-import adds one late team (mid-season: only the nights not over, either rule alone ends a night; after the
+last night refused; a first import backfills every night), skips a removed one, duplicates nothing; a rename from the
+file is said; a stale preview writes nothing; venue B failing rolls back venue A; refusals and a renamed order wait;
+preview = handler; two places of one event on the same weekday keep their own nights and sides) + `LeagueRosterFlowTest`
+(pages), `SerializedByLockMessagesTest` (the locks).

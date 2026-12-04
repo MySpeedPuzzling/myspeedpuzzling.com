@@ -10,17 +10,28 @@ paths:
   - "src/Value/League/**"
   - "src/Results/League/**"
   - "src/Results/LeagueManage/**"
+  - "src/Results/LeagueRoster/**"
   - "src/Controller/Leagues/**"
   - "src/Controller/LeagueWizard/**"
+  - "src/Controller/InternalApi/*League*.php"
+  - "src/Api/V1/League*.php"
+  - "src/Services/Api/League*.php"
+  - "src/Services/InternalApi/League*.php"
+  - "src/Services/ParticipantImport/Roster/**"
+  - "src/Value/Roster/**"
   - "src/FormType/League*.php"
   - "src/FormData/League*.php"
   - "src/Query/Get*League*.php"
   - "templates/league_manage/**"
   - "templates/league/**"
+  - "templates/league_roster/**"
   - "templates/league_wizard/**"
   - "templates/competition_toolkit/_card_leagues.html.twig"
   - "tests/FormType/LeagueRulesFormTest.php"
   - "tests/**/Leagues/**"
+  - "tests/**/*League*Test.php"
+  - "tests/**/*Roster*Test.php"
+  - "tests/Services/ParticipantImport/Roster/**"
   - "tests/Entity/LeagueTest.php"
   - "tests/Value/League/**"
   - "tests/DataFixtures/LeagueFixture.php"
@@ -28,10 +39,10 @@ paths:
 ---
 # Leagues
 
-Skeleton (package F, 2026-12); the final as-built summary comes with the hardening package. Design of record:
-`docs/features/leagues/README.md`; delivery record: `docs/features/leagues/STATUS.md`. Later lanes add their globs
-(`src/**/LeagueWizard/**`, `templates/league*/**`) when their first file exists - every glob must match a file
-(`ClaudeInstructionsTest`).
+As built (delivery 2026-12, packages S1, F, CORE, ORG, ROSTER, PUB, LINK, API, WIZ, H). Design of record:
+`docs/features/leagues/README.md`; per-package as-built + review fixes: `docs/features/leagues/STATUS.md`; roster
+import: `docs/features/leagues/roster-import.md`; wizard: `docs/features/competitions-management/creation-wizard.md`
+"A league"; loose ends: `docs/TODO.md` "Leagues". A new glob here must match a file (`ClaudeInstructionsTest`).
 
 ## Must-knows
 - **A league is its own object with exactly one home** - a series or an organization (`League` constructor /
@@ -100,3 +111,58 @@ Skeleton (package F, 2026-12); the final as-built summary comes with the hardeni
 - **Guards:** `LeaguePublicPagesTest`, `LeaguePagesQueryBudgetTest` (guest cold 4, warm 1), canaries in
   `BlocklistCanaryTest`, `PrivateProfileCanaryTest`, `DraftCanaryTest`.
 
+## Organiser pages + teams (ORG, LINK) - as built
+- Routes (all `LEAGUE_EDIT`, noindex, private no-store; cs paths under `/sprava-ligy/…`): `league_list`, `league_new`
+  (`?series=` / `?organization=` / `?competition=`), `league_manage` (organiser preview, warnings, publish card with the
+  J17 explainer), `league_settings` (generic rules form + home move + delete), `league_divisions_groups`,
+  `league_weeks` (one form, `LeagueWeeksVersion`, stale save = 409), `league_add_rounds` + `league_add_event`
+  ("Add these nights", "Choose for me"), `league_teams` + `league_team_edit` and the teams POSTs.
+- **The rules form is generic** (J20): `LeagueRuleFamilies` + `LeagueRulesFormType` walk the registries and
+  `paramsSchema()`; a validator refusal lands on the field it names (`LeagueRulesFormTest`).
+- **Teams page** = `LeagueTeamsOverview` over `organiserView()` (`LeagueView::$identity`, never re-derived): Needs a
+  look, Not in the league yet (+ Add all per division, idempotent), Set by hand (`GetLeagueEntryOverrides`, Undo),
+  Linked automatically, weeks played, partner not linked yet. **People are named only from events the viewer may
+  `COMPETITION_EDIT`** - `maskLinks()` on the pages, `LeagueTeamRefusals::names()` in refusals and flashes (others
+  counted, `league_link.errors.others_elsewhere`). Make-ups move only to an earlier week (`NOT_AN_EARLIER_WEEK`).
+- A round counts only when published **and** recorded; a published empty night holds its week (`waiting_for_night`).
+
+## Roster import (ROSTER) - as built
+- Ticketing exports joined on the order number: tickets export or orders export + the questionnaire (`RosterJoin`,
+  pure); one class per export shape in `src/Services/ParticipantImport/Roster/Format/`; `RosterField` is the column
+  whitelist (phone, address, payment, check-in never read). A single file goes the roster way only when
+  `recognisedAlone()`; otherwise today's participant import path, unchanged.
+- League: `league_roster_import` → preview (`LeagueRosterPlanner`, choices per team / ticket type / bulk) → confirm
+  (`ImportLeagueRoster`: league lock first, then every venue's participants lock - the one lock order league → events;
+  never dispatch a league message under an event lock). Teams are matched by ticket (`UpsertLeagueEntrants`); no link
+  rows are written - the ticket links. Preview tokens are scoped to the league (`ParticipantImportStash::leagueScope`).
+- Late sign-ups (planner, with the clock - never in `LeagueRosterEvent::roundsOf()`): a first import (no team yet)
+  enters every night; once the league has teams nobody is added to a night that is over (a result recorded or its
+  start past) - a new team "Joins from Week N", a known team keeps the nights it is in, none left = `season_over`.
+
+## Internal API + API v1 (API) - as built
+- Internal: every organiser action over the league messages with `actingPlayerId` null (`.claude/rules/internal-api.md`
+  "Leagues"); refusals → `LeagueApiRefusal` codes; rules prechecked in `LeagueRulesInput`.
+- v1: `GET /api/v1/leagues` + `/{id}` = `publicView()` for the token's player (blocklist + allow list like the rest of
+  v1), typed DTO whitelist, values raw + `*_text` (`LeagueValueText`) - `.claude/rules/api.md` "Leagues".
+
+## Wizard (WIZ) - as built
+- "A league" card in the event wizard → `src/Controller/LeagueWizard/` steps in the organiser's words; composites
+  (`StartLeagueWizard`, `SetUpLeagueWizardPlaces`, `SetUpLeagueWizardPuzzles`, `PublishLeagueWizard`) take
+  `LeagueLock` first; places as sides = ONE event for all places (J16), else one event per place (J5); each place has
+  its own time zone; only events the player may `COMPETITION_EDIT` are touched. Record: creation-wizard.md "A league".
+- Nights carry `league_week_round.place` + `league_group_id` (the wizard sets both; the weeks page and the internal
+  API edit them). ROSTER treats each place of an event as a venue of its own (choice key `"<event id>|<place>"`, its
+  nights only, the place's side as the default side; make-ups and nights without a place are no venue; a re-import
+  keeps a team at the place it is entered at); the reader exposes `place` / `sideId` on `LeagueViewRound`. One place
+  name normaliser (`LeaguePlaceName`, compared case/space-insensitively); the weeks page picks a night's place from a
+  dropdown and its "Places" card renames a place for all its nights; a night without a place in an event holding
+  places is a warning.
+
+## Hardening (H) - checks that stay
+- Translations: every `league*` key in 6 locales with the same placeholders; words per `.claude/rules/translations.md`.
+- Canaries cover page, fragment, JSON, embed, API v1, sitemap and links (draft series/organization/unapproved
+  organization home, draft member event, unpublished league, blocklist, private profiles).
+- A team with 0 weeks played is no table row: public + organiser templates name it in a muted "Not played yet" group
+  (`LeagueRow::$played`); JSON/API keep the row.
+- Long team names wrap everywhere (`text-break`; selects `mw-100`); the embed styles its own parts for `?theme=dark`
+  inline (the shared `standing_embed.scss` dark title/podium contrast is a TODO).

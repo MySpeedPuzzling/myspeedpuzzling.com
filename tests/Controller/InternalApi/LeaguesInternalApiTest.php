@@ -530,6 +530,8 @@ final class LeaguesInternalApiTest extends WebTestCase
         $browser = self::createClient();
         $browser->disableReboot();
         $base = '/internal-api/leagues/' . LeagueFixture::LEAGUE_PAIRS . '/roster';
+        // Mid-season: these late sign-ups join weeks 4 and 5, the nights still to come
+        LeagueFixture::reopenWeeks(self::getContainer()->get(Connection::class), 4, 5);
 
         $browser->request('POST', $base, [], ['files' => [self::copy('tickets-export.csv'), self::copy('questionnaire.csv')]], ['HTTP_AUTHORIZATION' => 'Bearer ' . self::INTERNAL_API_TOKEN]);
         self::assertResponseStatusCodeSame(201);
@@ -559,6 +561,7 @@ final class LeaguesInternalApiTest extends WebTestCase
         $chosen = self::callInternalApi($browser, 'PUT', $base . '/' . $token . '/choices', ['teams' => $choices]);
         self::assertResponseIsSuccessful();
         self::assertSame(7, self::at($chosen, 'counts.new'));
+        self::assertSame(4, self::list($chosen['teams'])[0]['joinsFromWeek'] ?? null);
         self::assertSame($chosen, self::callInternalApi($browser, 'GET', $base . '/' . $token));
 
         $stale = self::callInternalApi($browser, 'POST', $base . '/' . $token . '/confirm', ['fingerprint' => $preview['fingerprint']]);

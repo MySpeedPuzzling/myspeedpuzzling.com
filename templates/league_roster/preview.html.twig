@@ -45,7 +45,7 @@
             <input type="hidden" name="_token" value="{{ csrf }}">
 
             {% macro select(name, items, selected, empty_label, disabled = false) %}
-                <select name="{{ name }}" class="form-select form-select-sm" {% if disabled %}disabled{% endif %}>
+                <select name="{{ name }}" class="form-select form-select-sm" style="min-width: 9rem" {% if disabled %}disabled{% endif %}>
                     <option value="">{{ empty_label }}</option>
                     {% for item in items %}
                         <option value="{{ item.id }}" {% if item.id == selected %}selected{% endif %}>{{ item.name }}</option>
@@ -122,7 +122,7 @@
                             <tr data-roster-team="{{ row.team.externalId }}" data-status="{{ row.status }}" data-division="{{ row.divisionId }}">
                                 <td><input type="checkbox" class="form-check-input" name="selected[]" value="{{ key }}" aria-label="{{ row.team.name }}"></td>
                                 <td class="text-nowrap">{{ row.team.externalId }}</td>
-                                <td>
+                                <td class="text-break" style="min-width: 14rem">
                                     {{ row.team.name }}
                                     <span class="badge {{ row.status == 'new' ? 'text-bg-success' : (row.status == 'known' ? 'text-bg-secondary' : (row.status == 'removed' ? 'text-bg-warning' : 'text-bg-danger')) }}">{{ ('league_roster.status.' ~ row.status)|trans }}</span>
                                     {% if row.refusal is not null %}
@@ -146,7 +146,10 @@
                                 {% if has_divisions %}<td>{{ _self.select('teams[' ~ key ~ '][division]', league.divisions, known_division ? row.divisionId : (own.division ?? ''), division_name is not null ? 'league_roster.preview.suggested'|trans({'%name%': division_name}) : 'league_roster.preview.choose'|trans, known_division) }}</td>{% endif %}
                                 <td>{{ _self.select('teams[' ~ key ~ '][event]', venues, own.event ?? '', venue_name is not null ? 'league_roster.preview.suggested'|trans({'%name%': venue_name}) : 'league_roster.preview.choose'|trans, row.status == 'removed') }}</td>
                                 {% if has_sides %}<td>{{ _self.select('teams[' ~ key ~ '][side]', league.sides, own.side ?? '', side_name is not null ? 'league_roster.preview.suggested'|trans({'%name%': side_name}) : 'league_roster.preview.no_side'|trans, row.status == 'removed') }}</td>{% endif %}
-                                <td class="text-nowrap">{{ row.rounds|length }}</td>
+                                <td class="text-nowrap">
+                                    {{ row.rounds|length }}
+                                    {% if row.joinsFromWeek is not null %}<div class="small text-muted" data-roster-joins-from="{{ row.joinsFromWeek }}">{{ 'league_roster.preview.joins_from'|trans({'%week%': row.joinsFromWeek}) }}</div>{% endif %}
+                                </td>
                             </tr>
                         {% endfor %}
                     </tbody>
@@ -172,7 +175,8 @@
                     <div class="small">{{ 'league_roster.preview.venue_people'|trans({'%new%': event.plan.count(constant('SpeedPuzzling\\Web\\Value\\ParticipantImportRowAction::New')), '%unchanged%': event.plan.count(constant('SpeedPuzzling\\Web\\Value\\ParticipantImportRowAction::Unchanged'))}) }}</div>
                     {# A venue the user can not edit: its name only, none of its people (review 6) #}
                     {% if not_editable[event.event.id] is not defined %}
-                        {% for message in event.plan.errors|merge(event.plan.warnings) %}
+                        {# One-person pairs/teams are counted once above ("only their captain so far"), not per night here #}
+                        {% for message in event.plan.errors|merge(event.plan.warnings|filter(m => not (m.message ends with '.warning.team_single'))) %}
                             <div class="small text-warning-emphasis">{{ message|trans }}</div>
                         {% endfor %}
                     {% endif %}

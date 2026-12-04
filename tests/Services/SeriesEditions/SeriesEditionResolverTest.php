@@ -263,6 +263,27 @@ final class SeriesEditionResolverTest extends KernelTestCase
         self::assertNotIdentified($this->preview($series, $puzzle, '2026-03-04', PuzzlingType::Solo));
     }
 
+    /**
+     * A league's shape (leagues H, plan #38): two venues of one series play the week's puzzle on the same night, each
+     * as its own edition. A player's own time with the series pick names no venue - neither the puzzle (both hold it)
+     * nor the day tells them apart, so it stays at series level; it is never linked to the wrong venue. A venue playing
+     * that puzzle on another night is still found by the day's distance.
+     */
+    public function testTwoVenuesWithTheSamePuzzleOnTheSameNightAreNotGuessed(): void
+    {
+        $series = $this->scenario->series();
+        $puzzle = $this->scenario->puzzle();
+        $venueA = $this->scenario->edition($series, 'Week 3 - North Taproom', '2026-03-09');
+        $venueB = $this->scenario->edition($series, 'Week 3 - South Mill', '2026-03-09');
+        $makeUp = $this->scenario->edition($series, 'Week 3 - make-up night', '2026-03-12');
+        $this->scenario->round($venueA, RoundCategory::Duo, '2026-03-09 19:00', puzzleIds: [$puzzle]);
+        $this->scenario->round($venueB, RoundCategory::Duo, '2026-03-09 19:30', puzzleIds: [$puzzle]);
+        $this->scenario->round($makeUp, RoundCategory::Duo, '2026-03-12 19:00', puzzleIds: [$puzzle]);
+
+        self::assertNotIdentified($this->preview($series, $puzzle, '2026-03-09', PuzzlingType::Duo));
+        self::assertMatch($makeUp, SeriesEditionMatchKind::Puzzle, $this->preview($series, $puzzle, '2026-03-12', PuzzlingType::Duo));
+    }
+
     public function testTheNearestOfTwoPuzzleCandidatesWins(): void
     {
         $series = $this->scenario->series();

@@ -9,7 +9,7 @@
     <input type="hidden" name="_token" value="{{ csrf_token('league-entry-link-' ~ league_id) }}">
     <input type="hidden" name="entry" value="{{ entry_ref }}">
     {% if label %}<span class="small">{{ label }}:</span>{% endif %}
-    <select class="form-select form-select-sm w-auto" name="entrantId" required aria-label="{{ 'league_link.entry.counts_for'|trans }}">
+    <select class="form-select form-select-sm w-auto mw-100" name="entrantId" required aria-label="{{ 'league_link.entry.counts_for'|trans }}">
         <option value="">{{ 'league_link.entry.choose'|trans }}</option>
         {% for team in teams|filter(t => team_divisions is empty or null in team_divisions or t.divisionId in team_divisions) %}<option value="{{ team.id }}"{{ team.id == selected ? ' selected' }}>{{ team.name }}</option>{% endfor %}
         <option value="{{ constant('SpeedPuzzling\\Web\\Controller\\Leagues\\LeagueTeamsEntryLinkController::NOT_IN_LEAGUE') }}">{{ 'league_link.entry.not_in_league'|trans }}</option>
@@ -17,7 +17,7 @@
     <label class="form-check small mb-0"><input type="checkbox" class="form-check-input" name="substitute" value="1"{{ substitute ? ' checked' }}> <span class="form-check-label">{{ 'league_link.entry.substitute'|trans }}</span></label>
     {% if weeks is not empty %}
         {# A make-up night: the week it makes up for (a regular night always counts for its own week) #}
-        <select class="form-select form-select-sm w-auto" name="weekId" aria-label="{{ 'league_link.entry.counts_for_week'|trans }}" data-league-entry-week>
+        <select class="form-select form-select-sm w-auto mw-100" name="weekId" aria-label="{{ 'league_link.entry.counts_for_week'|trans }}" data-league-entry-week>
             <option value="">{{ 'league_link.entry.own_week'|trans }}</option>
             {% for week in weeks %}<option value="{{ week.id }}"{{ week.id == week_selected ? ' selected' }}>{{ 'league_link.entry.counts_for_week'|trans }}: {{ week.label }}</option>{% endfor %}
         </select>

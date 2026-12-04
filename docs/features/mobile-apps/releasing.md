@@ -30,7 +30,13 @@ Store Connect, check the build's display name (TestFlight → the build → Buil
 
 **How signing works**: cloud-managed. The App Store Connect API key (team key "GitHub Actions", Admin) lets `xcodebuild
 -allowProvisioningUpdates` create or reuse the distribution certificate and profile itself - nothing to renew by hand,
-no certificates in the repo.
+no certificates in the repo. The archive on a fresh runner also creates a new "Apple Development" certificate, and the
+team holds only ~10 of those: after the upload the step *Revoke this run's development certificate*
+(`ios/ci/revoke_run_dev_certificates.py`) revokes exactly the one in the runner's keychain (matched by content, never
+the distribution certificate, never a parallel run's). It never fails the build; a warning in the run means it could
+not. If an archive still fails with "Choose a certificate to revoke": developer.apple.com → Certificates → revoke the
+old **Development** ones "Created via API" (never *Distribution Managed*), then re-run the failed job (2026-12-04:
+10 of them, build 1159).
 
 The job runs in the GitHub **environment `app-store`** (created on its first run). **Jan:** Settings → Environments →
 `app-store` → add yourself as a *required reviewer*, then move the three secrets below from the repository into that

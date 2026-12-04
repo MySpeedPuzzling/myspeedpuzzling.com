@@ -63,6 +63,7 @@ class MspWebFragment : HotwireWebFragment() {
     override fun onVisitCompleted(location: String, completedOffline: Boolean) {
         super.onVisitCompleted(location, completedOffline)
         FirstPaint.pageShown()
+        (activity as? MainActivity)?.takeIf { it.isFrontPageTracked() }?.let { FrontPage.update(it) }
         toolbarForNavigation()?.let { NavBarPrefill.dropIfNotConnected(it) }
     }
 

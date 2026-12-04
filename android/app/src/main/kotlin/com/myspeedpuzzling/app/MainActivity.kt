@@ -59,7 +59,10 @@ class MainActivity : HotwireActivity() {
         )
         bottomNavigationController.load(tabs, savedInstanceState?.getInt(SELECTED_TAB) ?: 0)
         // Back closes a page's open overlay only on the tab in front (OverlayComponent)
-        bottomNavigationController.setOnTabSelectedListener { _, _ -> OverlayComponent.refreshAll() }
+        bottomNavigationController.setOnTabSelectedListener { _, _ ->
+            OverlayComponent.refreshAll()
+            if (isFrontPageTracked()) FrontPage.update(this)
+        }
         // Replaces Hotwire's own reselect listener (it clears the tab): the Add tab starts over (AddFlow.kt)
         findViewById<BottomNavigationView>(R.id.bottom_nav).setOnItemReselectedListener { item ->
             val tab = tabs[item.itemId]
@@ -109,6 +112,7 @@ class MainActivity : HotwireActivity() {
 
     override fun onResume() {
         super.onResume()
+        FrontPage.update(this)
         // Purchases that completed while the app was away (H row G24) - kept for the paywall's next `connect`;
         // Play's declined-payment messages once per process (H row G26)
         storeBilling?.let { billing ->
@@ -118,6 +122,14 @@ class MainActivity : HotwireActivity() {
             }
         }
     }
+
+    override fun onPause() {
+        FrontPage.clear()
+        super.onPause()
+    }
+
+    /** The page in front counts for push suppression only while the app is resumed (FrontPage) */
+    fun isFrontPageTracked() = lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)

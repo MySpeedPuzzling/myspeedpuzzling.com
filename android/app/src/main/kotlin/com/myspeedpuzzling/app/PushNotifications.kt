@@ -131,6 +131,29 @@ object PushNotifications {
         return safe
     }
 
+    /**
+     * A chat push about the conversation the player is reading (R2-10, Night 2026-12-04): the page shows the message
+     * live (Mercure), so no notification drops over it. Matched by the conversation's id in the thread
+     * (`conversation-<id>`, PushComposer) - the page may be in another language than the push - else by the same path
+     * (a conversation request). Only `messages`; [frontLocation] = the page in front of a resumed app (FrontPage).
+     */
+    fun isOnScreen(category: String, thread: String?, path: String?, frontLocation: String?): Boolean {
+        if (category != "messages" || frontLocation == null) return false
+        val frontPath = try {
+            java.net.URI(frontLocation).rawPath
+        } catch (e: java.net.URISyntaxException) {
+            null
+        } ?: return false
+        val front = decodedSegments(frontPath) ?: return false
+
+        val conversation = thread?.takeIf { it.startsWith(CONVERSATION_THREAD) }?.removePrefix(CONVERSATION_THREAD)?.lowercase()
+        if (!conversation.isNullOrEmpty()) return conversation in front
+        val pushed = safePath(path)?.let { decodedSegments(it) } ?: return false
+        return pushed == front
+    }
+
+    private const val CONVERSATION_THREAD = "conversation-"
+
     /** The path's segments, percent-decoded, lower-cased, with `.` and `..` resolved; null when it does not decode */
     fun decodedSegments(path: String): List<String>? {
         val raw = path.substringBefore('#').substringBefore('?')

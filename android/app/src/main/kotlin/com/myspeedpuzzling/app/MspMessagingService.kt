@@ -18,6 +18,8 @@ class MspMessagingService : FirebaseMessagingService() {
         val notification = message.notification ?: return
         val category = message.data["category"]?.takeIf { it in PushNotifications.categories } ?: "messages"
         val thread = message.data["thread"] ?: category
+        // The conversation is open on screen and shows the message live: no notification over it (R2-10)
+        if (PushNotifications.isOnScreen(category, message.data["thread"], message.data["path"], FrontPage.location)) return
 
         // Through the non-exported alias, like the system's own pushes (MainActivity opens a push path only from there)
         val intent = Intent(PushNotifications.ACTION_OPEN)

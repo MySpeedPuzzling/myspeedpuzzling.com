@@ -19,6 +19,8 @@ use Symfony\Component\Form\Extension\Core\Type\EnumType;
 use Symfony\Component\Form\Extension\Core\Type\IntegerType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
+use Symfony\Component\Form\FormEvent;
+use Symfony\Component\Form\FormEvents;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
 /**
@@ -134,6 +136,16 @@ final class CompetitionStandingFormType extends AbstractType
             'label' => 'competition_toolkit.standings.missing_rule.label',
             'choice_label' => static fn (StandingMissing $missing): string => 'competition_toolkit.standings.missing_rule.' . $missing->value,
         ]);
+
+        // "Count the best N" is a sum-only field the page hides in stages mode - ignore its value there, as a division
+        // is ignored (the internal API, which has no hidden fields, still gets the handler's refusal)
+        $builder->addEventListener(FormEvents::SUBMIT, static function (FormEvent $event): void {
+            $data = $event->getData();
+
+            if ($data instanceof CompetitionStandingFormData && $data->mode === StandingMode::Stages) {
+                $data->countBest = null;
+            }
+        });
     }
 
     public function configureOptions(OptionsResolver $resolver): void

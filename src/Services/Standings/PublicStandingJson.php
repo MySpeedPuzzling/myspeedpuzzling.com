@@ -16,7 +16,7 @@ use SpeedPuzzling\Web\Results\PublicStandingSnapshot;
  * first), `stageName` (its rounds' names), `stageRoundId` + `stageRank` (its round there and its place in it - null
  * for a row "qualified for" a stage not classified yet) and `qualifiedForStage`; `rank` is the number across the stages
  * when numbered, else null. A `sum` standing's JSON has none of them. A standing limited to one division (real events
- * L2a) adds `standing.division` {name, shortName}. Count the best N adds `standing.rules.countBest` and per score
+ * L2a) adds `standing.division` {name, shortName}. Count the best N adds `standing.rules.countBest`, `standing.roundsRequired` and per score
  * `dropped: true` (a score that is not among the best N - not in the total); every other standing's JSON is unchanged.
  */
 final class PublicStandingJson
@@ -38,6 +38,7 @@ final class PublicStandingJson
                 'published' => $data['published'],
                 'provisional' => $data['provisional'],
                 'roundsCounted' => $data['roundsCounted'],
+                ...(isset($data['roundsRequired']) ? ['roundsRequired' => $data['roundsRequired']] : []),
                 'roundsTotal' => $data['roundsTotal'],
                 'rules' => [
                     'penaltySecondsPerPiece' => $data['rules']['penaltySecondsPerPiece'],

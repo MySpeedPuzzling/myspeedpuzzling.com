@@ -65,8 +65,7 @@ final class CompetitionStandingFormData
     #[Assert\Range(min: 1, max: StandingRules::COUNT_BEST_MAX)]
     public null|int $countBest = null;
 
-    // When the rest is dropped (leagues J14) - only with countBest
-    #[Assert\NotNull]
+    // When the rest is dropped (leagues J14) - only with countBest; missing (a form loaded before the setting) = at_end
     public null|StandingDropTiming $dropTiming = StandingDropTiming::AtEnd;
 
     public static function fromStanding(CompetitionStandingOverview $standing): self

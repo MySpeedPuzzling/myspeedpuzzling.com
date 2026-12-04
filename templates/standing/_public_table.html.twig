@@ -99,7 +99,7 @@
             <li>{{ 'public_standing.legend.places'|trans }}</li>
             {% if table.hasUnfinishedScores %}<li>{{ 'finished_missing.standing.legend_unfinished'|trans }}</li>{% endif %}
             {% if table.hasIncomplete %}<li>{{ 'public_standing.legend.incomplete'|trans }}</li>{% endif %}
-            {% if table.hasDroppedScores %}<li data-standing-legend-dropped>{{ 'public_standing.legend.dropped'|trans }}</li>{% endif %}
+            {%- if table.hasDroppedScores %}<li data-standing-legend-dropped>{{ 'public_standing.legend.dropped'|trans }}</li>{% endif %}
             {% if table.provisional %}<li>{{ 'public_standing.legend.not_published'|trans }}</li>{% endif %}
         </ul>
     {% endif %}

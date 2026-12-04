@@ -15465,12 +15465,12 @@ time_proposal:
         too_many_puzzles: "このラウンドで解く数より多くのパズルが選ばれました。もう一度選んでください。"
         invalid_puzzles: "パズルの選択を読み取れませんでした。もう一度選んでください。"
 competition_standing:
-    rule_count_best_at_end: "%rounds%ラウンド中ベスト%count%ラウンドを集計 - 遅いラウンドは最後に除外"
-    rule_count_best_every_week: "%rounds%ラウンド中ベスト%count%ラウンドを集計 - 遅いラウンドは毎週除外"
+    rule_count_best_at_end: "%rounds%ラウンド中ベスト%count%ラウンドを集計 - 遅いラウンドは全ラウンド終了後に除外"
+    rule_count_best_every_week: "%rounds%ラウンド中ベスト%count%ラウンドを集計 - 遅いラウンドはラウンドごとに除外"
     drop_timing:
-        at_end: "最後に"
+        at_end: "全ラウンド終了後"
         at_end_help: "すべてのラウンドの結果が出るまでは全ラウンドを合計し、欠場したラウンドがある人は他の全員の後に表示されます。すべて揃った時点でベストのみを集計します。"
-        every_week: "毎週"
+        every_week: "ラウンドごと"
         every_week_help: "最初から、まだ集計できる数だけのベストのラウンドを残します。欠場したラウンドがあっても順位表に残ります。"
     rule_count_best_short: "ベスト%count%ラウンドを集計"
     dropped: "集計外 - ベスト%count%ラウンドのみ集計"
@@ -15505,7 +15505,7 @@ competition_standing:
         save: "保存"
         count_best: "ベスト…ラウンドのみ集計"
         count_best_help: "空欄 = すべてのラウンドを集計。4にすると、各プレイヤーまたはチームのベスト4ラウンドのスコアの合計になり、それ以外は取り消し線で表示されます。"
-        drop_timing: "遅いラウンドをいつ除外しますか？"
+        drop_timing: "最も遅いラウンドはいつ除外しますか？"
     order:
         finished_rounds_first: "完成したラウンドが多い順、次に合計の少ない順"
         finished_rounds_first_help: "タイムに関係なく、完成したラウンドが多い人が上位になります。おすすめです。"

@@ -649,6 +649,18 @@ check('standings: final subtitle, default columns, rows cut, no head without rou
     assert(standingRows(root)[0].querySelector('.msp-standings__missing').style.display === 'none', 'no missing column');
 });
 
+check('standings: count the best N - dropped scores struck through, an incomplete row counts against roundsRequired', () => {
+    const columns = ['rank', 'name', 'total', 'rounds'];
+    const standing = STANDING([
+        STANDING_ROW('a', 1, 'A', 100, { perRound: [SCORE(40), { ...SCORE(90), dropped: true }, NOT_COUNTED] }),
+        STANDING_ROW('b', null, 'B', 50, { complete: false, roundsScored: 0, perRound: [{ status: 'did_not_start', scoreSeconds: null, missingPieces: 0 }, { status: 'did_not_start', scoreSeconds: null, missingPieces: 0 }, NOT_COUNTED] }),
+    ], { roundsRequired: 1 });
+    const { root } = render([element('st000001', 'standings', { columns, rows: 10 })], baseState({ standings: { st000001: standing } }));
+    const rows = standingRows(root);
+    equal([...rows[0].querySelectorAll('.msp-standings__cell--round')].map((cell) => cell.style.textDecoration), ['', 'line-through', ''], 'dropped struck');
+    equal(rows[1].querySelector('.msp-standings__sub').textContent, '0 of 1 rounds', 'x of roundsRequired');
+});
+
 check('standings: no standing = whenEmpty (nothing or the own text), a later standing replaces it', () => {
     const { document, root } = dom();
     const elements = [element('st000001', 'standings', { whenEmpty: 'text', emptyText: 'Standings after round 1' }), element('st000002', 'standings')];

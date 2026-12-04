@@ -58,10 +58,11 @@ The as-built summary of the toolkit's v2 packages (record: `docs/features/compet
   refetches with 0-4 s jitter, 5-min safety poll while live, 60 s without the stream. Unsignalled edits heal within 60 s.
 - **`stages` standings** (`standings.md`): mode `stages` + `numbered_across_stages`; rounds from the category's bracket
   (`BracketLayout`), a stage counts once all its rounds are published (public) - never classify a half-published stage.
-- **Count the best N** (`standings.md` "Count the best N", leagues J10): `competition_standing.count_best` (null = the old
-  path, byte-identical); `CountBest::select()` (shared with leagues) keeps `CountBest::required()` scores by `drop_timing` (`at_end` default: all until every round counts, then N;
-  `every_week`: max(1, k − (M − N))) - finished
-  first under `finished_rounds_first`; totals sum kept scores only; the rest `dropped` (struck through, JSON key only when set); `stages` refuses it; internal API
+- **Count the best N** (`standings.md` "Count the best N", leagues J10): `competition_standing.count_best` (null = the
+  old path, byte-identical); `CountBest::select()` (shared with leagues) keeps `CountBest::required()` scores by
+  `drop_timing` (`at_end` default: all until every round counts, then N; `every_week`: max(1, k − (M − N))) - finished
+  first under `finished_rounds_first`; totals sum kept scores only; the rest `dropped` (struck through, JSON keys
+  `dropped` / `roundsRequired` only when set); `stages` refuses it (the form ignores the hidden field); internal API
   `…/competitions/{id}/standings`, `…/standings/{id}` (+ `/publish|unpublish`).
 - **Displays live control** (`displays.md` "Live control"): `competition_display_control` (message per event, ≤ 200
   chars, 5 recent) + `competition_round_spotlight` (per round, chosen or latest finisher); writes under

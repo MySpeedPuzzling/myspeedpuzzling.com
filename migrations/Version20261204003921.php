@@ -14,7 +14,7 @@ final class Version20261204003921 extends AbstractMigration
 {
     public function getDescription(): string
     {
-        return '';
+        return 'competition_standing: count_best + drop_timing (leagues S1)';
     }
 
     public function up(Schema $schema): void

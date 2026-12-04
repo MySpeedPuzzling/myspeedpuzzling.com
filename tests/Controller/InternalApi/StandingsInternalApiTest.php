@@ -94,6 +94,7 @@ final class StandingsInternalApiTest extends WebTestCase
         self::assertSame(4, self::at($json, 'standing.rules.countBest'));
         self::assertSame('every_week', self::at($json, 'standing.rules.dropTiming'));
         self::assertSame(5, self::at($json, 'standing.roundsTotal'));
+        self::assertSame(0, self::at($json, 'standing.roundsRequired'));
         self::assertTrue(self::at($json, 'standing.provisional'));
         self::assertSame('500 pieces', self::at($json, 'standing.division.name'));
 
@@ -105,6 +106,12 @@ final class StandingsInternalApiTest extends WebTestCase
         self::assertArrayNotHasKey('countBest', $updated['rules']);
         self::assertCount(5, (array) $updated['roundIds']);
         self::assertTrue($updated['published']);
+
+        // An explicit null dropTiming = at_end, countBest stays
+        $updated = self::callInternalApi($browser, 'PUT', '/internal-api/standings/' . $standingIds[0], ['rules' => ['dropTiming' => null]]);
+        self::assertResponseIsSuccessful();
+        self::assertSame(4, self::at($updated, 'rules.countBest'));
+        self::assertSame('at_end', self::at($updated, 'rules.dropTiming'));
 
         $unpublished = self::callInternalApi($browser, 'POST', '/internal-api/standings/' . $standingIds[1] . '/unpublish');
         self::assertFalse($unpublished['published']);

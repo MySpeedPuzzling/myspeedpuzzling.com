@@ -27,7 +27,7 @@ use SpeedPuzzling\Web\Services\Standings\PublicStandingSnapshots;
  * No instance state (readonly).
  *
  * @phpstan-type DisplayStandingRow array{key: string, rank: null|int, complete: bool, name: string, members: list<string>, countries: list<string>, totalSeconds: int, totalTimeSeconds: int, totalMissingPieces: int, totalPenaltySeconds: int, roundsScored: int, perRound: list<array{status: string, scoreSeconds: null|int, missingPieces: int, dropped?: true}>, stage?: int, stageName?: string, stageRank?: null|int}
- * @phpstan-type DisplayStanding array{name: string, category: string, provisional: bool, final: bool, roundsCounted: int, roundsTotal: int, stages?: array{classified: int, total: int, numbered: bool}, rounds: list<array{name: string, counted: bool}>, rows: list<DisplayStandingRow>}
+ * @phpstan-type DisplayStanding array{name: string, category: string, provisional: bool, final: bool, roundsCounted: int, roundsRequired?: int, roundsTotal: int, stages?: array{classified: int, total: int, numbered: bool}, rounds: list<array{name: string, counted: bool}>, rows: list<DisplayStandingRow>}
  */
 final readonly class DisplayStandings
 {
@@ -151,6 +151,8 @@ final readonly class DisplayStandings
             'provisional' => $data['provisional'],
             'final' => !$data['provisional'],
             'roundsCounted' => $data['roundsCounted'],
+            // Count the best N only - the scores a row needs to be complete (the "x / y" under an incomplete row)
+            ...(isset($data['roundsRequired']) ? ['roundsRequired' => $data['roundsRequired']] : []),
             'roundsTotal' => $data['roundsTotal'],
             // `stages` only (v2 S5b) - a sum's state stays as it was; a snapshot cached before S5b counts no stage yet
             ...(isset($data['numberedAcrossStages']) ? ['stages' => [

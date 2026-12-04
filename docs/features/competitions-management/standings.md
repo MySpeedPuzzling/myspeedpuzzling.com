@@ -133,13 +133,19 @@ leagues run as event standings ("best 4 of 5 weeks") - the same selector the lea
 - `as_zero_pieces`: a NoShow is a normal score - the largest, dropped first. A division standing applies it after
   `forDivision()`. `mode = stages` refuses it (`InvalidCompetitionStanding('count_best_with_stages')` - a form error,
   internal API 422).
-- **Pages**: the form fields "Count only the best … rounds" (empty = all) + "When are the slowest rounds dropped?"; the
-  rule line "Best 4 of 5 rounds count - the slowest are dropped at the end / every week" (`standing/_rules.html.twig`,
-  `rounds_total`); a dropped cell struck through (`<s data-standing-dropped>`) on the
+- **Pages**: the form fields "Count only the best … rounds" (empty = all) + "When is the slowest dropped?" ("Once every
+  round is in" / "Round by round" - Jan's wording; a form loaded before the setting existed saves as `at_end`); in
+  stages mode the hidden field is ignored (a `SUBMIT` listener nulls it, as a division is dropped there; the internal
+  API keeps its 422). The rule line "Best 4 of 5 rounds count - the slowest dropped once every round is in / … dropped
+  round by round" (`standing/_rules.html.twig`, `rounds_total`); a dropped cell struck through (`<s data-standing-dropped>`) on the
   organiser preview, the public page, its fragment and the embed (`_score.html.twig`), legend line
   `public_standing.legend.dropped`. JSON: `rules.countBest` + `rules.dropTiming` and `perRound[].dropped` only when set - the organiser JSON,
-  the guest snapshot, `public_standing_state` and the displays' payload (`DisplayStandings` passes `dropped` as data;
-  the display renderer does not strike it yet). Duplicate copies it; the wizard's later-rounds edit carries it through
+  the guest snapshot, `public_standing_state` and the displays' payload, plus `roundsRequired` (the "x of y" of an
+  incomplete row) in the snapshot, the public JSON and the displays' payload; the display renderer strikes a dropped
+  cell through and counts the "x / y" against `roundsRequired` when present.
+- A did-not-start or unfinished-without-limit cell has no score, so it is neither scored nor dropped: once `at_end`
+  counts every round, a row with 4 real scores + such a cell is complete on its 4 (the missed round is the dropped
+  one) - the cell is just not struck through. Duplicate copies it; the wizard's later-rounds edit carries it through
   `CompetitionStanding::rules()`.
 - **Internal API**: `GET|POST /internal-api/competitions/{id}/standings`, `PUT|DELETE /internal-api/standings/{id}`,
   `POST /internal-api/standings/{id}/publish|unpublish` (`internal-api.md` "Standings").

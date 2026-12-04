@@ -98,7 +98,7 @@ final class StandingInput
                 }
 
                 if ($ruleInput->has('dropTiming')) {
-                    $data->dropTiming = $ruleInput->parsed('dropTiming', static fn (): StandingDropTiming => self::enum(StandingDropTiming::class, $rules['dropTiming'], 'dropTiming'));
+                    $data->dropTiming = $rules['dropTiming'] === null ? StandingDropTiming::AtEnd : $ruleInput->parsed('dropTiming', static fn (): StandingDropTiming => self::enum(StandingDropTiming::class, $rules['dropTiming'], 'dropTiming'));
                 }
 
                 try {

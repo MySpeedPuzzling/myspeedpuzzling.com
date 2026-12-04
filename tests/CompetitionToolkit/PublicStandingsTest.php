@@ -165,7 +165,7 @@ final class PublicStandingsTest extends WebTestCase
     }
 
     /**
-     * Count the best N (leagues J10/J14): best 3 of 6, dropped every week, with 4 rounds published - 3 rounds may still be
+     * Count the best N (leagues J10/J14): best 3 of 6, dropped round by round, with 4 rounds published - 3 rounds may still be
      * dropped, so everybody needs max(1, 4 − 3) = 1 score now; Dora (did not start round 4) is ranked too. The other
      * scores are struck through and left out of the total; the rules line says it, the table stays provisional. Dropped
      * at the end (the default) nothing is dropped yet and Dora is "3 of 4".
@@ -180,13 +180,13 @@ final class PublicStandingsTest extends WebTestCase
 
         $this->browser->request('GET', self::SOLO_URL . $this->slug($atEndId));
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('[data-standing-rule-count-best]', 'Best 3 of 6 rounds count - the slowest are dropped at the end');
+        self::assertSelectorTextContains('[data-standing-rule-count-best]', 'Best 3 of 6 rounds count - the slowest dropped once every round is in');
         self::assertSelectorNotExists('s[data-standing-dropped]');
         self::assertSelectorTextContains('[data-standing-incomplete]', '3 of 4 rounds');
 
         $crawler = $this->browser->request('GET', self::SOLO_URL . $this->slug($standingId));
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('[data-standing-rule-count-best]', 'Best 3 of 6 rounds count - the slowest are dropped every week');
+        self::assertSelectorTextContains('[data-standing-rule-count-best]', 'Best 3 of 6 rounds count - the slowest dropped round by round');
         self::assertSelectorNotExists('[data-standing-incomplete]');
         self::assertSelectorExists('[data-standing-provisional]');
         self::assertNotContains('', array_map(static fn (array $row): string => $row[0], self::pageRows($crawler)));
@@ -198,7 +198,7 @@ final class PublicStandingsTest extends WebTestCase
         TestingLogin::asPlayer($this->browser, self::WS_ORGANISER);
         $this->browser->request('GET', '/en/manage-event-standings/' . self::WS_COMPETITION);
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('[data-standing="' . $standingId . '"] [data-standing-rule-count-best]', 'dropped every week');
+        self::assertSelectorTextContains('[data-standing="' . $standingId . '"] [data-standing-rule-count-best]', 'dropped round by round');
         self::assertSelectorExists('[data-standing-dropped]');
     }
 

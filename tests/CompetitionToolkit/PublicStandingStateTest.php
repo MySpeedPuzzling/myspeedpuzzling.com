@@ -236,6 +236,7 @@ final class PublicStandingStateTest extends WebTestCase
 
         self::assertSame(2, self::at($json, 'standing.rules.countBest'));
         self::assertSame('every_week', self::at($json, 'standing.rules.dropTiming'));
+        self::assertSame(1, self::at($json, 'standing.roundsRequired'));
         self::assertIsArray($json['rows']);
         self::assertCount(4, $json['rows']);
 
@@ -252,6 +253,7 @@ final class PublicStandingStateTest extends WebTestCase
         $plain = $this->json($this->publishedSolo());
         self::assertArrayNotHasKey('countBest', (array) self::at($plain, 'standing.rules'));
         self::assertArrayNotHasKey('dropTiming', (array) self::at($plain, 'standing.rules'));
+        self::assertArrayNotHasKey('roundsRequired', (array) $plain['standing']);
         self::assertStringNotContainsString('dropped', (string) $this->browser->getResponse()->getContent());
     }
 

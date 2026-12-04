@@ -1,0 +1,115 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\FormType;
+
+use SpeedPuzzling\Web\Entity\League;
+use SpeedPuzzling\Web\FormData\LeagueWizardPlaceFormData;
+use SpeedPuzzling\Web\FormData\LeagueWizardPlacesFormData;
+use Symfony\Component\Form\AbstractType;
+use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
+use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
+use Symfony\Component\Form\Extension\Core\Type\CollectionType;
+use Symfony\Component\Form\Extension\Core\Type\DateType;
+use Symfony\Component\Form\Extension\Core\Type\IntegerType;
+use Symfony\Component\Form\Extension\Core\Type\TextType;
+use Symfony\Component\Form\FormBuilderInterface;
+use Symfony\Component\OptionsResolver\OptionsResolver;
+
+/**
+ * "Where and when do you play?" (creation-wizard.md "A league", J5/J16): places (rows added by "+ another place"),
+ * country, season, time limit, divisions, sides, awards night. Validation: LeagueWizardPlacesFormData.
+ *
+ * @extends AbstractType<LeagueWizardPlacesFormData>
+ */
+final class LeagueWizardPlacesFormType extends AbstractType
+{
+    public function __construct(
+        private readonly CountryChoices $countryChoices,
+    ) {
+    }
+
+    public function buildForm(FormBuilderInterface $builder, array $options): void
+    {
+        $builder->add('places', CollectionType::class, [
+            'entry_type' => LeagueWizardPlaceFormType::class,
+            'allow_add' => true,
+            'allow_delete' => true,
+            'delete_empty' => static fn (null|LeagueWizardPlaceFormData $place): bool => $place === null || ($place->isFilled() === false && $place->weekday === null && trim((string) $place->startTime) === ''),
+            'label' => false,
+            'error_bubbling' => false,
+        ]);
+
+        $builder->add('country', ChoiceType::class, [
+            'label' => 'league_wizard.places.country',
+            'help' => 'league_wizard.places.country_help',
+            'choices' => $this->countryChoices->choices(),
+            'placeholder' => 'competition.form.country_placeholder',
+            'autocomplete' => true,
+            'choice_translation_domain' => false,
+            'choice_attr' => CountryChoices::choiceAttr(...),
+        ]);
+
+        $builder->add('firstNight', DateType::class, [
+            'label' => 'league_wizard.places.first_night',
+            'help' => 'league_wizard.places.first_night_help',
+            'widget' => 'single_text',
+            'input' => 'datetime_immutable',
+        ]);
+
+        $builder->add('weeks', IntegerType::class, [
+            'label' => 'league_wizard.places.weeks',
+            'attr' => ['min' => 1, 'max' => League::MAX_WEEKS, 'inputmode' => 'numeric'],
+        ]);
+
+        $builder->add('minutesLimit', IntegerType::class, [
+            'label' => 'league_wizard.places.minutes_limit',
+            'help' => 'league_wizard.places.minutes_limit_help',
+            'attr' => ['min' => 1, 'max' => 1440, 'inputmode' => 'numeric', 'placeholder' => '90'],
+        ]);
+
+        $builder->add('awardsNight', CheckboxType::class, [
+            'label' => 'league_wizard.places.awards_night',
+            'help' => 'league_wizard.places.awards_night_help',
+            'required' => false,
+        ]);
+
+        $builder->add('hasDivisions', ChoiceType::class, [
+            'label' => 'league_wizard.places.has_divisions',
+            'help' => 'league_wizard.places.has_divisions_help',
+            'expanded' => true,
+            'choices' => [
+                'league_wizard.places.has_divisions_no' => false,
+                'league_wizard.places.has_divisions_yes' => true,
+            ],
+        ]);
+
+        $builder->add('divisions', CollectionType::class, [
+            'entry_type' => TextType::class,
+            'entry_options' => [
+                'label' => false,
+                'required' => false,
+                'attr' => ['maxlength' => 60],
+            ],
+            'allow_add' => true,
+            'allow_delete' => true,
+            'delete_empty' => true,
+            'label' => 'league_wizard.places.divisions',
+            'error_bubbling' => false,
+        ]);
+
+        $builder->add('sides', CheckboxType::class, [
+            'label' => 'league_wizard.places.sides',
+            'help' => 'league_wizard.places.sides_help',
+            'required' => false,
+        ]);
+    }
+
+    public function configureOptions(OptionsResolver $resolver): void
+    {
+        $resolver->setDefaults([
+            'data_class' => LeagueWizardPlacesFormData::class,
+        ]);
+    }
+}

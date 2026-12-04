@@ -1,0 +1,35 @@
+{#
+    The frame of every league wizard step (creation-wizard.md "A league"): breadcrumb, the step rail (left from 992 px,
+    "Step 2 of 6" on phones), the step's content. Blocks: wizard_title, wizard_content.
+    Required: step - the LeagueWizardStep shown; state - the LeagueWizardState (null before the league exists).
+#}
+{% extends 'base.html.twig' %}
+
+{% set hide_comparison_launcher = true %}
+
+{% block title %}{{ step.labelKey|trans }} - {{ 'league_wizard.title'|trans }}{% endblock %}
+
+{% block content %}
+    {{ include('_breadcrumb.html.twig', {items: [
+        {label: 'events.title'|trans, url: path('events')},
+        {label: 'competition.add_event'|trans, url: path('event_wizard')},
+        {label: state is not null ? state.name : 'league_wizard.title'|trans},
+    ]}) }}
+
+    <div class="pb-5">
+        <div class="row gy-3">
+            <div class="col-lg-3 order-lg-1">
+                {{ include('league_wizard/_rail.html.twig', {state: state, step: step}, with_context = false) }}
+            </div>
+            <div class="col-lg-8 col-xl-7 order-lg-2" data-league-wizard-page>
+                <h1 class="h3 mb-3">{% block wizard_title %}{% endblock %}</h1>
+
+                {% for flash_message in app.flashes('success') %}
+                    <div class="alert alert-success"><i class="ci-check-circle me-2"></i>{{ flash_message }}</div>
+                {% endfor %}
+
+                {% block wizard_content %}{% endblock %}
+            </div>
+        </div>
+    </div>
+{% endblock %}

@@ -162,6 +162,10 @@ use SpeedPuzzling\Web\Message\RestoreLeagueEntrant;
 use SpeedPuzzling\Web\Message\SetLeagueDivisions;
 use SpeedPuzzling\Web\Message\SetLeagueGroups;
 use SpeedPuzzling\Web\Message\SetLeagueWeeks;
+use SpeedPuzzling\Web\Message\SetUpLeagueWizardPlaces;
+use SpeedPuzzling\Web\Message\SetUpLeagueWizardPuzzles;
+use SpeedPuzzling\Web\Message\StartLeagueWizard;
+use SpeedPuzzling\Web\Message\PublishLeagueWizard;
 use SpeedPuzzling\Web\Message\UnlinkLeagueParticipant;
 use SpeedPuzzling\Web\Message\UnpublishLeague;
 use SpeedPuzzling\Web\Message\UpsertLeagueEntrants;
@@ -438,6 +442,12 @@ final class SerializedByLockMessagesTest extends TestCase
             new AddLeagueEntrantsFromEntries($leagueId, []),
             // ROSTER: the league's key first, each venue event's participants lock besides (testALeagueRosterAlsoLocksEveryVenue)
             new ImportLeagueRoster($leagueId, new RosterTable(), [], [], 'fingerprint'),
+            // WIZ: the league wizard's composites - the league's key first; the puzzles step also each night's event
+            // participants lock (it edits their rounds), never a league message under an event's lock
+            new StartLeagueWizard(new CreateLeague(Uuid::fromString($leagueId), 'League', RoundCategory::Duo, 'series', null, null)),
+            new SetUpLeagueWizardPlaces($leagueId, 'player', [], [], [], [], []),
+            new SetUpLeagueWizardPuzzles($leagueId, [], []),
+            new PublishLeagueWizard(new PublishLeague($leagueId), []),
         ];
 
         self::assertSame('league:' . strtolower($leagueId), $key);

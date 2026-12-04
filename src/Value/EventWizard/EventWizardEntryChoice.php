@@ -18,6 +18,8 @@ enum EventWizardEntryChoice: string
     case OneRound = 'one_round';
     case SeveralRounds = 'several_rounds';
     case Series = 'series';
+    // The same teams come back every week, their results add up (creation-wizard.md "A league") - the league wizard
+    case League = 'league';
     case SomethingElse = 'other';
 
     /**
@@ -29,6 +31,7 @@ enum EventWizardEntryChoice: string
             self::OneRound => EventWizardPath::OneRound,
             self::SeveralRounds => EventWizardPath::SeveralRounds,
             self::Series => EventWizardPath::Series,
+            self::League => EventWizardPath::League,
             self::SomethingElse => EventWizardPath::Calendar,
             self::PastEvent => EventWizardPath::Backfill,
         };

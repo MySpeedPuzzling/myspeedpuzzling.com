@@ -1,0 +1,84 @@
+{% extends 'league_wizard/_layout.html.twig' %}
+
+{% macro slot(slot, label = null) %}
+    {#- The event wizard's picker (time_form_autocomplete + "Find the puzzle"): brand, puzzle, a new puzzle's pieces -#}
+    <div class="border rounded p-2 mb-2"
+         data-controller="time-form-autocomplete"
+         data-time-form-autocomplete-optional-value="true"
+         data-time-form-autocomplete-add-new-brand-message-value="{{ 'forms.add_new_brand'|trans }}"
+         data-time-form-autocomplete-add-new-puzzle-message-value="{{ 'forms.add_new_puzzle'|trans }}"
+         data-time-form-autocomplete-puzzle-required-message-value="{{ 'forms.required_field'|trans }}"
+         data-action="puzzle-search-picker:picked->time-form-autocomplete#pickFound"
+         data-league-wizard-puzzle-slot>
+        {% if label is not null %}<div class="small fw-semibold mb-1">{{ label }}</div>{% endif %}
+        <div data-controller="puzzle-search-picker" data-puzzle-search-picker-url-value="{{ path('puzzle_search_autocomplete') }}" data-puzzle-search-picker-no-results-label-value="{{ 'event_wizard_more.puzzle_search.no_results'|trans }}">
+{{ include('event_wizard/_puzzle_search.html.twig', {search_id: slot.vars.id ~ '_search'}, with_context = false) }}
+<div data-puzzle-search-picker-target="brandPath">
+        <div class="row g-2">
+            <div class="col-12 col-sm-6">{{ form_row(slot.brand, {attr: {'data-time-form-autocomplete-target': 'brand'}, help: false}) }}</div>
+            <div class="col-12 col-sm-6">{{ form_row(slot.puzzle, {attr: {'data-time-form-autocomplete-target': 'puzzle'}, help: false}) }}</div>
+        </div>
+        </div></div>
+        <div data-time-form-autocomplete-target="newPuzzle" class="d-none">
+            <div class="row g-2 align-items-end">
+                <div class="col-6 col-sm-4">{{ form_row(slot.piecesCount) }}</div>
+            </div>
+        </div>
+    </div>
+{% endmacro %}
+
+{% block wizard_title %}{{ 'league_wizard.puzzles.title'|trans }}{% endblock %}
+
+{% block wizard_content %}
+    <p class="text-muted">{{ 'league_wizard.puzzles.intro'|trans }}</p>
+
+    <div data-controller="event-wizard-puzzles" data-event-wizard-puzzles-brands-value="{{ brand_choices|json_encode }}">
+        {{ form_start(form, {attr: {'data-league-wizard-puzzles': ''}}) }}
+            <button type="submit" class="d-none" tabindex="-1" aria-hidden="true"></button>
+            {{ form_errors(form) }}
+
+            {% for index, group_form in form.groups %}
+                {%- set group = groups[index] -%}
+                {%- set current = group.nights|filter(n => n.puzzleNames is not empty)|map(n => n.puzzleNames|join(', '))|reduce((carry, names) => names in carry ? carry : carry|merge([names]), []) -%}
+                <div class="card shadow-sm mb-3" data-controller="organizer-form" data-action="change->organizer-form#update" data-league-wizard-puzzle-group="{{ index }}">
+                    <div class="card-body">
+                        {% if group.name is not null %}<h2 class="h5">{{ group.name }}</h2>{% endif %}
+                        {% if current is not empty %}
+                            <p class="small text-muted" data-league-wizard-current-puzzles>{{ 'league_wizard.puzzles.current'|trans }} {{ current|join(' · ') }}</p>
+                        {% endif %}
+                        {{ form_row(group_form.mode) }}
+
+                        <div data-organizer-form-target="part" data-show-field="mode" data-show-values="pool">
+                            <p class="small text-muted">{{ 'league_wizard.puzzles.pool_help'|trans }}</p>
+                            <div data-event-wizard-puzzles-row>
+                                {% for slot_index, slot in group_form.pool %}
+                                    {%- set filled = slot.vars.value.puzzle is not empty or slot.vars.value.brand is not empty or not slot.vars.valid -%}
+                                    {% if slot_index < 2 or filled %}
+                                        {{ _self.slot(slot) }}
+                                    {% else %}
+                                        <template data-event-wizard-puzzles-slot>{{ _self.slot(slot) }}</template>
+                                    {% endif %}
+                                {% endfor %}
+                                <button type="button" class="btn btn-sm btn-outline-secondary" data-action="event-wizard-puzzles#another">
+                                    <i class="ci-plus me-1"></i>{{ 'league_wizard.puzzles.another'|trans }}
+                                </button>
+                            </div>
+                        </div>
+
+                        <div data-organizer-form-target="part" data-show-field="mode" data-show-values="weekly">
+                            <p class="small text-muted">{{ 'league_wizard.puzzles.weekly_help'|trans }}</p>
+                            {% for slot_index, slot in group_form.weekly %}
+                                {{ _self.slot(slot, 'league_wizard.puzzles.week'|trans({'%week%': group.weeks[slot_index]})) }}
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+
+            <div class="d-flex flex-wrap align-items-center gap-3 mt-4">
+                <button type="submit" class="btn btn-primary">{{ 'event_wizard.continue'|trans }} <i class="ci-arrow-right ms-1"></i></button>
+                <a href="{{ path('league_wizard_scoring', {leagueId: state.leagueId}) }}" class="btn btn-link">{{ 'event_wizard.back'|trans }}</a>
+            </div>
+        {{ form_end(form) }}
+    </div>
+{% endblock %}

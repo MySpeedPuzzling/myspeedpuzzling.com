@@ -1,0 +1,36 @@
+{#
+    The league wizard's step rail: the steps of LeagueWizardStep, a step links once the league exists and the step can
+    be opened (LeagueWizardStep::reachable()); done ones carry a tick (LeagueWizardStep::done()).
+    Required: state (LeagueWizardState or null), step (the LeagueWizardStep shown)
+#}
+{%- set steps = enum('SpeedPuzzling\\Web\\Value\\League\\LeagueWizardStep').cases() -%}
+{%- set position = 1 -%}
+{%- for item in steps -%}{%- if item == step -%}{%- set position = loop.index -%}{%- endif -%}{%- endfor -%}
+<div class="d-lg-none mb-3" data-league-wizard-bar>
+    <div class="d-flex justify-content-between small text-muted mb-1">
+        <span>{{ 'event_wizard.step_of'|trans({'%position%': position, '%total%': steps|length}) }}</span>
+        <span class="fw-semibold text-body">{{ step.labelKey|trans }}</span>
+    </div>
+    <div class="progress" style="height: 4px;" role="progressbar" aria-valuenow="{{ position }}" aria-valuemin="1" aria-valuemax="{{ steps|length }}" aria-label="{{ 'event_wizard.step_of'|trans({'%position%': position, '%total%': steps|length}) }}">
+        <div class="progress-bar" style="width: {{ (100 * position / steps|length)|round }}%"></div>
+    </div>
+</div>
+<nav class="d-none d-lg-block" aria-label="{{ 'event_wizard.steps'|trans }}" data-league-wizard-rail>
+    <ol class="list-unstyled mb-0">
+        {% for item in steps %}
+            {%- set current = item == step -%}
+            {%- set done = item.done(state) -%}
+            {%- set linked = state is not null and not current and item.reachable(state) -%}
+            <li class="d-flex align-items-center py-2{{ current ? ' fw-semibold' : '' }}"{% if current %} aria-current="step"{% endif %}>
+                <span class="d-inline-flex align-items-center justify-content-center rounded-circle me-2 flex-shrink-0 {{ current ? 'bg-primary text-white' : (done ? 'bg-success text-white' : 'border text-muted') }}" style="width: 1.75rem; height: 1.75rem; font-size: .8rem;">
+                    {%- if done and not current %}<i class="ci-check"></i>{% else %}{{ loop.index }}{% endif -%}
+                </span>
+                {% if linked %}
+                    <a href="{{ item == constant('SpeedPuzzling\\Web\\Value\\League\\LeagueWizardStep::Basics') ? path('league_wizard_basics', {league: state.leagueId}) : path(item.route, {leagueId: state.leagueId}) }}" class="text-decoration-none">{{ item.labelKey|trans }}</a>
+                {% else %}
+                    <span class="{{ current ? '' : 'text-muted' }}">{{ item.labelKey|trans }}</span>
+                {% endif %}
+            </li>
+        {% endfor %}
+    </ol>
+</nav>

@@ -35,6 +35,7 @@ signed-in player's "Add event" - and since 2026-11-18 the only way to create an 
 | Several rounds | Basics → Structure → Puzzles → Extras → Review | Basics without a start time. Structure templates "Qualification" (stages, top N go on) / "Every round counts" (solo/pairs/teams counts, add up per category) - a GET form listing the generated rounds, each with its name, day (prefilled only for a one-day event) and time (empty, required); "Create the rounds" (POST, the template's answer re-read from the query string) writes rounds + starts + steps/standings in one transaction and goes on to Puzzles - a missing start or one outside the event's days is a row error (422), nothing written before (no rounds with made-up starts in between); then the editable table; read-only once any entry, result or stopwatch run exists (re-checked under the lock). Stages → advancement steps, "add up" → one standing per category (`StandingsPerCategory`, never published). Puzzles grid: one row per round, one secret switch, a row error for a puzzle twice in one round; rounds of one category may share a puzzle (S2) - the grid says "Same puzzle as <round>" under a saved one |
 | Backfill (WB) | The event → Puzzles → Link my results → Done | see "Backfill" below - submitted at once, never a draft |
 | Series | Series Basics → Dates + each date's round → Review | rule (weekly / Nth weekday / picked days, `EditionsPreview` shared with "Add several dates"), start time, a round per date or none; re-sending creates nothing twice; the rule fills the series' "When it happens" in the creator's language while it is empty ("Third Saturday of the month at 7:00 PM", picked days: "At 7:00 PM on each date" - `SeriesScheduleText`, `CompetitionSeries::scheduleFromDatesRule()`, also on "Add the next dates"; a typed text is never replaced); Publish publishes the series and its draft dates. Series page: "Add the next dates" (prefilled from the last dates) and a quick "Add puzzle" per date |
+| League (WIZ, 2026-12) | Name and players → Where and when → How results add up → Puzzles → Teams → Check and publish | its own wizard (`LeagueWizardStep`, `src/Controller/LeagueWizard/`), see "A league" below; `EventWizardPath::League` has no event wizard steps |
 
 ## Challenges template, labels, unboxed, standing rules (SPWS 1:1 demo, 2026-11-24)
 Design + as built: [spws-wizard.md](spws-wizard.md). A fourth Structure template **"No - challenges added up per
@@ -227,6 +228,26 @@ Click count "backfill a past one-round event and link 2 of my times" (browser-wa
 time: edit → pick the event - impossible while it is pending - → save); **after** 5 (Continue on the entry → Continue
 on the event form → Save on the puzzles → Link the ticked results → Done page), +1 when "Is it one of these?" shows
 candidates ("None of these - add it").
+
+## A league (WIZ, 2026-12)
+The entry's card "A league" ("The same teams come back every week, and their results add up to a final standing.",
+between "A regular series" and "Something else") opens the league wizard (`league_wizard_basics`, `/{locale}/league-wizard`,
+cs `/pruvodce-ligou`; `?organization=` carried over). Design: `docs/features/leagues/brief.md` J4/J5/J15/J16/J18/J20.
+Nothing of the wizard is stored: every step reads the league (`GetLeagueWizardState`) and writes through existing
+messages in one composite per step, all under the league's lock (`LeagueLock::key`), league before events.
+
+| Step | Asks (organiser's words) | Writes |
+|---|---|---|
+| Name and players | name, who plays (on their own / pairs / teams), where it belongs (a page of its own = a new draft series, or one of the player's series / organizations), country | `StartLeagueWizard` = `AddCompetitionSeries` (draft) + `CreateLeague`; hidden ids make a double submit idempotent; `?league=` edits name/category later (`EditLeague`, category fixed once nights exist) |
+| Where and when | places (name, weekday, start time, side), country, first week, how many weeks, time limit, awards night, separate groups (divisions), places against each other (sides) | `SetUpLeagueWizardPlaces`: one draft event per place holding all its nights (an edition of a series home - `AddEdition`; a one-time event of an organization home - `AddCompetition` at the place), a night per week per group ("Week 3 - Competitive"), `SetLeagueDivisions`, `SetLeagueGroups`, `SetLeagueWeeks`. Weeks are 7 days from the first week's day; a place plays on the first day of its weekday inside the week (`LeagueWizardSeason`). The awards night only extends the events' last day (J17 explained on the review). **Once the league has weeks the step is read-only** (link to the league's weeks page) - sending it again creates nothing |
+| How results add up | the way to score and the missed-night rule (every registered strategy with its name + help, `LeagueRuleFamilies`), best N of M (proposed all but one from 4 nights) + when the slowest are dropped, seconds per missing piece; make-up nights explained; "Other ways to score" = the league's settings page (generic rules form, J20) | `EditLeague` (other rules kept; a strategy's params kept while it stays chosen) |
+| Puzzles | per group: later / one puzzle each week (all places that week) / a pool the teams rotate through (J15: every night holds the pool as "pick 1") | `SetUpLeagueWizardPuzzles` (league key + each event's participants lock): new puzzles once (`AddPuzzleToCompetitionRound`), whole lists (`SetCompetitionRoundPuzzles`, `refuseToReveal`), the round format via `EditCompetitionRound` only when it changes; regular nights only |
+| Teams | upload sign-up lists (the league's roster import, J18), add by hand (teams page), or later | nothing - links only, never an import inside a wizard write |
+| Check and publish | every answer with "Change", puzzles set n of m, teams, J17 awards explainer | `PublishLeagueWizard` = `PublishCompetitionSeries` (draft home only, never other dates of the series) + `PublishCompetition` per draft event of the league's nights + `PublishLeague`; "Keep it as a draft" = the league's page |
+
+"Continue setting up" on the entry lists the player's unpublished leagues (`league_wizard_continue`: nights step while
+there are none, else the review). Words never shown on these pages: edition, leg, entrant, standing, rival, round
+(`LeagueWizardTest`). Tests: `tests/Controller/Leagues/LeagueWizardTest.php`, `tests/Services/Leagues/LeagueWizardSeasonTest.php`.
 
 ## "Get ready" checklist (edit page)
 `EventGetReadyChecklist` + one `GetReadyItem` class per row (`src/Services/EventWizard/GetReady/`), facts from

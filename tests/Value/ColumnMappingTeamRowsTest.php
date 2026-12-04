@@ -189,9 +189,9 @@ final class ColumnMappingTeamRowsTest extends TestCase
 
         $detected = ColumnMapping::detect($headers, $rounds);
         self::assertSame([
-            ['key' => ColumnMapping::ticketKey('Team ticket'), 'value' => 'Team ticket', 'rows' => 1, 'choice' => self::TEAMS, 'guessed' => true],
-            ['key' => ColumnMapping::ticketKey('Adult'), 'value' => 'Adult', 'rows' => 2, 'choice' => null, 'guessed' => true],
-            ['key' => ColumnMapping::ticketKey('Spectator'), 'value' => 'Spectator', 'rows' => 1, 'choice' => null, 'guessed' => true],
+            ['key' => ColumnMapping::ticketKey('Team ticket'), 'value' => 'Team ticket', 'rows' => 1, 'choice' => self::TEAMS, 'guessed' => true, 'rounds' => [self::TEAMS], 'division' => null],
+            ['key' => ColumnMapping::ticketKey('Adult'), 'value' => 'Adult', 'rows' => 2, 'choice' => null, 'guessed' => true, 'rounds' => [], 'division' => null],
+            ['key' => ColumnMapping::ticketKey('Spectator'), 'value' => 'Spectator', 'rows' => 1, 'choice' => null, 'guessed' => true, 'rounds' => [], 'division' => null],
         ], $detected->ticketTypes($sheet));
         self::assertSame([ColumnMapping::ticketKey('Team ticket') => self::TEAMS], $detected->ticketQuery($sheet));
 

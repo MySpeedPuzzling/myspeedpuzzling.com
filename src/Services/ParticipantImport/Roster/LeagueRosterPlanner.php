@@ -1,0 +1,357 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Services\ParticipantImport\Roster;
+
+use SpeedPuzzling\Web\Entity\League;
+use SpeedPuzzling\Web\Entity\LeagueEntrant;
+use SpeedPuzzling\Web\Entity\LeagueEntrantTicket;
+use SpeedPuzzling\Web\Results\LeagueRoster\LeagueRosterEvent;
+use SpeedPuzzling\Web\Results\LeagueRoster\LeagueRosterEventPlan;
+use SpeedPuzzling\Web\Results\LeagueRoster\LeagueRosterPlan;
+use SpeedPuzzling\Web\Results\LeagueRoster\LeagueRosterTargets;
+use SpeedPuzzling\Web\Results\LeagueRoster\LeagueRosterTeamPlan;
+use SpeedPuzzling\Web\Services\ParticipantImport\ParticipantImportPlanner;
+use SpeedPuzzling\Web\Value\ColumnMapping;
+use SpeedPuzzling\Web\Value\League\LeagueEntrantUpsert;
+use SpeedPuzzling\Web\Value\ParticipantImportMode;
+use SpeedPuzzling\Web\Value\Roster\RosterTable;
+use SpeedPuzzling\Web\Value\Roster\RosterTeam;
+use Symfony\Component\Translation\TranslatableMessage;
+
+/**
+ * A league roster's plan (docs/features/leagues/roster-import.md "Into a league"): each team gets a division, a venue
+ * event and a side - the organiser's choice for the team, else for its ticket type, else what the league knows (a known
+ * team's division and side, the venue its ticket is entered at), else a guess from the ticket's title (a division's name,
+ * a weekday only one venue plays on; one division or one venue = that one). Its rounds = the venue's league rounds of
+ * the division (make-ups are added by hand), on the title's weekday when it names one.
+ *
+ * The league side mirrors UpsertLeagueEntrantsHandler read-only: a ticket of a removed team is skipped (and not entered
+ * at any venue either), a known ticket keeps the team's division. Each venue is planned by the event's own participant
+ * import planner (update only, the roster table with the captain carrying the ticket) - so a re-import duplicates
+ * nothing and a partner column fills a captain-only pair.
+ */
+readonly final class LeagueRosterPlanner
+{
+    private const array WEEKDAYS = ['monday' => 1, 'tuesday' => 2, 'wednesday' => 3, 'thursday' => 4, 'friday' => 5, 'saturday' => 6, 'sunday' => 7];
+
+    public function __construct(
+        private ParticipantImportPlanner $planner,
+    ) {
+    }
+
+    /**
+     * @param array<mixed> $choices as stashed (ParticipantImportStash::saveChoices()): tickets / teams => key => division, event, side
+     */
+    public function plan(RosterTable $table, LeagueRosterTargets $targets, array $choices): LeagueRosterPlan
+    {
+        $teams = [];
+
+        foreach ($table->teams as $team) {
+            $teams[] = $this->planTeam($team, $targets, self::choiceOf($choices, 'teams', LeagueEntrant::externalIdKey($team->externalId)), self::choiceOf($choices, 'tickets', ColumnMapping::ticketKey($team->title)));
+        }
+
+        $teams = self::confirmRenamedOrders($teams, $choices);
+        $teams = self::refuseOverTheLimit($teams, $targets);
+
+        $events = [];
+        $teamMessages = [];
+
+        foreach ($targets->events as $event) {
+            $ofEvent = array_values(array_filter($teams, static fn (LeagueRosterTeamPlan $team): bool => $team->isImported() && $team->eventId === $event->id));
+
+            if ($ofEvent !== []) {
+                $eventPlan = $this->planEvent($event, $ofEvent, $targets);
+                $events[] = $eventPlan;
+                $tickets = [];
+
+                foreach ($ofEvent as $team) {
+                    $tickets[$team->team->row] = $team->team->externalId;
+                }
+
+                // The venue's row messages on the team they are about - row numbers said as its ticket
+                foreach ($eventPlan->plan->rows as $row) {
+                    if ($row->teamRow === null || !isset($tickets[$row->teamRow])) {
+                        continue;
+                    }
+
+                    foreach ($row->messages as $message) {
+                        $parameters = $message->getParameters();
+
+                        if (isset($parameters['%row%'])) {
+                            $parameters['%row%'] = $tickets[$row->teamRow];
+                        }
+
+                        $teamMessages[$row->teamRow][] = new TranslatableMessage($message->getMessage(), $parameters, $message->getDomain());
+                    }
+                }
+            }
+        }
+
+        $upserts = [];
+
+        foreach ($teams as $team) {
+            if ($team->isImported()) {
+                $upserts[] = new LeagueEntrantUpsert([$team->team->externalId], $team->team->name(), $team->divisionId, $team->sideId);
+            }
+        }
+
+        $fingerprint = hash('sha256', json_encode([
+            $targets->stateHash,
+            array_map(static fn (LeagueRosterEventPlan $event): array => [$event->event->id, $event->plan->fingerprint], $events),
+            array_map(static fn (LeagueEntrantUpsert $upsert): array => [$upsert->externalIds, $upsert->name, $upsert->divisionId, $upsert->groupId], $upserts),
+        ], JSON_THROW_ON_ERROR));
+
+        return new LeagueRosterPlan($teams, $events, $upserts, $targets->stateHash, $fingerprint, $teamMessages);
+    }
+
+    /**
+     * An order of several tickets is numbered by (title, team answer) - a late or changed answer can swap its numbers,
+     * and a known ticket then takes the other team's name. When a known ticket of such an order changes its name, the
+     * order's teams wait for the organiser's "These teams are right" (choices `orders`).
+     *
+     * @param list<LeagueRosterTeamPlan> $teams
+     * @param array<mixed> $choices
+     * @return list<LeagueRosterTeamPlan>
+     */
+    private static function confirmRenamedOrders(array $teams, array $choices): array
+    {
+        $byOrder = [];
+
+        foreach ($teams as $index => $team) {
+            $byOrder[LeagueEntrant::externalIdKey($team->team->orderNumber)][] = $index;
+        }
+
+        $confirmed = is_array($choices['orders'] ?? null) ? $choices['orders'] : [];
+
+        foreach ($byOrder as $order => $indexes) {
+            if (count($indexes) < 2 || ($confirmed[$order] ?? null) === 'confirmed') {
+                continue;
+            }
+
+            $renamed = false;
+
+            foreach ($indexes as $index) {
+                $team = $teams[$index];
+                $renamed = $renamed || ($team->status === LeagueRosterTeamPlan::KNOWN && $team->knownName !== null && $team->knownName !== $team->team->name());
+            }
+
+            if (!$renamed) {
+                continue;
+            }
+
+            foreach ($indexes as $index) {
+                $team = $teams[$index];
+
+                if ($team->isImported() || $team->status === LeagueRosterTeamPlan::NEEDS_CHOICE) {
+                    $teams[$index] = new LeagueRosterTeamPlan($team->team, LeagueRosterTeamPlan::NEEDS_CHOICE, $team->divisionId, $team->eventId, $team->sideId, [], $team->knownName, orderToConfirm: true);
+                }
+            }
+        }
+
+        return array_values($teams);
+    }
+
+    /**
+     * More new teams than the league may hold (League::MAX_ENTRANTS, removed ones counted): the ones past it are refused.
+     *
+     * @param list<LeagueRosterTeamPlan> $teams
+     * @return list<LeagueRosterTeamPlan>
+     */
+    private static function refuseOverTheLimit(array $teams, LeagueRosterTargets $targets): array
+    {
+        $count = $targets->teamCount;
+
+        foreach ($teams as $index => $team) {
+            if ($team->status === LeagueRosterTeamPlan::NEW && ++$count > League::MAX_ENTRANTS) {
+                $teams[$index] = self::refused($team->team, LeagueRosterTeamPlan::TOO_MANY_TEAMS, $team->knownName);
+            }
+        }
+
+        return $teams;
+    }
+
+    private static function refused(RosterTeam $team, string $reason, null|string $knownName = null): LeagueRosterTeamPlan
+    {
+        return new LeagueRosterTeamPlan($team, LeagueRosterTeamPlan::REFUSED, null, null, null, [], $knownName, refusal: $reason);
+    }
+
+    /**
+     * @param array{division: null|string, event: null|string, side: null|string} $teamChoice
+     * @param array{division: null|string, event: null|string, side: null|string} $ticketChoice
+     */
+    private function planTeam(RosterTeam $team, LeagueRosterTargets $targets, array $teamChoice, array $ticketChoice): LeagueRosterTeamPlan
+    {
+        $key = LeagueEntrant::externalIdKey($team->externalId);
+        $known = $targets->teamsByTicket[$key] ?? null;
+
+        // The division of a known team is the league's: the import only fills an empty one
+        $division = $known['divisionId'] ?? null;
+        $division ??= self::pick($teamChoice['division'], $ticketChoice['division'], self::guessDivision($team->title, $targets), $targets->hasDivision(...));
+        $side = $known['sideId'] ?? null;
+        $side ??= self::pick($teamChoice['side'], $ticketChoice['side'], null, $targets->hasSide(...));
+        $weekday = self::weekdayOf($team->title);
+        $event = self::pick(
+            $teamChoice['event'],
+            $ticketChoice['event'],
+            $targets->eventOfTicket[$key] ?? self::guessEvent($weekday, $division, $targets),
+            static fn (string $id): bool => $targets->event($id) !== null,
+        );
+        $rounds = $event !== null ? ($targets->event($event)?->roundsOf($division, $weekday) ?? []) : [];
+
+        if ($known !== null && $known['removed']) {
+            return new LeagueRosterTeamPlan($team, LeagueRosterTeamPlan::REMOVED, $division, $event, $side, [], $known['name']);
+        }
+
+        // What UpsertLeagueEntrantsHandler (and the venue's planner) would refuse - said on the team's row, not after Confirm
+        $refusal = match (true) {
+            $team->captainRepeated => LeagueRosterTeamPlan::CAPTAIN_TWICE,
+            trim($team->name()) === '' => LeagueRosterTeamPlan::NO_NAME,
+            mb_strlen(trim($team->name())) > LeagueEntrant::NAME_MAX_LENGTH => LeagueRosterTeamPlan::NAME_TOO_LONG,
+            mb_strlen($key) > LeagueEntrantTicket::EXTERNAL_ID_MAX_LENGTH => LeagueRosterTeamPlan::TICKET_TOO_LONG,
+            default => null,
+        };
+
+        if ($refusal !== null) {
+            return self::refused($team, $refusal, $known['name'] ?? null);
+        }
+
+        $needsChoice = $event === null || $rounds === [] || ($targets->divisions !== [] && $division === null);
+
+        return new LeagueRosterTeamPlan(
+            team: $team,
+            status: $needsChoice ? LeagueRosterTeamPlan::NEEDS_CHOICE : ($known !== null ? LeagueRosterTeamPlan::KNOWN : LeagueRosterTeamPlan::NEW),
+            divisionId: $division,
+            eventId: $event,
+            sideId: $side,
+            rounds: $needsChoice ? [] : $rounds,
+            knownName: $known['name'] ?? null,
+        );
+    }
+
+    /**
+     * @param list<LeagueRosterTeamPlan> $teams
+     */
+    private function planEvent(LeagueRosterEvent $event, array $teams, LeagueRosterTargets $targets): LeagueRosterEventPlan
+    {
+        [$rounds, $divisions] = $this->planner->roundsAndDivisions($event->id);
+        $tickets = [];
+        $ticketDivisions = [];
+        $rosterTeams = [];
+
+        foreach ($teams as $team) {
+            // The event's division of the same name as the league's, when the event has one - the two never mix otherwise
+            $competitionDivision = null;
+            $leagueDivision = mb_strtolower(trim((string) $targets->divisionName($team->divisionId)));
+
+            foreach ($divisions as $candidate) {
+                if ($leagueDivision !== '' && mb_strtolower(trim($candidate->name)) === $leagueDivision) {
+                    $competitionDivision = $candidate->id;
+                }
+            }
+
+            $label = implode(',', $team->rounds) . '|' . $competitionDivision;
+            $key = ColumnMapping::ticketKey($label);
+            $tickets[$key] = implode(ColumnMapping::TICKET_ROUNDS_SEPARATOR, $team->rounds);
+
+            if ($competitionDivision !== null) {
+                $ticketDivisions[$key] = $competitionDivision;
+            }
+
+            $rosterTeams[] = new RosterTeam(
+                row: $team->team->row,
+                externalId: $team->team->externalId,
+                orderNumber: $team->team->orderNumber,
+                captain: $team->team->captain,
+                team: $team->team->name(),
+                partner: $team->team->partner,
+                title: $label,
+                email: $team->team->email,
+            );
+        }
+
+        $sheet = (new RosterTable(teams: $rosterTeams, hasTitle: true))->toSheet();
+        $hasDivisions = $divisions !== [];
+        $detected = ColumnMapping::detect($sheet->headers, $rounds, $hasDivisions, captainCarriesTicket: true);
+        $mapping = ColumnMapping::fromQuery($detected->toQuery($sheet->headers), $sheet->headers, $rounds, $hasDivisions, $tickets, $ticketDivisions, true);
+        $rows = $mapping->toRows($sheet);
+
+        return new LeagueRosterEventPlan($event, $rows, $this->planner->plan($event->id, $rows, ParticipantImportMode::Update));
+    }
+
+    /**
+     * @param callable(string): bool $valid
+     */
+    private static function pick(null|string $team, null|string $ticket, null|string $fallback, callable $valid): null|string
+    {
+        foreach ([$team, $ticket, $fallback] as $candidate) {
+            if ($candidate !== null && $candidate !== '' && $valid($candidate)) {
+                return $candidate;
+            }
+        }
+
+        return null;
+    }
+
+    private static function guessDivision(string $title, LeagueRosterTargets $targets): null|string
+    {
+        if (count($targets->divisions) === 1) {
+            return $targets->divisions[0]['id'];
+        }
+
+        $found = [];
+
+        foreach ($targets->divisions as $division) {
+            if ($title !== '' && preg_match('/\b' . preg_quote(mb_strtolower($division['name']), '/') . '\b/u', mb_strtolower($title)) === 1) {
+                $found[] = $division['id'];
+            }
+        }
+
+        return count($found) === 1 ? $found[0] : null;
+    }
+
+    private static function guessEvent(null|int $weekday, null|string $division, LeagueRosterTargets $targets): null|string
+    {
+        if (count($targets->events) === 1) {
+            return $targets->events[0]->id;
+        }
+
+        if ($weekday === null) {
+            return null;
+        }
+
+        $found = array_values(array_filter($targets->events, static fn (LeagueRosterEvent $event): bool => $event->playsOn($division, $weekday)));
+
+        return count($found) === 1 ? $found[0]->id : null;
+    }
+
+    private static function weekdayOf(string $title): null|int
+    {
+        $found = null;
+
+        foreach (self::WEEKDAYS as $name => $day) {
+            if (preg_match('/\b' . $name . '\b/', mb_strtolower($title)) === 1) {
+                if ($found !== null) {
+                    return null;
+                }
+
+                $found = $day;
+            }
+        }
+
+        return $found;
+    }
+
+    /**
+     * @param array<mixed> $choices
+     * @return array{division: null|string, event: null|string, side: null|string}
+     */
+    private static function choiceOf(array $choices, string $kind, string $key): array
+    {
+        $choice = is_array($choices[$kind] ?? null) && is_array($choices[$kind][$key] ?? null) ? $choices[$kind][$key] : [];
+        $value = static fn (string $field): null|string => is_string($choice[$field] ?? null) && $choice[$field] !== '' ? $choice[$field] : null;
+
+        return ['division' => $value('division'), 'event' => $value('event'), 'side' => $value('side')];
+    }
+}

@@ -19,6 +19,11 @@ use Symfony\Component\Translation\TranslatableMessage;
  * `MemberName`) make every row of the file one team ticket - toRows() gives one row per filled member cell, all sharing
  * the row's country, rounds, team and division. A Ticket type column says the round: the organiser picks per distinct
  * value which round it means (or "skip") - `tickets[<ticketKey()>]=<round id|skip>` in the URL, guessed until chosen.
+ *
+ * Ticketing rosters (participant-import-preview.md "As built: ticketing roster"): a ticket type may mean several rounds
+ * (`tickets[tKEY]=<id>,<id>` - a league night held every week) and a division (`ticketDivisions[tKEY]=<division id>`,
+ * an event with divisions). The roster's synthetic table (RosterTable) is mapped with $captainCarriesTicket: its
+ * External id and Email columns are the captain's - member 1 gets them, the other members none.
  */
 readonly final class ColumnMapping
 {
@@ -27,6 +32,9 @@ readonly final class ColumnMapping
 
     /** The ticket type's choice "not imported" */
     public const string TICKET_SKIP = 'skip';
+
+    /** Separates the rounds of one ticket type's choice in the URL */
+    public const string TICKET_ROUNDS_SEPARATOR = ',';
 
     /** At most this many member columns - "Player 1 name" … "Player 12 name" */
     public const int MAX_MEMBERS = 12;
@@ -112,8 +120,11 @@ readonly final class ColumnMapping
      * @param array<int, ParticipantImportField> $fields column index => field (Ignore left out)
      * @param array<int, string> $teamRounds column index => round id, for the TeamInRound columns
      * @param array<int, string> $divisionRounds column index => round id, for the DivisionInRound columns
-     * @param array<string, string> $ticketRounds ticketKey() => round id or TICKET_SKIP, the organiser's choices
+     * @param array<string, string> $ticketRounds ticketKey() => round id(s) (TICKET_ROUNDS_SEPARATOR between) or
+     *                                           TICKET_SKIP, the organiser's choices
      * @param list<ParticipantImportRound> $rounds the event's rounds - a ticket type nobody chose a round for is guessed
+     * @param array<string, string> $ticketDivisions ticketKey() => division id, the organiser's choices
+     * @param bool $captainCarriesTicket a ticketing roster's table: External id + Email belong to member 1
      */
     public function __construct(
         public array $fields,
@@ -121,6 +132,8 @@ readonly final class ColumnMapping
         public array $divisionRounds = [],
         public array $ticketRounds = [],
         public array $rounds = [],
+        public array $ticketDivisions = [],
+        public bool $captainCarriesTicket = false,
     ) {
     }
 
@@ -129,7 +142,7 @@ readonly final class ColumnMapping
      * @param list<ParticipantImportRound> $rounds
      * @param bool $hasDivisions the event has a division list (shared-puzzles-and-divisions.md §3.5)
      */
-    public static function detect(array $headers, array $rounds, bool $hasDivisions = false): self
+    public static function detect(array $headers, array $rounds, bool $hasDivisions = false, bool $captainCarriesTicket = false): self
     {
         $fields = [];
         $teamRounds = [];
@@ -204,9 +217,10 @@ readonly final class ColumnMapping
 
         // Member columns: a row is a team ticket - the people are in the member columns, the ticket type says the round
         if ($members !== []) {
+            $perPerson = self::perPersonFields($captainCarriesTicket);
             $fields = array_filter(
                 $fields,
-                static fn (ParticipantImportField $field): bool => !in_array($field, [ParticipantImportField::Name, ParticipantImportField::FirstName, ParticipantImportField::LastName, ...self::PER_PERSON_FIELDS], true),
+                static fn (ParticipantImportField $field): bool => !in_array($field, [ParticipantImportField::Name, ParticipantImportField::FirstName, ParticipantImportField::LastName, ...$perPerson], true),
             );
 
             foreach ($members as $index) {
@@ -225,16 +239,17 @@ readonly final class ColumnMapping
             ksort($fields);
         }
 
-        return new self($fields, $teamRounds, $divisionRounds, rounds: $rounds);
+        return new self($fields, $teamRounds, $divisionRounds, rounds: $rounds, captainCarriesTicket: $captainCarriesTicket);
     }
 
     /**
      * @param array<mixed> $map the `map` query parameter
      * @param list<string> $headers
      * @param list<ParticipantImportRound> $rounds
-     * @param array<mixed> $tickets the `tickets` query parameter - ticketKey() => round id or TICKET_SKIP
+     * @param array<mixed> $tickets the `tickets` query parameter - ticketKey() => round id(s) or TICKET_SKIP
+     * @param array<mixed> $ticketDivisions the `ticketDivisions` query parameter - ticketKey() => division id
      */
-    public static function fromQuery(array $map, array $headers, array $rounds, bool $hasDivisions = false, array $tickets = []): self
+    public static function fromQuery(array $map, array $headers, array $rounds, bool $hasDivisions = false, array $tickets = [], array $ticketDivisions = [], bool $captainCarriesTicket = false): self
     {
         $fields = [];
         $teamRounds = [];
@@ -297,13 +312,41 @@ readonly final class ColumnMapping
         $roundIds = array_map(static fn (ParticipantImportRound $round): string => $round->id, $rounds);
         $ticketRounds = [];
         foreach ($tickets as $key => $choice) {
-            if (is_string($key) && preg_match('/^t[0-9a-f]{12}$/', $key) === 1 && is_string($choice) && ($choice === self::TICKET_SKIP || in_array($choice, $roundIds, true))) {
+            // A list of rounds as the preview's checkboxes send it (`tickets[tKEY][]=<id>`)
+            if (is_array($choice)) {
+                $choice = array_values(array_filter($choice, is_string(...)));
+                $choice = in_array(self::TICKET_SKIP, $choice, true) ? self::TICKET_SKIP : implode(self::TICKET_ROUNDS_SEPARATOR, $choice);
+            }
+
+            if (!is_string($key) || preg_match('/^t[0-9a-f]{12}$/', $key) !== 1 || !is_string($choice)) {
+                continue;
+            }
+
+            if ($choice === self::TICKET_SKIP) {
                 $ticketRounds[$key] = $choice;
+
+                continue;
+            }
+
+            // Several rounds: every one must be a round of the event - one that is not drops the whole choice
+            $chosen = array_values(array_unique(array_filter(array_map(trim(...), explode(self::TICKET_ROUNDS_SEPARATOR, $choice)), static fn (string $id): bool => $id !== '')));
+
+            if ($chosen !== [] && array_diff($chosen, $roundIds) === []) {
+                $ticketRounds[$key] = implode(self::TICKET_ROUNDS_SEPARATOR, $chosen);
             }
         }
         ksort($ticketRounds);
 
-        return new self($fields, $teamRounds, $divisionRounds, $ticketRounds, $rounds);
+        $divisionIds = array_keys(self::divisionNames($rounds));
+        $chosenDivisions = [];
+        foreach ($ticketDivisions as $key => $divisionId) {
+            if ($hasDivisions && is_string($key) && preg_match('/^t[0-9a-f]{12}$/', $key) === 1 && is_string($divisionId) && in_array($divisionId, $divisionIds, true)) {
+                $chosenDivisions[$key] = $divisionId;
+            }
+        }
+        ksort($chosenDivisions);
+
+        return new self($fields, $teamRounds, $divisionRounds, $ticketRounds, $rounds, $chosenDivisions, $captainCarriesTicket);
     }
 
     /**
@@ -366,7 +409,7 @@ readonly final class ColumnMapping
      * The distinct ticket types of the sheet in file order, each with the round it is imported into - the organiser's
      * choice, else the guess (guessTicketRound()), null = nobody chose and nothing could be guessed.
      *
-     * @return list<array{key: string, value: string, rows: int, choice: null|string, guessed: bool}>
+     * @return list<array{key: string, value: string, rows: int, choice: null|string, guessed: bool, rounds: list<string>, division: null|string}>
      */
     public function ticketTypes(ParticipantSheet $sheet): array
     {
@@ -393,12 +436,15 @@ readonly final class ColumnMapping
             }
 
             $chosen = $this->ticketRounds[$key] ?? null;
+            $choice = $chosen ?? self::guessTicketRound($value, $this->rounds);
             $types[$key] = [
                 'key' => $key,
                 'value' => $value,
                 'rows' => 1,
-                'choice' => $chosen ?? self::guessTicketRound($value, $this->rounds),
+                'choice' => $choice,
                 'guessed' => $chosen === null,
+                'rounds' => $choice === null || $choice === self::TICKET_SKIP ? [] : explode(self::TICKET_ROUNDS_SEPARATOR, $choice),
+                'division' => $this->ticketDivisions[$key] ?? null,
             ];
         }
 
@@ -417,6 +463,23 @@ readonly final class ColumnMapping
         foreach ($this->ticketTypes($sheet) as $type) {
             if ($type['choice'] !== null) {
                 $query[$type['key']] = $type['choice'];
+            }
+        }
+
+        return $query;
+    }
+
+    /**
+     * The `ticketDivisions` query parameter: the division chosen for each ticket type of the sheet.
+     *
+     * @return array<string, string>
+     */
+    public function ticketDivisionQuery(ParticipantSheet $sheet): array
+    {
+        $query = [];
+        foreach ($this->ticketTypes($sheet) as $type) {
+            if ($type['division'] !== null) {
+                $query[$type['key']] = $type['division'];
             }
         }
 
@@ -538,10 +601,12 @@ readonly final class ColumnMapping
 
             $ticketType = $cell($row, $this->column(ParticipantImportField::TicketType));
             $ticketType = $ticketType !== null ? trim((string) preg_replace('/\s+/u', ' ', $ticketType)) : null;
-            $ticketRound = $ticketType !== null && $ticketType !== '' ? $this->ticketRoundOf($ticketType) : null;
+            $ticketChoice = $ticketType !== null && $ticketType !== '' ? $this->ticketRoundOf($ticketType) : null;
+            [$ticketRound, $ticketRoundList] = self::splitTicketChoice($ticketChoice);
+            $division = $cell($row, $this->column(ParticipantImportField::Division)) ?? $this->ticketDivisionNameOf($ticketType);
 
             if ($memberColumns !== []) {
-                foreach ($this->teamRow($row, $rowNumber, $memberColumns, $teamsByRound, $divisionsByRound, $ticketType, $ticketRound) as $data) {
+                foreach ($this->teamRow($row, $rowNumber, $memberColumns, $teamsByRound, $divisionsByRound, $ticketType, $ticketRound, $ticketRoundList, $division) as $data) {
                     $rows[] = $data;
                 }
 
@@ -561,10 +626,11 @@ readonly final class ColumnMapping
                 team: $cell($row, $this->column(ParticipantImportField::Team)),
                 teamsByRound: $teamsByRound,
                 email: $cell($row, $this->column(ParticipantImportField::Email)),
-                division: $cell($row, $this->column(ParticipantImportField::Division)),
+                division: $division,
                 divisionsByRound: $divisionsByRound,
                 ticketType: $ticketType,
                 ticketRound: $ticketRound,
+                ticketRounds: $ticketRoundList,
             );
 
             $mappedValues = array_filter(
@@ -590,6 +656,7 @@ readonly final class ColumnMapping
             roundsMapped: $this->column(ParticipantImportField::Rounds) !== null
                 || $this->column(ParticipantImportField::Round) !== null
                 || $this->column(ParticipantImportField::TicketType) !== null,
+            captainCarriesTicket: $this->captainCarriesTicket,
         );
     }
 
@@ -602,26 +669,34 @@ readonly final class ColumnMapping
      * @param list<int> $memberColumns
      * @param array<string, string> $teamsByRound
      * @param array<string, string> $divisionsByRound
+     * @param list<string> $ticketRounds
      * @return list<ParticipantImportRowData>
      */
-    private function teamRow(array $row, int $rowNumber, array $memberColumns, array $teamsByRound, array $divisionsByRound, null|string $ticketType, null|string $ticketRound): array
+    private function teamRow(array $row, int $rowNumber, array $memberColumns, array $teamsByRound, array $divisionsByRound, null|string $ticketType, null|string $ticketRound, array $ticketRounds, null|string $division): array
     {
         $cell = self::cell(...);
 
-        $make = fn (int $member, string $name): ParticipantImportRowData => new ParticipantImportRowData(
+        // A ticketing roster: the ticket and the e-mail are the captain's - the first person of the row
+        $captainTicket = $this->captainCarriesTicket ? $cell($row, $this->column(ParticipantImportField::ExternalId)) : null;
+        $captainEmail = $this->captainCarriesTicket ? $cell($row, $this->column(ParticipantImportField::Email)) : null;
+
+        $make = fn (int $member, string $name, bool $captain = false): ParticipantImportRowData => new ParticipantImportRowData(
             rowNumber: $rowNumber * self::MEMBER_ROW_FACTOR + $member,
             name: $name,
             country: $cell($row, $this->column(ParticipantImportField::Country)),
+            externalId: $captain ? $captainTicket : null,
             roundNames: $cell($row, $this->column(ParticipantImportField::Rounds)),
             roundName: $cell($row, $this->column(ParticipantImportField::Round)),
             team: $cell($row, $this->column(ParticipantImportField::Team)),
             teamsByRound: $teamsByRound,
-            division: $cell($row, $this->column(ParticipantImportField::Division)),
+            email: $captain ? $captainEmail : null,
+            division: $division,
             divisionsByRound: $divisionsByRound,
             teamRow: $rowNumber,
             member: $member,
             ticketType: $ticketType,
             ticketRound: $ticketRound,
+            ticketRounds: $ticketRounds,
         );
 
         $people = [];
@@ -629,7 +704,7 @@ readonly final class ColumnMapping
             $name = trim((string) preg_replace('/\s+/u', ' ', (string) $cell($row, $column)));
 
             if ($name !== '') {
-                $people[] = $make($position + 1, $name);
+                $people[] = $make($position + 1, $name, $people === []);
             }
         }
 
@@ -647,11 +722,74 @@ readonly final class ColumnMapping
     }
 
     /**
-     * The round of a ticket type: the organiser's choice, else the guess; null = none.
+     * The round(s) of a ticket type: the organiser's choice, else the guess; null = none.
      */
     private function ticketRoundOf(string $ticketType): null|string
     {
         return $this->ticketRounds[self::ticketKey($ticketType)] ?? self::guessTicketRound($ticketType, $this->rounds);
+    }
+
+    /**
+     * A choice as the row carries it: the first round (or TICKET_SKIP) in `ticketRound` - a one-round choice hashes as
+     * it always did - and every round in `ticketRounds` only for two or more.
+     *
+     * @return array{null|string, list<string>}
+     */
+    private static function splitTicketChoice(null|string $choice): array
+    {
+        if ($choice === null || $choice === self::TICKET_SKIP) {
+            return [$choice, []];
+        }
+
+        $rounds = explode(self::TICKET_ROUNDS_SEPARATOR, $choice);
+
+        return [$rounds[0], count($rounds) > 1 ? $rounds : []];
+    }
+
+    /**
+     * The name of the division chosen for a ticket type - the planner reads it like a Division cell.
+     */
+    private function ticketDivisionNameOf(null|string $ticketType): null|string
+    {
+        if ($ticketType === null || $ticketType === '' || $this->ticketDivisions === []) {
+            return null;
+        }
+
+        $divisionId = $this->ticketDivisions[self::ticketKey($ticketType)] ?? null;
+
+        return $divisionId !== null ? (self::divisionNames($this->rounds)[$divisionId] ?? null) : null;
+    }
+
+    /**
+     * @param list<ParticipantImportRound> $rounds
+     * @return array<string, string> division id => name, over every round's divisions
+     */
+    private static function divisionNames(array $rounds): array
+    {
+        $names = [];
+
+        foreach ($rounds as $round) {
+            foreach ($round->divisions as $division) {
+                $names[$division->id] = $division->name;
+            }
+        }
+
+        return $names;
+    }
+
+    /**
+     * @return list<ParticipantImportField>
+     */
+    private static function perPersonFields(bool $captainCarriesTicket): array
+    {
+        if ($captainCarriesTicket === false) {
+            return self::PER_PERSON_FIELDS;
+        }
+
+        return array_values(array_filter(
+            self::PER_PERSON_FIELDS,
+            static fn (ParticipantImportField $field): bool => $field !== ParticipantImportField::ExternalId && $field !== ParticipantImportField::Email,
+        ));
     }
 
     /**
@@ -698,7 +836,7 @@ readonly final class ColumnMapping
                 $errors[] = new TranslatableMessage('team_tickets.mapping.name_with_members');
             }
 
-            foreach (self::PER_PERSON_FIELDS as $field) {
+            foreach (self::perPersonFields($this->captainCarriesTicket) as $field) {
                 if ($this->column($field) !== null) {
                     $errors[] = new TranslatableMessage('team_tickets.mapping.per_person_column', [
                         '%field%' => new TranslatableMessage('competition.participants.import.field.' . $field->value),

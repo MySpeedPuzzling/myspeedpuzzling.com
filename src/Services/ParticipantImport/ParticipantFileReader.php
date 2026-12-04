@@ -38,6 +38,11 @@ final class ParticipantFileReader
 {
     public const int MAX_ROWS = 5000;
     public const int MAX_COLUMNS = 40;
+    /**
+     * A ticketing export is wide (order, payment, address columns…) and the roster import reads a few named columns
+     * anywhere in it (RosterJoin) - MAX_CELLS still bounds the sheet
+     */
+    public const int ROSTER_MAX_COLUMNS = 150;
     /** Cells of one sheet read from a workbook (MAX_ROWS × MAX_COLUMNS would be twice as many) */
     public const int MAX_CELLS = 100_000;
     /** Merged ranges of one sheet taken into account */
@@ -124,25 +129,28 @@ final class ParticipantFileReader
         ParticipantFileFormat $format,
         int $sheet = 0,
         ParticipantFileOptions $options = new ParticipantFileOptions(),
+        int $maxColumns = self::MAX_COLUMNS,
+        /** Only the first rows - enough to find the header row (the roster's recognition reads no more) */
+        null|int $maxRows = null,
     ): ParticipantSheet {
         if ($format === ParticipantFileFormat::Csv) {
             if ($sheet !== 0) {
                 throw new ParticipantFileUnreadable(sprintf('a CSV file has no sheet %d', $sheet));
             }
 
-            [$records] = $this->csv($path, $options);
+            [$records] = $this->csv($path, $options, $maxColumns, $maxRows);
 
-            return self::sheet($records, []);
+            return self::sheet($records, [], $maxColumns);
         }
 
         $sheets = $this->xlsxSheets($path);
         $info = $sheets[$sheet] ?? throw new ParticipantFileUnreadable(sprintf('the workbook has no sheet %d', $sheet));
 
-        if ($info->rows > self::MAX_ROWS) {
+        if ($maxRows === null && $info->rows > self::MAX_ROWS) {
             throw ParticipantFileUnreadable::tooManyRows(self::MAX_ROWS);
         }
 
-        return self::sheet($this->xlsxRows($path, $info->name), $this->xlsxMergedRanges($path, $info->name));
+        return self::sheet($this->xlsxRows($path, $info->name, $maxColumns, min($maxRows ?? self::MAX_ROWS, self::MAX_ROWS)), $this->xlsxMergedRanges($path, $info->name), $maxColumns);
     }
 
     /**
@@ -198,11 +206,11 @@ final class ParticipantFileReader
     /**
      * @return array<int, array<int, string>> row number => column index (0-based) => value
      */
-    private function xlsxRows(string $path, string $sheetName): array
+    private function xlsxRows(string $path, string $sheetName, int $maxColumns, int $maxRows = self::MAX_ROWS): array
     {
         $reader = $this->xlsxReader();
         $reader->setLoadSheetsOnly([$sheetName]);
-        $reader->setReadFilter(new class (self::MAX_ROWS, self::MAX_COLUMNS, self::MAX_CELLS) implements IReadFilter {
+        $reader->setReadFilter(new class ($maxRows, $maxColumns, self::MAX_CELLS) implements IReadFilter {
             private int $cells = 0;
 
             public function __construct(
@@ -249,7 +257,7 @@ final class ParticipantFileReader
 
                 [$column, $row] = Coordinate::indexesFromString($coordinate);
 
-                if ($row <= self::MAX_ROWS && $column <= self::MAX_COLUMNS) {
+                if ($row <= self::MAX_ROWS && $column <= $maxColumns) {
                     $rows[$row][$column - 1] = self::cellText($cell);
                 }
             }
@@ -516,7 +524,7 @@ final class ParticipantFileReader
      * @return array{array<int, array<int, string>>, ParticipantFileOptions} record number => cells, and the encoding +
      *                                                                       separator actually used
      */
-    private function csv(string $path, ParticipantFileOptions $options): array
+    private function csv(string $path, ParticipantFileOptions $options, int $maxColumns = self::MAX_COLUMNS, null|int $maxRows = null): array
     {
         $bytes = is_file($path) && is_readable($path) ? @file_get_contents($path) : false;
 
@@ -559,7 +567,7 @@ final class ParticipantFileReader
             $separator = self::detectSeparator($content);
         }
 
-        $records = self::parseCsv($content, ParticipantFileOptions::SEPARATORS[$separator], null);
+        $records = self::parseCsv($content, ParticipantFileOptions::SEPARATORS[$separator], $maxRows, $maxColumns);
 
         return [$records, new ParticipantFileOptions($encoding, $separator)];
     }
@@ -776,7 +784,7 @@ final class ParticipantFileReader
      * @return array<int, array<int, string>> record number (1 = the first record) => cells; records with no value left
      *                                        out, at most MAX_COLUMNS cells each
      */
-    private static function parseCsv(string $content, string $delimiter, null|int $limit): array
+    private static function parseCsv(string $content, string $delimiter, null|int $limit, int $maxColumns = self::MAX_COLUMNS): array
     {
         $stream = fopen('php://temp', 'w+b');
 
@@ -795,7 +803,7 @@ final class ParticipantFileReader
                 $number++;
                 $cells = [];
 
-                foreach (array_slice($record, 0, self::MAX_COLUMNS) as $index => $value) {
+                foreach (array_slice($record, 0, $maxColumns) as $index => $value) {
                     $cells[$index] = $value ?? '';
                 }
 
@@ -838,7 +846,7 @@ final class ParticipantFileReader
      * @param array<int, array<int, string>> $rows row number => column index => raw value
      * @param list<array{int, int, int, int}> $mergedRanges first column (1-based), first row, last column, last row
      */
-    private static function sheet(array $rows, array $mergedRanges): ParticipantSheet
+    private static function sheet(array $rows, array $mergedRanges, int $maxColumns = self::MAX_COLUMNS): ParticipantSheet
     {
         $values = [];
 
@@ -885,7 +893,7 @@ final class ParticipantFileReader
                     continue;
                 }
 
-                for ($column = $firstColumn - 1; $column < min($lastColumn, self::MAX_COLUMNS); $column++) {
+                for ($column = $firstColumn - 1; $column < min($lastColumn, $maxColumns); $column++) {
                     $values[$number][$column] ??= $value;
                 }
             }

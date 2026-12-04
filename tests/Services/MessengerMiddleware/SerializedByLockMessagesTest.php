@@ -165,6 +165,8 @@ use SpeedPuzzling\Web\Message\SetLeagueWeeks;
 use SpeedPuzzling\Web\Message\UnlinkLeagueParticipant;
 use SpeedPuzzling\Web\Message\UnpublishLeague;
 use SpeedPuzzling\Web\Message\UpsertLeagueEntrants;
+use SpeedPuzzling\Web\Message\ImportLeagueRoster;
+use SpeedPuzzling\Web\Value\Roster\RosterTable;
 use SpeedPuzzling\Web\Value\League\LeagueLock;
 use SpeedPuzzling\Web\Value\League\LeagueRules;
 use SpeedPuzzling\Web\Value\RoundEntryRef;
@@ -434,6 +436,8 @@ final class SerializedByLockMessagesTest extends TestCase
             new MergeLeagueEntrants($leagueId, 'from', 'into'),
             new LinkLeagueEntry($leagueId, RoundEntryRef::team('018d0000-0000-0000-0000-000000000001'), null),
             new AddLeagueEntrantsFromEntries($leagueId, []),
+            // ROSTER: the league's key first, each venue event's participants lock besides (testALeagueRosterAlsoLocksEveryVenue)
+            new ImportLeagueRoster($leagueId, new RosterTable(), [], [], 'fingerprint'),
         ];
 
         self::assertSame('league:' . strtolower($leagueId), $key);
@@ -452,6 +456,68 @@ final class SerializedByLockMessagesTest extends TestCase
                 self::assertContains($class, $listed, $class . ' takes the league lock - add it to this test');
             }
         }
+    }
+
+    /**
+     * A league roster writes every venue's participants (docs/features/leagues/roster-import.md "Confirm"): it holds the
+     * league's key and each venue's participants lock, in one transaction.
+     */
+    public function testALeagueRosterAlsoLocksEveryVenue(): void
+    {
+        $message = new ImportLeagueRoster('018d0060-0000-0000-0000-000000000401', new RosterTable(), [], ['018d0060-0000-0000-0000-000000000001', '018d0060-0000-0000-0000-000000000002'], 'fingerprint');
+
+        self::assertSame(LeagueLock::key('018d0060-0000-0000-0000-000000000401'), $message->lockKey());
+        self::assertSame([
+            CompetitionParticipantsLock::key('018d0060-0000-0000-0000-000000000001'),
+            CompetitionParticipantsLock::key('018d0060-0000-0000-0000-000000000002'),
+        ], $message->moreLockKeys());
+    }
+
+    /**
+     * One lock order everywhere (LeagueLock): league → events. ImportLeagueRoster takes the league's key, then the
+     * venues' participants locks; so no handler holding an event's participants lock may dispatch a league message
+     * (event → league would wait crosswise with a parallel roster confirm). A step that writes both dispatches the
+     * league message on its own, not nested.
+     */
+    public function testNoHandlerHoldingAnEventsLockDispatchesALeagueMessage(): void
+    {
+        $root = dirname(__DIR__, 3) . '/src/';
+        $leagueMessages = [];
+        $eventMessages = [];
+
+        foreach (self::phpFiles($root . 'Message') as $file) {
+            [$class, , $source] = self::read($file);
+
+            if (str_contains($source, 'LeagueLock::key(')) {
+                $leagueMessages[] = $class;
+            } elseif (str_contains($source, 'CompetitionParticipantsLock::key(')) {
+                $eventMessages[] = $class;
+            }
+        }
+
+        self::assertContains(ImportLeagueRoster::class, $leagueMessages);
+        self::assertContains(ApplyParticipantImport::class, $eventMessages);
+        $problems = [];
+
+        foreach (self::phpFiles($root . 'MessageHandler') as $file) {
+            [$handlerClass, $namespace, $source] = self::read($file);
+
+            if (!class_exists($handlerClass) || !method_exists($handlerClass, '__invoke')) {
+                continue;
+            }
+
+            $type = (new ReflectionMethod($handlerClass, '__invoke'))->getParameters()[0]->getType();
+
+            if (!$type instanceof ReflectionNamedType || !in_array($type->getName(), $eventMessages, true)) {
+                continue;
+            }
+
+            foreach (self::references($namespace, $source, $leagueMessages) as $leagueMessage) {
+                $problems[] = $handlerClass . ' dispatches ' . $leagueMessage;
+            }
+        }
+
+        self::assertSame([], $problems, 'Dispatch the league message on its own (league → events is the one lock order)');
     }
 
     /**
@@ -501,6 +567,7 @@ final class SerializedByLockMessagesTest extends TestCase
      * Messages whose handler touches the participant model and that deliberately do not take the event's lock.
      */
     private const array NOT_LOCKED = [
+        ImportLeagueRoster::class => 'a league roster writes several venue events at once: it takes every venue\'s CompetitionParticipantsLock in moreLockKeys() besides the league\'s key (testALeagueRosterAlsoLocksEveryVenue), the handler refuses a plan touching a venue it holds no lock of, and each venue is written by ApplyParticipantImport',
         AddCompetitionRound::class => 'creates an empty round - nobody is entered, nothing official exists yet',
         ApplyEventResultsTab::class => 'an organizer\'s results sheet tab: creates the event and its round, keeps the round\'s limit and start as the sheet says, writes solving times - never a participant, entry or official result; serialized per tab (docs/features/event-results-import)',
         ClaimEventResultSlot::class => 'only reads the round of an imported event result (one spot per person per round) - never a participant, entry, team or official result; serialized per result with its release and removal (docs/features/event-results-import/README.md "Claiming a spot")',

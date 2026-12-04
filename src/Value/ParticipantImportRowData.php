@@ -14,6 +14,7 @@ readonly final class ParticipantImportRowData
      * @param array<string, string> $teamsByRound round id => cell of that round's own team column (key present = mapped)
      * @param array<string, string> $divisionsByRound round id => cell of that round's own division column (key present =
      *        mapped, shared-puzzles-and-divisions.md §3.5)
+     * @param list<string> $ticketRounds
      */
     public function __construct(
         public int $rowNumber,
@@ -42,9 +43,25 @@ readonly final class ParticipantImportRowData
         public null|int $member = null,
         /** The Ticket type cell; null = no column mapped */
         public null|string $ticketType = null,
-        /** The round the organiser chose for the ticket type (ColumnMapping::TICKET_SKIP = not imported), null = none chosen */
+        /** The round the organiser chose for the ticket type (ColumnMapping::TICKET_SKIP = not imported), null = none chosen - the first one when several */
         public null|string $ticketRound = null,
+        /** Every round of the ticket type when the organiser chose two or more (a league night held every week), else [] */
+        public array $ticketRounds = [],
     ) {
+    }
+
+    /**
+     * The rounds the row's ticket type stands for - none for a skipped or unchosen one.
+     *
+     * @return list<string>
+     */
+    public function ticketRoundIds(): array
+    {
+        if ($this->ticketRounds !== []) {
+            return $this->ticketRounds;
+        }
+
+        return $this->ticketRound !== null && $this->ticketRound !== ColumnMapping::TICKET_SKIP ? [$this->ticketRound] : [];
     }
 
     /**
@@ -71,6 +88,8 @@ readonly final class ParticipantImportRowData
             // Only for a file of team rows / with a ticket type column: every other file hashes exactly as before
             ...($this->teamRow !== null ? ['teamRow' => $this->teamRow, 'member' => $this->member] : []),
             ...($this->ticketType !== null ? ['ticketType' => $this->ticketType, 'ticketRound' => $this->ticketRound] : []),
+            // Only for a ticket of two or more rounds: a one-round ticket hashes as before (ParticipantImportRowsFingerprintTest)
+            ...($this->ticketRounds !== [] ? ['ticketRounds' => $this->ticketRounds] : []),
         ];
     }
 }

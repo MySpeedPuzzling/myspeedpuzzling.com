@@ -99,6 +99,30 @@ final class PuzzleMergeRequestControllerTest extends WebTestCase
         self::assertSelectorTextNotContains('[data-role="merge-overlap"]', 'Jane Smith');
     }
 
+    public function testTheReviewWarnsToVerifyAndMarksTheTrapsThatApply(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+
+        $browser->request('GET', '/admin/puzzle-merge-requests/' . PuzzleReportFixture::MERGE_REQUEST_PENDING);
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('[data-role="merge-traps"]', 'Never assume the proposal is right');
+        self::assertSelectorCount(3, '[data-role="merge-traps"] [data-trap]');
+        // Both fixture puzzles: 500 pieces, no Wasgij - nothing marked
+        self::assertSelectorNotExists('[data-role="merge-trap-applies"]');
+
+        self::getContainer()->get(Connection::class)->executeStatement(
+            "UPDATE puzzle SET name = 'Wasgij Mystery 12', pieces_count = 1000 WHERE id = :id",
+            ['id' => PuzzleFixture::PUZZLE_500_02],
+        );
+        $browser->request('GET', '/admin/puzzle-merge-requests/' . PuzzleReportFixture::MERGE_REQUEST_PENDING);
+
+        self::assertSelectorExists('[data-trap="wasgij"] [data-role="merge-trap-applies"]');
+        self::assertSelectorExists('[data-trap="pieces"] [data-role="merge-trap-applies"]');
+        self::assertSelectorNotExists('[data-trap="ean"] [data-role="merge-trap-applies"]');
+    }
+
     public function testADecidedRequestHasNoMergePreview(): void
     {
         $browser = self::createClient();
@@ -112,6 +136,7 @@ final class PuzzleMergeRequestControllerTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertSelectorNotExists('[data-role="merge-overlap"]');
+        self::assertSelectorNotExists('[data-role="merge-traps"]');
     }
 
     public function testTheReviewReadsThePuzzlesInOneStatementEachNotOnePerPuzzle(): void

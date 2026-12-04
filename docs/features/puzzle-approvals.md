@@ -261,6 +261,15 @@ is gone) - "B was merged into C since it was reported" and C is reviewed in B's 
 that is not pending or has fewer than two puzzles left. A pending request with fewer than two puzzles shows "Nothing
 left to merge" and the Reject button - normally it is closed as already done first (next section).
 
+### Verify before you merge
+
+Jan (2026-12-04): a pending review with two or more puzzles opens with a red box (`admin/_merge_review_traps.html.twig`)
+whose key takeaway is **"Always verify. Never assume the proposal is right."** - a merge request is a player's guess and
+the merge deletes a puzzle. Below it the common traps; one that applies to these puzzles gets an "Applies here" badge:
+**Wasgij** (box picture ≠ puzzle picture, look-alike titles, the series reuse numbers - marked when a name or brand says
+Wasgij), **the same image in different piece counts** is a different puzzle (marked when the piece counts differ), and
+**the same EAN** does not prove the same puzzle (some brands reuse EANs - never marked, it always applies).
+
 ### Who has results on more than one
 
 Asked by Simona (2026-12): "what if the same person has a time on both puzzles?" The review answers it before anybody

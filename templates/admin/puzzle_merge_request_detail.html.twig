@@ -177,6 +177,10 @@
                     </p>
                 {% endif %}
 
+                {% if pending and puzzles|length > 1 %}
+                    {% include 'admin/_merge_review_traps.html.twig' with {puzzles: puzzles, differs: differs} only %}
+                {% endif %}
+
                 <h2 class="h5 mb-3">Reported puzzles ({{ puzzles|length }})</h2>
 
                 {# What differs between the puzzles is highlighted #}

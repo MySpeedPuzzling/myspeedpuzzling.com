@@ -17344,6 +17344,8 @@ league_manage:
         explainer: "Výsledky večera se veřejně započítají, jakmile je zveřejníte. Chcete udržet konečnou tabulku v tajnosti až do vyhlášení? Nechte do té doby nezveřejněné výsledky všech večerů posledního týdne."
         home_not_public: "Zveřejněno - pro všechny bude vidět, až bude „%home%“ veřejné."
         open_home: "Otevřít"
+        preview_public: "Náhled veřejné stránky"
+        view_public: "Zobrazit veřejnou stránku"
     settings:
         title: "Nastavení"
         basics: "Liga"
@@ -17491,6 +17493,10 @@ league_public:
     crumb_events: "Eventy"
     updated: "Aktualizováno v %time%"
     links: "[0,1]Liga:|]1,Inf[Ligy:"
+    preview:
+        banner: "Náhled - tato liga zatím není zveřejněná. Vidíte ji jen vy a ostatní organizátoři."
+        publish: "Zveřejnit"
+        back_to_manage: "Zpět na správu ligy"
     sides:
         title: "Strany"
         top: "Nejlepší 3 – %side%"

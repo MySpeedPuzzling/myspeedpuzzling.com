@@ -9,6 +9,7 @@ use SpeedPuzzling\Web\Message\PublishLeague;
 use SpeedPuzzling\Web\Message\UnpublishLeague;
 use SpeedPuzzling\Web\Security\LeagueEditVoter;
 use SpeedPuzzling\Web\Services\Leagues\LeagueLiveUpdates;
+use SpeedPuzzling\Web\Value\ReturnUrl;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -19,7 +20,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * The publish switch of the league page: `publish` = 1 publishes (PublishLeague - the first moment is kept), 0 takes it
- * back (UnpublishLeague). The table then counts publicly only the nights whose results are published (J17).
+ * back (UnpublishLeague). The table then counts publicly only the nights whose results are published (J17). Back to
+ * a valid `return` (the public page's preview banner), else the league's manage page.
  */
 #[IsGranted('IS_AUTHENTICATED_REMEMBERED')]
 final class ManageLeaguePublishController extends AbstractController
@@ -57,6 +59,12 @@ final class ManageLeaguePublishController extends AbstractController
         $this->messageBus->dispatch($publish ? new PublishLeague($leagueId) : new UnpublishLeague($leagueId));
         $this->leagueLiveUpdates->changed($leagueId);
         $this->addFlash('success', $this->translator->trans($publish ? 'league_manage.flash.published' : 'league_manage.flash.unpublished'));
+
+        $returnUrl = ReturnUrl::tryFrom($request->request->getString('return'));
+
+        if ($returnUrl !== null) {
+            return $this->redirect($returnUrl->path, Response::HTTP_SEE_OTHER);
+        }
 
         return $this->redirectToRoute('league_manage', ['leagueId' => $leagueId], Response::HTTP_SEE_OTHER);
     }

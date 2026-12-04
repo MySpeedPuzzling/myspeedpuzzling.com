@@ -206,7 +206,13 @@ One read covers every participant of every event holding a league round. In this
 ## Visibility
 
 Public = the league is published **and** its home is publicly visible; anything else → 404 (also for its team, who
-have the organiser preview). A week round counts publicly only when its event is publicly visible and its results are
+have the organiser preview). One exception: an **unpublished** league's page is shown to whoever may edit it
+(`LEAGUE_EDIT` - admins and the home's editors) as a preview of what the public will see (`LeagueReader::publicView`
+with `preview`, rendered for them, never through the guest cache), under a banner "Preview - this league is not
+published yet…" with Publish (the manage page's POST, back to the page; to the manage page while the home is not public)
+and "Back to managing the league"; `noindex, nofollow`, `Cache-Control: private, no-store`, no live wiring. The
+fragment, JSON, embed and live signal stay 404 / silent, a published league of a hidden home stays 404 for everybody,
+and the manage page's publish card links "Preview the public page" / "View the public page". A week round counts publicly only when its event is publicly visible and its results are
 published; entries come only through `OfficialEntrantsView::forRounds(…, keepHidden: true[, asGuest])`. Shown: the
 organiser's team names and the people of the entries, masked as there. Never shown: team ids, participant ids, tickets
 or links.

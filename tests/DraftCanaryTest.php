@@ -866,7 +866,8 @@ final class DraftCanaryTest extends WebTestCase
 
     /**
      * A league whose home series is a draft is a 404 on every public surface (leagues PUB), for its organiser too - and so
-     * is an unpublished league; the home's page omits a league that is not published.
+     * is an unpublished league, except the page itself for whoever may edit it (the organisers' preview - noindex,
+     * private no-store; the fragment, JSON and embed stay 404); the home's page omits a league that is not published.
      */
     public function testTheLeagueOfADraftHomeAndAnUnpublishedLeagueAreNotThere(): void
     {
@@ -894,9 +895,29 @@ final class DraftCanaryTest extends WebTestCase
         $browser->request('GET', '/en/series/' . LeagueFixture::SERIES_BROOKFIELD_SLUG);
         self::assertStringNotContainsString('/en/leagues/' . LeagueFixture::LEAGUE_PAIRS_SLUG, (string) $browser->getResponse()->getContent(), 'The series page links an unpublished league.');
 
+        // The organiser (signed in above): only the page, as the preview
         foreach ($urls as $url) {
             $browser->request('GET', $url);
-            self::assertResponseStatusCodeSame(Response::HTTP_NOT_FOUND, 'An unpublished league is shown: ' . $url);
+            if ($url === $urls[0]) {
+                self::assertResponseIsSuccessful('The organiser has no preview of the unpublished league.');
+                self::assertSelectorExists('[data-league-preview-banner]');
+                self::assertSelectorExists('meta[name="robots"][content="noindex, nofollow"]');
+                continue;
+            }
+            self::assertResponseStatusCodeSame(Response::HTTP_NOT_FOUND, 'An unpublished league is shown to its organiser: ' . $url);
+        }
+
+        // Anybody else: 404 everywhere
+        foreach ([null, PlayerFixture::PLAYER_REGULAR] as $viewer) {
+            $browser->restart();
+            if ($viewer !== null) {
+                TestingLogin::asPlayer($browser, $viewer);
+            }
+
+            foreach ($urls as $url) {
+                $browser->request('GET', $url);
+                self::assertResponseStatusCodeSame(Response::HTTP_NOT_FOUND, 'An unpublished league is shown: ' . $url);
+            }
         }
     }
 

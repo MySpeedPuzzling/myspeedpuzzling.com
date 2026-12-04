@@ -161,10 +161,15 @@ final class LeaguePublicPagesTest extends WebTestCase
                 self::assertResponseStatusCodeSame(404, $url);
             }
 
-            // Its own organiser too - they have the preview page
+            // Its own organiser: the unpublished one is their preview (LeaguePreviewTest), the published one of a draft
+            // home stays a 404; the other surfaces are 404 for both
             TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
             $browser->request('GET', '/en/leagues/' . $slug);
-            self::assertResponseStatusCodeSame(404);
+            self::assertResponseStatusCodeSame($id === LeagueFixture::LEAGUE_RIVERBEND ? 200 : 404);
+            foreach (['/en/league-table/' . $id, '/api/leagues/' . $id, '/embed/league/' . $id] as $url) {
+                $browser->request('GET', $url);
+                self::assertResponseStatusCodeSame(404, $url);
+            }
             $browser->restart();
         }
 

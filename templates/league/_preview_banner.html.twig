@@ -1,0 +1,26 @@
+{#
+    The organisers' preview banner of an unpublished league's public page (LeagueDetailController - only whoever may
+    edit the league ever gets here, so no access check of its own). The look of the draft banner
+    (event_parts/_draft_banner.html.twig, `ev-draft-banner*`). Publish = the manage page's POST (`league_publish`, its
+    CSRF id), back to this page - unless the home is not public yet: then the page would still be a 404, so the
+    redirect goes to the manage page, which explains it.
+
+    Variables: head (LeaguePublicHead).
+#}
+<div class="ev-draft-banner" role="status" data-league-preview-banner>
+    <div class="ev-draft-banner-line">
+        <p class="ev-draft-banner-text">
+            <i class="bi bi-eye-slash" aria-hidden="true"></i>
+            <span>{{ 'league_public.preview.banner'|trans }}</span>
+        </p>
+        <div class="d-flex flex-wrap gap-2">
+            <a href="{{ path('league_manage', {leagueId: head.id}) }}" class="btn btn-outline-secondary ev-draft-banner-button d-inline-flex align-items-center" data-league-preview-manage>{{ 'league_public.preview.back_to_manage'|trans }}</a>
+            <form method="post" action="{{ path('league_publish', {leagueId: head.id}) }}" class="ev-draft-banner-form" data-league-preview-publish>
+                <input type="hidden" name="_token" value="{{ csrf_token('league-publish-' ~ head.id) }}">
+                <input type="hidden" name="publish" value="1">
+                {% if head.home.publiclyVisible %}<input type="hidden" name="return" value="{{ app.request.requestUri }}">{% endif %}
+                <button type="submit" class="btn btn-primary ev-draft-banner-button">{{ 'league_public.preview.publish'|trans }}</button>
+            </form>
+        </div>
+    </div>
+</div>

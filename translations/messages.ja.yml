@@ -17302,6 +17302,8 @@ league_manage:
         explainer: "夜の結果は公開した時点で一般に集計されます。表彰の夜まで最終表を秘密にしておきたいですか？それまで最終週のすべての夜の結果を非公開のままにしてください。"
         home_not_public: "公開済み。「%home%」が公開されると誰でも見られるようになります。"
         open_home: "開く"
+        preview_public: "公開ページをプレビュー"
+        view_public: "公開ページを見る"
     settings:
         title: "設定"
         basics: "リーグ"
@@ -17449,6 +17451,10 @@ league_public:
     crumb_events: "イベント"
     updated: "%time%に更新"
     links: "[0,1]リーグ:|]1,Inf[リーグ:"
+    preview:
+        banner: "プレビュー - このリーグはまだ公開されていません。あなたと他の主催者だけが見られます。"
+        publish: "公開する"
+        back_to_manage: "リーグの管理に戻る"
     sides:
         title: "サイド"
         top: "%side%のトップ3"

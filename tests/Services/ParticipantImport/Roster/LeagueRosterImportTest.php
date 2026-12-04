@@ -275,7 +275,7 @@ final class LeagueRosterImportTest extends KernelTestCase
         $back = $plan->teams[1];
         self::assertSame([LeagueRosterTeamPlan::NEW, LeagueFixture::VENUE_A, 'Taproom Back', LeagueFixture::LEAGUE_GROUP_SOUTH], [$back->status, $back->eventId, $back->place, $back->sideId]);
         self::assertSame($this->nightsAt('Taproom Back'), $back->rounds);
-        self::assertCount(5, $back->rounds);
+        self::assertCount(2, $back->rounds, 'A late team: weeks 4 and 5, still to come');
         self::assertSame([], array_intersect($front->rounds, $back->rounds));
         self::assertSame(LeagueRosterTeamPlan::NEEDS_CHOICE, $plan->teams[2]->status);
         self::assertSame([], $plan->teams[2]->rounds);
@@ -342,6 +342,8 @@ final class LeagueRosterImportTest extends KernelTestCase
     }
 
     /**
+     * The place's nights still to come (setUp reopens weeks 4 and 5) - what a late team joins
+     *
      * @return list<string>
      */
     private function nightsAt(string $place): array
@@ -349,8 +351,8 @@ final class LeagueRosterImportTest extends KernelTestCase
         /** @var list<string> $ids */
         $ids = $this->database->fetchFirstColumn(
             'SELECT lwr.round_id::text FROM league_week_round lwr INNER JOIN league_week lw ON lw.id = lwr.week_id INNER JOIN competition_round cr ON cr.id = lwr.round_id
-             WHERE lw.league_id = :league AND lwr.place = :place AND lwr.make_up = false ORDER BY cr.starts_at, cr.id',
-            ['league' => self::LEAGUE, 'place' => $place],
+             WHERE lw.league_id = :league AND lwr.place = :place AND lwr.make_up = false AND cr.starts_at >= CAST(:now AS timestamp) ORDER BY cr.starts_at, cr.id',
+            ['league' => self::LEAGUE, 'place' => $place, 'now' => TestClock::sqlParameter()],
         );
 
         return $ids;

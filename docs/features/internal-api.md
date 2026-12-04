@@ -527,6 +527,61 @@ curl -s -X POST -H "Authorization: Bearer $INTERNAL_API_TOKEN" -H 'Content-Type:
 curl -s -X POST -H "Authorization: Bearer $INTERNAL_API_TOKEN" https://sandbox.myspeedpuzzling.com/internal-api/standings/<standingId>/publish | jq
 ```
 
+### Round results
+
+A round's official results (`docs/features/competitions-management/official-results.md`) - the live entry / results
+desk's one write path `RecordRoundResults` (under `CompetitionParticipantsLock`, three-way checked), as an organiser
+(not the referees' results-only role), credited to `INTERNAL_API_REVIEWER_PLAYER_ID` (empty = the `PUT` is `400`), and
+the desk's `PublishRoundResults` / `UnpublishRoundResults`. For entering a night's results an organiser sent in a
+spreadsheet; a league reads them like the desk's (`GET /internal-api/leagues/{id}/standings`).
+
+| Method | Path | Mirrors | Body |
+|---|---|---|---|
+| `GET` | `/internal-api/rounds/{roundId}/results` | the results desk | - |
+| `PUT` | `/internal-api/rounds/{roundId}/results` | live entry's change sets | `{"results": [...]}` (below, ≤ 500) |
+| `POST` | `/internal-api/rounds/{roundId}/publish-results`, `…/unpublish-results` | the desk's Publish / Unpublish | - |
+
+- **Entries, not people:** a solo round's entry is the person (`participant_round:<id>`), a pairs/teams round's is the
+  pair/team (`team:<CompetitionTeam id>`) - the result belongs to the entry. An item names it by `participantId` (the
+  person, or ANY member of the pair/team - `competition_participant` ids) or by `entry` (the ref the `GET` lists).
+  Only entries already in the round (people going to the event) - the API never adds people or teams (participants
+  sheet, roster / participant import).
+- **An item:** `{"participantId" | "entry", "puzzleId"?, "finished": true, "seconds": 1..86399, "missingPieces"?}` (a time;
+  `missingPieces` = pieces missing from the box, T6 - left out = none), `{…, "finished": false, "missingPieces": n}` or
+  `{…, "finished": false, "piecesPlaced": n}` (did not finish - the model stores pieces placed = the puzzle's pieces −
+  `missingPieces`; the score takes the round's time limit, so give the round a `minutesLimit`), `{…, "absent": true}`
+  (did not start - the desk's no-show) or `{…, "clear": true}` (no result again).
+- **Puzzles:** a `pick` round with `puzzlesToSolve` 1 (each entry picks one of the round's puzzles) needs `puzzleId`
+  (one of the round's puzzles) on a time / unfinished - recorded as the entry's per-puzzle record like the live entry
+  does (`[{roundPuzzleId, done, atSeconds = the time | piecesPlaced}]`); that is the `puzzleId` of the league cell. A
+  `total` round takes no choice (`puzzleId` only when it is the round's one puzzle); `missingPieces` of an unfinished
+  result needs one known puzzle (else send `piecesPlaced`). A pick round with K > 1 is not recorded here.
+- **Idempotent:** `from` = what the entry holds now, a fresh change id per request; values the entry holds already are
+  not sent - the same body again answers `"changed": []`.
+- **All or nothing:** every item is checked first (`422 results_refused`, `problems` [{`index`, `code`, `message`}]:
+  `not_in_round`, `entry_listed_twice`, `puzzle_required`, `unknown_puzzle`, `puzzle_choice_not_used`,
+  `several_puzzles_to_solve`, `pieces_unknown`, `invalid_missing_pieces`, `invalid_pieces_placed`), then the set is
+  dispatched as a dry run (any refusal of the write path = `422` with its reason, a value changed by somebody else =
+  `409 changed_meanwhile`), then for real. A change made between the dry run and the write answers `409
+  changed_meanwhile` with `changed` - read again and send what still differs. Shape problems are `400` (`errors`).
+- **Answers:** `GET` / publish / unpublish = the round `{"roundId", "competitionId", "name", "category",
+  "minutesLimit", "puzzleFormat", "puzzlesToSolve", "published", "publishedAt", "puzzles": [{puzzleId, roundPuzzleId,
+  name, piecesCount}], "entries": [{entry, kind, name, participantIds, members [{participantId, name}], status
+  (none | finished | unfinished | did_not_start), seconds, piecesPlaced, missingPieces, puzzleId, result, puzzles,
+  rank, enteredAt}]}`; `PUT` = `{"changed": [entry refs], "round": …}`. Publish tells the players with a finished
+  result once per round (as the desk); the desk's "also reveal the puzzles the stopwatch missed" is not offered.
+  Every write is audit-logged.
+
+```bash
+# A league night: pick one of two puzzles, three pairs
+curl -s -X PUT -H "Authorization: Bearer $INTERNAL_API_TOKEN" -H 'Content-Type: application/json' -d '{"results": [
+  {"participantId": "<member of pair 1>", "puzzleId": "<puzzle A>", "finished": true, "seconds": 3000},
+  {"participantId": "<member of pair 2>", "puzzleId": "<puzzle B>", "finished": false, "missingPieces": 12},
+  {"participantId": "<member of pair 3>", "absent": true}]}' \
+  https://sandbox.myspeedpuzzling.com/internal-api/rounds/<roundId>/results | jq
+curl -s -X POST -H "Authorization: Bearer $INTERNAL_API_TOKEN" https://sandbox.myspeedpuzzling.com/internal-api/rounds/<roundId>/publish-results | jq
+```
+
 ### Leagues
 
 A league (`docs/features/leagues/README.md`) set up and run without a browser: everything the organiser pages

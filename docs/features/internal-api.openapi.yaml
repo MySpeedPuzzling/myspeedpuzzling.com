@@ -1070,6 +1070,108 @@ paths:
         "422":
           description: The list or the generator settings were refused
 
+  /internal-api/rounds/{roundId}/results:
+    get:
+      summary: A round's official results, entry by entry
+      operationId: getRoundResults
+      description: |
+        The results desk's read (internal-api.md "Round results"): `{roundId, competitionId, name, category,
+        minutesLimit, puzzleFormat, puzzlesToSolve, published, publishedAt, puzzles: [{puzzleId, roundPuzzleId,
+        name, piecesCount}], entries: [{entry, kind, name, participantIds, members, status: none | finished |
+        unfinished | did_not_start, seconds, piecesPlaced, missingPieces, puzzleId, result, puzzles, rank,
+        enteredAt}]}`. A pair/team is one entry (`team:<id>`), its members' participant ids address it.
+      parameters:
+        - $ref: "#/components/parameters/RoundId"
+      responses:
+        "200":
+          description: The round with its entries
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    put:
+      summary: Set the results of listed entries (idempotent, all or nothing)
+      operationId: putRoundResults
+      description: |
+        ONE RecordRoundResults change set as an organiser, credited to INTERNAL_API_REVIEWER_PLAYER_ID
+        (400 when not configured). Per item `participantId` (any member) or `entry`, then a time
+        (`finished: true`, `seconds`, optional `missingPieces` from the box), unfinished (`finished: false`
+        + `missingPieces` or `piecesPlaced`; scored at the round's time limit), `absent: true` (did not
+        start) or `clear: true` (no result). A pick-one round needs `puzzleId` (one of its puzzles).
+        Values already held are not sent again. Checked first (422 `results_refused` + `problems`
+        [{index, code}]), then a dry run (422 / 409 `changed_meanwhile`), then written.
+      parameters:
+        - $ref: "#/components/parameters/RoundId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [results]
+              properties:
+                results:
+                  type: array
+                  minItems: 1
+                  maxItems: 500
+                  items:
+                    type: object
+                    additionalProperties: false
+                    properties:
+                      participantId: { type: string, format: uuid }
+                      entry: { type: string, description: '"team:<id>" or "participant_round:<id>"' }
+                      puzzleId: { type: string, format: uuid }
+                      finished: { type: boolean }
+                      seconds: { type: integer, minimum: 1, maximum: 86399 }
+                      missingPieces: { type: integer, minimum: 1 }
+                      piecesPlaced: { type: integer, minimum: 1 }
+                      absent: { type: boolean }
+                      clear: { type: boolean }
+      responses:
+        "200":
+          description: '`{"changed": [entry refs], "round": <as GET>}` - `changed: []` when nothing differed'
+        "400":
+          $ref: "#/components/responses/InvalidRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          description: '`changed_meanwhile` - an entry changed since it was read; read again'
+        "422":
+          description: '`results_refused` with `problems` [{index, code}] - nothing written'
+
+  /internal-api/rounds/{roundId}/publish-results:
+    post:
+      summary: Publish a round's official results (the results desk's Publish)
+      operationId: publishRoundResults
+      description: PublishRoundResults - the first publish tells the players with a finished result, once per round. Answers the round as GET …/results.
+      parameters:
+        - $ref: "#/components/parameters/RoundId"
+      responses:
+        "200":
+          description: The round, `published` true
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /internal-api/rounds/{roundId}/unpublish-results:
+    post:
+      summary: Take a round's official results off its public page
+      operationId: unpublishRoundResults
+      description: UnpublishRoundResults - nothing recorded changes. Answers the round as GET …/results.
+      parameters:
+        - $ref: "#/components/parameters/RoundId"
+      responses:
+        "200":
+          description: The round, `published` false
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
   /internal-api/rounds/{roundId}/online-timing:
     put:
       summary: Turn on online timing for a round and save its settings

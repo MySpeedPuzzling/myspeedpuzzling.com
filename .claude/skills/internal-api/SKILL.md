@@ -60,6 +60,15 @@ state as JSON (`200`), credited to `INTERNAL_API_REVIEWER_PLAYER_ID`:
 
 Use these instead of SQL on `puzzle_solving_time.suspicious` - SQL skips the decision log and the player's answer.
 
+Official round results (an organiser's results sent by e-mail / spreadsheet), credited to `INTERNAL_API_REVIEWER_PLAYER_ID`
+- docs `internal-api.md` §"Round results":
+
+| Path | Purpose |
+|---|---|
+| `GET /internal-api/rounds/{id}/results` | Entries of the round (`entry`, `participantIds` - a pair/team is one entry), status, seconds, pieces, `puzzleId`, `published` |
+| `PUT /internal-api/rounds/{id}/results` | `{"results": [{participantId \| entry, puzzleId?, finished, seconds?, missingPieces? \| piecesPlaced?, absent?, clear?}]}` - idempotent, all or nothing (422 `results_refused` + `problems`, 409 `changed_meanwhile`); `puzzleId` required on a pick-one round |
+| `POST /internal-api/rounds/{id}/publish-results` / `…/unpublish-results` | The results desk's Publish / Unpublish |
+
 Puzzle merge-request and brand endpoints: see `docs/features/internal-api.md`. A merge approve sends every candidate's
 `recordVersion` from `GET /internal-api/puzzle-merge-requests` (read right before) as `recordVersions` - a puzzle saved
 in between answers `409` and nothing is merged.

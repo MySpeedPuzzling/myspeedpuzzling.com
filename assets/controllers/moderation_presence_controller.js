@@ -21,6 +21,7 @@ export default class extends Controller {
     connect() {
         this.lastActivity = Date.now();
         this.stopped = false;
+        this.left = false;
         this.onActivity = () => {
             const wasIdle = this.isIdle();
             this.lastActivity = Date.now();
@@ -79,8 +80,8 @@ export default class extends Controller {
             return;
         }
 
-        if (!response.ok) {
-            // Signed out, no longer allowed, or the item is gone - nothing more to tell
+        if (!response.ok || response.redirected) {
+            // Signed out (redirected to the sign-in page), no longer allowed, or the item is gone - nothing more to tell
             this.stop();
 
             return;

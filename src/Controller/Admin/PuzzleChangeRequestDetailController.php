@@ -86,6 +86,14 @@ final class PuzzleChangeRequestDetailController extends AbstractController
         $changeRequest = $this->getPuzzleChangeRequests->byId($id, includeSecret: $isAdmin) ?? throw new PuzzleChangeRequestNotFound();
 
         if ($changeRequest->status !== PuzzleReportStatus::Pending) {
+            // A review sent after somebody decided it - who, what and when; a 200 answer would be dropped by Turbo
+            if ($request->isMethod('POST')) {
+                $viewer = $this->retrieveLoggedUserProfile->getProfile() ?? throw $this->createAccessDeniedException();
+                $this->addFlash('warning', $this->decidedMeanwhile->sentenceFor(EscalationSubject::ChangeRequest, $id, $viewer->playerId, $isAdmin) . ' Your review was not saved.');
+
+                return $this->redirectToRoute('admin_puzzle_change_request_detail', ['id' => $id], Response::HTTP_SEE_OTHER);
+            }
+
             $decision = $changeRequest->status === PuzzleReportStatus::Approved
                 ? $this->getPuzzleChangeRequests->approvalDecision($changeRequest)
                 : null;

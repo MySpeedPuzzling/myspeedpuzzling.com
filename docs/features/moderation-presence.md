@@ -62,7 +62,7 @@ merge's status (and told the reporter) - and two approvals choosing different su
 fixed here; the internal API answers 409 for a merge request already decided (approve: was 422).
 
 The controllers turn a refusal into the sentence of `DecidedMeanwhile` (from `GetModerationItemDecision`) plus "Your …
-was not saved." and redirect to the item's page (the approval queue for a new puzzle), which shows the decision.
+was not saved." and redirect to the item's page (the approval queue for a new puzzle), which shows the decision. The same happens when the item was decided before the late form even reached the handler: the item pages answer a POST to a decided item with that redirect (before 2026-12-04 they rendered the decided page with 200, which Turbo drops - the reviewer saw nothing happen; found in the browser walk).
 
 ## Code
 

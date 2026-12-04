@@ -115,6 +115,13 @@ final class PuzzleApprovalDetailController extends AbstractController
         }
 
         if ($puzzle->approved) {
+            // An approval sent after somebody approved it - who and when; a 200 answer would be dropped by Turbo
+            if ($request->isMethod('POST')) {
+                $this->addFlash('warning', $this->decidedMeanwhile->sentenceFor(EscalationSubject::PuzzleApproval, $puzzleId, $player->playerId, $isAdmin) . ' Your approval was not saved.');
+
+                return $this->redirectToRoute('admin_puzzle_approvals', [], Response::HTTP_SEE_OTHER);
+            }
+
             return $this->render('admin/puzzle_approval_detail.html.twig', $parameters);
         }
 

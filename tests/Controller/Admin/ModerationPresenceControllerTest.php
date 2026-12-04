@@ -109,6 +109,27 @@ final class ModerationPresenceControllerTest extends WebTestCase
         self::assertSame('Two editions, not one puzzle', $mergeRequest->rejectionReason);
     }
 
+    public function testAReviewSentAfterSomebodyDecidedTheRequestSaysWho(): void
+    {
+        $detail = '/admin/puzzle-change-requests/' . PuzzleReportFixture::CHANGE_REQUEST_PENDING;
+
+        // The moderator has the review open ...
+        TestingLogin::asPlayer($this->browser, self::MODERATOR);
+        $form = $this->browser->request('GET', $detail)->selectButton('Approve and save')->form();
+
+        // ... the admin rejects it meanwhile ...
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_ADMIN);
+        $this->browser->request('POST', $detail . '/reject', ['rejection_reason' => 'Not on the box']);
+
+        // ... and the moderator's approval is refused with a redirect (Turbo drops a 200), saying who decided it
+        TestingLogin::asPlayer($this->browser, self::MODERATOR);
+        $this->browser->submit($form);
+        self::assertResponseRedirects($detail, Response::HTTP_SEE_OTHER);
+        $page = $this->browser->followRedirect();
+        self::assertStringContainsString('Admin User rejected this', $page->text());
+        self::assertStringContainsString('Your review was not saved.', $page->text());
+    }
+
     public function testTheNewPuzzlePageBeatsToo(): void
     {
         TestingLogin::asPlayer($this->browser, self::MODERATOR);

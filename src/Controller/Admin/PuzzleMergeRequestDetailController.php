@@ -160,6 +160,13 @@ final class PuzzleMergeRequestDetailController extends AbstractController
             return $this->render('admin/puzzle_merge_request_detail.html.twig', $parameters);
         }
 
+        // A merge sent after somebody decided it - who, what and when; a 200 answer would be dropped by Turbo
+        if ($pending === false && $request->isMethod('POST')) {
+            $this->addFlash('warning', $this->decidedMeanwhile->sentenceFor(EscalationSubject::MergeRequest, $mergeRequest->id, $player->playerId, $isAdmin) . ' Your merge was not saved.');
+
+            return $this->redirectToRoute('admin_puzzle_merge_request_detail', ['id' => $mergeRequest->id], Response::HTTP_SEE_OTHER);
+        }
+
         // Nothing to merge with fewer than two puzzles - such a request is closed as outdated (OutdatedPuzzleRequests),
         // until then it can be rejected
         if ($pending === false || count($puzzles) < 2) {

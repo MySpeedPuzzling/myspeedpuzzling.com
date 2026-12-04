@@ -59,8 +59,9 @@ final class MspRatingLadderWindowTest extends WebTestCase
         // Top 25 + #149 #150 above the viewer (#151) + #152 below
         self::assertSame([...range(1, 25), 149, 150, 151, 152], $this->ranks($board));
         self::assertCount(1, $board->filter('.lb-gap-row'));
-        // At most 50 rows per tap, and the button names them
-        self::assertStringContainsString('Show ranks 26–75 of 152', $board->filter('.lb-gap-row')->text());
+        // At most 50 rows per tap, the buttons name them: down from the top rows, or up from the viewer's rows
+        self::assertStringContainsString('⋯ 123 more of 152', $board->filter('.lb-gap-row')->text());
+        self::assertSame(['Show ranks 26–75', 'Show ranks 99–148'], $board->filter('.lb-gap-row button')->each(static fn (Crawler $button): string => trim($button->text())));
         self::assertSame('#151', '#' . trim($board->filter('#my-rating-row .lb-rank')->text()));
         self::assertStringContainsString('#151 of 152', $board->filter('[data-testid="lb-position"]')->text());
         self::assertCount(0, $board->filter('.pagination'));
@@ -78,6 +79,29 @@ final class MspRatingLadderWindowTest extends WebTestCase
 
         self::assertSame(range(1, 152), $this->ranks($revealed));
         self::assertCount(0, $revealed->filter('.lb-gap-row'));
+    }
+
+    public function testTheGapRowOpensUpwardsToThePlayersJustAheadOfTheViewer(): void
+    {
+        TestingLogin::asPlayer($this->client, PlayerFixture::PLAYER_WITH_STRIPE);
+        $board = $this->root($this->client->request('GET', '/en/msp-rating'));
+
+        // The 50 ranks right above the viewer's rows, the top rows untouched; focus goes to the first new row
+        $up = $this->root($this->browserLiveRequest($this->client, $board, 'revealGapAbove'));
+        self::assertSame([...range(1, 25), ...range(99, 152)], $this->ranks($up));
+        $announcer = $up->filter('[data-controller="leaderboard-window"]');
+        self::assertSame('Showing ranks 99–148 of 152', $announcer->attr('data-leaderboard-window-announce-value'));
+        self::assertSame('99', trim($up->filter('#' . $announcer->attr('data-leaderboard-window-focus-value') . ' .lb-rank')->text()));
+
+        // A plain re-render keeps them; the top button then continues down without losing them
+        self::assertSame($this->ranks($up), $this->ranks($this->browserLiveRequest($this->client, $up)));
+        $down = $this->root($this->browserLiveRequest($this->client, $up, 'revealGap'));
+        self::assertSame([...range(1, 75), ...range(99, 152)], $this->ranks($down));
+
+        // 23 left: one button closes the gap
+        self::assertCount(1, $down->filter('.lb-gap-row button'));
+        $closed = $this->root($this->browserLiveRequest($this->client, $down, 'revealGap'));
+        self::assertSame(range(1, 152), $this->ranks($closed));
     }
 
     public function testShowMoreContinuesAfterTheLastRowShownAndKeepsTheRowsOnTheNextRequest(): void

@@ -51,7 +51,7 @@
                 {# Full board: "⋯ N more" reveals exactly the rows it counts. Overview: a quiet "⋯" before the viewer's own row #}
                 {% if gaps_before[loop.index0] is defined %}
                     {% if full_board %}
-                        {{ include('leaderboards/_gap_row.html.twig', {count: gaps_before[loop.index0], reveal: this.gapReveal, total: this.totalCount, colspan: 4, live_action: 'revealGap'}) }}
+                        {{ include('leaderboards/_gap_row.html.twig', {count: gaps_before[loop.index0], reveal: this.gapReveal, reveal_above: this.gapRevealAbove, total: this.totalCount, colspan: 4, live_action: 'revealGap', live_action_above: 'revealGapAbove'}) }}
                     {% else %}
                         <tr class="lb-gap-row lb-gap-row-quiet" aria-hidden="true"><td colspan="4" class="text-center text-muted">⋯</td></tr>
                     {% endif %}

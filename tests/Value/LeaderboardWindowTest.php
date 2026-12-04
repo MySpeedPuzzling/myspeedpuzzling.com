@@ -239,6 +239,70 @@ final class LeaderboardWindowTest extends TestCase
         self::assertSame([['first' => 0, 'last' => 62, 'hiddenBefore' => 0]], $window->revealGap()->blocks());
     }
 
+    public function testALongGapOpensUpwardsFromTheViewersRows(): void
+    {
+        // #961 of 1222 (Kristiina's screenshot): 1 … 25, ⋯ 933 more, 959 … 963
+        $window = LeaderboardWindow::board(totalRows: 1222, ownPosition: 960);
+
+        self::assertSame([958 => 933], $window->gapsBefore());
+        self::assertSame(['from' => 26, 'to' => 75], $window->gapReveal());
+        self::assertSame(['from' => 909, 'to' => 958], $window->gapRevealAbove(), 'The 50 ranks right above the viewer\'s rows');
+
+        $up = $window->revealGapAbove();
+        self::assertSame(52, $up->aboveOwnRow());
+        self::assertSame(25, $up->limit(), 'The top rows stay as they were');
+        self::assertSame([908 => 883], $up->gapsBefore());
+        self::assertSame(['from' => 859, 'to' => 908], $up->gapRevealAbove());
+        self::assertSame(['from' => 26, 'to' => 75], $up->gapReveal(), 'The other end of the gap is untouched');
+        self::assertSame(['limit' => 25, 'above' => 52, 'below' => 2], $up->rowsToLoad());
+
+        // The other buttons keep the rows revealed upwards
+        self::assertSame(52, $up->revealGap()->aboveOwnRow());
+        self::assertSame(52, $up->showMore()->aboveOwnRow());
+        self::assertSame(75, $up->revealGap()->limit());
+    }
+
+    public function testBothEndsMeetAndCloseTheGap(): void
+    {
+        // #131 of 200: 1 … 25, ⋯ 103 more, 129 … 133
+        $window = LeaderboardWindow::board(totalRows: 200, ownPosition: 130);
+
+        $up = $window->revealGapAbove();
+        self::assertSame([78 => 53], $up->gapsBefore());
+
+        $down = $up->revealGap();
+        self::assertSame([78 => 3], $down->gapsBefore());
+        self::assertNull($down->gapRevealAbove(), 'A gap of one step or less has one button');
+        self::assertSame(['from' => 76, 'to' => 78], $down->gapReveal());
+        self::assertSame([['first' => 0, 'last' => 132, 'hiddenBefore' => 0]], $down->revealGap()->blocks());
+    }
+
+    public function testTheUpwardButtonOnlyForAGapLongerThanOneStep(): void
+    {
+        // A gap of exactly 50: the first button reveals all of it
+        self::assertNull(LeaderboardWindow::board(totalRows: 200, ownPosition: 77)->gapRevealAbove());
+
+        // 51: the upward button shows 50 of them, one row stays hidden right after the top rows
+        $window = LeaderboardWindow::board(totalRows: 200, ownPosition: 78);
+        self::assertSame(['from' => 27, 'to' => 76], $window->gapRevealAbove());
+        self::assertSame([26 => 1], $window->revealGapAbove()->gapsBefore());
+        self::assertNull($window->revealGapAbove()->gapRevealAbove());
+
+        // No gap, no viewer: nothing to open upwards, and the window stays as it is
+        $top = LeaderboardWindow::board(totalRows: 200, ownPosition: 10);
+        self::assertNull($top->gapRevealAbove());
+        self::assertSame(LeaderboardWindow::NEIGHBOURS, $top->revealGapAbove()->aboveOwnRow());
+        self::assertNull(LeaderboardWindow::board(totalRows: 200, ownPosition: null)->gapRevealAbove());
+    }
+
+    public function testThePuzzlePageHasNoUpwardButton(): void
+    {
+        $window = new LeaderboardWindow(totalRows: 1718, ownPosition: 599);
+
+        self::assertNull($window->gapRevealAbove());
+        self::assertSame(LeaderboardWindow::NEIGHBOURS, $window->revealGapAbove()->aboveOwnRow());
+    }
+
     public function testThePuzzlePageGapRevealNamesEveryRowItCounts(): void
     {
         self::assertSame(['from' => 101, 'to' => 597], (new LeaderboardWindow(totalRows: 1718, ownPosition: 599))->gapReveal());

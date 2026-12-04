@@ -59,6 +59,10 @@ final class LadderTable
     #[LiveProp]
     public int $belowOwnRow = LeaderboardWindow::NEIGHBOURS;
 
+    // The rows above the viewer's own row on the full board - grows with the gap row's "up from you" button
+    #[LiveProp]
+    public int $aboveOwnRow = LeaderboardWindow::NEIGHBOURS;
+
     // The list as the visitor saw it on the last render - the gap row and "Show more" act on what was shown
     #[LiveProp]
     public int $shownTotal = 0;
@@ -85,6 +89,7 @@ final class LadderTable
 
     private bool $showMoreRequested = false;
     private bool $revealGapRequested = false;
+    private bool $revealGapAboveRequested = false;
 
     public function __construct(
         readonly private GetFastestPlayers $getFastestPlayers,
@@ -100,6 +105,13 @@ final class LadderTable
     public function revealGap(): void
     {
         $this->revealGapRequested = true;
+    }
+
+    // The full board's gap row, second button: the rows right above the viewer's own rows
+    #[LiveAction]
+    public function revealGapAbove(): void
+    {
+        $this->revealGapAboveRequested = true;
     }
 
     // "Show more" under the full board: the next rows after the last one shown
@@ -240,6 +252,16 @@ final class LadderTable
         return $this->getWindow()->gapReveal();
     }
 
+    /**
+     * The gap row's "up from you" reveal, 1-based positions - null when the gap is one tap long, and on the overview
+     *
+     * @return null|array{from: int, to: int}
+     */
+    public function getGapRevealAbove(): null|array
+    {
+        return $this->fullBoard ? $this->getWindow()->gapRevealAbove() : null;
+    }
+
     // The id of a row's <tr>: the viewer's own row is the anchor of "Jump to me" and the overview's link
     public function rowId(int $index): string
     {
@@ -367,6 +389,11 @@ final class LadderTable
             $asked = $asked->revealGap();
         }
 
+        if ($this->fullBoard && $this->revealGapAboveRequested) {
+            $this->revealed = $asked->gapRevealAbove();
+            $asked = $asked->revealGapAbove();
+        }
+
         if ($this->fullBoard && $this->showMoreRequested) {
             $this->revealed = $asked->showMoreReveal();
             $asked = $asked->showMore();
@@ -374,6 +401,7 @@ final class LadderTable
 
         $this->limit = $asked->limit();
         $this->belowOwnRow = $asked->belowOwnRow();
+        $this->aboveOwnRow = $asked->aboveOwnRow();
 
         $country = $this->getCountry();
         $viewerPlayerId = $this->retrieveLoggedUserProfile->getProfile()?->playerId;
@@ -383,7 +411,7 @@ final class LadderTable
             default => $this->getFastestPlayers,
         };
 
-        $this->slice = $query->window($this->piecesCount, $country, $this->limit, $asked->neighbours, $this->belowOwnRow, $viewerPlayerId);
+        $this->slice = $query->window($this->piecesCount, $country, $this->limit, $asked->aboveOwnRow(), $this->belowOwnRow, $viewerPlayerId);
         $this->window = $this->windowOf($this->slice->total, $this->slice->ownPosition);
         $this->shownTotal = $this->slice->total;
         $this->shownOwnPosition = $this->slice->ownPosition;
@@ -398,7 +426,7 @@ final class LadderTable
     private function windowOf(int $totalRows, null|int $ownPosition): LeaderboardWindow
     {
         if ($this->fullBoard) {
-            return LeaderboardWindow::board($totalRows, $ownPosition, $this->limit, $this->belowOwnRow);
+            return LeaderboardWindow::board($totalRows, $ownPosition, $this->limit, $this->belowOwnRow, aboveOwnRowAsked: $this->aboveOwnRow);
         }
 
         return LeaderboardWindow::board($totalRows, $ownPosition, $this->limit, 0, topRows: LeaderboardWindow::OVERVIEW_TOP_ROWS, neighbours: 0);

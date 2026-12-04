@@ -23,7 +23,8 @@ use Symfony\UX\TwigComponent\Attribute\PostMount;
 
 /**
  * The MSP Rating ladder as a "where am I" board (docs/features/xp-levels/ux-polish/design-spec.md §4, §8.4): the top 25, a
- * "⋯ N more" row revealing exactly the rows it counts, the viewer's row with 2 above and 2 below, "Show more" after the
+ * "⋯ N more" row revealing the rows it counts from either end (down from the top 25, or up from the viewer's own rows),
+ * the viewer's row with 2 above and 2 below, "Show more" after the
  * last row shown, and the viewer's position line - no numbered pages. One window statement per render.
  */
 #[AsLiveComponent]
@@ -52,6 +53,10 @@ final class MspRatingLadder
 
     #[LiveProp]
     public int $belowOwnRow = LeaderboardWindow::NEIGHBOURS;
+
+    // The rows above the viewer's own row - grows with the gap row's "up from you" button (revealGapAbove())
+    #[LiveProp]
+    public int $aboveOwnRow = LeaderboardWindow::NEIGHBOURS;
 
     /**
      * The list the revealed rows belong to - the filters and the search. Another list starts from its top again, the
@@ -89,6 +94,7 @@ final class MspRatingLadder
 
     private bool $showMoreRequested = false;
     private bool $revealGapRequested = false;
+    private bool $revealGapAboveRequested = false;
 
     /** @var null|list<array{code: string, name: string}> */
     private null|array $countries = null;
@@ -105,6 +111,13 @@ final class MspRatingLadder
     public function revealGap(): void
     {
         $this->revealGapRequested = true;
+    }
+
+    // The gap row's second button: the rows right above the viewer's own rows, the people just ahead of them
+    #[LiveAction]
+    public function revealGapAbove(): void
+    {
+        $this->revealGapAboveRequested = true;
     }
 
     // The button under the list: the next rows after the last one shown
@@ -128,17 +141,23 @@ final class MspRatingLadder
         if ($sameList === false) {
             $this->limit = LeaderboardWindow::BOARD_TOP_ROWS;
             $this->belowOwnRow = LeaderboardWindow::NEIGHBOURS;
+            $this->aboveOwnRow = LeaderboardWindow::NEIGHBOURS;
         }
 
         $this->pagedList = $listKey;
 
         // Board windows (design-spec §8.4): the top 25, the gap row and "Show more" reveal at most 50 rows per tap
-        $asked = LeaderboardWindow::board($this->shownTotal, $this->shownOwnPosition, $this->limit, $this->belowOwnRow);
+        $asked = LeaderboardWindow::board($this->shownTotal, $this->shownOwnPosition, $this->limit, $this->belowOwnRow, aboveOwnRowAsked: $this->aboveOwnRow);
         $this->revealed = null;
 
         if ($sameList === true && $this->revealGapRequested === true) {
             $this->revealed = $asked->gapReveal();
             $asked = $asked->revealGap();
+        }
+
+        if ($sameList === true && $this->revealGapAboveRequested === true) {
+            $this->revealed = $asked->gapRevealAbove();
+            $asked = $asked->revealGapAbove();
         }
 
         if ($sameList === true && $this->showMoreRequested === true) {
@@ -148,11 +167,12 @@ final class MspRatingLadder
 
         $this->limit = $asked->limit();
         $this->belowOwnRow = $asked->belowOwnRow();
+        $this->aboveOwnRow = $asked->aboveOwnRow();
 
         $this->slice = $this->getPlayerRatingRanking->window(
             piecesCount: self::PIECES_COUNT,
             limit: $this->limit,
-            above: LeaderboardWindow::NEIGHBOURS,
+            above: $this->aboveOwnRow,
             below: $this->belowOwnRow,
             viewerPlayerId: $profile?->playerId,
             country: $this->country !== '' ? $this->country : null,
@@ -162,7 +182,7 @@ final class MspRatingLadder
         );
 
         $this->viewerPlayerId = $profile?->playerId;
-        $this->window = LeaderboardWindow::board($this->slice->total, $this->slice->ownPosition, $this->limit, $this->belowOwnRow);
+        $this->window = LeaderboardWindow::board($this->slice->total, $this->slice->ownPosition, $this->limit, $this->belowOwnRow, aboveOwnRowAsked: $this->aboveOwnRow);
         $this->shownTotal = $this->slice->total;
         $this->shownOwnPosition = $this->slice->ownPosition;
     }
@@ -202,6 +222,16 @@ final class MspRatingLadder
     public function getGapReveal(): null|array
     {
         return $this->getWindow()->gapReveal();
+    }
+
+    /**
+     * The gap row's "up from you" reveal ("Show ranks 909–958"), 1-based positions - null when the gap is one tap long
+     *
+     * @return null|array{from: int, to: int}
+     */
+    public function getGapRevealAbove(): null|array
+    {
+        return $this->getWindow()->gapRevealAbove();
     }
 
     // The id of a row's <tr> - the viewer's own row keeps the "Jump to me" target

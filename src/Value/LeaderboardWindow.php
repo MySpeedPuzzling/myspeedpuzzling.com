@@ -12,14 +12,17 @@ namespace SpeedPuzzling\Web\Value;
  *   $window = new LeaderboardWindow(totalRows: 1718, ownPosition: 599, limitAsked: 100, belowOwnRowAsked: 2);
  *   // positions are 0-based places in the list's stable order (value, then id), never ranks
  *   The boards (design-spec §8.4) - top 25 rows, the gap row and "Show more" reveal at most 50 rows per tap:
- *   $window = LeaderboardWindow::board(totalRows, ownPosition, limitAsked (null = 25), belowOwnRowAsked (null = 2));
+ *   $window = LeaderboardWindow::board(totalRows, ownPosition, limitAsked (null = 25), belowOwnRowAsked (null = 2), aboveOwnRowAsked: (null = 2));
  *   The /ladder overview tables (top 10, no neighbours): LeaderboardWindow::board(..., topRows: LeaderboardWindow::OVERVIEW_TOP_ROWS, neighbours: 0)
  *   The puzzle page keeps new LeaderboardWindow(...) = top 100, the gap row reveals all of its rows, "Show more" 100.
  *   $window->revealGap() / ->showMore() / ->showAll()   new windows after the gap row / "Show more" / "Show all"
+ *   $window->revealGapAbove()                          the boards' second gap button: the rows right above the viewer's
  *   $window->gapReveal(), ->showMoreReveal()           array{from, to} 1-based list positions the next tap shows (null = none):
  *                                                      the gap button's "Show ranks 26–75 of 1,289", the focus + announcement
  *                                                      after the tap (templates/leaderboards/_window_announcer.html.twig)
- *   $window->limit(), ->belowOwnRow()                  what to keep (LiveProps, or the next request's query)
+ *   $window->gapRevealAbove()                          the same for revealGapAbove() - null unless the gap is longer than one
+ *                                                      step (a shorter gap is one tap of the first button)
+ *   $window->limit(), ->belowOwnRow(), ->aboveOwnRow() what to keep (LiveProps, or the next request's query)
  *   $window->blocks()                                  list<array{first: int, last: int, hiddenBefore: int}>
  *   $window->gapsBefore()                              array<position, hidden count> - a gap row above that position
  *   $window->isVisible($position), ->visiblePositions()
@@ -28,10 +31,12 @@ namespace SpeedPuzzling\Web\Value;
  *   $window->rowsToLoad()                              array{limit, above, below} - what one SQL statement loads before
  *                                                      it knows the viewer's position (build the window with totalRows 0 first)
  *
- * What it shows: the top $limit rows; the viewer's own row with NEIGHBOURS rows above it and $belowOwnRow rows below it
- * (at least NEIGHBOURS), after a gap row when it lies further down. Two buttons, two things: the gap row reveals every row
- * it counts (revealGap()), "Show more" continues after the last row shown - after the viewer's rows while they stand apart
- * from the top rows, after the top rows otherwise (showMore()).
+ * What it shows: the top $limit rows; the viewer's own row with $aboveOwnRow rows above it and $belowOwnRow rows below it
+ * (each at least NEIGHBOURS), after a gap row when it lies further down. Two buttons, two things: the gap row reveals every
+ * row it counts (revealGap()), "Show more" continues after the last row shown - after the viewer's rows while they stand
+ * apart from the top rows, after the top rows otherwise (showMore()). On the boards ($gapStep) a long gap opens from both
+ * ends: down from the top rows (revealGap()) or up from the viewer's rows (revealGapAbove()) - a player far down the list
+ * wants the people just ahead of them, not 900 faster ones first (Kristiina's feedback, 2026-11-27).
  */
 final readonly class LeaderboardWindow
 {
@@ -64,6 +69,8 @@ final readonly class LeaderboardWindow
         public int $step = self::DEFAULT_LIMIT,
         // Rows the gap row reveals per tap - null = every row it counts (the puzzle page)
         public null|int $gapStep = null,
+        // Rows shown above the viewer's own row - null = $neighbours; grows with revealGapAbove()
+        private null|int $aboveOwnRowAsked = null,
     ) {
         $this->ownPosition = $ownPosition !== null && $ownPosition >= 0 && $ownPosition < $totalRows ? $ownPosition : null;
     }
@@ -78,6 +85,7 @@ final readonly class LeaderboardWindow
         null|int $belowOwnRowAsked = null,
         int $topRows = self::BOARD_TOP_ROWS,
         int $neighbours = self::NEIGHBOURS,
+        null|int $aboveOwnRowAsked = null,
     ): self {
         return new self(
             totalRows: $totalRows,
@@ -87,6 +95,7 @@ final readonly class LeaderboardWindow
             neighbours: $neighbours,
             step: self::BOARD_STEP,
             gapStep: self::BOARD_STEP,
+            aboveOwnRowAsked: $aboveOwnRowAsked,
         );
     }
 
@@ -103,6 +112,29 @@ final readonly class LeaderboardWindow
                 $count = $this->gapStep === null ? $block['hiddenBefore'] : min($this->gapStep, $block['hiddenBefore']);
 
                 return ['from' => $from, 'to' => $from + $count - 1];
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * The 1-based list positions revealGapAbove() adds: the $gapStep rows right above the viewer's rows. Null when there
+     * is no gap, on the puzzle page (no $gapStep) and when the gap fits into one step - then the gap row's one button
+     * reveals all of it and a second one would show the same rows.
+     *
+     * @return null|array{from: int, to: int}
+     */
+    public function gapRevealAbove(): null|array
+    {
+        if ($this->gapStep === null) {
+            return null;
+        }
+
+        foreach ($this->blocks() as $block) {
+            if ($block['hiddenBefore'] > $this->gapStep) {
+                // $block['first'] is 0-based, so it is the 1-based position of the row right above it
+                return ['from' => $block['first'] - $this->gapStep + 1, 'to' => $block['first']];
             }
         }
 
@@ -137,10 +169,23 @@ final readonly class LeaderboardWindow
             return $this;
         }
 
-        $gapEnd = $this->ownPosition - $this->neighbours;
+        $gapEnd = $this->ownPosition - $this->aboveOwnRow();
         $limit = $this->gapStep === null ? $gapEnd : min($gapEnd, max(1, $this->limitAsked) + $this->gapStep);
 
         return $this->with(max($this->limitAsked, $limit), $this->belowOwnRowAsked);
+    }
+
+    /**
+     * The boards' second gap button: the $gapStep rows right above the viewer's rows, so the ranking runs on upwards from
+     * the viewer towards the top rows. Unchanged when gapRevealAbove() offers nothing.
+     */
+    public function revealGapAbove(): self
+    {
+        if ($this->gapStep === null || $this->gapRevealAbove() === null) {
+            return $this;
+        }
+
+        return $this->with($this->limitAsked, $this->belowOwnRowAsked, $this->aboveOwnRow() + $this->gapStep);
     }
 
     /**
@@ -173,6 +218,11 @@ final readonly class LeaderboardWindow
         return max($this->neighbours, $this->belowOwnRowAsked);
     }
 
+    public function aboveOwnRow(): int
+    {
+        return max($this->neighbours, $this->aboveOwnRowAsked ?? $this->neighbours);
+    }
+
     /**
      * The shown positions as blocks in list order, each with the rows left out right above it (0 for the first block,
      * and for a block that follows the one before it without a break)
@@ -191,7 +241,7 @@ final readonly class LeaderboardWindow
             return [['first' => 0, 'last' => $topLast, 'hiddenBefore' => 0]];
         }
 
-        $ownFirst = max(0, $this->ownPosition - $this->neighbours);
+        $ownFirst = max(0, $this->ownPosition - $this->aboveOwnRow());
         $ownLast = min($this->totalRows - 1, $this->ownPosition + $this->belowOwnRow());
 
         if ($ownFirst <= $topLast + 1) {
@@ -289,13 +339,22 @@ final readonly class LeaderboardWindow
     {
         return [
             'limit' => $this->limit(),
-            'above' => $this->neighbours,
+            'above' => $this->aboveOwnRow(),
             'below' => $this->belowOwnRow(),
         ];
     }
 
-    private function with(int $limit, int $belowOwnRow): self
+    private function with(int $limit, int $belowOwnRow, null|int $aboveOwnRow = null): self
     {
-        return new self($this->totalRows, $this->ownPosition, $limit, $belowOwnRow, $this->neighbours, $this->step, $this->gapStep);
+        return new self(
+            $this->totalRows,
+            $this->ownPosition,
+            $limit,
+            $belowOwnRow,
+            $this->neighbours,
+            $this->step,
+            $this->gapStep,
+            $aboveOwnRow ?? $this->aboveOwnRowAsked,
+        );
     }
 }

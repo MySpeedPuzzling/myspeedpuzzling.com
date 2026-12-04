@@ -415,6 +415,14 @@ questions, measured contrast and benchmarks with sources, is kept with the deliv
 - **The gap row reveals at most 50 rows per tap**: the next 50 after the top block, then it shows the remaining
   count. One tap could otherwise add ~7,800 rows.
   - **The button names its range:** "Show ranks 26–75 of 1 289".
+  - **A gap longer than one tap opens from both ends** (added 2026-12-04 after a player at #961 of 1,222 asked for it):
+    the top button continues down from the top rows ("Show ranks 26–75"), a second one at the bottom of the gap row,
+    right above the viewer's rows, continues up from them ("Show ranks 909–958"); the count between them says
+    "⋯ 933 more of 1 222". Where a button sits is what it does: the people a player can actually pass are just above
+    them, not 900 faster ones after the top 25 (P4). A gap of 50 or fewer keeps the one button. On every board with the
+    50-row step (MSP Rating, the Times boards, Level / AP / Karma), never on the puzzle page (its gap row reveals all
+    rows). `LeaderboardWindow::gapRevealAbove()` / `revealGapAbove()`, the rows above kept as `aboveOwnRow` (LiveProp,
+    or `?above=` on the progress boards next to `limit` and `below`).
   - **After the reveal,** focus moves to the first new row, and a polite live region announces it (WCAG 2.4.3,
     4.1.3). The same applies to "Show more".
 - **Top block = 25 rows on the boards** (10 on the /ladder overview tables).

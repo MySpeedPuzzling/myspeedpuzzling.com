@@ -10209,6 +10209,8 @@ leaderboards:
     gap:
         hidden: "⋯ další %number%|⋯ další %number%|⋯ dalších %number%"
         reveal: "Zobrazit místa %from%–%to% z %total%"
+        reveal_range: "Zobrazit místa %from%–%to%"
+        hidden_of_total: "⋯ další %number% z %total%|⋯ další %number% z %total%|⋯ dalších %number% z %total%"
     announce: "Zobrazena místa %from%–%to% z %total%"
 
 modal:

@@ -10195,6 +10195,8 @@ leaderboards:
     gap:
         hidden: "⋯ あと%number%件"
         reveal: "%from%〜%to%位を表示（全%total%）"
+        reveal_range: "%from%〜%to%位を表示"
+        hidden_of_total: "⋯ あと%number%件（全%total%）"
     announce: "%from%〜%to%位を表示中（全%total%）"
 
 modal:

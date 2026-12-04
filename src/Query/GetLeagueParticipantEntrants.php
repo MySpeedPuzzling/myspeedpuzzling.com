@@ -87,7 +87,9 @@ SQL, [
             };
         }
 
-        uasort($teamsShown, static fn (array $one, array $other): int => [mb_strtolower($one['name']), $one['name']] <=> [mb_strtolower($other['name']), $other['name']]);
+        // Deterministic whatever order the statement returns: teams by name then id, links by participant then team
+        uksort($teamsShown, static fn (int|string $one, int|string $other): int => [mb_strtolower($teamsShown[$one]['name']), $teamsShown[$one]['name'], (string) $one] <=> [mb_strtolower($teamsShown[$other]['name']), $teamsShown[$other]['name'], (string) $other]);
+        usort($links, static fn (array $one, array $other): int => [$one['participantId'], $one['entrantId']] <=> [$other['participantId'], $other['entrantId']]);
 
         foreach ($teamsShown as $id => $team) {
             $teams[$id] = ['divisionId' => $team['divisionId'], 'removed' => $team['removed']];

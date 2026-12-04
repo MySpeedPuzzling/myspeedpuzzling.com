@@ -17421,7 +17421,7 @@ league:
         tie_breaks:
             best_week:
                 name: "Best single week"
-                help: "Teams with the same total: the one with the better single week goes first."
+                help: "Teams with the same total: the one with the better single week goes first. When the puzzle changes from week to week, times of different puzzles are compared as they are."
                 explain: "Same total: the better single week goes first"
             most_week_wins:
                 name: "Most weeks won"
@@ -17440,13 +17440,13 @@ league:
                     top: "Teams shown"
             most_improved:
                 name: "Most improved"
-                help: "Compares each team's speed in pieces per minute in its first and its last finished week (it needs two). Shows the teams that improved the most."
+                help: "Compares each team's speed in pieces per minute in its first and its last finished week (it needs two). Shows the teams that improved the most. When the puzzle changes from week to week, the two weeks may be different puzzles."
                 explain: "The %top% teams that improved their pieces per minute the most"
                 params:
                     top: "Teams shown"
             best_single_week:
                 name: "Fastest night"
-                help: "The fastest finished time of a single week in the season, one per team."
+                help: "The fastest finished time of a single week in the season, one per team. When the puzzle changes from week to week, times of different puzzles are compared as they are."
                 explain: "The %top% fastest single weeks of the season"
                 params:
                     top: "Teams shown"

@@ -229,6 +229,61 @@ final class LeagueCalculatorTest extends TestCase
         self::assertSame(['gorse' => [1, 20050], 'fern' => [null, 15000]], self::ranks(self::table($result, 'easy')));
     }
 
+    public function testADivisionSkippingAWeekStillGetsItsDropAtTheEnd(): void
+    {
+        // 6 weeks, best 4 at the end; week 6 runs for `fast` only (easy has its regular rounds in weeks 1-5)
+        $teams = [self::team('aster', 'fast'), self::team('fern', 'easy')];
+        $cells = [];
+
+        foreach ([1 => [3000, 5000], 2 => [3100, 5200], 3 => [2900, 4800], 4 => [3050, 5300], 5 => [3300, 5050], 6 => [3200, null]] as $week => [$aster, $fern]) {
+            $cells[] = self::done('w' . $week, 'aster', $aster, division: 'fast');
+
+            if ($fern !== null) {
+                $cells[] = self::done('w' . $week, 'fern', $fern, division: 'easy');
+            }
+        }
+
+        $base = self::input(self::weeks(6), $teams, $cells, ['fast', 'easy']);
+        $input = new LeagueInput($base->weeks, $base->divisions, $base->groups, $base->entrants, $base->cells, countedByWeekDivision: [
+            LeagueInput::weekDivisionKey('w6', 'easy') => false,
+        ], outsideSeasonByWeekDivision: [LeagueInput::weekDivisionKey('w6', 'easy') => true]);
+        $result = self::compute(self::rules(countParams: ['n' => 4]), $input);
+
+        // easy: M = 5, all counted → complete, the 5300 dropped → 5000 + 5200 + 4800 + 5050 = 20050
+        $easy = self::table($result, 'easy');
+        self::assertSame([5, 5], [$easy->weeksCounted, $easy->weeksCounting]);
+        self::assertFalse($easy->provisional);
+        self::assertSame(['fern' => [1, 20050]], self::ranks($easy));
+        self::assertTrue(self::row($easy, 'fern')->cells['w4']->dropped);
+        // fast: M = 6, the two slowest dropped → 3000 + 3100 + 2900 + 3050 = 12050
+        self::assertSame(['aster' => [1, 12050]], self::ranks(self::table($result, 'fast')));
+    }
+
+    public function testATeamWhoseNightIsNotRecordedYetWaitsInsteadOfMissing(): void
+    {
+        // Week 2 counts (Monday recorded), Tuesday still waits: dune plays Tuesdays - waiting, not missed
+        $base = self::input(self::weeks(2), [self::team('aster'), self::team('dune')], [
+            self::done('w1', 'aster', 3000), self::done('w2', 'aster', 3100),
+            self::done('w1', 'dune', 2900),
+        ]);
+        $waiting = new LeagueInput($base->weeks, $base->divisions, $base->groups, $base->entrants, $base->cells, waitingByWeekDivision: [LeagueInput::weekDivisionKey('w2', null) => true]);
+
+        $table = self::table(self::compute(self::rules(countParams: ['n' => 2]), $waiting));
+        $dune = self::row($table, 'dune');
+        self::assertSame(LeagueCellStatus::Waiting, $dune->cells['w2']->status);
+        self::assertNull($dune->cells['w2']->value);
+        // Its sum so far, listed after the complete ones (a 1-week sum never beats a 2-week one)
+        self::assertSame(['aster' => [1, 6100], 'dune' => [null, 2900]], self::ranks($table));
+
+        // Without the waiting mark the same week is missed - and under the time-limit rule it would score 90 minutes
+        $missed = self::table(self::compute(self::rules(countParams: ['n' => 2]), $base));
+        self::assertSame(LeagueCellStatus::Missed, self::row($missed, 'dune')->cells['w2']->status);
+        $limits = [LeagueInput::weekDivisionKey('w2', null) => new LeagueWeekLimit(90, 500, 10)];
+        $rules = self::rules(countParams: ['n' => 2], missedWeek: new TimeLimitMissedWeek());
+        self::assertSame(LeagueCellStatus::MissedScored, self::row(self::table(self::compute($rules, new LeagueInput($base->weeks, $base->divisions, $base->groups, $base->entrants, $base->cells, $limits))), 'dune')->cells['w2']->status);
+        self::assertSame(LeagueCellStatus::Waiting, self::row(self::table(self::compute($rules, new LeagueInput($base->weeks, $base->divisions, $base->groups, $base->entrants, $base->cells, $limits, waitingByWeekDivision: [LeagueInput::weekDivisionKey('w2', null) => true]))), 'dune')->cells['w2']->status);
+    }
+
     public function testASideWithoutARankedTeamHasNoSideScore(): void
     {
         // west's only team played 1 of 2 weeks: unranked, so K = 0 and neither side has a score

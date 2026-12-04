@@ -16,6 +16,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\LeagueFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingViewer;
+use SpeedPuzzling\Web\Value\League\LeagueCellStatus;
 use SpeedPuzzling\Web\Value\League\LeagueWarningKind;
 use Symfony\Bridge\Doctrine\Middleware\Debug\DebugDataHolder;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -192,6 +193,62 @@ final class LeagueReaderTest extends KernelTestCase
         self::assertSame(4, self::table($view, self::COMPETITIVE)->weeksCounted);
     }
 
+    public function testAnOrganiserWhoDoesNotEditAnEventSeesItThroughThePublicGate(): void
+    {
+        // Venue B is a draft: PLAYER_REGULAR (a league organiser here, editing neither venue) sees no round of it, and
+        // its rounds hold every week - exactly the public view; its blocklist hides Tea & Tiles' first member
+        self::connection()->executeStatement('UPDATE competition SET is_draft = true WHERE id = :id', ['id' => LeagueFixture::VENUE_B]);
+        TestingViewer::signIn(self::getContainer(), PlayerFixture::PLAYER_REGULAR);
+
+        $view = self::reader()->organiserView(LeagueFixture::LEAGUE_PAIRS, PlayerFixture::PLAYER_REGULAR);
+
+        foreach ($view->weeks as $week) {
+            foreach ($week->rounds as $round) {
+                self::assertSame(LeagueFixture::VENUE_A, $round->competitionId);
+                self::assertFalse($round->readAsOrganiser);
+            }
+        }
+
+        self::assertSame(0, self::table($view, self::COMPETITIVE)->weeksCounted);
+        // One unnamed note per week holding a draft round, never its round id
+        self::assertCount(5, self::warnings($view, LeagueWarningKind::RoundNotPublic));
+        self::assertSame([null], array_values(array_unique(array_map(static fn (LeagueWarning $warning): null|string => $warning->roundId, self::warnings($view, LeagueWarningKind::RoundNotPublic)))));
+
+        // The blocked member's name is nowhere - not in the teams' people, not among the entries not in the league
+        $names = [];
+
+        foreach ($view->teams as $team) {
+            foreach ($team->people as $person) {
+                $names[] = $person->name;
+            }
+        }
+
+        foreach ($view->unlinked as $entry) {
+            $names = [...$names, ...$entry->names];
+        }
+
+        self::assertNotContains('Ivy Brook', $names);
+        self::assertStringNotContainsString('Ivy Brook', (string) json_encode($view));
+    }
+
+    public function testANightNotRecordedYetIsWaitingForTheOrganiser(): void
+    {
+        // Week 5 Competitive at venue B has nothing recorded yet; venue A's night is: the week counts, venue B's teams wait
+        $round = LeagueFixture::round('b', 'competitive', 5);
+        self::connection()->executeStatement('UPDATE competition_participant_round SET result_entered_at = NULL WHERE round_id = :id', ['id' => $round]);
+        self::connection()->executeStatement('UPDATE competition_team SET result_entered_at = NULL WHERE round_id = :id', ['id' => $round]);
+
+        $view = self::reader()->organiserView(LeagueFixture::LEAGUE_PAIRS, null);
+
+        self::assertEquals([new LeagueWarning(LeagueWarningKind::WaitingForNight, weekId: LeagueFixture::week(5), roundId: $round)], self::warnings($view, LeagueWarningKind::WaitingForNight));
+        self::assertSame(LeagueCellStatus::Waiting, self::row($view, self::COMPETITIVE, LeagueFixture::ENTRANT_CORNER_CREW)->cells[LeagueFixture::week(5)]->status);
+        $shown = array_values(array_filter($view->weeks[4]->rounds, static fn ($shownRound): bool => $shownRound->roundId === $round));
+        self::assertCount(1, $shown);
+        self::assertFalse($shown[0]->recorded);
+        // Relaxed is all recorded - nothing waits there
+        self::assertNotContains(LeagueCellStatus::Waiting, array_map(static fn (LeagueRow $row) => $row->cells[LeagueFixture::week(5)]->status, self::table($view, self::RELAXED)->rows));
+    }
+
     public function testRefusedLinksDeletedParticipantsAndRemovedTeams(): void
     {
         $connection = self::connection();
@@ -240,11 +297,33 @@ final class LeagueReaderTest extends KernelTestCase
         $reader->publicView(LeagueFixture::LEAGUE_PAIRS, null, asGuest: true);
         self::assertSame(3, self::statements($debugData));
 
-        // Organiser who edits both venues: 4 (structure, identity, the permission check) + GetRoundResultEntries for each
-        // of the 21 recorded rounds - 3 per pairs round, 1 more for each of the 2 pick rounds: 4 + 63 + 2
+        // Organiser who edits both venues: structure, identity, the permission check (2), every recorded round's entries
+        // in one statement - flat, whatever the season's size
         $debugData->reset();
         $reader->organiserView(LeagueFixture::LEAGUE_PAIRS, PlayerFixture::PLAYER_WITH_STRIPE);
-        self::assertSame(69, self::statements($debugData));
+        self::assertSame(5, self::statements($debugData));
+
+        // Again in the same request: the permissions are cached - structure, identity, entries
+        $debugData->reset();
+        $reader->organiserView(LeagueFixture::LEAGUE_PAIRS, PlayerFixture::PLAYER_WITH_STRIPE);
+        self::assertSame(3, self::statements($debugData));
+
+        // A 6th week mapping 2 more rounds × 2 divisions (the fixture grows to 6 weeks × 2 venues × 2 divisions + the
+        // make-up) - the same 3 statements
+        $connection = self::connection();
+        $sixth = '01900000-0000-7000-8000-000000000606';
+        $connection->executeStatement('INSERT INTO league_week (id, league_id, position, name, starts_on, counts) VALUES (:id, :league, 6, NULL, NULL, true)', ['id' => $sixth, 'league' => LeagueFixture::LEAGUE_PAIRS]);
+
+        foreach (['a', 'b'] as $venue) {
+            foreach ([self::COMPETITIVE => 'competitive', self::RELAXED => 'relaxed'] as $division => $name) {
+                $connection->executeStatement('INSERT INTO league_week_round (id, week_id, round_id, league_division_id, make_up) VALUES (gen_uuid_v7(), :week, :round, :division, false)', ['week' => $sixth, 'round' => LeagueFixture::round($venue, $name, 4), 'division' => $division]);
+            }
+        }
+
+        $debugData->reset();
+        $view = $reader->organiserView(LeagueFixture::LEAGUE_PAIRS, PlayerFixture::PLAYER_WITH_STRIPE);
+        self::assertCount(6, $view->weeks);
+        self::assertSame(3, self::statements($debugData));
     }
 
     private static function reader(): LeagueReader

@@ -180,7 +180,8 @@ final readonly class LeagueCalculator
 
         /** @var array<string, LeagueEntrantInput> $entrants */
         $entrants = array_filter($input->entrants, static fn (LeagueEntrantInput $entrant): bool => self::sameId($entrant->divisionId, $divisionId));
-        $weeksCounting = count(array_filter($input->weeks, static fn (LeagueWeekInput $week): bool => $week->countsAtAll));
+        // M per division (S2): a counting week holding regular rounds of other divisions only is not part of this one's season
+        $weeksCounting = count(array_filter($input->weeks, static fn (LeagueWeekInput $week): bool => $week->countsAtAll && !($input->outsideSeasonByWeekDivision[LeagueInput::weekDivisionKey($week->id, $divisionId)] ?? false)));
         /** @var array<string, LeagueWeekInput> $countedWeeks */
         $countedWeeks = [];
 
@@ -292,6 +293,10 @@ final readonly class LeagueCalculator
                         'cell' => $best,
                         'playedTwice' => count($cellsOf[$entrantId][$week->id] ?? []) > 1,
                     ];
+                } elseif ($input->isWaiting($week, $divisionId)) {
+                    // A night of the week is not recorded yet - the team's result may still come: no missed-week score (it
+                    // is not one of its weeks yet, so mid-season it is listed after the complete ones, like a sum so far)
+                    $weekValues[$week->id] = ['status' => LeagueCellStatus::Waiting, 'value' => null, 'finished' => false, 'cell' => null, 'playedTwice' => false];
                 } elseif (isset($appears[$entrantId])) {
                     $missed = $missedWeek->rule->missedScore($weekField($week->id), $input->limitsByWeekDivision[LeagueInput::weekDivisionKey($week->id, $divisionId)] ?? null, $missedWeek->params);
                     $value = $mode->rule->missedWeekValue($missed, $comparesInField ? $weekField($week->id) : [], $mode->params);

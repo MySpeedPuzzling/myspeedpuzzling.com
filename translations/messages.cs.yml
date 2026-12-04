@@ -17164,7 +17164,7 @@ league:
         tie_breaks:
             best_week:
                 name: "Nejlepší jednotlivý týden"
-                help: "Týmy se stejným součtem: první je ten s lepším jednotlivým týdnem."
+                help: "Týmy se stejným součtem: první je ten s lepším jednotlivým týdnem. Když se puzzle týden od týdne mění, porovnávají se časy různých puzzlí tak, jak jsou."
                 explain: "Stejný součet: první je lepší jednotlivý týden"
             most_week_wins:
                 name: "Nejvíc vyhraných týdnů"
@@ -17183,13 +17183,13 @@ league:
                     top: "Zobrazené týmy"
             most_improved:
                 name: "Největší zlepšení"
-                help: "Porovná rychlost každého týmu v dílcích za minutu v jeho prvním a posledním dokončeném týdnu (potřebuje dva). Ukazuje týmy, které se zlepšily nejvíc."
+                help: "Porovná rychlost každého týmu v dílcích za minutu v jeho prvním a posledním dokončeném týdnu (potřebuje dva). Ukazuje týmy, které se zlepšily nejvíc. Když se puzzle týden od týdne mění, mohou být ty dva týdny na různých puzzlích."
                 explain: "%top% týmů, které nejvíc zlepšily dílky za minutu"
                 params:
                     top: "Zobrazené týmy"
             best_single_week:
                 name: "Nejrychlejší večer"
-                help: "Nejrychlejší dokončený čas jednoho týdne v sezóně, jeden na tým."
+                help: "Nejrychlejší dokončený čas jednoho týdne v sezóně, jeden na tým. Když se puzzle týden od týdne mění, porovnávají se časy různých puzzlí tak, jak jsou."
                 explain: "%top% nejrychlejších jednotlivých týdnů sezóny"
                 params:
                     top: "Zobrazené týmy"

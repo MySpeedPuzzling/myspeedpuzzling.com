@@ -18,6 +18,8 @@ enum LeagueWarningKind: string
     /** information only: a round of an event outside the league's home is kept and labelled */
     case RoundOutsideHome = 'round_outside_home';
     case RoundNotPublic = 'round_not_public';
+    /** a regular night of a counted week is not recorded yet (organiser view): "waiting for <night>" - its teams wait */
+    case WaitingForNight = 'waiting_for_night';
     case TeamWithoutPeople = 'team_without_people';
     /** a member of an entry resolves to no team - an organiser note, never public */
     case PartnerNotLinked = 'partner_not_linked';

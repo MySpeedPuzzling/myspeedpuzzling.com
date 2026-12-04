@@ -50,7 +50,8 @@ Skeleton (package F, 2026-12); the final as-built summary comes with the hardeni
   scoring mode - never format by mode key. Rules reads never 500: unknown key = default, unknown param = dropped, newer
   `v` = warning (`LeagueRulesResolver`).
 - **`organiserView($leagueId, $viewerPlayerId)`** reads a round as organiser only when the viewer may
-  `COMPETITION_EDIT` its event (`LeagueViewRound::$readAsOrganiser`); null = internal API.
+  `COMPETITION_EDIT` its event (`LeagueViewRound::$readAsOrganiser`); null = internal API. Every other round goes
+  through the public gate there too (drafts hidden but hold their week, blocklist); organiser reads = one statement.
 - **`LeagueReader` reads raw SQL only** (`GetLeagueStructure`, `GetLeagueParticipantEntrants`,
   `GetLeaguePuzzleExpectations` + the round reads); its statement budget is pinned in `LeagueReaderTest` - a new read
   joins an existing statement. Pieces = `LeaguePieces` (parity with `GetStandingResults`); round scores =

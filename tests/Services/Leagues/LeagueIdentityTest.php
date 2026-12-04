@@ -108,6 +108,14 @@ final class LeagueIdentityTest extends TestCase
         self::assertSame(LeagueEntryResolution::NOT_IN_LEAGUE, $identity->resolve('team:not-in-league', ['p-red'], ['pro'])->outcome);
         // A team row without people resolves only through an override
         self::assertSame(LeagueEntryResolution::UNLINKED, $identity->resolve('team:empty', [], ['pro'])->outcome);
+
+        // A shared round mapped to both divisions: p-both brings {red, green}, p-red {red} - the team both share wins
+        self::assertEquals(new LeagueEntryResolution(LeagueEntryResolution::TEAM, 'red'), $identity->resolve('team:shared', ['p-both', 'p-red'], ['pro', 'fun']));
+        // ...an unlinked member does not empty the shared set
+        self::assertSame('red', $identity->resolve('team:shared-2', ['p-both', 'p-red', 'p-nobody'], ['pro', 'fun'])->entrantId);
+        // Alone, p-both stays a conflict there (the override resolves it); members sharing no team too
+        self::assertEquals(new LeagueEntryResolution(LeagueEntryResolution::CONFLICT, conflictEntrantIds: ['red', 'green']), $identity->resolve('participant_round:shared', ['p-both'], ['pro', 'fun']));
+        self::assertSame(LeagueEntryResolution::CONFLICT, $identity->resolve('team:no-shared', ['p-red', 'p-blue'], ['pro', 'fun'])->outcome);
     }
 
     public function testTheWeekOfAMakeUp(): void

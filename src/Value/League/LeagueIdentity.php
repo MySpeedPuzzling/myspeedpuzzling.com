@@ -74,7 +74,10 @@ final readonly class LeagueIdentity
         }
 
         $union = [];
-        $substitute = false;
+        /** @var array<string, bool> $substituteOf team id => any member is its substitute */
+        $substituteOf = [];
+        /** @var list<array<string, true>> $memberSets each linked member's teams */
+        $memberSets = [];
         $unlinked = [];
 
         foreach ($participantIds as $participantId) {
@@ -87,22 +90,36 @@ final readonly class LeagueIdentity
             }
 
             $inMapped = array_filter($teams, fn (array $team): bool => $this->inDivisions($team['entrantId'], $divisionIds));
+            $set = [];
 
             foreach ($inMapped !== [] ? $inMapped : $teams as $team) {
                 $union[$team['entrantId']] = true;
-                $substitute = $substitute || $team['substitute'];
+                $set[$team['entrantId']] = true;
+                $substituteOf[$team['entrantId']] = ($substituteOf[$team['entrantId']] ?? false) || $team['substitute'];
             }
+
+            $memberSets[] = $set;
         }
 
+        // Several teams: the one every linked member shares wins (a shared round mapped to two divisions, where one
+        // member has a team in each) - else a conflict
         if (count($union) > 1) {
-            return new LeagueEntryResolution(LeagueEntryResolution::CONFLICT, conflictEntrantIds: array_map(strval(...), array_keys($union)));
+            $shared = count($memberSets) > 1 ? array_intersect_key(...$memberSets) : [];
+
+            if (count($shared) !== 1) {
+                return new LeagueEntryResolution(LeagueEntryResolution::CONFLICT, conflictEntrantIds: array_map(strval(...), array_keys($union)));
+            }
+
+            $union = $shared;
         }
 
         if ($union === []) {
             return new LeagueEntryResolution(LeagueEntryResolution::UNLINKED, unlinkedParticipantIds: $unlinked);
         }
 
-        return $this->team((string) array_key_first($union), $substitute, $divisionIds, $unlinked, null);
+        $entrantId = (string) array_key_first($union);
+
+        return $this->team($entrantId, $substituteOf[$entrantId] ?? false, $divisionIds, $unlinked, null);
     }
 
     /**

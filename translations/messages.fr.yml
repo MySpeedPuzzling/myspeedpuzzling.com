@@ -17156,7 +17156,7 @@ league:
         tie_breaks:
             best_week:
                 name: "Meilleure semaine"
-                help: "Équipes au même total : celle qui a la meilleure semaine passe devant."
+                help: "Équipes au même total : celle qui a la meilleure semaine passe devant. Si le puzzle change chaque semaine, les temps de puzzles différents sont comparés tels quels."
                 explain: "Même total : la meilleure semaine passe devant"
             most_week_wins:
                 name: "Le plus de semaines gagnées"
@@ -17175,13 +17175,13 @@ league:
                     top: "Équipes affichées"
             most_improved:
                 name: "Plus belle progression"
-                help: "Compare la vitesse de chaque équipe en pièces par minute lors de sa première et de sa dernière semaine terminée (il en faut deux). Montre les équipes qui ont le plus progressé."
+                help: "Compare la vitesse de chaque équipe en pièces par minute lors de sa première et de sa dernière semaine terminée (il en faut deux). Montre les équipes qui ont le plus progressé. Si le puzzle change chaque semaine, les deux semaines peuvent porter sur des puzzles différents."
                 explain: "Les %top% équipes qui ont le plus amélioré leurs pièces par minute"
                 params:
                     top: "Équipes affichées"
             best_single_week:
                 name: "Soirée la plus rapide"
-                help: "Le temps terminé le plus rapide d'une seule semaine de la saison, un par équipe."
+                help: "Le temps terminé le plus rapide d'une seule semaine de la saison, un par équipe. Si le puzzle change chaque semaine, les temps de puzzles différents sont comparés tels quels."
                 explain: "Les %top% semaines les plus rapides de la saison"
                 params:
                     top: "Équipes affichées"

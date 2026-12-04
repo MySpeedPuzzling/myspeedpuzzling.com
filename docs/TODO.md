@@ -39,8 +39,8 @@ trial and the one-time offer modal at once. Watch for trial abuse for a month:
       Android test + real charge with refund, iOS TestFlight): right before the Play production release untick the
       "MSP closed testers" list in Play Console → License testing (else those testers get free test purchases in
       production - Jan agreed); delete the three purchase-test accounts on production (Jan's +aliases / company
-      address, Jan agreed to keep them until then); after the App Store release rename the marker
-      `/var/lib/myspeedpuzzling/store-reconcile.off-until-launch` back to `.on`, re-run the Apple production test
+      address, Jan agreed to keep them until then); after the App Store release drop `--store=google_play`
+      from the lily reconcile cron row (the marker is `.on` again since 2026-12-04, Google Play only), re-run the Apple production test
       notification and turn Streamlined Purchasing off once an approved binary has the purchase-intent APIs. Selling
       (`STORE_BILLING_ENABLED_*`) and the trial stay on in production until launch (Jan 2026-12-03).
 - [ ] iOS SDK: App Store Connect warns (ITMS-90725) that builds need the iOS 27 SDK (Xcode 27) from April 2027; the
@@ -132,9 +132,10 @@ trial and the one-time offer modal at once. Watch for trial abuse for a month:
       Apple step 10 - the one sent before the app was live was answered 401) and check the `store_notification` row
 - [ ] In-app store billing: after `touch /var/lib/myspeedpuzzling/store-reconcile.on` on lily, **verify the store
       reconcile makes no Sentry noise** (hourly at :46 - no warnings while there is nothing to reconcile)
-- [ ] Store reconcile per store (architecture review R3-1, PR "server robustness"): until the App Store release the
-      lily cron row runs `myspeedpuzzling:store:reconcile --store=google_play` (marker `.on` back in place); after the
-      release drop `--store` so both stores are reconciled (billing-runbook.md "Cron")
+- [ ] Store reconcile per store (architecture review R3-1, #561): **live 2026-12-04** - lily 426c49b runs
+      `myspeedpuzzling:store:reconcile --store=google_play` hourly at :46, marker renamed back to `.on`, a manual run
+      synced 2 Google rows with no warnings; after the App Store release drop `--store` so both stores are reconciled
+      (billing-runbook.md "Cron")
 - [ ] JS error beacon follow-ups (native-chrome.md "JS error beacon", R3-3): a Loki/Grafana alert on `native_app` lines
       per `app_build` per 15 minutes above a baseline; the bridge controllers reporting a missing shell reply after N
       seconds (`kind: bridge_timeout`, component + event names)

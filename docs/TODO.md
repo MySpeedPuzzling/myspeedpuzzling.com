@@ -20,7 +20,7 @@ that would otherwise be forgotten. Newest section on top.
 - [x] Portrait only on phones, iOS + Android, everywhere (also the online competition page) - #570
 - [ ] Add form pickers: real matches before "Add as a new puzzle / brand", the first match highlighted (web + apps) - in progress
 - [ ] Pending-proposal badge hidden from guests (web + apps) - in progress
-- [ ] Android launch screen background white - in progress
+- [ ] Launch screen background white on iOS and Android - #571
 - [ ] Ban page pre-fill "Hi," instead of "Hi Jan," (bot-blocker) - in progress; and **keep the apps away from the ban page
       if possible** (Jan) - options being researched
 - [ ] ☰ menu rework (Jan: "the nav is a disaster"): links smaller and closer, 2 columns, better layout, "what is mine"

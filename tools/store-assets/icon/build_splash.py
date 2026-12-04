@@ -49,6 +49,9 @@ SPLASH = {  # candidate -> (light ground, default dark ground)
     "glass": ("#EEF1FB", DUSK),
     "dial": ("#FFFFFF", DUSK),
 }
+# The light ground the shells get when it differs from the candidate's lab tint: white on iOS and Android, the same
+# white as the apps' surfaces (Android's MspTheme since #562) - Jan 2026-12-04, the launch hands over without a tint
+LIGHT_GROUND = {"prism": "#FFFFFF"}
 # Dark options, matching the icon's dark options: (ground colour, plate colour behind the logo or None)
 DARK_OPTIONS = {
     "dusk": (DUSK, None),
@@ -80,6 +83,7 @@ def rgb(h):
 
 def build(cid, out: Path, dark_key: str | None = "dusk", include_dark=True):
     light, dark = SPLASH[cid]
+    light = LIGHT_GROUND.get(cid, light)
     plate = None
     if dark_key:
         dark, plate = DARK_OPTIONS[dark_key]

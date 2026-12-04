@@ -29,12 +29,16 @@ final class NativeJsErrorScriptTest extends WebTestCase
         $process->setInput((string) json_encode(['script' => $matches[1]]));
         $process->mustRun();
 
-        /** @var array{firstPage: int, beacons: list<array{url: string, type: string, payload: array<string, mixed>}>, listeners: array{error: int, unhandledrejection: int}} $did */
+        /** @var array{firstPage: int, secondPage: int, beacons: list<array{url: string, type: string, payload: array<string, mixed>}>, listeners: array<string, int>} $did */
         $did = json_decode($process->getOutput(), true, flags: JSON_THROW_ON_ERROR);
 
-        self::assertSame(['error' => 1, 'unhandledrejection' => 1], $did['listeners'], 'Turbo re-runs the script: still one listener each');
+        self::assertSame(
+            ['error' => 1, 'unhandledrejection' => 1, 'pagehide' => 1, 'pageshow' => 1, 'beforeunload' => 1, 'visibilitychange' => 1],
+            $did['listeners'],
+            'Turbo re-runs the script: still one listener each',
+        );
         self::assertSame(5, $did['firstPage'], 'At most 5 per page, the same error once, skipped noise not counted');
-        self::assertCount(7, $did['beacons'], 'A new page has a fresh budget');
+        self::assertSame(7, $did['secondPage'], 'A new page has a fresh budget');
 
         $first = $did['beacons'][0];
         self::assertSame('/native/js-error', $first['url']);
@@ -50,5 +54,20 @@ final class NativeJsErrorScriptTest extends WebTestCase
             $did['beacons'][5]['payload'],
         );
         self::assertSame(['kind' => 'unhandledrejection', 'message' => 'plain text', 'file' => '', 'line' => 0, 'column' => 0, 'path' => '/en/membership'], $did['beacons'][6]['payload']);
+
+        // Leaving the page or the app in the background: loads cut off by it fail then (Google Play's pre-launch
+        // robot, WEB-HJ/HK/HM) - quiet until the page is back; a chunk load failing off screen is never reported
+        self::assertSame(
+            [
+                'Uncaught TypeError: back again',
+                'Uncaught TypeError: not on screen',
+                "ChunkLoadError: Loading chunk 103 failed.\n(error: https://myspeedpuzzling.com/build/103.7d864b41.js)",
+                'Uncaught TypeError: the page stayed',
+                'Uncaught TypeError: restored',
+                'Uncaught TypeError: next visit',
+            ],
+            array_map(static fn (array $beacon): mixed => $beacon['payload']['message'], array_slice($did['beacons'], 7)),
+        );
+        self::assertSame('runtime.43465583.js', $did['beacons'][9]['payload']['file']);
     }
 }

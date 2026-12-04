@@ -158,6 +158,15 @@ minimum version compares `app.version` only; the minimum build compares the buil
   Sentry only "it happens". Loki: `{…} |= "JavaScript error in the app"` by `route` / `app_build`. Tests:
   `NativeJsErrorTest` (controller + value), `NativeJsErrorSentryGroupingTest`, `NativeJsErrorScriptTest` (runs the
   rendered listener under node, `tests/native-js-error-harness.js`).
+  **Chunk loads cut off by leaving the page** (2026-12-04): the first catches (WEB-HJ/HK/HM, `ChunkLoadError: Loading
+  chunk N failed` on `native_welcome`) came from Google Play's pre-launch robot (OnePlus8Pro, Chrome WebView 90, Google
+  IPs) - Traefik showed the failing chunks never requested or arriving 40 s later: the robot left the page mid-load. So
+  the listener is quiet while the page is being left or the app is in the background (`pagehide`, `visibilitychange`
+  to hidden - until `pageshow`, visible again or the next visit; `beforeunload` for 10 s, as a download fires it without
+  leaving), and skips a chunk load failing while the document is not visible. A ChunkLoadError that is reported anyway
+  (also a real page left open across a deploy) is **info** (`NativeJsError::isChunkLoadFailure()` - Loki only, it takes
+  nothing of the hourly budget). The cleaned message drops build hashes and chunk numbers (`/build/123.7d864b41.js` →
+  `/build/<n>.js`, `runtime.<hash>.js` → `runtime.js`, `Loading chunk <n> failed`) - one kind of error is one issue.
 - **Alerts**: `alert()` / `confirm()` / `data-turbo-confirm` are native alerts with localized buttons - iOS
   `UIController.swift` (a `WKUIController` subclass set on every tab's navigator), Android overrides Hotwire's
   `hotwire_dialog_ok/cancel` (and the file chooser titles) in every locale.
@@ -165,6 +174,15 @@ minimum version compares `app.version` only; the minimum build compares the buil
   scanner asks once (the system prompt). **Permission strings** in 6 locales (`InfoPlist.strings`), including
   `NSMicrophoneUsageDescription`: the site's photo fields have no `accept`, so iOS offers video, which records sound -
   without the string that crashed the app. The add-result form itself is unchanged.
+- **Portrait only** (Jan 2026-12-04, "yes portrait only including android"; reverses V1-PLAN §8 row 9): iOS answers
+  `.portrait` from `AppDelegate.application(_:supportedInterfaceOrientationsFor:)` (`AppOrientation`) - `Info.plist`
+  keeps all four orientations, because App Store upload validation refused a portrait-only list (84a54e098); the
+  running app's answer replaces the list (`AppOrientationTests`). Android `screenOrientation="portrait"` on
+  `MainActivity` (the only activity of ours); Android 16+ ignores the lock on large screens (sw600dp), so those still
+  turn - `configChanges` keeps `orientation` and the landscape keyboard handling (keyboard.md) stays. The camera pages
+  (scanner, online competition page and studio) capture in portrait as before. Open: the online competition's set-up
+  asks for the phone "on a stand, sideways" (`compete.checklist.setup_stand`, `compete.scss` landscape layout) - in the
+  apps that page now stays portrait (the browser still turns).
 - **Light only**: iOS `UIUserInterfaceStyle = Light`, Android `Theme.Material3.Light` with the brand red (and the
   bottom bar white with a tinted tile behind the selected item since the tab bar stream - "Tab bar" below); a
   dark-mode phone gets light bars. Android no

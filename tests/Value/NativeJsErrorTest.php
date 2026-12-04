@@ -25,6 +25,10 @@ final class NativeJsErrorTest extends TestCase
         yield 'a long number' => ['Puzzle 123456 failed', 'Puzzle <n> failed'];
         yield 'whitespace' => ["Line\n  two\tthree", 'Line two three'];
         yield 'a plain message' => ["Cannot read properties of undefined (reading 'querySelector')", "Cannot read properties of undefined (reading 'querySelector')"];
+        yield 'a build file without its hash' => ['x is undefined at https://myspeedpuzzling.com/build/app.0123abcd.js:1:2', 'x is undefined at https://myspeedpuzzling.com/build/app.js:1:2'];
+        yield 'an all-digit hash, a CSS file' => ['at runtime.43465583.js and /build/app.12345678.css', 'at runtime.js and /build/app.css'];
+        yield 'a chunk without its number' => ["ChunkLoadError: Loading chunk 123 failed.\n(error: https://myspeedpuzzling.com/build/123.7d864b41.js)", 'ChunkLoadError: Loading chunk <n> failed. (error: https://myspeedpuzzling.com/build/<n>.js)'];
+        yield 'a CSS chunk' => ['Loading CSS chunk 42 failed. (https://myspeedpuzzling.com/build/42.a0ab3f68.css)', 'Loading CSS chunk <n> failed. (https://myspeedpuzzling.com/build/<n>.css)'];
     }
 
     #[DataProvider('messages')]
@@ -86,6 +90,35 @@ final class NativeJsErrorTest extends TestCase
         self::assertNotNull($odd);
         self::assertSame('', $odd->file);
         self::assertSame('', $odd->path);
+    }
+
+    /**
+     * WEB-HJ, WEB-HK and WEB-HM were one error (Google Play's pre-launch robot leaving pages mid-load) split by the
+     * chunk's number and the build's hashes
+     */
+    public function testAChunkThatDidNotLoadIsOneKindOfError(): void
+    {
+        $hj = NativeJsError::fromPayload([
+            'kind' => 'unhandledrejection',
+            'message' => "ChunkLoadError: Loading chunk 4321 failed.\n(error: https://myspeedpuzzling.com/build/4321.7d864b41.js)",
+            'file' => 'https://myspeedpuzzling.com/build/runtime.43465583.js',
+        ]);
+        $hm = NativeJsError::fromPayload([
+            'kind' => 'unhandledrejection',
+            'message' => "ChunkLoadError: Loading chunk 876 failed.\n(error: https://myspeedpuzzling.com/build/876.a0ab3f68.js)",
+            'file' => 'https://myspeedpuzzling.com/build/runtime.b674ba5f.js',
+        ]);
+        self::assertNotNull($hj);
+        self::assertNotNull($hm);
+
+        self::assertSame(
+            ['native-js-error', 'ChunkLoadError: Loading chunk <n> failed. (error: https://myspeedpuzzling.com/build/<n>.js)', 'runtime.js'],
+            $hj->fingerprint(),
+        );
+        self::assertSame($hj->fingerprint(), $hm->fingerprint());
+        self::assertTrue($hj->isChunkLoadFailure());
+        self::assertTrue(NativeJsError::fromPayload(['kind' => 'error', 'message' => 'Uncaught Error: Loading CSS chunk 7 failed.'])?->isChunkLoadFailure());
+        self::assertFalse(NativeJsError::fromPayload(['kind' => 'error', 'message' => 'TypeError: chunk is undefined'])?->isChunkLoadFailure());
     }
 
     public function testTheNetworkOfThePhone(): void

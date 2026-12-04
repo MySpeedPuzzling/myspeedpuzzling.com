@@ -30,7 +30,9 @@ use Symfony\Component\Routing\Attribute\Route;
  * - **warning** (a Sentry issue, grouped by message + file - NativeJsErrorSentryGrouping) for the first report of an
  *   error per hour, and at most `native_js_error_sentry_budget` warnings an hour in all - the Sentry DSN takes 1,000
  *   events an hour for everything, a broken page in every app must not eat them;
- * - **info** for the rest and for the phone's network failures (counted in Loki - the volume is there, not in Sentry).
+ * - **info** for the rest, for the phone's network failures and for lazy chunks that did not load (ChunkLoadError -
+ *   Google Play's pre-launch robot leaving pages mid-load, WEB-HJ/HK/HM; counted in Loki - the volume is there, not in
+ *   Sentry).
  */
 final class NativeJsErrorController extends AbstractController
 {
@@ -73,6 +75,7 @@ final class NativeJsErrorController extends AbstractController
 
         $fingerprint = $error->fingerprint();
         $level = !$error->isNetworkNoise()
+            && !$error->isChunkLoadFailure()
             && $this->nativeJsErrorSentryLimiter->create(hash('xxh128', implode("\n", $fingerprint)))->consume()->isAccepted()
             && $this->nativeJsErrorSentryBudgetLimiter->create('all')->consume()->isAccepted()
                 ? LogLevel::WARNING

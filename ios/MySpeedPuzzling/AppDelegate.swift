@@ -30,6 +30,14 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         PushNotifications.shared.didFailToRegister()
     }
 
+    /// Portrait only (Jan 2026-12-04, docs/features/mobile-apps/native-chrome.md "Portrait only"): the app no longer
+    /// turns with the phone - every sheet, the system browser sheets and the camera pages included. Locked here rather
+    /// than in Info.plist: App Store upload validation refused a portrait-only UISupportedInterfaceOrientations (commit
+    /// 84a54e098), and once the app runs this answer replaces that list.
+    func application(_ application: UIApplication, supportedInterfaceOrientationsFor window: UIWindow?) -> UIInterfaceOrientationMask {
+        AppOrientation.supported
+    }
+
     func application(_ application: UIApplication, configurationForConnecting connectingSceneSession: UISceneSession, options: UIScene.ConnectionOptions) -> UISceneConfiguration {
         UISceneConfiguration(name: "Default Configuration", sessionRole: connectingSceneSession.role)
     }
@@ -116,4 +124,9 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         Hotwire.config.debugLoggingEnabled = true
 #endif
     }
+}
+
+/// The orientations the app shows (AppDelegate) - portrait only, the button at the bottom
+enum AppOrientation {
+    static let supported: UIInterfaceOrientationMask = .portrait
 }

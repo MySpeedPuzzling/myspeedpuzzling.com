@@ -124,7 +124,9 @@
 	<!-- The site is light only: light native bars on a dark-mode phone too (no dark bars around a light page) -->
 	<key>UIUserInterfaceStyle</key>
 	<string>Light</string>
-	<!-- All four: App Store validation (2026 SDK) refuses a portrait-only list; the web content reflows on rotation -->
+	<!-- All four: App Store validation (2026 SDK) refused a portrait-only list (84a54e098). The app is portrait only
+	     all the same (Jan 2026-12-04): AppDelegate's supportedInterfaceOrientationsFor answers .portrait (AppOrientation),
+	     which replaces this list once the app runs - native-chrome.md "Portrait only" -->
 	<key>UISupportedInterfaceOrientations</key>
 	<array>
 		<string>UIInterfaceOrientationPortrait</string>

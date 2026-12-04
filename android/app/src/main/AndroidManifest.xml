@@ -37,10 +37,17 @@
 
         <!-- configChanges: rotating, folding, split screen or a keyboard must not recreate the activity - the WebViews
              and a pending social sign-in (NativeSignIn) live in it. Nor a dark-mode switch (uiMode): the app is light
-             only (MspTheme), so nothing changes with it. -->
+             only (MspTheme), so nothing changes with it.
+             screenOrientation: portrait only (Jan 2026-12-04, docs/features/mobile-apps/native-chrome.md "Portrait
+             only"). Android 16+ ignores the lock on large screens (sw600dp: tablets, unfolded foldables) - they still
+             turn, which is why configChanges keeps `orientation` and the landscape keyboard handling stays
+             (keyboard.md). The only activity of ours: Custom Tabs / Auth Tab are the browser's. Lint's
+             LockedOrientationActivity / DiscouragedApi say exactly this - silenced on purpose. -->
         <activity
             android:name=".MainActivity"
             android:theme="@style/MspTheme.Starting"
+            android:screenOrientation="portrait"
+            tools:ignore="LockedOrientationActivity,DiscouragedApi"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode"
             android:launchMode="singleTask"
             android:windowSoftInputMode="adjustResize"

@@ -17793,6 +17793,8 @@ league_wizard:
         current: "Nyní:"
         not_available: "Toto puzzle není k dispozici."
         twice_in_pool: "Toto puzzle už v zásobníku je."
+        pool_adds: "Zde vybraná puzzle se přidají do zásobníku. Odebrat puzzle můžete na stránce daného večera."
+        weekly_replaces: "Puzzle vybrané pro týden nahradí puzzle toho týdne; prázdný týden zůstane, jak je."
         refused: "Puzzle se nepodařilo uložit - mezitím se něco změnilo. Zkontrolujte je prosím a zkuste to znovu."
     teams:
         title: "Přiveďte své týmy"

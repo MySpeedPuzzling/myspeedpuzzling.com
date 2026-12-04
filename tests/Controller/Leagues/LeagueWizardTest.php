@@ -34,7 +34,7 @@ final class LeagueWizardTest extends WebTestCase
     /**
      * Banned words: the organiser never reads the internal model's words on the wizard's pages
      */
-    private const array INTERNAL_WORDS = ['edition', 'leg', 'entrant', 'standing', 'standings', 'rival', 'round', 'rounds'];
+    private const array INTERNAL_WORDS = ['edition', 'leg', 'entrant', 'standing', 'rival', 'round'];
 
     private KernelBrowser $browser;
     private Connection $database;
@@ -43,6 +43,28 @@ final class LeagueWizardTest extends WebTestCase
     {
         $this->browser = self::createClient();
         $this->database = self::getContainer()->get(Connection::class);
+    }
+
+    public function testTheWizardsOwnTextsNeverUseTheInternalWords(): void
+    {
+        $translator = self::getContainer()->get('translator');
+        $checked = 0;
+
+        foreach ($translator->getCatalogue('en')->all('messages') as $key => $text) {
+            if (str_starts_with($key, 'league_wizard.') === false) {
+                continue;
+            }
+
+            $checked++;
+            self::assertIsString($text);
+
+            // "series" too: the organiser's own home may be one (its name is shown), the wizard never calls it so
+            foreach ([...self::INTERNAL_WORDS, 'series'] as $word) {
+                self::assertDoesNotMatchRegularExpression('/\b' . $word . 's?\b/ui', $text, $key);
+            }
+        }
+
+        self::assertGreaterThan(100, $checked);
     }
 
     public function testTheEntryOffersALeagueAndOpensTheLeagueWizard(): void
@@ -135,6 +157,7 @@ final class LeagueWizardTest extends WebTestCase
         $crawler = $this->browser->request('GET', $places);
         self::assertResponseIsSuccessful();
         self::assertCount(1, $crawler->filter('[data-league-wizard-places-done]'));
+        $this->assertNoInternalWords($crawler);
 
         // 3. How results add up - the strategies come from the registries, "Other ways to score" opens the rules form
         $scoring = '/en/league-wizard/' . $leagueId . '/scoring';
@@ -187,6 +210,24 @@ final class LeagueWizardTest extends WebTestCase
         $this->assertPool($leagueId, 6);
         $crawler = $this->browser->request('GET', $puzzles);
         self::assertNotNull($crawler->filter('[data-league-wizard-puzzle-group="0"] input[value="pool"]')->attr('checked'));
+        self::assertCount(2, $crawler->filter('[data-league-wizard-pool-adds]'));
+
+        // Back on the step, one more puzzle for the first group: it joins that group's pool, the other group keeps its 6
+        $this->post($puzzles, $this->fill($this->values($crawler, 'form[data-league-wizard-puzzles]'), [
+            'groups' => [
+                ['mode' => 'pool', 'pool' => $this->pool([[ManufacturerFixture::MANUFACTURER_RAVENSBURGER, PuzzleFixture::PUZZLE_1000_02]])],
+                ['mode' => 'pool', 'pool' => []],
+            ],
+        ]));
+        self::assertResponseRedirects('/en/league-wizard/' . $leagueId . '/teams');
+        self::assertSame([['Competitive', 7], ['Development', 6]], array_map(
+            static fn (array $row): array => [$row['name'], self::toInt($row['puzzles'])],
+            $this->database->fetchAllAssociative(
+                'SELECT DISTINCT d.name, d.position, (SELECT COUNT(*) FROM competition_round_puzzle crp WHERE crp.round_id = lwr.round_id) AS puzzles
+                FROM league_week_round lwr JOIN league_week lw ON lw.id = lwr.week_id JOIN league_division d ON d.id = lwr.league_division_id WHERE lw.league_id = :id ORDER BY d.position',
+                ['id' => $leagueId],
+            ),
+        ));
 
         // 5. Bring your teams - a link to the league's roster import, nothing nested
         $crawler = $this->browser->request('GET', '/en/league-wizard/' . $leagueId . '/teams');
@@ -384,6 +425,7 @@ final class LeagueWizardTest extends WebTestCase
         self::assertStringContainsString('Enter the start time as hours:minutes', $text);
         self::assertStringContainsString('This place is listed twice', $text);
         self::assertStringContainsString('Name at least two groups', $text);
+        $this->assertNoInternalWords(new Crawler($text, 'http://localhost'));
         $this->assertShape($leagueId, events: 0, rounds: 0, weeks: 0);
     }
 
@@ -534,7 +576,7 @@ final class LeagueWizardTest extends WebTestCase
         $text = mb_strtolower($crawler->filter('[data-league-wizard-page]')->text());
 
         foreach (self::INTERNAL_WORDS as $word) {
-            self::assertDoesNotMatchRegularExpression('/\b' . $word . '\b/u', $text, sprintf('"%s" shown to the organiser', $word));
+            self::assertDoesNotMatchRegularExpression('/\b' . $word . 's?\b/u', $text, sprintf('"%s" shown to the organiser', $word));
         }
     }
 }

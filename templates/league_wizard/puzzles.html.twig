@@ -50,6 +50,9 @@
 
                         <div data-organizer-form-target="part" data-show-field="mode" data-show-values="pool">
                             <p class="small text-muted">{{ 'league_wizard.puzzles.pool_help'|trans }}</p>
+                            {% if group_form.mode.vars.data == 'pool' and current is not empty %}
+                                <p class="small text-muted" data-league-wizard-pool-adds>{{ 'league_wizard.puzzles.pool_adds'|trans }}</p>
+                            {% endif %}
                             <div data-event-wizard-puzzles-row>
                                 {% for slot_index, slot in group_form.pool %}
                                     {%- set filled = slot.vars.value.puzzle is not empty or slot.vars.value.brand is not empty or not slot.vars.valid -%}
@@ -67,6 +70,9 @@
 
                         <div data-organizer-form-target="part" data-show-field="mode" data-show-values="weekly">
                             <p class="small text-muted">{{ 'league_wizard.puzzles.weekly_help'|trans }}</p>
+                            {% if current is not empty %}
+                                <p class="small text-muted">{{ 'league_wizard.puzzles.weekly_replaces'|trans }}</p>
+                            {% endif %}
                             {% for slot_index, slot in group_form.weekly %}
                                 {{ _self.slot(slot, 'league_wizard.puzzles.week'|trans({'%week%': group.weeks[slot_index]})) }}
                             {% endfor %}

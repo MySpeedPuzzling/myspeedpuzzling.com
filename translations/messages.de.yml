@@ -17789,6 +17789,8 @@ league_wizard:
         current: "Jetzt:"
         not_available: "Dieses Puzzle ist nicht verfügbar."
         twice_in_pool: "Dieses Puzzle ist schon im Vorrat."
+        pool_adds: "Hier gewählte Puzzles kommen zum Vorrat dazu. Herausnehmen kannst du eines auf der Seite des jeweiligen Abends."
+        weekly_replaces: "Ein für eine Woche gewähltes Puzzle ersetzt das Puzzle dieser Woche; eine leere Woche bleibt, wie sie ist."
         refused: "Die Puzzles konnten nicht gespeichert werden - inzwischen hat sich etwas geändert. Bitte prüfe sie und versuche es erneut."
     teams:
         title: "Bring deine Teams mit"

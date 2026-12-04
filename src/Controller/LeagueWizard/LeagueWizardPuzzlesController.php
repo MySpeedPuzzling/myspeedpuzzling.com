@@ -5,7 +5,14 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Controller\LeagueWizard;
 
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Exceptions\AutomaticRevealChangedMeanwhile;
+use SpeedPuzzling\Web\Exceptions\CompetitionRoundNotFound;
+use SpeedPuzzling\Web\Exceptions\OfficialResultsProtected;
+use SpeedPuzzling\Web\Exceptions\OnlineTimingInUse;
 use SpeedPuzzling\Web\Exceptions\PuzzleAlreadyInCompetitionRound;
+use SpeedPuzzling\Web\Exceptions\PuzzleHiddenByHand;
+use SpeedPuzzling\Web\Exceptions\PuzzleIsStillSecret;
+use SpeedPuzzling\Web\Exceptions\PuzzleNameAlreadyPublic;
 use SpeedPuzzling\Web\Exceptions\PuzzleNotFound;
 use SpeedPuzzling\Web\Exceptions\RoundPuzzleFormatRefused;
 use SpeedPuzzling\Web\Exceptions\SecretPuzzlesWouldBeRevealed;
@@ -50,11 +57,21 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 #[IsGranted('IS_AUTHENTICATED_REMEMBERED')]
 final class LeagueWizardPuzzlesController extends AbstractController
 {
+    /**
+     * What the nights' own pages refuse too (results entered, a stopwatch started, a secret puzzle, a night removed
+     * meanwhile) - said above the page, nothing written
+     */
     private const array REFUSALS = [
         PuzzleAlreadyInCompetitionRound::class,
-        RoundPuzzleFormatRefused::class,
         SecretPuzzlesWouldBeRevealed::class,
         PuzzleNotFound::class,
+        PuzzleHiddenByHand::class,
+        PuzzleIsStillSecret::class,
+        PuzzleNameAlreadyPublic::class,
+        AutomaticRevealChangedMeanwhile::class,
+        OfficialResultsProtected::class,
+        OnlineTimingInUse::class,
+        CompetitionRoundNotFound::class,
     ];
 
     public function __construct(
@@ -120,11 +137,15 @@ final class LeagueWizardPuzzlesController extends AbstractController
                     $this->messageBus->dispatch($message);
                     $this->leagueLiveUpdates->changed($state->leagueId);
                 } catch (HandlerFailedException | HttpExceptionInterface $failure) {
-                    if (self::isRefusal($failure) === false) {
+                    $format = EventWizardRefusal::find($failure, RoundPuzzleFormatRefused::class);
+
+                    if ($format !== null) {
+                        $form->addError(new FormError($this->translator->trans($format->translationKey(), $format->translationParameters())));
+                    } elseif (self::isRefusal($failure)) {
+                        $form->addError(new FormError($this->translator->trans('league_wizard.puzzles.refused')));
+                    } else {
                         throw $failure;
                     }
-
-                    $form->addError(new FormError($this->translator->trans('league_wizard.puzzles.refused')));
 
                     return $this->page($form, $state, $groups, $competitionId);
                 }
@@ -196,8 +217,13 @@ final class LeagueWizardPuzzlesController extends AbstractController
 
                 [$catalogueIds, $newKeys] = $this->slots($slots, 'g' . $groupIndex . '-pool', $group['nights'][0]->roundId, $userId, $newPuzzles);
 
+                // A pool saved before keeps its puzzles - the ones picked here join it (one is removed on its night's page)
+                if (self::currentMode($group['nights']) === LeagueWizardPuzzleGroupFormData::POOL) {
+                    $catalogueIds = array_values(array_unique([...$group['nights'][0]->puzzleIds, ...$catalogueIds]));
+                }
+
                 foreach ($group['nights'] as $night) {
-                    $rounds[] = self::roundPuzzles($state, $night, $catalogueIds, $newKeys, count($slots) > 1);
+                    $rounds[] = self::roundPuzzles($state, $night, $catalogueIds, $newKeys, count($catalogueIds) + count($newKeys) > 1);
                 }
 
                 continue;

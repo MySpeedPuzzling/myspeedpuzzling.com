@@ -18050,6 +18050,8 @@ league_wizard:
         current: "Now:"
         not_available: "This puzzle is not available."
         twice_in_pool: "This puzzle is already in the pool."
+        pool_adds: "Puzzles picked here join the pool. To take one out, open that night's own page."
+        weekly_replaces: "A puzzle picked for a week replaces that week's puzzle; an empty week stays as it is."
         refused: "The puzzles could not be saved - something changed meanwhile. Please check them and try again."
     teams:
         title: "Bring your teams"

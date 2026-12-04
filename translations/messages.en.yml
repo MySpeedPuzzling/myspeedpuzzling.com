@@ -1261,7 +1261,7 @@ for_developers:
     auth_code_step2: "<strong>Step 2:</strong> Exchange the authorization code for tokens:"
     auth_code_step3: "<strong>Step 3:</strong> Use the access token:"
     auth_code_step4: "<strong>Step 4:</strong> When the access token expires, use the refresh token to get a new one:"
-    auth_code_note: "Access token expires in 1 hour. Refresh tokens are valid for 1 month."
+    auth_code_note: "Access token expires in 1 hour. Refresh tokens are valid for 1 month. Every refresh returns a new refresh token (valid for 1 month from then) and the old one stops working at once: always store the new one, and never use one refresh token twice, e.g. from two processes or a copy of your production data."
     client_cred_flow_title: "OAuth2 Client Credentials Flow"
     client_cred_good_for: "When you need statistical data or want to access any player's public results without user interaction. Great for building leaderboard widgets, competition result displays, community statistics dashboards, or data analysis tools."
     client_cred_step1: "<strong>Step 1:</strong> Request an access token directly:"

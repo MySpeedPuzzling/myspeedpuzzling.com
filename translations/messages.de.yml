@@ -893,7 +893,7 @@
   "auth_code_step2": "<strong>Schritt 2:</strong> Tauschen Sie den Autorisierungscode gegen Tokens:"
   "auth_code_step3": "<strong>Schritt 3:</strong> Verwenden Sie den Access Token:"
   "auth_code_step4": "<strong>Schritt 4:</strong> Wenn der Access Token abläuft, verwenden Sie den Refresh Token, um einen neuen zu erhalten:"
-  "auth_code_note": "Access Token läuft nach 1 Stunde ab. Refresh Tokens sind 1 Monat gültig."
+  "auth_code_note": "Access Token läuft nach 1 Stunde ab. Refresh Tokens sind 1 Monat gültig. Jede Erneuerung liefert einen neuen Refresh Token (ab dann 1 Monat gültig), und der alte funktioniert sofort nicht mehr: Speichern Sie immer den neuen und verwenden Sie einen Refresh Token nie zweimal, z. B. aus zwei Prozessen oder einer Kopie Ihrer Produktionsdaten."
   "client_cred_flow_title": "OAuth2 Client Credentials Flow"
   "client_cred_good_for": "Wenn Sie statistische Daten benötigen oder auf die öffentlichen Ergebnisse eines beliebigen Spielers ohne Benutzerinteraktion zugreifen möchten. Ideal für Bestenlisten-Widgets, Wettbewerbsergebnis-Anzeigen, Community-Statistik-Dashboards oder Datenanalyse-Tools."
   "client_cred_step1": "<strong>Schritt 1:</strong> Fordern Sie direkt einen Access Token an:"

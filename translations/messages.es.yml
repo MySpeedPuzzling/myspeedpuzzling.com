@@ -1091,7 +1091,7 @@
   "auth_code_step2": "<strong>Paso 2:</strong> Intercambia el código de autorización por tokens:"
   "auth_code_step3": "<strong>Paso 3:</strong> Usa el access token:"
   "auth_code_step4": "<strong>Paso 4:</strong> Cuando el access token expire, usa el refresh token para obtener uno nuevo:"
-  "auth_code_note": "El access token expira en 1 hora. Los refresh tokens son válidos durante 1 mes."
+  "auth_code_note": "El access token expira en 1 hora. Los refresh tokens son válidos durante 1 mes. Cada renovación devuelve un nuevo refresh token (válido durante 1 mes desde ese momento) y el anterior deja de funcionar al instante: guarda siempre el nuevo y nunca uses un mismo refresh token dos veces, por ejemplo desde dos procesos o desde una copia de tus datos de producción."
   "client_cred_flow_title": "OAuth2 Client Credentials Flow"
   "client_cred_good_for": "Cuando necesitas datos estadísticos o quieres acceder a los resultados públicos de cualquier jugador sin interacción del usuario. Ideal para construir widgets de clasificación, pantallas de resultados de competiciones, dashboards de estadísticas comunitarias o herramientas de análisis de datos."
   "client_cred_step1": "<strong>Paso 1:</strong> Solicita un access token directamente:"

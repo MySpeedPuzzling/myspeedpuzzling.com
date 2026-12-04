@@ -55,7 +55,8 @@ class OAuth2UserConsent
      */
     public function updateScopes(array $scopes): void
     {
-        $this->scopes = $scopes;
+        // A list, never keyed: array_unique() keeps the keys, and a gap makes the JSON column an object
+        $this->scopes = array_values(array_unique($scopes));
     }
 
     /**

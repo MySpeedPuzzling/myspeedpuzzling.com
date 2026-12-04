@@ -938,7 +938,7 @@ comparison:
   "auth_code_step2": "<strong>Krok 2:</strong> Vyměňte autorizační kód za tokeny:"
   "auth_code_step3": "<strong>Krok 3:</strong> Použijte access token:"
   "auth_code_step4": "<strong>Krok 4:</strong> Když access token vyprší, použijte refresh token pro získání nového:"
-  "auth_code_note": "Access token vyprší za 1 hodinu. Refresh tokeny jsou platné 1 měsíc."
+  "auth_code_note": "Access token vyprší za 1 hodinu. Refresh tokeny jsou platné 1 měsíc. Každé obnovení vrátí nový refresh token (platný 1 měsíc od té chvíle) a ten starý okamžitě přestane fungovat: vždy si uložte ten nový a nikdy nepoužívejte jeden refresh token dvakrát, např. ze dvou procesů nebo z kopie produkčních dat."
   "client_cred_flow_title": "OAuth2 Client Credentials Flow"
   "client_cred_good_for": "Když potřebujete statistická data nebo chcete přistupovat k veřejným výsledkům libovolného hráče bez interakce s uživatelem. Skvělé pro vytváření leaderboard widgetů, zobrazení výsledků soutěží, dashboardů komunitních statistik nebo nástrojů pro analýzu dat."
   "client_cred_step1": "<strong>Krok 1:</strong> Vyžádejte si access token přímo:"

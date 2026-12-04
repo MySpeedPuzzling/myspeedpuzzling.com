@@ -65,7 +65,7 @@ hand-typed `SOLVING_TIMES` variant silently matched nothing until 2026-08 (PR #1
 ### Token TTLs
 
 - Access token: 1 hour (stateless JWT)
-- Refresh token: 1 month
+- Refresh token: 1 month, **rotated**: every refresh returns a new refresh token (1 month from then) and revokes the old one (league default `revokeRefreshTokens`), so a client that refreshes the same token twice - two processes, or a dev copy of its production tokens - gets `invalid_grant` "Token has been revoked" on the second try. Said on `/for-developers` (`for_developers.auth_code_note`) since 2026-12 (Puzzlepuff, 2026-12-04)
 - Auth code: 10 minutes
 
 ## Endpoints

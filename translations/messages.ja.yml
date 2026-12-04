@@ -1003,7 +1003,7 @@
   "auth_code_step2": "<strong>ステップ2：</strong> 認可コードをトークンに交換します："
   "auth_code_step3": "<strong>ステップ3：</strong> Access tokenを使用します："
   "auth_code_step4": "<strong>ステップ4：</strong> Access tokenの有効期限が切れたら、refresh tokenで新しいトークンを取得します："
-  "auth_code_note": "Access tokenの有効期限は1時間です。Refresh tokenは1ヶ月間有効です。"
+  "auth_code_note": "Access tokenの有効期限は1時間です。Refresh tokenは1ヶ月間有効です。更新するたびに新しいrefresh token（その時点から1ヶ月間有効）が返され、古いものはすぐに使えなくなります。必ず新しいものを保存し、同じrefresh tokenを2回使わないでください（2つのプロセスや本番データのコピーから使う場合など）。"
   "client_cred_flow_title": "OAuth2 Client Credentials Flow"
   "client_cred_good_for": "統計データが必要な場合や、ユーザー操作なしで任意のプレイヤーの公開記録にアクセスしたい場合に使います。ランキングウィジェット、大会結果表示、コミュニティ統計ダッシュボード、データ分析ツールの構築に最適です。"
   "client_cred_step1": "<strong>ステップ1：</strong> Access tokenを直接リクエストします："

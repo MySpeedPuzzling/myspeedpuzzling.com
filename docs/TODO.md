@@ -23,8 +23,9 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Android launch screen background white - in progress
 - [ ] Ban page pre-fill "Hi," instead of "Hi Jan," (bot-blocker) - in progress; and **keep the apps away from the ban page
       if possible** (Jan) - options being researched
-- [ ] ☰ menu rework (Jan: "the nav is a disaster"): links smaller and closer, 2 columns, better layout, "what is mine"
-      grouped; mockups of two variants first (profile header in ☰ vs avatar top left), Jan picks
+- [x] ☰ menu rework (Jan: "the nav is a disaster"): links smaller and closer, 2 columns, better layout, "what is mine"
+      grouped - Jan picked Variant 1 (profile header in ☰) from the mockups (#572), built in #575
+      (native-chrome.md "Menu sheet")
 - [ ] Signed-in Home (apps): **the latest activity feed stays on Home** (a loved feature, hub-like); personalisation
       (a "You" card) is welcome but belongs to the bigger hub rework later - not now
 

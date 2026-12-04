@@ -16962,7 +16962,7 @@ native_app:
         learn: "Lernen und mitmachen"
         # Short labels of the menu sheet's compact tiles and chips, where the page's own name is long
         short:
-            activity_calendar: "Aktivitätskalender"
+            activity_calendar: "Kalender"
             favorite_puzzlers: "Lieblings-Puzzler"
             artists: "Puzzle-Künstler"
             latest_times: "Neueste Zeiten"

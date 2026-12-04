@@ -100,7 +100,7 @@ html.native-app {
     // Compact to the eye, never to the thumb: every tap target is at least 44 pt tall (a chip's hit area reaches past
     // its border). The text follows the system text size (iOS PageTextSize, Android textZoom). On iOS that scales `em`:
     // tile columns are at least 9.5em wide, so the grid keeps two columns up to about 120 % on a 375 pt phone and falls
-    // back to one at the larger sizes; the language row wraps the same way. Android: `.is-large-text` below. SCSS
+    // back to one at the larger sizes; the language row wraps the same way. Android and long words: `.is-large-text`. SCSS
     // variables, not `--bs-*` (the theme's custom properties are `--cz-*`).
     $native-menu-gap: .375rem;
     $native-menu-press: mix($gray-900, $gray-100, 8%);
@@ -290,8 +290,8 @@ html.native-app {
         }
     }
 
-    // Android's textZoom leaves `em` alone (Blink resolves it from the specified size): native_menu_controller.js reads
-    // the computed root size and marks the large text sizes
+    // One column when two would cut a word: native_menu_controller.js marks the menu at a text scale of 1.25+ (Android's
+    // textZoom leaves `em` alone - Blink resolves it from the specified size) or when a tile's word is wider than its line
     .native-menu.is-large-text {
         .native-menu-tiles,
         .native-menu-guest-actions {

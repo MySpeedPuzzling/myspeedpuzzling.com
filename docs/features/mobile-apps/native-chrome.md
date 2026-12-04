@@ -333,13 +333,18 @@ text only (iOS `PageTextSize` = `-webkit-text-size-adjust` up to 200 %, Android 
 tile columns are `minmax(min(100%, max(9.5em, 50% - gap/2)), 1fr)` - never more than two, one at the larger sizes; the
 guest buttons and the language row (`max(3.25em, a sixth)`) wrap the same way. **Android's** `textZoom` does not touch
 `em` (Blink resolves it from the specified size - measured: the grid stayed two columns at 2.0 and labels broke
-mid-word), but the computed font size shows it (the root's 16 px reads 32 px): `native_menu_controller.js` adds
-`is-large-text` from a scale of 1.25 (Android's 1.3 step) and the tiles go to one column. Labels clamp at two
+mid-word), but the computed font size shows it (the root's 16 px reads 32 px). `native_menu_controller.js` therefore
+adds `is-large-text` (one column) when the text scale is 1.25 or more, **or when any word of a tile's label is wider
+than the tile's line** (measured with the label's computed font, so it covers both platforms, every width and every
+locale; Japanese breaks anywhere and is left out). Measured on a 360 dp Android: all 6 locales two columns at 1.0;
+at 1.15 German and Spanish switch to one ("Veranstaltungen", "Clasificaciones"), the others stay two; on the iPhone 17
+English keeps two columns up to XXXL, German goes to one from XXL. Labels clamp at two
 lines (`overflow-wrap: anywhere` for a word longer than a line, no hyphenation - Safari hyphenated "Exporter les
 don-nées"; Japanese `line-break: strict`, `word-break: auto-phrase`). Short labels where the page's own name is long:
 `native_app.menu.short.*` (latest times, brands, improve puzzles, WJPC, guides, import; activity calendar, favourite
 puzzlers and artists are short only in Japanese - カレンダー, お気に入り, アーティスト - where the katakana words broke
-mid-word), heading `native_app.menu.learn`. Checked in all 6 locales on iOS and in de / ja on Android.
+mid-word; German "Kalender", since "Aktivitätskalender" did not fit a 360 dp tile), heading `native_app.menu.learn`.
+Checked in all 6 locales on iOS and in de / ja on Android.
 
 ## Tab bar (Jan's pick 2026-12-03, proposal C)
 

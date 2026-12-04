@@ -17071,6 +17071,33 @@ league:
                 name: "Celkový čas"
                 help: "Každý týden se počítá čas týmu na jeho nejlepším puzzle toho týdne; nedokončené puzzle se počítá jako časový limit plus penalizace za každý nepoložený dílek. Vyhrává nejnižší součet."
                 explain: "Vyhrává nejnižší celkový čas"
+            average_time:
+                name: "Průměrný čas"
+                help: "Každý týden se počítá čas týmu na jeho nejlepším puzzle toho týdne, stejně jako u celkového času. Tabulka ukazuje průměr počítaných týdnů - vyhrává nejnižší průměr."
+                explain: "Vyhrává nejnižší průměrný čas"
+            points_field_size:
+                name: "Body za umístění"
+                help: "Každý týden dostane tým bod za každý tým, který porazil, plus jeden: při 8 týmech získá první místo 8 bodů a poslední 1. Týmy se porovnávají na stejném puzzle, pokud má každý tým toho týdne zapsané své puzzle. Vynechaný týden je za 0 bodů. Vyhrává nejvyšší součet."
+                explain: "Body za každé umístění - čím víc týmů, tím víc bodů; vyhrává nejvyšší součet"
+                explain_participation: "Body za každé umístění plus %points% za každý odehraný týden; vyhrává nejvyšší součet"
+                params:
+                    participationPoints: "Body za každý odehraný týden"
+            points_table:
+                name: "Bodová tabulka"
+                help: "Každý týden získá umístění body podle vaší tabulky (například 25, 18, 15 …); místa za koncem tabulky mají 0. Týmy se stejným výsledkem sdílejí místo. Vynechaný týden je za 0 bodů. Vyhrává nejvyšší součet."
+                explain: "Body za umístění: %table%; vyhrává nejvyšší součet"
+                explain_participation: "Body za umístění: %table% plus %points% za každý odehraný týden; vyhrává nejvyšší součet"
+                params:
+                    table: "Body za 1., 2., 3. … místo"
+                    participationPoints: "Body za každý odehraný týden"
+            percent_of_best:
+                name: "% nejlepšího času"
+                help: "Každý týden se čas týmu porovná s nejrychlejším týmem toho týdne na stejném puzzle: nejrychlejší má 100 %, tým dvakrát pomalejší 50 %. Nedokončené puzzle nebo vynechaný týden je 0 %. Tabulka ukazuje průměr - vyhrává nejvyšší."
+                explain: "Procento nejlepšího času týdne; vyhrává nejvyšší průměr"
+            percent_of_median:
+                name: "% prostředního času"
+                help: "Každý týden se prostřední čas týdne (polovina týmů byla rychlejší, polovina pomalejší) porovná s časem týmu: rychlejší než prostřední je víc než 100 %. Nedokončené puzzle nebo vynechaný týden je 0 %. Tabulka ukazuje průměr - vyhrává nejvyšší."
+                explain: "Procento prostředního času týdne; vyhrává nejvyšší průměr"
         count:
             best_n:
                 name: "Nejlepší týdny"
@@ -17091,6 +17118,22 @@ league:
                 name: "Nepočítá se"
                 help: "Týden, který tým vynechal, nemá čas. U nejlepších týdnů se škrtá jako první."
                 explain: "Vynechaný týden se škrtá jako první"
+            worst_of_week:
+                name: "Nejpomalejší čas týdne"
+                help: "Týden, který tým vynechal, se počítá jako nejpomalejší čas, který kdokoli z jeho divize ten týden měl, plus čas navíc, který nastavíte - zůstat doma se nevyplatí."
+                explain: "Vynechaný týden se počítá jako nejpomalejší čas toho týdne"
+                params:
+                    extraSeconds: "Čas navíc (sekundy)"
+            time_limit:
+                name: "Časový limit"
+                help: "Týden, který tým vynechal, se počítá jako nezačaté puzzle: časový limit týdne plus penalizace za každý dílek. Týden bez časového limitu se nepočítá."
+                explain: "Vynechaný týden se počítá jako časový limit plus penalizace za každý dílek"
+            fixed_penalty:
+                name: "Pevný čas"
+                help: "Týden, který tým vynechal, se počítá jako stejný pevný čas každý týden."
+                explain: "Vynechaný týden se počítá jako %minutes% min %seconds% s"
+                params:
+                    seconds: "Čas za vynechaný týden (sekundy)"
         sides:
             sum_top_equal:
                 name: "Nejlepší týmy každé strany"
@@ -17099,6 +17142,61 @@ league:
                 explain_k: "Každá strana počítá svých %k% nejlepších týmů (nebo méně, má-li menší strana méně)"
                 params:
                     k: "Počítané týmy každé strany (prázdné = podle menší strany)"
+            avg_top_k:
+                name: "Průměr nejlepších týmů každý týden"
+                help: "Každý týden získá strana průměrný výsledek svých nejlepších týmů toho týdne (kolik nastavíte). Sezóna sčítá týdny, ve kterých měla každá strana dost týmů."
+                explain: "Každý týden se počítá průměr nejlepších %k% týmů každé strany"
+                params:
+                    k: "Počítané týmy každé strany za týden"
+            weeks_won:
+                name: "Vyhrané týdny"
+                help: "Každý týden vyhraje strana, jejíž nejlepší týmy měly lepší průměrný výsledek. Vede strana s nejvíc vyhranými týdny."
+                explain: "Týden vyhraje strana s lepším průměrem svých nejlepších %k% týmů; vede nejvíc vyhraných týdnů"
+                params:
+                    k: "Počítané týmy každé strany za týden"
+            points_sum:
+                name: "Součet všech týmů"
+                help: "Každá strana sečte součty svých umístěných týmů - všech, nebo jen nejlepších, pokud nastavíte počet. S body může větší strana získat víc."
+                explain: "Každá strana sečte součty všech svých umístěných týmů"
+                explain_k: "Každá strana sečte součty svých nejlepších %k% týmů"
+                params:
+                    k: "Počítané týmy každé strany (prázdné = všechny)"
+        tie_breaks:
+            best_week:
+                name: "Nejlepší jednotlivý týden"
+                help: "Týmy se stejným součtem: první je ten s lepším jednotlivým týdnem."
+                explain: "Stejný součet: první je lepší jednotlivý týden"
+            most_week_wins:
+                name: "Nejvíc vyhraných týdnů"
+                help: "Týmy se stejným součtem: první je ten, který měl častěji nejlepší výsledek týdne."
+                explain: "Stejný součet: první je víc vyhraných týdnů"
+            latest_week:
+                name: "Poslední týden"
+                help: "Týmy se stejným součtem: první je ten, který byl lepší v posledním týdnu; pokud i tam stejně, rozhoduje týden předtím a tak dál."
+                explain: "Stejný součet: první je lepší výsledek posledního týdne"
+        awards:
+            vs_expected:
+                name: "Rychleji než obvykle"
+                help: "Porovná čas každého týmu s obvyklým časem na dané puzzle z vlastních výsledků hráčů, pokud jich je dost. Ukazuje týmy, které obvyklý čas překonaly nejvíc."
+                explain: "%top% týmů, které nejvíc překonaly obvyklý čas na svá puzzle"
+                params:
+                    top: "Zobrazené týmy"
+            most_improved:
+                name: "Největší zlepšení"
+                help: "Porovná rychlost každého týmu v dílcích za minutu v jeho prvním a posledním dokončeném týdnu (potřebuje dva). Ukazuje týmy, které se zlepšily nejvíc."
+                explain: "%top% týmů, které nejvíc zlepšily dílky za minutu"
+                params:
+                    top: "Zobrazené týmy"
+            best_single_week:
+                name: "Nejrychlejší večer"
+                help: "Nejrychlejší dokončený čas jednoho týdne v sezóně, jeden na tým."
+                explain: "%top% nejrychlejších jednotlivých týdnů sezóny"
+                params:
+                    top: "Zobrazené týmy"
+            perfect_attendance:
+                name: "Každý týden u toho"
+                help: "Každý tým, který zatím hrál každý týden."
+                explain: "Týmy, které hrály každý týden"
 
 league_manage:
     title: "Správa ligy"

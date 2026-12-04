@@ -209,9 +209,12 @@ final readonly class LeagueCalculator
         /** @var array<string, true> $appears */
         $appears = [];
 
-        foreach ($cellsOf as $entrantId => $weeks) {
-            foreach ($weeks as $weekId => $cells) {
-                if (!isset($countedWeeks[$weekId])) {
+        // In the teams' and weeks' order, whatever the order of the cells - the warnings and fields come out the same
+        foreach (array_keys($entrants) as $entrantId) {
+            foreach (array_keys($countedWeeks) as $weekId) {
+                $cells = $cellsOf[$entrantId][$weekId] ?? null;
+
+                if ($cells === null) {
                     continue;
                 }
 

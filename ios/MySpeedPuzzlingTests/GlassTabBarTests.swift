@@ -4,9 +4,17 @@ import XCTest
 /// Review R1-2: the page under the iOS 26+ glass tab bar sees the viewport it had when it ended above the bar.
 final class GlassTabBarTests: XCTestCase {
     func testTheBarCoversTheStripFromItsTopEdgeDown() {
-        XCTAssertEqual(GlassTabBar.overlap(barTop: 791, viewHeight: 874), 83)
-        XCTAssertEqual(GlassTabBar.overlap(barTop: 874, viewHeight: 874), 0)
-        XCTAssertEqual(GlassTabBar.overlap(barTop: 900, viewHeight: 874), 0, "a bar moved off screen covers nothing")
+        XCTAssertEqual(GlassTabBar.overlap(barTop: 791, barHeight: 83, viewHeight: 874), 83)
+        XCTAssertEqual(GlassTabBar.overlap(barTop: 874, barHeight: 83, viewHeight: 874), 0)
+        XCTAssertEqual(GlassTabBar.overlap(barTop: 900, barHeight: 83, viewHeight: 874), 0, "a bar moved off screen covers nothing")
+    }
+
+    /// Before the first layout pass the bar's frame is `.zero`: that must not put the whole page behind the inset
+    func testABarNotLaidOutYetCoversNothing() {
+        XCTAssertEqual(GlassTabBar.overlap(barTop: 0, barHeight: 0, viewHeight: 874), 0)
+        XCTAssertEqual(GlassTabBar.overlap(barTop: 791, barHeight: 83, viewHeight: 0), 0, "a screen without a size yet")
+        // Never more than the bar itself, whatever the frames say mid-layout
+        XCTAssertEqual(GlassTabBar.overlap(barTop: 0, barHeight: 83, viewHeight: 874), 83)
     }
 
     func testEnvSafeAreaNeverCountsTheBarTwice() {

@@ -161,9 +161,12 @@ enum GlassTabBar {
         return []
     }
 
-    /// The part of a screen the bar covers (MspWebViewController): from the bar's top edge to the screen's bottom
-    static func overlap(barTop: CGFloat, viewHeight: CGFloat) -> CGFloat {
-        max(0, viewHeight - barTop).rounded()
+    /// The part of a screen the bar covers (MspWebViewController): from the bar's top edge to the screen's bottom, never
+    /// more than the bar itself. A bar not laid out yet (frame `.zero`: top 0, height 0) or a screen without a size covers
+    /// nothing - else the whole page would sit behind the obscured inset until the next layout pass
+    static func overlap(barTop: CGFloat, barHeight: CGFloat, viewHeight: CGFloat) -> CGFloat {
+        guard barHeight > 0, viewHeight > 0 else { return 0 }
+        return min(max(0, viewHeight - barTop), barHeight).rounded()
     }
 
     /// The bottom safe area the page sees: what the bar does not already cover

@@ -75,7 +75,8 @@ final class MspWebViewController: HotwireWebViewController {
     /// bar controller, whose full height a tab's screen spans - also for a tab loading in the background (TabPreload)
     private var tabBarOverlap: CGFloat {
         guard let controller = tabBarController, !controller.tabBar.isHidden else { return 0 }
-        return GlassTabBar.overlap(barTop: controller.tabBar.frame.minY, viewHeight: controller.view.bounds.height)
+        let bar = controller.tabBar.frame
+        return GlassTabBar.overlap(barTop: bar.minY, barHeight: bar.height, viewHeight: controller.view.bounds.height)
     }
 
     override func visitableDidRender() {

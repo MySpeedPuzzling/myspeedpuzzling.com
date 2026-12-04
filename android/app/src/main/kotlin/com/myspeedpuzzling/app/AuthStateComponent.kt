@@ -43,6 +43,8 @@ class AuthStateComponent(
         }
 
         if (AuthStateTracker.record(signedIn, account)) {
+            // Another bar now (Sign in vs Messages and Bell): no screen starts with the old one
+            NavBarPrefill.forget()
             // The WebView writes its cookies to disk on its own schedule: an app closed right after signing in came
             // back signed out (seen on the emulator) - store the new session now
             // flush() writes to disk: off the main thread

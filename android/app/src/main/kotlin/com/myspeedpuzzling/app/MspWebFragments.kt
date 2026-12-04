@@ -30,6 +30,12 @@ class MspWebFragment : HotwireWebFragment() {
         // The white top bar's lower edge over a white page (R2-1): the tab bar's hairline
         view.findViewById<View>(dev.hotwire.navigation.R.id.app_bar)?.foreground =
             ContextCompat.getDrawable(view.context, R.drawable.top_bar_hairline)
+        // The tab's last known actions until this page sends its own (R2-2)
+        toolbarForNavigation()?.let { toolbar ->
+            NavBarPrefill.show(toolbar, navigator.configuration.name, navigator.isAtStartDestination()) { tab ->
+                (activity as? MainActivity)?.selectTabNamed(tab)
+            }
+        }
     }
 
     override fun onWebViewAttached(webView: HotwireWebView) {
@@ -45,6 +51,8 @@ class MspWebFragment : HotwireWebFragment() {
         OverlayComponent.releaseFor(this)
         super.onVisitErrorReceived(location, error)
         FirstPaint.pageShown()
+        // The error screen answers no action
+        toolbarForNavigation()?.let { NavBarPrefill.drop(it) }
     }
 
     override fun onVisitRendered(location: String) {
@@ -55,6 +63,7 @@ class MspWebFragment : HotwireWebFragment() {
     override fun onVisitCompleted(location: String, completedOffline: Boolean) {
         super.onVisitCompleted(location, completedOffline)
         FirstPaint.pageShown()
+        toolbarForNavigation()?.let { NavBarPrefill.dropIfNotConnected(it) }
     }
 
     // A new page (or none, on an error) has nothing open over it yet: system Back is not held for the old one

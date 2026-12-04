@@ -13,6 +13,18 @@
         <item name="colorSecondary">@color/msp_primary</item>
         <item name="colorOnPrimary">@android:color/white</item>
         <item name="colorSecondaryContainer">@color/msp_primary_container</item>
+        <!-- White surfaces like the page (R2-1, Night 2026-12-04, native-chrome.md): Material 3's baseline tints them
+             lilac (#FEF7FF) - the status bar and top bar (colorSurface), the window and progress screen before a page
+             paints (colorBackground / windowBackground), sheets (SurfaceContainerLow), dialogs (High), menus -->
+        <item name="android:colorBackground">@android:color/white</item>
+        <item name="android:windowBackground">@android:color/white</item>
+        <item name="colorSurface">@android:color/white</item>
+        <item name="colorSurfaceBright">@android:color/white</item>
+        <item name="colorSurfaceContainerLowest">@android:color/white</item>
+        <item name="colorSurfaceContainerLow">@android:color/white</item>
+        <item name="colorSurfaceContainer">@android:color/white</item>
+        <item name="colorSurfaceContainerHigh">@android:color/white</item>
+        <item name="colorSurfaceContainerHighest">@android:color/white</item>
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:windowLightNavigationBar">true</item>
         <!-- A text button in the top bar ("Sign in" for a guest) in the page's own casing, as on iOS - not CAPS -->

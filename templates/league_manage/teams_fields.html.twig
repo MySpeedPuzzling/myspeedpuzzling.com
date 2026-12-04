@@ -1,0 +1,30 @@
+{#
+    The team fields (add on the teams page, edit on the team page). Variables: team ({name, divisionId, groupId,
+    tickets}), divisions (list<{id, name}>), sides (list<{id, name}>).
+#}
+<div class="mb-2">
+    <label class="form-label" for="league-team-name">{{ 'league_link.team.name'|trans }}</label>
+    <input type="text" class="form-control" id="league-team-name" name="name" value="{{ team.name }}" maxlength="255" required>
+</div>
+{% if divisions is not empty %}
+    <div class="mb-2">
+        <label class="form-label" for="league-team-division">{{ 'league_manage.weeks.division'|trans }}</label>
+        <select class="form-select" id="league-team-division" name="divisionId">
+            {% for division in divisions %}<option value="{{ division.id }}"{{ team.divisionId == division.id ? ' selected' }}>{{ division.name }}</option>{% endfor %}
+        </select>
+    </div>
+{% endif %}
+{% if sides is not empty %}
+    <div class="mb-2">
+        <label class="form-label" for="league-team-side">{{ 'league_link.team.side'|trans }}</label>
+        <select class="form-select" id="league-team-side" name="groupId">
+            <option value="">{{ 'league_link.team.no_side'|trans }}</option>
+            {% for side in sides %}<option value="{{ side.id }}"{{ team.groupId == side.id ? ' selected' }}>{{ side.name }}</option>{% endfor %}
+        </select>
+    </div>
+{% endif %}
+<div class="mb-2">
+    <label class="form-label" for="league-team-tickets">{{ 'league_link.team.tickets'|trans }}</label>
+    <textarea class="form-control" id="league-team-tickets" name="tickets" rows="2">{{ team.tickets }}</textarea>
+    <div class="form-text">{{ 'league_link.team.tickets_help'|trans }}</div>
+</div>

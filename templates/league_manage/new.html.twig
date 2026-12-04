@@ -1,0 +1,48 @@
+{% extends 'base.html.twig' %}
+
+{#
+    A new league (ManageLeagueNewController). Variables: form (LeagueSettingsFormType without address and rules),
+    competition (the event of "Add these nights to my league", or null), has_homes (the organiser edits a series or an
+    organization).
+#}
+
+{% set hide_comparison_launcher = true %}
+
+{% block title %}{{ 'league_manage.new.title'|trans }}{% endblock %}
+
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+
+{% block content %}
+    {{ include('_breadcrumb.html.twig', {items: [
+        {label: 'league_manage.list.title'|trans, url: path('league_list')},
+        {label: 'league_manage.new.title'|trans},
+    ]}) }}
+
+    <div class="pb-4" data-league-new style="max-width: 40rem;">
+        <h1 class="h2">{{ 'league_manage.new.title'|trans }}</h1>
+        <p class="text-muted">{{ 'league_manage.new.intro'|trans }}</p>
+
+        {% if competition %}
+            <p class="alert alert-info small" data-league-new-for-event>{{ 'league_manage.new.for_event'|trans({'%event%': competition.name}) }}</p>
+        {% endif %}
+
+        {% if not has_homes %}
+            <div class="alert alert-warning" data-league-new-no-home>
+                {{ 'league_manage.new.no_home'|trans }}
+                <div class="mt-2"><a href="{{ path('add_organization') }}" class="btn btn-sm btn-outline-primary">{{ 'league_manage.new.add_organization'|trans }}</a></div>
+            </div>
+        {% endif %}
+
+        {% if has_homes %}
+        {{ form_start(form) }}
+            {{ form_errors(form) }}
+            {{ form_row(form.name, {row_attr: {class: 'mb-3'}}) }}
+            {{ form_row(form.category, {row_attr: {class: 'mb-3'}}) }}
+            {{ form_row(form.home, {row_attr: {class: 'mb-3'}}) }}
+            {{ form_row(form.description, {row_attr: {class: 'mb-3'}}) }}
+            <p class="form-text">{{ 'league_manage.new.rules_later'|trans }}</p>
+            <button type="submit" class="btn btn-primary" data-league-new-save>{{ 'league_manage.new.save'|trans }}</button>
+        {{ form_end(form) }}
+        {% endif %}
+    </div>
+{% endblock %}

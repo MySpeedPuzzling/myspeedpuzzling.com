@@ -1,0 +1,695 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Tests\Controller\Leagues;
+
+use Doctrine\DBAL\Connection;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Message\AddCompetitionRound;
+use SpeedPuzzling\Web\Services\Leagues\LeagueRuleFamilies;
+use SpeedPuzzling\Web\Tests\DataFixtures\LeagueFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\OrganizationFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\TestClock;
+use SpeedPuzzling\Web\Tests\TestingLogin;
+use SpeedPuzzling\Web\Value\League\LeagueRuleParam;
+use SpeedPuzzling\Web\Value\RoundCategory;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Crawler;
+use Symfony\Component\DomCrawler\Field\ChoiceFormField;
+use Symfony\Component\DomCrawler\Form;
+use Symfony\Component\Messenger\MessageBusInterface;
+
+/**
+ * The organiser's league pages (docs/features/leagues/README.md, plan v2 ORG): who may open them (LeagueEditVoter - the
+ * home's editors and admins), creating a league, its settings with the generic rules form, publishing, deleting,
+ * divisions and sides, weeks, "Add these nights to my league" and the entry links from the event menu, the series page
+ * and the toolkit hub.
+ */
+final class ManageLeaguePagesTest extends WebTestCase
+{
+    private const string ORGANISER = PlayerFixture::PLAYER_WITH_STRIPE;
+    private const string PAIRS = '/en/manage-league/' . LeagueFixture::LEAGUE_PAIRS;
+    private const string RIVERBEND = '/en/manage-league/' . LeagueFixture::LEAGUE_RIVERBEND;
+
+    private KernelBrowser $browser;
+    private Connection $database;
+
+    protected function setUp(): void
+    {
+        $this->browser = self::createClient();
+        $this->database = self::getContainer()->get(Connection::class);
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function pages(): iterable
+    {
+        yield 'overview' => [self::PAIRS];
+        yield 'settings' => [self::PAIRS . '/settings'];
+        yield 'divisions' => [self::PAIRS . '/divisions'];
+        yield 'weeks' => [self::PAIRS . '/weeks'];
+        yield 'teams' => [self::PAIRS . '/teams'];
+        yield 'team' => [self::PAIRS . '/teams/' . LeagueFixture::ENTRANT_CORNER_CREW];
+        yield 'add nights' => [self::PAIRS . '/add-nights?competition=' . LeagueFixture::VENUE_A];
+        yield 'add to a league' => ['/en/add-to-league/' . LeagueFixture::VENUE_A];
+    }
+
+    #[DataProvider('pages')]
+    public function testAnonymousVisitorsAreSentToSignIn(string $url): void
+    {
+        $this->browser->request('GET', $url);
+        self::assertResponseRedirects();
+        self::assertStringContainsString('login', (string) $this->browser->getResponse()->headers->get('Location'));
+    }
+
+    #[DataProvider('pages')]
+    public function testAnotherPlayerIsRefused(string $url): void
+    {
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
+        $this->browser->request('GET', $url);
+        self::assertResponseStatusCodeSame(403);
+    }
+
+    #[DataProvider('pages')]
+    public function testTheHomesEditorAndAnAdminOpenThePage(string $url): void
+    {
+        foreach ([self::ORGANISER, PlayerFixture::PLAYER_ADMIN] as $playerId) {
+            TestingLogin::asPlayer($this->browser, $playerId);
+            $this->browser->request('GET', $url);
+            self::assertResponseIsSuccessful($playerId . ' ' . $url);
+        }
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function writes(): iterable
+    {
+        yield 'publish' => [self::RIVERBEND . '/publish'];
+        yield 'delete' => [self::RIVERBEND . '/delete'];
+        yield 'settings' => [self::RIVERBEND . '/settings'];
+        yield 'divisions' => [self::RIVERBEND . '/divisions'];
+        yield 'weeks' => [self::RIVERBEND . '/weeks'];
+        yield 'teams' => [self::RIVERBEND . '/teams'];
+        yield 'remove team' => [self::RIVERBEND . '/teams/remove'];
+        yield 'restore team' => [self::RIVERBEND . '/teams/restore'];
+        yield 'merge teams' => [self::RIVERBEND . '/teams/merge'];
+        yield 'not this team' => [self::RIVERBEND . '/teams/not-this-team'];
+        yield 'link again' => [self::RIVERBEND . '/teams/link'];
+        yield 'entry' => [self::RIVERBEND . '/teams/entry'];
+        yield 'from entries' => [self::RIVERBEND . '/teams/from-entries'];
+    }
+
+    #[DataProvider('writes')]
+    public function testAnotherPlayerCannotWrite(string $url): void
+    {
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
+        $this->browser->request('POST', $url, ['_token' => 'x']);
+        self::assertResponseStatusCodeSame(403);
+    }
+
+    public function testAnonymousVisitorsCannotCreateListOrWrite(): void
+    {
+        foreach (['/en/new-league', '/en/my-leagues'] as $url) {
+            $this->browser->request('GET', $url);
+            self::assertResponseRedirects();
+            self::assertStringContainsString('login', (string) $this->browser->getResponse()->headers->get('Location'));
+        }
+
+        $this->browser->request('POST', self::RIVERBEND . '/publish', ['_token' => 'x', 'publish' => '1']);
+        self::assertResponseRedirects();
+        self::assertFalse($this->database->fetchOne('SELECT published_at IS NOT NULL FROM league WHERE id = :id', ['id' => LeagueFixture::LEAGUE_RIVERBEND]));
+    }
+
+    public function testAnAdminPublishesALeagueOfAnyHome(): void
+    {
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_ADMIN);
+        $page = $this->browser->request('GET', self::RIVERBEND);
+        $this->browser->submit($page->filter('[data-league-publish-button]')->form());
+        self::assertResponseStatusCodeSame(303);
+        self::assertTrue($this->database->fetchOne('SELECT published_at IS NOT NULL FROM league WHERE id = :id', ['id' => LeagueFixture::LEAGUE_RIVERBEND]));
+    }
+
+    public function testAnEditorOfOneHomeOnlyManagesThatHomesLeagues(): void
+    {
+        // PLAYER_WITH_FAVORITES edits the Riverbend organization, not the Brookfield series
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_FAVORITES);
+        $this->browser->request('GET', self::RIVERBEND);
+        self::assertResponseIsSuccessful();
+        $this->browser->request('GET', self::PAIRS);
+        self::assertResponseStatusCodeSame(403);
+    }
+
+    public function testAnUnknownLeagueIsRefused(): void
+    {
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_ADMIN);
+        $this->browser->request('GET', '/en/manage-league/018d0060-0000-0000-0000-00000000ffff');
+        self::assertResponseStatusCodeSame(403);
+    }
+
+    public function testTheOrganiserCreatesALeagueForASeries(): void
+    {
+        TestingLogin::asPlayer($this->browser, self::ORGANISER);
+        $page = $this->browser->request('GET', '/en/new-league?series=' . LeagueFixture::SERIES_BROOKFIELD);
+        self::assertResponseIsSuccessful();
+
+        $form = $page->filter('[data-league-new-save]')->form();
+        $name = $form->getFormNode()->getAttribute('name');
+        $form[$name . '[name]'] = 'Maplewood Winter Solo League';
+        $form[$name . '[category]'] = RoundCategory::Solo->value;
+        $form[$name . '[home]'] = 'series:' . LeagueFixture::SERIES_BROOKFIELD;
+        $this->browser->submit($form);
+
+        self::assertResponseStatusCodeSame(303);
+        $row = $this->database->fetchAssociative("SELECT id::text AS id, series_id::text AS series_id, published_at IS NOT NULL AS published FROM league WHERE name = 'Maplewood Winter Solo League'");
+        self::assertIsArray($row);
+        self::assertSame(LeagueFixture::SERIES_BROOKFIELD, $row['series_id']);
+        self::assertFalse($row['published']);
+        self::assertIsString($row['id']);
+        self::assertSame('/en/manage-league/' . $row['id'], $this->browser->getResponse()->headers->get('Location'));
+    }
+
+    public function testAnEmptyNameIsRefusedWith422(): void
+    {
+        TestingLogin::asPlayer($this->browser, self::ORGANISER);
+        $page = $this->browser->request('GET', '/en/new-league?series=' . LeagueFixture::SERIES_BROOKFIELD);
+        $form = $page->filter('[data-league-new-save]')->form();
+        $name = $form->getFormNode()->getAttribute('name');
+        $form[$name . '[name]'] = '   ';
+        $form[$name . '[home]'] = 'series:' . LeagueFixture::SERIES_BROOKFIELD;
+        $this->browser->submit($form);
+
+        self::assertResponseStatusCodeSame(422);
+    }
+
+    public function testAPlayerWithoutAHomeIsToldToCreateAnOrganization(): void
+    {
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
+        $this->browser->request('GET', '/en/new-league');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('[data-league-new-no-home]');
+    }
+
+    public function testPublishingAndHiding(): void
+    {
+        TestingLogin::asPlayer($this->browser, self::ORGANISER);
+        $page = $this->browser->request('GET', self::RIVERBEND);
+        self::assertSelectorExists('[data-league-publish-explainer]');
+
+        $this->browser->submit($page->filter('[data-league-publish-button]')->form());
+        self::assertResponseStatusCodeSame(303);
+        self::assertTrue($this->database->fetchOne('SELECT published_at IS NOT NULL FROM league WHERE id = :id', ['id' => LeagueFixture::LEAGUE_RIVERBEND]));
+
+        $page = $this->browser->request('GET', self::RIVERBEND);
+        $this->browser->submit($page->filter('[data-league-publish-button]')->form());
+        self::assertResponseStatusCodeSame(303);
+        self::assertFalse($this->database->fetchOne('SELECT published_at IS NOT NULL FROM league WHERE id = :id', ['id' => LeagueFixture::LEAGUE_RIVERBEND]));
+    }
+
+    public function testDeletingALeague(): void
+    {
+        TestingLogin::asPlayer($this->browser, self::ORGANISER);
+        $page = $this->browser->request('GET', self::RIVERBEND . '/settings');
+        $this->browser->submit($page->filter('[data-league-delete-confirm]')->form());
+
+        self::assertResponseRedirects('/en/my-leagues', 303);
+        self::assertSame(0, $this->number('SELECT COUNT(*) FROM league WHERE id = :id', ['id' => LeagueFixture::LEAGUE_RIVERBEND]));
+    }
+
+    public function testAWrongTokenDeletesNothing(): void
+    {
+        TestingLogin::asPlayer($this->browser, self::ORGANISER);
+        $this->browser->request('POST', self::RIVERBEND . '/delete', ['_token' => 'wrong']);
+        self::assertResponseStatusCodeSame(403);
+        self::assertSame(1, $this->number('SELECT COUNT(*) FROM league WHERE id = :id', ['id' => LeagueFixture::LEAGUE_RIVERBEND]));
+    }
+
+    public function testTheSettingsSaveTheRulesOfEveryFamily(): void
+    {
+        TestingLogin::asPlayer($this->browser, self::ORGANISER);
+        $page = $this->browser->request('GET', self::PAIRS . '/settings');
+        self::assertResponseIsSuccessful();
+
+        // Every registered strategy of every family is offered (J20)
+        $families = self::getContainer()->get(LeagueRuleFamilies::class);
+        foreach ([...LeagueRuleFamilies::SINGLE, ...LeagueRuleFamilies::LISTS] as $family) {
+            foreach ($families->strategies($family) as $strategy) {
+                $selector = LeagueRuleFamilies::isList($family)
+                    ? sprintf('input[name$="[rules][%s][%s][on]"]', $family, $strategy->key())
+                    : sprintf('input[name$="[rules][%s][key]"][value="%s"]', $family, $strategy->key());
+                self::assertCount(1, $page->filter($selector), $selector);
+            }
+        }
+
+        $form = $page->filter('[data-league-settings-save]')->form();
+        $name = $form->getFormNode()->getAttribute('name');
+        $form[$name . '[name]'] = 'Brookfield Thaw Pairs League';
+        $form[$name . '[rules][penaltySecondsPerPiece]'] = '7';
+        $this->browser->submit($form);
+
+        self::assertResponseStatusCodeSame(303);
+        $row = $this->database->fetchAssociative('SELECT name, rules FROM league WHERE id = :id', ['id' => LeagueFixture::LEAGUE_PAIRS]);
+        self::assertIsArray($row);
+        self::assertSame('Brookfield Thaw Pairs League', $row['name']);
+        self::assertIsString($row['rules']);
+        $rules = json_decode($row['rules'], true);
+        self::assertIsArray($rules);
+        self::assertSame(7, $rules['penaltySecondsPerPiece'] ?? null);
+    }
+
+    public function testAParamOutOfBoundsIsMarkedOnItsField(): void
+    {
+        $families = self::getContainer()->get(LeagueRuleFamilies::class);
+        // The first strategy of a single family with a bounded whole-number param - found, not named (J20)
+        $target = null;
+        foreach (LeagueRuleFamilies::SINGLE as $family) {
+            foreach ($families->strategies($family) as $strategy) {
+                foreach ($strategy->paramsSchema() as $param) {
+                    if ($target === null && $param->type === LeagueRuleParam::INT) {
+                        $target = [$family, $strategy->key(), $param];
+                    }
+                }
+            }
+        }
+        self::assertNotNull($target);
+        [$family, $key, $param] = $target;
+
+        TestingLogin::asPlayer($this->browser, self::ORGANISER);
+        $page = $this->browser->request('GET', self::PAIRS . '/settings');
+        $form = $page->filter('[data-league-settings-save]')->form();
+        $name = $form->getFormNode()->getAttribute('name');
+        $form[sprintf('%s[rules][%s][key]', $name, $family)] = $key;
+        $form[sprintf('%s[rules][%s][params][%s][%s]', $name, $family, $key, $param->name)] = (string) ($param->max + 1);
+        $this->browser->submit($form);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('[data-league-settings]', sprintf('from %d to %d', $param->min, $param->max));
+    }
+
+    public function testStoredRulesNoStrategyTakesAreShownAsWarningsAndThePageStillOpens(): void
+    {
+        $this->database->executeStatement(
+            <<<SQL
+UPDATE league SET rules = jsonb_set(jsonb_set(jsonb_set(rules, '{scoring}', '{"key": "no_such_mode", "params": {}}'), '{v}', '99'), '{count}', jsonb_set(rules->'count', '{params,zz_no_such_param}', '1')) WHERE id = :id
+SQL,
+            ['id' => LeagueFixture::LEAGUE_PAIRS],
+        );
+
+        TestingLogin::asPlayer($this->browser, self::ORGANISER);
+        $this->browser->request('GET', self::PAIRS . '/settings');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('[data-league-warning="unknown_rule"]');
+        self::assertSelectorExists('[data-league-warning="rules_newer_version"]');
+        self::assertSelectorExists('[data-league-warning="rule_param_dropped"]');
+
+        $this->browser->request('GET', self::PAIRS);
+        self::assertResponseIsSuccessful();
+    }
+
+    public function testSavingDivisions(): void
+    {
+        TestingLogin::asPlayer($this->browser, self::ORGANISER);
+        $page = $this->browser->request('GET', self::RIVERBEND . '/divisions');
+        $form = $page->filter('[data-league-list-save="divisions"]')->form();
+        $form['items[0][name]'] = 'Open';
+        $this->browser->submit($form);
+
+        self::assertResponseStatusCodeSame(303);
+        self::assertSame('Open', $this->database->fetchOne('SELECT name FROM league_division WHERE league_id = :id', ['id' => LeagueFixture::LEAGUE_RIVERBEND]));
+    }
+
+    public function testSavingSides(): void
+    {
+        TestingLogin::asPlayer($this->browser, self::ORGANISER);
+        $page = $this->browser->request('GET', self::PAIRS . '/divisions');
+        $form = $page->filter('[data-league-list-save="sides"]')->form();
+        $form['items[1][name]'] = 'Southside';
+        $this->browser->submit($form);
+
+        self::assertResponseStatusCodeSame(303);
+        self::assertSame('Southside', $this->database->fetchOne('SELECT name FROM league_group WHERE id = :id', ['id' => LeagueFixture::LEAGUE_GROUP_SOUTH]));
+    }
+
+    public function testClearingDivisionsInUseAsksFirstThenNamesThePeopleItUnlinked(): void
+    {
+        TestingLogin::asPlayer($this->browser, self::ORGANISER);
+        $page = $this->browser->request('GET', self::PAIRS . '/divisions');
+        $form = $page->filter('[data-league-list-save="divisions"]')->form();
+        $form['items[0][name]'] = '';
+        $form['items[1][name]'] = '';
+        $page = $this->browser->submit($form);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorExists('[data-league-divisions-in-use]');
+
+        $form = $page->filter('[data-league-list-save="divisions"]')->form();
+        $form['items[0][name]'] = '';
+        $form['items[1][name]'] = '';
+        $this->tick($form, 'confirm_clearing');
+        $this->browser->submit($form);
+
+        self::assertResponseStatusCodeSame(303);
+        $this->browser->followRedirect();
+        // Sam plays for Sky Pieces (Competitive, substitute) and Tea and Tiles (Relaxed) - one link goes
+        self::assertSelectorTextContains('.alert-warning', 'Sam Stand-in');
+        self::assertSame(0, $this->number('SELECT COUNT(*) FROM league_division WHERE league_id = :id', ['id' => LeagueFixture::LEAGUE_PAIRS]));
+    }
+
+    public function testTheWeeksPageSavesWhatItShowsUnchanged(): void
+    {
+        $before = $this->weekRounds(LeagueFixture::LEAGUE_PAIRS);
+        self::assertNotSame([], $before);
+
+        TestingLogin::asPlayer($this->browser, self::ORGANISER);
+        $page = $this->browser->request('GET', self::PAIRS . '/weeks');
+        $this->browser->submit($page->filter('[data-league-weeks-save]')->form());
+
+        self::assertResponseStatusCodeSame(303);
+        self::assertSame($before, $this->weekRounds(LeagueFixture::LEAGUE_PAIRS));
+    }
+
+    public function testWeeksChangedMeanwhileAnswer409(): void
+    {
+        TestingLogin::asPlayer($this->browser, self::ORGANISER);
+        $page = $this->browser->request('GET', self::PAIRS . '/weeks');
+        $form = $page->filter('[data-league-weeks-save]')->form();
+        $form['version'] = 'stale';
+        $this->browser->submit($form);
+
+        self::assertResponseStatusCodeSame(409);
+    }
+
+    public function testRemovingANightFromAWeek(): void
+    {
+        TestingLogin::asPlayer($this->browser, self::ORGANISER);
+        $page = $this->browser->request('GET', self::PAIRS . '/weeks');
+        $form = $page->filter('[data-league-weeks-save]')->form();
+        $makeUp = $page->filter(sprintf('[data-league-week-round="%s"] input[name$="[remove]"]', LeagueFixture::ROUND_A_MAKE_UP_3));
+        self::assertCount(1, $makeUp);
+        $this->tick($form, (string) $makeUp->attr('name'));
+        $this->browser->submit($form);
+
+        self::assertResponseStatusCodeSame(303);
+        self::assertNotContains(LeagueFixture::ROUND_A_MAKE_UP_3, array_column($this->weekRounds(LeagueFixture::LEAGUE_PAIRS), 'round_id'));
+    }
+
+    public function testAddingANewNightOfAnEventToTheLeague(): void
+    {
+        $roundId = Uuid::uuid7();
+        self::getContainer()->get(MessageBusInterface::class)->dispatch(new AddCompetitionRound(
+            roundId: $roundId,
+            competitionId: LeagueFixture::VENUE_A,
+            name: 'Week 6 · Competitive',
+            minutesLimit: 90,
+            startsAt: TestClock::now()->modify('+2 days 19:00'),
+            timezone: 'UTC',
+            badgeBackgroundColor: null,
+            badgeTextColor: null,
+            category: RoundCategory::Duo,
+        ));
+
+        TestingLogin::asPlayer($this->browser, self::ORGANISER);
+        $page = $this->browser->request('GET', self::PAIRS . '/add-nights?competition=' . LeagueFixture::VENUE_A);
+        self::assertResponseIsSuccessful();
+        // Only the night the league does not hold yet
+        self::assertCount(1, $page->filter('[data-league-add-night]'));
+        self::assertCount(1, $page->filter(sprintf('[data-league-add-night="%s"]', $roundId->toString())));
+
+        $this->browser->submit($page->filter('[data-league-add-nights-save]')->form());
+        self::assertResponseRedirects(self::PAIRS . '/weeks', 303);
+        self::assertContains($roundId->toString(), array_column($this->weekRounds(LeagueFixture::LEAGUE_PAIRS), 'round_id'));
+    }
+
+    public function testAddingANightAsTheMakeUpOfAChosenWeek(): void
+    {
+        $roundId = Uuid::uuid7();
+        self::getContainer()->get(MessageBusInterface::class)->dispatch(new AddCompetitionRound(
+            roundId: $roundId,
+            competitionId: LeagueFixture::VENUE_B,
+            name: 'Week 3 make-up · Competitive',
+            minutesLimit: 90,
+            startsAt: TestClock::now()->modify('-1 day 19:00'),
+            timezone: 'UTC',
+            badgeBackgroundColor: null,
+            badgeTextColor: null,
+            category: RoundCategory::Duo,
+        ));
+
+        TestingLogin::asPlayer($this->browser, self::ORGANISER);
+        $page = $this->browser->request('GET', self::PAIRS . '/add-nights?competition=' . LeagueFixture::VENUE_B);
+        $form = $page->filter('[data-league-add-nights-save]')->form();
+        $name = 'nights[' . $roundId->toString() . ']';
+        $form[$name . '[weekId]'] = LeagueFixture::week(3);
+        $form[$name . '[divisionId]'] = LeagueFixture::LEAGUE_DIVISION_COMPETITIVE;
+        $this->tick($form, $name . '[makeUp]');
+        $this->browser->submit($form);
+
+        self::assertResponseRedirects(self::PAIRS . '/weeks', 303);
+        $added = array_values(array_filter($this->weekRounds(LeagueFixture::LEAGUE_PAIRS), static fn (array $row): bool => $row['round_id'] === $roundId->toString()));
+        self::assertCount(1, $added);
+        self::assertSame(LeagueFixture::week(3), $added[0]['week_id']);
+        self::assertTrue($added[0]['make_up']);
+    }
+
+    public function testAnEventWithoutAHomeIsToldToGetOneFirst(): void
+    {
+        $competitionId = $this->database->fetchOne('SELECT id::text FROM competition WHERE series_id IS NULL AND organization_id IS NULL ORDER BY id LIMIT 1');
+        self::assertIsString($competitionId);
+
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_ADMIN);
+        $page = $this->browser->request('GET', '/en/new-league?competition=' . $competitionId);
+        self::assertResponseIsSuccessful();
+        self::assertCount(0, $page->filter('[data-league-new-save]'));
+        self::assertSelectorExists('a[href^="/en/edit-event/' . $competitionId . '"]');
+    }
+
+    public function testChooseForMeMakesANightWithAnEarlierWeeksPuzzleItsMakeUp(): void
+    {
+        $roundId = Uuid::uuid7();
+        self::getContainer()->get(MessageBusInterface::class)->dispatch(new AddCompetitionRound(
+            roundId: $roundId,
+            competitionId: LeagueFixture::VENUE_A,
+            name: 'Week 2 make-up · Competitive',
+            minutesLimit: 90,
+            startsAt: TestClock::now()->modify('-11 days 19:00'),
+            timezone: 'UTC',
+            badgeBackgroundColor: null,
+            badgeTextColor: null,
+            category: RoundCategory::Duo,
+        ));
+        // Week 2's puzzle (Competitive at both venues)
+        $this->copyRoundPuzzle(LeagueFixture::round('a', 'competitive', 2), $roundId->toString());
+
+        TestingLogin::asPlayer($this->browser, self::ORGANISER);
+        $page = $this->browser->request('GET', self::PAIRS . '/add-nights?competition=' . LeagueFixture::VENUE_A);
+        $form = $page->filter('[data-league-add-nights-save]')->form();
+        $form['nights[' . $roundId->toString() . '][divisionId]'] = LeagueFixture::LEAGUE_DIVISION_COMPETITIVE;
+        // weekId stays "Choose for me"
+        $this->browser->submit($form);
+
+        self::assertResponseRedirects(self::PAIRS . '/weeks', 303);
+        $added = array_values(array_filter($this->weekRounds(LeagueFixture::LEAGUE_PAIRS), static fn (array $row): bool => $row['round_id'] === $roundId->toString()));
+        self::assertCount(1, $added);
+        self::assertSame(LeagueFixture::week(2), $added[0]['week_id']);
+        self::assertTrue($added[0]['make_up']);
+    }
+
+    public function testAnEventOutsideTheHomeIsAddedByWhoEditsBoth(): void
+    {
+        // The Riverbend league (organization home) takes a Brookfield night - its organiser edits both
+        TestingLogin::asPlayer($this->browser, self::ORGANISER);
+        $page = $this->browser->request('GET', '/en/add-to-league/' . LeagueFixture::VENUE_A);
+        self::assertCount(1, $page->filter(sprintf('[data-league-add-event-league="%s"]', LeagueFixture::LEAGUE_RIVERBEND)));
+
+        $this->database->executeStatement("UPDATE league SET category = 'duo' WHERE id = :id", ['id' => LeagueFixture::LEAGUE_RIVERBEND]);
+        $page = $this->browser->request('GET', self::RIVERBEND . '/add-nights?competition=' . LeagueFixture::VENUE_A);
+        self::assertResponseIsSuccessful();
+        $form = $page->filter('[data-league-add-nights-save]')->form();
+        $roundIds = $page->filter('[data-league-add-night]')->each(static fn (Crawler $row): string => (string) $row->attr('data-league-add-night'));
+        foreach (array_slice($roundIds, 1) as $roundId) {
+            $this->untick($form, 'nights[' . $roundId . '][add]');
+        }
+        $this->browser->submit($form);
+
+        self::assertResponseRedirects(self::RIVERBEND . '/weeks', 303);
+        self::assertCount(1, $this->weekRounds(LeagueFixture::LEAGUE_RIVERBEND));
+    }
+
+    public function testAMaintainerOfOneEventOnlyDoesNotManageTheLeague(): void
+    {
+        // COMPETITION_EDIT on one edition does not open LEAGUE_EDIT on its series' league
+        $this->database->insert('competition_maintainer', ['competition_id' => LeagueFixture::VENUE_A, 'player_id' => PlayerFixture::PLAYER_REGULAR]);
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
+
+        $page = $this->browser->request('GET', '/en/add-to-league/' . LeagueFixture::VENUE_A);
+        self::assertResponseIsSuccessful();
+        self::assertCount(0, $page->filter('[data-league-add-event-league]'));
+
+        $this->browser->request('GET', self::PAIRS . '/add-nights?competition=' . LeagueFixture::VENUE_A);
+        self::assertResponseStatusCodeSame(403);
+        $this->browser->request('GET', self::PAIRS);
+        self::assertResponseStatusCodeSame(403);
+    }
+
+    public function testAnOrganizationMaintainerManagesItsLeagues(): void
+    {
+        $this->database->insert('organization_maintainer', ['organization_id' => OrganizationFixture::ORGANIZATION_RIVERBEND, 'player_id' => PlayerFixture::PLAYER_REGULAR]);
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
+
+        $this->browser->request('GET', self::RIVERBEND . '/settings');
+        self::assertResponseIsSuccessful();
+        $this->browser->request('GET', self::PAIRS);
+        self::assertResponseStatusCodeSame(403);
+    }
+
+    public function testARefereeManagesNoLeague(): void
+    {
+        $this->database->insert('competition_referee', ['id' => Uuid::uuid7()->toString(), 'added_at' => TestClock::now()->format('Y-m-d H:i:s'), 'competition_id' => LeagueFixture::VENUE_A, 'player_id' => PlayerFixture::PLAYER_REGULAR]);
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
+
+        $this->browser->request('GET', '/en/add-to-league/' . LeagueFixture::VENUE_A);
+        self::assertResponseStatusCodeSame(403);
+        $this->browser->request('GET', self::PAIRS . '/add-nights?competition=' . LeagueFixture::VENUE_A);
+        self::assertResponseStatusCodeSame(403);
+    }
+
+    public function testARefusedWeeksSaveKeepsWhatWasTyped(): void
+    {
+        TestingLogin::asPlayer($this->browser, self::ORGANISER);
+        $page = $this->browser->request('GET', self::PAIRS . '/weeks');
+        $form = $page->filter('[data-league-weeks-save]')->form();
+        $form['weeks[0][name]'] = 'Opening week';
+        // A night that does not exist
+        $form->disableValidation();
+        $form['weeks[0][add][roundId]'] = '018d0060-0000-0000-0000-00000000fffe';
+        $values = $form->getPhpValues();
+        $page = $this->browser->request('POST', self::PAIRS . '/weeks', $values);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame('Opening week', $page->filter('input[name="weeks[0][name]"]')->attr('value'));
+    }
+
+    public function testAPublishedLeagueUnderAHiddenHomeSaysItIsNotPublicYet(): void
+    {
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_ADMIN);
+        $this->browser->request('GET', '/en/manage-league/' . LeagueFixture::LEAGUE_QUIET_PINES);
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('[data-league-publish-state="home-hidden"]');
+    }
+
+    public function testAnAdminIsToldTheListHoldsEveryLeague(): void
+    {
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_ADMIN);
+        $this->browser->request('GET', '/en/my-leagues');
+        self::assertSelectorExists('[data-league-list-admin]');
+
+        TestingLogin::asPlayer($this->browser, self::ORGANISER);
+        $this->browser->request('GET', '/en/my-leagues');
+        self::assertSelectorNotExists('[data-league-list-admin]');
+    }
+
+    public function testAnEventOfAnotherOrganiserCannotBeAdded(): void
+    {
+        // PLAYER_WITH_FAVORITES edits the Riverbend league, not the Brookfield events
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_FAVORITES);
+        $this->browser->request('GET', self::RIVERBEND . '/add-nights?competition=' . LeagueFixture::VENUE_A);
+        self::assertResponseStatusCodeSame(403);
+    }
+
+    public function testTheAddToALeaguePageListsTheLeagueHoldingTheEventFirst(): void
+    {
+        TestingLogin::asPlayer($this->browser, self::ORGANISER);
+        $page = $this->browser->request('GET', '/en/add-to-league/' . LeagueFixture::VENUE_A);
+        self::assertResponseIsSuccessful();
+        self::assertSame(LeagueFixture::LEAGUE_PAIRS, $page->filter('[data-league-add-event-league]')->first()->attr('data-league-add-event-league'));
+    }
+
+    public function testMyLeaguesListsTheLeaguesOfMyHomes(): void
+    {
+        TestingLogin::asPlayer($this->browser, self::ORGANISER);
+        $this->browser->request('GET', '/en/my-leagues');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('main', LeagueFixture::LEAGUE_PAIRS_NAME);
+
+        $this->browser->request('GET', '/en/my-leagues?organization=' . OrganizationFixture::ORGANIZATION_RIVERBEND);
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextNotContains('main', LeagueFixture::LEAGUE_PAIRS_NAME);
+    }
+
+    public function testTheEntryLinks(): void
+    {
+        TestingLogin::asPlayer($this->browser, self::ORGANISER);
+
+        $series = $this->browser->request('GET', '/en/manage-series/' . LeagueFixture::SERIES_BROOKFIELD);
+        self::assertResponseIsSuccessful();
+        self::assertSame('/en/my-leagues?series=' . LeagueFixture::SERIES_BROOKFIELD, $series->filter('[data-series-leagues-link]')->attr('href'));
+
+        $hub = $this->browser->request('GET', '/en/manage-event-toolkit/' . LeagueFixture::VENUE_A);
+        self::assertResponseIsSuccessful();
+        self::assertSame('/en/add-to-league/' . LeagueFixture::VENUE_A, $hub->filter('[data-toolkit-leagues-link]')->attr('href'));
+
+        $menu = $this->browser->request('GET', '/en/event-actions/competition/' . LeagueFixture::VENUE_A, server: ['HTTP_TURBO_FRAME' => 'event-manage-menu']);
+        self::assertResponseIsSuccessful();
+        self::assertCount(1, $menu->filter(sprintf('a[href^="/en/add-to-league/%s"]', LeagueFixture::VENUE_A)));
+    }
+
+    /**
+     * @return list<array{week_id: string, round_id: string, division_id: null|string, make_up: bool}>
+     */
+    private function weekRounds(string $leagueId): array
+    {
+        /** @var list<array{week_id: string, round_id: string, division_id: null|string, make_up: bool}> */
+        return $this->database->fetchAllAssociative(<<<SQL
+SELECT lwr.week_id::text AS week_id, lwr.round_id::text AS round_id, lwr.league_division_id::text AS division_id, lwr.make_up
+FROM league_week_round lwr
+INNER JOIN league_week lw ON lw.id = lwr.week_id
+WHERE lw.league_id = :id
+ORDER BY lwr.week_id, lwr.round_id, lwr.league_division_id
+SQL, ['id' => $leagueId]);
+    }
+
+    private function untick(Form $form, string $name): void
+    {
+        $field = $form->get($name);
+        self::assertInstanceOf(ChoiceFormField::class, $field);
+        $field->untick();
+    }
+
+    private function copyRoundPuzzle(string $fromRoundId, string $toRoundId): void
+    {
+        /** @var list<string> $columns */
+        $columns = $this->database->fetchFirstColumn("SELECT column_name FROM information_schema.columns WHERE table_name = 'competition_round_puzzle' ORDER BY ordinal_position");
+        $select = array_map(static fn (string $column): string => match ($column) {
+            'id' => ':id',
+            'round_id' => ':roundId',
+            default => $column,
+        }, $columns);
+        $this->database->executeStatement(
+            sprintf('INSERT INTO competition_round_puzzle (%s) SELECT %s FROM competition_round_puzzle WHERE round_id = :fromRoundId LIMIT 1', implode(', ', $columns), implode(', ', $select)),
+            ['id' => Uuid::uuid7()->toString(), 'roundId' => $toRoundId, 'fromRoundId' => $fromRoundId],
+        );
+    }
+
+    private function tick(Form $form, string $name): void
+    {
+        $field = $form->get($name);
+        self::assertInstanceOf(ChoiceFormField::class, $field);
+        $field->tick();
+    }
+
+    /**
+     * @param array<string, mixed> $params
+     */
+    private function number(string $sql, array $params = []): int
+    {
+        $value = $this->database->fetchOne($sql, $params);
+        self::assertTrue(is_int($value) || is_string($value));
+
+        return (int) $value;
+    }
+}

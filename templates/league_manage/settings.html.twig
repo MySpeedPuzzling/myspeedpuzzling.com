@@ -1,0 +1,58 @@
+{% extends 'league_manage/_layout.html.twig' %}
+
+{#
+    A league's settings (ManageLeagueSettingsController). Variables: league (League), form (LeagueSettingsFormType with
+    the address and the rules), resolved (LeagueResolvedRules of the stored rules - its warnings), families.
+#}
+
+{% set league_id = league.id.toString %}
+{% set league_name = league.name %}
+{% set page_title = 'league_manage.settings.title'|trans %}
+{% set active = 'settings' %}
+
+{% block league_content %}
+    <div style="max-width: 44rem;" data-league-settings>
+        {% set rule_warnings = [] %}
+        {% for family in resolved.unknownFamilies %}
+            {% set rule_warnings = rule_warnings|merge([{kind: enum('SpeedPuzzling\\Web\\Value\\League\\LeagueWarningKind').UnknownRule, family: family, param: null}]) %}
+        {% endfor %}
+        {% for dropped in resolved.droppedParams %}
+            {% set rule_warnings = rule_warnings|merge([{kind: enum('SpeedPuzzling\\Web\\Value\\League\\LeagueWarningKind').RuleParamDropped, family: dropped|split('.')|first, param: dropped|split('.', 2)|last}]) %}
+        {% endfor %}
+        {% if resolved.newerVersion %}
+            {% set rule_warnings = rule_warnings|merge([{kind: enum('SpeedPuzzling\\Web\\Value\\League\\LeagueWarningKind').RulesNewerVersion, family: null, param: null}]) %}
+        {% endif %}
+        {{ include('league_manage/_rules_warnings.html.twig', {warnings: rule_warnings, param_labels: param_labels}) }}
+
+        {{ form_start(form) }}
+            {{ form_errors(form) }}
+            <h2 class="h4">{{ 'league_manage.settings.basics'|trans }}</h2>
+            {{ form_row(form.name, {row_attr: {class: 'mb-3'}}) }}
+            {{ form_row(form.slug, {row_attr: {class: 'mb-3'}}) }}
+            {{ form_row(form.description, {row_attr: {class: 'mb-3'}}) }}
+            {{ form_row(form.category, {row_attr: {class: 'mb-3'}}) }}
+            {{ form_row(form.home, {row_attr: {class: 'mb-4'}}) }}
+
+            <h2 class="h4">{{ 'league_manage.settings.rules'|trans }}</h2>
+            <p class="text-muted small">{{ 'league_manage.settings.rules_intro'|trans }}</p>
+            {{ include('league_manage/_rules_form.html.twig', {rules: form.rules}) }}
+
+            <button type="submit" class="btn btn-primary" data-league-settings-save>{{ 'league_manage.settings.save'|trans }}</button>
+        {{ form_end(form) }}
+
+        <div class="card border-danger mt-5" data-league-danger-zone>
+            <div class="card-body">
+                <h2 class="h5 text-danger">{{ 'league_manage.settings.danger_zone'|trans }}</h2>
+                <p class="small mb-2">{{ 'league_manage.settings.delete_help'|trans }}</p>
+                <details data-league-delete>
+                    <summary class="btn btn-sm btn-outline-danger">{{ 'league_manage.settings.delete'|trans }}</summary>
+                    <form method="post" action="{{ path('league_delete', {leagueId: league_id}) }}" class="mt-2">
+                        <input type="hidden" name="_token" value="{{ csrf_token('league-delete-' ~ league_id) }}">
+                        <p class="small mb-2">{{ 'league_manage.settings.delete_confirm'|trans({'%name%': league_name}) }}</p>
+                        <button type="submit" class="btn btn-sm btn-danger" data-league-delete-confirm>{{ 'league_manage.settings.delete_yes'|trans }}</button>
+                    </form>
+                </details>
+            </div>
+        </div>
+    </div>
+{% endblock %}

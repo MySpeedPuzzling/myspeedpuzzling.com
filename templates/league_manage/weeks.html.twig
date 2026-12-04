@@ -1,0 +1,131 @@
+{% extends 'league_manage/_layout.html.twig' %}
+
+{#
+    A league's weeks (ManageLeagueWeeksController): one card per week with its nights per division, and an empty card for
+    a new week. Variables: league (League), rows (the saved weeks: list<{id, name, startsOn, counts, rounds: list<{roundId,
+    divisionId, makeUp}>}>), divisions (list<LeagueDivision>), candidates (list<LeagueCandidateRound>), labels (round id =>
+    "event – night (day)"), puzzles (round id => list<puzzle name>), events (competition id => name - the events the
+    organiser may add a night to), version (LeagueWeeksVersion as read), error.
+#}
+
+{% set league_id = league.id.toString %}
+{% set league_name = league.name %}
+{% set page_title = 'league_manage.tabs.weeks'|trans %}
+{% set active = 'weeks' %}
+
+{% macro division_select(name, divisions, selected, with_all) %}
+    {% if divisions is not empty %}
+        <select class="form-select form-select-sm" name="{{ name }}" aria-label="{{ 'league_manage.weeks.division'|trans }}" style="max-width: 14rem;">
+            {% for division in divisions %}
+                <option value="{{ division.id.toString }}"{{ selected == division.id.toString ? ' selected' }}>{{ division.name }}</option>
+            {% endfor %}
+            {% if with_all and divisions|length > 1 %}<option value="{{ constant('SpeedPuzzling\\Web\\Controller\\Leagues\\ManageLeagueWeeksController::ALL_DIVISIONS') }}">{{ 'league_manage.weeks.all_divisions'|trans }}</option>{% endif %}
+        </select>
+    {% endif %}
+{% endmacro %}
+
+{% block league_content %}
+    {% set division_names = {} %}
+    {% for division in divisions %}{% set division_names = division_names|merge({(division.id.toString): division.name}) %}{% endfor %}
+
+    <p class="text-muted" style="max-width: 48rem;">{{ 'league_manage.weeks.intro'|trans }}</p>
+
+    {% if error %}
+        <div class="alert alert-danger" data-league-weeks-error>{{ error }}</div>
+    {% endif %}
+
+    <form method="post" action="{{ path('league_weeks', {leagueId: league_id}) }}" data-league-weeks-form>
+        <input type="hidden" name="_token" value="{{ csrf_token('league-weeks-' ~ league_id) }}">
+        <input type="hidden" name="version" value="{{ version }}">
+
+        {% for week in rows|merge([{id: '', name: '', startsOn: '', counts: true, rounds: []}]) %}
+            {% set i = loop.index0 %}
+            {% set is_new = week.id == '' %}
+            <div class="card mb-3" data-league-week="{{ is_new ? 'new' : week.id }}">
+                <div class="card-body">
+                    <input type="hidden" name="weeks[{{ i }}][id]" value="{{ week.id }}">
+                    <div class="d-flex flex-wrap gap-2 align-items-end mb-2">
+                        <h2 class="h5 mb-0 me-2">{{ is_new ? 'league_manage.weeks.new_week'|trans : (week.name ?: 'league_manage.week_label'|trans({'%n%': loop.index})) }}</h2>
+                        <label class="small">{{ 'league_manage.weeks.position'|trans }}
+                            <input type="number" class="form-control form-control-sm" name="weeks[{{ i }}][position]" value="{{ loop.index }}" min="1" style="width: 5rem;">
+                        </label>
+                        <label class="small">{{ 'league_manage.weeks.name'|trans }}
+                            <input type="text" class="form-control form-control-sm" name="weeks[{{ i }}][name]" value="{{ week.name }}" maxlength="60" placeholder="{{ 'league_manage.week_label'|trans({'%n%': loop.index}) }}">
+                        </label>
+                        <label class="small">{{ 'league_manage.weeks.starts_on'|trans }}
+                            <input type="date" class="form-control form-control-sm" name="weeks[{{ i }}][startsOn]" value="{{ week.startsOn }}">
+                        </label>
+                        <label class="form-check small mb-1">
+                            <input type="checkbox" class="form-check-input" name="weeks[{{ i }}][counts]" value="1"{{ week.counts ? ' checked' }}>
+                            <span class="form-check-label">{{ 'league_manage.weeks.counts'|trans }}</span>
+                        </label>
+                        {% if not is_new %}
+                            <label class="form-check small mb-1 ms-auto">
+                                <input type="checkbox" class="form-check-input" name="weeks[{{ i }}][remove]" value="1" data-league-week-remove>
+                                <span class="form-check-label">{{ 'league_manage.weeks.remove_week'|trans }}</span>
+                            </label>
+                        {% endif %}
+                    </div>
+
+                    {% if week.rounds is not empty %}
+                        <ul class="list-unstyled mb-2" data-league-week-rounds>
+                            {% for round in week.rounds %}
+                                <li class="d-flex flex-wrap gap-2 align-items-center mb-1" data-league-week-round="{{ round.roundId }}">
+                                    <input type="hidden" name="weeks[{{ i }}][rounds][{{ loop.index0 }}][roundId]" value="{{ round.roundId }}">
+                                    <span>{{ labels[round.roundId] ?? round.roundId }}</span>
+                                    {% if puzzles[round.roundId] is defined and puzzles[round.roundId] is not empty %}
+                                        <span class="small text-muted" data-league-round-puzzles>{{ puzzles[round.roundId]|join(' · ') }}</span>
+                                    {% endif %}
+                                    {{ _self.division_select('weeks[' ~ i ~ '][rounds][' ~ loop.index0 ~ '][divisionId]', divisions, round.divisionId, false) }}
+                                    <label class="form-check small mb-0">
+                                        <input type="checkbox" class="form-check-input" name="weeks[{{ i }}][rounds][{{ loop.index0 }}][makeUp]" value="1"{{ round.makeUp ? ' checked' }}>
+                                        <span class="form-check-label">{{ 'league_manage.weeks.make_up'|trans }}</span>
+                                    </label>
+                                    <label class="form-check small mb-0">
+                                        <input type="checkbox" class="form-check-input" name="weeks[{{ i }}][rounds][{{ loop.index0 }}][remove]" value="1">
+                                        <span class="form-check-label">{{ 'league_manage.weeks.remove_night'|trans }}</span>
+                                    </label>
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    {% endif %}
+
+                    <div class="d-flex flex-wrap gap-2 align-items-center" data-league-week-add>
+                        <select class="form-select form-select-sm" name="weeks[{{ i }}][add][roundId]" aria-label="{{ 'league_manage.weeks.add_night'|trans }}" style="max-width: 28rem;">
+                            <option value="">{{ 'league_manage.weeks.add_night'|trans }}</option>
+                            {% for candidate in candidates %}
+                                <option value="{{ candidate.roundId }}">{{ labels[candidate.roundId] }}{% if candidate.puzzles is not empty %} · {{ candidate.puzzles|map(p => p.name)|join(', ') }}{% endif %}</option>
+                            {% endfor %}
+                        </select>
+                        {{ _self.division_select('weeks[' ~ i ~ '][add][divisionId]', divisions, null, true) }}
+                        <label class="form-check small mb-0">
+                            <input type="checkbox" class="form-check-input" name="weeks[{{ i }}][add][makeUp]" value="1">
+                            <span class="form-check-label">{{ 'league_manage.weeks.make_up'|trans }}</span>
+                        </label>
+                    </div>
+                </div>
+            </div>
+        {% endfor %}
+
+        <button type="submit" class="btn btn-primary" data-league-weeks-save>{{ 'league_manage.weeks.save'|trans }}</button>
+    </form>
+
+    <div class="card mt-4" data-league-make-up-help style="max-width: 48rem;">
+        <div class="card-body">
+            <h2 class="h5">{{ 'league_manage.weeks.make_up_title'|trans }}</h2>
+            <p class="small mb-2">{{ 'league_manage.weeks.make_up_help'|trans }}</p>
+            {% if events is not empty %}
+                <ul class="small mb-0">
+                    {% for competition_id, competition_name in events %}
+                        <li>
+                            {{ competition_name }}:
+                            <a href="{{ path('add_competition_round', {competitionId: competition_id}) }}" data-league-make-up-add-night>{{ 'league_manage.weeks.make_up_add_night'|trans }}</a>
+                            ·
+                            <a href="{{ path('league_add_rounds', {leagueId: league_id, competition: competition_id}) }}" data-league-add-nights-link>{{ 'league_manage.add_nights.title'|trans }}</a>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+        </div>
+    </div>
+{% endblock %}

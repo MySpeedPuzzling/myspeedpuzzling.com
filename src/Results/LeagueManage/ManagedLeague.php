@@ -1,0 +1,28 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Results\LeagueManage;
+
+use SpeedPuzzling\Web\Value\RoundCategory;
+
+/**
+ * A league its organiser may edit, as the organiser lists show it ("Your leagues", "Add these nights to my league").
+ * `holdsEvent` = the league already holds a round of the event the list was asked for.
+ */
+readonly final class ManagedLeague
+{
+    public function __construct(
+        public string $id,
+        public string $name,
+        public RoundCategory $category,
+        public bool $published,
+        public string $homeKind,
+        public string $homeId,
+        public string $homeName,
+        public int $weekCount,
+        public int $teamCount,
+        public bool $holdsEvent = false,
+    ) {
+    }
+}

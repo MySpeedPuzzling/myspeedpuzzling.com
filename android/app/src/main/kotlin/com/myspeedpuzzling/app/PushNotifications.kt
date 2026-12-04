@@ -70,19 +70,39 @@ object PushNotifications {
     fun settingsIntent(context: Context): Intent =
         Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
 
+    /**
+     * How loud each category is (R2-11, Night 2026-12-04, push-notifications.md "Channels"): a heads-up with sound only
+     * for what a person sends the player directly (chat, partner / pair / team requests); marketplace and events sound
+     * without popping up; catalogue news and followed players' times arrive silently.
+     */
+    fun importance(category: String): Int = when (category) {
+        "messages", "together" -> NotificationManager.IMPORTANCE_HIGH
+        "marketplace", "events" -> NotificationManager.IMPORTANCE_DEFAULT
+        else -> NotificationManager.IMPORTANCE_LOW
+    }
+
+    /**
+     * Created at every app start. The ids stay the category names: the server names the channel in every FCM message
+     * (FcmClient, `channel_id`) and the system shows a background push in it - an unknown id would land in the
+     * manifest's default channel. An existing channel takes a new name and description, and a LOWER importance too as
+     * long as the player has not changed that channel's settings (Android keeps a player's own choice), so phones that
+     * got the earlier all-HIGH channels are quietened by this build without new ids.
+     */
     fun createChannels(context: Context) {
         val manager = context.getSystemService(NotificationManager::class.java) ?: return
         val names = mapOf(
-            "messages" to R.string.push_channel_messages,
-            "marketplace" to R.string.push_channel_marketplace,
-            "together" to R.string.push_channel_together,
-            "events" to R.string.push_channel_events,
-            "catalogue" to R.string.push_channel_catalogue,
-            "followed" to R.string.push_channel_followed,
+            "messages" to (R.string.push_channel_messages to R.string.push_channel_messages_description),
+            "marketplace" to (R.string.push_channel_marketplace to R.string.push_channel_marketplace_description),
+            "together" to (R.string.push_channel_together to R.string.push_channel_together_description),
+            "events" to (R.string.push_channel_events to R.string.push_channel_events_description),
+            "catalogue" to (R.string.push_channel_catalogue to R.string.push_channel_catalogue_description),
+            "followed" to (R.string.push_channel_followed to R.string.push_channel_followed_description),
         )
         manager.createNotificationChannels(categories.map { category ->
-            val importance = if (category == "followed") NotificationManager.IMPORTANCE_LOW else NotificationManager.IMPORTANCE_HIGH
-            NotificationChannel(category, context.getString(names.getValue(category)), importance)
+            val (name, description) = names.getValue(category)
+            NotificationChannel(category, context.getString(name), importance(category)).apply {
+                this.description = context.getString(description)
+            }
         })
     }
 

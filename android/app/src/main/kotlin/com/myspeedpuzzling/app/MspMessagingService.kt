@@ -4,6 +4,7 @@ import android.app.PendingIntent
 import android.content.Intent
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
 
@@ -31,6 +32,8 @@ class MspMessagingService : FirebaseMessagingService() {
 
         val built = NotificationCompat.Builder(this, category)
             .setSmallIcon(R.drawable.ic_notification)
+            // Brand coral, as the system's own pushes get it (manifest default_notification_color)
+            .setColor(ContextCompat.getColor(this, R.color.msp_primary))
             .setContentTitle(notification.title)
             .setContentText(notification.body)
             .setStyle(NotificationCompat.BigTextStyle().bigText(notification.body))

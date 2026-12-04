@@ -86,6 +86,8 @@ import: `docs/features/leagues/roster-import.md`; wizard: `docs/features/competi
   "entrant", "standing". Each lane writes translations only inside its own `league*` block, in all 6 locales.
 - **Public repo:** made-up names only; "the ticketing export", never a vendor name.
 - **Permissions:** `LeagueEditVoter::LEAGUE_EDIT` (subject = league id) = admin or edit rights on the home.
+  `LEAGUE_DELETE` (same voter) = admin or the home's owner (`canDeleteSeries` / `canDeleteOrganization`, as deleting the
+  home) - the settings page shows the danger zone only to them, others see "Only the owner of … can delete".
 
 ## Public league (PUB) - as built
 - **Routes:** `league_detail` (`/{_locale}/leagues/{slug}`, localized prefixes), `league_table` fragment (the
@@ -114,7 +116,7 @@ import: `docs/features/leagues/roster-import.md`; wizard: `docs/features/competi
 ## Organiser pages + teams (ORG, LINK) - as built
 - Routes (all `LEAGUE_EDIT`, noindex, private no-store; cs paths under `/sprava-ligy/…`): `league_list`, `league_new`
   (`?series=` / `?organization=` / `?competition=`), `league_manage` (organiser preview, warnings, publish card with the
-  J17 explainer), `league_settings` (generic rules form + home move + delete), `league_divisions_groups`,
+  J17 explainer), `league_settings` (generic rules form + home move + delete, the delete `LEAGUE_DELETE`), `league_divisions_groups`,
   `league_weeks` (one form, `LeagueWeeksVersion`, stale save = 409), `league_add_rounds` + `league_add_event`
   ("Add these nights", "Choose for me"), `league_teams` + `league_team_edit` and the teams POSTs.
 - **The rules form is generic** (J20): `LeagueRuleFamilies` + `LeagueRulesFormType` walk the registries and

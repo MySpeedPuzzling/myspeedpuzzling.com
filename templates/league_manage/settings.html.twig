@@ -40,6 +40,7 @@
             <button type="submit" class="btn btn-primary" data-league-settings-save>{{ 'league_manage.settings.save'|trans }}</button>
         {{ form_end(form) }}
 
+        {% if is_granted('LEAGUE_DELETE', league_id) %}
         <div class="card border-danger mt-5" data-league-danger-zone>
             <div class="card-body">
                 <h2 class="h5 text-danger">{{ 'league_manage.settings.danger_zone'|trans }}</h2>
@@ -54,5 +55,8 @@
                 </details>
             </div>
         </div>
+        {% else %}
+            <p class="text-muted small mt-5" data-league-delete-owner-only>{{ 'league_manage.settings.delete_owner_only'|trans({'%home%': league.series is not null ? league.series.name : league.organization.name}) }}</p>
+        {% endif %}
     </div>
 {% endblock %}

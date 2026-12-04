@@ -17601,6 +17601,7 @@ league_manage:
         delete: "Delete the league…"
         delete_confirm: "Delete “%name%” for good?"
         delete_yes: "Yes, delete it"
+        delete_owner_only: "Only the owner of %home% can delete this league."
     rules:
         family:
             scoring: "How a week is scored"

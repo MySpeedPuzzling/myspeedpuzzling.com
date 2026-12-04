@@ -17344,6 +17344,7 @@ league_manage:
         delete: "Smazat ligu…"
         delete_confirm: "Opravdu natrvalo smazat „%name%“?"
         delete_yes: "Ano, smazat"
+        delete_owner_only: "Tuto ligu může smazat jen vlastník „%home%“."
     rules:
         family:
             scoring: "Jak se hodnotí týden"

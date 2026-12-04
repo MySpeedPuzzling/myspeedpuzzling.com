@@ -124,8 +124,8 @@ when it lands.
 - Review fixes (review-org.md): "Not this team" refuses a participant of an event the league does not hold
   (`UnlinkLeagueParticipantHandler`, as the link handler); a refused home move says the rest is saved; a refused weeks
   save keeps what was typed; the publish card says when the home is not public (`LeagueHome::$publiclyVisible`); the
-  weeks page offers only nights within 8 weeks of the league's own (or of now). Open question for Jan (docs/TODO.md):
-  should deleting a league be owner-only like deleting its home (today every home editor may)?
+  weeks page offers only nights within 8 weeks of the league's own (or of now). Deleting a league is owner-only like
+  deleting its home (Jan 2026-12-04): `LeagueEditVoter::LEAGUE_DELETE` = admins + the home's owner.
 
 ## Teams and links (LINK) - as built
 

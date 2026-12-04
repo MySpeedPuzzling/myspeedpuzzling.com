@@ -109,8 +109,19 @@ import: `docs/features/leagues/roster-import.md`; wizard: `docs/features/competi
   of a published league; `CompetitionStandingsLiveUpdates::forRound()` re-reads a league round's presence on a round
   change (else a `roundPublished` cached for 300 s silenced corrections). Event-level presence is untouched
   (`CompetitionDisplayLiveUpdatesTest`).
-- **Rendering (J20):** values only through `league_manage/_value.html.twig`; every `LeagueCellStatus` renders; the rules
-  line is each strategy's `explain()`; the legend lists only what the tables show.
+- **Rendering (J20):** values only through `league_manage/_value.html.twig`; every `LeagueCellStatus` renders; the key
+  under each table lists only the marks it shows.
+- **Page design "Scoreboard" (2026-12):** head + facts box (`LeaguePublicHead::$season` = `LeagueSeasonFacts`, subqueries
+  of the head statement - regular nights of public events only, teams not removed; `DraftCanaryTest`), division tabs =
+  hidden radios + labels (CSS only, ids by position; the live swap keeps the chosen radio, open `<details>` and scroll -
+  `assets/live_swap_choices.js` in both adapters), per division `LeaguePublicTableState` (`LeaguePublicTablesBuilder`,
+  clock-based): its season's weeks (`LeagueTable::$seasonWeekIds` / `$countedWeekIds`), gaps to the leader, next night,
+  "played but not published" notices, chips (scoring `explain()`, `LeagueCountPolicy::summary()`, missed week
+  `explain()`), "How scoring works" (`LeagueCountPolicy::describe()` + every `explain()`), the "without a place" line
+  from `required()` / `minWeeksToRank()` / `ranksOnlyComplete()`. Every team is a row from day one (place only when
+  `LeagueRow::$rank` is set); grid with place + team pinned left, total right; phones get one line per team with a
+  week grid for seasons of ≤ 8 weeks (`_league.scss`, also imported by `standing_embed.scss`). Words: pair/team/player
+  by category, "set aside" (never "dropped") in public texts.
 - **No-viewer exemption:** the JSON and embed are the guest view for everybody (no blocklist/allow list) - documented in
   `BlocklistCanaryTest`; the page and fragment apply them.
 - **Guards:** `LeaguePublicPagesTest`, `LeaguePagesQueryBudgetTest` (guest cold 4, warm 1), canaries in
@@ -172,7 +183,7 @@ import: `docs/features/leagues/roster-import.md`; wizard: `docs/features/competi
 - Translations: every `league*` key in 6 locales with the same placeholders; words per `.claude/rules/translations.md`.
 - Canaries cover page, fragment, JSON, embed, API v1, sitemap and links (draft series/organization/unapproved
   organization home, draft member event, unpublished league, blocklist, private profiles).
-- A team with 0 weeks played is no table row: public + organiser templates name it in a muted "Not played yet" group
-  (`LeagueRow::$played`); JSON/API keep the row.
+- A team with 0 weeks played is a row without a place on the public page (from day one); the organiser templates name
+  it in a muted "Not played yet" group (`LeagueRow::$played`); JSON/API keep the row.
 - Long team names wrap everywhere (`text-break`; selects `mw-100`); the embed styles its own parts for `?theme=dark`
   inline (the shared `standing_embed.scss` dark title/podium contrast is a TODO).

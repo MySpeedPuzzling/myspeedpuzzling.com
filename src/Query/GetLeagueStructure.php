@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Query;
 use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Value\RoundTimezone;
 use SpeedPuzzling\Web\Exceptions\LeagueNotFound;
 
 /**
@@ -16,7 +17,7 @@ use SpeedPuzzling\Web\Exceptions\LeagueNotFound;
  * results are published and whether anything is recorded. Rounds of draft or rejected events come with `public` false;
  * the reader decides what that means for each view.
  *
- * @phpstan-type LeagueStructureRound array{week_id: string, round_id: string, division_id: null|string, make_up: bool, place: null|string, side_id: null|string, competition_id: string, competition_name: string, competition_slug: null|string, public: bool, in_home: bool, round_name: string, starts_at: DateTimeImmutable, minutes_limit: null|int, category: string, puzzle_format: string, puzzles_to_solve: null|int, published: bool, recorded: bool, pieces_total: null|int, pieces_by_round_puzzle: array<string, int>, puzzle_by_round_puzzle: array<string, string>}
+ * @phpstan-type LeagueStructureRound array{week_id: string, round_id: string, division_id: null|string, make_up: bool, place: null|string, side_id: null|string, competition_id: string, competition_name: string, competition_slug: null|string, public: bool, in_home: bool, round_name: string, starts_at: DateTimeImmutable, timezone: string, time_known: bool, minutes_limit: null|int, category: string, puzzle_format: string, puzzles_to_solve: null|int, published: bool, recorded: bool, pieces_total: null|int, pieces_by_round_puzzle: array<string, int>, puzzle_by_round_puzzle: array<string, string>}
  * @phpstan-type LeagueStructure array{id: string, name: string, slug: string, category: string, description: null|string, rules: array<mixed>, published: bool, series_id: null|string, organization_id: null|string, home_name: string, home_slug: null|string, home_organization_name: null|string, home_organization_public: bool, home_public: bool, divisions: list<array{id: string, name: string}>, groups: list<array{id: string, name: string}>, weeks: list<array{id: string, position: int, name: null|string, starts_on: null|DateTimeImmutable, counts: bool}>, rounds: list<LeagueStructureRound>}
  */
 readonly final class GetLeagueStructure
@@ -69,6 +70,10 @@ SELECT
             'in_home', CASE WHEN l.series_id IS NOT NULL THEN c.series_id IS NOT DISTINCT FROM l.series_id ELSE (c.organization_id = l.organization_id OR cs.organization_id = l.organization_id) IS TRUE END,
             'round_name', r.name,
             'starts_at', r.starts_at,
+            'stored_timezone', r.timezone,
+            'country', c.location_country_code,
+            'series_country', cs.location_country_code,
+            'time_known', r.start_time_known,
             'minutes_limit', r.minutes_limit,
             'category', r.category,
             'puzzle_format', r.puzzle_format,
@@ -150,6 +155,13 @@ SQL, [
             'in_home' => ($item['in_home'] ?? false) === true,
             'round_name' => self::string($item['round_name'] ?? ''),
             'starts_at' => new DateTimeImmutable(self::string($item['starts_at'] ?? '1970-01-01')),
+            // The zone the night is shown in (RoundTimezone - the round's own, else its event's or series' country)
+            'timezone' => RoundTimezone::resolve(
+                is_string($item['stored_timezone'] ?? null) ? $item['stored_timezone'] : null,
+                is_string($item['country'] ?? null) ? $item['country'] : null,
+                is_string($item['series_country'] ?? null) ? $item['series_country'] : null,
+            ),
+            'time_known' => ($item['time_known'] ?? true) === true,
             'minutes_limit' => self::int($item['minutes_limit'] ?? null),
             'category' => self::string($item['category'] ?? ''),
             'puzzle_format' => self::string($item['puzzle_format'] ?? ''),

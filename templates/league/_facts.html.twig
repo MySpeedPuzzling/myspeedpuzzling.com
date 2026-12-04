@@ -1,0 +1,48 @@
+{#
+    The season facts box of a public league page (LeagueSeasonFacts, read with the head on every request): the first
+    and last night, the weekday and time when every night shares them, the places, the teams in the divisions and the
+    home. Only regular nights of publicly visible events feed it. Variables: head (LeaguePublicHead), home_url.
+#}
+{%- set season = head.season -%}
+{%- set noun = head.category.value -%}
+<ul class="lg-facts list-unstyled" data-league-facts>
+    {% if season.firstDay %}
+        <li data-league-fact="dates">
+            <i class="bi bi-calendar3" aria-hidden="true"></i>
+            <span>
+                {%- if season.lastDay and season.lastDay != season.firstDay -%}
+                    {{ season.firstDay|format_date('medium', timezone: 'UTC') }} – {{ season.lastDay|format_date('medium', timezone: 'UTC') }}
+                {%- else -%}
+                    {{ season.firstDay|format_date('medium', timezone: 'UTC') }}
+                {%- endif -%}
+                , {{ 'league_public.facts.weeks'|trans({'%count%': season.weeks}) }}
+            </span>
+        </li>
+    {% elseif season.weeks > 0 %}
+        <li data-league-fact="dates"><i class="bi bi-calendar3" aria-hidden="true"></i><span>{{ 'league_public.facts.weeks'|trans({'%count%': season.weeks}) }}</span></li>
+    {% endif %}
+    {% if season.weekday and season.time %}
+        {# 2024-01-01 is a Monday: + (weekday - 1) days names the weekday in the page's locale #}
+        <li data-league-fact="time">
+            <i class="bi bi-clock" aria-hidden="true"></i>
+            <span>{{ 'league_public.facts.every'|trans({'%weekday%': ('2024-01-0' ~ season.weekday)|format_date(pattern: 'EEEE', timezone: false), '%time%': season.time}) }}</span>
+        </li>
+    {% endif %}
+    {% if season.places is not empty %}
+        <li data-league-fact="places">
+            <i class="bi bi-geo-alt" aria-hidden="true"></i>
+            <span class="text-break">{{ season.places|join(', ') }}{{ season.morePlaces ? ' …' }}</span>
+        </li>
+    {% endif %}
+    <li data-league-fact="teams">
+        <i class="bi bi-people" aria-hidden="true"></i>
+        <span>
+            {{- ('league_public.facts.' ~ noun)|trans({'%count%': season.teams}) -}}
+            {%- if season.divisions > 1 %} {{ 'league_public.facts.in_divisions'|trans({'%count%': season.divisions}) }}{% endif -%}
+        </span>
+    </li>
+    <li data-league-fact="home">
+        <i class="bi bi-diagram-3" aria-hidden="true"></i>
+        <span>{{ 'league_public.facts.part_of'|trans }} <a href="{{ home_url }}">{{ head.home.name }}</a></span>
+    </li>
+</ul>

@@ -109,7 +109,7 @@ Every strategy (`LeagueRule`): `key()`, `translationPrefix()` (`league.rules.<fa
 `paramsSchema()` (a list of `Value\League\LeagueRuleParam`: int / seconds / bool / int list / choice with default and
 bounds - the settings form, the internal API and the wizard build their fields from it), `validate(params)` (fills
 defaults, refuses unknown or out-of-range params with `LeagueInputRefused` field `family.param`) and
-`explain(params): TranslatableMessage` (the rules line on public pages). Strategies are tagged by their interface
+`explain(params): TranslatableMessage` (the public page's chips and "How scoring works"; the count family adds `summary()` / `describe()` for a season of M weeks). Strategies are tagged by their interface
 (`#[AutoconfigureTag]`) and collected by the family's registry (`get()` throws `UnknownLeagueRule`, `has()`, `all()`).
 
 - **Writes** validate through `LeagueRulesValidator::validate()` (`CreateLeague`, `EditLeague`): an unknown key is
@@ -136,9 +136,9 @@ scores are the best `min(N, counted)`; under `finished_rounds_first` a finished 
 then by value, then by position (a regular round before a make-up). Deterministic. `dropTiming`: `at_end` = every score
 counts until every counting week is in, then the best N; `every_week` = required = max(1, counted − (counting − N)) at
 every moment - both through `CountBest::required()`, one definition with the event standings. `minWeeks` = a team with
-fewer weeks played is listed unranked. A team with no week played yet is no row of the table: the public and the
-organiser pages name it in a muted "Not played yet" group under the division's table (rows keep `played` = 0, the
-JSON and API keep the row).
+fewer weeks played is listed unranked. A team with no week played yet is a row without a place on the public page
+(from day one); the organiser pages name it in a muted "Not played yet" group under the division's table (rows keep
+`played` = 0, the JSON and API keep the row).
 
 **Round score** = the event standings' rule (`StandingCalculator::scoreOf()`): time + penalty; unfinished = limit × 60 +
 penalty × missing pieces. The league never re-implements it.
@@ -306,7 +306,13 @@ instead of the danger zone. The internal API `DELETE /internal-api/leagues/{id}`
 - **Public** (`templates/league/`): `/{_locale}/leagues/{slug}` (localized prefixes), the table fragment, the JSON
   `/api/leagues/{id}` and the embed `/embed/league/{id}/{_locale}` (`?theme=dark`); live through Mercure
   (`/leagues/{id}` + the member events' standings topics, `assets/standing_live.js`); links from event, series and
-  organization pages; the sitemap lists a league once a week counts publicly.
+  organization pages; the sitemap lists a league once a week counts publicly. The page (design "Scoreboard", 2026-12):
+  crumb, title + category, clamped description, season facts box (dates, weekday + time when shared, places, teams in
+  divisions, home - public nights only), CSS-only division tabs, progress line ("X of N weeks counted. Next night …"),
+  rule chips, a notice for a week played but not published yet, the grid from day one (every team a row, set-aside
+  weeks struck, gap to the leader, ties share a place, teams without a place last), a key of the marks shown and
+  "How scoring works" in plain words from the rules; phones: one line per team with a small week grid (≤ 8 weeks),
+  else the pinned grid. The table part is one partial for the page, the live fragment and the no-JS embed.
 - **API**: internal API `/internal-api/leagues/*` (create, edit, home, divisions, sides, weeks, rounds, teams, links,
   entry links, roster upload + confirm, standings, rules list - `docs/features/internal-api.md`) and public API v1
   `GET /api/v1/leagues` + `/api/v1/leagues/{id}` (the token's player is the viewer, like the rest of v1).

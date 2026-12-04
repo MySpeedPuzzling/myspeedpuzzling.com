@@ -13,6 +13,8 @@ readonly final class LeagueTable
 {
     /**
      * @param list<LeagueRow> $rows ranked rows first, then the unranked ones
+     * @param list<string> $countedWeekIds the weeks counted for this division so far (LeagueInput::isCounted()), in week order
+     * @param list<string> $seasonWeekIds the counting weeks of this division's season (`weeksCounting` of them), in week order
      */
     public function __construct(
         public null|string $divisionId,
@@ -21,6 +23,8 @@ readonly final class LeagueTable
         public int $weeksCounting,
         public array $rows,
         public LeagueValueFormat $format = LeagueValueFormat::Seconds,
+        public array $countedWeekIds = [],
+        public array $seasonWeekIds = [],
     ) {
     }
 }

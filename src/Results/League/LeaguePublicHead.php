@@ -11,7 +11,8 @@ use SpeedPuzzling\Web\Value\RoundCategory;
  * docs/features/leagues/README.md "Public"): whether the league is public at all (published AND its home publicly
  * visible), the page's shell (name, description, home for the crumb), the member events - all of them and the ones
  * public right now (they key the guest cache: a member turned draft never stays cached) - and whether any week counts
- * publicly yet (the page's robots rule and the sitemap share that one SQL predicate).
+ * publicly yet (the page's robots rule and the sitemap share that one SQL predicate). `season` = the page's facts box
+ * (LeagueSeasonFacts - regular nights of publicly visible events only).
  */
 readonly final class LeaguePublicHead
 {
@@ -30,6 +31,7 @@ readonly final class LeaguePublicHead
         public array $memberCompetitionIds,
         public array $publicMemberCompetitionIds,
         public bool $hasCountedWeek,
+        public LeagueSeasonFacts $season = new LeagueSeasonFacts(null, null, 0, null, null, [], false, 0, 0),
     ) {
     }
 

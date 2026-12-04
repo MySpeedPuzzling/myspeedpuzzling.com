@@ -172,6 +172,9 @@ final class DraftCanaryTest extends WebTestCase
         yield 'league table fragment - draft member event' => [...$venueB, '/en/league-table/' . LeagueFixture::LEAGUE_PAIRS, null, 'Finn Marsh'];
         yield 'league JSON - draft member event' => [...$venueB, '/api/leagues/' . LeagueFixture::LEAGUE_PAIRS, null, 'Finn Marsh'];
         yield 'league embed - draft member event' => [...$venueB, '/embed/league/' . LeagueFixture::LEAGUE_PAIRS, null, 'Finn Marsh'];
+        // The page's season facts box: the place of a draft member event's nights is not named
+        $oldMillPlace = ["UPDATE league_week_round SET place = 'Old Mill Back Room' WHERE round_id IN (SELECT id FROM competition_round WHERE competition_id = '" . LeagueFixture::VENUE_B . "')"];
+        yield 'league page facts - place of a draft member event' => [...$venueB, $league, null, 'Old Mill Back Room', '[data-league-facts]', $oldMillPlace];
         yield 'sitemap - league with a draft member event' => [...$venueB, self::SITEMAP, null, '/en/leagues/' . LeagueFixture::LEAGUE_PAIRS_SLUG . '<'];
         // A public home series under a draft organization: the league JSON names no organization (the series page hides
         // that byline too)
@@ -970,7 +973,7 @@ final class DraftCanaryTest extends WebTestCase
                 }
 
                 $content = $this->surface($browser, $url, null);
-                self::assertStringContainsString('Tea', $content, 'No canary: ' . $url);
+                self::assertStringContainsString('Corner Crew', $content, 'No canary: ' . $url);
                 self::assertStringNotContainsString(OrganizationFixture::ORGANIZATION_HARBOR_CLUB_DRAFT_NAME, $content, 'A draft organization is named on a league surface: ' . $url);
             }
         }

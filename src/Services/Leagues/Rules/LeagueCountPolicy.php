@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Services\Leagues\Rules;
 
 use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
+use Symfony\Component\Translation\TranslatableMessage;
 
 /**
  * Rule family `count` (J20, J14): which week values a team keeps and when it is complete - best N, the drop timing,
@@ -28,4 +29,19 @@ interface LeagueCountPolicy extends LeagueRule
      * @param array<string, mixed> $params
      */
     public function minWeeksToRank(array $params): int;
+
+    /**
+     * The short chip on the public page for a division's season of `$counting` weeks (e.g. "Best 5 of 6 weeks").
+     *
+     * @param array<string, mixed> $params
+     */
+    public function summary(array $params, int $counting): TranslatableMessage;
+
+    /**
+     * The public page's "How scoring works" in plain words for a season of `$counting` weeks - which weeks count and
+     * when the others are set aside.
+     *
+     * @param array<string, mixed> $params
+     */
+    public function describe(array $params, int $counting): TranslatableMessage;
 }

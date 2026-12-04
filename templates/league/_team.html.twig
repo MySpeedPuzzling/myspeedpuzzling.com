@@ -1,0 +1,21 @@
+{#
+    A team on the public league grid (templates/league/_tables.html.twig): its name, its side, its people under it -
+    masked by the reader (a private profile has no link). Variables: team (null|LeagueViewTeam), side_names (side id => name).
+#}
+<span class="fw-semibold text-break" data-league-team>{{ team.name ?? '' }}</span>
+{%- if team is not null and team.groupId is not null and side_names[team.groupId] is defined %}
+    <span class="badge rounded-pill text-bg-light border ms-1" data-league-side>{{ side_names[team.groupId] }}</span>
+{%- endif %}
+{% if team is not null and team.people is not empty %}
+    <span class="lg-people d-block small text-muted" data-league-people>
+        {%- for person in team.people -%}
+            {%- if person.country %}<span class="shadow-custom fi fi-{{ person.country }} me-1" aria-hidden="true"></span>{% endif -%}
+            {%- if person.linkProfile and person.playerId is not null -%}
+                <a href="{{ path('player_profile', {playerId: person.playerId}) }}" data-league-person-link>{{ person.name }}</a>
+            {%- else -%}
+                <span data-league-person>{{ person.name }}</span>
+            {%- endif -%}
+            {{- not loop.last ? ', ' -}}
+        {%- endfor -%}
+    </span>
+{% endif %}

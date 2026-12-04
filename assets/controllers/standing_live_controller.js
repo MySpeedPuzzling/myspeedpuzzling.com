@@ -1,6 +1,7 @@
 /* stimulusFetch: 'lazy' */
 import { Controller } from '@hotwired/stimulus';
 import { StandingLive } from '../standing_live.js';
+import { carryChoices, keepScroll } from '../live_swap_choices.js';
 
 const FETCH_TIMEOUT_MS = 10000;
 
@@ -80,11 +81,20 @@ export default class extends Controller {
 
         const fragment = new DOMParser().parseFromString(html, 'text/html').querySelector('turbo-frame#standing-table');
 
-        if (fragment === null || fragment.innerHTML.trim() === this.frameTarget.innerHTML.trim()) {
+        if (fragment === null) {
             return false;
         }
 
+        // The visitor's tab, open details and scroll stay (a league's division tabs) - and alone never count as a change
+        carryChoices(this.frameTarget, fragment);
+
+        if (fragment.innerHTML.trim() === this.frameTarget.innerHTML.trim()) {
+            return false;
+        }
+
+        const restoreScroll = keepScroll(this.frameTarget);
         this.frameTarget.innerHTML = fragment.innerHTML;
+        restoreScroll();
 
         return true;
     }

@@ -89,7 +89,7 @@
                 <data android:scheme="com.myspeedpuzzling.app" />
             </intent-filter>
         </activity>
-        <!-- A tap on a push (R3-6, Night 2026-12-04, push-notifications.md "Tap"): the system's notification (FCM
+        <!-- A tap on a push (R3-6, native-chrome.md "Night 2026-12-04"): the system's notification (FCM
              click_action, FcmClient on the server - an intent with this action and our package, sent as this app) and
              our own foreground one (MspMessagingService) come through this alias, path + tab as extras. Not exported:
              no other app can hand MainActivity a path to open - MainActivity reads the extras only when the intent came

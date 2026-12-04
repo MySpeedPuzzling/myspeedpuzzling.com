@@ -146,7 +146,10 @@
                                 {% if has_divisions %}<td>{{ _self.select('teams[' ~ key ~ '][division]', league.divisions, known_division ? row.divisionId : (own.division ?? ''), division_name is not null ? 'league_roster.preview.suggested'|trans({'%name%': division_name}) : 'league_roster.preview.choose'|trans, known_division) }}</td>{% endif %}
                                 <td>{{ _self.select('teams[' ~ key ~ '][event]', venues, own.event ?? '', venue_name is not null ? 'league_roster.preview.suggested'|trans({'%name%': venue_name}) : 'league_roster.preview.choose'|trans, row.status == 'removed') }}</td>
                                 {% if has_sides %}<td>{{ _self.select('teams[' ~ key ~ '][side]', league.sides, own.side ?? '', side_name is not null ? 'league_roster.preview.suggested'|trans({'%name%': side_name}) : 'league_roster.preview.no_side'|trans, row.status == 'removed') }}</td>{% endif %}
-                                <td class="text-nowrap">{{ row.rounds|length }}</td>
+                                <td class="text-nowrap">
+                                    {{ row.rounds|length }}
+                                    {% if row.joinsFromWeek is not null %}<div class="small text-muted" data-roster-joins-from="{{ row.joinsFromWeek }}">{{ 'league_roster.preview.joins_from'|trans({'%week%': row.joinsFromWeek}) }}</div>{% endif %}
+                                </td>
                             </tr>
                         {% endfor %}
                     </tbody>

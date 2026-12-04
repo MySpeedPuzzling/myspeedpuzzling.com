@@ -47,7 +47,9 @@ SQL, ['leagueId' => $leagueId]);
         $rounds = $this->database->fetchAllAssociative(<<<SQL
 SELECT c.id AS competition_id, c.name AS competition_name, cr.id AS round_id, cr.name AS round_name, cr.starts_at,
     cr.timezone, c.location_country_code, cs.location_country_code AS series_country_code,
-    lwr.league_division_id, lwr.make_up, lw.position AS week, lwr.place, lwr.league_group_id
+    lwr.league_division_id, lwr.make_up, lw.position AS week, lwr.place, lwr.league_group_id,
+    EXISTS (SELECT 1 FROM competition_participant_round cpr WHERE cpr.round_id = cr.id AND cpr.result_entered_at IS NOT NULL)
+        OR EXISTS (SELECT 1 FROM competition_team ct WHERE ct.round_id = cr.id AND ct.result_entered_at IS NOT NULL) AS recorded
 FROM league_week_round lwr
 INNER JOIN league_week lw ON lw.id = lwr.week_id
 INNER JOIN competition_round cr ON cr.id = lwr.round_id
@@ -86,6 +88,27 @@ WHERE cp.deleted_at IS NULL
 ORDER BY lower(trim(cp.external_id)), cp.competition_id
 SQL, ['leagueId' => $leagueId]);
 
+        // The league nights a ticket's participant is already entered in: a re-import keeps them, past or not
+        $entered = $this->database->fetchAllAssociative(<<<SQL
+SELECT DISTINCT lower(trim(cp.external_id)) AS ticket, cpr.round_id
+FROM competition_participant_round cpr
+INNER JOIN competition_participant cp ON cp.id = cpr.participant_id
+WHERE cp.deleted_at IS NULL
+    AND cp.external_id IS NOT NULL
+    AND cpr.round_id IN (
+        SELECT lwr.round_id FROM league_week_round lwr
+        INNER JOIN league_week lw ON lw.id = lwr.week_id
+        WHERE lw.league_id = :leagueId
+    )
+ORDER BY 1, 2
+SQL, ['leagueId' => $leagueId]);
+
+        $roundsOfTicket = [];
+
+        foreach ($entered as $row) {
+            $roundsOfTicket[self::text($row['ticket'])][] = self::text($row['round_id']);
+        }
+
         $eventOfTicket = [];
         $placesOfTicket = [];
 
@@ -119,6 +142,7 @@ SQL, ['leagueId' => $leagueId]);
                 week: (int) self::text($row['week']),
                 place: self::nullable($row['place']),
                 sideId: self::nullable($row['league_group_id']),
+                recorded: (bool) $row['recorded'],
             );
         }
 
@@ -153,6 +177,7 @@ SQL, ['leagueId' => $leagueId]);
             placesOfTicket: $placesOfTicket,
             teamCount: (int) self::text($league['teams']),
             stateHash: hash('sha256', json_encode($state, JSON_THROW_ON_ERROR)),
+            roundsOfTicket: $roundsOfTicket,
         );
     }
 

@@ -46,6 +46,8 @@ final class LeagueRosterFlowTest extends WebTestCase
     public function testTheOrganiserUploadsChoosesAndConfirms(): void
     {
         TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_STRIPE);
+        // Mid-season: the league has teams, so these late sign-ups join weeks 4 and 5 - the nights still to come
+        LeagueFixture::reopenWeeks(self::getContainer()->get(Connection::class), 4, 5);
 
         $this->upload([$this->copy('tickets-export.csv'), $this->copy('questionnaire.csv')]);
         $location = (string) $this->browser->getResponse()->headers->get('Location');
@@ -84,6 +86,8 @@ final class LeagueRosterFlowTest extends WebTestCase
 
         $crawler = $this->browser->request('GET', $location);
         self::assertCount(7, $crawler->filter('[data-roster-team][data-status="new"]'));
+        self::assertCount(7, $crawler->filter('[data-roster-joins-from="4"]'));
+        self::assertStringContainsString('Joins from Week 4', $crawler->filter('[data-roster-team="1001"]')->text());
 
         $this->browser->submit($crawler->filter('#league-roster-confirm')->form());
         self::assertResponseRedirects(self::IMPORT_URL, 303);

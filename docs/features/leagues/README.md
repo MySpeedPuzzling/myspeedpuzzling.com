@@ -38,7 +38,8 @@ Words people read: team, player, week, night, league, division, side - never "ri
 - **J9 / J18** Roster import from the ticketing exports: the tickets export or the orders export, each joined with the
   questionnaire answers on the order number; captain = the buyer, the team question = the team name, the ticket title
   = night + division when it has one (else the preview asks per team); phone, address, payment and check-in are never
-  read; a re-import adds late sign-ups and duplicates nothing; partners arrive later (sheet, teams page or a partner
+  read; a re-import adds late sign-ups - into the nights not over yet only (no result recorded, start not past; a first
+  import backfills every night) - and duplicates nothing; partners arrive later (sheet, teams page or a partner
   column) - [roster-import.md](roster-import.md).
 - **J17** The final table is held until the awards night by keeping the last week's round results unpublished (only
   published rounds count publicly); the publish card explains it - no separate hide switch.
@@ -135,7 +136,9 @@ scores are the best `min(N, counted)`; under `finished_rounds_first` a finished 
 then by value, then by position (a regular round before a make-up). Deterministic. `dropTiming`: `at_end` = every score
 counts until every counting week is in, then the best N; `every_week` = required = max(1, counted − (counting − N)) at
 every moment - both through `CountBest::required()`, one definition with the event standings. `minWeeks` = a team with
-fewer weeks played is listed unranked.
+fewer weeks played is listed unranked. A team with no week played yet is no row of the table: the public and the
+organiser pages name it in a muted "Not played yet" group under the division's table (rows keep `played` = 0, the
+JSON and API keep the row).
 
 **Round score** = the event standings' rule (`StandingCalculator::scoreOf()`): time + penalty; unfinished = limit × 60 +
 penalty × missing pieces. The league never re-implements it.

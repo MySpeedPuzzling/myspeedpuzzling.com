@@ -251,3 +251,10 @@ when it lands.
   (public table, side top lists, teams page, roster preview), selects widened by long names on a phone, the embed's
   division nav (a bulleted list without the site CSS), dark embed contrast of the league's headings/sides/podium
   (inline in the league embed), the compact week line listing weeks not played yet.
+- After the walk (orchestrator's list): a roster re-import enters a late sign-up only into nights not over (no result
+  recorded and start not past - `LeagueRosterPlanner` with the clock, `GetLeagueRosterTargets` `recorded` +
+  `roundsOfTicket`; a known team keeps the nights it is in; none left = refused `season_over`; first import unchanged),
+  the preview says "Joins from Week N" and "the name from the file replaces …" for a participant renamed by ticket;
+  a team with 0 weeks played is listed in a muted "Not played yet" group under the table (public + organiser
+  templates, `LeagueRow::$played`). Tickets keep their trimmed + lower-cased spelling: the unique index
+  (`league_id`, `external_id`) would have to become a functional `lower()` index - a schema change, left in TODO.

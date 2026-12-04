@@ -7,8 +7,6 @@ that would otherwise be forgotten. Newest section on top.
 ## Leagues (`docs/features/leagues/README.md`, `STATUS.md`, delivery 2026-12)
 - [ ] Jan's question: should deleting a league be owner-only, like deleting its home? Today every editor of the home may (`ManageLeagueDeleteController`, `DeleteLeague`)
 - [ ] "First attempt counts" as a count option (plan Q20): J7 keeps a team's best result of the week, so a make-up re-solve of the week's puzzle can improve it
-- [ ] A late sign-up from the roster import is entered into every round of its venue in the league's weeks, past weeks too, so its past weeks show "no result" (and the events' participant lists gain it) - decide whether a roster import should start a team at the current week (`LeagueRosterPlanner`, roster-import.md "Into a league")
-- [ ] A league team with no result yet is listed on the public table ("0 of N weeks", unranked) - keep, or hide until its first counted week?
 - [ ] `LeagueSnapshots::key()` reads one standings generation per member event; a league over dozens of one-night events wants a batched read in `PublicStandingSnapshots`
 - [ ] Batched organiser reads (the organiser view is 5 statements flat today; the teams page 8) once a real season is large
 - [ ] robots + sitemap per division: the sitemap lists a league once any week counts publicly, a division without a counted week is still on the page
@@ -17,7 +15,7 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Event and series delete warnings do not mention that the event's rounds are in a league (the rows cascade; the league keeps its weeks without those rounds)
 - [ ] Participant import preview: "stays in team \"\"" for a pair or team without a name (`PlanBuilder` `team_kept`, also on main) - name the people instead
 - [ ] Dark standings embed (`?theme=dark`, `standing_embed.scss`): the title, headings and podium numbers have no contrast on a dark host page; the league embed patches its own parts inline (`templates/league/embed.html.twig`) - fix it once in the shared stylesheet
-- [ ] A ticket is stored trimmed + lower-cased, so the teams page shows `t-1001` for the organiser's `T-1001` - keep the typed spelling for display
+- [ ] A ticket is stored trimmed + lower-cased, so the teams page shows `t-1001` for the organiser's `T-1001` - keeping the typed spelling needs a schema change (the unique index `league_entrant_ticket_unique` on `league_id, external_id` becomes a functional `lower(external_id)` index, or a second display column), and the ticket queries match on the stored value
 
 ## Mobile apps - release QA fixes left open (`docs/features/mobile-apps/native-chrome.md` "QA fixes", 2026-12-04)
 - [ ] iOS: the recap after Save sometimes opens mid-page (2 of 2 saves without a probe on the 26.1 simulator; cause not traced, regression status undetermined) - bisect with several saves per side, then 27.2

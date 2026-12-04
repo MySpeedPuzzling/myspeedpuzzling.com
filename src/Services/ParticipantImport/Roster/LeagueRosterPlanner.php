@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Services\ParticipantImport\Roster;
 
+use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Entity\League;
 use SpeedPuzzling\Web\Entity\LeagueEntrant;
 use SpeedPuzzling\Web\Entity\LeagueEntrantTicket;
 use SpeedPuzzling\Web\Results\LeagueRoster\LeagueRosterEvent;
 use SpeedPuzzling\Web\Results\LeagueRoster\LeagueRosterEventPlan;
 use SpeedPuzzling\Web\Results\LeagueRoster\LeagueRosterPlan;
+use SpeedPuzzling\Web\Results\LeagueRoster\LeagueRosterRound;
 use SpeedPuzzling\Web\Results\LeagueRoster\LeagueRosterTargets;
 use SpeedPuzzling\Web\Results\LeagueRoster\LeagueRosterTeamPlan;
 use SpeedPuzzling\Web\Services\ParticipantImport\ParticipantImportPlanner;
@@ -30,6 +32,11 @@ use Symfony\Component\Translation\TranslatableMessage;
  * without a side of its own, the place's side. Its rounds = the venue's league rounds of the division (make-ups are
  * added by hand), on the title's weekday when it names one.
  *
+ * A late sign-up - a new team of a league that already has teams - joins only the nights that are not over yet: no
+ * result recorded in the round and its start not past; a known team keeps the nights it is entered in and is added only
+ * to those not over. A first import (no team yet) enters every night, past ones included, because backfilling a season
+ * is a main use. A team with no such night left is refused (season over).
+ *
  * The league side mirrors UpsertLeagueEntrantsHandler read-only: a ticket of a removed team is skipped (and not entered
  * at any venue either), a known ticket keeps the team's division. Each venue is planned by the event's own participant
  * import planner (update only, the roster table with the captain carrying the ticket) - so a re-import duplicates
@@ -41,6 +48,7 @@ readonly final class LeagueRosterPlanner
 
     public function __construct(
         private ParticipantImportPlanner $planner,
+        private ClockInterface $clock,
     ) {
     }
 
@@ -87,6 +95,13 @@ readonly final class LeagueRosterPlanner
                         }
 
                         $teamMessages[$row->teamRow][] = new TranslatableMessage($message->getMessage(), $parameters, $message->getDomain());
+                    }
+
+                    // A ticket that matches a participant renames them from the file - said plainly (a linked player too)
+                    foreach ($row->changes as $change) {
+                        if ($change['field'] === 'name' && $change['before'] !== null && $change['after'] !== null && $change['before'] !== $change['after']) {
+                            $teamMessages[$row->teamRow][] = new TranslatableMessage('league_roster.preview.name_from_file', ['%old%' => $change['before'], '%new%' => $change['after']]);
+                        }
                     }
                 }
             }
@@ -229,6 +244,28 @@ readonly final class LeagueRosterPlanner
         }
 
         $needsChoice = $event === null || $rounds === [] || ($targets->divisions !== [] && $division === null);
+        $joinsFromWeek = null;
+
+        // Once the league has teams, nobody is added to a night that is over - a known team keeps the nights it is in
+        if ($targets->teamCount > 0 && !$needsChoice) {
+            $now = $this->clock->now();
+            $entered = $targets->roundsOfTicket[$key] ?? [];
+            $kept = array_values(array_filter(
+                $targets->event((string) $event)->rounds ?? [],
+                static fn (LeagueRosterRound $round): bool => in_array($round->id, $rounds, true)
+                    && (in_array($round->id, $entered, true) || ($round->recorded === false && $round->startsAt >= $now)),
+            ));
+
+            if ($kept === []) {
+                return new LeagueRosterTeamPlan($team, LeagueRosterTeamPlan::REFUSED, $division, $event, $side, [], $known['name'] ?? null, refusal: LeagueRosterTeamPlan::SEASON_OVER, place: $place);
+            }
+
+            $rounds = array_values(array_unique(array_map(static fn (LeagueRosterRound $round): string => $round->id, $kept)));
+
+            if ($known === null) {
+                $joinsFromWeek = min(array_map(static fn (LeagueRosterRound $round): int => $round->week, $kept));
+            }
+        }
 
         return new LeagueRosterTeamPlan(
             team: $team,
@@ -239,6 +276,7 @@ readonly final class LeagueRosterPlanner
             rounds: $needsChoice ? [] : $rounds,
             knownName: $known['name'] ?? null,
             place: $place,
+            joinsFromWeek: $joinsFromWeek,
         );
     }
 

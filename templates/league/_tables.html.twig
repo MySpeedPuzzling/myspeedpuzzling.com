@@ -49,7 +49,10 @@
             {% endif %}
         </p>
 
-        {% if table.rows is empty %}
+        {# A team with no week played yet is not a row of the table - it is named in the muted group below it #}
+        {% set played_rows = table.rows|filter(r => r.played > 0) %}
+        {% set not_played = table.rows|filter(r => r.played == 0) %}
+        {% if played_rows is empty %}
             <p class="text-muted" data-league-empty>{{ (table.weeksCounted == 0 ? 'league_public.nothing_counted' : 'league_public.no_teams')|trans }}</p>
         {% else %}
             <div class="custom-table-wrapper lb-wrapper mb-2">
@@ -66,7 +69,7 @@
                     </tr>
                     </thead>
                     <tbody>
-                    {% for row in table.rows %}
+                    {% for row in played_rows %}
                         {% set team = league.teams[row.entrantId] ?? null %}
                         <tr data-league-row data-league-rank="{{ row.rank }}">
                             <td class="rank">
@@ -117,6 +120,10 @@
             </div>
         {% endif %}
 
+        {% if not_played is not empty %}
+            <p class="small text-muted mb-3" data-league-not-played><span class="fw-semibold">{{ 'league_public.not_played'|trans }}:</span> {% for row in not_played %}<span class="text-break" data-league-not-played-team>{{ league.teams[row.entrantId].name ?? '' }}</span>{{ not loop.last ? ', ' }}{% endfor %}</p>
+        {% endif %}
+
         {# J16: the sides of this division - their scores, then each side's own top 3 #}
         {% for side_table in league.result.groupTables|filter(t => t.divisionId == table.divisionId) %}
             <div class="mb-3" data-league-sides>
@@ -159,7 +166,7 @@
 {#- The legend explains only what these tables show (J20 - no line describes a rule the league did not choose) -#}
 {%- set shows = {dropped: false, incomplete: false, substitute: false, make_up: false, missed: false} -%}
 {%- for table in league.result.tables -%}
-    {%- for row in table.rows -%}
+    {%- for row in table.rows|filter(r => r.played > 0) -%}
         {%- if not row.complete %}{% set shows = shows|merge({incomplete: true}) %}{% endif -%}
         {%- for week in counting_weeks|filter(w => row.cells[w.id] is defined) -%}
             {%- set cell = row.cells[week.id] -%}

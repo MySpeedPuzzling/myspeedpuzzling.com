@@ -24,6 +24,8 @@ readonly final class LeagueRosterRound
         public null|string $place = null,
         /** The side playing that night (the place's side) */
         public null|string $sideId = null,
+        /** A result is recorded in it - the night is over for a late sign-up (LeagueRosterPlanner) */
+        public bool $recorded = false,
     ) {
     }
 }

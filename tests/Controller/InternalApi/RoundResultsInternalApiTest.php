@@ -141,12 +141,30 @@ final class RoundResultsInternalApiTest extends WebTestCase
         self::assertSame(['scored', 5400, PuzzleFixture::PUZZLE_500_02], [$cell('Quick Corners')['status'], $cell('Quick Corners')['value'], $cell('Quick Corners')['puzzleId']]);
         self::assertSame(5400, $rows['Quick Corners']['total']);
         self::assertNull($cell('Piece Keepers')['puzzleId']);
-        self::assertContains($cell('Piece Keepers')['status'], ['missed', 'missed_scored']);
+        // Did not start: a missed week (best 1 of 1 - nothing to count)
+        self::assertSame(['missed', null, null], [$cell('Piece Keepers')['status'], $cell('Piece Keepers')['value'], $rows['Piece Keepers']['total']]);
+
+        // Cleared, Quick Corners have no result of the night any more
+        self::callInternalApi($browser, 'PUT', self::path(), ['results' => [['participantId' => LeagueFixture::PARTICIPANT_B_QUICK_2, 'clear' => true]]]);
+        self::assertResponseIsSuccessful();
+        $view = self::callInternalApi($browser, 'GET', $base . '/standings');
+        $after = [];
+
+        foreach (self::list($view['tables']) as $table) {
+            foreach (self::list(self::map($table)['rows']) as $row) {
+                $row = self::map($row);
+                $after[self::str($names[self::str($row['entrantId'])])] = $row;
+            }
+        }
+
+        $quickCell = self::map(self::list($after['Quick Corners']['cells'])[0]);
+        self::assertSame(['missed', null, null, null], [$quickCell['status'], $quickCell['value'], $quickCell['puzzleId'], $after['Quick Corners']['total']]);
+        self::assertSame(3000, $after['Blue Border']['total']);
 
         // Every write is in the audit log
         $writes = array_filter($logs->getRecords(), static fn (LogRecord $record): bool => str_starts_with($record->message, 'Internal API write')
             && is_string($record->context['path'] ?? null) && preg_match('~/rounds/[^/]+/(results|publish-results|unpublish-results)$~', $record->context['path']) === 1);
-        self::assertCount(4, $writes, 'unpublish, two PUTs, publish');
+        self::assertCount(5, $writes, 'unpublish, three PUTs, publish');
     }
 
     public function testClearTakesTheResultAwayAndAFinishedTimeKeepsPiecesMissingFromTheBox(): void
@@ -218,6 +236,9 @@ final class RoundResultsInternalApiTest extends WebTestCase
             self::assertSame('results_refused', $answer['error']);
             self::assertSame([[1, $code]], array_map(static fn (mixed $problem): array => [self::map($problem)['index'], self::map($problem)['code']], self::list($answer['problems'])));
         };
+
+        // Refused by the write path itself (the dry run): more pieces placed than any round takes - nothing written
+        $refused(['participantId' => LeagueFixture::PARTICIPANT_B_BLUE_1, 'finished' => false, 'piecesPlaced' => 100001], 'invalid_pieces_placed');
 
         // Not in this round: a participant of the other venue, a participant of the event outside the round
         $refused(['participantId' => LeagueFixture::PARTICIPANT_A_CORNER_1, 'finished' => true, 'seconds' => 3000], 'not_in_round');

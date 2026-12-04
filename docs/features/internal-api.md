@@ -545,7 +545,7 @@ spreadsheet; a league reads them like the desk's (`GET /internal-api/leagues/{id
   pair/team (`team:<CompetitionTeam id>`) - the result belongs to the entry. An item names it by `participantId` (the
   person, or ANY member of the pair/team - `competition_participant` ids) or by `entry` (the ref the `GET` lists).
   Only entries already in the round (people going to the event) - the API never adds people or teams (participants
-  sheet, roster/participant import, `POST /internal-api/competitions/{id}/participants` for solo).
+  sheet, roster / participant import).
 - **An item:** `{"participantId" | "entry", "puzzleId"?, "finished": true, "seconds": 1..86399, "missingPieces"?}` (a time;
   `missingPieces` = pieces missing from the box, T6 - left out = none), `{…, "finished": false, "missingPieces": n}` or
   `{…, "finished": false, "piecesPlaced": n}` (did not finish - the model stores pieces placed = the puzzle's pieces −

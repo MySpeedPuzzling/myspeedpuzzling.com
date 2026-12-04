@@ -112,8 +112,11 @@ final class RoundResultsController extends AbstractController
             $changed = $recorded->changedEntryRefs;
 
             // Committed by now - the organisers' open devices learn about it, as after the page's own change sets
-            $this->afterResponse->defer(function () use ($roundId, $changed): void {
+            $changedProposalIds = $recorded->changedProposalIds;
+            $this->afterResponse->defer(function () use ($roundId, $changed, $changedProposalIds): void {
                 $this->liveUpdates->entriesChanged($roundId, $changed);
+                // A time proposal the set decided (competition toolkit P1) - only when the competition has them
+                $this->liveUpdates->proposalsChanged($roundId, $changedProposalIds);
             });
 
             $problems = self::problems($recorded, $itemOfChange);

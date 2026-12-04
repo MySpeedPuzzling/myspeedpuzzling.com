@@ -205,14 +205,12 @@ minimum version compares `app.version` only; the minimum build compares the buil
   icons, so they change without a release. Each button clicks the page's own element (`native_nav_buttons_controller.js`).
   iOS `NavButtonComponent.swift` (bar button items, Back kept, the modal's Done kept), Android `NavButtonComponent.kt`
   (toolbar actions, all on the right, bundled icons).
-- **More page** `/native/{locale}/more` (`NativeMoreController`, `native/more.html.twig`): your account (statistics,
-  insights, calendar, favourites, achievements, XP, pairs and teams, collections, my data, import, export, membership
-  status for a member, edit profile, **delete account** - two taps from the Profile tab, Apple 5.1.1(v)), moderation
-  queues (moderators; admin tools stay on the website), explore (events, marketplace, ladder, stopwatch, scan,
-  compare, picker, partner finder, latest times, artists, badges, brands, improvements, guides, FAQ, …), help and
-  about (feedback, support, privacy policy, terms, data deletion, Instagram, GitHub), language, sign out, app version (with the build number, "1.0.0 (1123)", from builds that send it).
-  `NativeMorePageTest` fails when a link of the web header, footer or the old app menu is neither on it nor listed
-  with a reason. No purchase path (D5).
+- **More page** `/native/{locale}/more` (`NativeMoreController`, `native/more.html.twig`): the same page as the ☰ menu
+  sheet (see "Menu sheet" below - since 2026-12-04 both render Variant 1): your account, moderation queues
+  (moderators; admin tools stay on the website), explore, pages to read, language, help and legal (support, feedback,
+  privacy, terms, data deletion, **delete account** - two taps from any tab, Apple 5.1.1(v), Instagram, GitHub), log
+  out, app version (with the build number, "1.0.0 (1123)", from builds that send it). `NativeMorePageTest` fails when
+  a link of the web header, footer or the old app menu is neither on it nor listed with a reason. No purchase path (D5).
 
 ## Top bar (Jan 2026-12-02)
 
@@ -227,10 +225,8 @@ minimum version compares `app.version` only; the minimum build compares the buil
   home` - a button naming a tab is handled by the shell). Unread marks on messages and the bell. Fits a 360 dp Android
   and an iPhone SE.
 - ☰ opens the menu sheet: the More page at its own URL `/native/{locale}/menu` (`native_menu`, modal in the path
-  configuration by its exact path - `/more` stays pushed for older builds). It starts with the player and "Your
-  account" = the web avatar dropdown's items from the same partial `_account_menu_items.html.twig`
-  (`NativeAccountMenuParityTest`; web-only: My profile, referrals, Log out - the sheet has its own; app-only:
-  Membership, Delete account), restyled by `.native-account-menu` in the app CSS.
+  configuration by its exact path - `/more` stays pushed for older builds; half height on iOS). Its layout since
+  2026-12-04: "Menu sheet" below.
 - The Profile tab's icon is the player's picture (`ProfileTabAvatar`, iOS `TopBar.swift` / Android `TopBar.kt`): the
   initial until it loads, the person icon for a guest; it comes with `auth-state` (`avatar`, `initials`) and never
   resets tabs.
@@ -283,6 +279,67 @@ cached per URL for the process, with the initial on the brand colour until then 
 get the avatar; a pushed page keeps Back on the left. iOS: `NavButtonComponent.swift` (`AvatarButton`,
 `SearchFieldButton`, large titles per page); Android: `NavButtonComponent.kt` (the avatar as the navigation icon or the
 last action, the search field in the toolbar, the title centred for `standard`).
+
+## Menu sheet (Jan's pick 2026-12-04, Variant 1)
+
+Jan, 2026-12-04: "the nav is a disaster and needs rework; the links must be smaller, closer to each other, 2 columns,
+better layout; the profile nav (what is related to me)". Two variants were mocked up on real templates (draft PR #572,
+closed); Jan picked **Variant 1 - profile header in ☰**: the logo stays top left (top bar v5 unchanged), everything
+about the player opens the sheet. Server only - no binary, the web unchanged.
+
+`native/more.html.twig` (both `/menu` and `/more`), styles `.native-menu*` in `assets/styles/_native-app.scss`, top to
+bottom:
+
+1. **The player row** (`native-more-player`): picture (`_player_avatar`), name, `#CODE`, the profile header's "Member"
+   pill (`player_header.member`) for an active membership; the whole row opens the own profile. **A guest** gets a
+   sign-in card instead (`native-more-guest`: the welcome page's title and line, Sign in + Create an account with the
+   apps' `return=/native/after-sign-in`).
+2. **Your account** (`native-more-account`): two columns of compact tiles (icon + label of up to two lines) - the web
+   avatar dropdown's own items, then Membership (app-only: a member's status page, or the store paywall when the binary
+   sells - D5).
+3. **Moderation** (moderators and admins, `native-more-moderation`): the same queues as before as tiles (English, like
+   the admin pages).
+4. **Explore** (`native-more-explore`): events, leaderboards, marketplace, stopwatch, scanning, compare, partner finder,
+   latest times, What next? (guests - a player has it in Your account), all achievements, artists, brands, improve
+   puzzles, WJPC.
+5. **Learn and take part** (`native-more-learn`): pages to read as chips - Getting started and How progress works (for a
+   player from the dropdown's list, for a guest written out, plus the import guide), guides, FAQ, difficulty and
+   rating, feature requests, for organizers / artists / developers.
+6. **Language**: one row of six (flag + code, the endonym as the accessible name), the link keeps the route (`/menu` or
+   `/more`) and saves the preference (`locale-preference`).
+7. **Help and legal** (`native-more-about`): small text links - Help and support, Send feedback, Privacy policy, Terms of
+   service, Data deletion, Delete account (`native-more-delete-account`, `edit_profile#danger-zone`), Instagram, GitHub.
+   The store-review pages stay one tap from the sheet.
+8. **Log out** (`native-more-sign-out`) and the app version line.
+
+On iOS the sheet opens at half height (`modal_style: medium`) and grows: the first view shows the player row and the
+first rows of tiles.
+
+**One list for the web dropdown and the sheet.** `_account_menu_items.html.twig` is the list; each item is one call of
+`_account_menu_macros.html.twig` `item(account_menu_mode, {...})`: `dropdown` (the default - base.html.twig) draws the
+web's markup, `tiles` the sheet's tiles (an item's `short` label when it has one; the `learn` group left out), `chips`
+only the `learn` items (How progress works, Getting started). The web-only items (My profile, referrals, Log out)
+stay literal markup behind `is_web()` / `account_menu_logout`. **The web's HTML is byte-identical** to the old partial:
+the control-flow lines are untouched and the macro reproduces each item's old bytes (`nested`, `spacer`, `rel` /
+`rel_first`, `testid` are only about that markup) - checked on 218 header renders (guest, player, member, moderator,
+admin, a player with both opt-outs and unlisted puzzles; web and an old-shell app UA; 4 locales; every page that
+marks an item active). Keep the control-flow lines and each call's column as they are. `NativeAccountMenuParityTest`:
+every dropdown item (minus web-only) is in the sheet exactly once - tiles + `data-account-menu-item` chips - in the
+dropdown's order (so the tiles follow the dropdown's order, not the mockup's).
+
+**Sizes and text size.** Compact to the eye, 44 pt to the thumb: tiles, language buttons and text links are at least
+2.75rem tall; chips are 2.25rem with a hit area reaching 4 px into the row gap. The pages follow the system text size as
+text only (iOS `PageTextSize` = `-webkit-text-size-adjust` up to 200 %, Android `textZoom`). **iOS** scales `em` with it:
+tile columns are `minmax(min(100%, max(9.5em, 50% - gap/2)), 1fr)` - never more than two, one at the larger sizes; the
+guest buttons and the language row (`max(3.25em, a sixth)`) wrap the same way. **Android's** `textZoom` does not touch
+`em` (Blink resolves it from the specified size - measured: the grid stayed two columns at 2.0 and labels broke
+mid-word), but the computed font size shows it (the root's 16 px reads 32 px): `native_menu_controller.js` adds
+`is-large-text` from a scale of 1.25 (Android's 1.3 step) and the tiles go to one column. Labels clamp at two
+lines (`overflow-wrap: anywhere` for a word longer than a line, no hyphenation - Safari hyphenated "Exporter les
+don-nées"; Japanese `line-break: strict`, `word-break: auto-phrase`). Short labels where the page's own name is long:
+`native_app.menu.short.*` (latest times, brands, improve puzzles, WJPC, guides, import; activity calendar, favourite
+puzzlers and artists are short only in Japanese - カレンダー, お気に入り, アーティスト - where the katakana words broke
+mid-word), heading `native_app.menu.learn`. Checked in all 6 locales on iOS and in de / ja on Android.
 
 ## Tab bar (Jan's pick 2026-12-03, proposal C)
 

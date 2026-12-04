@@ -16956,14 +16956,25 @@ native_app:
         language: "Jazyk"
         # Menu sheet rows in sentence case (the web keeps its own labels)
         rows:
-            latest_times: "Nejnovější časy"
             all_achievements: "Všechny úspěchy"
-            guides: "Průvodce speed puzzlingem"
             methodology: "Obtížnost a rating"
             feature_requests: "Návrhy funkcí"
             for_organizers: "Pro organizátory"
             for_artists: "Pro umělce"
             for_developers: "Pro vývojáře"
+        # The menu sheet's chips: pages to read (native/more.html.twig)
+        learn: "Nauč se a zapoj se"
+        # Short labels of the menu sheet's compact tiles and chips, where the page's own name is long
+        short:
+            activity_calendar: "Kalendář aktivity"
+            favorite_puzzlers: "Oblíbení puzzleři"
+            artists: "Autoři obrázků"
+            latest_times: "Nejnovější časy"
+            brands: "Značky"
+            improve_puzzles: "Vylepšit puzzle"
+            wjpc: "WJPC"
+            guides: "Průvodci"
+            import: "Import"
     # The apps' photo fields: no "drag and drop" on a phone
     forms:
         drop_photo: "Pořiď fotku, nebo ji vyber z telefonu"

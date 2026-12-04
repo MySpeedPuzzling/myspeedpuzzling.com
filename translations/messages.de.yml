@@ -17318,8 +17318,8 @@ league_manage:
         waiting_help: "Der Abend dieses Teams ist noch nicht erfasst - er zählt nicht als verpasst."
         published_empty: "%round% (%week%) ist veröffentlicht, hat aber keine Ergebnisse - die Woche wartet darauf. Schalte „Zählt“ für diese Woche aus, wenn an dem Abend niemand gespielt hat."
         night_without_place: "%round% (%week%) hat keinen Ort, obwohl die anderen Abende seiner Veranstaltung einen haben - kein Team wird dafür eingetragen. Wähle seinen Ort."
-        event_not_public: "{1}%event% ist noch nicht öffentlich (1 Abend) - er zählt öffentlich, sobald die Veranstaltung öffentlich ist und ihre Ergebnisse veröffentlicht sind.|]1,Inf[%event% ist noch nicht öffentlich (%count% Abende) - sie zählen öffentlich, sobald die Veranstaltung öffentlich ist und ihre Ergebnisse veröffentlicht sind."
-        events_not_public: "{1}1 Abend einer Veranstaltung, die du nicht bearbeitest, ist noch nicht öffentlich - er zählt öffentlich, sobald sie öffentlich ist und ihre Ergebnisse veröffentlicht sind.|]1,Inf[%count% Abende von Veranstaltungen, die du nicht bearbeitest, sind noch nicht öffentlich - sie zählen öffentlich, sobald diese öffentlich sind und ihre Ergebnisse veröffentlicht sind."
+        event_not_public: "[0,1]%event% ist noch nicht öffentlich (1 Abend) - er zählt öffentlich, sobald die Veranstaltung öffentlich ist und ihre Ergebnisse veröffentlicht sind.|]1,Inf[%event% ist noch nicht öffentlich (%count% Abende) - sie zählen öffentlich, sobald die Veranstaltung öffentlich ist und ihre Ergebnisse veröffentlicht sind."
+        events_not_public: "[0,1]1 Abend einer Veranstaltung, die du nicht bearbeitest, ist noch nicht öffentlich - er zählt öffentlich, sobald sie öffentlich ist und ihre Ergebnisse veröffentlicht sind.|]1,Inf[%count% Abende von Veranstaltungen, die du nicht bearbeitest, sind noch nicht öffentlich - sie zählen öffentlich, sobald diese öffentlich sind und ihre Ergebnisse veröffentlicht sind."
     publish:
         title: "Öffentliche Seite"
         is_published: "Die Liga ist öffentlich."

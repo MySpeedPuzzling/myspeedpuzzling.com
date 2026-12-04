@@ -17579,8 +17579,8 @@ league_manage:
         waiting_help: "This team's night is not recorded yet - it is not counted as missed."
         published_empty: "%round% (%week%) is published but has no results - the week waits for it. Switch off “Counts” for this week if nobody played that night."
         night_without_place: "%round% (%week%) has no place, though the other nights of its event have one - no team is entered into it. Pick its place."
-        event_not_public: "{1}%event% is not public yet (1 night) - it counts publicly once the event is public and its results are published.|]1,Inf[%event% is not public yet (%count% nights) - they count publicly once the event is public and its results are published."
-        events_not_public: "{1}1 night of an event you do not edit is not public yet - it counts publicly once that event is public and its results are published.|]1,Inf[%count% nights of events you do not edit are not public yet - they count publicly once those events are public and their results are published."
+        event_not_public: "[0,1]%event% is not public yet (1 night) - it counts publicly once the event is public and its results are published.|]1,Inf[%event% is not public yet (%count% nights) - they count publicly once the event is public and its results are published."
+        events_not_public: "[0,1]1 night of an event you do not edit is not public yet - it counts publicly once that event is public and its results are published.|]1,Inf[%count% nights of events you do not edit are not public yet - they count publicly once those events are public and their results are published."
     publish:
         title: "Public page"
         is_published: "The league is public."

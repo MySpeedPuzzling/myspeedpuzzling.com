@@ -17314,8 +17314,8 @@ league_manage:
         waiting_help: "La soirée de cette équipe n'est pas encore saisie - elle ne compte pas comme manquée."
         published_empty: "%round% (%week%) est publiée mais n'a aucun résultat - la semaine l'attend. Désactivez « Compte » pour cette semaine si personne n'a joué ce soir-là."
         night_without_place: "%round% (%week%) n'a pas de lieu, alors que les autres soirées de son événement en ont un - aucune équipe n'y est inscrite. Choisissez son lieu."
-        event_not_public: "{1}%event% n'est pas encore public (1 soirée) - elle compte publiquement dès que l'événement est public et ses résultats publiés.|]1,Inf[%event% n'est pas encore public (%count% soirées) - elles comptent publiquement dès que l'événement est public et ses résultats publiés."
-        events_not_public: "{1}1 soirée d'un événement que vous ne modifiez pas n'est pas encore publique - elle compte publiquement dès que cet événement est public et ses résultats publiés.|]1,Inf[%count% soirées d'événements que vous ne modifiez pas ne sont pas encore publiques - elles comptent publiquement dès que ces événements sont publics et leurs résultats publiés."
+        event_not_public: "[0,1]%event% n'est pas encore public (1 soirée) - elle compte publiquement dès que l'événement est public et ses résultats publiés.|]1,Inf[%event% n'est pas encore public (%count% soirées) - elles comptent publiquement dès que l'événement est public et ses résultats publiés."
+        events_not_public: "[0,1]1 soirée d'un événement que vous ne modifiez pas n'est pas encore publique - elle compte publiquement dès que cet événement est public et ses résultats publiés.|]1,Inf[%count% soirées d'événements que vous ne modifiez pas ne sont pas encore publiques - elles comptent publiquement dès que ces événements sont publics et leurs résultats publiés."
     publish:
         title: "Page publique"
         is_published: "La ligue est publique."

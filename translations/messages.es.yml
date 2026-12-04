@@ -17319,8 +17319,8 @@ league_manage:
         waiting_help: "La noche de este equipo aún no está registrada; no cuenta como perdida."
         published_empty: "%round% (%week%) está publicada pero no tiene resultados: la semana la espera. Desactiva «Cuenta» para esta semana si nadie jugó esa noche."
         night_without_place: "%round% (%week%) no tiene lugar, aunque las demás noches de su evento sí - no se inscribe ningún equipo en ella. Elige su lugar."
-        event_not_public: "{1}%event% aún no es público (1 noche) - cuenta públicamente cuando el evento sea público y sus resultados estén publicados.|]1,Inf[%event% aún no es público (%count% noches) - cuentan públicamente cuando el evento sea público y sus resultados estén publicados."
-        events_not_public: "{1}1 noche de un evento que no editas aún no es pública - cuenta públicamente cuando ese evento sea público y sus resultados estén publicados.|]1,Inf[%count% noches de eventos que no editas aún no son públicas - cuentan públicamente cuando esos eventos sean públicos y sus resultados estén publicados."
+        event_not_public: "[0,1]%event% aún no es público (1 noche) - cuenta públicamente cuando el evento sea público y sus resultados estén publicados.|]1,Inf[%event% aún no es público (%count% noches) - cuentan públicamente cuando el evento sea público y sus resultados estén publicados."
+        events_not_public: "[0,1]1 noche de un evento que no editas aún no es pública - cuenta públicamente cuando ese evento sea público y sus resultados estén publicados.|]1,Inf[%count% noches de eventos que no editas aún no son públicas - cuentan públicamente cuando esos eventos sean públicos y sus resultados estén publicados."
     publish:
         title: "Página pública"
         is_published: "La liga es pública."

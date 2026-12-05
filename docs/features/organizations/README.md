@@ -266,9 +266,14 @@ Past                                                           year chips; newes
 
 ### Directory (`organizations`)
 
-One list of publicly visible organizations, alphabetically: logo, name, kind, flag + region, "3 series · 2 events",
-"Next: Sat 12 Dec" (from the occurrences). "+ Add organization" for signed-in players. Linked from the series
-directory head on the events page ("Organizations →") and from "You organize". Indexable and in `sitemap-static.xml`
+One list of publicly visible organizations: logo, name, kind, flag + region, "3 series · 2 events", "Next: Sat 12 Dec"
+(from the occurrences). Sorted (since 2026-12-05, `OrganizationsDirectoryBuilder`, `OrganizationsDirectoryBuilderTest`)
+like the series lines: something coming (live, next, ongoing) by that date, then only past events by the most recent
+one, then nothing - each by name after that. A **filter box** above the list (`organizations_filter_controller.js`,
+hidden without JavaScript): every typed word in the item's `data-search` - name, short name, region, country in the
+page's language and in English, folded with `|search_fold`; "No organization matches." when none does. "+ Add
+organization" for signed-in players. Linked from the series directory head on the events page ("Organizations →"),
+the events page's "Organizers (N)" chip and "You organize". Indexable and in `sitemap-static.xml`
 once it lists an organization - while it lists none it is `noindex` and left out of the sitemap. Two statements
 (organizations, their occurrences); signed in + 4.
 
@@ -284,11 +289,15 @@ statement each page runs anyway; the voter is asked only for a non-public organi
 ### Events page
 
 - The search index folds in the organization's name and short name (`x`), so "riverbend" finds its events.
-- Series directory lines show "by Riverbend Jigsaw Association" (publicly visible organizations only).
+- Series directory lines show "by Riverbend Jigsaw Association" (publicly visible organizations only), and since
+  2026-12-05 so do the agenda rows of one-time events (`AgendaRow::$organization`, events page only).
+- Since 2026-12-05: the "Organizers (N)" chip and an **organizer card** that the search shows first - the organization
+  is an index entry of its own (kind `o`); details in docs/features/events-page/README.md "Organizers".
 - Rows get the **Who can enter** tag (the text, with a visually hidden "Who can enter:" before it).
 - "Your events" adds followed organizations (below). Drafts are nowhere, also not in the admin view.
-- Statement counts unchanged (guest 3, signed in 8, admin 9, archive 1): the organization comes from a join in the
-  occurrences and series statements, the follows from the viewer statement.
+- Statement counts unchanged (guest 3, signed in 8, admin 9, archive 1): the organization (with its country, region
+  and logo for the organizer cards) comes from a join in the occurrences and series statements, the follows from the
+  viewer statement.
 
 ### "You organize"
 

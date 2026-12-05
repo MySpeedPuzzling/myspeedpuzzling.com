@@ -18,6 +18,7 @@ use SpeedPuzzling\Web\Results\EventsPage\EventsArchivePage;
 use SpeedPuzzling\Web\Results\EventsPage\EventsPage;
 use SpeedPuzzling\Web\Results\EventsPage\EventsSummary;
 use SpeedPuzzling\Web\Results\EventsPage\ManageRef;
+use SpeedPuzzling\Web\Results\EventsPage\OrganizerCard;
 use SpeedPuzzling\Web\Results\EventsPage\Place;
 use SpeedPuzzling\Web\Results\EventsPage\RowTag;
 use SpeedPuzzling\Web\Results\EventsPage\RowTagType;
@@ -27,6 +28,7 @@ use SpeedPuzzling\Web\Results\EventsPage\SessionChip;
 use SpeedPuzzling\Web\Results\EventsPage\WhenLabel;
 use SpeedPuzzling\Web\Results\EventsPage\YourEvent;
 use SpeedPuzzling\Web\Results\EventsViewerData;
+use SpeedPuzzling\Web\Results\OrganizationRef;
 use SpeedPuzzling\Web\Services\SearchTextFolds;
 use SpeedPuzzling\Web\Value\CountryCode;
 use SpeedPuzzling\Web\Value\CountryRegion;
@@ -161,6 +163,13 @@ readonly final class EventsPageBuilder
             $index[] = $seriesEntry;
         }
 
+        // Organizers last (kind `o`): the search shows the matching ones first, the chip counts them
+        $organizers = $this->organizers($occurrences, $series, count($index), $locale);
+
+        foreach ($organizers as $organizer) {
+            $index[] = $this->indexFactory->organization($organizer['card'], $organizer['region'], $locale);
+        }
+
         // Agenda
         $live = [];
         $upcoming = [];
@@ -273,7 +282,99 @@ readonly final class EventsPageBuilder
             regions: $this->regions($countryCounts),
             shippedIndex: $this->indexFactory->compact($index),
             myOrganizations: $viewer?->myOrganizations() ?? [],
+            organizers: array_map(static fn (array $organizer): OrganizerCard => $organizer['card'], $organizers),
         );
+    }
+
+    /**
+     * The publicly visible organizations of the page's occurrences and series (docs/features/events-page/README.md
+     * "Organizers") - from the organization each row carries, no statement of its own. Only one with a public event or
+     * series (so admins, who also get the ones waiting for approval, see the same organizers as everyone); a draft,
+     * pending or rejected organization never. Counted: public series, and public events - one-time events and editions
+     * (the directory counts one-time events only). Most events first, then most series, then by name; index ids from
+     * $firstIndexId.
+     *
+     * @param list<EventOccurrence> $occurrences
+     * @param list<EventSeriesRow> $series
+     *
+     * @return list<array{card: OrganizerCard, region: null|string}>
+     */
+    private function organizers(array $occurrences, array $series, int $firstIndexId, string $locale): array
+    {
+        /** @var array<string, OrganizationRef> $organizations */
+        $organizations = [];
+        /** @var array<string, array<string, true>> $events */
+        $events = [];
+        /** @var array<string, array<string, true>> $seriesOf */
+        $seriesOf = [];
+
+        foreach ($occurrences as $occurrence) {
+            $organization = $occurrence->organization;
+
+            if ($organization === null || $organization->isPublic === false || $occurrence->isPublic === false) {
+                continue;
+            }
+
+            $key = strtolower($organization->id);
+            $organizations[$key] ??= $organization;
+
+            // Every public event, editions included - the sessions of one event are one event
+            $events[$key][$occurrence->competitionId] = true;
+        }
+
+        foreach ($series as $row) {
+            $organization = $row->organization;
+
+            if ($organization === null || $organization->isPublic === false || $row->isPublic === false) {
+                continue;
+            }
+
+            $key = strtolower($organization->id);
+            $organizations[$key] ??= $organization;
+            $seriesOf[$key][$row->id] = true;
+        }
+
+        $cards = [];
+
+        foreach ($organizations as $key => $organization) {
+            $place = ($organization->region === null || trim($organization->region) === '') && $organization->countryCode === null
+                ? null
+                : $this->placeOf(false, $organization->region, $organization->countryCode, $locale);
+
+            $cards[] = [
+                'card' => new OrganizerCard(
+                    indexId: 0,
+                    id: $organization->id,
+                    name: $organization->name,
+                    shortName: $organization->shortName,
+                    url: $this->urls->organization($organization->slug),
+                    logo: $organization->logo,
+                    place: $place,
+                    eventCount: count($events[$key] ?? []),
+                    seriesCount: count($seriesOf[$key] ?? []),
+                ),
+                'region' => $organization->region,
+            ];
+        }
+
+        usort($cards, fn (array $a, array $b): int => $b['card']->eventCount <=> $a['card']->eventCount
+            ?: $b['card']->seriesCount <=> $a['card']->seriesCount
+            ?: strcmp($this->folds->fold($a['card']->name), $this->folds->fold($b['card']->name)));
+
+        return array_map(static fn (array $item, int $position): array => [
+            'card' => new OrganizerCard(
+                indexId: $firstIndexId + $position,
+                id: $item['card']->id,
+                name: $item['card']->name,
+                shortName: $item['card']->shortName,
+                url: $item['card']->url,
+                logo: $item['card']->logo,
+                place: $item['card']->place,
+                eventCount: $item['card']->eventCount,
+                seriesCount: $item['card']->seriesCount,
+            ),
+            'region' => $item['region'],
+        ], $cards, array_keys($cards));
     }
 
     /**

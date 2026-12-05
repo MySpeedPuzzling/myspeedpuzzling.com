@@ -4,7 +4,8 @@
 // (events_calendar_controller.js) read it through this module - nobody else edits it. Pinned by
 // tests/EventsIndexScriptTest.php, which runs it under node.
 //
-// Entry keys: id, k (e = one-time event, d = edition, s = series), n (name; an edition's: the series name), en (an
+// Entry keys: id, k (e = one-time event, d = edition, s = series, o = a publicly visible organization - its card shows
+// first when the search matches it, matchingOrganizers()), n (name; an edition's: the series name), en (an
 // edition's own name), sl (a session's label), cm (the competition when it has two or more sessions - they share it;
 // null otherwise), sid (an edition's series entry), u (link), f / t (first / last day, Y-m-d; t null for one day), lr
 // (long-running), sc (scope key: online / country code / ''), c (country code), p (place label), st (status: live,
@@ -201,6 +202,29 @@ export function createQueryMatcher(text) {
         return tokens.every((token) => haystack.includes(token)
             || (Object.hasOwn(ALIASES, token) && haystack.includes(ALIASES[token])));
     };
+}
+
+/**
+ * The ids of the organizer entries (kind `o`, docs/features/events-page/README.md "Organizers") the typed query
+ * matches - their cards show first, in every scope. Nothing typed matches none (the cards show only while searching).
+ *
+ * @returns {Array<number>}
+ */
+export function matchingOrganizers(entries, query) {
+    if (foldSearchText(query ?? '').trim() === '') {
+        return [];
+    }
+
+    const matches = createQueryMatcher(query);
+
+    return (Array.isArray(entries) ? entries : []).filter((entry) => entry?.k === 'o' && matches(entry)).map((entry) => entry.id);
+}
+
+/**
+ * Whether a search hit counts in `scope` - an organizer in every scope, anything else by its scope key
+ */
+export function hitInScope(entry, scope) {
+    return entry?.k === 'o' || scopeMatches(entry?.sc ?? '', scope);
 }
 
 /**

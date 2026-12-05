@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Results\EventsPage;
 
+use SpeedPuzzling\Web\Results\OrganizationRef;
 use SpeedPuzzling\Web\Value\EventOccurrenceStatus;
 use SpeedPuzzling\Web\Value\EventTime;
 use SpeedPuzzling\Web\Value\FollowTarget;
@@ -54,6 +55,10 @@ readonly final class AgendaRow
         public array $moreSessionIds = [],
         // Its partner finder page while people are looking (the PartnerListings tag) - "Your events" links it
         public null|string $partnerFinderUrl = null,
+        // "by …" under a one-time event's row on the events page - a publicly visible organization only, like the series
+        // lines' (docs/features/events-page/README.md "Organizers"); never on an edition nor on the organization's or a
+        // series' own page
+        public null|OrganizationRef $organization = null,
     ) {
     }
 

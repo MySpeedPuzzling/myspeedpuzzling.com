@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Tests\Controller;
 
 use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Tests\DataFixtures\OrganizationFixture;
+use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -61,6 +62,43 @@ final class OrganizationsDirectoryTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertStringNotContainsString('/en/organizations<', (string) $browser->getResponse()->getContent());
         self::assertStringContainsString('/en/events<', (string) $browser->getResponse()->getContent());
+    }
+
+    /**
+     * The ones with something coming first (by that date), then by their last date, then the rest by name - and every
+     * item carries its folded search text for the filter box (organizations_filter_controller.js)
+     */
+    public function testTheOnesWithSomethingComingComeFirstAndEachCanBeFiltered(): void
+    {
+        $browser = self::createClient();
+        /** @var Connection $connection */
+        $connection = self::getContainer()->get(Connection::class);
+        // Harbor Puzzle Club published (its series' next date is in 33 days), Maple and Cedar approved (nothing public)
+        $connection->executeStatement('UPDATE organization SET is_draft = false WHERE id = :id', ['id' => OrganizationFixture::ORGANIZATION_HARBOR_CLUB_DRAFT]);
+        $connection->executeStatement('UPDATE organization SET is_draft = false, approved_at = ' . TestClock::SQL_NOW . ' WHERE id IN (:maple, :cedar)', [
+            'maple' => OrganizationFixture::ORGANIZATION_MAPLE_PENDING,
+            'cedar' => OrganizationFixture::ORGANIZATION_CEDAR_PENDING_DRAFT,
+        ]);
+
+        $crawler = $browser->request('GET', '/en/organizations');
+
+        self::assertResponseIsSuccessful();
+        self::assertSame(
+            [
+                // Next: Lantern Night One in 22 days
+                OrganizationFixture::ORGANIZATION_RIVERBEND,
+                OrganizationFixture::ORGANIZATION_HARBOR_CLUB_DRAFT,
+                // Nothing public - by name
+                OrganizationFixture::ORGANIZATION_CEDAR_PENDING_DRAFT,
+                OrganizationFixture::ORGANIZATION_MAPLE_PENDING,
+            ],
+            $crawler->filter('[data-org-directory-item]')->each(static fn (Crawler $item): null|string => $item->attr('data-org-directory-item')),
+        );
+
+        $maple = $crawler->filter('[data-org-directory-item="' . OrganizationFixture::ORGANIZATION_MAPLE_PENDING . '"]');
+        self::assertSame('maple leaf puzzlers maple grove canada', $maple->attr('data-search'));
+        self::assertNotNull($crawler->filter('[data-controller="organizations-filter"] [data-organizations-filter-target="box"]')->attr('hidden'), 'the box shows once JavaScript runs');
+        self::assertNotNull($crawler->filter('[data-org-directory-no-match]')->attr('hidden'));
     }
 
     public function testASignedInPlayerCanAddOne(): void
@@ -127,7 +165,8 @@ final class OrganizationsDirectoryTest extends WebTestCase
         $names = array_unique(array_map(static fn (array $entry): string => self::text($entry['n'] ?? null), $matching));
         sort($names);
 
-        self::assertSame([OrganizationFixture::SERIES_LANTERN_NIGHTS_NAME, OrganizationFixture::COMPETITION_RIVERBEND_OPEN_NAME, OrganizationFixture::SERIES_RIVERBEND_VIRTUAL_NAME], $names);
+        // ... and its own organizer entry (kind `o`, docs/features/events-page/README.md "Organizers")
+        self::assertSame([OrganizationFixture::SERIES_LANTERN_NIGHTS_NAME, OrganizationFixture::ORGANIZATION_RIVERBEND_NAME, OrganizationFixture::COMPETITION_RIVERBEND_OPEN_NAME, OrganizationFixture::SERIES_RIVERBEND_VIRTUAL_NAME], $names);
         self::assertNotSame([], array_filter($index, static fn (array $entry): bool => str_contains(self::text($entry['x'] ?? null), ' rja')), 'the short name too');
         self::assertSame([], array_filter($index, static fn (array $entry): bool => str_contains(self::text($entry['x'] ?? null), 'harbor puzzle club')), 'a draft organization is not searchable');
     }

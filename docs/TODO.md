@@ -4,6 +4,11 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## Events page - organizers (`docs/features/events-page/README.md` "Organizers", 2026-12-05)
+- [ ] "by {organization}" on past lines of one-time events (archive, the search's Past) - `event_parts/_archive_line.html.twig` and the browser's `fillArchiveLine()` were owned by a parallel change
+- [ ] Browser walk: the "Organizers (N)" chip at the end of the phone's scrolling chip row and next to Online on desktop; the organizer card's look (jsdom covers only the behaviour)
+- [ ] The chip counts organizations with a public event or series - check on production whether any public organization has none (then it is in the directory but not in N)
+
 ## Apps - loading logo without a blip (`docs/features/mobile-apps/native-chrome.md` "Loading state", point 4, Jan's F13, 2026-12-05)
 - [ ] Walk on an Android device (the emulator draws the logo's fade-in in coarse steps): push at ~1 s (the logo held its 0.4 s), push at 2 s, Back at 2 s
 - [ ] Walk Reduce Motion (iOS) and "Remove animations" (Android): the still logo after 0.8 s, 0.4 s on screen, no fades

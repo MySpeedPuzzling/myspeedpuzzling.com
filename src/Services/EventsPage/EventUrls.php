@@ -73,6 +73,11 @@ readonly final class EventUrls
         return $this->urlGenerator->generate('competition_series_detail', ['slug' => $slug]);
     }
 
+    public function organization(string $slug): string
+    {
+        return $this->urlGenerator->generate('organization_detail', ['slug' => $slug]);
+    }
+
     public function archive(int $year): string
     {
         return $this->urlGenerator->generate('events_archive', ['year' => $year]);

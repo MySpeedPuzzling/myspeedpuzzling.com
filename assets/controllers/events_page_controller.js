@@ -1,5 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
-import { readEventsIndex, scopeMatches, createQueryMatcher, fillArchiveLine, dateLocale, formatDate, formatDayRange, formatDays, archiveLinesOf } from '../events_index.js';
+import { readEventsIndex, scopeMatches, createQueryMatcher, fillArchiveLine, dateLocale, formatDate, formatDayRange, formatDays, archiveLinesOf, matchingOrganizers, hitInScope } from '../events_index.js';
 import { guessCountry } from '../country_guess.js';
 import { foldSearchText } from '../search_fold.js';
 import { chooseTranslation } from '../translation_choice.js';
@@ -33,7 +33,7 @@ const ANNOUNCE_DELAY = 700;
 export default class extends Controller {
     static targets = [
         'listView', 'toolbar', 'search', 'searchHidden', 'searchClear', 'chips', 'guessChip', 'agenda', 'archive',
-        'searchPast', 'searchNothing', 'sheet', 'sheetPanel', 'sheetSearch', 'sheetEmpty', 'announcer',
+        'searchPast', 'searchNothing', 'searchOrganizers', 'sheet', 'sheetPanel', 'sheetSearch', 'sheetEmpty', 'announcer',
     ];
 
     static values = {
@@ -343,12 +343,28 @@ export default class extends Controller {
         const searching = hits !== null;
         const inScope = (key) => scopeMatches(key ?? '', scope);
         const matches = (ids) => hits === null || ids.some((id) => hits.has(id));
-        const nothing = searching && ![...hits].some((id) => inScope(this.byId.get(id)?.sc));
+        // An organizer the query matches is a result in every scope
+        const nothing = searching && ![...hits].some((id) => hitInScope(this.byId.get(id), scope));
         const scopeName = this.scopeName(scope);
         const prefix = scopeName === '' ? '' : `${scopeName} · `;
         let resultCount = 0;
 
         this.element.classList.toggle('is-searching', searching);
+
+        // Organizers first: the card of every organization the query matches (docs/features/events-page/README.md)
+        if (this.hasSearchOrganizersTarget) {
+            const organizers = new Set(searching ? matchingOrganizers(this.index, query) : []);
+            let shown = 0;
+
+            this.searchOrganizersTarget.querySelectorAll('[data-ev-organizer]').forEach((card) => {
+                const show = this.rowIds(card).some((id) => organizers.has(id));
+                card.hidden = !show;
+                shown += show ? 1 : 0;
+            });
+
+            this.searchOrganizersTarget.hidden = shown === 0;
+            resultCount += shown;
+        }
 
         // Your events: Everywhere, no search
         this.section('your', (section) => {

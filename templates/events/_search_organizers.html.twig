@@ -1,0 +1,28 @@
+{# Organizer cards (docs/features/events-page/README.md "Organizers"). Variables: page; search_ids.
+   One card per publicly visible organization of the page (EventsPage::$organizers, index kind `o`), all hidden unless
+   the search matches it - then it shows first, in every scope (an organizer is not in one country). The browser toggles
+   the same cards (events_page_controller.js, matchingOrganizers() of assets/events_index.js). #}
+{% set sid = search_ids ?? null %}
+{% if page.organizers is not empty %}
+    {% set shown_ids = sid is null ? [] : page.organizers|filter(organizer => organizer.indexId in sid)|map(organizer => organizer.indexId) %}
+    <section class="ev-block ev-search-organizers" aria-label="{{ 'events_page.organizers.title'|trans }}" data-ev-section="search-organizers" data-events-page-target="searchOrganizers" {{ shown_ids is empty ? 'hidden' }}>
+        <ul class="ev-organizer-cards">
+            {% for organizer in page.organizers %}
+                <li class="ev-organizer-card" data-ev-ids="{{ organizer.indexId }}" data-ev-organizer="{{ organizer.id }}" {{ organizer.indexId in shown_ids ? '' : 'hidden' }}>
+                    <div class="ev-org-dir-logo" aria-hidden="true">
+                        {%- if organizer.logo %}<img src="{{ organizer.logo|thumbnail('puzzle_small') }}" alt="" loading="lazy">{% else %}<span class="ev-org-dir-initial">{{ organizer.name|first|upper }}</span>{% endif -%}
+                    </div>
+                    <div class="ev-organizer-main">
+                        <span class="ev-organizer-label">{{ 'events_page.organizers.label'|trans }}</span>
+                        <a class="ev-organizer-name" href="{{ organizer.url }}">{{ organizer.name }}</a>
+                        <p class="ev-org-dir-counts ev-organizer-facts">
+                            {%- if organizer.place %}<span>{{ include('event_parts/_place.html.twig', {place: organizer.place}) }}</span>{% endif -%}
+                            {%- if organizer.seriesCount > 0 %}<span>{{ 'organization_page.directory.series_count'|trans({'%count%': organizer.seriesCount}) }}</span>{% endif -%}
+                            {%- if organizer.eventCount > 0 %}<span>{{ 'organization_page.directory.events_count'|trans({'%count%': organizer.eventCount}) }}</span>{% endif -%}
+                        </p>
+                    </div>
+                </li>
+            {% endfor %}
+        </ul>
+    </section>
+{% endif %}

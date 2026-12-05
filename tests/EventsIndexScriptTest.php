@@ -346,6 +346,59 @@ final class EventsIndexScriptTest extends TestCase
     }
 
     /**
+     * docs/features/events-page/README.md "Organizers": an organization (kind `o`) is found by its name, short name,
+     * region and country - its card shows first, in every scope; a draft organization's name finds no card. The
+     * compact index keeps the entries as they are, and the server's `?q=` search finds the same ids as the browser's.
+     */
+    public function testOrganizersAreFoundByNameShortNameAndPlace(): void
+    {
+        $page = EventsIndexExamples::organizerPage();
+        [$club, $association] = [$page->organizers[0], $page->organizers[1]];
+        self::assertSame(['Lakeside Does Puzzles', 'Česká skládací asociace'], [$club->name, $association->name], 'most one-time events first');
+        self::assertSame([5, 6], [$club->indexId, $association->indexId], 'after the series entry');
+
+        $queries = [
+            'lakeside does puzzles' => [$club->indexId],
+            'LAKESIDE' => [$club->indexId],
+            'minneapolis' => [$club->indexId],
+            'united states' => [$club->indexId],
+            'csa' => [$association->indexId],
+            'česká' => [$association->indexId],
+            'ceska skladaci' => [$association->indexId],
+            'czechia' => [$association->indexId],
+            'quiet draft club' => [],
+            'puzzles prague' => [],
+            '' => [],
+            '   ' => [],
+        ];
+
+        $results = $this->runInNode([
+            'organizers' => array_map(static fn (string $query): array => ['index' => $page->shippedIndex, 'query' => $query], array_keys($queries)),
+            'expand' => [$page->shippedIndex],
+            'search' => [['index' => $page->shippedIndex, 'query' => 'lakeside does puzzles']],
+            'hitsInScope' => [
+                ['entry' => ['k' => 'o', 'sc' => ''], 'scope' => 'cz'],
+                ['entry' => ['k' => 'o', 'sc' => ''], 'scope' => 'online'],
+                ['entry' => ['k' => 'e', 'sc' => 'us'], 'scope' => 'cz'],
+                ['entry' => ['k' => 'e', 'sc' => 'cz'], 'scope' => 'cz'],
+                ['entry' => ['k' => 's', 'sc' => 'online'], 'scope' => 'all'],
+            ],
+        ]);
+
+        foreach (array_keys($queries) as $position => $query) {
+            self::assertSame($queries[$query], $results['organizers'][$position], 'organizers: ' . $query);
+        }
+
+        self::assertSame([true, true, false, true, true], $results['hitsInScope']);
+        self::assertSame(self::viaJson($page->index), $results['expanded'][0]);
+        self::assertSame($page->index, EventsIndexFactory::expand($page->shippedIndex));
+
+        // The club's events (they carry its name) and its card - the same on the server
+        self::assertSame([0, 1, $club->indexId], $results['searched'][0]);
+        self::assertSame([0, 1, $club->indexId], new EventsSearchTwigExtension()->searchIds($page->index, 'lakeside does puzzles'));
+    }
+
+    /**
      * 200 editions of one series are still one archive line per year (docs/features/events-page/README.md "Every kind
      * of event") - the server's lines (EventsPageBuilder::archiveYears()) and the browser's (archiveLinesOf()) agree
      */
@@ -436,7 +489,7 @@ final class EventsIndexScriptTest extends TestCase
     /**
      * @param array<string, list<mixed>> $input
      *
-     * @return array{scopes: list<bool>, queries: list<bool>, days: list<bool>, months: list<bool>, formatted: list<string>, dates: list<string>, times: list<string>, zones: list<string>, visitor: list<null|array{time: string, zone: string, dayShift: int}>, expanded: list<list<array<string, mixed>>>, searched: list<list<int>>, archives: list<list<array{ids: list<int>, editions: int, title: string, scope: string}>>, expandedDays: list<list<string>>}
+     * @return array{scopes: list<bool>, queries: list<bool>, days: list<bool>, months: list<bool>, formatted: list<string>, dates: list<string>, times: list<string>, zones: list<string>, visitor: list<null|array{time: string, zone: string, dayShift: int}>, expanded: list<list<array<string, mixed>>>, searched: list<list<int>>, archives: list<list<array{ids: list<int>, editions: int, title: string, scope: string}>>, expandedDays: list<list<string>>, organizers: list<list<int>>, hitsInScope: list<bool>}
      */
     private function runInNode(array $input, string $zone = 'UTC'): array
     {
@@ -445,10 +498,10 @@ final class EventsIndexScriptTest extends TestCase
         self::assertIsString($node, 'node is required to execute the script - it is part of the base image');
 
         $process = new Process([$node, __DIR__ . '/events-index-harness.mjs'], env: ['TZ' => $zone]);
-        $process->setInput(json_encode($input + ['scopes' => [], 'queries' => [], 'days' => [], 'months' => [], 'formatted' => [], 'dates' => [], 'times' => [], 'zones' => [], 'visitor' => [], 'expand' => [], 'search' => [], 'archive' => [], 'expandedDays' => []], JSON_THROW_ON_ERROR));
+        $process->setInput(json_encode($input + ['scopes' => [], 'queries' => [], 'days' => [], 'months' => [], 'formatted' => [], 'dates' => [], 'times' => [], 'zones' => [], 'visitor' => [], 'expand' => [], 'search' => [], 'archive' => [], 'expandedDays' => [], 'organizers' => [], 'hitsInScope' => []], JSON_THROW_ON_ERROR));
         $process->mustRun();
 
-        /** @var array{scopes: list<bool>, queries: list<bool>, days: list<bool>, months: list<bool>, formatted: list<string>, dates: list<string>, times: list<string>, zones: list<string>, visitor: list<null|array{time: string, zone: string, dayShift: int}>, expanded: list<list<array<string, mixed>>>, searched: list<list<int>>, archives: list<list<array{ids: list<int>, editions: int, title: string, scope: string}>>, expandedDays: list<list<string>>} $results */
+        /** @var array{scopes: list<bool>, queries: list<bool>, days: list<bool>, months: list<bool>, formatted: list<string>, dates: list<string>, times: list<string>, zones: list<string>, visitor: list<null|array{time: string, zone: string, dayShift: int}>, expanded: list<list<array<string, mixed>>>, searched: list<list<int>>, archives: list<list<array{ids: list<int>, editions: int, title: string, scope: string}>>, expandedDays: list<list<string>>, organizers: list<list<int>>, hitsInScope: list<bool>} $results */
         $results = json_decode($process->getOutput(), true, flags: JSON_THROW_ON_ERROR);
 
         return $results;

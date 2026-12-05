@@ -177,6 +177,9 @@ SELECT
     o.name AS organization_name,
     o.short_name AS organization_short_name,
     o.slug AS organization_slug,
+    o.country_code AS organization_country_code,
+    o.region AS organization_region,
+    o.logo AS organization_logo,
     COALESCE(({$organizationVisible}), false) AS organization_public
 FROM competition c
 LEFT JOIN competition_series cs ON cs.id = c.series_id

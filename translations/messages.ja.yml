@@ -9151,6 +9151,10 @@ participants_sheet_people:
   bulk_reg_stopped_forbidden: "停止しました。このイベントはもう変更できないため、%count%件は変更されていません。"
   bulk_reg_stopped_by_you: "停止しました。%count%件は送信されていません。"
 "events_page":
+  organizers:
+    chip: "主催者"
+    title: "主催者"
+    label: "主催者"
   "my_organization": "自分の団体"
   "my_organizations": "自分の団体"
   "title": "イベント"
@@ -9680,6 +9684,9 @@ organization_page:
     byline:
         not_public: "非公開"
     directory:
+        filter_label: "団体を絞り込む"
+        filter_placeholder: "名前や場所で絞り込む"
+        filter_none: "一致する団体はありません。"
         meta_title: "パズル団体 - 協会、クラブ、ショップ、会場"
         meta_description: "スピードパズルのイベントを運営する協会、クラブ、ショップ、会場。シリーズ、次回の日程、過去のイベントを紹介します。"
         intro: "スピードパズルのイベントを運営する協会、クラブ、ショップ、会場です。"

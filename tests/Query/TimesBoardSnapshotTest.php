@@ -23,8 +23,9 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Cache\Adapter\ArrayAdapter;
 
 /**
- * The Times boards read from the shared TimesBoardSnapshot exactly what they read live, for every viewer - and a new
- * time counts at once; only a change of an older time of somebody else waits for the snapshot's next build.
+ * The Times boards read from the shared TimesBoardSnapshot exactly what they read live, for every viewer: a new time,
+ * a changed or deleted best, a player turning private or moving country count at once. Only an older time of somebody
+ * else edited to faster than their stored best waits for the snapshot's next build.
  * (The snapshot is off in the test environment, so the other board tests read live; here it is switched on.)
  */
 final class TimesBoardSnapshotTest extends KernelTestCase
@@ -95,10 +96,7 @@ final class TimesBoardSnapshotTest extends KernelTestCase
 
         // Saved now (TestClock), after the snapshot was taken - somebody else's, read by a guest
         $seeded = $this->seedSoloSolvers(PuzzleFixture::PUZZLE_500_05, 1, firstSeconds: 1);
-        $this->database->executeStatement(
-            'UPDATE puzzle_solving_time SET tracked_at = ' . TestClock::SQL_NOW . ' WHERE player_id = :playerId',
-            ['playerId' => $seeded[0]],
-        );
+        $this->trackNow('player_id = :entry', $seeded[0]);
         $after = $this->soloShared->window(500, null, 3);
 
         self::assertNotSame($seeded[0], $before->rows[0]->playerId);
@@ -107,51 +105,89 @@ final class TimesBoardSnapshotTest extends KernelTestCase
         self::assertSame(self::describe($this->soloLive->window(500, null, 3)), self::describe($after));
     }
 
-    public function testAChangeOfSomebodyElsesOlderTimeWaitsForTheNextBuildButTheViewersOwnDoesNot(): void
+    /**
+     * An entry with two times saved since the snapshot counts once - for a guest too (no viewer row to fold it into)
+     */
+    public function testAnEntryWithSeveralNewTimesCountsOnceOnEveryBoard(): void
     {
-        $this->soloShared->window(500, null, 3, viewerPlayerId: PlayerFixture::PLAYER_WITH_STRIPE);
+        // [live, shared, the board's type, the entry column, the type of the fixture time copied]: the fixtures have no
+        // team times, so a pair's time is copied as a team's
+        $boards = [
+            'solo' => [$this->soloLive, $this->soloShared, 'solo', 'player_id', 'solo'],
+            'pairs' => [$this->pairsLive, $this->pairsShared, 'duo', 'puzzling_team_id', 'duo'],
+            'groups' => [$this->groupsLive, $this->groupsShared, 'team', 'puzzling_team_id', 'duo'],
+        ];
 
-        // An older time of the viewer (PLAYER_REGULAR) and of somebody else (PLAYER_WITH_STRIPE) become the fastest
-        foreach ([PlayerFixture::PLAYER_REGULAR => 3, PlayerFixture::PLAYER_WITH_STRIPE => 2] as $playerId => $seconds) {
-            $this->database->executeStatement(
-                "UPDATE puzzle_solving_time SET seconds_to_solve = :seconds WHERE id = (
-                    SELECT pst.id FROM puzzle_solving_time pst INNER JOIN puzzle p ON p.id = pst.puzzle_id
-                    WHERE pst.player_id = :playerId AND pst.puzzling_type = 'solo' AND p.pieces_count = 500 AND pst.suspicious = false AND pst.seconds_to_solve > 0
-                    ORDER BY pst.id LIMIT 1
-                )",
-                ['seconds' => $seconds, 'playerId' => $playerId],
+        foreach ($boards as $type => [$live, $shared, $boardType, $column, $sourceType]) {
+            $source = $this->database->fetchAssociative(
+                "SELECT pst.id, p.pieces_count FROM puzzle_solving_time pst INNER JOIN puzzle p ON p.id = pst.puzzle_id
+                WHERE pst.puzzling_type = :sourceType AND pst.seconds_to_solve > 0 AND pst.suspicious = false AND pst.{$column} IS NOT NULL
+                ORDER BY pst.id LIMIT 1",
+                ['sourceType' => $sourceType],
             );
+            self::assertIsArray($source, $type . ': fixtures need a time to copy');
+            self::assertIsNumeric($source['pieces_count']);
+            $pieces = (int) $source['pieces_count'];
+            $shared->window($pieces, null, 10);
+
+            // Two new times of one entry, saved after the snapshot was built
+            foreach ([5, 6] as $slower) {
+                $this->database->executeStatement(
+                    'INSERT INTO puzzle_solving_time (id, player_id, puzzle_id, seconds_to_solve, tracked_at, finished_at, verified, first_attempt, puzzling_type, team, puzzling_team_id)
+                    SELECT gen_random_uuid(), player_id, puzzle_id, seconds_to_solve + :slower, ' . TestClock::SQL_NOW . ', finished_at, true, false, :boardType, team, puzzling_team_id
+                    FROM puzzle_solving_time WHERE id = :id',
+                    ['slower' => $slower, 'boardType' => $boardType, 'id' => $source['id']],
+                );
+            }
+
+            foreach ([null, PlayerFixture::PLAYER_REGULAR] as $viewer) {
+                self::assertSame(
+                    self::describe($live->window($pieces, null, 10, 2, 2, $viewer)),
+                    self::describe($shared->window($pieces, null, 10, 2, 2, $viewer)),
+                    $type . ' viewer ' . ($viewer ?? 'guest'),
+                );
+            }
         }
-
-        $shared = $this->soloShared->window(500, null, 3, viewerPlayerId: PlayerFixture::PLAYER_REGULAR);
-        self::assertSame(PlayerFixture::PLAYER_REGULAR, $shared->rows[0]->playerId, 'The viewer\'s own change is read live');
-        self::assertSame(0, $shared->ownPosition);
-
-        $live = $this->soloLive->window(500, null, 3, viewerPlayerId: PlayerFixture::PLAYER_REGULAR);
-        self::assertSame(PlayerFixture::PLAYER_WITH_STRIPE, $live->rows[0]->playerId);
-
-        // The next build has it
-        $this->snapshotCache->clear();
-        self::assertSame(self::describe($live), self::describe($this->soloShared->window(500, null, 3, viewerPlayerId: PlayerFixture::PLAYER_REGULAR)));
     }
 
-    public function testAPlayerTurningPrivateAfterTheBuildIsMaskedUntilTheNextBuild(): void
+    public function testAChangedBestTimeCountsAtOnceButAFasterOlderTimeOfSomebodyElseWaitsForTheNextBuild(): void
+    {
+        // Solvers with bests of 2, 3 and 4 seconds; the third also has a slow time
+        $seeded = $this->seedSoloSolvers(PuzzleFixture::PUZZLE_500_05, 3, firstSeconds: 1);
+        $this->seedSoloTime(PuzzleFixture::PUZZLE_500_05, $seeded[2], 900);
+        $this->soloShared->window(500, null, 3);
+
+        // A best edited to worse, and a best marked for verification: both read at once
+        $this->database->executeStatement('UPDATE puzzle_solving_time SET seconds_to_solve = 800 WHERE player_id = :entry AND seconds_to_solve = 2', ['entry' => $seeded[0]]);
+        self::assertSame(self::describe($this->soloLive->window(500, null, 3)), self::describe($this->soloShared->window(500, null, 3)));
+
+        $this->database->executeStatement('UPDATE puzzle_solving_time SET suspicious = true WHERE player_id = :entry AND seconds_to_solve = 3', ['entry' => $seeded[1]]);
+        self::assertSame(self::describe($this->soloLive->window(500, null, 3)), self::describe($this->soloShared->window(500, null, 3)));
+
+        // A time that is not the stored best, edited to the fastest of all: the stored best still checks out
+        $this->database->executeStatement('UPDATE puzzle_solving_time SET seconds_to_solve = 1 WHERE player_id = :entry AND seconds_to_solve = 900', ['entry' => $seeded[2]]);
+        self::assertSame(4, $this->soloShared->window(500, null, 3)->rows[0]->time);
+        self::assertSame(1, $this->soloLive->window(500, null, 3)->rows[0]->time);
+
+        // ... unless it is the viewer's own
+        self::assertSame(1, $this->soloShared->window(500, null, 3, viewerPlayerId: $seeded[2])->rows[0]->time);
+
+        $this->snapshotCache->clear();
+        self::assertSame(self::describe($this->soloLive->window(500, null, 3)), self::describe($this->soloShared->window(500, null, 3)));
+    }
+
+    public function testAPlayerTurningPrivateLeavesTheBoardAtOnce(): void
     {
         $seeded = $this->seedSoloSolvers(PuzzleFixture::PUZZLE_500_05, 1, firstSeconds: 1);
         self::assertSame($seeded[0], $this->soloShared->window(500, null, 3)->rows[0]->playerId);
 
         $this->database->executeStatement('UPDATE player SET is_private = true WHERE id = :playerId', ['playerId' => $seeded[0]]);
 
-        // Still in the snapshot's pool, but the row's details are read now: masked like any private player
-        $stale = $this->soloShared->window(500, null, 3);
-        self::assertSame($seeded[0], $stale->rows[0]->playerId);
-        self::assertTrue($stale->rows[0]->isPrivate);
-
-        $this->snapshotCache->clear();
+        self::assertSame(self::describe($this->soloLive->window(500, null, 3)), self::describe($this->soloShared->window(500, null, 3)));
         self::assertNotContains($seeded[0], array_map(static fn ($row): string => $row->playerId, $this->soloShared->window(500, null, 3)->rows));
     }
 
-    public function testADeletedBestTimeLeavesItsRowOutUntilTheNextBuild(): void
+    public function testADeletedBestTimeCountsAtOnce(): void
     {
         $seeded = $this->seedSoloSolvers(PuzzleFixture::PUZZLE_500_05, 1, firstSeconds: 1);
         $before = $this->soloShared->window(500, null, 3);
@@ -159,13 +195,20 @@ final class TimesBoardSnapshotTest extends KernelTestCase
 
         $this->database->executeStatement('DELETE FROM puzzle_solving_time WHERE player_id = :playerId', ['playerId' => $seeded[0]]);
 
-        // The snapshot still counts the entry (its place and the total stay), its row has no time left to show
-        $stale = $this->soloShared->window(500, null, 3);
-        self::assertNotContains($seeded[0], array_map(static fn ($row): string => $row->playerId, $stale->rows));
-        self::assertSame($before->total, $stale->total);
+        $after = $this->soloShared->window(500, null, 3);
+        self::assertSame(self::describe($this->soloLive->window(500, null, 3)), self::describe($after));
+        self::assertSame($before->total - 1, $after->total);
+    }
 
-        $this->snapshotCache->clear();
-        self::assertSame(self::describe($this->soloLive->window(500, null, 3)), self::describe($this->soloShared->window(500, null, 3)));
+    public function testACountryBoardReadsTheCountryNow(): void
+    {
+        $seeded = $this->seedSoloSolvers(PuzzleFixture::PUZZLE_500_05, 1, firstSeconds: 1);
+        $this->soloShared->window(500, CountryCode::cz, 3);
+
+        $this->database->executeStatement("UPDATE player SET country = 'cz' WHERE id = :playerId", ['playerId' => $seeded[0]]);
+
+        self::assertSame($seeded[0], $this->soloShared->window(500, CountryCode::cz, 3)->rows[0]->playerId);
+        self::assertSame(self::describe($this->soloLive->window(500, CountryCode::cz, 3)), self::describe($this->soloShared->window(500, CountryCode::cz, 3)));
     }
 
     public function testAViewerWhoHidesSomebodyReadsTheBoardLive(): void
@@ -173,7 +216,7 @@ final class TimesBoardSnapshotTest extends KernelTestCase
         $snapshot = new TimesBoardSnapshot(new ArrayAdapter(), self::getContainer()->get(ClockInterface::class));
         $calls = 0;
 
-        self::assertNull($snapshot->bestTimes(false, 'solo|500|', static function () use (&$calls): array {
+        self::assertNull($snapshot->bestTimes(false, 'solo|500', static function () use (&$calls): array {
             $calls++;
 
             return [];
@@ -184,14 +227,27 @@ final class TimesBoardSnapshotTest extends KernelTestCase
     public function testTheSnapshotHoldsArrayLiteralsOfWellFormedRowsOnly(): void
     {
         self::assertSame(
-            ['entries' => '{018d0000-0000-0000-0000-000000000001}', 'seconds' => '{42}'],
+            [
+                'entries' => '{018d0000-0000-0000-0000-000000000001}',
+                'seconds' => '{42}',
+                'times' => '{018d0006-0000-0000-0000-000000000012}',
+            ],
             TimesBoardSnapshot::arrays([
-                ['entry_id' => '018d0000-0000-0000-0000-000000000001', 'best_seconds' => '42'],
-                ['entry_id' => "x'}", 'best_seconds' => 1],
-                ['entry_id' => '018d0000-0000-0000-0000-000000000002', 'best_seconds' => null],
+                ['entry_id' => '018d0000-0000-0000-0000-000000000001', 'best' => '000000042018d0006-0000-0000-0000-000000000012'],
+                ['entry_id' => "x'}", 'best' => '000000001018d0006-0000-0000-0000-000000000012'],
+                ['entry_id' => '018d0000-0000-0000-0000-000000000002', 'best' => null],
+                ['entry_id' => '018d0000-0000-0000-0000-000000000003', 'best' => "000000001x'}"],
             ]),
         );
-        self::assertSame(['entries' => '{}', 'seconds' => '{}'], TimesBoardSnapshot::arrays([]));
+        self::assertSame(['entries' => '{}', 'seconds' => '{}', 'times' => '{}'], TimesBoardSnapshot::arrays([]));
+    }
+
+    private function trackNow(string $condition, string $entry): void
+    {
+        $this->database->executeStatement(
+            'UPDATE puzzle_solving_time SET tracked_at = ' . TestClock::SQL_NOW . ' WHERE ' . $condition,
+            ['entry' => $entry],
+        );
     }
 
     /**

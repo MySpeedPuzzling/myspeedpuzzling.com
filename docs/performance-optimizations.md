@@ -85,9 +85,15 @@ that shipped this has the before/after numbers.
 - **Ladder Times boards** (`LadderTable`, `GetFastest*::window()`): every board statement rebuilt every entry's best
   time of the piece count (~85 of ~100 ms on production for a 500-piece board, 394k solo times), for the overview's
   two inline and four lazy tables and again on every "Show more" / gap-row tap (p50 1.8 s on production, mostly a
-  growing board re-sent on each tap). Now `TimesBoardSnapshot` keeps those best times for 10 minutes, shared by
-  every viewer who hides nobody; the statement ranks them from two arrays, with every entry that has a newer time and
-  the viewer's own read live (`TimesLeaderboardSql::bestTimesFromSnapshot()`, `.claude/rules/features/results.md`).
+  growing board re-sent on each tap). Now `TimesBoardSnapshot` keeps those best times (with the id of each best time)
+  for 10 minutes per board, shared by every viewer who hides nobody. Every read checks the snapshot against the
+  database: who may stand on the board and the country are decided now, an entry whose stored best was deleted,
+  changed or marked for verification is read live, as are entries with a time saved since the build and the viewer's
+  own (`TimesLeaderboardSql::bestTimesFromSnapshot()`, `.claude/rules/features/results.md`). Up to 10 minutes late:
+  somebody else's back-dated saves (event and spreadsheet imports, claims of imported results), another of their times
+  edited to faster than the stored best or cleared of its mark, a stored best moved to a puzzle of another piece count.
+  Production 2026-12-05 (EXPLAIN, 500 pieces): solo 104 -> ~56 ms, pairs 97 -> ~60 ms per statement (+7 ms planning);
+  the checks cost ~25 ms of that, the read-time board rule ~10-20 ms.
 - **Hub "Most solved"** (`MostSolvedPuzzles`): the "My time" line asked `GetRanking::allForPlayer()` - the player's
   rank on every puzzle they ever solved (84 ms on production for ~1,800 puzzles) - to show the best time of 20 rows;
   now `GetPlayerBestSoloTimes::forPuzzles()` like the activity feed. The month list counts per puzzle before joining

@@ -12,8 +12,8 @@ use SpeedPuzzling\Web\Value\LeaderboardPosition;
  * so the three rank, cut and describe the viewer the same way (docs/features/xp-levels/ux-polish/design-spec.md §4).
  *
  * The statement first builds a CTE `BestTimes (entry_id, best_seconds)` - one row per player or pair/team of the board,
- * every filter applied; for a viewer who hides nobody it comes from a shared TimesBoardSnapshot, the entries with a
- * newer time and the viewer's own read live (bestTimesFromSnapshot()). board() ranks it (RANK(): equal times share the place; ROW_NUMBER() by the id keeps the order
+ * every filter applied; for a viewer who hides nobody it comes from a shared TimesBoardSnapshot checked against the
+ * database, the changed entries and the viewer's own read live (bestTimesFromSnapshot()). board() ranks it (RANK(): equal times share the place; ROW_NUMBER() by the id keeps the order
  * stable), finds the viewer's row and keeps the rows to show in
  * `shown (entry_id, best_seconds, rank, position, total, closest_faster)`. The statement joins its details onto `shown`
  * (carrying `rank`, `position`, `total` and `closest_faster`) and ends with selectWithOwn(), whose rows slice() turns
@@ -65,30 +65,80 @@ SQL;
     }
 
     /**
-     * The body of `BestTimes` from a TimesBoardSnapshot (parameters :snapshotEntries, :snapshotSeconds, :snapshotSince):
-     * the snapshot's entries, except the fresh ones - an entry with a time saved since the snapshot was taken, and the
-     * viewer's own - which are read live by $freshBestTimes: the board's own BestTimes narrowed to one entry,
-     * `fresh.entry_id`, run per fresh entry (LATERAL - so each reads its own times by index; as one semi-join the planner
-     * scanned every time of the board for two fresh players). So a new time counts at once for everybody; only a change of an older time
-     * (an edit, a deletion, a verification mark, a member turning private) waits for the snapshot's next build.
+     * The body of `BestTimes` from a TimesBoardSnapshot (parameters :snapshotEntries, :snapshotSeconds, :snapshotTimes,
+     * :snapshotSince). Every snapshot entry is checked against the database now:
+     *  - its stored best time (by id) must still be that entry's ($stillBest on `cur` and `snapshot`) with the same
+     *    seconds and not waiting for verification - otherwise the entry is fresh (deleted, edited, marked, moved to
+     *    another player or team);
+     *  - it must still stand on the board ($onBoard on `kept.entry_id`: who may be listed, the country) - the same rule
+     *    the live statement applies, so a player turning private is gone at once.
+     * Fresh entries - a time saved since the snapshot ($freshEntries: `tracked_at` after :snapshotSince, plus the
+     * viewer's own), or a stored best that changed - are read live by $freshBestTimes: the board's own BestTimes
+     * narrowed to `fresh.entry_id`, one LATERAL per entry, so each reads its own times by index. What stays unseen
+     * until the next build (their stored best still checks out): somebody else's time saved with an older `tracked_at`
+     * (imports, claims), another of their times edited to faster than the stored best or cleared of its verification
+     * mark, and their stored best moved to a puzzle of another piece count (it still counts on this board; its row,
+     * which needs a time of the piece count, is left out).
      *
-     * @param string $freshEntries SQL returning `entry_id` (never NULL) of every fresh entry
+     * @param string $freshEntries SQL returning `entry_id` of the fresh entries (duplicates allowed: made distinct here)
      */
-    public static function bestTimesFromSnapshot(string $freshEntries, string $freshBestTimes): string
+    public static function bestTimesFromSnapshot(string $stillBest, string $freshEntries, string $onBoard, string $freshBestTimes): string
     {
         return <<<SQL
-    WITH fresh AS MATERIALIZED (
-        {$freshEntries}
+    WITH snapshot AS MATERIALIZED (
+        SELECT *
+        FROM unnest(CAST(:snapshotEntries AS uuid[]), CAST(:snapshotSeconds AS int[]), CAST(:snapshotTimes AS uuid[]))
+            AS snapshot(entry_id, best_seconds, time_id)
+    ),
+    -- One primary key lookup per entry: a scalar subquery (as a join or an EXISTS the planner hashed every time of the
+    -- table instead). Production 2026-12-05: ~25 ms for 7,000 entries
+    checked AS MATERIALIZED (
+        SELECT
+            snapshot.entry_id,
+            snapshot.best_seconds,
+            (
+                SELECT cur.id
+                FROM puzzle_solving_time cur
+                WHERE cur.id = snapshot.time_id
+                    AND cur.seconds_to_solve = snapshot.best_seconds
+                    AND cur.suspicious = false
+                    AND {$stillBest}
+            ) IS NOT NULL AS unchanged
+        FROM snapshot
+    ),
+    fresh AS MATERIALIZED (
+        SELECT DISTINCT changed.entry_id
+        FROM (
+            {$freshEntries}
+            UNION ALL
+            SELECT checked.entry_id FROM checked WHERE checked.unchanged = false
+        ) changed
     )
-    SELECT snapshot.entry_id, snapshot.best_seconds
-    FROM unnest(CAST(:snapshotEntries AS uuid[]), CAST(:snapshotSeconds AS int[])) AS snapshot(entry_id, best_seconds)
-    WHERE snapshot.entry_id NOT IN (SELECT fresh.entry_id FROM fresh)
+    SELECT kept.entry_id, kept.best_seconds
+    FROM checked kept
+    WHERE kept.unchanged
+        AND kept.entry_id NOT IN (SELECT fresh.entry_id FROM fresh)
+        AND {$onBoard}
     UNION ALL
     SELECT live.entry_id, live.best_seconds
     FROM fresh
     CROSS JOIN LATERAL (
         {$freshBestTimes}
     ) live
+SQL;
+    }
+
+    /**
+     * The body of `BestTimes` from a TimesBoardSnapshot this request has just built (parameters :snapshotEntries,
+     * :snapshotSeconds): its best times are current, so only who stands on the board ($onBoard on `kept.entry_id`)
+     * is decided - no check of the stored bests, nothing fresh to read
+     */
+    public static function bestTimesFromNewSnapshot(string $onBoard): string
+    {
+        return <<<SQL
+    SELECT kept.entry_id, kept.best_seconds
+    FROM unnest(CAST(:snapshotEntries AS uuid[]), CAST(:snapshotSeconds AS int[])) AS kept(entry_id, best_seconds)
+    WHERE {$onBoard}
 SQL;
     }
 

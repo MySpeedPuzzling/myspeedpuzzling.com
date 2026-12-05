@@ -194,6 +194,7 @@ final class TrackerlessTimeQueryCoverageTest extends TestCase
         'Services/PuzzlingTeamMemberConversion.php' => self::WRITE,
         'Services/RoundResults/RoundResultsReconciler.php' => self::WRITE,
         'Services/SeriesEditions/SeriesEditionReconciler.php' => self::WRITE,
+        'Services/TimesLeaderboardSql.php' => 'Checks a Times board snapshot\'s stored best time by its id against its own entry (a player or a team the board took from GetFastest*, which leave a time without a tracker out) - no result of its own.',
         'Services/Xp/XpChainRecomputer.php' => 'XP of a solve\'s participants - an imported result nobody has claimed has none, so nothing happens (participantsOf()).',
         'Services/Xp/XpHistoryReplay.php' => self::OWN,
     ];

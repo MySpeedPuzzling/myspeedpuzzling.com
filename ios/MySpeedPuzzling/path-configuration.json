@@ -504,6 +504,17 @@
         },
         {
             "patterns": [
+                "^/native/[^/?]+/search(?:\\?.*)?$"
+            ],
+            "properties": {
+                "context": "modal",
+                "pull_to_refresh_enabled": false,
+                "modal_style": "full",
+                "view_controller": "search"
+            }
+        },
+        {
+            "patterns": [
                 "^/native/cs/odhlaseno/?(?:\\?.*)?$",
                 "^/native/en/signed-out/?(?:\\?.*)?$",
                 "^/native/es/sesion-cerrada/?(?:\\?.*)?$",

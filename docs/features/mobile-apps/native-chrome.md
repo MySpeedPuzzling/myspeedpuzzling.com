@@ -50,12 +50,15 @@ Every message the web sends carries `metadata.url` (the bridge library adds it).
 | `haptic` | `assets/haptics.js` `haptic(kind)` | `feedback` | `{kind: success\|warning\|error\|light\|selection}` | none |
 | `app-settings` | `barcode_scanner_controller.js` `openAppSettings` (the button only when advertised) | `open` | none | none - the shell opens the app's own page in the system settings ([rc-fixes.md](rc-fixes.md)) |
 | `overlay` (Android only) | `native_overlay_controller.js` (in `base.html.twig`) | `change` | `{open: bool}` - search bar, modal, offcanvas, dropdown or `<dialog>` open over the page | `change` (the last one) on system Back → the page closes its topmost overlay ([rc-fixes.md](rc-fixes.md)) |
+| `search` | `native_search_controller.js` (`/native/{locale}/search`, [site-search.md](../site-search.md)) | `connect`; `fill` | `connect` → `{placeholder, scanTitle, scanLocked, query}`; `fill` → `{query}` (a recent search or a scanned code for the native field) | `connect` → `{action: query\|submit\|scan, query?}` - the native field's text, Search, the scan button |
 
 ### Path-configuration properties
 
 `context` (`default` / `modal`), `presentation` (`replace_root`), `pull_to_refresh_enabled`, Android
 `uri`, `open_externally` (`true`: the shell opens the URL in the system browser - WP13), `form_result` and `add_form`
-(`true`: the add flow, WP13), iOS `animated` (`false` on the sign-out landing - "QA fixes" below).
+(`true`: the add flow, WP13), iOS `animated` (`false` on the sign-out landing - "QA fixes" below), iOS
+`view_controller` (`search`: the native search screen) and Android `fallback_uri` (`hotwire://fragment/web` for a shell
+without `hotwire://fragment/search`) - [site-search.md](../site-search.md).
 
 ### Endpoints
 

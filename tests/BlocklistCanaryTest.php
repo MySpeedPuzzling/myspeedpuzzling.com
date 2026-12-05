@@ -1425,6 +1425,9 @@ final class BlocklistCanaryTest extends WebTestCase
         yield 'recent activity' => ['/en/recent-activity'];
         yield 'puzzlers search' => ['/en/puzzlers?search=Sarah'];
         yield 'player search' => ['/en/player-search-autocomplete/?query=Sarah'];
+        // The site search (docs/features/site-search.md): its results fragment (overlay, native screen) and its page
+        yield 'site search results' => ['/en/search/results?q=Sarah'];
+        yield 'site search page' => ['/en/search?q=Sarah'];
         yield 'marketplace' => ['/en/marketplace'];
         yield 'feature requests' => ['/en/feature-requests'];
         // The marketplace card's seller faces (docs/features/marketplace/11-events.md) and the participants below it

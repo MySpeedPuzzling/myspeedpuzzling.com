@@ -17918,3 +17918,46 @@ league_wizard:
 
 league_api:
     title: "リーグ"
+
+site_search:
+    placeholder: "パズル、プレイヤー、イベント、EAN…"
+    clear: "検索をクリア"
+    cancel: "キャンセル"
+    results_count: "結果：%count%件"
+    recent:
+        title: "最近の検索"
+        clear_all: "すべて消去"
+        remove: "「%query%」を最近の検索から削除"
+    scan:
+        title: "バーコードをスキャン"
+        text: "箱のコードからパズルを探す"
+        members_only: "メンバー限定"
+    favorites:
+        title: "お気に入りのパズラー"
+    browse:
+        title: "見る"
+        puzzles: "パズル"
+        brands: "ブランド A–Z"
+        players: "プレイヤー"
+        events: "イベント"
+    groups:
+        puzzles: "パズル"
+        players: "プレイヤー"
+        organizers: "主催者"
+        brands: "ブランド"
+        events: "イベント"
+    pieces: "%count%ピース"
+    solved: "%count%回完成"
+    private_profile: "非公開プロフィール"
+    favorite: "お気に入りのパズラー"
+    brand_puzzles: "%count%個のパズル"
+    events:
+        series: "シリーズ"
+        upcoming: "開催予定"
+        results: "結果"
+        date_tba: "日程未定"
+        online: "オンライン"
+    none:
+        title: "「%query%」に一致するものはありません"
+        text: "短い名前、箱のブランドコードで試すか、バーコードをスキャンしてください。"
+        add_puzzle: "足りないパズルを追加"

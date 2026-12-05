@@ -96,6 +96,23 @@ final class PuzzleNamesInListsTest extends WebTestCase
         self::assertSame('Shoda: Zauberhafter Garten', $row->filter('.puzzle-name-matched')->text());
     }
 
+    /**
+     * The site search (docs/features/site-search.md) - the web overlay's and the apps' results fragment
+     */
+    public function testSiteSearchShowsTheSecondLineAndTheMatchedName(): void
+    {
+        $client = self::createClient();
+
+        $crawler = $client->request('GET', '/cs/search/results?q=Zauberhafter');
+        self::assertResponseIsSuccessful();
+        $row = $crawler->filter('[data-site-search-group="puzzles"] a.ss-row')->reduce(
+            static fn (Crawler $link): bool => str_ends_with((string) $link->attr('href'), '/' . PuzzleFixture::PUZZLE_1000_02),
+        );
+        self::assertCount(1, $row);
+        self::assertSame([['cs', 'Kouzelná zahrada']], self::localLines($row));
+        self::assertSame('Shoda: Zauberhafter Garten', $row->filter('.puzzle-name-matched')->text());
+    }
+
     public function testCollectionListShowsTheNameInTheViewersLanguage(): void
     {
         $client = self::createClient();

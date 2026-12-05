@@ -4,6 +4,11 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## Site search (`docs/features/site-search.md`, F12, 2026-12-05)
+- [ ] Ship the app builds with the `search` bridge component (iOS + Android); until then the store builds keep the old overlay
+- [ ] Remove the old overlay (`GlobalSearch` Live Component, `global_search_controller.js`, `.global-search*`, `_native-flows.scss` search rules) once `NATIVE_APP_MIN_BUILD_*` leaves no build without `search`
+- [ ] Measure the results endpoint on production (Loki/Tempo): events + organizers fold in PHP per keystroke (`SiteSearchFolds` keeps the folds in a cache pool); move to a precomputed folded column if p95 grows
+
 ## Events page - organizers (`docs/features/events-page/README.md` "Organizers", 2026-12-05)
 - [ ] "by {organization}" on past lines of one-time events (archive, the search's Past) - `event_parts/_archive_line.html.twig` and the browser's `fillArchiveLine()` were owned by a parallel change
 - [ ] Browser walk: the "Organizers (N)" chip at the end of the phone's scrolling chip row and next to Online on desktop; the organizer card's look (jsdom covers only the behaviour)

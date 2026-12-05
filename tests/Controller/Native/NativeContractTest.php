@@ -38,8 +38,16 @@ final class NativeContractTest extends WebTestCase
         'open_externally' => [true],
         'form_result' => [true],
         'add_form' => [true],
-        'uri' => ['hotwire://fragment/web', 'hotwire://fragment/web/modal/sheet'],
+        'uri' => ['hotwire://fragment/web', 'hotwire://fragment/web/modal/sheet', 'hotwire://fragment/search'],
+        // The native search screen (docs/features/site-search.md): Android's search fragment falls back to the web one
+        // in a shell without it; iOS opens its SearchScreen by `view_controller`
+        'fallback_uri' => ['hotwire://fragment/web'],
+        'view_controller' => ['search'],
     ];
+
+    /** Path-configuration properties only one shell reads */
+    private const array IOS_ONLY_PROPERTIES = ['animated', 'view_controller'];
+    private const array ANDROID_ONLY_PROPERTIES = ['uri', 'fallback_uri'];
 
     /**
      * Bridge components: the web controller declaring `static component = '<name>'` and both shells registering it.
@@ -65,6 +73,9 @@ final class NativeContractTest extends WebTestCase
         'nav-badges',
         // The app's page in the system settings - the camera refused once (docs/features/mobile-apps/rc-fixes.md)
         'app-settings',
+        // The native search screen (docs/features/site-search.md): `connect` {placeholder, scanTitle, scanLocked, query}
+        // answered by {action: query|submit|scan}; `fill` {query} - native_search_controller.js
+        'search',
     ];
 
     /** Bridge components only the Android shell registers (docs/features/mobile-apps/rc-fixes.md: system Back) */
@@ -117,7 +128,7 @@ final class NativeContractTest extends WebTestCase
         }
 
         foreach (self::PATH_PROPERTIES as $name => $values) {
-            if (($name === 'uri' && $platform === 'ios') || ($name === 'animated' && $platform === 'android')) {
+            if (($platform === 'ios' && in_array($name, self::ANDROID_ONLY_PROPERTIES, true)) || ($platform === 'android' && in_array($name, self::IOS_ONLY_PROPERTIES, true))) {
                 continue;
             }
 

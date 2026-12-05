@@ -1,0 +1,17 @@
+{% extends 'base.html.twig' %}
+
+{#
+    /{locale}/search (docs/features/site-search.md): the site search as a page - where the header's search link leads
+    without JavaScript, and a shareable ?q=. Not indexed.
+#}
+{% set hide_comparison_launcher = true %}
+
+{% block title %}{{ query != '' ? query ~ ' - ' }}{{ 'menu.search'|trans }}{% endblock %}
+{% block robots %}<meta name="robots" content="noindex, follow">{% endblock %}
+
+{% block content %}
+    <section class="container ss-page">
+        <h1 class="h3 mt-3 mb-2">{{ 'menu.search'|trans }}</h1>
+        {{ include('site_search/_panel.html.twig', {mode: 'page', query: query, results: results, favorites: favorites}) }}
+    </section>
+{% endblock %}

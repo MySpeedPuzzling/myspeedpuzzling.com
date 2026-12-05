@@ -28,9 +28,17 @@
                     <a class="btn btn-outline-primary" href="{{ path('players') }}">
                         <i class="bi bi-people me-1"></i> {{ 'menu.players'|trans }}
                     </a>
-                    <button type="button" class="btn btn-outline-primary" data-action="click->global-search#toggleSearchBar">
-                        <i class="ci-search me-1"></i> {{ 'menu.search'|trans }}
-                    </button>
+                    {# The site search (docs/features/site-search.md): the web overlay, the apps' native search screen, or the old
+                       overlay of older app builds #}
+                    {% if is_web() or native_bridge_component('search') %}
+                        <a class="btn btn-outline-primary" href="{{ path(is_web() ? 'site_search' : 'native_search') }}"{% if is_web() %} data-action="click->site-search-overlay#open"{% endif %}>
+                            <i class="ci-search me-1"></i> {{ 'menu.search'|trans }}
+                        </a>
+                    {% else %}
+                        <button type="button" class="btn btn-outline-primary" data-action="click->global-search#toggleSearchBar">
+                            <i class="ci-search me-1"></i> {{ 'menu.search'|trans }}
+                        </button>
+                    {% endif %}
                 </div>
             </div>
         </div>

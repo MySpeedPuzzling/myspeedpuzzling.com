@@ -230,6 +230,11 @@ extension SceneController: NavigatorDelegate {
             return .reject
         }
 
+        // The native search screen (docs/features/site-search.md): the search page under a native field
+        if proposal.viewController == SearchScreen.viewControllerName {
+            return .acceptCustom(SearchScreen(url: proposal.url))
+        }
+
         return .accept
     }
 

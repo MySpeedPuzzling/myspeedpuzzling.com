@@ -32,6 +32,7 @@ final class NativeMorePageTest extends WebTestCase
         'my_profile' => 'the Profile tab (and the player row of the "You" page / the older shells\' More page)',
         'register' => 'the sign-in buttons of the More page and the gates (with the apps\' return)',
         'notifications' => 'the bell button of the Home tab',
+        'site_search' => 'the top bar\'s Search button (the native search screen, or the search bar of older shells)',
         'notifications_dropdown' => 'a frame of the web bell, not a page',
         'unlisted_puzzles' => 'shown only to a player who has unlisted puzzles (the same condition as the web menu) - the test admin has none',
         'membership' => 'linked for a member (the status page, D5) or when the binary sells (sells_membership() - the store paywall); the test signs in a non-member with a shell that does not sell',

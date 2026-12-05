@@ -1,0 +1,380 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Services;
+
+use Psr\Clock\ClockInterface;
+use SpeedPuzzling\Web\Query\GetArtists;
+use SpeedPuzzling\Web\Query\GetOrganizations;
+use SpeedPuzzling\Web\Query\SearchBrands;
+use SpeedPuzzling\Web\Query\SearchEvents;
+use SpeedPuzzling\Web\Query\SearchPlayers;
+use SpeedPuzzling\Web\Query\SearchPuzzle;
+use SpeedPuzzling\Web\Results\CompetitionReference;
+use SpeedPuzzling\Web\Results\PuzzleOverview;
+use SpeedPuzzling\Web\Results\SiteSearch\SiteSearchEvent;
+use SpeedPuzzling\Web\Results\SiteSearch\SiteSearchOrganizer;
+use SpeedPuzzling\Web\Results\SiteSearch\SiteSearchResults;
+use SpeedPuzzling\Web\Value\ArtistName;
+use SpeedPuzzling\Web\Value\BrandCodeList;
+use SpeedPuzzling\Web\Value\EanList;
+use SpeedPuzzling\Web\Value\EventsTextQuery;
+use SpeedPuzzling\Web\Value\PiecesRange;
+use SpeedPuzzling\Web\Value\PuzzleSearchCriteria;
+use SpeedPuzzling\Web\Value\PuzzleSearchQuery;
+use SpeedPuzzling\Web\Value\SearchText;
+use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
+
+/**
+ * The site search (docs/features/site-search.md): the web overlay, the search page and the apps' native search screen
+ * all ask this one service. Every group reads through the read side's rules:
+ * - puzzles: SearchPuzzle (PuzzleTextSearch - hidden puzzles stay hidden);
+ * - players: SearchPlayers::fulltext() - blocked players never (HiddenPlayers), a private player only by the exact code
+ *   and then masked (PrivateProfileAccess);
+ * - organizers: the organizations directory's own rows (IsOrganizationPubliclyVisible) - the events page's text rule;
+ * - events: SearchEvents (publicly visible only - never a draft, unapproved or rejected) - the events page's text rule,
+ *   a series found by its name keeps its editions out;
+ * - brands: SearchBrands; artists: GetArtists::forFilter() (as the old search).
+ * The group holding the best name match comes first: a name equal to the text, then one starting with it, then one
+ * holding every typed word; equal groups keep SiteSearchResults::DEFAULT_ORDER.
+ */
+readonly final class SiteSearch
+{
+    public const int PUZZLES_LIMIT = 8;
+    public const int PLAYERS_LIMIT = 4;
+    public const int ORGANIZERS_LIMIT = 3;
+    public const int BRANDS_LIMIT = 3;
+    public const int EVENTS_LIMIT = 5;
+    public const int ARTISTS_LIMIT = 3;
+
+    /** Longer text is cut - nobody types a paragraph into a search field */
+    public const int MAX_LENGTH = 100;
+
+    private const int TIER_NONE = 0;
+    private const int TIER_WORDS = 1;
+    private const int TIER_START = 2;
+    private const int TIER_EXACT = 3;
+
+    public function __construct(
+        private SearchPuzzle $searchPuzzle,
+        private SearchPlayers $searchPlayers,
+        private GetArtists $getArtists,
+        private SearchBrands $searchBrands,
+        private GetOrganizations $getOrganizations,
+        private SearchEvents $searchEvents,
+        private UrlGeneratorInterface $urlGenerator,
+        private ClockInterface $clock,
+        private SiteSearchFolds $folds,
+    ) {
+    }
+
+    public static function normalize(string $query): string
+    {
+        return trim(mb_substr(trim($query), 0, self::MAX_LENGTH));
+    }
+
+    public function search(string $query, string $locale): SiteSearchResults
+    {
+        $query = self::normalize($query);
+        $textQuery = EventsTextQuery::fromUserInput($query);
+
+        if ($query === '' || $textQuery->isEmpty()) {
+            return new SiteSearchResults($query, [], 0, [], [], [], [], [], SiteSearchResults::DEFAULT_ORDER);
+        }
+
+        $puzzles = [];
+        $puzzlesCount = 0;
+
+        // Nothing that folds to a term (spaces, invisible characters) would list the whole catalogue
+        if (PuzzleSearchQuery::fromUserInput($query)->isEmpty() === false) {
+            $puzzles = $this->searchPuzzle->byUserInput(
+                brandId: null,
+                search: $query,
+                pieces: PiecesRange::any(),
+                tag: null,
+                sortBy: PuzzleSearchCriteria::BEST_MATCH,
+                limit: self::PUZZLES_LIMIT,
+            );
+            $puzzlesCount = count($puzzles) < self::PUZZLES_LIMIT
+                ? count($puzzles)
+                : $this->searchPuzzle->countByUserInput(brandId: null, search: $query, pieces: PiecesRange::any(), tag: null);
+        }
+
+        // "#PLAYER2" is how a code is shown - the code itself has no "#"
+        $playerQuery = ltrim($query, '#');
+        $players = $playerQuery === '' ? [] : $this->searchPlayers->fulltext($playerQuery, limit: self::PLAYERS_LIMIT);
+        $artists = ArtistName::key($query) === '' ? [] : $this->getArtists->forFilter($query, self::ARTISTS_LIMIT);
+        $brands = $this->searchBrands->byName($query, self::BRANDS_LIMIT);
+        $organizers = $this->organizers($query, $textQuery, $locale);
+        $events = $this->events($query, $textQuery, $locale);
+
+        $tiers = [
+            SiteSearchResults::PUZZLES => $this->bestTier($query, $textQuery, array_merge(...array_map(self::puzzleNames(...), $puzzles))),
+            SiteSearchResults::PLAYERS => max(
+                $this->bestTier($query, $textQuery, array_map(static fn ($player): null|string => $player->playerName, $players)),
+                $this->bestTier($playerQuery, $textQuery, array_map(static fn ($player): string => $player->playerCode, $players)),
+            ),
+            SiteSearchResults::ORGANIZERS => $this->bestTier($query, $textQuery, array_map(static fn (SiteSearchOrganizer $organizer): string => $organizer->name, $organizers)),
+            SiteSearchResults::BRANDS => $this->bestTier($query, $textQuery, array_map(static fn ($brand): string => $brand->name, $brands)),
+            SiteSearchResults::EVENTS => $this->bestTier($query, $textQuery, array_map(static fn (SiteSearchEvent $event): string => $event->name, $events)),
+            SiteSearchResults::ARTISTS => $this->bestTier($query, $textQuery, array_map(static fn ($artist): string => $artist->name, $artists)),
+        ];
+
+        // A scanned or typed code of a shown puzzle is the best match there is
+        if ($this->isCodeOfAny($query, $puzzles)) {
+            $tiers[SiteSearchResults::PUZZLES] = self::TIER_EXACT;
+        }
+
+        return new SiteSearchResults(
+            query: $query,
+            puzzles: $puzzles,
+            puzzlesCount: $puzzlesCount,
+            players: $players,
+            organizers: $organizers,
+            brands: $brands,
+            events: $events,
+            artists: $artists,
+            order: self::order($tiers),
+        );
+    }
+
+    /**
+     * @param array<string, int> $tiers
+     * @return list<string>
+     */
+    public static function order(array $tiers): array
+    {
+        $order = SiteSearchResults::DEFAULT_ORDER;
+        $position = array_flip(SiteSearchResults::DEFAULT_ORDER);
+
+        usort($order, static fn (string $a, string $b): int => [-($tiers[$a] ?? 0), $position[$a]] <=> [-($tiers[$b] ?? 0), $position[$b]]);
+
+        return $order;
+    }
+
+    /**
+     * How well a name matches: equal to the text (folded), starting with it, holding every typed word, or not at all
+     */
+    public static function tier(string $query, EventsTextQuery $textQuery, null|string $name): int
+    {
+        if ($name === null || $name === '') {
+            return self::TIER_NONE;
+        }
+
+        $folded = SearchText::fold($name);
+        $foldedQuery = SearchText::fold($query);
+
+        return match (true) {
+            $foldedQuery === '' => self::TIER_NONE,
+            $folded === $foldedQuery => self::TIER_EXACT,
+            str_starts_with($folded, $foldedQuery) => self::TIER_START,
+            $textQuery->matches($folded) => self::TIER_WORDS,
+            default => self::TIER_NONE,
+        };
+    }
+
+    /**
+     * @param list<null|string> $names
+     */
+    private function bestTier(string $query, EventsTextQuery $textQuery, array $names): int
+    {
+        $best = self::TIER_NONE;
+
+        foreach ($names as $name) {
+            $best = max($best, self::tier($query, $textQuery, $name));
+        }
+
+        return $best;
+    }
+
+    /**
+     * @return list<string>
+     */
+    private static function puzzleNames(PuzzleOverview $puzzle): array
+    {
+        return [$puzzle->puzzleName, ...array_map(static fn ($name): string => $name->name, $puzzle->puzzleAlternativeNames->all())];
+    }
+
+    /**
+     * @param list<PuzzleOverview> $puzzles
+     */
+    private function isCodeOfAny(string $query, array $puzzles): bool
+    {
+        $code = SearchText::code($query);
+
+        if ($code === '') {
+            return false;
+        }
+
+        foreach ($puzzles as $puzzle) {
+            $codes = [...EanList::fromStored($puzzle->puzzleEan)->codes(), ...BrandCodeList::fromStored($puzzle->puzzleIdentificationNumber)->codes()];
+
+            foreach ($codes as $puzzleCode) {
+                if (ltrim(SearchText::code($puzzleCode), '0') === ltrim($code, '0')) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * The organizations directory's rows (publicly visible only) whose name, short name, region or country holds every
+     * typed word; the best name match first, then the busiest
+     *
+     * @return list<SiteSearchOrganizer>
+     */
+    private function organizers(string $query, EventsTextQuery $textQuery, string $locale): array
+    {
+        $rows = $this->getOrganizations->publicDirectory();
+        $texts = $this->folds->foldAll('organizers_' . $locale, array_map(static fn ($row): string => implode(' ', array_filter([
+            $row->name,
+            $row->shortName,
+            $row->region,
+            $row->countryCode?->localizedName($locale),
+            $row->countryCode?->value,
+        ], static fn (null|string $part): bool => $part !== null && $part !== '')), $rows));
+        $found = [];
+
+        foreach ($rows as $index => $row) {
+            $text = $texts[$index];
+
+            if ($textQuery->matches($text) === false) {
+                continue;
+            }
+
+            $found[] = [
+                'tier' => max(self::tier($query, $textQuery, $row->name), self::tier($query, $textQuery, $row->shortName)),
+                'organizer' => new SiteSearchOrganizer(
+                    name: $row->name,
+                    slug: $row->slug,
+                    logo: $row->logo,
+                    countryCode: $row->countryCode,
+                    region: $row->region,
+                    seriesCount: $row->seriesCount,
+                    eventsCount: $row->eventCount,
+                ),
+            ];
+        }
+
+        usort($found, static fn (array $a, array $b): int => [$b['tier'], $b['organizer']->seriesCount + $b['organizer']->eventsCount, $a['organizer']->name]
+            <=> [$a['tier'], $a['organizer']->seriesCount + $a['organizer']->eventsCount, $b['organizer']->name]);
+
+        return array_map(static fn (array $item): SiteSearchOrganizer => $item['organizer'], array_slice($found, 0, self::ORGANIZERS_LIMIT));
+    }
+
+    /**
+     * Publicly visible series and events whose name, series name, place, country or organizer holds every typed word:
+     * series first (an event of a series found by its name stays out - the series page lists it), then upcoming ones
+     * (running today and not dated yet included) soonest first, then past ones latest first
+     *
+     * @return list<SiteSearchEvent>
+     */
+    private function events(string $query, EventsTextQuery $textQuery, string $locale): array
+    {
+        $today = $this->clock->now()->format('Y-m-d');
+        $series = [];
+        $upcoming = [];
+        $past = [];
+        $seriesFound = [];
+        $candidates = [];
+
+        $rows = $this->searchEvents->allPublic();
+        $texts = $this->folds->foldAll('events_' . $locale, array_map(static fn (array $row): string => implode(' ', array_filter([
+            $row['name'],
+            $row['seriesName'],
+            $row['location'],
+            $row['countryCode']?->localizedName($locale),
+            $row['countryCode']?->value,
+            $row['isOnline'] ? 'online' : null,
+            $row['organizerName'],
+            $row['organizerShortName'],
+        ], static fn (null|string $part): bool => $part !== null && $part !== '')), $rows));
+
+        foreach ($rows as $index => $row) {
+            $text = $texts[$index];
+
+            if ($textQuery->matches($text) === false) {
+                continue;
+            }
+
+            if ($row['kind'] === 'series') {
+                if ($row['slug'] === null) {
+                    continue;
+                }
+
+                $seriesFound[$row['id']] = true;
+                $series[] = [
+                    'name' => $row['name'],
+                    'tier' => self::tier($query, $textQuery, $row['name']),
+                    'event' => new SiteSearchEvent(
+                        name: $row['name'],
+                        url: $this->urlGenerator->generate('competition_series_detail', ['slug' => $row['slug']]),
+                        isSeries: true,
+                        isUpcoming: false,
+                        dateFrom: null,
+                        dateTo: null,
+                        location: $row['location'],
+                        countryCode: $row['countryCode'],
+                        isOnline: $row['isOnline'],
+                    ),
+                ];
+
+                continue;
+            }
+
+            $candidates[] = $row;
+        }
+
+        foreach ($candidates as $row) {
+            if ($row['seriesId'] !== null && isset($seriesFound[$row['seriesId']])) {
+                continue;
+            }
+
+            $reference = new CompetitionReference(
+                name: $row['name'],
+                slug: $row['slug'],
+                seriesName: $row['seriesName'],
+                seriesSlug: $row['seriesSlug'],
+            );
+            $route = $reference->routeName();
+
+            if ($route === null) {
+                continue;
+            }
+
+            $ends = ($row['dateTo'] ?? $row['dateFrom'])?->format('Y-m-d');
+            $event = new SiteSearchEvent(
+                name: $reference->displayName(),
+                url: $this->urlGenerator->generate($route, $reference->routeParameters()),
+                isSeries: false,
+                isUpcoming: $ends === null || $ends >= $today,
+                dateFrom: $row['dateFrom'],
+                dateTo: $row['dateTo'],
+                location: $row['location'],
+                countryCode: $row['countryCode'],
+                isOnline: $row['isOnline'],
+            );
+
+            if ($event->isUpcoming) {
+                $upcoming[] = $event;
+            } else {
+                $past[] = $event;
+            }
+        }
+
+        // Series: the best name match first, then by name
+        usort($series, static fn (array $a, array $b): int => [$b['tier'], SearchText::fold($a['name'])] <=> [$a['tier'], SearchText::fold($b['name'])]);
+        // Upcoming: soonest first, not dated yet last; past: latest first
+        usort($upcoming, static fn (SiteSearchEvent $a, SiteSearchEvent $b): int => [$a->dateFrom === null, $a->dateFrom?->format('Y-m-d') ?? '', $a->name] <=> [$b->dateFrom === null, $b->dateFrom?->format('Y-m-d') ?? '', $b->name]);
+        usort($past, static fn (SiteSearchEvent $a, SiteSearchEvent $b): int => [$b->dateFrom?->format('Y-m-d') ?? '', $a->name] <=> [$a->dateFrom?->format('Y-m-d') ?? '', $b->name]);
+
+        return array_slice([
+            ...array_map(static fn (array $item): SiteSearchEvent => $item['event'], $series),
+            ...$upcoming,
+            ...$past,
+        ], 0, self::EVENTS_LIMIT);
+    }
+}

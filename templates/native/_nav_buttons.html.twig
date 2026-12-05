@@ -29,6 +29,9 @@
 {# The Profile tab's root: the "You" page in shells with the top bar (NativeTabController), the own profile in older ones #}
 {% set nav_tab_root = nav_route in ['hub', 'native_welcome', 'native_signed_out', 'puzzles', 'players', 'native_you'] or nav_own_profile or nav_profile_gate %}
 {% set nav_top_bar = native_bridge_component('top-bar') %}
+{# Search: shells advertising `search` open their native search screen (the link's URL, path configuration
+   `native_search`); older ones toggle the page's search bar (GlobalSearch) - docs/features/site-search.md #}
+{% set nav_native_search = native_bridge_component('search') %}
 {# Count badges on Messages and Notifications (1-9, then 9+), drawn by shells that advertise `nav-badges`; older shells
    keep the unread icons (bell.badge, messages_unread) #}
 {% set nav_badges = nav_top_bar and native_bridge_component('nav-badges') %}
@@ -59,8 +62,8 @@
         <a href="{{ path('hub') }}" data-native-nav-buttons-target="button" data-id="home" data-side="left" data-style="logo" data-tab="home" data-title="{{ 'native_app.titles.home'|trans }}"></a>
     {% endif %}
     {% if nav_route not in constant('SpeedPuzzling\\Web\\Services\\Native\\NativePathConfiguration::ALL_MODAL_ROUTES') %}
-        <a href="#" data-native-nav-buttons-target="button" data-id="search" data-side="right" data-title="{{ 'menu.search'|trans }}"
-           data-ios-image="magnifyingglass" data-android-image="search" data-action="click->global-search#toggleSearchBar"></a>
+        <a href="{{ nav_native_search ? path('native_search') : '#' }}" data-native-nav-buttons-target="button" data-id="search" data-side="right" data-title="{{ 'menu.search'|trans }}"
+           data-ios-image="magnifyingglass" data-android-image="search" {% if not nav_native_search %}data-action="click->global-search#toggleSearchBar"{% endif %}></a>
         {% if nav_profile is not null %}
             {% set nav_unread_messages = get_conversations.countUnreadForPlayer(nav_profile.playerId) %}
             {# The notifications page passes its count (0 - it has just marked everything read), like the web header #}
@@ -95,14 +98,14 @@
 
     {% if nav_tab_root and nav_layout == 'search' %}
         {# The search field in the middle of the bar #}
-        <a href="#" data-native-nav-buttons-target="button" data-id="search" data-side="center" data-style="search-field" data-title="{{ 'menu.search'|trans }}"
-           data-action="click->global-search#toggleSearchBar"></a>
+        <a href="{{ nav_native_search ? path('native_search') : '#' }}" data-native-nav-buttons-target="button" data-id="search" data-side="center" data-style="search-field" data-title="{{ 'menu.search'|trans }}"
+           {% if not nav_native_search %}data-action="click->global-search#toggleSearchBar"{% endif %}></a>
     {% endif %}
 
     {% if nav_route in ['hub', 'native_welcome', 'native_signed_out'] %}
         {% if nav_layout != 'search' %}
-            <a href="#" data-native-nav-buttons-target="button" data-id="search" data-side="right" data-title="{{ 'menu.search'|trans }}"
-               data-ios-image="magnifyingglass" data-android-image="search" data-action="click->global-search#toggleSearchBar"></a>
+            <a href="{{ nav_native_search ? path('native_search') : '#' }}" data-native-nav-buttons-target="button" data-id="search" data-side="right" data-title="{{ 'menu.search'|trans }}"
+               data-ios-image="magnifyingglass" data-android-image="search" {% if not nav_native_search %}data-action="click->global-search#toggleSearchBar"{% endif %}></a>
         {% endif %}
         {% if nav_profile is not null %}
             {% set nav_unread = get_notifications.countUnreadForPlayer(nav_profile.playerId) %}

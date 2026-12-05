@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The native search screen (MspSearchFragment, docs/features/site-search.md) - the page sends its own texts once loaded -->
+<resources>
+    <string name="search_placeholder">Puzzle, hráči, eventy, EAN…</string>
+    <string name="search_scan">Naskenovat čárový kód</string>
+    <string name="search_close">Zavřít hledání</string>
+    <string name="search_clear">Vymazat</string>
+</resources>

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The native search screen (MspSearchFragment, docs/features/site-search.md) - the page sends its own texts once loaded -->
+<resources>
+    <string name="search_placeholder">Puzzles, Puzzler, Events, EAN…</string>
+    <string name="search_scan">Barcode scannen</string>
+    <string name="search_close">Suche schließen</string>
+    <string name="search_clear">Löschen</string>
+</resources>

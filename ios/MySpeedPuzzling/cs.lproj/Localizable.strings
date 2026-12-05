@@ -46,3 +46,7 @@
 "blocked.mail_failed.title" = "Žádná e-mailová aplikace";
 "blocked.mail_failed.message" = "Podrobnosti jsou zkopírované. Pošlete je na %@.";
 "blocked.mail_failed.ok" = "OK";
+
+/* The native search screen (SearchScreen) - the page sends its own texts once it is loaded */
+"search.placeholder" = "Puzzle, hráči, eventy, EAN…";
+"search.scan" = "Naskenovat čárový kód";

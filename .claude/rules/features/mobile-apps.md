@@ -141,7 +141,8 @@ progress: `STATUS.md` there.
   firewall `native_browser` - a new download or Turbo-less layout must go into `NativePathConfiguration::EXTERNAL_ROUTES`
   / `DOWNLOAD_ROUTES`, `NativeNoDeadTapsTest`), `share` (`native_bridge.js` `sendToNative()`). `app-settings` (the app's page in the system settings - the scanner's "camera not allowed"
   message) and, Android only, `overlay` (system Back closes the page's open search bar / modal / dropdown first; the
-  shell's callback is enabled only while one is open, so predictive back stays) - docs/features/mobile-apps/rc-fixes.md. The apps' bridge
+  shell's callback is enabled only while one is open, so predictive back stays) - docs/features/mobile-apps/rc-fixes.md. `search`
+  (native search screen: iOS `SearchScreen`, Android `MspSearchFragment`, page `native_search` - docs/features/site-search.md). The apps' bridge
   elements sit at the END of `base.html.twig` with `{%~` (the web output and the live components' line-based ids stay
   byte-identical - golden tests). Native error screen + `POST /native/visit-error` beacon (`native_app` log channel),
   localized alerts, light only. **Blocked by the site's protection** (native-chrome.md): after a 401/403 or a page

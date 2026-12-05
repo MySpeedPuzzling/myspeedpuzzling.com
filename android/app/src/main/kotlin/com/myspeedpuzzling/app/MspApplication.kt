@@ -45,6 +45,8 @@ class MspApplication : Application() {
             BridgeComponentFactory("haptic", ::HapticComponent),
             BridgeComponentFactory("overlay", ::OverlayComponent), // = OverlayComponent.NAME
             BridgeComponentFactory("app-settings", ::AppSettingsComponent), // = AppSettingsComponent.NAME
+            // The native search screen (MspSearchFragment, docs/features/site-search.md)
+            BridgeComponentFactory("search", ::SearchComponent), // = SearchComponent.NAME
         )
         // In-app purchases (store-billing-bridge.md) only in a build with store billing on - `-Pmsp.storeBilling=false`
         // makes the library-only bundle, whose user agent must not offer them
@@ -74,7 +76,7 @@ class MspApplication : Application() {
 
         // Hotwire's web screens with our error screen (MspWebFragments.kt), for the URIs the path configuration serves
         Hotwire.defaultFragmentDestination = MspWebFragment::class
-        Hotwire.registerFragmentDestinations(MspWebFragment::class, MspWebBottomSheetFragment::class)
+        Hotwire.registerFragmentDestinations(MspWebFragment::class, MspWebBottomSheetFragment::class, MspSearchFragment::class)
 
         // Per-URL behaviour (push/modal/refresh) comes from the server, so it changes without a release.
         // The bundled copy is only the first-launch fallback. It is a copy of what the server serves, pinned by

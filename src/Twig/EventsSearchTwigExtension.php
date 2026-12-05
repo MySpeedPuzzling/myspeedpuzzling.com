@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Twig;
 
+use SpeedPuzzling\Web\Value\EventsTextQuery;
 use SpeedPuzzling\Web\Value\SearchText;
 use Twig\Extension\AbstractExtension;
 use Twig\TwigFilter;
@@ -20,11 +21,6 @@ use Twig\TwigFunction;
  */
 final class EventsSearchTwigExtension extends AbstractExtension
 {
-    private const array ALIASES = [
-        'wjpc' => 'world jigsaw puzzle championship',
-        'ejpc' => 'european jigsaw puzzle championship',
-    ];
-
     /**
      * @return array<TwigFunction>
      */
@@ -52,12 +48,10 @@ final class EventsSearchTwigExtension extends AbstractExtension
      */
     public function searchIds(array $index, string $query): null|array
     {
-        $tokens = array_values(array_filter(
-            explode(' ', SearchText::fold($query)),
-            static fn (string $token): bool => $token !== '',
-        ));
+        // The rule itself is shared with the site search (EventsTextQuery)
+        $textQuery = EventsTextQuery::fromUserInput($query);
 
-        if ($tokens === []) {
+        if ($textQuery->isEmpty()) {
             return null;
         }
 
@@ -71,15 +65,9 @@ final class EventsSearchTwigExtension extends AbstractExtension
                 continue;
             }
 
-            foreach ($tokens as $token) {
-                $alias = self::ALIASES[$token] ?? null;
-
-                if (!str_contains($haystack, $token) && ($alias === null || !str_contains($haystack, $alias))) {
-                    continue 2;
-                }
+            if ($textQuery->matches($haystack)) {
+                $ids[] = $id;
             }
-
-            $ids[] = $id;
         }
 
         return $ids;

@@ -17952,3 +17952,46 @@ league_wizard:
 
 league_api:
     title: "Ligues"
+
+site_search:
+    placeholder: "Puzzles, joueurs, événements, EAN…"
+    clear: "Effacer la recherche"
+    cancel: "Annuler"
+    results_count: "Résultats : %count%"
+    recent:
+        title: "Recherches récentes"
+        clear_all: "Tout effacer"
+        remove: "Retirer « %query% » des recherches récentes"
+    scan:
+        title: "Scanner un code-barres"
+        text: "Trouver un puzzle grâce au code sur sa boîte"
+        members_only: "Pour les membres"
+    favorites:
+        title: "Tes puzzleurs favoris"
+    browse:
+        title: "Parcourir"
+        puzzles: "Puzzles"
+        brands: "Marques A–Z"
+        players: "Joueurs"
+        events: "Événements"
+    groups:
+        puzzles: "Puzzles"
+        players: "Joueurs"
+        organizers: "Organisateurs"
+        brands: "Marques"
+        events: "Événements"
+    pieces: "%count% pièces"
+    solved: "résolu %count%×"
+    private_profile: "Profil privé"
+    favorite: "Puzzleur favori"
+    brand_puzzles: "%count% puzzle|%count% puzzles"
+    events:
+        series: "Série"
+        upcoming: "À venir"
+        results: "Résultats"
+        date_tba: "Date à annoncer"
+        online: "En ligne"
+    none:
+        title: "Aucun résultat pour « %query% »"
+        text: "Essaie un nom plus court, le code de la marque sur la boîte ou scanne son code-barres."
+        add_puzzle: "Ajouter un puzzle manquant"

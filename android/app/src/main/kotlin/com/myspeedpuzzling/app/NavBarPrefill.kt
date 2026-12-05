@@ -49,8 +49,10 @@ object NavBarPrefill {
         }
     }
 
-    fun remember(tab: String, buttons: List<NavButtons.Button>) {
+    /** [shared]: also the starting bar of a tab never shown - only a page whose reports count (AuthStateTracker) */
+    fun remember(tab: String, buttons: List<NavButtons.Button>, shared: Boolean = true) {
         lastByTab[tab] = buttons
+        if (!shared) return
         lastAny = buttons
         if (buttons.any { it.style == "logo" }) lastRoot = buttons
     }

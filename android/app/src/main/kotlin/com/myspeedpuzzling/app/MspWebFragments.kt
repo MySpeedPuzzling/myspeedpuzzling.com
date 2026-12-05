@@ -101,14 +101,17 @@ class MspWebFragment : HotwireWebFragment(), ShowsErrorScreen {
         toolbarForNavigation()?.let { NavBarPrefill.dropIfNotConnected(it) }
     }
 
-    // A new page (or none, on an error) has nothing open over it yet: system Back is not held for the old one
+    // A new page (or none, on an error) has nothing open over it yet: system Back is not held for the old one. Whether
+    // it starts in front decides if its reports count (AuthStateTracker.counts)
     override fun onVisitStarted(location: String) {
         OverlayComponent.releaseFor(this)
+        (activity as? MainActivity)?.visitStarted(navigator)
         super.onVisitStarted(location)
     }
 
     override fun onColdBootPageStarted(location: String) {
         OverlayComponent.releaseFor(this)
+        (activity as? MainActivity)?.visitStarted(navigator)
         super.onColdBootPageStarted(location)
     }
 
@@ -181,6 +184,17 @@ class MspWebBottomSheetFragment : HotwireWebBottomSheetFragment(), ShowsErrorScr
 
     override fun createProgressView(location: String): View =
         PageLoading.progressView(layoutInflater, sheet = true).also { progressView = it }
+
+    // A sign-in / sign-out in a sheet starts in front: its report counts even after a quick switch of tab
+    override fun onVisitStarted(location: String) {
+        (activity as? MainActivity)?.visitStarted(navigator)
+        super.onVisitStarted(location)
+    }
+
+    override fun onColdBootPageStarted(location: String) {
+        (activity as? MainActivity)?.visitStarted(navigator)
+        super.onColdBootPageStarted(location)
+    }
 
     override fun onVisitRendered(location: String) {
         val arrivesOnBlank = progressView?.parent != null

@@ -63,8 +63,9 @@ class MainActivity : HotwireActivity() {
         )
         bottomNavigationController.load(tabs, savedInstanceState?.getInt(SELECTED_TAB) ?: 0)
         // Back closes a page's open overlay only on the tab in front (OverlayComponent)
-        bottomNavigationController.setOnTabSelectedListener { _, _ ->
+        bottomNavigationController.setOnTabSelectedListener { _, tab ->
             OverlayComponent.refreshAll()
+            retryFailedPreload(tab.configuration.name)
             if (isFrontPageTracked()) FrontPage.update(this)
         }
         // Replaces Hotwire's own reselect listener (it clears the tab): the Add tab starts over (AddFlow.kt)
@@ -366,10 +367,25 @@ class MainActivity : HotwireActivity() {
     private val preloadPlan = TabPreload.Plan()
     private val preloadHandler = Handler(Looper.getMainLooper())
     private val preloadedTabs = mutableSetOf<String>()
+    private val preloadSelected = mutableSetOf<String>()
 
     /** Whether [navigator] belongs to the tab in front (selected), whatever its readiness */
     fun isFrontNavigator(navigator: dev.hotwire.navigation.navigator.Navigator): Boolean =
         navigator.configuration.name == bottomNavigationController.currentTab.configuration.name
+
+    // Tab name -> whether its latest visit started while the tab was in front (AuthStateTracker.counts)
+    private val visitStartedInFront = mutableMapOf<String, Boolean>()
+
+    /** A visit (or cold boot) starts in [navigator]'s tab - a page, a sheet (MspWebFragments) */
+    fun visitStarted(navigator: dev.hotwire.navigation.navigator.Navigator) {
+        visitStartedInFront[navigator.configuration.name] = isFrontNavigator(navigator)
+    }
+
+    /** Whether a report of a page in [navigator]'s tab counts - not one the app loaded in a hidden tab by itself */
+    fun reportCounts(navigator: dev.hotwire.navigation.navigator.Navigator): Boolean = AuthStateTracker.counts(
+        inFront = isFrontNavigator(navigator),
+        startedInFront = visitStartedInFront[navigator.configuration.name]
+    )
 
     /** A page rendered (MspWebFragment): one in the tab in front starts / resumes the tab preload */
     fun pageRendered(navigator: dev.hotwire.navigation.navigator.Navigator) {
@@ -398,6 +414,19 @@ class MainActivity : HotwireActivity() {
         }
         tick.load?.let { preloadTab(it) }
         tick.nextDelayMs?.let { schedulePreload(it) }
+    }
+
+    /**
+     * A preloaded tab first selected while it shows the error screen (the hidden load failed - offline then): it tries
+     * again at once, as "Try again" would, instead of showing the old failure
+     */
+    private fun retryFailedPreload(name: String) {
+        if (name !in preloadedTabs || !preloadSelected.add(name)) return
+        val tab = tabs.firstOrNull { it.configuration.name == name } ?: return
+        val page = delegate.findNavigatorHost(tab.configuration.navigatorHostId)?.navigator?.currentDestination
+        if ((page as? ShowsErrorScreen)?.showsErrorScreen == true) {
+            (page as? dev.hotwire.navigation.fragments.HotwireWebFragment)?.refresh(displayProgress = true)
+        }
     }
 
     /**

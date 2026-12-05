@@ -76,4 +76,16 @@ class NavBarPrefillTest {
         assertNull(NavBarPrefill.buttonsFor("add"))
         assertNull(NavBarPrefill.buttonsFor("home"))
     }
+
+    @Test
+    fun aHiddenPageTheAppLoadedNeverBecomesAnotherTabsBar() {
+        NavBarPrefill.forget()
+        val guest = listOf(logo, NavButtons.Button("sign-in", "Sign in", "right", null, style = "text"), menu)
+        NavBarPrefill.remember("home", v5)
+        // A preloaded tab's late page from before the sign-in: its own tab keeps it, no other tab starts with it
+        NavBarPrefill.remember("puzzles", guest, shared = false)
+        assertEquals(guest, NavBarPrefill.buttonsFor("puzzles"))
+        assertEquals(v5, NavBarPrefill.buttonsFor("add"))
+        NavBarPrefill.forget()
+    }
 }

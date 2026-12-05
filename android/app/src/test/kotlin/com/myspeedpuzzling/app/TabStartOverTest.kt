@@ -29,14 +29,54 @@ class TabStartOverTest {
         // its first page is attached the tab has no pages yet, and was skipped - it kept the guest page
         assertEquals(Step.BUILD_THEN_RESET, TabStartOver.step(navigatorReady = false, hasPages = false, inFront = false, preloading = true))
         assertEquals(Step.RESET, TabStartOver.step(navigatorReady = true, hasPages = true, inFront = false, preloading = true))
-        assertEquals(Step.NOTHING, TabStartOver.step(navigatorReady = false, hasPages = false, inFront = true, preloading = true))
+        assertEquals(Step.IN_FRONT, TabStartOver.step(navigatorReady = false, hasPages = false, inFront = true, preloading = true))
     }
 
     @Test
-    fun theTabInFrontIsNeverReset() {
-        // Hotwire Android 1.4.1 leaves it blank
-        assertEquals(Step.NOTHING, TabStartOver.step(navigatorReady = true, hasPages = true, inFront = true))
-        assertEquals(Step.NOTHING, TabStartOver.step(navigatorReady = false, hasPages = true, inFront = true))
+    fun theTabInFrontIsNeverResetButStartsOverWhereItIs() {
+        // A reset there stays blank in Hotwire Android 1.4.1; not ready yet (its first load): it waits in front
+        assertEquals(Step.IN_FRONT, TabStartOver.step(navigatorReady = true, hasPages = true, inFront = true))
+        assertEquals(Step.IN_FRONT, TabStartOver.step(navigatorReady = false, hasPages = true, inFront = true))
+    }
+
+    @Test
+    fun theTabInFrontTakesItsStartUrlOnlyOnceSettled() {
+        fun poll(
+            ready: Boolean = true, first: Boolean = true, running: Boolean = false, session: Boolean = true,
+            progress: Int = 100, location: String? = "http://localhost/en/puzzle", attempt: Int = 0
+        ) = TabStartOver.frontPoll(ready, first, running, session, progress, location, attempt)
+
+        assertEquals(TabStartOver.FrontPoll.ROUTE, poll())
+        // A pushed page popped by clearAll: its first screen's restore visit still runs - a replace now went blank
+        assertEquals(TabStartOver.FrontPoll.WAIT, poll(running = true))
+        assertEquals(TabStartOver.FrontPoll.WAIT, poll(first = false))
+        // The tab's first load: still the start URL before its redirect
+        assertEquals(TabStartOver.FrontPoll.WAIT, poll(location = "http://localhost/native/tab/add"))
+        assertEquals(TabStartOver.FrontPoll.WAIT, poll(location = null))
+        assertEquals(TabStartOver.FrontPoll.WAIT, poll(ready = false))
+        // Soft: the session or the WebView's progress - waited for 2 s only
+        assertEquals(TabStartOver.FrontPoll.WAIT, poll(progress = 60))
+        assertEquals(TabStartOver.FrontPoll.WAIT, poll(session = false, attempt = TabStartOver.FRONT_SOFT_ATTEMPTS - 1))
+        assertEquals(TabStartOver.FrontPoll.ROUTE, poll(progress = 60, attempt = TabStartOver.FRONT_SOFT_ATTEMPTS))
+        assertEquals(TabStartOver.FrontPoll.ROUTE, poll(session = false, attempt = TabStartOver.FRONT_SOFT_ATTEMPTS))
+        assertEquals(2_000L, TabStartOver.POLL_MS * TabStartOver.FRONT_SOFT_ATTEMPTS)
+    }
+
+    @Test
+    fun aRunningVisitIsWaitedForUpToTwentySeconds() {
+        // Review of #595: a restore visit longer than 2 s on a slow network was replaced mid-load - the tab went blank
+        fun poll(running: Boolean = true, first: Boolean = true, location: String? = "http://localhost/en/hub", attempt: Int) =
+            TabStartOver.frontPoll(true, first, running, true, 100, location, attempt)
+
+        assertEquals(TabStartOver.FrontPoll.WAIT, poll(attempt = TabStartOver.FRONT_SOFT_ATTEMPTS))
+        assertEquals(TabStartOver.FrontPoll.WAIT, poll(attempt = TabStartOver.FRONT_HARD_ATTEMPTS - 1))
+        assertEquals(TabStartOver.FrontPoll.WAIT, poll(running = false, first = false, attempt = 100))
+        assertEquals(TabStartOver.FrontPoll.WAIT, poll(running = false, location = "http://localhost/native/tab/home", attempt = 100))
+        // Then it goes anyway - also the way out of a visit whose end was never reported
+        assertEquals(TabStartOver.FrontPoll.ROUTE, poll(attempt = TabStartOver.FRONT_HARD_ATTEMPTS))
+        assertEquals(20_000L, TabStartOver.POLL_MS * TabStartOver.FRONT_HARD_ATTEMPTS)
+        // Never before the tab's navigator is ready
+        assertEquals(TabStartOver.FrontPoll.WAIT, TabStartOver.frontPoll(false, false, false, true, 100, null, 500))
     }
 
     @Test
@@ -53,9 +93,82 @@ class TabStartOverTest {
     }
 
     @Test
-    fun aTabThatCameToTheFrontMeanwhileIsLeftAlone() {
-        // The player tapped it while it waited, or Home was selected: a reset now would leave it blank
-        assertEquals(Poll.DROP, TabStartOver.poll(inFront = true, canNavigate = true, navigatorReady = true, attempt = 3))
+    fun aTabThatCameToTheFrontMeanwhileStartsOverWhereItIs() {
+        // The player tapped it while it waited: a reset now would leave it blank, dropping it left the old account's page
+        assertEquals(Poll.IN_FRONT, TabStartOver.poll(inFront = true, canNavigate = true, navigatorReady = true, attempt = 3))
+        assertEquals(Poll.WAIT, TabStartOver.poll(inFront = true, canNavigate = true, navigatorReady = false, attempt = 3))
+    }
+
+    private val tabs = listOf("home", "puzzles", "add", "community", "profile")
+
+    @Test
+    fun aChangeReportedInFrontStartsEveryOtherTabOver() {
+        // Signed in on the Profile tab and stayed there: as before
+        assertEquals(
+            TabStartOver.Plan(hidden = listOf("home", "puzzles", "add", "community")),
+            TabStartOver.plan(tabs, reporter = "profile", front = "profile", signedOut = false)
+        )
+        // Signed out on Home: Home shows the welcome page already
+        assertEquals(
+            TabStartOver.Plan(hidden = listOf("puzzles", "add", "community", "profile")),
+            TabStartOver.plan(tabs, reporter = "home", front = "home", signedOut = true)
+        )
+    }
+
+    @Test
+    fun theTabInFrontStartsOverWhenAnotherTabReported() {
+        // #594 review: signed in (or as someone else) on Profile, Puzzles tapped before Profile's page reported - Puzzles
+        // was excluded as "the tab in front" and kept the old account's page, Profile (already right) was reset
+        assertEquals(
+            TabStartOver.Plan(hidden = listOf("home", "add", "community"), front = "puzzles"),
+            TabStartOver.plan(tabs, reporter = "profile", front = "puzzles", signedOut = false)
+        )
+        // The same with Home tapped: no landing anywhere on a sign-in
+        assertEquals(
+            TabStartOver.Plan(hidden = listOf("puzzles", "add", "community"), front = "home"),
+            TabStartOver.plan(tabs, reporter = "profile", front = "home", signedOut = false)
+        )
+    }
+
+    @Test
+    fun aSignOutOnAnotherTabLandsAtHome() {
+        // In the ☰ sheet of Puzzles, still there: Home starts over and is selected, then Puzzles (its welcome page is
+        // Home's) - as before
+        assertEquals(
+            TabStartOver.Plan(hidden = listOf("add", "community", "profile"), landAtHome = true, afterHome = listOf("puzzles")),
+            TabStartOver.plan(tabs, reporter = "puzzles", front = "puzzles", signedOut = true)
+        )
+        // Community tapped before Puzzles' page reported: still lands at Home, Puzzles and Community both start over
+        assertEquals(
+            TabStartOver.Plan(hidden = listOf("puzzles", "add", "profile"), landAtHome = true, afterHome = listOf("community")),
+            TabStartOver.plan(tabs, reporter = "puzzles", front = "community", signedOut = true)
+        )
+    }
+
+    @Test
+    fun aSignOutWithHomeTappedMeanwhileStartsHomeOverWhereItIs() {
+        assertEquals(
+            TabStartOver.Plan(hidden = listOf("puzzles", "add", "community", "profile"), front = "home"),
+            TabStartOver.plan(tabs, reporter = "puzzles", front = "home", signedOut = true)
+        )
+    }
+
+    @Test
+    fun aSignOutReportedByHomeLeavesThePlayerWhereTheyAre() {
+        // Signed out from Home's sheet, then Community tapped: Home has the welcome page, Community starts over there
+        assertEquals(
+            TabStartOver.Plan(hidden = listOf("puzzles", "add", "profile"), front = "community"),
+            TabStartOver.plan(tabs, reporter = "home", front = "community", signedOut = true)
+        )
+    }
+
+    @Test
+    fun theTabThatReportedNeverStartsOverExceptForTheWelcomePage() {
+        for (reporter in tabs) for (front in tabs) {
+            val signedIn = TabStartOver.plan(tabs, reporter, front, signedOut = false)
+            val all = signedIn.hidden + listOfNotNull(signedIn.front) + signedIn.afterHome
+            assertEquals(tabs - reporter, tabs.filter { it in all })
+        }
     }
 
     @Test

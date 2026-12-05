@@ -4,6 +4,14 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## Apps - auth state: the reporting tab (`docs/features/mobile-apps/native-chrome.md` "Auth state: the reporting tab", #594/#595, 2026-12-05)
+- [ ] iOS sign-out loads Home twice: the reported change restarts Home (`/native/tab/home`) and the `replace_root` landing routes the welcome page into it too - skip Home in the start-over when a landing is under way
+- [ ] Android: no dedupe of front start-overs - two quick reports (e.g. a state change, then an account change) poll and REPLACE the tab in front twice
+- [ ] iOS: the hidden-load mark is cleared only in `handle(proposal:from:)` - a pull-to-refresh, an error screen's Try again or a reload in a preloaded tab do not clear it (its reports keep not counting until the next visit there)
+- [ ] The reporter's own back stack survives an account switch by an e-mailed link (Back reaches the old account's pages) - pre-existing; start the reporter's tab over below its current page, or clear its back stack, on an account change
+- [ ] Coverage beyond the pure functions: the mark set/clear, `TabStartOver.tab(of:in:)` (sheets), the sheet wait with its kept reporter and Android `pollFrontStartOver` are only walked, not tested
+- [ ] Walk an iOS front start-over that lands exactly during a running push (the 2026-12-05 walk's link push came just after the restart)
+
 ## iOS top bar pre-fill + one surface (`docs/features/mobile-apps/native-chrome.md` "iOS top bar", Jan's F3 + F4, 2026-12-05)
 - [ ] Walk the two pre-fill drops on a device: an error screen after a push (the buttons go), and a page without the `button` component (they go after 1.5 s)
 - [ ] iOS 17-18 (no simulator runtime here): check the bar on a real device - the opaque white bar has no hairline there now, and the sheet backdrop

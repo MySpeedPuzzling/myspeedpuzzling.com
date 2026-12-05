@@ -13,39 +13,113 @@ package com.myspeedpuzzling.app
  * later restored its old back stack: the signed-out player saw the previous account's profile (a public page) and the
  * signed-in add form. Such a tab gets its graph built while hidden first (`setCurrentNavigator` to it and back - what
  * selecting it would do), then the reset as soon as the navigator is ready. Signing out on another tab than Home selects
- * Home only after Home started over (a reset of the tab in front stays blank in Hotwire Android 1.4.1).
+ * Home only after Home started over (a reset of the tab in front stays blank in Hotwire Android 1.4.1). Which tabs start
+ * over: [plan] - every tab but the one that reported, the tab in front included (MainActivity.startOverInFront).
  */
 object TabStartOver {
     /** Readiness is checked every [POLL_MS] ms, at most [MAX_ATTEMPTS] times (2 s). */
     const val POLL_MS = 100L
     const val MAX_ATTEMPTS = 20
 
-    enum class Step { RESET, BUILD_THEN_RESET, NOTHING }
+    /**
+     * Which tabs start over after a counted auth-state report (MainActivity.startOtherTabsOver).
+     *
+     * @param hidden start over hidden now
+     * @param front the tab in front starts over where it is - the player switched tabs before the report arrived (#594
+     *  review): it is not the tab that reported, so it still shows the old account's (or a guest's) page
+     * @param landAtHome Home starts over hidden, is selected, then [afterHome] start over (hidden by then)
+     */
+    data class Plan(
+        val hidden: List<String>,
+        val front: String? = null,
+        val landAtHome: Boolean = false,
+        val afterHome: List<String> = emptyList(),
+    )
+
+    /**
+     * Every tab except the one that **reported** starts over - not "except the one in front": signed in, out or as
+     * someone else on tab A, then a quick tap on tab B before A's page reported, B is in front and still old, while A
+     * already shows the new state. The tab that reported is the one whose page the player's own visit loaded.
+     *
+     * One exception, a sign-out reported by another tab than Home: its page is the welcome page (`replace_root`), which
+     * belongs to Home - Home starts over and is selected (as before), and the tab that reported starts over too. When
+     * the player already tapped Home, Home starts over where it is.
+     *
+     * @param tabs every tab's name, in bar order
+     * @param reporter the tab whose page reported the change (a sheet belongs to its tab)
+     * @param front the tab in front now
+     */
+    fun plan(tabs: List<String>, reporter: String, front: String, signedOut: Boolean, home: String = "home"): Plan {
+        val signedOutElsewhere = signedOut && home in tabs && reporter != home
+        return when {
+            signedOutElsewhere && front != home ->
+                Plan(hidden = tabs - home - front, landAtHome = true, afterHome = listOf(front))
+            signedOutElsewhere -> Plan(hidden = tabs - home, front = home)
+            else -> Plan(hidden = tabs - reporter - front, front = front.takeIf { it != reporter })
+        }
+    }
+
+    enum class Step { RESET, BUILD_THEN_RESET, IN_FRONT, NOTHING }
 
     /**
      * @param navigatorReady the tab's `Navigator.isReady()`
      * @param hasPages the tab's navigator host holds page fragments: opened before, maybe restored after a recreation
-     * @param inFront the tab is the one shown - never reset there (Hotwire Android 1.4.1 leaves it blank)
+     * @param inFront the tab is the one shown - never reset there (Hotwire Android 1.4.1 leaves it blank): it starts
+     *  over where it is (MainActivity.startOverInFront)
      * @param preloading the tab preload (TabPreload) started this tab: its first page may still be on its way (a sign-in
      *  link opened at launch signs in while the hidden tabs load as a guest) - it starts over once its navigator is ready
      */
     fun step(navigatorReady: Boolean, hasPages: Boolean, inFront: Boolean, preloading: Boolean = false): Step = when {
-        inFront -> Step.NOTHING
+        inFront -> Step.IN_FRONT
         navigatorReady -> Step.RESET
         hasPages || preloading -> Step.BUILD_THEN_RESET
         else -> Step.NOTHING
     }
 
+    /** The soft wait of [frontPoll]: 2 s; the hard one: 20 s (as IncomingRouting's wait for a tab's first page) */
+    const val FRONT_SOFT_ATTEMPTS = 20
+    const val FRONT_HARD_ATTEMPTS = 200
+
+    enum class FrontPoll { ROUTE, WAIT }
+
     /**
-     * RESET now; WAIT and check again; DEFER until the activity is started again (no navigation after its state is
-     * saved - the player pressed Home); DROP: the tab came to the front meanwhile (a reset there leaves it blank) or it
-     * never got ready.
+     * Whether the tab in front takes its start URL now (MainActivity.startOverInFront, checked every [POLL_MS] ms). A
+     * replace routed while a visit runs leaves the tab blank in Hotwire Android 1.4.1 (walked: a pushed page popped by
+     * `clearAll`, whose first screen's restore visit was still running), and a re-tap at the root only scrolls - so:
+     * - **hard** conditions - on its first screen, no visit of its own running, not still the start URL before its
+     *   redirect - are waited for up to [FRONT_HARD_ATTEMPTS] (20 s: a slow phone network), then it goes anyway (also
+     *   the way out of a visit whose end was never reported);
+     * - **soft** ones - the session ready, the WebView's progress at 100 - only up to [FRONT_SOFT_ATTEMPTS] (2 s).
      */
-    enum class Poll { RESET, WAIT, DEFER, DROP }
+    fun frontPoll(
+        navigatorReady: Boolean,
+        atFirstScreen: Boolean,
+        visitRunning: Boolean,
+        sessionReady: Boolean,
+        progress: Int,
+        visitLocation: String?,
+        attempt: Int
+    ): FrontPoll {
+        val hard = navigatorReady && atFirstScreen && !visitRunning &&
+            visitLocation != null && !visitLocation.contains("/native/tab/")
+        val soft = sessionReady && progress == 100
+        return when {
+            hard && (soft || attempt >= FRONT_SOFT_ATTEMPTS) -> FrontPoll.ROUTE
+            navigatorReady && attempt >= FRONT_HARD_ATTEMPTS -> FrontPoll.ROUTE
+            else -> FrontPoll.WAIT
+        }
+    }
+
+    /**
+     * RESET now; IN_FRONT: the tab came to the front meanwhile (the player tapped it) - it starts over where it is (a
+     * reset there leaves it blank), never left on the old page; WAIT and check again; DEFER until the activity is
+     * started again (no navigation after its state is saved - the player pressed Home); DROP: it never got ready.
+     */
+    enum class Poll { RESET, IN_FRONT, WAIT, DEFER, DROP }
 
     fun poll(inFront: Boolean, canNavigate: Boolean, navigatorReady: Boolean, attempt: Int): Poll = when {
-        inFront -> Poll.DROP
         !canNavigate -> Poll.DEFER
+        inFront && navigatorReady -> Poll.IN_FRONT
         navigatorReady -> Poll.RESET
         attempt < MAX_ATTEMPTS -> Poll.WAIT
         else -> Poll.DROP

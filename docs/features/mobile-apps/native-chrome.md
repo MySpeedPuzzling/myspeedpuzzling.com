@@ -77,8 +77,9 @@ before this the other tabs kept the old account's pages after a sign-out. Now:
 2. The shell keeps the last value in memory for the process (iOS `AuthStateComponent.record`, Android
    `AuthStateTracker`). The first report after launch is only the baseline. When the value changes - or the account
    does while signed in (both reports name one; the e-mailed link of another address swaps accounts) - every tab
-   **except the one in front** starts over from its start URL `/native/tab/<name>` - the server redirects it to the
-   right page for the new state (guest gate / welcome, or the real page). iOS: a `replace_root` proposal of the tab's
+   **except the one whose page reported** starts over from its start URL `/native/tab/<name>` - the server redirects
+   it to the right page for the new state (guest gate / welcome, or the real page). Until 2026-12-05 it was "except the
+   one in front" - see "Auth state: the reporting tab" below. iOS: a `replace_root` proposal of the tab's
    start URL on each started navigator (`SceneController.startOtherTabsOver`; `clearAll()` would re-visit the old
    signed-in URL); Android: `Navigator.reset()` on each ready navigator host (`MainActivity.startOtherTabsOver`).
    Tabs never opened (lazy) have nothing to reset. **Android after an activity recreation** (the app ended in the
@@ -87,12 +88,12 @@ before this the other tabs kept the old account's pages after a sign-out. Now:
    used to skip it - selecting it later restored the old back stack (Jan's phone 2026-12-03: after signing out, the
    Profile tab showed the previous account's profile). Such a tab now gets its graph built while hidden
    (`setCurrentNavigator` to it and back) and is reset as soon as it is ready (`TabStartOver`, `TabStartOverTest`):
-   never the tab in front (a tab that came to the front meanwhile is left alone), put off until the activity is started
+   never the tab in front (since #594 such a tab starts over where it is - "Auth state: the reporting tab"), put off until the activity is started
    again when its state is saved, one wait per tab; a sign-out on another tab selects Home only after Home started over.
    iOS has no state restoration (an ended app starts cold), so it never had this case.
-3. The tab in front is already right: sign-out lands on `native_signed_out` (`replace_root`), a sign-in closes the
-   modal and refreshes the screen under it. A sign-in flow that goes on inside the modal (set a password after the
-   e-mailed code) is not interrupted - only other tabs are touched.
+3. The tab that reported is already right: sign-out lands on `native_signed_out` (`replace_root`), a sign-in closes
+   the modal and refreshes the screen under it. A sign-in flow that goes on inside the modal (set a password after the
+   e-mailed code) is not interrupted - the start-over waits until the sheet is gone (iOS).
 4. The reset tabs load and report the same state: no second reset (tested on Android: `AuthStateTrackerTest`).
 
 Old shells keep the earlier mechanism (the `msp-native-auth` meta + localStorage + `native-auth-gate` on guest
@@ -923,7 +924,7 @@ Android had `lazyLoadTabs = true` and no preload, so every tab's first tap was a
   (`NavBarPrefill.remember(shared = false)`) and its counts out of `NavBadgeStore`. A tab the preload started but whose
   page is not attached yet starts over once ready (`TabStartOver.step(preloading = true)` → build-then-reset). The
   "late hidden guest report" itself was not reproduced: in both sign-in-by-link runs the hidden guest page reported
-  first. iOS has no such rule yet (#594).
+  first. iOS has the same rule since #594 ("Auth state: the reporting tab" below).
 - **A failed preload** (offline at that moment): the tab's first selection reloads it at once, as "Try again" would,
   instead of showing the old error screen (walked: server stopped during the preload, started, Puzzles tapped).
 - **Cost**: 3 more page loads per cold start (also counted by activity analytics as views of those tab roots), the
@@ -941,6 +942,62 @@ Android had `lazyLoadTabs = true` and no preload, so every tab's first tap was a
   push into Community (not preloaded again, the others were) and a push into a preloaded tab (routed at once); a
   sign-in by link ~1.3 s after the first render, while the preload ran (the tab still loading was reset once ready);
   a full save in the Add tab.
+
+## Auth state: the reporting tab (2026-12-05, #594)
+
+Two gaps after a sign-in, sign-out or account switch, both "a tab keeps the previous account's (or a guest's) page":
+
+1. **iOS counted every `auth-state` report** (#594, found in the review of the Android preload). The tab preload and a
+   tab starting over load pages in hidden tabs; such a page may be requested before a sign-in or sign-out finished and
+   report the old state after the page in front reported the new one - the state flipped back, every tab started over
+   again and the Profile tab's picture went back. Now as Android: a report counts when its tab is in front, or the app
+   did not start that tab's current load while it was hidden (`TabStartOver.counts`, `TabStartOverTests`). A tab is
+   marked in `TabPreload.start` (`willLoad`) and in `SceneController.startOver` when that tab is hidden, and unmarked
+   when a visit starts there in front (`handle(proposal:from:)` from the active navigator - our own routes included). A
+   page's tab = the navigator whose stack or sheet stack (`modalRootViewController`) holds it: **a sheet belongs to its
+   tab**, a page in no tab (detached) has no say. The rule covers the state, the avatar (`onAvatar`) and the badge
+   counts (`NavButtonComponent` → `NavBadgeStore`); the iOS bar pre-fill is per tab stack, so nothing crosses tabs there.
+2. **Both platforms skipped the tab in front, not the tab that reported.** Signed in, out or as someone else on tab A,
+   then a quick tap on tab B before A's page reported: the report still counts (A's visit started in front), but B was
+   in front and left out, while A - already right - started over for nothing. B kept the old page until its next visit
+   (visible with Home - no landing there on a sign-in -, on a sign-in and on an account switch). Now the component
+   passes its own tab and **every tab except the reporter starts over, the tab in front included**:
+   - **iOS** (`TabStartOver.tabsToStartOver`): the same `replace_root` of the start URL, also on the active navigator
+     (the page loads where the player looks - the usual loading state, then the right page; a push or pop running in
+     front is waited for first, as `landAtHome` does - a root swap during one can leave the new root out of the
+     window, "QA fixes" above). A report that arrives
+     while a sheet is up keeps its reporter until the sheet is gone. A sign-out's landing at Home stays the
+     `replace_root` proposal's (`handle`), unchanged.
+   - **Android** (`TabStartOver.plan`, JVM-tested): hidden tabs reset as before. The tab in front cannot be reset
+     (`Navigator.reset()` there stays blank in Hotwire Android 1.4.1): `MainActivity.startOverInFront` goes back to its
+     first screen (`clearAll()`) and replaces that with the start URL (`route(startLocation, REPLACE)`). A replace
+     routed while a visit runs there leaves the tab blank (walked: the restore visit `clearAll()` starts on the first
+     screen), so it waits (`TabStartOver.frontPoll`, JVM-tested, every 100 ms). **Hard** conditions - on the first
+     screen, no page visit or cold boot of its own running (per page: `pageVisitStarted` / `visitSettled`, a page
+     destroyed mid-load drops out), not still the start URL before its redirect - are waited for up to 20 s (a slow
+     phone network; review of #595: a 2 s cap replaced a longer restore visit mid-load and blanked the tab), then it
+     goes anyway; **soft** ones - the session ready, the WebView's progress at 100 - only 2 s. A player who leaves the
+     tab meanwhile gets a hidden reset instead. A sign-out reported by another tab than Home still lands at Home (its page is the
+     welcome page, Home's place): Home starts over hidden and is selected, then the tab in front before starts over,
+     and the reporter too. With Home tapped meanwhile, Home starts over where it is. A tab that comes to the front
+     while its hidden restart waits for its navigator starts over in front (`TabStartOver.Poll.IN_FRONT`) instead of
+     being dropped. A start-over put off while the activity cannot navigate keeps its reporter.
+
+**Walked** (2026-12-05, own server behind a delaying proxy that held the page after the change for 3-4 s):
+- iOS 27.2 simulator: signed in from the Profile gate, Puzzles tapped before Profile's page reported - Puzzles started
+  over signed in, avatar right; logged out from the You page with a quick tab tap - landed at Home's welcome page,
+  every tab a guest page; cold start with Puzzles' preload held 15 s and a sign-in on Home meanwhile - every tab right
+  (the start-over cancelled the held guest visit, so the late report itself was not produced); a full add-result save.
+- Android emulator (API 36): sign-in from the Profile gate then Puzzles tapped - at its first screen and with a puzzle
+  page pushed (blank before the settle wait, right after it); account switch by an e-mailed link of another address
+  then Home tapped - Home started over as the new account (its highlighted rows, Compare count, avatar); log out with
+  Community tapped - landed at Home; log out with Home tapped - Home started over where it was, to the welcome page; a
+  full add-result save. After the review of #595: a pushed page in front with its first screen's restore visit held
+  5 s - the replace waited for it (not blank); iOS sign-in, Puzzles tapped, then a puzzle link tapped around the
+  report - Puzzles started over signed in, the link's page on top of the fresh root, Back showed it.
+- Holding the whole sign-out round trip (every page and `/native/unread-counts` 3 s) signed the player in again on iOS
+  - the badge poll still carried the remember-me cookie (the race `SceneController.handle` describes for a sign-out), not
+  this change.
 
 ## Navigation timing (2026-12-05)
 

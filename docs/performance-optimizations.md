@@ -97,6 +97,20 @@ that shipped this has the before/after numbers.
   and costs ~157 ms, so at today's traffic (~57 % of solo page views hit) the average page gains little; the board's
   actions ("Show more", the gap row) nearly always hit. On since Jan's call (`TIMES_BOARD_SNAPSHOT`,
   `docs/features/feature_flags.md` has the numbers).
+- **The other boards** (measured 2026-12-05 for Jan's "cache the ladders that only change on a recalculation";
+  production EXPLAIN ANALYZE + Tempo, 72 h, people only):
+
+  | Board | Page p50 / p90 | Statement on production | Data changes | Decision |
+  |---|---|---|---|---|
+  | MSP Rating ladder (`MspRatingLadder`, `GetPlayerRatingRanking::window()`) | 67-77 / 132-161 ms | 12-14 ms (signed in), of which ~4 ms must stay live (who is on the ladder, blocks, country, names) | the 15-minute batch | not cached: ~9 ms saved per hit at ~60 % hits = ~5 ms of a ~73 ms page, and a miss would cost an extra statement |
+  | Level, Achievement Points (`GetXpLeaderboard`) | 43-66 / 82-124 ms | 9-10 ms | every solve (`XpLedger`, `BadgeEvaluator`) | not cached: not batch data |
+  | Karma, default view | 43-65 / 72-87 ms | ~10 ms | `KarmaRecalculator` after each decision | not cached: ~10 ms on ~8 views/hour |
+  | Karma by kind / period | 154-188 / 200-225 ms | derived from the karma items live | every decision | not cached: ~1.3 views/hour, one key per filter |
+  | Players page spotlight (`GetSpotlightPeople`) | 115 / 176 ms (whole page) | 23-26 ms -> **12-14 ms** | the 15-minute community stats | **query fix, no cache**: one read of the people who can be on a list, a top-N cut before ranking (the ranks of the first rows only count the rows above them) - same rows, always fresh |
+  | Players page moments, suggestions | - | < 7 ms; suggestions are per viewer | - | nothing to do |
+
+  The MSP ladder's "Show more" / gap row (Tempo: p50 174-231 ms, p90 0.5-1.2 s) is the same pattern as the Times boards':
+  the whole list re-rendered per tap - `docs/TODO.md`.
 - **Hub "Most solved"** (`MostSolvedPuzzles`): the "My time" line asked `GetRanking::allForPlayer()` - the player's
   rank on every puzzle they ever solved (84 ms on production for ~1,800 puzzles) - to show the best time of 20 rows;
   now `GetPlayerBestSoloTimes::forPuzzles()` like the activity feed. The month list counts per puzzle before joining

@@ -52,63 +52,85 @@ readonly final class GetSpotlightPeople
         $newFaces = SpotlightPeople::NEW_FACES;
 
         $columns = <<<SQL
-    p.id AS player_id,
-    p.code AS player_code,
-    p.name AS player_name,
-    p.country AS player_country,
-    p.avatar AS player_avatar,
-    p.registered_at,
-    s.solved_total,
-    s.solves_this_month,
-    s.pieces_this_month,
-    s.favorites_count
+    people.player_id,
+    people.player_code,
+    people.player_name,
+    people.player_country,
+    people.player_avatar,
+    people.registered_at,
+    people.solved_total,
+    people.solves_this_month,
+    people.pieces_this_month,
+    people.favorites_count
 SQL;
 
-        $people = <<<SQL
-FROM community_player_stats s
-JOIN player p ON p.id = s.player_id
-WHERE p.is_private = false
-    {$inScope}
-    {$notHidden}
-SQL;
-
+        // Every list reads the same people once (one join of the stats with the players), keeps its first rows by a
+        // top-N sort and ranks only those: a rank of a first row counts the rows above it, which are all among them.
+        // Ranking every row before the cut sorted and windowed the whole list three times (production 2026-12-05,
+        // world: 23-26 ms -> 12-14 ms, the same rows).
         $query = <<<SQL
-(
+WITH people AS MATERIALIZED (
     SELECT
-        '{$mostActive}' AS list,
-        RANK() OVER (ORDER BY s.solves_this_month DESC, s.pieces_this_month DESC) AS list_rank,
-        ROW_NUMBER() OVER (ORDER BY s.solves_this_month DESC, s.pieces_this_month DESC, p.id) AS list_position,
-{$columns}
-    {$people}
-        AND s.solves_this_month > 0
-    ORDER BY list_position
+        p.id AS player_id,
+        p.code AS player_code,
+        p.name AS player_name,
+        p.country AS player_country,
+        p.avatar AS player_avatar,
+        p.registered_at,
+        s.solved_total,
+        s.solves_this_month,
+        s.pieces_this_month,
+        s.favorites_count
+    FROM community_player_stats s
+    JOIN player p ON p.id = s.player_id
+    WHERE p.is_private = false
+        -- Only who can be on a list: a solve this month, a follower, or a new face
+        AND (s.solves_this_month > 0 OR s.favorites_count > 0 OR (p.registered_at >= :newSince AND s.solved_total > 0))
+        {$inScope}
+        {$notHidden}
+),
+most_active AS (
+    SELECT people.*
+    FROM people
+    WHERE people.solves_this_month > 0
+    ORDER BY people.solves_this_month DESC, people.pieces_this_month DESC, people.player_id
+    LIMIT {$limit}
+),
+most_followed AS (
+    SELECT people.*
+    FROM people
+    WHERE people.favorites_count > 0
+    ORDER BY people.favorites_count DESC, people.solved_total DESC, people.player_id
+    LIMIT {$limit}
+),
+new_faces AS (
+    SELECT people.*
+    FROM people
+    WHERE people.registered_at >= :newSince
+        AND people.solved_total > 0
+    ORDER BY people.registered_at DESC, people.player_id
     LIMIT {$limit}
 )
+SELECT
+    '{$mostActive}' AS list,
+    RANK() OVER (ORDER BY people.solves_this_month DESC, people.pieces_this_month DESC) AS list_rank,
+    ROW_NUMBER() OVER (ORDER BY people.solves_this_month DESC, people.pieces_this_month DESC, people.player_id) AS list_position,
+{$columns}
+FROM most_active people
 UNION ALL
-(
-    SELECT
-        '{$mostFollowed}',
-        RANK() OVER (ORDER BY s.favorites_count DESC),
-        ROW_NUMBER() OVER (ORDER BY s.favorites_count DESC, s.solved_total DESC, p.id) AS list_position,
+SELECT
+    '{$mostFollowed}',
+    RANK() OVER (ORDER BY people.favorites_count DESC),
+    ROW_NUMBER() OVER (ORDER BY people.favorites_count DESC, people.solved_total DESC, people.player_id),
 {$columns}
-    {$people}
-        AND s.favorites_count > 0
-    ORDER BY list_position
-    LIMIT {$limit}
-)
+FROM most_followed people
 UNION ALL
-(
-    SELECT
-        '{$newFaces}',
-        ROW_NUMBER() OVER (ORDER BY p.registered_at DESC, p.id),
-        ROW_NUMBER() OVER (ORDER BY p.registered_at DESC, p.id) AS list_position,
+SELECT
+    '{$newFaces}',
+    ROW_NUMBER() OVER (ORDER BY people.registered_at DESC, people.player_id),
+    ROW_NUMBER() OVER (ORDER BY people.registered_at DESC, people.player_id),
 {$columns}
-    {$people}
-        AND p.registered_at >= :newSince
-        AND s.solved_total > 0
-    ORDER BY list_position
-    LIMIT {$limit}
-)
+FROM new_faces people
 ORDER BY list, list_position
 SQL;
 

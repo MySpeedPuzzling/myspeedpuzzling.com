@@ -1,0 +1,15 @@
+{#
+    The web's search overlay (docs/features/site-search.md), in base.html.twig for web visitors only (the apps: the
+    native search screen, or today's overlay in shells without the `search` bridge component). Desktop: a panel that
+    drops from the top over the dimmed page; a phone: the whole screen, the field at the top. The header's search link,
+    `/` and Ctrl/⌘+K open it (site_search_overlay_controller.js), focusing the field in the same tap - a phone raises
+    its keyboard only for a focus inside the person's own gesture. Esc, Cancel and a click outside close it; Tab stays
+    inside. No URL change. The empty state's favourites load on the first open, never with the page.
+#}
+<div class="ss-overlay" data-site-search-overlay-target="overlay" hidden>
+    <div class="ss-backdrop" data-action="click->site-search-overlay#close"></div>
+    <div class="ss-sheet" role="dialog" aria-modal="true" aria-label="{{ 'menu.search'|trans }}" data-site-search-overlay-target="sheet"
+         data-action="site-search:close->site-search-overlay#close">
+        {{ include('site_search/_panel.html.twig', {mode: 'overlay', query: '', results: null, favorites: null}) }}
+    </div>
+</div>

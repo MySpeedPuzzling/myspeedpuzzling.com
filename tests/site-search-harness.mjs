@@ -1,0 +1,346 @@
+// Runs the site search's browser half (docs/features/site-search.md) for tests/SiteSearchScriptTest.php: the rules in
+// assets/site_search.js, and the web overlay + panel controllers (site_search_overlay_controller.js,
+// site_search_controller.js) with the real @hotwired/stimulus in jsdom - focus in the same tap, the shortcuts, Esc,
+// the focus trap, the arrow keys, recent searches (text only, the player's own key) and the native field's events.
+// Prints {"scenarios": {name: "ok" | error}}. Faked: fetch (the results fragment) and localStorage (jsdom's own).
+//
+// By hand: node tests/site-search-harness.mjs
+
+import assert from 'node:assert/strict';
+import { createRequire, registerHooks } from 'node:module';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+const require = createRequire(import.meta.url);
+const { JSDOM } = require('jsdom');
+
+const stimulusUrl = pathToFileURL(path.join(path.dirname(require.resolve('@hotwired/stimulus/package.json')), 'dist/stimulus.js')).href;
+
+registerHooks({
+    resolve(specifier, context, nextResolve) {
+        if (specifier === '@hotwired/stimulus') {
+            return { url: stimulusUrl, format: 'module', shortCircuit: true };
+        }
+        return nextResolve(specifier, context);
+    },
+});
+
+const dom = new JSDOM('<!doctype html><html><body></body></html>', { url: 'https://example.test/en/faq', pretendToBeVisual: true });
+const { window } = dom;
+for (const name of ['window', 'document', 'navigator', 'MutationObserver', 'Element', 'HTMLElement', 'HTMLInputElement', 'Node', 'Event', 'CustomEvent', 'KeyboardEvent', 'MouseEvent', 'FocusEvent', 'localStorage']) {
+    Object.defineProperty(globalThis, name, { value: name === 'window' ? window : window[name], configurable: true, writable: true });
+}
+// jsdom lays nothing out: every element counts as shown (the trap filters on getClientRects)
+window.Element.prototype.getClientRects = function () { return [{}]; };
+window.Element.prototype.scrollIntoView = function () {};
+
+const rules = await import('../assets/site_search.js');
+const { Application } = await import('@hotwired/stimulus');
+const { default: PanelController } = await import('../assets/controllers/site_search_controller.js');
+const { default: OverlayController } = await import('../assets/controllers/site_search_overlay_controller.js');
+
+
+const requests = [];
+const RESULTS = '<section data-site-search-group="puzzles"><a href="/en/puzzle/1" data-site-search-option data-site-search-hit id="">One</a><a href="/en/puzzle/2" data-site-search-option data-site-search-hit>Two</a></section>';
+const SUGGESTIONS = '<section class="ss-people"><a href="/en/player-profile/1" data-site-search-option>Fav</a></section>';
+globalThis.fetch = window.fetch = async (url) => {
+    const target = new URL(String(url));
+    requests.push(target.pathname + target.search);
+    const body = target.searchParams.get('q') ? RESULTS : SUGGESTIONS;
+    return { ok: true, text: async () => body };
+};
+
+const KEY = 'msp-recent-searches:player-1';
+
+function panelMarkup(mode) {
+    return `
+<div class="ss ss-${mode}" data-controller="site-search" data-site-search-mode-value="${mode}"
+     data-site-search-results-url-value="/en/search/results" data-site-search-recent-key-value="${KEY}"
+     data-site-search-remove-label-value="Remove “%query%”" data-site-search-results-label-value="Results: %count%"
+     data-action="barcode-scanner:scanned->site-search#scanned">
+  <form class="ss-bar" data-action="submit->site-search#submit">
+    <input type="${mode === 'native' ? 'hidden' : 'search'}" name="q" data-site-search-target="input"
+           data-action="input->site-search#typed change->site-search#typed keydown->site-search#keydown">
+    <button type="button" data-site-search-target="clear" data-action="site-search#clear" hidden>x</button>
+    <button type="button" id="scan" data-site-search-target="scanButton">scan</button>
+    <button type="button" id="cancel" data-action="site-search#cancel">Cancel</button>
+  </form>
+  <div data-site-search-target="list">
+    <div data-site-search-target="empty">
+      <section data-site-search-target="recent" hidden>
+        <button type="button" id="clear-all" data-action="site-search#clearRecent">Clear all</button>
+        <ul data-site-search-target="recentList"></ul>
+      </section>
+      <button type="button" id="scan-row" data-site-search-option data-action="site-search#scan">Scan</button>
+      <div data-site-search-target="suggestions"></div>
+      <a href="/en/puzzles" id="browse" data-site-search-option>Puzzles</a>
+    </div>
+    <div data-site-search-target="results" hidden></div>
+  </div>
+  <p data-site-search-target="status"></p>
+  <template data-site-search-target="recentTemplate"><li><button type="button" class="ss-recent-go" data-site-search-option data-action="site-search#pickRecent"><span data-text></span></button><button type="button" class="ss-recent-x" data-action="site-search#removeRecent">x</button></li></template>
+</div>`;
+}
+
+// One application for every scenario (stopping one in jsdom left its controllers behind): each page swaps the body's
+// markup and connects the overlay controller afresh, like a Turbo visit
+const application = Application.start(document.documentElement);
+application.register('site-search', PanelController);
+application.register('site-search-overlay', OverlayController);
+
+async function page({ mode = 'overlay', recent = null } = {}) {
+    document.body.removeAttribute('data-controller');
+    document.body.innerHTML = '';
+    await tick();
+    window.localStorage.clear();
+    if (recent !== null) {
+        window.localStorage.setItem(KEY, recent);
+    }
+    requests.length = 0;
+    document.body.className = '';
+    document.body.innerHTML = mode === 'overlay'
+        ? `<header><a href="/en/search" id="open" data-action="click->site-search-overlay#open">Search</a><input id="other"></header>
+           <div class="ss-overlay" data-site-search-overlay-target="overlay" hidden>
+             <div class="ss-backdrop" id="backdrop" data-action="click->site-search-overlay#close"></div>
+             <div class="ss-sheet" data-site-search-overlay-target="sheet" data-action="site-search:close->site-search-overlay#close">${panelMarkup(mode)}</div>
+           </div>`
+        : panelMarkup(mode);
+    document.body.setAttribute('data-controller', 'site-search-overlay');
+    await tick();
+    return { getControllerForElementAndIdentifier: (element, identifier) => application.getControllerForElementAndIdentifier(element, identifier), stop() {} };
+}
+
+const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const $ = (selector) => document.querySelector(selector);
+const input = () => $('input[name="q"]');
+const key = (target, init) => target.dispatchEvent(new window.KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init }));
+
+async function type(text) {
+    input().value = text;
+    input().dispatchEvent(new window.Event('input', { bubbles: true }));
+    await wait(rules.DEBOUNCE_MS + 30);
+    await tick();
+}
+
+const scenarios = {
+    // --- assets/site_search.js ---
+    'recent: newest first, once, at most 8, short text not kept': () => {
+        let list = [];
+        for (const query of ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine']) {
+            list = rules.rememberRecent(list, query);
+        }
+        assert.equal(list.length, 8);
+        assert.equal(list[0], 'nine');
+        list = rules.rememberRecent(list, '  FIVE ');
+        assert.equal(list[0], 'FIVE');
+        assert.equal(list.filter((item) => item.toLowerCase() === 'five').length, 1);
+        assert.deepEqual(rules.rememberRecent(['abc'], 'x'), ['abc']);
+        assert.deepEqual(rules.forgetRecent(['abc', 'Def'], 'def'), ['abc']);
+    },
+    'recent: unreadable storage is an empty list': () => {
+        const storage = (value) => ({ getItem: () => value });
+        assert.deepEqual(rules.readRecent(storage('{"a":1}'), KEY), []);
+        assert.deepEqual(rules.readRecent(storage('not json'), KEY), []);
+        assert.deepEqual(rules.readRecent({ getItem: () => { throw new Error('denied'); } }, KEY), []);
+        assert.deepEqual(rules.readRecent(storage('["ok", 5, "ok", "x", "fine"]'), KEY), ['ok', 'fine']);
+        assert.equal(rules.writeRecent({ setItem: () => { throw new Error('full'); } }, KEY, ['a']), false);
+    },
+    'arrow keys: down from the field, up back to it, no wrap': () => {
+        assert.equal(rules.moveActive(3, -1, 'ArrowDown'), 0);
+        assert.equal(rules.moveActive(3, 2, 'ArrowDown'), 2);
+        assert.equal(rules.moveActive(3, 0, 'ArrowUp'), -1);
+        assert.equal(rules.moveActive(3, 1, 'End'), 2);
+        assert.equal(rules.moveActive(3, -1, 'Home'), null, 'Home in the field moves the caret');
+        assert.equal(rules.moveActive(0, -1, 'ArrowDown'), -1);
+        assert.equal(rules.moveActive(3, 1, 'a'), null);
+    },
+    'focus trap: last to first, first to last with Shift, outside to the first': () => {
+        assert.equal(rules.trapIndex(4, 3, false), 0);
+        assert.equal(rules.trapIndex(4, 0, true), 3);
+        assert.equal(rules.trapIndex(4, 1, false), null);
+        assert.equal(rules.trapIndex(4, -1, false), 0);
+        assert.equal(rules.trapIndex(0, -1, false), null);
+    },
+    'shortcuts: "/" not while typing, Ctrl/⌘+K always': () => {
+        assert.equal(rules.opensSearch({ key: '/' }, false), true);
+        assert.equal(rules.opensSearch({ key: '/' }, true), false);
+        assert.equal(rules.opensSearch({ key: 'k', ctrlKey: true }, true), true);
+        assert.equal(rules.opensSearch({ key: 'K', metaKey: true }, false), true);
+        assert.equal(rules.opensSearch({ key: 'k' }, false), false);
+        assert.equal(rules.isTypingIn({ tagName: 'INPUT', type: 'text' }), true);
+        assert.equal(rules.isTypingIn({ tagName: 'INPUT', type: 'checkbox' }), false);
+        assert.equal(rules.isTypingIn({ tagName: 'DIV', isContentEditable: true }), true);
+    },
+
+    // --- the overlay ---
+    'the tap opens the overlay and focuses the field in the same tap': async () => {
+        const app = await page();
+        $('#open').click();
+        assert.equal(document.activeElement, input(), 'focused synchronously, inside the gesture');
+        assert.equal($('.ss-overlay').hidden, false);
+        assert.ok(document.body.classList.contains('global-search-shown'));
+        await tick();
+        assert.ok(requests.includes('/en/search/results'), 'the favourites load on the first open');
+        assert.ok($('[data-site-search-target="suggestions"] .ss-people'));
+        app.stop();
+    },
+    'Esc closes and gives the focus back; "/" and Ctrl+K open, "/" in a field does not': async () => {
+        const app = await page();
+        $('#open').focus();
+        key(document.body, { key: '/' });
+        assert.equal($('.ss-overlay').hidden, false);
+        key(input(), { key: 'Escape' });
+        assert.equal($('.ss-overlay').classList.contains('is-open'), false);
+        await wait(OverlayController.CLOSE_MS + 20);
+        assert.equal($('.ss-overlay').hidden, true);
+        assert.equal(document.activeElement, $('#open'));
+        assert.ok(!document.body.classList.contains('global-search-shown'));
+
+        $('#other').focus();
+        key($('#other'), { key: '/' });
+        assert.equal($('.ss-overlay').hidden, true, 'a "/" typed into a field');
+        key($('#other'), { key: 'k', ctrlKey: true });
+        assert.equal($('.ss-overlay').hidden, false);
+        app.stop();
+    },
+    'Tab stays inside the overlay': async () => {
+        const app = await page();
+        $('#open').click();
+        const last = $('#browse');
+        last.focus();
+        key(last, { key: 'Tab' });
+        assert.equal(document.activeElement, input(), 'from the last to the first');
+        key(input(), { key: 'Tab', shiftKey: true });
+        assert.equal(document.activeElement, last, 'Shift+Tab from the first to the last');
+        app.stop();
+    },
+    'Cancel and the backdrop close it': async () => {
+        const app = await page();
+        $('#open').click();
+        $('#cancel').click();
+        assert.equal($('.ss-overlay').classList.contains('is-open'), false);
+        $('#open').click();
+        $('#backdrop').click();
+        assert.equal($('.ss-overlay').classList.contains('is-open'), false);
+        app.stop();
+    },
+
+    // --- the panel ---
+    'typing asks once after a pause; the arrow keys move through the results; Enter opens one and keeps the text': async () => {
+        const app = await page();
+        $('#open').click();
+        input().value = 'r';
+        input().dispatchEvent(new window.Event('input', { bubbles: true }));
+        input().value = 'ri';
+        input().dispatchEvent(new window.Event('input', { bubbles: true }));
+        await type('riv');
+        assert.deepEqual(requests.filter((url) => url.includes('q=')), ['/en/search/results?q=riv'], 'debounced: one request');
+        assert.equal($('[data-site-search-target="empty"]').hidden, true);
+        assert.equal($('[data-site-search-target="results"]').hidden, false);
+        assert.equal($('[data-site-search-target="status"]').textContent, 'Results: 2');
+
+        key(input(), { key: 'ArrowDown' });
+        const first = $('[data-site-search-target="results"] a');
+        assert.equal(input().getAttribute('aria-activedescendant'), first.id);
+        assert.equal(first.getAttribute('aria-selected'), 'true');
+        key(input(), { key: 'ArrowDown' });
+        key(input(), { key: 'ArrowUp' });
+        key(input(), { key: 'ArrowUp' });
+        assert.equal(input().hasAttribute('aria-activedescendant'), false, 'back in the field');
+        assert.equal(document.activeElement, input(), 'the focus never left the field');
+
+        key(input(), { key: 'ArrowDown' });
+        let opened = null;
+        first.addEventListener('click', (event) => { opened = first.getAttribute('href'); event.preventDefault(); });
+        $('form').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }));
+        assert.equal(opened, '/en/puzzle/1');
+        assert.deepEqual(JSON.parse(window.localStorage.getItem(KEY)), ['riv']);
+        app.stop();
+    },
+    'recent searches: text only, picked, removed, cleared': async () => {
+        const app = await page({ recent: JSON.stringify(['<img src=x onerror=alert(1)>', 'sarah']) });
+        assert.equal($('[data-site-search-target="recent"]').hidden, false);
+        const items = document.querySelectorAll('[data-site-search-target="recentList"] li');
+        assert.equal(items.length, 2);
+        assert.equal(document.querySelector('[data-site-search-target="recentList"] img'), null, 'never markup');
+        assert.equal(items[0].querySelector('[data-text]').textContent, '<img src=x onerror=alert(1)>');
+        assert.equal(items[1].querySelector('.ss-recent-x').getAttribute('aria-label'), 'Remove “sarah”');
+
+        items[1].querySelector('.ss-recent-go').click();
+        assert.equal(input().value, 'sarah');
+        assert.equal(JSON.parse(window.localStorage.getItem(KEY))[0], 'sarah', 'a picked one comes first');
+        // Stimulus binds the re-rendered rows' actions after the mutation
+        await tick();
+
+        document.querySelector('[data-site-search-target="recentList"] li .ss-recent-x').click();
+        assert.equal(JSON.parse(window.localStorage.getItem(KEY)).length, 1);
+        await tick();
+        $('#clear-all').click();
+        assert.equal(window.localStorage.getItem(KEY), null);
+        assert.equal($('[data-site-search-target="recent"]').hidden, true);
+        app.stop();
+    },
+    'typing alone stores nothing': async () => {
+        const app = await page();
+        $('#open').click();
+        await type('lighthouse');
+        assert.equal(window.localStorage.getItem(KEY), null);
+        app.stop();
+    },
+    'closing clears the text': async () => {
+        const app = await page();
+        $('#open').click();
+        await type('abc');
+        key(input(), { key: 'Escape' });
+        await wait(OverlayController.CLOSE_MS + 20);
+        assert.equal(input().value, '');
+        assert.equal($('[data-site-search-target="empty"]').hidden, false);
+        app.stop();
+    },
+    'the scan row taps the panel\'s own scan control (members: the camera, anybody else: the gate)': async () => {
+        const app = await page();
+        let scans = 0;
+        $('#scan').addEventListener('click', () => { scans += 1; });
+        $('#scan-row').click();
+        assert.equal(scans, 1);
+        app.stop();
+    },
+
+    // --- the native screen's side (native_search_controller.js calls these) ---
+    'native: the shell\'s text is not echoed back; a picked recent search and a scan are': async () => {
+        const app = await page({ mode: 'native', recent: JSON.stringify(['ravensburger']) });
+        const fills = [];
+        $('.ss').addEventListener('site-search:fill', (event) => fills.push(event.detail.query));
+        const panel = app.getControllerForElementAndIdentifier($('.ss'), 'site-search');
+
+        panel.setQuery('trefl', { fromNative: true });
+        await wait(rules.DEBOUNCE_MS + 30);
+        assert.deepEqual(fills, []);
+        assert.ok(requests.includes('/en/search/results?q=trefl'));
+        assert.equal(input().type, 'hidden');
+
+        panel.setQuery('', { fromNative: true });
+        document.querySelector('.ss-recent-go').click();
+        assert.deepEqual(fills, ['ravensburger']);
+
+        input().value = '4005556123456';
+        $('.ss').dispatchEvent(new window.CustomEvent('barcode-scanner:scanned', { detail: { code: '4005556123456' } }));
+        assert.deepEqual(fills, ['ravensburger', '4005556123456'], 'the scanned code goes into the native field');
+        assert.equal(JSON.parse(window.localStorage.getItem(KEY))[0], '4005556123456', 'and is a recent search');
+        app.stop();
+    },
+};
+
+const results = {};
+for (const [name, run] of Object.entries(scenarios)) {
+    try {
+        await run();
+        results[name] = 'ok';
+    } catch (error) {
+        results[name] = String(error && error.stack ? error.stack : error);
+    }
+}
+
+process.stdout.write(JSON.stringify({ scenarios: results }));
+process.exit(0);

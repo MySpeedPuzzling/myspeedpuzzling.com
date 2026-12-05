@@ -1,0 +1,17 @@
+{% extends 'base.html.twig' %}
+
+{#
+    The web part of the apps' native search screen (docs/features/site-search.md, bridge component `search`): the shell
+    shows its own search field and scan button above this page and drives it through native_search_controller.js. No
+    top bar buttons of its own (base.html.twig leaves _nav_buttons out here) - the screen is the shell's.
+#}
+{% set hide_comparison_launcher = true %}
+{% set page_body_class = 'ss-native-page' %}
+
+{% block title %}{{ 'menu.search'|trans }}{% endblock %}
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+
+{% block content %}
+    <h1 class="visually-hidden">{{ 'menu.search'|trans }}</h1>
+    {{ include('site_search/_panel.html.twig', {mode: 'native', query: query, results: results, favorites: favorites}) }}
+{% endblock %}

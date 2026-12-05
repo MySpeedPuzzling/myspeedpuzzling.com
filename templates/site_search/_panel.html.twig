@@ -1,0 +1,126 @@
+{#
+    The site search's panel (docs/features/site-search.md) - one markup for every host:
+      mode 'overlay' - the web's search overlay (_overlay.html.twig, every web page): a panel from the top on desktop,
+                       the whole screen on a phone; the empty state's favourites load on the first open
+      mode 'page'    - /{locale}/search: the page without JavaScript, shareable with ?q= (results rendered here)
+      mode 'native'  - the web part of the apps' native search screen (/native/{locale}/search, shells advertising
+                       `search`): no web field - the shell's own field drives it through the bridge component
+                       (native_search_controller.js); the input is a hidden one holding the text for the scanner
+    Recent searches are the query text only, in this device's localStorage under the player's own key - rendered by
+    site_search_controller.js with textContent, never as markup.
+    The scanner is members-only as before: a member's scan button starts the web scanner, anybody else's opens
+    #membersExclusiveModal (base.html.twig - it knows what the apps may offer).
+
+    Inputs: mode, query (string), results (null|SiteSearchResults), favorites (null = load later | list)
+#}
+{% set ss_profile = logged_user.profile %}
+{% set ss_member = ss_profile is not null and ss_profile.activeMembership %}
+{% set ss_native = mode == 'native' %}
+{% set ss_query = query|default('') %}
+<div class="ss ss-{{ mode }}"
+     data-controller="site-search barcode-scanner{{ ss_native ? ' native-search' }}"
+     data-site-search-mode-value="{{ mode }}"
+     data-site-search-results-url-value="{{ path('site_search_results') }}"
+     data-site-search-recent-key-value="msp-recent-searches:{{ ss_profile is not null ? ss_profile.playerId : 'guest' }}"
+     data-site-search-remove-label-value="{{ 'site_search.recent.remove'|trans }}"
+     data-site-search-results-label-value="{{ 'site_search.results_count'|trans }}"
+     {% if favorites|default(null) is not null %}data-site-search-suggestions-loaded-value="true"{% endif %}
+     {% if ss_native %}
+         data-native-search-placeholder-value="{{ 'site_search.placeholder'|trans }}"
+         data-native-search-scan-title-value="{{ 'site_search.scan.title'|trans }}"
+         data-native-search-scan-locked-value="{{ ss_member ? 'false' : 'true' }}"
+     {% endif %}
+     data-action="barcode-scanner:scanned->site-search#scanned">
+    <form class="ss-bar" action="{{ path('site_search') }}" method="get" role="search"{% if ss_native %} hidden{% endif %}
+          data-action="submit->site-search#submit">
+        <label class="ss-field">
+            <i class="ci-search ss-field-icon" aria-hidden="true"></i>
+            <span class="visually-hidden">{{ 'menu.search'|trans }}</span>
+            <input type="{{ ss_native ? 'hidden' : 'search' }}" name="q" class="ss-input" value="{{ ss_query }}"
+                   placeholder="{{ 'site_search.placeholder'|trans }}"
+                   role="combobox" aria-autocomplete="list" aria-expanded="true" aria-controls="ss-list-{{ mode }}"
+                   enterkeyhint="search" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="{{ constant('SpeedPuzzling\\Web\\Services\\SiteSearch::MAX_LENGTH') }}"
+                   {% if mode == 'page' and ss_query == '' %}autofocus{% endif %}
+                   data-site-search-target="input" data-barcode-scanner-target="input"
+                   data-action="input->site-search#typed change->site-search#typed keydown->site-search#keydown focus->site-search#focused">
+            <button type="button" class="ss-clear" data-site-search-target="clear" data-action="site-search#clear"{% if ss_query == '' %} hidden{% endif %}
+                    aria-label="{{ 'site_search.clear'|trans }}"><i class="ci-close" aria-hidden="true"></i></button>
+        </label>
+        {% if ss_member %}
+            <button type="button" class="ss-scan" data-site-search-target="scanButton"
+                    data-action="click->barcode-scanner#toggle" data-barcode-scanner-target="toggleButton"
+                    aria-label="{{ 'accessibility.barcode_scanner'|trans }}">
+                <i class="bi-upc-scan" aria-hidden="true"></i>
+            </button>
+        {% else %}
+            <button type="button" class="ss-scan ss-scan-locked" data-site-search-target="scanButton"
+                    data-bs-toggle="modal" data-bs-target="#membersExclusiveModal"
+                    aria-label="{{ 'accessibility.barcode_scanner'|trans }}">
+                <i class="bi-upc-scan" aria-hidden="true"></i><i class="ci-locked ss-lock" aria-hidden="true"></i>
+            </button>
+        {% endif %}
+        {% if mode == 'overlay' %}
+            <button type="button" class="ss-cancel" data-action="site-search#cancel">{{ 'site_search.cancel'|trans }}</button>
+            <kbd class="ss-esc" aria-hidden="true">Esc</kbd>
+        {% endif %}
+    </form>
+
+    {{ include('_barcode_scanner_viewfinder.html.twig', {class: 'ss-camera'}) }}
+
+    <div class="ss-body" id="ss-list-{{ mode }}" role="listbox" aria-label="{{ 'menu.search'|trans }}" data-site-search-target="list">
+        <div data-site-search-target="empty"{% if ss_query != '' %} hidden{% endif %}>
+            <section class="ss-section" role="group" aria-labelledby="ss-recent-{{ mode }}" data-site-search-target="recent" hidden>
+                <div class="ss-label-row">
+                    <h2 class="ss-label" id="ss-recent-{{ mode }}">{{ 'site_search.recent.title'|trans }}</h2>
+                    <button type="button" class="ss-clear-all" data-action="site-search#clearRecent">{{ 'site_search.recent.clear_all'|trans }}</button>
+                </div>
+                <ul class="ss-recent" data-site-search-target="recentList"></ul>
+            </section>
+
+            <section class="ss-section" role="group" aria-labelledby="ss-scan-{{ mode }}">
+                <button type="button" class="ss-row ss-row-button" data-site-search-option data-action="site-search#scan">
+                    <span class="ss-thumb ss-thumb-round ss-thumb-accent" aria-hidden="true"><i class="bi-upc-scan"></i></span>
+                    <span class="ss-row-text">
+                        <span class="ss-row-title" id="ss-scan-{{ mode }}">{{ 'site_search.scan.title'|trans }}</span>
+                        <span class="ss-row-meta">{{ (ss_member ? 'site_search.scan.text' : 'site_search.scan.members_only')|trans }}</span>
+                    </span>
+                    {% if not ss_member %}<i class="ci-locked ss-row-go" aria-hidden="true"></i>{% endif %}
+                </button>
+            </section>
+
+            <div data-site-search-target="suggestions">
+                {% if favorites|default(null) is not null %}
+                    {{ include('site_search/_suggestions.html.twig', {favorites: favorites}) }}
+                {% endif %}
+            </div>
+
+            <section class="ss-section" role="group" aria-labelledby="ss-browse-{{ mode }}">
+                <h2 class="ss-label" id="ss-browse-{{ mode }}">{{ 'site_search.browse.title'|trans }}</h2>
+                <div class="ss-chips">
+                    <a class="ss-chip" data-site-search-option href="{{ path('puzzles') }}"><i class="bi-puzzle" aria-hidden="true"></i> {{ 'site_search.browse.puzzles'|trans }}</a>
+                    <a class="ss-chip" data-site-search-option href="{{ path('puzzle_brands') }}"><i class="ci-view-grid" aria-hidden="true"></i> {{ 'site_search.browse.brands'|trans }}</a>
+                    <a class="ss-chip" data-site-search-option href="{{ path('players') }}"><i class="bi-people" aria-hidden="true"></i> {{ 'site_search.browse.players'|trans }}</a>
+                    <a class="ss-chip" data-site-search-option href="{{ path('events') }}"><i class="ci-calendar" aria-hidden="true"></i> {{ 'site_search.browse.events'|trans }}</a>
+                </div>
+            </section>
+        </div>
+
+        <div class="ss-results" data-site-search-target="results" data-barcode-scanner-target="results"{% if ss_query == '' %} hidden{% endif %}>
+            {%- if results|default(null) is not null and ss_query != '' -%}
+                {{ include('site_search/_results.html.twig', {results: results}) }}
+            {%- endif -%}
+        </div>
+    </div>
+
+    {# Read by screen readers after each answer: "5 results" / no matches #}
+    <p class="visually-hidden" role="status" aria-live="polite" data-site-search-target="status"></p>
+
+    <template data-site-search-target="recentTemplate">
+        <li class="ss-recent-item">
+            <button type="button" class="ss-recent-go" data-site-search-option data-action="site-search#pickRecent">
+                <i class="ci-time" aria-hidden="true"></i><span data-text></span>
+            </button>
+            <button type="button" class="ss-recent-x" data-action="site-search#removeRecent"><i class="ci-close" aria-hidden="true"></i></button>
+        </li>
+    </template>
+</div>

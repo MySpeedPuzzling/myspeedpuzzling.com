@@ -57,9 +57,29 @@ final readonly class NativePathConfiguration
     ];
 
     /**
+     * The apps' native search screen (docs/features/site-search.md, bridge component `search`): the shell's own screen -
+     * a native search field and scan button above this page - presented full screen. Its own URL, linked only for
+     * shells advertising `search`, so older builds never meet it.
+     */
+    public const array SEARCH_SCREEN_ROUTES = [
+        'native_search',
+    ];
+
+    /**
+     * iOS: the custom view controller of the search screen (SceneController → SearchScreen)
+     */
+    public const string IOS_SEARCH_VIEW_CONTROLLER = 'search';
+
+    /**
+     * Android: the search screen's fragment (MspSearchFragment); a shell without it falls back to the plain web
+     * fragment (`fallback_uri`)
+     */
+    public const string ANDROID_SEARCH_URI = 'hotwire://fragment/search';
+
+    /**
      * Every page shown as a modal (base.html.twig renders them without the web header in the apps).
      */
-    public const array ALL_MODAL_ROUTES = [...self::MODAL_ROUTES, ...self::MODAL_READING_ROUTES, ...self::MENU_SHEET_ROUTES];
+    public const array ALL_MODAL_ROUTES = [...self::MODAL_ROUTES, ...self::MODAL_READING_ROUTES, ...self::MENU_SHEET_ROUTES, ...self::SEARCH_SCREEN_ROUTES];
 
     /**
      * Pages where pulling down would throw away what the player is typing or timing.
@@ -307,6 +327,14 @@ final readonly class NativePathConfiguration
                 // height, dragged up to full (Hotwire's `modal_style: medium` = detents medium + large, applied when the
                 // sheet is presented); Android's bottom sheet has no such property
                 ['patterns' => $this->exactPatternsFor(self::MENU_SHEET_ROUTES), 'properties' => $android ? $modal : [...$modal, 'modal_style' => 'medium']],
+                // The native search screen: full screen over the tab (no backdrop, no sheet), a tapped result is a
+                // default-context visit - Hotwire closes the screen and pushes the page on the tab it was opened from
+                [
+                    'patterns' => $this->exactPatternsFor(self::SEARCH_SCREEN_ROUTES),
+                    'properties' => $android
+                        ? ['context' => 'modal', 'pull_to_refresh_enabled' => false, 'uri' => self::ANDROID_SEARCH_URI, 'fallback_uri' => self::ANDROID_DEFAULT_URI]
+                        : ['context' => 'modal', 'pull_to_refresh_enabled' => false, 'modal_style' => 'full', 'view_controller' => self::IOS_SEARCH_VIEW_CONTROLLER],
+                ],
                 // iOS swaps the root without an animation (`animated: false`): a sign-out from the menu sheet on another
                 // tab lands at Home right after the auth-state restart already replaced Home's root, and the landing can
                 // be routed twice - animated root replacements overlapping on Home's navigation controller left its

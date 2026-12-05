@@ -6,7 +6,7 @@
 
         <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 
-                                                                                                                
+                                                                                                                                        
         <meta name="description" content="Official results of Group A at Results Cup 2026: the organiser&#039;s ranking of 4 entrants, with times and pieces placed.">
         <meta name="format-detection" content="telephone=no">
         <meta name="turbo-cache-control" content="no-cache">
@@ -345,7 +345,7 @@
         </script>
             </head>
                         <body class="lang-en"
-          data-controller="pwa-lifecycle gallery file-drop-area datepicker global-search toast"
+          data-controller="pwa-lifecycle gallery file-drop-area datepicker site-search-overlay toast"
           >
         <a href="#main-content" class="visually-hidden-focusable">Skip to content</a>
                                                 <header class="sticky-top shadow-sm" data-controller="header-height">
@@ -537,7 +537,7 @@
                     
                     <!-- Toolbar -->
                     <div class="navbar-toolbar d-flex align-items-center order-lg-3 ms-lg-3">
-                        <a class="navbar-tool ms-1 ms-lg-0 me-n1 me-lg-2" data-action="click->global-search#toggleSearchBar" href="#" aria-label="Search">
+                        <a class="navbar-tool ms-1 ms-lg-0 me-n1 me-lg-2" data-action="click->site-search-overlay#open" href="/en/search" aria-keyshortcuts="/ Control+K Meta+K" aria-label="Search">
                             <div class="navbar-tool-icon-box">
                                 <i class="navbar-tool-icon ci-search" aria-hidden="true"></i>
                             </div>
@@ -782,96 +782,7 @@
         </header>
                 
         <main id="main-content">
-            <div data-global-search-target="searchBar" class="global-search">
-                <div  data-controller="live" data-live-name-value="GlobalSearch" data-live-url-value="/en/_components/GlobalSearch" id="live-3290602958-0" data-live-props-value="{&quot;query&quot;:&quot;&quot;,&quot;@attributes&quot;:{&quot;id&quot;:&quot;live-3290602958-0&quot;},&quot;@checksum&quot;:&quot;nXsqpo+epu+w5J9aXVg0hcSTKsCty8FOjj445VOVi\/w=&quot;}">
-    <div data-controller="barcode-scanner">
-        <div class="input-group position-relative">
-            <input type="search" data-model="debounce(150)|query" class="form-control" data-barcode-scanner-target="input" data-global-search-target="searchInput" placeholder="Search puzzle or player...">
-                            <button
-                    class="btn btn-secondary border-0 px-3 fs-6"
-                    data-action="click->barcode-scanner#toggle"
-                    data-barcode-scanner-target="toggleButton"
-                    aria-label="Scan barcode"
-                >
-                    <i class="bi-upc-scan" aria-hidden="true"></i>
-                </button>
             
-            <button type="button"
-                    class="close btn btn-primary fw-bold px-3 fs-6"
-                    aria-label="Close"
-                    data-action="click->global-search#closeSearchBar">
-                <span aria-hidden="true">&times;</span>
-            </button>
-        </div>
-
-                <div data-barcode-scanner-target="wrapper"
-     data-live-ignore
-     class="barcode-scanner-viewfinder position-relative d-none global-search-barcode-scan">
-    <div class="spinner spinner-border text-primary" role="status">
-        <span class="visually-hidden">Loading</span>
-    </div>
-    <video class="w-100 d-block" data-barcode-scanner-target="video" muted autoplay playsinline></video>
-    <canvas data-barcode-scanner-target="overlay" class="position-absolute top-0 start-0 w-100 h-100"></canvas>
-    
-    <div class="barcode-scanner-hud">
-    <p class="barcode-scanner-hint" data-barcode-scanner-target="hint">Hold the barcode about 20 cm away. Tap the picture to refocus.</p>
-    <div data-barcode-scanner-target="zoomContainer" class="barcode-scanner-pill d-none">
-        <button type="button"
-                data-action="click->barcode-scanner#toggleTorch"
-                data-barcode-scanner-target="torchButton"
-                class="btn btn-sm btn-outline-secondary rounded-circle p-1 d-none"
-                aria-pressed="false"
-                aria-label="Light"
-                title="Light">
-            <i class="bi-lightbulb" aria-hidden="true"></i>
-        </button>
-        <span data-barcode-scanner-target="zoomControls" class="d-none align-items-center gap-1">
-            <span data-barcode-scanner-target="zoomValue" data-label="Zoom %zoom%×" class="small text-nowrap"></span>
-            <button type="button"
-                    data-action="click->barcode-scanner#zoomOut"
-                    data-barcode-scanner-target="zoomOut"
-                    class="btn btn-sm btn-outline-secondary rounded-circle p-1"
-                    aria-label="Zoom out">
-                <i class="bi-dash" aria-hidden="true"></i>
-            </button>
-            <button type="button"
-                    data-action="click->barcode-scanner#zoomIn"
-                    data-barcode-scanner-target="zoomIn"
-                    class="btn btn-sm btn-outline-secondary rounded-circle p-1"
-                    aria-label="Zoom in">
-                <i class="bi-plus" aria-hidden="true"></i>
-            </button>
-        </span>
-    </div>
-</div>
-
-</div>
-<div data-barcode-scanner-target="cameraProblem"
-     data-live-ignore
-     class="barcode-scanner-problem text-center d-none"
-     role="alert">
-    <i class="bi-camera-video-off fs-2 text-body-secondary" aria-hidden="true"></i>
-    <div data-reason="denied">
-        <p class="fw-semibold mb-1">The camera is not allowed</p>
-        <p class="small text-body-secondary mb-3">To scan barcodes, allow this site to use the camera in your browser&#039;s settings, then try again.</p>
-    </div>
-    <div data-reason="failed">
-        <p class="fw-semibold mb-1">The camera did not start</p>
-        <p class="small text-body-secondary mb-3">Another app may be using it. Close that app and try again.</p>
-    </div>
-    <div class="d-flex flex-wrap justify-content-center gap-2">
-                <button type="button" class="btn btn-outline-primary btn-sm" data-action="barcode-scanner#retryCamera">Try again</button>
-        <button type="button" class="btn btn-outline-secondary btn-sm d-none" data-barcode-scanner-type-instead data-action="barcode-scanner#typeInstead">Type the code instead</button>
-    </div>
-</div>
-
-
-        
-    </div>
-</div>
-
-            </div>
-
                                                                                                                                                                                                                             
                             <section class="container px-3 pt-2 pt-md-3 pt-lg-4 mb-4">
                         
@@ -1275,7 +1186,152 @@
         </div>
     </div>
 </div>
-<div class="global-search-overlay" data-global-search-target="overlay"></div>
+<div class="ss-overlay" data-site-search-overlay-target="overlay" hidden>
+    <div class="ss-backdrop" data-action="click->site-search-overlay#close"></div>
+    <div class="ss-sheet" role="dialog" aria-modal="true" aria-label="Search" data-site-search-overlay-target="sheet"
+         data-action="site-search:close->site-search-overlay#close">
+        <div class="ss ss-overlay"
+     data-controller="site-search barcode-scanner"
+     data-site-search-mode-value="overlay"
+     data-site-search-results-url-value="/en/search/results"
+     data-site-search-recent-key-value="msp-recent-searches:018d0000-0000-0000-0000-000000000003"
+     data-site-search-remove-label-value="Remove “%query%” from recent searches"
+     data-site-search-results-label-value="Results: %count%"
+               data-action="barcode-scanner:scanned->site-search#scanned">
+    <form class="ss-bar" action="/en/search" method="get" role="search"          data-action="submit->site-search#submit">
+        <label class="ss-field">
+            <i class="ci-search ss-field-icon" aria-hidden="true"></i>
+            <span class="visually-hidden">Search</span>
+            <input type="search" name="q" class="ss-input" value=""
+                   placeholder="Puzzles, players, events, EAN…"
+                   role="combobox" aria-autocomplete="list" aria-expanded="true" aria-controls="ss-list-overlay"
+                   enterkeyhint="search" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="100"
+                                      data-site-search-target="input" data-barcode-scanner-target="input"
+                   data-action="input->site-search#typed change->site-search#typed keydown->site-search#keydown focus->site-search#focused">
+            <button type="button" class="ss-clear" data-site-search-target="clear" data-action="site-search#clear" hidden                    aria-label="Clear the search"><i class="ci-close" aria-hidden="true"></i></button>
+        </label>
+                    <button type="button" class="ss-scan" data-site-search-target="scanButton"
+                    data-action="click->barcode-scanner#toggle" data-barcode-scanner-target="toggleButton"
+                    aria-label="Scan barcode">
+                <i class="bi-upc-scan" aria-hidden="true"></i>
+            </button>
+                            <button type="button" class="ss-cancel" data-action="site-search#cancel">Cancel</button>
+            <kbd class="ss-esc" aria-hidden="true">Esc</kbd>
+            </form>
+
+    <div data-barcode-scanner-target="wrapper"
+     data-live-ignore
+     class="barcode-scanner-viewfinder position-relative d-none ss-camera">
+    <div class="spinner spinner-border text-primary" role="status">
+        <span class="visually-hidden">Loading</span>
+    </div>
+    <video class="w-100 d-block" data-barcode-scanner-target="video" muted autoplay playsinline></video>
+    <canvas data-barcode-scanner-target="overlay" class="position-absolute top-0 start-0 w-100 h-100"></canvas>
+    
+    <div class="barcode-scanner-hud">
+    <p class="barcode-scanner-hint" data-barcode-scanner-target="hint">Hold the barcode about 20 cm away. Tap the picture to refocus.</p>
+    <div data-barcode-scanner-target="zoomContainer" class="barcode-scanner-pill d-none">
+        <button type="button"
+                data-action="click->barcode-scanner#toggleTorch"
+                data-barcode-scanner-target="torchButton"
+                class="btn btn-sm btn-outline-secondary rounded-circle p-1 d-none"
+                aria-pressed="false"
+                aria-label="Light"
+                title="Light">
+            <i class="bi-lightbulb" aria-hidden="true"></i>
+        </button>
+        <span data-barcode-scanner-target="zoomControls" class="d-none align-items-center gap-1">
+            <span data-barcode-scanner-target="zoomValue" data-label="Zoom %zoom%×" class="small text-nowrap"></span>
+            <button type="button"
+                    data-action="click->barcode-scanner#zoomOut"
+                    data-barcode-scanner-target="zoomOut"
+                    class="btn btn-sm btn-outline-secondary rounded-circle p-1"
+                    aria-label="Zoom out">
+                <i class="bi-dash" aria-hidden="true"></i>
+            </button>
+            <button type="button"
+                    data-action="click->barcode-scanner#zoomIn"
+                    data-barcode-scanner-target="zoomIn"
+                    class="btn btn-sm btn-outline-secondary rounded-circle p-1"
+                    aria-label="Zoom in">
+                <i class="bi-plus" aria-hidden="true"></i>
+            </button>
+        </span>
+    </div>
+</div>
+
+</div>
+<div data-barcode-scanner-target="cameraProblem"
+     data-live-ignore
+     class="barcode-scanner-problem text-center d-none"
+     role="alert">
+    <i class="bi-camera-video-off fs-2 text-body-secondary" aria-hidden="true"></i>
+    <div data-reason="denied">
+        <p class="fw-semibold mb-1">The camera is not allowed</p>
+        <p class="small text-body-secondary mb-3">To scan barcodes, allow this site to use the camera in your browser&#039;s settings, then try again.</p>
+    </div>
+    <div data-reason="failed">
+        <p class="fw-semibold mb-1">The camera did not start</p>
+        <p class="small text-body-secondary mb-3">Another app may be using it. Close that app and try again.</p>
+    </div>
+    <div class="d-flex flex-wrap justify-content-center gap-2">
+                <button type="button" class="btn btn-outline-primary btn-sm" data-action="barcode-scanner#retryCamera">Try again</button>
+        <button type="button" class="btn btn-outline-secondary btn-sm d-none" data-barcode-scanner-type-instead data-action="barcode-scanner#typeInstead">Type the code instead</button>
+    </div>
+</div>
+
+
+    <div class="ss-body" id="ss-list-overlay" role="listbox" aria-label="Search" data-site-search-target="list">
+        <div data-site-search-target="empty">
+            <section class="ss-section" role="group" aria-labelledby="ss-recent-overlay" data-site-search-target="recent" hidden>
+                <div class="ss-label-row">
+                    <h2 class="ss-label" id="ss-recent-overlay">Recent searches</h2>
+                    <button type="button" class="ss-clear-all" data-action="site-search#clearRecent">Clear all</button>
+                </div>
+                <ul class="ss-recent" data-site-search-target="recentList"></ul>
+            </section>
+
+            <section class="ss-section" role="group" aria-labelledby="ss-scan-overlay">
+                <button type="button" class="ss-row ss-row-button" data-site-search-option data-action="site-search#scan">
+                    <span class="ss-thumb ss-thumb-round ss-thumb-accent" aria-hidden="true"><i class="bi-upc-scan"></i></span>
+                    <span class="ss-row-text">
+                        <span class="ss-row-title" id="ss-scan-overlay">Scan a barcode</span>
+                        <span class="ss-row-meta">Find a puzzle by the code on its box</span>
+                    </span>
+                                    </button>
+            </section>
+
+            <div data-site-search-target="suggestions">
+                            </div>
+
+            <section class="ss-section" role="group" aria-labelledby="ss-browse-overlay">
+                <h2 class="ss-label" id="ss-browse-overlay">Browse</h2>
+                <div class="ss-chips">
+                    <a class="ss-chip" data-site-search-option href="/en/puzzle"><i class="bi-puzzle" aria-hidden="true"></i> Puzzles</a>
+                    <a class="ss-chip" data-site-search-option href="/en/puzzle/brands"><i class="ci-view-grid" aria-hidden="true"></i> Brands A–Z</a>
+                    <a class="ss-chip" data-site-search-option href="/en/puzzlers"><i class="bi-people" aria-hidden="true"></i> Players</a>
+                    <a class="ss-chip" data-site-search-option href="/en/events"><i class="ci-calendar" aria-hidden="true"></i> Events</a>
+                </div>
+            </section>
+        </div>
+
+        <div class="ss-results" data-site-search-target="results" data-barcode-scanner-target="results" hidden></div>
+    </div>
+
+        <p class="visually-hidden" role="status" aria-live="polite" data-site-search-target="status"></p>
+
+    <template data-site-search-target="recentTemplate">
+        <li class="ss-recent-item">
+            <button type="button" class="ss-recent-go" data-site-search-option data-action="site-search#pickRecent">
+                <i class="ci-time" aria-hidden="true"></i><span data-text></span>
+            </button>
+            <button type="button" class="ss-recent-x" data-action="site-search#removeRecent"><i class="ci-close" aria-hidden="true"></i></button>
+        </li>
+    </template>
+</div>
+
+    </div>
+</div>
 
         <!-- Toast Container -->
         <div id="toast-container" class="toast-container position-fixed p-3" data-toast-target="container" style="z-index: 1060;"></div>

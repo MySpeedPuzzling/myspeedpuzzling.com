@@ -74,6 +74,34 @@ final class HtmlEscapingCanaryTest extends WebTestCase
     }
 
     /**
+     * The site search (docs/features/site-search.md): the typed text inside "No matches for …" (a translation), a
+     * player's name and an organizer's name in the results - on the fragment (overlay, native screen) and the page
+     */
+    public function testSiteSearch(): void
+    {
+        $browser = self::createClient();
+        $connection = self::getContainer()->get(Connection::class);
+
+        foreach (['/en/search/results?q=', '/en/search?q='] as $url) {
+            $browser->request('GET', $url . rawurlencode(self::PAYLOAD));
+            self::assertResponseIsSuccessful();
+            $this->assertEscaped((string) $browser->getResponse()->getContent(), "site search no-match text ({$url})");
+        }
+
+        $connection->executeStatement('UPDATE player SET name = :name WHERE id = :id', ['name' => 'Zyxwvut ' . self::PAYLOAD, 'id' => PlayerFixture::PLAYER_ADMIN]);
+        $connection->executeStatement('UPDATE organization SET name = :name WHERE id = :id', ['name' => 'Zyxwvut Club ' . self::PAYLOAD, 'id' => OrganizationFixture::ORGANIZATION_RIVERBEND]);
+
+        foreach (['/en/search/results?q=zyxwvut', '/en/search?q=zyxwvut'] as $url) {
+            $browser->request('GET', $url);
+            self::assertResponseIsSuccessful();
+            $content = (string) $browser->getResponse()->getContent();
+            self::assertStringContainsString('Zyxwvut</span> ' . self::ESCAPED, $content, "{$url}: the player is not found - no canary");
+            self::assertStringContainsString('Zyxwvut</span> Club ' . self::ESCAPED, $content, "{$url}: the organizer is not found - no canary");
+            $this->assertEscaped($content, "site search results ({$url})");
+        }
+    }
+
+    /**
      * The newsletter landing pages print the address from the signed link inside a translation
      */
     public function testNewsletterUnsubscribePage(): void

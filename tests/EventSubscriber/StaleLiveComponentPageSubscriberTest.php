@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\EventSubscriber;
 
+use SpeedPuzzling\Web\Tests\Controller\SiteSearch\SiteSearchControllerTest;
 use SpeedPuzzling\Web\EventSubscriber\StaleLiveComponentPageSubscriber;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -20,12 +21,18 @@ final class StaleLiveComponentPageSubscriberTest extends WebTestCase
 {
     private const string PAGE = '/en/faq';
 
+    /**
+     * The GlobalSearch component is rendered only for app builds without the `search` bridge component (the web has the
+     * site search since docs/features/site-search.md) - it is the page's live component these tests sign
+     */
+    private const string OLD_APP = SiteSearchControllerTest::OLD_APPS['Android'];
+
     /** Stands in for the key a page was signed with before an APP_SECRET rotation. */
     private const string PREVIOUS_SECRET = 'secret-before-the-rotation';
 
     public function testPropsFromTheCurrentPageRenderNormally(): void
     {
-        $client = self::createClient();
+        $client = self::createClient(server: ['HTTP_USER_AGENT' => self::OLD_APP]);
         $props = $this->globalSearchPropsFromPage($client);
 
         $this->requestGlobalSearch($client, $props);
@@ -36,7 +43,7 @@ final class StaleLiveComponentPageSubscriberTest extends WebTestCase
 
     public function testStaleChecksumReloadsThePageTheVisitorIsOn(): void
     {
-        $client = self::createClient();
+        $client = self::createClient(server: ['HTTP_USER_AGENT' => self::OLD_APP]);
         $props = $this->resigned($this->globalSearchPropsFromPage($client));
 
         $client->enableProfiler();
@@ -58,7 +65,7 @@ final class StaleLiveComponentPageSubscriberTest extends WebTestCase
 
     public function testStaleChecksumOfPropsFromAParentComponentReloadsToo(): void
     {
-        $client = self::createClient();
+        $client = self::createClient(server: ['HTTP_USER_AGENT' => self::OLD_APP]);
         $props = $this->globalSearchPropsFromPage($client);
 
         $this->requestGlobalSearch($client, $props, propsFromParent: ['query' => 'puzzle', '@checksum' => 'c3RhbGU=']);
@@ -69,7 +76,7 @@ final class StaleLiveComponentPageSubscriberTest extends WebTestCase
 
     public function testFailingAgainRightAfterTheReloadIsLeftToSurfaceAsAnError(): void
     {
-        $client = self::createClient();
+        $client = self::createClient(server: ['HTTP_USER_AGENT' => self::OLD_APP]);
         $props = $this->resigned($this->globalSearchPropsFromPage($client));
 
         $this->requestGlobalSearch($client, $props);
@@ -86,7 +93,7 @@ final class StaleLiveComponentPageSubscriberTest extends WebTestCase
 
     public function testReloadOfAnotherPageDoesNotBlockThisOne(): void
     {
-        $client = self::createClient();
+        $client = self::createClient(server: ['HTTP_USER_AGENT' => self::OLD_APP]);
         $props = $this->resigned($this->globalSearchPropsFromPage($client));
         $client->getCookieJar()->set(new Cookie(StaleLiveComponentPageSubscriber::RELOAD_COOKIE, '/en/puzzle'));
 
@@ -97,7 +104,7 @@ final class StaleLiveComponentPageSubscriberTest extends WebTestCase
 
     public function testNeverRedirectsOffSite(): void
     {
-        $client = self::createClient();
+        $client = self::createClient(server: ['HTTP_USER_AGENT' => self::OLD_APP]);
         $props = $this->resigned($this->globalSearchPropsFromPage($client));
 
         $this->requestGlobalSearch($client, $props, liveUrl: '//evil.example/en/faq');
@@ -107,7 +114,7 @@ final class StaleLiveComponentPageSubscriberTest extends WebTestCase
 
     public function testMissingChecksumIsNotStaleness(): void
     {
-        $client = self::createClient();
+        $client = self::createClient(server: ['HTTP_USER_AGENT' => self::OLD_APP]);
         $props = $this->globalSearchPropsFromPage($client);
         unset($props['@checksum']);
 
@@ -118,7 +125,7 @@ final class StaleLiveComponentPageSubscriberTest extends WebTestCase
 
     public function testRequestNotSentByTheLiveControllerKeepsThePlainError(): void
     {
-        $client = self::createClient();
+        $client = self::createClient(server: ['HTTP_USER_AGENT' => self::OLD_APP]);
         $props = $this->resigned($this->globalSearchPropsFromPage($client));
 
         $this->requestGlobalSearch($client, $props, sentByLiveController: false);

@@ -57,6 +57,8 @@ final class DraftCanaryTest extends WebTestCase
     private const string RIVERBEND_PAGE = '/en/organizations/' . OrganizationFixture::ORGANIZATION_RIVERBEND_SLUG;
     private const string PUZZLE_PAGE = '/en/puzzle/' . PuzzleFixture::PUZZLE_3000;
     private const string ADD_TIME = '/en/puzzle-add';
+    // The site search's results fragment (docs/features/site-search.md) - the web overlay and the apps' native screen
+    private const string SITE_SEARCH = '/en/search/results?q=';
     // The add form's picker list, fetched by the page after it has drawn (AddFormCompetitionsController)
     private const string ADD_TIME_PICKER_LIST = '/en/add-form-competitions.json';
     private const string PICKER_EDITIONS = '/en/competition-picker/editions?q=';
@@ -114,6 +116,17 @@ final class DraftCanaryTest extends WebTestCase
 
         // Waiting for approval AND a draft: the admins' "Waiting for approval" rows never list it
         yield 'events page (admin) - draft waiting for approval' => [self::COMPETITION, OrganizationFixture::COMPETITION_WILLOW_PENDING_DRAFT, self::EVENTS, PlayerFixture::PLAYER_ADMIN, OrganizationFixture::COMPETITION_WILLOW_PENDING_DRAFT_NAME];
+
+        // The site search: events, series and organizers - drafts nowhere, the admins' view included (the needle is the
+        // item's link: the names come back highlighted word by word)
+        foreach (['guest' => null, 'player' => PlayerFixture::PLAYER_REGULAR, 'admin' => PlayerFixture::PLAYER_ADMIN] as $who => $viewer) {
+            yield "site search ({$who}) - draft one-time event" => [...$draftNight, self::SITE_SEARCH . rawurlencode(OrganizationFixture::COMPETITION_DRAFT_NIGHT_NAME), $viewer, '/' . OrganizationFixture::COMPETITION_DRAFT_NIGHT_SLUG . '"'];
+            yield "site search ({$who}) - draft edition of a published series" => [...$lanternDraft, self::SITE_SEARCH . rawurlencode(OrganizationFixture::EDITION_LANTERN_DRAFT_NAME), $viewer, '/' . OrganizationFixture::EDITION_LANTERN_DRAFT_SLUG . '"'];
+            yield "site search ({$who}) - edition of a draft series" => [...$quietPines, self::SITE_SEARCH . rawurlencode(OrganizationFixture::EDITION_QUIET_PINES_1_NAME), $viewer, '/' . OrganizationFixture::EDITION_QUIET_PINES_1_SLUG . '"'];
+            yield "site search ({$who}) - draft series" => [...$quietPines, self::SITE_SEARCH . rawurlencode(OrganizationFixture::SERIES_QUIET_PINES_DRAFT_NAME), $viewer, '/' . OrganizationFixture::SERIES_QUIET_PINES_DRAFT_SLUG . '"'];
+            yield "site search ({$who}) - draft organization" => [...$harborClub, self::SITE_SEARCH . rawurlencode(OrganizationFixture::ORGANIZATION_HARBOR_CLUB_DRAFT_NAME), $viewer, '/' . OrganizationFixture::ORGANIZATION_HARBOR_CLUB_DRAFT_SLUG . '"'];
+            yield "site search ({$who}) - past draft event" => [...$draftPast, self::SITE_SEARCH . rawurlencode(OrganizationFixture::COMPETITION_DRAFT_PAST_NAME), $viewer, '/old-harbor-draft-classic"'];
+        }
 
         yield 'calendar view (guest) - draft one-time event' => [...$draftNight, self::EVENTS . '?view=calendar', null, OrganizationFixture::COMPETITION_DRAFT_NIGHT_NAME];
 

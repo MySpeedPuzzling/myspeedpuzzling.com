@@ -17960,3 +17960,46 @@ league_wizard:
 
 league_api:
     title: "Ligy"
+
+site_search:
+    placeholder: "Puzzle, hráči, eventy, EAN…"
+    clear: "Vymazat hledání"
+    cancel: "Zrušit"
+    results_count: "Výsledků: %count%"
+    recent:
+        title: "Nedávná hledání"
+        clear_all: "Smazat vše"
+        remove: "Odebrat „%query%“ z nedávných hledání"
+    scan:
+        title: "Naskenovat čárový kód"
+        text: "Najdi puzzle podle kódu na krabici"
+        members_only: "Pro členy"
+    favorites:
+        title: "Tvoji oblíbení puzzleři"
+    browse:
+        title: "Procházet"
+        puzzles: "Puzzle"
+        brands: "Značky A–Z"
+        players: "Puzzleři"
+        events: "Eventy"
+    groups:
+        puzzles: "Puzzle"
+        players: "Puzzleři"
+        organizers: "Pořadatelé"
+        brands: "Značky"
+        events: "Eventy"
+    pieces: "%count% dílků"
+    solved: "složeno %count%×"
+    private_profile: "Soukromý profil"
+    favorite: "Oblíbený puzzler"
+    brand_puzzles: "%count% puzzle|%count% puzzle|%count% puzzlí"
+    events:
+        series: "Série"
+        upcoming: "Nadcházející"
+        results: "Výsledky"
+        date_tba: "Datum bude upřesněno"
+        online: "Online"
+    none:
+        title: "Nic neodpovídá „%query%“"
+        text: "Zkus kratší název, kód značky z krabice nebo naskenuj čárový kód."
+        add_puzzle: "Přidat chybějící puzzle"

@@ -345,6 +345,50 @@ final class PrivateProfileCanaryTest extends WebTestCase
         self::assertStringNotContainsString('Jane', $content);
     }
 
+    /**
+     * The site search (docs/features/site-search.md) - its results fragment (the web overlay, the apps' native screen)
+     * and its page: found by name for the friend only. Never stored by anybody (`no-store`)
+     */
+    public function testTheSiteSearchFindsHerByNameForTheFriendOnly(): void
+    {
+        $browser = self::createClient();
+        $needle = '/en/player-profile/' . self::OWNER;
+
+        foreach (['/en/search/results?q=Jane', '/en/search?q=Jane'] as $url) {
+            self::assertStringNotContainsString($needle, $this->get($browser, $url), "{$url}: a guest is shown a private player.");
+
+            foreach (self::STRANGERS as $who => $strangerId) {
+                TestingLogin::asPlayer($browser, $strangerId);
+                self::assertStringNotContainsString($needle, $this->get($browser, $url), "{$url}: a signed-in stranger ({$who}) is shown a private player.");
+            }
+
+            TestingLogin::asPlayer($browser, self::FRIEND);
+            self::assertStringContainsString($needle, $this->get($browser, $url), "{$url}: the allowed friend does not find her - no canary.");
+            self::assertStringNotContainsString('public', (string) $browser->getResponse()->headers->get('Cache-Control'));
+            self::ensureKernelShutdown();
+            $browser = self::createClient();
+        }
+    }
+
+    /**
+     * The site search finds her by the whole code only (#PLAYER2 as it is shown, or without the #), and then masked
+     */
+    public function testTheSiteSearchFindsHerByExactCodeOnlyAndMasked(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+
+        self::assertStringNotContainsString(self::OWNER, $this->get($browser, '/en/search/results?q=player'));
+
+        foreach (['player2', '%23PLAYER2'] as $code) {
+            $content = $this->get($browser, '/en/search/results?q=' . $code);
+            self::assertStringContainsString(self::OWNER, $content, $code);
+            self::assertStringNotContainsString(self::OWNER_NAME, $content, $code);
+            self::assertStringNotContainsString('Jane', $content, $code);
+            self::assertStringContainsString('#PLAYER2', $content, $code);
+        }
+    }
+
     public function testAFollowedPrivatePlayerIsListedByCodeNotAsABlankRow(): void
     {
         $browser = self::createClient();

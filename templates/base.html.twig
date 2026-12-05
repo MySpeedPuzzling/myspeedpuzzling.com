@@ -15,6 +15,10 @@
 
         {% set currentRoute = app.request.attributes.get('_route') %}
         {% set currentRouteParams = app.request.attributes.get('_route_params')|default({}) %}
+        {# The site search (docs/features/site-search.md): the web gets the new overlay, apps whose shell advertises the
+           `search` bridge component the native search screen, older app builds keep the old overlay (GlobalSearch) #}
+        {% set site_search_web = is_web() %}
+        {% set old_global_search = is_native_app() and not native_bridge_component('search') %}
         {% set cleanQuery = app.request.query.all|filter((v, k) => k not in ['return', 'return_url', 'return_title']) %}
         {% set canonicalUrl = currentRoute ? url(currentRoute, currentRouteParams) : app.request.uri %}
         {# Language-switcher links keep the query string so switching locale preserves filters;
@@ -187,7 +191,7 @@
     {% set load_analytics = ga_tracking is not empty and app.request.headers.get('X-Bb-Analytics') != 'off' and is_web() %}
     {# A page adds its own class with `{% set page_body_class = '…' %}` at its top (outside blocks) #}
     <body class="lang-{{ app.request.locale }}{{ comparison_launcher ? ' has-comparison-launcher' }}{{ page_body_class|default(null) ? ' ' ~ page_body_class }}"
-          data-controller="pwa-lifecycle gallery file-drop-area datepicker global-search toast{% if load_analytics %} analytics{% endif %}"
+          data-controller="pwa-lifecycle gallery file-drop-area datepicker{{ site_search_web ? ' site-search-overlay' }}{{ old_global_search ? ' global-search' }} toast{% if load_analytics %} analytics{% endif %}"
           {% if load_analytics %}data-analytics-tracking-id-value="{{ ga_tracking }}"{% endif %}>
         <a href="#main-content" class="visually-hidden-focusable">{{ 'forms.skip_to_content'|trans }}</a>
         {% if sandbox %}
@@ -394,7 +398,7 @@
 
                     <!-- Toolbar -->
                     <div class="navbar-toolbar d-flex align-items-center order-lg-3 ms-lg-3{{ is_native_app() ? ' ms-auto' }}">
-                        <a class="navbar-tool ms-1 ms-lg-0 me-n1 me-lg-2" data-action="click->global-search#toggleSearchBar" href="#" aria-label="{{ 'menu.search'|trans }}">
+                        <a class="navbar-tool ms-1 ms-lg-0 me-n1 me-lg-2" {% if site_search_web %}data-action="click->site-search-overlay#open" href="{{ path('site_search') }}" aria-keyshortcuts="/ Control+K Meta+K"{% else %}data-action="click->global-search#toggleSearchBar" href="#"{% endif %} aria-label="{{ 'menu.search'|trans }}">
                             <div class="navbar-tool-icon-box">
                                 <i class="navbar-tool-icon ci-search" aria-hidden="true"></i>
                             </div>
@@ -586,9 +590,11 @@
         {% endblock %}
 
         <main id="main-content">
+            {% if old_global_search %}
             <div data-global-search-target="searchBar" class="global-search">
                 <twig:GlobalSearch />
             </div>
+            {% endif %}
 
             {# hasPreviousSession guard: reading app.flashes starts a session, which stamps
                Set-Cookie + Cache-Control: private on every anonymous/crawler response #}
@@ -692,7 +698,7 @@
         </div>
 
         {# The one sheet of the personal time estimates on list rows (docs/features/insights/estimates.md) - members only,
-           only while Insights are shown to them (INSIGHTS_PUBLIC, admins always) #}{% if logged_user.profile is not null and logged_user.profile.activeMembership and insights_visible() %}{{ include('insights/estimate/_sheet.html.twig') }}{% endif %}<div class="global-search-overlay" data-global-search-target="overlay"></div>
+           only while Insights are shown to them (INSIGHTS_PUBLIC, admins always) #}{% if logged_user.profile is not null and logged_user.profile.activeMembership and insights_visible() %}{{ include('insights/estimate/_sheet.html.twig') }}{% endif %}{% if old_global_search %}<div class="global-search-overlay" data-global-search-target="overlay"></div>{% endif %}{% if site_search_web and currentRoute != 'site_search' %}{{ include('site_search/_overlay.html.twig') }}{% endif %}
 
         <!-- Toast Container -->
         <div id="toast-container" class="toast-container position-fixed p-3" data-toast-target="container" style="z-index: 1060;"></div>
@@ -742,7 +748,8 @@
             {% if native_bridge_component('auth-state') %}
                 <div hidden data-controller="native-auth-state" data-native-auth-state-signed-in-value="{{ logged_user.profile is not null ? 'true' : 'false' }}" data-native-auth-state-account-value="{{ logged_user.profile is not null ? logged_user.profile.playerId }}"{% if logged_user.profile is not null and native_bridge_component('top-bar') %} data-native-auth-state-avatar-value="{{ logged_user.profile.avatar ? absolute_url(logged_user.profile.avatar|thumbnail('puzzle_small')) }}" data-native-auth-state-initials-value="{{ (logged_user.profile.playerName ?? logged_user.profile.code)|default('?')|first|upper }}"{% endif %}></div>
             {% endif %}
-            {% if native_bridge_component('button') %}
+            {# The native search screen (`search`) is the shell's own: its page sends no top bar #}
+            {% if native_bridge_component('button') and currentRoute != 'native_search' %}
                 {{ include('native/_nav_buttons.html.twig') }}
             {% endif %}
             {# overlay: system Back (Android) closes the search bar, a modal or a dropdown first (native_overlay_controller.js) #}

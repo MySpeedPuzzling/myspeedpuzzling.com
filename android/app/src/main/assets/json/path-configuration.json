@@ -506,6 +506,17 @@
         },
         {
             "patterns": [
+                "^/native/[^/?]+/search(?:\\?.*)?$"
+            ],
+            "properties": {
+                "context": "modal",
+                "pull_to_refresh_enabled": false,
+                "uri": "hotwire://fragment/search",
+                "fallback_uri": "hotwire://fragment/web"
+            }
+        },
+        {
+            "patterns": [
                 "^/native/cs/odhlaseno/?(?:\\?.*)?$",
                 "^/native/en/signed-out/?(?:\\?.*)?$",
                 "^/native/es/sesion-cerrada/?(?:\\?.*)?$",

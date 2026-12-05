@@ -34,7 +34,7 @@
             <input type="hidden" name="_token" value="{{ csrf_token(register_csrf_id) }}">
             <button type="submit" class="btn {{ registration.isFull ? 'btn-warning' : 'btn-primary' }} w-100" data-registration-submit>
                 <i class="bi {{ registration.isFull ? 'bi-hourglass-split' : 'bi-person-plus' }} me-1"></i>
-                {{- (registration.isFull ? 'competition_registration.confirm.join_waitlist_as' : 'competition_registration.confirm.register_as')|trans({'%name%': profile.playerName ?? profile.code, '%country%': profile_country ? profile_country.value : ''}) -}}
+                {{- (registration.isFull ? 'competition_registration.confirm.join_waitlist_as' : 'competition_registration.confirm.register_as')|trans({'%name%': player_display_name(profile.playerName, profile.code), '%country%': profile_country ? profile_country.value : ''}) -}}
             </button>
         </form>
     {% else %}

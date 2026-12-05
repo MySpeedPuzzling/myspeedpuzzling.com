@@ -4,7 +4,7 @@
 
 {% block content %}
     {# The compact player strip is the trail; the back button goes to ?return= or the own profile (design-spec §3) #}
-    {% embed '_page_crumbs.html.twig' with {levels: [], back: {name: player.playerName ?? ('#' ~ player.code|upper), url: path('player_profile', {playerId: player.playerId})}} %}
+    {% embed '_page_crumbs.html.twig' with {levels: [], back: {name: player_display_name(player.playerName, player.code), url: path('player_profile', {playerId: player.playerId})}} %}
         {% block trail %}<twig:PlayerHeader player="{{ player }}" :compact="true" />{% endblock %}
     {% endembed %}
 

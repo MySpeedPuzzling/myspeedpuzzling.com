@@ -5,10 +5,10 @@
     pages get a one-line strip instead ($compact).
     What a private profile shows is decided by PrivateProfileAccess (player.isPrivate = hidden from this viewer).
 #}
-{% set display_name = this.isHidden ? 'secret_puzzler_name'|trans : (player.playerName ?? ('#' ~ player.code|upper)) %}
+{% set display_name = this.isHidden ? 'secret_puzzler_name'|trans : player_display_name(player.playerName, player.code) %}
 {% set avatar_args = {
     player_id: player.playerId,
-    name: player.playerName ?? ('#' ~ player.code),
+    name: player_display_name(player.playerName, player.code),
     avatar: player.avatar,
     country_code: player.countryCode ? player.countryCode.name : null,
     country_name: player.countryCode ? player.countryCode.value : null,

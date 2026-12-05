@@ -14,6 +14,7 @@ use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Services\SignInCodePending;
 use SpeedPuzzling\Web\Value\NativeAuthPendingConfirmation;
 use SpeedPuzzling\Web\Value\Platform;
+use SpeedPuzzling\Web\Value\PlayerDisplayName;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -137,7 +138,7 @@ final class SignInLinkCheckController extends AbstractController
             return [
                 'kind' => 'switch',
                 'target' => $target,
-                'current' => $profile !== null ? ($profile->playerName ?? '#' . $profile->code) : NativeAuthPendingConfirmation::maskEmail($signedIn->email),
+                'current' => $profile !== null ? PlayerDisplayName::of($profile->playerName, $profile->code) : NativeAuthPendingConfirmation::maskEmail($signedIn->email),
             ];
         }
 

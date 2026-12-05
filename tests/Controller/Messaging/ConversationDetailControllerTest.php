@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\Controller\Messaging;
 
+use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Tests\DataFixtures\ConversationFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\TestingLogin;
@@ -79,5 +80,19 @@ final class ConversationDetailControllerTest extends WebTestCase
 
         $this->assertResponseIsSuccessful();
         self::assertGreaterThan(0, $crawler->filter('a:contains("Rate transaction")')->count());
+    }
+
+    public function testAPartnerWithoutANameIsNamedByTheirCode(): void
+    {
+        $browser = self::createClient();
+        // PLAYER_ADMIN (code "admin") is the recipient of CONVERSATION_ACCEPTED - without a name they are "#ADMIN"
+        self::getContainer()->get(Connection::class)->executeStatement('UPDATE player SET name = NULL WHERE id = :id', ['id' => PlayerFixture::PLAYER_ADMIN]);
+
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        $crawler = $browser->request('GET', '/en/messages/' . ConversationFixture::CONVERSATION_ACCEPTED);
+
+        $this->assertResponseIsSuccessful();
+        self::assertSame('#ADMIN', trim($crawler->filter('.conversation-header .fw-bold.text-truncate')->text()));
+        self::assertStringContainsString('#ADMIN', $crawler->filter('title')->text());
     }
 }

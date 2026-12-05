@@ -2,7 +2,7 @@
     <div class="modal-header">
         <h5 class="modal-title">
             {% if conversation is defined and conversation is not null %}
-                {{ recipient.playerName ?? recipient.code }}
+                {{ player_display_name(recipient.playerName, recipient.code) }}
             {% else %}
                 {{ 'messaging.new_message'|trans }}
             {% endif %}
@@ -52,7 +52,7 @@
 
                     <div class="text-center py-2 text-muted">
                         <i class="bi bi-hourglass-split d-block mb-1"></i>
-                        <p class="small mb-0">{{ 'messaging.waiting_for_acceptance'|trans({'%name%': recipient.playerName ?? recipient.code}) }}</p>
+                        <p class="small mb-0">{{ 'messaging.waiting_for_acceptance'|trans({'%name%': player_display_name(recipient.playerName, recipient.code)}) }}</p>
                     </div>
                 {% elseif conversation.status.value == 'accepted' %}
                     {% if messages is empty %}
@@ -92,7 +92,7 @@
             <div class="d-flex align-items-center mb-3 bg-light rounded">
                 {{ include('messaging/_avatar.html.twig', {avatar: recipient.avatar, size: 40, class: 'me-2'}) }}
                 <div>
-                    <strong>{{ recipient.playerName ?? recipient.code }}</strong>
+                    <strong>{{ player_display_name(recipient.playerName, recipient.code) }}</strong>
                     {% if recipient.country %}
                         <span class="fi fi-{{ recipient.country }} shadow-custom ms-1"></span>
                     {% endif %}

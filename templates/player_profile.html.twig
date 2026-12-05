@@ -4,7 +4,7 @@
 {% set is_masked_profile = player.isPrivate and not is_own_profile %}
 {% set player_display_name = is_masked_profile
     ? ('secret_puzzler_name'|trans ~ ' #' ~ player.code|upper)
-    : (player.playerName ?? ('#' ~ player.code|upper))
+    : player_display_name(player.playerName, player.code)
 %}
 
 {# Head metadata follows the player's OWN setting, never the viewer: an allowed friend sees the
@@ -30,7 +30,7 @@
         "@type": "ProfilePage",
         "mainEntity": {
             "@type": "Person",
-            "name": {{ (player.playerName ?? ('#' ~ player.code|upper))|json_ld }},
+            "name": {{ player_display_name(player.playerName, player.code)|json_ld }},
             "identifier": {{ player.code|upper|json_ld }},
             {% if player.avatar is not null %}
             "image": {{ absolute_url(player.avatar|thumbnail('puzzle_medium'))|json_ld }},

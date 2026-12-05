@@ -5,9 +5,17 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\Services\Push;
 
 use DateTimeImmutable;
+use Doctrine\DBAL\Connection;
+use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Events\GroupSolvingTimeEdited;
+use SpeedPuzzling\Web\MessageHandler\NotifyWhenGroupSolvingTimeEdited;
+use SpeedPuzzling\Web\Query\GetNotifications;
 use SpeedPuzzling\Web\Results\PlayerNotification;
 use SpeedPuzzling\Web\Services\Push\PushComposer;
+use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleSolvingTimeFixture;
 use SpeedPuzzling\Web\Value\NotificationType;
 use SpeedPuzzling\Web\Value\PartnerKind;
 use SpeedPuzzling\Web\Value\PushCategory;
@@ -125,6 +133,36 @@ final class PushComposerTest extends KernelTestCase
         $message = $composer->forFollowedTime($name, $code, 'Night Sky', 'en');
 
         self::assertStringStartsWith($player . ' added a time', $message->body);
+    }
+
+    public function testABellPushNamesAPlayerWithoutANameByTheirCode(): void
+    {
+        self::bootKernel();
+        $container = self::getContainer();
+        $database = $container->get(Connection::class);
+        $database->executeStatement('DELETE FROM user_block');
+        // PLAYER_PRIVATE (code "player2") without a name edits a shared time - the push reads the bell's row
+        $database->executeStatement('UPDATE player SET name = NULL WHERE id = :id', ['id' => PlayerFixture::PLAYER_PRIVATE]);
+
+        $handler = $container->get(NotifyWhenGroupSolvingTimeEdited::class);
+        $handler(new GroupSolvingTimeEdited(
+            Uuid::fromString(PuzzleSolvingTimeFixture::TIME_12),
+            Uuid::fromString(PlayerFixture::PLAYER_PRIVATE),
+            [PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_PRIVATE],
+        ));
+        $container->get(EntityManagerInterface::class)->flush();
+
+        $edited = array_values(array_filter(
+            $container->get(GetNotifications::class)->forPlayer(PlayerFixture::PLAYER_REGULAR, 20),
+            static fn (PlayerNotification $n): bool => $n->notificationType === NotificationType::GroupSolvingTimeEdited,
+        ));
+        self::assertNotEmpty($edited);
+        self::assertSame('#PLAYER2', $edited[0]->targetPlayerName);
+
+        $message = $container->get(PushComposer::class)->forNotification($edited[0], self::ID, 'en');
+
+        self::assertNotNull($message);
+        self::assertStringStartsWith('#PLAYER2 edited your shared result for', $message->body);
     }
 
     private static function notification(NotificationType $type, bool $targetIsPrivate = false, string $teamName = 'Speedsters'): PlayerNotification

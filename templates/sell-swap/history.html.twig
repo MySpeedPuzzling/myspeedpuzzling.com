@@ -80,7 +80,7 @@
                                 <td>
                                     {% if item.buyerPlayerId %}
                                         <a href="{{ path('player_profile', {playerId: item.buyerPlayerId}) }}">
-                                            {{ item.buyerPlayerName ?? item.buyerPlayerCode }}
+                                            {{ player_display_name(item.buyerPlayerName, item.buyerPlayerCode) }}
                                         </a>
                                     {% elseif item.buyerName %}
                                         {{ item.buyerName }}

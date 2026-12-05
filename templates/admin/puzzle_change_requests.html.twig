@@ -124,7 +124,7 @@
                                 {{ include('admin/_change_request_source_badge.html.twig', {request: request}) }}
                             </div>
                             <div class="small text-muted text-break">
-                                {{ request.reporterName ? request.reporterName ~ ' #' ~ request.reporterCode : '#' ~ request.reporterCode }}
+                                {{ request.reporterName ? request.reporterName ~ ' #' ~ request.reporterCode : player_display_name(null, request.reporterCode) }}
                                 &bull; {{ request.submittedAt|ago }}
                             </div>
                             {{ include('admin/_proposer_track_record.html.twig', {record: track_records[request.reporterId|lower] ?? null}) }}

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Results;
 
+use SpeedPuzzling\Web\Value\PlayerDisplayName;
+
 /**
  * Somebody the asker may ask to borrow one puzzle from (GetBorrowCandidates). Lent out = the owner lent it to somebody
  * right now: shown, never asked for.
@@ -23,6 +25,6 @@ final readonly class BorrowCandidate
 
     public function ownerDisplayName(): string
     {
-        return $this->ownerName ?? '#' . strtoupper($this->ownerCode);
+        return PlayerDisplayName::of($this->ownerName, $this->ownerCode);
     }
 }

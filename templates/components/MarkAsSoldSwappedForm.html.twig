@@ -17,7 +17,7 @@
                     <option value="">{{ 'forms.choose_from_favorites'|trans }}</option>
                     {% for favorite in this.favoritePlayers %}
                         <option value="{{ favorite.playerCode }}">
-                            {{ favorite.playerName ?? favorite.playerCode }} ({{ favorite.playerCode|upper }})
+                            {{ player_display_name(favorite.playerName, favorite.playerCode) }}{% if favorite.playerName is not null %} ({{ favorite.playerCode|upper }}){% endif %}
                         </option>
                     {% endfor %}
                 </select>

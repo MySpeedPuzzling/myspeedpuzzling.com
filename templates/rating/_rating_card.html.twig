@@ -6,7 +6,7 @@
             <img src="{{ rating.reviewerAvatar|thumbnail('puzzle_small') }}" alt="" class="rounded-circle" style="width: 40px; height: 40px; object-fit: cover;">
         {% else %}
             <span class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center" style="width: 40px; height: 40px; font-size: 16px;">
-                {{ rating.reviewerName|slice(0, 1)|upper }}
+                {{ rating.reviewerName|trim('#')|slice(0, 1)|upper }}
             </span>
         {% endif %}
     </div>

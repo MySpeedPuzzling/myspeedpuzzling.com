@@ -8,6 +8,7 @@ use DateTimeImmutable;
 use SpeedPuzzling\Web\Value\CountryCode;
 use SpeedPuzzling\Web\Value\NotificationType;
 use SpeedPuzzling\Web\Value\PartnerKind;
+use SpeedPuzzling\Web\Value\PlayerDisplayName;
 use SpeedPuzzling\Web\Value\Puzzler;
 use SpeedPuzzling\Web\Value\TransferType;
 
@@ -161,7 +162,12 @@ readonly final class PlayerNotification
         assert(is_string($notificationType));
 
         $targetPlayerId = $row['target_player_id'] ?? null;
-        $targetPlayerName = $row['target_player_name'] ?? $row['target_player_code'] ?? null;
+        // A player without a name is shown as "#CODE" - a private one arrives here with the name already taken away
+        // (GetNotifications), each row type then decides whether it may show even the code
+        $targetPlayerName = PlayerDisplayName::orNull(
+            is_string($row['target_player_name'] ?? null) ? $row['target_player_name'] : null,
+            is_string($row['target_player_code'] ?? null) ? $row['target_player_code'] : null,
+        );
         $targetPlayerAvatar = $row['target_player_avatar'] ?? null;
         $targetPlayerCountry = $row['target_player_country'] ?? null;
         $puzzleId = $row['puzzle_id'] ?? null;

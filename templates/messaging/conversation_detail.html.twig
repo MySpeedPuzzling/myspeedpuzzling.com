@@ -4,7 +4,7 @@
 {# Full-height chat: the messages scroll, the composer stays at the bottom (_conversation-page.scss) #}
 {% set page_body_class = 'conversation-page' %}
 
-{% block title %}{{ 'messaging.conversation_with'|trans({'%name%': other_player.name ?? other_player.code}) }}{% endblock %}
+{% block title %}{{ 'messaging.conversation_with'|trans({'%name%': player_display_name(other_player.name, other_player.code)}) }}{% endblock %}
 
 {% block footer %}{% endblock %}
 
@@ -28,7 +28,7 @@
 
         <a href="{{ path('player_profile', {playerId: other_player.id}) }}" class="d-flex align-items-center min-width-0 flex-grow-1 text-decoration-none">
             {{ include('messaging/_avatar.html.twig', {avatar: other_player.avatar, size: 36, class: 'me-2'}) }}
-            <span class="fw-bold text-truncate">{{ other_player.name ?? other_player.code }}</span>
+            <span class="fw-bold text-truncate">{{ player_display_name(other_player.name, other_player.code) }}</span>
         </a>
 
         <div class="dropdown flex-shrink-0">
@@ -107,7 +107,7 @@
                                     reserved: puzzle_context.reserved,
                                     events: bring_to_event,
                                     buyer_id: other_player is not null ? other_player.id.toString() : null,
-                                    buyer_name: other_player is not null ? (other_player.name ?? other_player.code) : null,
+                                    buyer_name: other_player is not null ? (player_display_name(other_player.name, other_player.code)) : null,
                                 }, with_context = false) }}
                             </div>
                         {% endif %}
@@ -117,7 +117,7 @@
         </div>
     {% endif %}
 
-    <div class="card-body conversation-messages" id="messages-container" role="log" aria-label="{{ 'messaging.conversation_with'|trans({'%name%': other_player.name ?? other_player.code}) }}"
+    <div class="card-body conversation-messages" id="messages-container" role="log" aria-label="{{ 'messaging.conversation_with'|trans({'%name%': player_display_name(other_player.name, other_player.code)}) }}"
          data-messaging-target="messages"
          data-conversation-realtime-target="messages">
 
@@ -160,7 +160,7 @@
 
             <div class="text-center py-3 text-muted">
                 <i class="bi bi-hourglass-split d-block mb-2"></i>
-                <p class="small mb-0">{{ 'messaging.waiting_for_acceptance'|trans({'%name%': other_player.name ?? other_player.code}) }}</p>
+                <p class="small mb-0">{{ 'messaging.waiting_for_acceptance'|trans({'%name%': player_display_name(other_player.name, other_player.code)}) }}</p>
             </div>
         {% elseif conversation.status.value == 'accepted' %}
             {% if messages is empty %}

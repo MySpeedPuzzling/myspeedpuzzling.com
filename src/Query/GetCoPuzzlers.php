@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Results\TeamSuggestion;
 use SpeedPuzzling\Web\Services\HiddenPlayers;
 use SpeedPuzzling\Web\Services\PrivateProfileAccess;
 use SpeedPuzzling\Web\Value\CountryCode;
+use SpeedPuzzling\Web\Value\PlayerDisplayName;
 
 readonly final class GetCoPuzzlers
 {
@@ -142,7 +143,7 @@ SQL;
 
             $people[$key] ??= [
                 'value' => $row['player_code'] !== null ? '#' . strtoupper($row['player_code']) : (string) $row['guest_name'],
-                'label' => $row['player_name'] ?? ($row['player_code'] !== null ? '#' . strtoupper($row['player_code']) : (string) $row['guest_name']),
+                'label' => PlayerDisplayName::orNull($row['player_name'], $row['player_code']) ?? (string) $row['guest_name'],
                 'playerId' => $row['player_id'],
                 'code' => $row['player_code'] !== null ? strtoupper($row['player_code']) : null,
                 'country' => $row['player_country'],
@@ -175,7 +176,7 @@ SQL;
             // The member key of a player is their id
             $people[$favorite->playerId] ??= [
                 'value' => '#' . strtoupper($favorite->playerCode),
-                'label' => $favorite->playerName ?? '#' . strtoupper($favorite->playerCode),
+                'label' => PlayerDisplayName::of($favorite->playerName, $favorite->playerCode),
                 'playerId' => $favorite->playerId,
                 'code' => strtoupper($favorite->playerCode),
                 'country' => $favorite->playerCountry?->name,

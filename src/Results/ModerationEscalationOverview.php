@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Results;
 
 use DateTimeImmutable;
 use SpeedPuzzling\Web\Value\EscalationSubject;
+use SpeedPuzzling\Web\Value\PlayerDisplayName;
 
 /**
  * One "Not sure" of a moderator (docs/features/moderation-escalation.md) as a review page shows it: who passed the item
@@ -71,10 +72,6 @@ readonly final class ModerationEscalationOverview
 
     public function escalatedByLabel(): string
     {
-        if ($this->escalatedByName !== null && $this->escalatedByName !== '') {
-            return $this->escalatedByName;
-        }
-
-        return $this->escalatedByCode !== null ? '#' . $this->escalatedByCode : 'a former moderator';
+        return PlayerDisplayName::orNull($this->escalatedByName, $this->escalatedByCode) ?? 'a former moderator';
     }
 }

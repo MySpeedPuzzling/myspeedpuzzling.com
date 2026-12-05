@@ -41,7 +41,7 @@
                                 {% if invitation.playerCountry is not null %}
                                     <span class="shadow-custom fi fi-{{ invitation.playerCountry.name }} me-1"></span>
                                 {% endif %}
-                                <a href="{{ path('player_profile', {playerId: invitation.playerId}) }}">{{ invitation.playerName ?? ('#' ~ invitation.playerCode) }}</a>
+                                <a href="{{ path('player_profile', {playerId: invitation.playerId}) }}">{{ player_display_name(invitation.playerName, invitation.playerCode) }}</a>
                                 <small class="text-muted">#{{ invitation.playerCode }}</small>
                             </td>
                             <td>
@@ -96,7 +96,7 @@
                                 {% if moderator.playerCountry is not null %}
                                     <span class="shadow-custom fi fi-{{ moderator.playerCountry.name }} me-1"></span>
                                 {% endif %}
-                                <a href="{{ path('player_profile', {playerId: moderator.playerId}) }}">{{ moderator.playerName ?? ('#' ~ moderator.playerCode) }}</a>
+                                <a href="{{ path('player_profile', {playerId: moderator.playerId}) }}">{{ player_display_name(moderator.playerName, moderator.playerCode) }}</a>
                                 <small class="text-muted">#{{ moderator.playerCode }}</small>
                             </td>
                             <td>{{ moderator.moderatorSince|date('d.m.Y') }}</td>

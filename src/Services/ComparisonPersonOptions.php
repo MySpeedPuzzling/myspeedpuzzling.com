@@ -9,6 +9,7 @@ use SpeedPuzzling\Web\Results\PlayerIdentification;
 use SpeedPuzzling\Web\Results\PlayerProfile;
 use SpeedPuzzling\Web\Twig\ImageThumbnailTwigExtension;
 use SpeedPuzzling\Web\Value\ComparisonSubjectRef;
+use SpeedPuzzling\Web\Value\PlayerDisplayName;
 
 /**
  * Players as the add sheet of the compare page draws them (comparison_add_controller.js): what its avatar needs - the
@@ -53,7 +54,7 @@ readonly final class ComparisonPersonOptions
                 $option = [
                     'ref' => ComparisonSubjectRef::player($player->playerId)->toString(),
                     'id' => strtolower($player->playerId),
-                    'label' => $player->playerName ?? '#' . $code,
+                    'label' => PlayerDisplayName::of($player->playerName, $code),
                     'code' => $code,
                     'country' => $player->playerCountry?->name,
                     'countryName' => $player->playerCountry?->value,

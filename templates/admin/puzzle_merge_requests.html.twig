@@ -78,7 +78,7 @@
                                 <span class="badge bg-secondary">{{ request.duplicateCount }} puzzles</span>
                             </div>
                             <div class="small text-muted text-break">
-                                {{ request.reporterName ? request.reporterName ~ ' #' ~ request.reporterCode : '#' ~ request.reporterCode }}
+                                {{ request.reporterName ? request.reporterName ~ ' #' ~ request.reporterCode : player_display_name(null, request.reporterCode) }}
                                 &bull; {{ request.submittedAt|ago }}
                             </div>
                             {% if request.reporterId %}

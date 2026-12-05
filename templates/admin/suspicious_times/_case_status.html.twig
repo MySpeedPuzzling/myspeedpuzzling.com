@@ -1,7 +1,7 @@
 {# The decision taken about a case so far - who, when, what the player reads and how they answered. Expects: case
    (SuspiciousTimeCaseCard) whose status is not pending. #}
 {% set status = case.status.value %}
-{% set decided_by = case.decidedByName ?? (case.decidedByCode ? '#' ~ case.decidedByCode : null) %}
+{% set decided_by = player_display_name(case.decidedByName, case.decidedByCode) %}
 <dl class="tv-status" aria-label="Decision so far">
     <div>
         <dt>
@@ -56,7 +56,7 @@
             <dd>
                 {% for notice in current_notices %}
                     <div class="text-break{% if not loop.first %} mt-2{% endif %}">
-                        {{ notice.playerName ?? ('#' ~ notice.playerCode) }}
+                        {{ player_display_name(notice.playerName, notice.playerCode) }}
                         &middot; {{ notice.via.value == 'manual_email' ? 'by hand, before the notice run existed' : notice.notifiedAt|date('j M Y') }}
                         {% if notice.response is null %}
                             &middot; <span class="text-muted">no reaction yet</span>

@@ -17,6 +17,7 @@ use SpeedPuzzling\Web\Value\FeatureRequestEmails;
 use SpeedPuzzling\Web\Value\FreeTrial;
 use SpeedPuzzling\Web\Value\LeaderboardChartView;
 use SpeedPuzzling\Web\Value\LevelTable;
+use SpeedPuzzling\Web\Value\PlayerDisplayName;
 use SpeedPuzzling\Web\Value\SellSwapListSettings;
 use SpeedPuzzling\Web\Value\SkillTier;
 
@@ -576,7 +577,7 @@ readonly final class PlayerProfile
                 : new ComparisonLineUpRecentSubject(
                     ref: $item->ref,
                     kind: $item->kind,
-                    name: $subject['name'] ?? '#' . strtoupper($subject['code']),
+                    name: PlayerDisplayName::of($subject['name'], $subject['code']),
                     avatar: $subject['avatar'],
                     countryCode: CountryCode::fromCode($subject['country']),
                 );

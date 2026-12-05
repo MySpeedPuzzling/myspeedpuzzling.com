@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\Services\ListingRequest\ListingRequestEmailsUnsubscribeUrl
 use SpeedPuzzling\Web\Services\Listmonk\ListmonkNewsletterLists;
 use SpeedPuzzling\Web\Services\PlayerAccountEmail;
 use SpeedPuzzling\Web\Value\ListingRequestItemStatus;
+use SpeedPuzzling\Web\Value\PlayerDisplayName;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
 use Symfony\Component\Mailer\MailerInterface;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
@@ -74,7 +75,7 @@ readonly final class SendListingRequestEmailHandler
         }
 
         $locale = ListmonkNewsletterLists::normalizeLocale($seller->locale);
-        $buyerName = $buyer->name ?? '#' . strtoupper($buyer->code);
+        $buyerName = PlayerDisplayName::of($buyer->name, $buyer->code);
         $sellerId = $seller->id->toString();
         $unsubscribeUrl = $this->unsubscribeUrl->forPlayer($sellerId, $locale);
 
@@ -92,7 +93,7 @@ readonly final class SendListingRequestEmailHandler
             ->htmlTemplate('emails/listing_request.html.twig')
             ->context([
                 'locale' => $locale,
-                'sellerName' => $seller->name ?? '#' . strtoupper($seller->code),
+                'sellerName' => PlayerDisplayName::of($seller->name, $seller->code),
                 'buyerName' => $buyerName,
                 'listings' => array_map(static fn (ListingRequestItem $item): array => [
                     'image' => $item->puzzle->isImageHiddenAt($now) ? null : $item->puzzle->image,

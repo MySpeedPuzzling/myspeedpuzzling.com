@@ -9,6 +9,7 @@ use SpeedPuzzling\Web\Results\ComparisonTeamSearchResult;
 use SpeedPuzzling\Web\Results\PuzzlingTeamMemberView;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\ComparisonKind;
+use SpeedPuzzling\Web\Value\PlayerDisplayName;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -73,7 +74,7 @@ final class ComparisonTeamSearchController extends AbstractController
         $names = array_map(fn (PuzzlingTeamMemberView $member): string => match (true) {
             $member->playerId !== null && $member->playerId === $viewerId => $this->translator->trans('comparison.you'),
             $member->isPrivate => $this->translator->trans('secret_puzzler_name'),
-            default => $member->playerName ?? $member->guestName ?? '#' . $member->playerCode,
+            default => $member->playerName ?? $member->guestName ?? PlayerDisplayName::of(null, (string) $member->playerCode),
         }, $team->members);
 
         return implode($team->size === 2 ? ' & ' : ', ', $names);

@@ -1,6 +1,6 @@
 {% extends 'base.html.twig' %}
 
-{% set member_names = team.members|map(member => member.isPrivate ? 'secret_puzzler_name'|trans : (member.playerName ?? member.guestName ?? ('#' ~ member.playerCode)))|join(', ') %}
+{% set member_names = team.members|map(member => member.isPrivate ? 'secret_puzzler_name'|trans : (member.playerName ?? member.guestName ?? player_display_name(null, member.playerCode)))|join(', ') %}
 {% set page_title = team.name ?? member_names %}
 
 {% block title %}{{ page_title }} – {{ (team.isPair ? 'puzzling_team.pair' : 'puzzling_team.team')|trans }}{% endblock %}

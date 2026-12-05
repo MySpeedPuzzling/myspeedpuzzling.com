@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Results;
 
 use SpeedPuzzling\Web\Value\CountryCode;
+use SpeedPuzzling\Web\Value\PlayerDisplayName;
 
 /**
  * One face on the event page's partner card (GetPartnerCardData): a puzzler with an open partner listing at the event,
@@ -45,6 +46,6 @@ readonly final class PartnerCardFace
 
     public function displayName(): string
     {
-        return $this->playerName ?? '#' . strtoupper($this->playerCode);
+        return PlayerDisplayName::of($this->playerName, $this->playerCode);
     }
 }

@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Results\GuestLinkRequestDetail;
 use SpeedPuzzling\Web\Results\PuzzlingTeamTime;
 use SpeedPuzzling\Web\Services\HiddenPlayers;
 use SpeedPuzzling\Web\Value\DatePrecision;
+use SpeedPuzzling\Web\Value\PlayerDisplayName;
 
 readonly final class GetGuestLinkRequests
 {
@@ -94,7 +95,7 @@ SQL,
         return new GuestLinkRequestDetail(
             requestId: $row['id'],
             requesterId: $row['requester_id'],
-            requesterLabel: $row['requester_name'] ?? '#' . strtoupper($row['requester_code']),
+            requesterLabel: PlayerDisplayName::of($row['requester_name'], $row['requester_code']),
             guestName: $row['guest_name'],
             pending: $row['resolved_at'] === null,
             accepted: $row['accepted'],

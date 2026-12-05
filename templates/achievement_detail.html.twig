@@ -15,7 +15,7 @@
 
 {# One holder row: avatar with flag · name · earned date; the tier's first holder (after launch) keeps the trophy #}
 {% macro holder_row(holder) %}
-    {% set name = holder.playerName ?? ('#' ~ holder.playerCode|upper) %}
+    {% set name = player_display_name(holder.playerName, holder.playerCode) %}
     <li class="holder-row">
         <a href="{{ path('player_profile', {playerId: holder.playerId}) }}" class="holder-row-link">
             {{ include('_player_avatar.html.twig', {

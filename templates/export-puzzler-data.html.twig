@@ -1,6 +1,6 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}{{ 'export.page_title'|trans }} - {{ player.playerName ?? ('#' ~ player.code|upper) }}{% endblock %}
+{% block title %}{{ 'export.page_title'|trans }} - {{ player_display_name(player.playerName, player.code) }}{% endblock %}
 {# The apps' top bar (NativeTitlesTest) #}
 {% block native_title %}{{ 'export.page_title'|trans }}{% endblock %}
 

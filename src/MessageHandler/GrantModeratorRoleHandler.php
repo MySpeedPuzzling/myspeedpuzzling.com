@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Message\GrantModeratorRole;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Services\PlayerAccountEmail;
 use SpeedPuzzling\Web\Value\NotificationType;
+use SpeedPuzzling\Web\Value\PlayerDisplayName;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
 use Symfony\Component\Mailer\MailerInterface;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
@@ -75,7 +76,7 @@ readonly final class GrantModeratorRoleHandler
             ->subject($this->translator->trans('moderator_role_granted.subject', domain: 'emails', locale: $locale))
             ->htmlTemplate('emails/moderator_role_granted.html.twig')
             ->context([
-                'playerName' => $player->name ?? $player->code,
+                'playerName' => PlayerDisplayName::of($player->name, $player->code),
                 'changeRequestsUrl' => $this->urlGenerator->generate('admin_puzzle_change_requests', [], UrlGeneratorInterface::ABSOLUTE_URL),
                 'mergeRequestsUrl' => $this->urlGenerator->generate('admin_puzzle_merge_requests', [], UrlGeneratorInterface::ABSOLUTE_URL),
                 'guideUrl' => $this->urlGenerator->generate('moderator_guide', [], UrlGeneratorInterface::ABSOLUTE_URL),

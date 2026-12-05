@@ -12,6 +12,7 @@ use SpeedPuzzling\Web\Results\RoundResultEntry;
 use SpeedPuzzling\Web\Results\RoundResultEntryMember;
 use SpeedPuzzling\Web\Services\OfficialResultsRanking;
 use SpeedPuzzling\Web\Value\CompetitionLineupId;
+use SpeedPuzzling\Web\Value\PlayerDisplayName;
 use SpeedPuzzling\Web\Value\RoundEntryPuzzles;
 use SpeedPuzzling\Web\Value\RoundEntryRef;
 use SpeedPuzzling\Web\Value\RoundEntryResult;
@@ -385,6 +386,6 @@ SQL,
 
     private static function code(null|string $code): null|string
     {
-        return $code !== null ? '#' . strtoupper($code) : null;
+        return $code !== null ? PlayerDisplayName::code($code) : null;
     }
 }

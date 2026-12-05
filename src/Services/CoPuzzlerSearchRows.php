@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Services;
 
 use SpeedPuzzling\Web\Results\PlayerIdentification;
 use SpeedPuzzling\Web\Twig\ImageThumbnailTwigExtension;
+use SpeedPuzzling\Web\Value\PlayerDisplayName;
 
 /**
  * Players found by SearchPlayers in the shape the co-puzzler picker and the participants sheet's profile typeahead
@@ -28,7 +29,7 @@ readonly final class CoPuzzlerSearchRows
         return array_map(fn (PlayerIdentification $player): array => [
             'key' => $player->playerId,
             'value' => '#' . strtoupper($player->playerCode),
-            'label' => $player->playerName ?? '#' . strtoupper($player->playerCode),
+            'label' => PlayerDisplayName::of($player->playerName, $player->playerCode),
             'code' => strtoupper($player->playerCode),
             'guest' => false,
             'country' => $player->playerCountry?->name,

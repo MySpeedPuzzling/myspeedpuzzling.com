@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Query;
 
 use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Results\LendBorrowCounterparty;
+use SpeedPuzzling\Web\Value\PlayerDisplayName;
 
 /**
  * The people a player has lent to / borrowed from, most frequent and most
@@ -63,7 +64,7 @@ SQL;
         foreach ($rows as $row) {
             if ($row['player_code'] !== null) {
                 $value = '#' . $row['player_code'];
-                $label = $row['player_name'] ?? $row['player_code'];
+                $label = PlayerDisplayName::of($row['player_name'], $row['player_code']);
             } elseif ($row['other_name'] !== null) {
                 $value = $row['other_name'];
                 $label = $row['other_name'];

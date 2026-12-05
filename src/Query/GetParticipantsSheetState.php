@@ -27,6 +27,7 @@ use SpeedPuzzling\Web\Services\OfficialResultsSubscription;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineLinkUrl;
 use SpeedPuzzling\Web\Services\PrivateProfileAccess;
 use SpeedPuzzling\Web\Twig\ImageThumbnailTwigExtension;
+use SpeedPuzzling\Web\Value\PlayerDisplayName;
 use SpeedPuzzling\Web\Value\RegistrationStatus;
 use SpeedPuzzling\Web\Value\RoundBadgeColor;
 use SpeedPuzzling\Web\Value\RoundEntryPuzzles;
@@ -632,7 +633,7 @@ SQL,
 
     private static function enteredBy(null|string $name, null|string $code): null|string
     {
-        return $name ?? ($code !== null ? '#' . strtoupper($code) : null);
+        return PlayerDisplayName::orNull($name, $code);
     }
 
     private static function date(null|string $value): null|DateTimeImmutable

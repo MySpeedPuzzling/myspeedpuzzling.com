@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\Repository\ModeratorInvitationRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Services\PlayerAccountEmail;
 use SpeedPuzzling\Web\Value\NotificationType;
+use SpeedPuzzling\Web\Value\PlayerDisplayName;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
 use Symfony\Component\Mailer\MailerInterface;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
@@ -84,7 +85,7 @@ readonly final class InviteModeratorHandler
             ->subject($this->translator->trans('moderator_invitation.subject', domain: 'emails', locale: $locale))
             ->htmlTemplate('emails/moderator_invitation.html.twig')
             ->context([
-                'playerName' => $player->name ?? $player->code,
+                'playerName' => PlayerDisplayName::of($player->name, $player->code),
                 'invitedByName' => $invitedBy?->name,
                 'guideUrl' => $this->urlGenerator->generate('moderator_guide', [], UrlGeneratorInterface::ABSOLUTE_URL),
             ]);

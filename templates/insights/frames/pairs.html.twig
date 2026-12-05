@@ -100,7 +100,7 @@
                     {% set hidden_name = 'secret_puzzler_name'|trans %}
                     {% set plain_name = group.teamName is not empty
                         ? group.teamName
-                        : group.partners|map(m => m.hidden ? hidden_name : (m.playerId is not null ? (m.name ?? ('#' ~ m.code)) : m.guestName))|join(', ') %}
+                        : group.partners|map(m => m.hidden ? hidden_name : (m.playerId is not null ? player_display_name(m.name, m.code) : m.guestName))|join(', ') %}
                     {% set names = names|merge({(group.teamId): plain_name}) %}
                 {% endfor %}
                 {% for list in [{key: 'pairs', items: synergy.bestPairResults}, {key: 'teams', items: synergy.bestTeamResults}] %}

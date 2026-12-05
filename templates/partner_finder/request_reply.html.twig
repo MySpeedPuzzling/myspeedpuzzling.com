@@ -2,7 +2,7 @@
 
 {# The listed puzzler's view of one "I'd like to puzzle with you" (ReplyToPartnerRequestController) - the e-mail's
    "Reply to …" lands here. The asker is named (sending was their consent); their profile is linked only when public. #}
-{% set sender_name = sender.name ?? sender.code %}
+{% set sender_name = player_display_name(sender.name, sender.code) %}
 
 {% block title %}{{ 'partner_finder.request.reply_page.title'|trans({'%name%': sender_name}) }}{% endblock %}
 {% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}

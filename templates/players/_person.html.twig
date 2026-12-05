@@ -13,7 +13,7 @@
 #}
 {%- set country_code = player.playerCountry is null ? null : (player.playerCountry.name ?? player.playerCountry) -%}
 {%- set country_name = player.playerCountry is null ? null : (player.playerCountry.value ?? null) -%}
-{%- set name = player.playerName ?? ('#' ~ player.playerCode) -%}
+{%- set name = player_display_name(player.playerName, player.playerCode) -%}
 <a class="players-person"
    href="{{ path('player_profile', {playerId: player.playerId}) }}"
    data-action="players-card#open"

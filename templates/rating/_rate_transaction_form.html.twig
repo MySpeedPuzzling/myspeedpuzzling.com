@@ -27,7 +27,7 @@
             {% else %}
                 {{ sold_swapped_item.listingType.value == 'sell' ? 'rating.bought_from'|trans : 'rating.swapped_with'|trans }}:
             {% endif %}
-            <strong>{{ other_player.name ?? ('#' ~ other_player.code) }}</strong>
+            <strong>{{ player_display_name(other_player.name, other_player.code) }}</strong>
         </div>
     </div>
 </div>

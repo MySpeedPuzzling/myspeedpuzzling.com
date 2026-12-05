@@ -36,7 +36,7 @@
                 data-partner-co-members-viewer-value="{{ viewer_player_id }}"
                 data-partner-co-members-selected-value="{{ co_member_choices|map(member => {
                     key: member.playerId,
-                    label: member.name ?? ('#' ~ member.code|upper),
+                    label: player_display_name(member.name, member.code),
                     code: member.code|upper,
                     country: member.countryCode,
                     avatar: member.avatar ? member.avatar|thumbnail('puzzle_small') : null,

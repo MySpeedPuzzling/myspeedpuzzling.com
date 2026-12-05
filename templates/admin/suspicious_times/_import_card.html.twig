@@ -6,7 +6,7 @@
    single cases. #}
 {% set faster = card.direction.value == 'fast' %}
 {% set way = faster ? 'faster' : 'slower' %}
-{% set player_label = card.playerName ?? ('#' ~ card.playerCode) %}
+{% set player_label = player_display_name(card.playerName, card.playerCode) %}
 {% set comparison = card.comparison %}
 <article class="card tv-puzzle shadow-sm mb-4" id="import-{{ card.batchId }}" data-testid="time-verification-import-card"
          data-batch-id="{{ card.batchId }}" data-cases="{{ card.cases }}" data-comparison="{{ comparison }}" aria-labelledby="import-{{ card.batchId }}-title">

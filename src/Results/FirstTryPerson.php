@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Results;
 
+use SpeedPuzzling\Web\Value\PlayerDisplayName;
+
 /**
  * Somebody who took part in a result, as the current viewer may see them (docs/features/first-try-integrity.md).
  * A private player (PrivateProfileAccess) or one the viewer blocked (HiddenPlayers) is masked: neither name nor code -
@@ -43,6 +45,6 @@ readonly final class FirstTryPerson
             return null;
         }
 
-        return $this->name ?? ($this->code !== null ? '#' . strtoupper($this->code) : null);
+        return PlayerDisplayName::orNull($this->name, $this->code);
     }
 }

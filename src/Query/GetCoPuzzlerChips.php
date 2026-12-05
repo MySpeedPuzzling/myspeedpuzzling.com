@@ -9,6 +9,7 @@ use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Services\PrivateProfileAccess;
 use SpeedPuzzling\Web\Twig\ImageThumbnailTwigExtension;
+use SpeedPuzzling\Web\Value\PlayerDisplayName;
 use SpeedPuzzling\Web\Value\TeamComposition;
 
 /**
@@ -82,7 +83,7 @@ SQL,
                 $chips[] = [
                     'key' => $player['player_id'],
                     'value' => '#' . strtoupper($player['player_code']),
-                    'label' => $player['player_name'] ?? '#' . strtoupper($player['player_code']),
+                    'label' => PlayerDisplayName::of($player['player_name'], $player['player_code']),
                     'code' => strtoupper($player['player_code']),
                     'guest' => false,
                     'country' => $player['player_country'],

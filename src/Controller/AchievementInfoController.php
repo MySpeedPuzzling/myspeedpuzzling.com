@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\Services\Xp\XpFeatureGate;
 use SpeedPuzzling\Web\Value\AchievementRarityBand;
 use SpeedPuzzling\Web\Value\BadgeTier;
 use SpeedPuzzling\Web\Value\BadgeType;
+use SpeedPuzzling\Web\Value\PlayerDisplayName;
 use SpeedPuzzling\Web\Value\ReturnUrl;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -132,7 +133,7 @@ final class AchievementInfoController extends AbstractController
             if ($subject !== null && $subject->playerId !== $viewer?->playerId) {
                 $moreLink = [
                     'url' => $this->generateUrl('player_achievements', ['playerId' => $subject->playerId] + $returnQuery),
-                    'label' => $this->translator->trans('badges.medal.player_achievements', ['%name%' => $subject->playerName ?? ('#' . strtoupper($subject->code))]),
+                    'label' => $this->translator->trans('badges.medal.player_achievements', ['%name%' => PlayerDisplayName::of($subject->playerName, $subject->code)]),
                 ];
             } elseif ($viewerHasAchievements) {
                 $moreLink = [

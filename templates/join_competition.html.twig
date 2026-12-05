@@ -90,7 +90,7 @@
                 <form method="post" action="{{ path('join_competition', {'competitionId': competition.id}) }}">
                     <input type="hidden" name="self_join" value="1">
                     <button type="submit" class="btn btn-outline-secondary w-100">
-                        <i class="bi bi-person-plus me-1"></i>{{ 'competition.join.join_as'|trans({'%name%': profile.playerName ?? profile.code, '%country%': profile_country ? profile_country.value : ''}) }}
+                        <i class="bi bi-person-plus me-1"></i>{{ 'competition.join.join_as'|trans({'%name%': player_display_name(profile.playerName, profile.code), '%country%': profile_country ? profile_country.value : ''}) }}
                     </button>
                 </form>
             {% endif %}

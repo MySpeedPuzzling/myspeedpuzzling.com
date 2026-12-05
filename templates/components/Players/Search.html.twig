@@ -52,7 +52,7 @@
                     {% if player.isPrivate %}
                         {# Found by the exact code they handed out - nothing else about them, and no card #}
                         <span class="players-person players-search-hidden">
-                            {{- include('_player_avatar.html.twig', {player_id: player.playerId, name: '#' ~ player.playerCode, hidden: true, size: 'lg'}) -}}
+                            {{- include('_player_avatar.html.twig', {player_id: player.playerId, name: player_display_name(null, player.playerCode), hidden: true, size: 'lg'}) -}}
                             <span class="players-person-main">
                                 <span class="players-person-name">{{ 'secret_puzzler_name'|trans }}</span>
                                 <span class="players-person-chips"><span class="players-person-chip">#{{ player.playerCode|upper }}</span></span>

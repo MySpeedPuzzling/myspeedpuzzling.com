@@ -21,6 +21,7 @@ use SpeedPuzzling\Web\Repository\UserBlockRepository;
 use SpeedPuzzling\Web\Services\Listmonk\ListmonkNewsletterLists;
 use SpeedPuzzling\Web\Value\BorrowRequestItemStatus;
 use SpeedPuzzling\Web\Value\NotificationType;
+use SpeedPuzzling\Web\Value\PlayerDisplayName;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -141,7 +142,7 @@ readonly final class AnswerBorrowRequestHandler
             static fn (BorrowRequestItem $item): string => $item->puzzle->name,
             array_filter($items, static fn (BorrowRequestItem $item): bool => $item->status === BorrowRequestItemStatus::Yes),
         ));
-        $askerName = $asker->name ?? '#' . strtoupper($asker->code);
+        $askerName = PlayerDisplayName::of($asker->name, $asker->code);
 
         $this->messageBus->dispatch(new StartConversation(
             initiatorId: $owner->id->toString(),

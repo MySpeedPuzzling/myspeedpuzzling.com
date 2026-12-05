@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Twig;
 
 use SpeedPuzzling\Web\Results\PlayerProfile;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
+use SpeedPuzzling\Web\Value\PlayerDisplayName;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Twig\Extension\AbstractExtension;
 use Twig\TwigFunction;
@@ -18,6 +19,9 @@ use Twig\TwigFunction;
  * `profile_head_name(player)`: the name those pages may put in head metadata (title, description,
  * og:*). It follows the player's OWN setting, never the viewer: a friend on the allow list sees
  * the name on the page, but their browser must not emit an indexable / unfurlable identity.
+ *
+ * `player_display_name(name, code)`: a player's name, or "#" + their code in capitals for a player without one
+ * (PlayerDisplayName) - the one way every template names a player. No privacy: mask a private player before.
  */
 final class PlayerNameTwigExtension extends AbstractExtension
 {
@@ -35,6 +39,7 @@ final class PlayerNameTwigExtension extends AbstractExtension
         return [
             new TwigFunction('profile_name', $this->profileName(...)),
             new TwigFunction('profile_head_name', $this->profileHeadName(...)),
+            new TwigFunction('player_display_name', PlayerDisplayName::orNull(...)),
         ];
     }
 
@@ -50,12 +55,12 @@ final class PlayerNameTwigExtension extends AbstractExtension
 
     private function nameUnless(bool $masked, PlayerProfile $player): string
     {
-        $code = '#' . strtoupper($player->code);
+        $code = PlayerDisplayName::code($player->code);
 
         if ($masked && $this->retrieveLoggedUserProfile->getProfile()?->playerId !== $player->playerId) {
             return $this->translator->trans('secret_puzzler_name') . ' ' . $code;
         }
 
-        return $player->playerName ?? $code;
+        return PlayerDisplayName::of($player->playerName, $player->code);
     }
 }

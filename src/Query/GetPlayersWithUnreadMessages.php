@@ -10,6 +10,7 @@ use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Results\PendingRequestNotification;
 use SpeedPuzzling\Web\Results\UnreadMessageNotification;
 use SpeedPuzzling\Web\Results\UnreadMessageSummary;
+use SpeedPuzzling\Web\Value\PlayerDisplayName;
 
 readonly final class GetPlayersWithUnreadMessages
 {
@@ -217,7 +218,7 @@ SQL;
              */
 
             return new UnreadMessageSummary(
-                senderName: $row['sender_name'] ?? $row['sender_code'],
+                senderName: PlayerDisplayName::of($row['sender_name'], $row['sender_code']),
                 senderCode: $row['sender_code'],
                 unreadCount: (int) $row['unread_count'],
                 puzzleName: $row['puzzle_name'],

@@ -16,6 +16,7 @@ use SpeedPuzzling\Web\Query\GetPuzzlingTeamDetail;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\ComparisonKind;
 use SpeedPuzzling\Web\Value\ComparisonSubjectRef;
+use SpeedPuzzling\Web\Value\PlayerDisplayName;
 use SpeedPuzzling\Web\Value\ReturnUrl;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -130,7 +131,7 @@ final class AddComparisonSubjectController extends AbstractController
 
             return [
                 $this->translator->trans('comparison_entry.flash.added', [
-                    '%name%' => $player->playerName ?? '#' . strtoupper($player->code),
+                    '%name%' => PlayerDisplayName::of($player->playerName, $player->code),
                 ]),
                 ComparisonKind::Solo,
             ];

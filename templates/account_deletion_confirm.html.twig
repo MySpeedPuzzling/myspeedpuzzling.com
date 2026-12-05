@@ -14,7 +14,7 @@
                 <i class="bi bi-exclamation-triangle me-2"></i>
                 {{ 'account_deletion.confirm.warning'|trans({
                     '%email%': account_email,
-                    '%player%': player_name ?? (player_code is not null ? '#' ~ player_code|upper : account_email),
+                    '%player%': player_display_name(player_name, player_code) ?? account_email,
                 }) }}
             </div>
 

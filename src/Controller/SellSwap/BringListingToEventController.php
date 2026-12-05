@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Query\GetMarketplaceEvents;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Repository\SellSwapListItemRepository;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
+use SpeedPuzzling\Web\Value\PlayerDisplayName;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -109,7 +110,7 @@ final class BringListingToEventController extends AbstractController
                     'reserved_now' => $reserveForPlayerId !== null && $item->reserved,
                     'events' => $this->getMarketplaceEvents->forListingSeller($loggedPlayer->playerId, $item->id->toString(), $buyer?->id->toString()),
                     'buyer_id' => $buyer?->id->toString(),
-                    'buyer_name' => $buyer !== null ? ($buyer->name ?? $buyer->code) : null,
+                    'buyer_name' => $buyer !== null ? PlayerDisplayName::of($buyer->name, $buyer->code) : null,
                 ]),
                 Response::HTTP_OK,
                 ['Content-Type' => TurboBundle::STREAM_MEDIA_TYPE],

@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\Services\PartnerFinder\PartnerFinderUrls;
 use SpeedPuzzling\Web\Services\PlayerAccountEmail;
 use SpeedPuzzling\Web\Services\Listmonk\ListmonkNewsletterLists;
 use SpeedPuzzling\Web\Value\CountryCode;
+use SpeedPuzzling\Web\Value\PlayerDisplayName;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
 use Symfony\Component\Mailer\MailerInterface;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
@@ -74,7 +75,7 @@ readonly final class SendPartnerRequestEmailHandler
 
         $locale = ListmonkNewsletterLists::normalizeLocale($receiver->locale);
         $competition = $listing->competition;
-        $senderName = $sender->name ?? $sender->code;
+        $senderName = PlayerDisplayName::of($sender->name, $sender->code);
         $receiverId = $receiver->id->toString();
 
         $senderCard = $sender->isPrivate ? null : $this->getPlayerCard->byPlayerId($sender->id->toString(), false);
@@ -93,7 +94,7 @@ readonly final class SendPartnerRequestEmailHandler
             ->htmlTemplate('emails/partner_request.html.twig')
             ->context([
                 'locale' => $locale,
-                'receiverName' => $receiver->name ?? $receiver->code,
+                'receiverName' => PlayerDisplayName::of($receiver->name, $receiver->code),
                 'senderName' => $senderName,
                 'senderCountry' => CountryCode::fromCode($sender->country)?->localizedName($locale),
                 'senderBest500Seconds' => $senderCard?->best500Seconds,

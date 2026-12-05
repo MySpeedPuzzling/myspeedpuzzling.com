@@ -14,6 +14,7 @@ use SpeedPuzzling\Web\Repository\ConversationRepository;
 use SpeedPuzzling\Web\Repository\PartnerRequestRepository;
 use SpeedPuzzling\Web\Repository\UserBlockRepository;
 use SpeedPuzzling\Web\Services\Listmonk\ListmonkNewsletterLists;
+use SpeedPuzzling\Web\Value\PlayerDisplayName;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -78,7 +79,7 @@ readonly final class ReplyToPartnerRequestHandler
             initiatorId: $replier->id->toString(),
             recipientId: $asker->id->toString(),
             initialMessage: $this->translator->trans('partner_finder.request.reply_message', [
-                '%name%' => $asker->name ?? $asker->code,
+                '%name%' => PlayerDisplayName::of($asker->name, $asker->code),
                 '%event%' => $request->listing->competition->name,
             ], locale: $locale),
             partnerRequestId: $request->id->toString(),

@@ -7,7 +7,7 @@
                     {{ include('messaging/_avatar.html.twig', {avatar: user.blocked_avatar, size: 48}) }}
                 </div>
                 <div class="min-width-0">
-                    <span class="fw-bold">{{ user.blocked_name ?? user.blocked_code }}</span>
+                    <span class="fw-bold">{{ player_display_name(user.blocked_name, user.blocked_code) }}</span>
                     <code class="ms-1">#{{ user.blocked_code|upper }}</code>
                     {% if user.blocked_country %}
                         <span class="fi fi-{{ user.blocked_country }} shadow-custom ms-1" style="font-size: 0.75rem;"></span>

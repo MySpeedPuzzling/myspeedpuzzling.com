@@ -58,7 +58,7 @@
                     {% if extras.referees is not empty %}
                         <ul class="list-unstyled small mb-2" data-event-wizard-judges>
                             {% for referee in extras.referees %}
-                                <li><i class="ci-user me-1 text-muted"></i>{{ referee.playerName ?? ('#' ~ referee.playerCode|upper) }} <span class="text-muted">#{{ referee.playerCode|upper }}</span></li>
+                                <li><i class="ci-user me-1 text-muted"></i>{{ player_display_name(referee.playerName, referee.playerCode) }} <span class="text-muted">#{{ referee.playerCode|upper }}</span></li>
                             {% endfor %}
                         </ul>
                     {% endif %}

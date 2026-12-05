@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Component;
 use SpeedPuzzling\Web\EventSubscriber\ReferralCookieSubscriber;
 use SpeedPuzzling\Web\Exceptions\PlayerNotFound;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
+use SpeedPuzzling\Web\Value\PlayerDisplayName;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\UX\LiveComponent\Attribute\AsLiveComponent;
 use Symfony\UX\LiveComponent\Attribute\LiveAction;
@@ -63,7 +64,7 @@ final class ReferralCodeInput
         }
 
         $this->code = $player->code;
-        $this->validatedAffiliateName = $player->name ?? ('#' . $player->code);
+        $this->validatedAffiliateName = PlayerDisplayName::of($player->name, $player->code);
     }
 
     #[LiveAction]
@@ -94,7 +95,7 @@ final class ReferralCodeInput
             return;
         }
 
-        $this->validatedAffiliateName = $player->name ?? ('#' . $player->code);
+        $this->validatedAffiliateName = PlayerDisplayName::of($player->name, $player->code);
         $this->error = null;
 
         $session = $this->requestStack->getSession();

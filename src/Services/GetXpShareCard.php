@@ -11,6 +11,7 @@ use League\Flysystem\Filesystem;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Query\GetPlayerProfile;
 use SpeedPuzzling\Web\Query\GetXpProfile;
+use SpeedPuzzling\Web\Value\PlayerDisplayName;
 
 /**
  * Level share cards (§1.9) — launch + level-up variants rendered on the 800×800
@@ -55,8 +56,8 @@ readonly final class GetXpShareCard
         $centerX = (int) ($size / 2);
 
         $playerName = $isPrivateProfile
-            ? sprintf('#%s', strtoupper($player->code))
-            : ($player->playerName ?? sprintf('#%s', strtoupper($player->code)));
+            ? PlayerDisplayName::code($player->code)
+            : PlayerDisplayName::of($player->playerName, $player->code);
         $headline = $variant === 'level-up'
             ? sprintf('reached Level %d!', $xpProfile->level)
             : sprintf('is Level %d on the puzzle journey!', $xpProfile->level);

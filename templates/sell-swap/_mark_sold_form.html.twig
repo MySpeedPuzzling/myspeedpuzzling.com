@@ -24,7 +24,7 @@
             <option value="">{{ 'forms.choose_from_favorites'|trans }}</option>
             {% for favorite in favorite_players %}
                 <option value="{{ favorite.playerCode }}">
-                    {{ favorite.playerName ?? favorite.playerCode }} ({{ favorite.playerCode|upper }})
+                    {{ player_display_name(favorite.playerName, favorite.playerCode) }}{% if favorite.playerName is not null %} ({{ favorite.playerCode|upper }}){% endif %}
                 </option>
             {% endfor %}
         </select>
@@ -37,7 +37,7 @@
                 <option value="">{{ 'messaging.conversation_partners'|trans }}</option>
                 {% for partner in conversation_partners %}
                     <option value="{{ partner.playerCode }}">
-                        {{ partner.playerName ?? partner.playerCode }} ({{ partner.playerCode|upper }})
+                        {{ player_display_name(partner.playerName, partner.playerCode) }}{% if partner.playerName is not null %} ({{ partner.playerCode|upper }}){% endif %}
                     </option>
                 {% endfor %}
             </select>

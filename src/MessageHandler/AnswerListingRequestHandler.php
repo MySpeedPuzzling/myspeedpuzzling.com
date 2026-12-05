@@ -23,6 +23,7 @@ use SpeedPuzzling\Web\Services\Listmonk\ListmonkNewsletterLists;
 use SpeedPuzzling\Web\Value\ListingRequestAnswerOutcome;
 use SpeedPuzzling\Web\Value\ListingRequestItemStatus;
 use SpeedPuzzling\Web\Value\NotificationType;
+use SpeedPuzzling\Web\Value\PlayerDisplayName;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
@@ -177,7 +178,7 @@ readonly final class AnswerListingRequestHandler
             static fn (ListingRequestItem $item): string => $item->puzzle->name,
             array_filter($items, static fn (ListingRequestItem $item): bool => $item->status === ListingRequestItemStatus::Yes),
         ));
-        $buyerName = $buyer->name ?? '#' . strtoupper($buyer->code);
+        $buyerName = PlayerDisplayName::of($buyer->name, $buyer->code);
         $url = $this->urlGenerator->generate('listing_request_detail', [
             '_locale' => $locale,
             'requestId' => $request->id->toString(),

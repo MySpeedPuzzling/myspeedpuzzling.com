@@ -11,7 +11,7 @@
         <twig:XpRing :player="viewer" variant="nav">
             {{- include('_player_avatar.html.twig', {
                 player_id: viewer.playerId,
-                name: viewer.playerName ?? ('#' ~ viewer.code),
+                name: player_display_name(viewer.playerName, viewer.code),
                 avatar: viewer.avatar,
                 country_code: null,
             }) -}}

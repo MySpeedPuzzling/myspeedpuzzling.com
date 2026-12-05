@@ -113,7 +113,7 @@
                                     {% if referee.playerCountry is not null %}
                                         <span class="shadow-custom fi fi-{{ referee.playerCountry.name }} me-1"></span>
                                     {% endif %}
-                                    <a href="{{ path('player_profile', {playerId: referee.playerId}) }}">{{ referee.playerName ?? ('#' ~ referee.playerCode|upper) }}</a>
+                                    <a href="{{ path('player_profile', {playerId: referee.playerId}) }}">{{ player_display_name(referee.playerName, referee.playerCode) }}</a>
                                     <small class="text-muted">#{{ referee.playerCode|upper }}</small>
                                     <div class="small text-muted d-md-none" data-referee-activity-narrow>{{ activity }}</div>
                                 </td>
@@ -124,7 +124,7 @@
                                 </td>
                                 <td class="text-end">
                                     <form method="post" action="{{ path('competition_referee_remove', {competitionId: competition.id, playerId: referee.playerId}) }}" class="d-inline"
-                                          onsubmit="return confirm('{{ 'competition_referees.remove.confirm'|trans({'%name%': referee.playerName ?? ('#' ~ referee.playerCode|upper)})|e('js') }}')">
+                                          onsubmit="return confirm('{{ 'competition_referees.remove.confirm'|trans({'%name%': player_display_name(referee.playerName, referee.playerCode)})|e('js') }}')">
                                         <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Services\\CompetitionRefereesPage::CSRF_TOKEN_ID')) }}">
                                         <button type="submit" class="btn btn-sm btn-outline-danger">{{ 'competition_referees.remove.button'|trans }}</button>
                                     </form>

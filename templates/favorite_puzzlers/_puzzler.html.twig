@@ -8,7 +8,7 @@
 #}
 {%- set hidden = player.isPrivate -%}
 {%- set code = '#' ~ player.playerCode|upper -%}
-{%- set name = hidden ? 'secret_puzzler_name'|trans : (player.playerName ?? code) -%}
+{%- set name = hidden ? 'secret_puzzler_name'|trans : player_display_name(player.playerName, player.playerCode) -%}
 {%- set in_favorites = favorite_star|default(false) and logged_user.profile is not null and player.playerId in logged_user.profile.favoritePlayers -%}
 <li class="fp-item">
     <a class="fp-link" href="{{ path('player_profile', {playerId: player.playerId}) }}">

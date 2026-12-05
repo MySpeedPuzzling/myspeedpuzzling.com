@@ -10,6 +10,7 @@ use SpeedPuzzling\Web\Services\DataImport\ImportEmailsUnsubscribeUrl;
 use SpeedPuzzling\Web\Services\EmailPreferencesLinkGenerator;
 use SpeedPuzzling\Web\Services\Listmonk\ListmonkNewsletterLists;
 use SpeedPuzzling\Web\Services\PlayerAccountEmail;
+use SpeedPuzzling\Web\Value\PlayerDisplayName;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
 use Symfony\Component\Mailer\MailerInterface;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
@@ -72,7 +73,7 @@ readonly final class SendImportAddedEmailHandler
             ->htmlTemplate('emails/import_added.html.twig')
             ->context([
                 'locale' => $locale,
-                'playerName' => $player->name ?? '#' . strtoupper($player->code),
+                'playerName' => PlayerDisplayName::of($player->name, $player->code),
                 'fileName' => $batch->import->fileName,
                 'added' => $batch->rowsAdded,
                 'results' => $batch->resultsAdded,

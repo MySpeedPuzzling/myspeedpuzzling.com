@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Services\Push;
 use SpeedPuzzling\Web\Results\PlayerNotification;
 use SpeedPuzzling\Web\Services\PartnerFinder\PartnerFinderUrls;
 use SpeedPuzzling\Web\Value\NotificationType;
+use SpeedPuzzling\Web\Value\PlayerDisplayName;
 use SpeedPuzzling\Web\Value\PushCategory;
 use SpeedPuzzling\Web\Value\PushMessage;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
@@ -299,7 +300,7 @@ final readonly class PushComposer
      */
     private function nameOrCode(null|string $name, null|string $code): string
     {
-        return $name ?? ($code !== null ? '#' . strtoupper($code) : $this->someone());
+        return PlayerDisplayName::orNull($name, $code) ?? $this->someone();
     }
 
     private function someone(): string

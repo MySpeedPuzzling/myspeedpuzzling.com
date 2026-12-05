@@ -8,6 +8,7 @@ use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Results\LendBorrowHistoryItem;
+use SpeedPuzzling\Web\Value\PlayerDisplayName;
 use SpeedPuzzling\Web\Value\TransferType;
 
 readonly final class GetLendBorrowHistory
@@ -32,11 +33,14 @@ SELECT
     lpt.to_player_name as to_text_name,
     lpt.owner_name as owner_text_name,
     from_player.id as from_player_id,
-    COALESCE(from_player.name, from_player.code, lpt.from_player_name) as from_player_name,
+    from_player.name as from_player_name,
+    from_player.code as from_player_code,
     to_player.id as to_player_id,
-    COALESCE(to_player.name, to_player.code, lpt.to_player_name) as to_player_name,
+    to_player.name as to_player_name,
+    to_player.code as to_player_code,
     owner_player.id as owner_player_id,
-    COALESCE(owner_player.name, owner_player.code, lpt.owner_name) as owner_player_name,
+    owner_player.name as owner_player_name,
+    owner_player.code as owner_player_code,
     p.id as puzzle_id,
     p.name as puzzle_name,
     p.pieces_count,
@@ -70,10 +74,13 @@ SQL;
              *     owner_text_name: string|null,
              *     from_player_id: string|null,
              *     from_player_name: string|null,
+             *     from_player_code: string|null,
              *     to_player_id: string|null,
              *     to_player_name: string|null,
+             *     to_player_code: string|null,
              *     owner_player_id: string|null,
              *     owner_player_name: string|null,
+             *     owner_player_code: string|null,
              *     puzzle_id: string|null,
              *     puzzle_name: string|null,
              *     pieces_count: int|null,
@@ -94,11 +101,11 @@ SQL;
                 imageRatio: $row['image_ratio'] !== null ? (float) $row['image_ratio'] : null,
                 transferType: TransferType::from($row['transfer_type']),
                 fromPlayerId: $row['from_player_id'],
-                fromPlayerName: $row['from_player_name'] ?? $row['from_text_name'],
+                fromPlayerName: PlayerDisplayName::orNull($row['from_player_name'], $row['from_player_code']) ?? $row['from_text_name'],
                 toPlayerId: $row['to_player_id'],
-                toPlayerName: $row['to_player_name'] ?? $row['to_text_name'],
+                toPlayerName: PlayerDisplayName::orNull($row['to_player_name'], $row['to_player_code']) ?? $row['to_text_name'],
                 ownerPlayerId: $row['owner_player_id'],
-                ownerPlayerName: $row['owner_player_name'] ?? $row['owner_text_name'],
+                ownerPlayerName: PlayerDisplayName::orNull($row['owner_player_name'], $row['owner_player_code']) ?? $row['owner_text_name'],
                 transferredAt: new DateTimeImmutable($row['transferred_at']),
                 isActive: (bool) $row['is_active'],
             );

@@ -201,7 +201,9 @@ progress: `STATUS.md` there.
   row, small help/legal links; `.native-menu*` in `_native-app.scss`) - **about the site only** since 2026-12-05: the
   player's own things are on the Profile tab's **"You" page** (`native_you`, native-chrome.md "You page" - the tab's
   start URL and its gate send top-bar shells there, `NativeTabController::startsOnTheYouPage()`; an ordinary page,
-  never a modal; older shells keep the profile + full `/more`). "Your account" + two chips come
+  never a modal; older shells keep the profile + full `/more`). The tab is labelled **"Me"** since F9 (Já, Ich, Yo,
+  Moi, マイページ - shell labels = `native_app.titles.*`, `NativeTitlesTest`); a re-tap on a tab's first screen taps the
+  page's `a[data-native-tab-retap]` (You page → own profile) else scrolls up, Add's form too (F11; native-chrome.md "Tab re-tap"). "Your account" + two chips come
   from `_account_menu_items.html.twig`, the web dropdown's own list (`_account_menu_macros.html.twig` `item()`, modes
   dropdown / tiles / chips - **the dropdown's bytes must not change**: keep its control-flow lines and call columns;
   `NativeAccountMenuParityTest`), the player's picture as the Profile tab icon (auth-state `avatar`/`initials`);

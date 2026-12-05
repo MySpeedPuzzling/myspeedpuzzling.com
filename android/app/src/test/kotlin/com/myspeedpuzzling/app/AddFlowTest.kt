@@ -33,11 +33,30 @@ class AddFlowTest {
     }
 
     @Test
-    fun reTappingATabAtItsRootScrollsToTheTopExceptTheAddTab() {
-        assertEquals(AddFlow.Reselect.SCROLL_TO_TOP, AddFlow.reselect(isAddTab = false, atRoot = true))
-        // The Add tab's rule is Jan's (WP13): its root form starts over
-        assertEquals(AddFlow.Reselect.RELOAD, AddFlow.reselect(isAddTab = true, atRoot = true))
-        assertEquals(AddFlow.Reselect.POP_TO_ROOT, AddFlow.reselect(isAddTab = false, atRoot = false))
-        assertEquals(AddFlow.Reselect.POP_TO_ROOT, AddFlow.reselect(isAddTab = true, atRoot = false))
+    fun reTappingATabAtItsRootTapsThePagesRetapLinkOrScrollsToTheTop() {
+        // Every tab on its root, Add's form too (F11): the You page's link to the own profile (F9), else the top
+        for (rootIsAddForm in listOf(true, false)) {
+            assertEquals(AddFlow.Reselect.ROOT_TAP, AddFlow.reselect(isAddTab = false, atRoot = true, rootIsAddForm = rootIsAddForm))
+        }
+        assertEquals(AddFlow.Reselect.ROOT_TAP, AddFlow.reselect(isAddTab = true, atRoot = true, rootIsAddForm = true))
+        // Add's root that is not the form (a guest's gate) loads again
+        assertEquals(AddFlow.Reselect.RELOAD, AddFlow.reselect(isAddTab = true, atRoot = true, rootIsAddForm = false))
+    }
+
+    @Test
+    fun reTappingATabDeeperInGoesBackToItsRoot() {
+        // Add after a save (the recap pushed over the root form): the root form, loaded fresh by its restore visit
+        for (isAddTab in listOf(true, false)) {
+            for (rootIsAddForm in listOf(true, false)) {
+                assertEquals(AddFlow.Reselect.POP_TO_ROOT, AddFlow.reselect(isAddTab = isAddTab, atRoot = false, rootIsAddForm = rootIsAddForm))
+            }
+        }
+    }
+
+    @Test
+    fun theRootTapFollowsTheMarkedLinkElseScrollsToTheTop() {
+        assertTrue(AddFlow.ROOT_TAP.contains("a[data-native-tab-retap][href]"))
+        assertTrue(AddFlow.ROOT_TAP.contains(".click()"))
+        assertTrue(AddFlow.ROOT_TAP.contains("window.scrollTo({top:0,behavior:'smooth'})"))
     }
 }

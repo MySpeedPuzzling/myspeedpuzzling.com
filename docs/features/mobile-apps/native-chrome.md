@@ -381,8 +381,8 @@ deploy.
   page - no extra button), `<title>` = the tab's name `native_app.titles.profile` (`NativeTitlesTest` checks it through
   a top-bar shell), a hidden `<h1>`.
 - **Unchanged**: links to the own profile elsewhere (the feed, rankings, comments) open the profile where they are;
-  app links (`NativeAppLinks`) keep their tabs; re-tapping the Profile tab pops to the You page (and scrolls it to the
-  top - the shells' generic re-tap); the Profile tab's icon (`auth-state` avatar), the tab start-over after a sign-in /
+  app links (`NativeAppLinks`) keep their tabs; re-tapping the tab from a pushed page pops to the You page (a re-tap
+  on the You page itself opens the own profile since F9 - "Tab re-tap" below); the Profile tab's icon (`auth-state` avatar), the tab start-over after a sign-in /
   sign-out / account switch (the tab reloads its start URL, so it lands on the You page or the gate).
 - **Edit profile** (`edit-profile.html.twig`): in the apps its forms save with `data-turbo-action="replace"` (the web's
   HTML byte-identical). Opened from the You page, saving pushed the profile over the form and Back showed the stale
@@ -395,6 +395,42 @@ deploy.
 - **Later** (docs/TODO.md): slim the ☰ further after Jan's feedback round - puzzle items to the Puzzles tab, Events /
   Leaderboards / Latest times to Community.
 - Mockups of the three variants, link counts and the reasons: draft branch `menu-split-mockups` (not merged).
+
+## Tab re-tap and the "Me" tab (Jan's F9 + F11, 2026-12-05)
+
+Jan: "Instead of 'Profile' rename it to 'Me' / 'Já' etc - doubletap (tap when i am in the nav with options, takes me
+always to my profile)" (F9) and "tapping 'Přidat' when on the page blinks (transition) instead of scroll to top … I
+would keep the scrolling" (F11).
+
+- **The label** (the shells' `tab.profile` / `tab_profile`, the You page's title `native_app.titles.profile` - the same
+  word, `NativeTitlesTest::testTabTitlesAreTheShellsTabLabels`): en **Me**, cs **Já**, de **Ich**, es **Yo**, fr
+  **Moi**, ja **マイページ**. The first-person pronoun is Jan's pick ("Me / Já") carried into each language - short, and
+  it says "my corner" rather than "my public page" (the You page is more than the profile). Some apps use the second
+  person for the same tab (Strava "You", LinkedIn's German app "Du"); we keep Jan's first person. Japanese apps name
+  the player's own area マイページ (Mercari's bottom tab of that name until it moved to the top bar, Rakuten, many
+  shops) - 自分 alone reads odd as a tab label, and 5 kana are narrower than コミュニティ. The keys keep their names; the guest
+  gate's "Your puzzling profile" texts and the public profile page are not renamed. Installed builds keep "Profile"
+  (the label is in the binary) until the next store release; only the You page's title changes for them.
+- **What a tap on the tab in front does** - one pure decision per shell (iOS `TabRetap.decide`, AddFlow.swift; Android
+  `AddFlow.reselect`; the same table in `TabRetapTests` / `AddFlowTest`):
+
+  | | a pushed page in front | the tab's first screen |
+  |---|---|---|
+  | Add | back to the root form, loaded fresh (iOS `clearAll`, Android `clearAll` + restore visit) | **scrolls to the top** (F11 - was a reload: the blink; typed input stays); a root that is not the form (a guest's gate) loads again |
+  | any other tab | back to the first screen (UIKit / `clearAll`) | the page's `a[data-native-tab-retap]` is tapped as the player would (Turbo pushes it on the tab), else scrolls to the top |
+
+  Only the You page has a re-tap link: its player row (`player_profile`, no redirect - Hotwire iOS reloads redirect
+  chains, #274). So "Me" on the You page → the own profile pushed, Back → You; "Me" on the profile → back to You. A
+  guest's gate has none (scrolls). The server decides the target by the attribute; no path-configuration property,
+  so the bundled configs are unchanged. Old builds ignore the attribute.
+- **After a save on Add** the stack is [root form, recap] on both shells (AddFlow pushes the recap over the tab's root
+  form); a re-tap pops and the root form loads fresh (iOS reloads it in `clearAll`; Android's restore visit fetches it,
+  class C - no page cache), Back from the recap too. The root itself is never the recap, so "scroll" never strands a
+  submitted form. Add's root is recognised by the WebView's URL (`add_form` path property) - after the start redirect.
+- Interplay: Android's programmatic tab selections never re-select the tab in front (`IncomingRouting.needsTabSelection`),
+  so a link, the logo or a start-over never fires this; Android tab preload, `TabStartOver`, the auth-state reporting
+  tab, iOS `NavBarPrefill` and the page cache (You page and profile are class C) are untouched - the push is an
+  ordinary link visit.
 
 ## Tab bar (Jan's pick 2026-12-03, proposal C)
 
@@ -494,8 +530,8 @@ tab's fresh form, predictive back, tab reset after sign-in/out) is untouched.
 - **Share**: `share` component - a link (share profile, the profile button) or the result image (downloaded from a path
   of this site only) in the native share sheet; Android's WebView has no `navigator.share`, so the result-image button
   was hidden there. `share_link_controller.js` / `share_image_controller.js` use it when the shell has it, else the web.
-- **The add flow** (Jan 2026-12-02: re-tapping the Add tab ALWAYS gives a fresh form, its root; the recap never
-  becomes the tab's root nor stacks). Path properties `form_result` (`added_time_recap`, `added_tracking_recap`) and
+- **The add flow** (Jan 2026-12-02: re-tapping the Add tab ALWAYS gives a fresh form, its root - since F11 a re-tap
+  on the root form scrolls instead, "Tab re-tap"; the recap never becomes the tab's root nor stacks). Path properties `form_result` (`added_time_recap`, `added_tracking_recap`) and
   `add_form` (`puzzle_add`), handled by `AddFlow.swift` / `AddFlow.kt` (route decision handler after the system
   browser's):
   - a result page replaces a pushed form (Back from it → the puzzle page, never the emptied form); over the tab's
@@ -503,9 +539,9 @@ tab's fresh form, predictive back, tab reset after sign-in/out) is untouched.
   - the form opened inside the Add tab (the recap's "Add new time") goes back to the tab's root form, loaded fresh (a
     form for one puzzle goes on top of it) - no form → result → form stack; elsewhere a form opened from a result page
     replaces the result;
-  - re-tapping the Add tab goes back to its root form and loads it fresh, also when it already shows it (iOS
-    `MspTabBarController`: `clearAll`; Android the reselect listener in `MainActivity`); other tabs pop to their root
-    as before. Never a replace of the visible tab's root and never `Navigator.reset()` there: in Hotwire Android 1.4.1
+  - re-tapping the Add tab goes back to its root form and loads it fresh (iOS `MspTabBarController`: `clearAll`;
+    Android the reselect listener in `MainActivity`); on the root form itself it scrolls to the top since F11 ("Tab
+    re-tap"); other tabs pop to their root as before. Never a replace of the visible tab's root and never `Navigator.reset()` there: in Hotwire Android 1.4.1
     both leave the visible tab blank (seen on the emulator).
   The add form and its handlers are unchanged. Shells without the properties (1.0.0) push the recap over the form, as
   before.

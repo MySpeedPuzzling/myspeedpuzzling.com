@@ -19,7 +19,7 @@ import dev.hotwire.navigation.routing.Router
  *   (the Add tab): then it is pushed, so the tab's root stays a form;
  * - the form (path property `add_form`) opened inside the Add tab starts the tab over with it as the root; elsewhere a
  *   form opened from a result page replaces it;
- * - re-tapping the Add tab always starts it over (MainActivity).
+ * - re-tapping the Add tab from a pushed page starts it over; on its root form it scrolls to the top (F11, MainActivity).
  *
  * Old shells ignore both properties and push as before.
  */
@@ -77,17 +77,28 @@ object AddFlow {
     fun isForOnePuzzle(location: String) =
         uuid.matches(location.substringBefore('?').substringBefore('#').trimEnd('/').substringAfterLast('/'))
 
-    enum class Reselect { RELOAD, SCROLL_TO_TOP, POP_TO_ROOT }
+    enum class Reselect { RELOAD, ROOT_TAP, POP_TO_ROOT }
 
-    /** What re-tapping the tab in front does (Navigator.reselect) */
-    fun reselect(isAddTab: Boolean, atRoot: Boolean): Reselect = when {
+    /**
+     * What re-tapping the tab in front does (Navigator.reselect; iOS twin `TabRetap` in AddFlow.swift): deeper in, back
+     * to the root (Add's root form loads fresh - the recap after a save); on the root the page's re-tap link (the Me
+     * tab's You page → the own profile, F9) or else back to the top - the Add form too (F11: nothing typed is lost);
+     * Add's root showing anything but the form (a guest's gate) loads again.
+     */
+    fun reselect(isAddTab: Boolean, atRoot: Boolean, rootIsAddForm: Boolean): Reselect = when {
         !atRoot -> Reselect.POP_TO_ROOT
-        isAddTab -> Reselect.RELOAD
-        else -> Reselect.SCROLL_TO_TOP
+        isAddTab && !rootIsAddForm -> Reselect.RELOAD
+        else -> Reselect.ROOT_TAP
     }
 
-    /** Smooth, like a native list; a page already at the top stays as it is (no reload: a typed search survives) */
-    const val SCROLL_TO_TOP = "window.scrollTo({top: 0, behavior: 'smooth'})"
+    /**
+     * On a tab's root: the page's `[data-native-tab-retap]` link, tapped as the player would (Turbo routes it - pushed on
+     * the tab), else smooth to the top like a native list; a page already at the top stays as it is (no reload: a typed
+     * search survives)
+     */
+    const val ROOT_TAP =
+        "(function(){var a=document.querySelector('a[data-native-tab-retap][href]');" +
+            "if(a){a.click()}else{window.scrollTo({top:0,behavior:'smooth'})}})()"
 
     fun decide(isAddForm: Boolean, isAddTab: Boolean, atRoot: Boolean, topIsResult: Boolean): Move = when {
         isAddForm && isAddTab -> Move.NEW_ROOT
@@ -112,16 +123,20 @@ object AddFlow {
 }
 
 /**
- * Re-tapping a tab (MainActivity): the Add tab starts over - back to its root form, loaded fresh (Hotwire's `reset()`
- * leaves the visible tab blank in 1.4.1); another tab pops to its root, and on its root scrolls to the top (R2-6, Night
- * 2026-12-04, native-chrome.md - Hotwire's clearAll does nothing there).
+ * Re-tapping a tab (MainActivity, AddFlow.reselect): deeper in, back to the root (its restore visit loads it fresh -
+ * Hotwire's `reset()` leaves the visible tab blank in 1.4.1); on the root the page's re-tap link or the top (R2-6, F9,
+ * F11 - Hotwire's clearAll does nothing there); Add's root that is not the form loads again.
  */
 fun Navigator.reselect(startLocation: String) {
-    when (AddFlow.reselect(isAddTab = AddFlow.isAddTab(startLocation), atRoot = isAtStartDestination())) {
-        // Already on the root form: load it again, whatever was typed
+    val atRoot = isAtStartDestination()
+    val isAddTab = AddFlow.isAddTab(startLocation)
+    // The WebView's own URL: the tab's root after its start redirect (only asked on Add's root)
+    val rootIsAddForm = isAddTab && atRoot &&
+        session.webView.url?.let { Hotwire.config.pathConfiguration.properties(it)["add_form"] == true } == true
+
+    when (AddFlow.reselect(isAddTab = isAddTab, atRoot = atRoot, rootIsAddForm = rootIsAddForm)) {
         AddFlow.Reselect.RELOAD -> currentDestination?.refresh(displayProgress = true)
-        AddFlow.Reselect.SCROLL_TO_TOP -> session.webView.evaluateJavascript(AddFlow.SCROLL_TO_TOP, null)
-        // Pop to the root; its restore visit loads it fresh (no snapshot cache)
+        AddFlow.Reselect.ROOT_TAP -> session.webView.evaluateJavascript(AddFlow.ROOT_TAP, null)
         AddFlow.Reselect.POP_TO_ROOT -> clearAll()
     }
 }

@@ -23,8 +23,10 @@
     <div class="native-menu native-menu-page" data-controller="native-menu" data-testid="native-you">
         <h1 class="visually-hidden">{{ 'native_app.titles.profile'|trans }}</h1>
 
-        {# The player: the whole row opens the own profile (straight to it - no my_profile redirect) #}
-        <a href="{{ path('player_profile', {playerId: profile.playerId}) }}" class="native-menu-me" data-testid="native-you-player">
+        {# The player: the whole row opens the own profile (straight to it - no my_profile redirect). `data-native-tab-retap`:
+           a re-tap of the Me tab on this page follows the row (shells since iOS/Android builds of F9, native-chrome.md
+           "You page"); older shells ignore it #}
+        <a href="{{ path('player_profile', {playerId: profile.playerId}) }}" class="native-menu-me" data-testid="native-you-player" data-native-tab-retap>
             {{ include('_player_avatar.html.twig', {
                 player_id: profile.playerId,
                 name: player_display_name(profile.playerName, profile.code),

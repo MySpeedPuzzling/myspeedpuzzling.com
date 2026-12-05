@@ -168,6 +168,18 @@ final class NativeContractTest extends WebTestCase
     }
 
     /**
+     * A re-tap of the tab in front on its first screen taps the page's `a[data-native-tab-retap]` (F9: the Me tab's You
+     * page → the own profile; native-chrome.md "Tab re-tap") - both shells look for that selector, the You page has it
+     */
+    public function testBothShellsFollowThePagesRetapLink(): void
+    {
+        $selector = 'a[data-native-tab-retap][href]';
+        self::assertStringContainsString($selector, (string) file_get_contents(self::ROOT . '/ios/MySpeedPuzzling/AddFlow.swift'), 'iOS');
+        self::assertStringContainsString($selector, (string) file_get_contents(self::ROOT . '/android/app/src/main/kotlin/com/myspeedpuzzling/app/AddFlow.kt'), 'Android');
+        self::assertStringContainsString('data-native-tab-retap', (string) file_get_contents(self::ROOT . '/templates/native/you.html.twig'));
+    }
+
+    /**
      * The home-screen widget (docs/features/mobile-apps/widget.md): installed widgets fetch the snapshot and open the
      * tap's landing URL for years
      */

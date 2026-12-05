@@ -9,7 +9,8 @@ import UIKit
 /// - The form (path property `add_form`) opened inside the Add tab goes back to the tab's root form, loaded fresh (a form
 ///   for one puzzle on top of it), so the tab never stacks form → result → form → result. Elsewhere a form opened from
 ///   a result page replaces it.
-/// - Re-tapping the Add tab always goes back to its root form, loaded fresh (MspTabBarController).
+/// - Re-tapping the Add tab from a pushed page goes back to its root form, loaded fresh; on the root form it scrolls to
+///   the top (F11, MspTabBarController / TabRetap).
 ///
 /// Old shells ignore both properties and push as before. Registered first among the route decision handlers after
 /// the system browser's; it routes the proposal itself (marked, so it does not see it twice).
@@ -63,8 +64,7 @@ final class AddFlowRouteDecisionHandler: RouteDecisionHandler {
     }
 }
 
-/// The tab bar: re-tapping the Add tab starts it over from its start URL (a fresh form), whatever it shows. Its icons:
-/// TabBar.swift.
+/// The tab bar: what a re-tap does (TabRetap). Its icons: TabBar.swift.
 final class MspTabBarController: HotwireTabBarController {
     /// The player's picture for the Profile tab, idle and selected (TopBar.swift ProfileTabAvatar); nil = a guest's icon
     var profileImages: (idle: UIImage, selected: UIImage)? {
@@ -96,27 +96,66 @@ final class MspTabBarController: HotwireTabBarController {
         return true
     }
 
-    /// A tap on the tab already in front: Add starts over; any other tab on its first screen scrolls to the top, as in
-    /// every iOS app (review R1-14) - deeper in, UIKit pops back to the first screen itself
+    /// A tap on the tab already in front (TabRetap): deeper in, back to the first screen (UIKit pops itself; Add's root
+    /// form loads fresh); on the first screen the page's re-tap link (the Me tab's You page → the own profile) or else
+    /// back to the top (review R1-14, F11: the Add form too - nothing typed is lost); Add's root showing anything but the
+    /// form (a guest's gate) loads again
     private func reselected(_ viewController: UIViewController) {
-        if startAddTabOverIfShown(viewController) { return }
-        guard let navigator = HotwireTab.all.compactMap({ navigator(for: $0) }).first(where: { $0.rootViewController === viewController }) else { return }
-        scrollToTopIfAtRoot(navigator)
-    }
+        guard let tab = HotwireTab.all.first(where: { navigator(for: $0)?.rootViewController === viewController }),
+              let navigator = navigator(for: tab) else { return }
+        let stack = navigator.rootViewController
+        let rootURL = (stack.viewControllers.first as? Visitable)?.visitableView.webView?.url
+            ?? (stack.viewControllers.first as? Visitable)?.currentVisitableURL
 
-    /// Back to the root form and a fresh load of it (`clearAll` pops and reloads the root), whatever it showed; false
-    /// when the tab is not Add
-    @discardableResult
-    private func startAddTabOverIfShown(_ viewController: UIViewController) -> Bool {
-        guard let addTab = HotwireTab.all.first(where: { $0.url.path.hasSuffix("/native/tab/add") }),
-              let navigator = navigator(for: addTab),
-              navigator.rootViewController === viewController else { return false }
-
-        if !navigator.rootViewController.viewControllers.isEmpty {
-            navigator.clearAll(animated: false)
+        switch TabRetap.decide(
+            isAddTab: tab.url.path.hasSuffix("/native/tab/add"),
+            atRoot: stack.viewControllers.count == 1 && stack.presentedViewController == nil,
+            rootIsAddForm: rootURL.map { Hotwire.config.pathConfiguration.properties(for: $0)["add_form"] as? Bool == true } ?? false
+        ) {
+        case .startOver:
+            // Back to the root and a fresh load of it (`clearAll` pops and reloads the root)
+            if !stack.viewControllers.isEmpty {
+                navigator.clearAll(animated: false)
+            }
+        case .popToRoot:
+            break
+        case .rootTap:
+            followRetapLinkOrScrollToTop(navigator)
         }
-        return true
     }
+
+    /// The page's `[data-native-tab-retap]` link, tapped as the player would (pushed on the tab); a page without one
+    /// scrolls to the top
+    private func followRetapLinkOrScrollToTop(_ navigator: Navigator) {
+        guard let webView = (navigator.rootViewController.topViewController as? Visitable)?.visitableView.webView else { return }
+        webView.evaluateJavaScript(TabRetap.followLinkScript) { [weak self, weak navigator] result, _ in
+            guard (result as? Bool) != true, let self, let navigator else { return }
+            self.scrollToTopIfAtRoot(navigator)
+        }
+    }
+}
+
+/// What a tap on the tab in front does (docs/features/mobile-apps/native-chrome.md "Tab re-tap"; JVM twin
+/// `AddFlow.reselect` in android AddFlow.kt)
+enum TabRetap: Equatable {
+    /// Add: back to its root, loaded fresh - from a pushed page (the recap after a save) or a root that is not the form
+    case startOver
+    /// Another tab deeper in: UIKit pops to the first screen itself
+    case popToRoot
+    /// On the first screen: the page's re-tap link, else scroll to the top
+    case rootTap
+
+    static func decide(isAddTab: Bool, atRoot: Bool, rootIsAddForm: Bool) -> TabRetap {
+        switch (isAddTab, atRoot) {
+        case (true, false): return .startOver
+        case (false, false): return .popToRoot
+        case (true, true): return rootIsAddForm ? .rootTap : .startOver
+        case (false, true): return .rootTap
+        }
+    }
+
+    /// Taps the page's re-tap link (Turbo routes it like a tap: pushed on the tab); true when there was one
+    static let followLinkScript = "(function(){var a=document.querySelector('a[data-native-tab-retap][href]');if(!a)return false;a.click();return true})()"
 }
 
 extension HotwireTabBarController {

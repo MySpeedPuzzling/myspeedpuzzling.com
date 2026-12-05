@@ -16911,7 +16911,7 @@ native_app:
         puzzles: "Puzzles"
         add: "Ajouter"
         community: "Communauté"
-        profile: "Profil"
+        profile: "Moi"
         recent_activity: "Derniers temps"
         puzzle_picker: "Quel puzzle ensuite ?"
         brands: "Marques A–Z"

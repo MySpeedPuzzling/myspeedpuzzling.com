@@ -114,7 +114,8 @@ a puzzle merge → approve the remaining genuine new brands.
 
 1. **Every brand picker lists every brand** - approved or not, whoever added it (`GetManufacturers::allIncludingUnapproved()`):
    the add-time / add-puzzle form (since 2026-12 fetched after the page has drawn from `add_form_brands`,
-   `AddFormBrandsController` - the page carries only the brand it opens with), the edit-time form and the competition
+   `AddFormBrandsController` - the page carries only the brand it opens with; a brand typed before the list arrived that
+   cannot be swapped silently gets "Did you mean …?" under the field, one tap), the edit-time form and the competition
    round puzzle form (`BrandChoicesBuilder`), the
    multiscan quick-add (`MultiscanTray::brandOptions()` - it listed approved brands only), the change request ("suggest a
    change" - a puzzle under someone else's unapproved brand could not keep its brand there) and the duplicate report's

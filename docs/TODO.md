@@ -1286,6 +1286,8 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
 - [ ] Event results page: an imported team keeps its sheet team name after members claim it (name badge + claimed
       members + '+N'), read from event_imported_result.name with fallback to puzzling_team.name; backfill rows with no
       stored name. Promised to Sarah (MSP #544, follow-up F257).
+- [ ] Events page: visible 'Organizers' entry to the organizations directory, organizations as first results in the
+      events search, organizer name on one-time event rows. Promised to Sarah (MSP #544, follow-up F258).
 
 ## Participants spreadsheet (`docs/features/competitions-management/participants-spreadsheet.md` §13)
 

@@ -1203,7 +1203,7 @@
             <span class="visually-hidden">Search</span>
             <input type="search" name="q" class="ss-input" value=""
                    placeholder="Puzzles, players, events, EAN…"
-                   role="combobox" aria-autocomplete="list" aria-expanded="true" aria-controls="ss-list-overlay"
+                   role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="ss-list-overlay"
                    enterkeyhint="search" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="100"
                                       data-site-search-target="input" data-barcode-scanner-target="input"
                    data-action="input->site-search#typed change->site-search#typed keydown->site-search#keydown focus->site-search#focused">
@@ -1280,9 +1280,9 @@
 </div>
 
 
-    <div class="ss-body" id="ss-list-overlay" role="listbox" aria-label="Search" data-site-search-target="list">
+    <div class="ss-body">
         <div data-site-search-target="empty">
-            <section class="ss-section" role="group" aria-labelledby="ss-recent-overlay" data-site-search-target="recent" hidden>
+            <section class="ss-section" aria-labelledby="ss-recent-overlay" data-site-search-target="recent" hidden>
                 <div class="ss-label-row">
                     <h2 class="ss-label" id="ss-recent-overlay">Recent searches</h2>
                     <button type="button" class="ss-clear-all" data-action="site-search#clearRecent">Clear all</button>
@@ -1290,8 +1290,8 @@
                 <ul class="ss-recent" data-site-search-target="recentList"></ul>
             </section>
 
-            <section class="ss-section" role="group" aria-labelledby="ss-scan-overlay">
-                <button type="button" class="ss-row ss-row-button" data-site-search-option data-action="site-search#scan">
+            <section class="ss-section" aria-labelledby="ss-scan-overlay">
+                <button type="button" class="ss-row ss-row-button" data-action="site-search#scan">
                     <span class="ss-thumb ss-thumb-round ss-thumb-accent" aria-hidden="true"><i class="bi-upc-scan"></i></span>
                     <span class="ss-row-text">
                         <span class="ss-row-title" id="ss-scan-overlay">Scan a barcode</span>
@@ -1303,25 +1303,25 @@
             <div data-site-search-target="suggestions">
                             </div>
 
-            <section class="ss-section" role="group" aria-labelledby="ss-browse-overlay">
+            <section class="ss-section" aria-labelledby="ss-browse-overlay">
                 <h2 class="ss-label" id="ss-browse-overlay">Browse</h2>
                 <div class="ss-chips">
-                    <a class="ss-chip" data-site-search-option href="/en/puzzle"><i class="bi-puzzle" aria-hidden="true"></i> Puzzles</a>
-                    <a class="ss-chip" data-site-search-option href="/en/puzzle/brands"><i class="ci-view-grid" aria-hidden="true"></i> Brands A–Z</a>
-                    <a class="ss-chip" data-site-search-option href="/en/puzzlers"><i class="bi-people" aria-hidden="true"></i> Players</a>
-                    <a class="ss-chip" data-site-search-option href="/en/events"><i class="ci-calendar" aria-hidden="true"></i> Events</a>
+                    <a class="ss-chip" href="/en/puzzle"><i class="bi-puzzle" aria-hidden="true"></i> Puzzles</a>
+                    <a class="ss-chip" href="/en/puzzle/brands"><i class="ci-view-grid" aria-hidden="true"></i> Brands A–Z</a>
+                    <a class="ss-chip" href="/en/puzzlers"><i class="bi-people" aria-hidden="true"></i> Players</a>
+                    <a class="ss-chip" href="/en/events"><i class="ci-calendar" aria-hidden="true"></i> Events</a>
                 </div>
             </section>
         </div>
 
-        <div class="ss-results" data-site-search-target="results" data-barcode-scanner-target="results" hidden></div>
+        <div class="ss-results" id="ss-list-overlay" aria-label="Search"             data-site-search-target="results" data-barcode-scanner-target="results" hidden></div>
     </div>
 
         <p class="visually-hidden" role="status" aria-live="polite" data-site-search-target="status"></p>
 
     <template data-site-search-target="recentTemplate">
         <li class="ss-recent-item">
-            <button type="button" class="ss-recent-go" data-site-search-option data-action="site-search#pickRecent">
+            <button type="button" class="ss-recent-go" data-action="site-search#pickRecent">
                 <i class="ci-time" aria-hidden="true"></i><span data-text></span>
             </button>
             <button type="button" class="ss-recent-x" data-action="site-search#removeRecent"><i class="ci-close" aria-hidden="true"></i></button>

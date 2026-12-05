@@ -17,6 +17,8 @@
 {% set ss_member = ss_profile is not null and ss_profile.activeMembership %}
 {% set ss_native = mode == 'native' %}
 {% set ss_query = query|default('') %}
+{#- The results are the combobox's popup (a listbox of options); the empty state is ordinary content outside it -#}
+{% set ss_results_shown = ss_query != '' and results|default(null) is not null and not results.isEmpty %}
 <div class="ss ss-mode-{{ mode }}"
      data-controller="site-search barcode-scanner{{ ss_native ? ' native-search' }}"
      data-site-search-mode-value="{{ mode }}"
@@ -40,7 +42,7 @@
             <span class="visually-hidden">{{ 'menu.search'|trans }}</span>
             <input type="{{ ss_native ? 'hidden' : 'search' }}" name="q" class="ss-input" value="{{ ss_query }}"
                    placeholder="{{ 'site_search.placeholder'|trans }}"
-                   role="combobox" aria-autocomplete="list" aria-expanded="true" aria-controls="ss-list-{{ mode }}"
+                   role="combobox" aria-autocomplete="list" aria-expanded="{{ ss_results_shown ? 'true' : 'false' }}" aria-controls="ss-list-{{ mode }}"
                    enterkeyhint="search" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="{{ constant('SpeedPuzzling\\Web\\Services\\SiteSearch::MAX_LENGTH') }}"
                    {% if mode == 'page' and ss_query == '' %}autofocus{% endif %}
                    data-site-search-target="input" data-barcode-scanner-target="input"
@@ -69,9 +71,9 @@
 
     {{ include('_barcode_scanner_viewfinder.html.twig', {class: 'ss-camera'}) }}
 
-    <div class="ss-body" id="ss-list-{{ mode }}" role="listbox" aria-label="{{ 'menu.search'|trans }}" data-site-search-target="list">
+    <div class="ss-body">
         <div data-site-search-target="empty"{% if ss_query != '' %} hidden{% endif %}>
-            <section class="ss-section" role="group" aria-labelledby="ss-recent-{{ mode }}" data-site-search-target="recent" hidden>
+            <section class="ss-section" aria-labelledby="ss-recent-{{ mode }}" data-site-search-target="recent" hidden>
                 <div class="ss-label-row">
                     <h2 class="ss-label" id="ss-recent-{{ mode }}">{{ 'site_search.recent.title'|trans }}</h2>
                     <button type="button" class="ss-clear-all" data-action="site-search#clearRecent">{{ 'site_search.recent.clear_all'|trans }}</button>
@@ -79,8 +81,8 @@
                 <ul class="ss-recent" data-site-search-target="recentList"></ul>
             </section>
 
-            <section class="ss-section" role="group" aria-labelledby="ss-scan-{{ mode }}">
-                <button type="button" class="ss-row ss-row-button" data-site-search-option data-action="site-search#scan">
+            <section class="ss-section" aria-labelledby="ss-scan-{{ mode }}">
+                <button type="button" class="ss-row ss-row-button" data-action="site-search#scan">
                     <span class="ss-thumb ss-thumb-round ss-thumb-accent" aria-hidden="true"><i class="bi-upc-scan"></i></span>
                     <span class="ss-row-text">
                         <span class="ss-row-title" id="ss-scan-{{ mode }}">{{ 'site_search.scan.title'|trans }}</span>
@@ -96,18 +98,19 @@
                 {% endif %}
             </div>
 
-            <section class="ss-section" role="group" aria-labelledby="ss-browse-{{ mode }}">
+            <section class="ss-section" aria-labelledby="ss-browse-{{ mode }}">
                 <h2 class="ss-label" id="ss-browse-{{ mode }}">{{ 'site_search.browse.title'|trans }}</h2>
                 <div class="ss-chips">
-                    <a class="ss-chip" data-site-search-option href="{{ path('puzzles') }}"><i class="bi-puzzle" aria-hidden="true"></i> {{ 'site_search.browse.puzzles'|trans }}</a>
-                    <a class="ss-chip" data-site-search-option href="{{ path('puzzle_brands') }}"><i class="ci-view-grid" aria-hidden="true"></i> {{ 'site_search.browse.brands'|trans }}</a>
-                    <a class="ss-chip" data-site-search-option href="{{ path('players') }}"><i class="bi-people" aria-hidden="true"></i> {{ 'site_search.browse.players'|trans }}</a>
-                    <a class="ss-chip" data-site-search-option href="{{ path('events') }}"><i class="ci-calendar" aria-hidden="true"></i> {{ 'site_search.browse.events'|trans }}</a>
+                    <a class="ss-chip" href="{{ path('puzzles') }}"><i class="bi-puzzle" aria-hidden="true"></i> {{ 'site_search.browse.puzzles'|trans }}</a>
+                    <a class="ss-chip" href="{{ path('puzzle_brands') }}"><i class="ci-view-grid" aria-hidden="true"></i> {{ 'site_search.browse.brands'|trans }}</a>
+                    <a class="ss-chip" href="{{ path('players') }}"><i class="bi-people" aria-hidden="true"></i> {{ 'site_search.browse.players'|trans }}</a>
+                    <a class="ss-chip" href="{{ path('events') }}"><i class="ci-calendar" aria-hidden="true"></i> {{ 'site_search.browse.events'|trans }}</a>
                 </div>
             </section>
         </div>
 
-        <div class="ss-results" data-site-search-target="results" data-barcode-scanner-target="results"{% if ss_query == '' %} hidden{% endif %}>
+        <div class="ss-results" id="ss-list-{{ mode }}" aria-label="{{ 'menu.search'|trans }}"{% if ss_results_shown %} role="listbox"{% endif %}
+             data-site-search-target="results" data-barcode-scanner-target="results"{% if ss_query == '' %} hidden{% endif %}>
             {%- if results|default(null) is not null and ss_query != '' -%}
                 {{ include('site_search/_results.html.twig', {results: results}) }}
             {%- endif -%}
@@ -119,7 +122,7 @@
 
     <template data-site-search-target="recentTemplate">
         <li class="ss-recent-item">
-            <button type="button" class="ss-recent-go" data-site-search-option data-action="site-search#pickRecent">
+            <button type="button" class="ss-recent-go" data-action="site-search#pickRecent">
                 <i class="ci-time" aria-hidden="true"></i><span data-text></span>
             </button>
             <button type="button" class="ss-recent-x" data-action="site-search#removeRecent"><i class="ci-close" aria-hidden="true"></i></button>

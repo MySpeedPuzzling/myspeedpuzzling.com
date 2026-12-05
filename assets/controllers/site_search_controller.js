@@ -19,15 +19,26 @@ import {
  * its own), at most 8, stored when the person commits to a text - Enter / the keyboard's Search, a tapped result, a
  * scanned code - never per keystroke; rendered with textContent. Never sent anywhere.
  *
- * Keyboard (a combobox): the focus stays in the field, ↑/↓/Home/End move the active option (aria-activedescendant),
- * Enter opens it.
+ * Keyboard (a combobox): the results are its popup - a listbox of `role=option` rows while any is shown
+ * (`aria-expanded`), the empty state and "No matches" are ordinary content. The focus stays in the field, ↑/↓/Home/End
+ * move the active option (aria-activedescendant), Enter opens it; without one Enter keeps the text as a recent search,
+ * on the search page also in the address (`?q=`), and a phone's keyboard goes away. An input method's composing keys
+ * (keyCode 229) are never ours.
  *
  * In the native screen (mode `native`) the shell's field drives the panel through native_search_controller.js:
  * setQuery() from the shell, and the panel tells it a text it chose itself (a recent search, a scan) by the
  * `site-search:fill` event.
  */
+function isTouchScreen() {
+    try {
+        return window.matchMedia('(pointer: coarse)').matches;
+    } catch (e) {
+        return false;
+    }
+}
+
 export default class extends Controller {
-    static targets = ['input', 'clear', 'empty', 'results', 'recent', 'recentList', 'recentTemplate', 'suggestions', 'status', 'scanButton', 'list'];
+    static targets = ['input', 'clear', 'empty', 'results', 'recent', 'recentList', 'recentTemplate', 'suggestions', 'status', 'scanButton'];
 
     static values = {
         mode: String,
@@ -48,6 +59,7 @@ export default class extends Controller {
         this.element.addEventListener('click', this.onClick);
         this.renderRecent();
         this.showState(this.shownQuery);
+        this.markPopup();
     }
 
     disconnect() {
@@ -69,6 +81,7 @@ export default class extends Controller {
         }
         this.typedQuery = query;
         this.showState(query);
+        this.markPopup();
         this.setActive(-1);
         clearTimeout(this.timer);
 
@@ -78,6 +91,7 @@ export default class extends Controller {
             this.shownQuery = '';
             this.resultsTarget.replaceChildren();
             this.statusTarget.textContent = '';
+            this.markPopup();
             return;
         }
 
@@ -107,6 +121,7 @@ export default class extends Controller {
             }
             this.resultsTarget.innerHTML = html;
             this.shownQuery = query;
+            this.markPopup();
             this.setActive(-1);
             this.announce();
         } catch (error) {
@@ -124,6 +139,20 @@ export default class extends Controller {
         const none = this.resultsTarget.querySelector('[data-site-search-none]');
         const count = this.resultsTarget.querySelectorAll('[data-site-search-option]').length;
         this.statusTarget.textContent = none ? none.textContent : this.resultsLabelValue.replace('%count%', String(count));
+    }
+
+    /**
+     * The results are the combobox's popup: a listbox while it holds options (`aria-expanded` true), nothing of the
+     * kind for the empty state or "No matches" - those are ordinary content
+     */
+    markPopup() {
+        const expanded = !this.resultsTarget.hidden && this.resultsTarget.querySelector('[data-site-search-option]') !== null;
+        if (expanded) {
+            this.resultsTarget.setAttribute('role', 'listbox');
+        } else {
+            this.resultsTarget.removeAttribute('role');
+        }
+        this.inputTarget.setAttribute('aria-expanded', expanded ? 'true' : 'false');
     }
 
     showState(query) {
@@ -161,10 +190,26 @@ export default class extends Controller {
         if (this.query !== '' && this.query !== this.shownQuery) {
             this.fetchResults(this.query);
         }
+        // The search page keeps its address shareable (?q=); the overlay never changes the URL
+        if (this.modeValue === 'page') {
+            const url = new URL(window.location.href);
+            if (this.query === '') {
+                url.searchParams.delete('q');
+            } else {
+                url.searchParams.set('q', this.query);
+            }
+            window.history.replaceState(window.history.state, '', url.toString());
+        }
+        // A phone's Search key: the person wants to read the results - the keyboard goes away
+        if (this.modeValue !== 'native' && isTouchScreen()) {
+            this.inputTarget.blur();
+        }
     }
 
     keydown(event) {
-        if (event.isComposing) {
+        // An input method composing (Japanese, Chinese…): its Enter commits the conversion - Safari reports that key
+        // with isComposing false but keyCode 229
+        if (event.isComposing || event.keyCode === 229) {
             return;
         }
         // Enter: the marked option, else keep the text (the search page's form never leaves while JavaScript runs)
@@ -188,9 +233,13 @@ export default class extends Controller {
         }
     }
 
-    /** The options shown now: results while typing, the empty state's rows before */
+    /** The options shown now: the results' rows (the empty state is ordinary content - Tab moves through it) */
     options() {
-        return [...this.listTarget.querySelectorAll('[data-site-search-option]')].filter((element) => element.closest('[hidden]') === null);
+        if (this.resultsTarget.hidden) {
+            return [];
+        }
+
+        return [...this.resultsTarget.querySelectorAll('[data-site-search-option]')].filter((element) => element.closest('[hidden]') === null);
     }
 
     setActive(index, options = this.options()) {
@@ -209,7 +258,6 @@ export default class extends Controller {
             this.sequence = (this.sequence || 0) + 1;
             option.id = `ss-option-${this.modeValue}-${this.sequence}`;
         }
-        option.setAttribute('role', 'option');
         option.setAttribute('aria-selected', 'true');
         option.classList.add('is-active');
         this.inputTarget.setAttribute('aria-activedescendant', option.id);

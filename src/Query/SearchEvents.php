@@ -46,7 +46,10 @@ readonly final class SearchEvents
         $competitionVisible = IsCompetitionPubliclyVisible::SQL_CONDITION;
         $organizationVisible = IsOrganizationPubliclyVisible::SQL_CONDITION;
 
+        // A stable order: the site search keeps the folds of this exact list (SiteSearchFolds, keyed by the texts), and
+        // an unordered UNION would come back in another order after any UPDATE of a competition - a new key each time
         $query = <<<SQL
+SELECT * FROM (
 SELECT
     'series' AS kind, cs.id, cs.name, cs.slug,
     NULL AS series_id, NULL AS series_name, NULL AS series_slug,
@@ -67,6 +70,8 @@ FROM competition c
 LEFT JOIN competition_series cs ON cs.id = c.series_id
 LEFT JOIN organization o ON o.id = COALESCE(c.organization_id, cs.organization_id) AND {$organizationVisible}
 WHERE {$competitionVisible}
+) public_events
+ORDER BY kind, id
 SQL;
 
         $rows = [];

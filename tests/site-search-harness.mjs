@@ -41,12 +41,14 @@ const { default: OverlayController } = await import('../assets/controllers/site_
 
 
 const requests = [];
-const RESULTS = '<section data-site-search-group="puzzles"><a href="/en/puzzle/1" data-site-search-option data-site-search-hit id="">One</a><a href="/en/puzzle/2" data-site-search-option data-site-search-hit>Two</a></section>';
+const RESULTS = '<section role="group" data-site-search-group="puzzles"><a href="/en/puzzle/1" role="option" data-site-search-option data-site-search-hit id="">One</a><a href="/en/puzzle/2" role="option" data-site-search-option data-site-search-hit>Two</a></section>';
+const NONE = '<div class="ss-none"><p data-site-search-none>No matches for “zz”</p><a href="/en/puzzle-add">Add a puzzle</a></div>';
 const SUGGESTIONS = '<section class="ss-people"><a href="/en/player-profile/1" data-site-search-option>Fav</a></section>';
 globalThis.fetch = window.fetch = async (url) => {
     const target = new URL(String(url));
     requests.push(target.pathname + target.search);
-    const body = target.searchParams.get('q') ? RESULTS : SUGGESTIONS;
+    const q = target.searchParams.get('q');
+    const body = q ? (q.startsWith('zz') ? NONE : RESULTS) : SUGGESTIONS;
     return { ok: true, text: async () => body };
 };
 
@@ -65,20 +67,20 @@ function panelMarkup(mode) {
     <button type="button" id="scan" data-site-search-target="scanButton">scan</button>
     <button type="button" id="cancel" data-action="site-search#cancel">Cancel</button>
   </div>
-  <div data-site-search-target="list">
+  <div class="ss-body">
     <div data-site-search-target="empty">
       <section data-site-search-target="recent" hidden>
         <button type="button" id="clear-all" data-action="site-search#clearRecent">Clear all</button>
         <ul data-site-search-target="recentList"></ul>
       </section>
-      <button type="button" id="scan-row" data-site-search-option data-action="site-search#scan">Scan</button>
+      <button type="button" id="scan-row" data-action="site-search#scan">Scan</button>
       <div data-site-search-target="suggestions"></div>
-      <a href="/en/puzzles" id="browse" data-site-search-option>Puzzles</a>
+      <a href="/en/puzzles" id="browse">Puzzles</a>
     </div>
-    <div data-site-search-target="results" hidden></div>
+    <div id="ss-list-${mode}" data-site-search-target="results" hidden></div>
   </div>
   <p data-site-search-target="status"></p>
-  <template data-site-search-target="recentTemplate"><li><button type="button" class="ss-recent-go" data-site-search-option data-action="site-search#pickRecent"><span data-text></span></button><button type="button" class="ss-recent-x" data-action="site-search#removeRecent">x</button></li></template>
+  <template data-site-search-target="recentTemplate"><li><button type="button" class="ss-recent-go" data-action="site-search#pickRecent"><span data-text></span></button><button type="button" class="ss-recent-x" data-action="site-search#removeRecent">x</button></li></template>
 </div>`;
 }
 
@@ -115,6 +117,12 @@ const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const $ = (selector) => document.querySelector(selector);
 const input = () => $('input[name="q"]');
 const key = (target, init) => target.dispatchEvent(new window.KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init }));
+// jsdom's KeyboardEvent may not take the legacy keyCode from its init - set it on the event itself
+const imeKey = (target, keyName, { keyCode = 0, isComposing = false } = {}) => {
+    const event = new window.KeyboardEvent('keydown', { key: keyName, bubbles: true, cancelable: true, isComposing });
+    Object.defineProperty(event, 'keyCode', { value: keyCode });
+    target.dispatchEvent(event);
+};
 
 async function type(text) {
     input().value = text;
@@ -239,6 +247,8 @@ const scenarios = {
         assert.equal($('[data-site-search-target="empty"]').hidden, true);
         assert.equal($('[data-site-search-target="results"]').hidden, false);
         assert.equal($('[data-site-search-target="status"]').textContent, 'Results: 2');
+        assert.equal(input().getAttribute('aria-expanded'), 'true', 'the results are the open popup');
+        assert.equal($('[data-site-search-target="results"]').getAttribute('role'), 'listbox');
 
         key(input(), { key: 'ArrowDown' });
         const first = $('[data-site-search-target="results"] a');
@@ -306,6 +316,80 @@ const scenarios = {
         $('#scan').addEventListener('click', () => { scans += 1; });
         $('#scan-row').click();
         assert.equal(scans, 1);
+        app.stop();
+    },
+
+    'the popup: expanded only while options show - not for the empty state or "No matches"': async () => {
+        const app = await page();
+        $('#open').click();
+        assert.equal(input().getAttribute('aria-expanded'), 'false', 'the empty state is no popup');
+        key(input(), { key: 'ArrowDown' });
+        assert.equal(input().hasAttribute('aria-activedescendant'), false, 'arrow keys move through results only');
+        await type('zzq');
+        assert.equal(input().getAttribute('aria-expanded'), 'false');
+        assert.equal($('[data-site-search-target="results"]').hasAttribute('role'), false);
+        assert.equal($('[data-site-search-target="status"]').textContent, 'No matches for “zz”');
+        await type('riv');
+        assert.equal(input().getAttribute('aria-expanded'), 'true');
+        app.stop();
+    },
+    'an input method composing owns Enter and Esc (Safari: keyCode 229)': async () => {
+        const app = await page();
+        $('#open').click();
+        await type('riv');
+        key(input(), { key: 'ArrowDown' });
+        let opened = 0;
+        $('[data-site-search-target="results"] a').addEventListener('click', (event) => { opened += 1; event.preventDefault(); });
+        imeKey(input(), 'Enter', { keyCode: 229 });
+        imeKey(input(), 'Enter', { isComposing: true });
+        assert.equal(opened, 0, 'the conversion is committed, nothing opens');
+        imeKey(input(), 'Escape', { keyCode: 229 });
+        imeKey(input(), 'Escape', { isComposing: true });
+        assert.equal($('.ss-overlay').classList.contains('is-open'), true, 'the conversion is cancelled, the search stays');
+        key(input(), { key: 'Enter' });
+        assert.equal(opened, 1, 'a plain Enter opens the marked option');
+        app.stop();
+    },
+    'the search page: Enter keeps ?q= in the address, the overlay never touches it': async () => {
+        const app = await page({ mode: 'page' });
+        window.history.replaceState({ turbo: { restorationIdentifier: 'x' } }, '', '/en/search');
+        input().focus();
+        await type('lighth');
+        key(input(), { key: 'Enter' });
+        assert.equal(window.location.search, '?q=lighth');
+        assert.deepEqual(window.history.state, { turbo: { restorationIdentifier: 'x' } }, "Turbo's history state is kept");
+        input().value = '';
+        input().dispatchEvent(new window.Event('input', { bubbles: true }));
+        key(input(), { key: 'Enter' });
+        assert.equal(window.location.search, '');
+        app.stop();
+
+        const overlay = await page();
+        window.history.replaceState(null, '', '/en/faq');
+        $('#open').click();
+        await type('lighth');
+        key(input(), { key: 'Enter' });
+        assert.equal(window.location.pathname + window.location.search, '/en/faq');
+        overlay.stop();
+    },
+    'a phone: Search without a marked option puts the keyboard away': async () => {
+        const app = await page();
+        window.matchMedia = (query) => ({ matches: query === '(pointer: coarse)' });
+        try {
+            $('#open').click();
+            await type('riv');
+            key(input(), { key: 'Enter' });
+            assert.notEqual(document.activeElement, input(), 'blurred');
+            assert.deepEqual(JSON.parse(window.localStorage.getItem(KEY)), ['riv'], 'and kept as a recent search');
+        } finally {
+            delete window.matchMedia;
+        }
+        const desktop = await page();
+        $('#open').click();
+        await type('riv');
+        key(input(), { key: 'Enter' });
+        assert.equal(document.activeElement, input(), 'a desktop keeps the focus');
+        desktop.stop();
         app.stop();
     },
 

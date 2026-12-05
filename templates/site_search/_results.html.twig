@@ -2,7 +2,9 @@
     The site search's groups while typing (SiteSearch, docs/features/site-search.md), in `results.order` - the group with
     the best name match first. Every value is escaped by Twig (highlight() escapes before it marks); player names go
     through player_display_name(), a private player arrives masked (SearchPlayers). Each row is an option of the
-    panel's listbox (`data-site-search-option`) - arrow keys move through them, a tap stores the text as a recent search.
+    panel's listbox (`role=option`, `data-site-search-option`) in a `role=group` named by its heading (hidden from the
+    tree: a listbox holds options and groups only) - arrow keys move through them, a tap stores the text as a recent
+    search. "No matches" holds no option: the panel then drops the listbox role (site_search_controller.js).
 #}
 {% set q = results.query %}
 {% if results.isEmpty %}
@@ -10,15 +12,15 @@
         <div class="ss-none-icon" aria-hidden="true"><i class="ci-search"></i></div>
         <p class="ss-none-title" data-site-search-none>{{ 'site_search.none.title'|trans({'%query%': q}) }}</p>
         <p class="ss-none-text">{{ 'site_search.none.text'|trans }}</p>
-        <a class="ss-none-link" data-site-search-option href="{{ path('puzzle_add') }}">{{ 'site_search.none.add_puzzle'|trans }}</a>
+        <a class="ss-none-link" href="{{ path('puzzle_add') }}">{{ 'site_search.none.add_puzzle'|trans }}</a>
     </div>
 {% else %}
     {% for group in results.order %}
         {% if group == 'puzzles' and results.puzzles|length > 0 %}
             <section class="ss-section" role="group" aria-labelledby="ss-g-puzzles" data-site-search-group="puzzles">
-                <h2 class="ss-label" id="ss-g-puzzles">{{ 'site_search.groups.puzzles'|trans }}{% if results.puzzlesCount > results.puzzles|length %} <span class="ss-label-count">{{ results.puzzlesCount }}</span>{% endif %}</h2>
+                <h2 class="ss-label" id="ss-g-puzzles" aria-hidden="true">{{ 'site_search.groups.puzzles'|trans }}{% if results.puzzlesCount > results.puzzles|length %} <span class="ss-label-count">{{ results.puzzlesCount }}</span>{% endif %}</h2>
                 {% for puzzle in results.puzzles %}
-                    <a class="ss-row" data-site-search-option data-site-search-hit href="{{ path('puzzle_detail', {puzzleId: puzzle.puzzleId}) }}">
+                    <a class="ss-row" role="option" data-site-search-option data-site-search-hit href="{{ path('puzzle_detail', {puzzleId: puzzle.puzzleId}) }}">
                         <span class="ss-thumb">
                             {% if puzzle.puzzleImage %}
                                 {{ lazy_puzzle_image(puzzle.puzzleImage, 'puzzle_small', '', loop.index, 56, 'ss-thumb-img', 56, puzzle.puzzleImageRatio) }}
@@ -44,15 +46,15 @@
                     </a>
                 {% endfor %}
                 {% if results.puzzlesCount > results.puzzles|length %}
-                    <a class="ss-more" data-site-search-option data-site-search-hit href="{{ path('puzzles', {search: q}) }}">{{ 'global_search.show_all_puzzles'|trans({'%count%': results.puzzlesCount}) }} <i class="ci-arrow-right" aria-hidden="true"></i></a>
+                    <a class="ss-more" role="option" data-site-search-option data-site-search-hit href="{{ path('puzzles', {search: q}) }}">{{ 'global_search.show_all_puzzles'|trans({'%count%': results.puzzlesCount}) }} <i class="ci-arrow-right" aria-hidden="true"></i></a>
                 {% endif %}
             </section>
         {% elseif group == 'players' and results.players|length > 0 %}
             <section class="ss-section" role="group" aria-labelledby="ss-g-players" data-site-search-group="players">
-                <h2 class="ss-label" id="ss-g-players">{{ 'site_search.groups.players'|trans }}</h2>
+                <h2 class="ss-label" id="ss-g-players" aria-hidden="true">{{ 'site_search.groups.players'|trans }}</h2>
                 {% for player in results.players %}
                     {% set display_name = player_display_name(player.playerName, player.playerCode) %}
-                    <a class="ss-row" data-site-search-option data-site-search-hit href="{{ path('player_profile', {playerId: player.playerId}) }}">
+                    <a class="ss-row" role="option" data-site-search-option data-site-search-hit href="{{ path('player_profile', {playerId: player.playerId}) }}">
                         {{ include('_player_avatar.html.twig', {
                             player_id: player.playerId,
                             name: display_name,
@@ -73,9 +75,9 @@
             </section>
         {% elseif group == 'organizers' and results.organizers|length > 0 %}
             <section class="ss-section" role="group" aria-labelledby="ss-g-organizers" data-site-search-group="organizers">
-                <h2 class="ss-label" id="ss-g-organizers">{{ 'site_search.groups.organizers'|trans }}</h2>
+                <h2 class="ss-label" id="ss-g-organizers" aria-hidden="true">{{ 'site_search.groups.organizers'|trans }}</h2>
                 {% for organizer in results.organizers %}
-                    <a class="ss-row" data-site-search-option data-site-search-hit href="{{ path('organization_detail', {slug: organizer.slug}) }}">
+                    <a class="ss-row" role="option" data-site-search-option data-site-search-hit href="{{ path('organization_detail', {slug: organizer.slug}) }}">
                         {% if organizer.logo %}
                             <span class="ss-thumb ss-thumb-logo"><img src="{{ organizer.logo|thumbnail('puzzle_small') }}" alt="" loading="lazy"></span>
                         {% else %}
@@ -97,9 +99,9 @@
             </section>
         {% elseif group == 'brands' and results.brands|length > 0 %}
             <section class="ss-section" role="group" aria-labelledby="ss-g-brands" data-site-search-group="brands">
-                <h2 class="ss-label" id="ss-g-brands">{{ 'site_search.groups.brands'|trans }}</h2>
+                <h2 class="ss-label" id="ss-g-brands" aria-hidden="true">{{ 'site_search.groups.brands'|trans }}</h2>
                 {% for brand in results.brands %}
-                    <a class="ss-row" data-site-search-option data-site-search-hit href="{{ path('brand_puzzles', {slug: brand.slug}) }}">
+                    <a class="ss-row" role="option" data-site-search-option data-site-search-hit href="{{ path('brand_puzzles', {slug: brand.slug}) }}">
                         {% if brand.logo %}
                             <span class="ss-thumb ss-thumb-logo"><img src="{{ brand.logo|thumbnail('puzzle_small') }}" alt="" loading="lazy"></span>
                         {% else %}
@@ -115,9 +117,9 @@
             </section>
         {% elseif group == 'events' and results.events|length > 0 %}
             <section class="ss-section" role="group" aria-labelledby="ss-g-events" data-site-search-group="events">
-                <h2 class="ss-label" id="ss-g-events">{{ 'site_search.groups.events'|trans }}</h2>
+                <h2 class="ss-label" id="ss-g-events" aria-hidden="true">{{ 'site_search.groups.events'|trans }}</h2>
                 {% for event in results.events %}
-                    <a class="ss-row" data-site-search-option data-site-search-hit href="{{ event.url }}">
+                    <a class="ss-row" role="option" data-site-search-option data-site-search-hit href="{{ event.url }}">
                         <span class="ss-thumb ss-thumb-round{{ event.isUpcoming ? ' ss-thumb-accent' }}" aria-hidden="true"><i class="{{ event.isSeries ? 'bi-collection' : 'ci-calendar' }}"></i></span>
                         <span class="ss-row-text">
                             <span class="ss-row-title">{{ highlight(event.name, q) }}</span>
@@ -139,9 +141,9 @@
             </section>
         {% elseif group == 'artists' and results.artists|length > 0 %}
             <section class="ss-section" role="group" aria-labelledby="ss-g-artists" data-site-search-group="artists">
-                <h2 class="ss-label" id="ss-g-artists">{{ 'artists.global_search.title'|trans }}</h2>
+                <h2 class="ss-label" id="ss-g-artists" aria-hidden="true">{{ 'artists.global_search.title'|trans }}</h2>
                 {% for artist in results.artists %}
-                    <a class="ss-row" data-site-search-option data-site-search-hit href="{{ path('artist_detail', {slug: artist.slug}) }}">
+                    <a class="ss-row" role="option" data-site-search-option data-site-search-hit href="{{ path('artist_detail', {slug: artist.slug}) }}">
                         <span class="ss-thumb ss-thumb-round" aria-hidden="true"><i class="bi-palette"></i></span>
                         <span class="ss-row-text">
                             <span class="ss-row-title">{{ highlight(artist.name, q) }}</span>

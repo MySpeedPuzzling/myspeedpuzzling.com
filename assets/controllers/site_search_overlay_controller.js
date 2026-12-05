@@ -103,6 +103,10 @@ export default class extends Controller {
     }
 
     keydown(event) {
+        // An input method composing: its Esc cancels the conversion, not the search (Safari: keyCode 229)
+        if (event.isComposing || event.keyCode === 229) {
+            return;
+        }
         // A Bootstrap modal over the search (the members-only one) handles its own keys
         if (document.querySelector('.modal.show')) {
             return;

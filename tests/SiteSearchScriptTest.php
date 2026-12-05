@@ -28,7 +28,7 @@ final class SiteSearchScriptTest extends TestCase
         /** @var array{scenarios: array<string, string>} $output */
         $output = json_decode($process->getOutput(), true, flags: JSON_THROW_ON_ERROR);
 
-        self::assertGreaterThanOrEqual(15, count($output['scenarios']));
+        self::assertGreaterThanOrEqual(19, count($output['scenarios']));
 
         foreach ($output['scenarios'] as $scenario => $result) {
             self::assertSame('ok', $result, $scenario);

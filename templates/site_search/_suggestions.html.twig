@@ -5,12 +5,12 @@
     no text (the web overlay's first open).
 #}
 {% if favorites|length > 0 %}
-    <section class="ss-section" role="group" aria-labelledby="ss-favorites-title">
+    <section class="ss-section" aria-labelledby="ss-favorites-title">
         <h2 class="ss-label" id="ss-favorites-title">{{ 'site_search.favorites.title'|trans }}</h2>
         <div class="ss-people">
             {% for player in favorites|slice(0, 12) %}
                 {% set display_name = player_display_name(player.playerName, player.playerCode) %}
-                <a class="ss-person" data-site-search-option href="{{ path('player_profile', {playerId: player.playerId}) }}" aria-label="{{ display_name }}">
+                <a class="ss-person" href="{{ path('player_profile', {playerId: player.playerId}) }}" aria-label="{{ display_name }}">
                     {{ include('_player_avatar.html.twig', {
                         player_id: player.playerId,
                         name: display_name,

@@ -51,13 +51,18 @@ const liveRoot = (version, { props = '{"category":"solo","@checksum":"c1"}', pic
 const livePage = (version, options = {}) => `<!DOCTYPE html><html><head><title>Puzzle</title>`
     + `<meta name="turbo-cache-control" content="no-preview"><meta name="msp-page-cache" content="refresh">`
     + `<meta name="msp-native-auth" content="in" data-msp-viewer="p1"></head>`
-    + `<body><main><p id="text">puzzle ${version}</p>${liveRoot(version, options)}<p id="anchor">rows below</p></main></body></html>`;
+    + `<body><main><p id="text">puzzle ${version}</p>${liveRoot(version, options)}`
+    // A second component re-rendered beside the first (the profile has four): it starts while the first one's picker
+    // is still the plain field
+    + (options.second ? `<div id="live-2" data-controller="live" data-live-name-value="RecentActivity" `
+        + `data-live-url-value="/en/_components/RecentActivity" data-live-props-value='{"@checksum":"c9"}'><p id="second">second ${version}</p></div>` : '')
+    + `<p id="anchor">rows below</p></main></body></html>`;
 
 const otherPage = (text, cacheControl = 'no-cache') => `<!DOCTYPE html><html><head><meta name="turbo-cache-control" content="${cacheControl}">`
     + `<meta name="msp-native-auth" content="in" data-msp-viewer="p1"></head><body><main><p id="text">${text}</p></main></body></html>`;
 
 const START = input.start ?? 'b';
-const firstPage = { a: () => otherPage('faq v1', 'no-preview'), live: () => livePage('v1', { picker: input.picker ?? false }) }[START] ?? (() => bPage('v1', { extraMain: input.extraMain ?? '' }));
+const firstPage = { a: () => otherPage('faq v1', 'no-preview'), live: () => livePage('v1', { picker: input.picker ?? false, second: input.second ?? false }) }[START] ?? (() => bPage('v1', { extraMain: input.extraMain ?? '' }));
 const dom = new JSDOM(firstPage(), { url: 'https://msp.test/en/puzzle/1', pretendToBeVisual: true });
 const w = dom.window;
 for (const key of Object.getOwnPropertyNames(w)) {
@@ -514,6 +519,7 @@ switch (input.scenario) {
         const scrolls = [];
         let transientSeen = 0;
         let flung = false;
+        let touchedOnce = false;
         const above = () => 32 * w.document.querySelectorAll('[data-controller~="picker"]:not([data-built])').length
             + 40 * w.document.querySelectorAll('.grown').length;
         Object.defineProperty(w, 'scrollY', { get: () => y, configurable: true });
@@ -539,14 +545,19 @@ switch (input.scenario) {
                     flung = true;
                     y += 200;
                 }
+                // The player puts a finger on the page while the refresh runs: from then on the scroll is theirs
+                if (input.touch && !touchedOnce) {
+                    touchedOnce = true;
+                    w.dispatchEvent(new w.Event('touchstart'));
+                }
             }));
         });
         await settle(50);
         $('#pic').classList.add('loaded');
         if (input.grown) {
-            answer = (path) => ({ status: 200, body: path === '/en/puzzle/1' ? livePage('v2', { picker: true, grown: true }) : otherPage(`${path} fetched`) });
+            answer = (path) => ({ status: 200, body: path === '/en/puzzle/1' ? livePage('v2', { picker: true, grown: true, second: input.second ?? false }) : otherPage(`${path} fetched`) });
         } else {
-            answer = (path) => ({ status: 200, body: path === '/en/puzzle/1' ? livePage('v2', { picker: true }) : otherPage(`${path} fetched`) });
+            answer = (path) => ({ status: 200, body: path === '/en/puzzle/1' ? livePage('v2', { picker: true, second: input.second ?? false }) : otherPage(`${path} fetched`) });
         }
         await leave();
         y = 600;
@@ -562,6 +573,7 @@ switch (input.scenario) {
             transientSeen,
             built: w.document.querySelectorAll('[data-controller~="picker"][data-built]').length,
             times: text('times-text'),
+            second: text('second'),
             pictureShown: $('#pic')?.classList.contains('loaded') ?? null,
         };
         break;

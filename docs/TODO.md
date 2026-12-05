@@ -48,6 +48,10 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Rows without an id are morphed by position (Idiomorph outside components, morphdom inside): give the rows of
       reorderable lists on B pages (leaderboard, feed, brand lists) a stable id where cheap - no row keeps an open state
       today (dropdowns are closed in the copy), so a moved row shows the right content in any case
+- [ ] Rows that arrive above during the player's fling stay unanchored (F16, #611): the anchor is laid back only when
+      nothing scrolled since the change started; correcting net of the scroll in between (top now - (top then -
+      (scrollY - at))) would keep them, but a `scrollBy` during iOS momentum needs a walk on the simulator first (main
+      corrected at once, inside `render:finished`)
 - [ ] Tempo after the deploy: `/_components/*` requests per app page view on B pages must not rise (a component with the
       fresh page's props re-renders from that markup); compare a week before / after
 - [ ] Forward previews (`content="cache"` instead of `no-preview`) need an app build first: iOS `LoadingState` fades in

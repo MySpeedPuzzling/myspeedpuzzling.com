@@ -164,6 +164,15 @@ final class NativePageRefreshScriptTest extends TestCase
         $grown = $this->anchor(['scenario' => 'anchor', 'start' => 'live', 'real' => true, 'picker' => true, 'grown' => true]);
         self::assertSame([400, 400, 40], [$grown['topBefore'], $grown['topAfter'], $grown['scrolled']], 'a row that came above: the page follows it');
 
+        // Two components re-rendered side by side (the profile has four): the change laid back first already moved the page
+        // for everything above - the second one does not move it back
+        $two = $this->anchor(['scenario' => 'anchor', 'start' => 'live', 'real' => true, 'picker' => true, 'grown' => true, 'second' => true]);
+        self::assertSame([400, 40, 'second v2'], [$two['topAfter'], $two['scrolled'], $two['second']]);
+
+        // A finger on the page while the refresh runs: from then on the scroll is the player's
+        $touched = $this->anchor(['scenario' => 'anchor', 'start' => 'live', 'real' => true, 'picker' => true, 'grown' => true, 'touch' => true]);
+        self::assertSame(0, $touched['scrolled'], 'nothing laid back after a touch');
+
         // The player flings the page while the refresh runs (no touch event comes with the fling): their scroll wins
         $flung = $this->anchor(['scenario' => 'anchor', 'start' => 'live', 'real' => true, 'picker' => true, 'grown' => true, 'fling' => true]);
         self::assertSame([0, 800], [$flung['scrolled'], $flung['y']], 'never pulled back to where the refresh started');

@@ -194,35 +194,23 @@ const nextFrame = (win, run) => (typeof win.requestAnimationFrame === 'function'
  * controller builds it again a microtask later. Measured at once, that moment was taken for content that grew above and
  * the page stayed scrolled by it (F16: 32 px on Back to a profile - its chart's brand picker).
  *
- * While the refresh runs, one anchor is held from before the morph (the copy at rest) and laid back after every change
- * against where it was then - so a measurement in between never adds up. Later re-renders (the feed's own refresh) take
- * their anchor when they start. Whatever scrolled the page in between - the player (a fling goes on with no touch
- * event), or Chromium's own scroll anchoring - wins: the anchor is not laid back and the hold ends. So does the player's
- * touch, wheel or key, and the next visit.
+ * Each change (the morph, every component's re-render) takes its anchor when it starts and lays it back at the next
+ * frame. Whatever scrolled the page in between wins and nothing is laid back: the player (a fling goes on with no touch
+ * event), Chromium's own scroll anchoring, or an earlier change's anchor laid back in the same frame (it already moved
+ * the page for everything above, this change included). So does the player's touch, wheel or key, and the next visit.
  */
 function anchorKeeper(doc, win) {
-    let held = null;
-    // Where the page was when the held anchor was taken, or after this keeper laid it back
-    let heldAt = 0;
     let input = 0;
     const touched = () => {
         input += 1;
-        held = null;
     };
     ['touchstart', 'wheel', 'keydown', 'pointerdown'].forEach((type) => win.addEventListener(type, touched, { capture: true, passive: true }));
     doc.addEventListener('turbo:visit', touched);
 
     return {
-        hold() {
-            held = anchorOf(doc, win);
-            heldAt = win.scrollY;
-        },
-        release() {
-            held = null;
-        },
-        /** The anchor to lay back after a change starting now: the held one, else where the page is now */
+        /** What the player sees now, to lay back after a change starting now */
         take() {
-            return held !== null ? { chain: held, input, at: null } : { chain: anchorOf(doc, win), input, at: win.scrollY };
+            return { chain: anchorOf(doc, win), input, at: win.scrollY };
         },
         /** Lays it back at the next frame - unless the player touched the page or something else scrolled it since */
         layBack(anchor) {
@@ -230,20 +218,8 @@ function anchorKeeper(doc, win) {
                 return;
             }
             nextFrame(win, () => {
-                const isHeld = anchor.at === null;
-                if (anchor.input !== input || (isHeld && held !== anchor.chain)) {
-                    return;
-                }
-                if (Math.abs(win.scrollY - (isHeld ? heldAt : anchor.at)) >= 1) {
-                    if (isHeld) {
-                        held = null;
-                    }
-
-                    return;
-                }
-                keepAnchor(anchor.chain, win);
-                if (isHeld) {
-                    heldAt = win.scrollY;
+                if (anchor.input === input && Math.abs(win.scrollY - anchor.at) < 1) {
+                    keepAnchor(anchor.chain, win);
                 }
             });
         },
@@ -514,9 +490,7 @@ export function installNativePageRefresh(Turbo, win = window, liveComponentOf = 
             }
         };
 
-        // The copy is at rest here (it was shown a round trip ago): what the player sees is held until the components
-        // re-rendered too
-        anchors.hold();
+        // The copy is at rest here (it was shown a round trip ago)
         const anchor = anchors.take();
         doc.addEventListener('turbo:before-morph-element', before);
         doc.addEventListener('turbo:morph-element', after);
@@ -625,7 +599,6 @@ export function installNativePageRefresh(Turbo, win = window, liveComponentOf = 
             morphed = false;
         }
         if (!morphed) {
-            anchors.release();
             fallBack();
             return;
         }
@@ -633,9 +606,7 @@ export function installNativePageRefresh(Turbo, win = window, liveComponentOf = 
         syncHead(fresh);
         [RESTORED, FETCHED_AT, GENERATION, VIEWER].forEach((name) => body.removeAttribute(name));
         doc.dispatchEvent(new win.CustomEvent(REFRESHED_EVENT, { bubbles: true }));
-        // Laid back after every re-render (at the next frame); a frame after the last one the hold ends - a later
-        // re-render (the feed's own refresh) takes its own anchor
-        refreshComponents(loaded, fresh).then(() => nextFrame(win, () => nextFrame(win, () => anchors.release())));
+        refreshComponents(loaded, fresh);
     };
 
     doc.addEventListener('turbo:load', () => {

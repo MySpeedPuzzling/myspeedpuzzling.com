@@ -1484,7 +1484,7 @@ live page stay C (`NEVER_KEPT_ROUTES`, `NativeSnapshotPolicyTest`). The "You" pa
   (`msp-rendered-at`...) follow the fresh page.
 - Kept as the player left them, on every element the morph keeps (outside Live Components): the scroll position (a
   visible element at 30 % of the screen keeps its place, also when rows arrive above it - WebKit has no scroll
-  anchoring; hidden elements are no anchor; measured at the next frame, one anchor held through the whole refresh -
+  anchoring; hidden elements are no anchor; laid back at the next frame, not after another scroll -
   "Back landed 32 pt off" below); `open` (`<details>`), Bootstrap's `show` / `active` / `collapsed`,
   `aria-expanded` / `aria-selected`; on an element with `data-controller` its `class`, `hidden`, `inert`, `style` and
   `tabindex` (compact-bar's `is-visible` + `inert`, the scope chip, spotlight `is-expanded`...); on tabs, tab panels and
@@ -1583,12 +1583,14 @@ API 36 emulator, Debug builds of main's shells, fixtures data):
   back to 2272.5 by the microtask. `keepAnchor` measured right there, took the 32 px for content that grew above and
   scrolled by them (`scrollBy(0, 32)`), and the layout went back - the page stayed 32 px off. Android: Chromium's own
   scroll anchoring moves too, so the two either cancel out (0) or not (32 px).
-- Fix (`native_page_refresh.js`, no app build): the anchor is laid back at the next animation frame (the layout has
-  settled, nothing painted yet) instead of inside the morph / `render:finished`; during the refresh one anchor is held
-  from before the morph (the copy at rest) and every change is laid back against it, so a moment measured in between
-  never adds up; a later re-render (the feed's 60 s refresh) takes its own anchor when it starts. Whatever scrolled
-  the page in between wins - the player's fling (it goes on with no touch event) or Chromium's own scroll anchoring:
-  nothing is laid back and the hold ends; so does the player's touch, wheel or key, and the next visit.
+- Fix (`native_page_refresh.js`, no app build): each change (the morph, every component's re-render) takes its anchor
+  when it starts and lays it back at the next animation frame (the layout has settled, nothing painted yet) instead of
+  inside the morph / `render:finished`. Whatever scrolled the page in between wins and nothing is laid back: the
+  player's fling (it goes on with no touch event), Chromium's own scroll anchoring, or an earlier change laid back in
+  the same frame (it already moved the page for everything above - two components side by side would otherwise move it
+  back); so does the player's touch, wheel or key, and the next visit. (A first version held one anchor through the
+  whole refresh; with the scroll check no harness case needed it, and its release could end a newer page's hold - the
+  review of #611 - so it went.)
 - **Pictures turned into grey placeholders** on the same Back: a component's re-render takes the `loaded` class off its
   lazy pictures (the copy already had it when the component connected, so the library keeps the server's class
   attribute), and a picture already loaded never fires `onload` again - it stayed at `opacity: 0` over the wrapper's

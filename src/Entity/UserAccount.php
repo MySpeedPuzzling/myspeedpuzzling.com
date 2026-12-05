@@ -35,7 +35,7 @@ class UserAccount implements UserInterface, PasswordAuthenticatedUserInterface
     public bool $legacyAuth0 = false;
 
     /**
-     * Bumped by every sign-out (revokeRememberMeCookies()). Part of the remember-me cookie's signature through
+     * Bumped by every sign-out - atomically in SQL, RevokeRememberMeCookiesHandler says why. Part of the remember-me cookie's signature through
      * getRememberMeSignatureSecret(), so a sign-out kills every remember-me cookie minted before it - including the
      * copy a request still in flight carries, which would otherwise sign the player straight back in.
      */
@@ -106,16 +106,6 @@ class UserAccount implements UserInterface, PasswordAuthenticatedUserInterface
     public function changePassword(string $hashedPassword): void
     {
         $this->password = $hashedPassword;
-    }
-
-    /**
-     * A sign-out: every remember-me cookie issued until now stops signing anybody in (security.php
-     * `signature_properties`). Sessions are not touched - another device stays signed in through its own session and
-     * gets a cookie of the new generation with its next daily renewal (SlidingLoginCookiesSubscriber).
-     */
-    public function revokeRememberMeCookies(): void
-    {
-        $this->rememberMeGeneration++;
     }
 
     /**

@@ -206,7 +206,7 @@ return App::config([
                     // the generation is 0 it is exactly the password, so the cookies
                     // signed with ['email', 'password'] before it existed stay valid.
                     // Never add a third entry: it would change every cookie's hash
-                    // and sign everybody out (RememberMeSignOutTest pins this).
+                    // and sign everybody out (RememberMeTest::testACookieSignedBeforeTheSignOutGenerationExistedStillSignsIn).
                     'signature_properties' => ['email', 'rememberMeSignatureSecret'],
                     // 'auto' = secure whenever the request is HTTPS, matching the
                     // session cookie. Hard true would silently disable remember-me on

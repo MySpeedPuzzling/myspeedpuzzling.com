@@ -470,6 +470,31 @@ final class RememberMeTest extends WebTestCase
     }
 
     /**
+     * /logout is a GET without a CSRF token: another site can sign a visitor out with a link. That ends this device
+     * only, as it always did - a foreign page must not end the remember-me of all the player's devices.
+     */
+    public function testACrossSiteSignOutEndsOnlyThisDevice(): void
+    {
+        $browser = self::createClient();
+        $email = $this->seedAccount($browser, 'msp|remember18', 'remember.eighteen');
+
+        $this->submitLogin($browser, $email, self::PASSWORD);
+        $otherDevicesCookie = $browser->getCookieJar()->get(self::COOKIE_NAME);
+        self::assertNotNull($otherDevicesCookie);
+
+        $browser->request('GET', '/logout', server: ['HTTP_SEC_FETCH_SITE' => 'cross-site']);
+        self::assertResponseRedirects('/');
+        self::assertNull($browser->getCookieJar()->get(self::COOKIE_NAME), 'This device is signed out as before');
+
+        // A copy of the cookie (another device's, minted at the same time) still signs in: nothing was revoked
+        $browser->getCookieJar()->clear();
+        $browser->getCookieJar()->set($otherDevicesCookie);
+        $browser->request('GET', '/en/puzzle');
+
+        self::assertSame('msp|remember18', $browser->getContainer()->get(TokenStorageInterface::class)->getToken()?->getUserIdentifier());
+    }
+
+    /**
      * Deploy safety: the cookies in everybody's browsers were signed with ['email', 'password']. Until an account
      * signs out, its generation is 0 and the cookie must check out exactly as before - no mass sign-out.
      */

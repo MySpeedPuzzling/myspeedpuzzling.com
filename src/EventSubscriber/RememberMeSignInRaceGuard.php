@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\EventSubscriber;
 
+use Psr\Log\LoggerInterface;
 use SpeedPuzzling\Web\Entity\UserAccount;
 use SpeedPuzzling\Web\Query\GetRememberMeGeneration;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
@@ -36,6 +37,7 @@ final readonly class RememberMeSignInRaceGuard implements EventSubscriberInterfa
         private GetRememberMeGeneration $getRememberMeGeneration,
         private TokenStorageInterface $tokenStorage,
         private RememberMeHandlerInterface $rememberMeHandler,
+        private LoggerInterface $logger,
     ) {
     }
 
@@ -74,7 +76,16 @@ final readonly class RememberMeSignInRaceGuard implements EventSubscriberInterfa
         [$user, $generation] = $signedInWith;
         assert($user instanceof UserAccount);
 
-        if ($this->getRememberMeGeneration->current($user->id) === $generation) {
+        try {
+            $current = $this->getRememberMeGeneration->current($user->id);
+        } catch (\Throwable $e) {
+            // Cannot tell whether a sign-out happened meanwhile: fail safe - this request ends signed out (the visitor
+            // is signed in again by their next request, the cookie is only deleted here, not revoked)
+            $this->logger->warning('Remember-me sign-in could not re-check the sign-out generation, signing out', ['exception' => $e]);
+            $current = null;
+        }
+
+        if ($current === $generation) {
             return;
         }
 

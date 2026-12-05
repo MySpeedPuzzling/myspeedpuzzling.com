@@ -6,17 +6,22 @@ namespace SpeedPuzzling\Web\Tests\Controller;
 
 use SpeedPuzzling\Web\Tests\TestClock;
 use DateTimeImmutable;
+use Doctrine\DBAL\DriverManager;
+use Doctrine\DBAL\Tools\DsnParser;
 use Doctrine\ORM\EntityManagerInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\AccountDeletionRequest;
 use SpeedPuzzling\Web\Entity\Player;
 use SpeedPuzzling\Web\Entity\UserAccount;
 use SpeedPuzzling\Web\Repository\AccountDeletionRequestRepository;
+use SpeedPuzzling\Web\Repository\UserAccountRepository;
+use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Value\AccountDeletionToken;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
+use Symfony\Component\Security\Http\Event\LogoutEvent;
 
 /**
  * The e-mailed link (docs/features/account-deletion.md). The load-bearing
@@ -177,6 +182,52 @@ final class ConfirmAccountDeletionControllerTest extends WebTestCase
         // a session that points at an account that no longer exists
         $browser->request('GET', '/en/edit-profile');
         self::assertResponseStatusCodeSame(302);
+    }
+
+    /**
+     * The deletion signs the browser out first, and the sign-out revokes the account's remember-me cookies
+     * (RevokeRememberMeCookiesHandler). When that revoke fails - here: another transaction holds the account row past
+     * the 3 s lock_timeout - the sign-out and the deletion must still go through (no closed EntityManager, no 500).
+     */
+    public function testAFailedRememberMeRevokeDoesNotStopTheDeletion(): void
+    {
+        $browser = self::createClient();
+        $browser->disableReboot();
+        $userAccount = $browser->getContainer()->get(UserAccountRepository::class)->findByUserId(PlayerFixture::PLAYER_REGULAR_USER_ID);
+        self::assertNotNull($userAccount);
+
+        // A committed fixture row, so another connection can lock it. NO KEY UPDATE: blocks the revoke's UPDATE, not
+        // the foreign keys this test's own transaction writes to it.
+        $databaseUrl = $_SERVER['DATABASE_URL'] ?? null;
+        self::assertIsString($databaseUrl);
+        $other = DriverManager::getConnection((new DsnParser(['postgresql' => 'pdo_pgsql', 'postgres' => 'pdo_pgsql']))->parse($databaseUrl));
+        $other->beginTransaction();
+        $other->executeQuery('SELECT 1 FROM user_account WHERE user_id = ? FOR NO KEY UPDATE', [PlayerFixture::PLAYER_REGULAR_USER_ID]);
+
+        // Released once the revoke has given up, so the deletion itself can take the row
+        $release = static function () use ($other): void {
+            if ($other->isTransactionActive()) {
+                $other->rollBack();
+            }
+        };
+        // LogoutEvent goes through the firewall's own dispatcher, not the global one
+        $dispatcher = $browser->getContainer()->get('security.event_dispatcher.main');
+        $dispatcher->addListener(LogoutEvent::class, $release, -40);
+
+        try {
+            $token = $this->issueToken($browser, $userAccount);
+            $browser->loginUser($userAccount, 'main');
+
+            $this->confirm($browser, $token, ticked: true);
+        } finally {
+            $dispatcher->removeListener(LogoutEvent::class, $release);
+            $release();
+            $other->close();
+        }
+
+        self::assertResponseRedirects('/account-deleted');
+        self::assertNull($browser->getContainer()->get(TokenStorageInterface::class)->getToken());
+        self::assertNull($this->reloadAccount($browser, $userAccount));
     }
 
     public function testABrowserSignedInAsSomebodyElseStaysSignedIn(): void

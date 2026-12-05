@@ -6,7 +6,7 @@ namespace SpeedPuzzling\Web\Message;
 
 /**
  * A sign-out: every remember-me cookie the account was issued until now stops signing anybody in
- * (RevokeRememberMeOnSignOutSubscriber, UserAccount::revokeRememberMeCookies()).
+ * (RevokeRememberMeOnSignOutSubscriber, user_account.remember_me_generation).
  */
 readonly final class RevokeRememberMeCookies
 {

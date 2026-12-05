@@ -24,6 +24,10 @@ use Symfony\Component\Security\Http\Event\LogoutEvent;
  *
  * Priority -32: after SessionLogoutListener (0) destroyed this device's session, so a request that loads the account
  * after the bump can no longer find that session.
+ *
+ * Not for a cross-site request (`Sec-Fetch-Site: cross-site`): /logout is a plain GET without a CSRF token, so any other
+ * site can sign a visitor out with a link or an image. That stays what it always was - this device only (its session
+ * and the cookie deleted in the answer); a foreign page must not end the remember-me of all the player's devices.
  */
 final readonly class RevokeRememberMeOnSignOutSubscriber implements EventSubscriberInterface
 {
@@ -47,7 +51,7 @@ final readonly class RevokeRememberMeOnSignOutSubscriber implements EventSubscri
     {
         $user = $event->getToken()?->getUser();
 
-        if (!$user instanceof UserAccount) {
+        if (!$user instanceof UserAccount || $event->getRequest()->headers->get('Sec-Fetch-Site') === 'cross-site') {
             return;
         }
 

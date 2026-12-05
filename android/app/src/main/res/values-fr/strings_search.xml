@@ -4,4 +4,5 @@
     <string name="search_placeholder">Puzzles, joueurs, événements, EAN…</string>
     <string name="search_scan">Scanner un code-barres</string>
     <string name="search_close">Fermer la recherche</string>
+    <string name="search_clear">Effacer</string>
 </resources>

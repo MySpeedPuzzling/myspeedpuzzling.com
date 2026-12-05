@@ -3,9 +3,9 @@ import UIKit
 import WebKit
 
 /// The native search screen (docs/features/site-search.md): the path configuration opens the search page
-/// (`/native/{locale}/search`, `view_controller: search`, a full-screen modal - SceneController) here. A native search
-/// field in the bar - it becomes first responder before the screen animates in, so the keyboard comes up with it every
-/// time (a script focus in a web view needs a touch first) - the scan button next to it, and close. The web page below
+/// (`/native/{locale}/search`, `view_controller: search`, a full-screen modal - SceneController) here. The system's
+/// search bar in the navigation bar with Cancel, the scan as its trailing icon - it becomes first responder before the
+/// screen fades in, so the keyboard comes up with it every time (a script focus in a web view needs a touch first). The web page below
 /// shows the empty state and the results; the bridge component `search` (SearchComponent) connects the two. A tapped
 /// result is an ordinary visit: Hotwire closes this screen and pushes the page on the tab it was opened from.
 final class SearchScreen: HotwireWebViewController, UISearchBarDelegate {
@@ -13,9 +13,8 @@ final class SearchScreen: HotwireWebViewController, UISearchBarDelegate {
     static let viewControllerName = "search"
 
     private let searchBar = UISearchBar()
-    private let scanButton = UIButton(type: .system)
-    private let scanLock = UIImageView(image: UIImage(systemName: "lock.fill"))
     private weak var component: SearchComponent?
+    private var scanLocked = false
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -23,33 +22,21 @@ final class SearchScreen: HotwireWebViewController, UISearchBarDelegate {
         // The page starts below the bar (the field sits in it) and runs to the bottom - a full-screen modal has no tab bar
         edgesForExtendedLayout = []
 
+        // The system's search bar as Mail, Notes or Settings show it: the field with Cancel beside it, the scan as the
+        // field's own trailing icon (the bookmark slot - it gives way to the clear button while there is text)
         searchBar.placeholder = NSLocalizedString("search.placeholder", comment: "Search field placeholder")
         searchBar.searchBarStyle = .minimal
+        searchBar.showsCancelButton = true
+        searchBar.showsBookmarkButton = true
         searchBar.autocapitalizationType = .none
         searchBar.autocorrectionType = .no
         searchBar.spellCheckingType = .no
         searchBar.searchTextField.returnKeyType = .search
         searchBar.searchTextField.enablesReturnKeyAutomatically = false
         searchBar.delegate = self
+        showScanIcon()
         navigationItem.titleView = searchBar
         navigationItem.hidesBackButton = true
-
-        scanButton.setImage(UIImage(systemName: "barcode.viewfinder"), for: .normal)
-        scanButton.tintColor = .label
-        scanButton.accessibilityLabel = NSLocalizedString("search.scan", comment: "Scan button")
-        scanButton.addAction(UIAction { [weak self] _ in self?.scanTapped() }, for: .touchUpInside)
-        scanLock.tintColor = .secondaryLabel
-        scanLock.preferredSymbolConfiguration = UIImage.SymbolConfiguration(pointSize: 9, weight: .bold)
-        scanLock.translatesAutoresizingMaskIntoConstraints = false
-        scanLock.isHidden = true
-        scanButton.addSubview(scanLock)
-        NSLayoutConstraint.activate([
-            scanLock.topAnchor.constraint(equalTo: scanButton.topAnchor, constant: 2),
-            scanLock.trailingAnchor.constraint(equalTo: scanButton.trailingAnchor, constant: -1),
-        ])
-
-        let close = UIBarButtonItem(systemItem: .close, primaryAction: UIAction { [weak self] _ in self?.close() })
-        navigationItem.rightBarButtonItems = [close, UIBarButtonItem(customView: scanButton)]
     }
 
     /// Added to the modal's navigation controller before it is presented: it fades in where the bar already is
@@ -82,10 +69,8 @@ final class SearchScreen: HotwireWebViewController, UISearchBarDelegate {
         if let placeholder = data.placeholder, !placeholder.isEmpty {
             searchBar.placeholder = placeholder
         }
-        if let title = data.scanTitle, !title.isEmpty {
-            scanButton.accessibilityLabel = title
-        }
-        scanLock.isHidden = data.scanLocked != true
+        scanLocked = data.scanLocked == true
+        showScanIcon()
         visitableView.webView?.scrollView.keyboardDismissMode = .onDrag
 
         switch SearchBridge.onConnect(fieldText: searchBar.text ?? "", pageQuery: data.query) {
@@ -119,13 +104,34 @@ final class SearchScreen: HotwireWebViewController, UISearchBarDelegate {
         searchBar.resignFirstResponder()
     }
 
-    private func scanTapped() {
+    func searchBarBookmarkButtonClicked(_ searchBar: UISearchBar) {
         searchBar.resignFirstResponder()
         component?.send(.scan)
     }
 
-    private func close() {
+    func searchBarCancelButtonClicked(_ searchBar: UISearchBar) {
         searchBar.resignFirstResponder()
         dismiss(animated: true)
+    }
+
+    /// The barcode symbol in the field - with a small padlock while the scanner is for members only (the page decides
+    /// what a tap opens)
+    private func showScanIcon() {
+        let configuration = UIImage.SymbolConfiguration(pointSize: 17, weight: .regular)
+        guard let barcode = UIImage(systemName: "barcode.viewfinder", withConfiguration: configuration)?
+            .withTintColor(.secondaryLabel, renderingMode: .alwaysOriginal) else { return }
+
+        guard scanLocked, let lock = UIImage(systemName: "lock.fill", withConfiguration: UIImage.SymbolConfiguration(pointSize: 8, weight: .bold))?
+            .withTintColor(.secondaryLabel, renderingMode: .alwaysOriginal) else {
+            searchBar.setImage(barcode, for: .bookmark, state: .normal)
+            return
+        }
+
+        let size = CGSize(width: barcode.size.width + 4, height: barcode.size.height + 2)
+        let image = UIGraphicsImageRenderer(size: size).image { _ in
+            barcode.draw(at: CGPoint(x: 0, y: 2))
+            lock.draw(at: CGPoint(x: size.width - lock.size.width, y: 0))
+        }
+        searchBar.setImage(image, for: .bookmark, state: .normal)
     }
 }

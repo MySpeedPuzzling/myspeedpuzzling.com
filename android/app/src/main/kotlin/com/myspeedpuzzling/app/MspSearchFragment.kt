@@ -30,6 +30,7 @@ import dev.hotwire.navigation.fragments.HotwireWebFragment
  * at once (a script focus in a web view needs a touch first) - and the scan button next to it. The web page below shows
  * the empty state and the results; the bridge component `search` (SearchComponent) connects the two. A tapped result is
  * an ordinary visit: Hotwire closes this screen and shows the page on the tab it was opened from. System Back closes it.
+ * The layout is Material 3's search view (← , the bare input, trailing clear and scan icons, a divider), not our own.
  */
 @HotwireDestinationDeepLink(uri = "hotwire://fragment/search")
 class MspSearchFragment : HotwireWebFragment() {
@@ -52,20 +53,25 @@ class MspSearchFragment : HotwireWebFragment() {
         toolbar.navigationContentDescription = getString(R.string.search_close)
         toolbar.setNavigationOnClickListener { close() }
 
+        // Material 3's search view: ← and the bare input in the bar (no pill, no leading icon), the trailing clear
+        // (while there is text) and scan icons, a divider under the bar
+        view.findViewById<View>(dev.hotwire.navigation.R.id.app_bar)?.foreground =
+            ContextCompat.getDrawable(context, R.drawable.top_bar_hairline)
         val row = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
+        val clear = borderlessIcon(context, R.drawable.ic_search_clear, getString(R.string.search_clear)).apply {
+            visibility = View.GONE
+        }
         val input = EditText(context).apply {
             id = R.id.search_field
             hint = getString(R.string.search_placeholder)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f)
             setTextColor(TEXT_COLOR)
             setHintTextColor(ContextCompat.getColor(context, R.color.msp_text_secondary))
-            background = ContextCompat.getDrawable(context, R.drawable.bg_search_field)
-            setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_nav_search, 0, 0, 0)
-            compoundDrawablePadding = dp(context, 8)
-            setPadding(dp(context, 12), 0, dp(context, 12), 0)
+            background = null
+            setPadding(0, 0, dp(context, 4), 0)
             isSingleLine = true
             imeOptions = EditorInfo.IME_ACTION_SEARCH or EditorInfo.IME_FLAG_NO_EXTRACT_UI
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
@@ -74,6 +80,7 @@ class MspSearchFragment : HotwireWebFragment() {
                 override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
                 override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
                 override fun afterTextChanged(s: Editable?) {
+                    clear.visibility = if (s.isNullOrEmpty()) View.GONE else View.VISIBLE
                     if (!filling) component?.send(SearchBridge.query(s?.toString().orEmpty()))
                 }
             })
@@ -88,21 +95,24 @@ class MspSearchFragment : HotwireWebFragment() {
             }
         }
         field = input
-        row.addView(input, LinearLayout.LayoutParams(0, dp(context, 44), 1f))
+        clear.setOnClickListener {
+            input.setText("")
+            input.requestFocus()
+            showKeyboard(input)
+        }
+        row.addView(input, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f))
+        row.addView(clear, LinearLayout.LayoutParams(dp(context, 48), dp(context, 48)))
 
         val scanFrame = FrameLayout(context)
-        val scan = ImageButton(context).apply {
+        val scan = borderlessIcon(context, R.drawable.ic_nav_scan, getString(R.string.search_scan)).apply {
             id = R.id.search_scan
-            setImageResource(R.drawable.ic_nav_scan)
-            background = ContextCompat.getDrawable(context, R.drawable.bg_search_field)
-            contentDescription = getString(R.string.search_scan)
             setOnClickListener {
                 hideKeyboard(input)
                 component?.send(SearchBridge.scan())
             }
         }
         scanButton = scan
-        scanFrame.addView(scan, FrameLayout.LayoutParams(dp(context, 44), dp(context, 44)))
+        scanFrame.addView(scan, FrameLayout.LayoutParams(dp(context, 48), dp(context, 48)))
         val lock = ImageView(context).apply {
             setImageResource(R.drawable.ic_search_lock)
             visibility = View.GONE
@@ -110,12 +120,12 @@ class MspSearchFragment : HotwireWebFragment() {
         }
         scanLock = lock
         scanFrame.addView(lock, FrameLayout.LayoutParams(dp(context, 12), dp(context, 12), Gravity.TOP or Gravity.END).apply {
-            topMargin = dp(context, 5)
-            marginEnd = dp(context, 5)
+            topMargin = dp(context, 8)
+            marginEnd = dp(context, 8)
         })
-        row.addView(scanFrame, LinearLayout.LayoutParams(dp(context, 44), dp(context, 44)).apply { marginStart = dp(context, 8) })
-        toolbar.addView(row, Toolbar.LayoutParams(Toolbar.LayoutParams.MATCH_PARENT, dp(context, 44)).apply {
-            marginEnd = dp(context, 12)
+        row.addView(scanFrame, LinearLayout.LayoutParams(dp(context, 48), dp(context, 48)))
+        toolbar.addView(row, Toolbar.LayoutParams(Toolbar.LayoutParams.MATCH_PARENT, dp(context, 48)).apply {
+            marginEnd = dp(context, 4)
         })
 
         // Native focus: the keyboard comes up with the screen, every time
@@ -221,6 +231,15 @@ class MspSearchFragment : HotwireWebFragment() {
     private companion object {
         // The site's text colour ($gray-900)
         val TEXT_COLOR = android.graphics.Color.rgb(0x2B, 0x34, 0x45)
+    }
+
+    /** A borderless icon button with the system's ripple, as in Material's search view */
+    private fun borderlessIcon(context: Context, icon: Int, description: String): ImageButton = ImageButton(context).apply {
+        setImageResource(icon)
+        contentDescription = description
+        val ripple = TypedValue()
+        context.theme.resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, ripple, true)
+        setBackgroundResource(ripple.resourceId)
     }
 
     private fun dp(context: Context, value: Int): Int = (value * context.resources.displayMetrics.density).toInt()

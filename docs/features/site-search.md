@@ -99,9 +99,15 @@ a shown puzzle counts as an exact match. "Sarah Does Puzzles" → the organizer 
   SEARCH_SCREEN_ROUTES`): context `modal`, no pull-to-refresh; iOS `modal_style: full` + `view_controller: search`
   (`SceneController` → `SearchScreen`), Android `uri: hotwire://fragment/search` (`MspSearchFragment`) with
   `fallback_uri: hotwire://fragment/web`. The page sends no top bar (`base.html.twig` leaves `_nav_buttons` out).
+- **Platform defaults over our own look** (Jan: "native and natural, the UX people are familiar with"): iOS = the
+  system `UISearchBar` in the navigation bar with its own Cancel (drawn as ✕ on iOS 26+) and the scan as the field's
+  trailing icon (the bookmark slot, as Notes/Mail put an icon there; it gives way to the clear button while there is
+  text; a small padlock for non-members), the screen fades in (cross dissolve, no slide, no backdrop); Android =
+  Material 3's search view: ←, the bare input (no pill, no leading icon), trailing clear (while there is text) and scan
+  icons with the borderless ripple, a divider under the bar, system Back hides the keyboard first, then closes.
 - The native field is first responder / focused before the screen animates in - the keyboard is up at once on every
-  open, also the first after launch. Close (iOS ✕, Android ← and system Back), the scan button next to the field (a
-  small lock for non-members), no backdrop, the results scroll the keyboard away (iOS).
+  open, also the first after launch; scrolling the results puts it away (iOS). Results replace the old ones in place
+  when they arrive (nothing is cleared while typing - no blink).
 - A tapped result is an ordinary link: a default-context visit from the modal - Hotwire closes the screen and pushes
   the page on the tab the search was opened from.
 - Placeholder and scan label: native strings in 6 locales until the page sends its own in `connect`.

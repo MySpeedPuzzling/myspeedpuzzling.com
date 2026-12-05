@@ -4,4 +4,5 @@
     <string name="search_placeholder">Puzzles, Puzzler, Events, EAN…</string>
     <string name="search_scan">Barcode scannen</string>
     <string name="search_close">Suche schließen</string>
+    <string name="search_clear">Löschen</string>
 </resources>

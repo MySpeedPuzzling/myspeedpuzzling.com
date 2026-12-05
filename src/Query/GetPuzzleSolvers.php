@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\Results\UnfinishedPuzzleResult;
 use SpeedPuzzling\Web\Services\HiddenPlayers;
 use SpeedPuzzling\Web\Services\PrivateProfileAccess;
 use SpeedPuzzling\Web\Value\EventResultsImport\UnclaimedSolo;
+use SpeedPuzzling\Web\Value\EventResultsImport\EventTeamName;
 use SpeedPuzzling\Web\Value\SkillTier;
 
 /**
@@ -206,6 +207,7 @@ SQL;
 
         $notHidden = $this->hiddenPlayers->sqlExcludeTeam('pst.team');
         $groupMembers = self::GROUP_MEMBERS;
+        $eventTeamName = EventTeamName::sql('pst');
 
         $query = <<<SQL
 SELECT
@@ -215,7 +217,7 @@ SELECT
     pst.seconds_to_solve AS time,
     comment,
     pst.puzzling_team_id::varchar AS team_id,
-    (SELECT puzzling_team.name FROM puzzling_team WHERE puzzling_team.id = pst.puzzling_team_id) AS team_name,
+    {$eventTeamName} AS team_name,
     (pst.created_via = 'event_import') AS imported_from_event,
     finished_at,
     pst.finished_at_precision,
@@ -307,6 +309,7 @@ SQL;
 
         $notHidden = $this->hiddenPlayers->sqlExcludeTeam('pst.team');
         $groupMembers = self::GROUP_MEMBERS;
+        $eventTeamName = EventTeamName::sql('pst');
 
         $query = <<<SQL
 SELECT
@@ -316,7 +319,7 @@ SELECT
     pst.seconds_to_solve AS time,
     comment,
     pst.puzzling_team_id::varchar AS team_id,
-    (SELECT puzzling_team.name FROM puzzling_team WHERE puzzling_team.id = pst.puzzling_team_id) AS team_name,
+    {$eventTeamName} AS team_name,
     (pst.created_via = 'event_import') AS imported_from_event,
     finished_at,
     pst.finished_at_precision,
@@ -485,6 +488,7 @@ SQL;
         $tierPieces = PlayerHeader::TIER_PIECES_COUNT;
         $unclaimedSlot = UnclaimedSolo::sqlSlot('pst');
         $unclaimedName = UnclaimedSolo::sqlName('pst');
+        $eventTeamName = EventTeamName::sql('pst');
 
         $query = <<<SQL
 SELECT
@@ -496,7 +500,7 @@ SELECT
     pst.finished_later_seconds,
     pst.time_limit_seconds,
     pst.puzzling_team_id::varchar AS team_id,
-    COALESCE((SELECT puzzling_team.name FROM puzzling_team WHERE puzzling_team.id = pst.puzzling_team_id), {$unclaimedName}) AS team_name,
+    COALESCE({$eventTeamName}, {$unclaimedName}) AS team_name,
     (pst.created_via = 'event_import') AS imported_from_event,
     pst.finished_at,
     pst.finished_at_precision,

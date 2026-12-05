@@ -16,6 +16,7 @@ use SpeedPuzzling\Web\Value\CountryCode;
 use SpeedPuzzling\Web\Value\DatePrecision;
 use SpeedPuzzling\Web\Value\EventResultsImport\UnclaimedSolo;
 use SpeedPuzzling\Web\Value\RoundResultStatus;
+use SpeedPuzzling\Web\Value\EventResultsImport\EventTeamName;
 use SpeedPuzzling\Web\Value\SkillTier;
 
 /**
@@ -82,6 +83,8 @@ readonly final class GetRoundResults
     {
         // An imported single person nobody has claimed: named by the sheet (solo-and-relays.md §1)
         $unclaimedSoloName = UnclaimedSolo::sqlName('pst');
+        // A team's name at the event - the organizer's, never replaced by a claim (event-results-import README "Display")
+        $eventTeamName = EventTeamName::sql('pst');
 
         $rows = $this->database->executeQuery(
             <<<SQL
@@ -102,7 +105,7 @@ SELECT
     -- From the organizer's results sheet (docs/features/event-results-import/) - the event's official results
     pst.created_via = 'event_import' AS from_organizer,
     COALESCE(
-        (SELECT puzzling_team.name FROM puzzling_team WHERE puzzling_team.id = pst.puzzling_team_id),
+        {$eventTeamName},
         {$unclaimedSoloName}
     ) AS team_name,
     owner.id AS owner_id,

@@ -18,6 +18,7 @@ use SpeedPuzzling\Web\Services\PrivateProfileAccess;
 use SpeedPuzzling\Web\Value\DatePrecision;
 use SpeedPuzzling\Web\Value\EventResultsImport\UnclaimedSolo;
 use SpeedPuzzling\Web\Value\Puzzler;
+use SpeedPuzzling\Web\Value\EventResultsImport\EventTeamName;
 use SpeedPuzzling\Web\Value\SolvingTimeSource;
 
 /**
@@ -51,6 +52,7 @@ readonly final class GetPuzzleResultDetail
         $tierPieces = PlayerHeader::TIER_PIECES_COUNT;
         $unclaimedSlot = UnclaimedSolo::sqlSlot('focus_time');
         $unclaimedName = UnclaimedSolo::sqlName('focus_time');
+        $eventTeamName = EventTeamName::sql('focus_time');
         // A relay team's result is no result of the puzzle (solo-and-relays.md §2): not found when opened, never listed -
         // the profile and the round page link the relay's round instead
         $focusNotRelay = IsRelayResult::notRelay('focus_time');
@@ -70,7 +72,7 @@ WITH focus AS MATERIALIZED (
         focus_time.puzzling_team_id,
         focus_time.team,
         COALESCE(
-            (SELECT puzzling_team.name FROM puzzling_team WHERE puzzling_team.id = focus_time.puzzling_team_id),
+            {$eventTeamName},
             {$unclaimedName}
         ) AS team_name,
         puzzle.name AS puzzle_name,

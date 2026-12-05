@@ -220,9 +220,8 @@ final class SignInLinkTest extends WebTestCase
         $browser->getCookieJar()->clear();
         $browser->getCookieJar()->set($rememberMe);
         $browser->request('GET', '/en/puzzle');
-        $restored = $browser->getContainer()->get(TokenStorageInterface::class)->getToken();
-        self::assertNotNull($restored, 'The cookie minted after the sign-out must sign in');
-        self::assertSame('msp|signin-sign-out', $restored->getUserIdentifier());
+        // PHPStan keeps getToken() narrowed to non-null from the sign-in above; a null here fails the test as well
+        self::assertSame('msp|signin-sign-out', $browser->getContainer()->get(TokenStorageInterface::class)->getToken()->getUserIdentifier());
     }
 
     public function testLinkWithoutABookedRequestIsRejected(): void

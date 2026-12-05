@@ -6,16 +6,14 @@ import WebKit
 /// its Done - on iOS 26 Done is a tinted checkmark in a brand-red circle, which reads as "confirm" on the menu sheet
 /// and the sign-in sheet, where nothing is confirmed (Jan's review 2026-12-02). Android's sheets show ✕ too.
 ///
-/// Night 2026-12-04 (native-chrome.md): sheets show the grabber where they can be swiped away, the loading spinner
-/// waits a moment (a fast page never flashes it), and every render is posted for the launch cover (LaunchCover.swift).
+/// Night 2026-12-04 (native-chrome.md): sheets show the grabber where they can be swiped away, and every render is
+/// posted for the launch cover (LaunchCover.swift). The loading logo and the page's fade-in: LoadingState.swift.
 final class MspWebViewController: HotwireWebViewController {
-    /// The spinner shows only when a page takes longer than this
-    static let spinnerDelay: TimeInterval = 0.35
-
-    private var pendingSpinner: DispatchWorkItem?
+    private let loading = LoadingState()
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        loading.install(in: visitableView)
 
         guard isSheetRoot else { return }
 
@@ -47,8 +45,14 @@ final class MspWebViewController: HotwireWebViewController {
         insetUnderGlassTabBar()
     }
 
+    override func visitableWillDeactivateWebView() {
+        loading.webViewWillLeave()
+        super.visitableWillDeactivateWebView()
+    }
+
     override func visitableDidActivateWebView(_ webView: WKWebView) {
         super.visitableDidActivateWebView(webView)
+        loading.webViewActivated(webView)
         insetUnderGlassTabBar()
     }
 
@@ -81,21 +85,17 @@ final class MspWebViewController: HotwireWebViewController {
 
     override func visitableDidRender() {
         super.visitableDidRender()
+        loading.pageRendered(in: visitableView.webView)
         NotificationCenter.default.post(name: Self.didRender, object: self)
     }
 
+    // Our loading logo instead of Hotwire's grey spinner (LoadingState)
     override func showVisitableActivityIndicator() {
-        pendingSpinner?.cancel()
-        let work = DispatchWorkItem { [weak self] in
-            self?.visitableView.showActivityIndicator()
-        }
-        pendingSpinner = work
-        DispatchQueue.main.asyncAfter(deadline: .now() + Self.spinnerDelay, execute: work)
+        loading.loadingStarted()
     }
 
     override func hideVisitableActivityIndicator() {
-        pendingSpinner?.cancel()
-        pendingSpinner = nil
+        loading.loadingEnded()
         super.hideVisitableActivityIndicator()
     }
 

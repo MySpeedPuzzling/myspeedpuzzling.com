@@ -3,6 +3,14 @@
 // agent (base.html.twig) and assets/app.js sets it too - so the web never sees any of it.
 
 html.native-app {
+    // A page opens where it belongs, at once (Jan's F6, 2026-12-05): the top or its #anchor for a new page, the old
+    // position on Back. The site scrolls smoothly (app.scss), and Turbo puts the page in place with a plain
+    // `scrollTo` - in the apps every pushed page slid up from where the previous one was scrolled, and Back
+    // started at the top and slid down to the row the player had left. The scrolls the page asks for itself
+    // (`behavior: 'smooth'` in a controller) and the shells' re-tap of a tab stay smooth: they name their own.
+    // Links to a place on the same page (`href="#…"`) jump: in the apps such a tap loads the page again anyway.
+    scroll-behavior: auto;
+
     // No grey flash on every tap: buttons and links get an :active state instead
     -webkit-tap-highlight-color: transparent;
 

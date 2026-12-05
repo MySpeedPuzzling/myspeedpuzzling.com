@@ -50,17 +50,15 @@ class MspWebFragment : HotwireWebFragment(), ShowsErrorScreen {
         super.onWebViewAttached(webView)
         KeyboardFocus.attach(webView)
         PageLoading.settle(webView)
-        attachedWebView = webView
     }
 
     override fun onWebViewDetached(webView: HotwireWebView) {
         super.onWebViewDetached(webView)
-        if (attachedWebView === webView) attachedWebView = null
+        PageLoading.dismiss(progressView)
     }
 
     // The loading state (PageLoading): blank white, the A-sweep logo after a moment, the page fading in
     private var progressView: View? = null
-    private var attachedWebView: HotwireWebView? = null
 
     override fun createProgressView(location: String): View =
         PageLoading.progressView(layoutInflater).also { progressView = it }
@@ -85,12 +83,12 @@ class MspWebFragment : HotwireWebFragment(), ShowsErrorScreen {
 
     override fun onVisitRendered(location: String) {
         // Hotwire takes the progress view away right after this callback; it is still up only when the page arrives
-        // on the blank loading screen (Back shows a screenshot instead and never adds it)
-        val arrivesOnBlank = progressView?.parent != null
+        // on the blank loading screen (Back shows a screenshot instead and never adds it): it fades away over the page
+        // by itself, after the logo's minimum time when the logo is clearly there (PageLoading.reveal)
+        progressView?.takeIf { it.parent != null }?.let { PageLoading.reveal(it) }
         super.onVisitRendered(location)
         showsErrorScreen = false
         FirstPaint.pageShown()
-        if (arrivesOnBlank) attachedWebView?.let { PageLoading.fadeIn(it) }
         // The first page in front starts the tab preload (TabPreload)
         (activity as? MainActivity)?.pageRendered(navigator)
     }
@@ -183,17 +181,15 @@ class MspWebBottomSheetFragment : HotwireWebBottomSheetFragment(), ShowsErrorScr
         super.onWebViewAttached(webView)
         KeyboardFocus.attach(webView)
         PageLoading.settle(webView)
-        attachedWebView = webView
     }
 
     override fun onWebViewDetached(webView: HotwireWebView) {
         super.onWebViewDetached(webView)
-        if (attachedWebView === webView) attachedWebView = null
+        PageLoading.dismiss(progressView)
     }
 
     // The loading state, as on full screens (PageLoading)
     private var progressView: View? = null
-    private var attachedWebView: HotwireWebView? = null
 
     override fun createProgressView(location: String): View =
         PageLoading.progressView(layoutInflater, sheet = true).also { progressView = it }
@@ -210,10 +206,9 @@ class MspWebBottomSheetFragment : HotwireWebBottomSheetFragment(), ShowsErrorScr
     }
 
     override fun onVisitRendered(location: String) {
-        val arrivesOnBlank = progressView?.parent != null
+        progressView?.takeIf { it.parent != null }?.let { PageLoading.reveal(it) }
         super.onVisitRendered(location)
         showsErrorScreen = false
-        if (arrivesOnBlank) attachedWebView?.let { PageLoading.fadeIn(it) }
     }
 
     private var failedLocation: String? = null

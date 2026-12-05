@@ -4,6 +4,12 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## Apps - loading logo without a blip (`docs/features/mobile-apps/native-chrome.md` "Loading state", point 4, Jan's F13, 2026-12-05)
+- [ ] Walk on an Android device (the emulator draws the logo's fade-in in coarse steps): push at ~1 s (the logo held its 0.4 s), push at 2 s, Back at 2 s
+- [ ] Walk Reduce Motion (iOS) and "Remove animations" (Android): the still logo after 0.8 s, 0.4 s on screen, no fades
+- [ ] Walk a sheet on both (menu, sign-in) on a slow load, and a failed Back then "Try again" on iOS (white with the logo again)
+- [ ] Re-read the waits (`native_timing`) once real players are on the new builds: the share of pushes over 0.86 s (logo) and in 0.86-1.26 s (page held under it) per platform and region; move the delay if it is far off
+
 ## Apps - auth state: the reporting tab (`docs/features/mobile-apps/native-chrome.md` "Auth state: the reporting tab", #594/#595, 2026-12-05)
 - [ ] iOS sign-out loads Home twice: the reported change restarts Home (`/native/tab/home`) and the `replace_root` landing routes the welcome page into it too - skip Home in the start-over when a landing is under way
 - [ ] Android: no dedupe of front start-overs - two quick reports (e.g. a state change, then an account change) poll and REPLACE the tab in front twice

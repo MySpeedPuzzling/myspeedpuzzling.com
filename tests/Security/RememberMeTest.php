@@ -7,12 +7,19 @@ namespace SpeedPuzzling\Web\Tests\Security;
 use Doctrine\ORM\EntityManagerInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\UserAccount;
+use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Repository\UserAccountRepository;
+use SpeedPuzzling\Web\Tests\Controller\Native\NativeChromeTest;
+use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\TestClock;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\BrowserKit\Cookie as BrowserCookie;
 use Symfony\Component\HttpFoundation\Cookie;
+use Symfony\Component\HttpKernel\KernelEvents;
+use Symfony\Component\PropertyAccess\PropertyAccess;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
+use Symfony\Component\Security\Core\Signature\SignatureHasher;
 use Symfony\Component\Security\Http\RememberMe\RememberMeDetails;
 
 /**
@@ -375,6 +382,235 @@ final class RememberMeTest extends WebTestCase
         self::assertNull(
             $this->responseCookie($browser),
             'Renewal must be throttled - one Set-Cookie per visitor per day, not one per request',
+        );
+    }
+
+    /**
+     * The bug: a sign-out deleted the cookie, but a request already on its way (a held page load, an app's badge poll)
+     * still carried the old copy - and a signature cookie stayed valid until it expired, so that request signed the
+     * player straight back in and handed the browser a fresh cookie and session after the deletion.
+     */
+    public function testTheOldCookieNoLongerSignsInAfterASignOut(): void
+    {
+        $browser = self::createClient();
+        $email = $this->seedAccount($browser, 'msp|remember13', 'remember.thirteen');
+
+        $this->submitLogin($browser, $email, self::PASSWORD);
+        $oldCookie = $browser->getCookieJar()->get(self::COOKIE_NAME);
+        self::assertNotNull($oldCookie);
+
+        $browser->request('GET', '/logout');
+        self::assertNull($browser->getCookieJar()->get(self::COOKIE_NAME));
+
+        // The held request: the old remember-me cookie, no session
+        $browser->getCookieJar()->clear();
+        $browser->getCookieJar()->set($oldCookie);
+        $browser->request('GET', '/en/puzzle');
+
+        self::assertResponseIsSuccessful();
+        self::assertNull(
+            $browser->getContainer()->get(TokenStorageInterface::class)->getToken(),
+            'A remember-me cookie issued before the sign-out must not sign the player back in',
+        );
+        $this->assertNoFreshLoginCookie($browser);
+    }
+
+    /**
+     * The same in the apps, with what a held badge poll really carries: the old session cookie AND the old
+     * remember-me cookie.
+     */
+    public function testAHeldBadgePollOfTheAppsDoesNotSignThePlayerBackIn(): void
+    {
+        $browser = self::createClient();
+        $browser->setServerParameter('HTTP_USER_AGENT', NativeChromeTest::ios('button', 'auth-state', 'nav-badges'));
+        $this->mutateAccount($browser, PlayerFixture::PLAYER_REGULAR_USER_ID, static function (UserAccount $account): void {
+            $account->changePassword(password_hash(self::PASSWORD, PASSWORD_ARGON2ID));
+        });
+        $email = $browser->getContainer()->get(UserAccountRepository::class)->findByUserId(PlayerFixture::PLAYER_REGULAR_USER_ID)?->email;
+        self::assertIsString($email);
+
+        $this->submitLogin($browser, $email, self::PASSWORD);
+        $browser->request('GET', '/native/unread-counts');
+        self::assertResponseStatusCodeSame(200, 'Signed in, the poll answers the counts');
+
+        $heldCookies = $browser->getCookieJar()->all();
+
+        $browser->request('GET', '/logout');
+        self::assertResponseRedirects('/native/en/signed-out');
+
+        $this->replaceCookies($browser, $heldCookies);
+        $browser->request('GET', '/native/unread-counts');
+
+        self::assertResponseStatusCodeSame(204, 'After the sign-out the poll answers as for a guest');
+        self::assertNull($browser->getContainer()->get(TokenStorageInterface::class)->getToken());
+        $this->assertNoFreshLoginCookie($browser);
+    }
+
+    /**
+     * A device whose session had already ended signs out on the strength of the cookie alone - that sign-out must
+     * revoke the cookie too.
+     */
+    public function testASignOutOnTheCookieAloneRevokesIt(): void
+    {
+        $browser = self::createClient();
+        $email = $this->seedAccount($browser, 'msp|remember14', 'remember.fourteen');
+
+        $this->submitLogin($browser, $email, self::PASSWORD);
+        $this->dropEverythingButTheRememberMeCookie($browser);
+        $oldCookie = $browser->getCookieJar()->get(self::COOKIE_NAME);
+        self::assertNotNull($oldCookie);
+
+        $browser->request('GET', '/logout');
+
+        $browser->getCookieJar()->clear();
+        $browser->getCookieJar()->set($oldCookie);
+        $browser->request('GET', '/en/puzzle');
+
+        self::assertNull($browser->getContainer()->get(TokenStorageInterface::class)->getToken());
+    }
+
+    /**
+     * /logout is a GET without a CSRF token: another site can sign a visitor out with a link. That ends this device
+     * only, as it always did - a foreign page must not end the remember-me of all the player's devices.
+     */
+    public function testACrossSiteSignOutEndsOnlyThisDevice(): void
+    {
+        $browser = self::createClient();
+        $email = $this->seedAccount($browser, 'msp|remember18', 'remember.eighteen');
+
+        $this->submitLogin($browser, $email, self::PASSWORD);
+        $otherDevicesCookie = $browser->getCookieJar()->get(self::COOKIE_NAME);
+        self::assertNotNull($otherDevicesCookie);
+
+        $browser->request('GET', '/logout', server: ['HTTP_SEC_FETCH_SITE' => 'cross-site']);
+        self::assertResponseRedirects('/');
+        self::assertNull($browser->getCookieJar()->get(self::COOKIE_NAME), 'This device is signed out as before');
+
+        // A copy of the cookie (another device's, minted at the same time) still signs in: nothing was revoked
+        $browser->getCookieJar()->clear();
+        $browser->getCookieJar()->set($otherDevicesCookie);
+        $browser->request('GET', '/en/puzzle');
+
+        self::assertSame('msp|remember18', $browser->getContainer()->get(TokenStorageInterface::class)->getToken()?->getUserIdentifier());
+    }
+
+    /**
+     * Deploy safety: the cookies in everybody's browsers were signed with ['email', 'password']. Until an account
+     * signs out, its generation is 0 and the cookie must check out exactly as before - no mass sign-out.
+     */
+    public function testACookieSignedBeforeTheSignOutGenerationExistedStillSignsIn(): void
+    {
+        $browser = self::createClient();
+        $this->seedAccount($browser, 'msp|remember15', 'remember.fifteen');
+        $account = $browser->getContainer()->get(UserAccountRepository::class)->findByUserId('msp|remember15');
+        self::assertNotNull($account);
+
+        $legacyHasher = new SignatureHasher(
+            PropertyAccess::createPropertyAccessor(),
+            ['email', 'password'],
+            $browser->getContainer()->getParameter('kernel.secret'),
+        );
+        // @phpstan-ignore clock.systemTime (cookie expiry: the browser judges it on its own real clock)
+        $expires = time() + 3600;
+        $legacyCookie = new RememberMeDetails('msp|remember15', $expires, $legacyHasher->computeSignatureHash($account, $expires));
+
+        $browser->getCookieJar()->set(new BrowserCookie(self::COOKIE_NAME, $legacyCookie->toString()));
+        $browser->request('GET', '/en/puzzle');
+
+        self::assertSame(
+            'msp|remember15',
+            $browser->getContainer()->get(TokenStorageInterface::class)->getToken()?->getUserIdentifier(),
+            'A cookie signed before this change must keep the player signed in',
+        );
+    }
+
+    /**
+     * The scope of a sign-out: every remember-me cookie of the account (a signature cookie names no device), but no
+     * other device's session. Another device stays signed in and its next renewal hands it a cookie that works again.
+     */
+    public function testAnotherDeviceStaysSignedInAndItsNextRenewalGivesItAWorkingCookie(): void
+    {
+        $browser = self::createClient();
+        $email = $this->seedAccount($browser, 'msp|remember16', 'remember.sixteen');
+
+        $this->submitLogin($browser, $email, self::PASSWORD);
+        $otherDevice = $browser->getCookieJar()->all();
+
+        $browser->getCookieJar()->clear();
+        $this->submitLogin($browser, $email, self::PASSWORD);
+        $browser->request('GET', '/logout');
+
+        // The other device, on its session; first page view since its sign-in = its renewal is due
+        $this->replaceCookies($browser, $otherDevice);
+        $browser->request('GET', '/en/puzzle');
+
+        self::assertSame('msp|remember16', $browser->getContainer()->get(TokenStorageInterface::class)->getToken()?->getUserIdentifier());
+        self::assertNotNull($this->responseCookie($browser), 'The renewal must re-issue the remember-me cookie');
+
+        // ... and that cookie works on its own
+        $this->dropEverythingButTheRememberMeCookie($browser);
+        $browser->request('GET', '/en/puzzle');
+
+        self::assertSame('msp|remember16', $browser->getContainer()->get(TokenStorageInterface::class)->getToken()?->getUserIdentifier());
+    }
+
+    /**
+     * The race the generation alone cannot close: a request signs in from the cookie a moment BEFORE the sign-out
+     * bumps the generation, and its answer (a new session) arrives after the sign-out's. RememberMeSignInRaceGuard
+     * reads the generation again before that answer leaves.
+     */
+    public function testARememberMeSignInThatRacedASignOutEndsSignedOut(): void
+    {
+        $browser = self::createClient();
+        $browser->disableReboot();
+        $email = $this->seedAccount($browser, 'msp|remember17', 'remember.seventeen');
+
+        $this->submitLogin($browser, $email, self::PASSWORD);
+        $this->dropEverythingButTheRememberMeCookie($browser);
+
+        // The sign-out on the other connection commits while this request runs, after its cookie checked out
+        $connection = $browser->getContainer()->get(Connection::class);
+        $signOutMeanwhile = static function () use ($connection): void {
+            $connection->executeStatement(
+                "UPDATE user_account SET remember_me_generation = remember_me_generation + 1 WHERE user_id = 'msp|remember17'",
+            );
+        };
+        $dispatcher = $browser->getContainer()->get('event_dispatcher');
+        $dispatcher->addListener(KernelEvents::RESPONSE, $signOutMeanwhile, 50);
+
+        $browser->request('GET', '/en/puzzle');
+        $dispatcher->removeListener(KernelEvents::RESPONSE, $signOutMeanwhile);
+
+        self::assertNull($browser->getContainer()->get(TokenStorageInterface::class)->getToken());
+        $this->assertNoFreshLoginCookie($browser);
+
+        // Nothing it left behind signs in: not the session it started, not a cookie
+        $browser->request('GET', '/en/puzzle');
+        self::assertNull($browser->getContainer()->get(TokenStorageInterface::class)->getToken());
+    }
+
+    /**
+     * @param array<BrowserCookie> $cookies
+     */
+    private function replaceCookies(KernelBrowser $browser, array $cookies): void
+    {
+        $browser->getCookieJar()->clear();
+
+        foreach ($cookies as $cookie) {
+            $browser->getCookieJar()->set($cookie);
+        }
+    }
+
+    /**
+     * No remember-me cookie with a value - nothing that would sign the browser in again. A deletion cookie is fine.
+     */
+    private function assertNoFreshLoginCookie(KernelBrowser $browser): void
+    {
+        $cookie = $this->responseCookie($browser);
+
+        self::assertTrue(
+            $cookie === null || $cookie->getValue() === null || $cookie->getValue() === '' || $cookie->isCleared(),
+            'The answer must not hand out a fresh remember-me cookie',
         );
     }
 

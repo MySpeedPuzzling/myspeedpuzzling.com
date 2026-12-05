@@ -49,7 +49,19 @@ final class PostgresSessionHandler extends AbstractSessionHandler implements Res
     private const string UPSERT = 'INSERT INTO sessions (sess_id, sess_data, sess_lifetime, sess_time) VALUES (?, ?, ?, ?)
         ON CONFLICT (sess_id) DO UPDATE SET sess_data = EXCLUDED.sess_data, sess_lifetime = EXCLUDED.sess_lifetime, sess_time = EXCLUDED.sess_time';
 
+    private const string UPDATE = 'UPDATE sessions SET sess_data = ?, sess_lifetime = ?, sess_time = ? WHERE sess_id = ?';
+
     private bool $gcCalled = false;
+
+    /**
+     * Ids this request read as a stored, live session. Their write is an UPDATE, never an insert: when the row is gone
+     * by then, somebody ended the session while this request ran - a sign-out (its own destroy), and this request must
+     * not bring the session back. Before this, a request that started before a sign-out and changed its session (the
+     * daily cookie renewal does) re-inserted the destroyed row, and the cookie it re-sent signed the player in again.
+     *
+     * @var array<string, true>
+     */
+    private array $readAsStored = [];
 
     public function __construct(
         private readonly Connection $connection,
@@ -94,12 +106,28 @@ final class PostgresSessionHandler extends AbstractSessionHandler implements Res
             $data = stream_get_contents($data);
         }
 
+        $this->readAsStored[$sessionId] = true;
+
         return is_string($data) ? $data : '';
     }
 
     protected function doWrite(#[\SensitiveParameter] string $sessionId, string $data): bool
     {
         $now = $this->now();
+
+        if (isset($this->readAsStored[$sessionId])) {
+            $updated = $this->writeWithoutWaitingForFlush(
+                self::UPDATE,
+                [$data, $now + $this->lifetimeSeconds, $now, $sessionId],
+                [ParameterType::LARGE_OBJECT, ParameterType::INTEGER, ParameterType::INTEGER, ParameterType::STRING],
+            );
+
+            if ($updated === 0) {
+                $this->logger->info('Session ended while a request of it ran - not written back');
+            }
+
+            return true;
+        }
 
         $this->writeWithoutWaitingForFlush(
             self::UPSERT,
@@ -112,6 +140,7 @@ final class PostgresSessionHandler extends AbstractSessionHandler implements Res
 
     protected function doDestroy(#[\SensitiveParameter] string $sessionId): bool
     {
+        unset($this->readAsStored[$sessionId]);
         $this->writeWithoutWaitingForFlush('DELETE FROM sessions WHERE sess_id = ?', [$sessionId], [ParameterType::STRING]);
 
         return true;
@@ -149,6 +178,8 @@ final class PostgresSessionHandler extends AbstractSessionHandler implements Res
             $this->writeWithoutWaitingForFlush('DELETE FROM sessions WHERE sess_lifetime < ?', [$this->now()], [ParameterType::INTEGER]);
         }
 
+        $this->readAsStored = [];
+
         // The connection is the worker's, it stays open for the next request
         return true;
     }
@@ -160,13 +191,15 @@ final class PostgresSessionHandler extends AbstractSessionHandler implements Res
     public function reset(): void
     {
         $this->gcCalled = false;
+        $this->readAsStored = [];
     }
 
     /**
      * @param list<mixed> $params
      * @param list<ParameterType> $types
+     * @return int the rows the statement affected
      */
-    private function writeWithoutWaitingForFlush(string $sql, array $params, array $types): void
+    private function writeWithoutWaitingForFlush(string $sql, array $params, array $types): int
     {
         // The session is saved on kernel.response, after every handler's transaction has ended, so an
         // open one here was left behind by a bug - and in a worker it would swallow this worker's
@@ -176,14 +209,13 @@ final class PostgresSessionHandler extends AbstractSessionHandler implements Res
             $this->logger->warning('Session written inside an open database transaction - a transaction was left open', [
                 'nesting_level' => $this->connection->getTransactionNestingLevel(),
             ]);
-            $this->connection->executeStatement($sql, $params, $types);
-
-            return;
+            return (int) $this->connection->executeStatement($sql, $params, $types);
         }
 
-        $this->connection->transactional(static function (Connection $connection) use ($sql, $params, $types): void {
+        return $this->connection->transactional(static function (Connection $connection) use ($sql, $params, $types): int {
             $connection->executeStatement('SET LOCAL synchronous_commit TO OFF');
-            $connection->executeStatement($sql, $params, $types);
+
+            return (int) $connection->executeStatement($sql, $params, $types);
         });
     }
 

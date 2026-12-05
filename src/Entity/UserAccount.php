@@ -34,6 +34,15 @@ class UserAccount implements UserInterface, PasswordAuthenticatedUserInterface
     #[Column(type: Types::BOOLEAN, options: ['default' => false])]
     public bool $legacyAuth0 = false;
 
+    /**
+     * Bumped by every sign-out - atomically in SQL, RevokeRememberMeCookiesHandler says why. Part of the remember-me cookie's signature through
+     * getRememberMeSignatureSecret(), so a sign-out kills every remember-me cookie minted before it - including the
+     * copy a request still in flight carries, which would otherwise sign the player straight back in.
+     */
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(type: Types::INTEGER, options: ['default' => 0])]
+    public int $rememberMeGeneration = 0;
+
     public function __construct(
         #[Id]
         #[Immutable]
@@ -97,6 +106,20 @@ class UserAccount implements UserInterface, PasswordAuthenticatedUserInterface
     public function changePassword(string $hashedPassword): void
     {
         $this->password = $hashedPassword;
+    }
+
+    /**
+     * What the remember-me cookie is signed with next to the e-mail (config/packages/security.php): the password hash,
+     * so a new password signs every device out, and the sign-out generation. Generation 0 answers exactly the password
+     * - byte for byte what the cookies were signed with before the generation existed, so they stay valid at deploy.
+     */
+    public function getRememberMeSignatureSecret(): null|string
+    {
+        if ($this->rememberMeGeneration === 0) {
+            return $this->password;
+        }
+
+        return ($this->password ?? '') . '#' . $this->rememberMeGeneration;
     }
 
     public function recordLogin(DateTimeImmutable $now): void

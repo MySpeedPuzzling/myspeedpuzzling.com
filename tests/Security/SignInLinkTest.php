@@ -170,6 +170,60 @@ final class SignInLinkTest extends WebTestCase
         self::assertNull($browser->getContainer()->get(TokenStorageInterface::class)->getToken());
     }
 
+    /**
+     * The grace window keeps a used link working for a minute (scanners, the apps re-requesting a tapped link). A
+     * sign-out ends it: a held copy of the link's POST must not sign the player straight back in.
+     */
+    public function testASignOutEndsTheGraceWindowOfAUsedLink(): void
+    {
+        $browser = self::createClient();
+        $email = $this->seedAccount($browser, 'msp|signin12', 'signin.twelve');
+
+        $this->requestSignInLink($browser, $email);
+        $signInUrl = $this->lastSignInLinkUrl();
+
+        $this->followSignInLink($browser, $signInUrl);
+        self::assertResponseRedirects('/en/my-profile');
+
+        $browser->request('GET', '/logout');
+        self::assertNull($browser->getContainer()->get(TokenStorageInterface::class)->getToken());
+
+        // Seconds later, well inside the grace window
+        $this->followSignInLink($browser, $signInUrl);
+
+        self::assertResponseRedirects('/login-link');
+        self::assertNull($browser->getContainer()->get(TokenStorageInterface::class)->getToken());
+    }
+
+    /**
+     * The link is signed with the sign-out generation: after a sign-out, a link requested afterwards must work.
+     */
+    public function testALinkRequestedAfterASignOutSignsIn(): void
+    {
+        $browser = self::createClient();
+        $email = $this->seedAccount($browser, 'msp|signin-sign-out', 'signin.signout');
+
+        $this->requestSignInLink($browser, $email);
+        $this->followSignInLink($browser, $this->lastSignInLinkUrl());
+        self::assertResponseRedirects('/en/my-profile');
+        $browser->request('GET', '/logout');
+
+        $this->requestSignInLink($browser, $email);
+        $this->followSignInLink($browser, $this->lastSignInLinkUrl());
+
+        self::assertResponseRedirects('/en/my-profile');
+        self::assertSame('msp|signin-sign-out', $browser->getContainer()->get(TokenStorageInterface::class)->getToken()?->getUserIdentifier());
+
+        // ... and so does the remember-me cookie that sign-in minted
+        $rememberMe = $browser->getCookieJar()->get('REMEMBERME');
+        self::assertNotNull($rememberMe);
+        $browser->getCookieJar()->clear();
+        $browser->getCookieJar()->set($rememberMe);
+        $browser->request('GET', '/en/puzzle');
+        // PHPStan keeps getToken() narrowed to non-null from the sign-in above; a null here fails the test as well
+        self::assertSame('msp|signin-sign-out', $browser->getContainer()->get(TokenStorageInterface::class)->getToken()->getUserIdentifier());
+    }
+
     public function testLinkWithoutABookedRequestIsRejected(): void
     {
         $browser = self::createClient();

@@ -166,9 +166,15 @@ return App::config([
                     // layer for any scanner that does: SingleUseLoginLinkHandler keeps
                     // a link usable for signInLinkReuseGraceSeconds after its first use.
                     'check_post_only' => true,
-                    // The link dies when the address it was sent to changes, and when the
-                    // password changes (a reset must not leave older links usable)
-                    'signature_properties' => ['email', 'password'],
+                    // The link dies when the address it was sent to changes, when the
+                    // password changes (a reset must not leave older links usable), and
+                    // with a sign-out (UserAccount::getRememberMeSignatureSecret() = the
+                    // password hash + the sign-out generation): a held copy of a used
+                    // link (the apps re-request a tapped link, the scanner grace window
+                    // keeps it usable for a minute) must not sign a just-signed-out
+                    // player back in. Generation 0 = exactly the password, so links
+                    // already in mailboxes at deploy keep working.
+                    'signature_properties' => ['email', 'rememberMeSignatureSecret'],
                     'lifetime' => '%signInLinkLifetimeSeconds%',
                     'success_handler' => LoginLinkSuccessHandler::class,
                     'failure_handler' => LoginLinkFailureHandler::class,
@@ -190,10 +196,18 @@ return App::config([
                     'always_remember_me' => true,
                     // Signature-based (no token table): the cookie dies when the
                     // password or the address it belongs to changes, so a password
-                    // reset or email change signs every device out. Mirrors the
-                    // login_link signature above. Null passwords (social-only
-                    // accounts) hash as '' - supported by SignatureHasher.
-                    'signature_properties' => ['email', 'password'],
+                    // reset or email change signs every device out. Null passwords
+                    // (social-only accounts) hash as '' - supported by SignatureHasher.
+                    // rememberMeSignatureSecret = the password hash + the sign-out
+                    // generation (UserAccount::getRememberMeSignatureSecret()): every
+                    // sign-out bumps it (RevokeRememberMeOnSignOutSubscriber), so no
+                    // copy of a cookie minted before the sign-out - a request still in
+                    // flight, a held badge poll - can sign the player back in. While
+                    // the generation is 0 it is exactly the password, so the cookies
+                    // signed with ['email', 'password'] before it existed stay valid.
+                    // Never add a third entry: it would change every cookie's hash
+                    // and sign everybody out (RememberMeTest::testACookieSignedBeforeTheSignOutGenerationExistedStillSignsIn).
+                    'signature_properties' => ['email', 'rememberMeSignatureSecret'],
                     // 'auto' = secure whenever the request is HTTPS, matching the
                     // session cookie. Hard true would silently disable remember-me on
                     // plain-HTTP dev and in the functional test client.

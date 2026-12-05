@@ -429,6 +429,10 @@ return static function (ContainerConfigurator $configurator): void {
         ->arg('$rememberMeHandler', service('security.authenticator.remember_me_handler.main'))
         ->arg('$sessionOptions', param('session.storage.options'));
 
+    // A remember-me sign-in that raced a sign-out ends signed out (same per-firewall handler id as above)
+    $services->set(\SpeedPuzzling\Web\EventSubscriber\RememberMeSignInRaceGuard::class)
+        ->arg('$rememberMeHandler', service('security.authenticator.remember_me_handler.main'));
+
     // API Resource Providers and Processors
     $services->load('SpeedPuzzling\\Web\\Api\\', __DIR__ . '/../src/Api/**/{*Provider.php,*Processor.php}');
 

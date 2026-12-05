@@ -160,7 +160,7 @@ progress: `STATUS.md` there.
   (`NativeSnapshotCacheTest`).
 - **Page cache, stage A** (native-chrome.md "Page cache", Jan 2026-12-05; reverses V1-PLAN's ban): class A routes
   (`NativeSnapshotPolicy::INSTANT_ROUTES` - FAQ, guides, data deletion, Help and support, For developers: no counter,
-  badge, live part, form or mark-read) get `turbo-cache-control: no-preview` (a copy for Back only) in shells advertising
+  badge, live part, form or mark-read) get `turbo-cache-control: no-preview` (a copy for restore visits only: Back, Hotwire's "previous page", iOS's ☰-sheet hand-off; never a preview - it blinks on iOS) in shells advertising
   `nav-badges`; everything else, the web (byte-identical) and older shells `no-cache` - forgetting a page makes it fresh.
   A new A route needs a reason there and must stay out of `NEVER_INSTANT_ROUTES` and every form / sheet / live list
   (`NativeSnapshotPolicyTest`); B (instant + morph refresh: Hub, recent activity, lists) waits for Jan (docs/TODO.md).

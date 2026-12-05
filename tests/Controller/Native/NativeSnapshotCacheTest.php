@@ -9,6 +9,7 @@ use SpeedPuzzling\Web\Services\Native\NativeSnapshotPolicy;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Routing\RouterInterface;
 
 /**
  * The apps' page cache (docs/features/mobile-apps/native-chrome.md "Page cache", NativeSnapshotPolicy): in a shell that
@@ -125,6 +126,35 @@ final class NativeSnapshotCacheTest extends WebTestCase
             $html = (string) $browser->getResponse()->getContent();
             self::assertStringContainsString(self::NO_CACHE_META, $html, "{$url} for {$other}");
             self::assertStringNotContainsString('no-preview', $html);
+        }
+    }
+
+    /**
+     * Every route of the A list, whatever is added later: kept for Back in the current shells, never on the web
+     */
+    public function testEveryClassARouteRendersBackOnlyInTheAppsAndNoCacheOnTheWeb(): void
+    {
+        $browser = self::createClient();
+        $router = self::getContainer()->get(RouterInterface::class);
+        // Route parameters an A page needs (a guide per piece count - the fixtures have enough 500-piece solves)
+        $parameters = ['guide_puzzle_time_for_pieces' => ['pieces' => 500]];
+
+        foreach (array_keys(NativeSnapshotPolicy::INSTANT_ROUTES) as $route) {
+            $url = $router->generate($route, ['_locale' => 'en', ...($parameters[$route] ?? [])]);
+
+            $app = $browser->request('GET', $url, server: ['HTTP_USER_AGENT' => self::ANDROID_CURRENT]);
+
+            // A guide whose piece count has too few solves answers 404 (the fixtures): an error page is never kept
+            if ($browser->getResponse()->getStatusCode() === 404) {
+                self::assertStringNotContainsString(self::BACK_ONLY_META, (string) $browser->getResponse()->getContent(), $route);
+                continue;
+            }
+
+            self::assertResponseIsSuccessful($route);
+            self::assertSame(NativeSnapshotPolicy::BACK_ONLY, $app->filter('meta[name="turbo-cache-control"]')->attr('content'), $route);
+
+            $browser->request('GET', $url, server: ['HTTP_USER_AGENT' => NativeChromeTest::WEB]);
+            self::assertStringContainsString(self::NO_CACHE_META, (string) $browser->getResponse()->getContent(), $route);
         }
     }
 

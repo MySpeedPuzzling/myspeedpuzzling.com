@@ -15,7 +15,8 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Audit each B page on both shells: charts redraw, TomSelect (today a page with a picker is not kept),
       `puzzle_load_more_controller.js` must not append its pages again on a restored copy, countdowns, lazy frames
 - [ ] Forward previews (`content="cache"` instead of `no-preview`) need an app build first: iOS `LoadingState` fades in
-      every render on a screen without a page screenshot, so a preview followed by the fresh page would fade twice
+      every render on a screen without a page screenshot - walked: the preview fades in, then the fresh page flashes
+      white and fades in again
 - [ ] Mark-read GETs (notifications, the dropdown, a conversation) skip marking when `Sec-Purpose: prefetch` arrives, with
       a test - before any prefetch or preload is switched on
 

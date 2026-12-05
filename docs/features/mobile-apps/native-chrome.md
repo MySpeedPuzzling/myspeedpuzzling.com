@@ -892,10 +892,19 @@ morphing same-URL refresh (stage B, not built - `docs/TODO.md` "Apps: page cache
 default for anything not listed. One list on the server, `NativeSnapshotPolicy` (beside `NativePathConfiguration`):
 `base.html.twig` renders `turbo-cache-control` from it - `no-preview` for an A page in a shell that advertises
 `nav-badges`, `no-cache` for everything else, the web and older shells (byte-identical web output). `no-preview` means
-Turbo keeps the copy for a **restore** (Back) only and never shows it as the preview of a forward visit: a forward visit
-loads the page fresh as before. That also keeps the iOS loading state honest - a preview followed by the fresh page would
-fade in twice there (`LoadingState.pageRendered` fades every render on a screen without a page screenshot), which only a
-shell change could avoid. The meta's *name* stays on every page (the shells' `BlockCheck` recognises our pages by it).
+Turbo uses the copy for a **restore** visit only, never as the preview of a forward (advance) visit. Which taps are a
+restore is the shells' call:
+- Back (both shells), and Hotwire's "the previous page" - a link or the ☰ sheet to the page right under the current one
+  pops to it (both shells) - show the copy;
+- a link in the page to an A page further down the stack: a fresh load as before (walked on both);
+- **iOS only**: a page opened from the ☰ sheet starts as a restore visit of the new screen (Hotwire iOS's sheet hand-off),
+  so an A page seen in this tab in the last 10 minutes appears from its copy - at the top, what was opened still open.
+  Android loads it fresh. Within A's promise (minutes old is fine), and it is the way most A pages are reached on iOS.
+
+Previews stay off because they blink on iOS with the installed shells: `LoadingState.pageRendered` fades in every render
+on a screen without a page screenshot, so the preview fades in during the push and the fresh page then flashes white and
+fades in again (walked with `content="cache"` on the iOS simulator; a shell change). The meta's *name* stays on every page
+(the shells' `BlockCheck` recognises our pages by it).
 
 **Class A** (`NativeSnapshotPolicy::INSTANT_ROUTES`, the reason per route there): `faq`, `guides` and the six guides
 (their numbers come from the solve-time distribution cached for 6 hours), `data_deletion`, `contact`, `for_developers`
@@ -954,11 +963,16 @@ in stage A (no previews). A link from the ☰ sheet to the page right under the 
 both shells pop to it, which now restores the copy.
 
 **Walked 2026-12-05** (iOS 26.1 simulator + Android API 36 emulator, Debug builds of main's shells against a local
-server behind a 350 ms proxy; before = the same server with the policy switched off; recordings outside the repo):
+server behind a 350 ms proxy; before = the same server with the policy switched off; recordings outside the repo; the
+iOS GET-form, redirect, Add, badge, search, modal and sign-out cases ran before "the page left during a redirect is not
+kept" was added - its harness case and the Android redirect walk ran after):
 - Back to the FAQ (answer opened, scrolled) from a guide: before - the frozen screenshot ~0.4 s, then the refetched page
   with the answer closed; after - the FAQ at once, at the same place, the answer open, no request (both platforms). On
   the restored copy: another answer opens, the search Live Component finds puzzles.
-- Forward to a page with a copy: fetched fresh (no preview).
+- Forward to a page with a copy: an in-page link - fetched fresh, the usual loading state (both); from the ☰ sheet - the
+  copy (iOS), fetched fresh (Android). Experiment with previews on (`content="cache"`, iOS): the preview fades in, then
+  the fresh page flashes white and fades in again.
+- A Live Component action on the device (Home's "Last month" of the most active players): the generation changed.
 - #276: a GET form to the URL of a page with a copy (iOS) and a link redirecting (301) to the page just left (iOS, Android)
   - the answer rendered, the page complete; Android's pop to the previous screen loaded it fresh.
 - A result saved in the Add tab (real form, full save, recap) - the Home tab's FAQ copy from before was not used, Back

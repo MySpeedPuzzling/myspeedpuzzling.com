@@ -101,10 +101,21 @@ if (input.module) {
 }
 
 const settle = (ms = 120) => new Promise((resolve) => setTimeout(resolve, ms));
+// Waits for the visit's end (a loaded machine may be slow) - up to a cap: a visit hit by #276 never completes. A timer
+// queued after the end fires after Turbo's own (the copy of the page left is stored one tick after its render starts)
+const until = async (done, cap = 3000) => {
+    const start = Date.now();
+    while (!done() && Date.now() - start < cap) {
+        await settle(10);
+    }
+    await settle(50);
+};
+const ended = (from, path) => () => log.slice(from).some((entry) => (entry.event === 'completed' || entry.event === 'failed') && (path === undefined || entry.path === path));
 const response = (html, redirected = false) => ({ statusCode: 200, responseHTML: html, redirected });
 const visit = async (path, options = {}) => {
+    const from = log.length;
     Turbo.navigator.startVisit(new URL(path, 'https://msp.test'), `r${++restoration}`, { action: 'advance', ...options });
-    await settle();
+    await until(ended(from), input.scenario === 'visit-with-response' && !input.module && input.cacheControl === 'cache' ? 1000 : 3000);
 };
 // Leaving the FAQ to another page (the answer of a link) - Turbo stores the FAQ's copy as it goes
 const leaveFaq = () => visit('/en/puzzle/1', { response: response(page('puzzle')) });
@@ -129,7 +140,7 @@ switch (input.scenario) {
         Turbo.navigator.startVisit(new URL('/en/faq/', 'https://msp.test'), 'r-first', { action: 'advance', response: response(page('faq v2'), true) });
         // Turbo records where the answer came from only for a fetched answer: as the request delegate would
         Turbo.navigator.currentVisit.redirectedToLocation = new URL('https://msp.test/en/faq');
-        await settle(300);
+        await until(() => log.filter((entry) => entry.event === 'completed').length >= 2);
         break;
     }
     // Back to a page kept in the cache: shown from the copy, no request

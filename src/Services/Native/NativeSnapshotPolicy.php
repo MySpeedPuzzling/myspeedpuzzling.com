@@ -11,9 +11,10 @@ use Symfony\Component\HttpFoundation\RequestStack;
  * The apps' page cache (Turbo's snapshot cache) per route - docs/features/mobile-apps/native-chrome.md "Page cache".
  * Every page says through its `turbo-cache-control` meta (base.html.twig) whether a WebView may keep a copy of it:
  *
- * - class A (`INSTANT_ROUTES`): Back shows the copy the player left, at once and without a request (`no-preview`: kept
- *   for Back only - a forward visit always loads the page fresh, and a visit that already carries a response never
- *   meets a copy, Hotwire iOS #276). Only pages whose content changes rarely, where minutes old is fine: no counter,
+ * - class A (`INSTANT_ROUTES`): Back shows the copy the player left, at once and without a request (`no-preview`: used
+ *   by restore visits only - Back, Hotwire's "previous page", iOS's hand-off from the ☰ sheet - never as the preview of
+ *   a forward visit, which would blink on iOS; a visit that already carries a response never meets a copy, Hotwire
+ *   iOS #276). Only pages whose content changes rarely, where minutes old is fine: no counter,
  *   badge or list that moves with other players' activity, no live part, no form whose state matters, nothing that
  *   marks something read. `assets/native_page_cache.js` keeps the copies honest (10-minute age cap, every WebView's
  *   copies dropped on any form, Live Component action, redirect or change of account, nothing restored with a modal,
@@ -29,7 +30,7 @@ final readonly class NativeSnapshotPolicy
 {
     public const string FRESH = 'no-cache';
 
-    /** Turbo keeps the copy for a restore (Back) only, never as a preview of a forward visit */
+    /** Turbo uses the copy for a restore visit only, never as a preview of a forward visit */
     public const string BACK_ONLY = 'no-preview';
 
     /** The shells that take their unread counts from `button`'s numbers - the badge rule needs them */

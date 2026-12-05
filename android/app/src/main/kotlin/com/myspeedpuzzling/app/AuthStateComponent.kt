@@ -13,6 +13,13 @@ import org.json.JSONObject
  * tabs would keep the old account's pages: when the state differs from the last one heard - signed in or out, or another
  * account (the e-mailed sign-in link of another address signs in without a sign-out) - MainActivity starts every other
  * tab over from its start URL. The first report after launch is only the baseline.
+ *
+ * A page the app loaded in a hidden tab by itself (TabPreload, a tab starting over) does not speak: it may have been
+ * requested before a sign-in or sign-out finished - a cold start by a sign-in link signs in while the hidden tabs load
+ * as a guest - and its late report would flip the state back, start the tabs over again and reset the Profile tab's
+ * picture. Its own start-over brings the right page. Any other page still speaks after the player switched tabs before
+ * it connected (signed out from the ☰ sheet, then a quick tap on another tab) - see [AuthStateTracker.counts] and
+ * MainActivity.reportCounts.
  */
 class AuthStateComponent(
     name: String,
@@ -30,8 +37,11 @@ class AuthStateComponent(
             return
         }
 
-        // The Profile tab's icon (shells with the top bar) - never a reason to start the tabs over
         val activity = delegate.destination.fragment.activity as? MainActivity
+        // Not a page the app loaded in a hidden tab by itself (above); a detached screen has no say either
+        if (activity == null || !activity.reportCounts(delegate.destination.navigator)) return
+
+        // The Profile tab's icon (shells with the top bar) - never a reason to start the tabs over
         try {
             val json = JSONObject(message.jsonData)
             val initials = if (json.isNull("initials")) null else json.optString("initials").ifEmpty { null }
@@ -74,6 +84,17 @@ object AuthStateTracker {
         if (previous != signedIn) return true
         return signedIn && account != null && previousAccount != null && account != previousAccount
     }
+
+    /**
+     * Whether a page's report counts (auth state, the cross-tab top bar, badges): the page's tab is in front, or its tab
+     * is not one the app loaded hidden by itself. A page of a tab the app loaded hidden (TabPreload, a tab starting
+     * over - until a visit starts there in front) changes nothing, not even the Profile tab's icon. Every other page
+     * counts wherever it connects: a sign-out from the ☰ sheet or a sign-in sheet followed by a quick tap on another
+     * tab, the page after it routed into a tab now hidden, a tab restored after a recreation.
+     *
+     * @param appLoadedHidden the app started the tab's current load while the tab was hidden
+     */
+    fun counts(inFront: Boolean, appLoadedHidden: Boolean): Boolean = inFront || !appLoadedHidden
 
     @Synchronized
     internal fun forget() {

@@ -19,11 +19,18 @@ import java.util.WeakHashMap
  *   them; a tap on a pre-filled action is replayed then (a `tab` button - the logo - works at once, natively);
  * - [drop]: a page that failed or never connects loses them again.
  *
+ * A tab never shown yet (the Add tab's first tap - it is not preloaded, TabPreload) has no buttons of its own: it starts
+ * with the last tab root's bar of any tab - the actions are the same on every page (v5, native/_nav_buttons.html.twig),
+ * only the logo is a tab root's. Before, its first screen kept an empty white bar until the page connected.
+ *
  * Main thread only (bridge messages and fragment callbacks arrive there).
  */
 object NavBarPrefill {
     /** Tab name -> the buttons its last full-screen page sent */
     private val lastByTab = mutableMapOf<String, List<NavButtons.Button>>()
+    /** The bar a tab root (one with the logo) of any tab sent last, else any full-screen page's */
+    private var lastRoot: List<NavButtons.Button>? = null
+    private var lastAny: List<NavButtons.Button>? = null
     private val shown = WeakHashMap<Toolbar, Shown>()
     private val main = Handler(Looper.getMainLooper())
 
@@ -42,17 +49,26 @@ object NavBarPrefill {
         }
     }
 
-    fun remember(tab: String, buttons: List<NavButtons.Button>) {
+    /** [shared]: also the starting bar of a tab never shown - only a page whose reports count (AuthStateTracker) */
+    fun remember(tab: String, buttons: List<NavButtons.Button>, shared: Boolean = true) {
         lastByTab[tab] = buttons
+        if (!shared) return
+        lastAny = buttons
+        if (buttons.any { it.style == "logo" }) lastRoot = buttons
     }
 
     /** Signed in / out or another account: the bar differs (Sign in vs Messages and Bell) */
     fun forget() {
         lastByTab.clear()
+        lastRoot = null
+        lastAny = null
     }
 
+    /** The buttons a new screen of [tab] starts with: the tab's own last ones, else a tab root's of any tab */
+    fun buttonsFor(tab: String): List<NavButtons.Button>? = lastByTab[tab] ?: lastRoot ?: lastAny
+
     fun show(toolbar: Toolbar, tab: String, atTabRoot: Boolean, onTabTap: (String) -> Unit) {
-        val plan = NavButtons.prefill(lastByTab[tab] ?: return, atTabRoot) ?: return
+        val plan = NavButtons.prefill(buttonsFor(tab) ?: return, atTabRoot) ?: return
         drop(toolbar)
         val context = toolbar.context
 

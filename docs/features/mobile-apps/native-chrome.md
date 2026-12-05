@@ -821,6 +821,7 @@ white, the logo only after 0.4 s, the form fading in. Left as they are (seen aft
   on the re-tap would be a shell change.
 - Android, Add's first tap: the whole tab (top bar too) stays white for ~1.3 s on the emulator while Hotwire builds the
   lazy tab and its WebView; the loading screen only attaches after that, so the logo shows briefly before the fade.
+  Fixed by "Android tab preload" below: the white was the empty top bar of a tab never shown (no pre-fill yet).
   Android's re-tap keeps the form visible under the pull-to-refresh spinner (no white, no fade).
 Preloading Add as well would make its first tap instant on both, at one more page load per cold start and the form
 loaded behind the player's back - Jan's call. Reduce Motion / "Remove animations" were not walked (code + unit tests).
@@ -836,6 +837,63 @@ Considered and not done:
   the visit starts and pushes at once (iOS `Navigator.route`, Android the navigation component); holding the push would
   mean rewriting that hand-over in both shells, and the tap would show nothing at all for the request's length.
 - **Skeleton screens**: later (Jan).
+
+## Android tab preload (no blip step 5, 2026-12-05)
+
+Android had `lazyLoadTabs = true` and no preload, so every tab's first tap was a cold page load (white, the logo after
+0.4 s, the page fading in). Now as iOS `TabPreload` ("Night 2026-12-04 - iOS" above), binary only:
+
+- **What and when** (`TabPreload.kt`, plan JVM-tested in `TabPreloadTest`): the first page **rendered** in the tab in
+  front (`MspWebFragment.onVisitRendered`, not an error screen, not a hidden tab's page) starts a timer; 1 s later
+  Puzzles, then Community, then Profile, 0.6 s apart, load in the background. A tab loads by having its navigation
+  graph built while it stays hidden - `setCurrentNavigator` to it and straight back to the tab in front, the same move
+  `TabStartOver` makes for a restored tab - so it loads its own start location (`/native/tab/<name>`, whatever page the
+  server answers there: the Profile tab's coming "You" page needs no app change). No URL is hard-coded.
+- **Skipped / waits**: a tab in front or already started (opened by the player, a link, a push, the widget, or restored
+  with its pages after an activity recreation) is skipped and never loaded later. While the activity is stopped or
+  its state saved (background) or the page in front shows an error screen, the plan waits and goes on from the next
+  page rendered in front / the next `onStart`. Each tab loads at most once per activity; the timer dies with the
+  activity (`onStop` / `onDestroy`). Like iOS: no rule for metered or slow connections and none for guests (their
+  tabs answer with the sign-in prompts).
+- **Add stays lazy** (a fresh form - today's date, the latest puzzles - and never loaded behind the player's back).
+  Its first tap was white top bar included: Hotwire's toolbar was there, but empty - `NavBarPrefill` had no buttons for
+  a tab never shown. A tab without its own last bar now starts with the last tab root's bar of any tab (the actions are
+  the same on every page, v5; only the logo is a tab root's), so the first tap shows the logo, Search, Messages / Bell
+  or Sign in and ☰ at once over the usual loading state (blank, the logo after 0.4 s, the form fading in). Building
+  the Add tab's fragment early without loading its URL is not possible through Hotwire's API (building the graph loads
+  the start location), and all five WebViews exist from launch anyway (`NavigatorHost.onCreate` creates its
+  `Navigator`, whose `Session` makes the WebView), so there was no WebView to warm.
+- **Auth state**: a page the app loaded in a hidden tab by itself does not speak (`AuthStateTracker.counts`,
+  JVM-tested): a tab is marked when the app starts its load hidden (`preloadTab`, a start-over's reset) and unmarked
+  when a visit starts there in front (`MspWebFragment` / `MspWebBottomSheetFragment` `onVisitStarted` /
+  `onColdBootPageStarted` → `MainActivity.visitStarted`); a report counts when its tab is in front or not marked. So a
+  preloaded or restarted tab's page - maybe requested before a sign-in or sign-out finished (a cold start by a sign-in
+  link signs in while the tabs load as a guest) - can't flip the state back, start the tabs over again (with a jump to
+  Home on a "signed out") or reset the Profile tab's picture; every other page counts wherever it connects - a
+  sign-out from the ☰ sheet or a sign-in from the sheet followed by a quick tap on another tab, a tab restored after a
+  recreation (review of #593: a first version counted only the tab in front when the report arrived, and such a
+  sign-out left every tab on the old account). The same rule keeps such a page's bar out of the cross-tab pre-fill
+  (`NavBarPrefill.remember(shared = false)`) and its counts out of `NavBadgeStore`. A tab the preload started but whose
+  page is not attached yet starts over once ready (`TabStartOver.step(preloading = true)` → build-then-reset). The
+  "late hidden guest report" itself was not reproduced: in both sign-in-by-link runs the hidden guest page reported
+  first. iOS has no such rule yet (#594).
+- **A failed preload** (offline at that moment): the tab's first selection reloads it at once, as "Try again" would,
+  instead of showing the old error screen (walked: server stopped during the preload, started, Puzzles tapped).
+- **Cost**: 3 more page loads per cold start (also counted by activity analytics as views of those tab roots), the
+  same pages a player who opens every tab loads today. Memory on the emulator (`msp_pixel`, API 36, `dumpsys meminfo`
+  app + its WebView renderer PSS): cold start with Home only 265 MB, after the preload 312 MB (+~47 MB - all tabs share
+  one renderer process, the WebView objects existed before), every tab opened by hand before the change 330 MB. Five
+  WebViews and one activity at every step: after sign-in / sign-out cycles, after a process death + restore (334 MB,
+  331 MB) - nothing piles up across tab restarts (`Navigator.reset` reuses the tab's WebView; a recreated activity's
+  hosts destroy theirs). On a low-memory phone Android may end the renderer of an app in the background: Hotwire
+  replaces a WebView whose render process is gone (`replaceSessionIfRenderProcessGone`) and the tab loads again.
+- **Walked** on the emulator against a local server (recordings in the scratchpad `feedback/F7/android/`): cold start
+  then Puzzles / Community / Profile instant (Profile one blank frame while its WebView draws for the first time);
+  Add's first tap with the full top bar; sign-in from the sheet and sign-out from the menu sheet (after a process
+  death + restore) - every other tab started over to the right page, the Profile icon followed; a cold start by a
+  push into Community (not preloaded again, the others were) and a push into a preloaded tab (routed at once); a
+  sign-in by link ~1.3 s after the first render, while the preload ran (the tab still loading was reset once ready);
+  a full save in the Add tab.
 
 ## Navigation timing (2026-12-05)
 

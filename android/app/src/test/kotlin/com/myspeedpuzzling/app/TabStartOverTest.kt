@@ -24,6 +24,15 @@ class TabStartOverTest {
     }
 
     @Test
+    fun aTabThePreloadStartedIsResetOnceReady() {
+        // A sign-in link opened at launch signs in while the hidden tabs still load as a guest (TabPreload): before
+        // its first page is attached the tab has no pages yet, and was skipped - it kept the guest page
+        assertEquals(Step.BUILD_THEN_RESET, TabStartOver.step(navigatorReady = false, hasPages = false, inFront = false, preloading = true))
+        assertEquals(Step.RESET, TabStartOver.step(navigatorReady = true, hasPages = true, inFront = false, preloading = true))
+        assertEquals(Step.NOTHING, TabStartOver.step(navigatorReady = false, hasPages = false, inFront = true, preloading = true))
+    }
+
+    @Test
     fun theTabInFrontIsNeverReset() {
         // Hotwire Android 1.4.1 leaves it blank
         assertEquals(Step.NOTHING, TabStartOver.step(navigatorReady = true, hasPages = true, inFront = true))

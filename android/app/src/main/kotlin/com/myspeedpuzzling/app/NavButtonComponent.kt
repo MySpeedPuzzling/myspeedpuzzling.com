@@ -58,12 +58,17 @@ class NavButtonComponent(
     private val badged = mutableMapOf<String, Pair<NavButtons.Button, ToolbarBadge>>()
     private val badgedItems = mutableMapOf<String, MenuItem>()
 
+    private fun counts(): Boolean =
+        (delegate.destination.fragment.activity as? MainActivity)?.reportCounts(delegate.destination.navigator) == true
+
     /** No title text in the bar (layout `no-title`): Hotwire writes the page title again after every visit */
     private var hideTitle = false
     private var titleObservedFor: LifecycleOwner? = null
 
     override fun onReceive(message: Message) {
         if (message.event == "badges") {
+            // A page the app loaded in a hidden tab by itself may be from before a sign-in / sign-out (AuthStateTracker)
+            if (!counts()) return
             try {
                 NavBadgeStore.update(NavButtons.badgesOf(JSONObject(message.jsonData)))
             } catch (e: JSONException) {
@@ -113,7 +118,10 @@ class NavButtonComponent(
 
         // A full-screen page's bar is its tab's starting bar for the next screens (NavBarPrefill, R2-2)
         val fullScreen = delegate.destination is MspWebFragment
-        if (fullScreen) NavBarPrefill.remember(delegate.destination.navigator.configuration.name, buttons)
+        // The bar of a page the app loaded in a hidden tab by itself stays its tab's own: it may be from before a sign-in
+        // / sign-out, so it never becomes another tab's starting bar (AuthStateTracker.counts)
+        val speaks = counts()
+        if (fullScreen) NavBarPrefill.remember(delegate.destination.navigator.configuration.name, buttons, shared = speaks)
         // What the screen showed before this page connected: kept as it is when the same, else removed
         val prefill = NavBarPrefill.take(toolbar)
         val adopt = prefill != null && NavButtons.sameActions(prefill.actions, actions)
@@ -127,7 +135,7 @@ class NavButtonComponent(
         addedIds.clear()
         // The page's counts first, so the new actions (and every other tab's) draw them
         NavBadgeStore.observe(this)
-        NavBadgeStore.update(buttons.mapNotNull { button -> button.badge?.let { button.id to it } }.toMap())
+        if (speaks) NavBadgeStore.update(buttons.mapNotNull { button -> button.badge?.let { button.id to it } }.toMap())
         addedView?.let { toolbar.removeView(it) }
         addedView = null
 

@@ -44,6 +44,8 @@ extension SceneController: UIWindowSceneDelegate {
         }
 
         AuthStateComponent.onChange = { [weak self] _ in
+            // Sign in vs Messages and Bell: no new screen starts with the old state's buttons (NavBarPrefill)
+            NavBarPrefill.forget()
             self?.startOtherTabsOver()
         }
         ProfileTabAvatar.forget()
@@ -193,6 +195,9 @@ extension SceneController: NavigatorDelegate {
         VisitErrorBeacon.send(url: visitable.initialVisitableURL, error: error)
         // The error screen is the first thing to see: no launch screen over it (and no background tab loads)
         launchCover.dismiss(after: 0)
+
+        // The error screen has no page to answer the top bar's buttons
+        (visitable as? MspWebViewController)?.dropNavBarPrefill()
 
         if let errorPresenter = visitable as? ErrorPresenter {
             // A new failure replaces the screen shown, never stacks over it

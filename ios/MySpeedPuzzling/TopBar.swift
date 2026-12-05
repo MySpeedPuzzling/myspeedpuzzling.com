@@ -11,6 +11,46 @@ final class TopBarCapability: BridgeComponent {
     override func onReceive(message: Message) {}
 }
 
+/// The top bar's surface (Jan's F3 + F4, 2026-12-05): one look in every state - the page's white, no blur, no hairline.
+/// The screens start below the bar (`edgesForExtendedLayout` has no `.top`, AppDelegate), and the bar drew no background
+/// of its own (only `scrollEdgeAppearance` was set, to the default), so its strip showed whatever lay behind it:
+/// - a push or a Back swipe: the navigation transition dims the stack's container, a grey band over the whole bar
+///   (rgb 207 on Jan's iPhone) until the transition ends;
+/// - a sheet: the sheet's own glass with the page behind it blurred - a pink smear above the white page (F4).
+/// Now one appearance for standard, scroll-edge, compact and compact scroll-edge, so no state and no transition swaps
+/// it. Its surface is a white image, not `backgroundColor`: the iOS 26 bar draws any background colour - even
+/// `.systemBackground` - a shade darker (rgb 245 over the page's 255, simulator 26.1), an image as it is. The Liquid
+/// Glass buttons and the soft edge over content scrolled up to the bar stay the system's. Unit-tested
+/// (NavBarPrefillTests).
+enum TopBarAppearance {
+    /// The page's background: Bootstrap's body white (the app is light only - UIUserInterfaceStyle)
+    static let surface = UIGraphicsImageRenderer(size: CGSize(width: 1, height: 1)).image { context in
+        UIColor.white.setFill()
+        context.fill(CGRect(x: 0, y: 0, width: 1, height: 1))
+    }
+
+    static func make() -> UINavigationBarAppearance {
+        let appearance = UINavigationBarAppearance()
+        appearance.configureWithTransparentBackground()
+        appearance.backgroundImage = surface
+        appearance.backgroundImageContentMode = .scaleToFill
+        // No hairline: the page starts below the bar
+        appearance.shadowColor = .clear
+        appearance.shadowImage = nil
+        return appearance
+    }
+
+    /// AppDelegate, before the first bar exists: every navigation bar of the app - the tabs' stacks and the sheets'
+    @MainActor static func apply(to bar: UINavigationBar? = nil) {
+        let bar = bar ?? .appearance()
+        let appearance = make()
+        bar.standardAppearance = appearance
+        bar.scrollEdgeAppearance = appearance
+        bar.compactAppearance = appearance
+        bar.compactScrollEdgeAppearance = appearance
+    }
+}
+
 extension HotwireTabBarController {
     /// Selects a tab by its name (`home`, `puzzles`, ...) back on its first screen: the top bar's logo goes to the Hub
     func selectTab(named name: String) {

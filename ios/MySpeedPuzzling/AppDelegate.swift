@@ -6,7 +6,8 @@ import WebKit
 @main
 final class AppDelegate: UIResponder, UIApplicationDelegate {
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
-        UINavigationBar.appearance().scrollEdgeAppearance = .init()
+        // The top bar: the page's white in every state and transition, sheets too (TopBar.swift TopBarAppearance)
+        TopBarAppearance.apply()
         UITabBar.appearance().scrollEdgeAppearance = .init()
         // The brand colour on bar buttons, the tab bar's colours (TabBar.swift; the app is light only - UIUserInterfaceStyle)
         UIView.appearance(whenContainedInInstancesOf: [UINavigationBar.self]).tintColor = Brand.primaryUIColor

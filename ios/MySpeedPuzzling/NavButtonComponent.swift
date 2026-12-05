@@ -16,10 +16,8 @@ import UIKit
 final class NavButtonComponent: BridgeComponent {
     override class var name: String { "button" }
 
-    private var added: [UIBarButtonItem] = []
-    private var addedTitleView: UIView?
-    /// The buttons that carry a badge, by id
-    private var badged: [String: (item: UIBarButtonItem, button: Button)] = [:]
+    /// What this component put into the bar (or adopted from NavBarPrefill)
+    private var shown: NavBarItems?
     private var badgeObserver: NSObjectProtocol?
 
     deinit {
@@ -47,136 +45,58 @@ final class NavButtonComponent: BridgeComponent {
         guard let viewController = delegate?.destination as? UIViewController else { return }
         let item = viewController.navigationItem
 
-        item.leftBarButtonItems = (item.leftBarButtonItems ?? []).filter { !added.contains($0) }
-        item.rightBarButtonItems = (item.rightBarButtonItems ?? []).filter { !added.contains($0) }
-        if let addedTitleView, item.titleView === addedTitleView {
-            item.titleView = nil
-        }
-        addedTitleView = nil
-
-        // The page's counts first, so the new items (and every other tab's) draw them
-        badged = [:]
+        // The page's counts first, so the items (and every other tab's) draw them
         let counts = data.buttons.compactMap { button in button.badge.map { (button.id, $0) } }
         NavBadgeStore.shared.update(Dictionary(counts, uniquingKeysWith: { _, last in last }))
+        NavBarPrefill.remember(data, from: viewController)
 
-        let layout = data.layout ?? "standard"
-
-        // The logo only on a tab's first screen: a pushed one keeps Back (a tab-root page can be pushed - the Puzzles
-        // list from Home, the Search quick action)
         let atTabRoot = viewController.navigationController?.viewControllers.first === viewController
-        var left = data.buttons.filter { $0.side == "left" && ($0.style != "logo" || atTabRoot) }.map(barItem)
+        let visible = NavBarPrefill.visibleButtons(data.buttons, atTabRoot: atTabRoot)
+        let title = data.title ?? viewController.title ?? item.title
 
-        // A large title on the left (the bar's own large titles do not show above a WebView laid out under the bar):
-        // the page's title as the leading item, nothing in the middle
-        if layout == "large-title" {
-            let label = UILabel()
-            label.text = data.title ?? viewController.title ?? item.title
-            label.font = .systemFont(ofSize: 26, weight: .bold)
-            label.textColor = .label
-            label.accessibilityTraits = .header
-            left.insert(UIBarButtonItem(customView: label), at: 0)
-            let empty = UIView()
-            item.titleView = empty
-            addedTitleView = empty
+        // The items put in ahead of the page (NavBarPrefill) become this component's
+        var pendingTap: String?
+        if shown == nil, let prefilled = (viewController as? MspWebViewController)?.takeNavBarPrefill() {
+            shown = prefilled
+            pendingTap = prefilled.pendingTap
+            prefilled.pendingTap = nil
         }
 
-        // No title text: an empty middle that still names the screen for VoiceOver
-        if layout == "no-title" {
-            let middle = UIView(frame: CGRect(x: 0, y: 0, width: 1, height: 1))
-            middle.isAccessibilityElement = true
-            middle.accessibilityLabel = data.title ?? viewController.title ?? item.title
-            middle.accessibilityTraits = .header
-            item.titleView = middle
-            addedTitleView = middle
+        // The bar shows these buttons already (a pre-fill, or the page connecting again on Back): keep every item - no
+        // redraw, no blink - and only take the new labels and counts
+        if let shown, NavBarPrefill.sameBar(shown: shown.data, incoming: data, atTabRoot: atTabRoot) {
+            shown.adopt(data, visible: visible, title: title)
+            shown.onTap = { [weak self] button in self?.tapped(button) }
+            shown.showBadges()
+            observeBadges()
+            if let pendingTap, visible.contains(where: { $0.id == pendingTap }) {
+                tapped(pendingTap)
+            }
+            return
         }
 
-        // UIKit lays rightBarButtonItems out from the right edge: the page's last button sits at the far right
-        let right = Array(data.buttons.filter { $0.side == "right" }.map(barItem).reversed())
-        added = left + right
+        shown?.remove(from: item)
+        shown = nil
+
+        let items = NavBarItems(data: ConnectData(layout: data.layout, title: data.title, searchPlaceholder: data.searchPlaceholder, buttons: visible), title: title)
+        items.onTap = { [weak self] button in self?.tapped(button) }
+        shown = items
         observeBadges()
-
-        if let search = data.buttons.first(where: { $0.side == "center" }) {
-            let field = SearchFieldButton(placeholder: data.searchPlaceholder ?? search.title) { [weak self] in
-                self?.tapped(search.id)
-            }
-            item.titleView = field
-            addedTitleView = field
-        }
-
-        guard !added.isEmpty else { return }
-
-        item.leftItemsSupplementBackButton = true
-        item.leftBarButtonItems = (item.leftBarButtonItems ?? []) + left
-        item.rightBarButtonItems = (item.rightBarButtonItems ?? []) + right
-    }
-
-    @MainActor private func barItem(_ button: Button) -> UIBarButtonItem {
-        if button.style == "logo", let logo = UIImage(named: "BarLogo") {
-            let logoButton = UIButton(type: .custom)
-            logoButton.setImage(logo.withRenderingMode(.alwaysOriginal), for: .normal)
-            logoButton.translatesAutoresizingMaskIntoConstraints = false
-            logoButton.widthAnchor.constraint(equalToConstant: 32).isActive = true
-            logoButton.heightAnchor.constraint(equalToConstant: 28).isActive = true
-            logoButton.accessibilityLabel = button.title
-            LargeContent.enable(on: logoButton, title: button.title, image: logo)
-            logoButton.addAction(UIAction { [weak self] _ in self?.tapped(button) }, for: .touchUpInside)
-            return UIBarButtonItem(customView: logoButton)
-        }
-
-        if button.style == "avatar", button.imageUrl != nil || button.initials != nil {
-            let avatar = AvatarButton(imageURL: button.imageUrl, initials: button.initials ?? "?") { [weak self] in
-                self?.tapped(button)
-            }
-            avatar.accessibilityLabel = button.title
-            LargeContent.enable(on: avatar, title: button.title, image: nil)
-            return UIBarButtonItem(customView: avatar)
-        }
-
-        let action = UIAction { [weak self] _ in
-            self?.tapped(button)
-        }
-
-        let barItem: UIBarButtonItem
-        if button.badge != nil, let name = button.iosImage, let image = UIImage(systemName: name) {
-            barItem = .badgeable(image: image, title: button.title, action: action)
-            badged[button.id] = (barItem, button)
-            barItem.showBadge(count: NavBadgeStore.shared.counts[button.id] ?? 0, title: button.title, template: button.badgeLabel)
-            return barItem
-        } else if let name = button.iosImage, let image = UIImage(systemName: name) {
-            barItem = UIBarButtonItem(image: image, primaryAction: action)
-        } else {
-            barItem = UIBarButtonItem(title: button.title, primaryAction: action)
-        }
-        barItem.accessibilityLabel = button.title
-
-        return barItem
+        items.install(on: item)
     }
 
     /// Another page (or tab) reported new counts: redraw this bar's badges in place
     @MainActor private func observeBadges() {
         guard badgeObserver == nil else { return }
         badgeObserver = NotificationCenter.default.addObserver(forName: NavBadgeStore.didChange, object: nil, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated { self?.showBadges() }
-        }
-    }
-
-    @MainActor private func showBadges() {
-        for (id, entry) in badged {
-            entry.item.showBadge(count: NavBadgeStore.shared.counts[id] ?? 0, title: entry.button.title, template: entry.button.badgeLabel)
+            MainActor.assumeIsolated { self?.shown?.showBadges() }
         }
     }
 
     /// A button naming a tab switches to it natively (the logo → Home); every other one the page handles
     @MainActor private func tapped(_ button: Button) {
-        if let tab = button.tab, let controller = (delegate?.destination as? UIViewController)?.tabBarController as? HotwireTabBarController {
-            // The logo on Home's own first screen: back to the top (R1-14); else Home's first screen
-            let active = controller.activeNavigator
-            if HotwireTab.all.first(where: { controller.navigator(for: $0) === active })?.url.lastPathComponent == tab,
-               active.rootViewController.viewControllers.count == 1 {
-                controller.scrollToTopIfAtRoot(active)
-                return
-            }
-            controller.selectTab(named: tab)
+        if let tab = button.tab, let viewController = delegate?.destination as? UIViewController {
+            NavBarItems.switchTab(tab, from: viewController)
             return
         }
         tapped(button.id)

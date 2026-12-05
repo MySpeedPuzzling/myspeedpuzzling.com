@@ -10,6 +10,9 @@ import WebKit
 /// posted for the launch cover (LaunchCover.swift). The loading logo and the page's fade-in: LoadingState.swift.
 final class MspWebViewController: HotwireWebViewController {
     private let loading = LoadingState()
+    /// The top bar's buttons put in before the page connected (NavBarPrefill), until NavButtonComponent adopts them
+    private var navBarPrefill: NavBarItems?
+    private var didPrefillNavBar = false
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -27,6 +30,12 @@ final class MspWebViewController: HotwireWebViewController {
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         insetUnderGlassTabBar()
+
+        // Before the push animates: the new screen comes in with its tab's buttons, not an empty bar (NavBarPrefill)
+        if !didPrefillNavBar {
+            didPrefillNavBar = true
+            navBarPrefill = NavBarPrefill.prefill(self)
+        }
 
         // A grabber says "swipe me down" - only on a sheet that can be swiped away (path property
         // `modal_dismiss_gesture_enabled`); the detents (`modal_style`) are Hotwire's
@@ -87,6 +96,25 @@ final class MspWebViewController: HotwireWebViewController {
         super.visitableDidRender()
         loading.pageRendered(in: visitableView.webView)
         NotificationCenter.default.post(name: Self.didRender, object: self)
+
+        // A page without the `button` component (no `connect` coming) keeps no buttons it cannot answer
+        if navBarPrefill != nil {
+            DispatchQueue.main.asyncAfter(deadline: .now() + NavBarPrefill.noConnectDelay) { [weak self] in
+                self?.dropNavBarPrefill()
+            }
+        }
+    }
+
+    /// NavButtonComponent: the pre-filled items are the component's now
+    func takeNavBarPrefill() -> NavBarItems? {
+        defer { navBarPrefill = nil }
+        return navBarPrefill
+    }
+
+    /// An error screen, or no `connect` in time: the pre-filled buttons go
+    func dropNavBarPrefill() {
+        navBarPrefill?.remove(from: navigationItem)
+        navBarPrefill = nil
     }
 
     // Our loading logo instead of Hotwire's grey spinner (LoadingState)

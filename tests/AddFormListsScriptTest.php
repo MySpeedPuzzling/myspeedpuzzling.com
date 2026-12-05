@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Process\ExecutableFinder;
 use Symfony\Component\Process\Process;
@@ -46,22 +47,132 @@ final class AddFormListsScriptTest extends TestCase
     }
 
     /**
-     * Leaving the field (createOnBlur) and a puzzle name typed right after: the brand it names takes the typed brand's
-     * place once the list is here, the typed puzzle name stays
+     * Leaving the field (createOnBlur) with nothing else going on: the brand it names takes the typed brand's place once
+     * the list is here - silently, nothing opened, no focus taken
      */
-    public function testABrandLeftBeforeTheListAndAPuzzleTypedMeanwhile(): void
+    public function testABrandLeftBeforeTheListBecomesTheBrandItNames(): void
     {
-        $blurred = $this->scenario(['name' => 'blur', 'brandDelayMs' => 1500, 'typeBrand' => 'ravensbur', 'blur' => true, 'waitForListsMs' => 1800]);
+        $facts = $this->scenario(['name' => 'blur', 'brandDelayMs' => 1500, 'typeBrand' => 'ravensbur', 'blur' => true, 'waitForListsMs' => 1800]);
 
-        self::assertSame('ravensbur', $blurred['brandValueRightAfterBlur']);
-        self::assertSame(self::RAVENSBURGER, $blurred['brandValue']);
-        self::assertFalse($blurred['newPuzzleShown'], 'an existing brand: its puzzles, no new-puzzle fields');
+        self::assertSame('ravensbur', $facts['brandValueRightAfterBlur']);
+        self::assertSame(self::RAVENSBURGER, $facts['brandValue']);
+        self::assertFalse($facts['newPuzzleShown'], 'an existing brand: its puzzles, no new-puzzle fields');
+        self::assertFalse($facts['puzzleOpenAfterList'], 'the puzzle picker is not opened');
+    }
 
-        $facts = $this->scenario(['name' => 'puzzle-early', 'brandDelayMs' => 2000, 'typeBrand' => 'ravensbur', 'enter' => true, 'typePuzzle' => 'My new one', 'waitForListsMs' => 2500]);
+    /**
+     * The player's input is never changed behind their back (review of #589): once a puzzle name is typed - whether the
+     * puzzle exists under the brand or not, whether its brand's puzzles would load or not - or the brand is being typed
+     * again, or another field has the focus, the typed brand stays as typed and nothing moves
+     *
+     * @return iterable<string, array{array<string, mixed>, string, string}>
+     */
+    public static function provideInputThatDependsOnTheTypedBrand(): iterable
+    {
+        $typedPuzzle = ['brandDelayMs' => 1000, 'typeBrand' => 'ravensbur', 'enter' => true, 'waitForListsMs' => 1500];
 
-        self::assertSame('My new one', $facts['puzzleRightAfterTyping']);
+        yield 'a new puzzle typed meanwhile' => [[...$typedPuzzle, 'typePuzzle' => 'My new one'], 'ravensbur', 'My new one'];
+        yield 'an existing puzzle name typed meanwhile' => [[...$typedPuzzle, 'typePuzzle' => 'Flower Shop'], 'ravensbur', 'Flower Shop'];
+        yield 'its puzzles would answer 500' => [[...$typedPuzzle, 'typePuzzle' => 'My new one', 'puzzleAnswer' => 500], 'ravensbur', 'My new one'];
+        yield 'its puzzles would fail' => [[...$typedPuzzle, 'typePuzzle' => 'My new one', 'puzzleAnswer' => 'network'], 'ravensbur', 'My new one'];
+        yield 'its puzzles would be slow' => [[...$typedPuzzle, 'typePuzzle' => 'My new one', 'puzzleDelayMs' => 3000], 'ravensbur', 'My new one'];
+        yield 'the time is being typed' => [['brandDelayMs' => 1000, 'typeBrand' => 'ravensbur', 'enter' => true, 'focusTime' => true, 'waitForListsMs' => 1500], 'ravensbur', ''];
+        yield 'the brand is being typed again' => [['brandDelayMs' => 1500, 'typeBrand' => 'ravensbur', 'enter' => true, 'retypeBrand' => 'tre', 'waitForListsMs' => 1500], 'ravensbur', ''];
+    }
+
+    /**
+     * @param array<string, mixed> $scenario
+     */
+    #[DataProvider('provideInputThatDependsOnTheTypedBrand')]
+    public function testInputThatDependsOnTheTypedBrandIsNeverChanged(array $scenario, string $brand, string $puzzle): void
+    {
+        $facts = $this->scenario(['name' => 'depends', ...$scenario]);
+
+        self::assertSame(['brand' => $brand, 'puzzle' => $puzzle, 'competition' => ''], $facts['sent']);
+        self::assertSame(0, $facts['puzzleFetches'], 'no puzzle list fetched for a brand nobody chose');
+        self::assertFalse($facts['puzzleOpenAfterList']);
+
+        if (($scenario['focusTime'] ?? false) === true) {
+            self::assertSame('time', $facts['activeAfterList'], 'the focus stays where the player is typing');
+        }
+
+        if (isset($scenario['retypeBrand'])) {
+            self::assertSame('tre', $facts['brandTextAfterList'], 'what is being typed stays');
+        }
+
+        if ($puzzle !== '') {
+            self::assertTrue($facts['newPuzzleShown']);
+        }
+    }
+
+    /**
+     * The swap happened while the player was not typing anywhere - the time field typed into later gets the keys, the
+     * puzzle picker none (it was never focused or opened)
+     */
+    public function testKeysTypedAfterASwapGoWhereThePlayerTypes(): void
+    {
+        $facts = $this->scenario(['name' => 'stray', 'brandDelayMs' => 1000, 'typeBrand' => 'ravensbur', 'enter' => true, 'focusTime' => true, 'typeIntoPuzzleAfterMs' => 1300, 'waitForListsMs' => 200]);
+
+        self::assertSame('', $facts['puzzleAfterStray']);
+        self::assertSame('time', $facts['activeAfterList']);
+        self::assertFalse($facts['puzzleOpenAfterList']);
+    }
+
+    /**
+     * A refused submit's puzzle name stays when its brand's puzzles cannot be had
+     */
+    public function testARefusedSubmitsPuzzleNameStaysWhenItsBrandsPuzzlesFail(): void
+    {
+        $facts = $this->scenario([
+            'name' => 'puzzles-500',
+            'brandDelayMs' => 300,
+            'puzzleAnswer' => 500,
+            'page' => [
+                'brand' => self::RAVENSBURGER,
+                'embeddedBrands' => [['value' => self::RAVENSBURGER, 'text' => '<div class="brand">Ravensburger (20)</div>', 'name' => 'Ravensburger', 'eanPrefix' => '']],
+                'puzzle' => 'My new one',
+            ],
+            'waitForListsMs' => 500,
+        ]);
+
         self::assertSame(['brand' => self::RAVENSBURGER, 'puzzle' => 'My new one', 'competition' => ''], $facts['sent']);
-        self::assertTrue($facts['newPuzzleShown'], 'a new puzzle of an existing brand');
+    }
+
+    /**
+     * A body taking longer than the 10 s an answer gets to start is no failure - only a request without any answer is
+     */
+    public function testASlowBodyIsWaitedFor(): void
+    {
+        $facts = $this->scenario(['name' => 'slow-body', 'brandAnswers' => [['status' => 200, 'body' => ['options' => [['value' => 'x', 'text' => 'X', 'name' => 'X', 'eanPrefix' => '']]], 'bodyDelayMs' => 11000]], 'waitForListsMs' => 11500]);
+
+        self::assertSame(1, $facts['brandOptions']);
+        self::assertFalse($facts['spinnerAfter']);
+    }
+
+    /**
+     * A barcode found several brands before the list is here: they are offered at once, and the list arriving meanwhile
+     * does not break the "which of these?" choice
+     */
+    public function testAScanFindingSeveralBrandsDoesNotWaitForTheList(): void
+    {
+        $facts = $this->scenario(['name' => 'scan', 'brandDelayMs' => 2000, 'scanBrands' => [['id' => '018d0001-0000-0000-0000-000000000009', 'name' => 'Scanned One'], ['id' => '018d0001-0000-0000-0000-000000000008', 'name' => 'Scanned Two']], 'waitForListsMs' => 2500]);
+
+        self::assertSame(['Scanned One', 'Scanned Two'], $facts['rowsAfterScan']);
+        self::assertSame(['Scanned One', 'Scanned Two'], $facts['brandRowsAfter'], 'still only the scanned brands after the list arrived');
+    }
+
+    /**
+     * The controllers go away and come back (Turbo, a morph) while the list is on its way or after: the list ends up in
+     * the new picker either way
+     */
+    public function testAReconnectGetsTheListAnyway(): void
+    {
+        foreach ([['brandDelayMs' => 800, 'reconnectAtMs' => 100, 'waitForListsMs' => 1200], ['brandDelayMs' => 0, 'reconnectAtMs' => 300, 'waitForListsMs' => 300]] as $scenario) {
+            $facts = $this->scenario(['name' => 'reconnect', ...$scenario]);
+
+            self::assertSame(2, $facts['brandOptions']);
+            self::assertFalse($facts['spinnerAfter']);
+        }
     }
 
     /**
@@ -117,6 +228,23 @@ final class AddFormListsScriptTest extends TestCase
         self::assertTrue($facts['newPuzzleShown']);
         self::assertFalse($facts['spinnerAfter'], 'the request was given up');
         self::assertSame('Ravensbur', self::field($facts, 'sent', 'brand'));
+    }
+
+    /**
+     * A refused submit with a typed brand - also a list arriving before Tom Select, also a name resembling an existing
+     * brand ("ravensbur"): kept as typed, sent and its new-puzzle fields open, never swapped
+     */
+    public function testATypedBrandOfARefusedSubmitIsKeptWhateverComesFirst(): void
+    {
+        foreach ([['brandDelayMs' => 400, 'waitForListsMs' => 700], ['autocompleteAfterMs' => 200, 'waitForListsMs' => 300]] as $timing) {
+            foreach (['Zzyzx', 'ravensbur'] as $brand) {
+                $facts = $this->scenario(['name' => 'refused', ...$timing, 'page' => ['brand' => $brand, 'puzzle' => 'My new one']]);
+
+                self::assertSame(['brand' => $brand, 'puzzle' => 'My new one', 'competition' => ''], $facts['sent'], $brand);
+                self::assertSame($brand, $facts['brandShown']);
+                self::assertTrue($facts['newPuzzleShown']);
+            }
+        }
     }
 
     /**
@@ -193,6 +321,17 @@ final class AddFormListsScriptTest extends TestCase
         self::assertSame(self::RAVENSBURGER, self::field($facts, 'sent', 'brand'));
     }
 
+    /**
+     * ...and named "Chosen brand" instead of "…" when the list cannot be had
+     */
+    public function testABrandTheBrowserRestoredIsNamedWhenTheListFails(): void
+    {
+        $facts = $this->scenario(['name' => 'restored-fails', 'brandAnswers' => [['status' => 500, 'body' => null]], 'restoredBrand' => self::RAVENSBURGER]);
+
+        self::assertSame('Chosen brand', $facts['brandShown']);
+        self::assertSame(self::RAVENSBURGER, self::field($facts, 'sent', 'brand'));
+    }
+
     public function testTheEventListArrivesBesideTheChosenEventAndIsKept(): void
     {
         $facts = $this->scenario([
@@ -255,7 +394,7 @@ final class AddFormListsScriptTest extends TestCase
 
         $process = new Process([$node, __DIR__ . '/add-form-lists-harness.mjs']);
         $process->setInput(json_encode([$scenario], JSON_THROW_ON_ERROR));
-        $process->setTimeout(60);
+        $process->setTimeout(90);
         $process->mustRun();
 
         /** @var list<array<string, mixed>> $results */

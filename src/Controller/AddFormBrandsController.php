@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller;
 
-use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Query\GetManufacturers;
 use SpeedPuzzling\Web\Services\BrandChoicesBuilder;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -21,8 +20,10 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
  * (time_form_autocomplete_controller.js `data-brand-options-url`; the form embeds only the brand it opens with).
  *
  * The browser keeps the answer and asks again with If-None-Match: a 304 costs the list's fingerprint statement only.
- * Revalidated every time (no-cache) - a brand typed into a form must be offered by the next form - and the hour is
- * part of the ETag, so the "(123)" puzzle counts (cached up to an hour, GetManufacturers) are never older than that.
+ * Revalidated every time (no-cache) - a brand typed into a form must be offered by the next form. The ETag is what
+ * decides which brands are listed and how (the fingerprint), the option format and the release - not the time: the
+ * "(123)" puzzle counts of a kept answer may lag until a brand changes or the next deploy (cosmetic), so an unchanged
+ * list is answered 304 on every Add tap instead of once an hour in full.
  */
 #[IsGranted('IS_AUTHENTICATED_REMEMBERED')]
 final class AddFormBrandsController extends AbstractController
@@ -35,7 +36,6 @@ final class AddFormBrandsController extends AbstractController
     public function __construct(
         readonly private BrandChoicesBuilder $brandChoicesBuilder,
         readonly private GetManufacturers $getManufacturers,
-        readonly private ClockInterface $clock,
         #[Autowire('%env(default::SENTRY_RELEASE)%')]
         readonly private null|string $release,
     ) {
@@ -52,7 +52,6 @@ final class AddFormBrandsController extends AbstractController
             self::FORMAT_VERSION,
             $this->release ?? '',
             $this->getManufacturers->everyBrandFingerprint(),
-            $this->clock->now()->format('Y-m-d H'),
         ]));
 
         $notModified = new Response();

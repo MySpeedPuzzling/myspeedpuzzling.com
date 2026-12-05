@@ -39,6 +39,9 @@ export default class extends Controller {
         this._list = null;
         this._listPromise = null;
         this._listApplied = false;
+        // The running request (disconnect() ends it) and its number - an answer to an older one is ignored
+        this._listRequest = null;
+        this._listGeneration = 0;
     }
 
     connect() {
@@ -72,23 +75,39 @@ export default class extends Controller {
             this._startLoading(tomSelect);
         }
 
-        // An expired session answers the sign-in page (HTML) - that is no list either; a request that hangs is aborted
-        // after 10 s (the picker then keeps what the page gave)
+        // An expired session answers the sign-in page (HTML) - that is no list either. A request without an answer
+        // after 10 s is aborted, a slow body only after 60 s in all (the picker then keeps what the page gave)
         const abort = typeof AbortController === 'function' ? new AbortController() : null;
-        const timeout = setTimeout(() => abort?.abort(), 10000);
+        const request = {
+            abort,
+            timers: [setTimeout(() => abort?.abort(), 10000), setTimeout(() => abort?.abort(), 60000)],
+        };
+        const generation = ++this._listGeneration;
+        this._listRequest = request;
 
         this._listPromise = fetch(this._listUrl, {
             headers: { Accept: 'application/json' },
             credentials: 'same-origin',
             signal: abort?.signal,
         })
-            .then((response) => (response.ok ? response.json() : null))
+            .then((response) => {
+                // The answer is coming: only the total limit is left
+                clearTimeout(request.timers[0]);
+
+                return response.ok ? response.json() : null;
+            })
             .then((json) => (json && Array.isArray(json.options)
                 ? { options: json.options, optgroups: Array.isArray(json.optgroups) ? json.optgroups : [] }
                 : null))
             .catch(() => null)
-            .finally(() => clearTimeout(timeout))
             .then((list) => {
+                // Disconnected meanwhile (and maybe connected again with a request of its own): not this one's list
+                if (generation !== this._listGeneration) {
+                    return list;
+                }
+
+                request.timers.forEach((timer) => clearTimeout(timer));
+                this._listRequest = null;
                 this._list = list;
                 this._listPromise = null;
                 this._applyList();
@@ -152,8 +171,10 @@ export default class extends Controller {
             this._list.options.forEach((option) => {
                 this._offered?.add(option.value);
 
-                if (tomSelect.options[option.value]) {
-                    tomSelect.updateOption(option.value, { ...option, $order: ++tomSelect.order });
+                const kept = tomSelect.options[option.value];
+
+                if (kept) {
+                    tomSelect.updateOption(option.value, { ...option, $order: ++tomSelect.order, $id: kept.$id });
                 } else {
                     tomSelect.addOption(option);
                 }
@@ -168,6 +189,16 @@ export default class extends Controller {
     disconnect() {
         this.element.removeEventListener('autocomplete:pre-connect', this._onPreConnect);
         this.element.removeEventListener('autocomplete:connect', this._onConnect);
+
+        // A list request still running ends here; a reconnect starts a new one
+        if (this._listRequest) {
+            this._listGeneration++;
+            this._listRequest.timers.forEach((timer) => clearTimeout(timer));
+            this._listRequest.abort?.abort();
+            this._listRequest = null;
+            this._listPromise = null;
+            this._loadingShown = false;
+        }
     }
 
     _onPreConnect(event) {

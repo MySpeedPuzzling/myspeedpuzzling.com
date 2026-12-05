@@ -84,6 +84,10 @@ globalThis.fetch = async (url, init = {}) => {
     world.fetched.push(target.replace('https://example.test', ''));
 
     if (target.includes('puzzle-by-brand')) {
+        world.puzzleFetches = (world.puzzleFetches ?? 0) + 1;
+        if (world.puzzleAnswer === 'network') { await wait(world.puzzleDelayMs ?? 0); throw new TypeError('Failed to fetch'); }
+        if (world.puzzleAnswer === 500) { await wait(world.puzzleDelayMs ?? 0); return { ok: false, status: 500, json: async () => null }; }
+        if (world.puzzleDelayMs) { await wait(world.puzzleDelayMs); }
         return { ok: true, status: 200, json: async () => ({ results: [{ value: PUZZLE, text: '<div>Flower Shop</div>', name: 'Flower Shop', piecesCount: 500 }] }) };
     }
 
@@ -114,6 +118,17 @@ globalThis.fetch = async (url, init = {}) => {
                 throw new SyntaxError('Unexpected token <');
             }
 
+            // A slow body: the headers came at once, the rest takes its time (aborted like a real body)
+            if (answer.bodyDelayMs) {
+                await new Promise((resolve, reject) => {
+                    const timer = setTimeout(resolve, answer.bodyDelayMs);
+                    init.signal?.addEventListener('abort', () => {
+                        clearTimeout(timer);
+                        reject(new window.DOMException('Aborted', 'AbortError'));
+                    });
+                });
+            }
+
             return answer.body;
         },
     };
@@ -133,6 +148,10 @@ class FakeAutocompleteController extends Controller {
         const tomSelect = new TomSelect(this.element, options);
         this.element.dispatchEvent(new CustomEvent('autocomplete:connect', { bubbles: true, detail: { tomSelect, options } }));
     }
+
+    disconnect() {
+        if (world.realDisconnect) { this.element.tomselect?.destroy(); }
+    }
 }
 
 function attribute(value) {
@@ -147,7 +166,7 @@ function page({ brand = '', embeddedBrands = [], puzzle = '', competition = '', 
                 data-controller="symfony--ux-autocomplete--autocomplete"
                 data-symfony--ux-autocomplete--autocomplete-tom-select-options-value="${attribute({ create: true, persist: false, maxItems: 1, closeAfterSelect: true, createOnBlur: true, options: embeddedBrands, searchField: ['name', 'eanPrefix'] })}"
                 data-fetch-url="/en/puzzle-by-brand-autocomplete/"
-                ${noListUrl ? '' : `data-brand-options-url="${BRAND_LIST_URL}"`}
+                ${noListUrl ? '' : `data-brand-options-url="${BRAND_LIST_URL}" data-chosen-brand-label="Chosen brand"`}
                 data-time-form-autocomplete-target="brand">
             <input type="text" name="puzzle_add_form[puzzle]" value="${puzzle}" required
                 data-controller="symfony--ux-autocomplete--autocomplete"
@@ -155,6 +174,7 @@ function page({ brand = '', embeddedBrands = [], puzzle = '', competition = '', 
                 data-time-form-autocomplete-target="puzzle">
             <div class="d-none" data-time-form-autocomplete-target="newPuzzle"></div>
         </div>
+        <input type="text" id="time" name="puzzle_add_form[time]">
         <div data-controller="competition-picker" data-competition-picker-editions-url-value="/en/competition-picker/editions">
             <input type="text" name="puzzle_add_form[competition]" value="${competition}"
                 data-controller="symfony--ux-autocomplete--autocomplete"
@@ -183,7 +203,8 @@ function formValues(form) {
 }
 
 async function scenario(item) {
-    world.fetched = [];
+    world.realDisconnect = !!item.reconnectAtMs;
+    world.fetched = []; world.puzzleAnswer = item.puzzleAnswer ?? null; world.puzzleDelayMs = item.puzzleDelayMs ?? 0; world.puzzleFetches = 0;
     world.answers = {
         brands: item.brandAnswers ?? [{ status: 200, body: { options: BRANDS }, delayMs: item.brandDelayMs ?? 0 }],
         competitions: item.competitionAnswers ?? [{ status: 200, body: COMPETITIONS, delayMs: item.competitionDelayMs ?? 0 }],
@@ -212,7 +233,12 @@ async function scenario(item) {
     application.register('symfony--ux-autocomplete--autocomplete', FakeAutocompleteController);
     await settle();
 
-    const brandTom = brandInput.tomselect;
+    if (item.reconnectAtMs) {
+        await wait(item.reconnectAtMs);
+        const parent = form.parentNode; form.remove(); await settle(); parent.append(form); await settle();
+    }
+
+    let brandTom = brandInput.tomselect;
     const competitionTom = competitionInput.tomselect;
     const facts = { name: item.name };
 
@@ -254,6 +280,30 @@ async function scenario(item) {
             facts.puzzleRightAfterTyping = puzzleTom.getValue();
         }
 
+        if (item.retypeBrand) {
+            brandTom.focus(); type(brandTom, item.retypeBrand); await wait(320);
+            facts.retypeTextBefore = brandTom.control_input.value;
+        }
+
+        if (item.typeIntoPuzzleAfterMs) {
+            await wait(item.typeIntoPuzzleAfterMs);
+            const puzzleTom = form.querySelector('[name="puzzle_add_form[puzzle]"]').tomselect;
+            facts.activeBeforeStray = window.document.activeElement?.getAttribute?.('class') || window.document.activeElement?.id;
+            if (window.document.activeElement === puzzleTom.control_input) {
+                type(puzzleTom, '45'); await wait(320);
+                puzzleTom.onBlur(); await settle();
+            }
+            facts.puzzleAfterStray = puzzleTom.getValue();
+            facts.newPuzzleAfterStray = !form.querySelector('[data-time-form-autocomplete-target="newPuzzle"]').classList.contains('d-none');
+        }
+
+        if (item.focusTime) {
+            const puzzleTom = form.querySelector('[name="puzzle_add_form[puzzle]"]').tomselect;
+            puzzleTom.blur(); brandTom.blur();
+            const t = form.querySelector('#time'); t.focus(); t.value = '1:2';
+            facts.activeBeforeList = window.document.activeElement?.id || window.document.activeElement?.className || window.document.activeElement?.tagName;
+        }
+
         if (item.afterEnterMs) {
             await wait(item.afterEnterMs);
             facts.brandValueAfterWait = brandTom.getValue();
@@ -269,6 +319,14 @@ async function scenario(item) {
         }
     }
 
+    // A barcode scan that found several brands, while the list is still on its way
+    if (item.scanBrands) {
+        const controller = application.getControllerForElementAndIdentifier(form.querySelector('[data-controller="time-form-autocomplete"]'), 'time-form-autocomplete');
+        controller._handleMultipleBrandsFound(item.scanBrands, '4005556000000');
+        await settle();
+        facts.rowsAfterScan = rows(brandTom);
+    }
+
     if (item.openCompetition) {
         competitionTom.focus();
         await settle();
@@ -281,6 +339,13 @@ async function scenario(item) {
     await wait(item.waitForListsMs ?? 200);
     await settle();
 
+    if (item.reconnectAtMs) { brandTom = brandInput.tomselect; }
+    facts.brandTextAfterList = brandTom.control_input.value;
+    facts.brandOpenAfterList = brandTom.isOpen;
+    facts.brandActiveAfterList = brandTom.activeOption?.textContent?.trim() ?? null;
+    facts.activeAfterList = window.document.activeElement?.id || window.document.activeElement?.getAttribute?.('class') || window.document.activeElement?.tagName;
+    facts.puzzleOpenAfterList = form.querySelector('[name="puzzle_add_form[puzzle]"]').tomselect?.isOpen;
+    facts.puzzleFetches = world.puzzleFetches;
     facts.brandOptions = Object.keys(brandTom.options).length;
     facts.brandValue = brandTom.getValue();
     facts.brandShown = brandTom.control.querySelector('.item')?.textContent.trim() ?? null;

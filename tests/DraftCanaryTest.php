@@ -45,6 +45,8 @@ use Symfony\Component\HttpFoundation\Response;
  */
 final class DraftCanaryTest extends WebTestCase
 {
+    use OverridesFeatureFlagEnv;
+
     private const string COMPETITION = 'competition';
     private const string SERIES = 'competition_series';
     private const string ORGANIZATION = 'organization';
@@ -843,6 +845,30 @@ final class DraftCanaryTest extends WebTestCase
             self::assertResponseStatusCodeSame(Response::HTTP_NOT_FOUND, 'A draft\'s bracket is public');
             $browser->request('GET', self::SITEMAP);
             self::assertStringNotContainsString('/bracket<', (string) $browser->getResponse()->getContent(), 'The sitemap lists a draft\'s bracket');
+        }
+    }
+
+    /**
+     * The add form's kill switch ADD_FORM_LISTS_AFTER_PAGE off puts the whole event list back into the page - drafts
+     * stay out of it there too
+     */
+    public function testTheAddFormWithItsEventListInThePageShowsNoDraft(): void
+    {
+        $this->overrideFeatureFlagEnv('ADD_FORM_LISTS_AFTER_PAGE', false);
+
+        try {
+            $browser = self::createClient();
+            TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+
+            foreach ([[self::COMPETITION, OrganizationFixture::COMPETITION_DRAFT_NIGHT, OrganizationFixture::COMPETITION_DRAFT_NIGHT_NAME], [self::SERIES, OrganizationFixture::SERIES_QUIET_PINES_DRAFT, OrganizationFixture::SERIES_QUIET_PINES_DRAFT_NAME]] as [$table, $id, $needle]) {
+                $this->setDraft($table, $id, false);
+                self::assertStringContainsString($needle, $this->surface($browser, self::ADD_TIME, null), 'The page with its list does not show the item once it is published - it is no canary.');
+
+                $this->setDraft($table, $id, true);
+                self::assertStringNotContainsString($needle, $this->surface($browser, self::ADD_TIME, null), 'A draft is in the add form\'s event list.');
+            }
+        } finally {
+            $this->restoreFeatureFlagEnv();
         }
     }
 

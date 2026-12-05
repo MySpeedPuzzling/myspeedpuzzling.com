@@ -536,6 +536,7 @@ puzzle_result:
   "puzzle_help": "Vyberte existující puzzle (hledejte podle jména, kódu značky, počtu dílků) nebo zadejte název nových puzzlí, pokud nenajdete."
   "brand": "Značka"
   "brand_help": "Vyberte existující značku nebo zadejte název nové značky, pokud ji nenajdete."
+  "chosen_brand": "Vybraná značka"
   "pieces_count": "Počet dílků"
   "puzzle_box_photo": "Foto motivu nebo krabice od puzzlí"
   "date_finished": "Datum doskládání"

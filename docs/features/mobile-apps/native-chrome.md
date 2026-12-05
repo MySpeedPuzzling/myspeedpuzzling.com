@@ -533,6 +533,12 @@ older shells. Owner decisions untouched (tab bar C, top bar v5, coral badge, lig
   With the keyboard up, the chat composer sits right on it (26.1 and 27.2).
   Sheets have no bar and are unchanged. iOS 17-18 keep `[]` (no runtime to check locally - real device). The top
   stays `[]`.
+  Gotcha (Jan's report 2026-12-05): WebKit fills the strip under the bar with the colour of a fixed element that
+  reaches the bottom of the viewport, and keeps that colour when the element only turns transparent (`opacity: 0`, with
+  or without a transition; scrolling does not clear it). The search backdrop `.global-search-overlay` stays in the page,
+  so closing the search left the strip grey. A full-height fixed layer that fades out also gets `visibility: hidden`
+  once faded (app.scss, `html.native-app`); Bootstrap's modal backdrops are removed from the page and never stuck
+  (26.1 and 27.2; Android has no strip).
 - **In-chat push (R1-9)** - `PushPresentation` (PushNotifications.swift): a push of category `messages` whose path is
   the conversation on screen (`/{locale}/messages/{id}`, compared by id, any locale; the top screen of the tab in front,
   no sheet over it, the app active) shows nothing: no banner, no sound, not kept in the Notification Center (`[]`). It

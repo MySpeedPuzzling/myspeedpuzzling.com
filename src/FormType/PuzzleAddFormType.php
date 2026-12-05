@@ -102,7 +102,11 @@ final class PuzzleAddFormType extends AbstractType
             ],
             'attr' => [
                 'data-fetch-url' => $this->urlGenerator->generate('puzzle_by_brand_autocomplete'),
-            ] + ($this->listsAfterPage ? ['data-brand-options-url' => $this->urlGenerator->generate('add_form_brands')] : []),
+            ] + ($this->listsAfterPage ? [
+                'data-brand-options-url' => $this->urlGenerator->generate('add_form_brands'),
+                // A brand the browser restored into the field is shown with this while the list cannot be had
+                'data-chosen-brand-label' => $this->translator->trans('forms.chosen_brand'),
+            ] : []),
         ]);
 
         $builder->add('puzzle', TextType::class, [

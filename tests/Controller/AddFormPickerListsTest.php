@@ -37,6 +37,7 @@ final class AddFormPickerListsTest extends WebTestCase
         self::assertSame([], $this->embeddedOptions($crawler, self::BRAND_INPUT));
         self::assertSame([], $this->embeddedOptions($crawler, self::COMPETITION_INPUT));
         self::assertSame('/en/add-form-brands.json', $crawler->filter(self::BRAND_INPUT)->attr('data-brand-options-url'));
+        self::assertSame('Chosen brand', $crawler->filter(self::BRAND_INPUT)->attr('data-chosen-brand-label'));
         self::assertSame('/en/add-form-competitions.json', $crawler->filter(self::COMPETITION_INPUT)->attr('data-competition-options-url'));
     }
 

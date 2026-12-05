@@ -8,10 +8,13 @@ use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\CompetitionParticipant;
+use SpeedPuzzling\Web\Entity\EventImportedResult;
+use SpeedPuzzling\Web\Value\SearchText;
 use SpeedPuzzling\Web\Entity\Player;
 use SpeedPuzzling\Web\Entity\PuzzleSolvingTime;
 use SpeedPuzzling\Web\Message\BackfillSolvingTimePredictions;
 use SpeedPuzzling\Web\Message\ClaimEventResultSlot;
+use SpeedPuzzling\Web\Message\RenamePuzzlingTeam;
 use SpeedPuzzling\Web\Message\DetectSuspiciousTimes;
 use SpeedPuzzling\Web\Message\SnapshotPlayerInsights;
 use SpeedPuzzling\Web\Message\ReleaseEventResultSlot;
@@ -148,14 +151,48 @@ final class TrackerlessTimeCanaryTest extends WebTestCase
             self::assertStringContainsString('>+3</span>', $html);
             self::assertSame(1, substr_count($html, 'data-testid="anonymous-team"'), 'The other team nobody claimed');
 
+            // The team keeps its name next to whoever claimed it - never just "Ann +3" (Sarah Does Puzzles, 2026-12-05)
+            self::assertStringContainsString(self::PALS, $html);
+
             $round = $this->page('/en/events/' . self::TRACKERLESS_EVENT_SLUG . '/results/' . self::TRACKERLESS_ROUND_SLUG);
             self::assertStringContainsString(PlayerFixture::PLAYER_WITH_FAVORITES_NAME, $round);
             self::assertStringContainsString('>+3</span>', $round);
+            self::assertSame(1, substr_count($round, 'data-round-team-name'), 'The claimed team shows its name; the unclaimed one says it in its own cell');
+            self::assertStringContainsString(self::PALS, $round);
 
             $detail = $this->page('/en/result/' . $pals->id->toString());
             self::assertStringContainsString(PlayerFixture::PLAYER_WITH_FAVORITES_NAME, $detail);
             self::assertStringContainsString('>+3</span>', $detail);
+            self::assertStringContainsString(self::PALS, $detail);
         }
+    }
+
+    /**
+     * The name a team had at the event is the organizer's (EventTeamName): a later name of the people's pair/team - a
+     * rename, or the team a full claim merges the result into - never replaces it on the event's results.
+     */
+    public function testAClaimedTeamKeepsTheNameItHadAtTheEvent(): void
+    {
+        [$pals] = $this->seed();
+        // What the import writes for every team: the sheet's row with its name
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        $entityManager->persist(new EventImportedResult(Uuid::uuid7(), $this->trackerlessSheetTab(), SearchText::fold(self::PALS), $pals, self::PALS));
+        $entityManager->flush();
+
+        $bus = self::getContainer()->get(MessageBusInterface::class);
+        $bus->dispatch(new ClaimEventResultSlot($pals->id->toString(), PlayerFixture::PLAYER_WITH_FAVORITES));
+
+        $entityManager->clear();
+        $claimed = $entityManager->find(PuzzleSolvingTime::class, $pals->id);
+        self::assertNotNull($claimed);
+        $bus->dispatch(new RenamePuzzlingTeam($this->teamIdOf($claimed), PlayerFixture::PLAYER_WITH_FAVORITES, 'Our New Name'));
+
+        $round = $this->page('/en/events/' . self::TRACKERLESS_EVENT_SLUG . '/results/' . self::TRACKERLESS_ROUND_SLUG);
+        self::assertStringContainsString(self::PALS, $round);
+        self::assertStringNotContainsString('Our New Name', $round);
+
+        $detail = $this->page('/en/result/' . $pals->id->toString());
+        self::assertStringContainsString(self::PALS, $detail);
     }
 
     /**

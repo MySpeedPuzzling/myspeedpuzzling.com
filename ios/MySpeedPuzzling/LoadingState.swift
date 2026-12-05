@@ -51,6 +51,14 @@ final class LoadingState {
         !screenshotHasPage && !refreshing && !reduceMotion
     }
 
+    /// Whether a page just rendered arrives on a blank screen (and so fades in): a load of its own started over a blank
+    /// cover (`loadStartedOnBlank`, from `loadingStarted`); a render without one (nil - Hotwire started no load: a copy
+    /// from the page cache on Back, a refresh of the page on screen, stage B's morphing refresh) only where neither a page
+    /// nor Hotwire's screenshot of one is on screen
+    nonisolated static func arrivesOnBlank(loadStartedOnBlank: Bool?, pageOnScreen: Bool, screenshotHasPage: Bool) -> Bool {
+        loadStartedOnBlank ?? (!pageOnScreen && !screenshotHasPage)
+    }
+
     /// Whether the logo counts as shown, given how long ago it started (nil: it never did): past `logoCommit` into its
     /// fade-in; under Reduce Motion (no fade, the still logo at once) from its start
     nonisolated static func logoShown(sinceLogoStarted: TimeInterval?, reduceMotion: Bool) -> Bool {
@@ -126,7 +134,10 @@ final class LoadingState {
         DispatchQueue.main.async { [weak self] in
             guard let self, self.loadingEnding else { return }
             self.loadingEnding = false
+            self.loadOnBlank = nil
             self.hideLogo(after: 0, animated: false)
+            // A failed visit: Hotwire clears its screenshot and shows the empty one (visitDidFail) - a retry loads on white
+            self.screenshotHasPage = false
         }
     }
 
@@ -140,7 +151,7 @@ final class LoadingState {
         let refreshing = visitableView?.isRefreshing ?? false
         // A render without a load of its own: a refresh of the page on screen changes nothing visible here, a copy from
         // the page cache on Back replaces the screenshot of the same page; only a blank screen fades it in
-        let onBlank = loadOnBlank ?? (!pageOnScreen && !screenshotHasPage)
+        let onBlank = Self.arrivesOnBlank(loadStartedOnBlank: loadOnBlank, pageOnScreen: pageOnScreen, screenshotHasPage: screenshotHasPage)
         loadOnBlank = nil
         pageOnScreen = true
 

@@ -15,6 +15,22 @@ final class LoadingStateTests: XCTestCase {
                        "Reduce Motion: the page is there at once")
     }
 
+    /// F13: which renders fade in - only one that lands on a blank screen
+    func testWhichRenderArrivesOnABlankScreen() {
+        XCTAssertTrue(LoadingState.arrivesOnBlank(loadStartedOnBlank: true, pageOnScreen: false, screenshotHasPage: false),
+                      "a push: the load started over Hotwire's empty screenshot")
+        XCTAssertFalse(LoadingState.arrivesOnBlank(loadStartedOnBlank: false, pageOnScreen: false, screenshotHasPage: true),
+                       "Back with a request: the screenshot of the page left is on screen")
+        XCTAssertFalse(LoadingState.arrivesOnBlank(loadStartedOnBlank: nil, pageOnScreen: false, screenshotHasPage: true),
+                       "Back from the page cache: no load, the copy replaces the screenshot")
+        XCTAssertFalse(LoadingState.arrivesOnBlank(loadStartedOnBlank: nil, pageOnScreen: true, screenshotHasPage: false),
+                       "a refresh of the page on screen (stage B's morph)")
+        XCTAssertTrue(LoadingState.arrivesOnBlank(loadStartedOnBlank: true, pageOnScreen: true, screenshotHasPage: false),
+                      "the Add tab's re-tap: a reload in place under an empty screenshot (F7)")
+        XCTAssertTrue(LoadingState.arrivesOnBlank(loadStartedOnBlank: nil, pageOnScreen: false, screenshotHasPage: false),
+                      "a new screen's first render without a load of its own")
+    }
+
     /// F13: the logo never over Hotwire's screenshot of a page (Back) nor under pull to refresh
     func testTheLogoShowsOnlyOverABlankScreen() {
         XCTAssertTrue(LoadingState.showsLogo(screenshotHasPage: false, refreshing: false), "a new screen, white")

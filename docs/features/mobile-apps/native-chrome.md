@@ -934,18 +934,26 @@ and Apple's HIG pages could not be read (script-rendered) - no number taken from
   (taking the taps while it waits) and removes it itself; a web view leaving the screen removes it at once.
 - **Holding the push until the page has drawn** stays out (below); **Back** gets faster through the page cache instead.
 
+**Binary only - needs new builds** (both shells); nothing changes on the server.
+
 **Walked** (2026-12-05) on the iOS 27.2 simulator and the API 36 emulator against an own server behind a proxy that
-holds every HTML answer to a set time (150 ms, 400 ms, 600 ms, 850 ms, 900 ms, 2 s; plus 820 / 880 ms with the first
-0.3 s minimum), puzzle detail → player → Back three times each, recorded at 60 fps and measured frame by frame (the
-logo's opacity in its box on a blank screen, its colour over a page):
-- **no recording shows a partial logo**: loads that end before the delay show none; two loads that ended inside the
-  first 60 ms of the fade-in showed it at 4-6 % for one frame (unseen); every other logo rose to full strength, stayed
-  ≥ ~0.26 s at full and cross-faded out (iOS: visible ~0.46-0.49 s in all for loads just past the delay, ~1.3-1.7 s
-  for 2 s loads);
-- **Back never showed the logo**, also at 2 s: Hotwire's screenshot stays until the fresh page replaces it in one frame
-  (the tapped row's highlight drops then - the screenshot was taken with it);
-- the Android emulator (software GPU) draws the logo's fade-in in coarse steps and its pages ~0.5 s slower than the
-  server answers; a device was not walked. Reduce Motion / animations off: unit-tested, not walked.
+holds every HTML answer to a set time (iOS: 150 ms, 400 ms, 600 ms, 850 ms, 900 ms, 2 s, plus 820 / 880 ms with the
+first 0.3 s minimum; Android: 150 ms - 900 ms three times each, 2 s one push and one Back), puzzle detail → player →
+Back, recorded at 60 fps and measured frame by frame (the logo's opacity in its box on a blank screen, its colour over
+a page):
+- **iOS**: no recording shows a partial logo. Loads that end before the delay show none; one load that ended inside the
+  first 60 ms of the fade-in showed it at 4 % for one frame (unseen); every other logo rose smoothly to full strength,
+  stayed ≥ ~0.26 s at full and cross-faded out - visible ~0.46-0.49 s in all for loads just past the delay, ~1.3-1.7 s
+  for 2 s loads.
+- **Back never showed the logo** on either, also at 2 s: Hotwire's screenshot stays until the fresh page replaces it in
+  one frame (the tapped row's highlight drops then - the screenshot was taken with it).
+- **Android (emulator)**: no logo on the loads that finished before the delay (three), none on Back, and no logo that
+  went before it had reached full strength. The emulator draws pages ~0.5 s slower than the server answers, and its
+  recordings show the logo's fade-in in coarse steps (held at ~0.5 and ~0.6 for 100-250 ms) and ~0.1-0.3 s at full
+  before the cross-fade - not attributed (the emulator's drawing or its recorder); timing and smoothness are verified
+  on iOS only. A device walk and Reduce Motion / animations off: open (`docs/TODO.md`).
+- Android decides "blank" through Hotwire itself: its progress view (our loading screen) is up only on a blank screen,
+  so `reveal` runs only then; iOS has no such view and keeps its own state (`arrivesOnBlank`, `showsLogo`).
 
 Considered and not done:
 - **Prefetch**: off three times over - the site's `turbo-prefetch` meta is `false`, both Hotwire Native adapters

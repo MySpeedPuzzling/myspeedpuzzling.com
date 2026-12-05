@@ -57,6 +57,9 @@ return App::config([
                 'times_board_guest_cache' => [
                     'adapters' => ['cache.adapter.array'],
                 ],
+                'times_board_snapshot_cache' => [
+                    'adapters' => ['cache.adapter.array'],
+                ],
                 // The online competitions' participant API's rate limits (production: an atomic Redis limiter,
                 // config/services.php; here framework limiters stand in - config/packages/test/rate_limiter.php) must
                 // survive the kernel reboots between BrowserKit requests, like the login limiter's (see above) - on disk

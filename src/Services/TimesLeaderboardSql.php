@@ -12,7 +12,8 @@ use SpeedPuzzling\Web\Value\LeaderboardPosition;
  * so the three rank, cut and describe the viewer the same way (docs/features/xp-levels/ux-polish/design-spec.md §4).
  *
  * The statement first builds a CTE `BestTimes (entry_id, best_seconds)` - one row per player or pair/team of the board,
- * every filter applied. board() ranks it (RANK(): equal times share the place; ROW_NUMBER() by the id keeps the order
+ * every filter applied; for a viewer who hides nobody it comes from a shared TimesBoardSnapshot, the entries with a
+ * newer time and the viewer's own read live (bestTimesFromSnapshot()). board() ranks it (RANK(): equal times share the place; ROW_NUMBER() by the id keeps the order
  * stable), finds the viewer's row and keeps the rows to show in
  * `shown (entry_id, best_seconds, rank, position, total, closest_faster)`. The statement joins its details onto `shown`
  * (carrying `rank`, `position`, `total` and `closest_faster`) and ends with selectWithOwn(), whose rows slice() turns
@@ -60,6 +61,34 @@ shown AS (
     WHERE board.position <= :limit
         OR board.position BETWEEN own.own_position - :above AND own.own_position + :below
 )
+SQL;
+    }
+
+    /**
+     * The body of `BestTimes` from a TimesBoardSnapshot (parameters :snapshotEntries, :snapshotSeconds, :snapshotSince):
+     * the snapshot's entries, except the fresh ones - an entry with a time saved since the snapshot was taken, and the
+     * viewer's own - which are read live by $freshBestTimes: the board's own BestTimes narrowed to one entry,
+     * `fresh.entry_id`, run per fresh entry (LATERAL - so each reads its own times by index; as one semi-join the planner
+     * scanned every time of the board for two fresh players). So a new time counts at once for everybody; only a change of an older time
+     * (an edit, a deletion, a verification mark, a member turning private) waits for the snapshot's next build.
+     *
+     * @param string $freshEntries SQL returning `entry_id` (never NULL) of every fresh entry
+     */
+    public static function bestTimesFromSnapshot(string $freshEntries, string $freshBestTimes): string
+    {
+        return <<<SQL
+    WITH fresh AS MATERIALIZED (
+        {$freshEntries}
+    )
+    SELECT snapshot.entry_id, snapshot.best_seconds
+    FROM unnest(CAST(:snapshotEntries AS uuid[]), CAST(:snapshotSeconds AS int[])) AS snapshot(entry_id, best_seconds)
+    WHERE snapshot.entry_id NOT IN (SELECT fresh.entry_id FROM fresh)
+    UNION ALL
+    SELECT live.entry_id, live.best_seconds
+    FROM fresh
+    CROSS JOIN LATERAL (
+        {$freshBestTimes}
+    ) live
 SQL;
     }
 

@@ -84,7 +84,6 @@ final class TrackerlessTimeQueryCoverageTest extends TestCase
         'Query/GetExportableSolvingTimes.php' => self::OWN,
         'Query/GetFastestGroups.php' => self::D4,
         'Query/GetFastestPairs.php' => self::D4,
-        'Query/GetFastestPlayers.php' => self::D4,
         'Query/GetFinishedPhotoAnalyses.php' => self::PHOTOS,
         'Query/GetFinishedPhotosForAnalysis.php' => self::PHOTOS,
         'Query/GetFirstTryTimes.php' => self::OWN,

@@ -77,6 +77,24 @@ Instead of `import 'bootstrap'`, we import only used JS components:
 ### Puzzle Detail Hero Image
 - Hero `<img>` tags on puzzle detail pages have `fetchpriority="high"` for faster LCP.
 
+## Server time of the lazy parts (2026-12)
+
+Measured with Tempo (96 h to 2026-12-05) and EXPLAIN ANALYZE on production (read-only) and a local copy; the PR
+that shipped this has the before/after numbers.
+
+- **Ladder Times boards** (`LadderTable`, `GetFastest*::window()`): every board statement rebuilt every entry's best
+  time of the piece count (~85 of ~100 ms on production for a 500-piece board, 394k solo times), for the overview's
+  two inline and four lazy tables and again on every "Show more" / gap-row tap (p50 1.8 s on production, mostly a
+  growing board re-sent on each tap). Now `TimesBoardSnapshot` keeps those best times for 10 minutes, shared by
+  every viewer who hides nobody; the statement ranks them from two arrays, with every entry that has a newer time and
+  the viewer's own read live (`TimesLeaderboardSql::bestTimesFromSnapshot()`, `.claude/rules/features/results.md`).
+- **Hub "Most solved"** (`MostSolvedPuzzles`): the "My time" line asked `GetRanking::allForPlayer()` - the player's
+  rank on every puzzle they ever solved (84 ms on production for ~1,800 puzzles) - to show the best time of 20 rows;
+  now `GetPlayerBestSoloTimes::forPuzzles()` like the activity feed. The month list counts per puzzle before joining
+  the puzzle and brand (full month of November: 63 -> 31 ms on production).
+- **Hub activity feed** (`RecentActivity`): already in the first response (see "Hub Page First RecentActivity"); its
+  60 s refresh is a Live re-render whose statements take ~5 ms on production, the rest is rendering. Not changed.
+
 ## Guidelines for Future Changes
 
 - When adding new Bootstrap components, check if they need to be added to the selective imports in `app.scss` and `app.js` (+ `window.bootstrap` object).

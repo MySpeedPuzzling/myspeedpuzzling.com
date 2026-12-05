@@ -99,6 +99,12 @@ return App::config([
                 'times_board_guest_cache' => [
                     'adapters' => ['cache.app'],
                 ],
+                // Every entry's best time per Times board (TimesBoardSnapshot): the same for every viewer who hides
+                // nobody, ten minutes (newer times and the viewer's own are read live) - the board, its actions ("Show more",
+                // the gap row) and the overview's tables share it
+                'times_board_snapshot_cache' => [
+                    'adapters' => ['cache.app'],
+                ],
                 // How many spectators each studio holds (StudioSpectators): LiveKit's list of the room, kept for a few
                 // seconds, plus the places handed out since - one entry per studio
                 'online_watch_spectators' => [

@@ -15,10 +15,15 @@ final class SearchScreen: HotwireWebViewController, UISearchBarDelegate {
     private let searchBar = UISearchBar()
     private weak var component: SearchComponent?
     private var scanLocked = false
+    private var scanTitle = NSLocalizedString("search.scan", comment: "Scan button")
+    /// The app's loading state (LoadingState, as MspWebViewController): white, the logo only on a slow load - never
+    /// Hotwire's grey spinner over the empty page
+    private let loading = LoadingState()
 
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = .white
+        loading.install(in: visitableView)
         // The page starts below the bar (the field sits in it) and runs to the bottom - a full-screen modal has no tab bar
         edgesForExtendedLayout = []
 
@@ -62,6 +67,30 @@ final class SearchScreen: HotwireWebViewController, UISearchBarDelegate {
         searchBar.resignFirstResponder()
     }
 
+    override func visitableWillDeactivateWebView() {
+        loading.webViewWillLeave()
+        super.visitableWillDeactivateWebView()
+    }
+
+    override func visitableDidActivateWebView(_ webView: WKWebView) {
+        super.visitableDidActivateWebView(webView)
+        loading.webViewActivated(webView)
+    }
+
+    override func visitableDidRender() {
+        super.visitableDidRender()
+        loading.pageRendered(in: visitableView.webView)
+    }
+
+    override func showVisitableActivityIndicator() {
+        loading.loadingStarted()
+    }
+
+    override func hideVisitableActivityIndicator() {
+        loading.loadingEnded()
+        super.hideVisitableActivityIndicator()
+    }
+
     // MARK: - The page (SearchComponent)
 
     func connected(to component: SearchComponent, data: SearchBridge.ConnectData) {
@@ -70,6 +99,9 @@ final class SearchScreen: HotwireWebViewController, UISearchBarDelegate {
             searchBar.placeholder = placeholder
         }
         scanLocked = data.scanLocked == true
+        if let title = data.scanTitle, !title.isEmpty {
+            scanTitle = title
+        }
         showScanIcon()
         visitableView.webView?.scrollView.keyboardDismissMode = .onDrag
 
@@ -92,6 +124,7 @@ final class SearchScreen: HotwireWebViewController, UISearchBarDelegate {
 
     func searchBar(_ searchBar: UISearchBar, textDidChange searchText: String) {
         component?.send(.query(searchText))
+        nameScanButton()
     }
 
     func searchBar(_ searchBar: UISearchBar, shouldChangeTextIn range: NSRange, replacementText text: String) -> Bool {
@@ -124,6 +157,7 @@ final class SearchScreen: HotwireWebViewController, UISearchBarDelegate {
         guard scanLocked, let lock = UIImage(systemName: "lock.fill", withConfiguration: UIImage.SymbolConfiguration(pointSize: 8, weight: .bold))?
             .withTintColor(.secondaryLabel, renderingMode: .alwaysOriginal) else {
             searchBar.setImage(barcode, for: .bookmark, state: .normal)
+            nameScanButton()
             return
         }
 
@@ -133,5 +167,12 @@ final class SearchScreen: HotwireWebViewController, UISearchBarDelegate {
             lock.draw(at: CGPoint(x: size.width - lock.size.width, y: 0))
         }
         searchBar.setImage(image, for: .bookmark, state: .normal)
+        nameScanButton()
+    }
+
+    /// VoiceOver reads the scan, not the system's "Bookmarks": the bookmark button is the field's right view
+    private func nameScanButton() {
+        guard let button = searchBar.searchTextField.rightView as? UIButton else { return }
+        button.accessibilityLabel = scanTitle
     }
 }

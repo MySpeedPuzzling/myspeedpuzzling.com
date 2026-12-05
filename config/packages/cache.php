@@ -10,6 +10,11 @@ return App::config([
             'default_redis_provider' => '%env(REDIS_CACHE_DSN)%',
             'app' => 'cache.adapter.redis',
             'pools' => [
+                // The site search's folds of the public event and organization texts (SiteSearchFolds): one entry per exact
+                // list of texts, a day - folding them on every keystroke cost ~35 µs a text
+                'site_search_folds_cache' => [
+                    'adapters' => ['cache.app'],
+                ],
                 // Per-request dedup markers for daily activity tracking - one
                 // marker per user per day so the terminate subscriber costs one
                 // cache read per request instead of a DB write

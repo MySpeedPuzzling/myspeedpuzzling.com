@@ -39,8 +39,7 @@ final class StickyHeaderTest extends AbstractPantherTestCase
                         headerHeight: Math.round(headerRect.height),
                         headerTop: Math.round(headerRect.top),
                         headingClear: Math.round(heading.getBoundingClientRect().top - headerRect.bottom),
-                        cssVariable: parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--header-height')),
-                        searchTop: parseFloat(getComputedStyle(document.querySelector('.global-search')).top)
+                        cssVariable: parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--header-height'))
                     };
                 JS);
 
@@ -55,9 +54,9 @@ final class StickyHeaderTest extends AbstractPantherTestCase
                 // Nothing of the page hides underneath the header
                 self::assertGreaterThanOrEqual(0, $geometry['headingClear'], $message);
 
-                // Overlays that cannot be in the flow track the measured height
+                // Overlays that cannot be in the flow track the measured height (the site search's overlay lies over
+                // the header on purpose since docs/features/site-search.md - it is no longer measured here)
                 self::assertEqualsWithDelta($geometry['headerHeight'], $geometry['cssVariable'], 1.0, $message);
-                self::assertGreaterThanOrEqual($geometry['headerHeight'], $geometry['searchTop'], $message);
             }
         }
     }

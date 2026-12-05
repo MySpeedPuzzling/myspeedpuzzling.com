@@ -194,6 +194,28 @@ final class ArtistFilterSurfacesTest extends WebTestCase
     }
 
     /**
+     * The site search (docs/features/site-search.md): the artists group and the puzzle found by its artist's name, a
+     * secret puzzle's artist nowhere
+     */
+    public function testTheSiteSearchShowsArtistsAndFindsTheirPuzzles(): void
+    {
+        $client = self::createClient();
+        self::linkArtists(PuzzleFixture::PUZZLE_HIDDEN_IMAGE, [ArtistFixture::ARTIST_ONDREJ]);
+
+        $crawler = $client->request('GET', '/en/search/results?q=inkwell');
+        self::assertResponseIsSuccessful();
+        $artistLinks = $crawler->filter('[data-site-search-group="artists"] a');
+        self::assertCount(1, $artistLinks);
+        self::assertSame('/en/puzzle/artist/milo-inkwell', $artistLinks->attr('href'));
+        self::assertCount(1, $crawler->filter('[data-site-search-group="puzzles"] a[href$="/' . PuzzleFixture::PUZZLE_4000 . '"]'));
+
+        $crawler = $client->request('GET', '/en/search/results?q=paletka');
+        self::assertResponseIsSuccessful();
+        self::assertCount(0, $crawler->filter('[data-site-search-group="artists"]'));
+        self::assertCount(0, $crawler->filter('[data-site-search-group="puzzles"]'));
+    }
+
+    /**
      * @param array<string, mixed> $data
      */
     private function solvedPuzzles(KernelBrowser $client, array $data): PlayerSolvedPuzzles

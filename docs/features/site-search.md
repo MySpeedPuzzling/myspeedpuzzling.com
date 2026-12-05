@@ -85,8 +85,10 @@ a shown puzzle counts as an exact match. "Sarah Does Puzzles" → the organizer 
   `EventsSearchTwigExtension` (which now delegates to it, behaviour unchanged; `assets/events_index.js` untouched).
   Texts: organizer = name, short name, region, country (page language + English); event = name, series name, place,
   country, "online", the public organizer's names.
-- Folding thousands of event texts per keystroke cost ~35 µs each, so `SiteSearchFolds` remembers folds for the
-  worker's life (pure function of public names; visibility always from the request's own SQL; capped at 20,000).
+- Folding thousands of event texts per keystroke cost ~35 µs each (100 ms for 3,000), so `SiteSearchFolds` keeps the
+  folds of a whole list in the cache pool `site_search_folds_cache` (Redis) under the hash of the exact texts - a day;
+  a changed name is another list. Folds only (public names); visibility always from the request's own SQL; no service
+  state (worker mode).
 - Every value is escaped (`highlight()` escapes before it marks; "No matches for “…”" is a translation without
   `|raw`) - `HtmlEscapingCanaryTest::testSiteSearch`.
 - Statement budget pinned by `SiteSearchQueryBudgetTest`: 6 statements a guest's search (7 with the puzzles' count),

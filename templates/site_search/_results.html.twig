@@ -28,6 +28,13 @@
                         </span>
                         <span class="ss-row-text">
                             <span class="ss-row-title">{{ highlight(puzzle.puzzleName, q) }}</span>
+                            {#- The name in the viewer's language and "Matched: …" (catalogue.md "Showing names") -#}
+                            {{ include('puzzle/_name.html.twig', {
+                                name: puzzle.puzzleName,
+                                alternative_names: puzzle.puzzleAlternativeNames,
+                                query: q,
+                                class: 'ss-row-meta',
+                            }, with_context = false) }}
                             <span class="ss-row-meta">
                                 {{- puzzle.manufacturerName }} · {{ 'site_search.pieces'|trans({'%count%': puzzle.piecesCount}) -}}
                                 {%- if puzzle.puzzleIdentificationNumber is not null %} · {{ highlight(puzzle_brand_codes(puzzle.puzzleIdentificationNumber)|join(', '), q) }}{% endif -%}

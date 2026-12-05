@@ -5,33 +5,54 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Services;
 
 use SpeedPuzzling\Web\Value\SearchText;
+use Symfony\Contracts\Cache\CacheInterface;
+use Symfony\Contracts\Cache\ItemInterface;
+use Throwable;
 
 /**
- * SearchText::fold() remembered across requests for the site search (docs/features/site-search.md): every keystroke
- * matches the typed words against the folded text of every public event, series and organization, and folding
- * thousands of texts costs ~35 µs each (100 ms for 3,000) - the texts barely change between requests.
+ * SearchText::fold() of a whole list at once for the site search (docs/features/site-search.md): every keystroke
+ * matches the typed words against the folded text of every public event, series and organization, and folding costs
+ * ~35 µs a text (100 ms for 3,000) while the texts barely change between keystrokes.
  *
- * Kept for the worker's life on purpose (no ResetInterface): fold() is a pure function of its input, and the inputs are
- * the public names and places of publicly visible events and organizations - nothing about a viewer, and which rows are
- * visible is decided by each request's own SQL, never by this memory. Capped at MAX_ENTRIES (then started over).
+ * The folds of a list are kept in the cache pool `site_search_folds_cache` under the hash of the exact texts - a changed,
+ * added or removed name is another list, folded afresh. Only folds of the texts are kept (public names and places);
+ * which rows are visible is decided by each request's own SQL. No state in the service (worker mode); a cache that
+ * fails is a fold in place.
  */
-final class SiteSearchFolds
+readonly final class SiteSearchFolds
 {
-    public const int MAX_ENTRIES = 20000;
+    private const int TTL_SECONDS = 86400;
 
-    /** @var array<string, string> */
-    private array $folds = [];
+    public function __construct(
+        private CacheInterface $siteSearchFoldsCache,
+    ) {
+    }
 
-    public function fold(string $text): string
+    /**
+     * @param list<string> $texts
+     * @return list<string> the fold of each text, in the same order
+     */
+    public function foldAll(string $kind, array $texts): array
     {
-        if (isset($this->folds[$text])) {
-            return $this->folds[$text];
+        $fold = static fn (): array => array_map(SearchText::fold(...), $texts);
+
+        if ($texts === []) {
+            return [];
         }
 
-        if (count($this->folds) >= self::MAX_ENTRIES) {
-            $this->folds = [];
+        try {
+            $folds = $this->siteSearchFoldsCache->get(
+                $kind . '_v' . SearchText::VERSION . '_' . hash('xxh128', implode("\n", $texts)),
+                static function (ItemInterface $item) use ($fold): array {
+                    $item->expiresAfter(self::TTL_SECONDS);
+
+                    return $fold();
+                },
+            );
+        } catch (Throwable) {
+            return $fold();
         }
 
-        return $this->folds[$text] = SearchText::fold($text);
+        return count($folds) === count($texts) ? $folds : $fold();
     }
 }

@@ -228,16 +228,18 @@ readonly final class SiteSearch
      */
     private function organizers(string $query, EventsTextQuery $textQuery, string $locale): array
     {
+        $rows = $this->getOrganizations->publicDirectory();
+        $texts = $this->folds->foldAll('organizers_' . $locale, array_map(static fn ($row): string => implode(' ', array_filter([
+            $row->name,
+            $row->shortName,
+            $row->region,
+            $row->countryCode?->localizedName($locale),
+            $row->countryCode?->value,
+        ], static fn (null|string $part): bool => $part !== null && $part !== '')), $rows));
         $found = [];
 
-        foreach ($this->getOrganizations->publicDirectory() as $row) {
-            $text = $this->folds->fold(implode(' ', array_filter([
-                $row->name,
-                $row->shortName,
-                $row->region,
-                $row->countryCode?->localizedName($locale),
-                $row->countryCode?->value,
-            ], static fn (null|string $part): bool => $part !== null && $part !== '')));
+        foreach ($rows as $index => $row) {
+            $text = $texts[$index];
 
             if ($textQuery->matches($text) === false) {
                 continue;
@@ -279,17 +281,20 @@ readonly final class SiteSearch
         $seriesFound = [];
         $candidates = [];
 
-        foreach ($this->searchEvents->allPublic() as $row) {
-            $text = $this->folds->fold(implode(' ', array_filter([
-                $row['name'],
-                $row['seriesName'],
-                $row['location'],
-                $row['countryCode']?->localizedName($locale),
-                $row['countryCode']?->value,
-                $row['isOnline'] ? 'online' : null,
-                $row['organizerName'],
-                $row['organizerShortName'],
-            ], static fn (null|string $part): bool => $part !== null && $part !== '')));
+        $rows = $this->searchEvents->allPublic();
+        $texts = $this->folds->foldAll('events_' . $locale, array_map(static fn (array $row): string => implode(' ', array_filter([
+            $row['name'],
+            $row['seriesName'],
+            $row['location'],
+            $row['countryCode']?->localizedName($locale),
+            $row['countryCode']?->value,
+            $row['isOnline'] ? 'online' : null,
+            $row['organizerName'],
+            $row['organizerShortName'],
+        ], static fn (null|string $part): bool => $part !== null && $part !== '')), $rows));
+
+        foreach ($rows as $index => $row) {
+            $text = $texts[$index];
 
             if ($textQuery->matches($text) === false) {
                 continue;

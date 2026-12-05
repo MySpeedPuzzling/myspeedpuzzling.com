@@ -864,21 +864,19 @@ Android had `lazyLoadTabs = true` and no preload, so every tab's first tap was a
   the start location), and all five WebViews exist from launch anyway (`NavigatorHost.onCreate` creates its
   `Navigator`, whose `Session` makes the WebView), so there was no WebView to warm.
 - **Auth state**: a page the app loaded in a hidden tab by itself does not speak (`AuthStateTracker.counts`,
-  JVM-tested): a report counts when its tab is in front, or when the tab's latest visit started while the tab was in
-  front (`MspWebFragment` / `MspWebBottomSheetFragment` `onVisitStarted` / `onColdBootPageStarted` →
-  `MainActivity.visitStarted`). So a preloaded or restarted tab's page - maybe requested before a sign-in or sign-out
-  finished (a cold start by a sign-in link signs in while the tabs load as a guest) - can't flip the state back, start
-  the tabs over again (with a jump to Home on a "signed out") or reset the Profile tab's picture; but a sign-out from
-  the ☰ sheet followed by a quick tap on another tab still counts (review of #593: a first version counted only the
-  tab in front when the report arrived, and that sign-out left every tab on the old account). Walked: server paused,
-  Log out, Community tapped, server resumed - the hidden Home tab's `/logout` report counted, Home came to the front,
-  every tab started over signed out, the Profile icon went generic. The same rule keeps such a page's bar out of the
-  cross-tab pre-fill (`NavBarPrefill.remember(shared = false)`) and its counts out of `NavBadgeStore`. A tab the
-  preload started but whose page is not attached yet starts over once ready (`TabStartOver.step(preloading = true)`
-  → build-then-reset). The "late hidden guest report" itself was not reproduced: in both sign-in-by-link runs the
-  hidden guest page reported first. Known effect: after an activity recreation whose front page fails (error
-  screen), the Profile icon stays the generic one until the next page in front connects. iOS has no such rule yet
-  (#594).
+  JVM-tested): a tab is marked when the app starts its load hidden (`preloadTab`, a start-over's reset) and unmarked
+  when a visit starts there in front (`MspWebFragment` / `MspWebBottomSheetFragment` `onVisitStarted` /
+  `onColdBootPageStarted` → `MainActivity.visitStarted`); a report counts when its tab is in front or not marked. So a
+  preloaded or restarted tab's page - maybe requested before a sign-in or sign-out finished (a cold start by a sign-in
+  link signs in while the tabs load as a guest) - can't flip the state back, start the tabs over again (with a jump to
+  Home on a "signed out") or reset the Profile tab's picture; every other page counts wherever it connects - a
+  sign-out from the ☰ sheet or a sign-in from the sheet followed by a quick tap on another tab, a tab restored after a
+  recreation (review of #593: a first version counted only the tab in front when the report arrived, and such a
+  sign-out left every tab on the old account). The same rule keeps such a page's bar out of the cross-tab pre-fill
+  (`NavBarPrefill.remember(shared = false)`) and its counts out of `NavBadgeStore`. A tab the preload started but whose
+  page is not attached yet starts over once ready (`TabStartOver.step(preloading = true)` → build-then-reset). The
+  "late hidden guest report" itself was not reproduced: in both sign-in-by-link runs the hidden guest page reported
+  first. iOS has no such rule yet (#594).
 - **A failed preload** (offline at that moment): the tab's first selection reloads it at once, as "Try again" would,
   instead of showing the old error screen (walked: server stopped during the preload, started, Puzzles tapped).
 - **Cost**: 3 more page loads per cold start (also counted by activity analytics as views of those tab roots), the

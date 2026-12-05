@@ -17,9 +17,9 @@ import org.json.JSONObject
  * A page the app loaded in a hidden tab by itself (TabPreload, a tab starting over) does not speak: it may have been
  * requested before a sign-in or sign-out finished - a cold start by a sign-in link signs in while the hidden tabs load
  * as a guest - and its late report would flip the state back, start the tabs over again and reset the Profile tab's
- * picture. Its own start-over brings the right page. A page whose visit started in front still speaks after the player
- * switched tabs before it connected (signed out from the ☰ sheet, then a quick tap on another tab) - see
- * [AuthStateTracker.counts] and MainActivity.reportCounts.
+ * picture. Its own start-over brings the right page. Any other page still speaks after the player switched tabs before
+ * it connected (signed out from the ☰ sheet, then a quick tap on another tab) - see [AuthStateTracker.counts] and
+ * MainActivity.reportCounts.
  */
 class AuthStateComponent(
     name: String,
@@ -86,14 +86,15 @@ object AuthStateTracker {
     }
 
     /**
-     * Whether a page's report counts (auth state, the cross-tab top bar, badges): the page's tab is in front, or the
-     * visit that loaded it started while the tab was in front (the player switched tabs before it connected). A page
-     * the app loaded in a hidden tab by itself (TabPreload, a tab starting over) changes nothing - not even the Profile
-     * tab's icon.
+     * Whether a page's report counts (auth state, the cross-tab top bar, badges): the page's tab is in front, or its tab
+     * is not one the app loaded hidden by itself. A page of a tab the app loaded hidden (TabPreload, a tab starting
+     * over - until a visit starts there in front) changes nothing, not even the Profile tab's icon. Every other page
+     * counts wherever it connects: a sign-out from the ☰ sheet or a sign-in sheet followed by a quick tap on another
+     * tab, the page after it routed into a tab now hidden, a tab restored after a recreation.
      *
-     * @param startedInFront whether the tab's latest visit started while it was in front; null = none seen
+     * @param appLoadedHidden the app started the tab's current load while the tab was hidden
      */
-    fun counts(inFront: Boolean, startedInFront: Boolean?): Boolean = inFront || startedInFront == true
+    fun counts(inFront: Boolean, appLoadedHidden: Boolean): Boolean = inFront || !appLoadedHidden
 
     @Synchronized
     internal fun forget() {

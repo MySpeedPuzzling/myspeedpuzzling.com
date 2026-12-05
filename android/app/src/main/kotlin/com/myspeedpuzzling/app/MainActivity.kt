@@ -354,6 +354,8 @@ class MainActivity : HotwireActivity() {
             attempt = attempt
         )) {
             TabStartOver.Poll.RESET -> {
+                // Hidden here (TabStartOver.poll): its pages may still report the old state until it is reloaded
+                loadedHidden += name
                 navigator.reset()
                 startingOver.remove(name)?.forEach { it() }
             }
@@ -371,20 +373,21 @@ class MainActivity : HotwireActivity() {
 
     /** Whether [navigator] belongs to the tab in front (selected), whatever its readiness */
     fun isFrontNavigator(navigator: dev.hotwire.navigation.navigator.Navigator): Boolean =
-        navigator.configuration.name == bottomNavigationController.currentTab.configuration.name
+        ::bottomNavigationController.isInitialized &&
+            navigator.configuration.name == bottomNavigationController.currentTab.configuration.name
 
-    // Tab name -> whether its latest visit started while the tab was in front (AuthStateTracker.counts)
-    private val visitStartedInFront = mutableMapOf<String, Boolean>()
+    // Tabs whose current load the app started while they were hidden - TabPreload, a start-over (AuthStateTracker.counts)
+    private val loadedHidden = mutableSetOf<String>()
 
-    /** A visit (or cold boot) starts in [navigator]'s tab - a page, a sheet (MspWebFragments) */
+    /** A visit (or cold boot) starts in [navigator]'s tab - a page, a sheet (MspWebFragments): in front, the tab is the player's again */
     fun visitStarted(navigator: dev.hotwire.navigation.navigator.Navigator) {
-        visitStartedInFront[navigator.configuration.name] = isFrontNavigator(navigator)
+        if (isFrontNavigator(navigator)) loadedHidden -= navigator.configuration.name
     }
 
     /** Whether a report of a page in [navigator]'s tab counts - not one the app loaded in a hidden tab by itself */
     fun reportCounts(navigator: dev.hotwire.navigation.navigator.Navigator): Boolean = AuthStateTracker.counts(
         inFront = isFrontNavigator(navigator),
-        startedInFront = visitStartedInFront[navigator.configuration.name]
+        appLoadedHidden = navigator.configuration.name in loadedHidden
     )
 
     /** A page rendered (MspWebFragment): one in the tab in front starts / resumes the tab preload */
@@ -437,6 +440,7 @@ class MainActivity : HotwireActivity() {
         val tab = tabs.firstOrNull { it.configuration.name == name } ?: return
         val front = bottomNavigationController.currentTab
         preloadedTabs += name
+        loadedHidden += name
         delegate.setCurrentNavigator(tab.configuration)
         delegate.setCurrentNavigator(front.configuration)
         OverlayComponent.refreshAll()

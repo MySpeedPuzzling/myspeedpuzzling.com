@@ -43,26 +43,24 @@ class AuthStateTrackerTest {
 
     @Test
     fun aPageInFrontAlwaysCounts() {
-        assertTrue(AuthStateTracker.counts(inFront = true, startedInFront = true))
-        // Selected while the app loaded it hidden (a preloaded tab tapped mid-load): the page the player sees
-        assertTrue(AuthStateTracker.counts(inFront = true, startedInFront = false))
-        assertTrue(AuthStateTracker.counts(inFront = true, startedInFront = null))
+        assertTrue(AuthStateTracker.counts(inFront = true, appLoadedHidden = false))
+        // A preloaded tab tapped while its page still loads: the page the player sees
+        assertTrue(AuthStateTracker.counts(inFront = true, appLoadedHidden = true))
     }
 
     @Test
-    fun aReportFromAVisitStartedInFrontCountsAfterAQuickSwitchOfTab() {
-        // Review of #593: signed out from the ☰ sheet, then Community tapped before the signed-out page connected - the
-        // report comes from a hidden tab now, but the player started it: dropping it left every tab on the old account
-        assertTrue(AuthStateTracker.counts(inFront = false, startedInFront = true))
+    fun aPlayersPageCountsAfterAQuickSwitchOfTab() {
+        // Review of #593: signed out from the ☰ sheet (or signed in from the sheet), then Community tapped before the
+        // page after it connected - the report comes from a hidden tab now, but not from a load the app started there
+        // by itself: dropping it left every tab on the old account
+        assertTrue(AuthStateTracker.counts(inFront = false, appLoadedHidden = false))
     }
 
     @Test
     fun aPageTheAppLoadedInAHiddenTabByItselfDoesNotCount() {
         // TabPreload / a tab starting over: maybe requested before a sign-in finished - its late guest report would
         // flip the state back and start every tab over again
-        assertFalse(AuthStateTracker.counts(inFront = false, startedInFront = false))
-        // A restored tab, no visit seen in this activity yet
-        assertFalse(AuthStateTracker.counts(inFront = false, startedInFront = null))
+        assertFalse(AuthStateTracker.counts(inFront = false, appLoadedHidden = true))
     }
 
     @Test
@@ -71,7 +69,7 @@ class AuthStateTrackerTest {
         AuthStateTracker.record(signedIn = false)
         assertTrue(AuthStateTracker.record(signedIn = true, account = "player-a"))
         // The preloaded tab's guest page connects afterwards, hidden, loaded by the app: not recorded
-        if (AuthStateTracker.counts(inFront = false, startedInFront = false)) AuthStateTracker.record(signedIn = false)
+        if (AuthStateTracker.counts(inFront = false, appLoadedHidden = true)) AuthStateTracker.record(signedIn = false)
         // The next page in front reports the real state: no change, no second start-over
         assertFalse(AuthStateTracker.record(signedIn = true, account = "player-a"))
     }

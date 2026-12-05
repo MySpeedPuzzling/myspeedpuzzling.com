@@ -237,17 +237,19 @@ the year), Series, Ongoing. Search honours the selected scope.
 Asked by an organiser (2026-12): an organizer was hard to find without the direct link, and typing its name into the
 search listed only its events. As built (2026-12-05):
 
-- **"Organizers (N)" chip** - the last chip of the toolbar's row (on a phone the end of the scrolling row; on desktop
-  it stays next to Online), a plain link to `organizations`, no `data-ev-scope` (the controller leaves it alone). N =
-  the organizers below.
+- **"Organizers (N)" chip** - the last chip of the toolbar's row, a plain link to `organizations`, no `data-ev-scope`
+  (the controller leaves it alone). N = the organizers below. Below 992 px the chip row is **one horizontally
+  scrolling row** (it does not wrap): the chip comes after up to 6 countries and "All countries ▾", so it may start
+  off-screen; on desktop the country chips move to the side column and it sits next to Online.
 - **Organizers** (`EventsPage::$organizers`, `OrganizerCard`): the **publicly visible** organizations
   (`IsOrganizationPubliclyVisible`) of the page's occurrences and series that have at least one public event or series -
   built in `EventsPageBuilder::organizers()` from the organization each occurrence and series row already carries
   (`OrganizationRef` now also has `countryCode`, `region`, `logo`, selected by `GetEventOccurrences` and
   `GetEventSeriesDirectory`). **No statement of its own** - the budget stays guest 3 / signed in 8 / admin 9. Known
   gap: a public organization with nothing public yet is in the directory but not in N (not checked on production).
-  Counted like the directory: public series and one-time events (sessions once); ordered most one-time events, then
-  most series, then name. Admins (who also get items waiting for approval) see the same organizers as everyone.
+  Counted: public series, and public events - one-time events **and editions**, the sessions of one once (the
+  directory's "events" stay one-time events only - an organizer running only series reads just "1 series"
+  there); ordered most events, then most series, then name. Admins (who also get items waiting for approval) see the same organizers as everyone.
 - **Index kind `o`** (`EventsIndexFactory::organization()`), appended after the series entries: `n` name, `u` its page,
   `c`/`p` country and place, `sc` '' (an organizer is found in **every scope**), `x` = name, short name, region,
   country localised and English. Nothing new in `DEFAULTS` - the compact index and `expandEventsIndex()` are unchanged.

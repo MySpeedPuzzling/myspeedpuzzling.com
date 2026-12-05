@@ -52,7 +52,8 @@ final class EventsPageOrganizersTest extends WebTestCase
         self::assertStringContainsString('Organizer', $text);
         self::assertStringContainsString(OrganizationFixture::ORGANIZATION_RIVERBEND_NAME, $text);
         self::assertStringContainsString('2 series', $text);
-        self::assertStringContainsString('1 event', $text);
+        // Its one-time event and the editions of its series (sessions once; the draft edition not)
+        self::assertStringContainsString('5 events', $text);
 
         // First in the list view
         $sections = $crawler->filter('[data-events-page-target="listView"] > *')->each(static fn (Crawler $node): string => (string) $node->attr('data-ev-section'));

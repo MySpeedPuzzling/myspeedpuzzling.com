@@ -140,6 +140,10 @@ final class DraftCanaryTest extends WebTestCase
             yield "events page ({$who}) - search index: draft organization's name" => [...$harborClub, self::EVENTS, $viewer, mb_strtolower(OrganizationFixture::ORGANIZATION_HARBOR_CLUB_DRAFT_NAME), 'script[data-events-index]'];
             // Its organizer card, the search's first result (docs/features/events-page/README.md "Organizers")
             yield "events page ({$who}) - search: organizer card of a draft organization" => [...$harborClub, self::EVENTS . '?q=harbor', $viewer, OrganizationFixture::ORGANIZATION_HARBOR_CLUB_DRAFT_NAME, '[data-ev-section="search-organizers"]'];
+            // ... and "by …" under a one-time event's agenda row - Riverbend Spring Open moved under the club for it
+            yield "events page ({$who}) - agenda row \"by\" a draft organization" => [...$harborClub, self::EVENTS, $viewer, OrganizationFixture::ORGANIZATION_HARBOR_CLUB_DRAFT_NAME, '.ev-agenda', [
+                "UPDATE competition SET organization_id = '" . OrganizationFixture::ORGANIZATION_HARBOR_CLUB_DRAFT . "' WHERE id = '" . OrganizationFixture::COMPETITION_RIVERBEND_OPEN . "'",
+            ]];
         }
 
         // The partner finder's gate (docs/features/partner-finder.md "Part D as built"): its picker lists every event with a

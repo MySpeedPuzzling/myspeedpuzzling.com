@@ -537,8 +537,8 @@ final class EventsPageBuilderTest extends TestCase
 
     /**
      * docs/features/events-page/README.md "Organizers": the publicly visible organizations with a public event or series
-     * become organizer cards (index kind `o`, after the series entries) - counted like the directory (public series,
-     * one-time events with their sessions once), most one-time events first; a draft or pending organization never,
+     * become organizer cards (index kind `o`, after the series entries) - public series and public events (editions
+     * included, sessions once), most events first; a draft or pending organization never,
      * nor one whose only items wait for approval (admins would see it, nobody else)
      */
     public function testOrganizersFromTheOccurrencesAndSeries(): void
@@ -565,7 +565,7 @@ final class EventsPageBuilderTest extends TestCase
         );
 
         self::assertSame(
-            [['Riverbend Jigsaw Association', 2, 1], ['Maple Leaf Puzzlers', 1, 1]],
+            [['Riverbend Jigsaw Association', 3, 1], ['Maple Leaf Puzzlers', 1, 1]],
             array_map(static fn (OrganizerCard $card): array => [$card->name, $card->eventCount, $card->seriesCount], $page->organizers),
         );
         self::assertSame(2, $page->organizerCount());

@@ -8,8 +8,8 @@ namespace SpeedPuzzling\Web\Results\EventsPage;
  * A publicly visible organization on the events page (docs/features/events-page/README.md "Organizers"): the card the
  * search shows first when the query matches it (index kind `o`, `indexId`), and one of the "Organizers (N)" chip's
  * count. Built from the organizations the occurrences and series statements carry - no statement of its own.
- * Counted like the organizations directory: `seriesCount` public series, `eventCount` public one-time events (the
- * sessions of one counted once).
+ * `seriesCount` public series, `eventCount` public events - one-time events and editions, the sessions of one counted
+ * once (the organizations directory's "events" are its one-time events only).
  */
 readonly final class OrganizerCard
 {

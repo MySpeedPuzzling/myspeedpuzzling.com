@@ -290,8 +290,9 @@ readonly final class EventsPageBuilder
      * The publicly visible organizations of the page's occurrences and series (docs/features/events-page/README.md
      * "Organizers") - from the organization each row carries, no statement of its own. Only one with a public event or
      * series (so admins, who also get the ones waiting for approval, see the same organizers as everyone); a draft,
-     * pending or rejected organization never. Counted like the organizations directory: public series and one-time
-     * events. Most one-time events first, then most series, then by name; index ids from $firstIndexId.
+     * pending or rejected organization never. Counted: public series, and public events - one-time events and editions
+     * (the directory counts one-time events only). Most events first, then most series, then by name; index ids from
+     * $firstIndexId.
      *
      * @param list<EventOccurrence> $occurrences
      * @param list<EventSeriesRow> $series
@@ -317,11 +318,8 @@ readonly final class EventsPageBuilder
             $key = strtolower($organization->id);
             $organizations[$key] ??= $organization;
 
-            // One-time events, like the directory counts them (an edition counts in its series); the sessions of one
-            // event are one event
-            if ($occurrence->isEdition() === false) {
-                $events[$key][$occurrence->competitionId] = true;
-            }
+            // Every public event, editions included - the sessions of one event are one event
+            $events[$key][$occurrence->competitionId] = true;
         }
 
         foreach ($series as $row) {

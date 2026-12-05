@@ -4,12 +4,20 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\Services;
 
+use Doctrine\ORM\EntityManagerInterface;
+use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Entity\Manufacturer;
+use SpeedPuzzling\Web\Entity\Player;
+use SpeedPuzzling\Web\Entity\Puzzle;
+use SpeedPuzzling\Web\Results\SiteSearch\SiteSearchBrand;
 use SpeedPuzzling\Web\Results\SiteSearch\SiteSearchEvent;
 use SpeedPuzzling\Web\Results\SiteSearch\SiteSearchOrganizer;
 use SpeedPuzzling\Web\Results\SiteSearch\SiteSearchResults;
 use SpeedPuzzling\Web\Services\SiteSearch;
+use SpeedPuzzling\Web\Tests\DataFixtures\ManufacturerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\OrganizationFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Value\EventsTextQuery;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
@@ -100,6 +108,58 @@ final class SiteSearchTest extends KernelTestCase
         self::assertSame(SiteSearchResults::PLAYERS, $this->search(PlayerFixture::PLAYER_WITH_STRIPE_NAME)->order[0]);
     }
 
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function provideExactBrandNames(): iterable
+    {
+        yield 'as written' => ['Trefl'];
+        yield 'other case, accent and spaces' => ['  TRÉFL '];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('provideExactBrandNames')]
+    public function testABrandNamedExactlyAsTypedComesBeforeAPuzzleOfTheSameName(string $query): void
+    {
+        $this->addPuzzleNamed('Trefl');
+
+        $results = $this->search($query);
+
+        self::assertContains('Trefl', array_map(static fn ($puzzle): string => $puzzle->puzzleName, $results->puzzles), 'The puzzles group holds an exact name match too');
+        self::assertSame('Trefl', ($results->brands[0] ?? null)?->name);
+        self::assertSame(SiteSearchResults::BRANDS, $results->order[0]);
+        self::assertLessThan(array_search(SiteSearchResults::PUZZLES, $results->order, true), array_search(SiteSearchResults::BRANDS, $results->order, true));
+    }
+
+    public function testAnOrganizerNamedExactlyAsTypedComesBeforeAPuzzleOfTheSameName(): void
+    {
+        $this->addPuzzleNamed(OrganizationFixture::ORGANIZATION_RIVERBEND_NAME);
+
+        $results = $this->search(mb_strtolower(OrganizationFixture::ORGANIZATION_RIVERBEND_NAME));
+
+        self::assertNotSame([], $results->puzzles);
+        self::assertSame(OrganizationFixture::ORGANIZATION_RIVERBEND_NAME, ($results->organizers[0] ?? null)?->name);
+        self::assertSame(SiteSearchResults::ORGANIZERS, $results->order[0]);
+    }
+
+    public function testAnExactBrandNameIsTheFirstBrandEvenWithFewerPuzzles(): void
+    {
+        // "_" is a LIKE wildcard - the exact name must still be compared as typed
+        $this->addBrand('Mega_Box', 'mega-box', puzzles: 1);
+        $this->addBrand('Mega_Box Plus', 'mega-box-plus', puzzles: 30);
+
+        $brands = array_map(static fn (SiteSearchBrand $brand): string => $brand->name, $this->search('mega_box')->brands);
+
+        self::assertSame(['Mega_Box', 'Mega_Box Plus'], $brands);
+    }
+
+    public function testWithoutAnExactBrandOrOrganizerNameTheOrderStaysByTheBestMatch(): void
+    {
+        $this->addPuzzleNamed('Trefl Sunset');
+
+        // "trefl sunset": the puzzle's name is exact, no brand is named so - the puzzles stay first
+        self::assertSame(SiteSearchResults::PUZZLES, $this->search('trefl sunset')->order[0]);
+    }
+
     public function testTheOrderOfEqualGroupsIsTheDefaultOne(): void
     {
         self::assertSame(SiteSearchResults::DEFAULT_ORDER, SiteSearch::order([]));
@@ -130,6 +190,41 @@ final class SiteSearchTest extends KernelTestCase
         $players = $this->search('#player4')->players;
 
         self::assertSame(PlayerFixture::PLAYER_WITH_STRIPE, $players[0]->playerId ?? null);
+    }
+
+    private function addBrand(string $name, string $slug, int $puzzles): void
+    {
+        self::bootKernel();
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        $brand = new Manufacturer(
+            Uuid::uuid7(),
+            $name,
+            approved: true,
+            addedByUser: $entityManager->find(Player::class, Uuid::fromString(PlayerFixture::PLAYER_ADMIN)),
+            addedAt: TestClock::now(),
+            slug: $slug,
+        );
+        $entityManager->persist($brand);
+
+        for ($i = 1; $i <= $puzzles; $i++) {
+            $entityManager->persist(new Puzzle(Uuid::uuid7(), 500, $name . ' puzzle ' . $i, approved: true, manufacturer: $brand));
+        }
+
+        $entityManager->flush();
+    }
+
+    private function addPuzzleNamed(string $name): void
+    {
+        self::bootKernel();
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        $entityManager->persist(new Puzzle(
+            Uuid::uuid7(),
+            500,
+            $name,
+            approved: true,
+            manufacturer: $entityManager->find(Manufacturer::class, Uuid::fromString(ManufacturerFixture::MANUFACTURER_RAVENSBURGER)),
+        ));
+        $entityManager->flush();
     }
 
     /**

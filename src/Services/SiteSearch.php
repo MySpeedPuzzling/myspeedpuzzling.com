@@ -37,7 +37,9 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
  *   a series found by its name keeps its editions out;
  * - brands: SearchBrands; artists: GetArtists::forFilter() (as the old search).
  * The group holding the best name match comes first: a name equal to the text, then one starting with it, then one
- * holding every typed word; equal groups keep SiteSearchResults::DEFAULT_ORDER.
+ * holding every typed word; equal groups keep SiteSearchResults::DEFAULT_ORDER. An organizer or a brand named exactly as
+ * typed outranks even an exact puzzle or player match ("Ravensburger" → the brand's page, not a puzzle of that name) and
+ * is the first item of its group.
  */
 readonly final class SiteSearch
 {
@@ -55,6 +57,8 @@ readonly final class SiteSearch
     private const int TIER_WORDS = 1;
     private const int TIER_START = 2;
     private const int TIER_EXACT = 3;
+    /** An organizer or a brand named exactly as typed - its page is where the person is going */
+    private const int TIER_EXACT_DESTINATION = 4;
 
     public function __construct(
         private SearchPuzzle $searchPuzzle,
@@ -105,7 +109,9 @@ readonly final class SiteSearch
         $playerQuery = ltrim($query, '#');
         $players = $playerQuery === '' ? [] : $this->searchPlayers->fulltext($playerQuery, limit: self::PLAYERS_LIMIT);
         $artists = ArtistName::key($query) === '' ? [] : $this->getArtists->forFilter($query, self::ARTISTS_LIMIT);
+        // SearchBrands puts an exact name first by Postgres' fold - the same by SearchText::fold() (apostrophes, ß…)
         $brands = $this->searchBrands->byName($query, self::BRANDS_LIMIT);
+        usort($brands, static fn ($a, $b): int => (self::tier($query, $textQuery, $b->name) === self::TIER_EXACT) <=> (self::tier($query, $textQuery, $a->name) === self::TIER_EXACT));
         $organizers = $this->organizers($query, $textQuery, $locale);
         $events = $this->events($query, $textQuery, $locale);
 
@@ -124,6 +130,12 @@ readonly final class SiteSearch
         // A scanned or typed code of a shown puzzle is the best match there is
         if ($this->isCodeOfAny($query, $puzzles)) {
             $tiers[SiteSearchResults::PUZZLES] = self::TIER_EXACT;
+        }
+
+        foreach ([SiteSearchResults::ORGANIZERS, SiteSearchResults::BRANDS] as $group) {
+            if ($tiers[$group] === self::TIER_EXACT) {
+                $tiers[$group] = self::TIER_EXACT_DESTINATION;
+            }
         }
 
         return new SiteSearchResults(

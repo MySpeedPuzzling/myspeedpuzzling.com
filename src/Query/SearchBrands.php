@@ -61,7 +61,7 @@ CROSS JOIN LATERAL (
 WHERE counted.puzzles_count > 0
 ORDER BY
     CASE
-        WHEN brand.folded = lower(immutable_unaccent(:search)) THEN 0
+        WHEN brand.folded = lower(immutable_unaccent(:exact)) THEN 0
         WHEN brand.folded LIKE lower(immutable_unaccent(:search)) || '%' THEN 1
         ELSE 2
     END,
@@ -73,6 +73,8 @@ SQL;
 
         $rows = $this->database->executeQuery($query, [
             'search' => $like,
+            // The equality compares the text as typed - the escaping is for LIKE only ("Puzzle_Co" stays exact)
+            'exact' => $search,
             'now' => $this->clock->now()->format('Y-m-d H:i:s'),
             'limit' => $limit,
         ])->fetchAllAssociative();

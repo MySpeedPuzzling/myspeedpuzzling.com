@@ -336,14 +336,20 @@ Jan: no flag - the event creation wizard (`docs/features/competitions-management
     10 minutes and shared by every viewer who hides nobody; each read checks it against the database (who may stand on
     the board, the country, a changed or deleted stored best) and reads new times and the viewer's own live.
   - `TIMES_BOARD_GUEST_CACHE` - `TimesBoardGuestCache`: a guest's whole board rows for a minute.
-- **Flag:** env var → `$enabled` of the service (`config/services.php`, default `1` as an `env(...)` parameter - no
-  `.env` line needed). Both `0` in `.env.test` (a query test reads a board, changes times and reads it again within one
+- **Flag:** env var → `$enabled` of the service (`config/services.php`, default as an `env(...)` parameter - no `.env`
+  line needed). Both `0` in `.env.test` (a query test reads a board, changes times and reads it again within one
   kernel); `TimesBoardSnapshotTest` and the board canaries' "with the shared snapshot" variants
   (`tests/TimesBoardSnapshotSwitch.php`) switch the snapshot on.
-- **Default:** `1` (on) for both.
-- **Turn off:** set the variable to `0` on the box (production `.env` / compose) and restart the web containers - every
-  board is then read live, as before 2026-12.
-- **Removal:** these are kill switches for a cache, not rollout flags - keep them.
+- **Default:** `TIMES_BOARD_GUEST_CACHE=1` (on). `TIMES_BOARD_SNAPSHOT=0` (off) - measured on production 2026-12-05
+  (EXPLAIN, statement + planning): solo 500 live 112 ms, snapshot hit 63 ms, miss 157 ms (building it costs 118 ms);
+  pairs 500 live 109, hit ~69, miss ~110; teams boards no gain (their pool is 20 ms). With a 10-minute snapshot the
+  solo boards (most of the traffic: the /ladder overview) hit ~57 % of page views (Tempo, 96 h) - break-even is ~48 %,
+  so the average gain is ~8 %. Worth turning on when the ladder gets more traffic, or when the board's tail matters
+  more than its average.
+- **Turn on / off:** set the variable on the box (production `.env` / compose) and restart the web containers; off,
+  every board is read live, as before 2026-12.
+- **Removal:** the guest cache is a kill switch for a cache - keep it. The snapshot: decide with the traffic (above);
+  if it stays off for good, remove `TimesBoardSnapshot` and `TimesLeaderboardSql::bestTimesFrom*Snapshot()`.
 
 ## Background photo uploads (`DIRECT_PHOTO_UPLOADS`)
 

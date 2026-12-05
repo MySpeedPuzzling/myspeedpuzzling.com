@@ -93,7 +93,9 @@ that shipped this has the before/after numbers.
   somebody else's back-dated saves (event and spreadsheet imports, claims of imported results), another of their times
   edited to faster than the stored best or cleared of its mark, a stored best moved to a puzzle of another piece count.
   Production 2026-12-05 (EXPLAIN, 500 pieces): solo 104 -> ~56 ms, pairs 97 -> ~60 ms per statement (+7 ms planning);
-  the checks cost ~25 ms of that, the read-time board rule ~10-20 ms.
+  the checks cost ~25 ms of that, the read-time board rule ~10-20 ms. A miss builds the snapshot (118 ms for solo 500)
+  and costs ~157 ms, so at today's traffic (~57 % of solo page views hit) the average gain is small: the snapshot ships
+  **off** (`TIMES_BOARD_SNAPSHOT`, `docs/features/feature_flags.md` has the numbers).
 - **Hub "Most solved"** (`MostSolvedPuzzles`): the "My time" line asked `GetRanking::allForPlayer()` - the player's
   rank on every puzzle they ever solved (84 ms on production for ~1,800 puzzles) - to show the best time of 20 rows;
   now `GetPlayerBestSoloTimes::forPuzzles()` like the activity feed. The month list counts per puzzle before joining

@@ -41,7 +41,9 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] "Show more" and the gap row re-render and re-send the whole full board on every tap (~2.9 KB of HTML per row): one
   session of ~40 taps on 2026-12-02 grew from 3 s to 16 s per tap (Tempo). An append-only reveal of the new rows
   instead of a Live re-render would keep each tap small - a bigger change, Jan's call. The board statement itself
-  reads the shared snapshot since PR #587.
+  could read the shared snapshot (PR #587), which ships off.
+- [ ] `TIMES_BOARD_SNAPSHOT` (off): turn it on when the ladder's traffic makes its hits outweigh its misses, or remove it
+  (`docs/features/feature_flags.md` has the measured break-even) - Jan's call.
 
 ## Leagues (`docs/features/leagues/README.md`, `STATUS.md`, delivery 2026-12)
 - [ ] "First attempt counts" as a count option (plan Q20): J7 keeps a team's best result of the week, so a make-up re-solve of the week's puzzle can improve it

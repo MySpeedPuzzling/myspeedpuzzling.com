@@ -238,9 +238,10 @@ Asked by an organiser (2026-12): an organizer was hard to find without the direc
 search listed only its events. As built (2026-12-05):
 
 - **"Organizers (N)" chip** - the last chip of the toolbar's row, a plain link to `organizations`, no `data-ev-scope`
-  (the controller leaves it alone). N = the organizers below. Below 992 px the chip row is **one horizontally
-  scrolling row** (it does not wrap): the chip comes after up to 6 countries and "All countries ▾", so it may start
-  off-screen; on desktop the country chips move to the side column and it sits next to Online.
+  (the controller leaves it alone), with a people icon. N = the organizers below. Below 992 px the chip row is **one
+  horizontally scrolling row** (it does not wrap), so CSS `order` shows it **second, right after Everywhere** - after
+  the countries it would start off-screen; on desktop (markup order) the country chips move to the side column and it
+  sits last, next to Online.
 - **Organizers** (`EventsPage::$organizers`, `OrganizerCard`): the **publicly visible** organizations
   (`IsOrganizationPubliclyVisible`) of the page's occurrences and series that have at least one public event or series -
   built in `EventsPageBuilder::organizers()` from the organization each occurrence and series row already carries

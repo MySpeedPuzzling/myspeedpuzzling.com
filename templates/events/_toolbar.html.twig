@@ -50,9 +50,9 @@
             <a class="ev-chip ev-chip-more" href="#ev-sheet" aria-haspopup="dialog" aria-controls="ev-sheet" data-action="events-page#openSheet">
                 {{- 'events_page.scope.all_countries'|trans }} <span aria-hidden="true">▾</span>
             </a>
-            {#- Not a scope: a plain link to the organizations directory, always shown, last (docs/features/events-page/README.md "Organizers") -#}
+            {#- Not a scope: a plain link to the organizations directory, always shown, last - second on phones by CSS order (docs/features/events-page/README.md "Organizers") -#}
             <a class="ev-chip ev-chip-organizers" href="{{ path('organizations') }}" data-ev-organizers>
-                {{- 'events_page.organizers.chip'|trans }}{% if page.organizerCount > 0 %} <span class="ev-chip-n">{{ page.organizerCount }}</span>{% endif -%}
+                <i class="bi bi-people" aria-hidden="true"></i> {{ 'events_page.organizers.chip'|trans }}{% if page.organizerCount > 0 %} <span class="ev-chip-n">{{ page.organizerCount }}</span>{% endif -%}
             </a>
         </nav>
     </div>

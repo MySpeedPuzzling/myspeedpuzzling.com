@@ -281,6 +281,18 @@
     border-style: dashed;
 }
 
+// Organizers is a link, not a scope: last in the markup (desktop), second on phones - the chip row scrolls there and
+// after the countries it would sit off-screen
+@include media-breakpoint-down(lg) {
+    .ev-chips > .ev-chip:first-child {
+        order: -2;
+    }
+
+    .ev-chips > .ev-chip-organizers {
+        order: -1;
+    }
+}
+
 // From 992 px the side column lists the countries - the toolbar keeps Everywhere, your country and Online
 @include media-breakpoint-up(lg) {
     .ev-chips .ev-chip-country,

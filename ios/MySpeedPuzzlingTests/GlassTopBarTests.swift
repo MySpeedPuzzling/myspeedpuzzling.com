@@ -1,3 +1,4 @@
+import WebKit
 import XCTest
 @testable import MySpeedPuzzling
 
@@ -46,7 +47,8 @@ final class GlassTopBarTests: XCTestCase {
         XCTAssertEqual(GlassTopBar.overlap(runsUnderBar: true, safeAreaTop: 116), 116, "status bar 62 + bar 54, iPhone 17")
         XCTAssertEqual(GlassTopBar.overlap(runsUnderBar: true, safeAreaTop: 115.67), 116)
         XCTAssertEqual(GlassTopBar.overlap(runsUnderBar: false, safeAreaTop: 116), 0)
-        XCTAssertEqual(GlassTopBar.overlap(runsUnderBar: true, safeAreaTop: 0), 0, "not laid out yet")
+        XCTAssertNil(GlassTopBar.overlap(runsUnderBar: true, safeAreaTop: 0), "not laid out yet: the web view keeps its inset, no flip to 0 on a push")
+        XCTAssertEqual(GlassTopBar.overlap(runsUnderBar: false, safeAreaTop: 0), 0, "a sheet: always none")
     }
 
     func testTheScrollInsetAddsOnlyWhatTheScrollViewLacks() {
@@ -63,6 +65,29 @@ final class GlassTopBarTests: XCTestCase {
         XCTAssertTrue(GlassTopBar.isAtTop(offset: -150, adjustedTop: 116), "pulled down (pull-to-refresh)")
         XCTAssertFalse(GlassTopBar.isAtTop(offset: 40, adjustedTop: 0), "scrolled: left where it is")
         XCTAssertFalse(GlassTopBar.isAtTop(offset: -100, adjustedTop: 116))
+    }
+
+    /// The ☰ menu lost its close (✕): its screen gets the sheet's web view before it is presented, and the insets must
+    /// not load its view then - viewDidLoad would run before the sheet exists and leave the close out
+    @MainActor func testTheWebViewArrivingNeverLoadsAScreensView() throws {
+        let url = try XCTUnwrap(URL(string: "https://example.com/native/en/menu"))
+        let screen = MspWebViewController(url: url)
+        screen.edgesForExtendedLayout = GlassTopBar.extendedEdges(presented: true)
+        let webView = MspWebView(frame: .zero, configuration: WKWebViewConfiguration())
+        screen.visitableView.activateWebView(webView, forVisitable: screen)
+        screen.visitableDidActivateWebView(webView)
+        XCTAssertFalse(screen.isViewLoaded)
+
+        // Presented as a sheet afterwards, as Hotwire does: the close is there
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 402, height: 874))
+        let presenter = UIViewController()
+        window.rootViewController = presenter
+        window.makeKeyAndVisible()
+        presenter.present(UINavigationController(rootViewController: screen), animated: false)
+        screen.loadViewIfNeeded()
+        XCTAssertNotNil(screen.navigationItem.rightBarButtonItem, "the sheet's close (✕)")
+        presenter.dismiss(animated: false)
+        window.isHidden = true
     }
 
     func testEnvSafeAreaTopNeverCountsTheBarTwice() {

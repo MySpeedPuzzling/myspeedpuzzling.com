@@ -19,10 +19,13 @@ import dev.hotwire.navigation.destinations.HotwireDestination
  * as one block. Material's own `liftOnScroll` never fires for a WebView (no nested-scrolling child): the page's scroll
  * position drives it here.
  *
- * One WebView serves a whole stack (Hotwire): the screen that has it listens to it; each screen's bar keeps the state
- * it had, so Back shows the page's bar as it was left. A new page starts at the top and so with a white bar.
+ * One WebView serves a whole stack (Hotwire): the screen that has it listens to it. A screen's bar starts white
+ * whenever its view is created - a new page and Back alike (Hotwire recreates the earlier screen's view) - and follows
+ * the page from there: the restored scroll position lifts it again at once (its scroll event, or `sync` once the visit
+ * completed). Only under a sheet does a bar keep its state, its screen staying as it was.
  *
- * Sheets keep their bar. Reverting to the white bar with the hairline: MspWebFragment's two calls.
+ * Sheets keep their bar. Reverting to the white bar with the hairline: MspWebFragment's four calls (`rest`, `attach`,
+ * `detach`, `sync`).
  */
 object TopBarLift {
     /** $gray-200 of the site (assets/styles/_variables.scss) */

@@ -758,11 +758,14 @@ an Android build that advertises `top-bar-lift`.
   `env(safe-area-inset-top)` net of the obscured part: measured with a probe, 0 on 26.1 and 27.2 (26.1 counted the bar
   in it, as with the bottom inset), so `compete.scss` / `online_watch.scss` / the live results toast get no double gap.
 - One web view serves a stack: every screen sets the insets when it gets the web view (0 where it does not run under
-  the bar). Two traps found in the walk, both fixed and commented: reading `view` before the screen is loaded ran a
-  sheet's `viewDidLoad` before it was presented, so the ☰ menu lost its ✕ (`isViewLoaded` guard - the mockup's lost ✕
-  had the same cause); a tab loaded in the background (TabPreload) has no safe area until shown, so its page loaded
-  without the inset and sat under the bar - a page still at its top is kept at its top when the inset arrives
-  (`GlassTopBar.isAtTop`).
+  the bar), and only when the overlap changes - the obscured inset is the remembered value, never re-derived on a
+  layout pass (a refreshing pull-to-refresh changes the adjusted inset) - and never while it is unknown (a screen not
+  laid out yet keeps what the web view has, so a push never flips the insets 116 → 0 → 116 under the earlier page).
+  Two traps found in the walk, both fixed and commented: reading `view` before the screen is loaded ran a sheet's
+  `viewDidLoad` before it was presented, so the ☰ menu lost its ✕ (`isViewLoaded` guard - the mockup's lost ✕ had the
+  same cause; pinned by `GlassTopBarTests.testTheWebViewArrivingNeverLoadsAScreensView`); a tab loaded in the
+  background (TabPreload) has no safe area until shown, so its page loaded without the inset and sat under the bar - a
+  page still at its top is kept at its top when the inset arrives (`GlassTopBar.isAtTop`).
 - **Sticky strips: no web change.** WebKit colour-extends a solid `fixed` / `sticky` strip docked at the top edge into
   the area under the glass (the iOS 26 scroll pocket, as in Safari 26): the compact bar of the player and puzzle pages
   and the events page's toolbar (back on a scroll up) read as one white block with the bar. Pages without a strip (the
@@ -775,13 +778,15 @@ an Android build that advertises `top-bar-lift`.
 **Android - Material 3's top app bar lift** (`TopBarLift.kt`): white with no line at rest (the R2-1 hairline is gone from the web screens; the search screen keeps it as Material's search-view divider),
 the site's `$gray-200` #F3F5F9 once the page scrolls - the status bar strip with it (the `AppBarLayout` draws behind
 it) - animated over 150 ms. Material's own `liftOnScroll` never fires for a WebView, so the WebView's scroll position
-drives it: the screen that has the shared WebView listens (`attach` / `detach` in `MspWebFragment`), each screen's bar
-keeps its state, so Back shows the page's bar as it was left, and a completed visit checks it once more (`sync`: a
-page back at its top without a scroll event never keeps a lifted bar). A docked strip takes the same grey with no shadow
+drives it: the screen that has the shared WebView listens (`attach` / `detach` in `MspWebFragment`). A screen's bar
+starts white whenever its view is created - a new page and Back alike (Hotwire recreates the earlier screen's view) -
+and the restored scroll position lifts it again at once: its scroll event, or `sync` once the visit completed (which
+also keeps a page back at its top from a lifted bar). Only under a sheet does a bar keep its state. A docked strip takes the same grey with no shadow
 (`html.native-top-bar-lift`, `_native-app.scss`: the compact bar, the events toolbar while stuck), served only to a
 shell advertising `top-bar-lift` - an older build keeps its white bar with the hairline and white strips. Measured: bar
 and compact bar both rgb 243/245/249 down to the strip's own bottom edge, one edge, no line at the joint. Sheets keep
-their bar. Revert: `TopBarLift.rest` / `attach` / `detach` out of `MspWebFragment` and the hairline back.
+their bar. Revert: the four `TopBarLift` calls (`rest`, `attach`, `detach`, `sync`) out of `MspWebFragment` and the hairline
+back.
 
 **Walked** (fixture database, signed in as Sarah Williams; images in the session's `feedback/F14/build/`):
 - iOS 26.1 and 27.2 (iPhone 17): Hub, John Doe's profile, Puzzle 3, the Puzzles list, the You page (Me tab), the ☰

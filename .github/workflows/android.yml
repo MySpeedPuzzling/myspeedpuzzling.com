@@ -14,6 +14,9 @@ on:
             # build does not read them
             - '!android/fastlane/**'
             - '.github/workflows/android.yml'
+            # TopBarLiftTest checks the docked strip's grey against the site's (TopBarLift.kt)
+            - 'assets/styles/_variables.scss'
+            - 'assets/styles/_native-app.scss'
     push:
         branches:
             - main
@@ -24,6 +27,9 @@ on:
             # build does not read them
             - '!android/fastlane/**'
             - '.github/workflows/android.yml'
+            # TopBarLiftTest checks the docked strip's grey against the site's (TopBarLift.kt)
+            - 'assets/styles/_variables.scss'
+            - 'assets/styles/_native-app.scss'
     # Signed build to a Play testing track (docs/features/mobile-apps/releasing.md).
     # Inert until the Play app exists and the secrets are set.
     workflow_dispatch:

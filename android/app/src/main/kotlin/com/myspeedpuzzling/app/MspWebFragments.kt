@@ -47,14 +47,16 @@ class MspWebFragment : HotwireWebFragment(), ShowsErrorScreen {
     override fun onWebViewAttached(webView: HotwireWebView) {
         super.onWebViewAttached(webView)
         KeyboardFocus.attach(webView)
-        appBar?.let { TopBarLift.attach(it, webView) }
+        liftBar = appBar?.also { TopBarLift.attach(it, webView) }
         attachedWebView = webView
         PageLoading.settle(webView)
     }
 
     override fun onWebViewDetached(webView: HotwireWebView) {
         super.onWebViewDetached(webView)
-        appBar?.let { TopBarLift.detach(it, webView) }
+        // The bar it attached - the view may be on its way out already
+        liftBar?.let { TopBarLift.detach(it, webView) }
+        liftBar = null
         attachedWebView = null
         PageLoading.dismiss(progressView)
     }
@@ -63,6 +65,7 @@ class MspWebFragment : HotwireWebFragment(), ShowsErrorScreen {
     private val appBar: View?
         get() = view?.findViewById(dev.hotwire.navigation.R.id.app_bar)
     private var attachedWebView: HotwireWebView? = null
+    private var liftBar: View? = null
 
     // The loading state (PageLoading): blank white, the A-sweep logo after a moment, the page fading in
     private var progressView: View? = null
@@ -102,7 +105,7 @@ class MspWebFragment : HotwireWebFragment(), ShowsErrorScreen {
 
     override fun onVisitCompleted(location: String, completedOffline: Boolean) {
         super.onVisitCompleted(location, completedOffline)
-        appBar?.let { bar -> attachedWebView?.let { TopBarLift.sync(bar, it) } }
+        liftBar?.let { bar -> attachedWebView?.let { TopBarLift.sync(bar, it) } }
         FirstPaint.pageShown()
         // A tab starting over in front waits for this visit (MainActivity.startOverInFront)
         (activity as? MainActivity)?.visitSettled(this)

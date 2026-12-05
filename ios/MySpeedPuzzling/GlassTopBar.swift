@@ -39,9 +39,12 @@ enum GlassTopBar {
     }
 
     /// How far the bar (with the status bar above it) covers a screen from the top: the screen's top safe area when it
-    /// runs under the bar, else nothing. A screen not laid out yet has no safe area: nothing either
-    static func overlap(runsUnderBar: Bool, safeAreaTop: CGFloat) -> CGFloat {
-        runsUnderBar ? max(0, safeAreaTop).rounded() : 0
+    /// runs under the bar, else nothing. nil = not known yet: a screen under the bar that is not laid out (or not on
+    /// screen - a tab loaded in the background) has no safe area yet, and the web view keeps what it has meanwhile
+    static func overlap(runsUnderBar: Bool, safeAreaTop: CGFloat) -> CGFloat? {
+        guard runsUnderBar else { return 0 }
+        let overlap = safeAreaTop.rounded()
+        return overlap > 0 ? overlap : nil
     }
 
     /// The scroll inset to set: what the scroll view's own adjustment (`adjustedContentInset` minus `contentInset`)

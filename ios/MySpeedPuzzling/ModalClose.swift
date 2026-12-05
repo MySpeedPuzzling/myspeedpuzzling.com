@@ -93,29 +93,31 @@ final class MspWebViewController: HotwireWebViewController {
     /// view's obscured inset - `position: fixed` / `sticky` with `top: 0` docks right under the bar - and its scroll
     /// inset - the page's top sits below the bar at rest. Set by every screen that gets the stack's one web view, 0 on a
     /// screen that does not run under the bar, so no value is carried over from the screen before.
+    ///
+    /// Written only when the bar's overlap changes, the web view's obscured inset being the remembered last value - not
+    /// re-derived on every layout pass: a refreshing pull-to-refresh changes the adjusted inset, and the page must not be
+    /// snapped. Nothing is written while the overlap is unknown, so the shared web view's insets never flip 116 → 0 → 116
+    /// on a push while the earlier page is still in it (WebKit could shift its scroll position, Turbo keep that for Back).
     private func insetUnderGlassTopBar() {
-        guard #available(iOS 26.0, *), let webView = visitableView.webView else { return }
         // Never `view` before it is loaded: a sheet's screen gets the web view before it is presented, and loading its
         // view then runs viewDidLoad too early to see the sheet - the ☰ menu lost its close (✕)
-        let safeAreaTop = isViewLoaded ? view.safeAreaInsets.top : 0
-        let overlap = GlassTopBar.overlap(runsUnderBar: edgesForExtendedLayout.contains(.top), safeAreaTop: safeAreaTop)
-        if webView.obscuredContentInsets.top != overlap {
-            webView.obscuredContentInsets.top = overlap
-            // MspWebView reports its safe area net of this inset: let WebKit read it again
-            webView.safeAreaInsetsDidChange()
-        }
+        guard #available(iOS 26.0, *), isViewLoaded, let webView = visitableView.webView,
+              let overlap = GlassTopBar.overlap(runsUnderBar: edgesForExtendedLayout.contains(.top), safeAreaTop: view.safeAreaInsets.top),
+              webView.obscuredContentInsets.top != overlap else { return }
+
         let scrollView = webView.scrollView
+        // A page at its top stays at its top: a tab loaded in the background (TabPreload) has no safe area until it is
+        // shown, so its page loaded without the inset - it would sit under the bar once the inset arrives
+        let atTop = GlassTopBar.isAtTop(offset: scrollView.contentOffset.y, adjustedTop: scrollView.adjustedContentInset.top)
+        webView.obscuredContentInsets.top = overlap
+        // MspWebView reports its safe area net of this inset: let WebKit read it again
+        webView.safeAreaInsetsDidChange()
         let automatic = scrollView.adjustedContentInset.top - scrollView.contentInset.top
         let inset = GlassTopBar.scrollInset(overlap: overlap, automatic: automatic)
-        if scrollView.contentInset.top != inset {
-            // A page at its top stays at its top: a tab loaded in the background (TabPreload) has no safe area until it
-            // is shown, so its page loaded without the inset - it would sit under the bar once the inset arrives
-            let atTop = GlassTopBar.isAtTop(offset: scrollView.contentOffset.y, adjustedTop: scrollView.adjustedContentInset.top)
-            scrollView.contentInset.top = inset
-            scrollView.verticalScrollIndicatorInsets.top = inset
-            if atTop {
-                scrollView.contentOffset.y = -scrollView.adjustedContentInset.top
-            }
+        scrollView.contentInset.top = inset
+        scrollView.verticalScrollIndicatorInsets.top = inset
+        if atTop {
+            scrollView.contentOffset.y = -scrollView.adjustedContentInset.top
         }
     }
 

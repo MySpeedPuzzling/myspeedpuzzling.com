@@ -139,6 +139,35 @@ final class NotificationsControllerTest extends WebTestCase
         self::assertStringContainsString('Jane Smith', $content);
     }
 
+    public function testAnEditorWithoutANameIsShownByTheirCode(): void
+    {
+        $browser = self::createClient();
+        $database = self::getContainer()->get(Connection::class);
+        $database->executeStatement('DELETE FROM user_block');
+        // PLAYER_PRIVATE (code "player2") without a name - the bell names them "#PLAYER2", not the bare code
+        $database->executeStatement('UPDATE player SET name = NULL WHERE id = :id', ['id' => PlayerFixture::PLAYER_PRIVATE]);
+
+        /** @var NotifyWhenGroupSolvingTimeEdited $handler */
+        $handler = self::getContainer()->get(NotifyWhenGroupSolvingTimeEdited::class);
+        $handler(new GroupSolvingTimeEdited(
+            Uuid::fromString(PuzzleSolvingTimeFixture::TIME_12),
+            Uuid::fromString(PlayerFixture::PLAYER_PRIVATE),
+            [PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_PRIVATE],
+        ));
+        self::getContainer()->get(EntityManagerInterface::class)->flush();
+
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        $crawler = $browser->request('GET', '/en/notifications');
+
+        $this->assertResponseIsSuccessful();
+        $row = $crawler->filter('tr')->reduce(static fn ($node): bool => str_contains($node->text(), 'edited your shared result for'));
+        self::assertCount(1, $row);
+        self::assertStringContainsString('#PLAYER2', $row->text());
+        self::assertStringNotContainsString('player2 ', $row->text());
+        // The initial in place of an avatar is the code's first letter, not the hash
+        self::assertSame('P', trim($row->filter('.avatar-name')->text()));
+    }
+
     public function testThePageShowsOnePageAndShowMoreLoadsTheNextIntoItsFrame(): void
     {
         $browser = self::createClient();

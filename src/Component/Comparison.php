@@ -40,6 +40,7 @@ use SpeedPuzzling\Web\Value\ComparisonTimes;
 use SpeedPuzzling\Web\Value\ComparisonView;
 use SpeedPuzzling\Web\Value\DifficultyTier;
 use SpeedPuzzling\Web\Value\PiecesRange;
+use SpeedPuzzling\Web\Value\PlayerDisplayName;
 use Symfony\Component\Messenger\Exception\HandlerFailedException;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
@@ -1207,7 +1208,7 @@ final class Comparison
                 return $this->translator->trans('comparison.you');
             }
 
-            return $subject->playerName ?? '#' . $subject->playerCode;
+            return PlayerDisplayName::of($subject->playerName, (string) $subject->playerCode);
         }
 
         if ($subject->teamName !== null && trim($subject->teamName) !== '') {
@@ -1220,7 +1221,7 @@ final class Comparison
             $names[] = match (true) {
                 $member->playerId !== null && $member->playerId === $this->viewerId => $this->translator->trans('comparison.you'),
                 $member->isPrivate => $this->translator->trans('secret_puzzler_name'),
-                default => $member->playerName ?? $member->guestName ?? '#' . $member->playerCode,
+                default => $member->playerName ?? $member->guestName ?? PlayerDisplayName::of(null, (string) $member->playerCode),
             };
         }
 

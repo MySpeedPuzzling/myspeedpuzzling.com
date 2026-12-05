@@ -47,12 +47,12 @@
             <a href="{{ path('my_profile') }}" class="native-menu-me" data-testid="native-more-player">
                 {{ include('_player_avatar.html.twig', {
                     player_id: profile.playerId,
-                    name: profile.playerName ?? ('#' ~ profile.code),
+                    name: player_display_name(profile.playerName, profile.code),
                     avatar: profile.avatar,
                     country_code: null,
                 }) }}
                 <span class="native-menu-me-text">
-                    <span class="native-menu-me-name">{{ profile.playerName ?? ('#' ~ profile.code|upper) }}</span>
+                    <span class="native-menu-me-name">{{ player_display_name(profile.playerName, profile.code) }}</span>
                     <span class="native-menu-me-meta">
                         <span>#{{ profile.code|upper }}</span>
                         {% if profile.activeMembership %}

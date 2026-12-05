@@ -302,7 +302,7 @@
                                 {% if suggestions.favorites|length > 0 %}
                                     <optgroup label="{{ 'multiscan.field.people_favorites'|trans }}">
                                         {% for favorite in suggestions.favorites %}
-                                            <option value="#{{ favorite.playerCode }}" data-data="{{ {code: favorite.playerCode, avatar: favorite.playerAvatar ? favorite.playerAvatar|thumbnail('puzzle_small') : null}|json_encode }}">{{ favorite.playerName ?? favorite.playerCode }}</option>
+                                            <option value="#{{ favorite.playerCode }}" data-data="{{ {code: favorite.playerCode, avatar: favorite.playerAvatar ? favorite.playerAvatar|thumbnail('puzzle_small') : null}|json_encode }}">{{ player_display_name(favorite.playerName, favorite.playerCode) }}</option>
                                         {% endfor %}
                                     </optgroup>
                                 {% endif %}

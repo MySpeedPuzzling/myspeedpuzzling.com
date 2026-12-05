@@ -7,7 +7,7 @@
 <button type="button" class="{{ class }}"
     {{ stimulus_controller('share-link', {
         url: url('player_profile', {playerId: player.playerId}),
-        title: 'player_profile.meta.title'|trans({'%name%': player.isPrivateProfile ? 'secret_puzzler_name'|trans ~ ' #' ~ player.code|upper : (player.playerName ?? ('#' ~ player.code|upper))}),
+        title: 'player_profile.meta.title'|trans({'%name%': player.isPrivateProfile ? 'secret_puzzler_name'|trans ~ ' #' ~ player.code|upper : player_display_name(player.playerName, player.code)}),
         copiedLabel: 'player_header.link_copied'|trans,
     }) }}
     {{ stimulus_action('share-link', 'share') }}

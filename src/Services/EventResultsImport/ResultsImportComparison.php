@@ -27,6 +27,7 @@ use SpeedPuzzling\Web\Value\EventResultsImport\EventTabStatus;
 use SpeedPuzzling\Web\Value\EventResultsImport\ParsedEvent;
 use SpeedPuzzling\Web\Value\EventResultsImport\PreviousSheetMatch;
 use SpeedPuzzling\Web\Value\EventResultsImport\ResultsImportStatus;
+use SpeedPuzzling\Web\Value\PlayerDisplayName;
 use SpeedPuzzling\Web\Value\RoundResultStatus;
 use SpeedPuzzling\Web\Value\UnfinishedResult;
 
@@ -49,7 +50,7 @@ readonly final class ResultsImportComparison
 
     public function compare(EventResultsSheet $source, ResultsImportCheck $check): ResultsImportOverview
     {
-        $checkedBy = $check->checkedBy !== null ? ($check->checkedBy->name ?? '#' . $check->checkedBy->code) : null;
+        $checkedBy = $check->checkedBy !== null ? PlayerDisplayName::of($check->checkedBy->name, $check->checkedBy->code) : null;
         $snapshot = $check->sheetSnapshot();
 
         if ($snapshot === null) {

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Query;
 
 use Doctrine\DBAL\Connection;
+use SpeedPuzzling\Web\Value\PlayerDisplayName;
 
 readonly final class GetLentPuzzleIds
 {
@@ -42,7 +43,7 @@ SQL;
             $holderCode = null;
 
             if ($row['holder_code'] !== null) {
-                $holderCode = '#' . strtoupper($row['holder_code']);
+                $holderCode = PlayerDisplayName::code($row['holder_code']);
             }
 
             $result[$row['puzzle_id']] = $row['holder_name'] ?? $holderCode ?? $row['holder_text_name'] ?? '';

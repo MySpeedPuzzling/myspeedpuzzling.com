@@ -7,7 +7,7 @@
     Inputs (MspRatingCardController): player (PlayerProfile), story (RatingStory),
     compare ('add' | 'open' | 'sign_in' | null = own card), comparison_ref (string)
 #}
-{%- set name = player.playerName ?? ('#' ~ player.code|upper) -%}
+{%- set name = player_display_name(player.playerName, player.code) -%}
 {%- set profile_path = path('player_profile', {playerId: player.playerId}) -%}
 <article class="players-card msp-card" aria-labelledby="players-card-name">
     <button type="button" class="btn-close players-card-close" data-players-card-close aria-label="{{ 'players.card.close'|trans }}"></button>

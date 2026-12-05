@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\EventSubscriber;
 use SpeedPuzzling\Web\Exceptions\PlayerNotFound;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Services\PlatformDetector;
+use SpeedPuzzling\Web\Value\PlayerDisplayName;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Component\HttpFoundation\Cookie;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -69,7 +70,7 @@ final readonly class ReferralCookieSubscriber implements EventSubscriberInterfac
         }
 
         // Add flash message
-        $playerName = $player->name ?? ('#' . $player->code);
+        $playerName = PlayerDisplayName::of($player->name, $player->code);
 
         try {
             $session = $this->requestStack->getSession();

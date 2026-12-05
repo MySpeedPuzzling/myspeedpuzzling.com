@@ -12,6 +12,7 @@ use SpeedPuzzling\Web\Results\PuzzleSolversGroup;
 use SpeedPuzzling\Web\Services\LeaderboardHistogramBuilder;
 use SpeedPuzzling\Web\Services\PuzzlingTimeFormatter;
 use SpeedPuzzling\Web\Value\LeaderboardChartView;
+use SpeedPuzzling\Web\Value\PlayerDisplayName;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Symfony\UX\Chartjs\Builder\ChartBuilderInterface;
 use Symfony\UX\Chartjs\Model\Chart;
@@ -266,7 +267,7 @@ final class PuzzleTimesChart
                 $labels[] = sprintf(
                     '%d. %s',
                     $rank,
-                    Strings::truncate($result->playerName ?? $result->playerCode, 15),
+                    Strings::truncate(PlayerDisplayName::of($result->playerName, $result->playerCode), 15),
                 );
 
                 if ($this->isViewer($result)) {
@@ -282,7 +283,7 @@ final class PuzzleTimesChart
                 $label = [];
 
                 foreach ($result->players as $player) {
-                    $label[] = Strings::truncate($player->playerName ?? $player->playerCode ?? '', 15);
+                    $label[] = Strings::truncate(PlayerDisplayName::orNull($player->playerName, $player->playerCode) ?? '', 15);
                 }
 
                 $labels[] = implode("\n", $label);

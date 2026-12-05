@@ -51,7 +51,7 @@
                         <td class="text-break">
                             {% if item.trackerId is not null %}
                                 {% if item.trackerCode is not null %}
-                                    <a href="{{ path('player_profile', {playerId: item.trackerId}) }}">{{ item.trackerName ?? ('#' ~ item.trackerCode) }}</a>
+                                    <a href="{{ path('player_profile', {playerId: item.trackerId}) }}">{{ player_display_name(item.trackerName, item.trackerCode) }}</a>
                                 {% else %}
                                     <span class="text-muted">(deleted)</span>
                                 {% endif %}
@@ -65,7 +65,7 @@
                         </td>
                         <td class="text-break">
                             {% if item.decidedByName or item.decidedByCode %}
-                                {{ item.decidedByName ?? ('#' ~ item.decidedByCode) }}
+                                {{ player_display_name(item.decidedByName, item.decidedByCode) }}
                             {% else %}
                                 <span class="text-muted">{{ item.decision.value in ['marked_outside_app', 'unmarked_outside_app'] ? 'outside the app' : 'the app' }}</span>
                             {% endif %}

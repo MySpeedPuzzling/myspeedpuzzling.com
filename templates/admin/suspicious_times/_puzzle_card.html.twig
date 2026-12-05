@@ -137,7 +137,7 @@
                         {% set line_ratio = line.ratio %}
                         <tr>
                             <td class="tv-times-player">
-                                <a href="#case-{{ line.caseId }}">{{ line.playerName ?? ('#' ~ line.playerCode) }}</a>
+                                <a href="#case-{{ line.caseId }}">{{ player_display_name(line.playerName, line.playerCode) }}</a>
                                 {% if line.playerPrivate %}<i class="bi bi-lock-fill text-muted ms-1" title="Private profile"></i><span class="visually-hidden">(private profile)</span>{% endif %}
                                 {% if line.puzzlersCount > 1 %}<span class="badge bg-info text-dark ms-1">{{ line.puzzlersCount == 2 ? 'Pair' : 'Team of ' ~ line.puzzlersCount }}</span>{% endif %}
                                 <div class="d-md-none fs-xs mt-1">

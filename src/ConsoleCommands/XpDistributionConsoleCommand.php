@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\ConsoleCommands;
 
 use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Value\LevelTable;
+use SpeedPuzzling\Web\Value\PlayerDisplayName;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
@@ -96,7 +97,7 @@ final class XpDistributionConsoleCommand extends Command
             array_map(
                 static fn (array $row, int $index): array => [
                     $index + 1,
-                    $row['name'] ?? ('#' . strtoupper($row['code'])),
+                    PlayerDisplayName::of($row['name'], $row['code']),
                     $row['xp_total'],
                     $row['level'],
                 ],

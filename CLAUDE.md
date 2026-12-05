@@ -81,6 +81,7 @@ final class MyService implements ResetInterface
 ## Conventions
 
 - **Always use single action controllers** with `__invoke` method instead of multiple action methods. Create separate controller classes for different routes.
+- **A player without a name is shown as `#` + their code in capitals (`#LXTXPK`)** - always through `PlayerDisplayName::of()` / `orNull()` in PHP and `player_display_name(name, code)` in Twig, never `name ?? code`. Privacy masking (`PrivateProfileAccess`) happens before, not in the helper.
 - Always use `Uuid::uuid7()` to create new ids; a set-based SQL statement that creates rows itself calls `gen_uuid_v7()`, never `gen_random_uuid()` (`.claude/rules/database.md`).
 - An exception extending `NotFoundHttpException` or carrying the `WithHttpStatus` attribute is not caught to build a 404 response - just call `$this->getPuzzleOverview->byId($puzzleId);` and let it bubble.
 - When logging exceptions, always pass the full exception object as `'exception' => $e`, never just the message string. A caught `HandlerFailedException` is logged as is — `UnwrapMessengerExceptionProcessor` swaps any Messenger wrapper for the exception the handler actually threw; don't dig out `getPrevious()` just for logging.

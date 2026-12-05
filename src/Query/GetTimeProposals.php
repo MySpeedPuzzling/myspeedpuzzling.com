@@ -10,6 +10,7 @@ use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\CompetitionTimeProposal;
 use SpeedPuzzling\Web\Results\TimeProposalView;
+use SpeedPuzzling\Web\Value\PlayerDisplayName;
 use SpeedPuzzling\Web\Value\ProposalPuzzleChoice;
 use SpeedPuzzling\Web\Value\RoundEntryRef;
 use SpeedPuzzling\Web\Value\RoundPuzzleLabel;
@@ -211,7 +212,7 @@ SQL;
             proposerLinkedAt: $row['proposer_linked_at'] !== null ? new DateTimeImmutable($row['proposer_linked_at']) : null,
             decidedAt: $row['decided_at'] !== null ? new DateTimeImmutable($row['decided_at']) : null,
             decidedById: $row['decided_by_player_id'],
-            decidedByName: $row['decided_by_name'] ?? ($row['decided_by_code'] !== null ? '#' . strtoupper($row['decided_by_code']) : null),
+            decidedByName: PlayerDisplayName::orNull($row['decided_by_name'], $row['decided_by_code']),
             decidedSeconds: $row['decided_seconds'],
             decisionReason: $row['decision_reason'],
             puzzles: self::puzzles($row['puzzle_choice'], $row['round_puzzles']),

@@ -14,6 +14,7 @@ use SpeedPuzzling\Web\Services\EmailPreferencesLinkGenerator;
 use SpeedPuzzling\Web\Services\Listmonk\ListmonkNewsletterLists;
 use SpeedPuzzling\Web\Services\PlayerAccountEmail;
 use SpeedPuzzling\Web\Value\BorrowRequestItemStatus;
+use SpeedPuzzling\Web\Value\PlayerDisplayName;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
 use Symfony\Component\Mailer\MailerInterface;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
@@ -73,7 +74,7 @@ readonly final class SendBorrowRequestEmailHandler
         }
 
         $locale = ListmonkNewsletterLists::normalizeLocale($owner->locale);
-        $askerName = $asker->name ?? '#' . strtoupper($asker->code);
+        $askerName = PlayerDisplayName::of($asker->name, $asker->code);
         $ownerId = $owner->id->toString();
         $unsubscribeUrl = $this->unsubscribeUrl->forPlayer($ownerId, $locale);
 
@@ -91,7 +92,7 @@ readonly final class SendBorrowRequestEmailHandler
             ->htmlTemplate('emails/borrow_request.html.twig')
             ->context([
                 'locale' => $locale,
-                'ownerName' => $owner->name ?? '#' . strtoupper($owner->code),
+                'ownerName' => PlayerDisplayName::of($owner->name, $owner->code),
                 'askerName' => $askerName,
                 'puzzles' => array_map(static fn (BorrowRequestItem $item): array => [
                     'image' => $item->puzzle->isImageHiddenAt($now) ? null : $item->puzzle->image,

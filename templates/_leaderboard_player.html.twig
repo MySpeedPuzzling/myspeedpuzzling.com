@@ -19,7 +19,7 @@
 {%- set hidden = (player.isPrivate ?? false) and not is_viewer -%}
 {%- set country_code = player.playerCountry is null ? null : (player.playerCountry.name ?? player.playerCountry) -%}
 {%- set country_name = player.playerCountry is null ? null : (player.playerCountry.value ?? null) -%}
-{%- set name = player.playerName ?? ('#' ~ player.playerCode) -%}
+{%- set name = player_display_name(player.playerName, player.playerCode ?? null) -%}
 <span class="lb-player{{ small|default(false) ? ' lb-player-sm' }}">
     {{- include('_player_avatar.html.twig', {
         player_id: player.playerId,

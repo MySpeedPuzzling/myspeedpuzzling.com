@@ -11,6 +11,7 @@ use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Results\CommunityPulse;
 use SpeedPuzzling\Web\Results\CommunityPulsePuzzle;
 use SpeedPuzzling\Web\Results\CommunityPulseSolve;
+use SpeedPuzzling\Web\Value\PlayerDisplayName;
 use SpeedPuzzling\Web\Value\SuspiciousTimeCaseStatus;
 use SpeedPuzzling\Web\Value\SolvingTimeSource;
 
@@ -313,7 +314,7 @@ SQL;
             pieces: (int) $row['pieces_count'],
             puzzleName: $row['puzzle_name'],
             brandName: $row['brand_name'],
-            playerName: $row['player_name'] !== null && trim($row['player_name']) !== '' ? $row['player_name'] : '#' . strtoupper($row['player_code']),
+            playerName: PlayerDisplayName::of($row['player_name'], $row['player_code']),
             playerCountry: $row['player_country'],
             trackedAt: new DateTimeImmutable($row['tracked_at']),
         );

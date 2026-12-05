@@ -58,7 +58,7 @@
                                 {% else %}
                                     <a href="{{ path('admin_puzzle_merge_request_detail', {id: proposal.id}) }}">Merge request</a>
                                 {% endif %}
-                                <span class="text-muted">- {{ proposal.reporterName ?? ('#' ~ proposal.reporterCode) }}, {{ proposal.submittedAt|ago }}</span>
+                                <span class="text-muted">- {{ player_display_name(proposal.reporterName, proposal.reporterCode) }}, {{ proposal.submittedAt|ago }}</span>
                             </li>
                         {% endfor %}
                     </ul>

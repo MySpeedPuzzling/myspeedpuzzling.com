@@ -10,7 +10,7 @@
         <div class="achievements-showcase-head">
             <h2 class="achievements-showcase-title" id="achievements-showcase-title">{{ 'badges.title'|trans }}</h2>
             {# Back from the achievements page, the sheet and the holders page comes here (docs/features/return-url.md) #}
-            {% set showcase_return = {return: path('player_profile', {playerId: player.playerId}), return_title: player.playerName ?? ('#' ~ player.code|upper)} %}
+            {% set showcase_return = {return: path('player_profile', {playerId: player.playerId}), return_title: player_display_name(player.playerName, player.code)} %}
             <a class="achievements-showcase-summary" href="{{ path('player_achievements', {playerId: player.playerId}|merge(showcase_return)) }}" rel="nofollow">
                 {{ 'player_progress.showcase.earned'|trans({'%earned%': this.earnedTypes, '%total%': this.totalTypes}) }}
                 <span class="achievements-showcase-ap">{{ 'badges.ap_total'|trans({'%points%': player.achievementPoints|plain_number}) }}</span>

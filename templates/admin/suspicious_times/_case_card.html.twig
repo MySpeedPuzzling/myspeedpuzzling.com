@@ -7,7 +7,7 @@
 {% set ratio = case.ratio %}
 {% set status = case.status.value %}
 {% set group_label = case.puzzlersCount == 2 ? 'Pair' : 'Team of ' ~ case.puzzlersCount %}
-{% set player_label = case.playerName ?? ('#' ~ case.playerCode) %}
+{% set player_label = player_display_name(case.playerName, case.playerCode) %}
 {% import 'admin/_escalation.html.twig' as escalation_ui %}
 {# Passed to the team by a moderator ("Not sure", docs/features/moderation-escalation.md) - only an admin decides it #}
 {% set escalation = escalations[case.caseId] ?? null %}

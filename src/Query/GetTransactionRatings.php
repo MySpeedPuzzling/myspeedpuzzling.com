@@ -12,6 +12,7 @@ use SpeedPuzzling\Web\Results\PendingTransactionRating;
 use SpeedPuzzling\Web\Results\PlayerRatingSummary;
 use SpeedPuzzling\Web\Results\TransactionRatingView;
 use SpeedPuzzling\Web\Services\HiddenPlayers;
+use SpeedPuzzling\Web\Value\PlayerDisplayName;
 
 readonly final class GetTransactionRatings
 {
@@ -32,7 +33,7 @@ readonly final class GetTransactionRatings
         $query = <<<SQL
 SELECT
     tr.id AS rating_id,
-    COALESCE(reviewer.name, reviewer.code) AS reviewer_name,
+    reviewer.name AS reviewer_name,
     reviewer.code AS reviewer_code,
     reviewer.avatar AS reviewer_avatar,
     reviewer.country AS reviewer_country,
@@ -69,7 +70,7 @@ SQL;
         return array_map(static function (array $row): TransactionRatingView {
             /** @var array{
              *     rating_id: string,
-             *     reviewer_name: string,
+             *     reviewer_name: null|string,
              *     reviewer_code: string,
              *     reviewer_avatar: null|string,
              *     reviewer_country: null|string,
@@ -88,7 +89,7 @@ SQL;
 
             return new TransactionRatingView(
                 ratingId: $row['rating_id'],
-                reviewerName: $row['reviewer_name'],
+                reviewerName: PlayerDisplayName::of($row['reviewer_name'], $row['reviewer_code']),
                 reviewerCode: $row['reviewer_code'],
                 reviewerAvatar: $row['reviewer_avatar'],
                 reviewerCountry: $row['reviewer_country'],
@@ -171,8 +172,8 @@ SELECT
     CASE WHEN p.hide_image_until IS NOT NULL AND p.hide_image_until > :now::timestamp THEN NULL ELSE p.image_ratio END AS puzzle_image_ratio,
     p.pieces_count,
     CASE
-        WHEN ssi.seller_id = :playerId THEN COALESCE(buyer.name, buyer.code)
-        ELSE COALESCE(seller.name, seller.code)
+        WHEN ssi.seller_id = :playerId THEN buyer.name
+        ELSE seller.name
     END AS other_player_name,
     CASE
         WHEN ssi.seller_id = :playerId THEN buyer.code
@@ -214,7 +215,7 @@ SQL;
              *     puzzle_image: null|string,
              *     puzzle_image_ratio: null|string,
              *     pieces_count: null|int|string,
-             *     other_player_name: string,
+             *     other_player_name: null|string,
              *     other_player_code: string,
              *     other_player_avatar: null|string,
              *     transaction_type: string,
@@ -228,7 +229,7 @@ SQL;
                 puzzleImage: $row['puzzle_image'],
                 puzzleImageRatio: $row['puzzle_image_ratio'] !== null ? (float) $row['puzzle_image_ratio'] : null,
                 piecesCount: $row['pieces_count'] !== null ? (int) $row['pieces_count'] : null,
-                otherPlayerName: $row['other_player_name'],
+                otherPlayerName: PlayerDisplayName::of($row['other_player_name'], $row['other_player_code']),
                 otherPlayerCode: $row['other_player_code'],
                 otherPlayerAvatar: $row['other_player_avatar'],
                 transactionType: $row['transaction_type'],

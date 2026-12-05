@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Results;
 
 use SpeedPuzzling\Web\Value\ListingAskSkipReason;
 use SpeedPuzzling\Web\Value\ListingType;
+use SpeedPuzzling\Web\Value\PlayerDisplayName;
 use SpeedPuzzling\Web\Value\PuzzleCondition;
 
 /**
@@ -43,7 +44,7 @@ final readonly class RequestableListing
 
     public function sellerDisplayName(): string
     {
-        return $this->sellerName ?? '#' . strtoupper($this->sellerCode);
+        return PlayerDisplayName::of($this->sellerName, $this->sellerCode);
     }
 
     /**

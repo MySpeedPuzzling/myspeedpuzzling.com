@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Results;
 
 use SpeedPuzzling\Web\Value\CountryCode;
+use SpeedPuzzling\Web\Value\PlayerDisplayName;
 
 /**
  * One face in the avatar row of the event page's marketplace card (GetEventOffers::summary()): a seller who is going
@@ -45,6 +46,6 @@ readonly final class EventOffersSeller
 
     public function displayName(): string
     {
-        return $this->playerName ?? '#' . strtoupper($this->playerCode);
+        return PlayerDisplayName::of($this->playerName, $this->playerCode);
     }
 }

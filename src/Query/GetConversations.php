@@ -9,6 +9,7 @@ use Doctrine\DBAL\Connection;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Results\ConversationOverview;
 use SpeedPuzzling\Web\Value\ConversationStatus;
+use SpeedPuzzling\Web\Value\PlayerDisplayName;
 
 readonly final class GetConversations
 {
@@ -135,7 +136,7 @@ SQL;
 
             return new ConversationOverview(
                 conversationId: $row['conversation_id'],
-                otherPlayerName: $row['other_player_name'] ?? $row['other_player_code'],
+                otherPlayerName: PlayerDisplayName::of($row['other_player_name'], $row['other_player_code']),
                 otherPlayerCode: $row['other_player_code'],
                 otherPlayerId: $row['other_player_id'],
                 otherPlayerAvatar: $row['other_player_avatar'],
@@ -225,7 +226,7 @@ SQL;
 
             return new ConversationOverview(
                 conversationId: $row['conversation_id'],
-                otherPlayerName: $row['other_player_name'] ?? $row['other_player_code'],
+                otherPlayerName: PlayerDisplayName::of($row['other_player_name'], $row['other_player_code']),
                 otherPlayerCode: $row['other_player_code'],
                 otherPlayerId: $row['other_player_id'],
                 otherPlayerAvatar: $row['other_player_avatar'],
@@ -337,7 +338,7 @@ SQL;
 
             return new ConversationOverview(
                 conversationId: $row['conversation_id'],
-                otherPlayerName: $row['other_player_name'] ?? $row['other_player_code'],
+                otherPlayerName: PlayerDisplayName::of($row['other_player_name'], $row['other_player_code']),
                 otherPlayerCode: $row['other_player_code'],
                 otherPlayerId: $row['other_player_id'],
                 otherPlayerAvatar: $row['other_player_avatar'],

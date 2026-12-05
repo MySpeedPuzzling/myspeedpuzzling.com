@@ -64,7 +64,7 @@
                                     {%- else -%}
                                         {%- for puzzler in available_team.players -%}
                                             {{- not loop.first ? ', ' -}}
-                                            {{- puzzler.isPrivate and (logged_user.profile is null or puzzler.playerId != logged_user.profile.playerId) ? 'secret_puzzler_name'|trans : (puzzler.playerName ?? ('#' ~ puzzler.playerCode)) -}}
+                                            {{- puzzler.isPrivate and (logged_user.profile is null or puzzler.playerId != logged_user.profile.playerId) ? 'secret_puzzler_name'|trans : player_display_name(puzzler.playerName, puzzler.playerCode) -}}
                                         {%- endfor -%}
                                     {%- endif %} ({{ available_team.count }})
                                 </option>

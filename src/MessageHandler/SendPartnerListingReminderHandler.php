@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Services\Listmonk\ListmonkNewsletterLists;
 use SpeedPuzzling\Web\Services\PartnerFinder\PartnerFinderEmailsUnsubscribeUrl;
 use SpeedPuzzling\Web\Services\PartnerFinder\PartnerFinderUrls;
 use SpeedPuzzling\Web\Services\PlayerAccountEmail;
+use SpeedPuzzling\Web\Value\PlayerDisplayName;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
 use Symfony\Component\Mailer\MailerInterface;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
@@ -75,7 +76,7 @@ readonly final class SendPartnerListingReminderHandler
             ->htmlTemplate('emails/partner_reminder.html.twig')
             ->context([
                 'locale' => $locale,
-                'playerName' => $player->name ?? $player->code,
+                'playerName' => PlayerDisplayName::of($player->name, $player->code),
                 'eventName' => $competition->name,
                 'dateFrom' => $competition->dateFrom,
                 'dateTo' => $competition->dateTo,

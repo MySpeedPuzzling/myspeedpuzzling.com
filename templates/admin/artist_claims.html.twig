@@ -46,7 +46,7 @@
                         {% endif %}
                     </div>
                     <div class="small text-muted text-end">
-                        by <a href="{{ path('player_profile', {playerId: claim.playerId}) }}" target="_blank" rel="noopener">{{ claim.playerName ?? ('#' ~ claim.playerCode|upper) }}</a>
+                        by <a href="{{ path('player_profile', {playerId: claim.playerId}) }}" target="_blank" rel="noopener">{{ player_display_name(claim.playerName, claim.playerCode) }}</a>
                         <span class="text-muted">#{{ claim.playerCode|upper }}</span><br>
                         {{ claim.createdAt|date('Y-m-d H:i') }}
                     </div>
@@ -98,10 +98,10 @@
                     {% for row in maintainers %}
                         <tr data-testid="artist-maintainer-row">
                             <td><a href="{{ path('artist_detail', {slug: row.artistSlug}) }}">{{ row.artistName }}</a></td>
-                            <td><a href="{{ path('player_profile', {playerId: row.playerId}) }}">{{ row.playerName ?? ('#' ~ row.playerCode|upper) }}</a></td>
+                            <td><a href="{{ path('player_profile', {playerId: row.playerId}) }}">{{ player_display_name(row.playerName, row.playerCode) }}</a></td>
                             <td class="d-none d-md-table-cell small text-muted">{{ row.since|date('Y-m-d') }}</td>
                             <td class="text-end">
-                                <form method="post" action="{{ path('admin_artist_maintainer_remove', {artistId: row.artistId, playerId: row.playerId}) }}" data-turbo-confirm="Remove {{ row.playerName ?? row.playerCode }} from {{ row.artistName }}?">
+                                <form method="post" action="{{ path('admin_artist_maintainer_remove', {artistId: row.artistId, playerId: row.playerId}) }}" data-turbo-confirm="Remove {{ player_display_name(row.playerName, row.playerCode) }} from {{ row.artistName }}?">
                                     <input type="hidden" name="_token" value="{{ csrf_token('artist-maintainer-' ~ row.artistId ~ '-' ~ row.playerId) }}">
                                     <button type="submit" class="btn btn-xs btn-outline-danger">Remove</button>
                                 </form>
@@ -123,7 +123,7 @@
                     <span class="badge {{ claim.status.value == 'approved' ? 'bg-success' : 'bg-secondary' }} me-1">{{ claim.status.value }}</span>
                     {{ claim.isRequest ? 'New page' : 'Claim' }}:
                     {% if claim.artistSlug is not null %}<a href="{{ path('artist_detail', {slug: claim.artistSlug}) }}">{{ claim.displayName }}</a>{% else %}{{ claim.displayName }}{% endif %}
-                    · <a href="{{ path('player_profile', {playerId: claim.playerId}) }}">{{ claim.playerName ?? ('#' ~ claim.playerCode|upper) }}</a>
+                    · <a href="{{ path('player_profile', {playerId: claim.playerId}) }}">{{ player_display_name(claim.playerName, claim.playerCode) }}</a>
                     · {{ claim.decidedAt is not null ? claim.decidedAt|date('Y-m-d') }} by {{ claim.decidedByName ?? '-' }}
                     {% if claim.decisionNote is not null %}<div class="text-muted">“{{ claim.decisionNote }}”</div>{% endif %}
                 </li>

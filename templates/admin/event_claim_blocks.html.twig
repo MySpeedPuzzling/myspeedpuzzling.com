@@ -19,7 +19,7 @@
                     <div class="card-body">
                         <div class="d-flex flex-wrap align-items-start justify-content-between gap-2 mb-2">
                             <div>
-                                <a class="fw-semibold" href="{{ path('player_profile', {playerId: block.playerId}) }}">{{ block.playerName ?? ('#' ~ block.playerCode) }}</a>
+                                <a class="fw-semibold" href="{{ path('player_profile', {playerId: block.playerId}) }}">{{ player_display_name(block.playerName, block.playerCode) }}</a>
                                 <span class="text-muted fs-sm">#{{ block.playerCode }}</span>
                                 <div class="text-muted fs-sm">Blocked {{ block.blockedAt|date('Y-m-d H:i') }} UTC</div>
                             </div>

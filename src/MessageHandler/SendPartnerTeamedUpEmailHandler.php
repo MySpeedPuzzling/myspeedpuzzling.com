@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\Services\Listmonk\ListmonkNewsletterLists;
 use SpeedPuzzling\Web\Services\PartnerFinder\PartnerFinderEmailsUnsubscribeUrl;
 use SpeedPuzzling\Web\Services\PartnerFinder\PartnerFinderUrls;
 use SpeedPuzzling\Web\Services\PlayerAccountEmail;
+use SpeedPuzzling\Web\Value\PlayerDisplayName;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
 use Symfony\Component\Mailer\MailerInterface;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
@@ -74,7 +75,7 @@ readonly final class SendPartnerTeamedUpEmailHandler
             return;
         }
 
-        $closerName = $closer->name ?? $closer->code;
+        $closerName = PlayerDisplayName::of($closer->name, $closer->code);
         $unsubscribeUrl = $this->unsubscribeUrl->forPlayer($partnerId, $locale);
 
         $templatedEmail = (new TemplatedEmail())
@@ -88,7 +89,7 @@ readonly final class SendPartnerTeamedUpEmailHandler
             ->htmlTemplate('emails/partner_teamed_up.html.twig')
             ->context([
                 'locale' => $locale,
-                'playerName' => $partner->name ?? $partner->code,
+                'playerName' => PlayerDisplayName::of($partner->name, $partner->code),
                 'closerName' => $closerName,
                 'eventName' => $competition->name,
                 'finderUrl' => $finderUrl,

@@ -87,7 +87,7 @@
                     {% if notification.conversationInitiatorAvatar is not null %}
                         <img class="rounded-circle" style="max-width: 50px;max-height: 50px;" alt="Avatar" src="{{ notification.conversationInitiatorAvatar|thumbnail('puzzle_small') }}">
                     {% else %}
-                        <span class="avatar-name rounded-circle">{{ notification.conversationInitiatorName|slice(0, 1)|upper }}</span>
+                        <span class="avatar-name rounded-circle">{{ notification.conversationInitiatorName|trim('#')|slice(0, 1)|upper }}</span>
                     {% endif %}
                 </a>
             </td>
@@ -186,7 +186,7 @@
                 {% if notification.targetPlayerAvatar is not null %}
                     <img class="rounded-circle" style="max-width: 50px;max-height: 50px;" alt="Avatar" src="{{ notification.targetPlayerAvatar|thumbnail('puzzle_small') }}">
                 {% else %}
-                    <span class="avatar-name rounded-circle">{{ asker_name|slice(0, 1)|upper }}</span>
+                    <span class="avatar-name rounded-circle">{{ asker_name|trim('#')|slice(0, 1)|upper }}</span>
                 {% endif %}
             </td>
 
@@ -225,7 +225,7 @@
                 {% if notification.targetPlayerAvatar is not null and not notification.targetPlayerIsPrivate %}
                     <img class="rounded-circle" style="max-width: 50px;max-height: 50px;" alt="Avatar" src="{{ notification.targetPlayerAvatar|thumbnail('puzzle_small') }}">
                 {% else %}
-                    <span class="avatar-name rounded-circle">{{ actor_name|slice(0, 1)|upper }}</span>
+                    <span class="avatar-name rounded-circle">{{ actor_name|trim('#')|slice(0, 1)|upper }}</span>
                 {% endif %}
             </td>
 
@@ -252,7 +252,7 @@
         {% elseif notification.isBorrowRequestNotification %}
             {# "Could I borrow these?" (docs/features/wishlist-availability.md): asked of the reader, answered or
                expired for the reader - the player shown is who asked / was asked #}
-            {% set borrow_person = notification.targetPlayerName ?? ('#' ~ notification.targetPlayerCode|upper) %}
+            {% set borrow_person = notification.targetPlayerName %}
             {% set borrow_type = notification.notificationType.value %}
             <td class="text-center" style="width: 60px;">
                 {% if notification.targetPlayerAvatar is not null %}
@@ -284,7 +284,7 @@
         {% elseif notification.isImportPartnerNotification %}
             {# "<importer> added N results with you from a spreadsheet" (docs/features/data-import/people.md): one per
                "Add" of somebody's import that put results on the reader's profile - nothing of the import itself #}
-            {% set importer_name = notification.targetPlayerName ?? ('#' ~ notification.targetPlayerCode|upper) %}
+            {% set importer_name = notification.targetPlayerName %}
             <td class="text-center" style="width: 60px;">
                 {% if notification.targetPlayerAvatar is not null and not notification.targetPlayerIsPrivate %}
                     <img class="rounded-circle" style="max-width: 50px;max-height: 50px;" alt="Avatar" src="{{ notification.targetPlayerAvatar|thumbnail('puzzle_small') }}">
@@ -348,7 +348,7 @@
         {% elseif notification.isListingRequestNotification %}
             {# "Could I have these?" (docs/features/marketplace/12-listing-requests.md): asked of the reader (the seller),
                answered, expired or gone for the reader (the buyer) - the player shown is who asked / was asked #}
-            {% set listing_person = notification.targetPlayerName ?? ('#' ~ notification.targetPlayerCode|upper) %}
+            {% set listing_person = notification.targetPlayerName %}
             {% set listing_type = notification.notificationType.value %}
             <td class="text-center" style="width: 60px;">
                 {% if notification.targetPlayerAvatar is not null %}
@@ -548,7 +548,7 @@
                     {% if notification.targetPlayerAvatar is not null %}
                         <img class="rounded-circle" style="max-width: 50px;max-height: 50px;" alt="Avatar" src="{{ notification.targetPlayerAvatar|thumbnail('puzzle_small') }}">
                     {% else %}
-                        <span class="avatar-name rounded-circle">{{ notification.targetPlayerName|slice(0, 1)|upper }}</span>
+                        <span class="avatar-name rounded-circle">{{ notification.targetPlayerName|trim('#')|slice(0, 1)|upper }}</span>
                     {% endif %}
                 </a>
             </td>
@@ -583,7 +583,7 @@
                         {% if notification.targetPlayerAvatar is not null %}
                             <img class="rounded-circle" style="max-width: 50px;max-height: 50px;" alt="Avatar" src="{{ notification.targetPlayerAvatar|thumbnail('puzzle_small') }}">
                         {% else %}
-                            <span class="avatar-name rounded-circle">{{ notification.targetPlayerName|slice(0, 1)|upper }}</span>
+                            <span class="avatar-name rounded-circle">{{ notification.targetPlayerName|trim('#')|slice(0, 1)|upper }}</span>
                         {% endif %}
                     </a>
                 {% endif %}
@@ -610,13 +610,13 @@
                                 <i class="bi bi-incognito text-muted"></i>
                             {% elseif puzzle_solver.playerId is not null %}
                                 <a class="text-decoration-underline" href="{{ path('player_profile', {playerId: puzzle_solver.playerId}) }}">
-                                    {{ puzzle_solver.playerName ?? ('#' ~ puzzle_solver.playerCode) }}
+                                    {{ player_display_name(puzzle_solver.playerName, puzzle_solver.playerCode) }}
                                 </a>
                                 {% if puzzle_solver.playerCountry is not null %}
                                     <span class="shadow-custom fi fi-{{ puzzle_solver.playerCountry.name }}"></span>
                                 {% endif %}
                             {% else %}
-                                {{ puzzle_solver.playerName ?? ('#' ~ puzzle_solver.playerCode) }}
+                                {{ player_display_name(puzzle_solver.playerName, puzzle_solver.playerCode) }}
                             {% endif %}
                         </span>
                     {% endfor %}

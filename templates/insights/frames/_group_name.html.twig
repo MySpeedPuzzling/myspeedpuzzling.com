@@ -11,7 +11,7 @@
         {%- if member.hidden -%}
             <span class="text-muted">{{ 'secret_puzzler_name'|trans }}</span> <i class="bi bi-incognito text-muted" aria-hidden="true"></i>
         {%- elseif member.playerId is not null -%}
-            {{ member.name ?? ('#' ~ member.code) }}
+            {{ player_display_name(member.name, member.code) }}
         {%- else -%}
             {{ member.guestName }}
         {%- endif -%}

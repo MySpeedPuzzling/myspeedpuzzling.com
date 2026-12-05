@@ -8,7 +8,7 @@
     favorite ('on' | 'off' | 'sign_in' | null = own card), compare ('add' | 'open' | 'sign_in' | null),
     comparison_ref (string), activity (list of {month, solved} - members only)
 #}
-{%- set name = player.playerName ?? ('#' ~ player.code|upper) -%}
+{%- set name = player_display_name(player.playerName, player.code) -%}
 {%- set profile_path = path('player_profile', {playerId: player.playerId}) -%}
 {%- set card_path = path('player_card', {playerId: player.playerId}) -%}
 {%- set no_value -%}<span aria-hidden="true">–</span><span class="visually-hidden">{{ 'players.card.none'|trans }}</span>{%- endset -%}

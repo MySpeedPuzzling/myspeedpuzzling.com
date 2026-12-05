@@ -10,7 +10,7 @@
             <h2 class="msp-this-week-heading" id="msp-this-week-heading">{{ 'msp_rating.this_week.heading'|trans }}</h2>
             <ul class="msp-this-week-tiles">
                 {% for tile in tiles %}
-                    {% set name = tile.playerName ?? ('#' ~ tile.playerCode|upper) %}
+                    {% set name = player_display_name(tile.playerName, tile.playerCode) %}
                     <li class="msp-this-week-tile msp-this-week-{{ tile.kind }}">
                         <span class="msp-this-week-kind">{{ ('msp_rating.this_week.' ~ tile.kind)|trans }}</span>
                         <a class="msp-this-week-person"

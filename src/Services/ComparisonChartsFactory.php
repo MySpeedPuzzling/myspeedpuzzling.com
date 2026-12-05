@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Results\ComparisonChartCard;
 use SpeedPuzzling\Web\Results\ComparisonResult;
 use SpeedPuzzling\Web\Results\ComparisonSubject;
 use SpeedPuzzling\Web\Value\DifficultyTier;
+use SpeedPuzzling\Web\Value\PlayerDisplayName;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Symfony\UX\Chartjs\Builder\ChartBuilderInterface;
 use Symfony\UX\Chartjs\Model\Chart;
@@ -1143,9 +1144,7 @@ readonly final class ComparisonChartsFactory
         }
 
         if ($subject->isTeam() === false) {
-            return $subject->playerName !== null && $subject->playerName !== ''
-                ? $subject->playerName
-                : '#' . strtoupper((string) $subject->playerCode);
+            return PlayerDisplayName::of($subject->playerName, (string) $subject->playerCode);
         }
 
         if ($subject->teamName !== null && trim($subject->teamName) !== '') {
@@ -1159,7 +1158,7 @@ readonly final class ComparisonChartsFactory
                 $member->isPrivate => $this->translator->trans('secret_puzzler_name'),
                 $member->playerName !== null && $member->playerName !== '' => $member->playerName,
                 $member->guestName !== null => $member->guestName,
-                default => '#' . $member->playerCode,
+                default => PlayerDisplayName::of(null, (string) $member->playerCode),
             };
         }
 

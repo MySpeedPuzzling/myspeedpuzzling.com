@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Services\OfficialResultsApi;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineOrganiserApi;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\LiveKitRoomKind;
+use SpeedPuzzling\Web\Value\PlayerDisplayName;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -72,7 +73,7 @@ final class OnlineVideoTokenController extends AbstractController
         }
 
         $profile = $this->retrieveLoggedUserProfile->getProfile();
-        $name = $profile === null ? null : ($profile->playerName ?? '#' . strtoupper($profile->code));
+        $name = $profile === null ? null : PlayerDisplayName::of($profile->playerName, $profile->code);
 
         return OfficialResultsApi::json($this->liveKitTokens->moderator(
             $access['playerId'],

@@ -145,7 +145,7 @@
                 {% for maintainer in maintainers %}
                     <a href="{{ path('player_profile', {playerId: maintainer.playerId}) }}" data-artist-maintainer="{{ maintainer.playerId }}">
                         {%- if maintainer.country is not null %}<span class="fi fi-{{ maintainer.country.name }} me-1" aria-hidden="true"></span>{% endif -%}
-                        {{ maintainer.name ?? ('#' ~ maintainer.code|upper) -}}
+                        {{ player_display_name(maintainer.name, maintainer.code) -}}
                     </a>{{ not loop.last ? ',' }}
                 {% endfor %}
             </p>

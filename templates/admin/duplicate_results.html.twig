@@ -19,7 +19,7 @@
 {% endmacro %}
 
 {% macro person(person) %}
-    <a href="{{ path('player_profile', {playerId: person.id}) }}">{{ person.name ?? ('#' ~ person.code) }}</a>
+    <a href="{{ path('player_profile', {playerId: person.id}) }}">{{ player_display_name(person.name, person.code) }}</a>
 {% endmacro %}
 
 {# "42 %" of a whole, "-" without one #}
@@ -460,9 +460,9 @@
                     {% for case in cases %}
                         <tr>
                             <td class="dr-stack-title">
-                                <a href="{{ path('player_profile', {playerId: case.playerId}) }}" class="fw-medium">{{ case.playerName ?? ('#' ~ case.playerCode) }}</a>
+                                <a href="{{ path('player_profile', {playerId: case.playerId}) }}" class="fw-medium">{{ player_display_name(case.playerName, case.playerCode) }}</a>
                                 <a href="{{ path('admin_moderation_history', {playerId: case.playerId}) }}" class="dr-icon-link ms-1">
-                                    <i class="bi bi-clock-history" aria-hidden="true"></i><span class="visually-hidden">Moderation history of {{ case.playerName ?? ('#' ~ case.playerCode) }}</span>
+                                    <i class="bi bi-clock-history" aria-hidden="true"></i><span class="visually-hidden">Moderation history of {{ player_display_name(case.playerName, case.playerCode) }}</span>
                                 </a>
                                 {% if case.others is not empty %}
                                     <div class="small">
@@ -547,7 +547,7 @@
                     {% for removal in auto_removals %}
                         <tr>
                             <td class="dr-stack-title">
-                                <a href="{{ path('player_profile', {playerId: removal.playerId}) }}" class="fw-medium">{{ removal.playerName ?? ('#' ~ removal.playerCode) }}</a>
+                                <a href="{{ path('player_profile', {playerId: removal.playerId}) }}" class="fw-medium">{{ player_display_name(removal.playerName, removal.playerCode) }}</a>
                                 {% if removal.isGroup %}<span class="badge dr-difference ms-1">pair/team</span>{% endif %}
                             </td>
                             <td data-label="Puzzle">

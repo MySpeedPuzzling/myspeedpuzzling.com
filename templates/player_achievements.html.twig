@@ -1,6 +1,6 @@
 {% extends 'base.html.twig' %}
 
-{% set player_name = player.playerName ?? ('#' ~ player.code|upper) %}
+{% set player_name = player_display_name(player.playerName, player.code) %}
 {# A ?return= that brought you here (the profile showcase) survives the filter chips, and the sheet's buttons bring you
    back to this page - with its filter - instead of the catalogue (docs/features/return-url.md) #}
 {% set page_return = safe_return_url(app.request.query.get('return')) is not null ? {return: app.request.query.get('return'), return_title: app.request.query.get('return_title')|default('')} : {} %}

@@ -11,7 +11,7 @@
 {{ include('event_result_claim/_error.html.twig') }}
 
 <p class="fs-sm">
-    {{ (context.isSolo ? 'event_result_solo.remove_intro' : 'event_result_claim.remove.intro')|trans({'%player%': claimer.isPrivate ? 'secret_puzzler_name'|trans : (claimer.playerName ?? ('#' ~ claimer.playerCode))}) }}
+    {{ (context.isSolo ? 'event_result_solo.remove_intro' : 'event_result_claim.remove.intro')|trans({'%player%': claimer.isPrivate ? 'secret_puzzler_name'|trans : player_display_name(claimer.playerName, claimer.playerCode)}) }}
 </p>
 
 <form method="post" action="{{ path('event_result_claim_remove', {timeId: context.timeId, playerId: claimer.playerId}) }}" data-testid="event-result-remove-form"{% if in_modal %} data-turbo-frame="modal-frame"{% endif %}>

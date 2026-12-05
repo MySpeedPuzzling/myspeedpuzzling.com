@@ -158,7 +158,7 @@
                         {{ signal.matchingResults }} matching {{ signal.matchingResults == 1 ? 'result' : 'results' }} by {{ signal.matchingPeople }} {{ signal.matchingPeople == 1 ? 'person' : 'people' }},
                         e.g.
                         {% if signal.examplePlayerCode is not null %}
-                            <a href="{{ path('player_profile', {playerId: signal.examplePlayerId}) }}">{{ signal.examplePlayerName ?? ('#' ~ signal.examplePlayerCode) }}</a>
+                            <a href="{{ path('player_profile', {playerId: signal.examplePlayerId}) }}">{{ player_display_name(signal.examplePlayerName, signal.examplePlayerCode) }}</a>
                         {% else %}
                             a deleted player
                         {% endif %}

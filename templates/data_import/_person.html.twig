@@ -6,7 +6,7 @@
 
     Variables: person (ImportPersonCard), import, examples, rows_added, csrf, refused_person_id, refusal.
 #}
-{% set player_label = person.playerName ?? ('#' ~ (person.playerCode ?? '')|upper) %}
+{% set player_label = player_display_name(person.playerName, person.playerCode) ?? '#' %}
 <div class="card card-body shadow-sm mb-3" id="person-{{ person.personId }}" data-testid="import-person" data-import-answers-scope
      data-name="{{ person.name }}" data-choice="{{ person.choice.value }}" data-how="{{ person.decidedHow.value }}" data-rows="{{ person.rowsCount }}" data-player="{{ person.playerId }}">
     <div class="d-flex justify-content-between align-items-start gap-2">
@@ -45,7 +45,7 @@
                 {%- if person.rememberedChoice.value == 'me' -%}
                     {{ 'data_import.people.remembered.me'|trans({'%name%': person.name}) }}
                 {%- else -%}
-                    {{ 'data_import.people.remembered.player'|trans({'%name%': person.name, '%player%': person.rememberedPlayerName ?? ('#' ~ (person.rememberedPlayerCode ?? '')|upper)}) }}
+                    {{ 'data_import.people.remembered.player'|trans({'%name%': person.name, '%player%': player_display_name(person.rememberedPlayerName, person.rememberedPlayerCode) ?? '#'}) }}
                 {%- endif -%}
             </p>
             <button type="submit" name="answer" value="remembered" class="btn btn-outline-primary text-wrap" style="min-height: 44px;" data-testid="import-person-remembered-yes">{{ 'data_import.people.remembered.yes'|trans }}</button>
@@ -80,7 +80,7 @@
             <legend class="fs-sm fw-medium mb-1">{{ 'data_import.people.who'|trans({'%name%': person.name}) }}</legend>
 
             {% for suggestion in person.suggestions %}
-                {% set suggestion_label = suggestion.name ?? ('#' ~ suggestion.code|upper) %}
+                {% set suggestion_label = player_display_name(suggestion.name, suggestion.code) %}
                 <label class="d-flex align-items-center gap-2 py-1" style="min-height: 44px;" data-testid="import-person-suggestion" data-player="{{ suggestion.playerId }}" data-exact="{{ suggestion.exact ? 'true' : 'false' }}">
                     <input class="form-check-input mt-0 flex-shrink-0" type="radio" name="answer" value="{{ suggestion.playerId }}" {{ not is_refused and person.isPlayer and person.playerId == suggestion.playerId ? 'checked' }}>
                     <span class="text-break">

@@ -5,7 +5,7 @@
     the page to index.
 #}
 
-{% block title %}{{ 'msp_rating.card.meta_title'|trans({'%name%': player.playerName ?? ('#' ~ player.code|upper)}) }}{% endblock %}
+{% block title %}{{ 'msp_rating.card.meta_title'|trans({'%name%': player_display_name(player.playerName, player.code)}) }}{% endblock %}
 
 {% block robots %}<meta name="robots" content="noindex, follow">{% endblock %}
 

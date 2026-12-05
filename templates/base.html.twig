@@ -425,7 +425,7 @@
                                         <twig:XpRing :player="logged_user.profile" variant="nav">
                                             {{- include('_player_avatar.html.twig', {
                                                 player_id: logged_user.profile.playerId,
-                                                name: logged_user.profile.playerName ?? ('#' ~ logged_user.profile.code),
+                                                name: player_display_name(logged_user.profile.playerName, logged_user.profile.code),
                                                 avatar: logged_user.profile.avatar,
                                                 country_code: null,
                                                 size: 'lg',

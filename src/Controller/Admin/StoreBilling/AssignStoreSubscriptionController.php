@@ -12,6 +12,7 @@ use SpeedPuzzling\Web\Message\SyncStoreSubscription;
 use SpeedPuzzling\Web\Query\GetAdminStoreSubscriptions;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Security\AdminAccessVoter;
+use SpeedPuzzling\Web\Value\PlayerDisplayName;
 use SpeedPuzzling\Web\Value\StoreEnvironment;
 use SpeedPuzzling\Web\Value\StoreKind;
 use SpeedPuzzling\Web\Value\StoreRecordResult;
@@ -77,7 +78,7 @@ final class AssignStoreSubscriptionController extends AbstractController
                 'player_id' => $player->id->toString(),
                 'status' => $result->status->value,
             ]);
-            $this->addFlash('success', sprintf('Assigned to %s - the store says: %s.', $player->name ?? ('#' . $player->code), $result->status->value));
+            $this->addFlash('success', sprintf('Assigned to %s - the store says: %s.', PlayerDisplayName::of($player->name, $player->code), $result->status->value));
         } catch (HandlerFailedException $exception) {
             $this->logger->info('Admin assignment of a store subscription failed', [
                 'store_subscription_id' => $storeSubscriptionId,

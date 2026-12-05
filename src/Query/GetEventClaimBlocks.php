@@ -10,6 +10,7 @@ use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Results\EventClaimBlock;
 use SpeedPuzzling\Web\Results\EventClaimBlockRemoval;
 use SpeedPuzzling\Web\Value\EventResultsImport\ResultClaimAction;
+use SpeedPuzzling\Web\Value\PlayerDisplayName;
 
 /**
  * The admin page "Claim blocks" (docs/features/event-results-import/README.md "Gates"): every player blocked from
@@ -80,7 +81,7 @@ SQL, [
                 solvingTimeId: $row['solving_time_id'],
                 at: new DateTimeImmutable($row['at']),
                 byPlayerId: $row['by_player_id'],
-                byPlayerName: $row['by_player_name'] ?? ($row['by_player_code'] !== null ? '#' . strtoupper($row['by_player_code']) : null),
+                byPlayerName: PlayerDisplayName::orNull($row['by_player_name'], $row['by_player_code']),
                 reason: $row['reason'],
             );
         }

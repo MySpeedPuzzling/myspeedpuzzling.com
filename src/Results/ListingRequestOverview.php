@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Results;
 
 use DateTimeImmutable;
 use SpeedPuzzling\Web\Value\ListingRequestItemStatus;
+use SpeedPuzzling\Web\Value\PlayerDisplayName;
 
 /**
  * A listing request as one of its two sides sees it (GetListingRequests): the other person (buyer for the seller, seller
@@ -38,7 +39,7 @@ final readonly class ListingRequestOverview
 
     public function counterpartDisplayName(): string
     {
-        return $this->counterpartName ?? '#' . strtoupper($this->counterpartCode);
+        return PlayerDisplayName::of($this->counterpartName, $this->counterpartCode);
     }
 
     public function countWithStatus(ListingRequestItemStatus ...$statuses): int

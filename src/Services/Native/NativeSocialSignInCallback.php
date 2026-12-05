@@ -20,6 +20,7 @@ use SpeedPuzzling\Web\Value\NativeAuthCallback;
 use SpeedPuzzling\Web\Value\NativeAuthPendingConfirmation;
 use SpeedPuzzling\Web\Value\OauthFlowState;
 use SpeedPuzzling\Web\Value\OauthProvider;
+use SpeedPuzzling\Web\Value\PlayerDisplayName;
 use SpeedPuzzling\Web\Value\SocialLoginFailureReason;
 use SpeedPuzzling\Web\Value\SocialUserProfile;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -167,7 +168,7 @@ final readonly class NativeSocialSignInCallback
             return null;
         }
 
-        return $player->playerName ?? ('#' . $player->code);
+        return PlayerDisplayName::of($player->playerName, $player->code);
     }
 
     private function failure(

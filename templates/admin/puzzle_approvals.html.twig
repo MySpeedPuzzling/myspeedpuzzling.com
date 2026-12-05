@@ -54,7 +54,7 @@
                             </div>
                             <div class="small text-muted text-break">
                                 {% if puzzle.addedById %}
-                                    {{ puzzle.addedByName ? puzzle.addedByName ~ ' #' ~ puzzle.addedByCode : '#' ~ puzzle.addedByCode }}
+                                    {{ puzzle.addedByName ? puzzle.addedByName ~ ' #' ~ puzzle.addedByCode : player_display_name(null, puzzle.addedByCode) }}
                                 {% endif %}
                                 {% if puzzle.addedAt %}&bull; {{ puzzle.addedAt|ago }}{% endif %}
                             </div>

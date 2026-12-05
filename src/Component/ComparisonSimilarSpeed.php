@@ -10,6 +10,7 @@ use SpeedPuzzling\Web\Results\PlayerProfile;
 use SpeedPuzzling\Web\Results\SimilarSpeedPuzzler;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\ComparisonSubjectRef;
+use SpeedPuzzling\Web\Value\PlayerDisplayName;
 use Symfony\UX\LiveComponent\Attribute\AsLiveComponent;
 use Symfony\UX\LiveComponent\Attribute\LiveAction;
 use Symfony\UX\LiveComponent\Attribute\LiveProp;
@@ -81,7 +82,7 @@ final class ComparisonSimilarSpeed
 
         // Back to the idle card; never the same person again, even before the page hands over the new line-up
         $this->excludedPlayerIds[] = $candidate->playerId;
-        $this->addedPlayerName = $candidate->playerName ?? '#' . $candidate->playerCode;
+        $this->addedPlayerName = PlayerDisplayName::of($candidate->playerName, $candidate->playerCode);
         $this->seed = null;
         $this->candidateLoaded = false;
     }

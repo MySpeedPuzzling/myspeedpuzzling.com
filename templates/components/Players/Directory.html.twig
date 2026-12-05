@@ -76,7 +76,7 @@
 
         <div class="players-directory-grid">
             {% for card in page.cards %}
-                {%- set name = card.playerName ?? ('#' ~ card.playerCode) -%}
+                {%- set name = player_display_name(card.playerName, card.playerCode) -%}
                 <a class="players-directory-card"
                    id="players-directory-card-{{ loop.index }}"
                    href="{{ path('player_profile', {playerId: card.playerId}) }}"

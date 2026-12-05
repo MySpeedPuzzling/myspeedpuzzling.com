@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Results;
 
 use DateTimeImmutable;
+use SpeedPuzzling\Web\Value\PlayerDisplayName;
 
 /**
  * Where one review item stands right now (GetModerationItemDecision) - still waiting, or who decided it and when. What a
@@ -27,10 +28,6 @@ readonly final class ModerationItemDecision
 
     public function deciderLabel(): null|string
     {
-        if ($this->deciderName !== null && $this->deciderName !== '') {
-            return $this->deciderName;
-        }
-
-        return $this->deciderCode !== null ? '#' . $this->deciderCode : null;
+        return PlayerDisplayName::orNull($this->deciderName, $this->deciderCode);
     }
 }

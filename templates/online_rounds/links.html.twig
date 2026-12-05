@@ -116,7 +116,7 @@
                                             {% elseif not row.player.visible %}
                                                 <span class="text-muted">{{ 'participants_sheet_core.people.profile_hidden'|trans }}</span>
                                             {% else %}
-                                                <a href="{{ row.player.profileUrl }}">{{ row.player.name ?? ('#' ~ row.player.code|upper) }}</a>
+                                                <a href="{{ row.player.profileUrl }}">{{ player_display_name(row.player.name, row.player.code) }}</a>
                                                 {% if row.player.code %}<span class="text-muted">#{{ row.player.code|upper }}</span>{% endif %}
                                             {% endif %}
                                         </td>

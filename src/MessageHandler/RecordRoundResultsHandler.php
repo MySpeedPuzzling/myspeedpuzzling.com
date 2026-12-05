@@ -29,6 +29,7 @@ use SpeedPuzzling\Web\Value\NewRoundEntry;
 use SpeedPuzzling\Web\Value\ParticipantSource;
 use SpeedPuzzling\Web\Services\CompetitionToolkit\PickRoundRecords;
 use SpeedPuzzling\Web\Services\CompetitionToolkit\TimeProposalResolver;
+use SpeedPuzzling\Web\Value\PlayerDisplayName;
 use SpeedPuzzling\Web\Value\RoundCategory;
 use SpeedPuzzling\Web\Value\RoundEntryPuzzles;
 use SpeedPuzzling\Web\Value\RoundEntryResult;
@@ -279,7 +280,7 @@ readonly final class RecordRoundResultsHandler
                 'missing_pieces' => $entry->resultMissingPieces,
                 'enteredAt' => $entry->resultEnteredAt,
                 'enteredById' => $entry->resultEnteredBy?->id->toString(),
-                'enteredByName' => $entry->resultEnteredBy !== null ? ($entry->resultEnteredBy->name ?? '#' . strtoupper($entry->resultEnteredBy->code)) : null,
+                'enteredByName' => $entry->resultEnteredBy !== null ? PlayerDisplayName::of($entry->resultEnteredBy->name, $entry->resultEnteredBy->code) : null,
             ];
         }
 
@@ -799,7 +800,7 @@ readonly final class RecordRoundResultsHandler
             $entryState['missing_pieces'] = $entryState['result']->isFinished() ? $entryState['missing_pieces'] : null;
             $entryState['enteredAt'] = $now;
             $entryState['enteredById'] = $actor->id->toString();
-            $entryState['enteredByName'] = $actor->name ?? '#' . strtoupper($actor->code);
+            $entryState['enteredByName'] = PlayerDisplayName::of($actor->name, $actor->code);
         } elseif ($field === RoundResultField::TableNumber) {
             $entryState['table_number'] = self::tableNumber($value);
         } elseif ($field === RoundResultField::Puzzles) {

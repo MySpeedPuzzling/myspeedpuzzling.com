@@ -10,7 +10,7 @@
 #}
 {% set achievement_name = type.translationKey()|trans %}
 {% set tiered = group is not null %}
-{% set subject_name = subject is not null ? (subject.playerName ?? ('#' ~ subject.code|upper)) : null %}
+{% set subject_name = subject is not null ? player_display_name(subject.playerName, subject.code) : null %}
 {% set shown_entry = tiered ? (group.tiers|filter(entry => entry.tier == shown_tier)|first) : null %}
 {% set shown_earned = personal and shown_entry and shown_entry.earned %}
 {% set shown_medal = shown_earned ? (medals[shown_tier.value] ?? null) : null %}

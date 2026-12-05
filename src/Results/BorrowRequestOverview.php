@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Results;
 
 use DateTimeImmutable;
 use SpeedPuzzling\Web\Value\BorrowRequestItemStatus;
+use SpeedPuzzling\Web\Value\PlayerDisplayName;
 
 /**
  * A borrow request as one of its two sides sees it (GetBorrowRequests): the other person (asker for the owner, owner
@@ -36,7 +37,7 @@ final readonly class BorrowRequestOverview
 
     public function counterpartDisplayName(): string
     {
-        return $this->counterpartName ?? '#' . strtoupper($this->counterpartCode);
+        return PlayerDisplayName::of($this->counterpartName, $this->counterpartCode);
     }
 
     public function countWithStatus(BorrowRequestItemStatus ...$statuses): int

@@ -37,12 +37,12 @@
                                     <input type="checkbox" class="form-check-input" name="teamedUpWith[]" value="{{ candidate.playerId }}">
                                     {{ include('_player_avatar.html.twig', {
                                         player_id: candidate.playerId,
-                                        name: candidate.name ?? candidate.code,
+                                        name: player_display_name(candidate.name, candidate.code),
                                         avatar: candidate.avatar,
                                         country_code: candidate.countryCode,
                                         size: 'xs',
                                     }) }}
-                                    <span>{{ candidate.name ?? ('#' ~ candidate.code|upper) }}</span>
+                                    <span>{{ player_display_name(candidate.name, candidate.code) }}</span>
                                 </label>
                             {% endfor %}
                         </fieldset>

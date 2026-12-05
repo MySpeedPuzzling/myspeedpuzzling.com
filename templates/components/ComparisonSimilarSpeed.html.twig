@@ -59,7 +59,7 @@
                     </div>
                 </div>
             {% else %}
-                {% set name = candidate.playerName ?? ('#' ~ candidate.playerCode) %}
+                {% set name = player_display_name(candidate.playerName, candidate.playerCode) %}
                 {% set viewer_top = this.viewerTopPercent(candidate) %}
 
                 <div class="cmp-similar-card" data-testid="comparison-similar-candidate">

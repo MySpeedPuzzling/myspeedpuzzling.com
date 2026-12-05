@@ -29,7 +29,7 @@
             <tbody>
                 <tr><th>Player</th><td>
                     {% if subscription.player_id is not null %}
-                        <a href="{{ path('player_profile', {playerId: subscription.player_id}) }}">{{ subscription.player_name ?? ('#' ~ subscription.player_code) }}</a>
+                        <a href="{{ path('player_profile', {playerId: subscription.player_id}) }}">{{ player_display_name(subscription.player_name, subscription.player_code) }}</a>
                         {{ subscription.writes_membership ? '(writes the membership)' : '(does not write the membership)' }}
                     {% else %}
                         none {{ subscription.conflict == 'unknown_account' ? '- no player matches its account token' : '- the account was deleted' }}

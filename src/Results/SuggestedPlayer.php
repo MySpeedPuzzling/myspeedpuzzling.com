@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Results;
 
 use SpeedPuzzling\Web\Value\CountryCode;
+use SpeedPuzzling\Web\Value\PlayerDisplayName;
 use SpeedPuzzling\Web\Value\SuggestionReason;
 
 /**
@@ -57,7 +58,7 @@ readonly final class SuggestedPlayer
         $coPuzzlerName = null;
 
         if ($reason === SuggestionReason::CoPuzzler && $row['via_visible'] === true && $row['via_player_code'] !== null) {
-            $coPuzzlerName = $row['via_player_name'] ?? '#' . strtoupper($row['via_player_code']);
+            $coPuzzlerName = PlayerDisplayName::of($row['via_player_name'], $row['via_player_code']);
         }
 
         return new self(

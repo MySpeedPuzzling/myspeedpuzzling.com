@@ -8,6 +8,7 @@ use SpeedPuzzling\Web\Exceptions\CannotLendToSelf;
 use SpeedPuzzling\Web\Exceptions\PlayerNotFound;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Value\LendBorrowParticipant;
+use SpeedPuzzling\Web\Value\PlayerDisplayName;
 
 /**
  * The person on the other side of a lend: `#code` of a registered player, or
@@ -36,7 +37,7 @@ readonly final class LendBorrowParticipantParser
                 throw new CannotLendToSelf();
             }
 
-            return new LendBorrowParticipant($player->id->toString(), null, $player->name ?? $player->code);
+            return new LendBorrowParticipant($player->id->toString(), null, PlayerDisplayName::of($player->name, $player->code));
         }
 
         return new LendBorrowParticipant(null, $cleaned, $cleaned);

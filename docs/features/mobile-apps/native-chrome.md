@@ -755,8 +755,15 @@ form, never loaded behind the player's back; Android loads every tab lazily), so
 boot of its web view - white (1.4 s against the local server, with a grey dot of a spinner), then a hard pop. Switching
 away and back keeps the loaded form (instant). **Re-tapping Add** (a fresh form, by design) reloads the root form in
 place under an empty screenshot: ~0.3 s white, then a hard pop - the "blip blink". Both now get the loading state:
-white, the logo only after 0.4 s, the form fading in. Preloading Add as well would make its first tap instant too, at
-one more page load per cold start and the form loaded behind the player's back - Jan's call.
+white, the logo only after 0.4 s, the form fading in. Left as they are (seen after the change):
+- iOS, re-tap of Add while the recap is on top: Hotwire shows its screenshot of the form as it was left (filled, at
+  "Saving…") for the reload, the logo over it after 0.4 s, then the fresh form without a fade. Clearing that screenshot
+  on the re-tap would be a shell change.
+- Android, Add's first tap: the whole tab (top bar too) stays white for ~1.3 s on the emulator while Hotwire builds the
+  lazy tab and its WebView; the loading screen only attaches after that, so the logo shows briefly before the fade.
+  Android's re-tap keeps the form visible under the pull-to-refresh spinner (no white, no fade).
+Preloading Add as well would make its first tap instant on both, at one more page load per cold start and the form
+loaded behind the player's back - Jan's call. Reduce Motion / "Remove animations" were not walked (code + unit tests).
 
 Considered and not done:
 - **Prefetch**: off three times over - the site's `turbo-prefetch` meta is `false`, both Hotwire Native adapters

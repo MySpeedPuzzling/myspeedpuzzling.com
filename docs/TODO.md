@@ -1283,6 +1283,9 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
       Puzzle solved, own relax solves in My attempts); reply to Riley = MSP #527. NB: #519 was sent before it shipped.
 - [ ] Puzzle page (Insights): show the time this puzzle would take at the player's next skill tier (e.g. Proficient →
       Advanced), so they know what to aim for. Promised to Brittany (MSP #524, follow-up F239).
+- [ ] Event results page: an imported team keeps its sheet team name after members claim it (name badge + claimed
+      members + '+N'), read from event_imported_result.name with fallback to puzzling_team.name; backfill rows with no
+      stored name. Promised to Sarah (MSP #544, follow-up F257).
 
 ## Participants spreadsheet (`docs/features/competitions-management/participants-spreadsheet.md` §13)
 

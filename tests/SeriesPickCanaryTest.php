@@ -27,6 +27,8 @@ use Symfony\Component\DomCrawler\Crawler;
  */
 final class SeriesPickCanaryTest extends WebTestCase
 {
+    use TimesBoardSnapshotSwitch;
+
     private const string SERIES_LEVEL_PLAYER = PlayerFixture::PLAYER_REGULAR;
     private const string SERIES_LEVEL_USER = PlayerFixture::PLAYER_REGULAR_USER_ID;
     private const string AUTOMATIC_PLAYER = PlayerFixture::PLAYER_WITH_FAVORITES;
@@ -89,6 +91,12 @@ final class SeriesPickCanaryTest extends WebTestCase
 
         $this->assertSeriesBadge($ladder);
         $this->assertEditionBadge($ladder);
+    }
+
+    public function testLadderWithTheSharedSnapshot(): void
+    {
+        $this->useTheSharedBoardSnapshot();
+        $this->testLadder();
     }
 
     public function testRecentActivity(): void

@@ -10,6 +10,7 @@ use SpeedPuzzling\Web\Results\LeaderboardSlice;
 use SpeedPuzzling\Web\Results\SolvedPuzzle;
 use SpeedPuzzling\Web\Services\HiddenPlayers;
 use SpeedPuzzling\Web\Services\TimesBoardGuestCache;
+use SpeedPuzzling\Web\Services\TimesBoardSnapshot;
 use SpeedPuzzling\Web\Services\TimesLeaderboardSql;
 use SpeedPuzzling\Web\Value\CountryCode;
 use SpeedPuzzling\Web\Value\SkillTier;
@@ -21,6 +22,7 @@ readonly final class GetFastestPlayers
         private ClockInterface $clock,
         private HiddenPlayers $hiddenPlayers,
         private TimesBoardGuestCache $guestCache,
+        private TimesBoardSnapshot $snapshot,
     ) {
     }
 
@@ -57,30 +59,42 @@ readonly final class GetFastestPlayers
     ): LeaderboardSlice {
         $notHidden = $this->hiddenPlayers->sqlExclude('agg.entry_id');
         $countryCondition = $countryCode !== null ? 'AND pl.country = :countryCode' : '';
-        $board = TimesLeaderboardSql::board('board.entry_id = CAST(:viewerPlayerId AS UUID)');
-        $select = TimesLeaderboardSql::selectWithOwn('Detail');
-
-        $query = <<<SQL
-WITH BestTimes AS (
-    -- Each player's best first (one hash aggregate over the solo times of the piece count, served by the partial
-    -- index custom_pst_solo_board), the per-player filters only then - on ~6,500 grouped rows, not ~340k times
-    SELECT agg.entry_id, agg.best_seconds
-    FROM (
+        // Who stands on the board, read now - for the shared snapshot's entries too: public players only (global
+        // rankings stay closed to private players for everybody), from the country when one is picked
+        $onBoard = static fn (string $entry): string => "EXISTS (SELECT 1 FROM player pl WHERE pl.id = {$entry} AND pl.is_private = false {$countryCondition})";
+        // Each player's best first (one hash aggregate over the solo times of the piece count, served by the partial
+        // index custom_pst_solo_board), the per-player filters only then - on ~6,500 grouped rows, not ~340k times.
+        // $only narrows it to one entry (a fresh one over the shared snapshot)
+        $pool = static fn (string $best, string $only): string => <<<SQL
         SELECT
             pst.player_id AS entry_id,
-            MIN(pst.seconds_to_solve) AS best_seconds
+            {$best}
         FROM puzzle_solving_time pst
         INNER JOIN puzzle p ON p.id = pst.puzzle_id
         WHERE pst.puzzling_type = 'solo'
           AND p.pieces_count = :piecesCount
           AND pst.seconds_to_solve > 0
           AND pst.suspicious = false
+          -- A time without a tracker (an imported event result nobody has claimed) is nobody's: not on the board
+          AND pst.player_id IS NOT NULL
+          {$only}
         GROUP BY pst.player_id
+SQL;
+        $bestTimes = static fn (string $only): string => <<<SQL
+    SELECT agg.entry_id, agg.best_seconds
+    FROM (
+{$pool('MIN(pst.seconds_to_solve) AS best_seconds', $only)}
     ) agg
-    INNER JOIN player pl ON pl.id = agg.entry_id
-    WHERE pl.is_private = false
+    WHERE {$onBoard('agg.entry_id')}
       {$notHidden}
-      {$countryCondition}
+SQL;
+
+        $board = TimesLeaderboardSql::board('board.entry_id = CAST(:viewerPlayerId AS UUID)');
+        $select = TimesLeaderboardSql::selectWithOwn('Detail');
+
+        $statement = static fn (string $bestTimesBody): string => <<<SQL
+WITH BestTimes AS (
+{$bestTimesBody}
 ),
 {$board},
 FastestTimes AS (
@@ -155,18 +169,44 @@ SQL;
         $data = $this->guestCache->rows(
             $viewerPlayerId === null && $notHidden === '',
             implode('|', ['solo', $piecesCount, $countryCode->name ?? '', $limit, $above, $below]),
-            fn (): array => $this->database
-                ->executeQuery($query, [
-                    'piecesCount' => $piecesCount,
-                    'limit' => max(1, $limit),
-                    'above' => max(0, $above),
-                    'below' => max(0, $below),
-                    'viewerPlayerId' => $viewerPlayerId,
-                    'milestones' => TimesLeaderboardSql::milestones(),
-                    'countryCode' => $countryCode?->name,
-                    'now' => $this->clock->now()->format('Y-m-d H:i:s'),
-                ])
-                ->fetchAllAssociative(),
+            function () use ($pool, $onBoard, $bestTimes, $statement, $notHidden, $piecesCount, $countryCode, $limit, $above, $below, $viewerPlayerId): array {
+                // Nobody hidden: every player's best comes from the shared snapshot, the changed ones and the viewer's live
+                $snapshot = $this->snapshot->bestTimes(
+                    $notHidden === '',
+                    implode('|', ['solo', $piecesCount]),
+                    fn (): array => $this->database
+                        ->executeQuery($pool(TimesBoardSnapshot::BEST_SQL, ''), ['piecesCount' => $piecesCount])
+                        ->fetchAllAssociative(),
+                );
+                $bestTimesBody = match (true) {
+                    $snapshot === null => $bestTimes(''),
+                    $snapshot['built'] => TimesLeaderboardSql::bestTimesFromNewSnapshot($onBoard('kept.entry_id')),
+                    default => TimesLeaderboardSql::bestTimesFromSnapshot(
+                        "cur.player_id = snapshot.entry_id AND cur.puzzling_type = 'solo'",
+                        "SELECT pst.player_id AS entry_id FROM puzzle_solving_time pst WHERE pst.tracked_at > CAST(:snapshotSince AS timestamp) AND pst.puzzling_type = 'solo' AND pst.player_id IS NOT NULL"
+                        . ($viewerPlayerId !== null ? ' UNION ALL SELECT CAST(:viewerPlayerId AS UUID)' : ''),
+                        $onBoard('kept.entry_id'),
+                        $bestTimes('AND pst.player_id = fresh.entry_id'),
+                    ),
+                };
+
+                return $this->database
+                    ->executeQuery($statement($bestTimesBody), [
+                        'piecesCount' => $piecesCount,
+                        'limit' => max(1, $limit),
+                        'above' => max(0, $above),
+                        'below' => max(0, $below),
+                        'viewerPlayerId' => $viewerPlayerId,
+                        'milestones' => TimesLeaderboardSql::milestones(),
+                        'countryCode' => $countryCode?->name,
+                        'now' => $this->clock->now()->format('Y-m-d H:i:s'),
+                        'snapshotEntries' => $snapshot['entries'] ?? null,
+                        'snapshotSeconds' => $snapshot['seconds'] ?? null,
+                        'snapshotTimes' => $snapshot['times'] ?? null,
+                        'snapshotSince' => $snapshot['since'] ?? null,
+                    ])
+                    ->fetchAllAssociative();
+            },
         );
 
         return TimesLeaderboardSql::slice($data, static function (array $row): SolvedPuzzle {

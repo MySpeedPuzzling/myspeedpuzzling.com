@@ -328,6 +328,26 @@ Jan: no flag - the event creation wizard (`docs/features/competitions-management
   (`_difficulty_section.html.twig`), the Picker card's old prediction row, the collections "+ predictions" pill and
   the `GetPlayerPrediction` / `GetPlayerPredictions` calls they need (`estimates.md` "At the launch")
 
+## Times boards: the shared snapshot (`TIMES_BOARD_SNAPSHOT`) and the guest cache (`TIMES_BOARD_GUEST_CACHE`)
+
+- **Feature:** the ladder's Times boards (`GetFastestPlayers` / `GetFastestPairs` / `GetFastestGroups::window()`,
+  `docs/performance-optimizations.md` "Server time of the lazy parts", `.claude/rules/features/results.md`).
+  - `TIMES_BOARD_SNAPSHOT` - `TimesBoardSnapshot`: every entry's best time per board (type + piece count) kept for
+    10 minutes and shared by every viewer who hides nobody; each read checks it against the database (who may stand on
+    the board, the country, a changed or deleted stored best) and reads new times and the viewer's own live.
+  - `TIMES_BOARD_GUEST_CACHE` - `TimesBoardGuestCache`: a guest's whole board rows for a minute.
+- **Flag:** env var → `$enabled` of the service (`config/services.php`, default as an `env(...)` parameter - no `.env`
+  line needed). Both `0` in `.env.test` (a query test reads a board, changes times and reads it again within one
+  kernel); `TimesBoardSnapshotTest` and the board canaries' "with the shared snapshot" variants
+  (`tests/TimesBoardSnapshotSwitch.php`) switch the snapshot on.
+- **Default:** `1` (on) for both - the snapshot since Jan's call of 2026-12-05. Measured on production that day (EXPLAIN,
+  statement + planning): solo 500 live 112 ms, snapshot hit 63 ms, miss 157 ms (building it costs 118 ms); pairs 500
+  live 109, hit ~69, miss ~110; teams boards about even (their pool is 20 ms). The solo boards hit ~57 % of page views
+  (Tempo, 96 h, 10-minute snapshot) against a break-even of ~48 %, and "Show more" / the gap row nearly always hit.
+- **Turn off:** set the variable to `0` on the box (production `.env` / compose) and restart the web containers -
+  every board is then read live, as before 2026-12.
+- **Removal:** kill switches for a cache, not rollout flags - keep them.
+
 ## Background photo uploads (`DIRECT_PHOTO_UPLOADS`)
 
 - **Feature:** the add/edit-time form and multiscan quick-add upload each photo in the background, straight to object

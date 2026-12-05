@@ -77,6 +77,47 @@ Instead of `import 'bootstrap'`, we import only used JS components:
 ### Puzzle Detail Hero Image
 - Hero `<img>` tags on puzzle detail pages have `fetchpriority="high"` for faster LCP.
 
+## Server time of the lazy parts (2026-12)
+
+Measured with Tempo (96 h to 2026-12-05) and EXPLAIN ANALYZE on production (read-only) and a local copy; the PR
+that shipped this has the before/after numbers.
+
+- **Ladder Times boards** (`LadderTable`, `GetFastest*::window()`): every board statement rebuilt every entry's best
+  time of the piece count (~85 of ~100 ms on production for a 500-piece board, 394k solo times), for the overview's
+  two inline and four lazy tables and again on every "Show more" / gap-row tap (p50 1.8 s on production, mostly a
+  growing board re-sent on each tap). Now `TimesBoardSnapshot` keeps those best times (with the id of each best time)
+  for 10 minutes per board, shared by every viewer who hides nobody. Every read checks the snapshot against the
+  database: who may stand on the board and the country are decided now, an entry whose stored best was deleted,
+  changed or marked for verification is read live, as are entries with a time saved since the build and the viewer's
+  own (`TimesLeaderboardSql::bestTimesFromSnapshot()`, `.claude/rules/features/results.md`). Up to 10 minutes late:
+  somebody else's back-dated saves (event and spreadsheet imports, claims of imported results), another of their times
+  edited to faster than the stored best or cleared of its mark, a stored best moved to a puzzle of another piece count.
+  Production 2026-12-05 (EXPLAIN, 500 pieces): solo 104 -> ~56 ms, pairs 97 -> ~60 ms per statement (+7 ms planning);
+  the checks cost ~25 ms of that, the read-time board rule ~10-20 ms. A miss builds the snapshot (118 ms for solo 500)
+  and costs ~157 ms, so at today's traffic (~57 % of solo page views hit) the average page gains little; the board's
+  actions ("Show more", the gap row) nearly always hit. On since Jan's call (`TIMES_BOARD_SNAPSHOT`,
+  `docs/features/feature_flags.md` has the numbers).
+- **The other boards** (measured 2026-12-05 for Jan's "cache the ladders that only change on a recalculation";
+  production EXPLAIN ANALYZE + Tempo, 72 h, people only):
+
+  | Board | Page p50 / p90 | Statement on production | Data changes | Decision |
+  |---|---|---|---|---|
+  | MSP Rating ladder (`MspRatingLadder`, `GetPlayerRatingRanking::window()`) | 67-77 / 132-161 ms | 12-14 ms (signed in), of which ~4 ms must stay live (who is on the ladder, blocks, country, names) | the 15-minute batch | not cached: ~9 ms saved per hit at ~60 % hits = ~5 ms of a ~73 ms page, and a miss would cost an extra statement |
+  | Level, Achievement Points (`GetXpLeaderboard`) | 43-66 / 82-124 ms | 9-10 ms | every solve (`XpLedger`, `BadgeEvaluator`) | not cached: not batch data |
+  | Karma, default view | 43-65 / 72-87 ms | ~10 ms | `KarmaRecalculator` after each decision | not cached: ~10 ms on ~8 views/hour |
+  | Karma by kind / period | 154-188 / 200-225 ms | derived from the karma items live | every decision | not cached: ~1.3 views/hour, one key per filter |
+  | Players page spotlight (`GetSpotlightPeople`) | 115 / 176 ms (whole page) | 23-26 ms -> **12-14 ms** | the 15-minute community stats | **query fix, no cache**: one read of the people who can be on a list, a top-N cut before ranking (the ranks of the first rows only count the rows above them) - same rows, always fresh |
+  | Players page moments, suggestions | - | < 7 ms; suggestions are per viewer | - | nothing to do |
+
+  The MSP ladder's "Show more" / gap row (Tempo: p50 174-231 ms, p90 0.5-1.2 s) is the same pattern as the Times boards':
+  the whole list re-rendered per tap - `docs/TODO.md`.
+- **Hub "Most solved"** (`MostSolvedPuzzles`): the "My time" line asked `GetRanking::allForPlayer()` - the player's
+  rank on every puzzle they ever solved (84 ms on production for ~1,800 puzzles) - to show the best time of 20 rows;
+  now `GetPlayerBestSoloTimes::forPuzzles()` like the activity feed. The month list counts per puzzle before joining
+  the puzzle and brand (full month of November: 63 -> 31 ms on production).
+- **Hub activity feed** (`RecentActivity`): already in the first response (see "Hub Page First RecentActivity"); its
+  60 s refresh is a Live re-render whose statements take ~5 ms on production, the rest is rendering. Not changed.
+
 ## Guidelines for Future Changes
 
 - When adding new Bootstrap components, check if they need to be added to the selective imports in `app.scss` and `app.js` (+ `window.bootstrap` object).

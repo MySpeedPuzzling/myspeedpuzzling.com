@@ -11,7 +11,8 @@ use Symfony\Contracts\Cache\ItemInterface;
  * The Times boards' rows for a viewer-less request (a guest: no own row, nobody blocked) are the same for everybody -
  * cached for a minute, so the /ladder overview and its lazy tables cost a guest no statement most of the time. Each
  * board statement rebuilds every player's best time (50-90 ms on 523k results); the guest responses already promise
- * caches `s-maxage=60`. A signed-in viewer (their own row, their blocklist) always reads the database.
+ * caches `s-maxage=60`. A signed-in viewer (their own row, their blocklist) reads the statement - since 2026-12 with
+ * every entry's best time from the shared TimesBoardSnapshot, their own entries live.
  */
 final readonly class TimesBoardGuestCache
 {

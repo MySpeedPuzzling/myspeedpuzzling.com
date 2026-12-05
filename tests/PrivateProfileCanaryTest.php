@@ -43,6 +43,7 @@ final class PrivateProfileCanaryTest extends WebTestCase
     use UnfinishedResultSeeding;
     use TrackerlessTimeSeeding;
     use ParticipantLinkSuggestionsSeeding;
+    use TimesBoardSnapshotSwitch;
 
     private const string OWNER = PlayerFixture::PLAYER_PRIVATE;
     private const string OWNER_NAME = 'Jane Smith';
@@ -247,6 +248,31 @@ final class PrivateProfileCanaryTest extends WebTestCase
 
             self::assertStringNotContainsString(self::OWNER_NAME, $this->get($browser, $url));
         }
+    }
+
+    /**
+     * The Times boards once more with the shared board snapshot on (production's path)
+     */
+    #[DataProvider('provideTimesBoards')]
+    public function testTimesBoardsShowThePrivatePlayerToNobodyWithTheSharedSnapshot(string $url): void
+    {
+        $this->useTheSharedBoardSnapshot();
+        $this->testGlobalRankingsShowThePrivatePlayerToNobody($url);
+    }
+
+    public function testHerPairOnTheBoardNamesHerForTheFriendOnlyWithTheSharedSnapshot(): void
+    {
+        $this->useTheSharedBoardSnapshot();
+        $this->testOnlyTheAllowedFriendSeesThePrivatePlayer('/en/ladder/pairs/1000-pieces');
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function provideTimesBoards(): iterable
+    {
+        yield 'ladder' => ['/en/ladder'];
+        yield 'ladder solo 500' => ['/en/ladder/solo/500-pieces'];
     }
 
     /**

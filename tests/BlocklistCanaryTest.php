@@ -43,6 +43,7 @@ final class BlocklistCanaryTest extends WebTestCase
     use UnfinishedResultSeeding;
     use TrackerlessTimeSeeding;
     use ParticipantLinkSuggestionsSeeding;
+    use TimesBoardSnapshotSwitch;
 
     private const string BLOCKER = PlayerFixture::PLAYER_WITH_FAVORITES;
     private const string BLOCKER_NAME = PlayerFixture::PLAYER_WITH_FAVORITES_NAME;
@@ -75,6 +76,26 @@ final class BlocklistCanaryTest extends WebTestCase
         $content = (string) $browser->getResponse()->getContent();
         self::assertStringNotContainsString(self::BLOCKED, $content, 'The blocker is shown a player they blocked.');
         self::assertStringNotContainsString(self::BLOCKED_NAME, $content, 'The blocker is shown a player they blocked.');
+    }
+
+    /**
+     * The ladder once more with the shared board snapshot on (production's path): the bystander reads the snapshot, the
+     * blocker the live board
+     */
+    #[DataProvider('provideBoardPages')]
+    public function testBlockedPlayerIsNowhereOnTheBoardWithTheSharedSnapshot(string $url): void
+    {
+        $this->useTheSharedBoardSnapshot();
+        $this->testBlockedPlayerIsNowhereOnThePage($url);
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function provideBoardPages(): iterable
+    {
+        yield 'ladder' => ['/en/ladder'];
+        yield 'ladder solo 500' => ['/en/ladder/solo/500-pieces'];
     }
 
     /**

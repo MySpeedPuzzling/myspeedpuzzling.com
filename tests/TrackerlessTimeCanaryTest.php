@@ -61,6 +61,7 @@ use Symfony\UX\LiveComponent\Test\InteractsWithLiveComponents;
 final class TrackerlessTimeCanaryTest extends WebTestCase
 {
     use InteractsWithLiveComponents;
+    use TimesBoardSnapshotSwitch;
     use TrackerlessTimeSeeding;
     use UnfinishedResultSeeding;
 
@@ -379,6 +380,12 @@ final class TrackerlessTimeCanaryTest extends WebTestCase
         $teamsAfter = $distribution->byPiecesCounts([1000], PuzzlingType::Team)[1000] ?? null;
         self::assertNotNull($teamsAfter);
         self::assertSame(($teamsBefore->playersCount ?? 0) + 2, $teamsAfter->playersCount, 'Each anonymous team is one solver.');
+    }
+
+    public function testGlobalBoardsLeaveThemOutWithTheSharedSnapshot(): void
+    {
+        $this->useTheSharedBoardSnapshot();
+        $this->testGlobalBoardsAndTheHubFeedLeaveThemOutUntilClaimed();
     }
 
     public function testGlobalBoardsAndTheHubFeedLeaveThemOutUntilClaimed(): void

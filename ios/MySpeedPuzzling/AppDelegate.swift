@@ -6,8 +6,9 @@ import WebKit
 @main
 final class AppDelegate: UIResponder, UIApplicationDelegate {
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
-        // The top bar: the page's white in every state and transition, sheets too (TopBar.swift TopBarAppearance)
-        TopBarAppearance.apply()
+        // The top bar: the page's white in every state and transition, sheets too (TopBar.swift TopBarAppearance); on iOS
+        // 26+ a tab's web screens set the system's Liquid Glass bar over it (GlassTopBar.swift, the factory below)
+        GlassTopBar.applyAppearance()
         UITabBar.appearance().scrollEdgeAppearance = .init()
         // The brand colour on bar buttons, the tab bar's colours (TabBar.swift; the app is light only - UIUserInterfaceStyle)
         UIView.appearance(whenContainedInInstancesOf: [UINavigationBar.self]).tintColor = Brand.primaryUIColor
@@ -55,12 +56,16 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         // The site recognises the app by this prefix (AppUserAgent.swift, src/Services/PlatformDetector.php)
         Hotwire.config.applicationUserAgentPrefix = AppUserAgent.current
         Hotwire.config.backButtonDisplayMode = .minimal
-        // The web page starts below the navigation bar instead of running behind it: behind the bar the site's sticky
-        // header (search, menu) and the top of every page sat under it. At the bottom it runs under the floating Liquid
-        // Glass tab bar on iOS 26+ (GlassTabBar), and ends above the classic bar before that
+        // On iOS 26+ a tab's page runs under the Liquid Glass top bar (GlassTopBar) and the floating glass tab bar
+        // (GlassTabBar), told about both by insets, so it starts below the one and ends above the other at rest. Sheets
+        // and iOS 17-18 keep the page below the solid top bar; before 26 it also ends above the classic tab bar
         Hotwire.config.defaultViewController = { url in
             let controller = MspWebViewController(url: url)
-            controller.edgesForExtendedLayout = GlassTabBar.extendedEdges
+            let presented = Hotwire.config.pathConfiguration.properties(for: url).context == .modal
+            controller.edgesForExtendedLayout = GlassTopBar.extendedEdges(presented: presented)
+            if controller.edgesForExtendedLayout.contains(.top) {
+                GlassTopBar.apply(to: controller.navigationItem)
+            }
             return controller
         }
         // Sheets get a close (✕) instead of Hotwire's Done (ModalClose.swift)

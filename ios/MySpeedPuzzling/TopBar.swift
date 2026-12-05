@@ -27,6 +27,9 @@ final class TopBarCapability: BridgeComponent {
 ///   white too.
 /// The Liquid Glass buttons, the close (✕) and the system's soft edge over content scrolled up to the bar stay as they
 /// were. Unit-tested (NavBarPrefillTests).
+/// Since F14 (2026-12-05) a tab's web screens on iOS 26+ set the system's Liquid Glass bar on their item over this one
+/// and run under it (GlassTopBar.swift); the white bar stays for iOS 17-18 and every other bar (the search screen).
+/// Sheets keep `makeSheet` / `applySheet` on every iOS.
 enum TopBarAppearance {
     /// The page's background: Bootstrap's body white (the app is light only - UIUserInterfaceStyle)
     static let surface = UIGraphicsImageRenderer(size: CGSize(width: 1, height: 1)).image { context in

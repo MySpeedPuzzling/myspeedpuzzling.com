@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="{{ app.request.locale }}"{% if is_native_app() %} class="native-app"{% if native_bridge_component('button') %} style="--header-height:0px"{% endif %}{% endif %}>
+<html lang="{{ app.request.locale }}"{% if is_native_app() %} class="native-app{% if native_bridge_component('top-bar-lift') %} native-top-bar-lift{% endif %}"{% if native_bridge_component('button') %} style="--header-height:0px"{% endif %}{% endif %}>
     <head>
         <meta charset="UTF-8">
         {# A page whose title says it all drops the site name (puzzle pages - Google shows the site name on its own) #}

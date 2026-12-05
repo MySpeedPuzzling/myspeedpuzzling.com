@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The top bar's lower edge (R2-1): the tab bar's hairline (tab_bar_background), now that the bar is as white as the
-     page under it. Drawn as the AppBarLayout's foreground (MspWebFragment), so it needs no layout of its own -->
+<!-- A divider under the top bar: the tab bar's hairline (tab_bar_background), drawn as the AppBarLayout's foreground,
+     so it needs no layout of its own. The search screen's (MspSearchFragment, Material 3's search view); the web
+     screens' bar has no line since F14 - it lifts to a grey on scroll instead (TopBarLift) -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:gravity="bottom" android:height="1dp">
         <color android:color="@color/msp_tab_hairline" />

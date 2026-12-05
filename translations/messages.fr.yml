@@ -9244,6 +9244,10 @@ participants_sheet_people:
   bulk_reg_stopped_forbidden: "Arrêté - vous ne pouvez plus modifier cet événement. %count% personne n'a pas été modifiée.|Arrêté - vous ne pouvez plus modifier cet événement. %count% personnes n'ont pas été modifiées."
   bulk_reg_stopped_by_you: "Arrêté - %count% action non envoyée.|Arrêté - %count% actions non envoyées."
 "events_page":
+  organizers:
+    chip: "Organisateurs"
+    title: "Organisateurs"
+    label: "Organisateur"
   "my_organization": "Mon organisation"
   "my_organizations": "Mes organisations"
   "title": "Événements"
@@ -9766,6 +9770,9 @@ organization_page:
     byline:
         not_public: "Non public"
     directory:
+        filter_label: "Filtrer les organisations"
+        filter_placeholder: "Filtrer par nom ou lieu"
+        filter_none: "Aucune organisation ne correspond."
         meta_title: "Organisations de puzzle – associations, clubs, boutiques et lieux"
         meta_description: "Associations, clubs, boutiques et lieux qui organisent des événements de speed puzzling – leurs séries, leurs prochaines dates et leurs événements passés."
         intro: "Associations, clubs, boutiques et lieux qui organisent des événements de speed puzzling."

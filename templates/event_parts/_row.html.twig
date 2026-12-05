@@ -36,6 +36,8 @@
             {%- if row.time %}{{ include('event_parts/_event_time.html.twig', {time: row.time, online: row.place.isOnline}) }}{% endif %}
             {%- if row.status.value == 'notset' %}<span class="ev-row-tba" data-edition-date-not-set>{{ 'edition.date_not_set'|trans }}</span>{% endif %}
         </div>
+        {#- A one-time event's publicly visible organization, like the series lines' "by …" (the events page only) -#}
+        {% if row.organization %}<span class="ev-series-by ev-row-by" data-ev-row-by="{{ row.organization.id }}">{{ 'organization_page.series_by'|trans({'%name%': '<a class="ev-series-by-link" href="' ~ path('organization_detail', {slug: row.organization.slug})|e ~ '">' ~ row.organization.name|e ~ '</a>'})|raw }}</span>{% endif %}
         {% if row.isGroup %}
             <div class="ev-sessions">
                 <span class="ev-sessions-n">{{ 'events_page.row.sessions'|trans({'%count%': row.datesCount}) }}</span>

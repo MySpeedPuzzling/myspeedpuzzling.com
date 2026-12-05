@@ -311,7 +311,8 @@
     flex-direction: column;
 }
 
-// While searching: Upcoming, Past, Series - the order of the prototype
+// While searching: the organizers the query matches, then Upcoming, Past, Series - the order of the prototype
+.ev-list-view > .ev-search-organizers { order: -1; }
 .ev-list-view > [data-ev-section="your"] { order: 0; }
 .ev-list-view > .ev-agenda { order: 1; }
 .ev-list-view > .ev-search-past,
@@ -339,6 +340,59 @@
 
 .ev-block {
     margin-top: 1.375rem;
+}
+
+// Organizer cards (docs/features/events-page/README.md "Organizers") - the directory's logo tile, the name linking the
+// organization's page stretched over the card
+.ev-organizer-cards {
+    display: grid;
+    gap: .5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.ev-organizer-card {
+    position: relative;
+    display: grid;
+    grid-template-columns: 48px minmax(0, 1fr);
+    gap: .875rem;
+    align-items: center;
+    padding: .75rem;
+    border: 1px solid $ev-line;
+    border-radius: 10px;
+    background: $white;
+
+    &:hover {
+        border-color: $gray-500;
+
+        .ev-organizer-name {
+            color: $ev-coral-ink;
+        }
+    }
+}
+
+.ev-organizer-main {
+    min-width: 0;
+}
+
+.ev-organizer-label {
+    display: block;
+    color: $ev-muted;
+    font-size: .6875rem;
+    font-weight: 600;
+    letter-spacing: .07em;
+    text-transform: uppercase;
+}
+
+.ev-organizer-name {
+    @include ev-stretched-link;
+    display: block;
+    color: $ev-ink;
+    font-size: 1rem;
+    font-weight: 600;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
 }
 
 .ev-block-head {

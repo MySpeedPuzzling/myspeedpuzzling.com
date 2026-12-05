@@ -9252,6 +9252,10 @@ participants_sheet_people:
     bulk_reg_stopped_forbidden: "{1}Zastaveno - tuto událost už nesmíte měnit. 1 člověk nebyl změněn.|[2,4]Zastaveno - tuto událost už nesmíte měnit. %count% lidé nebyli změněni.|[0,Inf[Zastaveno - tuto událost už nesmíte měnit. %count% lidí nebylo změněno."
     bulk_reg_stopped_by_you: "{1}Zastaveno - 1 změna nebyla odeslána.|[2,4]Zastaveno - %count% změny nebyly odeslány.|[0,Inf[Zastaveno - %count% změn nebylo odesláno."
 "events_page":
+  organizers:
+    chip: "Pořadatelé"
+    title: "Pořadatelé"
+    label: "Pořadatel"
   "my_organization": "Moje organizace"
   "my_organizations": "Moje organizace"
   "title": "Události"
@@ -9774,6 +9778,9 @@ organization_page:
     byline:
         not_public: "Neveřejné"
     directory:
+        filter_label: "Filtrovat organizace"
+        filter_placeholder: "Filtrovat podle názvu nebo místa"
+        filter_none: "Žádná organizace neodpovídá."
         meta_title: "Puzzle organizace – asociace, kluby, obchody a místa konání"
         meta_description: "Asociace, kluby, obchody a místa konání, které pořádají speed puzzling události – jejich série, nejbližší termíny a proběhlé události."
         intro: "Asociace, kluby, obchody a místa konání, které pořádají speed puzzling události."

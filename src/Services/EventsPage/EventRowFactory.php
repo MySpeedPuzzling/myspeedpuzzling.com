@@ -130,6 +130,9 @@ readonly final class EventRowFactory
             partnerFinderUrl: $isPast === false && $occurrence->isOnline === false && ($partnerListingCounts[strtolower($occurrence->competitionId)] ?? 0) > 0
                 ? $this->urls->partnerFinder($occurrence)
                 : null,
+            organization: $context === RowContext::EventsPage && $isEdition === false && $occurrence->organization?->isPublic === true
+                ? $occurrence->organization
+                : null,
         );
     }
 

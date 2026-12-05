@@ -9,6 +9,7 @@ use DateTimeZone;
 use SpeedPuzzling\Web\Results\EventOccurrence;
 use SpeedPuzzling\Web\Results\EventSeriesRow;
 use SpeedPuzzling\Web\Results\EventsPage\EventsPage;
+use SpeedPuzzling\Web\Results\OrganizationRef;
 use SpeedPuzzling\Web\Services\EventsPage\EventsIndexFactory;
 use SpeedPuzzling\Web\Services\EventsPage\EventsPageBuilder;
 use SpeedPuzzling\Web\Services\EventsPage\EventUrls;
@@ -87,6 +88,48 @@ final class EventsIndexExamples
         );
 
         return self::build([$jam, $special, $open], [$lantern, $harbor]);
+    }
+
+    /**
+     * Organizers (docs/features/events-page/README.md "Organizers"): two one-time events of a club in Minneapolis, a
+     * series of a Czech association, an event of a draft organization. Made-up names. Index: 0-1 the club's events,
+     * 2 the draft one's event, 3 the edition, 4 the series, 5 the club's card, 6 the association's.
+     */
+    public static function organizerPage(): EventsPage
+    {
+        $utc = new DateTimeZone('UTC');
+        $club = new OrganizationRef('018d0099-0000-0000-0000-0000000000b1', 'Lakeside Does Puzzles', null, 'lakeside-does-puzzles', true, CountryCode::us, 'Minneapolis');
+        $association = new OrganizationRef('018d0099-0000-0000-0000-0000000000b2', 'Česká skládací asociace', 'ČSA', 'ceska-skladaci-asociace', true, CountryCode::cz);
+        $hidden = new OrganizationRef('018d0099-0000-0000-0000-0000000000b3', 'Quiet Draft Club', null, 'quiet-draft-club', false);
+        $series = new EventSeriesRow('018d0099-0000-0000-0000-0000000000b4', 'Pražské večery', 'prazske-vecery', false, 'Praha', CountryCode::cz, organization: $association);
+
+        $event = static fn (string $id, string $name, string $day, OrganizationRef $organization): EventOccurrence => new EventOccurrence(
+            competitionId: $id,
+            name: $name,
+            slug: strtolower(str_replace(' ', '-', $name)),
+            organization: $organization,
+            location: 'Minneapolis',
+            countryCode: CountryCode::us,
+            startDate: new DateTimeImmutable($day, $utc),
+        );
+
+        return self::build([
+            $event('018d0099-0000-0000-0000-0000000000b5', 'Lakeside Fall Frenzy', '2026-10-01', $club),
+            $event('018d0099-0000-0000-0000-0000000000b6', 'Lakeside Winter Jam', '2026-11-20', $club),
+            $event('018d0099-0000-0000-0000-0000000000b7', 'Quiet Night', '2026-11-21', $hidden),
+            new EventOccurrence(
+                competitionId: '018d0099-0000-0000-0000-0000000000b8',
+                name: 'Večer 1',
+                slug: 'vecer-1',
+                organization: $association,
+                seriesId: $series->id,
+                seriesName: $series->name,
+                seriesSlug: $series->slug,
+                location: 'Praha',
+                countryCode: CountryCode::cz,
+                startDate: new DateTimeImmutable('2026-11-25', $utc),
+            ),
+        ], [$series]);
     }
 
     /**

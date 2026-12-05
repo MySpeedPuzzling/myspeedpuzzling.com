@@ -1,9 +1,9 @@
 // Runs assets/events_index.js (the events page index helpers) for what tests/EventsIndexScriptTest.php hands over on
 // stdin - scope checks, typed queries against entries, day and month checks, dates, the detail pages' times, rebuilding
-// the compact index the page ships and the archive's lines - and prints the results as JSON.
+// the compact index the page ships, the archive's lines and the organizer cards - and prints the results as JSON.
 
 import { readFileSync } from 'node:fs';
-import { createQueryMatcher, occursOn, overlapsMonth, scopeMatches, formatDays, formatDate, formatDayRange, dateLocale, formatTime, zoneLabel, visitorTime, expandEventsIndex, archiveLinesOf } from '../assets/events_index.js';
+import { createQueryMatcher, occursOn, overlapsMonth, scopeMatches, formatDays, formatDate, formatDayRange, dateLocale, formatTime, zoneLabel, visitorTime, expandEventsIndex, archiveLinesOf, matchingOrganizers, hitInScope } from '../assets/events_index.js';
 
 const input = JSON.parse(readFileSync(0, 'utf8'));
 
@@ -27,6 +27,9 @@ process.stdout.write(JSON.stringify({
     expanded: (input.expand ?? []).map((index) => expandEventsIndex(index)),
     searched: (input.search ?? []).map(({ index, query }) => expandEventsIndex(index).filter(createQueryMatcher(query)).map((entry) => entry.id)),
     archives: (input.archive ?? []).map(archiveOf),
+    // The organizer cards a query shows (events_page_controller.js) and whether a hit counts in a scope
+    organizers: (input.organizers ?? []).map(({ index, query }) => matchingOrganizers(expandEventsIndex(index), query)),
+    hitsInScope: (input.hitsInScope ?? []).map(({ entry, scope }) => hitInScope(entry, scope)),
     expandedDays: (input.expandedDays ?? []).map(({ index, ids, lang }) => {
         const entries = expandEventsIndex(index);
 

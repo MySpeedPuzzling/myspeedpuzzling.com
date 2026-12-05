@@ -72,6 +72,9 @@ SELECT cs.id, cs.name, cs.slug, cs.is_online, cs.location, cs.location_country_c
     o.name AS organization_name,
     o.short_name AS organization_short_name,
     o.slug AS organization_slug,
+    o.country_code AS organization_country_code,
+    o.region AS organization_region,
+    o.logo AS organization_logo,
     COALESCE(({$organizationVisible}), false) AS organization_public
 FROM competition_series cs
 LEFT JOIN organization o ON o.id = cs.organization_id

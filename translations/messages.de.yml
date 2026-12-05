@@ -9161,6 +9161,10 @@ participants_sheet_people:
   bulk_reg_stopped_forbidden: "Angehalten – Sie dürfen diese Veranstaltung nicht mehr ändern. 1 wurde nicht geändert.|Angehalten – Sie dürfen diese Veranstaltung nicht mehr ändern. %count% wurden nicht geändert."
   bulk_reg_stopped_by_you: "Angehalten – 1 wurde nicht gesendet.|Angehalten – %count% wurden nicht gesendet."
 "events_page":
+  organizers:
+    chip: "Veranstalter"
+    title: "Veranstalter"
+    label: "Veranstalter"
   "my_organization": "Meine Organisation"
   "my_organizations": "Meine Organisationen"
   "title": "Veranstaltungen"
@@ -9683,6 +9687,9 @@ organization_page:
     byline:
         not_public: "Nicht öffentlich"
     directory:
+        filter_label: "Organisationen filtern"
+        filter_placeholder: "Nach Name oder Ort filtern"
+        filter_none: "Keine Organisation passt."
         meta_title: "Puzzle-Organisationen – Verbände, Clubs, Geschäfte und Veranstaltungsorte"
         meta_description: "Verbände, Clubs, Geschäfte und Veranstaltungsorte, die Speed Puzzle Veranstaltungen ausrichten – ihre Serien, ihre nächsten Termine und ihre vergangenen Veranstaltungen."
         intro: "Verbände, Clubs, Geschäfte und Veranstaltungsorte, die Speed Puzzle Veranstaltungen ausrichten."

@@ -17,8 +17,8 @@
 {% block content %}
 {% set search_ids = events_search_ids(page.index, query) %}
 {% set searching = search_ids is not null %}
-{# Nothing in scope matches: one "Nothing found" instead of empty sections #}
-{% set search_nothing = searching and search_ids|filter(id => page.scope.isEverywhere or page.index[id].sc == page.scope.key)|length == 0 %}
+{# Nothing in scope matches: one "Nothing found" instead of empty sections - an organizer (kind `o`) matches in every scope #}
+{% set search_nothing = searching and search_ids|filter(id => page.index[id].k == 'o' or page.scope.isEverywhere or page.index[id].sc == page.scope.key)|length == 0 %}
 {% set scope_country = page.scope.countryCode %}
 {% set scope_name = scope_country ? scope_country.localizedName(app.request.locale) : (page.scope.isOnline ? 'events_page.scope.online'|trans : '') %}
 {% set js_messages = {} %}
@@ -71,6 +71,7 @@
     <div class="ev-body">
         <div class="ev-main">
             <div class="ev-list-view" data-events-page-target="listView" {{ view.value == 'calendar' ? 'hidden' }}>
+                {{ include('events/_search_organizers.html.twig') }}
                 {{ include('events/_your_events.html.twig') }}
                 {{ include('events/_agenda.html.twig') }}
                 {{ include('events/_series_directory.html.twig') }}

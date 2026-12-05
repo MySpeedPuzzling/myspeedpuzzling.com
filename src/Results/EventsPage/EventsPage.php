@@ -28,6 +28,7 @@ readonly final class EventsPage
      * @param list<string> $itemListUrls
      * @param list<CountryRegionGroup> $regions
      * @param list<array{name: string, slug: string}> $myOrganizations
+     * @param list<OrganizerCard> $organizers
      * @param list<array<string, mixed>> $shippedIndex the same index as the page ships it (EventsIndexFactory::compact(),
      *     rebuilt in the browser by expandEventsIndex() of assets/events_index.js)
      */
@@ -56,6 +57,14 @@ readonly final class EventsPage
         public array $shippedIndex = [],
         // The viewer's organizations - "My organization" in the header (EventsViewerData::myOrganizations())
         public array $myOrganizations = [],
+        // The publicly visible organizations with a public event or series - the search's organizer cards and the
+        // "Organizers (N)" chip (docs/features/events-page/README.md "Organizers"), most events first
+        public array $organizers = [],
     ) {
+    }
+
+    public function organizerCount(): int
+    {
+        return count($this->organizers);
     }
 }

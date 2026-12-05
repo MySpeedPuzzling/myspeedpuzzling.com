@@ -356,6 +356,16 @@
     font-size: .9375rem;
 }
 
+// The directory's filter box (organizations_filter_controller.js) - shown once JavaScript runs
+.ev-org-dir-filter {
+    max-width: 24rem;
+    margin-bottom: .5rem;
+}
+
+.ev-org-dir-list + .ev-org-empty-text {
+    margin-top: .75rem;
+}
+
 .ev-org-dir-list {
     margin: 0;
     padding: 0;

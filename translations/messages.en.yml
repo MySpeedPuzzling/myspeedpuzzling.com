@@ -935,6 +935,10 @@ events:
 
 # Events page - list (workstream A, docs/features/events-page/)
 events_page:
+    organizers:
+        chip: "Organizers"
+        title: "Organizers"
+        label: "Organizer"
     my_organization: 'My organization'
     my_organizations: 'My organizations'
     title: "Events"
@@ -10025,6 +10029,9 @@ organization_page:
     byline:
         not_public: "Not public"
     directory:
+        filter_label: "Filter organizations"
+        filter_placeholder: "Filter by name or place"
+        filter_none: "No organization matches."
         meta_title: "Puzzle organizations - associations, clubs, shops and venues"
         meta_description: "Associations, clubs, shops and venues that run speed puzzling events - their series, their next dates and their past events."
         intro: "Associations, clubs, shops and venues that run speed puzzling events."

@@ -2,8 +2,10 @@
 
 {#
     The organizations directory (docs/features/organizations/README.md "Directory", owner: workstream A): the publicly
-    visible organizations alphabetically - logo, name, kind, flag + region, "3 series · 2 events", the next date (else
-    the last one). "Add organization" for signed-in players. Indexable once it lists anything; nothing per viewer.
+    visible organizations, the ones with something coming first, then by their last date (OrganizationsDirectoryBuilder)
+    - logo, name, kind, flag + region, "3 series · 2 events", the next date (else the last one). A filter box in the
+    browser (organizations_filter_controller.js, hidden without JavaScript). "Add organization" for signed-in players.
+    Indexable once it lists anything; nothing per viewer.
     Variables: directory (OrganizationsDirectory)
 #}
 
@@ -34,9 +36,24 @@
         {% if directory.items is empty %}
             <p class="ev-org-empty-text" data-org-directory-empty>{{ 'organization_page.directory.empty'|trans }}</p>
         {% else %}
+            <div data-controller="organizations-filter">
+            <div class="ev-org-dir-filter" data-organizations-filter-target="box" hidden>
+                <label class="visually-hidden" for="ev-org-dir-filter-input">{{ 'organization_page.directory.filter_label'|trans }}</label>
+                <input id="ev-org-dir-filter-input" class="form-control" type="search" autocomplete="off" maxlength="100"
+                       placeholder="{{ 'organization_page.directory.filter_placeholder'|trans }}"
+                       data-organizations-filter-target="input"
+                       data-action="input->organizations-filter#filter keydown.esc->organizations-filter#clear">
+            </div>
             <ul class="ev-org-dir-list">
                 {% for item in directory.items %}
-                    <li class="ev-org-dir-item" data-org-directory-item="{{ item.id }}">
+                    {#- The filter box reads: name, short name, region, country in the page's language and in English -#}
+                    {% set search = [item.name, item.shortName] %}
+                    {% if item.place %}
+                        {% set search = search|merge([item.place.city, item.place.country]) %}
+                        {% if item.place.countryCode and item.place.countryCode.value != item.place.country %}{% set search = search|merge([item.place.countryCode.value]) %}{% endif %}
+                    {% endif %}
+                    {% set search = search|filter(part => part is not null and part != '')|join(' ') %}
+                    <li class="ev-org-dir-item" data-org-directory-item="{{ item.id }}" data-organizations-filter-target="item" data-search="{{ search|search_fold }}">
                         <div class="ev-org-dir-logo" aria-hidden="true">
                             {%- if item.logo %}<img src="{{ item.logo|thumbnail('puzzle_small') }}" alt="" loading="lazy">{% else %}<span class="ev-org-dir-initial">{{ item.name|first|upper }}</span>{% endif -%}
                         </div>
@@ -68,6 +85,8 @@
                     </li>
                 {% endfor %}
             </ul>
+            <p class="ev-org-empty-text" data-organizations-filter-target="empty" data-org-directory-no-match hidden>{{ 'organization_page.directory.filter_none'|trans }}</p>
+            </div>
         {% endif %}
     </div>
 {% endblock %}

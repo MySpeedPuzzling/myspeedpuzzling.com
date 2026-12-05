@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Services\EventsPage;
 
 use SpeedPuzzling\Web\Results\EventOccurrence;
 use SpeedPuzzling\Web\Results\EventSeriesRow;
+use SpeedPuzzling\Web\Results\EventsPage\OrganizerCard;
 use SpeedPuzzling\Web\Results\EventsPage\Place;
 use SpeedPuzzling\Web\Results\EventsPage\SeriesLine;
 use SpeedPuzzling\Web\Results\OrganizationRef;
@@ -22,8 +23,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * line; the position in the list is the entry's `id` - unique also for the sessions of one competition (rounds on
  * separate days), which are separate entries. Keys are short on purpose:
  *
- * `id`, `k` (e = one-time event, d = edition, s = series), `n` (the event's or the series' name), `en` (an edition's
- * own name), `sl` (a session's label: its one round's name), `cm` (the competition, only when it has two or more
+ * `id`, `k` (e = one-time event, d = edition, s = series, o = a publicly visible organization - organization(), last),
+ * `n` (the event's, the series' or the organization's name), `en` (an edition's own name), `sl` (a session's label: its one round's name), `cm` (the competition, only when it has two or more
  * sessions - they share it; the archive counts competitions by `cm ?? id`), `sid` (an edition's series entry), `u`
  * (link), `f`/`t` (Y-m-d first and last day, `t` null for one day), `lr` (long-running), `sc` (scope key: online /
  * country code / ''), `c` (country code), `p` (place label), `st` (EventOccurrenceStatus, null for a series), `r`
@@ -32,7 +33,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * visible - docs/features/organizations/README.md - the names of its revealed round puzzles and of the kinds of event
  * its tags show, docs/features/events-page/event-types.md).
  *
- * occurrence() and series() give the full entries (EventsPage::$index - what the server reads); compact() turns them
+ * occurrence(), series() and organization() give the full entries (EventsPage::$index - what the server reads); compact() turns them
  * into what the page ships (docs/features/events-page/high-frequency-series.md P25 - a series with 200 editions must
  * not add 80 KB to every events page): keys holding their default (DEFAULTS) are left out, and an edition entry carries
  * only what differs from its series' entry - `n`, `sc`, `c` and `p` only when they differ, its link as `es` (its path
@@ -173,6 +174,43 @@ readonly final class EventsIndexFactory
                 $series->isOnline ? 'online' : null,
                 ...self::organizationNames($line->organization),
                 ...$this->eventTypeNames($series->eventTypes, $locale),
+            ]),
+        ];
+    }
+
+    /**
+     * A publicly visible organization (kind `o`, docs/features/events-page/README.md "Organizers") - the search shows its
+     * card first. Never for a draft, pending or rejected one: EventsPageBuilder gives only public ones; `sc` stays ''
+     * (an organizer is found in every scope). Search text: name, short name, region, country (localised and English).
+     *
+     * @return array<string, mixed>
+     */
+    public function organization(OrganizerCard $card, null|string $region, string $locale): array
+    {
+        return [
+            'id' => $card->indexId,
+            'k' => 'o',
+            'n' => $card->name,
+            'en' => null,
+            'sl' => null,
+            'cm' => null,
+            'sid' => null,
+            'u' => $card->url,
+            'f' => null,
+            't' => null,
+            'lr' => false,
+            'sc' => '',
+            'c' => $card->place?->countryCode?->name,
+            'p' => $card->place !== null ? $this->placeLabel($card->place, $locale) : null,
+            'st' => null,
+            'r' => false,
+            'w' => false,
+            'x' => $this->searchText([
+                $card->name,
+                $card->shortName,
+                $region,
+                $card->place?->countryCode?->localizedName($locale),
+                $card->place?->countryCode?->value,
             ]),
         ];
     }

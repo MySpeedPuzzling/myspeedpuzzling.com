@@ -9162,6 +9162,10 @@ participants_sheet_people:
   bulk_reg_stopped_forbidden: "Se detuvo porque ya no puedes cambiar este evento. 1 no se cambió.|Se detuvo porque ya no puedes cambiar este evento. %count% no se cambiaron."
   bulk_reg_stopped_by_you: "Se detuvo. 1 no se envió.|Se detuvo. %count% no se enviaron."
 "events_page":
+  organizers:
+    chip: "Organizadores"
+    title: "Organizadores"
+    label: "Organizador"
   "my_organization": "Mi organización"
   "my_organizations": "Mis organizaciones"
   "title": "Eventos"
@@ -9684,6 +9688,9 @@ organization_page:
     byline:
         not_public: "No público"
     directory:
+        filter_label: "Filtrar organizaciones"
+        filter_placeholder: "Filtrar por nombre o lugar"
+        filter_none: "Ninguna organización coincide."
         meta_title: "Organizaciones de puzzles: asociaciones, clubes, tiendas y sedes"
         meta_description: "Asociaciones, clubes, tiendas y sedes que organizan eventos de speed puzzling: sus series, sus próximas fechas y sus eventos pasados."
         intro: "Asociaciones, clubes, tiendas y sedes que organizan eventos de speed puzzling."

@@ -12,6 +12,7 @@ use SpeedPuzzling\Web\Results\EventSeriesRow;
 use SpeedPuzzling\Web\Results\EventsPage\AgendaRow;
 use SpeedPuzzling\Web\Results\EventsPage\CountryCount;
 use SpeedPuzzling\Web\Results\EventsPage\EventsPage;
+use SpeedPuzzling\Web\Results\EventsPage\OrganizerCard;
 use SpeedPuzzling\Web\Results\EventsPage\RowTag;
 use SpeedPuzzling\Web\Results\EventsPage\RowTagType;
 use SpeedPuzzling\Web\Results\EventsPage\SeriesLine;
@@ -534,6 +535,93 @@ final class EventsPageBuilderTest extends TestCase
         );
     }
 
+    /**
+     * docs/features/events-page/README.md "Organizers": the publicly visible organizations with a public event or series
+     * become organizer cards (index kind `o`, after the series entries) - counted like the directory (public series,
+     * one-time events with their sessions once), most one-time events first; a draft or pending organization never,
+     * nor one whose only items wait for approval (admins would see it, nobody else)
+     */
+    public function testOrganizersFromTheOccurrencesAndSeries(): void
+    {
+        $riverbend = new OrganizationRef('o1', 'Riverbend Jigsaw Association', 'RJA', 'riverbend', isPublic: true, countryCode: CountryCode::us, region: 'Minneapolis');
+        $maple = new OrganizationRef('o3', 'Maple Leaf Puzzlers', null, 'maple', isPublic: true, logo: 'maple.png');
+        $draftClub = new OrganizationRef('o2', 'Harbor Puzzle Club', null, 'harbor', isPublic: false);
+        $pendingOnly = new OrganizationRef('o4', 'Aspen Puzzle Guild', null, 'aspen', isPublic: true);
+
+        $page = $this->build(
+            [
+                $this->event('Riverbend Open', '2026-11-20', organization: $riverbend),
+                $this->event('Riverbend Classic', '2025-02-01', organization: $riverbend),
+                $this->edition('s1', 'Night 1', '2026-11-05', series: 'Lantern Nights', organization: $riverbend),
+                $this->event('Maple Cup', '2026-11-09', organization: $maple),
+                $this->event('Draft Club Cup', '2026-11-08', organization: $draftClub),
+                $this->event('Aspen Cup', '2026-11-10', public: false, organization: $pendingOnly),
+            ],
+            [
+                $this->series('s1', 'Lantern Nights', organization: $riverbend),
+                $this->series('s2', 'Maple Evenings', organization: $maple),
+                $this->series('s3', 'Maple Pending', public: false, organization: $maple),
+            ],
+        );
+
+        self::assertSame(
+            [['Riverbend Jigsaw Association', 2, 1], ['Maple Leaf Puzzlers', 1, 1]],
+            array_map(static fn (OrganizerCard $card): array => [$card->name, $card->eventCount, $card->seriesCount], $page->organizers),
+        );
+        self::assertSame(2, $page->organizerCount());
+        self::assertSame('/organization_detail/riverbend', $page->organizers[0]->url);
+        $place = $page->organizers[0]->place;
+        self::assertNotNull($place);
+        self::assertSame('Minneapolis', $place->city);
+        self::assertSame(CountryCode::us, $place->countryCode);
+        self::assertNull($page->organizers[1]->place, 'no region, no country');
+        self::assertSame('maple.png', $page->organizers[1]->logo);
+
+        // Last in the index, after the series entries
+        $first = $page->organizers[0]->indexId;
+        self::assertSame(count($page->index) - 2, $first);
+        self::assertSame('s', $page->index[$first - 1]['k']);
+        self::assertSame('o', $page->index[$first]['k']);
+        self::assertSame('Riverbend Jigsaw Association', $page->index[$first]['n']);
+        self::assertSame('/organization_detail/riverbend', $page->index[$first]['u']);
+        self::assertSame('', $page->index[$first]['sc'], 'found in every scope');
+        self::assertSame('us', $page->index[$first]['c']);
+        self::assertIsString($page->index[$first]['x']);
+        self::assertStringContainsString('riverbend jigsaw association rja minneapolis', $page->index[$first]['x']);
+        self::assertSame($page->organizers[1]->indexId, $page->index[$first + 1]['id']);
+
+        foreach ($page->index as $entry) {
+            self::assertNotSame('Harbor Puzzle Club', $entry['n'] ?? null);
+            self::assertNotSame('Aspen Puzzle Guild', $entry['n'] ?? null);
+        }
+    }
+
+    /**
+     * A one-time event's row says "by …" for its publicly visible organization, like the series lines - never an
+     * edition's row (its series line says it), never for a draft organization
+     */
+    public function testRowsOfOneTimeEventsCarryTheirPublicOrganization(): void
+    {
+        $riverbend = new OrganizationRef('o1', 'Riverbend Jigsaw Association', 'RJA', 'riverbend', isPublic: true);
+        $draftClub = new OrganizationRef('o2', 'Harbor Puzzle Club', null, 'harbor', isPublic: false);
+
+        $page = $this->build(
+            [
+                $this->event('Riverbend Open', '2026-11-20', organization: $riverbend),
+                $this->event('Draft Club Cup', '2026-11-21', organization: $draftClub),
+                $this->event('Own Cup', '2026-11-22'),
+                $this->edition('s1', 'Night 1', '2026-11-05', series: 'Lantern Nights', organization: $riverbend),
+            ],
+            [$this->series('s1', 'Lantern Nights', organization: $riverbend)],
+        );
+
+        $rows = $this->rowsByTitle($page);
+        self::assertSame($riverbend, $rows['Riverbend Open']->organization);
+        self::assertNull($rows['Draft Club Cup']->organization);
+        self::assertNull($rows['Own Cup']->organization);
+        self::assertNull($rows['Lantern Nights']->organization);
+    }
+
     public function testSeriesDirectory(): void
     {
         $page = $this->build(
@@ -1028,7 +1116,7 @@ final class EventsPageBuilderTest extends TestCase
         ), OccurrenceDates::sessions(null, null, $rounds));
     }
 
-    private function series(string $id, string $name, bool $online = false, null|CountryCode $country = CountryCode::cz, bool $public = true): EventSeriesRow
+    private function series(string $id, string $name, bool $online = false, null|CountryCode $country = CountryCode::cz, bool $public = true, null|OrganizationRef $organization = null): EventSeriesRow
     {
         return new EventSeriesRow(
             id: $id,
@@ -1038,6 +1126,7 @@ final class EventsPageBuilderTest extends TestCase
             location: $online ? null : 'Town',
             countryCode: $country,
             isPublic: $public,
+            organization: $organization,
         );
     }
 

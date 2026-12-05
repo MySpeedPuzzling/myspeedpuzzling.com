@@ -8,6 +8,7 @@ use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
 use SpeedPuzzling\Web\Message\StartConversation;
 use SpeedPuzzling\Web\Services\NewsletterTokenSigner;
+use SpeedPuzzling\Web\Tests\DataFixtures\OrganizationFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\SellSwapListItemFixture;
 use SpeedPuzzling\Web\Value\NewsletterAudience;
@@ -103,6 +104,26 @@ final class HtmlEscapingCanaryTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         $this->assertEscaped((string) $browser->getResponse()->getContent(), 'e-mail preferences');
+    }
+
+    /**
+     * An organization's name in the events page's "by …" (series lines and one-time event rows, raw-printed translations)
+     * and on its organizer card (docs/features/events-page/README.md "Organizers")
+     */
+    public function testOrganizationNameOnTheEventsPage(): void
+    {
+        $browser = self::createClient();
+        self::getContainer()->get(Connection::class)->executeStatement(
+            'UPDATE organization SET name = :name WHERE id = :id',
+            ['name' => 'Riverbend ' . self::PAYLOAD, 'id' => OrganizationFixture::ORGANIZATION_RIVERBEND],
+        );
+
+        $browser->request('GET', '/en/events');
+
+        self::assertResponseIsSuccessful();
+        $content = (string) $browser->getResponse()->getContent();
+        $this->assertEscaped($content, 'events page');
+        self::assertStringContainsString('data-ev-row-by', $content, 'No one-time event row says "by …" - no canary.');
     }
 
     /**

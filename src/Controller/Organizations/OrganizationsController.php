@@ -15,9 +15,10 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 
 /**
- * The organizations directory (docs/features/organizations/README.md "Directory"): the publicly visible organizations
- * alphabetically, with the counts of their public series and one-time events and the next date of any of them - two
- * statements (the organizations, their occurrences), nothing per viewer. Indexable.
+ * The organizations directory (docs/features/organizations/README.md "Directory"): the publicly visible organizations,
+ * the ones with something coming first (OrganizationsDirectoryBuilder), with the counts of their public series and
+ * one-time events and the next date of any of them, and a filter box in the browser - two statements (the
+ * organizations, their occurrences), nothing per viewer. Indexable.
  */
 final class OrganizationsController extends AbstractController
 {

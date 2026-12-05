@@ -59,14 +59,17 @@ instead of the prototype's continents; country names are localised (Symfony Intl
 2. **Toolbar** (sticky under the sticky site header; on phones it slides away while scrolling down and comes back on
    the first scroll up). One search field; then **List | Calendar**; then chips: Everywhere (count), your country
    (signed in: profile; guest: browser guess), Online (count), up to 6 countries by number of upcoming dates, and
-   "All countries ▾" which opens the **country sheet**. On desktop the countries move to a side column and the toolbar
-   keeps Everywhere, your country and Online.
+   "All countries ▾" which opens the **country sheet**, and last **"Organizers (N)"** - a plain link to the
+   organizations directory, always shown (see "Organizers"). On desktop the countries move to a side column and the
+   toolbar keeps Everywhere, your country, Online and Organizers.
 3. **Your events** (signed in, scope Everywhere, no search): a horizontal strip of cards, ordered by date (undated
    last), each marked **Going** or **Following**. Going wins when both apply.
 4. **Agenda.** **"Live"** (a pulsing red dot, then the word; the dot is `aria-hidden`, static under
    `prefers-reduced-motion` - the shared `.live-dot` of the live event strip) first when something is live, then one
    block per month under a sticky month header
-   that carries the year (and the country when one is selected), then **"Date to be announced"** at the end.
+   that carries the year (and the country when one is selected), then **"Date to be announced"** at the end. A
+   one-time event's row says **"by {organization}"** (a link) for a publicly visible organization, like the series
+   lines - never an edition's row (its series line says it). Past lines (archive, search's Past) do not yet.
 5. **Series directory.** All public series: "In person", "Online", then **"Ongoing"**: online one-time events without
    dates, and occurrences without rounds spanning more than a month while they run (place and "Runs until …"). Its
    head links the organizations directory ("Organizations →", route `organizations`). Each
@@ -223,10 +226,42 @@ English), year, "online", the name and short name of its organization (publicly 
 draft or pending organization's name finds nothing) and the names of its **revealed** round puzzles (never one a round
 still keeps secret - `RoundPuzzleReveal::sqlHidden()`, `puzzle.hide_until`; they ride in the rounds JSON of the one
 occurrences statement). An edition matches when every word is in its own text or its series' (the index ships an
-edition's own words only). **Every typed word must match**; `wjpc` and `ejpc` also match their full names. Text is
+edition's own words only). A publicly visible organization is an entry of its own (kind `o`, see "Organizers") whose
+card shows first. **Every typed word must match**; `wjpc` and `ejpc` also match their full names. Text is
 folded on the server with `SearchText::fold()` and the typed query in the browser with `foldSearchText()`
 (`assets/search_fold.js`) - the same fold (while a page builds, through `SearchTextFolds`: the same texts repeat on every row; the memo is emptied between requests). Results: Upcoming (rows), Past (newest 30 lines, editions one by one, with
 the year), Series, Ongoing. Search honours the selected scope.
+
+## Organizers
+
+Asked by an organiser (2026-12): an organizer was hard to find without the direct link, and typing its name into the
+search listed only its events. As built (2026-12-05):
+
+- **"Organizers (N)" chip** - the last chip of the toolbar's row (on a phone the end of the scrolling row; on desktop
+  it stays next to Online), a plain link to `organizations`, no `data-ev-scope` (the controller leaves it alone). N =
+  the organizers below.
+- **Organizers** (`EventsPage::$organizers`, `OrganizerCard`): the **publicly visible** organizations
+  (`IsOrganizationPubliclyVisible`) of the page's occurrences and series that have at least one public event or series -
+  built in `EventsPageBuilder::organizers()` from the organization each occurrence and series row already carries
+  (`OrganizationRef` now also has `countryCode`, `region`, `logo`, selected by `GetEventOccurrences` and
+  `GetEventSeriesDirectory`). **No statement of its own** - the budget stays guest 3 / signed in 8 / admin 9. Known
+  gap: a public organization with nothing public yet is in the directory but not in N (not checked on production).
+  Counted like the directory: public series and one-time events (sessions once); ordered most one-time events, then
+  most series, then name. Admins (who also get items waiting for approval) see the same organizers as everyone.
+- **Index kind `o`** (`EventsIndexFactory::organization()`), appended after the series entries: `n` name, `u` its page,
+  `c`/`p` country and place, `sc` '' (an organizer is found in **every scope**), `x` = name, short name, region,
+  country localised and English. Nothing new in `DEFAULTS` - the compact index and `expandEventsIndex()` are unchanged.
+- **The search shows a matching organizer first**: `events/_search_organizers.html.twig` renders a card per organizer
+  (logo tile, "Organizer", name linking `/{locale}/organizations/{slug}`, place, "2 series · 14 events"), all hidden;
+  the server's `?q=` path shows the ones in `events_search_ids()`, the browser the ones `matchingOrganizers()` of
+  `assets/events_index.js` returns (`events_page_controller.js`, `apply()`). It is first in the list view (DOM and CSS
+  `order: -1`). An organizer hit counts as a result in any scope: "Nothing found" stays hidden (`hitInScope()`; the
+  Twig `search_nothing` the same).
+- Tests: `EventsPageBuilderTest` (organizers, rows' "by"), `EventsIndexScriptTest` (matching, scopes, compact round
+  trip, server = browser), `EventsPageOrganizersTest` (chip, card, scope, pending organization, row byline),
+  `OrganizersScriptTest` (the real controllers in jsdom over the rendered HTML: typing shows the card, any scope,
+  clearing hides it; the directory's filter box), `DraftCanaryTest` (a draft organization's card),
+  `HtmlEscapingCanaryTest` (the organization's name in the raw-printed "by …").
 
 ## Calendar view (`?view=calendar`)
 
@@ -351,7 +386,8 @@ step with the state (`history.replaceState`), and the server renders the same st
 ## Performance and privacy
 
 A fixed number of statements per page view (occurrences, series, going counts; signed in: one viewer statement, plus
-the permissions statement the voters already share), guarded by a query-budget test. The page ships a search and
+the permissions statement the voters already share), guarded by a query-budget test - the organizers ride on the
+occurrences and series statements. The page ships a search and
 calendar index of every occurrence and series (~230 entries, roughly 35 KB raw, under 10 KB gzipped) - **compact**
 (`EventsIndexFactory::compact()`): keys holding their default are left out, and an edition entry carries only what
 differs from its series' entry (name, place, scope and country come from it, the link is the path after the series',

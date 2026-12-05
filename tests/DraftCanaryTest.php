@@ -138,6 +138,8 @@ final class DraftCanaryTest extends WebTestCase
 
             // The events page's search index finds a series by its organization's name - never by a draft's
             yield "events page ({$who}) - search index: draft organization's name" => [...$harborClub, self::EVENTS, $viewer, mb_strtolower(OrganizationFixture::ORGANIZATION_HARBOR_CLUB_DRAFT_NAME), 'script[data-events-index]'];
+            // Its organizer card, the search's first result (docs/features/events-page/README.md "Organizers")
+            yield "events page ({$who}) - search: organizer card of a draft organization" => [...$harborClub, self::EVENTS . '?q=harbor', $viewer, OrganizationFixture::ORGANIZATION_HARBOR_CLUB_DRAFT_NAME, '[data-ev-section="search-organizers"]'];
         }
 
         // The partner finder's gate (docs/features/partner-finder.md "Part D as built"): its picker lists every event with a

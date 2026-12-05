@@ -3,10 +3,15 @@ import XCTest
 
 /// Jan's F6/F7 (2026-12-05): the loading state of a web screen - white, a late brand spinner, the first page fading in.
 final class LoadingStateTests: XCTestCase {
-    func testOnlyTheFirstPageOfAScreenFadesIn() {
-        XCTAssertTrue(LoadingState.fades(firstPage: true, reduceMotion: false), "a pushed page arriving on the blank screen")
-        XCTAssertFalse(LoadingState.fades(firstPage: false, reduceMotion: false), "Back, a refresh: the page was there already")
-        XCTAssertFalse(LoadingState.fades(firstPage: true, reduceMotion: true), "Reduce Motion: the page is there at once")
+    func testAPageFadesInOnlyWhereTheScreenWasBlank() {
+        XCTAssertTrue(LoadingState.fades(screenshotHasPage: false, refreshing: false, reduceMotion: false),
+                      "a pushed page, or the Add tab's re-tap, arriving on the blank screen")
+        XCTAssertFalse(LoadingState.fades(screenshotHasPage: true, refreshing: false, reduceMotion: false),
+                       "Back: the screenshot of the page left is on screen until the page is there")
+        XCTAssertFalse(LoadingState.fades(screenshotHasPage: false, refreshing: true, reduceMotion: false),
+                       "pull to refresh: the page stays visible")
+        XCTAssertFalse(LoadingState.fades(screenshotHasPage: false, refreshing: false, reduceMotion: true),
+                       "Reduce Motion: the page is there at once")
     }
 
     /// The same numbers as Android's PageLoading.kt: a fast page shows no spinner, the fade stays short

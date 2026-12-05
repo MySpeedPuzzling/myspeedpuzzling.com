@@ -45,6 +45,11 @@ final class MspWebViewController: HotwireWebViewController {
         insetUnderGlassTabBar()
     }
 
+    override func visitableWillDeactivateWebView() {
+        loading.webViewWillLeave()
+        super.visitableWillDeactivateWebView()
+    }
+
     override func visitableDidActivateWebView(_ webView: WKWebView) {
         super.visitableDidActivateWebView(webView)
         loading.webViewActivated(webView)

@@ -581,6 +581,7 @@ forms:
     chosen_brand: "Chosen brand"
     brand_did_you_mean: "Did you mean %brand%?"
     brand_keep_typed: "Keep “%typed%”"
+    brand_use_suggested: "Use brand %brand%"
     pieces_count: "Number of pieces"
     puzzle_box_photo: "Photo of the picture or puzzle box"
     date_finished: "Date completed"

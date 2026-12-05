@@ -88,12 +88,13 @@ globalThis.fetch = async (url, init = {}) => {
         if (world.puzzleAnswer === 'network') { await wait(world.puzzleDelayMs ?? 0); throw new TypeError('Failed to fetch'); }
         if (world.puzzleAnswer === 500) { await wait(world.puzzleDelayMs ?? 0); return { ok: false, status: 500, json: async () => null }; }
         if (world.puzzleDelayMs) { await wait(world.puzzleDelayMs); }
+        if (world.puzzleResults) { return { ok: true, status: 200, json: async () => ({ results: world.puzzleResults }) }; }
         return { ok: true, status: 200, json: async () => ({ results: [{ value: PUZZLE, text: '<div>Flower Shop</div>', name: 'Flower Shop', piecesCount: 500 }] }) };
     }
 
     const key = target.includes(BRAND_LIST_URL) ? 'brands' : 'competitions';
     const answers = world.answers[key];
-    const answer = Array.isArray(answers) ? (answers.shift() ?? { status: 200, body: key === 'brands' ? { options: BRANDS } : COMPETITIONS }) : answers;
+    const answer = Array.isArray(answers) ? (answers.shift() ?? { status: 200, body: key === 'brands' ? { options: world.brandsOverride ?? BRANDS } : COMPETITIONS }) : answers;
 
     // A connection gone quiet: nothing ever comes, only the page's own abort ends it
     if (answer.hang) {
@@ -137,6 +138,7 @@ globalThis.fetch = async (url, init = {}) => {
 const { Application, Controller } = await import(stimulusUrl);
 const { default: TimeFormAutocompleteController } = await import('../assets/controllers/time_form_autocomplete_controller.js');
 const { default: CompetitionPickerController } = await import('../assets/controllers/competition_picker_controller.js');
+const { default: EventWizardPuzzlesController } = await import('../assets/controllers/event_wizard_puzzles_controller.js');
 
 // What Symfony UX Autocomplete does for an <input> with local options
 class FakeAutocompleteController extends Controller {
@@ -166,7 +168,7 @@ function page({ brand = '', embeddedBrands = [], puzzle = '', competition = '', 
                 data-controller="symfony--ux-autocomplete--autocomplete"
                 data-symfony--ux-autocomplete--autocomplete-tom-select-options-value="${attribute({ create: true, persist: false, maxItems: 1, closeAfterSelect: true, createOnBlur: true, options: embeddedBrands, searchField: ['name', 'eanPrefix'] })}"
                 data-fetch-url="/en/puzzle-by-brand-autocomplete/"
-                ${noListUrl ? '' : `data-brand-options-url="${BRAND_LIST_URL}" data-chosen-brand-label="Chosen brand" data-brand-suggestion-text="Did you mean %brand%?" data-brand-keep-text="Keep “%typed%”"`}
+                ${noListUrl ? '' : `data-brand-options-url="${BRAND_LIST_URL}" data-chosen-brand-label="Chosen brand" data-brand-suggestion-text="Did you mean %brand%?" data-brand-keep-text="Keep “%typed%”" data-brand-use-text="Use brand %brand%"`}
                 data-time-form-autocomplete-target="brand">
             <input type="text" name="puzzle_add_form[puzzle]" value="${puzzle}" required
                 data-controller="symfony--ux-autocomplete--autocomplete"
@@ -207,9 +209,9 @@ function formValues(form) {
 
 async function scenario(item) {
     world.realDisconnect = !!item.reconnectAtMs;
-    world.fetched = []; world.puzzleAnswer = item.puzzleAnswer ?? null; world.puzzleDelayMs = item.puzzleDelayMs ?? 0; world.puzzleFetches = 0;
+    world.fetched = []; world.puzzleResults = item.puzzleResults ?? null; world.brandsOverride = item.brands ?? null; world.puzzleAnswer = item.puzzleAnswer ?? null; world.puzzleDelayMs = item.puzzleDelayMs ?? 0; world.puzzleFetches = 0;
     world.answers = {
-        brands: item.brandAnswers ?? [{ status: 200, body: { options: BRANDS }, delayMs: item.brandDelayMs ?? 0 }],
+        brands: item.brandAnswers ?? [{ status: 200, body: { options: item.brands ?? BRANDS }, delayMs: item.brandDelayMs ?? 0 }],
         competitions: item.competitionAnswers ?? [{ status: 200, body: COMPETITIONS, delayMs: item.competitionDelayMs ?? 0 }],
     };
 
@@ -223,9 +225,20 @@ async function scenario(item) {
         brandInput.value = item.restoredBrand;
     }
 
+    // The event wizard's Puzzles grid (event_wizard_puzzles_controller.js): an ancestor hands every brand picker the
+    // brands in its own `autocomplete:pre-connect` listener, after the picker's own
+    if (item.wizard) {
+        const wizard = window.document.createElement('div');
+        wizard.setAttribute('data-controller', 'event-wizard-puzzles');
+        wizard.setAttribute('data-event-wizard-puzzles-brands-value', JSON.stringify(BRANDS));
+        form.parentNode.insertBefore(wizard, form);
+        wizard.append(form);
+    }
+
     const application = Application.start(window.document.documentElement);
     application.register('time-form-autocomplete', TimeFormAutocompleteController);
     application.register('competition-picker', CompetitionPickerController);
+    application.register('event-wizard-puzzles', EventWizardPuzzlesController);
     await settle();
 
     if (item.restoredBrandLate) {
@@ -246,6 +259,9 @@ async function scenario(item) {
     const facts = { name: item.name };
 
     facts.brandOptionsAtStart = Object.keys(brandTom.options).length;
+    // The polite live region the suggestion appears in: in the page and empty before anything is suggested
+    const region = form.querySelector('.js-brand-suggestion-region');
+    facts.regionAtStart = region ? { role: region.getAttribute('role'), live: region.getAttribute('aria-live'), empty: region.childElementCount === 0 } : null;
     facts.newPuzzleShownAtStart = !form.querySelector('[data-time-form-autocomplete-target="newPuzzle"]').classList.contains('d-none');
     facts.brandShownAtStart = brandTom.control.querySelector('.item')?.textContent.trim() ?? null;
     facts.brandValueAtStart = brandTom.getValue();
@@ -372,6 +388,9 @@ async function scenario(item) {
         await settle();
     }
 
+    facts.suggestionHtml = suggestion()?.outerHTML ?? null;
+    // Elements a typed or player-made name could have smuggled in: none
+    facts.suggestionElements = suggestion() ? suggestion().querySelectorAll('img, script, iframe').length : null;
     facts.suggestionAfter = suggestion() !== null;
     facts.piecesValue = form.querySelector('#pieces').value;
     facts.brandOptions = Object.keys(brandTom.options).length;

@@ -539,6 +539,7 @@ puzzle_result:
   "chosen_brand": "Vybraná značka"
   "brand_did_you_mean": "Mysleli jste %brand%?"
   "brand_keep_typed": "Ponechat „%typed%“"
+  "brand_use_suggested": "Použít značku %brand%"
   "pieces_count": "Počet dílků"
   "puzzle_box_photo": "Foto motivu nebo krabice od puzzlí"
   "date_finished": "Datum doskládání"

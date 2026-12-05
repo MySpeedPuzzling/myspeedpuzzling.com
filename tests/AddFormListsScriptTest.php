@@ -146,6 +146,90 @@ final class AddFormListsScriptTest extends TestCase
         self::assertFalse($facts['newPuzzleShown']);
     }
 
+    /**
+     * Two puzzles of the same name under the brand (1000 and 500 pieces are common): the tap keeps the typed new puzzle -
+     * the list is there to pick from - unless the pieces filled in tell them apart
+     */
+    public function testTheSuggestionNeverGuessesBetweenPuzzlesOfTheSameName(): void
+    {
+        $twoOfTheSameName = [
+            ['value' => '018d0003-0000-0000-0000-0000000000a1', 'text' => '<div>Flower Shop 1000</div>', 'name' => 'Flower Shop', 'piecesCount' => 1000],
+            ['value' => '018d0003-0000-0000-0000-0000000000a2', 'text' => '<div>Flower Shop 500</div>', 'name' => 'Flower Shop', 'piecesCount' => 500],
+        ];
+        $accepted = ['brandDelayMs' => 1000, 'typeBrand' => 'ravensbur', 'enter' => true, 'typePuzzle' => 'Flower Shop', 'waitForListsMs' => 1500, 'suggestion' => 'accept', 'puzzleResults' => $twoOfTheSameName];
+
+        $facts = $this->scenario(['name' => 'two', ...$accepted]);
+        self::assertSame(['brand' => self::RAVENSBURGER, 'puzzle' => 'Flower Shop', 'competition' => ''], $facts['sent']);
+        self::assertTrue($facts['newPuzzleShown']);
+
+        $facts = $this->scenario(['name' => 'two-with-pieces', ...$accepted, 'fillPieces' => '500']);
+        self::assertSame('018d0003-0000-0000-0000-0000000000a2', self::field($facts, 'sent', 'puzzle'));
+    }
+
+    /**
+     * Exactly the typed name, accents kept: "Flower Shop" is no "Flöwer Shöp"; filled-in pieces that differ keep the
+     * typed new puzzle (and its fields) too
+     */
+    public function testTheSuggestionMatchesTheTypedNameExactly(): void
+    {
+        $facts = $this->scenario(['name' => 'accents', 'brandDelayMs' => 1000, 'typeBrand' => 'ravensbur', 'enter' => true, 'typePuzzle' => 'Flower Shop', 'waitForListsMs' => 1500, 'suggestion' => 'accept',
+            'puzzleResults' => [['value' => '018d0003-0000-0000-0000-0000000000b1', 'text' => '<div>Flöwer Shöp</div>', 'name' => 'Flöwer Shöp', 'piecesCount' => 1000]]]);
+        self::assertSame('Flower Shop', self::field($facts, 'sent', 'puzzle'));
+
+        $facts = $this->scenario(['name' => 'pieces-mismatch', 'brandDelayMs' => 1000, 'typeBrand' => 'ravensbur', 'enter' => true, 'typePuzzle' => 'flower shop', 'fillPieces' => '750', 'waitForListsMs' => 1500, 'suggestion' => 'accept']);
+        self::assertSame('flower shop', self::field($facts, 'sent', 'puzzle'));
+        self::assertTrue($facts['newPuzzleShown']);
+        self::assertSame('750', $facts['piecesValue']);
+    }
+
+    /**
+     * A tap with no puzzle typed but new-puzzle fields filled leaves those fields shown
+     */
+    public function testTheSuggestionKeepsFilledNewPuzzleFieldsShown(): void
+    {
+        $facts = $this->scenario(['name' => 'pieces-accept', 'brandDelayMs' => 1000, 'typeBrand' => 'ravensbur', 'enter' => true, 'fillPieces' => '500', 'waitForListsMs' => 1500, 'suggestion' => 'accept']);
+
+        self::assertSame(self::RAVENSBURGER, $facts['brandValue']);
+        self::assertTrue($facts['newPuzzleShown']);
+        self::assertSame('500', $facts['piecesValue']);
+    }
+
+    /**
+     * Typed text is text: "$&" stays "$&" (no replacement pattern), markup is never markup; the box is shown in a polite
+     * live region that is in the page, empty, before it; the brand button says what it does
+     */
+    public function testTheSuggestionIsPlainTextInALiveRegion(): void
+    {
+        $facts = $this->scenario(['name' => 'dollar', 'brandDelayMs' => 1000, 'typeBrand' => 'rav$&x', 'enter' => true, 'typePuzzle' => 'p', 'waitForListsMs' => 1500,
+            'brands' => [['value' => '018d0001-0000-0000-0000-000000000008', 'text' => '<div>Rav$&amp;x Puzzles</div>', 'name' => 'Rav$&x Puzzles', 'eanPrefix' => '']]]);
+
+        self::assertSame('Did you mean Rav$&x Puzzles?', $facts['suggestion']);
+        self::assertSame('Keep “rav$&x”', $facts['suggestionKeep']);
+        self::assertSame(['role' => 'status', 'live' => 'polite', 'empty' => true], $facts['regionAtStart']);
+        self::assertIsString($facts['suggestionHtml']);
+        self::assertStringContainsString('aria-label="Use brand Rav$&amp;x Puzzles"', $facts['suggestionHtml']);
+
+        $facts = $this->scenario(['name' => 'markup', 'brandDelayMs' => 1000, 'typeBrand' => '<img src=x onerror=alert(1)>', 'enter' => true, 'typePuzzle' => 'p', 'waitForListsMs' => 1500,
+            'brands' => [['value' => '018d0001-0000-0000-0000-000000000009', 'text' => '<div>&lt;img&gt; Co</div>', 'name' => '<img src=x onerror=alert(1)> Co', 'eanPrefix' => '']]]);
+
+        self::assertSame(0, $facts['suggestionElements'], 'the names are text, never markup');
+        self::assertSame('Did you mean <img src=x onerror=alert(1)> Co?', $facts['suggestion']);
+    }
+
+    /**
+     * The event wizard's Puzzles grid hands the brand pickers their brands from an ancestor - its own stand-in for a
+     * refused submit's typed brand stays, so the brand and the puzzle are sent
+     */
+    public function testTheEventWizardKeepsARefusedTypedBrand(): void
+    {
+        foreach (['Zzyzx', 'ravensbur'] as $brand) {
+            $facts = $this->scenario(['name' => 'wizard', 'wizard' => true, 'page' => ['noListUrl' => true, 'brand' => $brand, 'puzzle' => 'My new one'], 'waitForListsMs' => 300]);
+
+            self::assertSame(['brand' => $brand, 'puzzle' => 'My new one', 'competition' => ''], $facts['sent'], $brand);
+            self::assertSame(3, $facts['brandOptions'], 'the wizard\'s brands and the stand-in');
+        }
+    }
+
     public function testTheSuggestionCanBeDismissed(): void
     {
         $facts = $this->scenario(['name' => 'keep', 'brandDelayMs' => 1000, 'typeBrand' => 'ravensbur', 'enter' => true, 'typePuzzle' => 'My new one', 'waitForListsMs' => 1500, 'suggestion' => 'keep']);

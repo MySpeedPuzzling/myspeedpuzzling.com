@@ -109,6 +109,8 @@ final class PuzzleAddFormType extends AbstractType
                 // A brand typed before the list arrived and kept as typed: "Did you mean Ravensburger?" (one tap)
                 'data-brand-suggestion-text' => $this->translator->trans('forms.brand_did_you_mean'),
                 'data-brand-keep-text' => $this->translator->trans('forms.brand_keep_typed'),
+                // The suggested brand's button, for screen readers ("Use brand Ravensburger")
+                'data-brand-use-text' => $this->translator->trans('forms.brand_use_suggested'),
             ] : []),
         ]);
 

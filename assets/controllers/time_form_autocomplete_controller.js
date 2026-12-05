@@ -135,6 +135,9 @@ export default class extends Controller {
             return;
         }
 
+        // The (empty) live region "Did you mean …?" will be shown in
+        this._brandSuggestionRegion();
+
         if (this._brandOptionsPromise) {
             // Opened before the list is here: a spinner instead of an empty list, until _applyBrandOptions()
             const tom = event.detail.tomSelect;
@@ -449,6 +452,7 @@ export default class extends Controller {
         tom.addItem(match, true);
         this.initialBrandValue = match;
         this.initialPuzzleValue = '';
+        this._removeBrandSuggestion();
         // The new-puzzle fields the typed brand opened: an existing brand's puzzle is picked from its list
         this.toggleNewPuzzle(false);
         this.enablePuzzleField();
@@ -510,6 +514,32 @@ export default class extends Controller {
     }
 
     /**
+     * The polite live region the suggestion is shown in - in the page, empty, from the moment the brand picker is there
+     * (a region inserted together with its text is not announced by every screen reader)
+     */
+    _brandSuggestionRegion() {
+        const tom = this.brandTarget.tomselect;
+
+        if (!tom || !this.brandTarget.dataset.brandSuggestionText) {
+            return null;
+        }
+
+        const next = tom.wrapper.nextElementSibling;
+
+        if (next?.classList.contains('js-brand-suggestion-region')) {
+            return next;
+        }
+
+        const region = document.createElement('div');
+        region.className = 'js-brand-suggestion-region';
+        region.setAttribute('role', 'status');
+        region.setAttribute('aria-live', 'polite');
+        tom.wrapper.insertAdjacentElement('afterend', region);
+
+        return region;
+    }
+
+    /**
      * "Did you mean Ravensburger?" under the brand field: one tap takes that brand (_acceptBrandSuggestion()), "Keep …"
      * closes it. Non-modal - the form stays as it is, saved without a tap the typed brand goes as typed
      */
@@ -517,17 +547,19 @@ export default class extends Controller {
         const tom = this.brandTarget.tomselect;
         const template = this.brandTarget.dataset.brandSuggestionText;
         const keepTemplate = this.brandTarget.dataset.brandKeepText;
+        const useTemplate = this.brandTarget.dataset.brandUseText || template;
         const brandName = tom?.options[match]?.name;
+        const region = this._brandSuggestionRegion();
 
-        if (!tom || !template || !keepTemplate || !brandName) {
+        if (!tom || !template || !keepTemplate || !brandName || !region) {
             return;
         }
 
-        this._removeBrandSuggestion();
+        // Typed text and brand names are plain text here (textContent) - and never a replacement pattern ("$&")
+        const fill = (text, placeholder, value) => text.split(placeholder).join(value);
 
         const box = document.createElement('div');
         box.className = 'alert alert-warning d-flex flex-wrap align-items-center gap-2 py-2 px-3 mt-2 mb-0 js-brand-suggestion';
-        box.setAttribute('role', 'status');
         box.dataset.testid = 'brand-suggestion';
 
         const icon = document.createElement('i');
@@ -535,22 +567,23 @@ export default class extends Controller {
         icon.setAttribute('aria-hidden', 'true');
 
         const sentence = document.createElement('span');
-        const [before, after = ''] = template.split('%brand%');
+        const [before, ...rest] = template.split('%brand%');
         const accept = document.createElement('button');
         accept.type = 'button';
         accept.className = 'btn btn-sm btn-primary py-0 px-2 js-brand-suggestion-accept';
         accept.textContent = brandName;
+        accept.setAttribute('aria-label', fill(useTemplate, '%brand%', brandName));
         accept.addEventListener('click', () => this._acceptBrandSuggestion(typed, match));
-        sentence.append(document.createTextNode(before), accept, document.createTextNode(after));
+        sentence.append(document.createTextNode(before), accept, document.createTextNode(rest.join(brandName)));
 
         const keep = document.createElement('button');
         keep.type = 'button';
         keep.className = 'btn btn-sm btn-link p-0 ms-auto js-brand-suggestion-keep';
-        keep.textContent = keepTemplate.replace('%typed%', typed);
+        keep.textContent = fill(keepTemplate, '%typed%', typed);
         keep.addEventListener('click', () => this._removeBrandSuggestion());
 
         box.append(icon, sentence, keep);
-        tom.wrapper.insertAdjacentElement('afterend', box);
+        region.replaceChildren(box);
     }
 
     _removeBrandSuggestion() {
@@ -558,9 +591,27 @@ export default class extends Controller {
     }
 
     /**
+     * The new puzzle's pieces input, when the form has one (the add form; add-to-round calls it piecesCount)
+     */
+    _piecesInput() {
+        const roots = this.hasNewPuzzleTarget ? [this.newPuzzleTarget, ...this.newPuzzleExtraTargets] : [];
+
+        for (const root of roots) {
+            const input = root.querySelector('input[name$="[puzzlePiecesCount]"], input[name$="[piecesCount]"]');
+
+            if (input) {
+                return input;
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * The suggested brand, taken with one tap: set silently (no change event - a typed puzzle is not cleared), its puzzles
      * loaded without opening the picker or moving the focus. A puzzle name typed meanwhile stays a new puzzle of that
-     * brand - unless the brand has a puzzle of exactly that name, which is then the one chosen
+     * brand - the list is there for picking - unless exactly ONE puzzle of the brand has exactly that name (trimmed and
+     * lowercased, accents kept) and, with pieces filled in, that many pieces: then that one is chosen
      */
     _acceptBrandSuggestion(typed, match) {
         const tom = this.brandTarget.tomselect;
@@ -576,7 +627,8 @@ export default class extends Controller {
         this.initialBrandValue = match;
         this.enablePuzzleField();
 
-        if (typedPuzzle === '') {
+        // Nothing typed for the new puzzle: an existing brand's puzzle is picked from its list - filled fields stay shown
+        if (typedPuzzle === '' && !this._newPuzzleFieldsFilled()) {
             this.toggleNewPuzzle(false);
         }
 
@@ -585,11 +637,15 @@ export default class extends Controller {
                 return;
             }
 
-            const name = this.normalizeBrandName(typedPuzzle);
-            const existing = (data.results || []).find((option) => typeof option.name === 'string' && this.normalizeBrandName(option.name) === name);
+            const name = typedPuzzle.trim().toLowerCase();
+            const piecesValue = this._piecesInput()?.value.trim() ?? '';
+            const pieces = piecesValue === '' ? null : Number(piecesValue);
+            const matches = (data.results || []).filter((option) => typeof option.name === 'string'
+                && option.name.trim().toLowerCase() === name
+                && (pieces === null || Number(option.piecesCount) === pieces));
 
-            if (existing && puzzleTom.options[existing.value]) {
-                puzzleTom.setValue(existing.value);
+            if (matches.length === 1 && puzzleTom.options[matches[0].value]) {
+                puzzleTom.setValue(matches[0].value);
             }
         });
     }
@@ -798,6 +854,8 @@ export default class extends Controller {
         brandTom.addItem(option.brand, true);
         this.initialBrandValue = option.brand;
         this.initialPuzzleValue = '';
+        // A suggestion for the brand typed before is moot now
+        this._removeBrandSuggestion();
 
         this.enablePuzzleField();
         puzzleTom.clear(true);

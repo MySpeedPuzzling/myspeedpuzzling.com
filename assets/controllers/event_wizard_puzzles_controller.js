@@ -31,7 +31,10 @@ export default class extends Controller {
             return;
         }
 
-        event.detail.options.options = this.brandsValue;
+        // The brand picker's own stand-in for a typed brand a refused submit brought back stays - without an option
+        // Tom Select drops the value, and with it the puzzle (time_form_autocomplete_controller.js _onBrandConnect())
+        const standIns = (event.detail.options.options || []).filter((option) => option.standIn === true);
+        event.detail.options.options = [...this.brandsValue, ...standIns];
     }
 
     another(event) {

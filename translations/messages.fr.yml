@@ -562,6 +562,7 @@
   "chosen_brand": "Marque choisie"
   "brand_did_you_mean": "Vouliez-vous dire %brand% ?"
   "brand_keep_typed": "Garder « %typed% »"
+  "brand_use_suggested": "Utiliser la marque %brand%"
   "pieces_count": "Nombre de pièces"
   "puzzle_box_photo": "Photo de l'image ou de la boîte du puzzle"
   "date_finished": "Date de terminaison"

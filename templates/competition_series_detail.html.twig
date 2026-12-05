@@ -75,6 +75,8 @@
                 the past lines - the Next card stays -#}
             <div class="ev-detail-main"{% if page.filter %} data-controller="series-filter"{% endif %}>
                 {{ include('series/_facts_strip.html.twig') }}{% if series.leagues is not empty %}{{ include('league/_links.html.twig', {leagues: series.leagues}, with_context = false) }}{% endif %}
+                {#- The latest finished edition's top 3 with "All results" (detail-pages.md "Results on the event page") -#}
+                {% if podium is not null %}{{ include('event_parts/_results_preview.html.twig', {preview: podium, title_id: 'series-podium-title', with_event_name: true}) }}{% endif %}
                 {{ include('series/_next.html.twig') }}
                 {{ include('series/_filters.html.twig') }}
                 {{ include('series/_upcoming.html.twig') }}

@@ -155,6 +155,15 @@ final class DraftCanaryTest extends WebTestCase
         // The analytics studio link of a round (analytics-studio.md §8, S4): its team sees the draft's page, never the link
         yield 'event page (team) - analytics studio link of a draft' => [...$draftNight, '/en/events/' . OrganizationFixture::COMPETITION_DRAFT_NIGHT_SLUG, PlayerFixture::PLAYER_WITH_STRIPE, '/analytics-studio/main-round'];
 
+        // A single round's results shown on the event page (detail-pages.md "Results on the event page"): its team sees
+        // the draft's page, never its results - they are public only once the event is
+        yield 'event page (team) - inline round results of a draft' => [...$draftNight, '/en/events/' . OrganizationFixture::COMPETITION_DRAFT_NIGHT_SLUG, PlayerFixture::PLAYER_WITH_STRIPE, 'data-event-results-inline', null, [
+            "UPDATE competition SET date_from = " . TestClock::SQL_NOW . " - INTERVAL '3 days', date_to = " . TestClock::SQL_NOW . " - INTERVAL '3 days' WHERE id = '" . OrganizationFixture::COMPETITION_DRAFT_NIGHT . "'",
+            "UPDATE competition_round SET starts_at = " . TestClock::SQL_NOW . " - INTERVAL '3 days' WHERE id = '" . OrganizationFixture::ROUND_DRAFT_NIGHT . "'",
+            "INSERT INTO puzzle_solving_time (id, player_id, puzzle_id, seconds_to_solve, tracked_at, finished_at, verified, first_attempt, puzzling_type, puzzlers_count, competition_id, competition_round_id)
+             VALUES ('018d0042-0000-0000-0000-00000000d1e5', '" . PlayerFixture::PLAYER_REGULAR . "', '" . PuzzleFixture::PUZZLE_3000 . "', 4321, " . TestClock::SQL_NOW . " - INTERVAL '3 days', " . TestClock::SQL_NOW . " - INTERVAL '3 days', true, true, 'solo', 1, '" . OrganizationFixture::COMPETITION_DRAFT_NIGHT . "', '" . OrganizationFixture::ROUND_DRAFT_NIGHT . "')",
+        ]];
+
         // "Is this you?" of a scanned name tag (participant-linking.md §6.4, `?participant=`): its team sees the draft's page,
         // never the card - nobody joins or claims a draft
         yield 'event page (team) - "Is this you?" card of a draft' => [...$draftNight, '/en/events/' . OrganizationFixture::COMPETITION_DRAFT_NIGHT_SLUG . '?participant=018d0042-0000-0000-0000-0000000c1a1e', PlayerFixture::PLAYER_WITH_STRIPE, 'data-participant-claim-card', null, [

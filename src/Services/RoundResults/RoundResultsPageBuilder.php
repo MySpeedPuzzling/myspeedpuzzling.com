@@ -12,8 +12,10 @@ use SpeedPuzzling\Web\Query\GetPublishedRoundResults;
 use SpeedPuzzling\Web\Query\GetRoundPuzzlesHeldElsewhere;
 use SpeedPuzzling\Web\Query\GetRoundResults;
 use SpeedPuzzling\Web\Query\IsCompetitionPubliclyVisible;
+use SpeedPuzzling\Web\Results\CompetitionEvent;
 use SpeedPuzzling\Web\Results\EditionRoundDetail;
 use SpeedPuzzling\Web\Results\EditionRoundPuzzle;
+use SpeedPuzzling\Web\Results\EventDetail\RoundResultsPreview;
 use SpeedPuzzling\Web\Results\RoundResultsPage;
 use SpeedPuzzling\Web\Services\ResolveDifficultyTiers;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
@@ -73,8 +75,43 @@ readonly final class RoundResultsPageBuilder
             throw new CompetitionRoundNotFound();
         }
 
-        $round = $rounds[$position];
         $event = $this->getCompetitionEvents->byId($competitionId);
+
+        return $this->forLoadedRound(
+            event: $event,
+            eventTitle: EventTitle::forCompetition($event, $seriesName, $allRounds, $this->clock->now()),
+            round: $rounds[$position],
+            rounds: $rounds,
+            challenge: $challenge,
+            division: $division,
+        );
+    }
+
+    /**
+     * The page of a round the caller already loaded - the event and edition pages show a single round's results inline
+     * (docs/features/events-page/detail-pages.md "Results on the event page") with exactly what this page shows, without
+     * reading the event, its rounds and its visibility a second time. The caller has checked that the event is publicly
+     * visible.
+     *
+     * @param list<EditionRoundDetail> $rounds the competition's rounds that have a result page, by start
+     */
+    public function forLoadedRound(
+        CompetitionEvent $event,
+        EventTitle $eventTitle,
+        EditionRoundDetail $round,
+        array $rounds,
+        null|string $challenge = null,
+        null|string $division = null,
+    ): RoundResultsPage {
+        $position = 0;
+
+        foreach ($rounds as $index => $candidate) {
+            if ($candidate->id === $round->id) {
+                $position = $index;
+                break;
+            }
+        }
+
         $viewer = $this->retrieveLoggedUserProfile->getProfile();
         $now = $this->clock->now();
         // Its stopwatch started before the schedule counts (spws-demo-ux-leftovers.md §4)
@@ -97,7 +134,7 @@ readonly final class RoundResultsPageBuilder
 
         return new RoundResultsPage(
             event: $event,
-            eventTitle: EventTitle::forCompetition($event, $seriesName, $allRounds, $now),
+            eventTitle: $eventTitle,
             round: $round,
             rounds: $rounds,
             previousRound: $rounds[$position - 1] ?? null,
@@ -118,5 +155,71 @@ readonly final class RoundResultsPageBuilder
             officialResults: $round->resultsPublished ? $this->getPublishedRoundResults->forRound($round, $viewer?->playerId, $challenge, $division) : null,
             relayResults: $relayResults,
         );
+    }
+
+    /**
+     * The top 3 of a round with results (RoundResultsPreview) - the first rows the round results page shows: its
+     * published official results when there are some, else its relay teams or the list of its first puzzle with
+     * results. One statement for a round of player times (two when teams need their members), the published results'
+     * own for a published round. Null when the round shows no puzzle (a secret one is dropped by GetEditionRounds) or
+     * nothing to rank. The caller has checked that the event is publicly visible.
+     */
+    public function preview(string $competitionId, bool $isOnline, EditionRoundDetail $round, string $url, null|string $eventName = null): null|RoundResultsPreview
+    {
+        if ($round->puzzles === []) {
+            return null;
+        }
+
+        $viewer = $this->retrieveLoggedUserProfile->getProfile();
+        $firstPuzzle = array_values($round->puzzles)[0];
+
+        if ($round->resultsPublished) {
+            $official = $this->getPublishedRoundResults->forRound($round, $viewer?->playerId);
+
+            if ($official !== null && $official->entries !== []) {
+                return new RoundResultsPreview(
+                    competitionId: $competitionId,
+                    isOnline: $isOnline,
+                    round: $round,
+                    url: $url,
+                    puzzle: $firstPuzzle,
+                    officialEntries: array_slice($official->entries, 0, RoundResultsPreview::SHOWN),
+                    eventName: $eventName,
+                );
+            }
+        }
+
+        [$results, $relayResults] = $this->getRoundResults->forRoundWithRelays($round, $viewer?->playerId);
+
+        if ($relayResults !== []) {
+            return new RoundResultsPreview(
+                competitionId: $competitionId,
+                isOnline: $isOnline,
+                round: $round,
+                url: $url,
+                puzzle: $firstPuzzle,
+                results: array_slice($relayResults, 0, RoundResultsPreview::SHOWN),
+                eventName: $eventName,
+            );
+        }
+
+        // The round's own puzzles only - a puzzle the read model left out (still secret) is never previewed
+        foreach ($round->puzzles as $puzzle) {
+            $puzzleResults = $results[$puzzle->puzzleId] ?? [];
+
+            if ($puzzleResults !== []) {
+                return new RoundResultsPreview(
+                    competitionId: $competitionId,
+                    isOnline: $isOnline,
+                    round: $round,
+                    url: $url,
+                    puzzle: $puzzle,
+                    results: array_slice($puzzleResults, 0, RoundResultsPreview::SHOWN),
+                    eventName: $eventName,
+                );
+            }
+        }
+
+        return null;
     }
 }

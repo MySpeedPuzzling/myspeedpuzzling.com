@@ -4,6 +4,10 @@
     Template mode (line null): every value is an empty element with data-slot="date|title|results|place" and the link
     data-slot="link" - fillArchiveLine() in assets/events_index.js fills exactly these.
     The title link is stretched over the line.
+    results_link (optional, the series and organization pages): the "Results" tag of a single past occurrence links
+    straight to its results - its page shows them first (detail-pages.md "Results on the event page": one round inline,
+    several the Results block, `#event-results`; a session's own `#round-<id>` card leads to its round's results). It sits
+    above the stretched title link. The events page's lines (and the template its script fills) keep the plain tag.
 #}
 {% if template|default(false) %}
     <li class="ev-line" data-ev-ids="">
@@ -33,7 +37,7 @@
             {% if line.url %}<a class="ev-line-title" href="{{ line.url }}">{{ title }}</a>{% else %}<span class="ev-line-title">{{ title }}</span>{% endif %}
             {%- if row_details|default(null) %}{{ include('event_parts/_row_rounds.html.twig', {details: row_details, show_categories: show_categories|default(false), class: 'ev-line-rounds'}) }}{% endif %}
             {% if line.stateTag %}<span class="ev-tag ev-tag-{{ line.stateTag.value }}" data-ev-state-tag>{{ line.stateTag.translationKey|trans }}</span>{% endif %}
-            {% if line.hasResults %}<span class="ev-tag ev-tag-results">{{ 'events_page.tag.results'|trans }}</span>{% endif %}
+            {% if line.hasResults and results_link|default(false) and line.url and not line.isRollUp and line.stateTag is null %}<a class="ev-tag ev-tag-results ev-tag-results-link" href="{{ line.url ~ ('#' in line.url ? '' : '#event-results') }}" data-line-results-link>{{ 'events_page.tag.results'|trans }}</a>{% elseif line.hasResults %}<span class="ev-tag ev-tag-results">{{ 'events_page.tag.results'|trans }}</span>{% endif %}
         </span>
         <span class="ev-line-place">{{ include('event_parts/_place.html.twig', {place: line.place}) }}</span>
     </li>

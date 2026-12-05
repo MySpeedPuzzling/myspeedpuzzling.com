@@ -1226,6 +1226,14 @@ event_rounds:
     side:
         next_round: "Next round"
 
+event_results:
+    title: "Results"
+    puzzle_page: "Puzzle page"
+    latest: "Latest results"
+    all_results: "All results"
+    final_standings: "Final standings"
+    final_standings_named: "Final standings: %standing%"
+
 for_developers:
     meta:
         title: "For Developers / API"

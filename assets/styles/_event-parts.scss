@@ -557,6 +557,17 @@ $ev-sticky-top: calc(var(--header-height, 101px) + var(--ev-toolbar-height, 0px)
     white-space: nowrap;
 }
 
+// The series and organization pages' "Results" tag leads straight to the results - above the stretched title link
+.ev-tag-results-link {
+    @include ev-hit-area(10px);
+    z-index: 1;
+    text-decoration: none;
+
+    &:hover {
+        text-decoration: underline;
+    }
+}
+
 .ev-line-place {
     grid-area: place;
     min-width: 0;

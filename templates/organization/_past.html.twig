@@ -28,7 +28,7 @@
             <section class="ev-series-year" id="org-past-{{ year.year }}" data-year="{{ year.year }}" aria-labelledby="org-past-{{ year.year }}-title" data-series-archive-target="year">
                 <h3 class="ev-month-header" id="org-past-{{ year.year }}-title" data-series-archive-target="heading"><span>{{ year.year }}</span><span class="ev-month-n">{{ 'events_page.agenda.dates_count'|trans({'%count%': year.lines|length}) }}</span></h3>
                 <ol class="ev-lines">
-                    {% for line in year.lines %}{{ include('event_parts/_archive_line.html.twig', {line: line, template: false, with_year: false}) }}{% endfor %}
+                    {% for line in year.lines %}{{ include('event_parts/_archive_line.html.twig', {line: line, template: false, with_year: false, results_link: true}) }}{% endfor %}
                 </ol>
                 {% if year.lines|length > preview %}
                     <button type="button" class="ev-more ev-series-show-all" hidden data-series-archive-target="more" data-action="series-archive#showAll">

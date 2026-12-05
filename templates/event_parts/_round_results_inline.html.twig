@@ -1,0 +1,110 @@
+{#
+    An event or edition with one round that has results (docs/features/events-page/detail-pages.md "Results on the event
+    page"): the event page shows them - the round's puzzle card on top, then exactly the table its round results page
+    shows (the same RoundResultsPage from RoundResultsPageBuilder::forLoadedRound(), the same round_results/ partials:
+    official results when published, the organizer's ranking, anonymous teams with their claim buttons, private players
+    masked, blocked ones left out). Takes the place of the one-row timeline and keeps its `id="round-<id>"` anchor.
+
+    Variables: event_results (EventPageResults with inline + inlineRound), timeline (RoundsTimeline), event
+    (CompetitionEvent), online (bool), round_route + round_route_params (the round results route of this page - the
+    division and challenge links of published results lead there); the page's attendance.
+#}
+{%- set item = event_results.inlineRound -%}
+{%- set page = event_results.inline -%}
+{%- set round = page.round -%}
+{#- The round results page's own rules for its two notes (round_results.html.twig) -#}
+{%- set organizer_results = page.officialResults is null and page.hasOrganizerResults() -%}
+{%- set unofficial_label = page.officialResults is null and round.puzzles is not empty and not organizer_results -%}
+<section class="ev-detail-section ev-rounds-section ev-results-section" id="event-results" aria-labelledby="event-rounds-title" data-event-rounds data-event-results-inline>
+    <h2 class="ev-detail-section-title" id="event-rounds-title">{{ 'event_results.title'|trans }}</h2>{% if timeline.standings is not empty or timeline.bracketUrl is not null or timeline.competitorsUrl is not null %}{{ include('event_parts/_standings_links.html.twig', {standings: timeline.standings, bracket_url: timeline.bracketUrl, competitors_url: timeline.competitorsUrl, own_competitor_url: timeline.competitorsUrl is not null and (attendance.ownParticipantId ?? null) is not null ? path('competitor_page', {competitionId: event.id|lower, kind: 'p', id: attendance.ownParticipantId}) : null}) }}{% endif %}
+
+    <div id="round-{{ round.id }}" class="ev-results-round" data-round-status="{{ item.status.value }}">
+        <p class="ev-round-meta ev-results-round-meta">
+            <span class="ev-round-name" style="background-color: {{ round.color }}; color: {{ round.textColor }};">{{ round.name }}</span>
+            <span class="ev-tag ev-round-category" data-round-category="{{ round.category.value }}">{{ ('competition.round.category.' ~ round.category.value)|trans }}</span>
+            {%- if round.minutesLimit is not null %}<span class="ev-round-limit">{{ 'event_rounds.minutes'|trans({'%count%': round.minutesLimit}) }}</span>{% endif %}
+            {%- if item.time %}{{ include('event_parts/_event_time.html.twig', {time: item.time, online: online}) }}{% endif %}
+            {% if item.when %}{{ include('event_parts/_when.html.twig', {when: item.when}) }}{% endif %}
+        </p>
+
+        {% for puzzle in round.puzzles %}
+            <div class="ev-results-puzzle" data-round-puzzle="{{ puzzle.puzzleId }}">
+                <span class="ev-results-puzzle-image diff-corner-host">
+                    {#- A picture still hidden comes as null - the helper renders its placeholder, and nothing links the puzzle -#}
+                    {{ include('_puzzle_row_image.html.twig', {image: puzzle.imageHidden ? null : puzzle.puzzleImage, alt: '', position: loop.index, ratio: puzzle.puzzleImageRatio}) }}
+                    {%- if page.difficultyTiers is not null and puzzle.puzzleImage is not null and not puzzle.imageHidden %}{{ include('_difficulty_corner.html.twig', {tier: page.difficultyTiers[puzzle.puzzleId] ?? null}) }}{% endif -%}
+                </span>
+                <span class="ev-results-puzzle-text">
+                    <span class="ev-results-puzzle-name">{{ puzzle.puzzleName }}</span>
+                    <span class="ev-results-puzzle-meta">
+                        {{- 'pieces_count'|trans({'%count%': puzzle.piecesCount})|raw }}{% if puzzle.manufacturerName %} · {{ puzzle.manufacturerName }}{% endif -%}
+                    </span>
+                    {%- if not puzzle.imageHidden %}
+                        <a class="ev-round-puzzle-page" href="{{ path('puzzle_detail', {puzzleId: puzzle.puzzleId}) }}" data-round-puzzle-page>{{ 'event_results.puzzle_page'|trans }}</a>
+                    {%- endif %}
+                </span>
+            </div>
+        {% endfor %}
+
+        {% if item.watchUrl or item.analyticsStudioUrl or item.addTimeUrl or (page.officialResultsLink and not unofficial_label) %}
+            <p class="ev-round-links ev-results-links">
+                {% if item.watchUrl %}
+                    <a href="{{ item.watchUrl }}" data-round-watch-live>
+                        {%- if item.status.value == 'live' %}<span class="live-dot" aria-hidden="true"></span>{% endif -%}
+                        {{ 'online_rounds.watch.title'|trans -}}
+                    </a>
+                {% endif %}
+                {% if item.analyticsStudioUrl %}
+                    <a href="{{ item.analyticsStudioUrl }}" rel="nofollow" data-analytics-studio-link>{{ 'analytics_studio.link'|trans }}</a>
+                {% endif %}
+                {% if item.addTimeUrl %}
+                    <a href="{{ item.addTimeUrl }}" data-round-add-time>{{ 'event_rounds.add_my_time'|trans }}</a>
+                {% endif %}
+                {#- The organiser's own results elsewhere - the round page's header button, unless its note below carries it -#}
+                {% if page.officialResultsLink and not unofficial_label %}
+                    <a href="{{ page.officialResultsLink }}" target="_blank" rel="noopener">{{ (page.officialResults is null ? 'round_results.official_results' : 'round_results.official.organiser_results')|trans }}<span class="ev-action-ext" aria-hidden="true">↗</span></a>
+                {% endif %}
+            </p>
+        {% endif %}
+        {{ include('official_results/_organiser_round_links.html.twig', {competition_id: event.id, round_id: round.id}) }}
+    </div>
+
+    <div class="ev-results-body" data-round-results-inline="{{ item.resultsUrl }}">
+        {% if unofficial_label %}
+            <p class="small mb-3 round-results-unofficial" data-round-unofficial>
+                <i class="bi bi-info-circle me-1 text-muted" aria-hidden="true"></i><span class="fw-medium">{{ 'series_pages.round_results.unofficial_label'|trans }}</span>
+                {%- if page.officialResultsLink %}
+                    <span class="text-muted mx-1" aria-hidden="true">·</span><a href="{{ page.officialResultsLink }}" target="_blank" rel="noopener" class="text-nowrap" data-round-official-link>{{ 'round_results.official_results'|trans }}<span aria-hidden="true"> ↗</span></a>
+                {%- endif %}
+            </p>
+        {% endif %}
+
+        {% if organizer_results %}
+            <p class="small mb-3" data-round-organizer-results>
+                <i class="bi bi-trophy me-1 text-muted" aria-hidden="true"></i><span class="fw-medium">{{ 'round_results.official.heading'|trans }}</span>
+                <span class="text-muted mx-1" aria-hidden="true">·</span><span class="text-muted">{{ 'round_results.official.source'|trans }}</span>
+            </p>
+        {% endif %}
+
+        {#- Revealed by this round, but another round keeps the puzzle secret on the whole site longer - left out until then -#}
+        {% for still_secret in page.stillSecret %}
+            <p class="alert alert-info small" data-still-secret>{{ still_secret }}</p>
+        {% endfor %}
+
+        {% if page.officialResults is not null %}
+            {{ include('round_results/_official.html.twig', {inline_results: true}) }}
+        {% elseif page.relayResults is not empty %}
+            {{ include('round_results/_relay.html.twig', {inline_results: true}) }}
+        {% else %}
+            {% for puzzle in round.puzzles %}
+                {% set puzzle_results = page.results[puzzle.puzzleId] ?? [] %}
+                {{ include('round_results/_puzzle_card.html.twig', {inline_results: true}) }}
+                {% if puzzle_results is empty %}
+                    <p class="text-muted mb-4">{{ 'round_results.no_results'|trans }}</p>
+                {% else %}
+                    {{ include('round_results/_player_times.html.twig') }}
+                {% endif %}
+            {% endfor %}
+        {% endif %}
+    </div>
+</section>

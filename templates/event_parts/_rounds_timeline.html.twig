@@ -1,6 +1,7 @@
 {#
     The rounds timeline of the edition and event pages (owner: workstream B, docs/features/events-page/detail-pages.md
-    "Rounds timeline"). Variables: timeline (RoundsTimeline), event (CompetitionEvent), online (bool); the page's
+    "Rounds timeline"). Variables: timeline (RoundsTimeline), event (CompetitionEvent), online (bool), event_results
+    (optional EventPageResults), round_route + round_route_params (the page's round results route); the page's
     difficulty_data, puzzle_statuses.
 
     An ordered list of rounds in schedule order. With a next round and 2+ past ones before it, the past rounds except
@@ -10,11 +11,27 @@
 
     Published standings (competition toolkit A7), the bracket (A9) and the competitor list (v2, competitor pages on) are
     linked right under the heading - appended to its line, so a page without them renders byte for byte as before.
+
+    Results first (detail-pages.md "Results on the event page"): one round with results shows them instead of its row
+    (_round_results_inline.html.twig); with two or more rounds a "Results" block comes first - "Final standings" as the
+    main button when the event has published standings, and the top 3 of the latest finished round with "All results".
 #}
-{% if timeline.hasRounds %}
+{%- set event_results = event_results|default(null) -%}
+{% if timeline.hasRounds and event_results is not null and event_results.inline is not null %}
+    {{ include('event_parts/_round_results_inline.html.twig') }}
+{% elseif timeline.hasRounds %}
+    {%- set results_first = timeline.rounds|length > 1 and (timeline.standings is not empty or (event_results is not null and event_results.preview is not null)) -%}
+    {% if results_first %}
+        <section class="ev-detail-section ev-results-first" aria-labelledby="event-results-title" id="event-results" data-event-results-first>
+            <h2 class="ev-detail-section-title" id="event-results-title">{{ 'event_results.title'|trans }}</h2>
+            {% if timeline.standings is not empty %}{{ include('event_parts/_standings_links.html.twig', {standings: timeline.standings, primary: true}) }}{% endif %}
+            {% if event_results is not null and event_results.preview is not null %}{{ include('event_parts/_results_preview.html.twig', {preview: event_results.preview, title_id: 'event-results-preview-title', heading: 'h3'}) }}{% endif %}
+        </section>
+    {% endif %}
+    {%- set heading_standings = results_first ? [] : timeline.standings -%}
     <section class="ev-detail-section ev-rounds-section" aria-labelledby="event-rounds-title" data-event-rounds
         {%- if timeline.foldedCount > 0 %} data-controller="event-rounds"{% endif %}>
-        <h2 class="ev-detail-section-title" id="event-rounds-title">{{ 'event_rounds.title'|trans }} <span class="ev-month-n">{{ timeline.rounds|length }}</span></h2>{% if timeline.standings is not empty or timeline.bracketUrl is not null or timeline.competitorsUrl is not null %}{{ include('event_parts/_standings_links.html.twig', {standings: timeline.standings, bracket_url: timeline.bracketUrl, competitors_url: timeline.competitorsUrl, own_competitor_url: timeline.competitorsUrl is not null and (attendance.ownParticipantId ?? null) is not null ? path('competitor_page', {competitionId: event.id|lower, kind: 'p', id: attendance.ownParticipantId}) : null}) }}{% endif %}
+        <h2 class="ev-detail-section-title" id="event-rounds-title">{{ 'event_rounds.title'|trans }} <span class="ev-month-n">{{ timeline.rounds|length }}</span></h2>{% if heading_standings is not empty or timeline.bracketUrl is not null or timeline.competitorsUrl is not null %}{{ include('event_parts/_standings_links.html.twig', {standings: heading_standings, bracket_url: timeline.bracketUrl, competitors_url: timeline.competitorsUrl, own_competitor_url: timeline.competitorsUrl is not null and (attendance.ownParticipantId ?? null) is not null ? path('competitor_page', {competitionId: event.id|lower, kind: 'p', id: attendance.ownParticipantId}) : null}) }}{% endif %}
         {% if timeline.foldedCount > 0 %}
             <details class="ev-rounds-earlier" data-event-rounds-target="earlier">
                 <summary>

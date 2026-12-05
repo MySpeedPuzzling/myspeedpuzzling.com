@@ -3,8 +3,12 @@
     published layout (round_results/_official.html.twig). Included right after the indentation of its line, so its
     lines keep the page's indentation and it ends without a newline: a round page renders byte for byte as before.
     Expects the page context (page, event) plus puzzle and loop.index of the puzzle loop.
+
+    inline_results (optional): the event page shows the round's results inline under its own puzzle card
+    (event_parts/_round_results_inline.html.twig, detail-pages.md "Results on the event page") - then only the puzzle's
+    name says whose results follow, when the round has several. The page's own branch is untouched (golden tests).
 #}
-<div class="card card-body shadow-sm p-2 mb-3">
+{% if inline_results|default(false) %}{% if round.puzzles|length > 1 %}<h3 class="h6 mt-3 mb-2" data-inline-puzzle-heading>{{ puzzle.puzzleName }}</h3>{% endif %}{% else %}<div class="card card-body shadow-sm p-2 mb-3">
             <div class="d-flex align-items-center">
                 <a href="{{ path('puzzle_detail', {puzzleId: puzzle.puzzleId}) }}" class="flex-shrink-0" style="width: 90px;">
                     <span class="diff-corner-host">
@@ -31,4 +35,4 @@
                     </a>
                 {% endif %}
             </div>
-        </div>{# no newline: the include's line brings it #}
+        </div>{% endif %}{# no newline: the include's line brings it #}

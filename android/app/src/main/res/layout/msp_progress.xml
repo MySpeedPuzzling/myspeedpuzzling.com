@@ -1,22 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- A web screen while its page loads (PageLoading.kt, Jan's F6/F7 2026-12-05): the page's own white with a small
-     spinner in the brand coral in the middle of the content area. The spinner shows only after PageLoading's delay. -->
+<!-- A web screen while its page loads (PageLoading.kt, Jan's F6/F7 2026-12-05): the page's own white with the loading
+     logo (A-sweep) in the middle of the content area. The logo shows only after PageLoading's delay. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="?android:colorBackground">
 
-    <com.google.android.material.progressindicator.CircularProgressIndicator
-        android:id="@+id/msp_progress_spinner"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
+    <ImageView
+        android:id="@+id/msp_progress_indicator"
+        android:layout_width="52dp"
+        android:layout_height="52dp"
         android:layout_gravity="center"
-        android:indeterminate="true"
+        android:scaleType="fitCenter"
         android:visibility="invisible"
-        android:importantForAccessibility="no"
-        app:indicatorColor="@color/msp_primary"
-        app:indicatorSize="28dp"
-        app:trackThickness="3dp" />
+        android:importantForAccessibility="no" />
 
 </FrameLayout>

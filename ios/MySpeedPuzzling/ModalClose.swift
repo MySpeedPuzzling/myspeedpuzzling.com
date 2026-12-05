@@ -7,7 +7,7 @@ import WebKit
 /// and the sign-in sheet, where nothing is confirmed (Jan's review 2026-12-02). Android's sheets show ✕ too.
 ///
 /// Night 2026-12-04 (native-chrome.md): sheets show the grabber where they can be swiped away, and every render is
-/// posted for the launch cover (LaunchCover.swift). The loading spinner and the page's fade-in: LoadingState.swift.
+/// posted for the launch cover (LaunchCover.swift). The loading logo and the page's fade-in: LoadingState.swift.
 final class MspWebViewController: HotwireWebViewController {
     private let loading = LoadingState()
 
@@ -89,7 +89,7 @@ final class MspWebViewController: HotwireWebViewController {
         NotificationCenter.default.post(name: Self.didRender, object: self)
     }
 
-    // Our spinner instead of Hotwire's grey one (LoadingState)
+    // Our loading logo instead of Hotwire's grey spinner (LoadingState)
     override func showVisitableActivityIndicator() {
         loading.loadingStarted()
     }

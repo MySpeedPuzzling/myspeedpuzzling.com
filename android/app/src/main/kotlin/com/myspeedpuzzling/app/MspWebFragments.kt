@@ -50,7 +50,7 @@ class MspWebFragment : HotwireWebFragment() {
         if (attachedWebView === webView) attachedWebView = null
     }
 
-    // The loading state (PageLoading): blank white, the spinner after a moment, the page fading in
+    // The loading state (PageLoading): blank white, the A-sweep logo after a moment, the page fading in
     private var progressView: View? = null
     private var attachedWebView: HotwireWebView? = null
 

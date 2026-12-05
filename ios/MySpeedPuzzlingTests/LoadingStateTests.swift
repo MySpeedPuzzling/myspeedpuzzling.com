@@ -1,7 +1,7 @@
 import XCTest
 @testable import MySpeedPuzzling
 
-/// Jan's F6/F7 (2026-12-05): the loading state of a web screen - white, a late brand spinner, the first page fading in.
+/// Jan's F6/F7 (2026-12-05): the loading state of a web screen - white, the A-sweep logo after a moment, a blank screen's page fading in.
 final class LoadingStateTests: XCTestCase {
     func testAPageFadesInOnlyWhereTheScreenWasBlank() {
         XCTAssertTrue(LoadingState.fades(screenshotHasPage: false, refreshing: false, reduceMotion: false),
@@ -21,11 +21,13 @@ final class LoadingStateTests: XCTestCase {
         XCTAssertEqual(LoadingState.fadeDuration, 0.15)
     }
 
-    /// The site's primary, `$primary: #fe696a` (assets/styles/_variables.scss)
+    /// A-sweep ships in the app: one lap a second in 24 frames of 64 pt at 3x (shown at 52 pt), the still logo for Reduce Motion
     @MainActor
-    func testTheSpinnerIsTheBrandCoral() {
-        var red: CGFloat = 0, green: CGFloat = 0, blue: CGFloat = 0, alpha: CGFloat = 0
-        LoadingState.spinnerColor.getRed(&red, green: &green, blue: &blue, alpha: &alpha)
-        XCTAssertEqual([red, green, blue].map { Int(($0 * 255).rounded()) }, [0xFE, 0x69, 0x6A])
+    func testTheLoadingLogoIsInTheApp() throws {
+        let animation = try XCTUnwrap(LoadingSweepView.animation, "LoadingSweep.apng missing from the bundle or unreadable")
+        XCTAssertEqual(animation.frames.count, 24)
+        XCTAssertEqual(animation.duration, 1, accuracy: 0.05)
+        XCTAssertEqual(animation.frames[0].size, CGSize(width: 64, height: 64))
+        XCTAssertNotNil(LoadingSweepView.still, "LoadingSweepStatic.png missing from the bundle")
     }
 }

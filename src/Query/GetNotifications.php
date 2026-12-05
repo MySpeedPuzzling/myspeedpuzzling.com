@@ -303,13 +303,13 @@ SELECT * FROM (
         lpt.id AS transfer_id,
         lpt.transfer_type,
         lpt.from_player_id,
-        COALESCE(from_player.name, '#' || UPPER(from_player.code), lpt.from_player_name) AS from_player_name,
+        COALESCE(NULLIF(BTRIM(from_player.name), ''), '#' || UPPER(from_player.code), lpt.from_player_name) AS from_player_name,
         from_player.avatar AS from_player_avatar,
         lpt.to_player_id,
-        COALESCE(to_player.name, '#' || UPPER(to_player.code), lpt.to_player_name) AS to_player_name,
+        COALESCE(NULLIF(BTRIM(to_player.name), ''), '#' || UPPER(to_player.code), lpt.to_player_name) AS to_player_name,
         to_player.avatar AS to_player_avatar,
         COALESCE(lpt.owner_player_id, lp.owner_player_id) AS owner_player_id,
-        COALESCE(owner_player.name, '#' || UPPER(owner_player.code), lpt.owner_name, lp.owner_name) AS owner_player_name,
+        COALESCE(NULLIF(BTRIM(owner_player.name), ''), '#' || UPPER(owner_player.code), lpt.owner_name, lp.owner_name) AS owner_player_name,
         puzzle.id AS lending_puzzle_id,
         puzzle.name AS lending_puzzle_name,
         CASE WHEN puzzle.hide_image_until IS NOT NULL AND puzzle.hide_image_until > :now::timestamp THEN NULL ELSE puzzle.image END AS lending_puzzle_image,
@@ -691,8 +691,8 @@ SELECT * FROM (
         puzzle.name AS rating_puzzle_name,
         CASE WHEN puzzle.hide_image_until IS NOT NULL AND puzzle.hide_image_until > :now::timestamp THEN NULL ELSE puzzle.image END AS rating_puzzle_image,
         CASE
-            WHEN ssi.seller_id = notification.player_id THEN COALESCE(buyer.name, '#' || UPPER(buyer.code))
-            ELSE COALESCE(seller.name, '#' || UPPER(seller.code))
+            WHEN ssi.seller_id = notification.player_id THEN COALESCE(NULLIF(BTRIM(buyer.name), ''), '#' || UPPER(buyer.code))
+            ELSE COALESCE(NULLIF(BTRIM(seller.name), ''), '#' || UPPER(seller.code))
         END AS rating_other_player_name,
         CASE
             WHEN ssi.seller_id = notification.player_id THEN buyer.id
@@ -821,7 +821,7 @@ SELECT * FROM (
         -- Conversation request fields
         conv.id AS conversation_id,
         initiator.id AS conversation_initiator_id,
-        COALESCE(initiator.name, '#' || UPPER(initiator.code)) AS conversation_initiator_name,
+        COALESCE(NULLIF(BTRIM(initiator.name), ''), '#' || UPPER(initiator.code)) AS conversation_initiator_name,
         initiator.avatar AS conversation_initiator_avatar,
         (conv.sell_swap_list_item_id IS NOT NULL) AS conversation_is_marketplace,
         conv_puzzle.name AS conversation_puzzle_name,

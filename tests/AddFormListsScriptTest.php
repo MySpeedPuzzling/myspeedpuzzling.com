@@ -148,7 +148,7 @@ final class AddFormListsScriptTest extends TestCase
 
     /**
      * Two puzzles of the same name under the brand (1000 and 500 pieces are common): the tap keeps the typed new puzzle -
-     * the list is there to pick from - unless the pieces filled in tell them apart
+     * the list is there to pick from - also when the pieces filled in would tell them apart
      */
     public function testTheSuggestionNeverGuessesBetweenPuzzlesOfTheSameName(): void
     {
@@ -163,7 +163,13 @@ final class AddFormListsScriptTest extends TestCase
         self::assertTrue($facts['newPuzzleShown']);
 
         $facts = $this->scenario(['name' => 'two-with-pieces', ...$accepted, 'fillPieces' => '500']);
-        self::assertSame('018d0003-0000-0000-0000-0000000000a2', self::field($facts, 'sent', 'puzzle'));
+        self::assertSame('Flower Shop', self::field($facts, 'sent', 'puzzle'));
+        self::assertTrue($facts['newPuzzleShown']);
+        self::assertSame('500', $facts['piecesValue']);
+
+        // The one puzzle of that name, with its pieces filled in: chosen
+        $facts = $this->scenario(['name' => 'one-with-pieces', 'brandDelayMs' => 1000, 'typeBrand' => 'ravensbur', 'enter' => true, 'typePuzzle' => 'flower shop', 'fillPieces' => '500', 'waitForListsMs' => 1500, 'suggestion' => 'accept']);
+        self::assertSame(self::PUZZLE, self::field($facts, 'sent', 'puzzle'));
     }
 
     /**

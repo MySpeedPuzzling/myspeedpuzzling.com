@@ -611,7 +611,7 @@ export default class extends Controller {
      * The suggested brand, taken with one tap: set silently (no change event - a typed puzzle is not cleared), its puzzles
      * loaded without opening the picker or moving the focus. A puzzle name typed meanwhile stays a new puzzle of that
      * brand - the list is there for picking - unless exactly ONE puzzle of the brand has exactly that name (trimmed and
-     * lowercased, accents kept) and, with pieces filled in, that many pieces: then that one is chosen
+     * lowercased, accents kept) and, with pieces filled in, has that many pieces: then that one is chosen
      */
     _acceptBrandSuggestion(typed, match) {
         const tom = this.brandTarget.tomselect;
@@ -641,10 +641,14 @@ export default class extends Controller {
             const piecesValue = this._piecesInput()?.value.trim() ?? '';
             const pieces = piecesValue === '' ? null : Number(piecesValue);
             const matches = (data.results || []).filter((option) => typeof option.name === 'string'
-                && option.name.trim().toLowerCase() === name
-                && (pieces === null || Number(option.piecesCount) === pieces));
+                && option.name.trim().toLowerCase() === name);
 
-            if (matches.length === 1 && puzzleTom.options[matches[0].value]) {
+            // Two of that name (1000 and 500 pieces are common) are never guessed between - not even by the pieces
+            if (matches.length !== 1 || (pieces !== null && Number(matches[0].piecesCount) !== pieces)) {
+                return;
+            }
+
+            if (puzzleTom.options[matches[0].value]) {
                 puzzleTom.setValue(matches[0].value);
             }
         });

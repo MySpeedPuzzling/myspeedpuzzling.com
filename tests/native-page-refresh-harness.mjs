@@ -34,7 +34,7 @@ const bPage = (version, { viewer = 'p1', meta = true, rows = 1, extraMain = '', 
 
 // A class B page with a real Live Component (scenarios with `real`: the library of vendor/, run by Stimulus) - what the
 // player can open inside it: Bootstrap's collapse, an expanded list, <details>, a static "show more" list, tabs
-const liveRoot = (version, { props = '{"category":"solo","@checksum":"c1"}' } = {}) => `<div id="live-1" data-controller="live" `
+const liveRoot = (version, { props = '{"category":"solo","@checksum":"c1"}', picker = false, grown = false } = {}) => `<div id="live-1" data-controller="live" `
     + `data-live-name-value="PuzzleTimes" data-live-url-value="/en/_components/PuzzleTimes" data-live-props-value='${props}'>`
     + `<p id="times-text">times ${version}</p>`
     + `<button id="tog" type="button" class="collapsed" data-bs-toggle="collapse" aria-expanded="false">All my times</button>`
@@ -44,17 +44,20 @@ const liveRoot = (version, { props = '{"category":"solo","@checksum":"c1"}' } = 
     + `<div id="sm" data-controller="show-more"><table><tbody><tr><td>1</td></tr><tr id="row2" class="d-none"><td>2</td></tr></tbody></table>`
     + `<button id="smb" type="button">more</button></div>`
     + `<span id="spin" class="d-none" data-loading="removeClass(d-none)"></span>`
+    + (picker ? `<select id="pick" class="form-select" data-controller="picker"><option value="">All</option></select>` : '')
+    + (grown ? `<div class="grown">a row that came</div>` : '')
+    + `<img id="pic" class="lazy-img" loading="lazy" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" onload="this.classList.add('loaded')">`
     + `</div>`;
 const livePage = (version, options = {}) => `<!DOCTYPE html><html><head><title>Puzzle</title>`
     + `<meta name="turbo-cache-control" content="no-preview"><meta name="msp-page-cache" content="refresh">`
     + `<meta name="msp-native-auth" content="in" data-msp-viewer="p1"></head>`
-    + `<body><main><p id="text">puzzle ${version}</p>${liveRoot(version, options)}</main></body></html>`;
+    + `<body><main><p id="text">puzzle ${version}</p>${liveRoot(version, options)}<p id="anchor">rows below</p></main></body></html>`;
 
 const otherPage = (text, cacheControl = 'no-cache') => `<!DOCTYPE html><html><head><meta name="turbo-cache-control" content="${cacheControl}">`
     + `<meta name="msp-native-auth" content="in" data-msp-viewer="p1"></head><body><main><p id="text">${text}</p></main></body></html>`;
 
 const START = input.start ?? 'b';
-const firstPage = { a: () => otherPage('faq v1', 'no-preview'), live: () => livePage('v1') }[START] ?? (() => bPage('v1', { extraMain: input.extraMain ?? '' }));
+const firstPage = { a: () => otherPage('faq v1', 'no-preview'), live: () => livePage('v1', { picker: input.picker ?? false }) }[START] ?? (() => bPage('v1', { extraMain: input.extraMain ?? '' }));
 const dom = new JSDOM(firstPage(), { url: 'https://msp.test/en/puzzle/1', pretendToBeVisual: true });
 const w = dom.window;
 for (const key of Object.getOwnPropertyNames(w)) {
@@ -185,7 +188,27 @@ let live = null;
 if (input.real) {
     const { Application } = await import('../node_modules/@hotwired/stimulus/dist/stimulus.js');
     live = await import('../vendor/symfony/ux-live-component/assets/dist/live_controller.js');
-    Application.start().register('live', live.default);
+    const application = Application.start();
+    application.register('live', live.default);
+    // A picker its controller builds (TomSelect, ux-autocomplete): when a re-render puts the server's plain field back,
+    // the controller's own MutationObserver builds the picker again - a microtask later, so for that moment the page is
+    // taller (F16: the profile chart's brand picker, 64 px instead of 32)
+    const { Controller } = await import('../node_modules/@hotwired/stimulus/dist/stimulus.js');
+    application.register('picker', class extends Controller {
+        connect() {
+            this.build();
+            this.observer = new w.MutationObserver(() => this.build());
+            this.observer.observe(this.element, { attributes: true });
+        }
+        disconnect() {
+            this.observer.disconnect();
+        }
+        build() {
+            if (!this.element.hasAttribute('data-built')) {
+                this.element.setAttribute('data-built', '');
+            }
+        }
+    });
 }
 const installed = refresh.installNativePageRefresh(Turbo, w, live ? live.getComponent : liveComponentOf);
 
@@ -480,6 +503,59 @@ switch (input.scenario) {
             category: component.valueStore.get('category'),
             dirty: Object.keys(component.valueStore.getDirtyProps()).length,
             times: text('times-text'),
+        };
+        break;
+    }
+    // Where the player left the page stays on the screen (WebKit has no scroll anchoring): a row that came above the
+    // anchor moves the page by its height; a picker rebuilt a microtask after the re-render (taller for that moment)
+    // moves it by nothing. A layout model: the anchor's top on the page grows with what is above it
+    case 'anchor': {
+        let y = 600;
+        const scrolls = [];
+        let transientSeen = 0;
+        const above = () => 32 * w.document.querySelectorAll('[data-controller~="picker"]:not([data-built])').length
+            + 40 * w.document.querySelectorAll('.grown').length;
+        Object.defineProperty(w, 'scrollY', { get: () => y, configurable: true });
+        Object.defineProperty(w, 'pageYOffset', { get: () => y, configurable: true });
+        w.scrollBy = (x, dy) => {
+            y += dy;
+            scrolls.push(dy);
+        };
+        w.document.elementFromPoint = () => w.document.getElementById('anchor');
+        w.Element.prototype.getClientRects = function () {
+            return this.isConnected ? [{}] : [];
+        };
+        w.Element.prototype.getBoundingClientRect = function () {
+            const top = this.id === 'anchor' ? 1000 + above() - y : -y;
+            return { top, bottom: top + 20, left: 0, right: 100, width: 100, height: 20, x: 0, y: top };
+        };
+        // What the page looks like the moment a re-render is done (every listener of the hook sees the same DOM)
+        w.document.addEventListener('live:connect', (event) => {
+            live.getComponent(event.target).then((component) => component.on('render:finished', () => {
+                transientSeen = Math.max(transientSeen, 32 * w.document.querySelectorAll('[data-controller~="picker"]:not([data-built])').length);
+            }));
+        });
+        await settle(50);
+        $('#pic').classList.add('loaded');
+        if (input.grown) {
+            answer = (path) => ({ status: 200, body: path === '/en/puzzle/1' ? livePage('v2', { picker: true, grown: true }) : otherPage(`${path} fetched`) });
+        } else {
+            answer = (path) => ({ status: 200, body: path === '/en/puzzle/1' ? livePage('v2', { picker: true }) : otherPage(`${path} fetched`) });
+        }
+        await leave();
+        y = 600;
+        const topBefore = 1000 + above() - y;
+        log.length = 0;
+        await back();
+        await settle(300);
+        out.anchor = {
+            topBefore,
+            topAfter: w.document.getElementById('anchor').getBoundingClientRect().top,
+            scrolled: scrolls.reduce((sum, dy) => sum + dy, 0),
+            transientSeen,
+            built: w.document.querySelectorAll('[data-controller~="picker"][data-built]').length,
+            times: text('times-text'),
+            pictureShown: $('#pic')?.classList.contains('loaded') ?? null,
         };
         break;
     }

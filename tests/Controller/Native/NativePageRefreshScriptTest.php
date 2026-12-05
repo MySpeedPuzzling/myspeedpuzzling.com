@@ -145,6 +145,26 @@ final class NativePageRefreshScriptTest extends TestCase
         self::assertSame(['times' => 'times v4', ...$opened], $differ['later']);
     }
 
+    /**
+     * Back lands where the player left (F16): a picker the library puts back as the server's plain field is rebuilt by
+     * its controller a microtask later - for that moment the page above is 32 px taller. Measured at once, the scroll
+     * followed that moment and stayed 32 px off; measured at the next frame it moves only for what really came above.
+     * The pictures shown before the re-render stay shown (the library takes their `loaded` away; `onload` never fires
+     * again for a picture already loaded).
+     */
+    public function testBackLandsWhereThePlayerLeft(): void
+    {
+        $settled = $this->anchor(['scenario' => 'anchor', 'start' => 'live', 'real' => true, 'picker' => true]);
+        self::assertSame(32, $settled['transientSeen'], 'the picker is the plain field when the re-render is done');
+        self::assertSame(1, $settled['built'], 'and built again after it');
+        self::assertSame([400, 400, 0], [$settled['topBefore'], $settled['topAfter'], $settled['scrolled']], 'no scroll for a moment that passed');
+        self::assertSame('times v2', $settled['times']);
+        self::assertTrue($settled['pictureShown']);
+
+        $grown = $this->anchor(['scenario' => 'anchor', 'start' => 'live', 'real' => true, 'picker' => true, 'grown' => true]);
+        self::assertSame([400, 400, 40], [$grown['topBefore'], $grown['topAfter'], $grown['scrolled']], 'a row that came above: the page follows it');
+    }
+
     public function testAModelChangedDuringTheRefreshIsSentToTheServer(): void
     {
         $result = $this->harness(['scenario' => 'unsent-model', 'start' => 'live', 'real' => true]);
@@ -230,6 +250,18 @@ final class NativePageRefreshScriptTest extends TestCase
         $entries = $result[$field];
 
         return $entries;
+    }
+
+    /**
+     * @param array<string, mixed> $input
+     * @return array<string, mixed>
+     */
+    private function anchor(array $input): array
+    {
+        /** @var array<string, mixed> $anchor */
+        $anchor = $this->harness($input)['anchor'];
+
+        return $anchor;
     }
 
     /**

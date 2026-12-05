@@ -167,6 +167,11 @@ export default class extends Controller {
         if (event.isComposing) {
             return;
         }
+        // Enter: the marked option, else keep the text (the search page's form never leaves while JavaScript runs)
+        if (event.key === 'Enter') {
+            this.submit(event);
+            return;
+        }
         const options = this.options();
         const next = moveActive(options.length, this.active, event.key);
         if (next === null) {

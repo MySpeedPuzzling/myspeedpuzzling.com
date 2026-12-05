@@ -1010,8 +1010,7 @@
      data-site-search-recent-key-value="msp-recent-searches:guest"
      data-site-search-remove-label-value="Remove “%query%” from recent searches"
      data-site-search-results-label-value="Results: %count%"
-               data-action="barcode-scanner:scanned->site-search#scanned">
-    <form class="ss-bar" action="/en/search" method="get" role="search"          data-action="submit->site-search#submit">
+               data-action="barcode-scanner:scanned->site-search#scanned">    <div class="ss-bar" role="search">
         <label class="ss-field">
             <i class="ci-search ss-field-icon" aria-hidden="true"></i>
             <span class="visually-hidden">Search</span>
@@ -1030,7 +1029,7 @@
             </button>
                             <button type="button" class="ss-cancel" data-action="site-search#cancel">Cancel</button>
             <kbd class="ss-esc" aria-hidden="true">Esc</kbd>
-            </form>
+            </div>
 
     <div data-barcode-scanner-target="wrapper"
      data-live-ignore

@@ -58,13 +58,13 @@ function panelMarkup(mode) {
      data-site-search-results-url-value="/en/search/results" data-site-search-recent-key-value="${KEY}"
      data-site-search-remove-label-value="Remove “%query%”" data-site-search-results-label-value="Results: %count%"
      data-action="barcode-scanner:scanned->site-search#scanned">
-  <form class="ss-bar" data-action="submit->site-search#submit">
+  <div class="ss-bar" role="search">
     <input type="${mode === 'native' ? 'hidden' : 'search'}" name="q" data-site-search-target="input"
            data-action="input->site-search#typed change->site-search#typed keydown->site-search#keydown">
     <button type="button" data-site-search-target="clear" data-action="site-search#clear" hidden>x</button>
     <button type="button" id="scan" data-site-search-target="scanButton">scan</button>
     <button type="button" id="cancel" data-action="site-search#cancel">Cancel</button>
-  </form>
+  </div>
   <div data-site-search-target="list">
     <div data-site-search-target="empty">
       <section data-site-search-target="recent" hidden>
@@ -255,7 +255,7 @@ const scenarios = {
         input().dispatchEvent(new window.Event('change', { bubbles: true }));
         let opened = null;
         first.addEventListener('click', (event) => { opened = first.getAttribute('href'); event.preventDefault(); });
-        $('form').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }));
+        key(input(), { key: 'Enter' });
         assert.equal(opened, '/en/puzzle/1');
         assert.deepEqual(JSON.parse(window.localStorage.getItem(KEY)), ['riv']);
         app.stop();

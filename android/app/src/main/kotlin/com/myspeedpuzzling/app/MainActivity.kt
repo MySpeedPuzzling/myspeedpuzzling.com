@@ -68,7 +68,8 @@ class MainActivity : HotwireActivity() {
             retryFailedPreload(tab.configuration.name)
             if (isFrontPageTracked()) FrontPage.update(this)
         }
-        // Replaces Hotwire's own reselect listener (it clears the tab): the Add tab starts over (AddFlow.kt)
+        // Replaces Hotwire's own reselect listener (it clears the tab): AddFlow.reselect - back to the root, else the page's
+        // re-tap link or the top (F9, F11)
         findViewById<BottomNavigationView>(R.id.bottom_nav).setOnItemReselectedListener { item ->
             val tab = tabs[item.itemId]
             delegate.findNavigatorHost(tab.configuration.navigatorHostId)?.navigator?.reselect(tab.configuration.startLocation)

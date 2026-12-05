@@ -60,9 +60,9 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Slim the ☰ further: move the puzzle items (Scanning, Brands, Improve puzzles, Puzzle artists, What next? for
       guests) to the Puzzles tab, Events / Leaderboards / Latest times to Community - after Jan's feedback round on
       the "You" page
-- [ ] Profile tab's label: it still says "Profile" while it opens the "You" page - renaming it ("You") is a string in
-      both shells (iOS `Localizable.strings`, Android `strings.xml`, 6 locales) = a new app build; decide with the
-      feedback round
+- [x] Profile tab's label → "Me" (F9, PR #599; needs new app builds) - re-tap on the You page opens the own profile
+- [ ] After a save on the Add tab, the fresh root form (a re-tap or Back) opens at its old scroll offset (at Save) -
+      a restore visit keeps its scroll (native-chrome.md "Tab re-tap"); scroll it to the top in the shells after the pop
 
 ## Mobile apps - Jan's decisions 2026-12-04 (morning after the night's review round)
 - [x] Portrait only on phones, iOS + Android, everywhere (also the online competition page) - #570

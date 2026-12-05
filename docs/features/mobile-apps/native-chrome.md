@@ -427,6 +427,9 @@ would keep the scrolling" (F11).
   form); a re-tap pops and the root form loads fresh (iOS reloads it in `clearAll`; Android's restore visit fetches it,
   class C - no page cache), Back from the recap too. The root itself is never the recap, so "scroll" never strands a
   submitted form. Add's root is recognised by the WebView's URL (`add_form` path property) - after the start redirect.
+  Walked: save → Back shows the root form empty (iOS and Android), so a re-tap there only scrolls. Left open
+  (docs/TODO.md): after a save, the fresh root form - by a re-tap or Back - opens at its old scroll offset (at Save; a
+  restore visit keeps its scroll, `native_scroll_restoration.js` covers only in-place reloads); one more tap scrolls up.
 - Interplay: Android's programmatic tab selections never re-select the tab in front (`IncomingRouting.needsTabSelection`),
   so a link, the logo or a start-over never fires this; Android tab preload, `TabStartOver`, the auth-state reporting
   tab, iOS `NavBarPrefill` and the page cache (You page and profile are class C) are untouched - the push is an
@@ -568,7 +571,7 @@ JVM unit tests per decision, the emulator (API 36) against a local server, befor
 | R2-2 top-bar actions | A new full-screen view starts with its tab's last actions (`NavBarPrefill`; the logo too on a tab's first screen), so Search / Messages / Bell / ☰ and badges no longer vanish and pop in on every push, Back and modal close. The page's `connect` keeps the items when its actions are the same (counts aside - the badges redraw from `NavBadgeStore`), else replaces them; a tap made before `connect` is replayed then (a `tab` button works at once). An error screen or a page that sends no `connect` within 1.5 s of its visit drops them; a sign-in/out forgets every tab's list. Never sheets, never older layouts (avatar, search field) | `NavBarPrefill.kt`, `NavButtonComponent.show` |
 | R3-6 push intents | The `OPEN_PUSH` filter moved from the exported `MainActivity` to the non-exported alias `.PushOpen`; `openPush` reads `path`/`tab` only from an intent whose component is that alias and never opens `logout`, `app-logout`, `login-link` or `native` (decoded, `..` resolved). FCM's tap intent (action + our package, sent as this app) and our foreground notification reach the alias; `am start` from the shell (= another app) gets "Permission Denial", an explicit intent to MainActivity with a `path` is ignored. Verified on the emulator: a warm and a cold (process killed) tap of an FCM-style notification and a warm tap of the foreground one opened their page. App Links untouched | `AndroidManifest.xml`, `PushNotifications.openablePath` |
 | R3-2 scheme fallback | `start` may carry `schemeFallback` (the server's `begin` answer, forwarded by the page). Only an explicit `false` changes anything: a cancelled https sign-in then stays a cancel (the next tap tries https again), and a failed Auth Tab verification answers `provider_error` instead of retrying into the server's "update the app" page (a deliberate difference from R3's "keep the instant-failure latch in both modes": with the fallback off that retry can only end on the refusal page). Missing / `true` = as before (the custom scheme for the rest of the run). **Contract**: `begin` answers `schemeFallback` (boolean) and `native_social_sign_in_controller.js` passes it on in `start` only when it is a boolean - the server side of the same night (branch `night-server-robustness`); until that is deployed Android behaves as before | `SocialSignInUrls.latchesScheme`, `NativeSignIn`, `SocialSignInComponent` |
-| R2-6 tab re-tap | Re-tapping the tab in front at its root scrolls the page to the top (smooth); a pushed page still pops to the root; the Add tab keeps its rule (its root form starts over). No reload at the top - a typed search survives | `AddFlow.reselect`, `Navigator.reselect` |
+| R2-6 tab re-tap | Re-tapping the tab in front at its root scrolls the page to the top (smooth); a pushed page still pops to the root; the Add tab keeps its rule (its root form starts over) - since F11 Add's root form scrolls too ("Tab re-tap"). No reload at the top - a typed search survives | `AddFlow.reselect`, `Navigator.reselect` |
 | R2-10 no heads-up for the open chat | A `messages` push about the conversation on screen is not shown while the app is resumed: matched by the conversation id of the push's thread (`conversation-<id>`), else by the same path; only the selected tab's page (`FrontPage`: updated on a completed visit, a screen's resume - Back - a tab switch and the activity's resume, cleared on pause). Unit-tested; not walked on the emulator (needs a real FCM message) | `PushNotifications.isOnScreen`, `FrontPage.kt` |
 | R2-14 sheet handle | Material's `BottomSheetDragHandleView` over the middle of the sheet's top bar (the sheet keeps its height; it steps aside with the bar in landscape with the keyboard up) | `msp_fragment_web_bottom_sheet.xml` |
 
@@ -650,7 +653,7 @@ older shells. Owner decisions untouched (tab bar C, top bar v5, coral badge, lig
   once and then deleted. Only `errSecItemNotFound` counts as absent: an unreadable Keychain (not unlocked since boot)
   never mints and stores a new id. Phones already cloned from a backup before this build keep sharing the moved id.
 - **Re-tap scrolls to the top (R1-14)** - `MspTabBarController`: a tap on the tab in front, on its first screen,
-  scrolls the page to the top (deeper in, UIKit pops to the first screen as before; Add still starts over). The logo on
+  scrolls the page to the top (deeper in, UIKit pops to the first screen as before; Add starts over from a pushed page - its root form scrolls since F11, "Tab re-tap"). The logo on
   Home's own first screen does the same.
 - **VoiceOver / Large Content Viewer (R1-12, R1-15)** - the unread count is already in the badged buttons' label (#555,
   `NavBadge.accessibilityLabel`). The bar's custom views (the logo, the player's picture, the badged buttons before
@@ -902,7 +905,7 @@ screen; Android Hotwire's own spinner at once. A page under ~0.35 s was a white 
 **3. The Add tab blinked (F7).** Reproduced on iOS: the Add tab is lazy on purpose (kept out of `TabPreload` - a fresh
 form, never loaded behind the player's back; Android loads every tab lazily), so its first tap in a launch is a cold
 boot of its web view - white (1.4 s against the local server, with a grey dot of a spinner), then a hard pop. Switching
-away and back keeps the loaded form (instant). **Re-tapping Add** (a fresh form, by design) reloads the root form in
+away and back keeps the loaded form (instant). **Re-tapping Add** (a fresh form, by design - until F11, which scrolls the root form instead, "Tab re-tap") reloaded the root form in
 place under an empty screenshot: ~0.3 s white, then a hard pop - the "blip blink". Both now get the loading state:
 white, the logo only after 0.4 s, the form fading in. Left as they are (seen after the change):
 - iOS, re-tap of Add while the recap is on top: Hotwire shows its screenshot of the form as it was left (filled, at

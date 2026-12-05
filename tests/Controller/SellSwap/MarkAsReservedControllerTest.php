@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\Controller\SellSwap;
 
+use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Repository\SellSwapListItemRepository;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\SellSwapListItemFixture;
@@ -43,6 +44,28 @@ final class MarkAsReservedControllerTest extends WebTestCase
         ]);
 
         $this->assertResponseIsSuccessful();
+    }
+
+    public function testAFavoriteWithABlankNameIsOfferedByTheirCodeOnce(): void
+    {
+        $browser = self::createClient();
+        $database = self::getContainer()->get(Connection::class);
+        // A legacy blank name counts as none: "#ADMIN", never "#ADMIN (ADMIN)"; a named favorite keeps "Name (CODE)"
+        $database->executeStatement("UPDATE player SET name = '  ' WHERE id = :id", ['id' => PlayerFixture::PLAYER_ADMIN]);
+        $database->executeStatement(
+            'UPDATE player SET favorite_players = :favorites WHERE id = :id',
+            ['favorites' => json_encode([PlayerFixture::PLAYER_ADMIN, PlayerFixture::PLAYER_REGULAR]), 'id' => PlayerFixture::PLAYER_WITH_STRIPE],
+        );
+
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+        $crawler = $browser->request('GET', '/en/sell-swap/' . SellSwapListItemFixture::SELLSWAP_01 . '/reserve');
+
+        $this->assertResponseIsSuccessful();
+        $options = $crawler->filter('select[data-favorite-player-select-target="select"] option')->each(
+            static fn ($node): string => (string) preg_replace('/\s+/', ' ', trim($node->text())),
+        );
+        self::assertContains('#ADMIN', $options);
+        self::assertContains(PlayerFixture::PLAYER_REGULAR_NAME . ' (PLAYER1)', $options);
     }
 
     public function testNonOwnerGets403(): void

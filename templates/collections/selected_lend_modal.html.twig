@@ -33,7 +33,7 @@
                                 <option value="">{{ 'forms.choose_from_favorites'|trans }}</option>
                                 {% for favorite in favorite_players %}
                                     <option value="{{ favorite.playerCode }}">
-                                        {{ player_display_name(favorite.playerName, favorite.playerCode) }}{% if favorite.playerName is not null %} ({{ favorite.playerCode|upper }}){% endif %}
+                                        {{ player_display_name(favorite.playerName, favorite.playerCode) }}{% if (favorite.playerName ?? '')|trim is not empty %} ({{ favorite.playerCode|upper }}){% endif %}
                                     </option>
                                 {% endfor %}
                             </select>

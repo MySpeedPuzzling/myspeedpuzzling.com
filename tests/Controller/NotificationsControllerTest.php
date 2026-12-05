@@ -12,6 +12,7 @@ use SpeedPuzzling\Web\Controller\NotificationsController;
 use SpeedPuzzling\Web\Controller\NotificationsDropdownController;
 use SpeedPuzzling\Web\Events\GroupSolvingTimeEdited;
 use SpeedPuzzling\Web\MessageHandler\NotifyWhenGroupSolvingTimeEdited;
+use SpeedPuzzling\Web\Tests\DataFixtures\ConversationFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleSolvingTimeFixture;
 use SpeedPuzzling\Web\Tests\QueryCountAssertions;
@@ -166,6 +167,29 @@ final class NotificationsControllerTest extends WebTestCase
         self::assertStringNotContainsString('player2 ', $row->text());
         // The initial in place of an avatar is the code's first letter, not the hash
         self::assertSame('P', trim($row->filter('.avatar-name')->text()));
+    }
+
+    public function testAConversationRequestFromABlankNameIsShownByTheirCode(): void
+    {
+        $browser = self::createClient();
+        $database = self::getContainer()->get(Connection::class);
+        $database->executeStatement('DELETE FROM user_block');
+        // PLAYER_WITH_STRIPE (code "player4") with a legacy blank name asks PLAYER_REGULAR in CONVERSATION_PENDING
+        $database->executeStatement("UPDATE player SET name = '  ' WHERE id = :id", ['id' => PlayerFixture::PLAYER_WITH_STRIPE]);
+        $database->executeStatement(
+            "INSERT INTO notification (id, type, notified_at, player_id, target_conversation_id) VALUES (:id, 'NewConversationRequest', NOW(), :player, :conversation)",
+            ['id' => Uuid::uuid7()->toString(), 'player' => PlayerFixture::PLAYER_REGULAR, 'conversation' => ConversationFixture::CONVERSATION_PENDING],
+        );
+
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        $crawler = $browser->request('GET', '/en/notifications');
+
+        $this->assertResponseIsSuccessful();
+        $link = $crawler->filter('a.text-decoration-underline[href="/en/messages/' . ConversationFixture::CONVERSATION_PENDING . '"]');
+        self::assertCount(1, $link);
+        self::assertSame('#PLAYER4', trim($link->text()));
+        // The initial in place of the avatar is the code's first letter, not the hash
+        self::assertSame('P', trim($crawler->filter('a[href="/en/messages/' . ConversationFixture::CONVERSATION_PENDING . '"] .avatar-name')->text()));
     }
 
     public function testThePageShowsOnePageAndShowMoreLoadsTheNextIntoItsFrame(): void

@@ -1479,6 +1479,13 @@ recordings outside the repo):
   location; (3) the re-renders run beside the GET instead of after it (one round trip less).
 - A page left while one of its Live Components is still loading is not kept (busy) - Back loads it fresh, as before.
 
+**Walked again after the review of PR #605** (both platforms, the same setup): the feed opened with "Show more", then
+Back - still expanded after the refresh, the new row on top, the feed re-rendered from the fresh page's markup (no
+component request); "All my times" opened on a puzzle, then Back - still open, the toggle expanded, the same scroll
+position (420 px), the leaderboard from the fresh page; the Puzzlers "Most puzzlers" tab, then Back - still selected,
+its panel shown, the fresh numbers in place; a 500 from the server on Back and the server unreachable on Back - the
+copy stays, no error screen, no component left busy.
+
 ## Verified
 
 **iOS simulator** (iPhone 17, iOS 26.1, Debug build against a local server on fixtures data, 2026-12-02; screenshots

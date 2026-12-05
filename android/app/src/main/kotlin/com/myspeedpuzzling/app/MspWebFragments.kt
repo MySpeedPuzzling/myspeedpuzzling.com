@@ -109,12 +109,14 @@ class MspWebFragment : HotwireWebFragment(), ShowsErrorScreen {
     override fun onVisitStarted(location: String) {
         OverlayComponent.releaseFor(this)
         (activity as? MainActivity)?.visitStarted(navigator)
+        (activity as? MainActivity)?.pageVisitStarted(navigator)
         super.onVisitStarted(location)
     }
 
     override fun onColdBootPageStarted(location: String) {
         OverlayComponent.releaseFor(this)
         (activity as? MainActivity)?.visitStarted(navigator)
+        (activity as? MainActivity)?.pageVisitStarted(navigator)
         super.onColdBootPageStarted(location)
     }
 
@@ -123,6 +125,8 @@ class MspWebFragment : HotwireWebFragment(), ShowsErrorScreen {
     override fun onColdBootPageCompleted(location: String) {
         super.onColdBootPageCompleted(location)
         FirstPaint.pageShown()
+        // A tab starting over in front waits for this load (MainActivity.startOverInFront)
+        (activity as? MainActivity)?.visitSettled(navigator)
     }
 
     // Back to a page (its visit may come from the snapshot): it is the one in front for push suppression (FrontPage)

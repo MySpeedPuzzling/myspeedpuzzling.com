@@ -70,12 +70,28 @@ object TabStartOver {
      *  link opened at launch signs in while the hidden tabs load as a guest) - it starts over once its navigator is ready
      */
     fun step(navigatorReady: Boolean, hasPages: Boolean, inFront: Boolean, preloading: Boolean = false): Step = when {
-        inFront && navigatorReady -> Step.IN_FRONT
-        inFront -> Step.NOTHING
+        inFront -> Step.IN_FRONT
         navigatorReady -> Step.RESET
         hasPages || preloading -> Step.BUILD_THEN_RESET
         else -> Step.NOTHING
     }
+
+    /**
+     * Whether the tab in front can take its start URL now (MainActivity.startOverInFront, checked every [POLL_MS] ms, at
+     * most [MAX_ATTEMPTS] times, then it goes anyway): on its first screen, no visit of its own still running and the
+     * page loaded - not still the start URL before its redirect. A replace routed while a visit runs leaves the tab
+     * blank in Hotwire Android 1.4.1 (walked: a pushed page popped by `clearAll`, whose first screen's restore visit was
+     * still running).
+     */
+    fun frontSettled(
+        navigatorReady: Boolean,
+        atFirstScreen: Boolean,
+        visitRunning: Boolean,
+        sessionReady: Boolean,
+        progress: Int,
+        visitLocation: String?
+    ): Boolean = navigatorReady && atFirstScreen && !visitRunning && sessionReady && progress == 100 &&
+        visitLocation != null && !visitLocation.contains("/native/tab/")
 
     /**
      * RESET now; IN_FRONT: the tab came to the front meanwhile (the player tapped it) - it starts over where it is (a

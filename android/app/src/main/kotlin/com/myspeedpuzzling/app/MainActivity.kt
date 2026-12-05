@@ -326,24 +326,46 @@ class MainActivity : HotwireActivity() {
                 dev.hotwire.core.turbo.visit.VisitOptions(action = dev.hotwire.core.turbo.visit.VisitAction.REPLACE)
             )
         }
-        if (navigator.isAtStartDestination()) {
-            replaceRoot()
-            return
-        }
-        // Deeper in: back to the first screen first. Its restore visit starts at once; a replace routed while it runs
-        // leaves the tab blank (walked) - so the replace waits until that visit is done (at most 3 s)
-        settleThenStartOver[name] = replaceRoot
-        startOverHandler.postDelayed({ settleThenStartOver.remove(name)?.invoke() }, FRONT_SETTLE_MAX_MS)
-        navigator.clearAll()
+        // Deeper in: back to the first screen first (its restore visit starts at once). The replace waits until no
+        // visit runs there (TabStartOver.frontSettled) - routed during one it leaves the tab blank (walked)
+        if (navigator.isReady() && !navigator.isAtStartDestination()) navigator.clearAll()
+        pollFrontStartOver(tab, navigator, replaceRoot, attempt = 0)
     }
 
-    // A tab in front back on its first screen, waiting for that screen's visit before its start URL replaces it
-    private val settleThenStartOver = mutableMapOf<String, () -> Unit>()
+    private fun pollFrontStartOver(
+        tab: dev.hotwire.navigation.tabs.HotwireBottomTab,
+        navigator: dev.hotwire.navigation.navigator.Navigator,
+        replaceRoot: () -> Unit,
+        attempt: Int
+    ) {
+        val name = tab.configuration.name
+        when {
+            // The player moved on meanwhile: it starts over hidden instead
+            tab != bottomNavigationController.currentTab -> startOver(tab)
+            !canNavigate() -> deferredStartOver.getOrPut(name) { mutableListOf() }
+            TabStartOver.frontSettled(
+                navigatorReady = navigator.isReady(),
+                atFirstScreen = navigator.isReady() && navigator.isAtStartDestination(),
+                visitRunning = name in visitsRunning,
+                sessionReady = navigator.session.isReady,
+                progress = navigator.session.webView.progress,
+                visitLocation = navigator.session.currentVisit?.location
+            ) || attempt >= TabStartOver.MAX_ATTEMPTS -> if (navigator.isReady()) replaceRoot()
+            else -> startOverHandler.postDelayed({ pollFrontStartOver(tab, navigator, replaceRoot, attempt + 1) }, TabStartOver.POLL_MS)
+        }
+    }
 
-    /** A visit in [navigator]'s tab completed or failed (MspWebFragment) */
+    // Tabs with a full-screen page's visit (or cold boot) running (MspWebFragment): a replace waits for it
+    private val visitsRunning = mutableSetOf<String>()
+
+    /** A full-screen page's visit or cold boot starts in [navigator]'s tab (MspWebFragment) */
+    fun pageVisitStarted(navigator: dev.hotwire.navigation.navigator.Navigator) {
+        visitsRunning += navigator.configuration.name
+    }
+
+    /** A full-screen page's visit in [navigator]'s tab completed or failed (MspWebFragment) */
     fun visitSettled(navigator: dev.hotwire.navigation.navigator.Navigator) {
-        if (!navigator.isAtStartDestination()) return
-        settleThenStartOver.remove(navigator.configuration.name)?.let { startOverHandler.post(it) }
+        visitsRunning -= navigator.configuration.name
     }
 
     // TabStartOver: one poll chain per tab (name -> what runs once it is reset or given up), chains put off while the
@@ -523,6 +545,5 @@ class MainActivity : HotwireActivity() {
 
     private companion object {
         const val SELECTED_TAB = "selected_tab"
-        const val FRONT_SETTLE_MAX_MS = 3_000L
     }
 }

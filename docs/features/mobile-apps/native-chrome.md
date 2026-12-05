@@ -88,7 +88,7 @@ before this the other tabs kept the old account's pages after a sign-out. Now:
    used to skip it - selecting it later restored the old back stack (Jan's phone 2026-12-03: after signing out, the
    Profile tab showed the previous account's profile). Such a tab now gets its graph built while hidden
    (`setCurrentNavigator` to it and back) and is reset as soon as it is ready (`TabStartOver`, `TabStartOverTest`):
-   never the tab in front (a tab that came to the front meanwhile is left alone), put off until the activity is started
+   never the tab in front (since #594 such a tab starts over where it is - "Auth state: the reporting tab"), put off until the activity is started
    again when its state is saved, one wait per tab; a sign-out on another tab selects Home only after Home started over.
    iOS has no state restoration (an ended app starts cold), so it never had this case.
 3. The tab that reported is already right: sign-out lands on `native_signed_out` (`replace_root`), a sign-in closes
@@ -968,10 +968,12 @@ Two gaps after a sign-in, sign-out or account switch, both "a tab keeps the prev
      `replace_root` proposal's (`handle`), unchanged.
    - **Android** (`TabStartOver.plan`, JVM-tested): hidden tabs reset as before. The tab in front cannot be reset
      (`Navigator.reset()` there stays blank in Hotwire Android 1.4.1): `MainActivity.startOverInFront` goes back to its
-     first screen and replaces that with the start URL (`route(startLocation, REPLACE)`). At the first screen that is
-     immediate; deeper in, `clearAll()` starts the first screen's restore visit, and a replace routed while it runs
-     left the tab blank (walked) - so the replace waits for that visit to complete or fail (`visitSettled` from
-     `MspWebFragment`, 3 s at most). A sign-out reported by another tab than Home still lands at Home (its page is the
+     first screen (`clearAll()`) and replaces that with the start URL (`route(startLocation, REPLACE)`). A replace
+     routed while a visit runs there leaves the tab blank (walked: the restore visit `clearAll()` starts on the first
+     screen), so it waits until the tab is settled (`TabStartOver.frontSettled`, JVM-tested: first screen, no page
+     visit or cold boot of its own running - `pageVisitStarted` / `visitSettled` from `MspWebFragment` -, page loaded,
+     not still the start URL before its redirect), checked every 100 ms, 2 s at most; a player who leaves the tab
+     meanwhile gets a hidden reset instead. A sign-out reported by another tab than Home still lands at Home (its page is the
      welcome page, Home's place): Home starts over hidden and is selected, then the tab in front before starts over,
      and the reporter too. With Home tapped meanwhile, Home starts over where it is. A tab that comes to the front
      while its hidden restart waits for its navigator starts over in front (`TabStartOver.Poll.IN_FRONT`) instead of

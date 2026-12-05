@@ -29,14 +29,33 @@ class TabStartOverTest {
         // its first page is attached the tab has no pages yet, and was skipped - it kept the guest page
         assertEquals(Step.BUILD_THEN_RESET, TabStartOver.step(navigatorReady = false, hasPages = false, inFront = false, preloading = true))
         assertEquals(Step.RESET, TabStartOver.step(navigatorReady = true, hasPages = true, inFront = false, preloading = true))
-        assertEquals(Step.NOTHING, TabStartOver.step(navigatorReady = false, hasPages = false, inFront = true, preloading = true))
+        assertEquals(Step.IN_FRONT, TabStartOver.step(navigatorReady = false, hasPages = false, inFront = true, preloading = true))
     }
 
     @Test
     fun theTabInFrontIsNeverResetButStartsOverWhereItIs() {
-        // A reset there stays blank in Hotwire Android 1.4.1
+        // A reset there stays blank in Hotwire Android 1.4.1; not ready yet (its first load): it waits in front
         assertEquals(Step.IN_FRONT, TabStartOver.step(navigatorReady = true, hasPages = true, inFront = true))
-        assertEquals(Step.NOTHING, TabStartOver.step(navigatorReady = false, hasPages = true, inFront = true))
+        assertEquals(Step.IN_FRONT, TabStartOver.step(navigatorReady = false, hasPages = true, inFront = true))
+    }
+
+    @Test
+    fun theTabInFrontTakesItsStartUrlOnlyOnceSettled() {
+        fun settled(
+            ready: Boolean = true, first: Boolean = true, running: Boolean = false, session: Boolean = true,
+            progress: Int = 100, location: String? = "http://localhost/en/puzzle"
+        ) = TabStartOver.frontSettled(ready, first, running, session, progress, location)
+
+        assertEquals(true, settled())
+        // A pushed page popped by clearAll: its first screen's restore visit still runs - a replace now went blank
+        assertEquals(false, settled(running = true))
+        assertEquals(false, settled(first = false))
+        // The tab's first load: still the start URL before its redirect, or the page still loading
+        assertEquals(false, settled(location = "http://localhost/native/tab/add"))
+        assertEquals(false, settled(progress = 60))
+        assertEquals(false, settled(ready = false))
+        assertEquals(false, settled(session = false))
+        assertEquals(false, settled(location = null))
     }
 
     @Test

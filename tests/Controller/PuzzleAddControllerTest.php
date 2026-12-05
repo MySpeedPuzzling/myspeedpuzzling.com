@@ -141,7 +141,11 @@ final class PuzzleAddControllerTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/puzzle-add');
         $this->assertResponseIsSuccessful();
 
-        $tomSelectOptions = $this->tomSelectOptions($crawler);
+        // Nothing chosen yet: the page carries no option, the list is fetched after it has drawn
+        $embedded = json_decode($this->tomSelectOptions($crawler), true, flags: JSON_THROW_ON_ERROR);
+        self::assertIsArray($embedded);
+        self::assertSame([], $embedded['options']);
+        $tomSelectOptions = $this->offeredCompetitions($browser, $crawler);
 
         self::assertStringContainsString('"series:' . EventsPageFixture::SERIES_HARBOR_NIGHTS . '"', $tomSelectOptions);
         self::assertStringContainsString(EventsPageFixture::SERIES_HARBOR_NIGHTS_NAME, $tomSelectOptions);
@@ -900,8 +904,9 @@ final class PuzzleAddControllerTest extends WebTestCase
 
         $seriesId = $scenario->series('Copper Kettle Puzzle Cup');
         $crawler = $browser->request('GET', '/en/puzzle-add');
-        self::assertStringContainsString('"series:' . $seriesId . '"', $this->tomSelectOptions($crawler));
-        self::assertStringContainsString('No dates yet', $this->tomSelectOptions($crawler));
+        $offered = $this->offeredCompetitions($browser, $crawler);
+        self::assertStringContainsString('"series:' . $seriesId . '"', $offered);
+        self::assertStringContainsString('No dates yet', $offered);
 
         $timeId = $this->submitTime($browser, 'series:' . $seriesId, $this->formDate(-1));
 
@@ -1075,7 +1080,7 @@ final class PuzzleAddControllerTest extends WebTestCase
         $url = '/en/save-stopwatch/' . StopwatchFixture::STOPWATCH_PAUSED;
         $crawler = $browser->request('GET', $url);
         $this->assertResponseIsSuccessful();
-        self::assertStringContainsString('"series:' . $seriesId . '"', $this->tomSelectOptions($crawler));
+        self::assertStringContainsString('"series:' . $seriesId . '"', $this->offeredCompetitions($browser, $crawler));
 
         $timeId = $crawler->filter('input[name="time_id"]')->attr('value');
         self::assertNotNull($timeId);
@@ -1123,6 +1128,19 @@ final class PuzzleAddControllerTest extends WebTestCase
     private function formDate(int $offset): string
     {
         return self::getContainer()->get(ClockInterface::class)->now()->modify(sprintf('%+d days', $offset))->format('d.m.Y');
+    }
+
+    /**
+     * What the add form's "Competition / event" picker offers: the option the page carries plus the list it fetches
+     * after it has drawn (AddFormCompetitionsController)
+     */
+    private function offeredCompetitions(KernelBrowser $browser, Crawler $crawler): string
+    {
+        $embedded = $this->tomSelectOptions($crawler);
+        $browser->request('GET', '/en/add-form-competitions.json');
+        self::assertResponseIsSuccessful();
+
+        return $embedded . (string) $browser->getResponse()->getContent();
     }
 
     private function tomSelectOptions(Crawler $crawler): string

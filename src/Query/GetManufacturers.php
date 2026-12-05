@@ -64,6 +64,16 @@ readonly final class GetManufacturers
     }
 
     /**
+     * What the every-brand list of allIncludingUnapproved() is cached under - the add form's brand list answers 304 by
+     * it (AddFormBrandsController), without reading the list. Only the "(123)" counts may change under one fingerprint
+     * (CACHE_TTL_SECONDS)
+     */
+    public function everyBrandFingerprint(): string
+    {
+        return $this->overviewsFingerprint();
+    }
+
+    /**
      * A hash of everything that decides which brands the every-brand list holds and how each is shown (~3 ms on
      * production's 2,300 brands, a list costs ~20 ms + hydration):
      * - every brand row as text - a new brand (typed into the add form: its creator sees it on the next form), a

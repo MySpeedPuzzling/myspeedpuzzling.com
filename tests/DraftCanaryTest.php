@@ -55,6 +55,8 @@ final class DraftCanaryTest extends WebTestCase
     private const string RIVERBEND_PAGE = '/en/organizations/' . OrganizationFixture::ORGANIZATION_RIVERBEND_SLUG;
     private const string PUZZLE_PAGE = '/en/puzzle/' . PuzzleFixture::PUZZLE_3000;
     private const string ADD_TIME = '/en/puzzle-add';
+    // The add form's picker list, fetched by the page after it has drawn (AddFormCompetitionsController)
+    private const string ADD_TIME_PICKER_LIST = '/en/add-form-competitions.json';
     private const string PICKER_EDITIONS = '/en/competition-picker/editions?q=';
     private const string PICKER_PREVIEW = '/en/competition-picker/series-preview?people=0&series=';
     private const string SITEMAP = '/sitemap-events.xml';
@@ -193,10 +195,10 @@ final class DraftCanaryTest extends WebTestCase
         yield 'sitemap - league of a draft series' => [self::SERIES, LeagueFixture::SERIES_BROOKFIELD, self::SITEMAP, null, '/en/leagues/' . LeagueFixture::LEAGUE_PAIRS_SLUG . '<'];
 
         // The add-time form's "Competition / event" picker (docs/features/events-page/high-frequency-series.md "The form"):
-        // one-time events and series in the page, editions only by typing (S1) or in a series' preview list - and a
-        // ?competition= / ?series= pre-selection does not sneak one in
-        yield 'add-time picker - draft one-time event' => [...$draftNight, self::ADD_TIME, PlayerFixture::PLAYER_REGULAR, OrganizationFixture::COMPETITION_DRAFT_NIGHT_NAME];
-        yield 'add-time picker - draft series' => [...$quietPines, self::ADD_TIME, PlayerFixture::PLAYER_REGULAR, OrganizationFixture::SERIES_QUIET_PINES_DRAFT_NAME];
+        // one-time events and series in the list the page fetches, editions only by typing (S1) or in a series' preview
+        // list - and a ?competition= / ?series= pre-selection does not sneak one in
+        yield 'add-time picker - draft one-time event' => [...$draftNight, self::ADD_TIME_PICKER_LIST, PlayerFixture::PLAYER_REGULAR, OrganizationFixture::COMPETITION_DRAFT_NIGHT_NAME];
+        yield 'add-time picker - draft series' => [...$quietPines, self::ADD_TIME_PICKER_LIST, PlayerFixture::PLAYER_REGULAR, OrganizationFixture::SERIES_QUIET_PINES_DRAFT_NAME];
         yield 'add-time typed search (S1) - draft edition' => [...$lanternDraft, self::PICKER_EDITIONS . rawurlencode(OrganizationFixture::EDITION_LANTERN_DRAFT_NAME), PlayerFixture::PLAYER_REGULAR, OrganizationFixture::EDITION_LANTERN_DRAFT_NAME];
         yield 'add-time typed search (S1) - edition of a draft series' => [...$quietPines, self::PICKER_EDITIONS . rawurlencode(OrganizationFixture::EDITION_QUIET_PINES_1_NAME), PlayerFixture::PLAYER_REGULAR, OrganizationFixture::EDITION_QUIET_PINES_1_NAME];
         // The round hint of the unfinished-result switch names the round and its limit (unfinished-results-plan.md)

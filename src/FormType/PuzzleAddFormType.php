@@ -14,6 +14,7 @@ use SpeedPuzzling\Web\Value\CollectionVisibility;
 use SpeedPuzzling\Web\Value\CompetitionChoices;
 use SpeedPuzzling\Web\Value\CompetitionPick;
 use SpeedPuzzling\Web\Value\FinishedPuzzlePhoto;
+use SpeedPuzzling\Web\Value\LazyJsonValue;
 use SpeedPuzzling\Web\Value\PuzzleAddMode;
 use SpeedPuzzling\Web\Value\PuzzleBoxPhoto;
 use SpeedPuzzling\Web\Value\PuzzleNameLanguageChoices;
@@ -53,7 +54,8 @@ final class PuzzleAddFormType extends AbstractType
      */
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
-        $brandChoices = $this->brandChoicesBuilder->build();
+        $formData = $builder->getData();
+        assert($formData instanceof PuzzleAddFormData);
 
         // A deep link's pick (`?competition=` / `?series=`) is always offered; a refused submit's edition again while public
         /** @var null|CompetitionPick $currentCompetitionPick */
@@ -83,7 +85,10 @@ final class PuzzleAddFormType extends AbstractType
                 'create' => true,
                 'persist' => false,
                 'maxItems' => 1,
-                'options' => $brandChoices,
+                // Only the brand the form opens with (a puzzle given, a refused submit), worked out while rendering - the
+                // whole list (~2,300 brands, ~0.9 MB of option HTML) is fetched after the page has drawn from
+                // `data-brand-options-url` (time_form_autocomplete_controller.js, AddFormBrandsController)
+                'options' => new LazyJsonValue(fn (): array => $this->brandChoicesBuilder->selected($formData->brand)),
                 'closeAfterSelect' => true,
                 'createOnBlur' => true,
                 // Never `text`: that one is markup, so typing "img" or a puzzle count matched brands
@@ -91,6 +96,7 @@ final class PuzzleAddFormType extends AbstractType
             ],
             'attr' => [
                 'data-fetch-url' => $this->urlGenerator->generate('puzzle_by_brand_autocomplete'),
+                'data-brand-options-url' => $this->urlGenerator->generate('add_form_brands'),
             ],
         ]);
 
@@ -203,11 +209,17 @@ final class PuzzleAddFormType extends AbstractType
                 'create' => false,
                 'persist' => false,
                 'maxItems' => 1,
-                'options' => $competitionChoices->lazyOptions(),
-                'optgroups' => $competitionChoices->lazyOptgroups(),
+                // Only the option the form opens with (a deep link's pick, a refused submit's choice), worked out while
+                // rendering - no list statement for an empty field. The whole list is fetched after the page has drawn
+                // from `data-competition-options-url` (competition_picker_controller.js, AddFormCompetitionsController)
+                'options' => $competitionChoices->lazySelectedOptions(static fn (): null|string => $formData->competition),
+                'optgroups' => $competitionChoices->lazySelectedOptgroups(static fn (): null|string => $formData->competition),
                 'searchField' => ['text', 'keywords'],
                 'closeAfterSelect' => true,
                 'createOnBlur' => false,
+            ],
+            'attr' => [
+                'data-competition-options-url' => $this->urlGenerator->generate('add_form_competitions'),
             ],
         ]);
 

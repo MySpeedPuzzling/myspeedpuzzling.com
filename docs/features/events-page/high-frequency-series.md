@@ -226,7 +226,13 @@ This applies to **every** series (Jan); one-time events and times already linked
 ### The default list (empty search)
 
 Every publicly visible **one-time event** and every publicly visible **series**, one option each - **no edition, and
-no edition list baked into the page**. One statement (`GetSelectableCompetitions`).
+no edition list baked into the page**. One statement (`GetSelectableCompetitions`). On the **add form** the list is
+not in the page at all since 2026-12 (add-form speed): the page carries only the option it opens with (a deep link's
+pick, a refused submit's choice - nothing and no statement for an empty field) and fetches the list right after it has
+drawn from `add_form_competitions` (`/{_locale}/add-form-competitions.json`, `AddFormCompetitionsController`, ETag of
+the answer, private no-cache); `competition_picker_controller.js` adds it to the open picker (only adds, counts it as
+offered), a failed fetch keeps what the page gave and is asked again on the next focus. The edit form embeds the list as
+before.
 
 - **Series card**: series logo, name, "Online" or the place (flag + city), "Next: Tue 13 Oct" / "Last: Wed 7 Oct" /
   "No dates yet" (H13), a "live" badge while an edition is live. Keywords: series name and shortcut, the organization's

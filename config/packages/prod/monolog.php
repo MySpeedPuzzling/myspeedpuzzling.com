@@ -20,7 +20,9 @@ use Sentry\Monolog\LogToSentryIssueHandler;
 //   The caller reports what the failure means - a spooled upload, a missing result
 //   image, an uncaught exception - so the same problem would land twice, and a
 //   failure the caller handles by design would page as an error
-$sentryExcludedChannels = ['!sentry_sdk', '!messenger', '!php', '!object_storage'];
+// - native_timing: the apps' navigation timing samples - measurements, never a problem; logged at info, and excluded
+//   here as well so that a sample can never become an issue
+$sentryExcludedChannels = ['!sentry_sdk', '!messenger', '!php', '!object_storage', '!native_timing'];
 
 return App::config([
     'monolog' => [
@@ -31,9 +33,9 @@ return App::config([
                 'handler' => 'nested',
                 'excluded_http_codes' => [404, 405],
                 'buffer_size' => 50,
-                // internal_api_audit, service_worker, barcode_scanner, photo_upload, native_auth and native_app have
-                // their own handlers below
-                'channels' => ['!sentry_sdk', '!internal_api_audit', '!service_worker', '!barcode_scanner', '!photo_upload', '!native_auth', '!native_app'],
+                // internal_api_audit, service_worker, barcode_scanner, photo_upload, native_auth, native_app and
+                // native_timing have their own handlers below
+                'channels' => ['!sentry_sdk', '!internal_api_audit', '!service_worker', '!barcode_scanner', '!photo_upload', '!native_auth', '!native_app', '!native_timing'],
             ],
             'nested' => [
                 'type' => 'stream',
@@ -64,7 +66,7 @@ return App::config([
                 'type' => 'service',
                 'id' => BreadcrumbHandler::class,
                 'level' => 'info',
-                'channels' => ['!sentry_sdk'],
+                'channels' => ['!sentry_sdk', '!native_timing'],
             ],
             // The audit trail of the internal admin API (InternalApiAuditSubscriber): info records,
             // which fingers_crossed above would drop for a request without a warning - written
@@ -126,6 +128,16 @@ return App::config([
                 'path' => 'php://stderr',
                 'level' => 'info',
                 'channels' => ['native_app'],
+                'formatter' => 'monolog.formatter.json',
+            ],
+            // The apps' navigation timing (NativeNavTimingController, docs/features/mobile-apps/native-chrome.md "Navigation
+            // timing"): one info line per sample, written as it comes - read as p50/p90 per route × platform × region
+            // in Loki. Excluded from fingers_crossed above and from every Sentry handler (issues and breadcrumbs)
+            'native_timing' => [
+                'type' => 'stream',
+                'path' => 'php://stderr',
+                'level' => 'info',
+                'channels' => ['native_timing'],
                 'formatter' => 'monolog.formatter.json',
             ],
             // SDK send failures land in stderr logs only

@@ -143,7 +143,13 @@ progress: `STATUS.md` there.
   `NativeJsError` - never a query, token, path or page text, the route name only); first report of an error an hour =
   warning → Sentry (fingerprint message + file, `NativeJsErrorSentryGrouping`, budget 30/h), the rest info (Loki).
   Quiet while the page is left or hidden; a ChunkLoadError is always info (Play's pre-launch robot leaves pages
-  mid-load); build hashes and chunk numbers are cut from the message. **Portrait only** (iOS in `AppDelegate`, the
+  mid-load); build hashes and chunk numbers are cut from the message. **Navigation timing** (native-chrome.md): the
+  next inline ES5 script → `POST /native/nav-timing` (`NativeNavTimingController`, cleaned by `NativeNavTiming`):
+  Turbo visits from `turbo:load`'s timing + cold loads (PerformanceNavigationTiming), each with `hidden_ms` (flagged,
+  never dropped), batches of 10 (pagehide, 3 s hidden, or 10 gathered);
+  one info line per sample on channel `native_timing` (own handler, excluded from Sentry) - labels only: route name,
+  platform, version/build, `NetworkRegion` continent from the profile; never IP, player, path. Read with LogQL
+  `quantile_over_time` (recipe in the doc). **Portrait only** (iOS in `AppDelegate`, the
   plist keeps all four for upload validation; Android `screenOrientation`, large screens still turn).
   `NATIVE_APP_MIN_VERSION_IOS/_ANDROID` + `NATIVE_APP_MIN_BUILD_IOS/_ANDROID` = the "please update" page (off; GET pages
   only, the shells' and widgets' JSON exempt - `ALWAYS_ALLOWED_ROUTES`). Sentry tags

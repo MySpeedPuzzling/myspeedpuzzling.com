@@ -105,6 +105,14 @@ return App::config([
                 'limit' => 60,
                 'interval' => '15 minutes',
             ],
+            // The apps' navigation timing beacon (NativeNavTimingController): a page sends a batch of at most 10 samples
+            // when it is hidden or left, or once 10 have gathered - a busy player sends one every minute or two, more is somebody
+            // posting by hand (or many phones behind one carrier address: their surplus is lost, nothing else)
+            'native_nav_timing_ip' => [
+                'policy' => 'sliding_window',
+                'limit' => 60,
+                'interval' => '15 minutes',
+            ],
             // The apps' JavaScript error beacon (NativeJsErrorController): a page sends at most 5, so this is a phone stuck
             // on a broken page or somebody posting by hand
             'native_js_error_ip' => [

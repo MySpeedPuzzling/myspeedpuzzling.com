@@ -783,6 +783,101 @@ Considered and not done:
   mean rewriting that hand-over in both shells, and the tap would show nothing at all for the request's length.
 - **Skeleton screens**: later (Jan).
 
+## Navigation timing (2026-12-05)
+
+Step 2 of the no-blip proposal (research outside the repo, 2026-12-05): until now every number about how long an app
+user waits after a tap was a model (server time + published network times + an assumed ~100 ms render). This measures
+it in the apps' pages, server side + page JS only - no app build.
+
+**What is measured** (inline ES5 script `<script data-native-nav-timing>` at the end of `base.html.twig`, apps only,
+`{%~` so the web stays byte-identical; one set of listeners for the web view's life - Turbo runs the script again on
+every visit):
+
+- **Turbo visits inside a web view** (`kind=visit`), from `turbo:load`'s own `detail.timing` (Turbo 8: `visitStart`,
+  `requestStart`, `requestEnd`, `visitEnd` - `visitEnd` is recorded right after the render is reported to the shell,
+  i.e. the moment both shells lift their blank cover / screenshot). Fields: `action` (`advance` / `replace` / `restore`
+  = Back), `source` (`tap` - a `turbo:click` up to 5 s before the visit, the link's proposal to the shell and its push
+  included; `form` - a `turbo:submit-end` up to 2 s before it, timed from `turbo:submit-start`, the POST included;
+  `other` - the shell, Back, a script), `tap_ms` (source → visit start = the shell's proposal round trip),
+  `fetch_ms` (request), `render_ms` (response → drawn), `total_ms` (source, or the visit start, → drawn), `preview_ms`
+  (→ a snapshot preview drawn; only once the snapshot cache is on). A redirect Turbo follows is one wait from the first
+  visit (no `fetch_ms` / `render_ms` then). Back never takes a tap's time.
+- **Cold loads** (`kind=cold`): the web view's first page (a tab's first screen, a modal's first page, a reload) from
+  `PerformanceNavigationTiming` - `response_ms` (first byte, redirects included), `dom_ms` (DOMContentLoaded end),
+  `fcp_ms` (first contentful paint - taken after the load, waiting up to 5 s for the paint entry; left out when
+  the WebView reports none), `navigation_type`. Times from the navigation's start
+  inside the WebView: the shell's own work before it (building the tab, the web view) is not in it.
+- **`hidden_ms`** on every sample: how long the document was hidden while it was measured - the app in the background
+  mid-visit, a tab iOS loaded in the background (`TabPreload`), or a shell hiding the web view for a moment while it
+  moves it to the pushed screen (both shells move one web view per tab; whether that flips `visibilityState` was not
+  checked on a device). Kept and flagged rather than dropped, so a wrong guess shows in the data: read the count by
+  `hidden_ms` first, then filter (e.g. `context_hidden_ms < 500`).
+- **Not measured**: a document first loaded at another page (the script came with a later visit), Turbo frames and Live
+  Components (only their page's visit), the Android shell's own tab build before its WebView loads.
+
+**Limits**: samples go in batches of at most 10 with `navigator.sendBeacon` (fetch `keepalive` as the fallback) when the
+page is left (`pagehide`), 3 s after it went hidden (cancelled when it is shown again before - a shell moving the web
+view must not cost a report per visit), or 2 s after 10 have gathered; at most 100 per web view's life.
+`POST /native/nav-timing` (`NativeNavTimingController`): app user agents only (404 to the web), 4 KB, 10 samples per
+report, `native_nav_timing_ip` 60 reports / 15 min per IP (over it: dropped, still 204), no CSRF (it changes nothing).
+`NativeNavTiming` cleans each sample: known kinds / actions / sources only, whole milliseconds in 0-60 s (else the field,
+or for `total_ms` / `response_ms` the sample, is dropped), parts longer than the whole drop the sample, a cold load's
+milestones only after its first byte, `hidden_ms` capped at 60 s. The JS error beacon's Sentry scrubber
+(`NativeJsErrorSentryGrouping::WITHHELD_BODY_PATHS`) withholds this beacon's raw body (the pages' paths) from any Sentry
+event raised while it answers.
+
+**Labels, and what is never kept**: the **route name** (`NativeRouteName` from the path - the path itself is never
+logged; `unknown` when it is no page of ours), the platform, the app version and build (user agent), and a **region**
+(`NetworkRegion`: `europe`, `north_america`, `latin_america`, `oceania`, `asia`, `middle_east_africa`, `unknown`) from the
+signed-in player's profile country, else the country of their profile time zone; guests are `unknown`. No GeoIP
+database exists, none was added. Never the IP (only the rate limiter's key, hashed in the cache for 15 min), the player
+id, an e-mail, the path or a query. North America is one bucket - the profile country cannot tell the coasts apart
+(US East ~96 ms vs West ~142 ms RTT).
+
+**Where it lands**: one **info** line per sample, message `App navigation timing`, on the log channel `native_timing` -
+its own prod stream handler (outside fingers_crossed, so every line arrives) and excluded from the Sentry issue handlers
+and breadcrumbs (`SentryMonologHandlersTest`). Loki keeps 30 days. No table, no migration.
+
+**Reading it** (Loki on lily, `docker inspect loki`, port 3100; `/loki/api/v1/query` with `time` = now). Fields after
+`| json` are `context_<name>`:
+
+```logql
+# first: how much was measured while hidden (a shell flipping visibility on every push would show here)
+sum by (context_platform, context_kind) (count_over_time(
+  {app="myspeedpuzzling"} |= "\"channel\":\"native_timing\"" | json | __error__="" | context_hidden_ms > 0 [7d]
+))
+
+# p50 / p90 tap → drawn content of visits, per page type × platform × region, over the last 7 days
+quantile_over_time(0.5,
+  {app="myspeedpuzzling"} |= "\"channel\":\"native_timing\"" | json | __error__="" | context_kind="visit"
+  | context_hidden_ms < 500 | unwrap context_total_ms [7d]
+) by (context_route, context_platform, context_region)
+# the same with 0.9; add context_action to see Back (restore) apart; context_source="tap" for taps only
+
+# how many samples stand behind each row (read the quantiles only where this is not tiny)
+sum by (context_route, context_platform, context_region) (count_over_time(
+  {app="myspeedpuzzling"} |= "\"channel\":\"native_timing\"" | json | __error__="" | context_kind="visit" [7d]
+))
+
+# cold loads: first contentful paint (or context_response_ms / context_dom_ms)
+quantile_over_time(0.9,
+  {app="myspeedpuzzling"} |= "\"channel\":\"native_timing\"" | json | __error__="" | context_kind="cold"
+  | context_hidden_ms < 500 | unwrap context_fcp_ms [7d]
+) by (context_route, context_platform, context_region)
+
+# where the time goes: the server + network part vs drawing
+quantile_over_time(0.9, {app="myspeedpuzzling"} |= "\"channel\":\"native_timing\"" | json | __error__=""
+  | context_kind="visit" | context_hidden_ms < 500 | unwrap context_fetch_ms [7d]) by (context_route, context_platform, context_region)
+```
+
+A field that was not measured is left out of the line, so `unwrap` of it skips that line (no zeros). Tests:
+`NativeNavTimingTest` (controller - app accepted, web refused, garbage, the 10-sample cap, the rate limit, region,
+nothing personal logged; and the value), `NetworkRegionTest`, `NativeNavTimingScriptTest` (runs the rendered script
+under node, `tests/native-nav-timing-harness.js`: tap / Back / form / frame form then tap / redirect / a short hide /
+background / preview / batches / cap / background tab / late or no first paint), `SentryMonologHandlersTest`,
+`NativeJsErrorSentryGroupingTest`. The LogQL above was not run against production yet (no app traffic before the
+deploy).
+
 ## Verified
 
 **iOS simulator** (iPhone 17, iOS 26.1, Debug build against a local server on fixtures data, 2026-12-02; screenshots

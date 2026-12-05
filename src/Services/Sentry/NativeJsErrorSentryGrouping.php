@@ -14,7 +14,8 @@ use Sentry\Event;
  *   build's hash, NativeJsError::fingerprint()) becomes the event's - one bug is one issue across deploys and lines.
  * - **The beacon's body is withheld:** the SDK attaches the request body to every event (`send_default_pii`) - the
  *   page's raw report (its path, the message before cleaning) must not travel with it. What Sentry gets is the
- *   cleaned log context.
+ *   cleaned log context. The same for the navigation timing beacon (NativeNavTimingController): its body holds the
+ *   pages' paths, and an exception while it answers (the profile lookup) would carry them along.
  *
  * Runs in `before_send` (SentryBeforeSend).
  */
@@ -24,12 +25,15 @@ final readonly class NativeJsErrorSentryGrouping
 
     public const string BEACON_PATH = '/native/js-error';
 
+    /** Beacons whose raw body never goes to Sentry */
+    public const array WITHHELD_BODY_PATHS = [self::BEACON_PATH, '/native/nav-timing'];
+
     public function apply(Event $event): Event
     {
         $request = $event->getRequest();
         $url = $request['url'] ?? null;
 
-        if (is_string($url) && parse_url($url, PHP_URL_PATH) === self::BEACON_PATH && array_key_exists('data', $request)) {
+        if (is_string($url) && in_array(parse_url($url, PHP_URL_PATH), self::WITHHELD_BODY_PATHS, true) && array_key_exists('data', $request)) {
             $request['data'] = OwnFieldsSentryScrubber::WITHHELD;
             $event->setRequest($request);
         }

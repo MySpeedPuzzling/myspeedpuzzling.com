@@ -154,6 +154,23 @@ final class SentryMonologHandlersTest extends KernelTestCase
         self::assertCount(1, $this->sentEvents);
     }
 
+    /**
+     * The apps' navigation timing (NativeNavTimingController) is counted in Loki only: its own stream handler, outside
+     * fingers_crossed, and excluded from every Sentry handler - a sample must never become an issue or a breadcrumb
+     */
+    public function testNavigationTimingStaysOutOfSentry(): void
+    {
+        foreach (self::productionSentryIssueHandlers() as $handlerClass => $channels) {
+            self::assertContains('!native_timing', $channels, "{$handlerClass} must not capture native_timing");
+        }
+
+        $handlers = self::productionHandlers();
+        self::assertContains('!native_timing', $handlers['main']['channels'] ?? []);
+        self::assertContains('!native_timing', $handlers['sentry_breadcrumbs']['channels'] ?? []);
+        self::assertSame(['native_timing'], $handlers['native_timing']['channels'] ?? null);
+        self::assertSame('info', $handlers['native_timing']['level'] ?? null);
+    }
+
     public function testInfoStaysOutOfSentry(): void
     {
         $this->handle(Level::Info, 'Login failed.', 'app', new RuntimeException('Bad credentials'));
@@ -186,6 +203,22 @@ final class SentryMonologHandlersTest extends KernelTestCase
     }
 
     /**
+     * @return array<string, array{type: string, id?: string, level?: string, channels?: list<string>}>
+     */
+    private static function productionHandlers(): array
+    {
+        // What Symfony's PhpFileLoader does before loading a config file
+        if (class_exists(self::CONFIG_APP_CLASS) === false) {
+            class_alias(AppReference::class, self::CONFIG_APP_CLASS);
+        }
+
+        /** @var array{monolog: array{handlers: array<string, array{type: string, id?: string, level?: string, channels?: list<string>}>}} $config */
+        $config = require __DIR__ . '/../config/packages/prod/monolog.php';
+
+        return $config['monolog']['handlers'];
+    }
+
+    /**
      * Top-level handlers of the production logging config that turn records into
      * Sentry issues (breadcrumbs only enrich those issues).
      *
@@ -193,17 +226,9 @@ final class SentryMonologHandlersTest extends KernelTestCase
      */
     private static function productionSentryIssueHandlers(): array
     {
-        // What Symfony's PhpFileLoader does before loading a config file
-        if (class_exists(self::CONFIG_APP_CLASS) === false) {
-            class_alias(AppReference::class, self::CONFIG_APP_CLASS);
-        }
-
-        /** @var array{monolog: array{handlers: array<string, array{type: string, id?: string, channels?: list<string>}>}} $config */
-        $config = require __DIR__ . '/../config/packages/prod/monolog.php';
-
         $handlers = [];
 
-        foreach ($config['monolog']['handlers'] as $handler) {
+        foreach (self::productionHandlers() as $handler) {
             $serviceId = $handler['id'] ?? '';
 
             if ($handler['type'] === 'service' && str_starts_with($serviceId, 'Sentry\\Monolog\\') && $serviceId !== BreadcrumbHandler::class) {

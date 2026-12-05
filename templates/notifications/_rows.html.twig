@@ -96,12 +96,12 @@
                 <b style="color: #000;">{{ notification.notifiedAt|ago }}</b><br>
                 {% if notification.conversationIsMarketplace and notification.conversationPuzzleName is not null %}
                     {{ 'notifications.conversation_request.marketplace'|trans({
-                        '%player%': '<a class="text-decoration-underline" href="' ~ path('conversation_detail', {conversationId: notification.conversationId}) ~ '">' ~ notification.conversationInitiatorName ~ '</a>',
-                        '%puzzle%': notification.conversationPuzzleName
+                        '%player%': '<a class="text-decoration-underline" href="' ~ path('conversation_detail', {conversationId: notification.conversationId}) ~ '">' ~ notification.conversationInitiatorName|e ~ '</a>',
+                        '%puzzle%': notification.conversationPuzzleName|e
                     })|raw }}
                 {% else %}
                     {{ 'notifications.conversation_request.general'|trans({
-                        '%player%': '<a class="text-decoration-underline" href="' ~ path('conversation_detail', {conversationId: notification.conversationId}) ~ '">' ~ notification.conversationInitiatorName ~ '</a>'
+                        '%player%': '<a class="text-decoration-underline" href="' ~ path('conversation_detail', {conversationId: notification.conversationId}) ~ '">' ~ notification.conversationInitiatorName|e ~ '</a>'
                     })|raw }}
                 {% endif %}
             </td>

@@ -139,14 +139,15 @@ function attribute(value) {
     return JSON.stringify(value).replace(/&/g, '&amp;').replace(/"/g, '&quot;');
 }
 
-function page({ brand = '', embeddedBrands = [], puzzle = '', competition = '', embeddedCompetitions = [] }) {
+// `noListUrl`: a form that embeds its whole brand list (edit time, add to round, the wizards) - no data-brand-options-url
+function page({ brand = '', embeddedBrands = [], puzzle = '', competition = '', embeddedCompetitions = [], noListUrl = false }) {
     return `<form>
         <div data-controller="time-form-autocomplete">
             <input type="text" name="puzzle_add_form[brand]" value="${brand}" required
                 data-controller="symfony--ux-autocomplete--autocomplete"
                 data-symfony--ux-autocomplete--autocomplete-tom-select-options-value="${attribute({ create: true, persist: false, maxItems: 1, closeAfterSelect: true, createOnBlur: true, options: embeddedBrands, searchField: ['name', 'eanPrefix'] })}"
                 data-fetch-url="/en/puzzle-by-brand-autocomplete/"
-                data-brand-options-url="${BRAND_LIST_URL}"
+                ${noListUrl ? '' : `data-brand-options-url="${BRAND_LIST_URL}"`}
                 data-time-form-autocomplete-target="brand">
             <input type="text" name="puzzle_add_form[puzzle]" value="${puzzle}" required
                 data-controller="symfony--ux-autocomplete--autocomplete"
@@ -235,6 +236,22 @@ async function scenario(item) {
             brandTom.control_input.dispatchEvent(enter);
             await settle();
             facts.brandValueRightAfterEnter = brandTom.getValue();
+            facts.typedTextAfterEnter = brandTom.control_input.value;
+            facts.openAfterEnter = brandTom.isOpen;
+        }
+
+        // A puzzle name typed right after, while the list is still on its way
+        if (item.typePuzzle) {
+            const puzzleTom = form.querySelector('[name="puzzle_add_form[puzzle]"]').tomselect;
+            puzzleTom.focus();
+            type(puzzleTom, item.typePuzzle);
+            await wait(320);
+            const enter = new window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true });
+            Object.defineProperty(enter, 'keyCode', { value: 13 });
+            Object.defineProperty(enter, 'which', { value: 13 });
+            puzzleTom.control_input.dispatchEvent(enter);
+            await settle();
+            facts.puzzleRightAfterTyping = puzzleTom.getValue();
         }
 
         if (item.afterEnterMs) {
@@ -244,7 +261,9 @@ async function scenario(item) {
         }
 
         if (item.blur) {
-            brandTom.blur();
+            // What leaving the field does (createOnBlur) - jsdom fires no blur for a focus it never gave
+            brandTom.onBlur();
+            facts.typedTextAfterBlur = brandTom.control_input.value;
             await settle();
             facts.brandValueRightAfterBlur = brandTom.getValue();
         }

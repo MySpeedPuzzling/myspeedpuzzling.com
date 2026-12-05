@@ -243,22 +243,12 @@ export default class extends Controller {
         // where "Pussel" was found inside "Sverigepussel". An exact name wins; otherwise the only
         // brand whose name starts with the text ("ravensbur" → Ravensburger); otherwise a new brand.
         // The server matches a typed name against every brand again (ManufacturerResolver).
-        event.detail.options.create = (input, create) => {
-            // The list is still on its way: decided once it is here (or could not be had) - "ravensbur" typed this
-            // early still picks Ravensburger instead of becoming a new brand. Nothing is created until then (Tom
-            // Select unlocks at once); create() adds the typed brand later
+        event.detail.options.create = (input) => {
+            // The list is still on its way: the typed brand is shown (and sent) at once, as a new brand always was -
+            // once the list is here (or could not be had, LIST_TIMEOUT_MS at most) the brand it names takes its place,
+            // so "ravensbur" typed this early still ends up Ravensburger instead of a new brand
             if (this._brandOptionsPromise) {
-                // ...at most LIST_TIMEOUT_MS: the request is given up then (a slow connection rather waits a few seconds
-                // with the spinner than files "Holdso" as a new brand)
-                this._brandOptionsPromise.then(() => {
-                    const created = this._createBrand(input);
-
-                    if (created) {
-                        create(created);
-                    }
-                });
-
-                return undefined;
+                this._brandOptionsPromise.then(() => this._replaceTypedBrand(input));
             }
 
             return this._createBrand(input);
@@ -302,47 +292,85 @@ export default class extends Controller {
     }
 
     /**
-     * What a typed brand name becomes: the existing brand it names (selected, false returned) or a new brand
+     * The existing brand a typed name names: an exact name, else the only brand starting with it - null for a new brand
      */
-    _createBrand(input) {
+    _matchingBrand(input) {
         const tom = this.brandTarget.tomselect;
         const typed = this.normalizeBrandName(input);
 
-        if (typed !== '') {
-            let exactMatch = null;
-            const prefixMatches = [];
+        if (typed === '') {
+            return null;
+        }
 
-            for (const [value, optionData] of Object.entries(tom.options)) {
-                // Options created from typed text carry no `name`
-                if (typeof optionData.name !== 'string') {
-                    continue;
-                }
+        let exactMatch = null;
+        const prefixMatches = [];
 
-                const name = this.normalizeBrandName(optionData.name);
-
-                if (name === typed) {
-                    exactMatch = value;
-                    break;
-                }
-
-                if (name.startsWith(typed)) {
-                    prefixMatches.push(value);
-                }
+        for (const [value, optionData] of Object.entries(tom.options)) {
+            // Options created from typed text carry no `name`
+            if (typeof optionData.name !== 'string') {
+                continue;
             }
 
-            const match = exactMatch ?? (prefixMatches.length === 1 ? prefixMatches[0] : null);
+            const name = this.normalizeBrandName(optionData.name);
 
-            if (match !== null) {
-                tom.addItem(match);
-
-                return false;
+            if (name === typed) {
+                exactMatch = value;
+                break;
             }
+
+            if (name.startsWith(typed)) {
+                prefixMatches.push(value);
+            }
+        }
+
+        return exactMatch ?? (prefixMatches.length === 1 ? prefixMatches[0] : null);
+    }
+
+    /**
+     * What a typed brand name becomes: the existing brand it names (selected, false returned) or a new brand
+     */
+    _createBrand(input) {
+        const match = this._matchingBrand(input);
+
+        if (match !== null) {
+            this.brandTarget.tomselect.addItem(match);
+
+            return false;
         }
 
         return {
             value: input,
             text: input,
         };
+    }
+
+    /**
+     * A brand typed before the list was here, still the chosen one now that the list is (or could not be had): the
+     * existing brand it names takes its place. A puzzle name typed meanwhile is kept (fetchPuzzleOptions() puts it back
+     * after the brand's puzzles arrive)
+     */
+    _replaceTypedBrand(input) {
+        const tom = this.brandTarget.tomselect;
+
+        if (!tom || tom.getValue() !== input) {
+            return;
+        }
+
+        const match = this._matchingBrand(input);
+
+        if (match === null) {
+            return;
+        }
+
+        const typedPuzzle = this.puzzleTarget.value;
+        tom.addItem(match);
+
+        if (typedPuzzle && !this.uuidRegex.test(typedPuzzle)) {
+            this.initialPuzzleValue = typedPuzzle;
+        } else {
+            // The new-puzzle fields the typed brand opened: an existing brand is picked from its puzzles
+            this.toggleNewPuzzle(false);
+        }
     }
 
     _onPuzzleConnect(event) {

@@ -37,12 +37,51 @@ final class AddFormListsScriptTest extends TestCase
 
         self::assertTrue($facts['spinnerWhileLoading']);
         self::assertSame(['+ravensbur'], $facts['rowsWhileLoading']);
-        self::assertSame('', $facts['brandValueRightAfterEnter'], 'nothing is decided before the list is here');
+        self::assertSame('ravensbur', $facts['brandValueRightAfterEnter'], 'the typed brand is shown at once, as before');
         self::assertSame(self::RAVENSBURGER, $facts['brandValue'], 'not a new brand "ravensbur"');
         self::assertSame('Ravensburger (20)', $facts['brandShown']);
         self::assertFalse($facts['newPuzzleShown']);
         self::assertFalse($facts['spinnerAfter']);
         self::assertSame(self::RAVENSBURGER, self::field($facts, 'sent', 'brand'));
+    }
+
+    /**
+     * Leaving the field (createOnBlur) and a puzzle name typed right after: the brand it names takes the typed brand's
+     * place once the list is here, the typed puzzle name stays
+     */
+    public function testABrandLeftBeforeTheListAndAPuzzleTypedMeanwhile(): void
+    {
+        $blurred = $this->scenario(['name' => 'blur', 'brandDelayMs' => 1500, 'typeBrand' => 'ravensbur', 'blur' => true, 'waitForListsMs' => 1800]);
+
+        self::assertSame('ravensbur', $blurred['brandValueRightAfterBlur']);
+        self::assertSame(self::RAVENSBURGER, $blurred['brandValue']);
+        self::assertFalse($blurred['newPuzzleShown'], 'an existing brand: its puzzles, no new-puzzle fields');
+
+        $facts = $this->scenario(['name' => 'puzzle-early', 'brandDelayMs' => 2000, 'typeBrand' => 'ravensbur', 'enter' => true, 'typePuzzle' => 'My new one', 'waitForListsMs' => 2500]);
+
+        self::assertSame('My new one', $facts['puzzleRightAfterTyping']);
+        self::assertSame(['brand' => self::RAVENSBURGER, 'puzzle' => 'My new one', 'competition' => ''], $facts['sent']);
+        self::assertTrue($facts['newPuzzleShown'], 'a new puzzle of an existing brand');
+    }
+
+    /**
+     * Every other form (edit time, add to round, the wizards) embeds its whole list: nothing fetched, a typed name picks
+     * its brand at once - as before
+     */
+    public function testAFormWithItsListInThePageFetchesNothing(): void
+    {
+        $facts = $this->scenario([
+            'name' => 'embedded-list',
+            'page' => ['noListUrl' => true, 'embeddedBrands' => [
+                ['value' => self::RAVENSBURGER, 'text' => '<div class="brand">Ravensburger (20)</div>', 'name' => 'Ravensburger', 'eanPrefix' => ''],
+            ]],
+            'typeBrand' => 'ravensbur',
+            'enter' => true,
+        ]);
+
+        self::assertFalse($facts['spinnerWhileLoading']);
+        self::assertSame(self::RAVENSBURGER, $facts['brandValueRightAfterEnter']);
+        self::assertNotContains('/en/add-form-brands.json', $facts['fetched']);
     }
 
     public function testANewBrandTypedBeforeTheListIsANewBrandOnceItIsHere(): void
@@ -64,15 +103,16 @@ final class AddFormListsScriptTest extends TestCase
     }
 
     /**
-     * A connection gone quiet: the request is given up after 10 s, the typed brand waits for it no longer - the form is
-     * never stuck behind it
+     * A connection gone quiet: the typed brand is there at once and stays, the request is given up after 10 s - the
+     * form is never stuck behind it
      */
     public function testAListThatNeverAnswersHoldsNothingUp(): void
     {
         $facts = $this->scenario(['name' => 'hang', 'brandAnswers' => [['hang' => true]], 'typeBrand' => 'Ravensbur', 'enter' => true, 'afterEnterMs' => 2800, 'waitForListsMs' => 7500]);
 
-        self::assertSame('', $facts['brandValueAfterWait'], 'still waiting for the list (the spinner shows)');
-        self::assertSame('Ravensbur', $facts['brandValue'], 'the typed brand once the request is given up');
+        self::assertSame('Ravensbur', $facts['brandValueAfterWait'], 'the typed brand at once');
+        self::assertTrue($facts['puzzleEnabledAfterWait']);
+        self::assertSame('Ravensbur', $facts['brandValue']);
         self::assertTrue($facts['newPuzzleShown']);
         self::assertFalse($facts['spinnerAfter'], 'the request was given up');
         self::assertSame('Ravensbur', self::field($facts, 'sent', 'brand'));

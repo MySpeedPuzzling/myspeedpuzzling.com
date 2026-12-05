@@ -177,7 +177,7 @@ final class NotificationsControllerTest extends WebTestCase
         // PLAYER_WITH_STRIPE (code "player4") with a legacy blank name asks PLAYER_REGULAR in CONVERSATION_PENDING
         $database->executeStatement("UPDATE player SET name = '  ' WHERE id = :id", ['id' => PlayerFixture::PLAYER_WITH_STRIPE]);
         $database->executeStatement(
-            "INSERT INTO notification (id, type, notified_at, player_id, target_conversation_id) VALUES (:id, 'NewConversationRequest', NOW(), :player, :conversation)",
+            "INSERT INTO notification (id, type, notified_at, player_id, target_conversation_id) VALUES (:id, 'NewConversationRequest', " . TestClock::SQL_NOW . ", :player, :conversation)",
             ['id' => Uuid::uuid7()->toString(), 'player' => PlayerFixture::PLAYER_REGULAR, 'conversation' => ConversationFixture::CONVERSATION_PENDING],
         );
 

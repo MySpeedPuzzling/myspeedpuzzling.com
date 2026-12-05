@@ -829,6 +829,137 @@
                 });
             })();
             </script>
+            {# Navigation timing (docs/features/mobile-apps/native-chrome.md "Navigation timing"): how long a tap waits for
+               drawn content. Turbo visits from turbo:load's own timing (visit start, request, render done = the moment the
+               shells lift their cover), started from the tapped link or the submitted form when there was one; the web
+               view's first page from PerformanceNavigationTiming + first contentful paint. Inline, ES5, one set of
+               listeners for the WebView's life (Turbo runs this again on every visit). Sends the path only (the server
+               keeps the route name) in batches of at most 10 - when the page is hidden or left, or once 10 have gathered
+               - and at most 100 per web view; nothing that was off screen while it was measured. POST /native/nav-timing
+               (NativeNavTimingController). Executed by NativeNavTimingScriptTest. #}
+            <script data-native-nav-timing>
+            (function () {
+                if (window.mspNavTiming) { return; }
+                window.mspNavTiming = true;
+                var url = {{ path('native_nav_timing')|json_encode|raw }};
+                var BATCH = 10;
+                var MAX_PER_PAGE_LIFE = 100;
+                var TAP_WINDOW = 5000;
+                var FORM_WINDOW = 2000;
+                var REDIRECT_WINDOW = 30000;
+                var doc = window.document;
+                var queue = [];
+                var taken = 0;
+                var flushTimer = null;
+                var tapAt = 0;
+                var formStartAt = 0;
+                var formEndAt = 0;
+                var visit = null;
+                var cold = { path: window.location.pathname, hidden: hidden(), taken: false };
+
+                function now() { return new Date().getTime(); }
+                function hidden() { return doc.visibilityState === 'hidden'; }
+                function pathOf(address) { return String(address || '').replace(/^[a-z][a-z0-9+.-]*:\/\/[^\/?#]*/i, '').split(/[?#]/)[0]; }
+
+                function send(samples) {
+                    var body = JSON.stringify({ samples: samples });
+                    try {
+                        if (navigator.sendBeacon && navigator.sendBeacon(url, new Blob([body], { type: 'application/json' }))) { return; }
+                    } catch (e) {}
+                    try {
+                        window.fetch(url, { method: 'POST', body: body, headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin', keepalive: true })['catch'](function () {});
+                    } catch (e) {}
+                }
+
+                function flush() {
+                    if (flushTimer !== null) {
+                        window.clearTimeout(flushTimer);
+                        flushTimer = null;
+                    }
+                    takeCold();
+                    while (queue.length > 0) { send(queue.splice(0, BATCH)); }
+                }
+
+                function add(sample) {
+                    if (taken >= MAX_PER_PAGE_LIFE) { return; }
+                    taken++;
+                    queue.push(sample);
+                    if (queue.length >= BATCH && flushTimer === null) { flushTimer = window.setTimeout(flush, 2000); }
+                }
+
+                function takeCold() {
+                    var performance = window.performance;
+                    var entry = !cold.taken && performance && performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
+                    if (!entry || !(entry.responseStart > 0)) { return; }
+                    cold.taken = true;
+                    // Off screen (a tab loaded in the background) or not this document's first page: nobody waited for it
+                    if (cold.hidden || pathOf(entry.name) !== cold.path) { return; }
+                    var paint = performance.getEntriesByName ? performance.getEntriesByName('first-contentful-paint')[0] : null;
+                    add({ kind: 'cold', type: entry.type, path: cold.path, response: entry.responseStart, dom: entry.domContentLoadedEventEnd > 0 ? entry.domContentLoadedEventEnd : null, fcp: paint ? paint.startTime : null });
+                }
+
+                doc.addEventListener('turbo:click', function () { tapAt = now(); });
+                doc.addEventListener('turbo:submit-start', function () { formStartAt = now(); formEndAt = 0; });
+                doc.addEventListener('turbo:submit-end', function () { formEndAt = now(); });
+                doc.addEventListener('turbo:visit', function (event) {
+                    var at = now();
+                    var action = event.detail ? event.detail.action : null;
+                    var next = { action: action, source: 'other', startAt: 0, at: at, previewAt: 0, redirected: false, hidden: hidden() };
+                    if (action !== 'restore' && formEndAt > 0 && at - formEndAt <= FORM_WINDOW) {
+                        next.source = 'form';
+                        next.startAt = formStartAt;
+                    } else if (action !== 'restore' && tapAt > 0 && at - tapAt <= TAP_WINDOW) {
+                        next.source = 'tap';
+                        next.startAt = tapAt;
+                    } else if (visit && action === 'replace' && at - visit.at <= REDIRECT_WINDOW) {
+                        // Turbo following a redirect: the same wait goes on, timed from the first visit
+                        next = visit;
+                        next.redirected = true;
+                        next.hidden = next.hidden || hidden();
+                    }
+                    tapAt = 0;
+                    formStartAt = 0;
+                    formEndAt = 0;
+                    visit = next;
+                });
+                doc.addEventListener('turbo:render', function () {
+                    if (visit && visit.previewAt === 0 && doc.documentElement.hasAttribute('data-turbo-preview')) { visit.previewAt = now(); }
+                });
+                doc.addEventListener('turbo:load', function (event) {
+                    var timing = event.detail ? event.detail.timing : null;
+                    var current = visit;
+                    visit = null;
+                    // The first page's own turbo:load has no timing - it is the cold load above
+                    if (!current || !timing || !timing.visitStart || !timing.visitEnd || current.hidden || hidden()) { return; }
+                    var startAt = current.startAt || current.at;
+                    var request = !current.redirected && timing.requestStart > 0 && timing.requestEnd > 0;
+                    add({
+                        kind: 'visit',
+                        action: current.action,
+                        source: current.source,
+                        path: window.location.pathname,
+                        tap: current.startAt ? current.at - current.startAt : null,
+                        fetch: request ? timing.requestEnd - timing.requestStart : null,
+                        render: request ? timing.visitEnd - timing.requestEnd : null,
+                        preview: current.previewAt ? current.previewAt - startAt : null,
+                        total: timing.visitEnd - startAt
+                    });
+                });
+                doc.addEventListener('visibilitychange', function () {
+                    if (!hidden()) { return; }
+                    if (visit) { visit.hidden = true; }
+                    flush();
+                    cold.hidden = true;
+                });
+                window.addEventListener('pagehide', flush);
+                // After the load, once the first contentful paint is known (a WebView that never reports one: 5 s later)
+                function takeColdAfterPaint(tries) {
+                    var painted = window.performance && window.performance.getEntriesByName && window.performance.getEntriesByName('first-contentful-paint').length > 0;
+                    if (painted || tries >= 10) { takeCold(); } else { window.setTimeout(function () { takeColdAfterPaint(tries + 1); }, 500); }
+                }
+                window.addEventListener('load', function () { window.setTimeout(function () { takeColdAfterPaint(0); }, 0); });
+            })();
+            </script>
             {% if (app.request.attributes.get('_canonical_route') ?? currentRoute) not in constant('SpeedPuzzling\\Web\\Services\\Native\\NativePathConfiguration::TIME_FORM_ROUTES') %}<div hidden data-controller="native-feel"{% if native_bridge_component('haptic') %} data-native-feel-haptics-value="true"{% endif %}></div>{% endif %}{# pull-to-refresh after a touched form + haptics (native_feel_controller.js); never on the add form #}
             {# A picker's suggestions above the keyboard, never under it (native_keyboard_fields_controller.js, keyboard.md) #}
             <div hidden data-controller="native-keyboard-fields"></div>

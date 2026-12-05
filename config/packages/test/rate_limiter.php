@@ -53,6 +53,12 @@ return App::config([
                 'limit' => 100000,
                 'interval' => '15 minutes',
             ],
+            // Per client IP, and every test request comes from the same one - a test of the limit sends its own address
+            'native_nav_timing_ip' => [
+                'policy' => 'sliding_window',
+                'limit' => 100000,
+                'interval' => '15 minutes',
+            ],
             // Per error (message + file) the production limit stays: each test reports an error of its own
             'native_js_error_sentry_budget' => [
                 'policy' => 'sliding_window',

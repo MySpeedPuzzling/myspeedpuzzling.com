@@ -77,28 +77,40 @@ SQL;
             : sprintf('%04d-%02d-01', $year, $month + 1);
 
         // An unfinished result is not a solve (CountsAsSolve)
-        $countsAsSolve = CountsAsSolve::condition('puzzle_solving_time');
+        $countsAsSolve = CountsAsSolve::condition('pst');
 
+        // Counted per puzzle first, the puzzle and its brand joined for the top rows only: joining first hashed every
+        // puzzle and brand before aggregating (production 2026-12-05, the full month of November: 63 -> 31 ms; the
+        // statement grows with the month's results, so it is slowest at the end of a month). Equal counts in puzzle id
+        // order, so the list does not reshuffle between renders.
         $query = <<<SQL
+WITH counted AS MATERIALIZED (
+    SELECT
+        pst.puzzle_id,
+        COUNT(*) AS solved_times,
+        AVG(CASE WHEN pst.team IS NULL THEN pst.seconds_to_solve END) AS average_time_solo,
+        MIN(CASE WHEN pst.team IS NULL THEN pst.seconds_to_solve END) AS fastest_time_solo
+    FROM puzzle_solving_time pst
+    WHERE pst.tracked_at >= :startDate
+      AND pst.tracked_at < :endDate
+      AND pst.suspicious = false
+      AND {$countsAsSolve}
+    GROUP BY pst.puzzle_id
+)
 SELECT
     puzzle.id AS puzzle_id,
     CASE WHEN puzzle.hide_image_until IS NOT NULL AND puzzle.hide_image_until > :now::timestamp THEN NULL ELSE puzzle.image END AS puzzle_image,
     CASE WHEN puzzle.hide_image_until IS NOT NULL AND puzzle.hide_image_until > :now::timestamp THEN NULL ELSE puzzle.image_ratio END AS puzzle_image_ratio,
     puzzle.name AS puzzle_name,
-    count(puzzle_solving_time.puzzle_id) AS solved_times,
-    AVG(CASE WHEN team IS NULL THEN seconds_to_solve END) AS average_time_solo,
-    MIN(CASE WHEN team IS NULL THEN seconds_to_solve END) AS fastest_time_solo,
+    counted.solved_times,
+    counted.average_time_solo,
+    counted.fastest_time_solo,
     puzzle.pieces_count,
     manufacturer.name AS manufacturer_name
-FROM puzzle_solving_time
-INNER JOIN puzzle ON puzzle.id = puzzle_solving_time.puzzle_id
+FROM (SELECT * FROM counted ORDER BY counted.solved_times DESC, counted.puzzle_id) counted
+INNER JOIN puzzle ON puzzle.id = counted.puzzle_id
 INNER JOIN manufacturer ON manufacturer.id = puzzle.manufacturer_id
-WHERE puzzle_solving_time.tracked_at >= :startDate
-  AND puzzle_solving_time.tracked_at < :endDate
-  AND puzzle_solving_time.suspicious = false
-  AND {$countsAsSolve}
-GROUP BY puzzle.id, manufacturer.id
-ORDER BY solved_times DESC
+ORDER BY counted.solved_times DESC, counted.puzzle_id
 LIMIT :howManyPuzzles
 SQL;
 

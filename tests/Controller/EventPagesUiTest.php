@@ -86,13 +86,26 @@ final class EventPagesUiTest extends WebTestCase
             sprintf('/en/puzzle-add/%s?competition=%s', PuzzleFixture::PUZZLE_500_01, EventsPageFixture::EDITION_SPRINT_SEASON),
             $sprint1->filter('[data-round-add-time]')->attr('href'),
         );
-        // Its puzzle is a compact item linking the puzzle page
-        self::assertSame('/en/puzzle/' . PuzzleFixture::PUZZLE_500_01, $sprint1->filter(sprintf('[data-round-puzzle="%s"] a', PuzzleFixture::PUZZLE_500_01))->attr('href'));
+        // A round with results is a card leading to them (detail-pages.md "Results on the event page"): its name, and its
+        // puzzle's name and picture; the puzzle page is a small link of its own
+        self::assertSame(self::SEASON_ONE_URL . '/results/sprint-1', $sprint1->filter('[data-round-card-link]')->attr('href'));
+        $puzzle = $sprint1->filter(sprintf('[data-round-puzzle="%s"]', PuzzleFixture::PUZZLE_500_01));
+        self::assertSame(self::SEASON_ONE_URL . '/results/sprint-1', $puzzle->filter('a.ev-round-puzzle-name')->attr('href'));
+        self::assertSame('/en/puzzle/' . PuzzleFixture::PUZZLE_500_01, $puzzle->filter('[data-round-puzzle-page]')->attr('href'));
 
         // Nobody logged a time in Sprint 2 - no results page to link
         $sprint2 = $crawler->filter('#round-' . EventsPageFixture::ROUND_SPRINT_2);
         self::assertCount(0, $sprint2->filter('[data-round-results-link]'));
         self::assertCount(1, $sprint2->filter('[data-round-add-time]'));
+        // ... so neither the card nor its puzzle lead anywhere but the puzzle page
+        self::assertCount(0, $sprint2->filter('[data-round-card-link], [data-round-puzzle-page], [data-round-puzzle-results]'));
+
+        // Two or more rounds: the Results block first - the latest finished round's top 3 with "All results"
+        $preview = $crawler->filter('[data-event-results-first] [data-results-preview]');
+        self::assertCount(1, $preview);
+        self::assertSame(self::SEASON_ONE_URL . '/results/sprint-1', $preview->filter('[data-results-preview-all]')->attr('href'));
+        self::assertGreaterThan(0, $preview->filter('tbody tr')->count());
+        self::assertLessThanOrEqual(3, $preview->filter('tbody tr')->count());
 
         // Rounds that have not started offer neither
         self::assertCount(0, $crawler->filter('#round-' . EventsPageFixture::ROUND_SPRINT_3 . ' [data-round-add-time]'));

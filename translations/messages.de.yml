@@ -9432,6 +9432,13 @@ participants_sheet_people:
     "with_results": "%count% Runde mit Ergebnissen|%count% Runden mit Ergebnissen"
   "side":
     "next_round": "Nächste Runde"
+"event_results":
+  "title": "Ergebnisse"
+  "puzzle_page": "Puzzleseite"
+  "latest": "Neueste Ergebnisse"
+  "all_results": "Alle Ergebnisse"
+  "final_standings": "Endstand"
+  "final_standings_named": "Endstand: %standing%"
 "events_archive":
   "meta":
     "title": "Speed-Puzzle-Veranstaltungen %year% - Ergebnisse und Archiv"

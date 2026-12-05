@@ -9422,6 +9422,13 @@ participants_sheet_people:
     "with_results": "結果のあるラウンド%count%件"
   "side":
     "next_round": "次のラウンド"
+"event_results":
+  "title": "結果"
+  "puzzle_page": "パズルのページ"
+  "latest": "最新の結果"
+  "all_results": "すべての結果"
+  "final_standings": "最終順位"
+  "final_standings_named": "最終順位：%standing%"
 "events_archive":
   "meta":
     "title": "%year%年のスピードパズルイベント - 結果とアーカイブ"

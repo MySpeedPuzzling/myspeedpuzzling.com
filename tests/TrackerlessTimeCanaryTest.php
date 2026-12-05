@@ -118,8 +118,32 @@ final class TrackerlessTimeCanaryTest extends WebTestCase
             $team = $this->page('/en/teams/' . $this->teamIdOf($crew));
             self::assertStringContainsString(self::CREW, $team);
             self::assertStringContainsString('Team of 4', $team);
-            self::assertStringContainsString(self::TRACKERLESS_EVENT_NAME, $this->page('/en/events/' . self::TRACKERLESS_EVENT_SLUG));
+            $event = $this->page('/en/events/' . self::TRACKERLESS_EVENT_SLUG);
+            self::assertStringContainsString(self::TRACKERLESS_EVENT_NAME, $event);
+
+            // One round with results: the event page shows its whole table (detail-pages.md "Results on the event
+            // page") - the same two anonymous teams as the round page, ranked as the organizer's results
+            self::assertStringContainsString('data-event-results-inline', $event);
+            self::assertStringContainsString(self::PALS, $event);
+            self::assertStringContainsString(self::CREW, $event);
+            self::assertSame(2, substr_count($event, 'data-testid="anonymous-team"'), 'Two anonymous teams are two results on the event page too.');
+            self::assertSame(substr_count($round, 'data-round-result-rank'), substr_count($event, 'data-round-result-rank'));
         }
+    }
+
+    /**
+     * "This was my team" is offered on the event page's inline results exactly as on the round page
+     */
+    public function testTheEventPageOffersTheSameClaimButtonsAsTheRoundPage(): void
+    {
+        $this->seed();
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
+
+        $round = $this->page('/en/events/' . self::TRACKERLESS_EVENT_SLUG . '/results/' . self::TRACKERLESS_ROUND_SLUG);
+        $event = $this->page('/en/events/' . self::TRACKERLESS_EVENT_SLUG);
+
+        self::assertGreaterThan(0, substr_count($round, 'data-testid="event-result-claim-button"'));
+        self::assertSame(substr_count($round, 'data-testid="event-result-claim-button"'), substr_count($event, 'data-testid="event-result-claim-button"'));
     }
 
     /**

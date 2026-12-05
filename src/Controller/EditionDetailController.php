@@ -23,6 +23,7 @@ use SpeedPuzzling\Web\Results\EditionRoundDetail;
 use SpeedPuzzling\Web\Results\EventsPage\ManageRef;
 use SpeedPuzzling\Web\Security\CompetitionEditVoter;
 use SpeedPuzzling\Web\Services\EventDetail\EventPagePuzzles;
+use SpeedPuzzling\Web\Services\EventDetail\EventPageResultsResolver;
 use SpeedPuzzling\Web\Services\EventDetail\RoundsTimelineBuilder;
 use SpeedPuzzling\Web\Services\EventJustJoinedFlash;
 use SpeedPuzzling\Web\Services\EventWizard\LinkMyResultsEntry;
@@ -60,6 +61,7 @@ final class EditionDetailController extends AbstractController
         readonly private RoundsTimelineBuilder $roundsTimelineBuilder,
         readonly private PartnerFinderCardResolver $partnerFinderCardResolver,
         readonly private LinkMyResultsEntry $linkMyResultsEntry,
+        readonly private EventPageResultsResolver $eventPageResultsResolver,
     ) {
     }
 
@@ -148,6 +150,10 @@ final class EditionDetailController extends AbstractController
                 && ($isPubliclyVisible || $this->isGranted(CompetitionEditVoter::COMPETITION_EDIT, $competitionId)),
         );
 
+        // One round with results: its whole table here; two or more: the latest finished round's top 3
+        // (detail-pages.md "Results on the event page") - nothing is read before results exist
+        $eventResults = $this->eventPageResultsResolver->resolve($competitionEvent, $eventTitle, $rounds, $timeline, $seriesOverview->isOnline);
+
         // With the "Is this you?" card (participant-linking.md §6.1) - `?participant=` is a scanned name tag's (§6.4),
         // checked by the statement like any other candidate (+0 statements)
         $attendance = $this->getEventAttendance->forEvent(
@@ -192,6 +198,7 @@ final class EditionDetailController extends AbstractController
             ),
             'rounds' => $rounds,
             'timeline' => $timeline,
+            'event_results' => $eventResults,
             'puzzles' => $puzzles,
             'difficulty_data' => $this->getPuzzleDifficulty->forPuzzleList(EventPagePuzzles::difficultyIds($rounds, $puzzles)),
             'puzzle_statuses' => $puzzleStatuses,

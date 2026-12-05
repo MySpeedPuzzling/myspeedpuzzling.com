@@ -19,8 +19,10 @@ paths:
   - "templates/membership/native.html.twig"
   - "assets/native_bridge.js"
   - "assets/native_page_cache.js"
+  - "assets/native_page_refresh.js"
   - "src/Twig/NativeSnapshotTwigExtension.php"
   - "tests/native-page-cache-harness.mjs"
+  - "tests/native-page-refresh-harness.mjs"
   - "assets/controllers/native_auth_gate_controller.js"
   - "src/EventSubscriber/NativeSignOutSubscriber.php"
   - "tests/NativeAppPurchaseCanaryTest.php"
@@ -168,14 +170,27 @@ progress: `STATUS.md` there.
   badge, live part, form or mark-read) get `turbo-cache-control: no-preview` (a copy for restore visits only: Back, Hotwire's "previous page", iOS's ☰-sheet hand-off; never a preview - it blinks on iOS) in shells advertising
   `top-bar` + `nav-badges`; everything else, the web (byte-identical) and older shells `no-cache` - forgetting a page makes it fresh.
   A new A route needs a reason there and must stay out of `NEVER_INSTANT_ROUTES` and every form / sheet / live list
-  (`NativeSnapshotPolicyTest`); B (instant + morph refresh: Hub, recent activity, lists) waits for Jan (docs/TODO.md).
+  (`NativeSnapshotPolicyTest`).
   `assets/native_page_cache.js` (apps): wraps `Turbo.navigator.startVisit` (Hotwire iOS #276 - a visit carrying a
   response never meets a copy; old copies dropped there), drops every WebView's copies on any form submit, Live
   Component action or viewer change (`data-msp-viewer` on the `msp-native-auth` meta; generation in localStorage + body
-  stamps), not kept after a redirect / with a modal, the search, a busy component, TomSelect or a changed field open,
+  stamps), not kept after a redirect / with a modal, the search, a busy component, a flatpickr second input or a changed field
+  open (TomSelect / flatpickr widgets are taken back to the plain field in the copy),
   10-minute age cap, fails closed (a localStorage write refused → nothing kept; Turbo without `startVisit` → every page `exemptPageFromCache()`), cleans the copy (never the live page - the shells cache on a tab switch too). A restored page
   (`data-msp-snapshot`) sends the counts mirrored in localStorage, never its own (`native_nav_buttons_controller.js`).
   Pins: `NativePageCacheScriptTest` (real Turbo 8.0.23 in jsdom, reproduces #276) - a Turbo upgrade re-reads the hooks.
+- **Page cache, stage B** (native-chrome.md "Page cache, stage B", 2026-12-05): class B routes
+  (`NativeSnapshotPolicy::REFRESH_ROUTES` - Home, recent activity, puzzle detail, player profile, brand pages + directory,
+  Puzzlers; reason per route) are kept like A and carry `<meta name="msp-page-cache" content="refresh">` (apps only,
+  from the `native_snapshot_refresh_meta()` expression on the cache-control line - never an `{% if %}` there, Twig eats
+  the newline and the web's bytes would change). `assets/native_page_refresh.js`: after Back shows the copy, the Live
+  Components re-render at once and a plain GET of the URL (no Turbo visit: the shells, the timing beacon and the history
+  never see it) is morphed into `<main>` only (Turbo `morphElements`); Live Component roots, TomSelect / flatpickr widgets,
+  loaded frames, busy forms are never morphed; open / active / shown states and a controller element's
+  class/hidden/inert/style are kept; scroll anchored; anything unexpected → Turbo's same-URL replace visit, offline → the
+  copy stays. A new B route needs its controllers audited (the doc's list) and must stay out of `NEVER_KEPT_ROUTES` and
+  every form / sheet / live list (`NativeSnapshotPolicyTest`). Pins: `NativePageRefreshScriptTest`. Not B yet (docs/TODO.md):
+  the puzzle list, ladders, Messages.
 - **Native feel on the server** (polish.md "Night 2026-12-04"): pull-to-refresh off for clocks, the chat and every
   form page the apps visit = `NativePathConfiguration::NO_PULL_TO_REFRESH_EXACT_ROUTES` (whole-path patterns - a new
   typed-form page goes there; iOS 1.3.1 reads only this list) + Android's `data-native-prevent-pull-to-refresh`, set on

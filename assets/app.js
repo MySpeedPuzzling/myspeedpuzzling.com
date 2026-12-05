@@ -46,6 +46,8 @@ installDefaultOptionBadges();
 import { leftLiveEntryCleanup } from './live_entry_device.js';
 import { keepScrollRestorationManualInApps } from './native_scroll_restoration.js';
 import { installNativePageCache } from './native_page_cache.js';
+import { installNativePageRefresh } from './native_page_refresh.js';
+import { getComponent } from '@symfony/ux-live-component';
 
 document.addEventListener('turbo:load', () => leftLiveEntryCleanup());
 
@@ -100,6 +102,8 @@ if (window.isNativeApp) {
 // #276, every WebView's copies dropped on forms / actions / a new viewer, the age cap, clean copies (native_page_cache.js)
 if (window.isNativeApp) {
     installNativePageCache(Turbo);
+    // Class B pages (Home, puzzle and player pages...): the copy shown on Back is refreshed in place (native_page_refresh.js)
+    installNativePageRefresh(Turbo, window, getComponent);
 }
 
 // The apps keep one WebView per tab: publish whether this page was rendered signed in (meta `msp-native-auth`, apps

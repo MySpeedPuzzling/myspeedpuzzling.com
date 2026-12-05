@@ -19,8 +19,12 @@
 //   events in.
 // - The copy, never the live page, is cleaned before it is stored (the shells also ask Turbo for a copy when a screen
 //   merely disappears - a tab switch - and the player comes back to the same live page): dropdowns closed, flash
-//   messages and toasts gone. A page with something open over it (the search, a modal, an offcanvas, a dialog), a busy
-//   Live Component, a TomSelect picker or a field the player changed is not kept at all - Back loads it fresh.
+//   messages and toasts gone, TomSelect pickers and flatpickr calendars taken back to the plain field (their controllers
+//   build them again on the restored copy). A page with something open over it (the search, a modal, an offcanvas, a
+//   dialog), a busy Live Component, a flatpickr with a second input or a field the player changed is not kept at all -
+//   Back loads it fresh.
+// - Class B pages (stage B) are refreshed in place after the copy is shown (native_page_refresh.js); the refreshed page
+//   is stamped like a fresh one (REFRESHED_EVENT).
 // - The restored copy carries `data-msp-snapshot` on <body>: such a page never reports its own unread counts to the
 //   shell (native_nav_buttons_controller.js).
 
@@ -34,8 +38,16 @@ export const RESTORED = 'data-msp-snapshot';
 
 const OPEN_OVER_THE_PAGE = '.modal.show, .modal-backdrop, .offcanvas.show, .offcanvas-backdrop, dialog[open]';
 const BUSY = '[aria-busy="true"], [data-live-is-loading]';
-const NOT_RESTORABLE = '.ts-wrapper';
+// A flatpickr showing the day in a second input: the copy would get a third one (none on a kept page today)
+const NOT_RESTORABLE = 'input.flatpickr-input[type="hidden"]';
+// The page refreshed in place (native_page_refresh.js REFRESHED_EVENT - not imported: that module imports this one)
+const REFRESHED_EVENT = 'msp:page-refreshed';
 const UNTOUCHABLE_TYPES = ['hidden', 'submit', 'button', 'reset', 'image', 'file'];
+// Pickers built by a script: taken out of the copy (takeWidgetsBack), so their own fields never count
+const WIDGETS = '.ts-wrapper, .ts-dropdown, .flatpickr-calendar';
+// A class B copy re-renders every Live Component from its props at once (native_page_refresh.js): their fields - the
+// filters a component keeps in its model - come back as the props say, so they never keep such a copy from being kept
+const LIVE_ROOT = '[data-controller~="live"]';
 
 /** Whether this page is a copy restored from the page cache (the shell gets no counts from it) */
 export function restoredFromSnapshot(doc = document) {
@@ -48,9 +60,10 @@ export function cacheKeyOf(location) {
 }
 
 /**
- * Cleans a copy of <body> before it is stored; false = do not keep this page (Back loads it fresh)
+ * Cleans a copy of <body> before it is stored; false = do not keep this page (Back loads it fresh). `refreshes`: the
+ * page is class B (refreshed in place after Back)
  */
-export function prepareSnapshot(body) {
+export function prepareSnapshot(body, refreshes = false) {
     if (!body || !body.hasAttribute(FETCHED_AT)) {
         return false;
     }
@@ -59,7 +72,8 @@ export function prepareSnapshot(body) {
         return false;
     }
 
-    if (body.querySelector(`${OPEN_OVER_THE_PAGE}, ${BUSY}, ${NOT_RESTORABLE}`) !== null || hasTouchedField(body)) {
+    const ignored = refreshes ? `${WIDGETS}, ${LIVE_ROOT}` : WIDGETS;
+    if (body.querySelector(`${OPEN_OVER_THE_PAGE}, ${BUSY}, ${NOT_RESTORABLE}`) !== null || hasTouchedField(body, ignored)) {
         return false;
     }
 
@@ -80,6 +94,7 @@ export function prepareSnapshot(body) {
     // Flash messages (base.html.twig) say something once
     body.querySelectorAll('main > .container > .alert-dismissible[role="alert"]').forEach((alert) => alert.parentElement.remove());
     body.querySelectorAll('#toast-container > *').forEach((toast) => toast.remove());
+    takeWidgetsBack(body);
 
     body.setAttribute(RESTORED, '');
 
@@ -100,8 +115,33 @@ function defaultIndexOf(select) {
     return index === -1 && select.size <= 1 ? options.findIndex((option) => !option.disabled) : index;
 }
 
-function hasTouchedField(body) {
+/**
+ * TomSelect and flatpickr build their widget next to the field (TomSelect: `.ts-wrapper` after it, the field hidden with
+ * `tomselected`; flatpickr: its calendar on <body>). A copy is restored as plain HTML, so its controllers build the
+ * widget again: the copy keeps only the field, as the server sent it (TomSelect's own destroy(), on the copy)
+ */
+function takeWidgetsBack(body) {
+    body.querySelectorAll(WIDGETS).forEach((widget) => widget.remove());
+    body.querySelectorAll('.tomselected').forEach((field) => {
+        field.classList.remove('tomselected', 'ts-hidden-accessible');
+        if (field.getAttribute('tabindex') === '-1') {
+            field.removeAttribute('tabindex');
+        }
+        if (field.getAttribute('class') === '') {
+            field.removeAttribute('class');
+        }
+    });
+}
+
+/**
+ * Whether a field inside `body` differs from what the server sent (a select: from the browser's own default); fields
+ * inside an element matching `ignored` do not count
+ */
+export function hasTouchedField(body, ignored = null) {
     for (const field of body.querySelectorAll('input, textarea, select')) {
+        if (ignored !== null && field.closest(ignored) !== null) {
+            continue;
+        }
         if (field.tagName === 'SELECT') {
             const changed = field.multiple
                 ? [...field.options].some((option) => option.selected !== option.defaultSelected)
@@ -119,6 +159,13 @@ function hasTouchedField(body) {
     }
 
     return false;
+}
+
+/** Whether a snapshot is of a class B page (its head carries the refresh meta - Turbo 8's HeadSnapshot) */
+function refreshesInPlace(snapshot) {
+    const head = snapshot && snapshot.headSnapshot;
+
+    return head !== undefined && head !== null && typeof head.getMetaValue === 'function' && head.getMetaValue('msp-page-cache') === 'refresh';
 }
 
 /**
@@ -286,7 +333,8 @@ export function installNativePageCache(Turbo, win = window) {
         cache.put = function (key, snapshot) {
             let keep = false;
             try {
-                keep = !storageBroken && !afterRedirect && isCurrent(snapshot && snapshot.element) && prepareSnapshot(snapshot.element);
+                keep = !storageBroken && !afterRedirect && isCurrent(snapshot && snapshot.element)
+                    && prepareSnapshot(snapshot.element, refreshesInPlace(snapshot));
             } catch {
                 keep = false;
             }
@@ -319,6 +367,7 @@ export function installNativePageCache(Turbo, win = window) {
     };
     pageArrived();
     doc.addEventListener('turbo:load', pageArrived);
+    doc.addEventListener(REFRESHED_EVENT, pageArrived);
 
     doc.addEventListener('turbo:submit-start', dropEverywhere);
     doc.addEventListener('turbo:before-fetch-response', (event) => {

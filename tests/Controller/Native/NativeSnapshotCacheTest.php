@@ -7,14 +7,15 @@ namespace SpeedPuzzling\Web\Tests\Controller\Native;
 use PHPUnit\Framework\Attributes\DataProvider;
 use SpeedPuzzling\Web\Services\Native\NativeSnapshotPolicy;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Routing\RouterInterface;
 
 /**
  * The apps' page cache (docs/features/mobile-apps/native-chrome.md "Page cache", NativeSnapshotPolicy): in a shell that
- * advertises `top-bar` and `nav-badges`, exactly the class A pages say `turbo-cache-control: no-preview` (kept for Back), every other
- * page `no-cache`; the web and older shells always `no-cache`, byte for byte as before. Every layout the apps can visit
+ * advertises `top-bar` and `nav-badges`, exactly the class A and B pages say `turbo-cache-control: no-preview` (kept for
+ * Back) and only the B pages carry the refresh meta, every other page `no-cache`; the web and older shells always `no-cache`, byte for byte as before. Every layout the apps can visit
  * carries the meta - the shells recognise our own pages by its name (BlockCheck.swift|kt) - or is listed with the
  * reason no app WebView visits it.
  */
@@ -166,14 +167,57 @@ final class NativeSnapshotCacheTest extends WebTestCase
      */
     public static function freshPages(): iterable
     {
-        yield 'hub' => ['/en/hub'];
         yield 'notifications' => ['/en/notifications'];
         yield 'messages' => ['/en/messages'];
         yield 'add form' => ['/en/puzzle-add'];
         yield 'stopwatch' => ['/en/stopwatch'];
         yield 'puzzle list' => ['/en/puzzle'];
-        yield 'player profile' => ['/en/player-profile/' . PlayerFixture::PLAYER_REGULAR];
+        yield 'ladder' => ['/en/ladder'];
         yield 'more' => ['/native/en/more'];
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function refreshedPages(): iterable
+    {
+        yield 'hub' => ['/en/hub'];
+        yield 'recent activity' => ['/en/recent-activity'];
+        yield 'puzzle detail' => ['/en/puzzle/' . PuzzleFixture::PUZZLE_500_01];
+        yield 'player profile' => ['/en/player-profile/' . PlayerFixture::PLAYER_REGULAR];
+        yield 'brand' => ['/en/puzzle/brand/ravensburger'];
+        yield 'brand directory' => ['/en/puzzle/brands'];
+        yield 'puzzlers' => ['/en/puzzlers'];
+    }
+
+    #[DataProvider('refreshedPages')]
+    public function testAClassBPageIsKeptAndRefreshedInPlaceOnlyInShellsWithCountBadges(string $url): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_FAVORITES);
+
+        foreach ([self::IOS_CURRENT, self::ANDROID_CURRENT] as $app) {
+            $page = $browser->request('GET', $url, server: ['HTTP_USER_AGENT' => $app]);
+            self::assertResponseIsSuccessful($url);
+            self::assertSame(NativeSnapshotPolicy::BACK_ONLY, $page->filter('meta[name="turbo-cache-control"]')->attr('content'), $url);
+            self::assertStringContainsString(self::BACK_ONLY_META . NativeSnapshotPolicy::REFRESH_META, (string) $browser->getResponse()->getContent(), $url);
+        }
+
+        foreach ([NativeChromeTest::WEB, NativeChromeTest::IOS_1_0_0, self::IOS_WITHOUT_BADGES, self::IOS_BADGES_WITHOUT_TOP_BAR] as $other) {
+            $browser->request('GET', $url, server: ['HTTP_USER_AGENT' => $other]);
+            self::assertResponseIsSuccessful();
+            $html = (string) $browser->getResponse()->getContent();
+            self::assertStringContainsString(self::NO_CACHE_META . "\n", $html, "{$url} for {$other}: the web's bytes as before");
+            self::assertStringNotContainsString('msp-page-cache', $html);
+        }
+    }
+
+    public function testAClassAPageCarriesNoRefreshMeta(): void
+    {
+        $browser = self::createClient();
+        $browser->request('GET', '/en/faq', server: ['HTTP_USER_AGENT' => self::ANDROID_CURRENT]);
+
+        self::assertStringNotContainsString('msp-page-cache', (string) $browser->getResponse()->getContent());
     }
 
     #[DataProvider('freshPages')]
@@ -191,6 +235,7 @@ final class NativeSnapshotCacheTest extends WebTestCase
         }
 
         self::assertStringContainsString(self::NO_CACHE_META, (string) $browser->getResponse()->getContent(), $url);
+        self::assertStringNotContainsString('msp-page-cache', (string) $browser->getResponse()->getContent(), $url);
     }
 
     /**

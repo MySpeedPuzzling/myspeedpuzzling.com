@@ -15,8 +15,8 @@
             <row>
                 <columns>
                     {{ 'oauth2_client_rejected.content'|trans({
-                        '%clientName%': clientName,
-                        '%reason%': reason,
+                        '%clientName%': clientName|e,
+                        '%reason%': reason|nl2br,
                     })|raw }}
                 </columns>
             </row>

@@ -15,9 +15,9 @@
             <row>
                 <columns>
                     {{ 'competition_submitted.content'|trans({
-                        '%playerName%': playerName,
-                        '%competitionName%': competitionName,
-                        '%location%': location,
+                        '%playerName%': playerName|e,
+                        '%competitionName%': competitionName|e,
+                        '%location%': location|e,
                     })|raw }}
                 </columns>
             </row>

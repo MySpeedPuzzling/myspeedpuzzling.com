@@ -8,7 +8,7 @@
         <div class="col-lg-6 col-md-8">
             <h1 class="h2">{{ 'newsletter.unsubscribe.headline'|trans }}</h1>
 
-            <p>{{ 'newsletter.unsubscribe.text'|trans({'%email%': email})|raw }}</p>
+            <p>{{ 'newsletter.unsubscribe.text'|trans({'%email%': email|e})|raw }}</p>
 
             <form action="{{ path('newsletter_unsubscribe_confirm', {'token': token}) }}" method="post" class="mb-3">
                 <input type="hidden" name="_token" value="{{ csrf_token('newsletter-unsubscribe') }}">

@@ -15,8 +15,8 @@
             <row>
                 <columns>
                     {{ 'competition_rejected.content'|trans({
-                        '%competitionName%': competitionName,
-                        '%reason%': reason,
+                        '%competitionName%': competitionName|e,
+                        '%reason%': reason|nl2br,
                     })|raw }}
                 </columns>
             </row>

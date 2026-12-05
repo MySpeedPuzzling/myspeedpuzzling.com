@@ -15,8 +15,8 @@
             <row>
                 <columns>
                     {{ 'competition_approved.content'|trans({
-                        '%competitionName%': competitionName,
-                        '%eventUrl%': eventUrl,
+                        '%competitionName%': competitionName|e,
+                        '%eventUrl%': eventUrl|e('html_attr'),
                     })|raw }}
                 </columns>
             </row>

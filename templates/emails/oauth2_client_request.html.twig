@@ -15,9 +15,9 @@
             <row>
                 <columns>
                     {{ 'oauth2_client_request.content'|trans({
-                        '%playerName%': playerName,
-                        '%clientName%': clientName,
-                        '%purpose%': purpose,
+                        '%playerName%': playerName|e,
+                        '%clientName%': clientName|e,
+                        '%purpose%': purpose|nl2br,
                     })|raw }}
                 </columns>
             </row>

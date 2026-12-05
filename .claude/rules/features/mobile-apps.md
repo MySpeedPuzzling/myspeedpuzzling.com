@@ -188,7 +188,8 @@ progress: `STATUS.md` there.
   (no Turbo visit) is morphed into `<main>` only; Live Component roots, widgets, loaded frames, busy forms are never
   morphed; open states, a controller element's class/hidden/inert/style/tabindex, targets' hidden are kept; components
   re-render from the fresh markup (same props) or the server, and keep open states over prop-less re-renders (the
-  library alone would close them); 401/403/404/410/redirect/viewer → replace visit, 429/5xx/offline → the copy stays. A new B route needs its controllers audited (the doc's list) and must stay out of `NEVER_KEPT_ROUTES` and
+  library alone would close them) and lazy pictures' `loaded`; scroll anchor laid back at the next frame (F16);
+  401/403/404/410/redirect/viewer → replace visit, 429/5xx/offline → copy stays. A new B route needs its controllers audited (the doc's list) and must stay out of `NEVER_KEPT_ROUTES` and
   every form / sheet / live list (`NativeSnapshotPolicyTest`). Pins: `NativePageRefreshScriptTest`. Not B yet (docs/TODO.md):
   the puzzle list, ladders, Messages.
 - **Native feel on the server** (polish.md "Night 2026-12-04"): pull-to-refresh off for clocks, the chat and every

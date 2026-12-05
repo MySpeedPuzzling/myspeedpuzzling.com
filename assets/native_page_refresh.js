@@ -12,7 +12,8 @@
 //   Outside <main> - the native top bar's element and its badge counts, the modal frame, toasts, layers that controllers
 //   hang on <body> - nothing is touched. <title> and the <head> metas (`msp-rendered-at`...) follow the fresh page.
 // - Kept as the player left them, on every element the morph keeps: the scroll position (a visible element near the
-//   top of the screen keeps its place, also when rows arrive above it), open `<details>`, Bootstrap's open / active /
+//   top of the screen keeps its place, also when rows arrive above it - measured at the next frame, anchorKeeper()),
+//   open `<details>`, Bootstrap's open / active /
 //   collapsed states and `aria-expanded` / `aria-selected`, what a Stimulus controller set on its own element (classes,
 //   `hidden`, `inert`, style, tabindex), `hidden` / `inert` / tabindex of tabs, tab panels and controller targets, a
 //   form with a field the player touched or the field in focus, TomSelect / flatpickr widgets, loaded
@@ -184,6 +185,64 @@ function keepAnchor(chain, win) {
     }
 }
 
+const nextFrame = (win, run) => (typeof win.requestAnimationFrame === 'function' ? win.requestAnimationFrame(run) : win.setTimeout(run, 16));
+
+/**
+ * Keeps what the player sees in place while the page changes under it - measured only once the layout has settled, at
+ * the next frame (still before it is painted). Right after a morph or a component's re-render the page can be briefly
+ * taller or shorter than it ends up: a picker a controller builds (TomSelect) is the server's plain <select> until its
+ * controller builds it again a microtask later. Measured at once, that moment was taken for content that grew above and
+ * the page stayed scrolled by it (F16: 32 px on Back to a profile - its chart's brand picker).
+ *
+ * Each change (the morph, every component's re-render) takes its anchor when it starts and lays it back at the next
+ * frame. Whatever scrolled the page in between wins and nothing is laid back: the player (a fling goes on with no touch
+ * event), Chromium's own scroll anchoring, or an earlier change's anchor laid back in the same frame (it already moved
+ * the page for everything above, this change included). So does the player's touch, wheel or key, and the next visit.
+ */
+function anchorKeeper(doc, win) {
+    let input = 0;
+    const touched = () => {
+        input += 1;
+    };
+    ['touchstart', 'wheel', 'keydown', 'pointerdown'].forEach((type) => win.addEventListener(type, touched, { capture: true, passive: true }));
+    doc.addEventListener('turbo:visit', touched);
+
+    return {
+        /** What the player sees now, to lay back after a change starting now */
+        take() {
+            return { chain: anchorOf(doc, win), input, at: win.scrollY };
+        },
+        /** Lays it back at the next frame - unless the player touched the page or something else scrolled it since */
+        layBack(anchor) {
+            if (anchor === null || anchor.chain === null) {
+                return;
+            }
+            nextFrame(win, () => {
+                if (anchor.input === input && Math.abs(win.scrollY - anchor.at) < 1) {
+                    keepAnchor(anchor.chain, win);
+                }
+            });
+        },
+    };
+}
+
+/**
+ * The pictures of a component that were shown when its re-render started: a lazy picture is faded in by its `onload`
+ * (`loaded`, LazyImageTwigExtension), which a re-render takes away (the library keeps no class the copy already had) -
+ * and a picture already loaded never fires `onload` again: it stayed an empty placeholder
+ */
+function shownPictures(root) {
+    return root ? [...root.querySelectorAll('img.lazy-img.loaded')].map((img) => [img, img.getAttribute('src')]) : [];
+}
+
+function showPicturesAgain(pictures) {
+    pictures.forEach(([img, src]) => {
+        if (img.isConnected && !img.classList.contains('loaded') && img.getAttribute('src') === src) {
+            img.classList.add('loaded');
+        }
+    });
+}
+
 /** Forms and fields the player is busy with: never morphed */
 function busyFields(main, doc) {
     const busy = new Set();
@@ -221,6 +280,7 @@ export function installNativePageRefresh(Turbo, win = window, liveComponentOf = 
     win.mspPageRefresh = true;
 
     let running = null;
+    const anchors = anchorKeeper(doc, win);
 
     const fallBack = () => {
         try {
@@ -289,6 +349,7 @@ export function installNativePageRefresh(Turbo, win = window, liveComponentOf = 
         let pure = false;
         let states = null;
         let anchor = null;
+        let pictures = [];
         component.on('request:started', (request) => {
             pure = !request || ((!request.actions || request.actions.length === 0)
                 && (!request.updated || Object.keys(request.updated).length === 0)
@@ -296,7 +357,8 @@ export function installNativePageRefresh(Turbo, win = window, liveComponentOf = 
         });
         component.on('render:started', () => {
             states = pure && component.element ? componentStates(component.element) : null;
-            anchor = anchorOf(doc, win);
+            pictures = shownPictures(component.element);
+            anchor = anchors.take();
         });
         component.on('render:finished', () => {
             if (states !== null) {
@@ -307,61 +369,63 @@ export function installNativePageRefresh(Turbo, win = window, liveComponentOf = 
                 });
             }
             states = null;
-            keepAnchor(anchor, win);
+            showPicturesAgain(pictures);
+            pictures = [];
+            anchors.layBack(anchor);
             anchor = null;
         });
     };
 
     const withComponent = (element, then) => {
         if (typeof liveComponentOf !== 'function') {
-            return;
+            return Promise.resolve();
         }
-        Promise.resolve(liveComponentOf(element)).then(then).catch(() => {
+
+        return Promise.resolve(liveComponentOf(element)).then(then).catch(() => {
             // Not a component any more: nothing to refresh
         });
     };
 
     // `html`: the component's markup in the fresh page (same props), else null - then it asks the server
-    const reRender = (element, html) => {
-        withComponent(element, (component) => {
-            keepClientState(component);
-            if (!element.isConnected || component.backendRequest) {
+    const reRender = (element, html) => withComponent(element, (component) => {
+        keepClientState(component);
+        if (!element.isConnected || component.backendRequest) {
+            return;
+        }
+
+        let ours = true;
+        const failed = (backendResponse, controls) => {
+            if (!ours) {
                 return;
             }
+            ours = false;
+            if (controls) {
+                controls.displayError = false;
+            }
+            // A stale checksum (a deploy changed the component): the page reloads, as the library's own
+            // StaleLiveComponentPageSubscriber would ask for with the page's URL
+            const status = backendResponse && backendResponse.response ? backendResponse.response.status : 0;
+            if (status === 400) {
+                fallBack();
+            }
+        };
+        const done = () => {
+            ours = false;
+            component.off('response:error', failed);
+        };
+        component.on('response:error', failed);
 
-            let ours = true;
-            const failed = (backendResponse, controls) => {
-                if (!ours) {
-                    return;
-                }
-                ours = false;
-                if (controls) {
-                    controls.displayError = false;
-                }
-                // A stale checksum (a deploy changed the component): the page reloads, as the library's own
-                // StaleLiveComponentPageSubscriber would ask for with the page's URL
-                const status = backendResponse && backendResponse.response ? backendResponse.response.status : 0;
-                if (status === 400) {
-                    fallBack();
-                }
-            };
-            const done = () => {
-                ours = false;
-                component.off('response:error', failed);
-            };
-            component.on('response:error', failed);
+        // The local answer only for a component with nothing unsent: the request also carries model changes waiting
+        // for their debounce and queued actions (a filter typed during the GET), which the library then counts as sent
+        const store = component.valueStore;
+        const clean = !store || typeof store.getDirtyProps !== 'function'
+            || (Object.keys(store.getDirtyProps()).length === 0 && (component.pendingActions || []).length === 0);
+        const request = html !== null && clean
+            ? answeredWith(html, () => component.render())
+            : withoutLiveUrl(() => component.render());
 
-            // The local answer only for a component with nothing unsent: the request also carries model changes waiting
-            // for their debounce and queued actions (a filter typed during the GET), which the library then counts as sent
-            const store = component.valueStore;
-            const clean = !store || typeof store.getDirtyProps !== 'function'
-                || (Object.keys(store.getDirtyProps()).length === 0 && (component.pendingActions || []).length === 0);
-            const request = html !== null && clean
-                ? answeredWith(html, () => component.render())
-                : withoutLiveUrl(() => component.render());
-            Promise.resolve(request).then(done, done);
-        });
-    };
+        return Promise.resolve(request).then(done, done);
+    });
 
     // A placeholder of `loading="lazy"` (rendered when it appears) or `loading="defer"` (rendered at its connect)
     const isLazy = (root) => {
@@ -370,19 +434,17 @@ export function installNativePageRefresh(Turbo, win = window, liveComponentOf = 
         return action.includes('live:appear') || action.includes('live:connect->live#$render') || root.hasAttribute('loading');
     };
 
-    const refreshComponents = (roots, fresh) => {
-        roots.forEach((root) => {
-            if (!root.isConnected) {
-                return;
-            }
-            const freshRoot = root.id ? fresh.getElementById(root.id) : null;
-            const sameProps = freshRoot !== null && !isLazy(freshRoot)
-                && freshRoot.getAttribute('data-live-name-value') === root.getAttribute('data-live-name-value')
-                && freshRoot.getAttribute('data-live-props-value') === root.getAttribute('data-live-props-value');
+    const refreshComponents = (roots, fresh) => Promise.all(roots.map((root) => {
+        if (!root.isConnected) {
+            return null;
+        }
+        const freshRoot = root.id ? fresh.getElementById(root.id) : null;
+        const sameProps = freshRoot !== null && !isLazy(freshRoot)
+            && freshRoot.getAttribute('data-live-name-value') === root.getAttribute('data-live-name-value')
+            && freshRoot.getAttribute('data-live-props-value') === root.getAttribute('data-live-props-value');
 
-            reRender(root, sameProps ? freshRoot.outerHTML : null);
-        });
-    };
+        return reRender(root, sameProps ? freshRoot.outerHTML : null);
+    }));
 
     const morph = (fresh) => {
         const main = doc.querySelector('main');
@@ -428,7 +490,8 @@ export function installNativePageRefresh(Turbo, win = window, liveComponentOf = 
             }
         };
 
-        const anchor = anchorOf(doc, win);
+        // The copy is at rest here (it was shown a round trip ago)
+        const anchor = anchors.take();
         doc.addEventListener('turbo:before-morph-element', before);
         doc.addEventListener('turbo:morph-element', after);
         try {
@@ -444,7 +507,7 @@ export function installNativePageRefresh(Turbo, win = window, liveComponentOf = 
                 wrapper.remove();
             }
         });
-        keepAnchor(anchor, win);
+        anchors.layBack(anchor);
 
         return true;
     };

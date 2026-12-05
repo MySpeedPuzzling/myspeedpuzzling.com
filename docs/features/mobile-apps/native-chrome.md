@@ -799,8 +799,9 @@ back.
   arriving page is white. No band over the whole bar (F3's band measured 207-218). With the compact bar docked (27.2:
   a push from a docked puzzle page, Back swipes to docked pages): 237-238, the arriving page's strip and bar dim
   together as one block. Tab switches: a cross-fade, no jump.
-- Back to a page-cache restored, scrolled profile (#605): no movement after it appears. It lands about 30 pt off from
-  where it was left - main does exactly the same, not from this change.
+- Back to a page-cache restored, scrolled profile (#605): no movement after it appears. It landed 32 pt off from
+  where it was left - main did exactly the same, not from this change; found and fixed in stage B's anchoring ("Back
+  landed 32 pt off", F16, under "Page cache, stage B").
 - Pull-to-refresh: the spinner shows below the bar. Loading (server paused): the A-sweep logo centred between the bars.
   Largest text (AX5): the bar unchanged, the page below it. Reduce Transparency: the system makes the bar's edge and the
   capsules opaque. Glyphs over busy pictures: Back over the puzzle picture 14.1:1 against the darker quartile of its
@@ -1483,7 +1484,8 @@ live page stay C (`NEVER_KEPT_ROUTES`, `NativeSnapshotPolicyTest`). The "You" pa
   (`msp-rendered-at`...) follow the fresh page.
 - Kept as the player left them, on every element the morph keeps (outside Live Components): the scroll position (a
   visible element at 30 % of the screen keeps its place, also when rows arrive above it - WebKit has no scroll
-  anchoring; hidden elements are no anchor); `open` (`<details>`), Bootstrap's `show` / `active` / `collapsed`,
+  anchoring; hidden elements are no anchor; laid back at the next frame, not after another scroll -
+  "Back landed 32 pt off" below); `open` (`<details>`), Bootstrap's `show` / `active` / `collapsed`,
   `aria-expanded` / `aria-selected`; on an element with `data-controller` its `class`, `hidden`, `inert`, `style` and
   `tabindex` (compact-bar's `is-visible` + `inert`, the scope chip, spotlight `is-expanded`...); on tabs, tab panels and
   controller targets `hidden`, `inert`, `tabindex` (the Puzzlers tabs); a form with a field the player touched or the
@@ -1550,8 +1552,9 @@ recordings outside the repo):
   switched off on the page): the frozen screenshot ~0.6 s, then the refetched page with the lists back to skeletons.
 - **Puzzle detail**: the leaderboard reordered in place (a faster time added meanwhile went to #1), "All my times" and
   Details stayed open, the compact bar stayed; Android probe: copy rendered, refreshed 0.5 s later.
-- **Player profile**: the "Personal info" tab stayed selected, the scroll position kept (anchored 560 → 592 px for
-  content that grew above; no visible move), the four Live Components re-rendered side by side with the GET.
+- **Player profile**: the "Personal info" tab stayed selected, the four Live Components re-rendered side by side with
+  the GET. The "anchored 560 → 592 px for content that grew above" noted here was no content: it was the 32 px offset of
+  "Back landed 32 pt off" below.
 - **Puzzlers**: the scope TomSelect came back once (one picker) and opens.
 - A Live Component action on a restored Home (most active "Last month"): works, every copy dropped (generation).
 - **Add a result** from a puzzle page (full save, recap) then Back: the puzzle page fetched fresh with the new time (the
@@ -1565,6 +1568,41 @@ recordings outside the repo):
   (`X-Live-Url`, no Navigation API on iOS) → our re-renders send no `X-Live-Url` and the refresh takes Turbo's own
   location; (3) the re-renders run beside the GET instead of after it (one round trip less).
 - A page left while one of its Live Components is still loading is not kept (busy) - Back loads it fresh, as before.
+
+**Back landed 32 pt off (F16, 2026-12-05)** - found in the glass top bar walks (#610) and on main before it: scroll a
+player profile far, push a puzzle, Back - the profile came back 30-35 pt further down than it was left (iOS every time,
+Android now and then). Measured with a probe in the page (scroll position, `scrollTo` / `scrollBy` calls with their
+stack, the layout of `<main>` at leaving, at the restore and every few hundred ms after; iOS 26.1 simulator and the
+API 36 emulator, Debug builds of main's shells, fixtures data):
+- Turbo's restore is exact (left at 1287, `scrollTo(0, 1287)`) and the copy's layout is the live page's to the pixel
+  (no element of `<main>` differs in top or height): pictures reserve their space (`lazy_puzzle_image` renders
+  `width` / `height` and a sized wrapper), the cloned chart canvas keeps its size. The copy is not it.
+- The refresh is: the chart Live Component (`Chart:PlayerAverageTimeChart`) re-renders and the library puts its brand
+  picker back as the server's plain `<select>`; ux-autocomplete's own MutationObserver builds the TomSelect again a
+  microtask later. At `render:finished` the filter row wraps for that moment - `<main>` 2304.5 px instead of 2272.5,
+  back to 2272.5 by the microtask. `keepAnchor` measured right there, took the 32 px for content that grew above and
+  scrolled by them (`scrollBy(0, 32)`), and the layout went back - the page stayed 32 px off. Android: Chromium's own
+  scroll anchoring moves too, so the two either cancel out (0) or not (32 px).
+- Fix (`native_page_refresh.js`, no app build): each change (the morph, every component's re-render) takes its anchor
+  when it starts and lays it back at the next animation frame (the layout has settled, nothing painted yet) instead of
+  inside the morph / `render:finished`. Whatever scrolled the page in between wins and nothing is laid back: the
+  player's fling (it goes on with no touch event), Chromium's own scroll anchoring, or an earlier change laid back in
+  the same frame (it already moved the page for everything above - two components side by side would otherwise move it
+  back); so does the player's touch, wheel or key, and the next visit. (A first version held one anchor through the
+  whole refresh; with the scroll check no harness case needed it, and its release could end a newer page's hold - the
+  review of #611 - so it went.)
+- **Pictures turned into grey placeholders** on the same Back: a component's re-render takes the `loaded` class off its
+  lazy pictures (the copy already had it when the component connected, so the library keeps the server's class
+  attribute), and a picture already loaded never fires `onload` again - it stayed at `opacity: 0` over the wrapper's
+  grey. The module now gives `loaded` back, in the same task, to every picture that had it when the render started and
+  kept its `src` (no fade).
+- Measured after (left → settled, the elements on screen at leaving vs after Back; before → after): profile iOS -32 → 0
+  pt, Android -32 → 0 px; puzzle detail and Home 0 → 0 on both (their re-renders have no such picker on fixtures data).
+  Pinned by `NativePageRefreshScriptTest::testBackLandsWhereThePlayerLeft` (a picker rebuilt a microtask after the
+  re-render: no scroll; a row that came above: the page follows it by its height).
+- Left as it was: a row that comes above the anchor *inside* a list whose rows have no id (the profile's results, a
+  new fastest time while away) - the morph matches rows by position, so the anchor row keeps its place and its content
+  changes; the rows the player saw move down by one row (docs/TODO.md "Rows without an id").
 
 **Walked again after the review of PR #605** (both platforms, the same setup): the feed opened with "Show more", then
 Back - still expanded after the refresh, the new row on top, the feed re-rendered from the fresh page's markup (no

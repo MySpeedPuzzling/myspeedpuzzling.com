@@ -109,16 +109,35 @@ app.at(40300); app.fireOnDocument('turbo:visit', { action: 'replace' });
 visitTo('/en/puzzle/018d0002-0000-0000-0000-000000000002');
 app.at(40400); app.fireOnDocument('turbo:load', { timing: { visitStart: 40300, requestStart: 40301, requestEnd: 40301, visitEnd: 40400 } });
 
-// 5. The app goes to the background mid-visit: what was gathered is sent, the visit itself is not timed
-app.at(50000); app.fireOnDocument('turbo:visit', { action: 'advance' });
-app.sandbox.document.visibilityState = 'hidden';
-app.fireOnDocument('visibilitychange');
-app.sandbox.document.visibilityState = 'visible';
-app.fireOnDocument('visibilitychange');
-app.at(59000); app.fireOnDocument('turbo:load', { timing: { visitStart: 50000, requestStart: 50001, requestEnd: 58000, visitEnd: 59000 } });
-const afterBackground = app.beacons.length;
+const hide = () => { app.sandbox.document.visibilityState = 'hidden'; app.fireOnDocument('visibilitychange'); };
+const show = () => { app.sandbox.document.visibilityState = 'visible'; app.fireOnDocument('visibilitychange'); };
 
-// 6. A snapshot shown first (a preview render), the fresh page after it
+// 5. A shell hiding the web view for a moment while it moves it to the pushed screen: nothing is sent for it, the
+// visit is timed and says how long it was hidden
+app.at(50000); app.fireOnDocument('turbo:click', {});
+app.at(50010); app.fireOnDocument('turbo:visit', { action: 'advance' });
+app.at(50020); hide();
+app.at(50060); show();
+app.runTimers();
+app.at(50400); app.fireOnDocument('turbo:load', { timing: { visitStart: 50010, requestStart: 50011, requestEnd: 50300, visitEnd: 50400 } });
+const afterFlip = app.beacons.length;
+
+// 6. The app goes to the background mid-visit: 3 s later what was gathered is sent; the visit says it was hidden
+app.at(55000); app.fireOnDocument('turbo:visit', { action: 'advance' });
+app.at(55100); hide();
+app.at(58100); app.runTimers();
+const afterBackground = app.beacons.length;
+app.at(59000); show();
+app.at(59500); app.fireOnDocument('turbo:load', { timing: { visitStart: 55000, requestStart: 55001, requestEnd: 59000, visitEnd: 59500 } });
+
+// 7. A form in a frame (no visit follows), then a tap: a tap
+app.at(59600); app.fireOnDocument('turbo:submit-start', {});
+app.at(59700); app.fireOnDocument('turbo:submit-end', {});
+app.at(59800); app.fireOnDocument('turbo:click', {});
+app.at(59810); app.fireOnDocument('turbo:visit', { action: 'advance' });
+app.at(59900); app.fireOnDocument('turbo:load', { timing: { visitStart: 59810, requestStart: 59811, requestEnd: 59880, visitEnd: 59900 } });
+
+// 8. A snapshot shown first (a preview render), the fresh page after it
 app.at(60000); app.fireOnDocument('turbo:click', {});
 app.at(60010); app.fireOnDocument('turbo:visit', { action: 'advance' });
 app.attributes['data-turbo-preview'] = true;
@@ -127,8 +146,8 @@ app.attributes['data-turbo-preview'] = false;
 app.at(60300); app.fireOnDocument('turbo:render', {});
 app.at(60301); app.fireOnDocument('turbo:load', { timing: { visitStart: 60010, requestStart: 60011, requestEnd: 60250, visitEnd: 60301 } });
 
-// 7. Ten more: a batch goes 2 s later, the rest when the page is left
-for (let i = 0; i < 10; i++) {
+// 9. Seven more: a batch of 10 goes 2 s later, the rest when the page is left
+for (let i = 0; i < 7; i++) {
     const start = 70000 + i * 1000;
     app.at(start); app.fireOnDocument('turbo:visit', { action: 'advance' });
     app.at(start + 100); app.fireOnDocument('turbo:load', { timing: { visitStart: start, requestStart: start + 1, requestEnd: start + 80, visitEnd: start + 100 } });
@@ -139,7 +158,7 @@ const afterTimer = app.beacons.length;
 app.fire('pagehide');
 const afterPagehide = app.beacons.length;
 
-// 8. A long session: at most 100 samples in a web view's life
+// 10. A long session: at most 100 samples in a web view's life
 for (let i = 0; i < 150; i++) {
     const start = 100000 + i * 1000;
     app.at(start); app.fireOnDocument('turbo:visit', { action: 'advance' });
@@ -148,9 +167,12 @@ for (let i = 0; i < 150; i++) {
 app.runTimers();
 app.fire('pagehide');
 
-// A tab loaded in the background (iOS preloads tabs) and a document first loaded at another page: no cold sample
+// A tab loaded in the background (iOS preloads tabs): its cold sample says it was hidden. A document first loaded at
+// another page: no cold sample
 const background = webView({ path: '/en/puzzle', navigationName: 'https://myspeedpuzzling.com/en/puzzle', visibility: 'hidden' });
 background.run();
+background.paints.push({ name: 'first-contentful-paint', startTime: 700 });
+background.at(2500);
 background.fire('load');
 background.runTimers();
 background.fire('pagehide');
@@ -184,6 +206,7 @@ neverPaints.fire('pagehide');
 process.stdout.write(JSON.stringify({
     listeners: app.listenerCounts(),
     beacons: app.beacons,
+    afterFlip,
     afterBackground,
     beforeTimer,
     afterTimer,

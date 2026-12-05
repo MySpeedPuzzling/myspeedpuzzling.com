@@ -24,6 +24,21 @@ final class NativeJsErrorSentryGroupingTest extends TestCase
         self::assertSame(OwnFieldsSentryScrubber::WITHHELD, $event->getRequest()['data'] ?? null);
     }
 
+    /**
+     * The navigation timing beacon's body holds the pages' paths: an exception while it answers must not send them
+     */
+    public function testTheNavigationTimingBeaconsBodyIsWithheld(): void
+    {
+        $event = Event::createEvent();
+        $event->setLogger('php');
+        $event->setRequest(['url' => 'https://myspeedpuzzling.com/native/nav-timing', 'method' => 'POST', 'data' => ['samples' => [['path' => '/en/reset/secret-token']]]]);
+
+        $event = new NativeJsErrorSentryGrouping()->apply($event);
+
+        self::assertSame(OwnFieldsSentryScrubber::WITHHELD, $event->getRequest()['data'] ?? null);
+        self::assertSame([], $event->getFingerprint());
+    }
+
     public function testOtherEventsStayAsTheyAre(): void
     {
         $event = Event::createEvent();

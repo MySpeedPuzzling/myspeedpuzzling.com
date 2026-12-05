@@ -145,7 +145,8 @@ progress: `STATUS.md` there.
   Quiet while the page is left or hidden; a ChunkLoadError is always info (Play's pre-launch robot leaves pages
   mid-load); build hashes and chunk numbers are cut from the message. **Navigation timing** (native-chrome.md): the
   next inline ES5 script → `POST /native/nav-timing` (`NativeNavTimingController`, cleaned by `NativeNavTiming`):
-  Turbo visits from `turbo:load`'s timing + cold loads (PerformanceNavigationTiming), batches of 10 on hide/pagehide;
+  Turbo visits from `turbo:load`'s timing + cold loads (PerformanceNavigationTiming), each with `hidden_ms` (flagged,
+  never dropped), batches of 10 (pagehide, 3 s hidden, or 10 gathered);
   one info line per sample on channel `native_timing` (own handler, excluded from Sentry) - labels only: route name,
   platform, version/build, `NetworkRegion` continent from the profile; never IP, player, path. Read with LogQL
   `quantile_over_time` (recipe in the doc). **Portrait only** (iOS in `AppDelegate`, the

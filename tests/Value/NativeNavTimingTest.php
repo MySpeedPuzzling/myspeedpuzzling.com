@@ -16,7 +16,7 @@ final class NativeNavTimingTest extends TestCase
 {
     public function testAVisitKeepsWhatWasMeasuredInWholeMilliseconds(): void
     {
-        $timing = NativeNavTiming::fromSample(['kind' => 'visit', 'action' => 'restore', 'source' => 'tap', 'path' => '/en/hub', 'tap' => null, 'fetch' => 199.6, 'render' => 60, 'preview' => null, 'total' => 260.2]);
+        $timing = NativeNavTiming::fromSample(['kind' => 'visit', 'action' => 'restore', 'source' => 'tap', 'path' => '/en/hub', 'tap' => null, 'fetch' => 199.6, 'render' => 60, 'preview' => null, 'total' => 260.2, 'hidden' => 0]);
 
         self::assertNotNull($timing);
         self::assertSame('visit', $timing->kind);
@@ -24,18 +24,18 @@ final class NativeNavTimingTest extends TestCase
         self::assertSame('tap', $timing->source);
         self::assertNull($timing->navigationType);
         self::assertSame('/en/hub', $timing->path);
-        self::assertSame(['fetch_ms' => 200, 'render_ms' => 60, 'total_ms' => 260], $timing->durations);
+        self::assertSame(['fetch_ms' => 200, 'render_ms' => 60, 'total_ms' => 260, 'hidden_ms' => 0], $timing->durations);
     }
 
     public function testAColdLoadKeepsItsMilestonesAfterTheFirstByte(): void
     {
-        $timing = NativeNavTiming::fromSample(['kind' => 'cold', 'type' => 'reload', 'path' => '/en/hub', 'response' => 300, 'dom' => 250, 'fcp' => 800]);
+        $timing = NativeNavTiming::fromSample(['kind' => 'cold', 'type' => 'reload', 'path' => '/en/hub', 'response' => 300, 'dom' => 250, 'fcp' => 800, 'hidden' => 600000]);
 
         self::assertNotNull($timing);
         self::assertSame('reload', $timing->navigationType);
         self::assertNull($timing->action);
         self::assertNull($timing->source);
-        self::assertSame(['response_ms' => 300, 'fcp_ms' => 800], $timing->durations, 'Parsed before its first byte: a broken clock');
+        self::assertSame(['response_ms' => 300, 'fcp_ms' => 800, 'hidden_ms' => 60000], $timing->durations, 'Parsed before its first byte: a broken clock; hidden for minutes: capped');
 
         $prerender = NativeNavTiming::fromSample(['kind' => 'cold', 'type' => 'prerender', 'response' => 100]);
         self::assertNotNull($prerender);

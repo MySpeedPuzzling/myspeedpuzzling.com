@@ -60,8 +60,7 @@ Every message the web sends carries `metadata.url` (the bridge library adds it).
 ### Endpoints
 
 `/native/tab/{home,puzzles,add,community,profile}`, `/native/path-configuration/{ios,android}_v1.json`,
-`/native/{locale}/more`, `POST /native/visit-error`, `POST /native/js-error`, `POST /native/nav-timing`,
-`POST /native/browser-ticket` (+ `X-MSP-Native: 1`),
+`/native/{locale}/more`, `POST /native/visit-error`, `POST /native/browser-ticket` (+ `X-MSP-Native: 1`),
 `/native/browser/t/{ticket}`, `/native/browser/open?to=`.
 
 Android icon names the `button` component knows (`NavButtons.icons`): `search`, `notifications`,
@@ -808,18 +807,24 @@ every visit):
   `fcp_ms` (first contentful paint - taken after the load, waiting up to 5 s for the paint entry; left out when
   the WebView reports none), `navigation_type`. Times from the navigation's start
   inside the WebView: the shell's own work before it (building the tab, the web view) is not in it.
-- **Not measured**: anything that was off screen while it was measured (the document hidden at any moment of the visit;
-  a first page that started hidden - iOS loads tabs in the background - or a document first loaded at another page),
-  Turbo frames and Live Components (only their page's visit), the Android shell's own tab build before its WebView
-  loads.
+- **`hidden_ms`** on every sample: how long the document was hidden while it was measured - the app in the background
+  mid-visit, a tab iOS loaded in the background (`TabPreload`), or a shell hiding the web view for a moment while it
+  moves it to the pushed screen (both shells move one web view per tab; whether that flips `visibilityState` was not
+  checked on a device). Kept and flagged rather than dropped, so a wrong guess shows in the data: read the count by
+  `hidden_ms` first, then filter (e.g. `context_hidden_ms < 500`).
+- **Not measured**: a document first loaded at another page (the script came with a later visit), Turbo frames and Live
+  Components (only their page's visit), the Android shell's own tab build before its WebView loads.
 
 **Limits**: samples go in batches of at most 10 with `navigator.sendBeacon` (fetch `keepalive` as the fallback) when the
-page is hidden (`visibilitychange`) or left (`pagehide`), or 2 s after 10 have gathered; at most 100 per web view's life.
+page is left (`pagehide`), 3 s after it went hidden (cancelled when it is shown again before - a shell moving the web
+view must not cost a report per visit), or 2 s after 10 have gathered; at most 100 per web view's life.
 `POST /native/nav-timing` (`NativeNavTimingController`): app user agents only (404 to the web), 4 KB, 10 samples per
 report, `native_nav_timing_ip` 60 reports / 15 min per IP (over it: dropped, still 204), no CSRF (it changes nothing).
 `NativeNavTiming` cleans each sample: known kinds / actions / sources only, whole milliseconds in 0-60 s (else the field,
 or for `total_ms` / `response_ms` the sample, is dropped), parts longer than the whole drop the sample, a cold load's
-milestones only after its first byte.
+milestones only after its first byte, `hidden_ms` capped at 60 s. The JS error beacon's Sentry scrubber
+(`NativeJsErrorSentryGrouping::WITHHELD_BODY_PATHS`) withholds this beacon's raw body (the pages' paths) from any Sentry
+event raised while it answers.
 
 **Labels, and what is never kept**: the **route name** (`NativeRouteName` from the path - the path itself is never
 logged; `unknown` when it is no page of ours), the platform, the app version and build (user agent), and a **region**
@@ -837,10 +842,15 @@ and breadcrumbs (`SentryMonologHandlersTest`). Loki keeps 30 days. No table, no 
 `| json` are `context_<name>`:
 
 ```logql
+# first: how much was measured while hidden (a shell flipping visibility on every push would show here)
+sum by (context_platform, context_kind) (count_over_time(
+  {app="myspeedpuzzling"} |= "\"channel\":\"native_timing\"" | json | __error__="" | context_hidden_ms > 0 [7d]
+))
+
 # p50 / p90 tap → drawn content of visits, per page type × platform × region, over the last 7 days
 quantile_over_time(0.5,
   {app="myspeedpuzzling"} |= "\"channel\":\"native_timing\"" | json | __error__="" | context_kind="visit"
-  | unwrap context_total_ms [7d]
+  | context_hidden_ms < 500 | unwrap context_total_ms [7d]
 ) by (context_route, context_platform, context_region)
 # the same with 0.9; add context_action to see Back (restore) apart; context_source="tap" for taps only
 
@@ -852,19 +862,21 @@ sum by (context_route, context_platform, context_region) (count_over_time(
 # cold loads: first contentful paint (or context_response_ms / context_dom_ms)
 quantile_over_time(0.9,
   {app="myspeedpuzzling"} |= "\"channel\":\"native_timing\"" | json | __error__="" | context_kind="cold"
-  | unwrap context_fcp_ms [7d]
+  | context_hidden_ms < 500 | unwrap context_fcp_ms [7d]
 ) by (context_route, context_platform, context_region)
 
 # where the time goes: the server + network part vs drawing
 quantile_over_time(0.9, {app="myspeedpuzzling"} |= "\"channel\":\"native_timing\"" | json | __error__=""
-  | context_kind="visit" | unwrap context_fetch_ms [7d]) by (context_route, context_platform, context_region)
+  | context_kind="visit" | context_hidden_ms < 500 | unwrap context_fetch_ms [7d]) by (context_route, context_platform, context_region)
 ```
 
 A field that was not measured is left out of the line, so `unwrap` of it skips that line (no zeros). Tests:
 `NativeNavTimingTest` (controller - app accepted, web refused, garbage, the 10-sample cap, the rate limit, region,
 nothing personal logged; and the value), `NetworkRegionTest`, `NativeNavTimingScriptTest` (runs the rendered script
-under node, `tests/native-nav-timing-harness.js`: tap / Back / form / redirect / background / preview / batches / cap /
-background tab), `SentryMonologHandlersTest`.
+under node, `tests/native-nav-timing-harness.js`: tap / Back / form / frame form then tap / redirect / a short hide /
+background / preview / batches / cap / background tab / late or no first paint), `SentryMonologHandlersTest`,
+`NativeJsErrorSentryGroupingTest`. The LogQL above was not run against production yet (no app traffic before the
+deploy).
 
 ## Verified
 

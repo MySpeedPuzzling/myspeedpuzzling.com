@@ -9,8 +9,9 @@ namespace SpeedPuzzling\Web\Value;
  * "Navigation timing"): a Turbo visit inside the web view (`visit`) or the full load of a web view's first page
  * (`cold`). Built only from what the beacon may carry, and cleaned here whatever the page sent: known kinds, actions and
  * sources only, whole milliseconds between 0 and 60 s (anything else is dropped - a phone asleep mid-visit, a clock
- * jump), and parts that do not fit into the whole drop the sample. The page's path is there only to find its route name
- * - it is never kept.
+ * jump), and parts that do not fit into the whole drop the sample. `hidden_ms` - how long the document was hidden while
+ * it was measured (the app in the background, or a shell hiding the web view while it moves it) - is kept as measured,
+ * capped at 60 s, to filter by. The page's path is there only to find its route name - it is never kept.
  */
 final readonly class NativeNavTiming
 {
@@ -110,6 +111,7 @@ final readonly class NativeNavTiming
             'render_ms' => self::milliseconds($sample['render'] ?? null),
             'preview_ms' => self::milliseconds($sample['preview'] ?? null),
             'total_ms' => $total,
+            'hidden_ms' => self::hiddenMilliseconds($sample['hidden'] ?? null),
         ], static fn (null|int $value): bool => $value !== null);
 
         $parts = ($durations['tap_ms'] ?? 0) + ($durations['fetch_ms'] ?? 0) + ($durations['render_ms'] ?? 0);
@@ -145,6 +147,12 @@ final readonly class NativeNavTiming
             $durations['fcp_ms'] = $firstContentfulPaint;
         }
 
+        $hidden = self::hiddenMilliseconds($sample['hidden'] ?? null);
+
+        if ($hidden !== null) {
+            $durations['hidden_ms'] = $hidden;
+        }
+
         $type = self::oneOf($sample['type'] ?? null, self::NAVIGATION_TYPES) ?? 'other';
 
         return new self('cold', null, null, $type, self::path($sample['path'] ?? null), $durations);
@@ -169,6 +177,18 @@ final readonly class NativeNavTiming
         }
 
         return (int) round($value);
+    }
+
+    /**
+     * A page hidden for minutes is still a page that was hidden: capped, never dropped
+     */
+    private static function hiddenMilliseconds(mixed $value): null|int
+    {
+        if ((is_int($value) || is_float($value)) && is_finite((float) $value) && $value > self::MAX_MS) {
+            return self::MAX_MS;
+        }
+
+        return self::milliseconds($value);
     }
 
     private static function path(mixed $path): string

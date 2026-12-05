@@ -26,8 +26,8 @@ final class NativeNavTimingTest extends WebTestCase
         $handler = $this->captureLogs($browser);
 
         $this->report($browser, NativeChromeTest::ios('auth-state'), [
-            ['kind' => 'visit', 'action' => 'advance', 'source' => 'tap', 'path' => self::PUZZLE_PATH, 'tap' => 12.4, 'fetch' => 180, 'render' => 40, 'preview' => null, 'total' => 240],
-            ['kind' => 'cold', 'type' => 'navigate', 'path' => '/en/hub', 'response' => 210.6, 'dom' => 640.2, 'fcp' => 702.9],
+            ['kind' => 'visit', 'action' => 'advance', 'source' => 'tap', 'path' => self::PUZZLE_PATH, 'tap' => 12.4, 'fetch' => 180, 'render' => 40, 'preview' => null, 'total' => 240, 'hidden' => 35],
+            ['kind' => 'cold', 'type' => 'navigate', 'path' => '/en/hub', 'response' => 210.6, 'dom' => 640.2, 'fcp' => 702.9, 'hidden' => 0],
         ]);
 
         $records = $this->records($handler);
@@ -50,6 +50,7 @@ final class NativeNavTimingTest extends WebTestCase
             'fetch_ms' => 180,
             'render_ms' => 40,
             'total_ms' => 240,
+            'hidden_ms' => 35,
         ], $visit->context, 'A guest: no region; what was not measured is left out');
 
         self::assertSame([
@@ -65,6 +66,7 @@ final class NativeNavTimingTest extends WebTestCase
             'response_ms' => 211,
             'dom_ms' => 640,
             'fcp_ms' => 703,
+            'hidden_ms' => 0,
         ], $cold->context);
 
         $logged = (string) json_encode(array_map(static fn (LogRecord $record): array => [$record->message, $record->context, $record->extra], $records));

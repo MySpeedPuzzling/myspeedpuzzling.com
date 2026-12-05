@@ -834,9 +834,11 @@
                shells lift their cover), started from the tapped link or the submitted form when there was one; the web
                view's first page from PerformanceNavigationTiming + first contentful paint. Inline, ES5, one set of
                listeners for the WebView's life (Turbo runs this again on every visit). Sends the path only (the server
-               keeps the route name) in batches of at most 10 - when the page is hidden or left, or once 10 have gathered
-               - and at most 100 per web view; nothing that was off screen while it was measured. POST /native/nav-timing
-               (NativeNavTimingController). Executed by NativeNavTimingScriptTest. #}
+               keeps the route name) in batches of at most 10 - when the page is left, 3 s after it went hidden (not when
+               it is shown again before: the shells may hide the web view while they move it to a pushed screen), or
+               once 10 have gathered - and at most 100 per web view. Every sample says how long the document was
+               hidden while it was measured (hidden_ms). POST /native/nav-timing (NativeNavTimingController). Executed by
+               NativeNavTimingScriptTest. #}
             <script data-native-nav-timing>
             (function () {
                 if (window.mspNavTiming) { return; }
@@ -847,18 +849,25 @@
                 var TAP_WINDOW = 5000;
                 var FORM_WINDOW = 2000;
                 var REDIRECT_WINDOW = 30000;
+                var HIDDEN_FLUSH_DELAY = 3000;
                 var doc = window.document;
                 var queue = [];
                 var taken = 0;
                 var flushTimer = null;
+                var hiddenFlushTimer = null;
                 var tapAt = 0;
                 var formStartAt = 0;
                 var formEndAt = 0;
                 var visit = null;
-                var cold = { path: window.location.pathname, hidden: hidden(), taken: false };
+                var hiddenTotal = 0;
+                var hiddenSince = 0;
+                var cold = { path: window.location.pathname, taken: false };
 
                 function now() { return new Date().getTime(); }
                 function hidden() { return doc.visibilityState === 'hidden'; }
+                // Milliseconds the document has been hidden since this script first ran
+                function hiddenSoFar() { return hiddenTotal + (hiddenSince > 0 ? now() - hiddenSince : 0); }
+                if (hidden()) { hiddenSince = now(); }
                 function pathOf(address) { return String(address || '').replace(/^[a-z][a-z0-9+.-]*:\/\/[^\/?#]*/i, '').split(/[?#]/)[0]; }
 
                 function send(samples) {
@@ -892,19 +901,24 @@
                     var entry = !cold.taken && performance && performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
                     if (!entry || !(entry.responseStart > 0)) { return; }
                     cold.taken = true;
-                    // Off screen (a tab loaded in the background) or not this document's first page: nobody waited for it
-                    if (cold.hidden || pathOf(entry.name) !== cold.path) { return; }
+                    // Not this document's first page (the script came with a later visit): not its load
+                    if (pathOf(entry.name) !== cold.path) { return; }
                     var paint = performance.getEntriesByName ? performance.getEntriesByName('first-contentful-paint')[0] : null;
-                    add({ kind: 'cold', type: entry.type, path: cold.path, response: entry.responseStart, dom: entry.domContentLoadedEventEnd > 0 ? entry.domContentLoadedEventEnd : null, fcp: paint ? paint.startTime : null });
+                    add({ kind: 'cold', type: entry.type, path: cold.path, response: entry.responseStart, dom: entry.domContentLoadedEventEnd > 0 ? entry.domContentLoadedEventEnd : null, fcp: paint ? paint.startTime : null, hidden: hiddenSoFar() });
                 }
 
-                doc.addEventListener('turbo:click', function () { tapAt = now(); });
+                // The newer of a tap and a form wins: a frame's form (no visit) and then a tap is a tap
+                doc.addEventListener('turbo:click', function () {
+                    tapAt = now();
+                    formStartAt = 0;
+                    formEndAt = 0;
+                });
                 doc.addEventListener('turbo:submit-start', function () { formStartAt = now(); formEndAt = 0; });
                 doc.addEventListener('turbo:submit-end', function () { formEndAt = now(); });
                 doc.addEventListener('turbo:visit', function (event) {
                     var at = now();
                     var action = event.detail ? event.detail.action : null;
-                    var next = { action: action, source: 'other', startAt: 0, at: at, previewAt: 0, redirected: false, hidden: hidden() };
+                    var next = { action: action, source: 'other', startAt: 0, at: at, previewAt: 0, redirected: false, hiddenAt: hiddenSoFar() };
                     if (action !== 'restore' && formEndAt > 0 && at - formEndAt <= FORM_WINDOW) {
                         next.source = 'form';
                         next.startAt = formStartAt;
@@ -915,7 +929,6 @@
                         // Turbo following a redirect: the same wait goes on, timed from the first visit
                         next = visit;
                         next.redirected = true;
-                        next.hidden = next.hidden || hidden();
                     }
                     tapAt = 0;
                     formStartAt = 0;
@@ -930,7 +943,7 @@
                     var current = visit;
                     visit = null;
                     // The first page's own turbo:load has no timing - it is the cold load above
-                    if (!current || !timing || !timing.visitStart || !timing.visitEnd || current.hidden || hidden()) { return; }
+                    if (!current || !timing || !timing.visitStart || !timing.visitEnd) { return; }
                     var startAt = current.startAt || current.at;
                     var request = !current.redirected && timing.requestStart > 0 && timing.requestEnd > 0;
                     add({
@@ -942,14 +955,27 @@
                         fetch: request ? timing.requestEnd - timing.requestStart : null,
                         render: request ? timing.visitEnd - timing.requestEnd : null,
                         preview: current.previewAt ? current.previewAt - startAt : null,
-                        total: timing.visitEnd - startAt
+                        total: timing.visitEnd - startAt,
+                        hidden: hiddenSoFar() - current.hiddenAt
                     });
                 });
                 doc.addEventListener('visibilitychange', function () {
-                    if (!hidden()) { return; }
-                    if (visit) { visit.hidden = true; }
-                    flush();
-                    cold.hidden = true;
+                    if (!hidden()) {
+                        if (hiddenSince > 0) { hiddenTotal += now() - hiddenSince; }
+                        hiddenSince = 0;
+                        if (hiddenFlushTimer !== null) {
+                            window.clearTimeout(hiddenFlushTimer);
+                            hiddenFlushTimer = null;
+                        }
+                        return;
+                    }
+                    if (hiddenSince === 0) { hiddenSince = now(); }
+                    if (hiddenFlushTimer === null) {
+                        hiddenFlushTimer = window.setTimeout(function () {
+                            hiddenFlushTimer = null;
+                            flush();
+                        }, HIDDEN_FLUSH_DELAY);
+                    }
                 });
                 window.addEventListener('pagehide', flush);
                 // After the load, once the first contentful paint is known (a WebView that never reports one: 5 s later)

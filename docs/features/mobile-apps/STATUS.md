@@ -56,10 +56,13 @@ App Store Connect invite loop (retry with a fresh invite later).
 
 ## Known issues (RC)
 
-**Release candidate for Jan's UI+UX round (refreshed 2026-12-04 evening, Jan's decisions of the day):** iOS TestFlight
-**1.0.0 (1159)**, Android internal testing **1.0.0 (1167)** (both main f6b0bd15c: white launch screen #571, blocked-by-
-protection screen #574, new ☰ menu Variant 1 #575, picker order + guest badge #573 (server), portrait #570). Before it
-iOS 1.0.0 (1145), Android 1.0.0 (1152) (main 05518e6c4, the night's work), then iOS 1.0.0 (1135), Android 1.0.0 (1146). First RC 2026-12-03: iOS 1.0.0 (1120), Android 1.0.0 (1130). Purchase test passed on production the same day (Android test +
+**Release candidate for Jan's UI+UX round (refreshed 2026-12-05 morning, his feedback round F1-F8):** iOS TestFlight
+**1.0.0 (1171)**, Android internal testing **1.0.0 (1172)** (both main 267f6ea21: top bar keeps its buttons on push/Back,
+no grey band, sheets one white surface #585 (iOS); loading state with the A-sweep logo after 0.4 s + fade-in #584;
+server-side and live in every build: no smooth scroll #584, search backdrop #583, push titles #582, page cache stage A
+#591, add form 1.2 MB -> 129 KB #589/#592, Most solved #590, timing beacon #588). Before it iOS 1.0.0 (1159), Android
+1.0.0 (1167) (main f6b0bd15c: white launch screen #571, blocked screen #574, ☰ Variant 1 #575, picker order #573,
+portrait #570), then iOS 1.0.0 (1145), Android 1.0.0 (1152) (main 05518e6c4, the night's work), then iOS 1.0.0 (1135), Android 1.0.0 (1146). First RC 2026-12-03: iOS 1.0.0 (1120), Android 1.0.0 (1130). Purchase test passed on production the same day (Android test +
 real charge with refund, iOS TestFlight) - `billing-runbook.md`.
 
 Already known - no need to report them in the review round. Severity: **high** = blocks launch, **medium** = should be

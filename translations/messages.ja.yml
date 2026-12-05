@@ -528,6 +528,8 @@
   "brand": "ブランド"
   "brand_help": "既存のブランドを選択するか、見つからない場合は新しいブランド名を入力してください。"
   "chosen_brand": "選択したブランド"
+  "brand_did_you_mean": "%brand% のことですか？"
+  "brand_keep_typed": "「%typed%」のままにする"
   "pieces_count": "ピース数"
   "puzzle_box_photo": "絵またはパズルボックスの写真"
   "date_finished": "完成日"

@@ -14,6 +14,7 @@ use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * The add form's brand and "Competition / event" lists are fetched by the page after it has drawn
@@ -38,7 +39,27 @@ final class AddFormPickerListsTest extends WebTestCase
         self::assertSame([], $this->embeddedOptions($crawler, self::COMPETITION_INPUT));
         self::assertSame('/en/add-form-brands.json', $crawler->filter(self::BRAND_INPUT)->attr('data-brand-options-url'));
         self::assertSame('Chosen brand', $crawler->filter(self::BRAND_INPUT)->attr('data-chosen-brand-label'));
+        self::assertSame('Did you mean %brand%?', $crawler->filter(self::BRAND_INPUT)->attr('data-brand-suggestion-text'));
+        self::assertSame('Keep “%typed%”', $crawler->filter(self::BRAND_INPUT)->attr('data-brand-keep-text'));
         self::assertSame('/en/add-form-competitions.json', $crawler->filter(self::COMPETITION_INPUT)->attr('data-competition-options-url'));
+    }
+
+    /**
+     * "Did you mean …?" in every locale, with both placeholders the controller fills in
+     */
+    public function testTheBrandSuggestionTextsAreTranslated(): void
+    {
+        $translator = self::getContainer()->get(TranslatorInterface::class);
+        $english = [$translator->trans('forms.brand_did_you_mean', locale: 'en'), $translator->trans('forms.brand_keep_typed', locale: 'en')];
+
+        foreach (['cs', 'de', 'es', 'fr', 'ja'] as $locale) {
+            $suggestion = $translator->trans('forms.brand_did_you_mean', locale: $locale);
+            $keep = $translator->trans('forms.brand_keep_typed', locale: $locale);
+
+            self::assertStringContainsString('%brand%', $suggestion, $locale);
+            self::assertStringContainsString('%typed%', $keep, $locale);
+            self::assertNotSame($english, [$suggestion, $keep], $locale);
+        }
     }
 
     public function testTheBrandListIsEveryBrandAsTheFormHadIt(): void

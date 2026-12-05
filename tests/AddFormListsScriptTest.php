@@ -106,6 +106,100 @@ final class AddFormListsScriptTest extends TestCase
     }
 
     /**
+     * A brand typed before the list, kept because a puzzle was typed meanwhile: "Did you mean Ravensburger?" is offered
+     * under the field (the same exact-or-only-prefix rule as `create`). Nothing changes until it is tapped - saved
+     * without a tap, the typed brand goes as typed
+     */
+    public function testAKeptTypedBrandOffersTheBrandItResembles(): void
+    {
+        $facts = $this->scenario(['name' => 'suggest', 'brandDelayMs' => 1000, 'typeBrand' => 'ravensbur', 'enter' => true, 'typePuzzle' => 'My new one', 'waitForListsMs' => 1500]);
+
+        self::assertSame('Did you mean Ravensburger?', $facts['suggestion']);
+        self::assertSame('Keep “ravensbur”', $facts['suggestionKeep']);
+        self::assertTrue($facts['suggestionAfter']);
+        self::assertSame(['brand' => 'ravensbur', 'puzzle' => 'My new one', 'competition' => ''], $facts['sent']);
+    }
+
+    /**
+     * One tap takes the brand silently: the typed puzzle stays a new puzzle of it, the focus stays where it was, the
+     * puzzle picker is not opened
+     */
+    public function testTheSuggestionTakesTheBrandAndKeepsTheTypedPuzzle(): void
+    {
+        $facts = $this->scenario(['name' => 'accept', 'brandDelayMs' => 1000, 'typeBrand' => 'ravensbur', 'enter' => true, 'typePuzzle' => 'My new one', 'focusTime' => true, 'waitForListsMs' => 1500, 'suggestion' => 'accept']);
+
+        self::assertFalse($facts['suggestionAfter']);
+        self::assertSame(['brand' => self::RAVENSBURGER, 'puzzle' => 'My new one', 'competition' => ''], $facts['sent']);
+        self::assertTrue($facts['newPuzzleShown']);
+        self::assertSame('time', $facts['activeAfterSuggestion']);
+        self::assertFalse($facts['puzzleOpenAfterSuggestion']);
+    }
+
+    /**
+     * ...and a typed puzzle name that is exactly a puzzle of that brand (case and spacing aside) becomes that puzzle
+     */
+    public function testTheSuggestionPicksAnExistingPuzzleOfExactlyTheTypedName(): void
+    {
+        $facts = $this->scenario(['name' => 'accept-existing', 'brandDelayMs' => 1000, 'typeBrand' => 'ravensbur', 'enter' => true, 'typePuzzle' => 'flower shop', 'waitForListsMs' => 1500, 'suggestion' => 'accept']);
+
+        self::assertSame(['brand' => self::RAVENSBURGER, 'puzzle' => self::PUZZLE, 'competition' => ''], $facts['sent']);
+        self::assertFalse($facts['newPuzzleShown']);
+    }
+
+    public function testTheSuggestionCanBeDismissed(): void
+    {
+        $facts = $this->scenario(['name' => 'keep', 'brandDelayMs' => 1000, 'typeBrand' => 'ravensbur', 'enter' => true, 'typePuzzle' => 'My new one', 'waitForListsMs' => 1500, 'suggestion' => 'keep']);
+
+        self::assertFalse($facts['suggestionAfter']);
+        self::assertSame(['brand' => 'ravensbur', 'puzzle' => 'My new one', 'competition' => ''], $facts['sent']);
+    }
+
+    /**
+     * A new-puzzle field filled (here the pieces) is input resting on the typed brand: never swapped - the swap would
+     * hide what was filled - only offered
+     */
+    public function testAFilledNewPuzzleFieldKeepsTheTypedBrand(): void
+    {
+        $facts = $this->scenario(['name' => 'pieces', 'brandDelayMs' => 1000, 'typeBrand' => 'ravensbur', 'enter' => true, 'fillPieces' => '500', 'waitForListsMs' => 1500]);
+
+        self::assertSame('ravensbur', $facts['brandValue']);
+        self::assertSame('500', $facts['piecesValue']);
+        self::assertTrue($facts['newPuzzleShown']);
+        self::assertSame('Did you mean Ravensburger?', $facts['suggestion']);
+    }
+
+    /**
+     * A refused submit's typed brand is offered the brand it resembles too, once the list is here
+     */
+    public function testARefusedTypedBrandIsOfferedTheBrandItResembles(): void
+    {
+        $facts = $this->scenario(['name' => 'refused', 'autocompleteAfterMs' => 200, 'page' => ['brand' => 'ravensbur', 'puzzle' => 'My new one'], 'waitForListsMs' => 300]);
+
+        self::assertSame('Did you mean Ravensburger?', $facts['suggestion']);
+        self::assertSame(['brand' => 'ravensbur', 'puzzle' => 'My new one', 'competition' => ''], $facts['sent']);
+    }
+
+    /**
+     * The forms with their whole list in the page (add to round, the wizards): a refused submit's typed brand is kept
+     * and its puzzle sent - Tom Select dropped the brand before, and with it the puzzle
+     */
+    public function testAFormWithItsListInThePageKeepsARefusedTypedBrand(): void
+    {
+        foreach (['Zzyzx', 'ravensbur'] as $brand) {
+            $facts = $this->scenario([
+                'name' => 'old-path',
+                'page' => ['noListUrl' => true, 'brand' => $brand, 'puzzle' => 'My new one', 'embeddedBrands' => [
+                    ['value' => self::RAVENSBURGER, 'text' => '<div>Ravensburger (20)</div>', 'name' => 'Ravensburger', 'eanPrefix' => ''],
+                ]],
+                'waitForListsMs' => 300,
+            ]);
+
+            self::assertSame(['brand' => $brand, 'puzzle' => 'My new one', 'competition' => ''], $facts['sent'], $brand);
+            self::assertTrue($facts['newPuzzleShown']);
+        }
+    }
+
+    /**
      * The swap happened while the player was not typing anywhere - the time field typed into later gets the keys, the
      * puzzle picker none (it was never focused or opened)
      */

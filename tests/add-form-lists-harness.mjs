@@ -166,13 +166,16 @@ function page({ brand = '', embeddedBrands = [], puzzle = '', competition = '', 
                 data-controller="symfony--ux-autocomplete--autocomplete"
                 data-symfony--ux-autocomplete--autocomplete-tom-select-options-value="${attribute({ create: true, persist: false, maxItems: 1, closeAfterSelect: true, createOnBlur: true, options: embeddedBrands, searchField: ['name', 'eanPrefix'] })}"
                 data-fetch-url="/en/puzzle-by-brand-autocomplete/"
-                ${noListUrl ? '' : `data-brand-options-url="${BRAND_LIST_URL}" data-chosen-brand-label="Chosen brand"`}
+                ${noListUrl ? '' : `data-brand-options-url="${BRAND_LIST_URL}" data-chosen-brand-label="Chosen brand" data-brand-suggestion-text="Did you mean %brand%?" data-brand-keep-text="Keep “%typed%”"`}
                 data-time-form-autocomplete-target="brand">
             <input type="text" name="puzzle_add_form[puzzle]" value="${puzzle}" required
                 data-controller="symfony--ux-autocomplete--autocomplete"
                 data-symfony--ux-autocomplete--autocomplete-tom-select-options-value="${attribute({ create: true, persist: false, maxItems: 1, closeAfterSelect: true, createOnBlur: true, searchField: ['name'] })}"
                 data-time-form-autocomplete-target="puzzle">
-            <div class="d-none" data-time-form-autocomplete-target="newPuzzle"></div>
+            <div class="d-none" data-time-form-autocomplete-target="newPuzzle">
+                <input type="text" id="pieces" name="puzzle_add_form[puzzlePiecesCount]">
+                <select name="puzzle_add_form[alternativeNames][0][language]"><option value="en" selected>en</option></select>
+            </div>
         </div>
         <input type="text" id="time" name="puzzle_add_form[time]">
         <div data-controller="competition-picker" data-competition-picker-editions-url-value="/en/competition-picker/editions">
@@ -304,6 +307,13 @@ async function scenario(item) {
             facts.activeBeforeList = window.document.activeElement?.id || window.document.activeElement?.className || window.document.activeElement?.tagName;
         }
 
+        // A new-puzzle field filled while the list is on its way (here: the pieces)
+        if (item.fillPieces) {
+            const pieces = form.querySelector('#pieces');
+            pieces.value = item.fillPieces;
+            pieces.dispatchEvent(new window.Event('input', { bubbles: true }));
+        }
+
         if (item.afterEnterMs) {
             await wait(item.afterEnterMs);
             facts.brandValueAfterWait = brandTom.getValue();
@@ -346,6 +356,24 @@ async function scenario(item) {
     facts.activeAfterList = window.document.activeElement?.id || window.document.activeElement?.getAttribute?.('class') || window.document.activeElement?.tagName;
     facts.puzzleOpenAfterList = form.querySelector('[name="puzzle_add_form[puzzle]"]').tomselect?.isOpen;
     facts.puzzleFetches = world.puzzleFetches;
+    // "Did you mean …?" under the brand field
+    const suggestion = () => form.querySelector('.js-brand-suggestion');
+    facts.suggestion = suggestion()?.querySelector('span')?.textContent.replace(/\s+/g, ' ').trim() ?? null;
+    facts.suggestionKeep = suggestion()?.querySelector('.js-brand-suggestion-keep')?.textContent ?? null;
+
+    if (item.suggestion === 'accept' && suggestion()) {
+        suggestion().querySelector('.js-brand-suggestion-accept').click();
+        await wait(50);
+        await settle();
+        facts.activeAfterSuggestion = window.document.activeElement?.id || window.document.activeElement?.tagName;
+        facts.puzzleOpenAfterSuggestion = form.querySelector('[name="puzzle_add_form[puzzle]"]').tomselect?.isOpen;
+    } else if (item.suggestion === 'keep' && suggestion()) {
+        suggestion().querySelector('.js-brand-suggestion-keep').click();
+        await settle();
+    }
+
+    facts.suggestionAfter = suggestion() !== null;
+    facts.piecesValue = form.querySelector('#pieces').value;
     facts.brandOptions = Object.keys(brandTom.options).length;
     facts.brandValue = brandTom.getValue();
     facts.brandShown = brandTom.control.querySelector('.item')?.textContent.trim() ?? null;

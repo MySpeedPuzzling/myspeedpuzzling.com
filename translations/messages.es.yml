@@ -528,6 +528,8 @@
   "brand": "Marca"
   "brand_help": "Elige una marca existente o ingresa el nombre de la nueva marca cuando no se encuentre."
   "chosen_brand": "Marca elegida"
+  "brand_did_you_mean": "¿Quisiste decir %brand%?"
+  "brand_keep_typed": "Mantener «%typed%»"
   "pieces_count": "Número de piezas"
   "puzzle_box_photo": "Foto de la imagen o caja del rompecabezas"
   "date_finished": "Fecha completada"

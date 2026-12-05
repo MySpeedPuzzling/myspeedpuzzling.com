@@ -106,6 +106,9 @@ final class PuzzleAddFormType extends AbstractType
                 'data-brand-options-url' => $this->urlGenerator->generate('add_form_brands'),
                 // A brand the browser restored into the field is shown with this while the list cannot be had
                 'data-chosen-brand-label' => $this->translator->trans('forms.chosen_brand'),
+                // A brand typed before the list arrived and kept as typed: "Did you mean Ravensburger?" (one tap)
+                'data-brand-suggestion-text' => $this->translator->trans('forms.brand_did_you_mean'),
+                'data-brand-keep-text' => $this->translator->trans('forms.brand_keep_typed'),
             ] : []),
         ]);
 

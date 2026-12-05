@@ -1,0 +1,224 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Tests\Controller\Native;
+
+use PHPUnit\Framework\TestCase;
+use Symfony\Component\Process\ExecutableFinder;
+use Symfony\Component\Process\Process;
+
+/**
+ * The apps' page cache rules (assets/native_page_cache.js, docs/features/mobile-apps/native-chrome.md "Page cache") on
+ * the real Turbo of node_modules in jsdom, driven the way both Hotwire Native adapters drive a visit
+ * (tests/native-page-cache-harness.mjs). It also pins the Turbo internals the module relies on: a Turbo upgrade that
+ * moves them fails here first (the module then drops every copy at each visit - fresh, never stale).
+ */
+final class NativePageCacheScriptTest extends TestCase
+{
+    private const string FIRST_BODY = '<div class="container mt-3"><div class="alert-dismissible mb-0 fade show alert alert-success" role="alert">Saved</div></div>'
+        . '<div class="dropdown"><button data-bs-toggle="dropdown" class="show" aria-expanded="true">More</button>'
+        . '<ul class="dropdown-menu show" data-bs-popper="static" style="position: absolute; inset: 0px auto auto 0px; transform: translate(0px, 40px);"><li>x</li></ul></div>'
+        . '<div id="answer" class="collapse show">an open answer</div><div id="toast-container"><div class="toast show">t</div></div>';
+
+    public function testTurboIsTheVersionTheRulesWereWrittenFor(): void
+    {
+        /** @var array{version: string} $package */
+        $package = json_decode((string) file_get_contents(__DIR__ . '/../../../node_modules/@hotwired/turbo/package.json'), true, flags: JSON_THROW_ON_ERROR);
+
+        // Upgrading Turbo: re-read Navigator.startVisit, Visit.loadCachedSnapshot / getCachedSnapshot, PageView.cacheSnapshot
+        // and LRUCache (entries, keys, put), run this test, then walk the page cache on both shells (native-chrome.md)
+        self::assertSame('8.0.23', $package['version']);
+    }
+
+    /**
+     * Hotwire iOS #276: a visit that already carries a response (a GET form's answer) to a URL with a copy shows the
+     * copy and never completes. Reproduced with a previewable copy and without the module; the module prevents it, and a
+     * class A copy (`no-preview`) never meets such a visit anyway.
+     */
+    public function testAVisitWithAResponseNeverShowsACopy(): void
+    {
+        $bug = $this->harness(['scenario' => 'visit-with-response', 'cacheControl' => 'cache', 'module' => false]);
+        self::assertSame(['/en/faq'], $this->paths($bug, 'cachedBefore'));
+        self::assertSame(['started', 'rendered'], array_column($this->log($bug), 'event'), 'the harness reproduces #276: no completion');
+        self::assertSame('faq v1', $this->log($bug)[1]['text'], 'the stale copy instead of the answer');
+
+        foreach ([['cache', true], ['no-preview', true], ['no-preview', false]] as [$cacheControl, $module]) {
+            $result = $this->harness(['scenario' => 'visit-with-response', 'cacheControl' => $cacheControl, 'module' => $module]);
+            self::assertSame(['started', 'rendered', 'completed'], array_column($this->log($result), 'event'), "{$cacheControl}, module: " . var_export($module, true));
+            self::assertFalse($this->log($result)[0]['hasCachedSnapshot']);
+            self::assertSame('faq v2', $this->log($result)[2]['text']);
+        }
+    }
+
+    public function testARedirectToThePageJustLeftRendersTheAnswer(): void
+    {
+        foreach (['cache', 'no-preview'] as $cacheControl) {
+            $result = $this->harness(['scenario' => 'redirect-to-page-left', 'cacheControl' => $cacheControl, 'module' => true]);
+            $followed = array_values(array_filter($this->log($result), static fn (array $entry): bool => $entry['path'] === '/en/faq'));
+
+            self::assertSame(['proposed', 'started', 'rendered', 'completed'], array_column($followed, 'event'), $cacheControl);
+            self::assertTrue($followed[0]['withResponse']);
+            self::assertFalse($followed[1]['hasCachedSnapshot'], 'the copy of the page left was dropped before the redirect target started');
+            self::assertSame('faq v2', $followed[3]['text']);
+        }
+    }
+
+    public function testBackShowsTheCopyWithoutARequest(): void
+    {
+        $result = $this->harness(['scenario' => 'back', 'cacheControl' => 'no-preview', 'module' => true]);
+
+        self::assertSame(['/en/faq'], $this->paths($result, 'cachedBefore'));
+        self::assertSame([], $this->paths($result, 'requests'));
+        self::assertTrue($this->log($result)[0]['hasCachedSnapshot']);
+        self::assertSame(['faq v1', true], [$this->log($result)[1]['text'], $this->log($result)[1]['restored']]);
+        self::assertSame('completed', $this->log($result)[2]['event']);
+
+        $fresh = $this->harness(['scenario' => 'back', 'cacheControl' => 'no-cache', 'module' => true]);
+        self::assertSame([], $this->paths($fresh, 'cachedBefore'), 'a class C page is never kept');
+        self::assertSame(['/en/faq'], $this->paths($fresh, 'requests'));
+    }
+
+    public function testAForwardVisitAlwaysLoadsThePage(): void
+    {
+        $result = $this->harness(['scenario' => 'forward-revisit', 'cacheControl' => 'no-preview', 'module' => true]);
+
+        self::assertFalse($this->log($result)[0]['hasCachedSnapshot'], '`no-preview`: never a preview');
+        self::assertSame(['/en/faq'], $this->paths($result, 'requests'));
+        self::assertSame('/en/faq fetched', $this->log($result)[2]['text']);
+    }
+
+    public function testACopyIsUsedForTenMinutesFromThePagesArrival(): void
+    {
+        $young = $this->harness(['scenario' => 'age-under-cap', 'cacheControl' => 'no-preview', 'module' => true]);
+        self::assertSame([], $this->paths($young, 'requests'));
+        self::assertTrue($this->log($young)[0]['hasCachedSnapshot']);
+
+        $old = $this->harness(['scenario' => 'age-cap', 'cacheControl' => 'no-preview', 'module' => true]);
+        self::assertFalse($this->log($old)[0]['hasCachedSnapshot']);
+        self::assertSame(['/en/faq'], $this->paths($old, 'requests'));
+
+        self::assertTrue($this->harness(['scenario' => 'age-kept-across-restores', 'cacheControl' => 'no-preview', 'module' => true])['sameFetchedAt']);
+    }
+
+    public function testEveryWebViewDropsItsCopies(): void
+    {
+        $otherTab = $this->harness(['scenario' => 'other-webview-generation', 'cacheControl' => 'no-preview', 'module' => true]);
+        self::assertFalse($this->log($otherTab)[0]['hasCachedSnapshot'], 'another WebView saw a form or an action');
+        self::assertSame(['/en/faq'], $this->paths($otherTab, 'requests'));
+
+        $submit = $this->harness(['scenario' => 'submit-start', 'cacheControl' => 'no-preview', 'module' => true]);
+        self::assertTrue($this->value($submit, 'generationChanged'), 'any form tells the other WebViews');
+        self::assertSame([], $this->paths($submit, 'cachedAfter'));
+
+        $redirected = $this->harness(['scenario' => 'redirected-fetch', 'cacheControl' => 'no-preview', 'module' => true]);
+        self::assertSame([], $this->paths($redirected, 'cachedAfter'));
+
+        // Android pops back to the previous screen when a redirect leads to it: that page must load fresh
+        $duringRedirect = $this->harness(['scenario' => 'leave-during-redirect', 'cacheControl' => 'no-preview', 'module' => true]);
+        self::assertSame([], $this->paths($duringRedirect, 'cachedDuring'));
+        self::assertSame(['/en/faq'], $this->paths($duringRedirect, 'cachedLater'), 'the next page load ends the redirect');
+
+        $live = $this->harness(['scenario' => 'live-action', 'cacheControl' => 'no-preview', 'module' => true]);
+        self::assertSame(['/en/faq'], $this->paths($live, 'cachedAfterRead'), 'a Live Component re-render without an action keeps the copies');
+        self::assertSame([], $this->paths($live, 'cachedAfterAction'));
+
+        $viewer = $this->harness(['scenario' => 'viewer-change', 'cacheControl' => 'no-preview', 'module' => true]);
+        self::assertSame(['/en/faq'], $this->paths($viewer, 'cachedBefore'));
+        self::assertSame([], $this->paths($viewer, 'cachedAfter'), 'a signed-out page drops the signed-in copies - also the page left on the way');
+        self::assertSame('', $this->value($viewer, 'viewer'));
+    }
+
+    public function testNothingOpenOverAPageIsKept(): void
+    {
+        foreach (['modal', 'search', 'busy', 'picker', 'typed'] as $what) {
+            $result = $this->harness(['scenario' => 'open-over-the-page', 'what' => $what, 'cacheControl' => 'no-preview', 'module' => true]);
+            self::assertSame([], $this->paths($result, 'cachedBefore'), $what);
+            self::assertSame(['/en/faq'], $this->paths($result, 'requests'), $what);
+        }
+    }
+
+    public function testTheCopyIsCleanedNotTheLivePage(): void
+    {
+        $restored = $this->harness(['scenario' => 'cleaned-copy', 'cacheControl' => 'no-preview', 'module' => true, 'firstBody' => self::FIRST_BODY]);
+        self::assertFalse($this->value($restored, 'menuOpen'));
+        self::assertNull($this->value($restored, 'menuStyle'));
+        self::assertNull($this->value($restored, 'menuPopper'));
+        self::assertSame('false', $this->value($restored, 'toggleExpanded'));
+        self::assertFalse($this->value($restored, 'flash'), 'a flash message says it once');
+        self::assertSame(0, $this->value($restored, 'toasts'));
+        self::assertTrue($this->value($restored, 'faqAnswerOpen'), 'what the player opened stays open');
+
+        $live = $this->harness(['scenario' => 'native-cache-of-live-page', 'cacheControl' => 'no-preview', 'module' => true, 'firstBody' => self::FIRST_BODY]);
+        self::assertTrue($this->value($live, 'liveMenuOpen'), 'a tab switch leaves the live page as it was');
+        self::assertTrue($this->value($live, 'liveFlash'));
+        self::assertFalse($this->value($live, 'liveRestoredMark'));
+        self::assertFalse($this->value($live, 'copyMenuOpen'));
+        self::assertTrue($this->value($live, 'copyRestoredMark'));
+    }
+
+    /**
+     * @param array<string, mixed> $result
+     * @return list<array{event: string, path: string, text: null|string, hasCachedSnapshot: null|bool, restored: null|bool, withResponse: null|bool, action: null|string}>
+     */
+    private function log(array $result): array
+    {
+        /** @var list<array<string, mixed>> $entries */
+        $entries = $result['log'];
+        $log = [];
+
+        foreach ($entries as $entry) {
+            $log[] = [
+                'event' => is_string($entry['event'] ?? null) ? $entry['event'] : '',
+                'path' => is_string($entry['path'] ?? null) ? $entry['path'] : '',
+                'text' => is_string($entry['text'] ?? null) ? $entry['text'] : null,
+                'hasCachedSnapshot' => is_bool($entry['hasCachedSnapshot'] ?? null) ? $entry['hasCachedSnapshot'] : null,
+                'restored' => is_bool($entry['restored'] ?? null) ? $entry['restored'] : null,
+                'withResponse' => is_bool($entry['withResponse'] ?? null) ? $entry['withResponse'] : null,
+                'action' => is_string($entry['action'] ?? null) ? $entry['action'] : null,
+            ];
+        }
+
+        return $log;
+    }
+
+    /**
+     * @param array<string, mixed> $result
+     * @return list<string>
+     */
+    private function paths(array $result, string $field): array
+    {
+        /** @var list<string> $paths */
+        $paths = $result[$field];
+
+        return $paths;
+    }
+
+    /**
+     * @param array<string, mixed> $result
+     */
+    private function value(array $result, string $field): mixed
+    {
+        return $result[$field] ?? null;
+    }
+
+    /**
+     * @param array<string, mixed> $input
+     * @return array<string, mixed>
+     */
+    private function harness(array $input): array
+    {
+        $node = new ExecutableFinder()->find('node');
+
+        self::assertIsString($node, 'node is required to execute the script - it is part of the base image');
+
+        $process = new Process([$node, __DIR__ . '/../../native-page-cache-harness.mjs']);
+        $process->setInput(json_encode($input, JSON_THROW_ON_ERROR));
+        $process->mustRun();
+
+        /** @var array<string, mixed> $result */
+        $result = json_decode($process->getOutput(), true, flags: JSON_THROW_ON_ERROR);
+
+        return $result;
+    }
+}

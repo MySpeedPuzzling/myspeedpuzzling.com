@@ -2,6 +2,7 @@
 // Lazy: the bridge library loads only in an app that advertises `button` (base.html.twig renders the element only for
 // such a shell) - never for web visitors
 import { BridgeComponent } from '@hotwired/hotwire-native-bridge';
+import { restoredFromSnapshot } from '../native_page_cache.js';
 
 /*
  * The page's native top bar (docs/features/mobile-apps/native-chrome.md "Top bar", bridge component `button`): sends the
@@ -15,6 +16,12 @@ import { BridgeComponent } from '@hotwired/hotwire-native-bridge';
  * counts sit in hidden `badge` targets (native/_nav_badge.html.twig); when one is replaced - the Mercure stream of a new
  * or read message - or the app comes back to the foreground (native_unread_counts), the new counts go to the shell as
  * `badges`, which older shells ignore.
+ *
+ * A page restored from the page cache (native_page_cache.js, Back to a class A page) never reports the counts it was
+ * rendered with: the shells keep every report in one store shared by all tabs, so an old count would bring back a badge
+ * cleared elsewhere, and a button sent without a number is drawn without a badge. Every count this controller sends is
+ * mirrored in localStorage (shared by all the app's WebViews, like the shell's store); a restored page sends those and
+ * asks for fresh counts (native_unread_counts, at most every 15 s across the app).
  */
 export default class extends BridgeComponent {
     static component = 'button';
@@ -32,6 +39,11 @@ export default class extends BridgeComponent {
 
     connect() {
         super.connect();
+
+        const restored = restoredFromSnapshot(document);
+        if (restored) {
+            this.takeLastReportedCounts();
+        }
 
         const buttons = this.buttonTargets.map((element) => ({
             id: element.dataset.id,
@@ -56,12 +68,28 @@ export default class extends BridgeComponent {
         }, (message) => this.tapped(message.data.id));
 
         this.sent = true;
-        this.countedAt = Date.now();
+        this.countedAt = restored ? 0 : Date.now();
+        rememberReportedCounts(this.badgeTargets, (id) => this.badgeOf(id));
 
         if (this.hasBadgeTarget && this.unreadCountsUrlValue && !this.onVisible) {
             this.onVisible = () => this.refreshCounts();
             document.addEventListener('visibilitychange', this.onVisible);
         }
+
+        if (restored && this.hasBadgeTarget && this.unreadCountsUrlValue) {
+            this.refreshCounts();
+        }
+    }
+
+    /** The counts last sent to the shell by any of the app's pages, in place of the restored page's own */
+    takeLastReportedCounts() {
+        const counts = lastReportedCounts();
+        this.badgeTargets.forEach((element) => {
+            const count = counts[element.dataset.for];
+            if (Number.isInteger(count) && count >= 0) {
+                element.setAttribute('value', String(count));
+            }
+        });
     }
 
     disconnect() {
@@ -97,6 +125,7 @@ export default class extends BridgeComponent {
     sendBadges(elements) {
         const badges = elements.map((element) => ({ id: element.dataset.for, badge: this.badgeOf(element.dataset.for) }));
         this.send('badges', { badges });
+        rememberReportedCounts(elements, (id) => this.badgeOf(id));
     }
 
     /**
@@ -142,6 +171,34 @@ export default class extends BridgeComponent {
 }
 
 const SHARED_REFRESH_KEY = 'msp-unread-counts-at';
+const REPORTED_COUNTS_KEY = 'msp-nav-badge-counts';
+
+function lastReportedCounts() {
+    try {
+        const counts = JSON.parse(window.localStorage.getItem(REPORTED_COUNTS_KEY) || '{}');
+        return counts !== null && typeof counts === 'object' ? counts : {};
+    } catch {
+        return {};
+    }
+}
+
+function rememberReportedCounts(elements, countOf) {
+    if (elements.length === 0) {
+        return;
+    }
+    const counts = lastReportedCounts();
+    elements.forEach((element) => {
+        const count = countOf(element.dataset.for);
+        if (Number.isInteger(count)) {
+            counts[element.dataset.for] = count;
+        }
+    });
+    try {
+        window.localStorage.setItem(REPORTED_COUNTS_KEY, JSON.stringify(counts));
+    } catch {
+        // Storage off: a restored page then sends the counts it was rendered with, and asks for fresh ones
+    }
+}
 
 function lastSharedRefresh() {
     try {

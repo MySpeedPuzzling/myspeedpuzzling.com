@@ -4,6 +4,21 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## Apps: page cache stage B (`docs/features/mobile-apps/native-chrome.md` "Page cache, stage A")
+- [ ] **Needs Jan's look first.** Class B = instant from the copy, then refreshed in place by a morphing same-URL
+      refresh: Hub and Recent activity (the feed's own `live_refresh_controller` refreshes at once on a restore instead
+      of morphing the whole page), puzzle detail, player profile (+ sub-tabs), the puzzle list, brand pages and the brand
+      directory, Puzzlers, ladder, events list / event page (not live rounds), marketplace lists, Messages list (with the
+      optimistic read on tap) - proposal section 5
+- [ ] A `native_snapshot_refresh.js`: on a restore from a copy with `msp-snapshot=refresh`, `Turbo.session.refresh(...)`
+      with `turbo-refresh-method=morph` / `turbo-refresh-scroll=preserve`; check Live Components survive the morph
+- [ ] Audit each B page on both shells: charts redraw, TomSelect (today a page with a picker is not kept),
+      `puzzle_load_more_controller.js` must not append its pages again on a restored copy, countdowns, lazy frames
+- [ ] Forward previews (`content="cache"` instead of `no-preview`) need an app build first: iOS `LoadingState` fades in
+      every render on a screen without a page screenshot, so a preview followed by the fresh page would fade twice
+- [ ] Mark-read GETs (notifications, the dropdown, a conversation) skip marking when `Sec-Purpose: prefetch` arrives, with
+      a test - before any prefetch or preload is switched on
+
 ## Leagues (`docs/features/leagues/README.md`, `STATUS.md`, delivery 2026-12)
 - [ ] "First attempt counts" as a count option (plan Q20): J7 keeps a team's best result of the week, so a make-up re-solve of the week's puzzle can improve it
 - [ ] `LeagueSnapshots::key()` reads one standings generation per member event; a league over dozens of one-night events wants a batched read in `PublicStandingSnapshots`

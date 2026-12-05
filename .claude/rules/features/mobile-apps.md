@@ -18,6 +18,9 @@ paths:
   - "templates/native/**"
   - "templates/membership/native.html.twig"
   - "assets/native_bridge.js"
+  - "assets/native_page_cache.js"
+  - "src/Twig/NativeSnapshotTwigExtension.php"
+  - "tests/native-page-cache-harness.mjs"
   - "assets/controllers/native_auth_gate_controller.js"
   - "src/EventSubscriber/NativeSignOutSubscriber.php"
   - "tests/NativeAppPurchaseCanaryTest.php"
@@ -153,8 +156,21 @@ progress: `STATUS.md` there.
   plist keeps all four for upload validation; Android `screenOrientation`, large screens still turn).
   `NATIVE_APP_MIN_VERSION_IOS/_ANDROID` + `NATIVE_APP_MIN_BUILD_IOS/_ANDROID` = the "please update" page (off; GET pages
   only, the shells' and widgets' JSON exempt - `ALWAYS_ALLOWED_ROUTES`). Sentry tags
-  `app.platform` / `app.version` / `app.build`. Every layout the apps visit has `turbo-cache-control: no-cache`
+  `app.platform` / `app.version` / `app.build`. Every layout the apps visit has the `turbo-cache-control` meta
   (`NativeSnapshotCacheTest`).
+- **Page cache, stage A** (native-chrome.md "Page cache", Jan 2026-12-05; reverses V1-PLAN's ban): class A routes
+  (`NativeSnapshotPolicy::INSTANT_ROUTES` - FAQ, guides, data deletion, Help and support, For developers: no counter,
+  badge, live part, form or mark-read) get `turbo-cache-control: no-preview` (a copy for Back only) in shells advertising
+  `nav-badges`; everything else, the web (byte-identical) and older shells `no-cache` - forgetting a page makes it fresh.
+  A new A route needs a reason there and must stay out of `NEVER_INSTANT_ROUTES` and every form / sheet / live list
+  (`NativeSnapshotPolicyTest`); B (instant + morph refresh: Hub, recent activity, lists) waits for Jan (docs/TODO.md).
+  `assets/native_page_cache.js` (apps): wraps `Turbo.navigator.startVisit` (Hotwire iOS #276 - a visit carrying a
+  response never meets a copy; old copies dropped there), drops every WebView's copies on any form submit, Live
+  Component action or viewer change (`data-msp-viewer` on the `msp-native-auth` meta; generation in localStorage + body
+  stamps), not kept after a redirect / with a modal, the search, a busy component, TomSelect or a changed field open,
+  10-minute age cap, cleans the copy (never the live page - the shells cache on a tab switch too). A restored page
+  (`data-msp-snapshot`) sends the counts mirrored in localStorage, never its own (`native_nav_buttons_controller.js`).
+  Pins: `NativePageCacheScriptTest` (real Turbo 8.0.23 in jsdom, reproduces #276) - a Turbo upgrade re-reads the hooks.
 - **Native feel on the server** (polish.md "Night 2026-12-04"): pull-to-refresh off for clocks, the chat and every
   form page the apps visit = `NativePathConfiguration::NO_PULL_TO_REFRESH_EXACT_ROUTES` (whole-path patterns - a new
   typed-form page goes there; iOS 1.3.1 reads only this list) + Android's `data-native-prevent-pull-to-refresh`, set on

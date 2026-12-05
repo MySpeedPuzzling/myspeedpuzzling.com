@@ -1,0 +1,280 @@
+// Runs the real Turbo (the project's node_modules, Turbo 8.0.23) in jsdom with an adapter that drives visits the way
+// both Hotwire Native adapters do (iOS 1.3.1 / Android 1.4.1 turbo.js: visitStarted → issueRequest, changeHistory,
+// loadCachedSnapshot; a completed request → loadResponse), with or without assets/native_page_cache.js, and prints what
+// happened as JSON. tests/Controller/Native/NativePageCacheScriptTest.php hands over one scenario on stdin - each
+// scenario runs in a process of its own (Turbo is a singleton that defines custom elements).
+//
+// Input: {scenario, cacheControl: 'no-preview'|'cache'|'no-cache', module: bool}
+
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+
+const require = createRequire(import.meta.url);
+const { JSDOM } = require('jsdom');
+const input = JSON.parse(readFileSync(0, 'utf8'));
+
+const page = (text, { extraHead = '', body = '', viewer = 'p1' } = {}) => `<!DOCTYPE html><html><head>`
+    + `<meta name="turbo-cache-control" content="${input.cacheControl}">`
+    + `<meta name="msp-native-auth" content="in" data-msp-viewer="${viewer}">${extraHead}</head>`
+    + `<body><main><p id="text">${text}</p>${body}</main></body></html>`;
+
+const dom = new JSDOM(page('faq v1', { body: input.firstBody ?? '' }), { url: 'https://msp.test/en/faq', pretendToBeVisual: true });
+const w = dom.window;
+for (const key of Object.getOwnPropertyNames(w)) {
+    if (!(key in globalThis)) {
+        try {
+            globalThis[key] = w[key];
+        } catch {
+            // read-only in node
+        }
+    }
+}
+// Node has its own events: Turbo's must be jsdom's, or jsdom refuses to dispatch them
+for (const key of ['Event', 'CustomEvent', 'EventTarget', 'DOMException']) {
+    globalThis[key] = w[key];
+}
+for (const key of ['addEventListener', 'removeEventListener', 'dispatchEvent', 'requestAnimationFrame', 'cancelAnimationFrame', 'getComputedStyle', 'scrollTo']) {
+    globalThis[key] = w[key].bind(w);
+}
+// jsdom does not scroll
+w.scrollTo = () => {};
+globalThis.scrollTo = () => {};
+globalThis.window = w;
+globalThis.document = w.document;
+
+// Requests Turbo makes (a visit without a response and without a usable copy): answered with a fresh page
+const requests = [];
+const fetchStub = async (url) => {
+    const target = new URL(String(url.url ?? url));
+    requests.push(target.pathname);
+    return new Response(page(`${target.pathname} fetched`), { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+};
+globalThis.fetch = fetchStub;
+w.fetch = fetchStub;
+
+const Turbo = await import('../node_modules/@hotwired/turbo/dist/turbo.es2017-esm.js');
+
+const log = [];
+const text = () => w.document.getElementById('text')?.textContent ?? null;
+let restoration = 0;
+const adapter = {
+    visitProposedToLocation(location, options) {
+        log.push({ event: 'proposed', path: location.pathname, withResponse: Boolean(options && options.response), action: options && options.action });
+        // The shell routes the proposal back into this web view (a push or a replace)
+        setTimeout(() => Turbo.navigator.startVisit(location, `r${++restoration}`, options), 0);
+    },
+    visitStarted(visit) {
+        this.currentVisit = visit;
+        log.push({ event: 'started', path: visit.location.pathname, action: visit.action, hasCachedSnapshot: visit.hasCachedSnapshot() });
+        visit.issueRequest();
+        visit.changeHistory();
+        visit.loadCachedSnapshot();
+    },
+    visitRequestStarted() {},
+    visitRequestCompleted(visit) {
+        visit.loadResponse();
+    },
+    visitRequestFailedWithStatusCode(visit, statusCode) {
+        log.push({ event: 'failed', path: visit.location.pathname, statusCode });
+    },
+    visitRequestFinished() {},
+    visitRendered(visit) {
+        log.push({ event: 'rendered', path: visit.location.pathname, text: text(), restored: w.document.body.hasAttribute('data-msp-snapshot') });
+    },
+    visitCompleted(visit) {
+        log.push({ event: 'completed', path: visit.location.pathname, text: text() });
+    },
+    visitFailed() {},
+    formSubmissionStarted() {},
+    formSubmissionFinished() {},
+    pageInvalidated() {},
+    linkPrefetchingIsEnabledForLocation() {
+        return false;
+    },
+};
+Turbo.registerAdapter(adapter);
+
+let module = null;
+if (input.module) {
+    module = await import('../assets/native_page_cache.js');
+    module.installNativePageCache(Turbo, w);
+}
+
+const settle = (ms = 120) => new Promise((resolve) => setTimeout(resolve, ms));
+const response = (html, redirected = false) => ({ statusCode: 200, responseHTML: html, redirected });
+const visit = async (path, options = {}) => {
+    Turbo.navigator.startVisit(new URL(path, 'https://msp.test'), `r${++restoration}`, { action: 'advance', ...options });
+    await settle();
+};
+// Leaving the FAQ to another page (the answer of a link) - Turbo stores the FAQ's copy as it goes
+const leaveFaq = () => visit('/en/puzzle/1', { response: response(page('puzzle')) });
+const back = (path = '/en/faq') => visit(path, { action: 'restore' });
+const cachedPaths = () => Object.keys(Turbo.session.view.snapshotCache.entries).map((key) => new URL(key).pathname);
+
+const out = { log, requests };
+
+await settle();
+
+switch (input.scenario) {
+    // Hotwire iOS #276: a visit that carries a response (a GET form's answer) to a URL with a copy
+    case 'visit-with-response': {
+        await leaveFaq();
+        out.cachedBefore = cachedPaths();
+        log.length = 0;
+        await visit('/en/faq', { response: response(page('faq v2')) });
+        break;
+    }
+    // The same through a redirect Turbo follows: the first visit's answer was redirected to the FAQ, the page just left
+    case 'redirect-to-page-left': {
+        Turbo.navigator.startVisit(new URL('/en/faq/', 'https://msp.test'), 'r-first', { action: 'advance', response: response(page('faq v2'), true) });
+        // Turbo records where the answer came from only for a fetched answer: as the request delegate would
+        Turbo.navigator.currentVisit.redirectedToLocation = new URL('https://msp.test/en/faq');
+        await settle(300);
+        break;
+    }
+    // Back to a page kept in the cache: shown from the copy, no request
+    case 'back': {
+        await leaveFaq();
+        out.cachedBefore = cachedPaths();
+        log.length = 0;
+        await back();
+        out.fetchedAt = w.document.body.getAttribute('data-msp-fetched-at') !== null;
+        break;
+    }
+    // A forward visit to a page with a copy: `no-preview` = never shown as a preview, the page is fetched
+    case 'forward-revisit': {
+        await leaveFaq();
+        log.length = 0;
+        await visit('/en/faq');
+        break;
+    }
+    case 'age-cap': {
+        await leaveFaq();
+        const now = Date.now;
+        Date.now = () => now() + module.MAX_AGE_MS + 1000;
+        log.length = 0;
+        await back();
+        Date.now = now;
+        break;
+    }
+    case 'age-under-cap': {
+        await leaveFaq();
+        const now = Date.now;
+        Date.now = () => now() + module.MAX_AGE_MS - 60000;
+        log.length = 0;
+        await back();
+        Date.now = now;
+        break;
+    }
+    // Another WebView (another tab, the sheet) saw a form: its generation in localStorage
+    case 'other-webview-generation': {
+        await leaveFaq();
+        w.localStorage.setItem(module.GENERATION_KEY, 'from-another-tab');
+        log.length = 0;
+        await back();
+        break;
+    }
+    case 'submit-start': {
+        await leaveFaq();
+        const before = w.localStorage.getItem(module.GENERATION_KEY);
+        w.document.dispatchEvent(new w.CustomEvent('turbo:submit-start', { bubbles: true }));
+        out.generationChanged = w.localStorage.getItem(module.GENERATION_KEY) !== before;
+        out.cachedAfter = cachedPaths();
+        break;
+    }
+    // The page left while a redirected answer is on its way is not kept (the redirect may lead back to it)
+    case 'leave-during-redirect': {
+        w.document.dispatchEvent(new w.CustomEvent('turbo:before-fetch-response', { bubbles: true, detail: { fetchResponse: { redirected: true } } }));
+        await leaveFaq();
+        out.cachedDuring = cachedPaths();
+        await back();
+        await leaveFaq();
+        out.cachedLater = cachedPaths();
+        break;
+    }
+    case 'redirected-fetch': {
+        await leaveFaq();
+        w.document.dispatchEvent(new w.CustomEvent('turbo:before-fetch-response', { bubbles: true, detail: { fetchResponse: { redirected: true } } }));
+        out.cachedAfter = cachedPaths();
+        break;
+    }
+    case 'live-action': {
+        await leaveFaq();
+        const hooks = {};
+        const component = { on: (name, callback) => { hooks[name] = callback; } };
+        w.document.dispatchEvent(new w.CustomEvent('live:connect', { bubbles: true, detail: { component } }));
+        hooks['request:started']({ actions: [] });
+        out.cachedAfterRead = cachedPaths();
+        hooks['request:started']({ actions: [{ name: 'save', args: {} }] });
+        out.cachedAfterAction = cachedPaths();
+        break;
+    }
+    // Another account (or membership) on a fresh page drops every copy
+    case 'viewer-change': {
+        await leaveFaq();
+        out.cachedBefore = cachedPaths();
+        await visit('/en/contact', { response: response(page('contact', { viewer: '' })) });
+        out.cachedAfter = cachedPaths();
+        out.viewer = w.localStorage.getItem(module.VIEWER_KEY);
+        break;
+    }
+    // Something open over the page when it is left: not kept, Back fetches it
+    case 'open-over-the-page': {
+        const open = {
+            modal: () => { w.document.body.classList.add('modal-open'); },
+            search: () => { w.document.body.classList.add('global-search-shown'); },
+            busy: () => { w.document.querySelector('main').setAttribute('aria-busy', 'true'); },
+            picker: () => { w.document.querySelector('main').insertAdjacentHTML('beforeend', '<div class="ts-wrapper"></div>'); },
+            typed: () => { w.document.querySelector('main').insertAdjacentHTML('beforeend', '<form><input name="q" value=""></form>'); w.document.querySelector('input[name="q"]').value = 'typed'; },
+        };
+        open[input.what]();
+        await leaveFaq();
+        out.cachedBefore = cachedPaths();
+        log.length = 0;
+        await back();
+        break;
+    }
+    // The copy is cleaned, never the live page: dropdowns closed, flashes and toasts gone
+    case 'cleaned-copy': {
+        await leaveFaq();
+        log.length = 0;
+        await back();
+        const menu = w.document.querySelector('.dropdown-menu');
+        const toggle = w.document.querySelector('[data-bs-toggle="dropdown"]');
+        out.menuOpen = menu.classList.contains('show');
+        out.menuStyle = menu.getAttribute('style');
+        out.menuPopper = menu.getAttribute('data-bs-popper');
+        out.toggleExpanded = toggle.getAttribute('aria-expanded');
+        out.flash = w.document.querySelector('.alert-dismissible') !== null;
+        out.toasts = w.document.querySelectorAll('#toast-container > *').length;
+        out.faqAnswerOpen = w.document.querySelector('#answer').classList.contains('show');
+        break;
+    }
+    // The shells ask Turbo for a copy when a screen merely disappears (a tab switch): the live page stays as it was
+    case 'native-cache-of-live-page': {
+        Turbo.session.view.cacheSnapshot();
+        await settle();
+        out.liveMenuOpen = w.document.querySelector('.dropdown-menu').classList.contains('show');
+        out.liveFlash = w.document.querySelector('.alert-dismissible') !== null;
+        out.liveRestoredMark = w.document.body.hasAttribute('data-msp-snapshot');
+        const copy = Turbo.session.view.snapshotCache.entries['https://msp.test/en/faq'];
+        out.copyMenuOpen = copy.element.querySelector('.dropdown-menu').classList.contains('show');
+        out.copyRestoredMark = copy.element.hasAttribute('data-msp-snapshot');
+        break;
+    }
+    // A restored copy left again keeps the age of the page it came from
+    case 'age-kept-across-restores': {
+        await leaveFaq();
+        const firstFetchedAt = w.document.querySelector('main') && Turbo.session.view.snapshotCache.entries['https://msp.test/en/faq'].element.getAttribute('data-msp-fetched-at');
+        await back();
+        await leaveFaq();
+        out.sameFetchedAt = Turbo.session.view.snapshotCache.entries['https://msp.test/en/faq'].element.getAttribute('data-msp-fetched-at') === firstFetchedAt;
+        break;
+    }
+    default:
+        throw new Error(`unknown scenario ${input.scenario}`);
+}
+
+await settle();
+process.stdout.write(JSON.stringify(out));
+process.exit(0);

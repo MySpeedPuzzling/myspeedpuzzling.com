@@ -99,7 +99,9 @@ const fetchStub = async (url, options = {}) => {
     const headers = url.headers ?? options.headers ?? {};
     const accept = typeof headers.get === 'function' ? headers.get('Accept') : headers.Accept;
     if (target.pathname.startsWith('/en/_components/')) {
-        componentRequests.push({ path: target.pathname, liveUrl: headers['X-Live-Url'] ?? null });
+        const sent = options.body && typeof options.body.get === 'function' ? String(options.body.get('data')) : decodeURIComponent(String(options.body ?? target.search));
+        const updates = sent.match(/"updated":(\{[^}]+\})/);
+        componentRequests.push({ path: target.pathname, liveUrl: headers['X-Live-Url'] ?? null, updates: updates ? updates[1] : null });
         if (componentsOffline) {
             throw new TypeError('Failed to fetch');
         }
@@ -455,6 +457,30 @@ switch (input.scenario) {
         await settle(100);
         out.later = liveState();
         out.after = state();
+        break;
+    }
+    // The player changes a filter (a model, debounced) while the page's GET is on its way: the component's render carries
+    // that change to the server - it is never swallowed by the answer from the fresh page's markup
+    case 'unsent-model': {
+        await settle(50);
+        await leave();
+        const original = w.fetch;
+        w.fetch = async (url, options = {}) => {
+            if (new URL(String(url.url ?? url), 'https://msp.test').pathname === '/en/puzzle/1') {
+                const component = await live.getComponent($('#live-1'));
+                component.set('category', 'pair', true, 300);
+            }
+            return original(url, options);
+        };
+        await back();
+        await settle(800);
+        const component = await live.getComponent($('#live-1'));
+        out.unsent = {
+            sentToServer: componentRequests.map((request) => request.updates).filter((updates) => updates !== null),
+            category: component.valueStore.get('category'),
+            dirty: Object.keys(component.valueStore.getDirtyProps()).length,
+            times: text('times-text'),
+        };
         break;
     }
     default:

@@ -351,14 +351,24 @@ export function installNativePageRefresh(Turbo, win = window, liveComponentOf = 
             };
             component.on('response:error', failed);
 
-            const request = html !== null
+            // The local answer only for a component with nothing unsent: the request also carries model changes waiting
+            // for their debounce and queued actions (a filter typed during the GET), which the library then counts as sent
+            const store = component.valueStore;
+            const clean = !store || typeof store.getDirtyProps !== 'function'
+                || (Object.keys(store.getDirtyProps()).length === 0 && (component.pendingActions || []).length === 0);
+            const request = html !== null && clean
                 ? answeredWith(html, () => component.render())
                 : withoutLiveUrl(() => component.render());
             Promise.resolve(request).then(done, done);
         });
     };
 
-    const isLazy = (root) => (root.getAttribute('data-action') ?? '').includes('live:appear') || root.hasAttribute('loading');
+    // A placeholder of `loading="lazy"` (rendered when it appears) or `loading="defer"` (rendered at its connect)
+    const isLazy = (root) => {
+        const action = root.getAttribute('data-action') ?? '';
+
+        return action.includes('live:appear') || action.includes('live:connect->live#$render') || root.hasAttribute('loading');
+    };
 
     const refreshComponents = (roots, fresh) => {
         roots.forEach((root) => {
@@ -367,6 +377,7 @@ export function installNativePageRefresh(Turbo, win = window, liveComponentOf = 
             }
             const freshRoot = root.id ? fresh.getElementById(root.id) : null;
             const sameProps = freshRoot !== null && !isLazy(freshRoot)
+                && freshRoot.getAttribute('data-live-name-value') === root.getAttribute('data-live-name-value')
                 && freshRoot.getAttribute('data-live-props-value') === root.getAttribute('data-live-props-value');
 
             reRender(root, sameProps ? freshRoot.outerHTML : null);

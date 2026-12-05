@@ -145,6 +145,17 @@ final class NativePageRefreshScriptTest extends TestCase
         self::assertSame(['times' => 'times v4', ...$opened], $differ['later']);
     }
 
+    public function testAModelChangedDuringTheRefreshIsSentToTheServer(): void
+    {
+        $result = $this->harness(['scenario' => 'unsent-model', 'start' => 'live', 'real' => true]);
+
+        /** @var array<string, mixed> $unsent */
+        $unsent = $result['unsent'];
+        self::assertSame(['{"category":"pair"}'], $unsent['sentToServer'], 'not answered from the fresh page: the change goes to the server');
+        self::assertSame(0, $unsent['dirty'], 'nothing left unsent');
+        self::assertSame('times v3', $unsent['times'], 'the server\'s answer');
+    }
+
     public function testAComponentWhoseRequestFailsIsNotLeftBusy(): void
     {
         $result = $this->harness(['scenario' => 'live-states', 'start' => 'live', 'real' => true, 'propsDiffer' => true, 'componentsOffline' => true]);

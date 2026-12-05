@@ -1374,8 +1374,9 @@ live page stay C (`NEVER_KEPT_ROUTES`, `NativeSnapshotPolicyTest`). The "You" pa
 - Live Components re-render **after the GET** (a re-render, no action - it changes nothing on the server and drops no
   copy), every loaded one except the site search: when the fresh page has the component with the **same props** and not
   as a lazy placeholder, it re-renders from that markup (its request is answered locally - **no second render on the
-  server**, the same request count as a fresh page load); otherwise (props the player changed - a filter, "show more" -
-  or a lazy component) it asks the server with the props it has. A lazy one not loaded yet loads by itself when it
+  server**, the same request count as a fresh page load) - only when the component has nothing unsent (no model change
+  waiting for its debounce, no queued action: a filter typed during the GET goes to the server); otherwise (props the
+  player changed - a filter, "show more" - or a lazy / deferred component) it asks the server with the props it has. A lazy one not loaded yet loads by itself when it
   appears. Its error is not shown (a background refresh); a 400 (a stale checksum after a deploy) reloads the page with
   Turbo's replace visit; a failed request (offline) becomes a 503 answer, so the library leaves the component free
   (it has no path for a rejected fetch - the component would stay busy). It is sent without `X-Live-Url`: the library

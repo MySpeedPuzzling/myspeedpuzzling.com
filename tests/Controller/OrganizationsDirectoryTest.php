@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Tests\Controller;
 
 use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Tests\DataFixtures\OrganizationFixture;
+use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -74,7 +75,7 @@ final class OrganizationsDirectoryTest extends WebTestCase
         $connection = self::getContainer()->get(Connection::class);
         // Harbor Puzzle Club published (its series' next date is in 33 days), Maple and Cedar approved (nothing public)
         $connection->executeStatement('UPDATE organization SET is_draft = false WHERE id = :id', ['id' => OrganizationFixture::ORGANIZATION_HARBOR_CLUB_DRAFT]);
-        $connection->executeStatement('UPDATE organization SET is_draft = false, approved_at = NOW() WHERE id IN (:maple, :cedar)', [
+        $connection->executeStatement('UPDATE organization SET is_draft = false, approved_at = ' . TestClock::SQL_NOW . ' WHERE id IN (:maple, :cedar)', [
             'maple' => OrganizationFixture::ORGANIZATION_MAPLE_PENDING,
             'cedar' => OrganizationFixture::ORGANIZATION_CEDAR_PENDING_DRAFT,
         ]);

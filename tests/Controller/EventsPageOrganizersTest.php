@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Tests\Controller;
 
 use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Tests\DataFixtures\OrganizationFixture;
+use SpeedPuzzling\Web\Tests\TestClock;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 
@@ -74,7 +75,7 @@ final class EventsPageOrganizersTest extends WebTestCase
         $browser = self::createClient();
         // Its series published - the organization itself still waits for approval
         self::getContainer()->get(Connection::class)->executeStatement(
-            'UPDATE competition_series SET approved_at = NOW() WHERE id = :id',
+            'UPDATE competition_series SET approved_at = ' . TestClock::SQL_NOW . ' WHERE id = :id',
             ['id' => OrganizationFixture::SERIES_MAPLE_PENDING],
         );
 

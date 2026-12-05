@@ -41,6 +41,14 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Dark standings embed (`?theme=dark`, `standing_embed.scss`): the title, headings and podium numbers have no contrast on a dark host page; the league embed patches its own parts inline (`templates/league/embed.html.twig`) - fix it once in the shared stylesheet
 - [ ] A ticket is stored trimmed + lower-cased, so the teams page shows `t-1001` for the organiser's `T-1001` - keeping the typed spelling needs a schema change (the unique index `league_entrant_ticket_unique` on `league_id, external_id` becomes a functional `lower(external_id)` index, or a second display column), and the ticket queries match on the stored value
 
+## Mobile apps - the Profile tab's "You" page (`docs/features/mobile-apps/native-chrome.md` "You page", 2026-12-05)
+- [ ] Slim the ☰ further: move the puzzle items (Scanning, Brands, Improve puzzles, Puzzle artists, What next? for
+      guests) to the Puzzles tab, Events / Leaderboards / Latest times to Community - after Jan's feedback round on
+      the "You" page
+- [ ] Profile tab's label: it still says "Profile" while it opens the "You" page - renaming it ("You") is a string in
+      both shells (iOS `Localizable.strings`, Android `strings.xml`, 6 locales) = a new app build; decide with the
+      feedback round
+
 ## Mobile apps - Jan's decisions 2026-12-04 (morning after the night's review round)
 - [x] Portrait only on phones, iOS + Android, everywhere (also the online competition page) - #570
 - [ ] Add form pickers: real matches before "Add as a new puzzle / brand", the first match highlighted (web + apps) - in progress

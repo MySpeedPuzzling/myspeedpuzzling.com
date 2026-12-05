@@ -1165,6 +1165,32 @@ R2-9 system photo picker (touches the add form), R2-7 page transitions, R3-5 end
 job's silent Xcode fallback, R3-10 path configuration refresh on foreground, R4-2 brand focus on a slow connection,
 R4-18/R4-23, R1-10 stopwatch wake lock on iOS, R1-11 app-icon badge.
 
+## Stream: native-you-page (2026-12-05, branch `native-you-page`)
+
+Jan's feedback round on the ☰ (Variant 1, #575): too much in one sheet. Three ways to take the player's own items out
+were mocked up on real templates (branch `menu-split-mockups`, not merged: A = a "You" sheet from a bar button on the
+profile, B = the tiles on the profile page, C = the Profile tab opens a "You" page); **Jan picked C** (his own idea).
+
+- **Built** (native-chrome.md "You page", "Menu sheet"): server only - the shells in the stores (1159/1167) get it with
+  a deploy. Shells with the native top bar (`top-bar`): the Profile tab's start URL and its sign-in gate (once signed
+  in) land on `/native/{locale}/you` (`NativeYouController`, apps only) - player row → own profile (pushed), "Your
+  account" tiles + Membership + the two chips, Log out; the ☰ sheet keeps Moderation, Explore, Learn, language, help
+  and legal (Delete account included). Older shells keep the profile + the full `/more`. Link counts (fixture member):
+  ☰ 51 → 34, the You page 17.
+- **Edit profile in the apps** saves with `data-turbo-action="replace"` (app-only, the web's HTML byte-identical): from
+  the You page Back went to the stale form after saving (You → form → profile); now the profile replaces the form.
+  From the profile the shells still pop back to it.
+- **Tile columns**: `native_menu_controller.js` measures again when the menu's width changes - on iOS the You page,
+  a tab's first page, kept one column for good (seen 3 of 3 times in the mockup walk; two columns with the fix).
+- **Verified** (iOS simulator iPhone 17 / iOS 27.2 and the Android emulator, debug builds of main's shell code against
+  a local server, fixture member Sarah, moderator John, guest): guest ☰ and Profile gate; sign-in from the gate lands
+  on the You page (tab icon = initial); player row → profile with Back, a sub-tab and Back; re-tapping the tab pops to
+  the You page; slim ☰ (member, moderator); Edit profile → Save → profile, Back → You (both shells), from the profile
+  → Save pops to it; pull-to-refresh reloads the You page; own name in the Home feed opens the profile in Home; Log
+  out on the You page → Home welcome, Profile tab back on the gate with the guest icon; largest text (iOS AX5, Android
+  2.0) one column. Not on a real phone yet.
+- **Later**: docs/TODO.md "the Profile tab's You page" (the ☰ further after Jan's feedback round; the tab's label).
+
 ## Later phases
 
 See README.md phases 2-7.

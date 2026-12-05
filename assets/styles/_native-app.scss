@@ -140,6 +140,21 @@ html.native-app {
         color: $gray-900;
     }
 
+    // The ☰ sheet without the player (their things are on the Profile tab's "You" page): it starts with a heading
+    .native-menu-slim > .native-menu-heading:first-of-type {
+        margin-top: .25rem;
+    }
+
+    // The "You" page (native/you.html.twig): a tab root, so a little room under the top bar
+    .native-menu-page {
+        padding-top: .5rem;
+    }
+
+    // The dropdown's pages to read right under the "Your account" tiles (the "You" page has no "Learn" heading)
+    .native-menu-chips-after-tiles {
+        margin-top: .625rem;
+    }
+
     // The player: one row, the whole row opens the own profile
     .native-menu-me {
         display: flex;

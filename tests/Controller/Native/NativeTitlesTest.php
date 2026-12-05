@@ -47,7 +47,7 @@ final class NativeTitlesTest extends WebTestCase
 
     /** Route => why its title is not checked */
     private const array NAMED_TITLES = [
-        'player_profile' => 'the player\'s name (the Profile tab root)',
+        'player_profile' => 'the player\'s name (the Profile tab\'s root in older shells, one tap from the "You" page)',
         'my_profile' => 'redirects to the player\'s profile',
         'player_collections' => 'the player\'s name',
         'logout' => 'signs out, no page (and would sign the rest of the walk out)',
@@ -157,7 +157,8 @@ final class NativeTitlesTest extends WebTestCase
     private static function server(string $locale): array
     {
         return [
-            'HTTP_USER_AGENT' => NativeChromeTest::android('button', 'auth-state'),
+            // With the native top bar: the Profile tab starts on the "You" page (NativeTabController)
+            'HTTP_USER_AGENT' => NativeChromeTest::android('button', 'auth-state', 'top-bar'),
             'HTTP_ACCEPT_LANGUAGE' => $locale,
         ];
     }

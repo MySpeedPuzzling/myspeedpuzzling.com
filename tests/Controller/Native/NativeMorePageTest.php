@@ -14,7 +14,9 @@ use Symfony\Component\Routing\RouterInterface;
 /**
  * The apps' More page (docs/features/mobile-apps/native-chrome.md, V1-PLAN WP11): it replaces the web header's menus,
  * the moderators' top bar and the footer in a shell with native bar buttons, so every link of those is on it - or
- * listed here with the reason it is not.
+ * listed here with the reason it is not. A shell with the native top bar (`top-bar`) has it as the ☰ sheet without the
+ * player's own items, which are on the Profile tab's "You" page (Jan's "Variant C", 2026-12-05): there every link is on
+ * one of the two.
  */
 final class NativeMorePageTest extends WebTestCase
 {
@@ -27,7 +29,7 @@ final class NativeMorePageTest extends WebTestCase
         'puzzles' => 'the Puzzles tab',
         'puzzle_add' => 'the Add tab',
         'players' => 'the Community tab',
-        'my_profile' => 'the Profile tab',
+        'my_profile' => 'the Profile tab (and the player row of the "You" page / the older shells\' More page)',
         'register' => 'the sign-in buttons of the More page and the gates (with the apps\' return)',
         'notifications' => 'the bell button of the Home tab',
         'notifications_dropdown' => 'a frame of the web bell, not a page',
@@ -73,6 +75,55 @@ final class NativeMorePageTest extends WebTestCase
         }
 
         self::assertSame([], $missing, 'Links of the web header / footer / app menu missing on the More page (add them or give a reason in NOT_ON_THE_MORE_PAGE)');
+    }
+
+    public function testEveryMenuAndFooterLinkIsOnTheSheetOrTheYouPageOfATopBarShell(): void
+    {
+        $topBar = ['HTTP_USER_AGENT' => NativeChromeTest::ios('button', 'auth-state', 'top-bar')];
+        $browser = self::createClient();
+        $guest = $this->linkedRoutes($browser->request('GET', '/native/en/menu', server: $topBar)->filter('[data-testid="native-more"]'));
+
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+        $sheet = $this->linkedRoutes($browser->request('GET', '/native/en/menu', server: $topBar)->filter('[data-testid="native-more"]'));
+        $you = $this->linkedRoutes($browser->request('GET', '/native/en/you', server: $topBar)->filter('[data-testid="native-you"]'));
+
+        $reachable = array_unique([...$guest, ...$sheet, ...$you]);
+        $missing = [];
+
+        foreach ($this->routesOfTheWebChrome() as $route) {
+            if (!in_array($route, $reachable, true) && !array_key_exists($route, self::NOT_ON_THE_MORE_PAGE)) {
+                $missing[] = $route;
+            }
+        }
+
+        self::assertSame([], $missing, 'Links of the web header / footer / app menu on neither the ☰ sheet nor the "You" page (add them or give a reason in NOT_ON_THE_MORE_PAGE)');
+    }
+
+    public function testTheSheetOfATopBarShellKeepsTheSiteAndLeavesThePlayerToTheYouPage(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        $crawler = $browser->request('GET', '/native/en/menu', server: ['HTTP_USER_AGENT' => NativeChromeTest::android('button', 'auth-state', 'top-bar')]);
+
+        self::assertResponseIsSuccessful();
+        // The player's own things are on the Profile tab: no player row, no "Your account", no Log out here
+        self::assertCount(0, $crawler->filter('[data-testid="native-more-player"]'));
+        self::assertCount(0, $crawler->filter('[data-testid="native-more-account"]'));
+        self::assertCount(0, $crawler->filter('[data-testid="native-more-sign-out"]'));
+        // The site stays, and account deletion stays one tap from any tab (Apple 5.1.1(v))
+        self::assertGreaterThan(5, $crawler->filter('[data-testid="native-more-explore"] a')->count());
+        self::assertGreaterThan(3, $crawler->filter('[data-testid="native-more-learn"] a')->count());
+        self::assertCount(6, $crawler->filter('[data-testid="native-more-language"] a'));
+        self::assertStringEndsWith('#danger-zone', (string) $crawler->filter('[data-testid="native-more-delete-account"]')->attr('href'));
+        $about = $this->linkedRoutes($crawler->filter('[data-testid="native-more-about"]'));
+        self::assertContains('privacy_policy', $about);
+        self::assertContains('terms_of_service', $about);
+
+        // A guest keeps the sign-in card
+        self::ensureKernelShutdown();
+        $browser = self::createClient();
+        $crawler = $browser->request('GET', '/native/en/menu', server: ['HTTP_USER_AGENT' => NativeChromeTest::android('button', 'auth-state', 'top-bar')]);
+        self::assertCount(1, $crawler->filter('[data-testid="native-more-guest"]'));
     }
 
     public function testDeletionPrivacyAndTermsAreOneTapAway(): void

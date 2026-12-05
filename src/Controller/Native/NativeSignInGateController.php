@@ -75,9 +75,12 @@ final class NativeSignInGateController extends AbstractController
         }
 
         if ($profile !== null) {
-            return $tab === 'add'
-                ? $this->redirectToRoute('puzzle_add')
-                : $this->redirectToRoute('player_profile', ['playerId' => $profile->playerId]);
+            return match (true) {
+                $tab === 'add' => $this->redirectToRoute('puzzle_add'),
+                // The Profile tab's root (NativeTabController): the "You" page in shells with the native top bar
+                NativeTabController::startsOnTheYouPage($request) => $this->redirectToRoute('native_you'),
+                default => $this->redirectToRoute('player_profile', ['playerId' => $profile->playerId]),
+            };
         }
 
         $response = $this->render('native/sign_in_gate.html.twig', [

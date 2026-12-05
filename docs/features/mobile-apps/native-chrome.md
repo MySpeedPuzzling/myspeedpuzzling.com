@@ -576,6 +576,43 @@ older shells. Owner decisions untouched (tab bar C, top bar v5, coral badge, lig
   when `modal_dismiss_gesture_enabled` is false). Half height for the menu sheet needs only `modal_style: medium` in
   the path configuration: Hotwire 1.3.1 applies `[.medium(), .large()]` itself.
 
+## iOS top bar: no empty bar, no grey band, one surface on sheets (Jan's F3 + F4, 2026-12-05)
+
+Jan on TestFlight 1.0.0 (1159): "such blinking feels like a quirky bug". iOS binary only, no server change; Android
+already had both (R2-2 `NavBarPrefill.kt`, R2-1 white surfaces).
+
+- **F3-1: the buttons vanished on a push and blinked on Back.** The page's `connect` (`button` component) fills a view
+  controller's bar, and a freshly pushed one has none until its page has loaded - the bar showed only Back for as long
+  as the page took. On Back the earlier screen's page connects again (a restore visit, `turbo-cache-control: no-cache`)
+  and `show` threw every item away and built new ones (the logo and the glass faded in again). **Fix**:
+  `NavBarPrefill.swift`, the iOS twin of Android's - a new screen of a tab's stack starts with the stack's last
+  full-screen buttons (`MspWebViewController.viewWillAppear`, before the push animates; the logo only on a tab's first
+  screen; never on sheets, never the older avatar / search layouts, not on a screen whose page connected while it loaded
+  in the background). `connect` keeps the items when its buttons are the same (`sameBar`: counts and title aside - the
+  badges redraw from `NavBadgeStore`), else replaces them, so a wrong pre-fill never sticks; the same keeps Back
+  from rebuilding the bar. A tap before `connect` is replayed then (a `tab` button - the logo - works at once). An error
+  screen, or no `connect` within 1.5 s of the render, drops the pre-fill; a sign-in/out forgets it (`AuthStateComponent`
+  `onChange`). The items are built in one place, `NavBarItems` (NavBarPrefill.swift), for both paths.
+- **F3-2 and F4: a grey band over the bar during transitions; a glass strip at the top of every sheet.** The screens
+  start below the bar (`edgesForExtendedLayout` without `.top`) and the bar drew no background of its own (only
+  `scrollEdgeAppearance = .init()`), so its strip showed the layer behind it - found with a colour probe (each container
+  painted a loud colour): the stack's navigation controller view. A push or Back swipe dims that container: a grey
+  band (rgb 207-216 on Jan's recording) over the whole bar until the transition ends. A sheet's container is the sheet's
+  own glass: the page behind it blurred into the strip (F4's pink smear). **Fix**: `TopBarAppearance` (TopBar.swift) -
+  one appearance for standard, scroll-edge, compact and compact scroll-edge on every navigation bar (tabs and sheets):
+  a 1 px white image as the background, no shadow. Not `backgroundColor`: the iOS 26 bar draws any colour, even
+  `.systemBackground`, a shade darker (rgb 245 next to the page's 255). A white navigation-controller view alone was not
+  enough either - the transition dims it grey again. The Liquid Glass buttons, the close (✕) and the system's soft edge
+  over content scrolled up to the bar stay as they were.
+- **The page itself**: a push shows a blank white page (and the spinner after 0.35 s) until the new page renders - a
+  new URL has no snapshot; Back shows Hotwire's screenshot of the earlier page and then fetches it again
+  (`turbo-cache-control: no-cache`, kept while Hotwire iOS is pinned to 1.3.1 - #276). Neither changed here.
+- **Walked** in the simulator (iOS 26.1 and 27.2, signed in with an unread message): Puzzles → puzzle detail → Back
+  (tap) → detail → Back (edge swipe): the four buttons and the badge never leave, the bar never goes grey (every frame
+  of the top-left corner rgb 253 at 10 fps); the ☰ sheet at medium and large, scrolled, at the largest text size, and
+  the sign-in sheet: white from the grabber down. Pinned: `NavBarPrefillTests` (the pre-fill decision, `sameBar`,
+  the items on real view controllers, the appearance).
+
 ## QA fixes (release QA, night 2026-12-04)
 
 **Sign-out from the menu sheet on another tab left Home blank (iOS)** - Puzzles (or Add, Profile, ...) → ☰ → Log out:

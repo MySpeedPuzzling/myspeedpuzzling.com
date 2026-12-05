@@ -53,12 +53,16 @@
                 }) }}
                 <span class="native-menu-me-text">
                     <span class="native-menu-me-name">{{ player_display_name(profile.playerName, profile.code) }}</span>
-                    <span class="native-menu-me-meta">
-                        <span>#{{ profile.code|upper }}</span>
-                        {% if profile.activeMembership %}
-                            <span class="native-menu-me-member"><i class="ci-heart-filled" aria-hidden="true"></i>{{ 'player_header.member'|trans }}</span>
-                        {% endif %}
-                    </span>
+                    {# A player without a name is shown as their #CODE already (PlayerDisplayName): the code once, only the badges below #}
+                    {% set has_name = profile.playerName is not null and profile.playerName|trim != '' %}
+                    {% if has_name or profile.activeMembership %}
+                        <span class="native-menu-me-meta">
+                            {% if has_name %}<span>#{{ profile.code|upper }}</span>{% endif %}
+                            {% if profile.activeMembership %}
+                                <span class="native-menu-me-member"><i class="ci-heart-filled" aria-hidden="true"></i>{{ 'player_header.member'|trans }}</span>
+                            {% endif %}
+                        </span>
+                    {% endif %}
                 </span>
                 <i class="bi bi-chevron-right native-menu-me-go" aria-hidden="true"></i>
             </a>

@@ -11,6 +11,14 @@ html.native-app {
     // Links to a place on the same page (`href="#…"`) jump: in the apps such a tap loads the page again anyway.
     scroll-behavior: auto;
 
+    // A short page does not scroll (Jan's F15b): the site's `min-height: 100vh` on body (app.scss, the critical CSS) is
+    // the web view's full height, but on iOS 26 the page runs under the glass tab bar and its viewport ends above it
+    // (ModalClose.swift insetUnderGlassTabBar) - every page shorter than the screen scrolled by the bar's height into
+    // white. `dvh` is the viewport the page really has (innerHeight) on both platforms. The chat sets its own height.
+    body:not(.conversation-page) {
+        min-height: 100dvh;
+    }
+
     // No grey flash on every tap: buttons and links get an :active state instead
     -webkit-tap-highlight-color: transparent;
 
@@ -150,20 +158,18 @@ html.native-app {
         padding-top: .5rem;
     }
 
-    // The dropdown's pages to read right under the "Your account" tiles (the "You" page has no "Learn" heading)
-    .native-menu-chips-after-tiles {
-        margin-top: .625rem;
-    }
-
     // The player: one row, the whole row opens the own profile
     .native-menu-me {
         display: flex;
         align-items: center;
         gap: .75rem;
         padding: .75rem .875rem;
-        border: 1px solid $border-color;
+        border: 1px solid rgba($gray-900, .06);
         border-radius: 1rem;
         background: $white;
+        // A soft lift above the flat tiles (Jan's F15): the two layers of the site's $box-shadow-sm, a touch stronger
+        // (that one is made for cards on grey) and in the theme's ink rather than black; the border only a hairline
+        box-shadow: 0 .0625rem .1875rem rgba($gray-900, .06), 0 .375rem 1rem -.25rem rgba($gray-900, .14);
         color: inherit;
         transition: background-color .15s ease-out;
 
@@ -277,6 +283,12 @@ html.native-app {
         list-style: none;
     }
 
+    // The "You" page: the tiles right under the player card - its "Your account" heading is for screen readers only
+    // (Jan's F15). After the rule above: the same specificity, so the order decides
+    .native-menu-tiles-after-me {
+        margin-top: .875rem;
+    }
+
     .native-menu-tile {
         display: flex;
         align-items: center;
@@ -330,6 +342,12 @@ html.native-app {
         margin: 0;
         padding: 0;
         list-style: none;
+    }
+
+    // The dropdown's pages to read right under the "Your account" tiles (the "You" page has no "Learn" heading): the
+    // tiles' own gap above them. After `.native-menu-chips` - its `margin: 0` won before (Jan's F15)
+    .native-menu-chips-after-tiles {
+        margin-top: $native-menu-gap;
     }
 
     .native-menu-chip {
@@ -440,7 +458,8 @@ html.native-app {
         gap: .5rem;
         min-height: 3rem;
         margin-top: 1rem;
-        border: 1px solid $border-color;
+        // The danger outline of `btn-outline-danger` (Jan's F15), the label a shade darker for contrast on white
+        border: 1px solid $danger;
         border-radius: .75rem;
         background: $white;
         color: shade-color($danger, 20%);

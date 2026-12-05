@@ -260,6 +260,36 @@ final class NativeEndpointsTest extends WebTestCase
     }
 
     /**
+     * The player card names the player once (Jan's F15): a named player gets "#CODE · Member" under the name, a player
+     * without a name is shown as their #CODE (PlayerDisplayName) and the line below holds only the badges - none at all
+     * for a non-member. "Your account" stays as a heading for screen readers.
+     */
+    public function testTheYouPageNamesThePlayerOnce(): void
+    {
+        $browser = self::createClient();
+        $topBar = ['HTTP_USER_AGENT' => NativeChromeTest::android('button', 'auth-state', 'top-bar')];
+
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+        $crawler = $browser->request('GET', '/native/en/you', server: $topBar);
+        self::assertSame('Sarah Williams', trim($crawler->filter('.native-menu-me-name')->text()));
+        self::assertSame(['#PLAYER4', 'Member'], $crawler->filter('.native-menu-me-meta > span')->each(static fn ($span): string => trim($span->text())));
+        self::assertSame('Your account', trim($crawler->filter('h2.visually-hidden')->text()));
+
+        $browser->getContainer()->get(Connection::class)->executeStatement(
+            'UPDATE player SET name = NULL WHERE id IN (:stripe, :regular)',
+            ['stripe' => PlayerFixture::PLAYER_WITH_STRIPE, 'regular' => PlayerFixture::PLAYER_REGULAR],
+        );
+        $crawler = $browser->request('GET', '/native/en/you', server: $topBar);
+        self::assertSame('#PLAYER4', trim($crawler->filter('.native-menu-me-name')->text()));
+        self::assertSame(['Member'], $crawler->filter('.native-menu-me-meta > span')->each(static fn ($span): string => trim($span->text())));
+
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        $crawler = $browser->request('GET', '/native/en/you', server: $topBar);
+        self::assertSame('#PLAYER1', trim($crawler->filter('.native-menu-me-name')->text()));
+        self::assertCount(0, $crawler->filter('.native-menu-me-meta'));
+    }
+
+    /**
      * @return iterable<string, array{string}>
      */
     public static function locales(): iterable

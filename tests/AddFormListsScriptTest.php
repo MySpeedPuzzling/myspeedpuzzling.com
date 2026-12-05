@@ -63,6 +63,36 @@ final class AddFormListsScriptTest extends TestCase
         self::assertFalse($facts['spinnerAfter']);
     }
 
+    /**
+     * A connection gone quiet: the typed brand waits for the list a short moment only, the request is given up after
+     * 10 s - the form is never stuck behind it
+     */
+    public function testAListThatNeverAnswersHoldsNothingUp(): void
+    {
+        $facts = $this->scenario(['name' => 'hang', 'brandAnswers' => [['hang' => true]], 'typeBrand' => 'Ravensbur', 'enter' => true, 'afterEnterMs' => 2800, 'waitForListsMs' => 7500]);
+
+        self::assertSame('Ravensbur', $facts['brandValueAfterWait'], 'the typed brand, after a short wait');
+        self::assertTrue($facts['puzzleEnabledAfterWait']);
+        self::assertTrue($facts['newPuzzleShown']);
+        self::assertFalse($facts['spinnerAfter'], 'the request was given up');
+        self::assertSame('Ravensbur', self::field($facts, 'sent', 'brand'));
+    }
+
+    /**
+     * A refused submit with a typed new brand: kept, sent and its new-puzzle fields open before the list is here
+     */
+    public function testATypedNewBrandOfARefusedSubmitIsKeptBeforeTheListIsHere(): void
+    {
+        foreach (['A new one', ''] as $puzzle) {
+            $facts = $this->scenario(['name' => 'refused-typed', 'brandDelayMs' => 400, 'page' => ['brand' => 'Zzyzx', 'puzzle' => $puzzle], 'waitForListsMs' => 600]);
+
+            self::assertSame('Zzyzx', $facts['brandShownAtStart']);
+            self::assertTrue($facts['newPuzzleShownAtStart']);
+            self::assertSame(['brand' => 'Zzyzx', 'puzzle' => $puzzle, 'competition' => ''], $facts['sentEarly']);
+            self::assertSame(['brand' => 'Zzyzx', 'puzzle' => $puzzle, 'competition' => ''], $facts['sent']);
+        }
+    }
+
     public function testAFailedListIsAskedForAgainWhenThePickerIsOpened(): void
     {
         $facts = $this->scenario([

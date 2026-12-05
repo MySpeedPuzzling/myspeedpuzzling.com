@@ -72,16 +72,22 @@ export default class extends Controller {
             this._startLoading(tomSelect);
         }
 
-        // An expired session answers the sign-in page (HTML) - that is no list either
+        // An expired session answers the sign-in page (HTML) - that is no list either; a request that hangs is aborted
+        // after 10 s (the picker then keeps what the page gave)
+        const abort = typeof AbortController === 'function' ? new AbortController() : null;
+        const timeout = setTimeout(() => abort?.abort(), 10000);
+
         this._listPromise = fetch(this._listUrl, {
             headers: { Accept: 'application/json' },
             credentials: 'same-origin',
+            signal: abort?.signal,
         })
             .then((response) => (response.ok ? response.json() : null))
             .then((json) => (json && Array.isArray(json.options)
                 ? { options: json.options, optgroups: Array.isArray(json.optgroups) ? json.optgroups : [] }
                 : null))
             .catch(() => null)
+            .finally(() => clearTimeout(timeout))
             .then((list) => {
                 this._list = list;
                 this._listPromise = null;

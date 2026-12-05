@@ -389,6 +389,22 @@ Jan: no flag - the event creation wizard (`docs/features/competitions-management
   only when the controller's `add_form_artists` is not null
 - **Remove when:** never - it is the off switch of an optional part of the app's most important form.
 
+## The add form's brand + event lists loaded after the page (`ADD_FORM_LISTS_AFTER_PAGE`)
+
+- **Feature:** the add-result form carries only the option each of its brand and "Competition / event" pickers opens
+  with; the whole lists are fetched right after the page has drawn (`add_form_brands` / `add_form_competitions`,
+  `.claude/rules/features/results.md` "The add form's brand + event lists load after the page") - the brand list was
+  ~0.9 MB of the ~1.2 MB page
+- **Flag:** env var `ADD_FORM_LISTS_AFTER_PAGE` → parameter `addFormListsAfterPage` (`config/services.php`, with the
+  default `1` as the parameter `env(ADD_FORM_LISTS_AFTER_PAGE)` - no `.env` line needed), injected into
+  `FormType\PuzzleAddFormType`. Not a Twig global.
+- **Default:** **ON** (`1`). It is the kill switch: `0` = the add form embeds both whole lists in the page again and
+  carries no `data-brand-options-url` / `data-competition-options-url`, so the pickers fetch nothing - the form as it
+  was before (`AddFormPickerListsTest`). The two endpoints keep answering either way (a page opened before the flip).
+- **Gated files:** `src/FormType/PuzzleAddFormType.php`; the fetching lives in `time_form_autocomplete_controller.js`
+  and `competition_picker_controller.js`, which do nothing without the attributes
+- **Remove when:** never - it is the off switch of a change to the app's most important form.
+
 ## "I didn't finish within the time limit" in the add/edit-time form (`UNFINISHED_RESULTS_FORM`)
 
 - **Feature:** the switch, pieces placed and the round hint of the add/edit-time form

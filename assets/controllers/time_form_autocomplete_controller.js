@@ -11,6 +11,12 @@ const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => 
 // and an HTML `text` escaped where it was built. Any other option is text a player typed - a new brand or puzzle,
 // also when a refused form comes back with it - and is escaped here.
 const isFromServer = (item) => typeof item.name === 'string';
+
+// A list request that hangs (a mobile connection gone quiet) counts as failed after this long - the form never waits on it
+const LIST_TIMEOUT_MS = 10000;
+// How long a brand typed before the list is here waits for it before it becomes the typed brand anyway
+const CREATE_WAIT_MS = 2500;
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const renderOption = (item, escape) => `<div>${isFromServer(item) ? item.text : escape(item.text ?? item.value ?? '')}</div>`;
 
 export default class extends Controller {
@@ -142,14 +148,19 @@ export default class extends Controller {
             tom.wrapper.classList.add(tom.settings.loadingClass);
         }
 
-        // An expired session answers the sign-in page (HTML) - that is no list either
+        // An expired session answers the sign-in page (HTML) - that is no list either; a request that hangs is aborted
+        const abort = typeof AbortController === 'function' ? new AbortController() : null;
+        const timeout = setTimeout(() => abort?.abort(), LIST_TIMEOUT_MS);
+
         this._brandOptionsPromise = fetch(this._brandOptionsUrl, {
             headers: { Accept: 'application/json' },
             credentials: 'same-origin',
+            signal: abort?.signal,
         })
             .then((response) => (response.ok ? response.json() : null))
             .then((json) => (Array.isArray(json?.options) ? json.options : null))
             .catch(() => null)
+            .finally(() => clearTimeout(timeout))
             .then((list) => {
                 this._brandOptions = list;
                 this._brandOptionsPromise = null;
@@ -239,7 +250,8 @@ export default class extends Controller {
             // early still picks Ravensburger instead of becoming a new brand. Nothing is created until then (Tom
             // Select unlocks at once); create() adds the typed brand later
             if (this._brandOptionsPromise) {
-                this._brandOptionsPromise.then(() => {
+                // ...but never longer than CREATE_WAIT_MS: then the typed brand, as without the list
+                Promise.race([this._brandOptionsPromise, sleep(CREATE_WAIT_MS)]).then(() => {
                     const created = this._createBrand(input);
 
                     if (created) {
@@ -256,9 +268,10 @@ export default class extends Controller {
 
     /**
      * The add form's options for Tom Select's start: the fetched list when it is here already (the brand the page
-     * embedded included, in the list's place), else what the page embedded - plus a stand-in for a brand the
-     * browser restored into the input that the page did not embed, so Tom Select keeps the value (it drops a value it
-     * has no option for); the list gives it its name
+     * embedded included, in the list's place), else what the page embedded - plus a stand-in for a brand the input
+     * holds that the page did not embed, so Tom Select keeps the value (it drops a value it has no option for): a
+     * brand the browser restored (the list gives it its name) or a typed new brand a refused submit brought back (shown
+     * as typed - handleInitialValues() then opens the new-puzzle fields, as when it was typed)
      */
     _brandOptionsWithEmbedded(embedded) {
         const options = this._brandOptions ? [...this._brandOptions] : [];
@@ -273,8 +286,13 @@ export default class extends Controller {
 
         const value = this.brandTarget.value;
 
-        if (value && this.uuidRegex.test(value) && !listed.has(value)) {
-            options.push({ value, text: '…' });
+        if (value && !listed.has(value)) {
+            if (this.uuidRegex.test(value)) {
+                options.push({ value, text: '…' });
+            } else if (!this._brandOptions) {
+                // With the list here, handleInitialValues() creates it through `create` (an exact name finds its brand)
+                options.push({ value, text: value });
+            }
         }
 
         if (this._brandOptions) {
@@ -567,6 +585,12 @@ export default class extends Controller {
         if (this.initialBrandValue) {
             if (!this.brandTarget.tomselect.getOption(this.initialBrandValue) && !this.uuidRegex.test(this.initialBrandValue)) {
                 this.brandTarget.tomselect.createItem(this.initialBrandValue);
+
+                // The add form's list still on its way: the typed brand is decided once it is here (`create` waits) -
+                // its new-puzzle fields open now, as they did when it was created at once
+                if (this._brandOptionsPromise) {
+                    this.onNewBrandCreated();
+                }
 
                 if (this.initialPuzzleValue) {
                     this.puzzleTarget.tomselect.createItem(this.initialPuzzleValue);

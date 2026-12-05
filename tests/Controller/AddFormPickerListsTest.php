@@ -9,6 +9,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\EventDetailFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\ManufacturerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
+use SpeedPuzzling\Web\Tests\OverridesFeatureFlagEnv;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -21,6 +22,8 @@ use Symfony\Component\DomCrawler\Crawler;
  */
 final class AddFormPickerListsTest extends WebTestCase
 {
+    use OverridesFeatureFlagEnv;
+
     private const string BRAND_INPUT = 'input[name="puzzle_add_form[brand]"]';
     private const string COMPETITION_INPUT = 'input[name="puzzle_add_form[competition]"]';
     private const string OPTIONS_ATTRIBUTE = 'data-symfony--ux-autocomplete--autocomplete-tom-select-options-value';
@@ -124,6 +127,22 @@ final class AddFormPickerListsTest extends WebTestCase
         }
     }
 
+    /**
+     * The kill switch ADD_FORM_LISTS_AFTER_PAGE off: both whole lists in the page again, nothing to fetch
+     */
+    public function testTheKillSwitchPutsBothListsBackIntoThePage(): void
+    {
+        $this->overrideFeatureFlagEnv('ADD_FORM_LISTS_AFTER_PAGE', false);
+        $browser = $this->signedIn();
+        $crawler = $browser->request('GET', '/en/puzzle-add');
+        $this->assertResponseIsSuccessful();
+
+        self::assertCount(0, $crawler->filter('[data-brand-options-url]'));
+        self::assertCount(0, $crawler->filter('[data-competition-options-url]'));
+        self::assertContains(ManufacturerFixture::MANUFACTURER_UNAPPROVED, array_column($this->embeddedOptions($crawler, self::BRAND_INPUT), 'value'));
+        self::assertContains(EventDetailFixture::COMPETITION_HILLTOP_WEEKEND, array_column($this->embeddedOptions($crawler, self::COMPETITION_INPUT), 'value'));
+    }
+
     public function testGuestsGetNoList(): void
     {
         $browser = self::createClient();
@@ -132,6 +151,12 @@ final class AddFormPickerListsTest extends WebTestCase
             $browser->request('GET', $url);
             self::assertTrue($browser->getResponse()->isRedirect(), $url);
         }
+    }
+
+    protected function tearDown(): void
+    {
+        $this->restoreFeatureFlagEnv();
+        parent::tearDown();
     }
 
     private function signedIn(): KernelBrowser

@@ -79,7 +79,7 @@ async function settle(rounds = 8) {
 }
 
 // The answer of a list: {delayMs, status, body} or 'network'; a brand's puzzles always answer at once
-globalThis.fetch = async (url) => {
+globalThis.fetch = async (url, init = {}) => {
     const target = String(url);
     world.fetched.push(target.replace('https://example.test', ''));
 
@@ -90,6 +90,13 @@ globalThis.fetch = async (url) => {
     const key = target.includes(BRAND_LIST_URL) ? 'brands' : 'competitions';
     const answers = world.answers[key];
     const answer = Array.isArray(answers) ? (answers.shift() ?? { status: 200, body: key === 'brands' ? { options: BRANDS } : COMPETITIONS }) : answers;
+
+    // A connection gone quiet: nothing ever comes, only the page's own abort ends it
+    if (answer.hang) {
+        return new Promise((resolve, reject) => {
+            init.signal?.addEventListener('abort', () => reject(new window.DOMException('Aborted', 'AbortError')));
+        });
+    }
 
     if (answer.delayMs) {
         await wait(answer.delayMs);
@@ -209,6 +216,7 @@ async function scenario(item) {
     const facts = { name: item.name };
 
     facts.brandOptionsAtStart = Object.keys(brandTom.options).length;
+    facts.newPuzzleShownAtStart = !form.querySelector('[data-time-form-autocomplete-target="newPuzzle"]').classList.contains('d-none');
     facts.brandShownAtStart = brandTom.control.querySelector('.item')?.textContent.trim() ?? null;
     facts.brandValueAtStart = brandTom.getValue();
     facts.spinnerWhileLoading = brandTom.wrapper.classList.contains('loading');
@@ -227,6 +235,12 @@ async function scenario(item) {
             brandTom.control_input.dispatchEvent(enter);
             await settle();
             facts.brandValueRightAfterEnter = brandTom.getValue();
+        }
+
+        if (item.afterEnterMs) {
+            await wait(item.afterEnterMs);
+            facts.brandValueAfterWait = brandTom.getValue();
+            facts.puzzleEnabledAfterWait = !form.querySelector('[name="puzzle_add_form[puzzle]"]').disabled;
         }
 
         if (item.blur) {

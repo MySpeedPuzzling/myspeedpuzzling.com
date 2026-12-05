@@ -141,6 +141,49 @@ final class PostgresSessionHandlerTest extends KernelTestCase
         self::assertNull($this->row($sessionId));
     }
 
+    /**
+     * A sign-out destroys the session while another request of the same visitor still runs (a badge poll, a tab
+     * preload). That request read the session before; if it changes it (the daily cookie renewal does), its write must
+     * not bring the destroyed row back - the cookie it re-sends would sign the player in again.
+     */
+    public function testARequestThatReadTheSessionDoesNotResurrectItAfterASignOutDestroyedIt(): void
+    {
+        $sessionId = $this->sessionId();
+        $this->handler()->write($sessionId, 'signed-in');
+
+        $inFlight = $this->handler();
+        self::assertSame('signed-in', $inFlight->read($sessionId));
+
+        $signOut = $this->handler();
+        $signOut->read($sessionId);
+        $signOut->destroy($sessionId);
+
+        self::assertTrue($inFlight->write($sessionId, 'signed-in, renewed'));
+        $inFlight->close();
+
+        self::assertNull($this->row($sessionId), 'The destroyed session must stay destroyed');
+        self::assertTrue($this->logs->hasInfoThatContains('Session ended while a request of it ran'));
+    }
+
+    public function testARequestThatReadTheSessionStillWritesItsChanges(): void
+    {
+        $sessionId = $this->sessionId();
+        $this->handler()->write($sessionId, 'before');
+
+        $handler = $this->handler();
+        $handler->read($sessionId);
+        $this->clock->sleep(600);
+        $handler->write($sessionId, 'after');
+        $handler->close();
+
+        self::assertSame('after', $this->handler()->read($sessionId));
+        self::assertSame(
+            ['sess_lifetime' => $this->clock->now()->getTimestamp() + self::LIFETIME, 'sess_time' => $this->clock->now()->getTimestamp()],
+            $this->row($sessionId),
+        );
+        self::assertSame([], $this->logs->getRecords());
+    }
+
     public function testGarbageCollectionDeletesOnlyExpiredRowsAndOnlyOnClose(): void
     {
         $expired = $this->sessionId();

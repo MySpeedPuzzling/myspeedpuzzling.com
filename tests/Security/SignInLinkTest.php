@@ -170,6 +170,31 @@ final class SignInLinkTest extends WebTestCase
         self::assertNull($browser->getContainer()->get(TokenStorageInterface::class)->getToken());
     }
 
+    /**
+     * The grace window keeps a used link working for a minute (scanners, the apps re-requesting a tapped link). A
+     * sign-out ends it: a held copy of the link's POST must not sign the player straight back in.
+     */
+    public function testASignOutEndsTheGraceWindowOfAUsedLink(): void
+    {
+        $browser = self::createClient();
+        $email = $this->seedAccount($browser, 'msp|signin12', 'signin.twelve');
+
+        $this->requestSignInLink($browser, $email);
+        $signInUrl = $this->lastSignInLinkUrl();
+
+        $this->followSignInLink($browser, $signInUrl);
+        self::assertResponseRedirects('/en/my-profile');
+
+        $browser->request('GET', '/logout');
+        self::assertNull($browser->getContainer()->get(TokenStorageInterface::class)->getToken());
+
+        // Seconds later, well inside the grace window
+        $this->followSignInLink($browser, $signInUrl);
+
+        self::assertResponseRedirects('/login-link');
+        self::assertNull($browser->getContainer()->get(TokenStorageInterface::class)->getToken());
+    }
+
     public function testLinkWithoutABookedRequestIsRejected(): void
     {
         $browser = self::createClient();

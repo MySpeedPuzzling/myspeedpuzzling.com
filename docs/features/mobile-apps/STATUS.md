@@ -57,7 +57,7 @@ App Store Connect invite loop (retry with a fresh invite later).
 ## Known issues (RC)
 
 **Release candidate for Jan's UI+UX round (refreshed 2026-12-05 morning, his feedback round F1-F8):** iOS TestFlight
-**1.0.0 (1171)**, Android internal testing **1.0.0 (1172)** (both main 267f6ea21: top bar keeps its buttons on push/Back,
+**1.0.0 (1176)**, Android internal testing **1.0.0 (1183)** (both main 89bad4210, adding to 1171/1172 below: sign-in state right in every tab incl. the one in front #595, Android tab preload #593, the "You" page #586 (server)). iOS 1.0.0 (1171), Android 1.0.0 (1172) (main 267f6ea21: top bar keeps its buttons on push/Back,
 no grey band, sheets one white surface #585 (iOS); loading state with the A-sweep logo after 0.4 s + fade-in #584;
 server-side and live in every build: no smooth scroll #584, search backdrop #583, push titles #582, page cache stage A
 #591, add form 1.2 MB -> 129 KB #589/#592, Most solved #590, timing beacon #588). Before it iOS 1.0.0 (1159), Android

@@ -48,7 +48,9 @@ adb reverse tcp:8082 tcp:8082     # Mercure (live updates)
 `adb reverse` is forgotten when the emulator restarts - run it again.
 
 **Judge visuals on real GPU rendering.** An emulator started with `-gpu swiftshader_indirect` (software GL, e.g. a
-headless one) loses WebView tiles after late repaints - empty bands, half-drawn lists (polish.md). Start it with
+headless one) loses WebView tiles after late repaints - empty bands, half-drawn lists (polish.md), and "ghost" cards: stale
+tiles of another tab's WebView over the Puzzles list (2026-12-05: DOM and the renderer's own capture clean, `-gpu host` 3/3
+clean on the same APK). Start it with
 `-gpu host` (or check on a phone) before calling a layout broken.
 
 ## Daily loop

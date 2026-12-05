@@ -64,7 +64,10 @@ gate is decided by the server; `scanLocked` in `connect` only draws the lock on 
 Groups and limits: Puzzles 8 (+ "Show all N" when more), Players 4, Organizers 3, Brands 3, Events 5, Artists 3. The
 **group holding the best name match comes first**: a folded name equal to the text (3), starting with it (2), holding
 every typed word (1); equal groups keep Puzzles, Players, Organizers, Brands, Events, Artists. A scanned/typed code of
-a shown puzzle counts as an exact match. "Sarah Does Puzzles" → the organizer first, "sarah" → the player first.
+a shown puzzle counts as an exact match. "Sarah Does Puzzles" → the organizer first, "sarah" → the player first. An
+**organizer or brand named exactly as typed** (folded: case, accents and outer spaces ignored) outranks even an exact
+puzzle or player match and is the first item of its group - "Ravensburger" → Brands first with Ravensburger on top,
+even when a puzzle is named "Ravensburger" too.
 
 - **Puzzles**: `SearchPuzzle::byUserInput()` (PuzzleTextSearch - hidden puzzles stay hidden).
 - **Players**: `SearchPlayers::fulltext()` - blocked players never (`HiddenPlayers`), a private player only by the exact

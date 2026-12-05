@@ -6,7 +6,7 @@ namespace SpeedPuzzling\Web\Component;
 
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Query\GetMostSolvedPuzzles as GetMostSolvedPuzzlesQuery;
-use SpeedPuzzling\Web\Query\GetRanking;
+use SpeedPuzzling\Web\Query\GetPlayerBestSoloTimes;
 use SpeedPuzzling\Web\Results\MostSolvedPuzzle;
 use SpeedPuzzling\Web\Services\ResolveDifficultyTiers;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
@@ -39,9 +39,12 @@ final class MostSolvedPuzzles
 
     private bool $difficultyTiersResolved = false;
 
+    /** @var null|array<string, int> */
+    private null|array $myBestTimes = null;
+
     public function __construct(
         readonly private GetMostSolvedPuzzlesQuery $getMostSolvedPuzzles,
-        readonly private GetRanking $getRanking,
+        readonly private GetPlayerBestSoloTimes $getPlayerBestSoloTimes,
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         readonly private ResolveDifficultyTiers $resolveDifficultyTiers,
         readonly private ClockInterface $clock,
@@ -97,17 +100,28 @@ final class MostSolvedPuzzles
     }
 
     /**
-     * @return array<string, mixed>
+     * The signed-in player's best solo time on the listed puzzles, for the "My time" line - the same value
+     * GetRanking::allForPlayer() gave as `time`, without ranking the player on every puzzle they ever solved
+     * (84 ms on production for a player with ~1,800 puzzles, on every render of this block)
+     *
+     * @return array<string, int> seconds keyed by puzzle id
      */
-    public function getRanking(): array
+    public function getMyBestTimes(): array
     {
+        if ($this->myBestTimes !== null) {
+            return $this->myBestTimes;
+        }
+
         $profile = $this->retrieveLoggedUserProfile->getProfile();
 
         if ($profile === null) {
-            return [];
+            return $this->myBestTimes = [];
         }
 
-        return $this->getRanking->allForPlayer($profile->playerId);
+        return $this->myBestTimes = $this->getPlayerBestSoloTimes->forPuzzles(
+            $profile->playerId,
+            array_values(array_unique(array_map(static fn (MostSolvedPuzzle $puzzle): string => $puzzle->puzzleId, $this->getPuzzles()))),
+        );
     }
 
     #[LiveAction]

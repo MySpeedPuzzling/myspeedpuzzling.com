@@ -37,7 +37,7 @@
         <div class="table-responsive custom-table-wrapper">
             <table class="table table-striped table-hover mb-0">
                 <tbody>
-                    {% set ranking = this.ranking %}
+                    {% set my_best_times = this.myBestTimes %}
                     {# Members see each puzzle's difficulty on the image's corner (null for everyone else) #}
                     {% set difficulty_tiers = this.difficultyTiers %}
                     {% for most_solved_puzzle in this.puzzles %}
@@ -83,11 +83,9 @@
                                     <small class="low-line-height d-inline-block">{{ 'fastest_time_short'|trans({ '%time%': most_solved_puzzle.fastestTimeSolo|puzzlingTime }) }}</small>
                                 {% endif %}
 
-                                {% if logged_user.profile is not null %}
-                                    {% if ranking[most_solved_puzzle.puzzleId] is defined %}
-                                        <br>
-                                        <small class="mt-1 low-line-height d-inline-block">{{ 'my_time'|trans }} {{ ranking[most_solved_puzzle.puzzleId].time|puzzlingTime }}</small>
-                                    {% endif %}
+                                {% if my_best_times[most_solved_puzzle.puzzleId] is defined %}
+                                    <br>
+                                    <small class="mt-1 low-line-height d-inline-block">{{ 'my_time'|trans }} {{ my_best_times[most_solved_puzzle.puzzleId]|puzzlingTime }}</small>
                                 {% endif %}
                             </td>
                         </tr>

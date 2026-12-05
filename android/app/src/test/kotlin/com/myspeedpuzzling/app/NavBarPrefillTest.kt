@@ -56,4 +56,24 @@ class NavBarPrefillTest {
         // A badge that appears or goes is another bar too
         assertFalse(NavButtons.sameActions(prefilled, NavButtons.actions(v5.map { if (it.id == "notifications") it.copy(badge = null) else it })))
     }
+
+    @Test
+    fun aTabNeverShownStartsWithAnotherTabRootsBar() {
+        NavBarPrefill.forget()
+        assertNull(NavBarPrefill.buttonsFor("add"))
+
+        // Home's root, then a pushed Home page (no logo)
+        NavBarPrefill.remember("home", v5)
+        NavBarPrefill.remember("home", v5.drop(1))
+        // The Add tab's first tap (lazy, never preloaded): a tab root's bar, logo included - not the empty white bar
+        assertEquals(v5, NavBarPrefill.buttonsFor("add"))
+        assertEquals(logo, NavButtons.prefill(NavBarPrefill.buttonsFor("add")!!, atTabRoot = true)!!.logo)
+        // A tab's own last bar wins
+        assertEquals(v5.drop(1), NavBarPrefill.buttonsFor("home"))
+
+        // Signed in / out: nothing of the old bar is kept
+        NavBarPrefill.forget()
+        assertNull(NavBarPrefill.buttonsFor("add"))
+        assertNull(NavBarPrefill.buttonsFor("home"))
+    }
 }

@@ -13,6 +13,11 @@ import org.json.JSONObject
  * tabs would keep the old account's pages: when the state differs from the last one heard - signed in or out, or another
  * account (the e-mailed sign-in link of another address signs in without a sign-out) - MainActivity starts every other
  * tab over from its start URL. The first report after launch is only the baseline.
+ *
+ * Only the tab in front speaks: a page loading in a hidden tab (TabPreload, a tab starting over) may have been
+ * requested before a sign-in or sign-out finished - a cold start by a sign-in link signs in while the hidden tabs load
+ * as a guest - and its late report would flip the state back, start the tabs over again and reset the Profile tab's
+ * picture. Its own start-over brings the right page; the next page in front reports again anyway.
  */
 class AuthStateComponent(
     name: String,
@@ -30,8 +35,11 @@ class AuthStateComponent(
             return
         }
 
-        // The Profile tab's icon (shells with the top bar) - never a reason to start the tabs over
         val activity = delegate.destination.fragment.activity as? MainActivity
+        // Only the tab in front speaks (above)
+        if (activity != null && !activity.isFrontNavigator(delegate.destination.navigator)) return
+
+        // The Profile tab's icon (shells with the top bar) - never a reason to start the tabs over
         try {
             val json = JSONObject(message.jsonData)
             val initials = if (json.isNull("initials")) null else json.optString("initials").ifEmpty { null }

@@ -14,12 +14,20 @@ import dev.hotwire.navigation.destinations.HotwireDestinationDeepLink
 import dev.hotwire.navigation.fragments.HotwireWebBottomSheetFragment
 import dev.hotwire.navigation.fragments.HotwireWebFragment
 
+/** A web screen that may show the error screen now (TabPreload waits while the page in front does) */
+interface ShowsErrorScreen {
+    val showsErrorScreen: Boolean
+}
+
 /**
  * The app's web screens: Hotwire's own, with our error screen (ErrorScreen: localized text and "Try again") and a
  * visit-error beacon. Registered for the two URIs the path configuration serves (MspApplication).
  */
 @HotwireDestinationDeepLink(uri = "hotwire://fragment/web")
-class MspWebFragment : HotwireWebFragment() {
+class MspWebFragment : HotwireWebFragment(), ShowsErrorScreen {
+    override var showsErrorScreen = false
+        private set
+
     // The top bar shows no title text (Jan 2026-12-02 - the page's <h1> is the title): Hotwire would write the page
     // title into the toolbar after every visit, also behind a sheet. NavButtonComponent sets a title itself where a
     // page still asks for one (an older layout).
@@ -65,6 +73,7 @@ class MspWebFragment : HotwireWebFragment() {
 
     override fun onVisitErrorReceived(location: String, error: VisitError) {
         failedLocation = location
+        showsErrorScreen = true
         VisitErrorBeacon.send(location, error)
         OverlayComponent.releaseFor(this)
         super.onVisitErrorReceived(location, error)
@@ -78,8 +87,11 @@ class MspWebFragment : HotwireWebFragment() {
         // on the blank loading screen (Back shows a screenshot instead and never adds it)
         val arrivesOnBlank = progressView?.parent != null
         super.onVisitRendered(location)
+        showsErrorScreen = false
         FirstPaint.pageShown()
         if (arrivesOnBlank) attachedWebView?.let { PageLoading.fadeIn(it) }
+        // The first page in front starts the tab preload (TabPreload)
+        (activity as? MainActivity)?.pageRendered(navigator)
     }
 
     override fun onVisitCompleted(location: String, completedOffline: Boolean) {
@@ -115,7 +127,10 @@ class MspWebFragment : HotwireWebFragment() {
 }
 
 @HotwireDestinationDeepLink(uri = "hotwire://fragment/web/modal/sheet")
-class MspWebBottomSheetFragment : HotwireWebBottomSheetFragment() {
+class MspWebBottomSheetFragment : HotwireWebBottomSheetFragment(), ShowsErrorScreen {
+    override var showsErrorScreen = false
+        private set
+
     // Hotwire's layout with our WebView container: the focused field stays above the keyboard (SheetKeyboard)
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View? =
         inflater.inflate(R.layout.msp_fragment_web_bottom_sheet, container, false)
@@ -170,6 +185,7 @@ class MspWebBottomSheetFragment : HotwireWebBottomSheetFragment() {
     override fun onVisitRendered(location: String) {
         val arrivesOnBlank = progressView?.parent != null
         super.onVisitRendered(location)
+        showsErrorScreen = false
         if (arrivesOnBlank) attachedWebView?.let { PageLoading.fadeIn(it) }
     }
 
@@ -180,6 +196,7 @@ class MspWebBottomSheetFragment : HotwireWebBottomSheetFragment() {
 
     override fun onVisitErrorReceived(location: String, error: VisitError) {
         failedLocation = location
+        showsErrorScreen = true
         VisitErrorBeacon.send(location, error)
         super.onVisitErrorReceived(location, error)
     }

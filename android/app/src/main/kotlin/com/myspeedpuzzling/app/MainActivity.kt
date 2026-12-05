@@ -107,10 +107,19 @@ class MainActivity : HotwireActivity() {
         deferred.forEach { (name, thens) ->
             tabs.firstOrNull { it.configuration.name == name }?.let { tab -> startOver(tab) { thens.forEach { it() } } }
         }
+        // Tab preload goes on in the foreground only
+        preloadPlan.onForeground()?.let { schedulePreload(it) }
+    }
+
+    override fun onStop() {
+        preloadHandler.removeCallbacksAndMessages(null)
+        preloadPlan.onBackground()
+        super.onStop()
     }
 
     override fun onDestroy() {
         startOverHandler.removeCallbacksAndMessages(null)
+        preloadHandler.removeCallbacksAndMessages(null)
         super.onDestroy()
     }
 
@@ -315,7 +324,8 @@ class MainActivity : HotwireActivity() {
             navigatorReady = navigator.isReady(),
             // Pages only: an open sheet or dialog is no reason to build a tab never selected
             hasPages = host.childFragmentManager.fragments.any { it !is androidx.fragment.app.DialogFragment },
-            inFront = tab == bottomNavigationController.currentTab
+            inFront = tab == bottomNavigationController.currentTab,
+            preloading = name in preloadedTabs
         )
         if (step == TabStartOver.Step.NOTHING) return then()
 
@@ -350,6 +360,57 @@ class MainActivity : HotwireActivity() {
             TabStartOver.Poll.DEFER -> deferredStartOver.getOrPut(name) { mutableListOf() }.addAll(startingOver.remove(name).orEmpty())
             TabStartOver.Poll.DROP -> startingOver.remove(name)?.forEach { it() }
         }
+    }
+
+    // TabPreload: the plan of this activity, its timer (dies with the activity) and the tabs it started
+    private val preloadPlan = TabPreload.Plan()
+    private val preloadHandler = Handler(Looper.getMainLooper())
+    private val preloadedTabs = mutableSetOf<String>()
+
+    /** Whether [navigator] belongs to the tab in front (selected), whatever its readiness */
+    fun isFrontNavigator(navigator: dev.hotwire.navigation.navigator.Navigator): Boolean =
+        navigator.configuration.name == bottomNavigationController.currentTab.configuration.name
+
+    /** A page rendered (MspWebFragment): one in the tab in front starts / resumes the tab preload */
+    fun pageRendered(navigator: dev.hotwire.navigation.navigator.Navigator) {
+        if (!isFrontNavigator(navigator)) return
+        preloadPlan.onFrontRendered()?.let { schedulePreload(it) }
+    }
+
+    private fun schedulePreload(delayMs: Long) {
+        preloadHandler.postDelayed({ runPreload() }, delayMs)
+    }
+
+    private fun runPreload() {
+        val tick = preloadPlan.tick { name ->
+            val tab = tabs.firstOrNull { it.configuration.name == name }
+            val host = tab?.let { delegate.findNavigatorHost(it.configuration.navigatorHostId) }
+            if (tab == null || host == null) {
+                TabPreload.Step.SKIP
+            } else {
+                TabPreload.step(
+                    inFront = tab == bottomNavigationController.currentTab,
+                    started = host.navigator.isReady() || host.childFragmentManager.fragments.isNotEmpty(),
+                    canNavigate = canNavigate(),
+                    frontShowsError = (delegate.currentNavigator?.currentDestination as? ShowsErrorScreen)?.showsErrorScreen == true
+                )
+            }
+        }
+        tick.load?.let { preloadTab(it) }
+        tick.nextDelayMs?.let { schedulePreload(it) }
+    }
+
+    /**
+     * Loads a hidden tab's start location: its navigation graph built as selecting it would do it, the tab in front
+     * selected again at once - nothing on screen changes (the hosts' visibility is the bottom bar's, untouched).
+     */
+    private fun preloadTab(name: String) {
+        val tab = tabs.firstOrNull { it.configuration.name == name } ?: return
+        val front = bottomNavigationController.currentTab
+        preloadedTabs += name
+        delegate.setCurrentNavigator(tab.configuration)
+        delegate.setCurrentNavigator(front.configuration)
+        OverlayComponent.refreshAll()
     }
 
     /** The top bar's logo goes Home (TopBar.kt): that tab, back on its first screen (the Hub) */

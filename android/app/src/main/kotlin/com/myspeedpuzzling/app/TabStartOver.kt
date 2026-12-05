@@ -26,11 +26,13 @@ object TabStartOver {
      * @param navigatorReady the tab's `Navigator.isReady()`
      * @param hasPages the tab's navigator host holds page fragments: opened before, maybe restored after a recreation
      * @param inFront the tab is the one shown - never reset there (Hotwire Android 1.4.1 leaves it blank)
+     * @param preloading the tab preload (TabPreload) started this tab: its first page may still be on its way (a sign-in
+     *  link opened at launch signs in while the hidden tabs load as a guest) - it starts over once its navigator is ready
      */
-    fun step(navigatorReady: Boolean, hasPages: Boolean, inFront: Boolean): Step = when {
+    fun step(navigatorReady: Boolean, hasPages: Boolean, inFront: Boolean, preloading: Boolean = false): Step = when {
         inFront -> Step.NOTHING
         navigatorReady -> Step.RESET
-        hasPages -> Step.BUILD_THEN_RESET
+        hasPages || preloading -> Step.BUILD_THEN_RESET
         else -> Step.NOTHING
     }
 

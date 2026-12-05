@@ -127,7 +127,7 @@ progress: `STATUS.md` there.
   a link or quick action = path configuration property `tab` - regenerate the bundled path configurations after a change.
 - **Native chrome** (`docs/features/mobile-apps/native-chrome.md` - WP11-WP14; contract pinned by
   `NativeContractTest`, never rename a pinned name): components `auth-state` (a sign-in/out or a switch of account - `account` = the player's id - starts every OTHER tab
-  over from its start URL; on Android also a tab restored after an activity recreation - `TabStartOver`), `button` (native bar buttons per tab root from `native/_nav_buttons.html.twig`; a shell with
+  over from its start URL; on Android also a tab restored after an activity recreation - `TabStartOver`; only the tab in front's report counts on Android), tab preload (Puzzles, Community, Profile load hidden 1 s after the first render, 0.6 s apart - iOS `TabPreload`, Android `TabPreload.kt`; Add stays lazy), `button` (native bar buttons per tab root from `native/_nav_buttons.html.twig`; a shell with
   it gets **no web header**, `/native/{locale}/more` holds every menu/footer link - `NativeMorePageTest`),
   `system-browser` + path property `open_externally` (files, print sheets, Turbo-less pages open in the system browser;
   a signed-in one via `POST /native/browser-ticket` → `/native/browser/t/{ticket}`, single use, 60 s, stateless

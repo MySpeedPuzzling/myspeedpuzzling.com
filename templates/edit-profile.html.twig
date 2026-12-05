@@ -1,6 +1,10 @@
 {% extends 'base.html.twig' %}
 
 {% set hide_comparison_launcher = true %}
+{# The apps: saving replaces this form by its result instead of stacking profile → form → profile - opened from the
+   Profile tab's "You" page, Back went to the stale form (native-chrome.md "You page"). Opened from the profile the
+   shells pop back to it, as before (a visit to the previous page pops, whatever its action) #}
+{% set app_form_attr = is_native_app() ? {'data-turbo-action': 'replace'} : {} %}
 
 {% block title %}{{ 'edit_profile.meta.title'|trans }}{% endblock %}
 
@@ -28,7 +32,7 @@
             <div class="card card-body shadow-lg{{ is_native_app() ? ' edit-profile-rare' }}">
                 <h3 class="h5">{{ 'edit_profile.features_options'|trans }}</h3>
 
-                {{ form_start(features_options_form) }}
+                {{ form_start(features_options_form, {attr: features_options_form.vars.attr|merge(app_form_attr)}) }}
 
                 {{ form_row(features_options_form.streakOptedOut) }}
                 {{ form_row(features_options_form.rankingOptedOut) }}
@@ -56,7 +60,7 @@
                     <p class="fs-sm"><a class="text-decoration-underline" href="{{ path('push_notification_settings') }}" data-testid="edit-profile-push-link"><i class="bi bi-bell me-1"></i>{{ 'native_app.push.settings_link'|trans }}</a></p>
                 {% endif %}
 
-                {{ form_start(messaging_settings_form) }}
+                {{ form_start(messaging_settings_form, {attr: messaging_settings_form.vars.attr|merge(app_form_attr)}) }}
 
                 {{ form_row(messaging_settings_form.allowDirectMessages) }}
                 <div data-controller="conditional-field">
@@ -100,7 +104,7 @@
                         </div>
                     </div>
                 {% else %}
-                    {{ form_start(edit_code_form) }}
+                    {{ form_start(edit_code_form, {attr: edit_code_form.vars.attr|merge(app_form_attr)}) }}
 
                     <div class="player-code-row">
                         {{ form_row(edit_code_form.code) }}
@@ -131,7 +135,7 @@
                         </div>
                     </div>
                 {% else %}
-                    {{ form_start(edit_visibility_form) }}
+                    {{ form_start(edit_visibility_form, {attr: edit_visibility_form.vars.attr|merge(app_form_attr)}) }}
 
                     {{ form_row(edit_visibility_form.isPrivate) }}
 
@@ -457,7 +461,7 @@
 
         <div class="col-sm-6{{ is_native_app() ? ' order-first mb-3' }}">
             <div class="card card-body shadow-lg">
-                {{ form_start(edit_profile_form) }}
+                {{ form_start(edit_profile_form, {attr: edit_profile_form.vars.attr|merge(app_form_attr)}) }}
                 {{ form_row(edit_profile_form.name) }}
                 {{ form_row(edit_profile_form.city) }}
                 {{ include('_country_field.html.twig', {field: edit_profile_form.country}) }}

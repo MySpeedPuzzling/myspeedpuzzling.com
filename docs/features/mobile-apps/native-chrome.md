@@ -562,7 +562,7 @@ older shells. Owner decisions untouched (tab bar C, top bar v5, coral badge, lig
   the whole screen as `UILaunchScreen` draws it) stays over the window until the first page renders
   (`MspWebViewController.visitableDidRender` posts `didRender`), then fades out in 0.2 s (none under Reduce Motion).
   It goes at once on an error screen (`visitableDidFailRequest`) and after 2.5 s at the latest. The loading spinner
-  waits (0.35 s then; the A-sweep logo after 0.4 s since "Loading state and instant scroll" below), so a fast page
+  waits (0.35 s then; the A-sweep logo after 0.8 s since "Loading state and instant scroll" below, F13), so a fast page
   never flashes it. **Tab preload** (`TabPreload`): 1 s after that first render, Puzzles,
   Community and Profile start in the background, 0.6 s apart (Hotwire's own non-lazy mode, later). Their first tap shows
   a page, not a blank screen with a spinner. The Add tab stays lazy on purpose: its form should be fresh when opened, and
@@ -662,7 +662,7 @@ already had both (R2-2 `NavBarPrefill.kt`, R2-1 white surfaces).
   - The Liquid Glass buttons, the close (✕) and the system's soft edge over the page's top stay as they were - that soft
     edge tints the first ~15 pt under the bar by 1 % (rgb 252) at rest, on the main screens and sheets alike, before and
     after this change.
-- **The page itself**: a push shows a blank white page (the A-sweep loading logo after 0.4 s, "Loading state" below) until the new page renders - a
+- **The page itself**: a push shows a blank white page (the A-sweep loading logo after 0.8 s, "Loading state" below) until the new page renders - a
   new URL has no snapshot; Back shows Hotwire's screenshot of the earlier page and then fetches it again
   (`turbo-cache-control: no-cache`, kept while Hotwire iOS is pinned to 1.3.1 - #276). Neither changed here.
 - **Walked** in the simulator (iOS 26.1 and 27.2, signed in with an unread message): Puzzles → puzzle detail → Back
@@ -846,7 +846,8 @@ screen; Android Hotwire's own spinner at once. A page under ~0.35 s was a white 
 **Fix (`LoadingState.swift`, `PageLoading.kt`, the spec agreed with Jan):**
 - the page's own white, nothing else - the top bar keeps its buttons (NavBarPrefill, the other stream);
 - the loading logo **A-sweep** (Jan's pick: the exact logo with its minute hand sweeping one lap a second, a seamless
-  loop), 52 pt/dp, centred in the content area (iOS: the safe area, between the bars), only after **0.4 s** - iOS plays
+  loop), 52 pt/dp, centred in the content area (iOS: the safe area, between the bars), only after **0.4 s** (since F13:
+  0.8 s, fading in, with a minimum time on screen - point 4 below) - iOS plays
   `LoadingSweep.apng` (24 frames, 192 px = 3x of 64) in a `UIImageView` decoded once with ImageIO, Android
   `res/raw/loading_sweep.webp` through `AnimatedImageDrawable`; both animate only while the loading screen is on
   screen, and show the still logo (`LoadingSweepStatic.png` / `loading_sweep_static.png`) under Reduce Motion / with
@@ -863,9 +864,10 @@ form, never loaded behind the player's back; Android loads every tab lazily), so
 boot of its web view - white (1.4 s against the local server, with a grey dot of a spinner), then a hard pop. Switching
 away and back keeps the loaded form (instant). **Re-tapping Add** (a fresh form, by design) reloads the root form in
 place under an empty screenshot: ~0.3 s white, then a hard pop - the "blip blink". Both now get the loading state:
-white, the logo only after 0.4 s, the form fading in. Left as they are (seen after the change):
+white, the logo only after a delay (0.8 s since F13), the form fading in. Left as they are (seen after the change):
 - iOS, re-tap of Add while the recap is on top: Hotwire shows its screenshot of the form as it was left (filled, at
-  "Saving…") for the reload, the logo over it after 0.4 s, then the fresh form without a fade. Clearing that screenshot
+  "Saving…") for the reload, the logo over it after 0.4 s (no logo over a screenshot since F13), then the fresh form
+  without a fade. Clearing that screenshot
   on the re-tap would be a shell change.
 - Android, Add's first tap: the whole tab (top bar too) stays white for ~1.3 s on the emulator while Hotwire builds the
   lazy tab and its WebView; the loading screen only attaches after that, so the logo shows briefly before the fade.
@@ -873,6 +875,77 @@ white, the logo only after 0.4 s, the form fading in. Left as they are (seen aft
   Android's re-tap keeps the form visible under the pull-to-refresh spinner (no white, no fade).
 Preloading Add as well would make its first tap instant on both, at one more page load per cold start and the form
 loaded behind the player's back - Jan's call. Reduce Motion / "Remove animations" were not walked (code + unit tests).
+
+**4. The logo "blipped" (Jan's F13, iOS 1.0.0 (1176)).** His words: "clicking and going back often blips for just like
+100 ms ... 'what did just blip there?'". His recording (iOS, puzzle → player → Back, repeated), frame by frame at 60 fps:
+every push showed ~0.2 s of white, then the full logo for **1 to 4 frames** (17-67 ms), one white frame, then the page
+fading in - the pages took ~0.45 s, just past the 0.4 s delay, and the logo appeared and vanished at full strength. One
+Back showed the logo for **2 frames over Hotwire's screenshot of the page** (that restore visit took > 0.4 s, and the
+logo had no rule against a screenshot - only the fade had).
+
+What the apps measure (navigation timing beacon, Loki `native_timing`, 2026-12-05 from the deploy in the morning to
+~13:00, hidden < 0.5 s; visit start → page drawn, i.e. how long the loading screen is up; testers only, small samples):
+
+| Slice (advance visits) | n | p50 | p75 | p90 | p95 | under 0.8 s |
+|---|---:|---:|---:|---:|---:|---:|
+| iOS (all Europe, mostly Jan) | 20 | 272 ms | 314 ms | 353 ms | 381 ms | 100 % |
+| Android, Europe | 51 | 348 ms | 521 ms | 983 ms | 1,162 ms | 86 % |
+| Android, North America | 13 | 617 ms | 729 ms | 1,008 ms | 1,157 ms | 84 % |
+| Android, all (incl. emulators, guests; 68 of 211 are `login`) | 211 | 485 ms | 761 ms | 1,070 ms | 1,442 ms | 79 % |
+| Back (restore), iOS | 17 | 375 ms | 428 ms | 446 ms | 456 ms | - (41 % over 0.4 s) |
+
+Guidance read (2026-12-05): NN/g "Response times" - between 0.1 and 1 s "no special feedback is necessary"; NN/g
+"Progress indicators" - "For anything that takes less than 1 second to load, it is distracting to use a looped
+animation, because users cannot keep up with what happened and might feel anxious about whatever flashed on the
+screen" (Jan's "what did just blip there?" almost word for word); Atlassian and Fluent 2 spinners: only for waits over
+a second; `spin-delay` (the delay-then-minimum pattern): defaults 500 ms delay, 200 ms minimum; React's old concurrent
+patterns: a pending indicator revealed by a CSS transition `opacity 0.3s 0.2s` ("reveal the spinner gradually and delay
+it"), and React 18+ throttles revealing content after a fallback to 300 ms steps (`FALLBACK_THROTTLE_MS`). Material
+and Apple's HIG pages could not be read (script-rendered) - no number taken from them.
+
+**Fix (`LoadingState.swift`, `PageLoading.kt`, the same numbers, pure decisions unit-tested in `LoadingStateTests` /
+`PageLoadingTest`):**
+- **The logo only over a blank screen.** Never over Hotwire's screenshot of a page - Back without a page-cache copy, a
+  reload in place of a page left once - and not under pull to refresh: the screenshot already is the loading state, the
+  fresh page replaces it at once (no fade either). Android: Hotwire Android never adds its progress view over a
+  screenshot (`HotwireView.addProgressView`), so Back there had neither; iOS now checks the same itself
+  (`showsLogo`).
+- **Delay 0.8 s** (was 0.4 s) before the logo starts: every measured iOS push and ~4 in 5 Android pushes never start
+  it; where it starts, the wait is near NN/g's 1 s, where the guidance says an indicator begins to help.
+- **The logo fades in over 0.25 s** on an ease-in curve (cubic-bezier(0.42, 0, 1, 1), iOS `UICubicTimingParameters`,
+  Android `PathInterpolator`) - it creeps in instead of popping.
+- **Unseen until 60 ms into its fade-in** (the curve is at ~8.5 % opacity there): a page arriving before that takes
+  the logo away at once, nothing to see. **From then on it stays at least 0.4 s** (`logoMinVisible`): a page
+  arriving meanwhile waits under it (at most 0.4 s longer than it would have), then the logo and the page cross-fade
+  (0.15 s). So a logo, once seen, is on screen ~0.5 s with its fades, ≥ ~0.2 s of it at full strength (spin-delay's
+  minimum is 200 ms, React reveals in 300 ms steps) - never a blink. 0.3 s was tried first: walked, the logo was at
+  full strength for only ~0.15 s, which still read as a pulse. Cost by the measured waits: ~10 % of Android pushes
+  (none of iOS's) land in that window and wait ~0.27 s longer on average.
+- **A fast page still fades in (0.15 s)** on the blank screen, decided on purpose: the hard pop from white was F7's
+  "blip blink", and a 0.15 s ease-out fade starts with most of the page on its first frame - it reads as the page
+  arriving, not as something extra. No fade on Back / over a screenshot (nothing white to soften), on pull to refresh,
+  under Reduce Motion / with animations off. iOS also never fades a render that has no load of its own (a refresh of
+  the page on screen, a page-cache copy on Back; stage B's morphing refreshes).
+- **The page's white is the loading screen's white**: measured in the recordings, both rgb 254 on iOS (the
+  screenshot cover and `VisitableView` take the page's background) - no white-to-white flash to fix.
+- **Reduce Motion / animations off**: the still logo appears at 0.8 s, stays 0.4 s, the page replaces it - no fades.
+- Android: the page "fades in" as the loading screen (white + logo) fading out over it - Hotwire takes its progress
+  view down right after `onVisitRendered`, so `PageLoading.reveal` moves it out of Hotwire's progress container first
+  (taking the taps while it waits) and removes it itself; a web view leaving the screen removes it at once.
+- **Holding the push until the page has drawn** stays out (below); **Back** gets faster through the page cache instead.
+
+**Walked** (2026-12-05) on the iOS 27.2 simulator and the API 36 emulator against an own server behind a proxy that
+holds every HTML answer to a set time (150 ms, 400 ms, 600 ms, 850 ms, 900 ms, 2 s; plus 820 / 880 ms with the first
+0.3 s minimum), puzzle detail → player → Back three times each, recorded at 60 fps and measured frame by frame (the
+logo's opacity in its box on a blank screen, its colour over a page):
+- **no recording shows a partial logo**: loads that end before the delay show none; two loads that ended inside the
+  first 60 ms of the fade-in showed it at 4-6 % for one frame (unseen); every other logo rose to full strength, stayed
+  ≥ ~0.26 s at full and cross-faded out (iOS: visible ~0.46-0.49 s in all for loads just past the delay, ~1.3-1.7 s
+  for 2 s loads);
+- **Back never showed the logo**, also at 2 s: Hotwire's screenshot stays until the fresh page replaces it in one frame
+  (the tapped row's highlight drops then - the screenshot was taken with it);
+- the Android emulator (software GPU) draws the logo's fade-in in coarse steps and its pages ~0.5 s slower than the
+  server answers; a device was not walked. Reduce Motion / animations off: unit-tested, not walked.
 
 Considered and not done:
 - **Prefetch**: off three times over - the site's `turbo-prefetch` meta is `false`, both Hotwire Native adapters
@@ -889,7 +962,7 @@ Considered and not done:
 ## Android tab preload (no blip step 5, 2026-12-05)
 
 Android had `lazyLoadTabs = true` and no preload, so every tab's first tap was a cold page load (white, the logo after
-0.4 s, the page fading in). Now as iOS `TabPreload` ("Night 2026-12-04 - iOS" above), binary only:
+0.4 s, the page fading in; 0.8 s since F13). Now as iOS `TabPreload` ("Night 2026-12-04 - iOS" above), binary only:
 
 - **What and when** (`TabPreload.kt`, plan JVM-tested in `TabPreloadTest`): the first page **rendered** in the tab in
   front (`MspWebFragment.onVisitRendered`, not an error screen, not a hidden tab's page) starts a timer; 1 s later
@@ -907,7 +980,7 @@ Android had `lazyLoadTabs = true` and no preload, so every tab's first tap was a
   Its first tap was white top bar included: Hotwire's toolbar was there, but empty - `NavBarPrefill` had no buttons for
   a tab never shown. A tab without its own last bar now starts with the last tab root's bar of any tab (the actions are
   the same on every page, v5; only the logo is a tab root's), so the first tap shows the logo, Search, Messages / Bell
-  or Sign in and ☰ at once over the usual loading state (blank, the logo after 0.4 s, the form fading in). Building
+  or Sign in and ☰ at once over the usual loading state (blank, the logo after 0.8 s, the form fading in). Building
   the Add tab's fragment early without loading its URL is not possible through Hotwire's API (building the graph loads
   the start location), and all five WebViews exist from launch anyway (`NavigatorHost.onCreate` creates its
   `Navigator`, whose `Session` makes the WebView), so there was no WebView to warm.

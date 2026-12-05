@@ -111,6 +111,26 @@ final class SignInCodeTest extends WebTestCase
         self::assertContains('sign_in_code_used', $events);
     }
 
+    public function testTheCodeSignsInAfterASignOut(): void
+    {
+        $browser = self::createClient();
+        $email = $this->seedAccount($browser, 'msp|code-sign-out', 'code.signout');
+
+        $this->requestSignIn($browser, $email);
+        $code = $this->codeFrom($this->lastMail());
+        $browser->followRedirect();
+        $this->submitCode($browser, $code);
+        self::assertNotNull($browser->getContainer()->get(TokenStorageInterface::class)->getToken());
+        $browser->request('GET', '/logout');
+
+        $this->requestSignIn($browser, $email);
+        $code = $this->codeFrom($this->lastMail());
+        $browser->followRedirect();
+        $this->submitCode($browser, $code);
+
+        self::assertSame('msp|code-sign-out', $browser->getContainer()->get(TokenStorageInterface::class)->getToken()?->getUserIdentifier());
+    }
+
     /**
      * Production 2026-09-30: iOS filled the code from Mail and the form went out
      * twice with the same pre-login session cookie. The second POST found nothing

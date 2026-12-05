@@ -195,6 +195,34 @@ final class SignInLinkTest extends WebTestCase
         self::assertNull($browser->getContainer()->get(TokenStorageInterface::class)->getToken());
     }
 
+    /**
+     * The link is signed with the sign-out generation: after a sign-out, a link requested afterwards must work.
+     */
+    public function testALinkRequestedAfterASignOutSignsIn(): void
+    {
+        $browser = self::createClient();
+        $email = $this->seedAccount($browser, 'msp|signin-sign-out', 'signin.signout');
+
+        $this->requestSignInLink($browser, $email);
+        $this->followSignInLink($browser, $this->lastSignInLinkUrl());
+        self::assertResponseRedirects('/en/my-profile');
+        $browser->request('GET', '/logout');
+
+        $this->requestSignInLink($browser, $email);
+        $this->followSignInLink($browser, $this->lastSignInLinkUrl());
+
+        self::assertResponseRedirects('/en/my-profile');
+        self::assertSame('msp|signin-sign-out', $browser->getContainer()->get(TokenStorageInterface::class)->getToken()?->getUserIdentifier());
+
+        // ... and so does the remember-me cookie that sign-in minted
+        $rememberMe = $browser->getCookieJar()->get('REMEMBERME');
+        self::assertNotNull($rememberMe);
+        $browser->getCookieJar()->clear();
+        $browser->getCookieJar()->set($rememberMe);
+        $browser->request('GET', '/en/puzzle');
+        self::assertSame('msp|signin-sign-out', $browser->getContainer()->get(TokenStorageInterface::class)->getToken()?->getUserIdentifier());
+    }
+
     public function testLinkWithoutABookedRequestIsRejected(): void
     {
         $browser = self::createClient();

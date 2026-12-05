@@ -12,16 +12,19 @@ final class TopBarCapability: BridgeComponent {
 }
 
 /// The top bar's surface (Jan's F3 + F4, 2026-12-05): one look in every state - the page's white, no blur, no hairline.
-/// The screens start below the bar (`edgesForExtendedLayout` has no `.top`, AppDelegate), and the bar drew no background
-/// of its own (only `scrollEdgeAppearance` was set, to the default), so its strip showed whatever lay behind it:
-/// - a push or a Back swipe: the navigation transition dims the stack's container, a grey band over the whole bar
-///   (rgb 207 on Jan's iPhone) until the transition ends;
-/// - a sheet: the sheet's own glass with the page behind it blurred - a pink smear above the white page (F4).
-/// Now one appearance for standard, scroll-edge, compact and compact scroll-edge, so no state and no transition swaps
-/// it. Its surface is a white image, not `backgroundColor`: the iOS 26 bar draws any background colour - even
-/// `.systemBackground` - a shade darker (rgb 245 over the page's 255, simulator 26.1), an image as it is. The Liquid
-/// Glass buttons and the soft edge over content scrolled up to the bar stay the system's. Unit-tested
-/// (NavBarPrefillTests).
+/// The bar drew no background of its own (only `scrollEdgeAppearance` was set, to the default), so its strip showed the
+/// layer behind it, the stack's navigation-controller view (found with a colour probe):
+/// - a push or a Back swipe dims that container: a grey band over the whole bar (rgb 207 on Jan's iPhone) until the
+///   transition ends. Tab stacks get an opaque white bar (`make`), the same for standard, scroll-edge, compact and
+///   compact scroll-edge, so no state and no transition swaps it. Its surface is a white image, not `backgroundColor`:
+///   the iOS 26 bar draws any background colour - even `.systemBackground` - a shade darker (rgb 245 next to the page's
+///   255), an image as it is. A white container alone is not enough: the transition dims it grey again.
+/// - a sheet's container is the sheet's own glass: the page behind it blurred into the strip (F4's pink smear). A sheet
+///   keeps a transparent bar (`makeSheet`) over a white container (`applySheet`): its page starts under the lower part of
+///   the bar (the grabber's extra height), and an opaque bar would hide that strip of the page - the menu's player card
+///   lost its top edge.
+/// The Liquid Glass buttons, the close (✕) and the system's soft edge over content scrolled up to the bar stay as they
+/// were. Unit-tested (NavBarPrefillTests).
 enum TopBarAppearance {
     /// The page's background: Bootstrap's body white (the app is light only - UIUserInterfaceStyle)
     static let surface = UIGraphicsImageRenderer(size: CGSize(width: 1, height: 1)).image { context in
@@ -40,7 +43,27 @@ enum TopBarAppearance {
         return appearance
     }
 
-    /// AppDelegate, before the first bar exists: every navigation bar of the app - the tabs' stacks and the sheets'
+    /// A sheet's bar: no surface of its own, the sheet's white container shows through
+    static func makeSheet() -> UINavigationBarAppearance {
+        let appearance = UINavigationBarAppearance()
+        appearance.configureWithTransparentBackground()
+        appearance.shadowColor = .clear
+        return appearance
+    }
+
+    /// MspWebViewController.viewWillAppear, every screen of a presented stack (the menu, the sign-in funnel, any modal)
+    @MainActor static func applySheet(to item: UINavigationItem, container: UIView?) {
+        container?.backgroundColor = .white
+        guard item.standardAppearance == nil else { return }
+        let appearance = makeSheet()
+        item.standardAppearance = appearance
+        item.scrollEdgeAppearance = appearance
+        item.compactAppearance = appearance
+        item.compactScrollEdgeAppearance = appearance
+    }
+
+    /// AppDelegate, before the first bar exists: every navigation bar of the app (a sheet's screens override it -
+    /// `applySheet`)
     @MainActor static func apply(to bar: UINavigationBar? = nil) {
         let bar = bar ?? .appearance()
         let appearance = make()

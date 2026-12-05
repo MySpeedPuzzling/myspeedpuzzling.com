@@ -156,6 +156,22 @@ final class NavBarPrefillTests: XCTestCase {
         }
     }
 
+    func testASheetKeepsATransparentBarOverItsWhiteContainer() throws {
+        // Its page starts under the lower part of the bar: an opaque bar would hide that strip (the menu's player card)
+        let item = UINavigationItem()
+        let container = UIView()
+        TopBarAppearance.applySheet(to: item, container: container)
+
+        XCTAssertEqual(container.backgroundColor, .white, "the sheet's glass no longer shows through")
+        for appearance in [item.standardAppearance, item.scrollEdgeAppearance, item.compactAppearance, item.compactScrollEdgeAppearance] {
+            let appearance = try XCTUnwrap(appearance, "every state set, so the white image of the tabs' bars never shows")
+            XCTAssertNil(appearance.backgroundImage)
+            XCTAssertNil(appearance.backgroundEffect, "no blur")
+            XCTAssertEqual(appearance.backgroundColor?.cgColor.alpha ?? 0, 0)
+            XCTAssertEqual(appearance.shadowColor?.cgColor.alpha ?? 0, 0, "no hairline")
+        }
+    }
+
     // MARK: - Helpers
 
     private func signedInRoot(messages: Int = 0, notifications: Int = 0, title: String? = "Puzzles") -> NavButtonComponent.ConnectData {

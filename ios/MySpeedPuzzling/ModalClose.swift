@@ -31,6 +31,11 @@ final class MspWebViewController: HotwireWebViewController {
         super.viewWillAppear(animated)
         insetUnderGlassTabBar()
 
+        // A sheet's top strip is the page's white, not the sheet's glass (TopBar.swift TopBarAppearance)
+        if presentingViewController != nil || navigationController?.presentingViewController != nil {
+            TopBarAppearance.applySheet(to: navigationItem, container: navigationController?.view)
+        }
+
         // Before the push animates: the new screen comes in with its tab's buttons, not an empty bar (NavBarPrefill)
         if !didPrefillNavBar {
             didPrefillNavBar = true

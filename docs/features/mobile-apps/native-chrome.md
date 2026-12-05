@@ -598,20 +598,30 @@ already had both (R2-2 `NavBarPrefill.kt`, R2-1 white surfaces).
   `scrollEdgeAppearance = .init()`), so its strip showed the layer behind it - found with a colour probe (each container
   painted a loud colour): the stack's navigation controller view. A push or Back swipe dims that container: a grey
   band (rgb 207-216 on Jan's recording) over the whole bar until the transition ends. A sheet's container is the sheet's
-  own glass: the page behind it blurred into the strip (F4's pink smear). **Fix**: `TopBarAppearance` (TopBar.swift) -
-  one appearance for standard, scroll-edge, compact and compact scroll-edge on every navigation bar (tabs and sheets):
-  a 1 px white image as the background, no shadow. Not `backgroundColor`: the iOS 26 bar draws any colour, even
-  `.systemBackground`, a shade darker (rgb 245 next to the page's 255). A white navigation-controller view alone was not
-  enough either - the transition dims it grey again. The Liquid Glass buttons, the close (✕) and the system's soft edge
-  over content scrolled up to the bar stay as they were.
+  own glass: the page behind it blurred into the strip (F4's pink smear). **Fix**: `TopBarAppearance` (TopBar.swift):
+  - **Tab stacks**: one appearance for standard, scroll-edge, compact and compact scroll-edge on every bar - a 1 px
+    white image as the background, no shadow. Not `backgroundColor`: the iOS 26 bar draws any colour, even
+    `.systemBackground`, a shade darker (rgb 245 next to the page's 255). A white container alone was not enough
+    either - the transition dims it grey again.
+  - **Sheets** (every screen of a presented stack, `MspWebViewController.viewWillAppear`): a transparent bar in all four
+    states over a white navigation-controller view. Not the opaque bar: a sheet's page starts under the lower part of
+    its bar (the grabber's extra height), and the opaque bar hid that strip - the menu's player card lost its top edge
+    (green probe, 26.1).
+  - The Liquid Glass buttons, the close (✕) and the system's soft edge over the page's top stay as they were - that soft
+    edge tints the first ~15 pt under the bar by 1 % (rgb 252) at rest, on the main screens and sheets alike, before and
+    after this change.
 - **The page itself**: a push shows a blank white page (and the spinner after 0.35 s) until the new page renders - a
   new URL has no snapshot; Back shows Hotwire's screenshot of the earlier page and then fetches it again
   (`turbo-cache-control: no-cache`, kept while Hotwire iOS is pinned to 1.3.1 - #276). Neither changed here.
 - **Walked** in the simulator (iOS 26.1 and 27.2, signed in with an unread message): Puzzles → puzzle detail → Back
   (tap) → detail → Back (edge swipe): the four buttons and the badge never leave, the bar never goes grey (every frame
-  of the top-left corner rgb 253 at 10 fps); the ☰ sheet at medium and large, scrolled, at the largest text size, and
-  the sign-in sheet: white from the grabber down. Pinned: `NavBarPrefillTests` (the pre-fill decision, `sameBar`,
-  the items on real view controllers, the appearance).
+  of the top-left corner rgb 253 at 10 fps). A hanging page (server paused): the buttons and badge on the blank page,
+  ☰ tapped meanwhile opened the menu once the page connected. Search and Messages on a pushed screen work. Signed out:
+  Home → "Browse puzzles" pushes the list with Back, Search, Sign in, ☰ (no logo, no stale Messages / Bell); signed in
+  again, the next push has the member's buttons. The ☰ sheet at medium and large, scrolled, at the largest text size,
+  and the sign-in sheet: white from the grabber down, the page's top edge as before. Not walked: the error-screen and
+  1.5 s drops, iOS 17-18 (no runtime; the classic bar loses its hairline there). Pinned: `NavBarPrefillTests` (the
+  pre-fill decision, `sameBar`, the items on real view controllers, both appearances).
 
 ## QA fixes (release QA, night 2026-12-04)
 

@@ -120,9 +120,9 @@ return static function (ContainerConfigurator $configurator): void {
     // The Times boards' guest cache (TimesBoardGuestCache) - on; off in .env.test (a query test reads a board, changes
     // the times and reads it again within one kernel)
     $parameters->set('env(TIMES_BOARD_GUEST_CACHE)', '1');
-    // The Times boards' shared best times (TimesBoardSnapshot) - OFF: at 2026-12 traffic its hits barely outweigh its
-    // misses (docs/features/feature_flags.md); a box turns it on with TIMES_BOARD_SNAPSHOT=1
-    $parameters->set('env(TIMES_BOARD_SNAPSHOT)', '0');
+    // The Times boards' shared best times (TimesBoardSnapshot) - on (Jan, 2026-12-05); off in .env.test for the same
+    // reason as the guest cache, the board tests run once more with it on (docs/features/feature_flags.md)
+    $parameters->set('env(TIMES_BOARD_SNAPSHOT)', '1');
     $parameters->set('result_review_emails_per_day', '%env(int:RESULT_REVIEW_EMAILS_PER_DAY)%');
     $parameters->set('result_review_email_spacing_seconds', '%env(int:RESULT_REVIEW_EMAIL_SPACING_SECONDS)%');
 

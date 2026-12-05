@@ -340,16 +340,13 @@ Jan: no flag - the event creation wizard (`docs/features/competitions-management
   line needed). Both `0` in `.env.test` (a query test reads a board, changes times and reads it again within one
   kernel); `TimesBoardSnapshotTest` and the board canaries' "with the shared snapshot" variants
   (`tests/TimesBoardSnapshotSwitch.php`) switch the snapshot on.
-- **Default:** `TIMES_BOARD_GUEST_CACHE=1` (on). `TIMES_BOARD_SNAPSHOT=0` (off) - measured on production 2026-12-05
-  (EXPLAIN, statement + planning): solo 500 live 112 ms, snapshot hit 63 ms, miss 157 ms (building it costs 118 ms);
-  pairs 500 live 109, hit ~69, miss ~110; teams boards no gain (their pool is 20 ms). With a 10-minute snapshot the
-  solo boards (most of the traffic: the /ladder overview) hit ~57 % of page views (Tempo, 96 h) - break-even is ~48 %,
-  so the average gain is ~8 %. Worth turning on when the ladder gets more traffic, or when the board's tail matters
-  more than its average.
-- **Turn on / off:** set the variable on the box (production `.env` / compose) and restart the web containers; off,
-  every board is read live, as before 2026-12.
-- **Removal:** the guest cache is a kill switch for a cache - keep it. The snapshot: decide with the traffic (above);
-  if it stays off for good, remove `TimesBoardSnapshot` and `TimesLeaderboardSql::bestTimesFrom*Snapshot()`.
+- **Default:** `1` (on) for both - the snapshot since Jan's call of 2026-12-05. Measured on production that day (EXPLAIN,
+  statement + planning): solo 500 live 112 ms, snapshot hit 63 ms, miss 157 ms (building it costs 118 ms); pairs 500
+  live 109, hit ~69, miss ~110; teams boards about even (their pool is 20 ms). The solo boards hit ~57 % of page views
+  (Tempo, 96 h, 10-minute snapshot) against a break-even of ~48 %, and "Show more" / the gap row nearly always hit.
+- **Turn off:** set the variable to `0` on the box (production `.env` / compose) and restart the web containers -
+  every board is then read live, as before 2026-12.
+- **Removal:** kill switches for a cache, not rollout flags - keep them.
 
 ## Background photo uploads (`DIRECT_PHOTO_UPLOADS`)
 

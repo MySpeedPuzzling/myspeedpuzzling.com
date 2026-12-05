@@ -15,7 +15,7 @@
             <row>
                 <columns>
                     {{ 'oauth2_client_approved.content'|trans({
-                        '%clientName%': clientName,
+                        '%clientName%': clientName|e,
                     })|raw }}
                 </columns>
             </row>

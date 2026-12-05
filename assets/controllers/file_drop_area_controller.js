@@ -33,7 +33,8 @@ export default class extends Controller {
 
                         let fileData = e.target.result;
                         let fileName = input.files[0].name;
-                        message.innerHTML = fileName;
+                        // The file's own name, as text - a crafted name must not become markup
+                        message.textContent = fileName;
 
                         if (fileData.startsWith('data:image')) {
 
@@ -47,7 +48,10 @@ export default class extends Controller {
                                 }
 
                                 icon.className = 'file-drop-preview img-thumbnail rounded';
-                                icon.innerHTML = '<img src="' + image.src + '" alt="' + fileName + '">';
+                                const preview = document.createElement('img');
+                                preview.src = image.src;
+                                preview.alt = fileName;
+                                icon.replaceChildren(preview);
 
                                 // Add edit button if not exists
                                 let editBtn = fileArea[i].querySelector('.file-drop-edit-btn');

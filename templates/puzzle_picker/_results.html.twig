@@ -22,7 +22,7 @@
          data-puzzle-picker-draw-captions-value="{{ ['puzzle_picker.draw.caption_1'|trans, 'puzzle_picker.draw.caption_2'|trans, 'puzzle_picker.draw.caption_3'|trans]|json_encode|e('html_attr') }}"
          data-puzzle-picker-draw-done-value="{{ 'puzzle_picker.draw.done'|trans }}">
         <div class="col-12 col-md-8 col-lg-6">
-            <script type="application/json" data-puzzle-picker-draw-target="candidates">{{ draw_candidates|json_encode|raw }}</script>
+            <script type="application/json" data-puzzle-picker-draw-target="candidates">{{ draw_candidates|json_encode(constant('JSON_HEX_TAG') b-or constant('JSON_HEX_AMP') b-or constant('JSON_HEX_APOS') b-or constant('JSON_HEX_QUOT'))|raw }}</script>
             <div class="puzzle-picker-draw d-none text-center py-3 mb-3" data-puzzle-picker-draw-target="stage" data-action="click->puzzle-picker-draw#skip" role="status" aria-live="polite">
                 <div class="puzzle-picker-draw-frame">
                     <img data-puzzle-picker-draw-target="image" src="" alt="" width="160" height="160">

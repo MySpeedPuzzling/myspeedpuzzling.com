@@ -8,7 +8,7 @@
         <div class="col-lg-6 col-md-8">
             <h1 class="h2">{{ 'email_preferences.headline'|trans }}</h1>
 
-            <p class="text-muted">{{ 'email_preferences.intro'|trans({'%email%': email})|raw }}</p>
+            <p class="text-muted">{{ 'email_preferences.intro'|trans({'%email%': email|e})|raw }}</p>
 
             {% if saved %}
                 <div class="alert alert-success" role="alert">

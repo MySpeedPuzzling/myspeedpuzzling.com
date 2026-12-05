@@ -10,6 +10,9 @@ import WebKit
 /// posted for the launch cover (LaunchCover.swift). The loading logo and the page's fade-in: LoadingState.swift.
 final class MspWebViewController: HotwireWebViewController {
     private let loading = LoadingState()
+    /// The top bar's buttons put in before the page connected (NavBarPrefill), until NavButtonComponent adopts them
+    private var navBarPrefill: NavBarItems?
+    private var didPrefillNavBar = false
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -28,6 +31,17 @@ final class MspWebViewController: HotwireWebViewController {
         super.viewWillAppear(animated)
         insetUnderGlassTabBar()
 
+        // A sheet's top strip is the page's white, not the sheet's glass (TopBar.swift TopBarAppearance)
+        if isPresentedStack {
+            TopBarAppearance.applySheet(to: self)
+        }
+
+        // Before the push animates: the new screen comes in with its tab's buttons, not an empty bar (NavBarPrefill)
+        if !didPrefillNavBar {
+            didPrefillNavBar = true
+            navBarPrefill = NavBarPrefill.prefill(self)
+        }
+
         // A grabber says "swipe me down" - only on a sheet that can be swiped away (path property
         // `modal_dismiss_gesture_enabled`); the detents (`modal_style`) are Hotwire's
         if isSheetRoot, let sheet = navigationController?.sheetPresentationController {
@@ -38,6 +52,9 @@ final class MspWebViewController: HotwireWebViewController {
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
         insetUnderGlassTabBar()
+        if isPresentedStack, navigationController?.topViewController === self {
+            TopBarAppearance.applySheet(to: self)
+        }
     }
 
     override func viewSafeAreaInsetsDidChange() {
@@ -87,6 +104,25 @@ final class MspWebViewController: HotwireWebViewController {
         super.visitableDidRender()
         loading.pageRendered(in: visitableView.webView)
         NotificationCenter.default.post(name: Self.didRender, object: self)
+
+        // A page without the `button` component (no `connect` coming) keeps no buttons it cannot answer
+        if navBarPrefill != nil {
+            DispatchQueue.main.asyncAfter(deadline: .now() + NavBarPrefill.noConnectDelay) { [weak self] in
+                self?.dropNavBarPrefill()
+            }
+        }
+    }
+
+    /// NavButtonComponent: the pre-filled items are the component's now
+    func takeNavBarPrefill() -> NavBarItems? {
+        defer { navBarPrefill = nil }
+        return navBarPrefill
+    }
+
+    /// An error screen, or no `connect` in time: the pre-filled buttons go
+    func dropNavBarPrefill() {
+        navBarPrefill?.remove(from: navigationItem)
+        navBarPrefill = nil
     }
 
     // Our loading logo instead of Hotwire's grey spinner (LoadingState)
@@ -97,6 +133,11 @@ final class MspWebViewController: HotwireWebViewController {
     override func hideVisitableActivityIndicator() {
         loading.loadingEnded()
         super.hideVisitableActivityIndicator()
+    }
+
+    /// Any screen of a presented stack (a sheet, a modal)
+    private var isPresentedStack: Bool {
+        presentingViewController != nil || navigationController?.presentingViewController != nil
     }
 
     /// The first screen of a presented stack (the menu sheet, the sign-in sheet)

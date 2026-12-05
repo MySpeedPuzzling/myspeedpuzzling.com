@@ -11,6 +11,100 @@ final class TopBarCapability: BridgeComponent {
     override func onReceive(message: Message) {}
 }
 
+/// The top bar's surface (Jan's F3 + F4, 2026-12-05): one look in every state - the page's white, no blur, no hairline.
+/// The bar drew no background of its own (only `scrollEdgeAppearance` was set, to the default), so its strip showed the
+/// layer behind it, the stack's navigation-controller view (found with a colour probe):
+/// - a push or a Back swipe dims that container: a grey band over the whole bar (rgb 207 on Jan's iPhone) until the
+///   transition ends. Tab stacks get an opaque white bar (`make`), the same for standard, scroll-edge, compact and
+///   compact scroll-edge, so no state and no transition swaps it. Its surface is a white image, not `backgroundColor`:
+///   the iOS 26 bar draws any background colour - even `.systemBackground` - a shade darker (rgb 245 next to the page's
+///   255), an image as it is. A white container alone is not enough: the transition dims it grey again.
+/// - a sheet's container is the sheet's own glass: the page behind it blurred into the strip (F4's pink smear). A sheet
+///   keeps a transparent bar (`makeSheet`): its bar is 16 pt taller than the layout counts (the grabber's room, iOS 26
+///   sheets), so the page starts under the bar's lower part and an opaque bar hid that strip - the menu's player card
+///   lost its top edge. A white backdrop (`applySheet`) fills the sheet's top down to the page instead, above the
+///   stack's transition view so a push inside the sheet (the sign-in funnel) never dims it grey, and the container is
+///   white too.
+/// The Liquid Glass buttons, the close (✕) and the system's soft edge over content scrolled up to the bar stay as they
+/// were. Unit-tested (NavBarPrefillTests).
+enum TopBarAppearance {
+    /// The page's background: Bootstrap's body white (the app is light only - UIUserInterfaceStyle)
+    static let surface = UIGraphicsImageRenderer(size: CGSize(width: 1, height: 1)).image { context in
+        UIColor.white.setFill()
+        context.fill(CGRect(x: 0, y: 0, width: 1, height: 1))
+    }
+
+    static func make() -> UINavigationBarAppearance {
+        let appearance = UINavigationBarAppearance()
+        appearance.configureWithTransparentBackground()
+        appearance.backgroundImage = surface
+        appearance.backgroundImageContentMode = .scaleToFill
+        // No hairline: the page starts below the bar
+        appearance.shadowColor = .clear
+        appearance.shadowImage = nil
+        return appearance
+    }
+
+    /// A sheet's bar: no surface of its own, the sheet's white container shows through
+    static func makeSheet() -> UINavigationBarAppearance {
+        let appearance = UINavigationBarAppearance()
+        appearance.configureWithTransparentBackground()
+        appearance.shadowColor = .clear
+        return appearance
+    }
+
+    /// MspWebViewController.viewWillAppear / viewDidLayoutSubviews, every screen of a presented stack (the menu, the
+    /// sign-in funnel, any modal): the transparent bar, and a white backdrop from the sheet's top edge down to where the
+    /// screen's view begins - above the stack's transition view, below the bar, so a push inside the sheet never dims it
+    @MainActor static func applySheet(to viewController: UIViewController) {
+        guard let stack = viewController.navigationController else { return }
+        stack.view.backgroundColor = .white
+
+        let item = viewController.navigationItem
+        if item.standardAppearance == nil {
+            let appearance = makeSheet()
+            item.standardAppearance = appearance
+            item.scrollEdgeAppearance = appearance
+            item.compactAppearance = appearance
+            item.compactScrollEdgeAppearance = appearance
+        }
+
+        let backdrop = stack.view.subviews.first { $0 is SheetBarBackdrop } ?? {
+            let view = SheetBarBackdrop()
+            stack.view.insertSubview(view, belowSubview: stack.navigationBar)
+            return view
+        }()
+        let top = viewController.view.convert(CGPoint.zero, to: stack.view).y
+        backdrop.frame = CGRect(x: 0, y: 0, width: stack.view.bounds.width, height: max(0, top))
+    }
+
+    /// The white behind a sheet's bar (applySheet)
+    final class SheetBarBackdrop: UIView {
+        override init(frame: CGRect) {
+            super.init(frame: frame)
+            backgroundColor = .white
+            isUserInteractionEnabled = false
+            autoresizingMask = [.flexibleWidth]
+        }
+
+        @available(*, unavailable)
+        required init?(coder: NSCoder) {
+            fatalError("init(coder:) has not been implemented")
+        }
+    }
+
+    /// AppDelegate, before the first bar exists: every navigation bar of the app (a sheet's screens override it -
+    /// `applySheet`)
+    @MainActor static func apply(to bar: UINavigationBar? = nil) {
+        let bar = bar ?? .appearance()
+        let appearance = make()
+        bar.standardAppearance = appearance
+        bar.scrollEdgeAppearance = appearance
+        bar.compactAppearance = appearance
+        bar.compactScrollEdgeAppearance = appearance
+    }
+}
+
 extension HotwireTabBarController {
     /// Selects a tab by its name (`home`, `puzzles`, ...) back on its first screen: the top bar's logo goes to the Hub
     func selectTab(named name: String) {

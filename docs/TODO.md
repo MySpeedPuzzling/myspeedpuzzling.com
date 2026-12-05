@@ -4,6 +4,11 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## iOS top bar pre-fill + one surface (`docs/features/mobile-apps/native-chrome.md` "iOS top bar", Jan's F3 + F4, 2026-12-05)
+- [ ] Walk the two pre-fill drops on a device: an error screen after a push (the buttons go), and a page without the `button` component (they go after 1.5 s)
+- [ ] iOS 17-18 (no simulator runtime here): check the bar on a real device - the opaque white bar has no hairline there now, and the sheet backdrop
+- [ ] Jan on TestFlight: push / Back / swipe-back on a slow connection, the ☰ and sign-in sheets
+
 ## Apps: page cache stage B (`docs/features/mobile-apps/native-chrome.md` "Page cache, stage A")
 - [ ] **Needs Jan's look first.** Class B = instant from the copy, then refreshed in place by a morphing same-URL
       refresh: Hub and Recent activity (the feed's own `live_refresh_controller` refreshes at once on a restore instead

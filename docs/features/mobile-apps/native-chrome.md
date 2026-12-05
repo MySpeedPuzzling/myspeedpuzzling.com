@@ -576,6 +576,59 @@ older shells. Owner decisions untouched (tab bar C, top bar v5, coral badge, lig
   when `modal_dismiss_gesture_enabled` is false). Half height for the menu sheet needs only `modal_style: medium` in
   the path configuration: Hotwire 1.3.1 applies `[.medium(), .large()]` itself.
 
+## iOS top bar: no empty bar, no grey band, one surface on sheets (Jan's F3 + F4, 2026-12-05)
+
+Jan on TestFlight 1.0.0 (1159): "such blinking feels like a quirky bug". iOS binary only, no server change; Android
+already had both (R2-2 `NavBarPrefill.kt`, R2-1 white surfaces).
+
+- **F3-1: the buttons vanished on a push and blinked on Back.** The page's `connect` (`button` component) fills a view
+  controller's bar, and a freshly pushed one has none until its page has loaded - the bar showed only Back for as long
+  as the page took. On Back the earlier screen's page connects again (a restore visit, `turbo-cache-control: no-cache`)
+  and `show` threw every item away and built new ones (the logo and the glass faded in again). **Fix**:
+  `NavBarPrefill.swift`, the iOS twin of Android's - a new screen of a tab's stack starts with the stack's last
+  full-screen buttons (`MspWebViewController.viewWillAppear`, before the push animates; the logo only on a tab's first
+  screen; never on sheets, never the older avatar / search layouts, not on a screen whose page connected while it loaded
+  in the background). `connect` keeps the items when its buttons are the same (`sameBar`: counts and title aside - the
+  badges redraw from `NavBadgeStore`), else replaces them, so a wrong pre-fill never sticks; the same keeps Back
+  from rebuilding the bar. A tap before `connect` is replayed then (a `tab` button - the logo - works at once). An error
+  screen, or no `connect` within 1.5 s of the render, drops the pre-fill; a sign-in/out forgets it (`AuthStateComponent`
+  `onChange`). The items are built in one place, `NavBarItems` (NavBarPrefill.swift), for both paths.
+- **F3-2 and F4: a grey band over the bar during transitions; a glass strip at the top of every sheet.** The screens
+  start below the bar (`edgesForExtendedLayout` without `.top`) and the bar drew no background of its own (only
+  `scrollEdgeAppearance = .init()`), so its strip showed the layer behind it - found with a colour probe (each container
+  painted a loud colour): the stack's navigation controller view. A push or Back swipe dims that container: a grey
+  band (rgb 207-216 on Jan's recording) over the whole bar until the transition ends. A sheet's container is the sheet's
+  own glass: the page behind it blurred into the strip (F4's pink smear). **Fix**: `TopBarAppearance` (TopBar.swift):
+  - **Tab stacks**: one appearance for standard, scroll-edge, compact and compact scroll-edge on every bar - a 1 px
+    white image as the background, no shadow. Not `backgroundColor`: the iOS 26 bar draws any colour, even
+    `.systemBackground`, a shade darker (rgb 245 next to the page's 255). A white container alone was not enough
+    either - the transition dims it grey again.
+  - **Sheets** (every screen of a presented stack, `MspWebViewController.viewWillAppear` / `viewDidLayoutSubviews`):
+    a transparent bar in all four states, a white navigation-controller view, and a white backdrop
+    (`SheetBarBackdrop`) from the sheet's top edge down to where the screen's view begins - inserted above the stack's
+    transition view and below the bar, so a push inside the sheet (sign-in → Forgot password → Back) never dims it.
+    Not the opaque bar: an iOS 26 sheet's bar is 16 pt taller than the layout counts (the grabber's room - measured:
+    bar background 70 pt, the screen's view starts 54 pt below the sheet's top, safe-area top 16), so the page starts
+    under the bar's lower part, and the opaque bar hid that strip - the menu's player card lost its top border (green
+    probe, 26.1). A white container alone went grey again on the push inside the sheet (27.2).
+  - The Liquid Glass buttons, the close (✕) and the system's soft edge over the page's top stay as they were - that soft
+    edge tints the first ~15 pt under the bar by 1 % (rgb 252) at rest, on the main screens and sheets alike, before and
+    after this change.
+- **The page itself**: a push shows a blank white page (the A-sweep loading logo after 0.4 s, "Loading state" below) until the new page renders - a
+  new URL has no snapshot; Back shows Hotwire's screenshot of the earlier page and then fetches it again
+  (`turbo-cache-control: no-cache`, kept while Hotwire iOS is pinned to 1.3.1 - #276). Neither changed here.
+- **Walked** in the simulator (iOS 26.1 and 27.2, signed in with an unread message): Puzzles → puzzle detail → Back
+  (tap) → detail → Back (edge swipe): the four buttons and the badge never leave, the bar never goes grey (every frame
+  of the top-left corner rgb 253 at 10 fps). A hanging page (server paused): the buttons and badge on the blank page,
+  ☰ tapped meanwhile opened the menu once the page connected. Search and Messages on a pushed screen work. Signed out:
+  Home → "Browse puzzles" pushes the list with Back, Search, Sign in, ☰ (no logo, no stale Messages / Bell); signed in
+  again, the next push has the member's buttons. Sheets (opened from Home and Puzzles): the ☰ sheet at medium and
+  large and scrolled (26.1 and 27.2), at the largest text size (27.2), and the sign-in sheet with a push to "Forgot
+  password?" and Back inside it (27.2, every frame of the bar rgb 255): white from the grabber down, the page's top edge
+  as before. Not walked: the error-screen and 1.5 s drops, iOS 17-18 (no runtime; the classic bar loses its hairline
+  there) - docs/TODO.md. Pinned: `NavBarPrefillTests` (the pre-fill decision, `sameBar`, the items on real view
+  controllers, both appearances, the sheet backdrop).
+
 ## QA fixes (release QA, night 2026-12-04)
 
 **Sign-out from the menu sheet on another tab left Home blank (iOS)** - Puzzles (or Add, Profile, ...) → ☰ → Log out:

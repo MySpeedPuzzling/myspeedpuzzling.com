@@ -5,7 +5,7 @@
     <string name="tab_puzzles">Puzzles</string>
     <string name="tab_add">Add</string>
     <string name="tab_community">Community</string>
-    <string name="tab_profile">Profile</string>
+    <string name="tab_profile">Me</string>
     <!-- Push notification channels, one per PushCategory (docs/features/mobile-apps/push-notifications.md) -->
     <string name="push_channel_messages">Messages</string>
     <string name="push_channel_marketplace">Marketplace and lending</string>

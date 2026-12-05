@@ -238,10 +238,14 @@ final class NativeEndpointsTest extends WebTestCase
         $crawler = $browser->request('GET', '/native/en/you', server: $topBar);
         self::assertResponseIsSuccessful();
         self::assertSame('noindex', $browser->getResponse()->headers->get('X-Robots-Tag'));
-        self::assertSame('Profile', trim($crawler->filter('title')->text()));
+        // The tab's name (F9: "Me", the same word as the shells' tab label - NativeTitlesTest)
+        self::assertSame('Me', trim($crawler->filter('title')->text()));
         // The player row opens the own profile itself (no my_profile redirect), Log out is here, not in the ☰ sheet
         $router = $browser->getContainer()->get(RouterInterface::class);
-        self::assertSame($router->generate('player_profile', ['_locale' => 'en', 'playerId' => PlayerFixture::PLAYER_WITH_STRIPE]), $crawler->filter('[data-testid="native-you-player"]')->attr('href'));
+        $ownProfile = $router->generate('player_profile', ['_locale' => 'en', 'playerId' => PlayerFixture::PLAYER_WITH_STRIPE]);
+        self::assertSame($ownProfile, $crawler->filter('[data-testid="native-you-player"]')->attr('href'));
+        // A re-tap of the Me tab here follows that row (F9) - the only re-tap link of the page
+        self::assertSame([$ownProfile], $crawler->filter('a[data-native-tab-retap]')->each(static fn ($link): null|string => $link->attr('href')));
         self::assertCount(1, $crawler->filter('[data-testid="native-you-sign-out"]'));
         self::assertGreaterThan(5, $crawler->filter('[data-testid="native-you-account"] a')->count());
         // A tab root: the logo on the left of the top bar

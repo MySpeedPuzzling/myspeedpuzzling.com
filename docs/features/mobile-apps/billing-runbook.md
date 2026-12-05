@@ -32,7 +32,7 @@ Hand the values marked → back to Claude / Infisical. Product ids are permanent
      States **$6.00 / $60.00**, Czechia **150 / 1,500 CZK**, United Kingdom **£5.00 / £50.00**; the rest equalized by
      Apple. Check "See Additional Prices" for the exact points.
    - Localization (6 locales): display name + description (Claude drafts them).
-   - Review information: screenshot of the paywall (Claude takes it on a simulator), note "Profile tab → Membership".
+   - Review information: screenshot of the paywall (Claude takes it on a simulator), note "Me tab → Membership" (the tab was "Profile" before F9, PR #599).
    - Multiseat purchases **off**. Family Sharing **off** (cannot be undone).
 8. Subscriptions → Billing Grace Period: **on, 16 days, all renewals**.
 9. Each subscription → Subscription Prices → Introductory Offers → **Free trial, 1 week**, all countries, new

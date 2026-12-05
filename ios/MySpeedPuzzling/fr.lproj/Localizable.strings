@@ -2,7 +2,7 @@
 "tab.puzzles" = "Puzzles";
 "tab.add" = "Ajouter";
 "tab.community" = "Communauté";
-"tab.profile" = "Profil";
+"tab.profile" = "Moi";
 /* native-chrome: generated, docs/features/mobile-apps/native-chrome.md */
 "error.offline.title" = "Pas de connexion";
 "error.offline.message" = "MySpeedPuzzling est injoignable pour le moment. Vérifiez votre connexion internet et réessayez.";

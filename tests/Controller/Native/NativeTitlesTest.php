@@ -11,6 +11,7 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Routing\Exception\ExceptionInterface as RoutingException;
 use Symfony\Component\Routing\RouterInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * The apps show a page's `<title>` in their native top bar (base.html.twig `native_title`): a long one is cut off
@@ -79,6 +80,27 @@ final class NativeTitlesTest extends WebTestCase
         ksort($tooLong);
 
         self::assertSame([], $tooLong, sprintf('Titles too long for the apps\' top bar (max %d, a full-width character counts twice) - give the page a short `native_title` (native_app.titles.*, all 6 locales)', self::MAX_WIDTH));
+    }
+
+    /**
+     * A tab root's title is the tab's own name: the same word as the shells' tab label (ios Localizable.strings
+     * `tab.*`, android strings.xml `tab_*`) in every locale - F9 renamed Profile to Me / Já / Ich / Yo / Moi / マイページ
+     */
+    public function testTabTitlesAreTheShellsTabLabels(): void
+    {
+        $translator = self::getContainer()->get(TranslatorInterface::class);
+        $root = __DIR__ . '/../../..';
+
+        foreach (self::LOCALES as $locale) {
+            $ios = (string) file_get_contents("{$root}/ios/MySpeedPuzzling/{$locale}.lproj/Localizable.strings");
+            $android = (string) file_get_contents($root . '/android/app/src/main/res/values' . ($locale === 'en' ? '' : '-' . $locale) . '/strings.xml');
+
+            foreach (self::TAB_STARTS as $tab) {
+                $title = $translator->trans('native_app.titles.' . $tab, locale: $locale);
+                self::assertStringContainsString(sprintf('"tab.%s" = "%s";', $tab, $title), $ios, "iOS {$locale} {$tab}");
+                self::assertStringContainsString(sprintf('<string name="tab_%s">%s</string>', $tab, $title), $android, "Android {$locale} {$tab}");
+            }
+        }
     }
 
     public function testWidthCountsFullWidthCharactersTwice(): void

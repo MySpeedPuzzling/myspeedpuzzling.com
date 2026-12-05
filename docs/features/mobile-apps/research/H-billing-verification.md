@@ -1122,7 +1122,7 @@ Claude, if any.
      Additional Prices" for the exact points;
    - display name + description in 6 locales;
    - **App Review screenshot** (the paywall on a simulator);
-   - review note: "Membership page in the Profile tab → Membership".
+   - review note: "Membership page in the Profile tab → Membership" (since F9 the tab is "Me": "Me tab → Membership", `ios/fastlane/metadata/review_information/notes.txt`).
 8. Each subscription → **Multiseat purchases: off** (A23). Family Sharing: leave **off** (cannot be undone, A22).
 9. Subscriptions → Billing Grace Period: **on, 16 days, all renewals**.
 10. Only if Jan picks trial option (c), §8: each subscription → Subscription Prices → Introductory Offers → **Free

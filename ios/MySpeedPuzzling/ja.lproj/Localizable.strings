@@ -2,7 +2,7 @@
 "tab.puzzles" = "パズル";
 "tab.add" = "追加";
 "tab.community" = "コミュニティ";
-"tab.profile" = "プロフィール";
+"tab.profile" = "マイページ";
 /* native-chrome: generated, docs/features/mobile-apps/native-chrome.md */
 "error.offline.title" = "接続できません";
 "error.offline.message" = "現在MySpeedPuzzlingに接続できません。インターネット接続を確認して、もう一度お試しください。";

@@ -41,7 +41,7 @@ Android is the long pole (14-day closed test), iOS is blocked until Xcode is set
    Play internal/closed track and TestFlight from `main` (manual dispatch). Xcode version pinned to what GitHub runners
    offer.
 4. **iOS TestFlight** - once Xcode is set up: simulator, signing (App Store Connect API key), TestFlight.
-5. **Native chrome + auth** - Profile tab / native buttons replace the web header in the apps (navigation §4.14 action ids),
+5. **Native chrome + auth** - Me tab (`profile`) / native buttons replace the web header in the apps (navigation §4.14 action ids),
    social login hand-off (D8), universal links / App Links for the sign-in link.
 6. **Store review + launch** - full listings, screenshots (simulator / headless Chrome), icons (ComfyUI), the
    pre-submission checklist below; App Store review; Play production application after the 14 days.
@@ -56,8 +56,8 @@ unchanged):
 - **Title**: the native bar shows `<title>`: in the apps without " – MySpeedPuzzling" and only the part before the first
   " – "; a page can give its own `native_title` (tab roots: the tab's word). Hotwire Native convention - the bar is the
   page's title, short.
-- **Removed where the tab bar already does it**: logo (Home tab), guest Sign in / Register icons (Profile tab gate),
-  "+" add (Add tab), My profile in the avatar menu (Profile tab), guest bell, Hub / Puzzles / Players in the menu.
+- **Removed where the tab bar already does it**: logo (Home tab), guest Sign in / Register icons (Me tab gate),
+  "+" add (Add tab), My profile in the avatar menu (Me tab), guest bell, Hub / Puzzles / Players in the menu.
 - **Kept**: search, messages, notifications bell, the avatar menu (statistics, library, edit profile, sign out…), the
   site menu - native buttons for them are phase 5.
 - **Moved into the site menu** (the topbar is gone): Send feedback, the language switcher, a member's Membership link

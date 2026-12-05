@@ -16877,7 +16877,7 @@ native_app:
         puzzles: "パズル"
         add: "追加"
         community: "コミュニティ"
-        profile: "プロフィール"
+        profile: "マイページ"
         recent_activity: "最新のパズルタイム"
         puzzle_picker: "次はどのパズルを組む？"
         brands: "ブランド A–Z"

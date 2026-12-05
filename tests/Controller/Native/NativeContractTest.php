@@ -168,6 +168,36 @@ final class NativeContractTest extends WebTestCase
     }
 
     /**
+     * A re-tap of the tab in front on its first screen taps the page's `a[data-native-tab-retap]` (F9: the Me tab's You
+     * page → the own profile; native-chrome.md "Tab re-tap") - both shells look for that selector, the You page has it
+     */
+    public function testBothShellsFollowThePagesRetapLink(): void
+    {
+        $selector = 'a[data-native-tab-retap][href]';
+        self::assertStringContainsString($selector, (string) file_get_contents(self::ROOT . '/ios/MySpeedPuzzling/AddFlow.swift'), 'iOS');
+        self::assertStringContainsString($selector, (string) file_get_contents(self::ROOT . '/android/app/src/main/kotlin/com/myspeedpuzzling/app/AddFlow.kt'), 'Android');
+        self::assertStringContainsString('data-native-tab-retap', (string) file_get_contents(self::ROOT . '/templates/native/you.html.twig'));
+    }
+
+    /**
+     * Only the You page carries a re-tap link: on any other tab root a re-tap must keep scrolling to the top, and a
+     * marker on a shared partial would turn every page using it into a "re-tap opens …" page
+     */
+    public function testOnlyTheYouPageCarriesARetapLink(): void
+    {
+        $carriers = [];
+        $templates = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(self::ROOT . '/templates', \FilesystemIterator::SKIP_DOTS));
+
+        foreach ($templates as $file) {
+            if ($file instanceof \SplFileInfo && str_contains((string) file_get_contents($file->getPathname()), 'data-native-tab-retap')) {
+                $carriers[] = substr($file->getPathname(), strlen(self::ROOT . '/templates/'));
+            }
+        }
+
+        self::assertSame(['native/you.html.twig'], $carriers);
+    }
+
+    /**
      * The home-screen widget (docs/features/mobile-apps/widget.md): installed widgets fetch the snapshot and open the
      * tap's landing URL for years
      */

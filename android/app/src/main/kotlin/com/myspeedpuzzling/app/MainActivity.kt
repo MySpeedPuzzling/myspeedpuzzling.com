@@ -68,7 +68,8 @@ class MainActivity : HotwireActivity() {
             retryFailedPreload(tab.configuration.name)
             if (isFrontPageTracked()) FrontPage.update(this)
         }
-        // Replaces Hotwire's own reselect listener (it clears the tab): the Add tab starts over (AddFlow.kt)
+        // Replaces Hotwire's own reselect listener (it clears the tab): AddFlow.reselect - back to the root, else the page's
+        // re-tap link or the top (F9, F11)
         findViewById<BottomNavigationView>(R.id.bottom_nav).setOnItemReselectedListener { item ->
             val tab = tabs[item.itemId]
             delegate.findNavigatorHost(tab.configuration.navigatorHostId)?.navigator?.reselect(tab.configuration.startLocation)
@@ -304,7 +305,11 @@ class MainActivity : HotwireActivity() {
         val home = tabNamed("home")
         if (plan.landAtHome && home != null) {
             startOver(home) {
-                bottomNavigationController.selectTab(tabs.indexOf(home))
+                // Only when another tab is in front (the player may have gone Home meanwhile): re-selecting the tab in
+                // front fires the reselect listener (pop / root tap), like every programmatic selection (IncomingRouting)
+                if (IncomingRouting.needsTabSelection(tabs.indexOf(bottomNavigationController.currentTab), tabs.indexOf(home))) {
+                    bottomNavigationController.selectTab(tabs.indexOf(home))
+                }
                 startOverHandler.post { plan.afterHome.mapNotNull(::tabNamed).forEach { startOver(it) } }
             }
         }

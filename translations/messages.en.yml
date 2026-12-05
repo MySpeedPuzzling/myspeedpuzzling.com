@@ -17176,7 +17176,7 @@ native_app:
         puzzles: "Puzzles"
         add: "Add"
         community: "Community"
-        profile: "Profile"
+        profile: "Me"
         recent_activity: "Latest Puzzle Times"
         puzzle_picker: "What to solve next?"
         brands: "All puzzle brands A–Z"

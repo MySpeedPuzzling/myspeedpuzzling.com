@@ -37,7 +37,8 @@ class AuthStateComponent(
 
         val activity = delegate.destination.fragment.activity as? MainActivity
         // Only the tab in front speaks (above)
-        if (activity != null && !activity.isFrontNavigator(delegate.destination.navigator)) return
+        val inFront = activity?.isFrontNavigator(delegate.destination.navigator) ?: true
+        if (!AuthStateTracker.counts(inFront)) return
 
         // The Profile tab's icon (shells with the top bar) - never a reason to start the tabs over
         try {
@@ -82,6 +83,9 @@ object AuthStateTracker {
         if (previous != signedIn) return true
         return signedIn && account != null && previousAccount != null && account != previousAccount
     }
+
+    /** A report from a hidden tab (TabPreload, a tab starting over) changes nothing - not even the Profile tab's icon */
+    fun counts(inFront: Boolean): Boolean = inFront
 
     @Synchronized
     internal fun forget() {

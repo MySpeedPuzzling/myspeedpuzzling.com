@@ -40,4 +40,16 @@ class AuthStateTrackerTest {
         assertTrue(AuthStateTracker.record(signedIn = false, account = null))
         assertTrue(AuthStateTracker.record(signedIn = true, account = "player-a"))
     }
+
+    @Test
+    fun aHiddenTabsLateReportFlipsNothing() {
+        // Cold start by a sign-in link: the preloaded tabs were requested as a guest, the tab in front signed in
+        AuthStateTracker.record(signedIn = false)
+        assertTrue(AuthStateTracker.record(signedIn = true, account = "player-a"))
+        // A hidden tab's guest page connects afterwards: not heard at all, so no "signed out" restart
+        assertFalse(AuthStateTracker.counts(inFront = false))
+        assertTrue(AuthStateTracker.counts(inFront = true))
+        // The next page in front still reports the real state - no change
+        assertFalse(AuthStateTracker.record(signedIn = true, account = "player-a"))
+    }
 }

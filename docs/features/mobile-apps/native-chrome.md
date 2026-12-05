@@ -867,7 +867,10 @@ Android had `lazyLoadTabs = true` and no preload, so every tab's first tap was a
   requested before a sign-in or sign-out finished (a cold start by a sign-in link signs in while the tabs load as a
   guest); its late report would flip the state back, start the tabs over again (with a jump to Home on a "signed
   out") and reset the Profile tab's picture. A tab the preload started but whose page is not attached yet starts over
-  once ready (`TabStartOver.step(preloading = true)` → build-then-reset).
+  once ready (`TabStartOver.step(preloading = true)` → build-then-reset). Not reproduced on the emulator: in both
+  sign-in-by-link runs the hidden guest page reported before the front's sign-in (reasoned, `AuthStateTrackerTest`).
+  Known effect: after an activity recreation whose front page fails (error screen), the Profile icon stays the
+  generic one until the next page in front connects - the hidden restored tabs no longer set it.
 - **Cost**: 3 more page loads per cold start (also counted by activity analytics as views of those tab roots), the
   same pages a player who opens every tab loads today. Memory on the emulator (`msp_pixel`, API 36, `dumpsys meminfo`
   app + its WebView renderer PSS): cold start with Home only 265 MB, after the preload 312 MB (+~47 MB - all tabs share

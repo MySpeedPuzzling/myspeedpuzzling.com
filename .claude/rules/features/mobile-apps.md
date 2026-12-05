@@ -229,8 +229,9 @@ progress: `STATUS.md` there.
   the Mercure `/unread-count/` stream (it also replaces `#native-nav-badge-messages`, a number only) + event `badges`,
   and `GET /native/unread-counts` on foreground - never new counting logic (`BlocklistCanaryTest`). Both shells
   pre-fill a new screen's bar from the stack's last buttons and keep the items when `connect` sends the same ones
-  (`NavBarPrefill.kt` / `.swift`); iOS gives every bar one white surface (`TopBarAppearance`, no grey band in
-  transitions, no glass strip on sheets - native-chrome.md "iOS top bar").
+  (`NavBarPrefill.kt` / `.swift`). iOS 26+ tab pages run under the system's glass bar (`GlassTopBar`, insets set by
+  every screen; sheets + iOS 17-18 keep the white `TopBarAppearance`); Android's bar lifts to `$gray-200` on scroll
+  (`TopBarLift`, docked strips via `html.native-top-bar-lift`) - native-chrome.md "Glass top bar".
 - **Native titles**: `<title>` in the apps = `native_title` block, default the part of `title` before the first " – ",
   without the site name; tab roots override it with `native_app.titles.*` (same words as the tab bar), and so does any
   page whose title is longer than a small phone's bar - `NativeTitlesTest` (every tab root and More page link, 6

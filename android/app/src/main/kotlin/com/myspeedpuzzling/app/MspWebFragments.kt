@@ -4,7 +4,6 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
@@ -35,9 +34,8 @@ class MspWebFragment : HotwireWebFragment(), ShowsErrorScreen {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        // The white top bar's lower edge over a white page (R2-1): the tab bar's hairline
-        view.findViewById<View>(dev.hotwire.navigation.R.id.app_bar)?.foreground =
-            ContextCompat.getDrawable(view.context, R.drawable.top_bar_hairline)
+        // The top bar at rest: white, no line - it lifts to a light grey once the page scrolls (TopBarLift, F14)
+        appBar?.let { TopBarLift.rest(it) }
         // The tab's last known actions until this page sends its own (R2-2)
         toolbarForNavigation()?.let { toolbar ->
             NavBarPrefill.show(toolbar, navigator.configuration.name, navigator.isAtStartDestination()) { tab ->
@@ -49,13 +47,22 @@ class MspWebFragment : HotwireWebFragment(), ShowsErrorScreen {
     override fun onWebViewAttached(webView: HotwireWebView) {
         super.onWebViewAttached(webView)
         KeyboardFocus.attach(webView)
+        appBar?.let { TopBarLift.attach(it, webView) }
+        attachedWebView = webView
         PageLoading.settle(webView)
     }
 
     override fun onWebViewDetached(webView: HotwireWebView) {
         super.onWebViewDetached(webView)
+        appBar?.let { TopBarLift.detach(it, webView) }
+        attachedWebView = null
         PageLoading.dismiss(progressView)
     }
+
+    // The top bar and the stack's shared WebView while this screen has it (TopBarLift)
+    private val appBar: View?
+        get() = view?.findViewById(dev.hotwire.navigation.R.id.app_bar)
+    private var attachedWebView: HotwireWebView? = null
 
     // The loading state (PageLoading): blank white, the A-sweep logo after a moment, the page fading in
     private var progressView: View? = null
@@ -95,6 +102,7 @@ class MspWebFragment : HotwireWebFragment(), ShowsErrorScreen {
 
     override fun onVisitCompleted(location: String, completedOffline: Boolean) {
         super.onVisitCompleted(location, completedOffline)
+        appBar?.let { bar -> attachedWebView?.let { TopBarLift.sync(bar, it) } }
         FirstPaint.pageShown()
         // A tab starting over in front waits for this visit (MainActivity.startOverInFront)
         (activity as? MainActivity)?.visitSettled(this)

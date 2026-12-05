@@ -29,7 +29,18 @@ final class MspWebViewController: HotwireWebViewController {
 
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
-        insetUnderGlassTabBar()
+        // A sheet's page never runs under its bar (GlassTopBar): the path configuration decided it when the screen was
+        // made, this catches a page of the default context shown inside a sheet's stack
+        if isPresentedStack, edgesForExtendedLayout.contains(.top) {
+            edgesForExtendedLayout.remove(.top)
+            // Nor its glass look: applySheet below sets the sheet's own only on an item without one
+            navigationItem.standardAppearance = nil
+            navigationItem.scrollEdgeAppearance = nil
+            navigationItem.compactAppearance = nil
+            navigationItem.compactScrollEdgeAppearance = nil
+            navigationController?.view.setNeedsLayout()
+        }
+        insetUnderGlassBars()
 
         // A sheet's top strip is the page's white, not the sheet's glass (TopBar.swift TopBarAppearance)
         if isPresentedStack {
@@ -51,7 +62,7 @@ final class MspWebViewController: HotwireWebViewController {
 
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
-        insetUnderGlassTabBar()
+        insetUnderGlassBars()
         if isPresentedStack, navigationController?.topViewController === self {
             TopBarAppearance.applySheet(to: self)
         }
@@ -59,7 +70,7 @@ final class MspWebViewController: HotwireWebViewController {
 
     override func viewSafeAreaInsetsDidChange() {
         super.viewSafeAreaInsetsDidChange()
-        insetUnderGlassTabBar()
+        insetUnderGlassBars()
     }
 
     override func visitableWillDeactivateWebView() {
@@ -70,7 +81,42 @@ final class MspWebViewController: HotwireWebViewController {
     override func visitableDidActivateWebView(_ webView: WKWebView) {
         super.visitableDidActivateWebView(webView)
         loading.webViewActivated(webView)
+        insetUnderGlassBars()
+    }
+
+    private func insetUnderGlassBars() {
+        insetUnderGlassTopBar()
         insetUnderGlassTabBar()
+    }
+
+    /// iOS 26+ (GlassTopBar): a tab's page runs under the Liquid Glass top bar. Its strip (status bar + bar) is the web
+    /// view's obscured inset - `position: fixed` / `sticky` with `top: 0` docks right under the bar - and its scroll
+    /// inset - the page's top sits below the bar at rest. Set by every screen that gets the stack's one web view, 0 on a
+    /// screen that does not run under the bar, so no value is carried over from the screen before.
+    private func insetUnderGlassTopBar() {
+        guard #available(iOS 26.0, *), let webView = visitableView.webView else { return }
+        // Never `view` before it is loaded: a sheet's screen gets the web view before it is presented, and loading its
+        // view then runs viewDidLoad too early to see the sheet - the ☰ menu lost its close (✕)
+        let safeAreaTop = isViewLoaded ? view.safeAreaInsets.top : 0
+        let overlap = GlassTopBar.overlap(runsUnderBar: edgesForExtendedLayout.contains(.top), safeAreaTop: safeAreaTop)
+        if webView.obscuredContentInsets.top != overlap {
+            webView.obscuredContentInsets.top = overlap
+            // MspWebView reports its safe area net of this inset: let WebKit read it again
+            webView.safeAreaInsetsDidChange()
+        }
+        let scrollView = webView.scrollView
+        let automatic = scrollView.adjustedContentInset.top - scrollView.contentInset.top
+        let inset = GlassTopBar.scrollInset(overlap: overlap, automatic: automatic)
+        if scrollView.contentInset.top != inset {
+            // A page at its top stays at its top: a tab loaded in the background (TabPreload) has no safe area until it
+            // is shown, so its page loaded without the inset - it would sit under the bar once the inset arrives
+            let atTop = GlassTopBar.isAtTop(offset: scrollView.contentOffset.y, adjustedTop: scrollView.adjustedContentInset.top)
+            scrollView.contentInset.top = inset
+            scrollView.verticalScrollIndicatorInsets.top = inset
+            if atTop {
+                scrollView.contentOffset.y = -scrollView.adjustedContentInset.top
+            }
+        }
     }
 
     /// iOS 26+ (GlassTabBar): the page runs under the floating tab bar, which covers its bottom strip. That strip is

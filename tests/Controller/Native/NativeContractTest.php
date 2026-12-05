@@ -81,6 +81,9 @@ final class NativeContractTest extends WebTestCase
     /** Bridge components only the Android shell registers (docs/features/mobile-apps/rc-fixes.md: system Back) */
     public const array ANDROID_BRIDGE_COMPONENTS = [
         'overlay',
+        // Android's top bar lifts to a grey on scroll; the web tints a docked strip the same grey only for it
+        // (native-chrome.md "Glass top bar", TopBarLift.kt)
+        'top-bar-lift',
     ];
 
     public function testEveryTabStartUrlStillAnswers(): void

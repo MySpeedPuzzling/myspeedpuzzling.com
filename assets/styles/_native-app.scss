@@ -506,3 +506,23 @@ html.native-app {
         }
     }
 }
+
+// Android (Jan's F14, 2026-12-05 - docs/features/mobile-apps/native-chrome.md "Glass top bar"): the shell's top bar
+// lifts to the site's light grey once the page scrolls (Material 3, TopBarLift.kt), and a strip docked right under it
+// takes the same grey with no line or shadow of its own between them - bar and strip lift as one block, as Material's
+// tabs inside a lifted app bar do. Only for a shell whose bar lifts (`top-bar-lift`): older builds keep their white bar
+// with its hairline, so their strips stay white. iOS needs nothing here: WebKit fills the area under the glass bar
+// with the docked strip's own white.
+html.native-top-bar-lift {
+    // The puzzle page's and the player pages' compact bar (compact_bar_controller.js) - shown only while docked
+    .compact-bar {
+        background: $gray-200;
+        box-shadow: none;
+    }
+
+    // The events page's toolbar once it sticks under the bar (events_page_controller.js)
+    .ev-toolbar.is-stuck {
+        background: $gray-200;
+        backdrop-filter: none;
+    }
+}

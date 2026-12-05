@@ -178,12 +178,15 @@ enum GlassTabBar {
 /// The app's web view (AppDelegate `makeCustomWebView`). Under the glass tab bar (iOS 26+, MspWebViewController) the
 /// bar's strip is an obscured inset, but WebKit 26.x still counts it in `env(safe-area-inset-bottom)` (iOS 26.1: 83 px
 /// on top of a viewport that already ends above the bar; 27.2 does not): the safe area reported to WebKit leaves the
-/// obscured part out, so a page padding with env() gets the home-indicator gap it had before, never the bar twice.
+/// obscured part out, so a page padding with env() gets the home-indicator gap it had before, never the bar twice. The
+/// top inset under the glass top bar likewise (GlassTopBar).
 final class MspWebView: WKWebView {
     override var safeAreaInsets: UIEdgeInsets {
         var insets = super.safeAreaInsets
         if #available(iOS 26.0, *) {
             insets.bottom = GlassTabBar.safeAreaBottom(reported: insets.bottom, obscured: obscuredContentInsets.bottom)
+            // The same for the glass top bar (GlassTopBar): 26.1 counts it in `env(safe-area-inset-top)` too
+            insets.top = GlassTopBar.safeAreaTop(reported: insets.top, obscured: obscuredContentInsets.top)
         }
         return insets
     }

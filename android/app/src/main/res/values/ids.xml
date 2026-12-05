@@ -5,4 +5,8 @@
     <!-- The native search screen (MspSearchFragment): its field and scan button, found by the walks and tests -->
     <item name="search_field" type="id" />
     <item name="search_scan" type="id" />
+    <!-- TopBarLift: the bar following a WebView (on the WebView), a bar's colour and its running animation (on the bar) -->
+    <item name="msp_top_bar_lift_owner" type="id" />
+    <item name="msp_top_bar_lift_color" type="id" />
+    <item name="msp_top_bar_lift_animator" type="id" />
 </resources>

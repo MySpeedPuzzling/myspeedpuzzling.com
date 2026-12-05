@@ -4,6 +4,13 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## Apps - glass top bar (`docs/features/mobile-apps/native-chrome.md` "Glass top bar", Jan's F14, 2026-12-05)
+- [ ] Jan tries the new builds and says good or not (no kill switch - a revert is the way back)
+- [ ] Walk iOS 17-18 (the solid bar, no runtime here) and a real iPhone / Android phone
+- [ ] Android: the events page's month headers stay white under the lifted grey bar - tint a docked one only if Jan
+      finds it out of place (needs script to tell a docked header from the others)
+- [ ] A native screen pushed onto a tab's stack (none today) must call `GlassTopBar.apply` and run under the bar
+
 ## Site search (`docs/features/site-search.md`, F12, 2026-12-05)
 - [ ] Ship the app builds with the `search` bridge component (iOS + Android); until then the store builds keep the old overlay
 - [ ] Remove the old overlay (`GlobalSearch` Live Component, `global_search_controller.js`, `.global-search*`, `_native-flows.scss` search rules) once `NATIVE_APP_MIN_BUILD_*` leaves no build without `search`

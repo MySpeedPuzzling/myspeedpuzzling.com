@@ -41,21 +41,42 @@ class TabStartOverTest {
 
     @Test
     fun theTabInFrontTakesItsStartUrlOnlyOnceSettled() {
-        fun settled(
+        fun poll(
             ready: Boolean = true, first: Boolean = true, running: Boolean = false, session: Boolean = true,
-            progress: Int = 100, location: String? = "http://localhost/en/puzzle"
-        ) = TabStartOver.frontSettled(ready, first, running, session, progress, location)
+            progress: Int = 100, location: String? = "http://localhost/en/puzzle", attempt: Int = 0
+        ) = TabStartOver.frontPoll(ready, first, running, session, progress, location, attempt)
 
-        assertEquals(true, settled())
+        assertEquals(TabStartOver.FrontPoll.ROUTE, poll())
         // A pushed page popped by clearAll: its first screen's restore visit still runs - a replace now went blank
-        assertEquals(false, settled(running = true))
-        assertEquals(false, settled(first = false))
-        // The tab's first load: still the start URL before its redirect, or the page still loading
-        assertEquals(false, settled(location = "http://localhost/native/tab/add"))
-        assertEquals(false, settled(progress = 60))
-        assertEquals(false, settled(ready = false))
-        assertEquals(false, settled(session = false))
-        assertEquals(false, settled(location = null))
+        assertEquals(TabStartOver.FrontPoll.WAIT, poll(running = true))
+        assertEquals(TabStartOver.FrontPoll.WAIT, poll(first = false))
+        // The tab's first load: still the start URL before its redirect
+        assertEquals(TabStartOver.FrontPoll.WAIT, poll(location = "http://localhost/native/tab/add"))
+        assertEquals(TabStartOver.FrontPoll.WAIT, poll(location = null))
+        assertEquals(TabStartOver.FrontPoll.WAIT, poll(ready = false))
+        // Soft: the session or the WebView's progress - waited for 2 s only
+        assertEquals(TabStartOver.FrontPoll.WAIT, poll(progress = 60))
+        assertEquals(TabStartOver.FrontPoll.WAIT, poll(session = false, attempt = TabStartOver.FRONT_SOFT_ATTEMPTS - 1))
+        assertEquals(TabStartOver.FrontPoll.ROUTE, poll(progress = 60, attempt = TabStartOver.FRONT_SOFT_ATTEMPTS))
+        assertEquals(TabStartOver.FrontPoll.ROUTE, poll(session = false, attempt = TabStartOver.FRONT_SOFT_ATTEMPTS))
+        assertEquals(2_000L, TabStartOver.POLL_MS * TabStartOver.FRONT_SOFT_ATTEMPTS)
+    }
+
+    @Test
+    fun aRunningVisitIsWaitedForUpToTwentySeconds() {
+        // Review of #595: a restore visit longer than 2 s on a slow network was replaced mid-load - the tab went blank
+        fun poll(running: Boolean = true, first: Boolean = true, location: String? = "http://localhost/en/hub", attempt: Int) =
+            TabStartOver.frontPoll(true, first, running, true, 100, location, attempt)
+
+        assertEquals(TabStartOver.FrontPoll.WAIT, poll(attempt = TabStartOver.FRONT_SOFT_ATTEMPTS))
+        assertEquals(TabStartOver.FrontPoll.WAIT, poll(attempt = TabStartOver.FRONT_HARD_ATTEMPTS - 1))
+        assertEquals(TabStartOver.FrontPoll.WAIT, poll(running = false, first = false, attempt = 100))
+        assertEquals(TabStartOver.FrontPoll.WAIT, poll(running = false, location = "http://localhost/native/tab/home", attempt = 100))
+        // Then it goes anyway - also the way out of a visit whose end was never reported
+        assertEquals(TabStartOver.FrontPoll.ROUTE, poll(attempt = TabStartOver.FRONT_HARD_ATTEMPTS))
+        assertEquals(20_000L, TabStartOver.POLL_MS * TabStartOver.FRONT_HARD_ATTEMPTS)
+        // Never before the tab's navigator is ready
+        assertEquals(TabStartOver.FrontPoll.WAIT, TabStartOver.frontPoll(false, false, false, true, 100, null, 500))
     }
 
     @Test

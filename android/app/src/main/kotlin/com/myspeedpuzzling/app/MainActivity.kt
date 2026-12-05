@@ -327,7 +327,7 @@ class MainActivity : HotwireActivity() {
             )
         }
         // Deeper in: back to the first screen first (its restore visit starts at once). The replace waits until no
-        // visit runs there (TabStartOver.frontSettled) - routed during one it leaves the tab blank (walked)
+        // visit runs there (TabStartOver.frontPoll) - routed during one it leaves the tab blank (walked)
         if (navigator.isReady() && !navigator.isAtStartDestination()) navigator.clearAll()
         pollFrontStartOver(tab, navigator, replaceRoot, attempt = 0)
     }
@@ -343,29 +343,31 @@ class MainActivity : HotwireActivity() {
             // The player moved on meanwhile: it starts over hidden instead
             tab != bottomNavigationController.currentTab -> startOver(tab)
             !canNavigate() -> deferredStartOver.getOrPut(name) { mutableListOf() }
-            TabStartOver.frontSettled(
+            TabStartOver.frontPoll(
                 navigatorReady = navigator.isReady(),
                 atFirstScreen = navigator.isReady() && navigator.isAtStartDestination(),
-                visitRunning = name in visitsRunning,
+                visitRunning = name in visitsRunning.values,
                 sessionReady = navigator.session.isReady,
                 progress = navigator.session.webView.progress,
-                visitLocation = navigator.session.currentVisit?.location
-            ) || attempt >= TabStartOver.MAX_ATTEMPTS -> if (navigator.isReady()) replaceRoot()
+                visitLocation = navigator.session.currentVisit?.location,
+                attempt = attempt
+            ) == TabStartOver.FrontPoll.ROUTE -> replaceRoot()
             else -> startOverHandler.postDelayed({ pollFrontStartOver(tab, navigator, replaceRoot, attempt + 1) }, TabStartOver.POLL_MS)
         }
     }
 
-    // Tabs with a full-screen page's visit (or cold boot) running (MspWebFragment): a replace waits for it
-    private val visitsRunning = mutableSetOf<String>()
+    // Full-screen pages with a visit (or cold boot) running -> their tab (MspWebFragment): a replace waits for them.
+    // Per page, so a page replaced mid-load (its end never reported, MspWebFragment.onDestroy) leaves no stale entry
+    private val visitsRunning = mutableMapOf<Any, String>()
 
-    /** A full-screen page's visit or cold boot starts in [navigator]'s tab (MspWebFragment) */
-    fun pageVisitStarted(navigator: dev.hotwire.navigation.navigator.Navigator) {
-        visitsRunning += navigator.configuration.name
+    /** A full-screen [page]'s visit or cold boot starts in [navigator]'s tab (MspWebFragment) */
+    fun pageVisitStarted(navigator: dev.hotwire.navigation.navigator.Navigator, page: Any) {
+        visitsRunning[page] = navigator.configuration.name
     }
 
-    /** A full-screen page's visit in [navigator]'s tab completed or failed (MspWebFragment) */
-    fun visitSettled(navigator: dev.hotwire.navigation.navigator.Navigator) {
-        visitsRunning -= navigator.configuration.name
+    /** A full-screen [page]'s visit completed or failed, or the page is gone (MspWebFragment) */
+    fun visitSettled(page: Any) {
+        visitsRunning.remove(page)
     }
 
     // TabStartOver: one poll chain per tab (name -> what runs once it is reset or given up), chains put off while the

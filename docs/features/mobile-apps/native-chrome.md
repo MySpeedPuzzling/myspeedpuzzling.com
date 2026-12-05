@@ -963,17 +963,21 @@ Two gaps after a sign-in, sign-out or account switch, both "a tab keeps the prev
    (visible with Home - no landing there on a sign-in -, on a sign-in and on an account switch). Now the component
    passes its own tab and **every tab except the reporter starts over, the tab in front included**:
    - **iOS** (`TabStartOver.tabsToStartOver`): the same `replace_root` of the start URL, also on the active navigator
-     (the page loads where the player looks - the usual loading state, then the right page). A report that arrives
+     (the page loads where the player looks - the usual loading state, then the right page; a push or pop running in
+     front is waited for first, as `landAtHome` does - a root swap during one can leave the new root out of the
+     window, "QA fixes" above). A report that arrives
      while a sheet is up keeps its reporter until the sheet is gone. A sign-out's landing at Home stays the
      `replace_root` proposal's (`handle`), unchanged.
    - **Android** (`TabStartOver.plan`, JVM-tested): hidden tabs reset as before. The tab in front cannot be reset
      (`Navigator.reset()` there stays blank in Hotwire Android 1.4.1): `MainActivity.startOverInFront` goes back to its
      first screen (`clearAll()`) and replaces that with the start URL (`route(startLocation, REPLACE)`). A replace
      routed while a visit runs there leaves the tab blank (walked: the restore visit `clearAll()` starts on the first
-     screen), so it waits until the tab is settled (`TabStartOver.frontSettled`, JVM-tested: first screen, no page
-     visit or cold boot of its own running - `pageVisitStarted` / `visitSettled` from `MspWebFragment` -, page loaded,
-     not still the start URL before its redirect), checked every 100 ms, 2 s at most; a player who leaves the tab
-     meanwhile gets a hidden reset instead. A sign-out reported by another tab than Home still lands at Home (its page is the
+     screen), so it waits (`TabStartOver.frontPoll`, JVM-tested, every 100 ms). **Hard** conditions - on the first
+     screen, no page visit or cold boot of its own running (per page: `pageVisitStarted` / `visitSettled`, a page
+     destroyed mid-load drops out), not still the start URL before its redirect - are waited for up to 20 s (a slow
+     phone network; review of #595: a 2 s cap replaced a longer restore visit mid-load and blanked the tab), then it
+     goes anyway; **soft** ones - the session ready, the WebView's progress at 100 - only 2 s. A player who leaves the
+     tab meanwhile gets a hidden reset instead. A sign-out reported by another tab than Home still lands at Home (its page is the
      welcome page, Home's place): Home starts over hidden and is selected, then the tab in front before starts over,
      and the reporter too. With Home tapped meanwhile, Home starts over where it is. A tab that comes to the front
      while its hidden restart waits for its navigator starts over in front (`TabStartOver.Poll.IN_FRONT`) instead of
@@ -988,7 +992,9 @@ Two gaps after a sign-in, sign-out or account switch, both "a tab keeps the prev
   page pushed (blank before the settle wait, right after it); account switch by an e-mailed link of another address
   then Home tapped - Home started over as the new account (its highlighted rows, Compare count, avatar); log out with
   Community tapped - landed at Home; log out with Home tapped - Home started over where it was, to the welcome page; a
-  full add-result save.
+  full add-result save. After the review of #595: a pushed page in front with its first screen's restore visit held
+  5 s - the replace waited for it (not blank); iOS sign-in, Puzzles tapped, then a puzzle link tapped around the
+  report - Puzzles started over signed in, the link's page on top of the fresh root, Back showed it.
 - Holding the whole sign-out round trip (every page and `/native/unread-counts` 3 s) signed the player in again on iOS
   - the badge poll still carried the remember-me cookie (the race `SceneController.handle` describes for a sign-out), not
   this change.

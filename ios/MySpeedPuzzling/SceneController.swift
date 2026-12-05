@@ -155,17 +155,34 @@ extension SceneController: UIWindowSceneDelegate {
     private func startOver(_ tab: HotwireTab, _ navigator: Navigator) {
         guard !navigator.rootViewController.viewControllers.isEmpty else { return }
 
-        if navigator === tabBarController.activeNavigator {
-            loadedHidden.remove(tab.name)
-        } else {
-            loadedHidden.insert(tab.name)
-        }
-
-        navigator.route(VisitProposal(
+        let proposal = VisitProposal(
             url: tab.url,
             options: VisitOptions(action: .replace),
             properties: ["context": "default", "presentation": "replace_root", "animated": false]
-        ))
+        )
+
+        guard navigator === tabBarController.activeNavigator else {
+            loadedHidden.insert(tab.name)
+            navigator.route(proposal)
+            return
+        }
+        loadedHidden.remove(tab.name)
+
+        // In front a push or pop may be running (the player tapped a link right after the tab): a root swap during it
+        // can leave the new root out of the window (native-chrome.md "QA fixes") - wait for it, as
+        // landAtHome does
+        let root = navigator.rootViewController
+        guard let transition = root.transitionCoordinator ?? root.presentedViewController?.transitionCoordinator else {
+            navigator.route(proposal)
+            return
+        }
+        let queued = transition.animate(alongsideTransition: nil) { _ in
+            DispatchQueue.main.async { navigator.route(proposal) }
+        }
+        // Not queued (nothing animates): the completion never runs - route on the next turn
+        if !queued {
+            DispatchQueue.main.async { navigator.route(proposal) }
+        }
     }
 }
 

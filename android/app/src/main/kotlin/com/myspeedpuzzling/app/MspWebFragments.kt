@@ -77,7 +77,7 @@ class MspWebFragment : HotwireWebFragment(), ShowsErrorScreen {
         VisitErrorBeacon.send(location, error)
         OverlayComponent.releaseFor(this)
         super.onVisitErrorReceived(location, error)
-        (activity as? MainActivity)?.visitSettled(navigator)
+        (activity as? MainActivity)?.visitSettled(this)
         FirstPaint.pageShown()
         // The error screen answers no action
         toolbarForNavigation()?.let { NavBarPrefill.drop(it) }
@@ -99,7 +99,7 @@ class MspWebFragment : HotwireWebFragment(), ShowsErrorScreen {
         super.onVisitCompleted(location, completedOffline)
         FirstPaint.pageShown()
         // A tab starting over in front waits for this visit (MainActivity.startOverInFront)
-        (activity as? MainActivity)?.visitSettled(navigator)
+        (activity as? MainActivity)?.visitSettled(this)
         (activity as? MainActivity)?.takeIf { it.isFrontPageTracked() }?.let { FrontPage.update(it) }
         toolbarForNavigation()?.let { NavBarPrefill.dropIfNotConnected(it) }
     }
@@ -109,14 +109,14 @@ class MspWebFragment : HotwireWebFragment(), ShowsErrorScreen {
     override fun onVisitStarted(location: String) {
         OverlayComponent.releaseFor(this)
         (activity as? MainActivity)?.visitStarted(navigator)
-        (activity as? MainActivity)?.pageVisitStarted(navigator)
+        (activity as? MainActivity)?.pageVisitStarted(navigator, this)
         super.onVisitStarted(location)
     }
 
     override fun onColdBootPageStarted(location: String) {
         OverlayComponent.releaseFor(this)
         (activity as? MainActivity)?.visitStarted(navigator)
-        (activity as? MainActivity)?.pageVisitStarted(navigator)
+        (activity as? MainActivity)?.pageVisitStarted(navigator, this)
         super.onColdBootPageStarted(location)
     }
 
@@ -126,13 +126,19 @@ class MspWebFragment : HotwireWebFragment(), ShowsErrorScreen {
         super.onColdBootPageCompleted(location)
         FirstPaint.pageShown()
         // A tab starting over in front waits for this load (MainActivity.startOverInFront)
-        (activity as? MainActivity)?.visitSettled(navigator)
+        (activity as? MainActivity)?.visitSettled(this)
     }
 
     // Back to a page (its visit may come from the snapshot): it is the one in front for push suppression (FrontPage)
     override fun onResume() {
         super.onResume()
         (activity as? MainActivity)?.takeIf { it.isFrontPageTracked() }?.let { FrontPage.update(it) }
+    }
+
+    // Replaced or popped mid-load: its visit's end never comes - no tab start-over waits for it (MainActivity.visitsRunning)
+    override fun onDestroy() {
+        (activity as? MainActivity)?.visitSettled(this)
+        super.onDestroy()
     }
 }
 

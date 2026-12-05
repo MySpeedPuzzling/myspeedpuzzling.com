@@ -129,8 +129,8 @@ progress: `STATUS.md` there.
   `NativeContractTest`, never rename a pinned name): components `auth-state` (a sign-in/out or a switch of account - `account` = the player's id - starts every tab
   except the one whose page REPORTED over from its start URL, the tab in front included (the player may switch tabs before the report; #594 -
   iOS `TabStartOver.tabsToStartOver`, Android `TabStartOver.plan`: a sign-out reported by another tab than Home still lands at Home and
-  restarts the reporter too; Android restarts the tab in front with `clearAll` + a REPLACE of its start URL after the root's visit settled,
-  never `Navigator.reset()` - blank in front); on Android also a tab restored after an activity recreation; on both a page the app loaded in a
+  restarts the reporter too; Android restarts the tab in front with `clearAll` + a REPLACE of its start URL once no visit runs there -
+  `TabStartOver.frontPoll`, hard wait 20 s, soft 2 s - never `Navigator.reset()`, blank in front; iOS waits for a running push/pop first); on Android also a tab restored after an activity recreation; on both a page the app loaded in a
   hidden tab by itself - preload, start-over, until a visit starts there in front - does not report, not the avatar, not the badges: iOS
   `TabStartOver.counts`, Android `AuthStateTracker.counts`), tab preload (Puzzles, Community, Profile load hidden 1 s after the first render, 0.6 s apart - iOS `TabPreload`, Android `TabPreload.kt`; Add stays lazy), `button` (native bar buttons per tab root from `native/_nav_buttons.html.twig`; a shell with
   it gets **no web header**, `/native/{locale}/more` holds every menu/footer link - `NativeMorePageTest`),

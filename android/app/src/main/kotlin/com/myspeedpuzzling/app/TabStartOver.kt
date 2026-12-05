@@ -76,22 +76,39 @@ object TabStartOver {
         else -> Step.NOTHING
     }
 
+    /** The soft wait of [frontPoll]: 2 s; the hard one: 20 s (as IncomingRouting's wait for a tab's first page) */
+    const val FRONT_SOFT_ATTEMPTS = 20
+    const val FRONT_HARD_ATTEMPTS = 200
+
+    enum class FrontPoll { ROUTE, WAIT }
+
     /**
-     * Whether the tab in front can take its start URL now (MainActivity.startOverInFront, checked every [POLL_MS] ms, at
-     * most [MAX_ATTEMPTS] times, then it goes anyway): on its first screen, no visit of its own still running and the
-     * page loaded - not still the start URL before its redirect. A replace routed while a visit runs leaves the tab
-     * blank in Hotwire Android 1.4.1 (walked: a pushed page popped by `clearAll`, whose first screen's restore visit was
-     * still running).
+     * Whether the tab in front takes its start URL now (MainActivity.startOverInFront, checked every [POLL_MS] ms). A
+     * replace routed while a visit runs leaves the tab blank in Hotwire Android 1.4.1 (walked: a pushed page popped by
+     * `clearAll`, whose first screen's restore visit was still running), and a re-tap at the root only scrolls - so:
+     * - **hard** conditions - on its first screen, no visit of its own running, not still the start URL before its
+     *   redirect - are waited for up to [FRONT_HARD_ATTEMPTS] (20 s: a slow phone network), then it goes anyway (also
+     *   the way out of a visit whose end was never reported);
+     * - **soft** ones - the session ready, the WebView's progress at 100 - only up to [FRONT_SOFT_ATTEMPTS] (2 s).
      */
-    fun frontSettled(
+    fun frontPoll(
         navigatorReady: Boolean,
         atFirstScreen: Boolean,
         visitRunning: Boolean,
         sessionReady: Boolean,
         progress: Int,
-        visitLocation: String?
-    ): Boolean = navigatorReady && atFirstScreen && !visitRunning && sessionReady && progress == 100 &&
-        visitLocation != null && !visitLocation.contains("/native/tab/")
+        visitLocation: String?,
+        attempt: Int
+    ): FrontPoll {
+        val hard = navigatorReady && atFirstScreen && !visitRunning &&
+            visitLocation != null && !visitLocation.contains("/native/tab/")
+        val soft = sessionReady && progress == 100
+        return when {
+            hard && (soft || attempt >= FRONT_SOFT_ATTEMPTS) -> FrontPoll.ROUTE
+            navigatorReady && attempt >= FRONT_HARD_ATTEMPTS -> FrontPoll.ROUTE
+            else -> FrontPoll.WAIT
+        }
+    }
 
     /**
      * RESET now; IN_FRONT: the tab came to the front meanwhile (the player tapped it) - it starts over where it is (a

@@ -108,6 +108,8 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
             HapticComponent.self,
             PushComponent.self,
             AppSettingsComponent.self,
+            // The native search screen (SearchScreen, docs/features/site-search.md)
+            SearchComponent.self,
         ]
         // In-app purchases (store-billing-bridge.md) only in a build with store billing on - `MSP_STORE_BILLING=NO`
         // builds without them, and its user agent must not offer them

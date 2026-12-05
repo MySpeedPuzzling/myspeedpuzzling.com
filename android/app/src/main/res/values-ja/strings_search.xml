@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The native search screen (MspSearchFragment, docs/features/site-search.md) - the page sends its own texts once loaded -->
+<resources>
+    <string name="search_placeholder">パズル、プレイヤー、イベント、EAN…</string>
+    <string name="search_scan">バーコードをスキャン</string>
+    <string name="search_close">検索を閉じる</string>
+</resources>

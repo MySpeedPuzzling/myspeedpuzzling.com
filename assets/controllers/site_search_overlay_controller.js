@@ -67,6 +67,8 @@ export default class extends Controller {
         this.overlayTarget.classList.add('is-open');
         document.body.classList.add('global-search-shown');
         this.collapseNavbar();
+        // Another tab may have stored a search meanwhile
+        this.panelController()?.renderRecent();
         this.panelController()?.loadSuggestions();
     }
 

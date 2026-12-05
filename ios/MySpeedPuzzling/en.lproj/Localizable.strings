@@ -46,3 +46,7 @@
 "blocked.mail_failed.title" = "No e-mail app";
 "blocked.mail_failed.message" = "Details copied. Send them to %@.";
 "blocked.mail_failed.ok" = "OK";
+
+/* The native search screen (SearchScreen) - the page sends its own texts once it is loaded */
+"search.placeholder" = "Puzzles, players, events, EAN…";
+"search.scan" = "Scan a barcode";

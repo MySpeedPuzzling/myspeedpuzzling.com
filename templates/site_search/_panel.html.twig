@@ -17,7 +17,7 @@
 {% set ss_member = ss_profile is not null and ss_profile.activeMembership %}
 {% set ss_native = mode == 'native' %}
 {% set ss_query = query|default('') %}
-<div class="ss ss-{{ mode }}"
+<div class="ss ss-mode-{{ mode }}"
      data-controller="site-search barcode-scanner{{ ss_native ? ' native-search' }}"
      data-site-search-mode-value="{{ mode }}"
      data-site-search-results-url-value="{{ path('site_search_results') }}"

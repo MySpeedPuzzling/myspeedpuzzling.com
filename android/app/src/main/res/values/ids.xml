@@ -2,4 +2,7 @@
 <resources>
     <!-- KeyboardFocus: marks a WebView whose layout listener is already attached -->
     <item name="msp_keyboard_focus" type="id" />
+    <!-- The native search screen (MspSearchFragment): its field and scan button, found by the walks and tests -->
+    <item name="search_field" type="id" />
+    <item name="search_scan" type="id" />
 </resources>

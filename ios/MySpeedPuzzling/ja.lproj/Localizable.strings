@@ -46,3 +46,7 @@
 "blocked.mail_failed.title" = "メールアプリがありません";
 "blocked.mail_failed.message" = "詳細をコピーしました。%@ に送ってください。";
 "blocked.mail_failed.ok" = "OK";
+
+/* The native search screen (SearchScreen) - the page sends its own texts once it is loaded */
+"search.placeholder" = "パズル、プレイヤー、イベント、EAN…";
+"search.scan" = "バーコードをスキャン";

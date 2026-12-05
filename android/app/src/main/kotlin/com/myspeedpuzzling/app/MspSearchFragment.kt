@@ -1,0 +1,227 @@
+package com.myspeedpuzzling.app
+
+import android.content.Context
+import android.os.Bundle
+import android.text.Editable
+import android.text.InputFilter
+import android.text.InputType
+import android.text.TextWatcher
+import android.util.TypedValue
+import android.view.Gravity
+import android.view.View
+import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputMethodManager
+import android.widget.EditText
+import android.widget.FrameLayout
+import android.widget.ImageButton
+import android.widget.ImageView
+import android.widget.LinearLayout
+import androidx.appcompat.widget.Toolbar
+import androidx.core.content.ContextCompat
+import dev.hotwire.core.turbo.errors.VisitError
+import dev.hotwire.core.turbo.webview.HotwireWebView
+import dev.hotwire.navigation.destinations.HotwireDestinationDeepLink
+import dev.hotwire.navigation.fragments.HotwireWebFragment
+
+/**
+ * The native search screen (docs/features/site-search.md): the path configuration opens the search page
+ * (`/native/{locale}/search`, `uri: hotwire://fragment/search`, context modal = full screen; an older shell falls back to
+ * the web fragment by `fallback_uri`) here. ← plus a native field in the top bar - focused natively, so the keyboard is up
+ * at once (a script focus in a web view needs a touch first) - and the scan button next to it. The web page below shows
+ * the empty state and the results; the bridge component `search` (SearchComponent) connects the two. A tapped result is
+ * an ordinary visit: Hotwire closes this screen and shows the page on the tab it was opened from. System Back closes it.
+ */
+@HotwireDestinationDeepLink(uri = "hotwire://fragment/search")
+class MspSearchFragment : HotwireWebFragment() {
+    private var field: EditText? = null
+    private var scanLock: ImageView? = null
+    private var scanButton: ImageButton? = null
+    private var component: SearchComponent? = null
+    // The page's `fill` sets the field: not sent back to it
+    private var filling = false
+
+    override fun shouldObserveTitleChanges() = false
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+        val toolbar = toolbarForNavigation() ?: return
+        val context = toolbar.context
+        toolbar.title = ""
+        toolbar.menu.clear()
+        toolbar.navigationIcon = ContextCompat.getDrawable(context, R.drawable.ic_search_back)
+        toolbar.navigationContentDescription = getString(R.string.search_close)
+        toolbar.setNavigationOnClickListener { close() }
+
+        val row = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        val input = EditText(context).apply {
+            id = R.id.search_field
+            hint = getString(R.string.search_placeholder)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
+            setTextColor(TEXT_COLOR)
+            setHintTextColor(ContextCompat.getColor(context, R.color.msp_text_secondary))
+            background = ContextCompat.getDrawable(context, R.drawable.bg_search_field)
+            setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_nav_search, 0, 0, 0)
+            compoundDrawablePadding = dp(context, 8)
+            setPadding(dp(context, 12), 0, dp(context, 12), 0)
+            isSingleLine = true
+            imeOptions = EditorInfo.IME_ACTION_SEARCH or EditorInfo.IME_FLAG_NO_EXTRACT_UI
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+            filters = arrayOf(InputFilter.LengthFilter(SearchBridge.MAX_LENGTH))
+            addTextChangedListener(object : TextWatcher {
+                override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+                override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
+                override fun afterTextChanged(s: Editable?) {
+                    if (!filling) component?.send(SearchBridge.query(s?.toString().orEmpty()))
+                }
+            })
+            setOnEditorActionListener { _, actionId, _ ->
+                if (actionId == EditorInfo.IME_ACTION_SEARCH) {
+                    component?.send(SearchBridge.submit(text?.toString().orEmpty()))
+                    hideKeyboard(this)
+                    true
+                } else {
+                    false
+                }
+            }
+        }
+        field = input
+        row.addView(input, LinearLayout.LayoutParams(0, dp(context, 44), 1f))
+
+        val scanFrame = FrameLayout(context)
+        val scan = ImageButton(context).apply {
+            id = R.id.search_scan
+            setImageResource(R.drawable.ic_nav_scan)
+            background = ContextCompat.getDrawable(context, R.drawable.bg_search_field)
+            contentDescription = getString(R.string.search_scan)
+            setOnClickListener {
+                hideKeyboard(input)
+                component?.send(SearchBridge.scan())
+            }
+        }
+        scanButton = scan
+        scanFrame.addView(scan, FrameLayout.LayoutParams(dp(context, 44), dp(context, 44)))
+        val lock = ImageView(context).apply {
+            setImageResource(R.drawable.ic_search_lock)
+            visibility = View.GONE
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        }
+        scanLock = lock
+        scanFrame.addView(lock, FrameLayout.LayoutParams(dp(context, 12), dp(context, 12), Gravity.TOP or Gravity.END).apply {
+            topMargin = dp(context, 5)
+            marginEnd = dp(context, 5)
+        })
+        row.addView(scanFrame, LinearLayout.LayoutParams(dp(context, 44), dp(context, 44)).apply { marginStart = dp(context, 8) })
+        toolbar.addView(row, Toolbar.LayoutParams(Toolbar.LayoutParams.MATCH_PARENT, dp(context, 44)).apply {
+            marginEnd = dp(context, 12)
+        })
+
+        // Native focus: the keyboard comes up with the screen, every time
+        input.requestFocus()
+        input.post { showKeyboard(input) }
+    }
+
+    override fun onWebViewAttached(webView: HotwireWebView) {
+        super.onWebViewAttached(webView)
+        KeyboardFocus.attach(webView)
+        PageLoading.settle(webView)
+    }
+
+    override fun onWebViewDetached(webView: HotwireWebView) {
+        super.onWebViewDetached(webView)
+        PageLoading.dismiss(progressView)
+    }
+
+    // The loading state and the error screen of the app's web screens (MspWebFragment): blank white with the A-sweep
+    // logo, our error screen with "Try again" and its beacon
+    private var progressView: View? = null
+    private var failedLocation: String? = null
+
+    override fun createProgressView(location: String): View =
+        PageLoading.progressView(layoutInflater).also { progressView = it }
+
+    override fun createErrorView(error: VisitError): View =
+        ErrorScreen.create(layoutInflater, error, failedLocation) { refresh(displayProgress = true) }
+
+    override fun onVisitErrorReceived(location: String, error: VisitError) {
+        failedLocation = location
+        VisitErrorBeacon.send(location, error)
+        OverlayComponent.releaseFor(this)
+        super.onVisitErrorReceived(location, error)
+    }
+
+    override fun onVisitRendered(location: String) {
+        progressView?.takeIf { it.parent != null }?.let { PageLoading.reveal(it) }
+        super.onVisitRendered(location)
+    }
+
+    override fun onVisitStarted(location: String) {
+        OverlayComponent.releaseFor(this)
+        super.onVisitStarted(location)
+    }
+
+    override fun onColdBootPageStarted(location: String) {
+        OverlayComponent.releaseFor(this)
+        super.onColdBootPageStarted(location)
+    }
+
+    override fun onDestroyView() {
+        field?.let { hideKeyboard(it) }
+        field = null
+        scanLock = null
+        scanButton = null
+        component = null
+        super.onDestroyView()
+    }
+
+    fun connected(component: SearchComponent, data: SearchBridge.ConnectData) {
+        this.component = component
+        val input = field ?: return
+        data.placeholder?.let { input.hint = it }
+        data.scanTitle?.let { scanButton?.contentDescription = it }
+        scanLock?.visibility = if (data.scanLocked) View.VISIBLE else View.GONE
+
+        when (val next = SearchBridge.onConnect(input.text?.toString().orEmpty(), data.query)) {
+            is SearchBridge.OnConnect.ShowInField -> setField(next.text)
+            is SearchBridge.OnConnect.SendToPage -> component.send(SearchBridge.query(next.text))
+            null -> Unit
+        }
+    }
+
+    fun fill(query: String) {
+        val input = field ?: return
+        SearchBridge.fillText(input.text?.toString().orEmpty(), query)?.let { setField(it) }
+    }
+
+    private fun setField(text: String) {
+        val input = field ?: return
+        filling = true
+        input.setText(text)
+        input.setSelection(text.length)
+        filling = false
+    }
+
+    private fun close() {
+        field?.let { hideKeyboard(it) }
+        navigator.pop()
+    }
+
+    private fun showKeyboard(view: View) {
+        val imm = view.context.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
+        imm.showSoftInput(view, InputMethodManager.SHOW_IMPLICIT)
+    }
+
+    private fun hideKeyboard(view: View) {
+        val imm = view.context.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
+        imm.hideSoftInputFromWindow(view.windowToken, 0)
+    }
+
+    private companion object {
+        // The site's text colour ($gray-900)
+        val TEXT_COLOR = android.graphics.Color.rgb(0x2B, 0x34, 0x45)
+    }
+
+    private fun dp(context: Context, value: Int): Int = (value * context.resources.displayMetrics.density).toInt()
+}

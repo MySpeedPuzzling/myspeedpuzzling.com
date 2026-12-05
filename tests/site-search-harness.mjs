@@ -54,7 +54,7 @@ const KEY = 'msp-recent-searches:player-1';
 
 function panelMarkup(mode) {
     return `
-<div class="ss ss-${mode}" data-controller="site-search" data-site-search-mode-value="${mode}"
+<div class="ss ss-mode-${mode}" data-controller="site-search" data-site-search-mode-value="${mode}"
      data-site-search-results-url-value="/en/search/results" data-site-search-recent-key-value="${KEY}"
      data-site-search-remove-label-value="Remove “%query%”" data-site-search-results-label-value="Results: %count%"
      data-action="barcode-scanner:scanned->site-search#scanned">
@@ -251,6 +251,8 @@ const scenarios = {
         assert.equal(document.activeElement, input(), 'the focus never left the field');
 
         key(input(), { key: 'ArrowDown' });
+        // A browser fires `change` on Enter before the submit: the option stays
+        input().dispatchEvent(new window.Event('change', { bubbles: true }));
         let opened = null;
         first.addEventListener('click', (event) => { opened = first.getAttribute('href'); event.preventDefault(); });
         $('form').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }));

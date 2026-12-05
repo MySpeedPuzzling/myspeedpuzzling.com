@@ -43,6 +43,7 @@ export default class extends Controller {
         this.timer = null;
         this.request = null;
         this.shownQuery = normalizeQuery(this.inputTarget.value);
+        this.typedQuery = this.shownQuery;
         this.onClick = (event) => this.clicked(event);
         this.element.addEventListener('click', this.onClick);
         this.renderRecent();
@@ -62,6 +63,11 @@ export default class extends Controller {
     /** The field changed (typing, the clear button, the scanner) */
     typed() {
         const query = this.query;
+        // `change` comes again on Enter with the same text: the option the arrow keys are on stays
+        if (query === this.typedQuery) {
+            return;
+        }
+        this.typedQuery = query;
         this.showState(query);
         this.setActive(-1);
         clearTimeout(this.timer);

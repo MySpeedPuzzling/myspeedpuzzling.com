@@ -12,11 +12,9 @@ const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => 
 // also when a refused form comes back with it - and is escaped here.
 const isFromServer = (item) => typeof item.name === 'string';
 
-// A list request that hangs (a mobile connection gone quiet) counts as failed after this long - the form never waits on it
+// A list request that hangs (a mobile connection gone quiet) counts as failed after this long - a brand typed before the
+// list is here waits for it at most this long, then becomes the typed brand as without the list
 const LIST_TIMEOUT_MS = 10000;
-// How long a brand typed before the list is here waits for it before it becomes the typed brand anyway
-const CREATE_WAIT_MS = 2500;
-const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const renderOption = (item, escape) => `<div>${isFromServer(item) ? item.text : escape(item.text ?? item.value ?? '')}</div>`;
 
 export default class extends Controller {
@@ -250,8 +248,9 @@ export default class extends Controller {
             // early still picks Ravensburger instead of becoming a new brand. Nothing is created until then (Tom
             // Select unlocks at once); create() adds the typed brand later
             if (this._brandOptionsPromise) {
-                // ...but never longer than CREATE_WAIT_MS: then the typed brand, as without the list
-                Promise.race([this._brandOptionsPromise, sleep(CREATE_WAIT_MS)]).then(() => {
+                // ...at most LIST_TIMEOUT_MS: the request is given up then (a slow connection rather waits a few seconds
+                // with the spinner than files "Holdso" as a new brand)
+                this._brandOptionsPromise.then(() => {
                     const created = this._createBrand(input);
 
                     if (created) {

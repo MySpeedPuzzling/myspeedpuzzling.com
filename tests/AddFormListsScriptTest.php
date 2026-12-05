@@ -64,15 +64,15 @@ final class AddFormListsScriptTest extends TestCase
     }
 
     /**
-     * A connection gone quiet: the typed brand waits for the list a short moment only, the request is given up after
-     * 10 s - the form is never stuck behind it
+     * A connection gone quiet: the request is given up after 10 s, the typed brand waits for it no longer - the form is
+     * never stuck behind it
      */
     public function testAListThatNeverAnswersHoldsNothingUp(): void
     {
         $facts = $this->scenario(['name' => 'hang', 'brandAnswers' => [['hang' => true]], 'typeBrand' => 'Ravensbur', 'enter' => true, 'afterEnterMs' => 2800, 'waitForListsMs' => 7500]);
 
-        self::assertSame('Ravensbur', $facts['brandValueAfterWait'], 'the typed brand, after a short wait');
-        self::assertTrue($facts['puzzleEnabledAfterWait']);
+        self::assertSame('', $facts['brandValueAfterWait'], 'still waiting for the list (the spinner shows)');
+        self::assertSame('Ravensbur', $facts['brandValue'], 'the typed brand once the request is given up');
         self::assertTrue($facts['newPuzzleShown']);
         self::assertFalse($facts['spinnerAfter'], 'the request was given up');
         self::assertSame('Ravensbur', self::field($facts, 'sent', 'brand'));

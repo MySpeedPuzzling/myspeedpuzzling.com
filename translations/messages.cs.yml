@@ -9527,6 +9527,13 @@ participants_sheet_people:
     "with_results": "%count% kolo s výsledky|%count% kola s výsledky|%count% kol s výsledky"
   "side":
     "next_round": "Další kolo"
+"event_results":
+  "title": "Výsledky"
+  "puzzle_page": "Stránka puzzle"
+  "latest": "Nejnovější výsledky"
+  "all_results": "Všechny výsledky"
+  "final_standings": "Celkové pořadí"
+  "final_standings_named": "Celkové pořadí: %standing%"
 "events_archive":
   "meta":
     "title": "Speed puzzling události %year% – výsledky a archiv"

@@ -206,11 +206,19 @@ a refusal is answered 422 in the modal with the reason, a success closes the mod
 
 | Surface | Unclaimed | Partly claimed |
 |---|---|---|
-| Puzzle page Teams/Pairs tab | "Puzzle Pals · <event> · 4 puzzlers" + "This was my team" | the claimers + "+2" |
-| Round results page | ranked like any time, the same line | same |
+| Puzzle page Teams/Pairs tab | "Puzzle Pals · <event> · 4 puzzlers" + "This was my team" | the team badge "Puzzle Pals" + the claimers + "+2" |
+| Round results page | ranked like any time, the same line | the team badge (`data-round-team-name`) above the claimers + "+2" |
 | Result detail | the team's results, no person | same |
 | Global fastest pairs/teams, Hub recent activity | **not shown** (D4) | shown |
 | Profiles, Players page, ratings, insights, XP | nobody's | the claimer's, like any team time; the profile's results and recent activity show the claimers + "+2" and the PPM counts every person (`SolvedPuzzle::$anonymousCount`) |
+
+**The team's name at the event never changes** (Sarah Does Puzzles, 2026-12-05: "when people claim a time it changes
+it to their name"): it is the sheet's name, `event_imported_result.name`, read through `Value\EventResultsImport\EventTeamName`
+(falling back to the pair's/team's own name) by the round results, the puzzle page, the result detail and the profile.
+A claim never touches it: neither a rename of the people's pair/team nor a full claim that merges the result into
+their own team (`PuzzlingTeamMemberConversion`) replaces it on these pages. Guarded by
+`TrackerlessTimeCanaryTest::testAClaimedTeamKeepsTheNameItHadAtTheEvent`. Rows imported before 2026-11-17 have no
+stored name and fall back to the team's name until a one-off copy fills them.
 
 ## A pair at a teams event (D10)
 

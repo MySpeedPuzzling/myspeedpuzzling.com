@@ -6,9 +6,9 @@
     pushed on the Profile tab), the player's own items, Log out. The ☰ sheet (native/more.html.twig) keeps everything
     else. Same design as the sheet (.native-menu*, _native-app.scss).
 
-    "Your account" and its chips come from the web avatar dropdown's own list (_account_menu_items.html.twig -
-    NativeAccountMenuParityTest). No prices, no checkout (D5): Membership is the status page for a member, and the store
-    paywall when the binary sells (sells_membership()).
+    "Your account" (a heading for screen readers only, F15) and its chips come from the web avatar dropdown's own list
+    (_account_menu_items.html.twig - NativeAccountMenuParityTest). No prices, no checkout (D5): Membership is the status
+    page for a member, and the store paywall when the binary sells (sells_membership()).
 #}
 
 {% import '_account_menu_macros.html.twig' as menu %}
@@ -35,18 +35,23 @@
             }) }}
             <span class="native-menu-me-text">
                 <span class="native-menu-me-name">{{ player_display_name(profile.playerName, profile.code) }}</span>
-                <span class="native-menu-me-meta">
-                    <span>#{{ profile.code|upper }}</span>
-                    {% if profile.activeMembership %}
-                        <span class="native-menu-me-member"><i class="ci-heart-filled" aria-hidden="true"></i>{{ 'player_header.member'|trans }}</span>
-                    {% endif %}
-                </span>
+                {# A player without a name is shown as their #CODE already (PlayerDisplayName): the code once, only the badges below #}
+                {% set has_name = profile.playerName is not null and profile.playerName|trim != '' %}
+                {% if has_name or profile.activeMembership %}
+                    <span class="native-menu-me-meta">
+                        {% if has_name %}<span>#{{ profile.code|upper }}</span>{% endif %}
+                        {% if profile.activeMembership %}
+                            <span class="native-menu-me-member"><i class="ci-heart-filled" aria-hidden="true"></i>{{ 'player_header.member'|trans }}</span>
+                        {% endif %}
+                    </span>
+                {% endif %}
             </span>
             <i class="bi bi-chevron-right native-menu-me-go" aria-hidden="true"></i>
         </a>
 
-        <h2 class="native-menu-heading">{{ 'native_chrome.more.account'|trans }}</h2>
-        <ul class="native-menu-tiles" data-testid="native-you-account">
+        {# "Your account" for screen readers only: the tiles sit right under the player card (Jan's F15) #}
+        <h2 class="visually-hidden">{{ 'native_chrome.more.account'|trans }}</h2>
+        <ul class="native-menu-tiles native-menu-tiles-after-me" data-testid="native-you-account">
             {{ include('_account_menu_items.html.twig', {account_menu_mode: 'tiles', account_menu_logout: false}) }}
             {# App-only: the membership status page (D5: never a purchase on a binary that doesn't sell), the store
                paywall when the app sells (sells_membership()) #}

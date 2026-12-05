@@ -3,10 +3,18 @@
     and the bracket of its declared advancement steps (competition toolkit A9), and its competitor list while it has
     competitor pages on (competition toolkit v2).
     Variables: standings (list<TimelineStanding>), bracket_url (null|string, optional), competitors_url (null|string, optional),
-    own_competitor_url (null|string, optional - the signed-in competitor's own page, spws-demo-ux-leftovers.md §1).
+    own_competitor_url (null|string, optional - the signed-in competitor's own page, spws-demo-ux-leftovers.md §1),
+    primary (bool, optional - the results block of an event with several rounds: the standings are the page's main
+    button, "Final standings", detail-pages.md "Results on the event page").
 #}
 <div class="ev-standings-links d-flex flex-wrap align-items-center gap-2 mb-3" data-event-standings>
-    {% if standings is not empty %}
+    {% if standings is not empty and primary|default(false) %}
+        {% for standing in standings %}
+            <a class="btn btn-primary ev-final-standings" href="{{ standing.url }}" data-event-standing-link data-final-standings-link>
+                <i class="bi bi-bar-chart-steps me-1" aria-hidden="true"></i>{{ (standings|length > 1 ? 'event_results.final_standings_named' : 'event_results.final_standings')|trans({'%standing%': standing.name}) }}
+            </a>
+        {% endfor %}
+    {% elseif standings is not empty %}
         <span class="small text-muted"><i class="bi bi-bar-chart-steps me-1" aria-hidden="true"></i>{{ 'public_standing.event_links'|trans }}</span>
         {% for standing in standings %}
             <a class="btn btn-sm btn-outline-primary" href="{{ standing.url }}" data-event-standing-link>{{ standing.name }}</a>

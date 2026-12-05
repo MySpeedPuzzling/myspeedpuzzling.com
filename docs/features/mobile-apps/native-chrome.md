@@ -376,6 +376,13 @@ deploy.
   "Your account" tiles + Membership (D5 rules as in the sheet) and the dropdown's two chips (How progress works,
   Getting started); Log out last (`native-you-sign-out`, the sign-out landing `native_signed_out` as from anywhere).
   Moderation stays in the ☰ sheet; Delete account stays in its legal links (the store reviewers' spot).
+- **Jan's F15 tweaks** (2026-12-05): the player card has a soft shadow (and only a hairline border); "Your account" is a
+  heading for screen readers only (`visually-hidden`), the tiles sit closer under the card; the chips keep the tiles'
+  gap above them; Log out has the danger outline. A player without a name shows the `#CODE` once (the title,
+  `PlayerDisplayName`) - the line below carries only the Member pill, and none at all for a non-member (the same in the
+  older shells' More page). A short page no longer scrolls into white on iOS 26 (F15b): body's `min-height: 100vh` is
+  the web view's full height while the page's viewport ends above the glass tab bar - in the apps body takes `100dvh`
+  (`_native-app.scss`).
 - **A tab root**: an ordinary page (never a modal - a tab's first screen cannot be one; no path-configuration rule,
   pull-to-refresh on), in the tab-root list of `_nav_buttons.html.twig` (the logo left, the same actions as every
   page - no extra button), `<title>` = the tab's name `native_app.titles.profile` (`NativeTitlesTest` checks it through

@@ -285,6 +285,137 @@ a.ev-round-puzzle-name {
     }
 }
 
+// ---- a round with results leads to them as a whole (detail-pages.md "Results on the event page") ---------------------
+
+.ev-round-has-results {
+    position: relative;
+
+    &:hover {
+        background: rgba($ev-sunken, .45);
+    }
+
+    // The links inside keep their own targets above the card's
+    .ev-round-links a,
+    .ev-round-puzzle,
+    .ev-round-puzzle-page,
+    [data-organiser-round-links] {
+        position: relative;
+        z-index: 1;
+    }
+}
+
+.ev-round-card-link {
+    @include ev-stretched-link;
+    color: inherit;
+
+    &:hover .ev-round-name {
+        text-decoration: underline;
+    }
+}
+
+.ev-round-puzzle-page {
+    position: relative;
+    z-index: 2;
+    color: $ev-coral-ink;
+    font-size: .8125rem;
+    text-decoration: none;
+
+    &:hover {
+        text-decoration: underline;
+    }
+}
+
+// ---- results on the event page: one round inline, the top 3 of the latest round, "Final standings" ---------------------
+
+.ev-results-round {
+    scroll-margin-top: calc(var(--header-height, 101px) + 1rem);
+    margin-bottom: 1rem;
+    padding-bottom: .75rem;
+    border-bottom: 1px solid $ev-line;
+
+    .ev-results-round-meta {
+        margin: 0 0 .75rem;
+    }
+}
+
+.ev-results-puzzle {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: .875rem;
+    margin-bottom: .5rem;
+}
+
+.ev-results-puzzle-image {
+    position: relative;
+    display: block;
+}
+
+.ev-results-puzzle-text {
+    display: flex;
+    flex-direction: column;
+    gap: .125rem;
+    min-width: 0;
+}
+
+.ev-results-puzzle-name {
+    color: $ev-ink;
+    font-size: 1.0625rem;
+    font-weight: 600;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+}
+
+.ev-results-puzzle-meta {
+    color: $ev-muted;
+    font-size: .875rem;
+}
+
+.ev-results-puzzle .ev-round-puzzle-page {
+    @include ev-hit-area(10px);
+    align-self: flex-start;
+}
+
+.ev-results-links {
+    margin-top: .25rem;
+}
+
+.ev-results-round [data-organiser-round-links] {
+    margin: .25rem 0 0 !important;
+}
+
+.ev-results-first {
+    .ev-final-standings {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+    }
+}
+
+.ev-results-preview {
+    .ev-results-preview-title {
+        font-size: 1rem;
+    }
+
+    .ev-results-preview-of {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: .25rem .5rem;
+        margin: 0 0 .5rem;
+        color: $ev-ink-2;
+        font-size: .875rem;
+    }
+
+    .custom-table-wrapper {
+        margin-bottom: .5rem !important;
+    }
+
+    .ev-results-preview-more {
+        margin: 0;
+    }
+}
+
 // ---- "Show N earlier rounds" -----------------------------------------------------------------------------------------
 
 .ev-rounds-earlier {

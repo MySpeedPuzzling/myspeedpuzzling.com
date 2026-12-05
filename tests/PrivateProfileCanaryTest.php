@@ -80,6 +80,33 @@ final class PrivateProfileCanaryTest extends WebTestCase
     }
 
     /**
+     * The event page shows a single round's results inline, and an event of several rounds the latest one's top 3
+     * (docs/features/events-page/detail-pages.md "Results on the event page") - from the round page's own statement and
+     * partials: her name for the friend only, on both
+     */
+    public function testTheEventPagesResultsNameHerForTheFriendOnly(): void
+    {
+        $browser = self::createClient();
+        $round = $this->seedTrackerlessEvent(PuzzleFixture::PUZZLE_1500_01);
+        $time = $this->seedTrackerlessTime($round, PuzzleFixture::PUZZLE_1500_01, 'Quiet Corners', 3000, size: 2);
+        self::getContainer()->get(\Symfony\Component\Messenger\MessageBusInterface::class)->dispatch(new \SpeedPuzzling\Web\Message\ClaimEventResultSlot($time->id->toString(), self::OWNER));
+        $eventUrl = '/en/events/' . self::TRACKERLESS_EVENT_SLUG;
+
+        $this->assertOnlyTheFriendSees($browser, $eventUrl, self::OWNER_NAME);
+        self::assertSelectorExists('[data-event-results-inline]');
+
+        // A second round, without results: the page shows the top 3 of the first one instead
+        $browser->getCookieJar()->clear();
+        self::getContainer()->get(Connection::class)->executeStatement(
+            "INSERT INTO competition_round (id, competition_id, name, minutes_limit, starts_at, slug) SELECT :id, competition_id, 'Encore', 30, starts_at + INTERVAL '2 hours', 'encore' FROM competition_round WHERE id = :round",
+            ['id' => Uuid::uuid7()->toString(), 'round' => $round->id->toString()],
+        );
+
+        $this->assertOnlyTheFriendSees($browser, $eventUrl, self::OWNER_NAME);
+        self::assertSelectorExists('[data-results-preview]');
+    }
+
+    /**
      * Artist pages (docs/features/artists/README.md "P6"): she looks after Clara Brushwood's page - "On MySpeedPuzzling:"
      * names her for the friend only, and her profile's "Artist" link is there for the friend only
      */

@@ -104,6 +104,46 @@ final class BlocklistCanaryTest extends WebTestCase
      * blocker neither.
      */
     /**
+     * The event page shows a single round's results inline, and an event of several rounds the latest one's top 3
+     * (docs/features/events-page/detail-pages.md "Results on the event page") - the blocked claimer's team is gone from
+     * both for the blocker, the bystander sees it
+     */
+    public function testABlockedPlayersTeamIsNowhereInTheEventPagesResults(): void
+    {
+        $browser = self::createClient();
+        $round = $this->seedTrackerlessEvent(PuzzleFixture::PUZZLE_1500_01);
+        $time = $this->seedTrackerlessTime($round, PuzzleFixture::PUZZLE_1500_01, 'Blocked Corners', 3000, size: 2);
+        self::getContainer()->get(\Symfony\Component\Messenger\MessageBusInterface::class)->dispatch(new \SpeedPuzzling\Web\Message\ClaimEventResultSlot($time->id->toString(), self::BLOCKED));
+        $connection = self::getContainer()->get(Connection::class);
+        $connection->executeStatement(
+            "INSERT INTO user_block (id, blocker_id, blocked_id, blocked_at, source) VALUES (:id, :blocker, :blocked, " . TestClock::SQL_NOW . ", 'self')",
+            ['id' => Uuid::uuid7()->toString(), 'blocker' => self::BLOCKER, 'blocked' => self::BLOCKED],
+        );
+        $url = '/en/events/' . self::TRACKERLESS_EVENT_SLUG;
+
+        foreach (['[data-event-results-inline]', '[data-results-preview]'] as $surface) {
+            if ($surface === '[data-results-preview]') {
+                // A second round, without results: the page shows the top 3 of the first one instead
+                $connection->executeStatement(
+                    "INSERT INTO competition_round (id, competition_id, name, minutes_limit, starts_at, slug) SELECT :id, competition_id, 'Encore', 30, starts_at + INTERVAL '2 hours', 'encore' FROM competition_round WHERE id = :round",
+                    ['id' => Uuid::uuid7()->toString(), 'round' => $round->id->toString()],
+                );
+            }
+
+            TestingLogin::asPlayer($browser, self::BYSTANDER);
+            $browser->request('GET', $url);
+            self::assertResponseIsSuccessful();
+            self::assertSelectorExists($surface);
+            self::assertStringContainsString(self::BLOCKED_NAME, (string) $browser->getResponse()->getContent(), 'No canary: the bystander does not see the team - ' . $surface);
+
+            TestingLogin::asPlayer($browser, self::BLOCKER);
+            $browser->request('GET', $url);
+            self::assertResponseIsSuccessful();
+            self::assertStringNotContainsString(self::BLOCKED_NAME, (string) $browser->getResponse()->getContent(), 'The blocker is shown a player they blocked - ' . $surface);
+        }
+    }
+
+    /**
      * A relay team's row on its round page (docs/features/event-results-import/solo-and-relays.md §2) - read by the
      * round's own statement, a new listing of people: the blocked claimer's relay team is gone for the blocker.
      */

@@ -370,6 +370,62 @@ Where the build differs from the text above (details in the plan's "Foundation d
   `_event_date_range.html.twig`, `GetCompetitionSeries::upcomingEditions()` / `pastEditions()`,
   `series.upcoming_editions` / `series.past_editions`.
 
+## Results on the event page (as built 2026-12)
+
+An organiser reported that reaching a competition's results took too many clicks: on a one-round event people tapped
+the puzzle's picture or name expecting the results and landed on the puzzle page, the real results being a small
+"Results" link to another page. Production then: 508 events with exactly one round, 369 with none yet, 79 with two or
+more. Jan's rule: **if an event has one thing to show, the event page shows it; with more, the first screen offers one
+obvious way to the main result; every picture and name in a round card leads to that round's results (not the puzzle)
+once the round has results.** Leagues are unchanged.
+
+- **One round with results** (event and edition page; `EventPageResultsResolver`, `_round_results_inline.html.twig`):
+  the one-row timeline is replaced by a "Results" section (`id="event-results"`, the row's `id="round-<id>"` kept on
+  the round block): the round's badge, category, limit and time; its puzzle card (80 px picture, name, pieces · brand,
+  no link on either, a small "Puzzle page" link - none while the picture is hidden); the round's links (watch live,
+  Analytics studio, Add my time, the organiser's own results ↗) and, for organisers, Results desk · Live entry; then
+  **the round results page's own table**: `RoundResultsPageBuilder::forLoadedRound()` (the round page's `build()` now
+  delegates to it, so both read exactly the same) rendered by the `round_results/` partials - published official
+  results (`_official.html.twig`), a relay round (`_relay.html.twig`) or the times per puzzle (`_player_times.html.twig`
+  - the organizer's ranking, anonymous teams with "This was my team", private players masked, blocked players left
+  out), with the round page's two notes (not the official results / the organizer's results) and its "still secret
+  elsewhere" lines. `_puzzle_card.html.twig` takes `inline_results`: the event page's card is on top, so inside the
+  table only a puzzle name heading for a round of several puzzles - the round page's own output is byte for byte as
+  before (`OfficialRoundResultsGoldenTest`, `RoundResultsStateGoldenTest`). The round results URL keeps working.
+  Shown only while the timeline links the round's results (`TimelineRound::$resultsUrl`: a public page, a slugged
+  round with something to show) and the round shows a puzzle - a draft, a page waiting for approval, a round without
+  results or a round whose puzzle is still secret (dropped by `GetEditionRounds`) show the page as before.
+- **Round cards** (`_round.html.twig`, `_round_puzzle.html.twig`): a round with results is a card that leads to them as
+  a whole (its name is a link stretched over the row, `data-round-card-link`; the other links sit above it), its puzzles'
+  thumbnail and name lead to the results too, and "Puzzle page" is a small link of its own. Before results they keep
+  linking the puzzle page. A hidden picture keeps today's rules (no link, the neutral tile).
+- **Two or more rounds**: a "Results" block before the rounds (`data-event-results-first`, `id="event-results"`):
+  **"Final standings"** as the main button when the event has published standings (`_standings_links.html.twig` with
+  `primary`, then not repeated under the Rounds heading - "Final standings: {name}" when there are several), and the
+  **top 3 of the latest finished round with results** with "All results" (`RoundResultsPageBuilder::preview()`,
+  `_results_preview.html.twig`): its published official entries with their places when the organiser published them,
+  else the round page's first rows - relay teams, or the first puzzle's list - drawn by `_player_times.html.twig`
+  (places only where the organizer's results rank them; times players logged have none, as on the round page). The
+  timeline folding stays.
+- **Series page** (`SeriesPodiumResolver`): the latest finished edition's top 3 on top (above the Next card), named by
+  the edition and its round, "All results" leading to the round's results page - only on a public series, only a
+  public edition (never a draft or one waiting for approval, which its team sees there too), picked from the
+  occurrences' per-round `hasResults` so a series without results reads nothing. Its past lines' "Results" tag is a
+  link (`_archive_line.html.twig` `results_link`, also on the organization page's past lines): to the line's page
+  `#event-results` (a single round: its inline results; several: the Results block), a session's `#round-<id>` as it is
+  (its card leads to its round's results). The events page's lines and the template its script fills keep the plain tag.
+- **Statements** (`DetailPagesQueryBudgetTest`): one round with results +2 (`GetRoundPuzzlesHeldElsewhere`,
+  `GetRoundResults`; + its group members' statement when a team has linked players, + the published results' when
+  published, + the difficulty tiers for a member); the top 3 of several rounds +1 (`GetRoundResults`, or the published
+  results' own - Season One 12 → 13 guest, 20 → 21 signed in); the series podium +3 (the edition's rounds and their
+  puzzles, `GetRoundResults`). Nothing is read before results exist.
+- **Guards**: `EventPageResultsTest` (inline = the round page's rows, secret puzzle before/after its reveal, Final
+  standings, series podium + lines), `BlocklistCanaryTest` / `PrivateProfileCanaryTest` (inline and top 3),
+  `TrackerlessTimeCanaryTest` (anonymous teams and claim buttons inline), `DraftCanaryTest` (a draft's inline
+  results), `SeriesPickCanaryTest` (a time the series pick linked, on the edition and series pages).
+- New texts (6 locales): `event_results.title`, `puzzle_page`, `latest`, `all_results`, `final_standings`,
+  `final_standings_named`.
+
 ## Not in this change
 
 - Format chips / an "Organisation" level for series running several formats - **the "Organisation" level is built**

@@ -8,19 +8,25 @@
     event's zone named (online: the visitor's own after it) and the when label · its puzzles · its links (watch the
     studio live, results, its analytics studio, add a time, registration). The next round
     (or a running one) is highlighted; a screen reader hears "Next round:" and the date in words first.
+
+    A round with results (item.resultsUrl) is a card that leads to them as a whole (detail-pages.md "Results on the
+    event page"): its name is a link stretched over the row, the puzzles' thumbnails and names lead there too, and the
+    other links sit above it.
 #}
 {%- set round = item.round -%}
 {%- set status = item.status.value -%}
 {%- set highlighted = status == 'next' or status == 'live' -%}
 {%- set same_day = previous is not null and not highlighted and previous.leaf.from|date('Y-m-d', false) == item.leaf.from|date('Y-m-d', false) -%}
-<li id="round-{{ round.id }}" class="ev-round ev-round-{{ status }}{{ same_day ? ' ev-round-same-day' }}" data-round-status="{{ status }}">
+<li id="round-{{ round.id }}" class="ev-round ev-round-{{ status }}{{ same_day ? ' ev-round-same-day' }}{{ item.resultsUrl ? ' ev-round-has-results' }}" data-round-status="{{ status }}">
     {{ include('event_parts/_date_leaf.html.twig', {leaf: item.leaf}) }}
     <div class="ev-round-body">
         <h3 class="ev-round-title">
             <span class="visually-hidden">
                 {%- if status == 'next' %}{{ 'event_rounds.next_round'|trans }} {% endif -%}
                 {{- item.leaf.from|events_date('yMMMMEEEEd') }}: </span>
+            {%- if item.resultsUrl %}<a class="ev-round-card-link" href="{{ item.resultsUrl }}" data-round-card-link>{% endif -%}
             <span class="ev-round-name" style="background-color: {{ round.color }}; color: {{ round.textColor }};">{{ round.name }}</span>
+            {%- if item.resultsUrl %}</a>{% endif %}
         </h3>
         <p class="ev-round-meta">
             <span class="ev-tag ev-round-category" data-round-category="{{ round.category.value }}">{{ ('competition.round.category.' ~ round.category.value)|trans }}</span>
@@ -30,7 +36,7 @@
         </p>
         {% if round.puzzles is not empty %}
             <ul class="ev-round-puzzles">
-                {% for puzzle in round.puzzles %}{{ include('event_parts/_round_puzzle.html.twig', {puzzle: puzzle}) }}{% endfor %}
+                {% for puzzle in round.puzzles %}{{ include('event_parts/_round_puzzle.html.twig', {puzzle: puzzle, results_url: item.resultsUrl}) }}{% endfor %}
             </ul>
         {% elseif not item.isPast %}
             {#- Never how many are secret: the read model drops a puzzle hidden entirely -#}

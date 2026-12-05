@@ -41,13 +41,13 @@
                                 <span class="ev-month-n">{{ 'events_page.agenda.dates_count'|trans({'%count%': month.lines|length}) }}</span>
                             </summary>
                             <ol class="ev-lines">
-                                {% for line in month.lines %}{{ include('event_parts/_archive_line.html.twig', {line: line, template: false, with_year: false, row_details: page.detailsOf(line.indexIds), show_categories: page.showsCategories, filterable: true}) }}{% endfor %}
+                                {% for line in month.lines %}{{ include('event_parts/_archive_line.html.twig', {line: line, template: false, with_year: false, row_details: page.detailsOf(line.indexIds), show_categories: page.showsCategories, filterable: true, results_link: true}) }}{% endfor %}
                             </ol>
                         </details>
                     {% endfor %}
                 {% else %}
                     <ol class="ev-lines">
-                        {% for line in year.lines %}{{ include('event_parts/_archive_line.html.twig', {line: line, template: false, with_year: false, row_details: page.detailsOf(line.indexIds), show_categories: page.showsCategories}) }}{% endfor %}
+                        {% for line in year.lines %}{{ include('event_parts/_archive_line.html.twig', {line: line, template: false, with_year: false, row_details: page.detailsOf(line.indexIds), show_categories: page.showsCategories, results_link: true}) }}{% endfor %}
                     </ol>
                     {% if year.lines|length > preview %}
                         <button type="button" class="ev-more ev-series-show-all" hidden data-series-archive-target="more" data-action="series-archive#showAll">

@@ -1,0 +1,59 @@
+{#
+    The top 3 of a finished round with "All results" (docs/features/events-page/detail-pages.md "Results on the event
+    page"): on an event or edition page with two or more rounds its latest finished round, on a series page the latest
+    finished edition's. Variables: preview (RoundResultsPreview), title_id (string - the heading's id), heading ('h2' or
+    'h3' - inside the event page's Results block), with_event_name (bool, optional - the series page says which edition).
+
+    The rows are the round results page's first rows and are drawn by its own partials: player times by
+    round_results/_player_times.html.twig (private players masked, anonymous teams + claim buttons; places only where the
+    organizer's results rank them - times players logged have none), published official results by
+    _leaderboard_player.html.twig with their official places.
+#}
+{%- set round = preview.round -%}
+<section class="ev-detail-section ev-results-preview" aria-labelledby="{{ title_id }}" data-results-preview>
+    {%- set heading = heading|default('h2') %}
+    <{{ heading }} class="ev-detail-section-title ev-results-preview-title" id="{{ title_id }}">{{ 'event_results.latest'|trans }}</{{ heading }}>
+    <p class="ev-results-preview-of">
+        {%- if with_event_name|default(false) and preview.eventName %}<span class="ev-results-preview-event">{{ preview.eventName }}</span>{% endif -%}
+        <span class="ev-round-name" style="background-color: {{ round.color }}; color: {{ round.textColor }};">{{ round.name }}</span>
+    </p>
+    {% if preview.isOfficial %}
+        <div class="custom-table-wrapper lb-wrapper mb-2">
+            <table class="table custom-table lb-table official-results-table mb-0">
+                <caption class="visually-hidden">{{ 'round_results.official.caption'|trans({'%round%': round.name}) }}</caption>
+                <thead>
+                <tr>
+                    <th scope="col" class="lb-rank-head"><abbr title="{{ 'round_results.official.rank'|trans }}">#</abbr></th>
+                    <th scope="col">{{ ('round_results.official.entrant.' ~ round.category.value)|trans }}</th>
+                    <th scope="col" class="text-end">{{ 'round_results.column_result'|trans }}</th>
+                </tr>
+                </thead>
+                <tbody>
+                {% for entry in preview.officialEntries %}
+                    <tr class="{{ entry.isViewers ? 'table-active-player' }}" data-official-rank="{{ entry.rank }}">
+                        <td class="rank"><span class="lb-rank{{ entry.rank <= 3 ? ' lb-rank-podium lb-rank-podium-' ~ entry.rank }}">{{ entry.rank }}</span></td>
+                        <td class="lb-solver">
+                            {% for entrant in entry.entrants %}
+                                {{ include('_leaderboard_player.html.twig', {player: entrant, small: entry.isTeam, show_tier: false}) }}
+                            {% endfor %}
+                            {%- if entry.isTeam and entry.teamName is not null %}
+                                <div class="lb-badges"><span class="badge rounded-pill lb-team-badge" data-official-team-name><i class="bi bi-people-fill" aria-hidden="true"></i> {{ entry.teamName }}</span></div>
+                            {%- endif %}
+                        </td>
+                        <td class="lb-time"><span class="lb-time-value">{{ include('official_results/_result.html.twig', {result: entry.result, pieces_count: round.puzzles|length == 1 ? preview.puzzle.piecesCount : null}) }}</span></td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        {%- set page = preview -%}
+        {%- set puzzle = preview.puzzle -%}
+        {%- set puzzle_results = preview.results -%}
+        {%- set event = {id: preview.competitionId, isOnline: preview.isOnline} -%}
+        {{ include('round_results/_player_times.html.twig') }}
+    {% endif %}
+    <p class="ev-results-preview-more">
+        <a class="ev-action-button" href="{{ preview.url }}" data-results-preview-all>{{ 'event_results.all_results'|trans }} <span aria-hidden="true">→</span></a>
+    </p>
+</section>

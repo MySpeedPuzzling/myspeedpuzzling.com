@@ -107,6 +107,26 @@ final class SeriesPickCanaryTest extends WebTestCase
         $this->assertEditionBadge($activity);
     }
 
+    /**
+     * The edition's one round shows its results on the edition page, and the series page puts the latest finished
+     * edition's top 3 on top (docs/features/events-page/detail-pages.md "Results on the event page"): a time the series
+     * pick linked to the edition is there like any other - a series-level one never (it belongs to no round)
+     */
+    public function testTheEditionAndSeriesPagesShowTheAutomaticallyLinkedTime(): void
+    {
+        $edition = $this->page($this->editionUrl);
+        self::assertCount(1, $edition->filter('[data-event-results-inline]'));
+        self::assertStringContainsString(PlayerFixture::PLAYER_WITH_FAVORITES_NAME, $edition->filter('[data-event-results-inline]')->text());
+        self::assertStringNotContainsString(PlayerFixture::PLAYER_REGULAR_NAME, $edition->filter('[data-event-results-inline]')->text());
+
+        $series = $this->page($this->seriesUrl);
+        self::assertCount(1, $series->filter('[data-results-preview]'));
+        self::assertStringContainsString(PlayerFixture::PLAYER_WITH_FAVORITES_NAME, $series->filter('[data-results-preview]')->text());
+        self::assertStringNotContainsString(PlayerFixture::PLAYER_REGULAR_NAME, $series->filter('[data-results-preview]')->text());
+        // The past line's Results tag leads to the edition's results
+        self::assertTrue(str_starts_with((string) $series->filter('[data-line-results-link]')->attr('href'), $this->editionUrl . '#'));
+    }
+
     public function testResultDetail(): void
     {
         $this->assertSeriesBadge($this->page('/en/result/' . $this->seriesLevelTimeId));

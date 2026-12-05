@@ -17,6 +17,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\QueryCountAssertions;
 use SpeedPuzzling\Web\Tests\TestingLogin;
+use SpeedPuzzling\Web\Tests\TrackerlessTimeSeeding;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
@@ -36,8 +37,11 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 final class DetailPagesQueryBudgetTest extends WebTestCase
 {
     use QueryCountAssertions;
+    use TrackerlessTimeSeeding;
 
     private const string HARBOR = '/en/series/harbor-jigsaw-nights';
+    // Season One's first session (Sprint 1) is over and has a result: the series page's podium
+    private const string MOONLIGHT = '/en/series/moonlight-sprint-league';
     private const string SUMMIT = '/en/series/summit-puzzle-league';
     private const string SEASON_ONE = '/en/series/moonlight-sprint-league/season-one';
     private const string HILLTOP = '/en/events/hilltop-puzzle-weekend';
@@ -57,13 +61,14 @@ final class DetailPagesQueryBudgetTest extends WebTestCase
         // Nothing coming: no going counts
         yield 'series without editions, guest' => [self::SUMMIT, null, 2];
         yield 'series without editions, player' => [self::SUMMIT, PlayerFixture::PLAYER_REGULAR, 8];
-        // The old edition page + results per round
-        yield 'edition, guest' => [self::SEASON_ONE, null, 12];
+        // The old edition page + results per round, + the Results block's top 3 of the latest finished round (Sprint 1,
+        // solo times: GetRoundResults' one statement - detail-pages.md "Results on the event page", 2026-12)
+        yield 'edition, guest' => [self::SEASON_ONE, null, 13];
         // + the signed-in overhead (4), statuses, attendance and the permissions statement, and - Season One has begun -
         // "Were you there? Link my results" (LinkMyResultsEntry, one count over the viewer's own times; none for a guest
         // or an event that has not started - Hilltop below)
-        yield 'edition, player' => [self::SEASON_ONE, PlayerFixture::PLAYER_REGULAR, 20];
-        yield 'edition, organiser' => [self::SEASON_ONE, PlayerFixture::PLAYER_ADMIN, 20];
+        yield 'edition, player' => [self::SEASON_ONE, PlayerFixture::PLAYER_REGULAR, 21];
+        yield 'edition, organiser' => [self::SEASON_ONE, PlayerFixture::PLAYER_ADMIN, 21];
         // Below the old wjpc-2024 page (16): round puzzles are no longer read a second time; the marketplace card's one.
         // Hilltop has a pairs round in person: a partner finder - its card's one statement for a signed-in player only
         yield 'event, guest' => [self::HILLTOP, null, 12];
@@ -91,7 +96,7 @@ final class DetailPagesQueryBudgetTest extends WebTestCase
         // A non-admin organiser: maintainer of both series (Season One is edited through its series), creator of the
         // one-time event - the same statements as an admin, the permissions statement answers both
         yield 'series, maintainer' => [self::HARBOR, 9];
-        yield 'edition, series maintainer' => [self::SEASON_ONE, 20];
+        yield 'edition, series maintainer' => [self::SEASON_ONE, 21];
         yield 'event, creator' => [self::HILLTOP, 20];
     }
 
@@ -222,6 +227,67 @@ final class DetailPagesQueryBudgetTest extends WebTestCase
 
             self::assertSame($before, $this->measure($browser, $url), 'competitor pages on must not add statements: ' . $url);
             self::assertSelectorExists('[data-event-competitors-link]');
+        }
+    }
+
+    /**
+     * One round with results (docs/features/events-page/detail-pages.md "Results on the event page"): the event page
+     * shows its whole table, read like its round results page reads it - the round's puzzles another round keeps secret
+     * (GetRoundPuzzlesHeldElsewhere) and its results (GetRoundResults, the anonymous teams' members need no statement).
+     * Before results exist nothing more is read.
+     */
+    public function testOneRoundsResultsOnTheEventPageCostTwoStatements(): void
+    {
+        $browser = self::createClient();
+        $round = $this->seedTrackerlessEvent(PuzzleFixture::PUZZLE_1000_01);
+        $this->seedTrackerlessTime($round, PuzzleFixture::PUZZLE_1000_01, 'Puzzle Pals', 3600);
+        $this->seedTrackerlessTime($round, PuzzleFixture::PUZZLE_1000_01, 'Corner Crew', 3000);
+        $url = '/en/events/' . self::TRACKERLESS_EVENT_SLUG;
+
+        $withResults = $this->measure($browser, $url);
+        self::assertSelectorExists('[data-event-results-inline]');
+
+        // The same event before anybody's result was linked to its round
+        self::getContainer()->get(Connection::class)->executeStatement(
+            'UPDATE puzzle_solving_time SET competition_round_id = NULL WHERE competition_round_id = :round',
+            ['round' => $round->id->toString()],
+        );
+        $withoutResults = $this->measure($browser, $url);
+        self::assertSelectorNotExists('[data-event-results-inline]');
+        self::assertSame($withoutResults + 2, $withResults, 'the inline results: secret-elsewhere check + results');
+    }
+
+    /**
+     * The series page's podium (detail-pages.md "Results on the event page"): the latest finished session with results
+     * (Season One's Sprint 1) - its edition's rounds (GetEditionRounds: the rounds, their puzzles) and the round's results,
+     * three statements; a series without a
+     * finished session with results reads nothing (Harbor above keeps 3/9)
+     */
+    public function testTheSeriesPodiumCostsThreeStatements(): void
+    {
+        $browser = self::createClient();
+        $measured = [];
+
+        foreach (['with', 'without'] as $state) {
+            if ($state === 'without') {
+                // Sprint 1 without its result: no session with results, no podium, nothing read for it
+                self::getContainer()->get(Connection::class)->executeStatement(
+                    'UPDATE puzzle_solving_time SET competition_round_id = NULL WHERE competition_round_id = :round',
+                    ['round' => EventsPageFixture::ROUND_SPRINT_1],
+                );
+            }
+
+            $browser->getCookieJar()->clear();
+            $measured[$state]['guest'] = $this->measure($browser, self::MOONLIGHT);
+            self::assertCount($state === 'with' ? 1 : 0, $browser->getCrawler()->filter('[data-results-preview]'));
+
+            TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+            $measured[$state]['player'] = $this->measure($browser, self::MOONLIGHT);
+            self::assertCount($state === 'with' ? 1 : 0, $browser->getCrawler()->filter('[data-results-preview]'));
+        }
+
+        foreach (['guest', 'player'] as $who) {
+            self::assertSame($measured['without'][$who] + 3, $measured['with'][$who], $who . ': the podium is its edition\'s rounds (rounds + their puzzles) + the round\'s results');
         }
     }
 

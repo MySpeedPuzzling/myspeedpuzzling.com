@@ -9519,6 +9519,13 @@ participants_sheet_people:
     "with_results": "%count% manche avec résultats|%count% manches avec résultats"
   "side":
     "next_round": "Prochaine manche"
+"event_results":
+  "title": "Résultats"
+  "puzzle_page": "Page du puzzle"
+  "latest": "Derniers résultats"
+  "all_results": "Tous les résultats"
+  "final_standings": "Classement final"
+  "final_standings_named": "Classement final : %standing%"
 "events_archive":
   "meta":
     "title": "Événements de speed puzzle %year% - résultats et archives"

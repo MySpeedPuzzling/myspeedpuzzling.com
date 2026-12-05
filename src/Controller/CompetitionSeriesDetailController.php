@@ -16,6 +16,7 @@ use SpeedPuzzling\Web\Results\EventOccurrence;
 use SpeedPuzzling\Web\Results\EventsPage\ManageRef;
 use SpeedPuzzling\Web\Security\CompetitionSeriesEditVoter;
 use SpeedPuzzling\Web\Services\EventDetail\SeriesPageBuilder;
+use SpeedPuzzling\Web\Services\EventDetail\SeriesPodiumResolver;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\EventTypes;
 use SpeedPuzzling\Web\Value\OccurrenceDates;
@@ -41,6 +42,7 @@ final class CompetitionSeriesDetailController extends AbstractController
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         readonly private SeriesPageBuilder $seriesPageBuilder,
         readonly private ClockInterface $clock,
+        readonly private SeriesPodiumResolver $seriesPodiumResolver,
     ) {
     }
 
@@ -98,6 +100,11 @@ final class CompetitionSeriesDetailController extends AbstractController
                 ? $this->getCompetitionPageSections->forSeriesPage($series->id)
                 : [],
             'series_publicly_visible' => $series->isPubliclyVisible(),
+            // The latest finished edition's top 3 on top (detail-pages.md "Results on the event page") - nothing is read
+            // while no past edition has results
+            'podium' => $series->slug !== null
+                ? $this->seriesPodiumResolver->resolve($series->slug, $series->isPubliclyVisible(), $occurrences, $now)
+                : null,
             // The byline (docs/features/organizations/README.md): "Organized by", "Who can enter", "When it happens"
             'organization' => $series->organization,
             'eligibility' => $series->eligibility,

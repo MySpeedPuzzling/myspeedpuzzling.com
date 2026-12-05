@@ -18,6 +18,7 @@ use SpeedPuzzling\Web\Services\HiddenPlayers;
 use SpeedPuzzling\Web\Services\PrivateProfileAccess;
 use SpeedPuzzling\Web\Value\DatePrecision;
 use SpeedPuzzling\Web\Value\PuzzleNames;
+use SpeedPuzzling\Web\Value\EventResultsImport\EventTeamName;
 use Symfony\Contracts\Service\ResetInterface;
 
 final class GetPlayerSolvedPuzzles implements ResetInterface
@@ -631,6 +632,7 @@ SQL;
         $this->assertPlayerExists($playerId);
 
         $notHidden = $this->hiddenPlayers->sqlExcludeTeam('puzzle_solving_time.team');
+        $eventTeamName = EventTeamName::sql('pst');
 
         $query = <<<SQL
 WITH filtered_pst_ids AS (
@@ -690,7 +692,7 @@ SELECT
     pst.comment,
     manufacturer.name AS manufacturer_name,
     pst.puzzling_team_id::varchar AS team_id,
-    (SELECT puzzling_team.name FROM puzzling_team WHERE puzzling_team.id = pst.puzzling_team_id) AS team_name,
+    {$eventTeamName} AS team_name,
     first_attempt,
     pst.unboxed,
     competition.id AS competition_id,

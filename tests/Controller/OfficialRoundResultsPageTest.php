@@ -345,6 +345,9 @@ final class OfficialRoundResultsPageTest extends WebTestCase
         $this->startCountingQueries($browser);
         $browser->request('GET', self::EVENT_URL);
         $this->assertSelectorExists('[data-round-results-link]');
+        // The Results block's top 3 of the latest finished round (detail-pages.md "Results on the event page") reads its
+        // published results - the one statement of the preview; the timeline itself pays none
+        $this->assertSelectorExists('[data-results-preview] [data-official-rank="1"]');
         $withOfficialResults = $this->queryCount($browser);
 
         $this->database()->executeStatement('UPDATE competition_round SET results_published_at = NULL WHERE competition_id = :id', ['id' => OfficialResultsFixture::COMPETITION_RESULTS_CUP]);
@@ -352,7 +355,8 @@ final class OfficialRoundResultsPageTest extends WebTestCase
         $this->startCountingQueries($browser);
         $browser->request('GET', self::EVENT_URL);
         $this->assertSelectorNotExists('[data-round-results-link]');
-        self::assertSame($withOfficialResults, $this->queryCount($browser));
+        $this->assertSelectorNotExists('[data-results-preview]');
+        self::assertSame($withOfficialResults - 1, $this->queryCount($browser));
         // Not a word about official results in any statement but the event's own row
         self::assertCount(1, array_filter(
             $this->executedSql($browser),

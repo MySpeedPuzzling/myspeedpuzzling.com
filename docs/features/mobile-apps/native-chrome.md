@@ -588,7 +588,12 @@ older shells. Owner decisions untouched (tab bar C, top bar v5, coral badge, lig
   or without a transition; scrolling does not clear it). The search backdrop `.global-search-overlay` stays in the page,
   so closing the search left the strip grey. A full-height fixed layer that fades out also gets `visibility: hidden`
   once faded (app.scss, `html.native-app`); Bootstrap's modal backdrops are removed from the page and never stuck
-  (26.1 and 27.2; Android has no strip).
+  (26.1 and 27.2; Android has no strip). The strip does not follow a fade either (Jan's F12, 2026-12-05): WebKit
+  takes the colour when the layer appears or hides, not from `opacity`, and a `background-color` transition is
+  sampled once at its start (the strip stayed light while the page dimmed). So the search backdrop has no fade in the
+  apps: it shows and hides in one step, the strip switches in the same frame on open and starts in the same frame on
+  close, finishing with iOS's own short colour animation (about 0.1 s, then a soft settle). With the old 0.3 s fade
+  the strip stayed dark 0.3 s after the page had cleared, then vanished at once.
 - **In-chat push (R1-9)** - `PushPresentation` (PushNotifications.swift): a push of category `messages` whose path is
   the conversation on screen (`/{locale}/messages/{id}`, compared by id, any locale; the top screen of the tab in front,
   no sheet over it, the app active) shows nothing: no banner, no sound, not kept in the Notification Center (`[]`). It

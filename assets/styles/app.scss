@@ -1719,16 +1719,18 @@ canvas {
 // The apps (iOS 26+, the floating glass tab bar): WebKit fills the strip under the bar (the web view's obscured inset,
 // ios/MySpeedPuzzling/ModalClose.swift) with the colour of a fixed layer reaching the bottom of the viewport - and kept
 // filling it after this overlay only turned transparent: the strip stayed grey once the search closed (with or without
-// the fade; scrolling did not clear it). Hidden once faded out, the overlay stops counting and the strip clears. The web
-// keeps the plain fade (Safari did not keep the colour).
+// the fade; scrolling did not clear it). Hidden, the overlay stops counting and the strip clears. No fade in the apps:
+// WebKit does not follow the opacity (nor a background-color transition), so with a fade the page's dim faded while
+// the strip stayed dark until the visibility flipped, then vanished at once. In one step both change in the same frame
+// (on close iOS then settles the strip in its own ~0.1 s). The web keeps the plain fade (Safari did not keep the
+// colour).
 html.native-app .global-search-overlay {
     visibility: hidden;
-    transition: opacity 0.3s ease-in-out, visibility 0s linear 0.3s;
+    transition: none;
 }
 
 html.native-app .global-search-shown .global-search-overlay {
     visibility: visible;
-    transition: opacity 0.3s ease-in-out, visibility 0s;
 }
 
 .global-search-shown {

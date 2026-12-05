@@ -35,12 +35,17 @@ final class CompetitionPickerOnSaveTest extends WebTestCase
     private const string EDIT_URL = '/en/edit-time/' . PuzzleSolvingTimeFixture::TIME_06;
     private const string NOT_SELECTABLE = "This competition or event can't be selected";
 
+    /**
+     * The add form's list comes from AddFormCompetitionsController (fetched after the page has drawn); the page itself
+     * carries only the option it opens with - after a refused submit, that option exactly as the list has it
+     */
     public function testARefusedAddFormOffersExactlyWhatThePageOffered(): void
     {
         $browser = $this->signedIn();
         $page = $browser->request('GET', self::ADD_URL);
-        $offered = $this->addFormOptions($page);
-        self::assertContains(EventDetailFixture::COMPETITION_HILLTOP_WEEKEND, array_column($this->decoded($offered)['options'], 'value'));
+        self::assertSame([], $this->decoded($this->addFormOptions($page))['options']);
+        $offered = $this->fetchedAddFormList($browser);
+        self::assertContains(EventDetailFixture::COMPETITION_HILLTOP_WEEKEND, array_column($offered['options'], 'value'));
 
         $submission = $this->addSubmission($page, EventDetailFixture::COMPETITION_HILLTOP_WEEKEND);
         $submission['timeHours'] = '0';
@@ -49,7 +54,9 @@ final class CompetitionPickerOnSaveTest extends WebTestCase
         $refused = $browser->request('POST', self::ADD_URL, ['puzzle_add_form' => $submission]);
 
         $this->assertResponseStatusCodeSame(422);
-        self::assertSame($offered, $this->addFormOptions($refused));
+        $listed = array_values(array_filter($offered['options'], static fn (array $option): bool => $option['value'] === EventDetailFixture::COMPETITION_HILLTOP_WEEKEND));
+        self::assertSame($listed, $this->decoded($this->addFormOptions($refused))['options']);
+        self::assertSame($offered, $this->fetchedAddFormList($browser));
         self::assertSame(EventDetailFixture::COMPETITION_HILLTOP_WEEKEND, $refused->filter('input[name="puzzle_add_form[competition]"]')->attr('value'));
     }
 
@@ -57,7 +64,7 @@ final class CompetitionPickerOnSaveTest extends WebTestCase
     {
         $browser = $this->signedIn();
         $page = $browser->request('GET', self::ADD_URL);
-        $offered = $this->addFormOptions($page);
+        $offered = $this->fetchedAddFormList($browser);
 
         $refused = $browser->request('POST', self::ADD_URL, [
             'puzzle_add_form' => $this->addSubmission($page, CompetitionFixture::COMPETITION_UNAPPROVED),
@@ -65,7 +72,9 @@ final class CompetitionPickerOnSaveTest extends WebTestCase
 
         $this->assertResponseStatusCodeSame(422);
         $this->assertSelectorTextContains('form[name="puzzle_add_form"]', self::NOT_SELECTABLE);
-        self::assertSame($offered, $this->addFormOptions($refused));
+        // The refused value is no option of the page, and the page fetches the same whole list
+        self::assertSame([], $this->decoded($this->addFormOptions($refused))['options']);
+        self::assertSame($offered, $this->fetchedAddFormList($browser));
     }
 
     public function testAValueInASpellingTheListNeverOfferedIsRefused(): void
@@ -248,6 +257,20 @@ final class CompetitionPickerOnSaveTest extends WebTestCase
     private function addFormOptions(Crawler $page): string
     {
         return $this->tomSelectOptions($page, '#puzzle_add_form_competition');
+    }
+
+    /**
+     * @return array{options: list<array{value: string}>, optgroups: list<array{value: string}>}
+     */
+    private function fetchedAddFormList(KernelBrowser $browser): array
+    {
+        $browser->request('GET', '/en/add-form-competitions.json');
+        self::assertResponseIsSuccessful();
+
+        /** @var array{options: list<array{value: string}>, optgroups: list<array{value: string}>} $list */
+        $list = json_decode((string) $browser->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
+
+        return $list;
     }
 
     private function editFormOptions(Crawler $page): string

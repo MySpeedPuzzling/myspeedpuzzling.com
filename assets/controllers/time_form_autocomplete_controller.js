@@ -11,6 +11,11 @@ const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => 
 // and an HTML `text` escaped where it was built. Any other option is text a player typed - a new brand or puzzle,
 // also when a refused form comes back with it - and is escaped here.
 const isFromServer = (item) => typeof item.name === 'string';
+
+// A list request whose answer has not even started after this long (a mobile connection gone quiet) is given up; once the
+// answer is coming, a slow body gets LIST_TOTAL_TIMEOUT_MS in all (the brand list is ~80 KB compressed)
+const LIST_TIMEOUT_MS = 10000;
+const LIST_TOTAL_TIMEOUT_MS = 60000;
 const renderOption = (item, escape) => `<div>${isFromServer(item) ? item.text : escape(item.text ?? item.value ?? '')}</div>`;
 
 export default class extends Controller {
@@ -43,6 +48,20 @@ export default class extends Controller {
     initialPuzzleValue = '';
     _puzzleOptionsFetchPromise = null; // Track the current fetch promise for puzzle options
 
+    // The add form fetches its brand list after the page has drawn (`data-brand-options-url` on the brand input,
+    // AddFormBrandsController) - the page itself carries only the brand it opens with. Every other form embeds the
+    // whole list as before and none of this runs. The promise never rejects: it resolves to the list, or to null when
+    // the list could not be had - the picker then works as before with what is there, and a typed name still finds its
+    // brand on the server (ManufacturerResolver)
+    _brandOptions = null;
+    _brandOptionsPromise = null;
+    _brandOptionsApplied = false;
+    // The running request's abort + timers (disconnect() ends it) and its number - an answer to an older one is ignored
+    _brandOptionsRequest = null;
+    _brandOptionsGeneration = 0;
+    // A barcode scan's "which brand?" filter holds the other options back until the player picks or types
+    _optionsHeldBack = null;
+
     initialize() {
         this._onBrandConnect = this._onBrandConnect.bind(this);
         this._onPuzzleConnect = this._onPuzzleConnect.bind(this);
@@ -66,6 +85,9 @@ export default class extends Controller {
         // Listen for barcode scanner events
         document.addEventListener('barcode-scanner:scanned', this._handleBarcodeScanned);
 
+        // Right away, not on the first tap: the list is there by the time the picker is opened
+        this._loadBrandOptions();
+
         // Capture phase so this runs before Turbo, submit-prevention and ppm-validator:
         // a submit must never go out while the puzzle input is disabled or empty
         document.addEventListener('submit', this._onFormSubmit, true);
@@ -86,16 +108,179 @@ export default class extends Controller {
         document.removeEventListener('barcode-scanner:scanned', this._handleBarcodeScanned);
         document.removeEventListener('submit', this._onFormSubmit, true);
         this.formElement?.removeEventListener('invalid', this._onFieldInvalid, true);
+
+        // A list request still running ends here; a reconnect starts a new one
+        if (this._brandOptionsRequest) {
+            this._brandOptionsGeneration++;
+            this._endBrandOptionsRequest();
+            this._brandOptionsPromise = null;
+        }
+    }
+
+    _endBrandOptionsRequest() {
+        const request = this._brandOptionsRequest;
+        this._brandOptionsRequest = null;
+
+        if (request) {
+            request.timers.forEach((timer) => clearTimeout(timer));
+            request.abort?.abort();
+        }
     }
 
     // Real matches first, "Add as a new brand / puzzle" last (assets/tom_select_create_option.js)
     _onTomSelectConnected(event) {
         realMatchesFirst(event.detail?.tomSelect);
+
+        if (event.target !== this.brandTarget || this._brandOptionsUrl === '') {
+            return;
+        }
+
+        if (this._brandOptionsPromise) {
+            // Opened before the list is here: a spinner instead of an empty list, until _applyBrandOptions()
+            const tom = event.detail.tomSelect;
+            tom.loading = 1;
+            tom.wrapper.classList.add(tom.settings.loadingClass);
+        } else {
+            // Here already (handed over in _onBrandConnect()) or could not be had before Tom Select was there
+            this._applyBrandOptions();
+        }
+    }
+
+    get _brandOptionsUrl() {
+        return this.hasBrandTarget ? (this.brandTarget.dataset.brandOptionsUrl || '') : '';
+    }
+
+    /**
+     * Starts fetching the brand list once (again after a failure) - resolves when it is applied or could not be had
+     */
+    _loadBrandOptions() {
+        if (this._brandOptionsUrl === '' || this._brandOptions !== null) {
+            return Promise.resolve(this._brandOptions);
+        }
+
+        if (this._brandOptionsPromise) {
+            return this._brandOptionsPromise;
+        }
+
+        const tom = this.brandTarget.tomselect;
+
+        if (tom) {
+            tom.loading = 1;
+            tom.wrapper.classList.add(tom.settings.loadingClass);
+        }
+
+        // An expired session answers the sign-in page (HTML) - that is no list either. A request without an answer
+        // after LIST_TIMEOUT_MS is aborted; a slow body is not (only after LIST_TOTAL_TIMEOUT_MS in all)
+        const abort = typeof AbortController === 'function' ? new AbortController() : null;
+        const request = {
+            abort,
+            timers: [
+                setTimeout(() => abort?.abort(), LIST_TIMEOUT_MS),
+                setTimeout(() => abort?.abort(), LIST_TOTAL_TIMEOUT_MS),
+            ],
+        };
+        const generation = ++this._brandOptionsGeneration;
+        this._brandOptionsRequest = request;
+
+        this._brandOptionsPromise = fetch(this._brandOptionsUrl, {
+            headers: { Accept: 'application/json' },
+            credentials: 'same-origin',
+            signal: abort?.signal,
+        })
+            .then((response) => {
+                // The answer is coming: only the total limit is left
+                clearTimeout(request.timers[0]);
+
+                return response.ok ? response.json() : null;
+            })
+            .then((json) => (Array.isArray(json?.options) ? json.options : null))
+            .catch(() => null)
+            .then((list) => {
+                // Disconnected meanwhile (and maybe connected again with a request of its own): not this one's list
+                if (generation !== this._brandOptionsGeneration) {
+                    return list;
+                }
+
+                request.timers.forEach((timer) => clearTimeout(timer));
+                this._brandOptionsRequest = null;
+                this._brandOptions = list;
+                this._brandOptionsPromise = null;
+                this._applyBrandOptions();
+
+                return list;
+            });
+
+        return this._brandOptionsPromise;
+    }
+
+    /**
+     * The fetched list into the brand picker - only ever adds: nothing selected or typed is cleared, no change event
+     * (that would clear the puzzle). A brand already there (the one the page opened with, one a scan added) gets its
+     * full option and its place in the list's order.
+     */
+    _applyBrandOptions() {
+        const tom = this.hasBrandTarget ? this.brandTarget.tomselect : null;
+
+        // Tom Select not there yet: _onBrandConnect() hands it the list
+        if (!tom) {
+            return;
+        }
+
+        tom.loading = 0;
+        tom.wrapper.classList.remove(tom.settings.loadingClass);
+
+        if (this._brandOptions === null) {
+            // Could not be had: asked again the next time the picker is opened
+            const retry = () => {
+                tom.off('focus', retry);
+                this._loadBrandOptions();
+            };
+            tom.on('focus', retry);
+
+            // A restored brand the page did not carry keeps its value - with a name instead of "…"
+            Object.values(tom.options).forEach((option) => {
+                if (option.standIn === true && option.text === '…') {
+                    tom.updateOption(option.value, { ...option, text: this.brandTarget.dataset.chosenBrandLabel || '…', $id: option.$id });
+                }
+            });
+        } else if (!this._brandOptionsApplied) {
+            this._brandOptionsApplied = true;
+            const heldBack = this._optionsHeldBack?.tomSelect === tom ? this._optionsHeldBack.allOptions : null;
+
+            this._brandOptions.forEach((option) => {
+                const kept = tom.options[option.value];
+
+                if (kept) {
+                    tom.updateOption(option.value, { ...option, $order: ++tom.order, $id: kept.$id });
+                } else if (heldBack) {
+                    // A scan's filter shows its brands only: the rest comes back with the others when it ends
+                    heldBack[option.value] = option;
+                } else {
+                    tom.addOption(option);
+                }
+            });
+
+            // Browser form restore set the input after Tom Select read it: show that brand now - silently, like the
+            // submit guard does (a change event would clear a restored puzzle too)
+            const restored = this.brandTarget.value;
+
+            if (restored && !tom.getValue() && tom.options[restored]) {
+                tom.addItem(restored, true);
+            }
+        }
+
+        if (tom.isOpen) {
+            tom.refreshOptions(false);
+        }
     }
 
     _onBrandConnect(event) {
         event.detail.options.render.option = renderOption;
         event.detail.options.render.item = renderOption;
+
+        if (this._brandOptionsUrl !== '') {
+            event.detail.options.options = this._brandOptionsWithEmbedded(event.detail.options.options || []);
+        }
 
         event.detail.options.onChange = (value) => {
             this.onBrandValueChanged(value);
@@ -115,45 +300,139 @@ export default class extends Controller {
         // brand whose name starts with the text ("ravensbur" → Ravensburger); otherwise a new brand.
         // The server matches a typed name against every brand again (ManufacturerResolver).
         event.detail.options.create = (input) => {
-            const tom = this.brandTarget.tomselect;
-            const typed = this.normalizeBrandName(input);
-
-            if (typed !== '') {
-                let exactMatch = null;
-                const prefixMatches = [];
-
-                for (const [value, optionData] of Object.entries(tom.options)) {
-                    // Options created from typed text carry no `name`
-                    if (typeof optionData.name !== 'string') {
-                        continue;
-                    }
-
-                    const name = this.normalizeBrandName(optionData.name);
-
-                    if (name === typed) {
-                        exactMatch = value;
-                        break;
-                    }
-
-                    if (name.startsWith(typed)) {
-                        prefixMatches.push(value);
-                    }
-                }
-
-                const match = exactMatch ?? (prefixMatches.length === 1 ? prefixMatches[0] : null);
-
-                if (match !== null) {
-                    tom.addItem(match);
-
-                    return false;
-                }
+            // The list is still on its way: the typed brand is created at once, as a new brand always was. Once the
+            // list is here, the brand it names may take its place - only while nothing depends on the typed brand yet
+            // (_replaceTypedBrand())
+            if (this._brandOptionsPromise) {
+                this._brandOptionsPromise.then(() => this._replaceTypedBrand(input));
             }
 
-            return {
-                value: input,
-                text: input,
-            };
+            return this._createBrand(input);
         };
+    }
+
+    /**
+     * The add form's options for Tom Select's start: the fetched list when it is here already (the brand the page
+     * embedded included, in the list's place), else what the page embedded - plus a stand-in for a brand the input
+     * holds that is not among them, so Tom Select keeps the value (it drops a value it has no option for): a brand the
+     * browser restored (the list gives it its name) or a typed new brand a refused submit brought back (shown as
+     * typed, never swapped for a brand it resembles - handleInitialValues() opens its new-puzzle fields)
+     */
+    _brandOptionsWithEmbedded(embedded) {
+        const options = this._brandOptions ? [...this._brandOptions] : [];
+        const listed = new Set(options.map((option) => option.value));
+
+        embedded.forEach((option) => {
+            if (!listed.has(option.value)) {
+                options.push(option);
+                listed.add(option.value);
+            }
+        });
+
+        const value = this.brandTarget.value;
+
+        if (value && !listed.has(value)) {
+            options.push({ value, text: this.uuidRegex.test(value) ? '…' : value, standIn: true });
+        }
+
+        if (this._brandOptions) {
+            this._brandOptionsApplied = true;
+        }
+
+        return options;
+    }
+
+    /**
+     * The existing brand a typed name names: an exact name, else the only brand starting with it - null for a new brand
+     */
+    _matchingBrand(input) {
+        const tom = this.brandTarget.tomselect;
+        const typed = this.normalizeBrandName(input);
+
+        if (typed === '') {
+            return null;
+        }
+
+        let exactMatch = null;
+        const prefixMatches = [];
+
+        for (const [value, optionData] of Object.entries(tom.options)) {
+            // Options created from typed text carry no `name`
+            if (typeof optionData.name !== 'string') {
+                continue;
+            }
+
+            const name = this.normalizeBrandName(optionData.name);
+
+            if (name === typed) {
+                exactMatch = value;
+                break;
+            }
+
+            if (name.startsWith(typed)) {
+                prefixMatches.push(value);
+            }
+        }
+
+        return exactMatch ?? (prefixMatches.length === 1 ? prefixMatches[0] : null);
+    }
+
+    /**
+     * What a typed brand name becomes: the existing brand it names (selected, false returned) or a new brand
+     */
+    _createBrand(input) {
+        const match = this._matchingBrand(input);
+
+        if (match !== null) {
+            this.brandTarget.tomselect.addItem(match);
+
+            return false;
+        }
+
+        return {
+            value: input,
+            text: input,
+        };
+    }
+
+    /**
+     * A brand typed before the list was here, still the chosen one now that the list is: the existing brand it names
+     * takes its place - but the player's input is never changed behind their back, so only while nothing depends on the
+     * typed brand yet: no text in the brand search, no puzzle chosen or typed, nobody typing in another field. Then
+     * silently, like pickFound(): no change event, the brand's puzzles loaded without opening the picker. Otherwise the
+     * typed brand stays - the server matches a typed name to its brand (ManufacturerResolver, case and spacing ignored)
+     */
+    _replaceTypedBrand(input) {
+        const tom = this.brandTarget.tomselect;
+        const puzzleTom = this.puzzleTarget.tomselect;
+
+        if (!tom || !puzzleTom || tom.getValue() !== input || tom.inputValue() !== '') {
+            return;
+        }
+
+        if (this.puzzleTarget.value !== '' || puzzleTom.getValue() !== '' || puzzleTom.inputValue() !== '') {
+            return;
+        }
+
+        const active = document.activeElement;
+
+        if (active && active !== tom.control_input && active.matches?.('input, textarea, select, [contenteditable="true"]')) {
+            return;
+        }
+
+        const match = this._matchingBrand(input);
+
+        if (match === null) {
+            return;
+        }
+
+        tom.addItem(match, true);
+        this.initialBrandValue = match;
+        this.initialPuzzleValue = '';
+        // The new-puzzle fields the typed brand opened: an existing brand's puzzle is picked from its list
+        this.toggleNewPuzzle(false);
+        this.enablePuzzleField();
+        this.fetchPuzzleOptions(match, false);
     }
 
     _onPuzzleConnect(event) {
@@ -250,11 +529,13 @@ export default class extends Controller {
                 .then(response => {
                     if (response.status === 404) {
                         this.onNewBrandCreated();
+                        this._restoreTypedPuzzle();
                         return null;
                     }
 
                     if (!response.ok) {
                         console.error('Network response was not ok');
+                        this._restoreTypedPuzzle();
                         return null;
                     }
 
@@ -284,6 +565,7 @@ export default class extends Controller {
                 })
                 .catch(error => {
                     console.error('There has been a problem with your fetch operation:', error);
+                    this._restoreTypedPuzzle();
                 })
                 .finally(() => {
                     this._puzzleOptionsFetchPromise = null;
@@ -293,6 +575,22 @@ export default class extends Controller {
         }
 
         return Promise.resolve(null);
+    }
+
+    /**
+     * The brand's puzzles could not be had: a puzzle name the form came back with (a refused submit) is put back as typed
+     * instead of being lost
+     */
+    _restoreTypedPuzzle() {
+        const puzzleTom = this.puzzleTarget.tomselect;
+        const typed = this.initialPuzzleValue;
+        this.initialPuzzleValue = '';
+
+        if (!puzzleTom || !typed || this.uuidRegex.test(typed) || puzzleTom.getValue() !== '') {
+            return;
+        }
+
+        puzzleTom.createItem(typed);
     }
 
     withOwnPuzzle(data, brandValue) {
@@ -393,7 +691,8 @@ export default class extends Controller {
         }
 
         if (this.initialBrandValue) {
-            if (!this.brandTarget.tomselect.getOption(this.initialBrandValue) && !this.uuidRegex.test(this.initialBrandValue)) {
+            // An option in the data (the add form's stand-in for a typed brand) - getOption() only finds rendered ones
+            if (!this.brandTarget.tomselect.options[this.initialBrandValue] && !this.uuidRegex.test(this.initialBrandValue)) {
                 this.brandTarget.tomselect.createItem(this.initialBrandValue);
 
                 if (this.initialPuzzleValue) {
@@ -779,6 +1078,15 @@ export default class extends Controller {
 
     _handleMultipleBrandsFound(brands, ean) {
         const brandTom = this.brandTarget.tomselect;
+
+        // The add form's list may not be here (yet): the scanned brands are offered either way, like the other scan
+        // handlers do; a list arriving meanwhile joins the options the filter holds back (_applyBrandOptions())
+        brands.forEach((brand) => {
+            if (!brandTom.options[brand.id]) {
+                brandTom.addOption({ value: brand.id, text: escapeHtml(brand.name), name: brand.name });
+            }
+        });
+
         const matchingBrandIds = new Set(brands.map(b => b.id));
         this._filterOptionsTemporarily(brandTom, matchingBrandIds, this.multipleBrandsMessageValue, ean);
     }
@@ -786,6 +1094,7 @@ export default class extends Controller {
     _filterOptionsTemporarily(tomSelect, matchingIds, messageValue, ean) {
         // Save all options to restore later
         const allOptions = { ...tomSelect.options };
+        this._optionsHeldBack = { tomSelect, allOptions };
 
         // Temporarily remove non-matching options
         Object.keys(tomSelect.options).forEach(key => {
@@ -802,6 +1111,10 @@ export default class extends Controller {
         const restoreOptions = () => {
             tomSelect.off('change', restoreOptions);
             tomSelect.off('type', restoreOptions);
+
+            if (this._optionsHeldBack?.allOptions === allOptions) {
+                this._optionsHeldBack = null;
+            }
 
             Object.entries(allOptions).forEach(([key, option]) => {
                 if (!tomSelect.options[key]) {

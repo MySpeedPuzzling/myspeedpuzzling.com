@@ -512,6 +512,7 @@
   "puzzle_help": "Wählen Sie ein vorhandenes Puzzle (Suche nach Name, Markencode, Teilen) oder fügen Sie den neuen Puzzle-Namen hinzu, wenn nicht gefunden."
   "brand": "Marke"
   "brand_help": "Wählen Sie eine vorhandene Marke oder geben Sie den neuen Markennamen ein, wenn nicht gefunden."
+  "chosen_brand": "Gewählte Marke"
   "pieces_count": "Anzahl der Teile"
   "puzzle_box_photo": "Foto des Bildes oder der Puzzle-Schachtel"
   "date_finished": "Datum der Fertigstellung"

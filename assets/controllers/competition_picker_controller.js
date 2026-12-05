@@ -16,6 +16,12 @@ import { Controller } from '@hotwired/stimulus';
  * closes, when the value changes and when the next answer arrives - except the chosen one: the default list never
  * grows. They are shown in the server's order (an edition named by every typed word first: "No. 1" is Jam No. 1, not
  * Jam No. 15), after the one-time events and series TomSelect matches itself.
+ *
+ * The add form fetches the default list itself right after the page has drawn (`data-competition-options-url` on the
+ * input, AddFormCompetitionsController) - the page carries only the option it opens with. Arriving options only add:
+ * the value stays, nothing is cleared, and they count as offered (kept for good, never "fetched editions"). When the
+ * list cannot be had, the picker keeps what the page gave and asks again the next time it is opened. Every other form
+ * (edit time) embeds the whole list as before.
  */
 
 // Below any score TomSelect gives a matching one-time event or series - and above 0, which would hide the edition
@@ -29,20 +35,190 @@ export default class extends Controller {
     initialize() {
         this._onPreConnect = this._onPreConnect.bind(this);
         this._onConnect = this._onConnect.bind(this);
+        // {options, optgroups} once fetched; the promise never rejects (null = could not be had)
+        this._list = null;
+        this._listPromise = null;
+        this._listApplied = false;
+        // The running request (disconnect() ends it) and its number - an answer to an older one is ignored
+        this._listRequest = null;
+        this._listGeneration = 0;
     }
 
     connect() {
         this.element.addEventListener('autocomplete:pre-connect', this._onPreConnect);
         this.element.addEventListener('autocomplete:connect', this._onConnect);
+
+        // Right away, not on the first tap: the list is there by the time the picker is opened
+        this._loadList();
+    }
+
+    get _listUrl() {
+        return this.element.querySelector('[data-competition-options-url]')?.dataset.competitionOptionsUrl || '';
+    }
+
+    _tomSelect() {
+        return this.element.querySelector('[data-competition-options-url]')?.tomselect || null;
+    }
+
+    _loadList() {
+        if (this._listUrl === '' || this._list !== null) {
+            return Promise.resolve(this._list);
+        }
+
+        if (this._listPromise) {
+            return this._listPromise;
+        }
+
+        const tomSelect = this._tomSelect();
+
+        if (tomSelect) {
+            this._startLoading(tomSelect);
+        }
+
+        // An expired session answers the sign-in page (HTML) - that is no list either. A request without an answer
+        // after 10 s is aborted, a slow body only after 60 s in all (the picker then keeps what the page gave)
+        const abort = typeof AbortController === 'function' ? new AbortController() : null;
+        const request = {
+            abort,
+            timers: [setTimeout(() => abort?.abort(), 10000), setTimeout(() => abort?.abort(), 60000)],
+        };
+        const generation = ++this._listGeneration;
+        this._listRequest = request;
+
+        this._listPromise = fetch(this._listUrl, {
+            headers: { Accept: 'application/json' },
+            credentials: 'same-origin',
+            signal: abort?.signal,
+        })
+            .then((response) => {
+                // The answer is coming: only the total limit is left
+                clearTimeout(request.timers[0]);
+
+                return response.ok ? response.json() : null;
+            })
+            .then((json) => (json && Array.isArray(json.options)
+                ? { options: json.options, optgroups: Array.isArray(json.optgroups) ? json.optgroups : [] }
+                : null))
+            .catch(() => null)
+            .then((list) => {
+                // Disconnected meanwhile (and maybe connected again with a request of its own): not this one's list
+                if (generation !== this._listGeneration) {
+                    return list;
+                }
+
+                request.timers.forEach((timer) => clearTimeout(timer));
+                this._listRequest = null;
+                this._list = list;
+                this._listPromise = null;
+                this._applyList();
+
+                return list;
+            });
+
+        return this._listPromise;
+    }
+
+    _startLoading(tomSelect) {
+        if (this._loadingShown) {
+            return;
+        }
+
+        this._loadingShown = true;
+        tomSelect.loading++;
+        tomSelect.wrapper.classList.add(tomSelect.settings.loadingClass);
+    }
+
+    _stopLoading(tomSelect) {
+        if (!this._loadingShown) {
+            return;
+        }
+
+        this._loadingShown = false;
+        tomSelect.loading = Math.max(tomSelect.loading - 1, 0);
+
+        if (tomSelect.loading === 0) {
+            tomSelect.wrapper.classList.remove(tomSelect.settings.loadingClass);
+        }
+    }
+
+    /**
+     * The fetched list into the picker - only ever adds (TomSelect not there yet: _onPreConnect() hands it the list)
+     */
+    _applyList() {
+        const tomSelect = this._tomSelect();
+
+        if (!tomSelect) {
+            return;
+        }
+
+        this._stopLoading(tomSelect);
+
+        if (this._list === null) {
+            const retry = () => {
+                tomSelect.off('focus', retry);
+                this._loadList();
+            };
+            tomSelect.on('focus', retry);
+        } else if (!this._listApplied) {
+            this._listApplied = true;
+
+            this._list.optgroups.forEach((optgroup) => {
+                if (!tomSelect.optgroups[optgroup.value]) {
+                    tomSelect.addOptionGroup(optgroup.value, optgroup);
+                }
+            });
+
+            this._list.options.forEach((option) => {
+                this._offered?.add(option.value);
+
+                const kept = tomSelect.options[option.value];
+
+                if (kept) {
+                    tomSelect.updateOption(option.value, { ...option, $order: ++tomSelect.order, $id: kept.$id });
+                } else {
+                    tomSelect.addOption(option);
+                }
+            });
+        }
+
+        if (tomSelect.isOpen) {
+            tomSelect.refreshOptions(false);
+        }
     }
 
     disconnect() {
         this.element.removeEventListener('autocomplete:pre-connect', this._onPreConnect);
         this.element.removeEventListener('autocomplete:connect', this._onConnect);
+
+        // A list request still running ends here; a reconnect starts a new one
+        if (this._listRequest) {
+            this._listGeneration++;
+            this._listRequest.timers.forEach((timer) => clearTimeout(timer));
+            this._listRequest.abort?.abort();
+            this._listRequest = null;
+            this._listPromise = null;
+            this._loadingShown = false;
+        }
     }
 
     _onPreConnect(event) {
         const options = event.detail.options;
+
+        // The add form's list is here already: TomSelect starts with it, the page's own option in the list's place
+        if (this._list !== null && this._listUrl !== '') {
+            const listed = new Set(this._list.options.map((option) => option.value));
+            const groups = new Set(this._list.optgroups.map((optgroup) => optgroup.value));
+
+            options.options = [
+                ...this._list.options,
+                ...(options.options || []).filter((option) => !listed.has(option.value)),
+            ];
+            options.optgroups = [
+                ...this._list.optgroups,
+                ...(options.optgroups || []).filter((optgroup) => !groups.has(optgroup.value)),
+            ];
+            this._listApplied = true;
+        }
 
         // ux-autocomplete forces 50 for <input>-based pickers; the whole set must be browsable
         options.maxOptions = null;
@@ -135,6 +311,16 @@ export default class extends Controller {
 
     _onConnect(event) {
         const tomSelect = event.detail.tomSelect;
+
+        // Opened before the add form's list is here: a spinner instead of an empty list, until _applyList(); here
+        // already (handed over in _onPreConnect()) or could not be had before TomSelect was there: settled now
+        if (tomSelect && this._listUrl !== '') {
+            if (this._listPromise) {
+                this._startLoading(tomSelect);
+            } else {
+                this._applyList();
+            }
+        }
 
         if (!tomSelect || this.editionsUrlValue === '') {
             return;

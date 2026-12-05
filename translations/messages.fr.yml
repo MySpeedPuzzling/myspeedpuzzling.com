@@ -559,6 +559,7 @@
   "puzzle_help": "Choisissez un puzzle existant (recherche par nom, code de marque, pièces) ou ajoutez le nom du nouveau puzzle si non trouvé."
   "brand": "Marque"
   "brand_help": "Choisissez une marque existante ou saisissez le nom de la nouvelle marque si non trouvée."
+  "chosen_brand": "Marque choisie"
   "pieces_count": "Nombre de pièces"
   "puzzle_box_photo": "Photo de l'image ou de la boîte du puzzle"
   "date_finished": "Date de terminaison"

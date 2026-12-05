@@ -180,6 +180,11 @@ return static function (ContainerConfigurator $configurator): void {
     $parameters->set('env(ARTISTS_IN_ADD_FORM)', '1');
     $parameters->set('artistsInAddForm', '%env(bool:ARTISTS_IN_ADD_FORM)%');
 
+    // The add form's brand + event lists fetched after the page has drawn (docs/features/feature_flags.md): the kill
+    // switch, on by default - 0 = the add form embeds both whole lists in the page again, as before
+    $parameters->set('env(ADD_FORM_LISTS_AFTER_PAGE)', '1');
+    $parameters->set('addFormListsAfterPage', '%env(bool:ADD_FORM_LISTS_AFTER_PAGE)%');
+
     // "I didn't finish within the time limit" in the add/edit-time form (docs/features/feature_flags.md): the kill switch,
     // on by default - 0 = the form never asks it and the round hint answers null (an unfinished result being edited
     // still shows its switch; the API and the import are not affected)

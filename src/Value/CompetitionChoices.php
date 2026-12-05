@@ -78,6 +78,44 @@ final class CompetitionChoices
     }
 
     /**
+     * The add form's options for one field value - the option the form opens with (a deep link's pick, a refused
+     * submit's choice) and its series' optgroup; nothing (and no list read) for an empty value. The whole list is
+     * fetched by the page after it has drawn (AddFormCompetitionsController).
+     *
+     * @param Closure(): (null|string) $fieldValue read when the form is rendered - after a submit, the submitted value
+     */
+    public function lazySelectedOptions(Closure $fieldValue): LazyJsonValue
+    {
+        return new LazyJsonValue(fn (): array => $this->selected($fieldValue())['options']);
+    }
+
+    /**
+     * The optgroups for lazySelectedOptions()
+     *
+     * @param Closure(): (null|string) $fieldValue
+     */
+    public function lazySelectedOptgroups(Closure $fieldValue): LazyJsonValue
+    {
+        return new LazyJsonValue(fn (): array => $this->selected($fieldValue())['optgroups']);
+    }
+
+    /**
+     * @return array{options: list<array{value: string, text: string, keywords: string, optgroup?: string}>, optgroups: list<array{value: string, label: string, logo?: string}>}
+     */
+    private function selected(null|string $fieldValue): array
+    {
+        if ($fieldValue === null || trim($fieldValue) === '' || $this->offers($fieldValue) === false) {
+            return ['options' => [], 'optgroups' => []];
+        }
+
+        $options = array_values(array_filter($this->options(), static fn (array $option): bool => $option['value'] === $fieldValue));
+        $optgroupIds = array_map(static fn (array $option): null|string => $option['optgroup'] ?? null, $options);
+        $optgroups = array_values(array_filter($this->optgroups(), static fn (array $optgroup): bool => in_array($optgroup['value'], $optgroupIds, true)));
+
+        return ['options' => $options, 'optgroups' => $optgroups];
+    }
+
+    /**
      * Whether the picker renders this exact value as an option
      */
     public function offers(string $fieldValue): bool

@@ -578,6 +578,7 @@ forms:
     puzzle_help: "Choose existing puzzle (search by name, brand code, pieces) or add the new puzzle name when not found."
     brand: "Brand"
     brand_help: "Choose existing brand or enter the new brand name when not found."
+    chosen_brand: "Chosen brand"
     pieces_count: "Number of pieces"
     puzzle_box_photo: "Photo of the picture or puzzle box"
     date_finished: "Date completed"

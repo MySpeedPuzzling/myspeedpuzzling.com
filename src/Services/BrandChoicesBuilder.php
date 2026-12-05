@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Services;
 
+use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Query\GetManufacturers;
+use SpeedPuzzling\Web\Results\ManufacturerOverview;
 use SpeedPuzzling\Web\Twig\ImageThumbnailTwigExtension;
 
 readonly final class BrandChoicesBuilder
@@ -30,34 +32,63 @@ readonly final class BrandChoicesBuilder
         $brandChoices = [];
 
         foreach ($this->getManufacturers->allIncludingUnapproved($secretPuzzlesOfCompetitionId, $secretPuzzlesAddedByPlayerId) as $manufacturer) {
-            $img = '';
-            if ($manufacturer->manufacturerLogo !== null) {
-                $img = <<<HTML
+            $brandChoices[] = $this->choice($manufacturer);
+        }
+
+        return $brandChoices;
+    }
+
+    /**
+     * The one option of the brand the add form opens with (a puzzle given, a refused submit) - the rest of the list is
+     * fetched by the page (AddFormBrandsController). Nothing for a typed name or a brand the list leaves out.
+     *
+     * @return list<array{value: string, text: string, name: string, eanPrefix: string}>
+     */
+    public function selected(null|string $brandId): array
+    {
+        if ($brandId === null || Uuid::isValid($brandId) === false) {
+            return [];
+        }
+
+        foreach ($this->getManufacturers->allIncludingUnapproved() as $manufacturer) {
+            if (strtolower($manufacturer->manufacturerId) === strtolower($brandId)) {
+                return [$this->choice($manufacturer)];
+            }
+        }
+
+        return [];
+    }
+
+    /**
+     * @return array{value: string, text: string, name: string, eanPrefix: string}
+     */
+    private function choice(ManufacturerOverview $manufacturer): array
+    {
+        $img = '';
+        if ($manufacturer->manufacturerLogo !== null) {
+            $img = <<<HTML
 <img alt="Logo" class="img-fluid rounded-2"
     style="max-width: 40px; max-height: 40px;"
     src="{$this->imageThumbnail->thumbnailUrl($manufacturer->manufacturerLogo, 'puzzle_small')}"
 />
 HTML;
-            }
+        }
 
-            // Rendered as HTML, and the name is whatever a player typed
-            $name = htmlspecialchars($manufacturer->manufacturerName, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        // Rendered as HTML, and the name is whatever a player typed
+        $name = htmlspecialchars($manufacturer->manufacturerName, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 
-            $html = <<<HTML
+        $html = <<<HTML
 <div class="py-1 d-flex low-line-height align-items-center">
     <div class="icon me-2">{$img}</div>
     <div class="pe-1">{$name} ({$manufacturer->puzzlesCount})</div>
 </div>
 HTML;
 
-            $brandChoices[] = [
-                'value' => $manufacturer->manufacturerId,
-                'text' => $html,
-                'name' => $manufacturer->manufacturerName,
-                'eanPrefix' => $manufacturer->manufacturerEanPrefix ?? '',
-            ];
-        }
-
-        return $brandChoices;
+        return [
+            'value' => $manufacturer->manufacturerId,
+            'text' => $html,
+            'name' => $manufacturer->manufacturerName,
+            'eanPrefix' => $manufacturer->manufacturerEanPrefix ?? '',
+        ];
     }
 }

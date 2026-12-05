@@ -513,7 +513,8 @@ older shells. Owner decisions untouched (tab bar C, top bar v5, coral badge, lig
   the whole screen as `UILaunchScreen` draws it) stays over the window until the first page renders
   (`MspWebViewController.visitableDidRender` posts `didRender`), then fades out in 0.2 s (none under Reduce Motion).
   It goes at once on an error screen (`visitableDidFailRequest`) and after 2.5 s at the latest. The loading spinner
-  waits 0.35 s, so a fast page never flashes it. **Tab preload** (`TabPreload`): 1 s after that first render, Puzzles,
+  waits (0.35 s then; the A-sweep logo after 0.4 s since "Loading state and instant scroll" below), so a fast page
+  never flashes it. **Tab preload** (`TabPreload`): 1 s after that first render, Puzzles,
   Community and Profile start in the background, 0.6 s apart (Hotwire's own non-lazy mode, later). Their first tap shows
   a page, not a blank screen with a spinner. The Add tab stays lazy on purpose: its form should be fresh when opened, and
   the add form is never loaded behind the player's back. The cost is 3 more page loads per cold start, which server-side
@@ -703,6 +704,71 @@ the cookie, so the plain view's cookie reached the Hotwire web views on both. Th
 plain views - Cloudflare documents WebViews as supported with JavaScript, DOM storage and cookies on - and the same
 public address for the check and the app on a phone with both IPv4 and IPv6 (both are the app's own web views on the
 same network path, so they should leave alike). First real case after launch: check the beacon / support mail.
+
+## Loading state and instant scroll (Jan's F6/F7, 2026-12-05)
+
+Jan's recording (iOS 1.0.0 (1159)): a puzzle page scrolled down to the leaderboard → a player → Back; and the Add tab
+"blip blink". Reproduced on the iOS 27.2 simulator and the API 36 emulator against a local server (before/after
+recordings outside the repo).
+
+**1. Pages slid into place (server side, works with the current builds 1159 / 1167).** The site scrolls smoothly
+(`html { scroll-behavior: smooth }` under `prefers-reduced-motion: no-preference`, `app.scss`; Bootstrap's own
+`$enable-smooth-scroll` is off), and Turbo puts a page in place with a plain `window.scrollTo`. Hotwire Native keeps
+one web view per tab, so a pushed page started where the previous one was scrolled and slid up to its top; Back is a
+Turbo restore visit (no snapshot cache, so a fresh request) that rendered at the top and slid down to the saved
+position. Both shells, the same. **Fix:** `html.native-app { scroll-behavior: auto }` (`_native-app.scss`; the class is
+server-rendered in `base.html.twig`). Turbo scrolls right after it swaps the body and before it reports the render, and
+both shells keep the blank screen / the screenshot up until that report, so the page shows at its final place: the
+top (or its `#anchor`) for a new page, the row the player left on Back - checked frame by frame (30 fps) on both, with
+the old shells. Kept smooth on purpose:
+- a link to a place on the same page (`href="#…"`: "my row" in `PuzzleTimes`, an event's `#registration`, the insights
+  frame, the moderator guide's contents, the brands A-Z) - `keepInPageJumpsSmoothInApps()` in
+  `assets/native_scroll_restoration.js` sets `scroll-behavior: smooth` for that one jump (back to instant on
+  `scrollend`, after 1.5 s at the latest, or on a visit to another page; never under Reduce Motion). Hotwire's
+  adapters scroll to a same-page anchor themselves (no visit), which honours it;
+- scrolls a controller asks for with `behavior: 'smooth'` (the chat, seating, the moderation queue, the medal) and the
+  shells' re-tap of a tab (iOS `setContentOffset(animated:)`, Android `AddFlow.SCROLL_TO_TOP`).
+**The web has the same slide on a forward Turbo visit** (the same `scrollTo` under the same CSS; read from the code,
+not walked in a browser) - not changed, Jan's call. Back on the web is a full browser load (`app.js`), not affected.
+
+**2. A white screen slid in on a push (shells, new build).** Both shells push the new screen at once and keep it
+blank until the page renders: Hotwire iOS covers the new screen with an empty "screenshot" over the hidden web view,
+Android shows its progress view. iOS 1.0.0 added Hotwire's small grey spinner after 0.35 s, centred on the whole
+screen; Android Hotwire's own spinner at once. A page under ~0.35 s was a white slide and then a hard pop.
+**Fix (`LoadingState.swift`, `PageLoading.kt`, the spec agreed with Jan):**
+- the page's own white, nothing else - the top bar keeps its buttons (NavBarPrefill, the other stream);
+- the loading logo **A-sweep** (Jan's pick: the exact logo with its minute hand sweeping one lap a second, a seamless
+  loop), 52 pt/dp, centred in the content area (iOS: the safe area, between the bars), only after **0.4 s** - iOS plays
+  `LoadingSweep.apng` (24 frames, 192 px = 3x of 64) in a `UIImageView` decoded once with ImageIO, Android
+  `res/raw/loading_sweep.webp` through `AnimatedImageDrawable`; both animate only while the loading screen is on
+  screen, and show the still logo (`LoadingSweepStatic.png` / `loading_sweep_static.png`) under Reduce Motion / with
+  animations off. Our own logo + code-made motion, no attribution needed; source files (also a Lottie JSON and the
+  frames) in Jan's msp-instagram project, `content/labs/SP1/A-sweep/`. No new dependency;
+- the page **fades in over 0.15 s** when it arrives on that blank screen. iOS: the screen has no screenshot of a page
+  under it (Hotwire's screenshot holds a page once the web view left a rendered screen) and no pull to refresh;
+  Android: Hotwire's progress view is still up when the render is reported. So no fade on Back (the screenshot), a
+  loaded tab, a pull to refresh; none under Reduce Motion / with animations off;
+- sheets get the same (Android: the logo 150 dp from the top, as Hotwire's sheet progress).
+
+**3. The Add tab blinked (F7).** Reproduced on iOS: the Add tab is lazy on purpose (kept out of `TabPreload` - a fresh
+form, never loaded behind the player's back; Android loads every tab lazily), so its first tap in a launch is a cold
+boot of its web view - white (1.4 s against the local server, with a grey dot of a spinner), then a hard pop. Switching
+away and back keeps the loaded form (instant). **Re-tapping Add** (a fresh form, by design) reloads the root form in
+place under an empty screenshot: ~0.3 s white, then a hard pop - the "blip blink". Both now get the loading state:
+white, the logo only after 0.4 s, the form fading in. Preloading Add as well would make its first tap instant too, at
+one more page load per cold start and the form loaded behind the player's back - Jan's call.
+
+Considered and not done:
+- **Prefetch**: off three times over - the site's `turbo-prefetch` meta is `false`, both Hotwire Native adapters
+  return false from `linkPrefetchingIsEnabledForLocation`, and Turbo 8.0.23 prefetches on `mouseenter` only (touch
+  handlers were removed), which a touch fires right before `click` anyway. A GET of the Notifications page, the
+  notifications dropdown and a conversation marks things read and nothing checks `X-Sec-Purpose: prefetch`, so a
+  prefetch of our own would be unsafe as well as counted by the activity analytics. The snapshot cache stays off
+  (Jan's decision, separate).
+- **Holding the push until the page has drawn**: Hotwire Native moves the tab's one web view to the new screen when
+  the visit starts and pushes at once (iOS `Navigator.route`, Android the navigation component); holding the push would
+  mean rewriting that hand-over in both shells, and the tap would show nothing at all for the request's length.
+- **Skeleton screens**: later (Jan).
 
 ## Verified
 

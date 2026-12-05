@@ -158,7 +158,9 @@ progress: `STATUS.md` there.
   `_native-app.scss`; its custom properties are the theme's `--cz-*` (never `--bs-*`, undefined here) - prefer SCSS
   variables. `native_menu` opens at half height on iOS (`modal_style: medium`, iOS only). Profile sub-tabs replace each
   other in the apps (`data-turbo-action="replace"` on sub-tab pages only, never from the profile - a replaced tab root
-  blanks on Android).
+  blanks on Android). Pages are put in place at once (`html.native-app { scroll-behavior: auto }`; only `href="#…"`
+  jumps stay smooth, `native_scroll_restoration.js`); the shells' loading state = white, A-sweep logo after 0.4 s,
+  0.15 s fade-in (native-chrome.md "Loading state and instant scroll").
 - **The apps render a slimmed web header** (only shells without the `button` component, e.g. TestFlight 1.0.0) until native chrome exists (phase 5; README "Web chrome in the apps"): no
   topbar (feedback, language and a member's Membership link live at the end of the site menu, `native/_menu_items`;
   moderators keep the topbar), no logo / sign-in / register / add icons / guest bell / My profile / Hub-Puzzles-Players

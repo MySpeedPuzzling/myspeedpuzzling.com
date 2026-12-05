@@ -135,6 +135,39 @@ final class TimesBoardSnapshotTest extends KernelTestCase
         self::assertSame(self::describe($live), self::describe($this->soloShared->window(500, null, 3, viewerPlayerId: PlayerFixture::PLAYER_REGULAR)));
     }
 
+    public function testAPlayerTurningPrivateAfterTheBuildIsMaskedUntilTheNextBuild(): void
+    {
+        $seeded = $this->seedSoloSolvers(PuzzleFixture::PUZZLE_500_05, 1, firstSeconds: 1);
+        self::assertSame($seeded[0], $this->soloShared->window(500, null, 3)->rows[0]->playerId);
+
+        $this->database->executeStatement('UPDATE player SET is_private = true WHERE id = :playerId', ['playerId' => $seeded[0]]);
+
+        // Still in the snapshot's pool, but the row's details are read now: masked like any private player
+        $stale = $this->soloShared->window(500, null, 3);
+        self::assertSame($seeded[0], $stale->rows[0]->playerId);
+        self::assertTrue($stale->rows[0]->isPrivate);
+
+        $this->snapshotCache->clear();
+        self::assertNotContains($seeded[0], array_map(static fn ($row): string => $row->playerId, $this->soloShared->window(500, null, 3)->rows));
+    }
+
+    public function testADeletedBestTimeLeavesItsRowOutUntilTheNextBuild(): void
+    {
+        $seeded = $this->seedSoloSolvers(PuzzleFixture::PUZZLE_500_05, 1, firstSeconds: 1);
+        $before = $this->soloShared->window(500, null, 3);
+        self::assertSame($seeded[0], $before->rows[0]->playerId);
+
+        $this->database->executeStatement('DELETE FROM puzzle_solving_time WHERE player_id = :playerId', ['playerId' => $seeded[0]]);
+
+        // The snapshot still counts the entry (its place and the total stay), its row has no time left to show
+        $stale = $this->soloShared->window(500, null, 3);
+        self::assertNotContains($seeded[0], array_map(static fn ($row): string => $row->playerId, $stale->rows));
+        self::assertSame($before->total, $stale->total);
+
+        $this->snapshotCache->clear();
+        self::assertSame(self::describe($this->soloLive->window(500, null, 3)), self::describe($this->soloShared->window(500, null, 3)));
+    }
+
     public function testAViewerWhoHidesSomebodyReadsTheBoardLive(): void
     {
         $snapshot = new TimesBoardSnapshot(new ArrayAdapter(), self::getContainer()->get(ClockInterface::class));

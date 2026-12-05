@@ -37,6 +37,12 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Mark-read GETs (notifications, the dropdown, a conversation) skip marking when `Sec-Purpose: prefetch` arrives, with
       a test - before any prefetch or preload is switched on
 
+## Ladder Times boards - "Show more" (`docs/performance-optimizations.md` "Server time of the lazy parts", 2026-12-05)
+- [ ] "Show more" and the gap row re-render and re-send the whole full board on every tap (~2.9 KB of HTML per row): one
+  session of ~40 taps on 2026-12-02 grew from 3 s to 16 s per tap (Tempo). An append-only reveal of the new rows
+  instead of a Live re-render would keep each tap small - a bigger change, Jan's call. The board statement itself
+  reads the shared snapshot since PR #587.
+
 ## Leagues (`docs/features/leagues/README.md`, `STATUS.md`, delivery 2026-12)
 - [ ] "First attempt counts" as a count option (plan Q20): J7 keeps a team's best result of the week, so a make-up re-solve of the week's puzzle can improve it
 - [ ] `LeagueSnapshots::key()` reads one standings generation per member event; a league over dozens of one-night events wants a batched read in `PublicStandingSnapshots`

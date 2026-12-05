@@ -29,6 +29,8 @@ final class NavButtonComponent: BridgeComponent {
     override func onReceive(message: Message) {
         if message.event == "badges", let data: BadgesData = message.data() {
             Task { @MainActor in
+                // A page the app loaded in a hidden tab by itself may be from before a sign-in / sign-out (TabStartOver)
+                guard TabStartOver.reportCounts(self.delegate?.destination as? UIViewController) else { return }
                 NavBadgeStore.shared.update(Dictionary(data.badges.map { ($0.id, $0.badge) }, uniquingKeysWith: { _, last in last }))
             }
             return
@@ -47,7 +49,10 @@ final class NavButtonComponent: BridgeComponent {
 
         // The page's counts first, so the items (and every other tab's) draw them
         let counts = data.buttons.compactMap { button in button.badge.map { (button.id, $0) } }
-        NavBadgeStore.shared.update(Dictionary(counts, uniquingKeysWith: { _, last in last }))
+        // Not from a page the app loaded in a hidden tab by itself: maybe the old account's counts (TabStartOver)
+        if TabStartOver.reportCounts(viewController) {
+            NavBadgeStore.shared.update(Dictionary(counts, uniquingKeysWith: { _, last in last }))
+        }
         NavBarPrefill.remember(data, from: viewController)
 
         let atTabRoot = viewController.navigationController?.viewControllers.first === viewController

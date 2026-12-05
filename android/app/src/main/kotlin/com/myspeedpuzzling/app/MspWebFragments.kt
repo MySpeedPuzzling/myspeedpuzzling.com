@@ -77,6 +77,7 @@ class MspWebFragment : HotwireWebFragment(), ShowsErrorScreen {
         VisitErrorBeacon.send(location, error)
         OverlayComponent.releaseFor(this)
         super.onVisitErrorReceived(location, error)
+        (activity as? MainActivity)?.visitSettled(navigator)
         FirstPaint.pageShown()
         // The error screen answers no action
         toolbarForNavigation()?.let { NavBarPrefill.drop(it) }
@@ -97,6 +98,8 @@ class MspWebFragment : HotwireWebFragment(), ShowsErrorScreen {
     override fun onVisitCompleted(location: String, completedOffline: Boolean) {
         super.onVisitCompleted(location, completedOffline)
         FirstPaint.pageShown()
+        // A tab starting over in front waits for this visit (MainActivity.startOverInFront)
+        (activity as? MainActivity)?.visitSettled(navigator)
         (activity as? MainActivity)?.takeIf { it.isFrontPageTracked() }?.let { FrontPage.update(it) }
         toolbarForNavigation()?.let { NavBarPrefill.dropIfNotConnected(it) }
     }

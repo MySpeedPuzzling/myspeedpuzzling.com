@@ -92,15 +92,17 @@ class MainActivity : HotwireActivity() {
         )
     }
 
-    private var resetPending = false
+    // A start-over put off while the activity could not navigate: the tab that reported, and whether it was a sign-out
+    private var resetPendingReporter: String? = null
     private var resetPendingSignedOut = false
 
     override fun onStart() {
         super.onStart()
-        if (resetPending) {
-            resetPending = false
-            startOtherTabsOver(signedOut = resetPendingSignedOut)
+        resetPendingReporter?.let { reporter ->
+            val signedOut = resetPendingSignedOut
+            resetPendingReporter = null
             resetPendingSignedOut = false
+            startOtherTabsOver(reporter, signedOut)
         }
         // Tab restarts put off while the activity could not navigate (TabStartOver.Poll.DEFER)
         val deferred = deferredStartOver.toMap()
@@ -273,37 +275,75 @@ class MainActivity : HotwireActivity() {
     }
 
     /**
-     * After a sign-in or sign-out (AuthStateComponent) every tab except the one in front starts over from its start
-     * URL - the server redirects it to the right page for the new state. Tabs never opened have nothing to reset; a tab
-     * restored after an activity recreation and not selected since is reset too (TabStartOver).
+     * After a sign-in or sign-out (AuthStateComponent) every tab except the one whose page [reporter] reported starts
+     * over from its start URL - the server redirects it to the right page for the new state - the tab in front included
+     * (the player may have switched tabs before the report arrived). Which tabs and how: [TabStartOver.plan]. Tabs never
+     * opened have nothing to reset; a tab restored after an activity recreation and not selected since is reset too.
      */
-    fun startOtherTabsOver(signedOut: Boolean = false) {
+    fun startOtherTabsOver(reporter: String, signedOut: Boolean = false) {
         // Navigation is ignored once the state is saved (the player pressed Home while the page finished loading):
         // remember it and run it when the activity is in front again
         if (!canNavigate()) {
-            resetPending = true
+            resetPendingReporter = reporter
             resetPendingSignedOut = resetPendingSignedOut || signedOut
             return
         }
 
         val current = bottomNavigationController.currentTab
+        val plan = TabStartOver.plan(
+            tabs = tabs.map { it.configuration.name },
+            reporter = reporter,
+            front = current.configuration.name,
+            signedOut = signedOut
+        )
+        fun tabNamed(name: String) = tabs.firstOrNull { it.configuration.name == name }
 
-        // Signed out somewhere else than Home (the menu sheet is on every tab): the welcome page belongs to Home - go
+        // Signed out on another tab than Home (the menu sheet is on every tab): the welcome page belongs to Home - go
         // there once Home started over (hidden: a reset of the tab in front stays blank in Hotwire Android 1.4.1), then
-        // the tab that showed it starts over too (now hidden)
-        val home = tabs.firstOrNull { it.configuration.name == "home" }
-        val landAtHome = signedOut && home != null && current != home
-
-        tabs.filter { it != current }.forEach { tab ->
-            if (landAtHome && tab == home) {
-                startOver(tab) {
-                    bottomNavigationController.selectTab(tabs.indexOf(home))
-                    startOverHandler.post { startOver(current) }
-                }
-            } else {
-                startOver(tab)
+        // the tab in front before starts over too (now hidden)
+        val home = tabNamed("home")
+        if (plan.landAtHome && home != null) {
+            startOver(home) {
+                bottomNavigationController.selectTab(tabs.indexOf(home))
+                startOverHandler.post { plan.afterHome.mapNotNull(::tabNamed).forEach { startOver(it) } }
             }
         }
+        plan.hidden.mapNotNull(::tabNamed).forEach { startOver(it) }
+        plan.front?.let(::tabNamed)?.let { startOver(it) }
+    }
+
+    /**
+     * The tab in front starts over where it is: back to its first screen, which is replaced by the tab's start URL.
+     * Not [dev.hotwire.navigation.navigator.Navigator.reset] - in front that leaves the tab blank (Hotwire Android
+     * 1.4.1). Its page loads in front: its report counts (not marked as loaded hidden).
+     */
+    private fun startOverInFront(tab: dev.hotwire.navigation.tabs.HotwireBottomTab, navigator: dev.hotwire.navigation.navigator.Navigator) {
+        val name = tab.configuration.name
+        loadedHidden -= name
+        val replaceRoot = {
+            navigator.route(
+                tab.configuration.startLocation,
+                dev.hotwire.core.turbo.visit.VisitOptions(action = dev.hotwire.core.turbo.visit.VisitAction.REPLACE)
+            )
+        }
+        if (navigator.isAtStartDestination()) {
+            replaceRoot()
+            return
+        }
+        // Deeper in: back to the first screen first. Its restore visit starts at once; a replace routed while it runs
+        // leaves the tab blank (walked) - so the replace waits until that visit is done (at most 3 s)
+        settleThenStartOver[name] = replaceRoot
+        startOverHandler.postDelayed({ settleThenStartOver.remove(name)?.invoke() }, FRONT_SETTLE_MAX_MS)
+        navigator.clearAll()
+    }
+
+    // A tab in front back on its first screen, waiting for that screen's visit before its start URL replaces it
+    private val settleThenStartOver = mutableMapOf<String, () -> Unit>()
+
+    /** A visit in [navigator]'s tab completed or failed (MspWebFragment) */
+    fun visitSettled(navigator: dev.hotwire.navigation.navigator.Navigator) {
+        if (!navigator.isAtStartDestination()) return
+        settleThenStartOver.remove(navigator.configuration.name)?.let { startOverHandler.post(it) }
     }
 
     // TabStartOver: one poll chain per tab (name -> what runs once it is reset or given up), chains put off while the
@@ -329,6 +369,10 @@ class MainActivity : HotwireActivity() {
             preloading = name in preloadedTabs
         )
         if (step == TabStartOver.Step.NOTHING) return then()
+        if (step == TabStartOver.Step.IN_FRONT) {
+            startOverInFront(tab, navigator)
+            return then()
+        }
 
         if (step == TabStartOver.Step.BUILD_THEN_RESET) {
             // Restored after an activity recreation, never selected since (TabStartOver): build its graph while hidden
@@ -357,6 +401,11 @@ class MainActivity : HotwireActivity() {
                 // Hidden here (TabStartOver.poll): its pages may still report the old state until it is reloaded
                 loadedHidden += name
                 navigator.reset()
+                startingOver.remove(name)?.forEach { it() }
+            }
+            TabStartOver.Poll.IN_FRONT -> {
+                // The player tapped it while it waited
+                startOverInFront(tab, navigator)
                 startingOver.remove(name)?.forEach { it() }
             }
             TabStartOver.Poll.WAIT -> startOverHandler.postDelayed({ pollStartOver(tab, navigator, attempt + 1) }, TabStartOver.POLL_MS)
@@ -474,5 +523,6 @@ class MainActivity : HotwireActivity() {
 
     private companion object {
         const val SELECTED_TAB = "selected_tab"
+        const val FRONT_SETTLE_MAX_MS = 3_000L
     }
 }

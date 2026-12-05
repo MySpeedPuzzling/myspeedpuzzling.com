@@ -4,13 +4,18 @@ import UIKit
 /// Signed in or not, as the page in front of the player was rendered (docs/features/mobile-apps/native-chrome.md,
 /// web: assets/controllers/native_auth_state_controller.js). Every tab has its own WebView, so after signing out the
 /// other tabs would keep the old account's pages: when the state differs from the last one heard - signed in or out, or
-/// another account - every other tab starts over from its start URL (`onChange`, SceneController). The first report
+/// another account - every tab except the one whose page reported starts over from its start URL (`onChange`,
+/// SceneController; the tab in front too - the player may have switched tabs before the report). The first report
 /// after launch is only the baseline.
+///
+/// A page the app loaded in a hidden tab by itself (TabPreload, a tab starting over) does not speak - not for the state,
+/// not for the Profile tab's picture (`TabStartOver.counts`, #594): it may have been requested before a sign-in or
+/// sign-out finished, and its late report would flip the state back. A page that belongs to no tab (detached) neither.
 final class AuthStateComponent: BridgeComponent {
     override class var name: String { "auth-state" }
 
-    /// Set by SceneController: start the other tabs over.
-    @MainActor static var onChange: ((_ signedIn: Bool) -> Void)?
+    /// Set by SceneController: start every tab except `reporter` over.
+    @MainActor static var onChange: ((_ signedIn: Bool, _ reporter: HotwireTab?) -> Void)?
 
     /// Set by SceneController: the Profile tab's icon (TopBar.swift ProfileTabAvatar) - never a reason to reset tabs
     @MainActor static var onAvatar: ((_ signedIn: Bool, _ avatar: String?, _ initials: String?) -> Void)?
@@ -22,9 +27,16 @@ final class AuthStateComponent: BridgeComponent {
         guard message.event == "connect", let data: StateData = message.data() else { return }
 
         Task { @MainActor in
+            // The tab of this page when its report counts (TabStartOver.reportingTab); without a SceneController (tests)
+            // every report counts
+            var reporter: HotwireTab?
+            if let resolve = TabStartOver.reportingTab {
+                guard let page = self.delegate?.destination as? UIViewController, let tab = resolve(page) else { return }
+                reporter = tab
+            }
             Self.onAvatar?(data.signedIn, data.avatar, data.initials)
             if Self.record(signedIn: data.signedIn, account: data.account.flatMap { $0.isEmpty ? nil : $0 }) {
-                Self.onChange?(data.signedIn)
+                Self.onChange?(data.signedIn, reporter)
             }
         }
     }

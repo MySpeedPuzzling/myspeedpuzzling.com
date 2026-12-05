@@ -33,9 +33,9 @@ class TabStartOverTest {
     }
 
     @Test
-    fun theTabInFrontIsNeverReset() {
-        // Hotwire Android 1.4.1 leaves it blank
-        assertEquals(Step.NOTHING, TabStartOver.step(navigatorReady = true, hasPages = true, inFront = true))
+    fun theTabInFrontIsNeverResetButStartsOverWhereItIs() {
+        // A reset there stays blank in Hotwire Android 1.4.1
+        assertEquals(Step.IN_FRONT, TabStartOver.step(navigatorReady = true, hasPages = true, inFront = true))
         assertEquals(Step.NOTHING, TabStartOver.step(navigatorReady = false, hasPages = true, inFront = true))
     }
 
@@ -53,9 +53,82 @@ class TabStartOverTest {
     }
 
     @Test
-    fun aTabThatCameToTheFrontMeanwhileIsLeftAlone() {
-        // The player tapped it while it waited, or Home was selected: a reset now would leave it blank
-        assertEquals(Poll.DROP, TabStartOver.poll(inFront = true, canNavigate = true, navigatorReady = true, attempt = 3))
+    fun aTabThatCameToTheFrontMeanwhileStartsOverWhereItIs() {
+        // The player tapped it while it waited: a reset now would leave it blank, dropping it left the old account's page
+        assertEquals(Poll.IN_FRONT, TabStartOver.poll(inFront = true, canNavigate = true, navigatorReady = true, attempt = 3))
+        assertEquals(Poll.WAIT, TabStartOver.poll(inFront = true, canNavigate = true, navigatorReady = false, attempt = 3))
+    }
+
+    private val tabs = listOf("home", "puzzles", "add", "community", "profile")
+
+    @Test
+    fun aChangeReportedInFrontStartsEveryOtherTabOver() {
+        // Signed in on the Profile tab and stayed there: as before
+        assertEquals(
+            TabStartOver.Plan(hidden = listOf("home", "puzzles", "add", "community")),
+            TabStartOver.plan(tabs, reporter = "profile", front = "profile", signedOut = false)
+        )
+        // Signed out on Home: Home shows the welcome page already
+        assertEquals(
+            TabStartOver.Plan(hidden = listOf("puzzles", "add", "community", "profile")),
+            TabStartOver.plan(tabs, reporter = "home", front = "home", signedOut = true)
+        )
+    }
+
+    @Test
+    fun theTabInFrontStartsOverWhenAnotherTabReported() {
+        // #594 review: signed in (or as someone else) on Profile, Puzzles tapped before Profile's page reported - Puzzles
+        // was excluded as "the tab in front" and kept the old account's page, Profile (already right) was reset
+        assertEquals(
+            TabStartOver.Plan(hidden = listOf("home", "add", "community"), front = "puzzles"),
+            TabStartOver.plan(tabs, reporter = "profile", front = "puzzles", signedOut = false)
+        )
+        // The same with Home tapped: no landing anywhere on a sign-in
+        assertEquals(
+            TabStartOver.Plan(hidden = listOf("puzzles", "add", "community"), front = "home"),
+            TabStartOver.plan(tabs, reporter = "profile", front = "home", signedOut = false)
+        )
+    }
+
+    @Test
+    fun aSignOutOnAnotherTabLandsAtHome() {
+        // In the ☰ sheet of Puzzles, still there: Home starts over and is selected, then Puzzles (its welcome page is
+        // Home's) - as before
+        assertEquals(
+            TabStartOver.Plan(hidden = listOf("add", "community", "profile"), landAtHome = true, afterHome = listOf("puzzles")),
+            TabStartOver.plan(tabs, reporter = "puzzles", front = "puzzles", signedOut = true)
+        )
+        // Community tapped before Puzzles' page reported: still lands at Home, Puzzles and Community both start over
+        assertEquals(
+            TabStartOver.Plan(hidden = listOf("puzzles", "add", "profile"), landAtHome = true, afterHome = listOf("community")),
+            TabStartOver.plan(tabs, reporter = "puzzles", front = "community", signedOut = true)
+        )
+    }
+
+    @Test
+    fun aSignOutWithHomeTappedMeanwhileStartsHomeOverWhereItIs() {
+        assertEquals(
+            TabStartOver.Plan(hidden = listOf("puzzles", "add", "community", "profile"), front = "home"),
+            TabStartOver.plan(tabs, reporter = "puzzles", front = "home", signedOut = true)
+        )
+    }
+
+    @Test
+    fun aSignOutReportedByHomeLeavesThePlayerWhereTheyAre() {
+        // Signed out from Home's sheet, then Community tapped: Home has the welcome page, Community starts over there
+        assertEquals(
+            TabStartOver.Plan(hidden = listOf("puzzles", "add", "profile"), front = "community"),
+            TabStartOver.plan(tabs, reporter = "home", front = "community", signedOut = true)
+        )
+    }
+
+    @Test
+    fun theTabThatReportedNeverStartsOverExceptForTheWelcomePage() {
+        for (reporter in tabs) for (front in tabs) {
+            val signedIn = TabStartOver.plan(tabs, reporter, front, signedOut = false)
+            val all = signedIn.hidden + listOfNotNull(signedIn.front) + signedIn.afterHome
+            assertEquals(tabs - reporter, tabs.filter { it in all })
+        }
     }
 
     @Test

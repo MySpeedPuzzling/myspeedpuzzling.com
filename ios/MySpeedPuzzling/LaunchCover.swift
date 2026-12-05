@@ -72,14 +72,15 @@ final class LaunchCover {
 /// tap then shows a page, not an empty screen with a spinner (R1-6). The Add tab stays lazy: its form should be fresh
 /// when it is opened (today's date, the latest puzzles) and the add form is never loaded behind the player's back. A tab
 /// the player opened meanwhile, or one a link/push already started, is left alone (`Navigator.start` needs an empty
-/// stack).
+/// stack). A tab it loads is marked as loaded hidden (`willLoad`): its page's reports do not count until a visit starts
+/// there in front (TabStartOver.counts, #594).
 enum TabPreload {
     static let tabs = ["puzzles", "community", "profile"]
     /// After the first render: the page in front gets the network and the CPU first
     static let firstDelay: TimeInterval = 1.0
     static let spacing: TimeInterval = 0.6
 
-    @MainActor static func start(in controller: HotwireTabBarController) {
+    @MainActor static func start(in controller: HotwireTabBarController, willLoad: @escaping @MainActor (HotwireTab) -> Void = { _ in }) {
         for (offset, name) in tabs.enumerated() {
             DispatchQueue.main.asyncAfter(deadline: .now() + firstDelay + Double(offset) * spacing) { [weak controller] in
                 guard let controller,
@@ -88,6 +89,7 @@ enum TabPreload {
                       navigator.rootViewController.viewControllers.isEmpty,
                       navigator.modalRootViewController.viewControllers.isEmpty,
                       UIApplication.shared.applicationState != .background else { return }
+                if navigator !== controller.activeNavigator { willLoad(tab) }
                 navigator.start()
             }
         }

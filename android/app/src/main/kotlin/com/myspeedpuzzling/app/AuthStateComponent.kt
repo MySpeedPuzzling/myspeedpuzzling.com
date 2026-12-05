@@ -59,7 +59,9 @@ class AuthStateComponent(
             // back signed out (seen on the emulator) - store the new session now
             // flush() writes to disk: off the main thread
             Thread { android.webkit.CookieManager.getInstance().flush() }.start()
-            (delegate.destination.fragment.activity as? MainActivity)?.startOtherTabsOver(signedOut = !signedIn)
+            // Every tab but this page's own starts over - also the one in front when the player switched tabs before
+            // this page reported (TabStartOver.plan)
+            activity.startOtherTabsOver(reporter = delegate.destination.navigator.configuration.name, signedOut = !signedIn)
         }
     }
 }

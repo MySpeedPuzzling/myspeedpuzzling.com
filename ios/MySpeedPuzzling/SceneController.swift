@@ -12,8 +12,11 @@ final class SceneController: UIResponder {
     /// The launch screen until the first page has drawn (LaunchCover.swift)
     private let launchCover = LaunchCover()
     private var renderObserver: NSObjectProtocol?
-    /// A sign-in/out was reported while a sheet was up: the other tabs start over once it is gone
+    /// A sign-in/out was reported while a sheet was up: the other tabs start over once it is gone (the tab that reported)
     private var startOverPending = false
+    private var pendingReporter: HotwireTab?
+    /// Tabs whose current load the app started while they were hidden - TabPreload, a start-over (TabStartOver.counts)
+    private var loadedHidden = Set<String>()
 }
 
 extension SceneController: UIWindowSceneDelegate {
@@ -43,10 +46,16 @@ extension SceneController: UIWindowSceneDelegate {
             }
         }
 
-        AuthStateComponent.onChange = { [weak self] _ in
+        // A report counts when its tab is in front or the app did not load that tab hidden by itself (#594)
+        TabStartOver.reportingTab = { [weak self] page in
+            guard let self, let tab = TabStartOver.tab(of: page, in: tabBarController) else { return nil }
+            let inFront = tabBarController.navigator(for: tab) === tabBarController.activeNavigator
+            return TabStartOver.counts(inFront: inFront, appLoadedHidden: loadedHidden.contains(tab.name)) ? tab : nil
+        }
+        AuthStateComponent.onChange = { [weak self] _, reporter in
             // Sign in vs Messages and Bell: no new screen starts with the old state's buttons (NavBarPrefill)
             NavBarPrefill.forget()
-            self?.startOtherTabsOver()
+            self?.startOtherTabsOver(reporter: reporter)
         }
         ProfileTabAvatar.forget()
         AuthStateComponent.onAvatar = { [weak self] signedIn, avatar, initials in
@@ -101,39 +110,56 @@ extension SceneController: UIWindowSceneDelegate {
         }
         renderObserver = nil
         launchCover.dismiss()
-        TabPreload.start(in: tabBarController)
+        TabPreload.start(in: tabBarController) { [weak self] tab in self?.loadedHidden.insert(tab.name) }
     }
 
-    /// After a sign-in or sign-out every tab except the one in front starts over from its start URL (the server
-    /// redirects it to the right page for the new state). Tabs never opened have nothing to reset.
-    private func startOtherTabsOver() {
+    /// After a sign-in or sign-out every tab except the one whose page reported starts over from its start URL (the
+    /// server redirects it to the right page for the new state) - the tab in front too: the player may have switched
+    /// tabs before the report arrived, and that tab still shows the old state (TabStartOver.tabsToStartOver). Tabs never
+    /// opened have nothing to reset. `reporter` nil (no tab known): every tab but the one in front, as before.
+    private func startOtherTabsOver(reporter: HotwireTab?) {
         // A sheet is up (the sign-in sheet going on to "Set a fresh password?"): a restart is Hotwire's `replace_root`,
         // whose `dismiss` on a tab's navigation controller reaches the sheet the tab bar presents and closes it. The
         // restart waits until the sheet is gone - with the tabs loading in the background (TabPreload) the other tabs
         // always have a page to restart
         guard tabBarController.presentedViewController == nil else {
+            // The tab that reported, not the one in front once the sheet is gone (the player may switch meanwhile)
+            pendingReporter = reporter
             guard !startOverPending else { return }
             startOverPending = true
             Task { @MainActor [weak self] in
                 while let self, self.tabBarController.presentedViewController != nil {
                     try? await Task.sleep(nanoseconds: 300_000_000)
                 }
-                self?.startOverPending = false
-                self?.startOtherTabsOver()
+                guard let self else { return }
+                startOverPending = false
+                let reporter = pendingReporter
+                pendingReporter = nil
+                startOtherTabsOver(reporter: reporter)
             }
             return
         }
 
-        let active = tabBarController.activeNavigator
+        let keep = reporter?.name ?? HotwireTab.all.first { tabBarController.navigator(for: $0) === tabBarController.activeNavigator }?.name
+        let names = keep.map { TabStartOver.tabsToStartOver(all: HotwireTab.all.map(\.name), reporter: $0) } ?? HotwireTab.all.map(\.name)
 
-        for tab in HotwireTab.all {
-            guard let navigator = tabBarController.navigator(for: tab), navigator !== active else { continue }
+        for tab in HotwireTab.all where names.contains(tab.name) {
+            guard let navigator = tabBarController.navigator(for: tab) else { continue }
             startOver(tab, navigator)
         }
     }
 
+    /// The tab's start URL as a fresh root (`replace_root`). Hidden: its page's reports do not count until a visit
+    /// starts there in front (TabStartOver.counts); in front (the player switched tabs before the report) it loads where
+    /// the player looks, and counts.
     private func startOver(_ tab: HotwireTab, _ navigator: Navigator) {
         guard !navigator.rootViewController.viewControllers.isEmpty else { return }
+
+        if navigator === tabBarController.activeNavigator {
+            loadedHidden.remove(tab.name)
+        } else {
+            loadedHidden.insert(tab.name)
+        }
 
         navigator.route(VisitProposal(
             url: tab.url,
@@ -148,6 +174,12 @@ extension SceneController: NavigatorDelegate {
         // A redirect during a push (a page from the menu sheet) waits until the stack stands still (RedirectAfterTransition)
         if RedirectAfterTransition.deferIfMoving(proposal, on: navigator) {
             return .reject
+        }
+
+        // A visit starts in front (a page, a sheet): the tab is the player's again - its reports count (TabStartOver)
+        if navigator === tabBarController.activeNavigator,
+           let tab = HotwireTab.all.first(where: { tabBarController.navigator(for: $0) === navigator }) {
+            loadedHidden.remove(tab.name)
         }
 
         // Signing out lands on the welcome page as a fresh root (`replace_root`, NativeSignOutSubscriber): that is Home's

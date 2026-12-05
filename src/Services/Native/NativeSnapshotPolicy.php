@@ -19,12 +19,17 @@ use Symfony\Component\HttpFoundation\RequestStack;
  *   marks something read. `assets/native_page_cache.js` keeps the copies honest (10-minute age cap, every WebView's
  *   copies dropped on any form, Live Component action, redirect or change of account, nothing restored with a modal,
  *   the search or a busy component open);
- * - class B (stage B, not built): instant, then refreshed in place - docs/TODO.md "Apps: page cache stage B";
+ * - class B (`REFRESH_ROUTES`, stage B): the same `no-preview` copy for Back, and the page carries
+ *   `<meta name="msp-page-cache" content="refresh">`: once the copy is shown, `assets/native_page_refresh.js` fetches the
+ *   page and morphs the fresh `<main>` into it in place (scroll, open sections, typed text and Live Components kept;
+ *   each Live Component re-renders itself). Pages whose content moves with other players' activity, but where the copy
+ *   being wrong for one round trip is fine: no clock, no form whose state matters, nothing that marks something read;
  * - class C, everything else: `no-cache`, fetched fresh as before. Forgetting a page here makes it fresh, never stale.
  *
  * The web always sends `no-cache` (its Back is a full page load, assets/app.js), and so does any shell that does not
  * advertise both `top-bar` and `nav-badges`: those builds draw unread counts from the page itself (the slim web header,
- * unread icons in `button`), which a restored copy would show stale. NativeSnapshotPolicyTest keeps the C lists out of A.
+ * unread icons in `button`), which a restored copy would show stale. NativeSnapshotPolicyTest keeps the C lists out of A
+ * and B.
  */
 final readonly class NativeSnapshotPolicy
 {
@@ -56,19 +61,46 @@ final readonly class NativeSnapshotPolicy
         'for_developers' => 'the API documentation page - texts; only signed in or not differs (a change of account drops every copy)',
     ];
 
+    /** The meta a class B page carries (apps only): native_page_refresh.js refreshes a restored copy of it in place */
+    public const string REFRESH_META = '<meta name="msp-page-cache" content="refresh">';
+
+    /**
+     * Class B: route => why it is shown from the copy and then refreshed in place - docs/features/mobile-apps/native-chrome.md
+     * "Page cache, stage B" (the controllers on each page were audited for the morph; a page added here needs the same).
+     */
+    public const array REFRESH_ROUTES = [
+        'hub' => 'Home: the activity feed (a Live Component, re-rendered at once on Back), the most active / most solved / statistics (Live Components, re-rendered) and the player\'s own cards; no form, the getting-started card retires itself on the server whatever the copy shows',
+        'recent_activity' => 'the activity feed - one Live Component, re-rendered at once on Back',
+        'puzzle_detail' => 'solved-N-times counters, the leaderboard (PuzzleTimes, re-rendered with the filters the player left it with), the viewer\'s own times and collection badges - all a round trip old at most',
+        'player_profile' => 'the profile\'s numbers, charts and lists (Live Components, re-rendered with the filters left) and the player\'s activity - a round trip old at most; the "You" page and the sub-tabs stay fresh',
+        'brand_puzzles' => 'a brand\'s puzzles with solved counts and the viewer\'s badges',
+        'brand_puzzles_page' => 'a further page of a brand\'s puzzles',
+        'brand_pieces_puzzles' => 'a brand\'s puzzles of one piece count',
+        'puzzle_brands' => 'the brand directory: brand and puzzle counts grow with catalogue approvals',
+        'players' => 'the Puzzlers page: precomputed every 15 minutes, plus the viewer\'s suggestions',
+    ];
+
     /**
      * Never class A, whatever happens to the lists above (NativeSnapshotPolicyTest) - on top of every form, sheet,
-     * live and download list of NativePathConfiguration: route => why it must always be fresh.
+     * live and download list of NativePathConfiguration: route => why it must always be fresh. The first part is never
+     * class B either (`NEVER_KEPT_ROUTES`); Home and Recent activity move too fast for A, but are B.
      */
     public const array NEVER_INSTANT_ROUTES = [
+        'hub' => 'Home: the activity feed changes several times a minute - class B (refreshed in place), never A',
+        'recent_activity' => 'the live activity feed - class B (refreshed in place), never A',
+        ...self::NEVER_KEPT_ROUTES,
+    ];
+
+    /**
+     * Never class A nor B (NativeSnapshotPolicyTest): route => why it must always be fetched fresh.
+     */
+    public const array NEVER_KEPT_ROUTES = [
         // A GET that changes state: a copy shown on Back would hide that it happened
         'notifications' => 'opening it marks the notifications read; new ones must show',
         'notifications_dropdown' => 'opening the bell marks the notifications read',
         'conversation_detail' => 'opening the thread marks the messages read; the chat is live',
-        'conversations_list' => 'unread conversations and pending requests - stage B with the optimistic read on tap',
+        'conversations_list' => 'unread conversations and pending requests - would need the optimistic read on tap first (proposal section 6)',
         'conversations_list_tab' => 'unread conversations and pending requests',
-        'hub' => 'Home: the activity feed changes several times a minute; retires the getting-started card on view',
-        'recent_activity' => 'the live activity feed',
         'membership' => 'membership and billing state',
         'native_membership_open' => 'the in-app purchase hand-off',
         // Clocks and live competition pages
@@ -101,14 +133,46 @@ final readonly class NativeSnapshotPolicy
     }
 
     /**
-     * The `turbo-cache-control` value of the page being rendered: `no-preview` for a class A page in a shell that
+     * The `turbo-cache-control` value of the page being rendered: `no-preview` for a class A or B page in a shell that
      * advertises `top-bar` and `nav-badges`, `no-cache` for every other page and for the web
      */
     public function turboCacheControl(): string
     {
+        $route = $this->keptRoute();
+
+        return $route !== null && (self::isInstant($route) || self::refreshes($route)) ? self::BACK_ONLY : self::FRESH;
+    }
+
+    /**
+     * Whether the page being rendered is class B in such a shell: base.html.twig then adds REFRESH_META (never on the web)
+     */
+    public function refreshesInPlace(): bool
+    {
+        $route = $this->keptRoute();
+
+        return $route !== null && self::refreshes($route);
+    }
+
+    public static function isInstant(string $route): bool
+    {
+        return array_key_exists($route, self::INSTANT_ROUTES) && !array_key_exists($route, self::NEVER_INSTANT_ROUTES);
+    }
+
+    public static function refreshes(string $route): bool
+    {
+        return array_key_exists($route, self::REFRESH_ROUTES)
+            && !array_key_exists($route, self::INSTANT_ROUTES)
+            && !array_key_exists($route, self::NEVER_KEPT_ROUTES);
+    }
+
+    /**
+     * The route of a GET page rendered for a shell that may keep copies, else null
+     */
+    private function keptRoute(): null|string
+    {
         foreach (self::SHELL_COMPONENTS as $component) {
             if (!$this->platformDetector->hasBridgeComponent($component)) {
-                return self::FRESH;
+                return null;
             }
         }
 
@@ -116,16 +180,11 @@ final readonly class NativeSnapshotPolicy
 
         // A page rendered as the answer to a form (a 422 re-render) is never kept
         if ($request === null || !$request->isMethod('GET')) {
-            return self::FRESH;
+            return null;
         }
 
         $route = $request->attributes->get('_canonical_route') ?? $request->attributes->get('_route');
 
-        return is_string($route) && self::isInstant($route) ? self::BACK_ONLY : self::FRESH;
-    }
-
-    public static function isInstant(string $route): bool
-    {
-        return array_key_exists($route, self::INSTANT_ROUTES) && !array_key_exists($route, self::NEVER_INSTANT_ROUTES);
+        return is_string($route) ? $route : null;
     }
 }

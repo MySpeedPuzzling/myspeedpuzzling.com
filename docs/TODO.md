@@ -23,23 +23,19 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] iOS 17-18 (no simulator runtime here): check the bar on a real device - the opaque white bar has no hairline there now, and the sheet backdrop
 - [ ] Jan on TestFlight: push / Back / swipe-back on a slow connection, the ☰ and sign-in sheets
 
-## Apps: page cache stage B (`docs/features/mobile-apps/native-chrome.md` "Page cache, stage A")
-- [ ] **Needs Jan's look first.** Class B = instant from the copy, then refreshed in place by a morphing same-URL
-      refresh: Hub and Recent activity (the feed's own `live_refresh_controller` refreshes at once on a restore instead
-      of morphing the whole page), puzzle detail, player profile (+ sub-tabs), the puzzle list, brand pages and the brand
-      directory, Puzzlers, ladder, events list / event page (not live rounds), marketplace lists, Messages list (with the
-      optimistic read on tap) - proposal section 5
-- [ ] A `native_snapshot_refresh.js`: on a restore from a copy with `msp-snapshot=refresh`, `Turbo.session.refresh(...)`
-      with `turbo-refresh-method=morph` / `turbo-refresh-scroll=preserve`; check Live Components survive the morph
-- [ ] Audit each B page on both shells: charts redraw, TomSelect (today a page with a picker is not kept),
-      `puzzle_load_more_controller.js` must not append its pages again on a restored copy, countdowns, lazy frames
+## Apps: page cache, after stage B (`docs/features/mobile-apps/native-chrome.md` "Page cache, stage B")
+- [ ] The puzzle list (Puzzles tab root) as B: `puzzle_load_more_controller.js` must not append its pages again on a
+      restored copy, and PuzzleSearch must not be re-rendered while appended pages are shown (it drops them - a jump)
+- [ ] Ladders as B once the ladder cache stream has landed (`LadderTable` is lazy, 4 per page)
+- [ ] Messages list as B with the optimistic read on tap (proposal section 6)
+- [ ] Rows without an id are morphed by position (Idiomorph outside components, morphdom inside): give the rows of
+      reorderable lists on B pages (leaderboard, feed, brand lists) a stable id where cheap - no row keeps an open state
+      today (dropdowns are closed in the copy), so a moved row shows the right content in any case
+- [ ] Tempo after the deploy: `/_components/*` requests per app page view on B pages must not rise (a component with the
+      fresh page's props re-renders from that markup); compare a week before / after
 - [ ] Forward previews (`content="cache"` instead of `no-preview`) need an app build first: iOS `LoadingState` fades in
       every render on a screen without a page screenshot - walked: the preview fades in, then the fresh page flashes
       white and fades in again
-- [ ] Before a page goes into B: check the flash cleanup (it removes the `.container` parent of a
-      `main > .container > .alert-dismissible[role=alert]`) against every page with its own `alert-dismissible`; and
-      plain `fetch()` POSTs of Stimulus controllers and Live Component model-only writes (no action) do not drop copies
-      - a B page that changes state that way needs its own drop (`turbo:submit-start` / Live Component actions only today)
 - [ ] Mark-read GETs (notifications, the dropdown, a conversation) skip marking when `Sec-Purpose: prefetch` arrives, with
       a test - before any prefetch or preload is switched on
 

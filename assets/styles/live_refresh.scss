@@ -162,3 +162,13 @@
 .live-refresh-status[data-state="failed"] .live-refresh-ring {
     color: #5b616d;
 }
+
+// A static "show more" list opened (show_more_recent_activity_controller.js): a re-render brings the rows' d-none and the
+// button back from the server - the class on the list's element keeps it open
+[data-controller~="show-more-recent-activity"].is-expanded tr.d-none {
+    display: table-row !important;
+}
+
+[data-controller~="show-more-recent-activity"].is-expanded [data-show-more-recent-activity-target="button"] {
+    display: none !important;
+}

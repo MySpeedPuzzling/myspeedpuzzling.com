@@ -100,8 +100,8 @@ Old shells keep the earlier mechanism (the `msp-native-auth` meta + localStorage
 pages), which follows a sign-in only.
 
 **Repeated redirects (Hotwire iOS 1.3.1 #274)**: done in the main branch (`StateChangingGetRoutesTest`: actions are
-POSTs). **Snapshot cache (#276)**: off everywhere until 2026-12-05; since then class A pages keep a copy for Back in the
-current shells with the #276 workarounds ("Page cache, stage A" below). `NativeSnapshotCacheTest` - every layout the apps
+POSTs). **Snapshot cache (#276)**: off everywhere until 2026-12-05; since then class A and B pages keep a copy for Back in
+the current shells with the #276 workarounds ("Page cache, stage A" / "stage B" below). `NativeSnapshotCacheTest` - every layout the apps
 can visit carries the `turbo-cache-control` meta (the live entry layout `no-cache` for the apps), the others are listed
 with the reason no app WebView visits them.
 
@@ -1237,7 +1237,7 @@ JS only: it works with the installed shells (iOS 1159, Android 1167). It reverse
 is on Hotwire 1.3.1" with Jan's OK ("do what you can, staged and tested").
 
 **Freshness classes** (Jan): **A** instant from the copy, no refresh; **B** instant, then refreshed in place by a
-morphing same-URL refresh (stage B, not built - `docs/TODO.md` "Apps: page cache stage B"); **C** always fresh, the
+morphing refresh ("Page cache, stage B" below); **C** always fresh, the
 default for anything not listed. One list on the server, `NativeSnapshotPolicy` (beside `NativePathConfiguration`):
 `base.html.twig` renders `turbo-cache-control` from it - `no-preview` for an A page in a shell that advertises
 `top-bar` and `nav-badges` (the top bar draws count badges only with both), `no-cache` for everything else, the web and older shells (byte-identical web output). `no-preview` means
@@ -1300,9 +1300,12 @@ A pages with both current shells (`no-preview`), the web, TestFlight 1.0.0 and a
   page, so nothing is closed or torn down on `turbo:before-cache`. The copy gets: open dropdowns closed (Popper's styles
   off), tooltips / popovers removed, flash messages and toasts removed, `data-msp-snapshot` on `<body>`. A page is **not
   kept at all** (Back loads it fresh) with the search open, a Bootstrap modal (`#modal-frame`), an offcanvas or a
-  `<dialog>` open, a busy Live Component (`aria-busy`, `data-live-is-loading`), a TomSelect picker on it, or a field the
-  player changed (a select counts as changed only when its selection differs from the browser's own default). Charts, countdowns and Live Components reconnect on the restored copy like on any render (a cloned
-  `<canvas>` is blank and redrawn); none is on an A page today - stage B checks them on its pages.
+  `<dialog>` open, a busy Live Component (`aria-busy`, `data-live-is-loading`), a flatpickr that shows the day in a
+  second input, or a field the player changed (a select counts as changed only when its selection differs from the
+  browser's own default). TomSelect pickers and flatpickr calendars are taken back to the plain field in the copy
+  (stage B: the `.ts-wrapper` / `.ts-dropdown` / `.flatpickr-calendar` removed, `tomselected` and its `tabindex="-1"`
+  off) - their controllers build them again on the restored copy, as on any render. Charts, countdowns and Live
+  Components reconnect on the restored copy like on any render (a cloned `<canvas>` is blank and redrawn).
 - **Badges**: a restored page never reports the counts it was rendered with. The shells keep every report in one store
   shared by all tabs (`NavBadgeStore`) and a button sent without a number is drawn without a badge (both 1159 and 1167),
   so `native_nav_buttons_controller.js` mirrors every count it sends in localStorage (`msp-nav-badge-counts`); a page
@@ -1335,6 +1338,154 @@ kept" was added - its harness case and the Android redirect walk ran after):
   current 1 (iOS, after reading) and a copy rendered with 1 showed the current 2 (Android, after a new message).
 - Leaving with the search open, or with the feedback modal open (Help and support): not kept, Back loaded the page fresh
   with nothing open.
+
+## Page cache, stage B (2026-12-05)
+
+Jan: "start with page memory stage 2". Class **B** = shown at once from the copy on Back (like A), then brought up to
+date **in place** one round trip later, without a blink. Server + page JS only, no shell change, works with the
+installed shells (same `no-preview` copies as A, same #276 workarounds, same 10-minute age cap).
+
+**Which pages** (`NativeSnapshotPolicy::REFRESH_ROUTES`, the reason per route there). A B page renders
+`turbo-cache-control: no-preview` + `<meta name="msp-page-cache" content="refresh">` in shells advertising `top-bar` and
+`nav-badges` (the meta comes from the `native_snapshot_refresh_meta()` expression on the same line - the web's bytes do
+not change, not even a newline):
+- `hub` (Home) and `recent_activity`: the feed and Home's lists are Live Components, re-rendered at once on Back;
+- `puzzle_detail`: counters, the leaderboard (PuzzleTimes, re-rendered with the filters the player left), the viewer's
+  own times and badges;
+- `player_profile`: numbers, charts and lists (Live Components), the player's activity;
+- `brand_puzzles`, `brand_puzzles_page`, `brand_pieces_puzzles`, `puzzle_brands`: lists with counts and the viewer's badges;
+- `players` (Puzzlers): precomputed every 15 minutes + the viewer's suggestions.
+
+Left out on purpose (C, as before): **the puzzle list** (`puzzles`, the Puzzles tab root) - `puzzle_load_more_controller.js`
+already brings back the appended pages and the scroll position on Back from sessionStorage (built for no-cache), a
+re-render of PuzzleSearch drops the appended pages (a jump), and its four TomSelect filters sync the URL; worth its own
+step. **Ladders** - another stream is reworking their caches (`LadderTable`, `GetFastest*`); add them once that lands.
+**Messages** - needs the optimistic read on tap first (proposal section 6); notifications, the chat, every form, clock and
+live page stay C (`NEVER_KEPT_ROUTES`, `NativeSnapshotPolicyTest`). The "You" page and the profile's sub-tabs stay C.
+
+**How the refresh runs** (`assets/native_page_refresh.js`, apps only, installed by `app.js` next to `native_page_cache.js`):
+- Trigger: `turbo:load` of a page rendered from a copy (`data-msp-snapshot` on `<body>`) whose head carries the meta.
+  Turbo sends no request for a restore with a copy, so the module fetches the same URL itself - a plain `GET`
+  (`Accept: text/html`, `cache: no-store`), **outside Turbo's visit machinery**. Chosen over `Turbo.session.refresh()` /
+  a same-URL `replace` visit: such a visit reaches the shells (`visitStarted` with `isPageRefresh`, `visitRendered`), and
+  iOS `LoadingState.pageRendered` fades every render on a screen first shown from a copy - the iOS ☰ hand-off restore of a
+  new screen would blink twice; a failed refresh would put the native error screen over a good copy; and it would be a
+  navigation sample for the timing beacon. The plain GET is invisible to the shells, the beacon and the history.
+- Live Components re-render **after the GET** (a re-render, no action - it changes nothing on the server and drops no
+  copy), every loaded one except the site search: when the fresh page has the component with the **same props** and not
+  as a lazy placeholder, it re-renders from that markup (its request is answered locally - **no second render on the
+  server**, the same request count as a fresh page load) - only when the component has nothing unsent (no model change
+  waiting for its debounce, no queued action: a filter typed during the GET goes to the server); otherwise (props the
+  player changed - a filter, "show more" - or a lazy / deferred component) it asks the server with the props it has. A lazy one not loaded yet loads by itself when it
+  appears. Its error is not shown (a background refresh); a 400 (a stale checksum after a deploy) reloads the page with
+  Turbo's replace visit; a failed request (offline) becomes a 503 answer, so the library leaves the component free
+  (it has no path for a rejected fetch - the component would stay busy). It is sent without `X-Live-Url`: the library
+  answers with the page's URL and puts it into the history when the answer comes - after a tap started the next visit
+  that would be the previous page's URL over the next page (iOS WebKit has no Navigation API to tell). The refresh itself
+  reads Turbo's own location, never `window.location`.
+- **States inside a Live Component**: the library keeps only the client changes it saw after its own connect - on a
+  restored copy it takes the open / shown / expanded states as server HTML and a re-render closes them. So for every
+  component of a restored copy, the open states (`show`, `active`, `collapsed`, `is-expanded`, `is-visible`, `open`
+  classes; `open`, `aria-expanded`, `aria-selected`) of its elements are saved before each re-render that changes no prop
+  (ours, the feed's own 60 s refresh) and laid back after it - only where they differ, so the library sees them as the
+  player's changes from then on. A render with an action or a model change keeps the server's word. A static "show
+  more" list (most active / most solved) also marks its element `is-expanded`; `live_refresh.scss` then shows the rows
+  and hides the button whatever a re-render brings back.
+- The answer is morphed into `<main>` only, with Turbo's own `morphElements` (Idiomorph, `ignoreActiveValue`): changed
+  rows change, the rest stays the same node. Outside `<main>` - the native top bar's element and its badge counts, the
+  modal frame, toasts, layers controllers hang on `<body>` - nothing is touched. `<title>` and the head metas
+  (`msp-rendered-at`...) follow the fresh page.
+- Kept as the player left them, on every element the morph keeps (outside Live Components): the scroll position (a
+  visible element at 30 % of the screen keeps its place, also when rows arrive above it - WebKit has no scroll
+  anchoring; hidden elements are no anchor); `open` (`<details>`), Bootstrap's `show` / `active` / `collapsed`,
+  `aria-expanded` / `aria-selected`; on an element with `data-controller` its `class`, `hidden`, `inert`, `style` and
+  `tabindex` (compact-bar's `is-visible` + `inert`, the scope chip, spotlight `is-expanded`...); on tabs, tab panels and
+  controller targets `hidden`, `inert`, `tabindex` (the Puzzlers tabs); a form with a field the player touched or the
+  field in focus; TomSelect / flatpickr widgets; a loaded `<turbo-frame src>` and a `data-live-ignore` part while the
+  fresh page still has them (the MSP rating card keeps the copy's content, at most 10 minutes old; it goes when the
+  fresh page has no card - a profile turned private). Rows without an id are morphed by position (docs/TODO.md).
+- **Live Components are never morphed from outside**: their own morph would then keep the foreign nodes as "external"
+  changes (rows doubled at the next 60 s refresh). A component the fresh page no longer has goes; a new one comes fresh.
+- Fallback to Turbo's own same-URL `replace` visit (the shells treat it as a refresh of the page, no new screen; the
+  beacon records it as a `replace`): a 401 / 403 / 404 / 410, a redirect, another viewer, other tracked assets (a deploy -
+  Turbo then reloads), the page no longer B, `<main>` missing, an exception in the morph. **The copy stays** (at most 10
+  minutes old) offline (nothing is requested while `navigator.onLine` is false), on a network error, a 429, a 5xx or any
+  other status - never the native error or "network limited" screen over a good copy. An answer that comes after the
+  player went on is dropped (`turbo:visit` aborts it).
+- After the morph the page is a fresh page: `data-msp-snapshot` goes and `native_page_cache.js` stamps it again
+  (`msp:page-refreshed`), so a later copy starts its 10 minutes from then.
+
+**The copy of a B page** (`native_page_cache.js`, also for A): TomSelect pickers and flatpickr calendars are taken back
+to the plain field in the copy (their controllers build them again on the restored copy); fields inside a Live
+Component or inside such a widget do not count as "touched" on a B page - the component re-renders from its props at
+once (on an A page they still keep the copy away). A field the player changed outside a component still does.
+
+**Design questions** (the brief):
+1. *Trigger*: `turbo:load` with the restored flag → own GET + morph of `<main>` (above); not a background
+   `Turbo.visit(location, {action: 'replace'})`. Scroll, open `<details>` / sections / tabs, focus and typed text are
+   kept (above); nothing is marked read - no B page marks anything read on GET (`NEVER_KEPT_ROUTES`); analytics:
+   `PlayerActivitySubscriber` records one row per player, day and platform (a Redis marker), so the extra GET counts
+   nothing twice - the same GET Back sent before the page cache; the timing beacon sees no visit (a Back from a copy is
+   one `restore` sample, the refresh none; a fallback is a `replace` sample).
+2. *Controllers per B page* (audited on the rendered pages): Hub - live feed (`live-refresh` 60 s: a restored copy
+   starts its own 60 s, the re-render resets it), most active / most solved / statistics (lazy), `tabs`,
+   `show-more-recent-activity`, `relative-time`, `row-link`, `share-image`; recent activity - the feed; puzzle detail -
+   PuzzleTimes (country TomSelect, chart), `compact-bar`, `row-link`; profile - PlayerHeader, chart Live Component with a
+   brand TomSelect, PlayerSolvedPuzzles (flatpickr on its date fields), PlayerRatingProfile, RecentActivity, `tabs`,
+   `scroll-tabs`, `compact-bar`, `datepicker`, `share-link`, `dismiss-hint`, the lazy MSP rating frame; brand pages and
+   the directory - static lists; Puzzlers - Players:Search (Live), the scope TomSelect (`country-typeahead`),
+   `players-card` (layer on `<body>`), `players-scope-guess`, `players-spotlight-more`, `players-tabs` (`hidden` on its
+   panels). Charts: a cloned `<canvas>` is blank and redrawn by its controller on the restored copy, a chart inside a Live
+   Component is refreshed by the re-render. Inside Live Components the library would close on the first re-render what
+   the player opened before the copy was taken (the review of PR #605, reproduced with the real library) - see "States
+   inside a Live Component" above.
+3. *Forward revisits*: restore only (`no-preview`), as stage A - previews double-fade with the iOS `LoadingState`
+   (a shell change). No safe preview path without a shell change was found; the iOS ☰ hand-off already shows a copy
+   (now refreshed).
+4. *TODO items*: the flash cleanup removes only `main > .container > .alert-dismissible[role=alert]`; on the B pages
+   that is only the flashes of `base.html.twig` and `comparison_entry/_added_flash.html.twig` (both one-time) - no B
+   page has its own. Plain `fetch()` POSTs (`dismiss-hint`) and Live Component model-only writes (filters) do not drop
+   copies: on B pages the refresh corrects the copy within one round trip (a dismissed hint, a remembered chart choice);
+   a real write goes through a form or a Live Component action, which drop every copy. The untouched-select rule now
+   ignores fields inside Live Components and widgets on B pages (above).
+5. *Staleness*: the 10-minute age cap stays for B - the refresh makes the page fresh within one round trip anyway, a
+   shorter cap would only send more Backs to the white loading state; the cap still bounds an offline Back.
+6. *Load*: a component with the same props as in the fresh page re-renders from that page's markup, so a Back costs
+   the requests of a fresh page load (the page + its lazy components), not one render more per component (Home,
+   profile, the heavy PuzzleTimes). Tempo after the deploy: `/_components/*` per page view should not rise.
+
+**Walked 2026-12-05** (iOS 26.1 simulator + Android API 36 emulator, Debug builds of main's shell code - no shell change -
+against a local server behind a proxy adding 350 ms to every request; fixture data, new results inserted while away;
+recordings outside the repo):
+- **Home**, Back from a puzzle (scrolled): the copy at once at the same place, no blank frame, no loading logo; the feed,
+  most active and most solved re-rendered; a result added meanwhile appeared at the top of the feed ~0.8 s after the tap
+  (iOS). Android: the rows in view stay put; a feed limited to 4 rows drops its last row when a new one arrives above, so
+  what is under the list moves up by one row - the content changing, not the scroll. Before (the same Back with the copy
+  switched off on the page): the frozen screenshot ~0.6 s, then the refetched page with the lists back to skeletons.
+- **Puzzle detail**: the leaderboard reordered in place (a faster time added meanwhile went to #1), "All my times" and
+  Details stayed open, the compact bar stayed; Android probe: copy rendered, refreshed 0.5 s later.
+- **Player profile**: the "Personal info" tab stayed selected, the scroll position kept (anchored 560 → 592 px for
+  content that grew above; no visible move), the four Live Components re-rendered side by side with the GET.
+- **Puzzlers**: the scope TomSelect came back once (one picker) and opens.
+- A Live Component action on a restored Home (most active "Last month"): works, every copy dropped (generation).
+- **Add a result** from a puzzle page (full save, recap) then Back: the puzzle page fetched fresh with the new time (the
+  form dropped every copy). **Sign-out**: Home started over as a guest.
+- Badges: every Back to a copy asked `/native/unread-counts`; the morph never touches the top bar's element. The
+  refreshes requested only the page itself and `/_components/*` - nothing that marks something read.
+- iOS ☰ → Latest times (a copy restored on a new screen): one fade-in of the screen, the refresh adds none.
+- Found and fixed on the way: (1) the untouched-field rule refused every profile copy (TomSelect's added empty option, a
+  Live Component's radio, flatpickr's calendar fields) → on B pages fields in Live Components and widgets do not count;
+  (2) a Live Component answer arriving after a tap started the next visit put the previous page's URL over the new page
+  (`X-Live-Url`, no Navigation API on iOS) → our re-renders send no `X-Live-Url` and the refresh takes Turbo's own
+  location; (3) the re-renders run beside the GET instead of after it (one round trip less).
+- A page left while one of its Live Components is still loading is not kept (busy) - Back loads it fresh, as before.
+
+**Walked again after the review of PR #605** (both platforms, the same setup): the feed opened with "Show more", then
+Back - still expanded after the refresh, the new row on top, the feed re-rendered from the fresh page's markup (no
+component request); "All my times" opened on a puzzle, then Back - still open, the toggle expanded, the same scroll
+position (420 px), the leaderboard from the fresh page; the Puzzlers "Most puzzlers" tab, then Back - still selected,
+its panel shown, the fresh numbers in place; a 500 from the server on Back and the server unreachable on Back - the
+copy stays, no error screen, no component left busy.
 
 ## Verified
 

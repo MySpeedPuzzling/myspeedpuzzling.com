@@ -10,9 +10,9 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Routing\RouterInterface;
 
 /**
- * Class A of the apps' page cache (NativeSnapshotPolicy, docs/features/mobile-apps/native-chrome.md "Page cache") is a
- * short list of reading pages: nothing that must always be fresh can ever get into it - a form (the add-result form
- * above all), a clock, a live competition page, a sheet, a page that marks something read, a redirect of the apps.
+ * Classes A and B of the apps' page cache (NativeSnapshotPolicy, docs/features/mobile-apps/native-chrome.md "Page cache")
+ * are short lists of reading pages: nothing that must always be fresh can ever get into them - a form (the add-result
+ * form above all), a clock, a live competition page, a sheet, a page that marks something read, a redirect of the apps.
  */
 final class NativeSnapshotPolicyTest extends KernelTestCase
 {
@@ -27,11 +27,71 @@ final class NativeSnapshotPolicyTest extends KernelTestCase
         foreach (array_keys(NativeSnapshotPolicy::NEVER_INSTANT_ROUTES) as $route) {
             self::assertContains($route, $routes, "{$route} is in NativeSnapshotPolicy::NEVER_INSTANT_ROUTES but no route");
         }
+
+        foreach (array_keys(NativeSnapshotPolicy::REFRESH_ROUTES) as $route) {
+            self::assertContains($route, $routes, "{$route} is in NativeSnapshotPolicy::REFRESH_ROUTES but no route");
+        }
+    }
+
+    public function testNothingThatMustBeFreshIsInClassB(): void
+    {
+        foreach ($this->alwaysFresh() + ['never kept' => array_keys(NativeSnapshotPolicy::NEVER_KEPT_ROUTES)] as $list => $routes) {
+            foreach ($routes as $route) {
+                if ($list === 'never' && !array_key_exists($route, NativeSnapshotPolicy::NEVER_KEPT_ROUTES)) {
+                    // Never A, but B on purpose (Home, Recent activity)
+                    continue;
+                }
+                self::assertArrayNotHasKey($route, NativeSnapshotPolicy::REFRESH_ROUTES, "{$route} ({$list}) must always be fresh");
+                self::assertFalse(NativeSnapshotPolicy::refreshes($route), $route);
+            }
+        }
+
+        // The pages Jan named (2026-12-05): notifications, messages, the chat, the add form, the stopwatch, live pages
+        foreach (['notifications', 'notifications_dropdown', 'conversation_detail', 'conversations_list', 'conversations_list_tab', 'puzzle_add', 'edit_time', 'stopwatch', 'round_stopwatch', 'compete_page', 'competitor_page', 'live_results', 'online_studio', 'online_live', 'public_standing_table', 'membership', 'native_tab'] as $route) {
+            self::assertFalse(NativeSnapshotPolicy::refreshes($route), $route);
+        }
+    }
+
+    public function testNoRouteIsInTwoClasses(): void
+    {
+        foreach (array_keys(NativeSnapshotPolicy::REFRESH_ROUTES) as $route) {
+            self::assertArrayNotHasKey($route, NativeSnapshotPolicy::INSTANT_ROUTES, "{$route} is in A and B");
+            self::assertArrayNotHasKey($route, NativeSnapshotPolicy::NEVER_KEPT_ROUTES, "{$route} is in B and never kept");
+            self::assertTrue(NativeSnapshotPolicy::refreshes($route), $route);
+            self::assertFalse(NativeSnapshotPolicy::isInstant($route), $route);
+        }
+    }
+
+    public function testEveryRefreshRouteHasAReason(): void
+    {
+        foreach (NativeSnapshotPolicy::REFRESH_ROUTES as $route => $reason) {
+            self::assertNotSame('', trim($reason), $route);
+        }
     }
 
     public function testNothingThatMustBeFreshIsInClassA(): void
     {
-        $alwaysFresh = [
+        foreach ($this->alwaysFresh() as $list => $routes) {
+            foreach ($routes as $route) {
+                self::assertArrayNotHasKey($route, NativeSnapshotPolicy::INSTANT_ROUTES, "{$route} ({$list}) must always be fresh");
+                self::assertFalse(NativeSnapshotPolicy::isInstant($route), $route);
+            }
+        }
+
+        // The pages Jan named (2026-12-05): notifications, the chat, the add form, the stopwatch, live pages
+        foreach (['notifications', 'notifications_dropdown', 'conversation_detail', 'puzzle_add', 'edit_time', 'stopwatch', 'round_stopwatch', 'compete_page', 'competitor_page', 'live_results', 'online_studio', 'online_live', 'public_standing_table', 'hub', 'recent_activity'] as $route) {
+            self::assertFalse(NativeSnapshotPolicy::isInstant($route), $route);
+        }
+    }
+
+    /**
+     * Every route that must always be fetched fresh, per list
+     *
+     * @return array<string, list<string>>
+     */
+    private function alwaysFresh(): array
+    {
+        return [
             'never' => array_keys(NativeSnapshotPolicy::NEVER_INSTANT_ROUTES),
             'time forms' => NativePathConfiguration::TIME_FORM_ROUTES,
             'add form' => NativePathConfiguration::ADD_FORM_ROUTES,
@@ -44,18 +104,6 @@ final class NativeSnapshotPolicyTest extends KernelTestCase
             'downloads' => NativePathConfiguration::DOWNLOAD_ROUTES,
             'browser hand-off' => NativePathConfiguration::BROWSER_HANDOFF_ROUTES,
         ];
-
-        foreach ($alwaysFresh as $list => $routes) {
-            foreach ($routes as $route) {
-                self::assertArrayNotHasKey($route, NativeSnapshotPolicy::INSTANT_ROUTES, "{$route} ({$list}) must always be fresh");
-                self::assertFalse(NativeSnapshotPolicy::isInstant($route), $route);
-            }
-        }
-
-        // The pages Jan named (2026-12-05): notifications, the chat, the add form, the stopwatch, live pages
-        foreach (['notifications', 'notifications_dropdown', 'conversation_detail', 'puzzle_add', 'edit_time', 'stopwatch', 'round_stopwatch', 'compete_page', 'competitor_page', 'live_results', 'online_studio', 'online_live', 'public_standing_table', 'hub', 'recent_activity'] as $route) {
-            self::assertFalse(NativeSnapshotPolicy::isInstant($route), $route);
-        }
     }
 
     public function testEveryInstantRouteHasAReason(): void

@@ -32,7 +32,7 @@
 
         <meta name="description" content="{%- block meta_description -%}{%- endblock -%}{% if block('meta_description') is empty %}{{ 'homepage.meta.description'|trans }}{% endif %}">
         <meta name="format-detection" content="telephone=no">
-        <meta name="turbo-cache-control" content="{{ native_snapshot_cache_control() }}">
+        <meta name="turbo-cache-control" content="{{ native_snapshot_cache_control() }}">{{ native_snapshot_refresh_meta() }}
         {% if is_native_app() %}
             {# Signed in or not, for the apps' other tabs (assets/app.js, native_auth_gate_controller.js); the viewer (player + membership) drops every tab's page cache when it changes (native_page_cache.js) #}
             <meta name="msp-native-auth" content="{{ logged_user.profile is not null ? 'in' : 'out' }}" data-msp-viewer="{{ logged_user.profile is not null ? logged_user.profile.playerId ~ (logged_user.profile.activeMembership ? ':member' : '') : '' }}">

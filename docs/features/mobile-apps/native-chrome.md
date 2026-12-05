@@ -720,14 +720,14 @@ position. Both shells, the same. **Fix:** `html.native-app { scroll-behavior: au
 server-rendered in `base.html.twig`). Turbo scrolls right after it swaps the body and before it reports the render, and
 both shells keep the blank screen / the screenshot up until that report, so the page shows at its final place: the
 top (or its `#anchor`) for a new page, the row the player left on Back - checked frame by frame (30 fps) on both, with
-the old shells. Kept smooth on purpose:
-- a link to a place on the same page (`href="#…"`: "my row" in `PuzzleTimes`, an event's `#registration`, the insights
-  frame, the moderator guide's contents, the brands A-Z) - `keepInPageJumpsSmoothInApps()` in
-  `assets/native_scroll_restoration.js` sets `scroll-behavior: smooth` for that one jump (back to instant on
-  `scrollend`, after 1.5 s at the latest, or on a visit to another page; never under Reduce Motion). Hotwire's
-  adapters scroll to a same-page anchor themselves (no visit), which honours it;
-- scrolls a controller asks for with `behavior: 'smooth'` (the chat, seating, the moderation queue, the medal) and the
-  shells' re-tap of a tab (iOS `setContentOffset(animated:)`, Android `AddFlow.SCROLL_TO_TOP`).
+the old shells. Kept smooth on purpose: scrolls a controller asks for with `behavior: 'smooth'` (the chat, seating,
+the moderation queue, the medal) and the shells' re-tap of a tab (iOS `setContentOffset(animated:)`, Android
+`AddFlow.SCROLL_TO_TOP`). **Links to a place on the same page** (`href="#…"`: "my row" in `PuzzleTimes`, an event's
+`#registration`, the moderator guide's contents) now jump instead of gliding. Keeping them smooth was tried and dropped:
+in the iOS app such a tap (seen with `PuzzleTimes`' `data-turbo="false"` "Your best" box) does not stay on the page -
+Hotwire's link policy turns it into a visit that loads the page again (blank, then the page) and only then goes to the
+anchor, so a smooth glide only added a scroll from the top after the reload. The reload comes from the shell's link
+handling, not from this change (seen on the iOS simulator only; not investigated further).
 **The web has the same slide on a forward Turbo visit** (the same `scrollTo` under the same CSS; read from the code,
 not walked in a browser) - not changed, Jan's call. Back on the web is a full browser load (`app.js`), not affected.
 

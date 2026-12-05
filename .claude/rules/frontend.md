@@ -11,7 +11,7 @@ paths:
 
 ## Turbo Configuration
 - **Turbo Drive is globally enabled** for SPA-like forward navigation
-- **Snapshot cache is disabled** via `<meta name="turbo-cache-control" content="no-cache">` — no stale content flashes
+- **Snapshot cache is disabled** via `<meta name="turbo-cache-control" content="no-cache">` — no stale content flashes. Exception: the native apps keep class A pages for Back (`NativeSnapshotPolicy`, `native_page_cache.js` - `.claude/rules/features/mobile-apps.md` "Page cache"); the web is unchanged
 - **Link prefetch is disabled** via `<meta name="turbo-prefetch" content="false">`
 - **Back/forward navigation uses native browser behavior** — restoration visits are intercepted in `app.js` and redirected to `window.location.href` for reliable scroll restoration and iOS swipe-back
 - To disable Turbo on specific links or forms, use `data-turbo="false"`

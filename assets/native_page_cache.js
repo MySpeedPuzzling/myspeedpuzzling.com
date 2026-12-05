@@ -1,0 +1,360 @@
+// The apps' page cache, stage A (docs/features/mobile-apps/native-chrome.md "Page cache"). The server marks the pages a
+// WebView may keep (NativeSnapshotPolicy: `turbo-cache-control: no-preview`, class A, only in shells advertising
+// `nav-badges`); Turbo then keeps a copy of such a page when the player leaves it, and Back shows that copy at once and
+// without a request. Every other page stays `no-cache`. This module keeps the copies honest - apps only (app.js):
+//
+// - Hotwire iOS 1.3.1 #276 (open upstream): a visit that already carries a response (a GET form's answer, the target of
+//   a redirect Turbo follows) renders a cached copy of its URL instead of the response and never completes. Every visit
+//   passes through `Turbo.navigator.startVisit` (both shells' adapters call it for every visit, Back included); a visit
+//   with a response never meets a copy there. On top: any redirected fetch answer drops the copies at once, and the
+//   page being left during that visit is not kept either (the redirect may lead back to it - Android's navigator then
+//   pops to the previous screen and restores it, which must load it fresh).
+// - Every WebView's copies are dropped (a generation number in localStorage, read at every visit's start and on the
+//   `storage` event) on any Turbo form submission (any method), any Live Component action, a change of the viewer
+//   (sign-in, sign-out, another account, membership - the `data-msp-viewer` of the `msp-native-auth` meta): each tab and
+//   the modal sheet have a WebView of their own, and a result saved in the Add tab must not leave the Puzzles tab's copy.
+// - A page that arrives fresh is stamped on <body> with the device clock (`data-msp-fetched-at`), the generation and
+//   the viewer of that moment. A copy older than MAX_AGE_MS, or from an earlier generation or another viewer, is dropped
+//   before any visit starts and never stored - whatever order Turbo stores the page left and fires the new page's
+//   events in.
+// - The copy, never the live page, is cleaned before it is stored (the shells also ask Turbo for a copy when a screen
+//   merely disappears - a tab switch - and the player comes back to the same live page): dropdowns closed, flash
+//   messages and toasts gone. A page with something open over it (the search, a modal, an offcanvas, a dialog), a busy
+//   Live Component, a TomSelect picker or a field the player changed is not kept at all - Back loads it fresh.
+// - The restored copy carries `data-msp-snapshot` on <body>: such a page never reports its own unread counts to the
+//   shell (native_nav_buttons_controller.js).
+
+export const MAX_AGE_MS = 10 * 60 * 1000;
+export const GENERATION_KEY = 'msp-page-cache-generation';
+export const VIEWER_KEY = 'msp-page-cache-viewer';
+export const FETCHED_AT = 'data-msp-fetched-at';
+export const GENERATION = 'data-msp-generation';
+export const VIEWER = 'data-msp-viewer';
+export const RESTORED = 'data-msp-snapshot';
+
+const OPEN_OVER_THE_PAGE = '.modal.show, .modal-backdrop, .offcanvas.show, .offcanvas-backdrop, dialog[open]';
+const BUSY = '[aria-busy="true"], [data-live-is-loading]';
+const NOT_RESTORABLE = '.ts-wrapper';
+const UNTOUCHABLE_TYPES = ['hidden', 'submit', 'button', 'reset', 'image', 'file'];
+
+/** Whether this page is a copy restored from the page cache (the shell gets no counts from it) */
+export function restoredFromSnapshot(doc = document) {
+    return doc.body !== null && doc.body.hasAttribute(RESTORED);
+}
+
+/** Turbo's cache key of a location: the URL without its #anchor (Turbo 8's toCacheKey / getRequestURL) */
+export function cacheKeyOf(location) {
+    return String(location && location.href !== undefined ? location.href : location).replace(/#.*$/, '');
+}
+
+/**
+ * Cleans a copy of <body> before it is stored; false = do not keep this page (Back loads it fresh)
+ */
+export function prepareSnapshot(body) {
+    if (!body || !body.hasAttribute(FETCHED_AT)) {
+        return false;
+    }
+
+    if (body.classList.contains('modal-open') || body.classList.contains('global-search-shown')) {
+        return false;
+    }
+
+    if (body.querySelector(`${OPEN_OVER_THE_PAGE}, ${BUSY}, ${NOT_RESTORABLE}`) !== null || hasTouchedField(body)) {
+        return false;
+    }
+
+    body.querySelectorAll('.dropdown-menu.show').forEach((menu) => {
+        menu.classList.remove('show');
+        menu.removeAttribute('data-bs-popper');
+        menu.removeAttribute('data-popper-placement');
+        ['position', 'inset', 'margin', 'transform'].forEach((property) => menu.style.removeProperty(property));
+        if (menu.getAttribute('style') === '') {
+            menu.removeAttribute('style');
+        }
+    });
+    body.querySelectorAll('[data-bs-toggle="dropdown"].show, [data-bs-toggle="dropdown"][aria-expanded="true"]').forEach((toggle) => {
+        toggle.classList.remove('show');
+        toggle.setAttribute('aria-expanded', 'false');
+    });
+    body.querySelectorAll('.tooltip, .popover').forEach((element) => element.remove());
+    // Flash messages (base.html.twig) say something once
+    body.querySelectorAll('main > .container > .alert-dismissible[role="alert"]').forEach((alert) => alert.parentElement.remove());
+    body.querySelectorAll('#toast-container > *').forEach((toast) => toast.remove());
+
+    body.setAttribute(RESTORED, '');
+
+    return true;
+}
+
+// The option a browser selects in an untouched single select: the last one marked `selected`, else the first enabled one
+// (none in a list box - `size` over 1)
+function defaultIndexOf(select) {
+    const options = [...select.options];
+    let index = -1;
+    options.forEach((option, position) => {
+        if (option.defaultSelected) {
+            index = position;
+        }
+    });
+
+    return index === -1 && select.size <= 1 ? options.findIndex((option) => !option.disabled) : index;
+}
+
+function hasTouchedField(body) {
+    for (const field of body.querySelectorAll('input, textarea, select')) {
+        if (field.tagName === 'SELECT') {
+            const changed = field.multiple
+                ? [...field.options].some((option) => option.selected !== option.defaultSelected)
+                : field.selectedIndex !== defaultIndexOf(field);
+            if (changed) {
+                return true;
+            }
+        } else if (field.type === 'checkbox' || field.type === 'radio') {
+            if (field.checked !== field.defaultChecked) {
+                return true;
+            }
+        } else if (!UNTOUCHABLE_TYPES.includes(field.type) && field.value !== field.defaultValue) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+/**
+ * Without the rules no page may be kept: every page loaded says `no-cache` to Turbo itself (fail closed)
+ */
+function exemptEveryPage(Turbo, doc) {
+    const exempt = () => {
+        try {
+            Turbo.cache.exemptPageFromCache();
+        } catch {
+            const meta = doc.querySelector('meta[name="turbo-cache-control"]');
+            if (meta) {
+                meta.setAttribute('content', 'no-cache');
+            }
+        }
+    };
+    exempt();
+    doc.addEventListener('turbo:load', exempt);
+}
+
+/**
+ * Installs the rules on Turbo (the module's own import in app.js). Returns false when Turbo is not the one these
+ * rules were written for: without `navigator.startVisit` no page is kept at all; without the snapshot cache object
+ * every copy is dropped at each visit's start and no page is kept either.
+ */
+export function installNativePageCache(Turbo, win = window) {
+    const doc = win.document;
+    const navigator = Turbo && Turbo.navigator;
+    const view = Turbo && Turbo.session && Turbo.session.view;
+    const cache = view && view.snapshotCache;
+
+    if (navigator && navigator.mspPageCache) {
+        return false;
+    }
+
+    if (!navigator || typeof navigator.startVisit !== 'function') {
+        exemptEveryPage(Turbo, doc);
+        return false;
+    }
+
+    // localStorage that refused a write (full, or switched off): the other WebViews cannot be told any more - nothing is
+    // kept from then on and every copy is dropped (fail closed)
+    let storageBroken = false;
+
+    const read = (key) => {
+        try {
+            return win.localStorage.getItem(key);
+        } catch {
+            return null;
+        }
+    };
+    const write = (key, value) => {
+        try {
+            win.localStorage.setItem(key, value);
+        } catch {
+            storageBroken = true;
+            clearHere();
+        }
+    };
+
+    const understood = cache !== undefined && cache !== null && typeof cache.put === 'function'
+        && cache.entries !== null && typeof cache.entries === 'object' && Array.isArray(cache.keys);
+    if (!understood) {
+        exemptEveryPage(Turbo, doc);
+    }
+
+    function clearHere() {
+        try {
+            Turbo.cache.clear();
+        } catch {
+            try {
+                if (cache && typeof cache.clear === 'function') {
+                    cache.clear();
+                }
+            } catch {
+                // Nothing left to try: the visit goes on regardless
+            }
+        }
+    }
+
+    let seen = read(GENERATION_KEY);
+    // From a redirected answer until the next visit that is no redirect's or form's answer: no copy is kept
+    let afterRedirect = false;
+
+    // Drops the copies in every WebView: here at once, the others at their next visit (or the storage event)
+    const dropEverywhere = () => {
+        seen = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+        write(GENERATION_KEY, seen);
+        clearHere();
+    };
+
+    const followOtherWebViews = () => {
+        const current = read(GENERATION_KEY);
+        if (current !== seen) {
+            seen = current;
+            clearHere();
+        }
+    };
+
+    const evict = (key) => {
+        if (!understood) {
+            clearHere();
+            return;
+        }
+        delete cache.entries[key];
+        const index = cache.keys.indexOf(key);
+        if (index > -1) {
+            cache.keys.splice(index, 1);
+        }
+    };
+
+    // A copy is good while it is young enough and was rendered under this generation and for this viewer
+    const isCurrent = (body) => {
+        if (!body || typeof body.getAttribute !== 'function') {
+            return false;
+        }
+        const fetchedAt = Number(body.getAttribute(FETCHED_AT));
+        const age = Date.now() - fetchedAt;
+
+        // A clock that went back makes a negative age: not trusted either
+        return fetchedAt > 0 && age >= 0 && age <= MAX_AGE_MS
+            && body.getAttribute(GENERATION) === (read(GENERATION_KEY) ?? '')
+            && body.getAttribute(VIEWER) === (read(VIEWER_KEY) ?? '');
+    };
+
+    const dropOldCopies = () => {
+        if (!understood) {
+            clearHere();
+            return;
+        }
+        for (const key of Object.keys(cache.entries)) {
+            if (!isCurrent(cache.entries[key] && cache.entries[key].element)) {
+                evict(key);
+            }
+        }
+    };
+
+    // Every visit, native Back included, starts here - before Turbo asks whether it has a copy
+    const startVisit = navigator.startVisit;
+    navigator.startVisit = function (...args) {
+        const options = args[2];
+        try {
+            if (storageBroken) {
+                clearHere();
+            }
+            followOtherWebViews();
+            dropOldCopies();
+            if (options && options.response) {
+                clearHere();
+            } else {
+                // A visit of its own (not the answer of a redirect or a form): the redirect is over
+                afterRedirect = false;
+            }
+        } catch {
+            // Never stop a visit: drop what can be dropped and go on
+            clearHere();
+        }
+
+        return startVisit.apply(this, args);
+    };
+    navigator.mspPageCache = true;
+
+    if (understood) {
+        const put = cache.put;
+        cache.put = function (key, snapshot) {
+            let keep = false;
+            try {
+                keep = !storageBroken && !afterRedirect && isCurrent(snapshot && snapshot.element) && prepareSnapshot(snapshot.element);
+            } catch {
+                keep = false;
+            }
+            if (!keep) {
+                evict(cacheKeyOf(key));
+                return snapshot;
+            }
+
+            return put.call(this, key, snapshot);
+        };
+    }
+
+    // A page that arrived fresh: when (device clock), and whether the viewer changed since the last fresh page
+    const pageArrived = () => {
+        const body = doc.body;
+        if (!body || body.hasAttribute(RESTORED)) {
+            return;
+        }
+        const meta = doc.querySelector('meta[name="msp-native-auth"]');
+        const viewer = meta ? meta.getAttribute('data-msp-viewer') : null;
+        if (viewer !== null && read(VIEWER_KEY) !== viewer) {
+            write(VIEWER_KEY, viewer);
+            dropEverywhere();
+        }
+        if (!body.hasAttribute(FETCHED_AT)) {
+            body.setAttribute(FETCHED_AT, String(Date.now()));
+            body.setAttribute(GENERATION, read(GENERATION_KEY) ?? '');
+            body.setAttribute(VIEWER, read(VIEWER_KEY) ?? '');
+        }
+    };
+    pageArrived();
+    doc.addEventListener('turbo:load', pageArrived);
+
+    doc.addEventListener('turbo:submit-start', dropEverywhere);
+    doc.addEventListener('turbo:before-fetch-response', (event) => {
+        const response = event.detail && event.detail.fetchResponse;
+        if (response && response.redirected) {
+            afterRedirect = true;
+            clearHere();
+        }
+    });
+
+    // A Live Component action changes something on the server (a read only re-renders, with no action)
+    const hooked = new WeakSet();
+    doc.addEventListener('live:connect', (event) => {
+        const component = event.detail && event.detail.component;
+        if (!component || hooked.has(component) || typeof component.on !== 'function') {
+            return;
+        }
+        hooked.add(component);
+        component.on('request:started', (request) => {
+            if (request && Array.isArray(request.actions) && request.actions.length > 0) {
+                dropEverywhere();
+            }
+        });
+    });
+
+    win.addEventListener('storage', (event) => {
+        if (event.key === GENERATION_KEY || event.key === null) {
+            followOtherWebViews();
+        }
+    });
+    doc.addEventListener('visibilitychange', () => {
+        if (doc.visibilityState === 'visible') {
+            followOtherWebViews();
+            dropOldCopies();
+        }
+    });
+
+    return understood;
+}

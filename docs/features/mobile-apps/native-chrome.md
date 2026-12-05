@@ -99,9 +99,10 @@ Old shells keep the earlier mechanism (the `msp-native-auth` meta + localStorage
 pages), which follows a sign-in only.
 
 **Repeated redirects (Hotwire iOS 1.3.1 #274)**: done in the main branch (`StateChangingGetRoutesTest`: actions are
-POSTs). **Snapshot cache (#276)**: `NativeSnapshotCacheTest` - every layout the apps can visit carries
-`turbo-cache-control: no-cache` (the live entry layout got it for the apps), the others are listed with the reason no
-app WebView visits them.
+POSTs). **Snapshot cache (#276)**: off everywhere until 2026-12-05; since then class A pages keep a copy for Back in the
+current shells with the #276 workarounds ("Page cache, stage A" below). `NativeSnapshotCacheTest` - every layout the apps
+can visit carries the `turbo-cache-control` meta (the live entry layout `no-cache` for the apps), the others are listed
+with the reason no app WebView visits them.
 
 **Fresh after the background**: `pwa_lifecycle_controller.js` reloads a page hidden for 15+ minutes in the apps too
 (as a Turbo `replace` visit), never when a clock runs (stopwatch, round stopwatch, compete, live entry) and never on a
@@ -776,8 +777,8 @@ Considered and not done:
   return false from `linkPrefetchingIsEnabledForLocation`, and Turbo 8.0.23 prefetches on `mouseenter` only (touch
   handlers were removed), which a touch fires right before `click` anyway. A GET of the Notifications page, the
   notifications dropdown and a conversation marks things read and nothing checks `X-Sec-Purpose: prefetch`, so a
-  prefetch of our own would be unsafe as well as counted by the activity analytics. The snapshot cache stays off
-  (Jan's decision, separate).
+  prefetch of our own would be unsafe as well as counted by the activity analytics. The snapshot cache: "Page
+  cache, stage A" below.
 - **Holding the push until the page has drawn**: Hotwire Native moves the tab's one web view to the new screen when
   the visit starts and pushes at once (iOS `Navigator.route`, Android the navigation component); holding the push would
   mean rewriting that hand-over in both shells, and the tap would show nothing at all for the request's length.
@@ -877,6 +878,114 @@ under node, `tests/native-nav-timing-harness.js`: tap / Back / form / frame form
 background / preview / batches / cap / background tab / late or no first paint), `SentryMonologHandlersTest`,
 `NativeJsErrorSentryGroupingTest`. The LogQL above was not run against production yet (no app traffic before the
 deploy).
+
+## Page cache, stage A (Jan 2026-12-05)
+
+Step 3 of the no-blip proposal (research outside the repo, 2026-12-05), staged: this is stage A. Back to a page the
+player has just left shows that page at once - no request, at the place it was left, with what they opened (an FAQ
+answer) still open - instead of Hotwire's frozen screenshot followed by a fresh copy ~1 round trip later. Server + page
+JS only: it works with the installed shells (iOS 1159, Android 1167). It reverses V1-PLAN's "no snapshot cache while iOS
+is on Hotwire 1.3.1" with Jan's OK ("do what you can, staged and tested").
+
+**Freshness classes** (Jan): **A** instant from the copy, no refresh; **B** instant, then refreshed in place by a
+morphing same-URL refresh (stage B, not built - `docs/TODO.md` "Apps: page cache stage B"); **C** always fresh, the
+default for anything not listed. One list on the server, `NativeSnapshotPolicy` (beside `NativePathConfiguration`):
+`base.html.twig` renders `turbo-cache-control` from it - `no-preview` for an A page in a shell that advertises
+`top-bar` and `nav-badges` (the top bar draws count badges only with both), `no-cache` for everything else, the web and older shells (byte-identical web output). `no-preview` means
+Turbo uses the copy for a **restore** visit only, never as the preview of a forward (advance) visit. Which taps are a
+restore is the shells' call:
+- Back (both shells), and Hotwire's "the previous page" - a link or the ☰ sheet to the page right under the current one
+  pops to it (both shells) - show the copy;
+- a link in the page to an A page further down the stack: a fresh load as before (walked on both);
+- **iOS only**: a page opened from the ☰ sheet starts as a restore visit of the new screen (Hotwire iOS's sheet hand-off),
+  so an A page seen in this tab in the last 10 minutes appears from its copy - at the top, what was opened still open.
+  Android loads it fresh. Within A's promise (minutes old is fine), and it is the way most A pages are reached on iOS.
+
+Previews stay off because they blink on iOS with the installed shells: `LoadingState.pageRendered` fades in every render
+on a screen without a page screenshot, so the preview fades in during the push and the fresh page then flashes white and
+fades in again (walked with `content="cache"` on the iOS simulator; a shell change). The meta's *name* stays on every page
+(the shells' `BlockCheck` recognises our pages by it).
+
+**Class A** (`NativeSnapshotPolicy::INSTANT_ROUTES`, the reason per route there): `faq`, `guides` and the six guides
+(their numbers come from the solve-time distribution cached for 6 hours), `data_deletion`, `contact`, `for_developers`
+(only signed in or not differs; a change of viewer drops every copy). Considered and left out on purpose:
+- `puzzle_detail`, `player_profile`, `brand_puzzles` / `brand_pieces_puzzles` (solved-N-times counters, the leaderboard
+  Live Component, the viewer's own times and collection badges, the live activity feed and charts on a profile) - B;
+- `puzzle_brands` (brand and puzzle counts grow with catalogue approvals) - B;
+- `brand_easiest_puzzles` / `brand_hardest_puzzles` (members see a different scope; an in-app purchase is a fetch, not a
+  form) - later;
+- `terms_of_service`, `privacy_policy` - they open in the sign-up sheet (`MODAL_READING_ROUTES`), and sheets stay C;
+- the More page / menu sheet (the player row, the account's links; another stream is reworking them) - C.
+
+`NativeSnapshotPolicyTest` keeps every form, clock, live page, sheet, download, redirect of the apps and every GET with a
+side effect (`NEVER_INSTANT_ROUTES`: notifications, the notifications dropdown, the chat thread, Messages, Home, Recent
+activity, membership, the add form, the stopwatch, live standings ...) out of A; `NativeSnapshotCacheTest` renders the
+A pages with both current shells (`no-preview`), the web, TestFlight 1.0.0 and a top-bar shell without `nav-badges`
+(`no-cache`), and C pages in the apps (`no-cache`).
+
+**The rules that keep the copies honest** (`assets/native_page_cache.js`, apps only, installed by `app.js`):
+- **Hotwire iOS #276** (open upstream, fix PR #268 unmerged): a visit that already carries a response - a GET form's
+  answer, the target of a redirect Turbo follows - renders a cached copy of its URL instead of the response and never
+  completes (`loadCachedSnapshot` cancels the response's render). Both shells' adapters start every visit, Back
+  included, through `Turbo.navigator.startVisit`; the module wraps it, and a visit with a response never meets a copy.
+  A redirected fetch answer drops the copies at once, and the page left during that visit is not kept (a redirect back to
+  the page just left: Android's navigator pops to the previous screen and restores it, which must load fresh - seen on
+  the emulator). With `no-preview` a forward visit never uses a copy anyway; the guard is there for stage B.
+- **Every WebView drops its copies** (each tab and the sheet have their own): on any Turbo form submission
+  (`turbo:submit-start`, any method), any Live Component action (`request:started` with actions; a re-render without an
+  action does not count), and any change of the viewer (the `data-msp-viewer` of the apps' `msp-native-auth` meta:
+  player id + `:member`). A generation in localStorage (`msp-page-cache-generation`) is read at every visit's start, on
+  the `storage` event and when the page is shown; each fresh page is stamped on `<body>` with the device clock, the
+  generation and the viewer (`data-msp-fetched-at`, `data-msp-generation`, `data-msp-viewer`), and a copy of another
+  generation or viewer is never stored or used - whatever order Turbo stores the page left and fires the next page's
+  events in. Sign-in and sign-out also restart the other tabs (auth-state), as before. Plain `fetch()` POSTs of a
+  Stimulus controller do not drop copies: no A page depends on one.
+- **Fail closed**: a localStorage write that fails (full, switched off) - the other WebViews cannot be told any more, so
+  from then on nothing is kept and every visit drops this WebView's copies; a Turbo without `navigator.startVisit` or
+  the snapshot cache object the rules read (an upgrade) - every page loaded calls `Turbo.cache.exemptPageFromCache()`.
+  An exception in the visit hook never stops the visit.
+- **Age cap**: a copy older than 10 minutes (from the device clock when the page arrived fresh; a restored copy keeps its
+  age) is dropped before any visit starts - lines up with the 15-minute reload of `pwa_lifecycle_controller.js`.
+- **The copy is cleaned, never the live page** - the shells also ask Turbo for a copy when a screen merely disappears
+  (a tab switch; iOS `visitableViewDidDisappear`, Android `onDestroyView`), and the player comes back to the same live
+  page, so nothing is closed or torn down on `turbo:before-cache`. The copy gets: open dropdowns closed (Popper's styles
+  off), tooltips / popovers removed, flash messages and toasts removed, `data-msp-snapshot` on `<body>`. A page is **not
+  kept at all** (Back loads it fresh) with the search open, a Bootstrap modal (`#modal-frame`), an offcanvas or a
+  `<dialog>` open, a busy Live Component (`aria-busy`, `data-live-is-loading`), a TomSelect picker on it, or a field the
+  player changed (a select counts as changed only when its selection differs from the browser's own default). Charts, countdowns and Live Components reconnect on the restored copy like on any render (a cloned
+  `<canvas>` is blank and redrawn); none is on an A page today - stage B checks them on its pages.
+- **Badges**: a restored page never reports the counts it was rendered with. The shells keep every report in one store
+  shared by all tabs (`NavBadgeStore`) and a button sent without a number is drawn without a badge (both 1159 and 1167),
+  so `native_nav_buttons_controller.js` mirrors every count it sends in localStorage (`msp-nav-badge-counts`); a page
+  with `data-msp-snapshot` sends those, then asks `GET /native/unread-counts` (at most every 15 s across the app).
+
+**Loading state and timing**: Back with a copy skips the shells' loading state by Hotwire's own rule (`hasCachedSnapshot`
+- no spinner, no logo); the copy renders under the screenshot with Turbo's restored scroll position, and iOS does not
+fade it in (the screen left had a page). The navigation timing beacon records such a Back as `action: restore` without
+`fetch_ms` (e.g. 36-46 ms against 450-500 ms for a fetched visit at 350 ms latency, local walk); `preview_ms` stays empty
+in stage A (no previews). A link from the ☰ sheet to the page right under the current one is Hotwire's "previous page" -
+both shells pop to it, which now restores the copy.
+
+**Walked 2026-12-05** (iOS 26.1 simulator + Android API 36 emulator, Debug builds of main's shells against a local
+server behind a 350 ms proxy; before = the same server with the policy switched off; recordings outside the repo; the
+iOS GET-form, redirect, Add, badge, search, modal and sign-out cases ran before "the page left during a redirect is not
+kept" was added - its harness case and the Android redirect walk ran after):
+- Back to the FAQ (answer opened, scrolled) from a guide: before - the frozen screenshot ~0.4 s, then the refetched page
+  with the answer closed; after - the FAQ at once, at the same place, the answer open, no request (both platforms). On
+  the restored copy: another answer opens, the search Live Component finds puzzles.
+- Forward to a page with a copy: an in-page link - fetched fresh, the usual loading state (both); from the ☰ sheet - the
+  copy (iOS), fetched fresh (Android). Experiment with previews on (`content="cache"`, iOS): the preview fades in, then
+  the fresh page flashes white and fades in again.
+- A Live Component action on the device (Home's "Last month" of the most active players): the generation changed.
+- #276: a GET form to the URL of a page with a copy (iOS) and a link redirecting (301) to the page just left (iOS, Android)
+  - the answer rendered, the page complete; Android's pop to the previous screen loaded it fresh.
+- A result saved in the Add tab (real form, full save, recap) - the Home tab's FAQ copy from before was not used, Back
+  fetched it (both).
+- Sign-out from the ☰ sheet: every copy dropped; sign-in again (both).
+- Messages / a conversation / Notifications stay fresh; the badge after Back: a copy rendered with 2 unread showed the
+  current 1 (iOS, after reading) and a copy rendered with 1 showed the current 2 (Android, after a new message).
+- Leaving with the search open, or with the feedback modal open (Help and support): not kept, Back loaded the page fresh
+  with nothing open.
 
 ## Verified
 

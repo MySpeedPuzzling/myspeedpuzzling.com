@@ -45,6 +45,7 @@ installDefaultOptionBadges();
 // player leave the device (competition toolkit C4, live_entry_device.js) - one localStorage read on every other device
 import { leftLiveEntryCleanup } from './live_entry_device.js';
 import { keepScrollRestorationManualInApps } from './native_scroll_restoration.js';
+import { installNativePageCache } from './native_page_cache.js';
 
 document.addEventListener('turbo:load', () => leftLiveEntryCleanup());
 
@@ -93,6 +94,12 @@ document.addEventListener('chartjs:init', function (event) {
 // A page loaded again in the apps starts at the top, not where the previous load was scrolled (native_scroll_restoration.js)
 if (window.isNativeApp) {
     keepScrollRestorationManualInApps();
+}
+
+// The apps' page cache (class A pages, NativeSnapshotPolicy): the rules that keep Turbo's copies honest - Hotwire iOS
+// #276, every WebView's copies dropped on forms / actions / a new viewer, the age cap, clean copies (native_page_cache.js)
+if (window.isNativeApp) {
+    installNativePageCache(Turbo);
 }
 
 // The apps keep one WebView per tab: publish whether this page was rendered signed in (meta `msp-native-auth`, apps

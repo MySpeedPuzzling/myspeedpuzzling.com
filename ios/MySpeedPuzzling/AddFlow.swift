@@ -154,8 +154,9 @@ enum TabRetap: Equatable {
         }
     }
 
-    /// Taps the page's re-tap link (Turbo routes it like a tap: pushed on the tab); true when there was one
-    static let followLinkScript = "(function(){var a=document.querySelector('a[data-native-tab-retap][href]');if(!a)return false;a.click();return true})()"
+    /// Taps the page's re-tap link (Turbo routes it like a tap: pushed on the tab); true when there was one. A link to
+    /// another origin is ignored (only the site's own pages are re-tap targets)
+    static let followLinkScript = "(function(){var a=document.querySelector('a[data-native-tab-retap][href]');if(!a||a.origin!==location.origin)return false;a.click();return true})()"
 }
 
 extension HotwireTabBarController {

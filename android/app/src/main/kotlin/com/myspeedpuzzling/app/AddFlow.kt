@@ -94,11 +94,11 @@ object AddFlow {
     /**
      * On a tab's root: the page's `[data-native-tab-retap]` link, tapped as the player would (Turbo routes it - pushed on
      * the tab), else smooth to the top like a native list; a page already at the top stays as it is (no reload: a typed
-     * search survives)
+     * search survives). A link to another origin is ignored (only the site's own pages are re-tap targets).
      */
     const val ROOT_TAP =
         "(function(){var a=document.querySelector('a[data-native-tab-retap][href]');" +
-            "if(a){a.click()}else{window.scrollTo({top:0,behavior:'smooth'})}})()"
+            "if(a&&a.origin===location.origin){a.click()}else{window.scrollTo({top:0,behavior:'smooth'})}})()"
 
     fun decide(isAddForm: Boolean, isAddTab: Boolean, atRoot: Boolean, topIsResult: Boolean): Move = when {
         isAddForm && isAddTab -> Move.NEW_ROOT

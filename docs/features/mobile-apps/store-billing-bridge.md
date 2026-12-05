@@ -207,11 +207,11 @@ buy a product with an intro offer on iOS → show the store-unavailable message 
   listener reads `PurchaseIntent.intents` - a promoted subscription bought on the App Store page, or any purchase
   started outside the app once Streamlined Purchasing is off in App Store Connect. **The app never buys the intent's
   product itself** (no appAccountToken, maybe no account): `PurchaseIntentRouter` opens
-  `/native/membership/open?plan=<monthly|yearly>` (no `plan` for a product outside the allowlist) in the Profile tab
+  `/native/membership/open?plan=<monthly|yearly>` (no `plan` for a product outside the allowlist) in the Me tab (`profile`)
   through `openIncoming` (closes a modal; an intent that launched the app waits for the scene to become active). The
   server (`NativeMembershipOpenController`, app-only, not gated on the store switch) redirects once: a signed-in
   player to `membership?plan=…` in their language - the paywall with that plan preselected, or the status page when
-  the paywall is not offered (switch off, member, pending purchase); a guest to the Profile tab's sign-in gate with
+  the paywall is not offered (switch off, member, pending purchase); a guest to the Me tab's sign-in gate with
   `next=membership`, whose reload after signing in leads to the same page. The purchase then runs through `purchase`
   as always, with the token. Tests: `PurchaseIntentRouterTests` (iOS), `NativeMembershipOpenTest`,
   `InAppMembershipTest`. Try it in the sandbox with

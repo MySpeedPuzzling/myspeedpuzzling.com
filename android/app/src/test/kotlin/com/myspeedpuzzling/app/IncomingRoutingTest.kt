@@ -5,6 +5,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
 
 class IncomingRoutingTest {
     @Test
@@ -12,6 +13,20 @@ class IncomingRoutingTest {
         // Re-selecting it fires the reselect listener, which pops the tab to its root while the link is routed: blank page
         assertFalse(IncomingRouting.needsTabSelection(currentIndex = 1, targetIndex = 1))
         assertTrue(IncomingRouting.needsTabSelection(currentIndex = 0, targetIndex = 1))
+    }
+
+    @Test
+    fun everyProgrammaticTabSelectionSkipsTheTabInFront() {
+        // A re-select fires the reselect listener (AddFlow.reselect: pop, or the page's re-tap link - the You page would
+        // push the own profile), so each selectTab in the activity is guarded by needsTabSelection (landAtHome, links,
+        // the logo)
+        val lines = File("src/main/kotlin/com/myspeedpuzzling/app/MainActivity.kt").readLines()
+        val calls = lines.indices.filter { lines[it].contains("bottomNavigationController.selectTab(") }
+        assertTrue(calls.isNotEmpty())
+        for (index in calls) {
+            val guard = lines.subList(maxOf(0, index - 3), index).any { it.contains("IncomingRouting.needsTabSelection(") }
+            assertTrue("MainActivity.kt:${index + 1} selects a tab without IncomingRouting.needsTabSelection", guard)
+        }
     }
 
     @Test

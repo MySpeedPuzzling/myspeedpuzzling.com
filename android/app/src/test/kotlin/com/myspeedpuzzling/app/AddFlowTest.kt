@@ -56,6 +56,7 @@ class AddFlowTest {
     @Test
     fun theRootTapFollowsTheMarkedLinkElseScrollsToTheTop() {
         assertTrue(AddFlow.ROOT_TAP.contains("a[data-native-tab-retap][href]"))
+        assertTrue(AddFlow.ROOT_TAP.contains("a.origin===location.origin"))
         assertTrue(AddFlow.ROOT_TAP.contains(".click()"))
         assertTrue(AddFlow.ROOT_TAP.contains("window.scrollTo({top:0,behavior:'smooth'})"))
     }

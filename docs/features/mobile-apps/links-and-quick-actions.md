@@ -89,7 +89,7 @@ today's self-submitting page. Tests: `SignInLinkGuardTest`.
 **Where the link lands in the apps** (fix of the RC walk's known issue #1, 2026-12-03, stream `signin-link-fix`): the
 sign-in sheet books `/native/after-sign-in` with every request - the path that closes the sheet and reloads the tab under
 it (`/refresh_historical_location`). The 6-digit code is typed in the sheet and keeps that path. The link never runs in
-the sheet: it opens as a page of its own (a pushed page in the Profile tab, from the mail app through a universal link /
+the sheet: it opens as a page of its own (a pushed page in the Me tab (`profile`), from the mail app through a universal link /
 App Link). Before the fix an account with a password (no "Set a fresh password?" step) got `/native/after-sign-in` as
 the link's landing:
 - **Android** proposed `/native/after-sign-in` as a new screen; its Turbo visit followed the redirect to the refresh,
@@ -115,7 +115,7 @@ Now (server only - the TestFlight / Play builds out there are fixed by the deplo
 - `/native/after-sign-in` is loop-proof: it hops to the refresh only at the end of a Turbo form submission (Turbo asks a
   form POST for `text/vnd.turbo-stream.html` and keeps the header through the redirects - the sheet's password, code,
   social and sign-up forms). Loaded any other way (a WebView navigation, a reload, a Turbo visit) it redirects to the
-  Profile tab's start `/native/tab/profile` (profile, or the gate for a guest), which never leads back.
+  Me tab's start `/native/tab/profile` (profile, or the gate for a guest), which never leads back.
 
 Walked on the iOS simulator and the Android emulator against a local server: link asked for in the sheet (sent at
 once), link from outside ("Sign in to the app?" + tap), a legacy account (still the "Set a fresh password?" sheet),

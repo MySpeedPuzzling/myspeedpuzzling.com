@@ -180,6 +180,24 @@ final class NativeContractTest extends WebTestCase
     }
 
     /**
+     * Only the You page carries a re-tap link: on any other tab root a re-tap must keep scrolling to the top, and a
+     * marker on a shared partial would turn every page using it into a "re-tap opens …" page
+     */
+    public function testOnlyTheYouPageCarriesARetapLink(): void
+    {
+        $carriers = [];
+        $templates = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(self::ROOT . '/templates', \FilesystemIterator::SKIP_DOTS));
+
+        foreach ($templates as $file) {
+            if ($file instanceof \SplFileInfo && str_contains((string) file_get_contents($file->getPathname()), 'data-native-tab-retap')) {
+                $carriers[] = substr($file->getPathname(), strlen(self::ROOT . '/templates/'));
+            }
+        }
+
+        self::assertSame(['native/you.html.twig'], $carriers);
+    }
+
+    /**
      * The home-screen widget (docs/features/mobile-apps/widget.md): installed widgets fetch the snapshot and open the
      * tap's landing URL for years
      */

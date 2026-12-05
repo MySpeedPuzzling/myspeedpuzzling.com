@@ -305,7 +305,11 @@ class MainActivity : HotwireActivity() {
         val home = tabNamed("home")
         if (plan.landAtHome && home != null) {
             startOver(home) {
-                bottomNavigationController.selectTab(tabs.indexOf(home))
+                // Only when another tab is in front (the player may have gone Home meanwhile): re-selecting the tab in
+                // front fires the reselect listener (pop / root tap), like every programmatic selection (IncomingRouting)
+                if (IncomingRouting.needsTabSelection(tabs.indexOf(bottomNavigationController.currentTab), tabs.indexOf(home))) {
+                    bottomNavigationController.selectTab(tabs.indexOf(home))
+                }
                 startOverHandler.post { plan.afterHome.mapNotNull(::tabNamed).forEach { startOver(it) } }
             }
         }

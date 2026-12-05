@@ -29,6 +29,7 @@ final class TabRetapTests: XCTestCase {
 
     func testTheRootTapFollowsOnlyTheMarkedLink() {
         XCTAssertTrue(TabRetap.followLinkScript.contains("a[data-native-tab-retap][href]"))
+        XCTAssertTrue(TabRetap.followLinkScript.contains("a.origin!==location.origin"))
         XCTAssertTrue(TabRetap.followLinkScript.contains("return false"))
     }
 }

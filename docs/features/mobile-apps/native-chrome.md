@@ -422,7 +422,8 @@ would keep the scrolling" (F11).
   Only the You page has a re-tap link: its player row (`player_profile`, no redirect - Hotwire iOS reloads redirect
   chains, #274). So "Me" on the You page → the own profile pushed, Back → You; "Me" on the profile → back to You. A
   guest's gate has none (scrolls). The server decides the target by the attribute; no path-configuration property,
-  so the bundled configs are unchanged. Old builds ignore the attribute.
+  so the bundled configs are unchanged. Old builds ignore the attribute. The shells follow only a link to the site's
+  own origin; `NativeContractTest::testOnlyTheYouPageCarriesARetapLink` keeps the attribute on the You page alone.
 - **After a save on Add** the stack is [root form, recap] on both shells (AddFlow pushes the recap over the tab's root
   form); a re-tap pops and the root form loads fresh (iOS reloads it in `clearAll`; Android's restore visit fetches it,
   class C - no page cache), Back from the recap too. The root itself is never the recap, so "scroll" never strands a
@@ -431,7 +432,8 @@ would keep the scrolling" (F11).
   (docs/TODO.md): after a save, the fresh root form - by a re-tap or Back - opens at its old scroll offset (at Save; a
   restore visit keeps its scroll, `native_scroll_restoration.js` covers only in-place reloads); one more tap scrolls up.
 - Interplay: Android's programmatic tab selections never re-select the tab in front (`IncomingRouting.needsTabSelection`),
-  so a link, the logo or a start-over never fires this; Android tab preload, `TabStartOver`, the auth-state reporting
+  so a link, the logo or a start-over never fires this (the sign-out landing at Home too since #599 -
+  `IncomingRoutingTest` checks every `selectTab` in `MainActivity`); Android tab preload, `TabStartOver`, the auth-state reporting
   tab, iOS `NavBarPrefill` and the page cache (You page and profile are class C) are untouched - the push is an
   ordinary link visit.
 

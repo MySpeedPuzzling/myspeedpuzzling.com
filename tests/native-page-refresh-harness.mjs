@@ -513,6 +513,7 @@ switch (input.scenario) {
         let y = 600;
         const scrolls = [];
         let transientSeen = 0;
+        let flung = false;
         const above = () => 32 * w.document.querySelectorAll('[data-controller~="picker"]:not([data-built])').length
             + 40 * w.document.querySelectorAll('.grown').length;
         Object.defineProperty(w, 'scrollY', { get: () => y, configurable: true });
@@ -533,6 +534,11 @@ switch (input.scenario) {
         w.document.addEventListener('live:connect', (event) => {
             live.getComponent(event.target).then((component) => component.on('render:finished', () => {
                 transientSeen = Math.max(transientSeen, 32 * w.document.querySelectorAll('[data-controller~="picker"]:not([data-built])').length);
+                // The player flings the page while the refresh runs: a scroll with no touch event of its own
+                if (input.fling && !flung) {
+                    flung = true;
+                    y += 200;
+                }
             }));
         });
         await settle(50);
@@ -552,6 +558,7 @@ switch (input.scenario) {
             topBefore,
             topAfter: w.document.getElementById('anchor').getBoundingClientRect().top,
             scrolled: scrolls.reduce((sum, dy) => sum + dy, 0),
+            y,
             transientSeen,
             built: w.document.querySelectorAll('[data-controller~="picker"][data-built]').length,
             times: text('times-text'),

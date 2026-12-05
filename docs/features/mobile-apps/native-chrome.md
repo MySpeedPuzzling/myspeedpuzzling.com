@@ -1586,8 +1586,9 @@ API 36 emulator, Debug builds of main's shells, fixtures data):
 - Fix (`native_page_refresh.js`, no app build): the anchor is laid back at the next animation frame (the layout has
   settled, nothing painted yet) instead of inside the morph / `render:finished`; during the refresh one anchor is held
   from before the morph (the copy at rest) and every change is laid back against it, so a moment measured in between
-  never adds up; a later re-render (the feed's 60 s refresh) takes its own anchor when it starts; the player's touch,
-  wheel or key, or the next visit, cancels what is pending.
+  never adds up; a later re-render (the feed's 60 s refresh) takes its own anchor when it starts. Whatever scrolled
+  the page in between wins - the player's fling (it goes on with no touch event) or Chromium's own scroll anchoring:
+  nothing is laid back and the hold ends; so does the player's touch, wheel or key, and the next visit.
 - **Pictures turned into grey placeholders** on the same Back: a component's re-render takes the `loaded` class off its
   lazy pictures (the copy already had it when the component connected, so the library keeps the server's class
   attribute), and a picture already loaded never fires `onload` again - it stayed at `opacity: 0` over the wrapper's

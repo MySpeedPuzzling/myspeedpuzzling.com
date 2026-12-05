@@ -196,10 +196,14 @@ const nextFrame = (win, run) => (typeof win.requestAnimationFrame === 'function'
  *
  * While the refresh runs, one anchor is held from before the morph (the copy at rest) and laid back after every change
  * against where it was then - so a measurement in between never adds up. Later re-renders (the feed's own refresh) take
- * their anchor when they start. The player's own touch, wheel or key ends it: from then on the scroll is theirs.
+ * their anchor when they start. Whatever scrolled the page in between - the player (a fling goes on with no touch
+ * event), or Chromium's own scroll anchoring - wins: the anchor is not laid back and the hold ends. So does the player's
+ * touch, wheel or key, and the next visit.
  */
 function anchorKeeper(doc, win) {
     let held = null;
+    // Where the page was when the held anchor was taken, or after this keeper laid it back
+    let heldAt = 0;
     let input = 0;
     const touched = () => {
         input += 1;
@@ -211,22 +215,35 @@ function anchorKeeper(doc, win) {
     return {
         hold() {
             held = anchorOf(doc, win);
+            heldAt = win.scrollY;
         },
         release() {
             held = null;
         },
         /** The anchor to lay back after a change starting now: the held one, else where the page is now */
         take() {
-            return { chain: held ?? anchorOf(doc, win), input };
+            return held !== null ? { chain: held, input, at: null } : { chain: anchorOf(doc, win), input, at: win.scrollY };
         },
-        /** Lays it back at the next frame - unless the player touched the page since it was taken */
+        /** Lays it back at the next frame - unless the player touched the page or something else scrolled it since */
         layBack(anchor) {
             if (anchor === null || anchor.chain === null) {
                 return;
             }
             nextFrame(win, () => {
-                if (anchor.input === input) {
-                    keepAnchor(anchor.chain, win);
+                const isHeld = anchor.at === null;
+                if (anchor.input !== input || (isHeld && held !== anchor.chain)) {
+                    return;
+                }
+                if (Math.abs(win.scrollY - (isHeld ? heldAt : anchor.at)) >= 1) {
+                    if (isHeld) {
+                        held = null;
+                    }
+
+                    return;
+                }
+                keepAnchor(anchor.chain, win);
+                if (isHeld) {
+                    heldAt = win.scrollY;
                 }
             });
         },

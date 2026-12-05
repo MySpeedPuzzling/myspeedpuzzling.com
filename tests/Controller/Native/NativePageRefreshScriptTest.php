@@ -149,8 +149,8 @@ final class NativePageRefreshScriptTest extends TestCase
      * Back lands where the player left (F16): a picker the library puts back as the server's plain field is rebuilt by
      * its controller a microtask later - for that moment the page above is 32 px taller. Measured at once, the scroll
      * followed that moment and stayed 32 px off; measured at the next frame it moves only for what really came above.
-     * The pictures shown before the re-render stay shown (the library takes their `loaded` away; `onload` never fires
-     * again for a picture already loaded).
+     * Whatever scrolled the page meanwhile (the player's fling) wins. The pictures shown before the re-render stay
+     * shown (the library takes their `loaded` away; `onload` never fires again for a picture already loaded).
      */
     public function testBackLandsWhereThePlayerLeft(): void
     {
@@ -163,6 +163,10 @@ final class NativePageRefreshScriptTest extends TestCase
 
         $grown = $this->anchor(['scenario' => 'anchor', 'start' => 'live', 'real' => true, 'picker' => true, 'grown' => true]);
         self::assertSame([400, 400, 40], [$grown['topBefore'], $grown['topAfter'], $grown['scrolled']], 'a row that came above: the page follows it');
+
+        // The player flings the page while the refresh runs (no touch event comes with the fling): their scroll wins
+        $flung = $this->anchor(['scenario' => 'anchor', 'start' => 'live', 'real' => true, 'picker' => true, 'grown' => true, 'fling' => true]);
+        self::assertSame([0, 800], [$flung['scrolled'], $flung['y']], 'never pulled back to where the refresh started');
     }
 
     public function testAModelChangedDuringTheRefreshIsSentToTheServer(): void

@@ -183,12 +183,11 @@ progress: `STATUS.md` there.
   (`NativeSnapshotPolicy::REFRESH_ROUTES` - Home, recent activity, puzzle detail, player profile, brand pages + directory,
   Puzzlers; reason per route) are kept like A and carry `<meta name="msp-page-cache" content="refresh">` (apps only,
   from the `native_snapshot_refresh_meta()` expression on the cache-control line - never an `{% if %}` there, Twig eats
-  the newline and the web's bytes would change). `assets/native_page_refresh.js`: after Back shows the copy, the Live
-  Components re-render at once and a plain GET of the URL (no Turbo visit: the shells, the timing beacon and the history
-  never see it) is morphed into `<main>` only (Turbo `morphElements`); Live Component roots, TomSelect / flatpickr widgets,
-  loaded frames, busy forms are never morphed; open / active / shown states and a controller element's
-  class/hidden/inert/style are kept; scroll anchored; anything unexpected → Turbo's same-URL replace visit, offline → the
-  copy stays. A new B route needs its controllers audited (the doc's list) and must stay out of `NEVER_KEPT_ROUTES` and
+  the newline and the web's bytes would change). `assets/native_page_refresh.js`: after Back shows the copy a plain GET
+  (no Turbo visit) is morphed into `<main>` only; Live Component roots, widgets, loaded frames, busy forms are never
+  morphed; open states, a controller element's class/hidden/inert/style/tabindex, targets' hidden are kept; components
+  re-render from the fresh markup (same props) or the server, and keep open states over prop-less re-renders (the
+  library alone would close them); 401/403/404/410/redirect/viewer → replace visit, 429/5xx/offline → the copy stays. A new B route needs its controllers audited (the doc's list) and must stay out of `NEVER_KEPT_ROUTES` and
   every form / sheet / live list (`NativeSnapshotPolicyTest`). Pins: `NativePageRefreshScriptTest`. Not B yet (docs/TODO.md):
   the puzzle list, ladders, Messages.
 - **Native feel on the server** (polish.md "Night 2026-12-04"): pull-to-refresh off for clocks, the chat and every

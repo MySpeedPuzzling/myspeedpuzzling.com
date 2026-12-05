@@ -28,6 +28,11 @@ that would otherwise be forgotten. Newest section on top.
       restored copy, and PuzzleSearch must not be re-rendered while appended pages are shown (it drops them - a jump)
 - [ ] Ladders as B once the ladder cache stream has landed (`LadderTable` is lazy, 4 per page)
 - [ ] Messages list as B with the optimistic read on tap (proposal section 6)
+- [ ] Rows without an id are morphed by position (Idiomorph outside components, morphdom inside): give the rows of
+      reorderable lists on B pages (leaderboard, feed, brand lists) a stable id where cheap - no row keeps an open state
+      today (dropdowns are closed in the copy), so a moved row shows the right content in any case
+- [ ] Tempo after the deploy: `/_components/*` requests per app page view on B pages must not rise (a component with the
+      fresh page's props re-renders from that markup); compare a week before / after
 - [ ] Forward previews (`content="cache"` instead of `no-preview`) need an app build first: iOS `LoadingState` fades in
       every render on a screen without a page screenshot - walked: the preview fades in, then the fresh page flashes
       white and fades in again

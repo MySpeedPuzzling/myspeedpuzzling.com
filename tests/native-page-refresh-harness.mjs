@@ -32,11 +32,30 @@ const bPage = (version, { viewer = 'p1', meta = true, rows = 1, extraMain = '', 
     + extraMain
     + `</main></body></html>`;
 
+// A class B page with a real Live Component (scenarios with `real`: the library of vendor/, run by Stimulus) - what the
+// player can open inside it: Bootstrap's collapse, an expanded list, <details>, a static "show more" list, tabs
+const liveRoot = (version, { props = '{"category":"solo","@checksum":"c1"}' } = {}) => `<div id="live-1" data-controller="live" `
+    + `data-live-name-value="PuzzleTimes" data-live-url-value="/en/_components/PuzzleTimes" data-live-props-value='${props}'>`
+    + `<p id="times-text">times ${version}</p>`
+    + `<button id="tog" type="button" class="collapsed" data-bs-toggle="collapse" aria-expanded="false">All my times</button>`
+    + `<div id="col" class="collapse">mine ${version}</div>`
+    + `<div id="list" class="ra-list">rows ${version}</div>`
+    + `<details id="det"><summary>s</summary>d ${version}</details>`
+    + `<div id="sm" data-controller="show-more"><table><tbody><tr><td>1</td></tr><tr id="row2" class="d-none"><td>2</td></tr></tbody></table>`
+    + `<button id="smb" type="button">more</button></div>`
+    + `<span id="spin" class="d-none" data-loading="removeClass(d-none)"></span>`
+    + `</div>`;
+const livePage = (version, options = {}) => `<!DOCTYPE html><html><head><title>Puzzle</title>`
+    + `<meta name="turbo-cache-control" content="no-preview"><meta name="msp-page-cache" content="refresh">`
+    + `<meta name="msp-native-auth" content="in" data-msp-viewer="p1"></head>`
+    + `<body><main><p id="text">puzzle ${version}</p>${liveRoot(version, options)}</main></body></html>`;
+
 const otherPage = (text, cacheControl = 'no-cache') => `<!DOCTYPE html><html><head><meta name="turbo-cache-control" content="${cacheControl}">`
     + `<meta name="msp-native-auth" content="in" data-msp-viewer="p1"></head><body><main><p id="text">${text}</p></main></body></html>`;
 
 const START = input.start ?? 'b';
-const dom = new JSDOM(START === 'a' ? otherPage('faq v1', 'no-preview') : bPage('v1', { extraMain: input.extraMain ?? '' }), { url: 'https://msp.test/en/puzzle/1', pretendToBeVisual: true });
+const firstPage = { a: () => otherPage('faq v1', 'no-preview'), live: () => livePage('v1') }[START] ?? (() => bPage('v1', { extraMain: input.extraMain ?? '' }));
+const dom = new JSDOM(firstPage(), { url: 'https://msp.test/en/puzzle/1', pretendToBeVisual: true });
 const w = dom.window;
 for (const key of Object.getOwnPropertyNames(w)) {
     if (!(key in globalThis)) {
@@ -47,13 +66,21 @@ for (const key of Object.getOwnPropertyNames(w)) {
         }
     }
 }
-for (const key of ['Event', 'CustomEvent', 'EventTarget', 'DOMException']) {
+for (const key of ['Event', 'CustomEvent', 'EventTarget', 'DOMException', 'Node', 'Element', 'HTMLElement', 'MutationObserver']) {
     globalThis[key] = w[key];
 }
 for (const key of ['addEventListener', 'removeEventListener', 'dispatchEvent', 'requestAnimationFrame', 'cancelAnimationFrame', 'getComputedStyle', 'scrollTo']) {
     globalThis[key] = w[key].bind(w);
 }
 w.scrollTo = () => {};
+// jsdom has none (Turbo frames and lazy Live Components ask for one)
+class NoIntersectionObserver {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+}
+w.IntersectionObserver = NoIntersectionObserver;
+globalThis.IntersectionObserver = NoIntersectionObserver;
 globalThis.scrollTo = () => {};
 w.scrollBy = () => {};
 globalThis.window = w;
@@ -63,14 +90,21 @@ globalThis.document = w.document;
 const requests = [];
 // The Live Components' own requests (as the library sends them: with the page's URL in `X-Live-Url`)
 const componentRequests = [];
-let answer = (path) => ({ status: 200, body: path === '/en/puzzle/1' ? bPage('v2', { rows: 2 }) : otherPage(`${path} fetched`) });
+let answer = (path) => ({ status: 200, body: path === '/en/puzzle/1' ? (START === 'live' ? livePage('v2') : bPage('v2', { rows: 2, extraMain: input.freshExtraMain ?? input.extraMain ?? '' })) : otherPage(`${path} fetched`) });
+// A component's own request: the server's render of it (v3), or what a scenario says
+let componentAnswer = () => ({ status: 200, body: liveRoot('v3') });
+let componentsOffline = false;
 const fetchStub = async (url, options = {}) => {
-    const target = new URL(String(url.url ?? url));
+    const target = new URL(String(url.url ?? url), 'https://msp.test');
     const headers = url.headers ?? options.headers ?? {};
     const accept = typeof headers.get === 'function' ? headers.get('Accept') : headers.Accept;
     if (target.pathname.startsWith('/en/_components/')) {
         componentRequests.push({ path: target.pathname, liveUrl: headers['X-Live-Url'] ?? null });
-        return new Response('', { status: 200, headers: { 'Content-Type': 'application/vnd.live-component+html' } });
+        if (componentsOffline) {
+            throw new TypeError('Failed to fetch');
+        }
+        const { status, body } = componentAnswer();
+        return new Response(body, { status, headers: { 'Content-Type': status === 200 ? 'application/vnd.live-component+html' : 'text/html' } });
     }
     requests.push({ path: target.pathname, accept: String(accept ?? '') });
     const { status, body, redirected = false } = answer(target.pathname);
@@ -81,8 +115,11 @@ const fetchStub = async (url, options = {}) => {
 
     return response;
 };
-globalThis.fetch = fetchStub;
 w.fetch = fetchStub;
+// jsdom has no Fetch API classes: Node's, as a browser's window has them
+w.Response = Response;
+// One fetch, as in a browser (window is the global object there): the library calls the bare `fetch`
+globalThis.fetch = (...args) => w.fetch(...args);
 
 const Turbo = await import('../node_modules/@hotwired/turbo/dist/turbo.es2017-esm.js');
 
@@ -142,7 +179,13 @@ const liveComponentOf = (element) => Promise.resolve({
         });
     },
 });
-const installed = refresh.installNativePageRefresh(Turbo, w, liveComponentOf);
+let live = null;
+if (input.real) {
+    const { Application } = await import('../node_modules/@hotwired/stimulus/dist/stimulus.js');
+    live = await import('../vendor/symfony/ux-live-component/assets/dist/live_controller.js');
+    Application.start().register('live', live.default);
+}
+const installed = refresh.installNativePageRefresh(Turbo, w, live ? live.getComponent : liveComponentOf);
 
 const settle = (ms = 120) => new Promise((resolve) => setTimeout(resolve, ms));
 const until = async (done, cap = 3000) => {
@@ -322,6 +365,96 @@ switch (input.scenario) {
         }
         await leave();
         out.cached = Turbo.session.view.snapshotCache.entries['https://msp.test/en/puzzle/1'] !== undefined;
+        break;
+    }
+    // A 429 or a 5xx: the copy stays, no visit
+    case 'keep-copy': {
+        await leave();
+        answer = (path) => (path === '/en/puzzle/1' ? { status: input.status, body: otherPage('error') } : { status: 200, body: otherPage(`${path} fetched`) });
+        log.length = 0;
+        await back();
+        await settle(200);
+        out.after = state();
+        break;
+    }
+    // Tabs a controller switched (players-tabs: aria-selected, tabindex, `hidden` on panels without a controller)
+    case 'tabs': {
+        $('#t1').setAttribute('aria-selected', 'false');
+        $('#t1').setAttribute('tabindex', '-1');
+        $('#t2').setAttribute('aria-selected', 'true');
+        $('#t2').setAttribute('tabindex', '0');
+        $('#p1').hidden = true;
+        $('#p2').hidden = false;
+        await leave();
+        await back();
+        out.tabs = {
+            t2Selected: $('#t2').getAttribute('aria-selected'),
+            t2Tabindex: $('#t2').getAttribute('tabindex'),
+            p1Hidden: $('#p1').hidden,
+            p2Hidden: $('#p2').hidden,
+            panelText: text('p2'),
+        };
+        out.after = state();
+        break;
+    }
+    // A loaded frame or a data-live-ignore part the fresh page has no more goes (a profile turned private)
+    case 'gone-parts': {
+        await leave();
+        answer = (path) => (path === '/en/puzzle/1' ? { status: 200, body: bPage('v2', { extraMain: input.freshExtraMain ?? '' }) } : { status: 200, body: otherPage(`${path} fetched`) });
+        await back();
+        out.frame = $('#rating')?.textContent ?? null;
+        out.ignored = $('#ignored')?.textContent ?? null;
+        out.after = state();
+        break;
+    }
+    // The real Live Component: what the player opened inside it survives Back and the refresh
+    case 'live-states': {
+        await settle(50);
+        const open = () => {
+            $('#col').classList.add('show');
+            $('#tog').classList.remove('collapsed');
+            $('#tog').setAttribute('aria-expanded', 'true');
+            $('#list').classList.add('is-expanded');
+            $('#det').setAttribute('open', '');
+            $('#sm').classList.add('is-expanded');
+            $('#row2').classList.remove('d-none');
+            $('#smb').remove();
+        };
+        open();
+        if (input.propsDiffer) {
+            answer = (path) => ({ status: 200, body: path === '/en/puzzle/1' ? livePage('v2', { props: '{"category":"pair","@checksum":"c2"}' }) : otherPage(`${path} fetched`) });
+        }
+        if (input.componentsOffline) {
+            componentsOffline = true;
+        }
+        if (input.staleChecksum) {
+            componentAnswer = () => ({ status: 400, body: 'stale' });
+        }
+        await leave();
+        log.length = 0;
+        await back();
+        await settle(300);
+        const root = $('#live-1');
+        const component = await live.getComponent(root);
+        const liveState = () => ({
+            times: text('times-text'),
+            colShown: $('#col').classList.contains('show'),
+            togCollapsed: $('#tog').classList.contains('collapsed'),
+            togExpanded: $('#tog').getAttribute('aria-expanded'),
+            listExpanded: $('#list').classList.contains('is-expanded'),
+            detailsOpen: $('#det').hasAttribute('open'),
+            showMoreExpanded: $('#sm').classList.contains('is-expanded'),
+            spinnerHidden: $('#spin').classList.contains('d-none'),
+            busy: root.hasAttribute('aria-busy') || root.hasAttribute('data-live-is-loading') || component.backendRequest !== null,
+        });
+        out.live = liveState();
+        // A later re-render that changes no prop (the feed's own 60 s refresh) keeps them too
+        componentsOffline = false;
+        componentAnswer = () => ({ status: 200, body: liveRoot('v4') });
+        await component.render();
+        await settle(100);
+        out.later = liveState();
+        out.after = state();
         break;
     }
     default:

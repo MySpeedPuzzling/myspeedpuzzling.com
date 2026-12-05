@@ -11,17 +11,22 @@
 // - Only <main> is morphed (Turbo's own `morphElements`, Idiomorph): what changed changes, the rest stays the same node.
 //   Outside <main> - the native top bar's element and its badge counts, the modal frame, toasts, layers that controllers
 //   hang on <body> - nothing is touched. <title> and the <head> metas (`msp-rendered-at`...) follow the fresh page.
-// - Kept as the player left them: the scroll position (the element at the top of the screen keeps its place, also when
-//   rows arrive above it), open `<details>`, Bootstrap's open / active / collapsed states, the attributes a Stimulus
-//   controller set on its own element (classes, `hidden`, `inert`, style), a form with a field the player touched or the
-//   field in focus, TomSelect / flatpickr widgets, loaded `<turbo-frame src>`s.
-// - Live Components are never morphed from outside (their own morph would then keep the foreign nodes - doubled rows);
-//   each one that was loaded re-renders itself instead, right when the copy is shown, side by side with the page's GET
-//   (a re-render, no action: it changes nothing on the server), with the props it has - "show more", the filters the
-//   player chose stay. Its error is not shown (a background refresh).
-// - Anything unexpected - another status than 200, a redirect, another viewer, new assets, the page no longer class B -
-//   falls back to Turbo's own same-URL `replace` visit (the shells treat it as a page refresh: no new screen); a network
-//   error keeps the copy (at most 10 minutes old, the age cap).
+// - Kept as the player left them, on every element the morph keeps: the scroll position (a visible element near the
+//   top of the screen keeps its place, also when rows arrive above it), open `<details>`, Bootstrap's open / active /
+//   collapsed states and `aria-expanded` / `aria-selected`, what a Stimulus controller set on its own element (classes,
+//   `hidden`, `inert`, style, tabindex), `hidden` / `inert` / tabindex of tabs, tab panels and controller targets, a
+//   form with a field the player touched or the field in focus, TomSelect / flatpickr widgets, loaded
+//   `<turbo-frame src>`s and `data-live-ignore` parts the fresh page still has.
+// - Live Components are never morphed from outside (their own morph would then keep the foreign nodes - doubled rows).
+//   Once the fresh page is in, each loaded one re-renders itself (no action: nothing changes on the server) - from its
+//   own markup in the fresh page when that has the same props and is no lazy placeholder (no second request), else
+//   from the server (its props kept: the filters or "show more" the player chose). The library keeps only the client
+//   changes it saw after its own connect, so on a restored copy the states above (open, shown, expanded...) inside a
+//   component are saved before every re-render that changes no prop and laid back after it (also the feed's own 60 s
+//   refresh). A component's error is not shown (a background refresh); a stale checksum (400) reloads the page.
+// - A 401 / 403 / 404 / 410, a redirect, another viewer, new assets or a page no longer class B fall back to Turbo's
+//   own same-URL `replace` visit (the shells treat it as a page refresh: no new screen). Offline, a 429 or a 5xx keep
+//   the copy (at most 10 minutes old, the age cap) - never an error screen over a good copy.
 //
 // After the morph the page is a fresh page: `data-msp-snapshot` goes, native_page_cache.js stamps it again
 // (REFRESHED_EVENT), and a copy taken later starts its 10 minutes from now.
@@ -34,13 +39,20 @@ export const REFRESHED_EVENT = 'msp:page-refreshed';
 const LIVE_ROOT = '[data-controller~="live"]';
 // Live Components with nothing of the page's data to bring up to date (the site search: its results come from typing)
 const NOT_RE_RENDERED = ['GlobalSearch'];
-// Widgets a script built (not in the server's HTML) and frames loaded after the page: never morphed, never removed
-const BUILT_ON_THE_CLIENT = '.ts-wrapper, .ts-dropdown, .tomselected, .flatpickr-calendar, [data-live-ignore], turbo-frame[src]';
+// Widgets a script built next to a field (never in the server's HTML): never morphed, never removed
+const WIDGETS = '.ts-wrapper, .ts-dropdown, .flatpickr-calendar';
+// Parts loaded or enhanced after the page: never morphed, but they go when the fresh page has them no more
+const LOADED_PARTS = '.tomselected, [data-live-ignore], turbo-frame[src]';
 // Visual states the player opened; the copy's state wins over the fresh HTML on every element the morph keeps
 const STATE_CLASSES = ['show', 'active', 'collapsed', 'is-expanded', 'is-visible', 'open'];
 const STATE_ATTRIBUTES = ['open', 'aria-expanded', 'aria-selected'];
 // What a Stimulus controller sets on its own element (compact-bar: `is-visible` + `inert`, a scope chip un-hidden...)
-const CONTROLLER_ATTRIBUTES = ['class', 'hidden', 'inert', 'style'];
+const CONTROLLER_ATTRIBUTES = ['class', 'hidden', 'inert', 'style', 'tabindex'];
+// What a controller sets on its targets and on tabs / tab panels (players-tabs: `hidden` + tabindex)
+const HELD_ATTRIBUTES = ['hidden', 'inert', 'tabindex'];
+const TAB_ROLES = ['tab', 'tabpanel'];
+// Statuses that mean the copy shows what is no more (gone, not allowed any more): Turbo's own visit shows the answer
+const FALL_BACK_STATUSES = [401, 403, 404, 410];
 const EDITABLE = 'input, textarea, select, [contenteditable="true"]';
 
 /** Whether this page is class B: a restored copy of it is refreshed in place */
@@ -63,6 +75,11 @@ function trackedAssets(doc) {
         .join('\n');
 }
 
+function isTargetOrTab(element) {
+    return TAB_ROLES.includes(element.getAttribute('role') ?? '')
+        || [...element.attributes].some((attribute) => /^data-.+-target$/.test(attribute.name));
+}
+
 function stateOf(element) {
     const state = {
         classes: STATE_CLASSES.filter((name) => element.classList.contains(name)),
@@ -72,9 +89,29 @@ function stateOf(element) {
 
     if (element.hasAttribute('data-controller')) {
         state.owned = Object.fromEntries(CONTROLLER_ATTRIBUTES.map((name) => [name, element.getAttribute(name)]));
+    } else if (isTargetOrTab(element)) {
+        HELD_ATTRIBUTES.forEach((name) => {
+            state.attributes[name] = element.getAttribute(name);
+        });
     }
 
     return state;
+}
+
+/** The open / shown states of every element of a component (not its loading indicators) - laid back after a re-render */
+function componentStates(root) {
+    const states = new Map();
+    [root, ...root.querySelectorAll('*')].forEach((element) => {
+        if (!element.hasAttribute('data-loading')) {
+            states.set(element, {
+                classes: STATE_CLASSES.filter((name) => element.classList.contains(name)),
+                attributes: Object.fromEntries(STATE_ATTRIBUTES.map((name) => [name, element.getAttribute(name)])),
+                owned: null,
+            });
+        }
+    });
+
+    return states;
 }
 
 function setAttribute(element, name, value) {
@@ -89,13 +126,24 @@ function restoreState(element, state) {
     if (state.owned !== null) {
         Object.entries(state.owned).forEach(([name, value]) => setAttribute(element, name, value));
     } else {
-        STATE_CLASSES.forEach((name) => element.classList.toggle(name, state.classes.includes(name)));
+        // Only what differs is written: a Live Component sees every write as a change of the player
+        STATE_CLASSES.forEach((name) => {
+            const wanted = state.classes.includes(name);
+            if (element.classList.contains(name) !== wanted) {
+                element.classList.toggle(name, wanted);
+            }
+        });
         if (element.getAttribute('class') === '') {
             element.removeAttribute('class');
         }
     }
 
     Object.entries(state.attributes).forEach(([name, value]) => setAttribute(element, name, value));
+}
+
+// A hidden element (display: none) has no box: its top says nothing about the scroll position
+function isRendered(element) {
+    return element.isConnected && element.getClientRects().length > 0;
 }
 
 /**
@@ -110,7 +158,9 @@ function anchorOf(doc, win) {
     const chain = [];
     let element = doc.elementFromPoint(Math.round(win.innerWidth / 2), Math.round(win.innerHeight * 0.3));
     while (element && element !== doc.body && element !== doc.documentElement) {
-        chain.push([element, element.getBoundingClientRect().top]);
+        if (isRendered(element)) {
+            chain.push([element, element.getBoundingClientRect().top]);
+        }
         element = element.parentElement;
     }
 
@@ -123,7 +173,7 @@ function keepAnchor(chain, win) {
     }
 
     for (const [element, top] of chain) {
-        if (element.isConnected) {
+        if (isRendered(element)) {
             const moved = element.getBoundingClientRect().top - top;
             if (Math.abs(moved) >= 1) {
                 win.scrollBy(0, moved);
@@ -189,7 +239,9 @@ export function installNativePageRefresh(Turbo, win = window, liveComponentOf = 
         return String(location && location.href ? location.href : win.location.href).replace(/#.*$/, '');
     };
 
-    // Our re-render changes no prop, so it asks for no URL: without `X-Live-Url` the answer replaces no URL (above)
+    // Our re-render changes no prop, so it asks for no URL: without `X-Live-Url` the answer replaces no URL (above). A
+    // request that fails (offline, a dropped connection) becomes a 503 answer: the library has no path for a rejected
+    // fetch - the component would stay busy and ignore every later render
     const withoutLiveUrl = (run) => {
         const fetch = win.fetch;
         win.fetch = function (resource, options) {
@@ -201,7 +253,7 @@ export function installNativePageRefresh(Turbo, win = window, liveComponentOf = 
                 }
             }
 
-            return fetch.call(this, resource, options);
+            return Promise.resolve(fetch.call(this, resource, options)).catch(() => new win.Response('', { status: 503 }));
         };
         try {
             return run();
@@ -210,47 +262,114 @@ export function installNativePageRefresh(Turbo, win = window, liveComponentOf = 
         }
     };
 
-    const reRender = (element) => {
+    // The component's own markup from the page just fetched answers its re-render: fresh data, no second request
+    const answeredWith = (html, run) => {
+        const fetch = win.fetch;
+        win.fetch = () => Promise.resolve(new win.Response(html, {
+            status: 200,
+            headers: { 'Content-Type': 'application/vnd.live-component+html' },
+        }));
+        try {
+            return run();
+        } finally {
+            win.fetch = fetch;
+        }
+    };
+
+    // A component on a restored copy: the library saw none of the states the player set before the copy was taken, so
+    // a re-render that changes no prop (ours, the feed's 60 s refresh) would close them - they are laid back after it.
+    // A render with an action or a model change keeps the server's word (the library keeps what it saw itself)
+    const kept = new WeakSet();
+    const keepClientState = (component) => {
+        if (kept.has(component)) {
+            return;
+        }
+        kept.add(component);
+
+        let pure = false;
+        let states = null;
+        let anchor = null;
+        component.on('request:started', (request) => {
+            pure = !request || ((!request.actions || request.actions.length === 0)
+                && (!request.updated || Object.keys(request.updated).length === 0)
+                && (!request.files || Object.keys(request.files).length === 0));
+        });
+        component.on('render:started', () => {
+            states = pure && component.element ? componentStates(component.element) : null;
+            anchor = anchorOf(doc, win);
+        });
+        component.on('render:finished', () => {
+            if (states !== null) {
+                states.forEach((state, element) => {
+                    if (element.isConnected) {
+                        restoreState(element, state);
+                    }
+                });
+            }
+            states = null;
+            keepAnchor(anchor, win);
+            anchor = null;
+        });
+    };
+
+    const withComponent = (element, then) => {
         if (typeof liveComponentOf !== 'function') {
             return;
         }
-        liveComponentOf(element).then((component) => {
+        Promise.resolve(liveComponentOf(element)).then(then).catch(() => {
+            // Not a component any more: nothing to refresh
+        });
+    };
+
+    // `html`: the component's markup in the fresh page (same props), else null - then it asks the server
+    const reRender = (element, html) => {
+        withComponent(element, (component) => {
+            keepClientState(component);
             if (!element.isConnected || component.backendRequest) {
                 return;
             }
 
-            let anchor = null;
             let ours = true;
-            const started = () => {
-                anchor = anchorOf(doc, win);
-            };
-            const finished = () => {
-                keepAnchor(anchor, win);
-                done();
-            };
-            const failed = (response, controls) => {
-                if (ours && controls) {
+            const failed = (backendResponse, controls) => {
+                if (!ours) {
+                    return;
+                }
+                ours = false;
+                if (controls) {
                     controls.displayError = false;
                 }
-                done();
+                // A stale checksum (a deploy changed the component): the page reloads, as the library's own
+                // StaleLiveComponentPageSubscriber would ask for with the page's URL
+                const status = backendResponse && backendResponse.response ? backendResponse.response.status : 0;
+                if (status === 400) {
+                    fallBack();
+                }
             };
             const done = () => {
                 ours = false;
-                component.off('render:started', started);
-                component.off('render:finished', finished);
                 component.off('response:error', failed);
             };
-
-            component.on('render:started', started);
-            component.on('render:finished', finished);
             component.on('response:error', failed);
 
-            const request = withoutLiveUrl(() => component.render());
-            if (request && typeof request.catch === 'function') {
-                request.catch(done);
+            const request = html !== null
+                ? answeredWith(html, () => component.render())
+                : withoutLiveUrl(() => component.render());
+            Promise.resolve(request).then(done, done);
+        });
+    };
+
+    const isLazy = (root) => (root.getAttribute('data-action') ?? '').includes('live:appear') || root.hasAttribute('loading');
+
+    const refreshComponents = (roots, fresh) => {
+        roots.forEach((root) => {
+            if (!root.isConnected) {
+                return;
             }
-        }).catch(() => {
-            // Not a component any more: nothing to refresh
+            const freshRoot = root.id ? fresh.getElementById(root.id) : null;
+            const sameProps = freshRoot !== null && !isLazy(freshRoot)
+                && freshRoot.getAttribute('data-live-props-value') === root.getAttribute('data-live-props-value');
+
+            reRender(root, sameProps ? freshRoot.outerHTML : null);
         });
     };
 
@@ -272,8 +391,8 @@ export function installNativePageRefresh(Turbo, win = window, liveComponentOf = 
             }
             const removed = !event.detail || !event.detail.newElement;
 
-            if (element.matches(LIVE_ROOT)) {
-                // A component the fresh page has no more goes; any other keeps its own nodes and re-renders itself
+            if (element.matches(LIVE_ROOT) || element.matches(LOADED_PARTS)) {
+                // Gone from the fresh page: it goes; else it keeps its own nodes (a component re-renders itself)
                 if (!removed) {
                     event.preventDefault();
                 }
@@ -281,7 +400,7 @@ export function installNativePageRefresh(Turbo, win = window, liveComponentOf = 
                 return;
             }
 
-            if (element.matches(BUILT_ON_THE_CLIENT) || busy.has(element)) {
+            if (element.matches(WIDGETS) || busy.has(element)) {
                 event.preventDefault();
 
                 return;
@@ -307,6 +426,13 @@ export function installNativePageRefresh(Turbo, win = window, liveComponentOf = 
             doc.removeEventListener('turbo:before-morph-element', before);
             doc.removeEventListener('turbo:morph-element', after);
         }
+        // A picker whose field went with the fresh page goes too (TomSelect puts it right after its field)
+        main.querySelectorAll('.ts-wrapper').forEach((wrapper) => {
+            const field = wrapper.previousElementSibling;
+            if (field === null || !field.classList.contains('tomselected')) {
+                wrapper.remove();
+            }
+        });
         keepAnchor(anchor, win);
 
         return true;
@@ -329,15 +455,17 @@ export function installNativePageRefresh(Turbo, win = window, liveComponentOf = 
     const refresh = async () => {
         const body = doc.body;
 
-        // The Live Components re-render at once, side by side with the page's GET (they need nothing from it): a
-        // lazy one not loaded yet loads fresh by itself when it appears
-        doc.querySelectorAll(`main ${LIVE_ROOT}`).forEach((element) => {
-            const name = element.getAttribute('data-live-name-value');
-            const action = element.getAttribute('data-action') ?? '';
-            if (!NOT_RE_RENDERED.includes(name) && !action.includes('live:appear')) {
-                reRender(element);
-            }
-        });
+        // Every component of the copy keeps the player's states over its re-renders (also the ones it does itself);
+        // a lazy one not loaded yet loads fresh by itself when it appears
+        const roots = [...doc.querySelectorAll(`main ${LIVE_ROOT}`)]
+            .filter((element) => !NOT_RE_RENDERED.includes(element.getAttribute('data-live-name-value')));
+        roots.forEach((element) => withComponent(element, keepClientState));
+        const loaded = roots.filter((element) => !isLazy(element));
+
+        // Offline: the copy stays as it is, nothing is asked for (a component's request would only fail)
+        if (win.navigator && win.navigator.onLine === false) {
+            return;
+        }
 
         const url = pageUrl();
         const controller = typeof win.AbortController === 'function' ? new win.AbortController() : null;
@@ -374,9 +502,13 @@ export function installNativePageRefresh(Turbo, win = window, liveComponentOf = 
         running = null;
 
         const sameUrl = !response.redirected && (!response.url || response.url.replace(/#.*$/, '') === url);
-        const type = response.headers && typeof response.headers.get === 'function' ? (response.headers.get('Content-Type') ?? '') : '';
-        if (html === null || !sameUrl || !/text\/html/.test(type)) {
+        if (!sameUrl || FALL_BACK_STATUSES.includes(response.status)) {
             fallBack();
+            return;
+        }
+        // A 429, a 5xx, anything else: the copy stays (never an error screen over a good copy)
+        const type = response.headers && typeof response.headers.get === 'function' ? (response.headers.get('Content-Type') ?? '') : '';
+        if (html === null || !/text\/html/.test(type)) {
             return;
         }
 
@@ -400,6 +532,7 @@ export function installNativePageRefresh(Turbo, win = window, liveComponentOf = 
         syncHead(fresh);
         [RESTORED, FETCHED_AT, GENERATION, VIEWER].forEach((name) => body.removeAttribute(name));
         doc.dispatchEvent(new win.CustomEvent(REFRESHED_EVENT, { bubbles: true }));
+        refreshComponents(loaded, fresh);
     };
 
     doc.addEventListener('turbo:load', () => {

@@ -11,7 +11,10 @@ export default class extends Controller {
             return;
         }
 
-        // Static lists (Hub most active / most solved): rows rendered hidden with d-none, the button goes away
+        // Static lists (Hub most active / most solved): rows rendered hidden with d-none, the button goes away. The class on
+        // the element says it too (live_refresh.scss shows the rows and hides the button), so a re-render that brings the
+        // d-none and the button back keeps the list open - also on a copy of the page restored by the apps' page cache
+        this.element.classList.add('is-expanded');
         this.element.querySelectorAll('tr.d-none').forEach(row => row.classList.remove('d-none'));
 
         if (this.hasButtonTarget) {

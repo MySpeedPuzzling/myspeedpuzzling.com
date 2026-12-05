@@ -891,7 +891,7 @@ is on Hotwire 1.3.1" with Jan's OK ("do what you can, staged and tested").
 morphing same-URL refresh (stage B, not built - `docs/TODO.md` "Apps: page cache stage B"); **C** always fresh, the
 default for anything not listed. One list on the server, `NativeSnapshotPolicy` (beside `NativePathConfiguration`):
 `base.html.twig` renders `turbo-cache-control` from it - `no-preview` for an A page in a shell that advertises
-`nav-badges`, `no-cache` for everything else, the web and older shells (byte-identical web output). `no-preview` means
+`top-bar` and `nav-badges` (the top bar draws count badges only with both), `no-cache` for everything else, the web and older shells (byte-identical web output). `no-preview` means
 Turbo uses the copy for a **restore** visit only, never as the preview of a forward (advance) visit. Which taps are a
 restore is the shells' call:
 - Back (both shells), and Hotwire's "the previous page" - a link or the ☰ sheet to the page right under the current one
@@ -940,6 +940,10 @@ A pages with both current shells (`no-preview`), the web, TestFlight 1.0.0 and a
   generation or viewer is never stored or used - whatever order Turbo stores the page left and fires the next page's
   events in. Sign-in and sign-out also restart the other tabs (auth-state), as before. Plain `fetch()` POSTs of a
   Stimulus controller do not drop copies: no A page depends on one.
+- **Fail closed**: a localStorage write that fails (full, switched off) - the other WebViews cannot be told any more, so
+  from then on nothing is kept and every visit drops this WebView's copies; a Turbo without `navigator.startVisit` or
+  the snapshot cache object the rules read (an upgrade) - every page loaded calls `Turbo.cache.exemptPageFromCache()`.
+  An exception in the visit hook never stops the visit.
 - **Age cap**: a copy older than 10 minutes (from the device clock when the page arrived fresh; a restored copy keeps its
   age) is dropped before any visit starts - lines up with the 15-minute reload of `pwa_lifecycle_controller.js`.
 - **The copy is cleaned, never the live page** - the shells also ask Turbo for a copy when a screen merely disappears
@@ -948,7 +952,7 @@ A pages with both current shells (`no-preview`), the web, TestFlight 1.0.0 and a
   off), tooltips / popovers removed, flash messages and toasts removed, `data-msp-snapshot` on `<body>`. A page is **not
   kept at all** (Back loads it fresh) with the search open, a Bootstrap modal (`#modal-frame`), an offcanvas or a
   `<dialog>` open, a busy Live Component (`aria-busy`, `data-live-is-loading`), a TomSelect picker on it, or a field the
-  player changed. Charts, countdowns and Live Components reconnect on the restored copy like on any render (a cloned
+  player changed (a select counts as changed only when its selection differs from the browser's own default). Charts, countdowns and Live Components reconnect on the restored copy like on any render (a cloned
   `<canvas>` is blank and redrawn); none is on an A page today - stage B checks them on its pages.
 - **Badges**: a restored page never reports the counts it was rendered with. The shells keep every report in one store
   shared by all tabs (`NavBadgeStore`) and a button sent without a number is drawn without a badge (both 1159 and 1167),

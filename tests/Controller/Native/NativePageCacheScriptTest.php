@@ -129,6 +129,49 @@ final class NativePageCacheScriptTest extends TestCase
         self::assertSame('', $this->value($viewer, 'viewer'));
     }
 
+    /**
+     * localStorage refusing a write (full, or switched off) while reads still answer old values: the other WebViews
+     * cannot be told any more, so nothing is kept from then on
+     */
+    public function testAFullStorageKeepsNothing(): void
+    {
+        $result = $this->harness(['scenario' => 'storage-full', 'cacheControl' => 'no-preview', 'module' => true]);
+
+        self::assertNotSame([], $this->paths($result, 'cachedBefore'));
+        self::assertSame([], $this->paths($result, 'cachedAfterFailure'));
+        self::assertSame([], $this->paths($result, 'cachedLater'));
+        self::assertFalse($this->log($result)[0]['hasCachedSnapshot']);
+        self::assertSame(['/en/faq'], $this->paths($result, 'requests'));
+    }
+
+    /**
+     * A Turbo without `navigator.startVisit` (an upgrade that moved it): the rules cannot guard a copy, so every page
+     * tells Turbo `no-cache` itself
+     */
+    public function testWithoutItsHooksTheModuleKeepsNoPage(): void
+    {
+        $result = $this->harness(['scenario' => 'refused-install', 'cacheControl' => 'no-preview', 'module' => false]);
+
+        self::assertFalse($this->value($result, 'installed'));
+        self::assertSame('no-cache', $this->value($result, 'metaNow'));
+        self::assertSame('no-cache', $this->value($result, 'metaAfterVisit'), 'every page loaded afterwards too');
+        self::assertSame([], $this->paths($result, 'cachedAfter'));
+    }
+
+    /**
+     * A select as the browser set it up (its first option, or the one marked selected) is no field the player changed
+     */
+    public function testAnUntouchedSelectDoesNotStopTheCopy(): void
+    {
+        $body = '<form><select name="s"><option>a</option><option>b</option></select><select name="t"><option>x</option><option selected>y</option></select></form>';
+
+        $untouched = $this->harness(['scenario' => 'select', 'change' => false, 'firstBody' => $body, 'cacheControl' => 'no-preview', 'module' => true]);
+        self::assertSame(['/en/faq'], $this->paths($untouched, 'cachedAfter'));
+
+        $changed = $this->harness(['scenario' => 'select', 'change' => true, 'firstBody' => $body, 'cacheControl' => 'no-preview', 'module' => true]);
+        self::assertSame([], $this->paths($changed, 'cachedAfter'));
+    }
+
     public function testNothingOpenOverAPageIsKept(): void
     {
         foreach (['modal', 'search', 'busy', 'picker', 'typed'] as $what) {

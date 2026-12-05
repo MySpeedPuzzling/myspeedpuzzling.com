@@ -17,6 +17,10 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Forward previews (`content="cache"` instead of `no-preview`) need an app build first: iOS `LoadingState` fades in
       every render on a screen without a page screenshot - walked: the preview fades in, then the fresh page flashes
       white and fades in again
+- [ ] Before a page goes into B: check the flash cleanup (it removes the `.container` parent of a
+      `main > .container > .alert-dismissible[role=alert]`) against every page with its own `alert-dismissible`; and
+      plain `fetch()` POSTs of Stimulus controllers and Live Component model-only writes (no action) do not drop copies
+      - a B page that changes state that way needs its own drop (`turbo:submit-start` / Live Component actions only today)
 - [ ] Mark-read GETs (notifications, the dropdown, a conversation) skip marking when `Sec-Purpose: prefetch` arrives, with
       a test - before any prefetch or preload is switched on
 

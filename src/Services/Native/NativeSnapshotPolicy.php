@@ -23,8 +23,8 @@ use Symfony\Component\HttpFoundation\RequestStack;
  * - class C, everything else: `no-cache`, fetched fresh as before. Forgetting a page here makes it fresh, never stale.
  *
  * The web always sends `no-cache` (its Back is a full page load, assets/app.js), and so does any shell that does not
- * advertise `nav-badges`: those builds draw unread counts from the page itself (the slim web header, unread icons in
- * `button`), which a restored copy would show stale. NativeSnapshotPolicyTest keeps the C lists out of A.
+ * advertise both `top-bar` and `nav-badges`: those builds draw unread counts from the page itself (the slim web header,
+ * unread icons in `button`), which a restored copy would show stale. NativeSnapshotPolicyTest keeps the C lists out of A.
  */
 final readonly class NativeSnapshotPolicy
 {
@@ -33,8 +33,11 @@ final readonly class NativeSnapshotPolicy
     /** Turbo uses the copy for a restore visit only, never as a preview of a forward visit */
     public const string BACK_ONLY = 'no-preview';
 
-    /** The shells that take their unread counts from `button`'s numbers - the badge rule needs them */
-    public const string SHELL_COMPONENT = 'nav-badges';
+    /**
+     * The shells that take their unread counts from `button`'s numbers - the badge rule needs them. The top bar draws
+     * the count badges only for a shell advertising both (native/_nav_buttons.html.twig)
+     */
+    public const array SHELL_COMPONENTS = ['top-bar', 'nav-badges'];
 
     /**
      * Class A: route => why minutes old is fine here.
@@ -99,12 +102,14 @@ final readonly class NativeSnapshotPolicy
 
     /**
      * The `turbo-cache-control` value of the page being rendered: `no-preview` for a class A page in a shell that
-     * advertises `nav-badges`, `no-cache` for every other page and for the web
+     * advertises `top-bar` and `nav-badges`, `no-cache` for every other page and for the web
      */
     public function turboCacheControl(): string
     {
-        if (!$this->platformDetector->hasBridgeComponent(self::SHELL_COMPONENT)) {
-            return self::FRESH;
+        foreach (self::SHELL_COMPONENTS as $component) {
+            if (!$this->platformDetector->hasBridgeComponent($component)) {
+                return self::FRESH;
+            }
         }
 
         $request = $this->requestStack->getCurrentRequest();

@@ -161,14 +161,14 @@ progress: `STATUS.md` there.
 - **Page cache, stage A** (native-chrome.md "Page cache", Jan 2026-12-05; reverses V1-PLAN's ban): class A routes
   (`NativeSnapshotPolicy::INSTANT_ROUTES` - FAQ, guides, data deletion, Help and support, For developers: no counter,
   badge, live part, form or mark-read) get `turbo-cache-control: no-preview` (a copy for restore visits only: Back, Hotwire's "previous page", iOS's ☰-sheet hand-off; never a preview - it blinks on iOS) in shells advertising
-  `nav-badges`; everything else, the web (byte-identical) and older shells `no-cache` - forgetting a page makes it fresh.
+  `top-bar` + `nav-badges`; everything else, the web (byte-identical) and older shells `no-cache` - forgetting a page makes it fresh.
   A new A route needs a reason there and must stay out of `NEVER_INSTANT_ROUTES` and every form / sheet / live list
   (`NativeSnapshotPolicyTest`); B (instant + morph refresh: Hub, recent activity, lists) waits for Jan (docs/TODO.md).
   `assets/native_page_cache.js` (apps): wraps `Turbo.navigator.startVisit` (Hotwire iOS #276 - a visit carrying a
   response never meets a copy; old copies dropped there), drops every WebView's copies on any form submit, Live
   Component action or viewer change (`data-msp-viewer` on the `msp-native-auth` meta; generation in localStorage + body
   stamps), not kept after a redirect / with a modal, the search, a busy component, TomSelect or a changed field open,
-  10-minute age cap, cleans the copy (never the live page - the shells cache on a tab switch too). A restored page
+  10-minute age cap, fails closed (a localStorage write refused → nothing kept; Turbo without `startVisit` → every page `exemptPageFromCache()`), cleans the copy (never the live page - the shells cache on a tab switch too). A restored page
   (`data-msp-snapshot`) sends the counts mirrored in localStorage, never its own (`native_nav_buttons_controller.js`).
   Pins: `NativePageCacheScriptTest` (real Turbo 8.0.23 in jsdom, reproduces #276) - a Turbo upgrade re-reads the hooks.
 - **Native feel on the server** (polish.md "Night 2026-12-04"): pull-to-refresh off for clocks, the chat and every

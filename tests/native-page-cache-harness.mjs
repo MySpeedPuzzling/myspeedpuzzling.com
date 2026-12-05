@@ -282,6 +282,41 @@ switch (input.scenario) {
         out.sameFetchedAt = Turbo.session.view.snapshotCache.entries['https://msp.test/en/faq'].element.getAttribute('data-msp-fetched-at') === firstFetchedAt;
         break;
     }
+    // localStorage full: a write fails while reads still answer the old values - nothing is kept any more
+    case 'storage-full': {
+        await leaveFaq();
+        await back();
+        out.cachedBefore = cachedPaths();
+        w.Storage.prototype.setItem = () => {
+            throw new w.DOMException('The quota has been exceeded.', 'QuotaExceededError');
+        };
+        w.document.dispatchEvent(new w.CustomEvent('turbo:submit-start', { bubbles: true }));
+        out.cachedAfterFailure = cachedPaths();
+        await leaveFaq();
+        out.cachedLater = cachedPaths();
+        log.length = 0;
+        await back();
+        break;
+    }
+    // A Turbo without the hooks the rules need: no page is kept at all
+    case 'refused-install': {
+        const refused = await import('../assets/native_page_cache.js');
+        out.installed = refused.installNativePageCache({ navigator: {}, session: Turbo.session, cache: Turbo.cache }, w);
+        out.metaNow = w.document.querySelector('meta[name="turbo-cache-control"]').getAttribute('content');
+        await leaveFaq();
+        out.metaAfterVisit = w.document.querySelector('meta[name="turbo-cache-control"]').getAttribute('content');
+        out.cachedAfter = cachedPaths();
+        break;
+    }
+    // A select left as the browser set it up is no touched field; a changed one is
+    case 'select': {
+        if (input.change) {
+            w.document.querySelector('select').selectedIndex = 1;
+        }
+        await leaveFaq();
+        out.cachedAfter = cachedPaths();
+        break;
+    }
     default:
         throw new Error(`unknown scenario ${input.scenario}`);
 }

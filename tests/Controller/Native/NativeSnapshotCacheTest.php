@@ -13,7 +13,7 @@ use Symfony\Component\Routing\RouterInterface;
 
 /**
  * The apps' page cache (docs/features/mobile-apps/native-chrome.md "Page cache", NativeSnapshotPolicy): in a shell that
- * advertises `nav-badges`, exactly the class A pages say `turbo-cache-control: no-preview` (kept for Back), every other
+ * advertises `top-bar` and `nav-badges`, exactly the class A pages say `turbo-cache-control: no-preview` (kept for Back), every other
  * page `no-cache`; the web and older shells always `no-cache`, byte for byte as before. Every layout the apps can visit
  * carries the meta - the shells recognise our own pages by its name (BlockCheck.swift|kt) - or is listed with the
  * reason no app WebView visits it.
@@ -36,6 +36,9 @@ final class NativeSnapshotCacheTest extends WebTestCase
 
     /** A top-bar shell without count badges: its unread icons come from the page itself */
     private const string IOS_WITHOUT_BADGES = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 MySpeedPuzzling iOS/1.0.0; Hotwire Native iOS; Turbo Native iOS; bridge-components: [auth-state button top-bar]';
+
+    /** `nav-badges` without the top bar: the template draws no count badges then, the unread state is in the page */
+    private const string IOS_BADGES_WITHOUT_TOP_BAR = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 MySpeedPuzzling iOS/1.0.0; Hotwire Native iOS; Turbo Native iOS; bridge-components: [auth-state button nav-badges]';
 
     /** Layout => why no app WebView ever visits it (so it has no snapshot to show) */
     public const array NOT_VISITED_IN_THE_APPS = [
@@ -120,7 +123,7 @@ final class NativeSnapshotCacheTest extends WebTestCase
             self::assertStringContainsString(self::BACK_ONLY_META, (string) $browser->getResponse()->getContent());
         }
 
-        foreach ([NativeChromeTest::WEB, NativeChromeTest::IOS_1_0_0, self::IOS_WITHOUT_BADGES] as $other) {
+        foreach ([NativeChromeTest::WEB, NativeChromeTest::IOS_1_0_0, self::IOS_WITHOUT_BADGES, self::IOS_BADGES_WITHOUT_TOP_BAR] as $other) {
             $browser->request('GET', $url, server: ['HTTP_USER_AGENT' => $other]);
             self::assertResponseIsSuccessful();
             $html = (string) $browser->getResponse()->getContent();

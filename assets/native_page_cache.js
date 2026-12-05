@@ -86,10 +86,27 @@ export function prepareSnapshot(body) {
     return true;
 }
 
+// The option a browser selects in an untouched single select: the last one marked `selected`, else the first enabled one
+// (none in a list box - `size` over 1)
+function defaultIndexOf(select) {
+    const options = [...select.options];
+    let index = -1;
+    options.forEach((option, position) => {
+        if (option.defaultSelected) {
+            index = position;
+        }
+    });
+
+    return index === -1 && select.size <= 1 ? options.findIndex((option) => !option.disabled) : index;
+}
+
 function hasTouchedField(body) {
     for (const field of body.querySelectorAll('input, textarea, select')) {
         if (field.tagName === 'SELECT') {
-            if ([...field.options].some((option) => option.selected !== option.defaultSelected)) {
+            const changed = field.multiple
+                ? [...field.options].some((option) => option.selected !== option.defaultSelected)
+                : field.selectedIndex !== defaultIndexOf(field);
+            if (changed) {
                 return true;
             }
         } else if (field.type === 'checkbox' || field.type === 'radio') {
@@ -105,8 +122,27 @@ function hasTouchedField(body) {
 }
 
 /**
+ * Without the rules no page may be kept: every page loaded says `no-cache` to Turbo itself (fail closed)
+ */
+function exemptEveryPage(Turbo, doc) {
+    const exempt = () => {
+        try {
+            Turbo.cache.exemptPageFromCache();
+        } catch {
+            const meta = doc.querySelector('meta[name="turbo-cache-control"]');
+            if (meta) {
+                meta.setAttribute('content', 'no-cache');
+            }
+        }
+    };
+    exempt();
+    doc.addEventListener('turbo:load', exempt);
+}
+
+/**
  * Installs the rules on Turbo (the module's own import in app.js). Returns false when Turbo is not the one these
- * rules were written for (no snapshot cache object to watch): then every copy is dropped at each visit's start.
+ * rules were written for: without `navigator.startVisit` no page is kept at all; without the snapshot cache object
+ * every copy is dropped at each visit's start and no page is kept either.
  */
 export function installNativePageCache(Turbo, win = window) {
     const doc = win.document;
@@ -114,9 +150,18 @@ export function installNativePageCache(Turbo, win = window) {
     const view = Turbo && Turbo.session && Turbo.session.view;
     const cache = view && view.snapshotCache;
 
-    if (!navigator || typeof navigator.startVisit !== 'function' || navigator.mspPageCache) {
+    if (navigator && navigator.mspPageCache) {
         return false;
     }
+
+    if (!navigator || typeof navigator.startVisit !== 'function') {
+        exemptEveryPage(Turbo, doc);
+        return false;
+    }
+
+    // localStorage that refused a write (full, or switched off): the other WebViews cannot be told any more - nothing is
+    // kept from then on and every copy is dropped (fail closed)
+    let storageBroken = false;
 
     const read = (key) => {
         try {
@@ -129,22 +174,30 @@ export function installNativePageCache(Turbo, win = window) {
         try {
             win.localStorage.setItem(key, value);
         } catch {
-            // Storage off: only this WebView drops its copies
+            storageBroken = true;
+            clearHere();
         }
     };
 
     const understood = cache !== undefined && cache !== null && typeof cache.put === 'function'
         && cache.entries !== null && typeof cache.entries === 'object' && Array.isArray(cache.keys);
+    if (!understood) {
+        exemptEveryPage(Turbo, doc);
+    }
 
-    const clearHere = () => {
+    function clearHere() {
         try {
             Turbo.cache.clear();
         } catch {
-            if (cache && typeof cache.clear === 'function') {
-                cache.clear();
+            try {
+                if (cache && typeof cache.clear === 'function') {
+                    cache.clear();
+                }
+            } catch {
+                // Nothing left to try: the visit goes on regardless
             }
         }
-    };
+    }
 
     let seen = read(GENERATION_KEY);
     // From a redirected answer until the next visit that is no redirect's or form's answer: no copy is kept
@@ -205,8 +258,12 @@ export function installNativePageCache(Turbo, win = window) {
 
     // Every visit, native Back included, starts here - before Turbo asks whether it has a copy
     const startVisit = navigator.startVisit;
-    navigator.startVisit = function (location, restorationIdentifier, options = {}) {
+    navigator.startVisit = function (...args) {
+        const options = args[2];
         try {
+            if (storageBroken) {
+                clearHere();
+            }
             followOtherWebViews();
             dropOldCopies();
             if (options && options.response) {
@@ -216,10 +273,11 @@ export function installNativePageCache(Turbo, win = window) {
                 afterRedirect = false;
             }
         } catch {
+            // Never stop a visit: drop what can be dropped and go on
             clearHere();
         }
 
-        return startVisit.call(this, location, restorationIdentifier, options);
+        return startVisit.apply(this, args);
     };
     navigator.mspPageCache = true;
 
@@ -228,7 +286,7 @@ export function installNativePageCache(Turbo, win = window) {
         cache.put = function (key, snapshot) {
             let keep = false;
             try {
-                keep = !afterRedirect && isCurrent(snapshot && snapshot.element) && prepareSnapshot(snapshot.element);
+                keep = !storageBroken && !afterRedirect && isCurrent(snapshot && snapshot.element) && prepareSnapshot(snapshot.element);
             } catch {
                 keep = false;
             }

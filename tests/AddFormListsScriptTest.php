@@ -81,6 +81,7 @@ final class AddFormListsScriptTest extends TestCase
 
         self::assertFalse($facts['spinnerWhileLoading']);
         self::assertSame(self::RAVENSBURGER, $facts['brandValueRightAfterEnter']);
+        self::assertIsArray($facts['fetched']);
         self::assertNotContains('/en/add-form-brands.json', $facts['fetched']);
     }
 

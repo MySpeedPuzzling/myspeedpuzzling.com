@@ -614,7 +614,7 @@ already had both (R2-2 `NavBarPrefill.kt`, R2-1 white surfaces).
   - The Liquid Glass buttons, the close (✕) and the system's soft edge over the page's top stay as they were - that soft
     edge tints the first ~15 pt under the bar by 1 % (rgb 252) at rest, on the main screens and sheets alike, before and
     after this change.
-- **The page itself**: a push shows a blank white page (and the spinner after 0.35 s) until the new page renders - a
+- **The page itself**: a push shows a blank white page (the A-sweep loading logo after 0.4 s, "Loading state" below) until the new page renders - a
   new URL has no snapshot; Back shows Hotwire's screenshot of the earlier page and then fetches it again
   (`turbo-cache-control: no-cache`, kept while Hotwire iOS is pinned to 1.3.1 - #276). Neither changed here.
 - **Walked** in the simulator (iOS 26.1 and 27.2, signed in with an unread message): Puzzles → puzzle detail → Back

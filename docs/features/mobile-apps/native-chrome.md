@@ -288,6 +288,14 @@ better layout; the profile nav (what is related to me)". Two variants were mocke
 closed); Jan picked **Variant 1 - profile header in ☰**: the logo stays top left (top bar v5 unchanged), everything
 about the player opens the sheet. Server only - no binary, the web unchanged.
 
+**Since 2026-12-05 the ☰ sheet of a top-bar shell is slimmer** (Jan's pick "Variant C", "You page" below): the player
+row, "Your account", its two chips and Log out moved to the Profile tab's "You" page - the sheet is about the site, the
+Profile tab about the player. In that sheet items 1-2 and 8 below are left out for a signed-in player (a guest keeps the
+sign-in card), the chips of 5 are the written-out ones only, and the first heading moves up (`.native-menu-slim`).
+`/more` (older builds, whose Profile tab is still the profile) keeps everything. No small player row stays in the
+sheet: the Profile tab's icon already is the player's picture, always in sight, and a second door to the same place
+would make the sheet mixed again.
+
 `native/more.html.twig` (both `/menu` and `/more`), styles `.native-menu*` in `assets/styles/_native-app.scss`, top to
 bottom:
 
@@ -320,13 +328,14 @@ first rows of tiles.
 `_account_menu_macros.html.twig` `item(account_menu_mode, {...})`: `dropdown` (the default - base.html.twig) draws the
 web's markup, `tiles` the sheet's tiles (an item's `short` label when it has one; the `learn` group left out), `chips`
 only the `learn` items (How progress works, Getting started). The web-only items (My profile, referrals, Log out)
-stay literal markup behind `is_web()` / `account_menu_logout`. **The web's HTML is byte-identical** to the old partial:
+stay literal markup behind `is_web()` / `account_menu_logout`. The "You" page draws the same tiles and chips. **The web's HTML is byte-identical** to the old partial:
 the control-flow lines are untouched and the macro reproduces each item's old bytes (`nested`, `spacer`, `rel` /
 `rel_first`, `testid` are only about that markup) - checked on 218 header renders (guest, player, member, moderator,
 admin, a player with both opt-outs and unlisted puzzles; web and an old-shell app UA; 4 locales; every page that
 marks an item active). Keep the control-flow lines and each call's column as they are. `NativeAccountMenuParityTest`:
-every dropdown item (minus web-only) is in the sheet exactly once - tiles + `data-account-menu-item` chips - in the
-dropdown's order (so the tiles follow the dropdown's order, not the mockup's).
+every dropdown item (minus web-only) is on the "You" page (top-bar shells) and on `/more` (older shells) exactly once -
+tiles + `data-account-menu-item` chips - in the dropdown's order (so the tiles follow the dropdown's order, not the
+mockup's), and none is in a top-bar shell's ☰ sheet.
 
 **Sizes and text size.** Compact to the eye, 44 pt to the thumb: tiles, language buttons and text links are at least
 2.75rem tall; chips are 2.25rem with a hit area reaching 4 px into the row gap. The pages follow the system text size as
@@ -347,6 +356,39 @@ don-nées"; Japanese `line-break: strict`, `word-break: auto-phrase`). Short lab
 puzzlers and artists are short only in Japanese - カレンダー, お気に入り, アーティスト - where the katakana words broke
 mid-word; German "Kalender", since "Aktivitätskalender" did not fit a 360 dp tile), heading `native_app.menu.learn`.
 Checked in all 6 locales on iOS and in de / ja on Android.
+
+## You page (Jan's pick 2026-12-05, "Variant C")
+
+Jan, 2026-12-05, after mockups of three ways to take the player's own items out of the ☰ (a "You" sheet from a bar
+button on the profile, the tiles on the profile page, and this): **tapping the Profile tab opens a "You" page** - his
+own idea, the crossroads of everything about the player. Server only, for the shells in the stores (1159/1167) by a
+deploy.
+
+- **Who gets it**: shells advertising `top-bar` (`NativeTabController::startsOnTheYouPage()`). The Profile tab's start URL
+  `/native/tab/profile` sends a signed-in player to `/native/{locale}/you` (`native_you`, `NativeYouController`,
+  `#[OnlyInNativeApp]` - 404 on the web), and so does the Profile tab's sign-in gate once the player signed in (else
+  the profile became the tab's root until the next reset). Older shells (no `top-bar`) keep the profile as the tab's
+  root and the full `/more`: their avatar opens it, so each item stays in one place for every shell. A guest at
+  `/you` is sent to the gate; a guest's Profile tab is the gate as before.
+- **The page** (`native/you.html.twig`, same design as the sheet): the player row (picture, name, `#CODE`, the Member
+  pill) - it opens `player_profile` itself (no `my_profile` redirect), pushed on the Profile tab, Back returns; then
+  "Your account" tiles + Membership (D5 rules as in the sheet) and the dropdown's two chips (How progress works,
+  Getting started); Log out last (`native-you-sign-out`, the sign-out landing `native_signed_out` as from anywhere).
+  Moderation stays in the ☰ sheet; Delete account stays in its legal links (the store reviewers' spot).
+- **A tab root**: an ordinary page (never a modal - a tab's first screen cannot be one; no path-configuration rule,
+  pull-to-refresh on), in the tab-root list of `_nav_buttons.html.twig` (the logo left, the same actions as every
+  page - no extra button), `<title>` = the tab's name `native_app.titles.profile` (`NativeTitlesTest` checks it through
+  a top-bar shell), a hidden `<h1>`.
+- **Unchanged**: links to the own profile elsewhere (the feed, rankings, comments) open the profile where they are;
+  app links (`NativeAppLinks`) keep their tabs; re-tapping the Profile tab pops to the You page (and scrolls it to the
+  top - the shells' generic re-tap); the Profile tab's icon (`auth-state` avatar), the tab start-over after a sign-in /
+  sign-out / account switch (the tab reloads its start URL, so it lands on the You page or the gate).
+- **Tile columns**: `native_menu_controller.js` measures again when the menu's width changes (`ResizeObserver`): on iOS
+  a tab's first page is laid out narrower before the tab takes its full width, and the You page kept one column for
+  good (simulator walk 2026-12-05, 3 of 3 cold launches; two columns after a pull-to-refresh).
+- **Later** (docs/TODO.md): slim the ☰ further after Jan's feedback round - puzzle items to the Puzzles tab, Events /
+  Leaderboards / Latest times to Community.
+- Mockups of the three variants, link counts and the reasons: draft branch `menu-split-mockups` (not merged).
 
 ## Tab bar (Jan's pick 2026-12-03, proposal C)
 

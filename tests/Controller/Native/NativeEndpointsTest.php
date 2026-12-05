@@ -213,6 +213,46 @@ final class NativeEndpointsTest extends WebTestCase
             $browser->request('GET', '/native/tab/' . $tab, server: ['HTTP_ACCEPT_LANGUAGE' => 'en-US']);
             self::assertResponseRedirects($destination, 302, $tab);
         }
+
+        // A shell with the native top bar starts the Profile tab on the "You" page (Jan's "Variant C", 2026-12-05)
+        $browser->request('GET', '/native/tab/profile', server: ['HTTP_ACCEPT_LANGUAGE' => 'en-US', 'HTTP_USER_AGENT' => NativeChromeTest::ios('button', 'auth-state', 'top-bar')]);
+        self::assertResponseRedirects($router->generate('native_you', ['_locale' => 'cs']));
+        $browser->request('GET', '/native/tab/profile', server: ['HTTP_USER_AGENT' => NativeChromeTest::android('button', 'auth-state')]);
+        self::assertResponseRedirects($router->generate('player_profile', ['_locale' => 'cs', 'playerId' => PlayerFixture::PLAYER_REGULAR]), 302, 'An older shell keeps the profile');
+    }
+
+    public function testTheYouPage(): void
+    {
+        $browser = self::createClient();
+        $topBar = ['HTTP_USER_AGENT' => NativeChromeTest::android('button', 'auth-state', 'top-bar')];
+
+        // A guest goes to the Profile tab's sign-in gate
+        $browser->request('GET', '/native/de/you', server: $topBar);
+        self::assertResponseRedirects('/native/de/anmelden/profile');
+
+        // Apps only
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+        $browser->request('GET', '/native/en/you', server: ['HTTP_USER_AGENT' => NativeChromeTest::WEB]);
+        self::assertResponseStatusCodeSame(404);
+
+        $crawler = $browser->request('GET', '/native/en/you', server: $topBar);
+        self::assertResponseIsSuccessful();
+        self::assertSame('noindex', $browser->getResponse()->headers->get('X-Robots-Tag'));
+        self::assertSame('Profile', trim($crawler->filter('title')->text()));
+        // The player row opens the own profile itself (no my_profile redirect), Log out is here, not in the ☰ sheet
+        $router = $browser->getContainer()->get(RouterInterface::class);
+        self::assertSame($router->generate('player_profile', ['_locale' => 'en', 'playerId' => PlayerFixture::PLAYER_WITH_STRIPE]), $crawler->filter('[data-testid="native-you-player"]')->attr('href'));
+        self::assertCount(1, $crawler->filter('[data-testid="native-you-sign-out"]'));
+        self::assertGreaterThan(5, $crawler->filter('[data-testid="native-you-account"] a')->count());
+        // A tab root: the logo on the left of the top bar
+        self::assertCount(1, $crawler->filter('[data-testid="native-nav-buttons"] [data-id="home"][data-style="logo"]'));
+
+        // An ordinary page, never a modal: a tab's first screen cannot be one
+        foreach (['ios', 'android'] as $platform) {
+            $properties = $this->propertiesFor($this->pathConfiguration($browser, $platform), '/native/en/you');
+            self::assertNotSame('modal', $properties['context'] ?? null, $platform);
+            self::assertArrayNotHasKey('presentation', $properties, $platform);
+        }
     }
 
     /**
@@ -300,6 +340,10 @@ final class NativeEndpointsTest extends WebTestCase
 
         $browser->request('GET', '/native/en/sign-in/profile');
         self::assertResponseRedirects($router->generate('player_profile', ['_locale' => 'en', 'playerId' => PlayerFixture::PLAYER_REGULAR]));
+
+        // A shell with the native top bar: the Profile tab's root is the "You" page
+        $browser->request('GET', '/native/en/sign-in/profile', server: ['HTTP_USER_AGENT' => NativeChromeTest::ios('button', 'auth-state', 'top-bar')]);
+        self::assertResponseRedirects($router->generate('native_you', ['_locale' => 'en']));
 
         $browser->request('GET', '/native/en/sign-in/settings');
         self::assertResponseStatusCodeSame(404);

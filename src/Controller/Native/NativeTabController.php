@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Controller\Native;
 
 use SpeedPuzzling\Web\Results\PlayerProfile;
+use SpeedPuzzling\Web\Services\PlatformDetector;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Services\UserLocaleListener;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -17,7 +18,8 @@ use Symfony\Component\Routing\Attribute\Route;
  * language (the player's profile, else the WebView's Accept-Language, else English) and the destination - which can
  * change without a store release. Always a single redirect straight to the final page (Hotwire Native iOS 1.3.1 #274
  * reloads redirect chains). A guest's Add and Profile tabs start on a sign-in gate page (NativeSignInGateController),
- * never on the sign-in modal: a modal cannot be a tab's first screen.
+ * never on the sign-in modal: a modal cannot be a tab's first screen. A signed-in player's Profile tab starts on the
+ * "You" page in shells with the native top bar (`top-bar`, NativeYouController), on the own profile in older ones.
  */
 final class NativeTabController extends AbstractController
 {
@@ -51,9 +53,11 @@ final class NativeTabController extends AbstractController
             // The Players page: the people side of the community with the rankings' moments - the navigation
             // rework's Community landing (docs/features/navigation/README.md D8) is not on main yet
             'community' => $this->generateUrl('players', ['_locale' => $locale]),
-            'profile' => $profile !== null
-                ? $this->generateUrl('player_profile', ['_locale' => $locale, 'playerId' => $profile->playerId])
-                : $this->generateUrl('native_sign_in_gate', ['_locale' => $locale, 'tab' => 'profile']),
+            'profile' => match (true) {
+                $profile === null => $this->generateUrl('native_sign_in_gate', ['_locale' => $locale, 'tab' => 'profile']),
+                self::startsOnTheYouPage($request) => $this->generateUrl('native_you', ['_locale' => $locale]),
+                default => $this->generateUrl('player_profile', ['_locale' => $locale, 'playerId' => $profile->playerId]),
+            },
             default => throw $this->createNotFoundException(),
         };
 
@@ -63,6 +67,16 @@ final class NativeTabController extends AbstractController
         $response->headers->set('X-Robots-Tag', 'noindex');
 
         return $response;
+    }
+
+    /**
+     * The Profile tab's root for a signed-in player: the "You" page in shells with the native top bar (Jan 2026-12-05,
+     * docs/features/mobile-apps/native-chrome.md "You page" - their ☰ sheet no longer holds the player's own items),
+     * the own profile in older shells (their More page still does).
+     */
+    public static function startsOnTheYouPage(Request $request): bool
+    {
+        return PlatformDetector::requestHasBridgeComponent($request, 'top-bar');
     }
 
     /**

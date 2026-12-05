@@ -26,7 +26,8 @@
 {% set nav_layout = {'2': 'search', '3': 'large-title'}[nav_variant] ?? 'standard' %}
 {% set nav_own_profile = nav_route == 'player_profile' and nav_profile is not null and routeParams.playerId|default(null) == nav_profile.playerId %}
 {% set nav_profile_gate = nav_route == 'native_sign_in_gate' and routeParams.tab|default(null) == 'profile' %}
-{% set nav_tab_root = nav_route in ['hub', 'native_welcome', 'native_signed_out', 'puzzles', 'players'] or nav_own_profile or nav_profile_gate %}
+{# The Profile tab's root: the "You" page in shells with the top bar (NativeTabController), the own profile in older ones #}
+{% set nav_tab_root = nav_route in ['hub', 'native_welcome', 'native_signed_out', 'puzzles', 'players', 'native_you'] or nav_own_profile or nav_profile_gate %}
 {% set nav_top_bar = native_bridge_component('top-bar') %}
 {# Count badges on Messages and Notifications (1-9, then 9+), drawn by shells that advertise `nav-badges`; older shells
    keep the unread icons (bell.badge, messages_unread) #}

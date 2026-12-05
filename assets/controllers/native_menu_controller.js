@@ -5,8 +5,8 @@ const CJK = /[\u3000-\u9fff\uff00-\uffef]/;
 const MAX_LAYOUT_TRIES = 10;
 
 /**
- * The apps' menu (native/more.html.twig, docs/features/mobile-apps/native-chrome.md "Menu sheet"): one column of tiles
- * when two columns would cut a word.
+ * The apps' menu (native/more.html.twig, docs/features/mobile-apps/native-chrome.md "Menu sheet") and the Profile tab's
+ * "You" page (native/you.html.twig): one column of tiles when two columns would cut a word.
  *
  * A tile's label wraps at spaces and hyphens; a word longer than the tile's line would break mid-word ("Aktivitäts-
  * kalender" on a 360 dp phone, every long German word at a slightly larger text size). The CSS minimum of 9.5em per
@@ -15,9 +15,11 @@ const MAX_LAYOUT_TRIES = 10;
  * root's 16 px reads 32 px at a font scale of 2.0). So the menu gets `is-large-text` when
  * - the text is scaled to 1.25 or more (Android's 1.3 step and up), or
  * - any word of a tile's label (Japanese breaks anywhere and is left out) is wider than the tile's line.
- * Measured with the label's computed font, which includes both text sizes. Portrait only, so no resize handling.
+ * Measured with the label's computed font, which includes both text sizes.
  * A sheet that is not laid out yet (width 0 - every word would count as too wide) is measured again on the next
- * animation frame, at most MAX_LAYOUT_TRIES times.
+ * animation frame, at most MAX_LAYOUT_TRIES times. And again whenever the menu's width changes: on iOS a tab's first
+ * page is laid out narrower before the tab takes its full width - measured only then, the "You" page kept one column
+ * for good (simulator walk 2026-12-05, 3 of 3 cold launches; fine after a pull-to-refresh).
  */
 export default class extends Controller {
     static LARGE_TEXT_SCALE = 1.25;
@@ -27,10 +29,25 @@ export default class extends Controller {
         this.update();
         // A web font that arrives after the first layout changes the widths
         document.fonts?.ready.then(() => this.element.isConnected && this.update());
+
+        // The width of the first layout is not always the final one (a tab's first page on iOS). Only a change of the
+        // width measures again: the class this sets changes the grid, never the menu's own width - no loop
+        this.width = this.element.clientWidth;
+        this.resizeObserver = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => {
+            if (this.element.clientWidth === this.width) {
+                return;
+            }
+
+            this.width = this.element.clientWidth;
+            this.layoutTries = 0;
+            this.update();
+        });
+        this.resizeObserver?.observe(this.element);
     }
 
     disconnect() {
         cancelAnimationFrame(this.retry);
+        this.resizeObserver?.disconnect();
     }
 
     update() {

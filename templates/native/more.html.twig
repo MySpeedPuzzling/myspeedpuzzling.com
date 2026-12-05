@@ -6,6 +6,10 @@
     header in ☰": the player (a guest: sign in), "Your account" and Explore as two columns of compact tiles, the pages to
     read as chips, the language as one row, help and legal as small links, Log out last.
 
+    Since 2026-12-05 (Jan's "Variant C") the ☰ sheet of a top-bar shell leaves the player's own things - the player row,
+    "Your account", their two chips and Log out - to the Profile tab's "You" page (native/you.html.twig): the sheet is
+    about the site, the Profile tab about the player. /more (older builds, whose Profile tab is the profile) keeps all.
+
     Everything the web header's menus, the moderators' top bar and the footer hold is here or listed in
     NativeMorePageTest with the reason it is not. "Your account" and two of the chips come from the web avatar dropdown's
     own list (_account_menu_items.html.twig - NativeAccountMenuParityTest). No prices, no checkout (D5): membership is
@@ -22,7 +26,9 @@
 
 {% block content %}
     {% set is_sheet = app.request.attributes.get('_route') == 'native_menu' %}
-    <div class="native-menu" data-controller="native-menu" data-testid="native-more">
+    {# The ☰ sheet of a shell whose Profile tab starts on the "You" page (NativeTabController::startsOnTheYouPage) #}
+    {% set slim = is_sheet and native_bridge_component('top-bar') %}
+    <div class="native-menu{{ slim and profile is not null ? ' native-menu-slim' }}" data-controller="native-menu" data-testid="native-more">
         {# The sheet has no bar title and starts with the player; the pushed More page of a top-bar shell names itself #}
         <h1 class="{{ is_sheet or not native_bridge_component('top-bar') ? 'visually-hidden' : 'h3 mb-3' }}">{{ 'native_chrome.more.title'|trans }}</h1>
 
@@ -36,7 +42,7 @@
                     <a href="{{ path('register', native_return) }}" class="btn btn-outline-primary">{{ 'native_app.welcome.create_account'|trans }}</a>
                 </div>
             </section>
-        {% else %}
+        {% elseif not slim %}
             {# The player: the whole row opens the own profile #}
             <a href="{{ path('my_profile') }}" class="native-menu-me" data-testid="native-more-player">
                 {{ include('_player_avatar.html.twig', {
@@ -118,8 +124,11 @@
         <h2 class="native-menu-heading">{{ 'native_app.menu.learn'|trans }}</h2>
         <ul class="native-menu-chips" data-testid="native-more-learn">
             {% if profile is not null %}
-                {# How progress works and Getting started: the web avatar dropdown's own items (group `learn`) #}
-                {{ include('_account_menu_items.html.twig', {account_menu_mode: 'chips', account_menu_logout: false}) }}
+                {# How progress works and Getting started: the web avatar dropdown's own items (group `learn`) - on the
+                   "You" page in a slim sheet #}
+                {% if not slim %}
+                    {{ include('_account_menu_items.html.twig', {account_menu_mode: 'chips', account_menu_logout: false}) }}
+                {% endif %}
             {% else %}
                 {{ menu.chip(path('getting_started'), 'bi-signpost-2', 'onboarding.guide.link'|trans) }}
                 {% if xp_system_visible() %}
@@ -163,7 +172,8 @@
             <a href="https://github.com/MySpeedPuzzling/myspeedpuzzling.com"><i class="bi bi-github" aria-hidden="true"></i>GitHub</a>
         </nav>
 
-        {% if profile is not null %}
+        {# A slim sheet's player signs out on the "You" page #}
+        {% if profile is not null and not slim %}
             <a class="native-menu-logout" href="{{ path('logout') }}" data-testid="native-more-sign-out">
                 <i class="bi bi-box-arrow-right" aria-hidden="true"></i>{{ 'my_profile.logout'|trans }}
             </a>

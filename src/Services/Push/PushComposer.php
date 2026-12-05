@@ -19,7 +19,9 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * (docs/features/mobile-apps/push-notifications.md).
  *
  * Runs in the async worker, without a viewer: a private player comes back from the read model without a name and is
- * called "a puzzler" here, whoever reads it.
+ * called "a puzzler" here, whoever reads it. A chat message's sender is named like the conversation page names them
+ * (the chat never masks a private player): their name, else their code "#LXTXPK" - the site's display of a player
+ * without a name.
  */
 final readonly class PushComposer
 {
@@ -50,23 +52,26 @@ final readonly class PushComposer
         );
     }
 
-    public function forChatMessage(string $conversationId, null|string $senderName, string $content, null|string $locale): PushMessage
+    public function forChatMessage(string $conversationId, null|string $senderName, null|string $senderCode, string $content, null|string $locale): PushMessage
     {
         return $this->localeSwitcher->runWithLocale(self::locale($locale), fn (): PushMessage => new PushMessage(
             category: PushCategory::Messages,
-            title: $senderName ?? $this->someone(),
+            title: $this->nameOrCode($senderName, $senderCode),
             body: self::shorten($content),
             path: $this->path('conversation_detail', ['conversationId' => $conversationId]),
             threadId: 'conversation-' . $conversationId,
         ));
     }
 
-    public function forFollowedTime(null|string $playerName, string $puzzleName, null|string $locale): PushMessage
+    /**
+     * $playerName and $playerCode are both null for a private player - "a puzzler"
+     */
+    public function forFollowedTime(null|string $playerName, null|string $playerCode, string $puzzleName, null|string $locale): PushMessage
     {
         return $this->localeSwitcher->runWithLocale(self::locale($locale), fn (): PushMessage => new PushMessage(
             category: PushCategory::Followed,
             title: $this->trans('native_app.push.title.followed'),
-            body: self::shorten($this->trans('native_app.push.followed_time', ['%player%' => $playerName ?? $this->someone(), '%puzzle%' => $puzzleName])),
+            body: self::shorten($this->trans('native_app.push.followed_time', ['%player%' => $this->nameOrCode($playerName, $playerCode), '%puzzle%' => $puzzleName])),
             path: $this->path('notifications'),
             // One slot on the lock screen for all of them - a busy evening of followed players is one push, replaced
             threadId: 'followed-times',
@@ -287,6 +292,14 @@ final readonly class PushComposer
         );
 
         return html_entity_decode(strip_tags($this->translator->trans($key, $escaped)), ENT_QUOTES | ENT_HTML5);
+    }
+
+    /**
+     * A player without a name is shown by their code, like everywhere on the site ("#LXTXPK")
+     */
+    private function nameOrCode(null|string $name, null|string $code): string
+    {
+        return $name ?? ($code !== null ? '#' . strtoupper($code) : $this->someone());
     }
 
     private function someone(): string

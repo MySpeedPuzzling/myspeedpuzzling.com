@@ -43,14 +43,19 @@ readonly final class PushFollowedPlayerTimeHandler
         }
 
         $solvingTime = $this->puzzleSolvingTimeRepository->get($message->solvingTimeId->toString());
-        $tracker = $solvingTime->player;
-        $trackerName = $tracker !== null && $tracker->isPrivate === false ? $tracker->name : null;
+        // A private tracker is "a puzzler"; a public one without a name is shown by their code
+        $publicTracker = $solvingTime->player?->isPrivate === false ? $solvingTime->player : null;
 
         foreach ($playerIds as $playerId) {
             $this->pushFanOut->send(
                 $playerId,
                 $this->getPushTargets->devicesFor($playerId, PushCategory::Followed),
-                $this->pushComposer->forFollowedTime($trackerName, $solvingTime->puzzle->name, $this->playerRepository->get($playerId)->locale),
+                $this->pushComposer->forFollowedTime(
+                    $publicTracker?->name,
+                    $publicTracker?->code,
+                    $solvingTime->puzzle->name,
+                    $this->playerRepository->get($playerId)->locale,
+                ),
             );
         }
     }

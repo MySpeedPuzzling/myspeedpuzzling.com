@@ -32,8 +32,8 @@ final class MspWebViewController: HotwireWebViewController {
         insetUnderGlassTabBar()
 
         // A sheet's top strip is the page's white, not the sheet's glass (TopBar.swift TopBarAppearance)
-        if presentingViewController != nil || navigationController?.presentingViewController != nil {
-            TopBarAppearance.applySheet(to: navigationItem, container: navigationController?.view)
+        if isPresentedStack {
+            TopBarAppearance.applySheet(to: self)
         }
 
         // Before the push animates: the new screen comes in with its tab's buttons, not an empty bar (NavBarPrefill)
@@ -52,6 +52,9 @@ final class MspWebViewController: HotwireWebViewController {
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
         insetUnderGlassTabBar()
+        if isPresentedStack, navigationController?.topViewController === self {
+            TopBarAppearance.applySheet(to: self)
+        }
     }
 
     override func viewSafeAreaInsetsDidChange() {
@@ -130,6 +133,11 @@ final class MspWebViewController: HotwireWebViewController {
     override func hideVisitableActivityIndicator() {
         loading.loadingEnded()
         super.hideVisitableActivityIndicator()
+    }
+
+    /// Any screen of a presented stack (a sheet, a modal)
+    private var isPresentedStack: Bool {
+        presentingViewController != nil || navigationController?.presentingViewController != nil
     }
 
     /// The first screen of a presented stack (the menu sheet, the sign-in sheet)

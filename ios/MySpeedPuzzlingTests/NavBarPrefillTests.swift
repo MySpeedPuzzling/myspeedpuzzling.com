@@ -156,14 +156,28 @@ final class NavBarPrefillTests: XCTestCase {
         }
     }
 
-    func testASheetKeepsATransparentBarOverItsWhiteContainer() throws {
+    func testASheetKeepsATransparentBarOverAWhiteBackdrop() throws {
         // Its page starts under the lower part of the bar: an opaque bar would hide that strip (the menu's player card)
-        let item = UINavigationItem()
-        let container = UIView()
-        TopBarAppearance.applySheet(to: item, container: container)
+        let screen = UIViewController()
+        let stack = UINavigationController(rootViewController: screen)
+        stack.view.frame = CGRect(x: 0, y: 0, width: 402, height: 874)
+        stack.view.layoutIfNeeded()
+        TopBarAppearance.applySheet(to: screen)
+        TopBarAppearance.applySheet(to: screen)
 
-        XCTAssertEqual(container.backgroundColor, .white, "the sheet's glass no longer shows through")
-        for appearance in [item.standardAppearance, item.scrollEdgeAppearance, item.compactAppearance, item.compactScrollEdgeAppearance] {
+        XCTAssertEqual(stack.view.backgroundColor, .white, "the sheet's glass no longer shows through")
+        let backdrops = stack.view.subviews.filter { $0 is TopBarAppearance.SheetBarBackdrop }
+        XCTAssertEqual(backdrops.count, 1, "one backdrop, however often the screen lays out")
+        let backdrop = try XCTUnwrap(backdrops.first)
+        XCTAssertEqual(backdrop.backgroundColor, .white)
+        XCTAssertFalse(backdrop.isUserInteractionEnabled)
+        let order = stack.view.subviews
+        XCTAssertLessThan(try XCTUnwrap(order.firstIndex(of: backdrop)), try XCTUnwrap(order.firstIndex(of: stack.navigationBar)),
+                          "under the bar's buttons, above the transition view that a push dims")
+        XCTAssertEqual(backdrop.frame.maxY, screen.view.convert(CGPoint.zero, to: stack.view).y, "down to where the page begins")
+
+        for appearance in [screen.navigationItem.standardAppearance, screen.navigationItem.scrollEdgeAppearance,
+                           screen.navigationItem.compactAppearance, screen.navigationItem.compactScrollEdgeAppearance] {
             let appearance = try XCTUnwrap(appearance, "every state set, so the white image of the tabs' bars never shows")
             XCTAssertNil(appearance.backgroundImage)
             XCTAssertNil(appearance.backgroundEffect, "no blur")

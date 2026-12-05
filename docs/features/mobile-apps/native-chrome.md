@@ -603,10 +603,14 @@ already had both (R2-2 `NavBarPrefill.kt`, R2-1 white surfaces).
     white image as the background, no shadow. Not `backgroundColor`: the iOS 26 bar draws any colour, even
     `.systemBackground`, a shade darker (rgb 245 next to the page's 255). A white container alone was not enough
     either - the transition dims it grey again.
-  - **Sheets** (every screen of a presented stack, `MspWebViewController.viewWillAppear`): a transparent bar in all four
-    states over a white navigation-controller view. Not the opaque bar: a sheet's page starts under the lower part of
-    its bar (the grabber's extra height), and the opaque bar hid that strip - the menu's player card lost its top edge
-    (green probe, 26.1).
+  - **Sheets** (every screen of a presented stack, `MspWebViewController.viewWillAppear` / `viewDidLayoutSubviews`):
+    a transparent bar in all four states, a white navigation-controller view, and a white backdrop
+    (`SheetBarBackdrop`) from the sheet's top edge down to where the screen's view begins - inserted above the stack's
+    transition view and below the bar, so a push inside the sheet (sign-in → Forgot password → Back) never dims it.
+    Not the opaque bar: an iOS 26 sheet's bar is 16 pt taller than the layout counts (the grabber's room - measured:
+    bar background 70 pt, the screen's view starts 54 pt below the sheet's top, safe-area top 16), so the page starts
+    under the bar's lower part, and the opaque bar hid that strip - the menu's player card lost its top border (green
+    probe, 26.1). A white container alone went grey again on the push inside the sheet (27.2).
   - The Liquid Glass buttons, the close (✕) and the system's soft edge over the page's top stay as they were - that soft
     edge tints the first ~15 pt under the bar by 1 % (rgb 252) at rest, on the main screens and sheets alike, before and
     after this change.
@@ -618,10 +622,12 @@ already had both (R2-2 `NavBarPrefill.kt`, R2-1 white surfaces).
   of the top-left corner rgb 253 at 10 fps). A hanging page (server paused): the buttons and badge on the blank page,
   ☰ tapped meanwhile opened the menu once the page connected. Search and Messages on a pushed screen work. Signed out:
   Home → "Browse puzzles" pushes the list with Back, Search, Sign in, ☰ (no logo, no stale Messages / Bell); signed in
-  again, the next push has the member's buttons. The ☰ sheet at medium and large, scrolled, at the largest text size,
-  and the sign-in sheet: white from the grabber down, the page's top edge as before. Not walked: the error-screen and
-  1.5 s drops, iOS 17-18 (no runtime; the classic bar loses its hairline there). Pinned: `NavBarPrefillTests` (the
-  pre-fill decision, `sameBar`, the items on real view controllers, both appearances).
+  again, the next push has the member's buttons. Sheets (opened from Home and Puzzles): the ☰ sheet at medium and
+  large and scrolled (26.1 and 27.2), at the largest text size (27.2), and the sign-in sheet with a push to "Forgot
+  password?" and Back inside it (27.2, every frame of the bar rgb 255): white from the grabber down, the page's top edge
+  as before. Not walked: the error-screen and 1.5 s drops, iOS 17-18 (no runtime; the classic bar loses its hairline
+  there) - docs/TODO.md. Pinned: `NavBarPrefillTests` (the pre-fill decision, `sameBar`, the items on real view
+  controllers, both appearances, the sheet backdrop).
 
 ## QA fixes (release QA, night 2026-12-04)
 

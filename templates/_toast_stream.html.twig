@@ -5,6 +5,7 @@
     - message: The toast message to display
     - type: Toast type - 'success' (default), 'danger', 'warning', 'info'
     - link_url, link_label: optional link after the message (the toast then stays twice as long)
+    - link_frame: optional Turbo frame the link opens in (e.g. 'modal-frame' - the site's modal)
 #}
 {% set type = type|default('success') %}
 
@@ -17,7 +18,7 @@
                 <div class="toast-body">
                     {{ message }}
                     {% if link_url|default(null) %}
-                        <a href="{{ link_url }}" class="text-white fw-semibold ms-1 text-nowrap">{{ link_label }}</a>
+                        <a href="{{ link_url }}" class="text-white fw-semibold ms-1 text-nowrap"{% if link_frame|default(null) %} data-turbo-frame="{{ link_frame }}" rel="nofollow"{% endif %}>{{ link_label }}</a>
                     {% endif %}
                 </div>
                 <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="{{ 'forms.close'|trans }}"></button>

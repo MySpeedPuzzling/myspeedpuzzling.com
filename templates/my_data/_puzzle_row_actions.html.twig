@@ -1,0 +1,14 @@
+{#
+    Save / Cancel of the "Your copy" sheet (_puzzle_row_form.html.twig) - the modal's pinned footer, the page's bottom
+    row. Save belongs to the sheet's form by its `form` attribute.
+
+    Variables: return_url, in_modal
+#}
+{% if in_modal %}
+    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" style="min-height: 44px;">{{ 'forms.cancel'|trans }}</button>
+{% else %}
+    <a href="{{ return_url }}" class="btn btn-secondary d-inline-flex align-items-center" style="min-height: 44px;">{{ 'forms.cancel'|trans }}</a>
+{% endif %}
+<button type="submit" form="your-copy-form" class="btn btn-primary text-wrap" style="min-height: 44px;" data-testid="my-data-row-save" data-loading-text="{{ 'forms.saving'|trans }}">
+    <i class="bi bi-check-lg me-1" aria-hidden="true"></i>{{ 'forms.save'|trans }}
+</button>

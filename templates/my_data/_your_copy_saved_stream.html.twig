@@ -1,0 +1,37 @@
+{#
+    "Your copy" was saved in the modal over a collection page (?context=collection): close the modal and change only
+    what changed on that one card - its comment and its copies (collections/_item_comment.html.twig,
+    _item_copies.html.twig) - never a page refresh: the page can hold 1,754 cards and its filter / sort would reset.
+    A puzzle moved to another collection leaves this page (the existing remove + count + empty state). Every notice is
+    a toast - nothing is left in the session for the next page. Opened from anywhere else (the "Add details" toast), the
+    targets are not on the page and only the modal closes.
+
+    Variables: item_id, puzzle_id, comment (null|string, as stored), copies (int, as stored), moved (bool),
+    remaining_count (int, when moved), notices (list of {type, text})
+#}
+{{ include('_modal_close_stream.html.twig') }}
+
+{% if moved %}
+    {{ include('_library_item_stream.html.twig', {action: 'remove', page_context: 'collection', puzzle_id: puzzle_id}) }}
+
+    <turbo-stream action="update" target="collection-count">
+        <template>{{ remaining_count }}</template>
+    </turbo-stream>
+
+    {% if remaining_count == 0 %}
+        <turbo-stream action="update" target="collection-list-container">
+            <template>{{ include('collections/_empty_state.html.twig', {own_collection: true}) }}</template>
+        </turbo-stream>
+    {% endif %}
+{% else %}
+    <turbo-stream action="replace" target="collection-item-{{ item_id }}-comment">
+        <template>{{ include('collections/_item_comment.html.twig', {item_id: item_id, comment: comment}, with_context = false) }}</template>
+    </turbo-stream>
+    <turbo-stream action="replace" target="collection-item-{{ item_id }}-copies">
+        <template>{{ include('collections/_item_copies.html.twig', {item_id: item_id, copies: copies}, with_context = false) }}</template>
+    </turbo-stream>
+{% endif %}
+
+{% for notice in notices %}
+    {{ include('_toast_stream.html.twig', {message: notice.text, type: notice.type}, with_context = false) }}
+{% endfor %}

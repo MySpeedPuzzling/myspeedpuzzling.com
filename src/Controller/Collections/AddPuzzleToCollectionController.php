@@ -13,6 +13,8 @@ use SpeedPuzzling\Web\FormData\CollectionPuzzleActionFormData;
 use SpeedPuzzling\Web\FormType\CollectionPuzzleActionFormType;
 use SpeedPuzzling\Web\Message\AddPuzzleToCollection;
 use SpeedPuzzling\Web\Message\CreateCollection;
+use SpeedPuzzling\Web\Controller\MyData\MyDataPuzzleRowController;
+use SpeedPuzzling\Web\Query\GetCollectionItems;
 use SpeedPuzzling\Web\Query\GetPlayerCollections;
 use SpeedPuzzling\Web\Query\GetPuzzleOverview;
 use SpeedPuzzling\Web\Query\GetUserPuzzleStatuses;
@@ -43,6 +45,7 @@ final class AddPuzzleToCollectionController extends AbstractController
         readonly private CollectionItemRepository $collectionItemRepository,
         readonly private GetWishListItems $getWishListItems,
         readonly private SecretPuzzleAccess $secretPuzzleAccess,
+        readonly private GetCollectionItems $getCollectionItems,
     ) {
     }
 
@@ -182,11 +185,20 @@ final class AddPuzzleToCollectionController extends AbstractController
                 $context = $request->request->getString('context', 'detail');
                 $puzzleStatuses = $this->getUserPuzzleStatuses->byPlayerId($loggedPlayer->playerId);
 
+                // "Add details": the new item's "Your copy" in the modal - its save closes the modal and toasts
+                // (docs/features/collections/home-collection/README.md "Your copy")
+                $added = $this->getCollectionItems->getByPuzzleIdAndPlayerId($puzzleId, $loggedPlayer->playerId, $collectionId);
+
                 $templateParams = [
                     'puzzle_id' => $puzzleId,
                     'puzzle_statuses' => $puzzleStatuses,
                     'message' => $this->translator->trans('collections.flash.puzzle_added_to', ['%collection%' => $collectionName]),
                     'context' => $context,
+                    'details_url' => $added === null ? null : $this->generateUrl('my_data_puzzle_row', [
+                        'itemId' => $added->collectionItemId,
+                        'context' => MyDataPuzzleRowController::CONTEXT_COLLECTION,
+                        'return' => $this->generateUrl('puzzle_detail', ['puzzleId' => $puzzleId]),
+                    ]),
                 ];
 
                 // For list context (from wishlist page), pass whether item was removed and fetch remaining count

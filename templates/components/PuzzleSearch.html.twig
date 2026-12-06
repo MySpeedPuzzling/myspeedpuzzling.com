@@ -323,38 +323,71 @@
 </div>
 
 {% macro placeholder(props) %}
-    {# Skeleton shown while the lazily-loaded component renders. Dimensions
-       match the real controls/cards to avoid layout shift (see
-       docs/performance-optimizations.md): below `lg` (and in the apps) the
-       search, then the Filters + Sort bar; from `lg` the inline filters. #}
-    <div class="placeholder-glow">
+    {# Skeleton shown while the lazily-loaded component renders (filtered / search deep links). It is built from the
+       real controls' boxes - a form-control, btn btn-sm, a chip, an option label (_puzzle-search.scss
+       .puzzle-search-skeleton) - so it has their heights at every width: below `lg` (and in the apps) the search and
+       the Filters + Sort bar, from `lg` on the web the compact inline filters; the chips row when the URL carries a
+       filter. No real field here: the component's models would bind to it. #}
+    {% set ps_member = logged_user.profile is not null and logged_user.profile.activeMembership %}
+    {% set ps_params = app.request.query.all %}
+    {% set ps_filters = 0 %}
+    {% for key in ['brand', 'artist', 'tag', 'pieces'] %}
+        {% if ps_params[key] is defined and ps_params[key] is not empty %}{% set ps_filters = ps_filters + 1 %}{% endif %}
+    {% endfor %}
+    {% if logged_user.profile is not null and ps_params.list is defined and ps_params.list is not empty %}{% set ps_filters = ps_filters + 1 %}{% endif %}
+    {% if ps_member and ps_params.difficultyTiers is defined and ps_params.difficultyTiers is iterable %}{% set ps_filters = ps_filters + ps_params.difficultyTiers|length %}{% endif %}
+    <div class="placeholder-glow puzzle-search-skeleton" aria-hidden="true">
         <div class="puzzle-search{{ is_native_app() ? ' puzzle-search-native' }}">
             <div class="puzzle-search-toolbar">
                 <div class="puzzle-search-field">
-                    <span class="placeholder rounded d-block" style="height: 38px;"></span>
+                    <div class="input-group">
+                        <span class="form-control">&nbsp;</span>
+                        <span class="btn btn-outline-secondary puzzle-search-scan"><i class="bi-upc-scan"></i></span>
+                    </div>
                 </div>
-                <span class="placeholder rounded d-inline-block puzzle-search-filters-button" style="height: 31px; width: 96px;"></span>
-                <span class="placeholder rounded d-inline-block" style="height: 31px; width: 150px;"></span>
+                <span class="btn btn-sm puzzle-search-filters-button"><i class="bi bi-sliders"></i> {{ 'filters.button'|trans }}</span>
+                <div class="puzzle-search-sort">
+                    <span class="btn btn-sm" style="width: 9.5rem;">&nbsp;</span>
+                </div>
             </div>
-            <div class="puzzle-filters-placeholder">
+
+            <div class="puzzle-filters-placeholder puzzle-filters-sheet">
                 <div class="row gx-2">
                     {% for i in 1..(logged_user.profile is not null ? 4 : 3) %}
                         <div class="col-lg-3 mb-2">
-                            <span class="placeholder rounded d-block" style="height: 38px;"></span>
+                            <span class="form-select d-block">&nbsp;</span>
                         </div>
                     {% endfor %}
                 </div>
-                <div class="mb-2 d-flex flex-wrap gap-1">
-                    {% for width in [38, 60, 42, 42, 42, 42, 50, 50, 54, 88, 88] %}
-                        <span class="placeholder rounded d-inline-block" style="height: 32px; width: {{ width }}px;"></span>
+                <div class="mb-2 d-flex flex-wrap align-items-center gap-1">
+                    {% for label in ['All', '99/100', '200', '300', '500', '750', '1000', '1500', '2000+'] %}
+                        <div class="form-check form-option form-check-inline mb-0"><span class="form-option-label">{{ label }}</span></div>
                     {% endfor %}
+                    <span class="form-control form-control-sm pieces-filter-bound">&nbsp;</span>
+                    <span class="form-control form-control-sm pieces-filter-bound">&nbsp;</span>
                 </div>
+                {% if ps_member %}
+                    <div class="mb-2 d-flex flex-wrap align-items-center gap-1">
+                        {% for i in 1..7 %}
+                            <div class="form-check form-option form-check-inline mb-0"><span class="form-option-label">Average</span></div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
             </div>
+
+            {% if ps_filters > 0 %}
+                <ul class="puzzle-search-chips">
+                    <li><button type="button" class="puzzle-search-chip" style="width: 7rem;" tabindex="-1" disabled>&nbsp;<i class="ci-close"></i></button></li>
+                    {% if ps_filters > 1 %}
+                        <li><span class="btn btn-link btn-sm puzzle-search-chips-clear">{{ 'puzzle_search.filters.clear_all'|trans }}</span></li>
+                    {% endif %}
+                </ul>
+            {% endif %}
         </div>
 
-        <div class="my-1">
+        <div class="d-flex align-items-center my-1">
             <div class="me-2 mb-1">
-                <span class="placeholder placeholder-sm d-inline-block" style="width: 130px;"></span>
+                <small class="text-muted"><span class="placeholder" style="width: 130px;"></span></small>
             </div>
         </div>
 

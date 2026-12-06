@@ -10,7 +10,8 @@
 @mixin puzzle-filters-bottom-sheet {
     position: fixed;
     right: 0;
-    bottom: 0;
+    // Above the on-screen keyboard while a picker is typed into (puzzle_filters_controller.js fitAboveKeyboard())
+    bottom: var(--puzzle-filters-keyboard, 0px);
     left: 0;
     z-index: $zindex-offcanvas;
     display: flex;
@@ -40,6 +41,20 @@
     // Pulled down by the handle (puzzle_filters_controller.js): follows the finger, no transition
     &.is-dragging {
         transition: none;
+    }
+
+    // A keyboard is up: the sheet fits what is left above it, the foot steps aside, and the body can scroll any picker
+    // to its top so the options open into the free space
+    &.is-typing {
+        max-height: min(88dvh, calc(var(--puzzle-filters-viewport, 100dvh) - .75rem));
+
+        .puzzle-filters-sheet-foot {
+            display: none;
+        }
+
+        .puzzle-filters-sheet-body {
+            padding-bottom: 50vh;
+        }
     }
 
     .puzzle-filters-inline-label {
@@ -316,10 +331,75 @@
         .puzzle-filters-placeholder {
             display: block;
         }
+
+        // The compact controls the inline filters always had (app.scss `.filters`, the wrapper of before): 12 px text,
+        // 32 px high. The sheet below `lg` keeps the full-size, touch-friendly ones
+        .puzzle-search-field .form-control {
+            height: 32px;
+            padding: 4px 6px;
+            font-size: 12px;
+        }
+
+        .puzzle-search-scan {
+            height: 32px;
+            padding: 0 10px;
+            font-size: 12px;
+            line-height: 32px;
+        }
+
+        .puzzle-filters-sheet {
+            .form-select {
+                height: auto;
+                min-height: 32px;
+                padding: 4px 25px 4px 6px;
+                background-position: right 5px center;
+                font-size: 12px;
+            }
+
+            .form-control {
+                height: 32px;
+                padding: 4px 25px 4px 6px;
+                background-position: right 5px center;
+                font-size: 12px;
+            }
+
+            .ts-control {
+                min-height: auto;
+                padding: 4px 20px 4px 4px !important;
+
+                .clear-button {
+                    right: 25px !important;
+                    box-shadow: 0 0 2px rgba($black, .26);
+                }
+
+                input[type="text"] {
+                    min-width: 1px !important;
+                }
+
+                .item {
+                    display: inline-block !important;
+                    max-width: 99% !important;
+                }
+            }
+        }
     }
 }
 
-// The deferred skeleton (PuzzleSearch.html.twig placeholder) uses the same toolbar
-.placeholder-glow .puzzle-search-toolbar .placeholder {
-    flex-shrink: 0;
+// The deferred skeleton (placeholder macro) is built from the same boxes as the real controls - a `form-control`, a
+// `btn btn-sm`, a chip - so it has their heights at every width and the list does not jump when the render lands
+.puzzle-search-skeleton {
+    .form-control,
+    .form-select,
+    .btn,
+    .puzzle-search-chip,
+    .form-option-label {
+        border-color: transparent;
+        background-color: $gray-200;
+        color: transparent;
+        pointer-events: none;
+    }
+
+    .form-option-label {
+        display: inline-block;
+    }
 }

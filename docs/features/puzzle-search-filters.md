@@ -47,6 +47,20 @@ have their own components and share only `_pieces_filter_live.html.twig` - uncha
 - **Header links**: "What next?", "Brands" (`puzzle_search.links.brands`), "Artists" (`puzzle_search.links.artists`,
   route `artists`) on one line (`.puzzle-overview-links`, `flex-wrap: nowrap`) - checked at 360 px in all six locales.
   `brand_directory.all_brands_link` ("All puzzle brands A–Z") stays for the footer, the brand hub and the browse section.
-- **Skeleton** (deferred deep links): the same toolbar; the inline filter placeholders only where the filters are inline.
+- **Desktop looks as before**: from `lg` the inline controls keep the compact size the old `.filters` wrapper gave them
+  (12 px text, 32 px high field/selects, compact TomSelect) - scoped to the component in `_puzzle-search.scss`; the
+  sheet below `lg` keeps the full-size, touch-friendly controls.
+- **Keyboard over the sheet**: a focused picker is scrolled to the top of the sheet's body so its options open above
+  the keyboard; where the visual viewport reports the keyboard (Safari, Chrome) the sheet also stands on top of it and
+  hides its foot while typing (`is-typing`). The apps' iOS web view reports nothing and pans to the field itself.
+- **Installed PWA**: `pwa_lifecycle_controller.js` counts an open `.offcanvas-lg` as a layer, so pulling the sheet
+  down never reloads the page (`PullToRefreshGestureTest::testTheControllerSeesEveryOpenSheet`).
+- **Leaving with the sheet open**: disposed at once (no animated hide - Bootstrap 5.2's deferred end would hit the
+  disposed instance) and the scroll lock released by the controller.
+- **Skeleton** (deferred deep links): built from the real controls' boxes (`form-control`, `btn btn-sm`, a chip, option
+  labels - `.puzzle-search-skeleton`), so it has their heights at every width: the bar below `lg`, the compact inline
+  filters from `lg`, and the chips row (with "Clear all" for two or more) when the URL carries filters. Measured on a
+  filtered deep link (first card's top, skeleton vs rendered): 1440 px 411 vs 411 (was 359 vs 445), 390 px 354 vs
+  355 (was 296 vs 355).
 
 Tests: `tests/Component/PuzzleSearchTest.php` (chips, count, remove/clear, scanner gate, web vs app sheet).

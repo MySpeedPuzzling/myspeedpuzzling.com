@@ -8,6 +8,31 @@ const FLICK_VELOCITY = 0.6;
 const FLICK_MIN = 24;
 
 /**
+ * Undoes Bootstrap's ScrollBarHelper.hide() (body overflow hidden, the scrollbar's width as padding on the body and the
+ * fixed bars) the way its reset() does: each style back from the `data-bs-*` copy it kept. Not while a modal or another
+ * sheet still holds the lock.
+ */
+function releaseScrollLock(except) {
+    if ([...document.querySelectorAll('.modal.show, .offcanvas.show, .offcanvas-lg.show')].some((element) => element !== except)) {
+        return;
+    }
+
+    [['data-bs-overflow', 'overflow'], ['data-bs-padding-right', 'padding-right'], ['data-bs-margin-right', 'margin-right']].forEach(([attribute, property]) => {
+        document.querySelectorAll(`[${attribute}]`).forEach((element) => {
+            const value = element.getAttribute(attribute);
+
+            if (value === null || value === '') {
+                element.style.removeProperty(property);
+            } else {
+                element.style.setProperty(property, value);
+            }
+
+            element.removeAttribute(attribute);
+        });
+    });
+}
+
+/**
  * The puzzle database's filter sheet (components/PuzzleSearch.html.twig, docs/features/puzzle-search-filters.md) -
  * Bootstrap's Offcanvas on the one element that holds every filter (`.offcanvas-lg` on the web: a bottom sheet below
  * `lg`, the inline filters from `lg`; `.offcanvas` in the apps):
@@ -17,8 +42,8 @@ const FLICK_MIN = 24;
  *   focus trap) and back to "Filters" when it closes; `aria-expanded` follows. The focus ring on "Filters" shows only
  *   when the sheet was used from the keyboard: after a tap, a pull or Android Back the button gets `is-quiet-focus`
  *   (no ring, no grey - _puzzle-search.scss) until the next key or blur.
- * - Bootstrap locks the page's scroll with the scrollbar's width as padding (no jump). A Turbo visit while it is open
- *   (the page's body is swapped) disposes it; the lock lived on the old body.
+ * - Bootstrap locks the page's scroll with the scrollbar's width as padding (no jump). Leaving the page while it is open
+ *   disposes it without the animated hide and releases the lock at once (disposeSheet()).
  * - The live component re-renders under an open sheet with every change: Live keeps what JavaScript changed on its
  *   elements (Bootstrap's classes and attributes) and the backdrop it added, so the sheet stays open and "Show N"
  *   counts along. Bootstrap's own `.offcanvas-backdrop` tells native_page_cache.js not to keep the page while it is
@@ -41,6 +66,9 @@ export default class extends Controller {
         this.sheetTarget.addEventListener('hidden.bs.offcanvas', this.onHidden);
         this.sheetTarget.addEventListener('pointerdown', this.onSheetPointer, true);
         this.sheetTarget.addEventListener('keydown', this.onSheetKey, true);
+        this.sheetTarget.addEventListener('focusin', this.onSheetFocus);
+        window.visualViewport?.addEventListener('resize', this.onViewport);
+        window.visualViewport?.addEventListener('scroll', this.onViewport);
 
         if (this.hasHandleTarget) {
             this.handleTarget.addEventListener('pointerdown', this.onDown);
@@ -54,6 +82,10 @@ export default class extends Controller {
         this.sheetTarget.removeEventListener('hidden.bs.offcanvas', this.onHidden);
         this.sheetTarget.removeEventListener('pointerdown', this.onSheetPointer, true);
         this.sheetTarget.removeEventListener('keydown', this.onSheetKey, true);
+        this.sheetTarget.removeEventListener('focusin', this.onSheetFocus);
+        window.visualViewport?.removeEventListener('resize', this.onViewport);
+        window.visualViewport?.removeEventListener('scroll', this.onViewport);
+        window.clearTimeout(this.revealTimer);
 
         if (this.hasHandleTarget) {
             this.handleTarget.removeEventListener('pointerdown', this.onDown);
@@ -65,13 +97,40 @@ export default class extends Controller {
         this.component?.off('render:finished', this.onRendered);
         this.component = null;
 
-        // Left while open (a Turbo visit): Bootstrap's hide() runs its cleanup after the transition, also off-page
-        if (this.sheetTarget.classList.contains('show') || this.sheetTarget.classList.contains('showing')) {
-            this.offcanvas?.hide();
+        this.disposeSheet();
+    }
+
+    /**
+     * Left while the sheet is open (a Turbo visit swaps the body): no animated hide() - Bootstrap 5.2 runs its end
+     * after the transition on an instance dispose() has emptied (a TypeError the apps' error beacon reported, and the
+     * scroll lock stayed). dispose() takes the backdrop and the focus trap away at once; the scroll lock is undone here.
+     * A transition still running (showing / hiding) ends first - its own callback must find the instance alive.
+     */
+    disposeSheet() {
+        const offcanvas = this.offcanvas;
+        const sheet = this.sheetTarget;
+        this.offcanvas = null;
+
+        if (!offcanvas) {
+            return;
         }
 
-        this.offcanvas?.dispose();
-        this.offcanvas = null;
+        const locked = sheet.classList.contains('show') || sheet.classList.contains('showing') || sheet.classList.contains('hiding');
+        const finish = () => {
+            offcanvas.dispose();
+
+            if (locked) {
+                releaseScrollLock(sheet);
+            }
+        };
+
+        if (sheet.classList.contains('showing')) {
+            sheet.addEventListener('shown.bs.offcanvas', finish, { once: true });
+        } else if (sheet.classList.contains('hiding')) {
+            sheet.addEventListener('hidden.bs.offcanvas', finish, { once: true });
+        } else {
+            finish();
+        }
     }
 
     open(event) {
@@ -97,6 +156,7 @@ export default class extends Controller {
     onHidden = () => {
         this.endDrag();
         this.unwatchClose();
+        this.fitAboveKeyboard();
 
         if (this.hasToggleTarget) {
             this.toggleTarget.setAttribute('aria-expanded', 'false');
@@ -116,10 +176,82 @@ export default class extends Controller {
         this.lastInput = 'pointer';
     };
 
-    // Escape is a key too; Android Back (CloseWatcher) is neither and keeps the last one
-    onSheetKey = () => {
-        this.lastInput = 'keyboard';
+    // Moving around by keys (Tab, Escape, Enter / Space on a control) - typing a brand's name on a phone is not
+    onSheetKey = (event) => {
+        const typing = event.target instanceof Element && event.target.matches('input[type="text"], input[type="search"], input:not([type]), textarea');
+
+        if (['Tab', 'Escape'].includes(event.key) || (!typing && ['Enter', ' '].includes(event.key))) {
+            this.lastInput = 'keyboard';
+        }
     };
+
+    // ---- The on-screen keyboard over the sheet (a picker's search) ----
+    //
+    // A phone's keyboard covers the lower half of the sheet: a picker low in it (event, my list) would open its options
+    // under the keyboard. The focused picker is scrolled towards the top of the sheet's body, so its options open into
+    // the space above the keyboard. Where the browser reports the keyboard through the visual viewport (Safari, Chrome)
+    // the sheet also stands on top of it (`--puzzle-filters-keyboard`), is no taller than what is left
+    // (`--puzzle-filters-viewport`), its foot steps aside and its body gets room below the last picker (`is-typing`).
+    // The apps' iOS web view reports nothing and pans the page to the focused field itself (walked on iOS 26.1) - no
+    // room is added there, or its pan would carry the sheet's top under the bar.
+
+    onSheetFocus = (event) => {
+        const picker = event.target instanceof Element ? event.target.closest('.ts-wrapper') : null;
+
+        if (picker === null || !this.isSheet() || !window.matchMedia('(pointer: coarse)').matches) {
+            return;
+        }
+
+        window.clearTimeout(this.revealTimer);
+        // Once now, once the keyboard has slid in (and the browser has panned)
+        this.revealPicker(picker);
+        this.revealTimer = window.setTimeout(() => this.revealPicker(picker), 350);
+    };
+
+    onViewport = () => {
+        this.fitAboveKeyboard();
+
+        const active = document.activeElement;
+        const picker = active instanceof Element ? active.closest('.ts-wrapper') : null;
+        if (picker !== null && this.sheetTarget.contains(picker) && this.isSheet()) {
+            this.revealPicker(picker);
+        }
+    };
+
+    fitAboveKeyboard() {
+        const sheet = this.sheetTarget;
+        const viewport = window.visualViewport;
+        const open = sheet.classList.contains('show') && this.isSheet();
+        const inset = open && viewport ? Math.max(0, Math.round(window.innerHeight - viewport.height - viewport.offsetTop)) : 0;
+        const keyboard = inset > 80;
+
+        sheet.classList.toggle('is-typing', keyboard);
+
+        if (keyboard) {
+            sheet.style.setProperty('--puzzle-filters-keyboard', `${inset}px`);
+            sheet.style.setProperty('--puzzle-filters-viewport', `${Math.round(viewport.height)}px`);
+        } else {
+            sheet.style.removeProperty('--puzzle-filters-keyboard');
+            sheet.style.removeProperty('--puzzle-filters-viewport');
+        }
+
+        if (sheet.getAttribute('style') === '') {
+            sheet.removeAttribute('style');
+        }
+    }
+
+    revealPicker(picker) {
+        const body = picker.closest('.puzzle-filters-sheet-body');
+
+        if (body === null) {
+            return;
+        }
+
+        const offset = picker.getBoundingClientRect().top - body.getBoundingClientRect().top;
+        if (Math.abs(offset - 8) > 2) {
+            body.scrollTo({ top: Math.max(0, body.scrollTop + offset - 8) });
+        }
+    }
 
     quietFocusOn() {
         this.quietFocusOff();

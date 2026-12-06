@@ -96,6 +96,26 @@ final class PullToRefreshGestureTest extends TestCase
     }
 
     /**
+     * Every sheet the site opens counts as an open layer (`overlayOpen`): Bootstrap's `.offcanvas` and the responsive
+     * `.offcanvas-lg` of the puzzle database's filters (a bottom sheet below lg) - dragging its handle or its top must
+     * never reload the page
+     */
+    public function testTheControllerSeesEveryOpenSheet(): void
+    {
+        $source = (string) file_get_contents(__DIR__ . '/../assets/controllers/pwa_lifecycle_controller.js');
+        self::assertSame(1, preg_match("/^const OVERLAY_SELECTOR = '([^']+)';$/m", $source, $match));
+
+        $selectors = array_map('trim', explode(',', $match[1]));
+
+        foreach (['.modal.show', '.offcanvas.show', '.offcanvas.showing', '.offcanvas-lg.show', '.offcanvas-lg.showing'] as $selector) {
+            self::assertContains($selector, $selectors);
+        }
+
+        $template = (string) file_get_contents(__DIR__ . '/../templates/components/PuzzleSearch.html.twig');
+        self::assertStringContainsString("{{ ps_native ? 'offcanvas' : 'offcanvas-lg' }} offcanvas-bottom", $template, 'The sheet the selector names');
+    }
+
+    /**
      * One touch: where it starts (`path`: the touched element and its ancestors, `scrollY`, `overlayOpen`) and how the
      * finger moves from there (`moves`: [dx, dy, page?]).
      *

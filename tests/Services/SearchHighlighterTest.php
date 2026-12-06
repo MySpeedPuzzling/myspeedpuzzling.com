@@ -47,6 +47,10 @@ final class SearchHighlighterTest extends TestCase
         yield ['Straße', 'strasse', '<span class="search-highlight">Straße</span>'];
         yield ['Łódź at night', 'lodz', '<span class="search-highlight">Łódź</span> at night'];
         yield ['Ünïcode  spaces', 'unicode spa', '<span class="search-highlight">Ünïcode  spa</span>ces'];
+        // Scripts whose letters carry marks: folded per character with its marks, never a mark on its own
+        yield ['สวัสดี ครับ', 'สวัสดี', '<span class="search-highlight">สวัสดี</span> ครับ'];
+        yield ['नमस्ते दुनिया', 'नमस्ते', '<span class="search-highlight">नमस्ते</span> दुनिया'];
+        yield ['שָׁלוֹם', 'שָׁלוֹם', '<span class="search-highlight">שָׁלוֹם</span>'];
         // The whole query where the text holds it - never each short word anywhere ("g" in "Salvage Hunting")
         yield ['Crazy Cats Go Salvage Hunting', "Cat's g", 'Crazy <span class="search-highlight">Cats G</span>o Salvage Hunting'];
         yield ['Bring Your Own Puzzle', "Cat's g", 'Bring Your Own Puzzle'];

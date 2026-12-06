@@ -12,8 +12,8 @@ use SpeedPuzzling\Web\Value\SearchText;
  * returns is escaped here - the matches and the text around them (player and puzzle names are user input).
  *
  * Both sides are compared as the search compares them, through SearchText::fold() (case, accents, ß → ss and
- * apostrophes ignored: "Cats got" marks "Cat's Got", "Cat's" marks "Cats"). The text is folded character by
- * character with a map back to the original, so the marks land on the characters as written.
+ * apostrophes ignored: "Cats got" marks "Cat's Got", "Cat's" marks "Cats"). The text is folded one character
+ * (grapheme cluster) at a time with a map back to the original, so the marks land on the characters as written.
  *
  * The whole query is marked first wherever the text holds it - the puzzle search finds a name holding the typed text
  * as one piece, so "cats g" marks "Cats G" and not every "g" of the name. Only a text without the whole query (found
@@ -33,7 +33,9 @@ readonly final class SearchHighlighter
             return self::escape($text);
         }
 
-        $characters = mb_str_split(Normalizer::normalize($text, Normalizer::FORM_C) ?: $text);
+        // Grapheme clusters, not code points: a mark folded without its letter would be dropped (Thai, Devanagari)
+        preg_match_all('/\X/u', Normalizer::normalize($text, Normalizer::FORM_C) ?: $text, $graphemes);
+        $characters = $graphemes[0];
         [$foldedText, $map] = self::foldWithMap($characters);
 
         $spans = self::occurrences($foldedText, $folded, wordStartsOnly: false);

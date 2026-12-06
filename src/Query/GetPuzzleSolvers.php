@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Component\PlayerHeader;
 use SpeedPuzzling\Web\Exceptions\PuzzleNotFound;
 use SpeedPuzzling\Web\Results\PuzzleSolver;
 use SpeedPuzzling\Web\Results\PuzzleSolversGroup;
+use SpeedPuzzling\Web\Results\RelaxPuzzleSolve;
 use SpeedPuzzling\Web\Results\UnfinishedPuzzleResult;
 use SpeedPuzzling\Web\Services\HiddenPlayers;
 use SpeedPuzzling\Web\Services\PrivateProfileAccess;
@@ -597,6 +598,121 @@ SQL;
              */
 
             return UnfinishedPuzzleResult::fromDatabaseRow($row);
+        }, $data);
+    }
+
+    /**
+     * The relax solves of the puzzle - solved, no time (docs/features/relax-solves.md "Puzzle page, who solved it
+     * relaxed"): solo, pairs and teams, newest first, undated last. Never ranked - the page lists them after the
+     * leaderboard. The rows the relax count of untimedCountsByPuzzleId() counts, under the rules of the ranked statements:
+     * blocked players left out (a solo solve with its player, a pair/team by its members - the viewer's own groups stay),
+     * private players masked for the viewer, suspicious results nowhere, relay results not the puzzle's.
+     *
+     * @throws PuzzleNotFound
+     * @return list<RelaxPuzzleSolve>
+     */
+    public function relaxByPuzzleId(string $puzzleId): array
+    {
+        if (Uuid::isValid($puzzleId) === false) {
+            throw new PuzzleNotFound();
+        }
+
+        $soloNotHidden = $this->hiddenPlayers->sqlExclude('tracker.id');
+        $groupNotHidden = $this->hiddenPlayers->sqlExcludeTeam('pst.team');
+        $groupMembers = self::GROUP_MEMBERS;
+        $tierPieces = PlayerHeader::TIER_PIECES_COUNT;
+        $unclaimedSlot = UnclaimedSolo::sqlSlot('pst');
+        $unclaimedName = UnclaimedSolo::sqlName('pst');
+        $eventTeamName = EventTeamName::sql('pst');
+        $countsAsSolve = CountsAsSolve::condition('pst');
+        $notRelay = IsRelayResult::notRelay('pst');
+
+        $query = <<<SQL
+SELECT
+    pst.id AS time_id,
+    pst.player_id AS player_id,
+    pst.puzzle_id AS puzzle_id,
+    pst.puzzling_type,
+    pst.puzzling_team_id::varchar AS team_id,
+    COALESCE({$eventTeamName}, {$unclaimedName}) AS team_name,
+    pst.finished_at,
+    pst.finished_at_precision,
+    pst.tracked_at,
+    pst.first_attempt,
+    pst.unboxed,
+    (pst.finished_puzzle_photo IS NOT NULL) AS has_photo,
+    CASE WHEN pst.team IS NULL THEN JSON_BUILD_ARRAY(
+        JSON_BUILD_OBJECT(
+            'player_id', tracker.id,
+            'player_name', tracker.name,
+            'player_code', tracker.code,
+            'player_country', tracker.country,
+            'player_avatar', tracker.avatar,
+            'is_private', {$this->privateProfileAccess->sqlIsPrivate('tracker')},
+            'skill_tier', (SELECT ps.skill_tier FROM player_skill ps WHERE ps.player_id = tracker.id AND ps.pieces_count = {$tierPieces}),
+            'ranking_opted_out', COALESCE(tracker.ranking_opted_out, false),
+            'anonymous_slot', {$unclaimedSlot}
+        )
+    ) ELSE members.players END AS players
+FROM puzzle_solving_time pst
+    LEFT JOIN player tracker ON tracker.id = pst.player_id
+    LEFT JOIN LATERAL (
+        SELECT JSON_AGG(
+            JSON_BUILD_OBJECT(
+                'player_id', player_elem.player ->> 'player_id',
+                'player_name', COALESCE(p.name, player_elem.player ->> 'player_name'),
+                'player_code', p.code,
+                'player_country', p.country,
+                'player_avatar', p.avatar,
+                'is_private', {$this->privateProfileAccess->sqlIsPrivate('p')},
+                'skill_tier', ps_member.skill_tier,
+                'ranking_opted_out', COALESCE(p.ranking_opted_out, false),
+                'anonymous_slot', player_elem.player ->> 'anonymous_slot'
+            ) ORDER BY player_elem.ordinality
+        ) AS players
+        FROM {$groupMembers}
+            LEFT JOIN player p ON p.id = (player_elem.player ->> 'player_id')::UUID
+            LEFT JOIN player_skill ps_member ON ps_member.player_id = p.id AND ps_member.pieces_count = {$tierPieces}
+    ) members ON pst.team IS NOT NULL
+WHERE pst.puzzle_id = :puzzleId
+    AND pst.seconds_to_solve IS NULL
+    AND {$countsAsSolve}
+    AND {$notRelay}
+    AND pst.suspicious = false
+    -- A solo solve is its tracker's - or an imported single person's nobody has claimed (solo-and-relays.md §1); a
+    -- pair/team solve has its people in the snapshot (an imported one no tracker)
+    AND (pst.team IS NOT NULL OR tracker.id IS NOT NULL OR pst.created_via = 'event_import')
+    AND (pst.team IS NOT NULL OR (TRUE{$soloNotHidden}))
+    {$groupNotHidden}
+ORDER BY pst.finished_at DESC NULLS LAST, pst.tracked_at DESC, pst.id DESC
+SQL;
+
+        $data = $this->database
+            ->executeQuery($query, [
+                'puzzleId' => $puzzleId,
+            ])
+            ->fetchAllAssociative();
+
+        return array_map(static function (array $row): RelaxPuzzleSolve {
+            /**
+             * @var array{
+             *     time_id: string,
+             *     puzzle_id: string,
+             *     puzzling_type: string,
+             *     player_id: null|string,
+             *     players: string,
+             *     finished_at: null|string,
+             *     finished_at_precision: null|string,
+             *     tracked_at: string,
+             *     first_attempt: bool,
+             *     unboxed: bool,
+             *     has_photo: bool,
+             *     team_id: null|string,
+             *     team_name: null|string,
+             * } $row
+             */
+
+            return RelaxPuzzleSolve::fromDatabaseRow($row);
         }, $data);
     }
 }

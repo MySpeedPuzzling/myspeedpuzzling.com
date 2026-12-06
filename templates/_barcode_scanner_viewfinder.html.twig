@@ -18,9 +18,11 @@
     </div>
     {%- if is_native_app() %}
         {#- The apps (R4-10): why the camera, shown with the phone's first camera prompt - until a camera started once on
-            this device (barcode_scanner_controller.js) #}
+            this device (barcode_scanner_controller.js). The blank line after endif keeps the web's bytes (Twig drops the
+            newline right after a tag - golden files) #}
         <p class="barcode-scanner-why d-none" data-barcode-scanner-target="why">{{ 'scan.camera_why'|trans }}</p>
     {%- endif %}
+
     <video class="w-100 d-block" data-barcode-scanner-target="video" muted autoplay playsinline></video>
     <canvas data-barcode-scanner-target="overlay" class="position-absolute top-0 start-0 w-100 h-100"></canvas>
     {% if flash ?? false %}

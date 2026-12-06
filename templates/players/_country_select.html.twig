@@ -11,7 +11,8 @@
       - world_value (string): what World submits - 'world' on the Players page, '' in the directory
       - action (string, optional): data-action of the select
       - placeholder (string, optional): what it reads while nothing is picked - the Players page's "Another country…",
-        whose chips show the scope on screen; nothing is selected then (World neither)
+        whose chips show the scope on screen; nothing is selected then (World neither). The blank line after its endif
+        keeps the Directory's bytes (Twig drops the newline right after a tag)
 #}
 {% set placeholder = placeholder|default(null) %}
 <select id="{{ id }}" name="{{ name }}" class="form-select form-select-sm country-typeahead"
@@ -22,6 +23,7 @@
     {%- if placeholder is not null %}
     <option value="" selected>{{ placeholder }}</option>
     {%- endif %}
+
     <option value="{{ world_value }}" data-icon="bi bi-globe2"{% if selected is null and placeholder is null %} selected{% endif %}>{{ 'players.scope.world'|trans }}</option>
     {% for statistics in countries %}
         {% set country = statistics.country %}

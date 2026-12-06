@@ -1,0 +1,129 @@
+# Result photos: up to 5 photos, "Show to others", a YouTube video
+
+Design of record for more than one finished-puzzle photo per result, for showing them to other people, and for one
+YouTube video per result. Jan decided everything below on 2026-12-06. The visual proposal is the design canvas
+"Result photos: up to 5, public toggle" (claude.ai artifact `c79dd7d5-ff36-495e-b329-79c7abee77b0`; its artboards are
+also in the delivering session's scratchpad as `*.dc.html`).
+
+Status: **being built** (phases below). Today, before this, a result has one photo (`puzzle_solving_time.finished_puzzle_photo`)
+and only whoever may edit the time sees it (`_player_solvings.html.twig` `is_owner`, `puzzle_result/_body.html.twig`
+`isEditableBy`).
+
+## 1. Decisions (Jan, 2026-12-06)
+
+| Topic | Decision |
+|---|---|
+| Photos per result | **Up to 5, for everybody** (not members-only - no membership benefit, no new binary) |
+| Phone form | **Layout A**: one row of 64 px square thumbnails + an "Add" tile (camera icon); the first is the **cover**; progress / Waiting / Retry per tile; the Add tile goes at 5/5; × removes; tapping a photo makes it the cover |
+| Desktop form | the dropzone stays, slimmer, multi-file; thumbnails (96 px) under it, drag to reorder; more than 5 dropped = the first 5 kept + a line saying how many were left out |
+| "Show to others" switch | one switch per result covering its photos **and** its video; shown only once a photo or video is in (smart forms); **starts off on every new result** unless the player set their own default in Edit profile ("Show new photos to others", default off) |
+| Older photos (~69k, uploaded owner-only) | stay private; Edit profile offers one opt-in button "Show all N older photos to others" |
+| Switch look | web: the site's Bootstrap switch (coral); **iOS app**: the iOS switch shape (51 x 31) right of its label, brand coral; **Android app**: Material 3 switch (52 x 32, check in the thumb), brand colour - `is_ios()` / `is_android()` |
+| Puzzle page | **a row of miniatures** "Photos from players · N · See all" (lazy Turbo frame, only when public photos exist) **plus** a small camera with the count on leaderboard rows (opens that result with its photos) |
+| Profile | a visitor sees the cover on each result row (+N count when more) and a row of recent photos; "See all" grid page |
+| Viewer | the site's lightGallery (zoom); iOS app: swipe down / round × closes; Android app: system Back closes it first (existing `overlay` bridge component); a "⋯" / "⋮" menu with **Open the result** and **Report photo** (no Share) |
+| Video | **YouTube only, one per result**; any YouTube address (watch, youtu.be, Shorts, start time) - we keep only the 11-character video id; an extra tile in the same row (not one of the 5 photos), play badge; collapsed behind "Add a YouTube video" |
+| Video playback | web: youtube-nocookie player in the viewer, loaded **only on tap**; **both apps: a tap opens YouTube outside our WebView** (no Google player inside the app - the store privacy answers stay as they are). Note: with today's binaries an off-site link opens Hotwire's in-app browser (iOS SFSafariViewController, Android Custom Tab), not necessarily the YouTube app itself - confirm what the shells do before building it and ask Jan if a true app hand-off needs a new binary |
+| Video thumbnail | fetched **once, server-side, when saved** (`https://i.ytimg.com/vi/<id>/hqdefault.jpg`) and stored in our bucket - served like any other picture, so a visitor's browser never calls Google by opening a page and the image proxy needs no change |
+| Moderators | whoever reviews a time (time verification case card) sees its photos **and video even when the switch is off** |
+| Legal | the privacy policy's "Photos you upload" (V2 text, in force since 2026-12-03) gets lines for public photos (by the switch, revocable), the YouTube player loading on tap, moderators seeing a time's video - 6 locales; the feature does not wait for them |
+| Rollout | phases ship to production as soon as each is ready; feature flags are not required (the separate save step keeps a kill switch) |
+
+## 2. Data model - new tables only
+
+`puzzle_solving_time` (a hot table, ~520k rows) gets **no new column**, and `AddPuzzleSolvingTime`,
+`AddPuzzleTracking`, `EditPuzzleSolvingTime` and their handlers stay unchanged (the add form must never break).
+
+- **Photo 1 = the cover** = `puzzle_solving_time.finished_puzzle_photo`, through the unchanged form field
+  `finishedPuzzlesPhoto` and the unchanged handlers. The image pipeline, the photographer badge, the share card, the
+  duplicate merge and the time verification keep reading it as today.
+- **`result_photo`** (new): id (uuid7), `puzzle_solving_time_id` (FK, `ON DELETE CASCADE`), `path`, `position` (2-5),
+  `upload_metadata` jsonb (the same privacy-safe summary as the cover, `UploadedImageMetadata`), `created_at`.
+- **`result_media`** (new, one row per result that has any of it): `puzzle_solving_time_id` (PK + FK cascade),
+  `photos_public` bool, `youtube_video_id` nullable, `youtube_thumbnail_path` nullable, `updated_at`.
+- **Player default**: one boolean on the player ("show new photos to others", default false) - a new column on
+  `player` with a constant default is a metadata-only change in Postgres; or its own small table if simpler.
+- Migrations are generated with `doctrine:migrations:diff` **against a `_migcheck` scratch DB built from the committed
+  migrations** (never the dev DB - `project_migration_diff_local_drift`), read line by line, purely additive
+  (blue-green deploy: the old version runs against the new schema for a while).
+
+## 3. Write path
+
+- Every photo uploads in the background exactly as the cover does today (`docs/features/photo-uploads/README.md`:
+  presigned PUT into the PhotoStash, `photo_stash[<field>]` tokens, stall watchdog, retries). Photos 2-5 come **only**
+  through the background upload; if it cannot work the form falls back to today's single photo (the cover) and Save
+  still works - the plain form is the floor. Never a multipart fallback for photos 2-5.
+- The client decides which token is the cover before submitting (reorder needs no server swap at add time).
+- **Photos 2-5, the switch and the video are saved in a separate step after the result was saved** - its own message
+  + handler (fail-open: it logs with `'exception' => $e` and tells the player on the next page, it never makes the save
+  fail), idempotent on the form's automatic resend (same result id → same rows), with a kill switch env var (default on).
+  A 422 of the form restores **all** kept photos (cover + extras) like `FormPhotoStash` does for the cover.
+- Photos 2-5 go through the **same optimise-and-strip path** as the cover (`ImageOptimizer`, metadata summary) - a
+  public photo must never carry GPS or serials.
+- `PhotoStash::MAX_PER_PLAYER` 20 → 50 (5 photos x several results kept for 24 h).
+- Edit-time modal: the same row and switch (an existing cover can be replaced or removed; "make cover" on an existing
+  result may use one named method on `PuzzleSolvingTime` from the separate handler - never from the form's handlers).
+- Multiscan quick-add keeps one photo (the cover) in v1.
+- Data export carries all photos and the video link.
+
+## 4. Who sees what (read side - `.claude/rules/queries.md`)
+
+- Public = the result's switch on **and** the viewer may see the result unmasked:
+  - blocked either way (`HiddenPlayers`) → nothing;
+  - private profile (`PrivateProfileAccess`) → only people on the allow list; masked rows carry no photo, no photo URL,
+    no player id (`project_masked_rows_leak_ids`);
+  - pair/team: one row, the player who added it owns the switch; shown only where the whole result shows unmasked
+    (no member hidden from the viewer);
+  - secret / unrevealed competition puzzles, placeholder puzzles → never;
+  - a result that needs verification (suspicious time) keeps its photos on the result itself but is left out of the
+    photo rows (puzzle page, profile) until the case is settled;
+  - imported results have no photos.
+- Only stripped renditions (imgproxy presets, square crops for miniatures), never the uploaded original (older originals
+  may carry EXIF/GPS).
+- New surfaces go into `BlocklistCanaryTest`, `PrivateProfileCanaryTest`, `DraftCanaryTest` (and the canary greps the
+  player id on masked rows).
+- The owner and moderators reviewing a time always see everything.
+
+## 5. Reports and removal (Apple 1.2, Google Play UGC)
+
+- "Report photo" (and the video) in the viewer opens the existing report form (`docs/features/content-reports.md`)
+  against the result, with the reason "Inappropriate picture" (today offered only for profiles) and the photo's id.
+- Admin "Remove photo" / "Remove video" on `/admin/moderation` next to the report: removes the row **and deletes the
+  stored object**; the doc must say what happens to URLs already served (`img.` is behind Cloudflare and the images
+  cache - purge or accept the cache lifetime, and say which).
+- `content-reports.md` and `docs/features/mobile-apps/store/privacy-answers.md` (P3 row) are updated: finish photos are
+  a report surface now.
+
+## 6. Pages
+
+- Puzzle page: the miniature row is a lazy `<turbo-frame loading="lazy">` rendered only when a cheap count says there
+  are public photos, its slot drawn at its final height (no layout shift); newest results first, each result's cover
+  first, each miniature with its player's avatar; "See all" = a grid page (paginated). Leaderboard rows: a camera (and a
+  video mark) with the count, opening the result detail with its photos.
+- In the apps the puzzle page and the profile are class B (`NativeSnapshotPolicy::REFRESH_ROUTES`): the refresh never
+  morphs a loaded frame (`assets/native_page_refresh.js` `LOADED_PARTS`) - after Back the strip shows as in the copy
+  (at most 10 minutes); making a changed strip reload needs a change in that script with its tests
+  (`NativePageRefreshScriptTest`). Never stale data (Jan's rule).
+- Profile: cover on each result row (+N), recent-photos row (same frame component), "See all" grid.
+- Result detail: all photos + the video.
+- Time verification case card: photos + video for moderators.
+
+## 7. Platforms
+
+- Phone form: `accept="image/*"` + `multiple` on the photo input. iOS shows its own menu (Photo Library allows several,
+  Take Photo, Choose File); Android: Hotwire 1.4.1's `FileChooserDelegate` reads `multiple` and offers the camera (the
+  system Photo Picker = the skipped R2-9 change, not part of this). This is the R2-9 option A change the add form
+  needed a phone walk for: walk the full add flow in the iOS Simulator and the Android emulator (`msp_pixel`,
+  `docs/features/mobile-apps/development.md`) - photo, several photos, camera, a 422, a resend, a slow network.
+- No new app binary for photos.
+
+## 8. Phases
+
+1. **Up to 5 photos, private** (owner-only display, as today): tables, upload of 5, form rows (phone + desktop), edit
+   modal, separate save step, 422 restore, stash cap, owner's profile rows / result detail show all, export.
+2. **Show to others**: the switch (+ player default, + bulk button for older photos), visitor display on the profile and
+   the result detail, the viewer, per-photo report + admin remove, privacy lines, canaries, moderators' case card.
+3. **Puzzle page**: miniature row + "See all" grids (puzzle + player), leaderboard camera marks, the class B refresh change.
+4. **Video**: the YouTube field, id parsing, thumbnail fetch, tile + viewer + apps hand-off, report/remove, moderators.
+
+Then: `LEGAL_TEXTS_V2` flag cleanup (`docs/features/feature_flags.md`), separately.

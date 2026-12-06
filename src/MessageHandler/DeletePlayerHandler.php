@@ -11,6 +11,8 @@ use SpeedPuzzling\Web\Entity\Badge;
 use SpeedPuzzling\Web\Entity\ChatMessage;
 use SpeedPuzzling\Web\Entity\Collection;
 use SpeedPuzzling\Web\Entity\CollectionItem;
+use SpeedPuzzling\Web\Entity\CollectionViewer;
+use SpeedPuzzling\Web\Entity\CopyPhoto;
 use SpeedPuzzling\Web\Entity\Competition;
 use SpeedPuzzling\Web\Entity\CompetitionSeries;
 use SpeedPuzzling\Web\Entity\Organization;
@@ -31,6 +33,7 @@ use SpeedPuzzling\Web\Entity\ModerationAction;
 use SpeedPuzzling\Web\Entity\Notification;
 use SpeedPuzzling\Web\Entity\OAuth2\OAuth2ClientRequest;
 use SpeedPuzzling\Web\Entity\Player;
+use SpeedPuzzling\Web\Entity\PreviouslyOwnedPuzzle;
 use SpeedPuzzling\Web\Entity\PuzzleSolvingTime;
 use SpeedPuzzling\Web\Entity\SellSwapListItem;
 use SpeedPuzzling\Web\Entity\SoldSwappedItem;
@@ -152,6 +155,7 @@ final class DeletePlayerHandler
         $this->deletePlayerOwnedRows($playerId);
         $this->deleteUserBlocks($playerId);
         $this->deletePrivateProfileViewers($playerId);
+        $this->deleteCollectionViewers($playerId);
         $this->deleteComparisonSubjects($playerId);
         $this->anonymizeConversations($player, $playerName);
         $this->anonymizeChatMessages($player, $playerName);
@@ -427,6 +431,11 @@ final class DeletePlayerHandler
         $em->createQuery('DELETE FROM ' . SellSwapListItem::class . ' s WHERE s.player = :p')->setParameter('p', $playerId)->execute();
         $em->createQuery('DELETE FROM ' . OAuth2ClientRequest::class . ' o WHERE o.player = :p')->setParameter('p', $playerId)->execute();
 
+        // The photos of their copies and their "Previously owned" entries (docs/features/collections/home-collection/) -
+        // both cascade with the player too; the objects under private/copies/<id>/ go after the commit
+        // (DeletePlayerStoredFilesHandler)
+        $em->createQuery('DELETE FROM ' . CopyPhoto::class . ' cp WHERE cp.player = :p')->setParameter('p', $playerId)->execute();
+        $em->createQuery('DELETE FROM ' . PreviouslyOwnedPuzzle::class . ' po WHERE po.player = :p')->setParameter('p', $playerId)->execute();
         $em->createQuery('DELETE FROM ' . CollectionItem::class . ' ci WHERE ci.player = :p')->setParameter('p', $playerId)->execute();
         $em->createQuery('DELETE FROM ' . Collection::class . ' c WHERE c.player = :p')->setParameter('p', $playerId)->execute();
         $em->createQuery('DELETE FROM ' . Badge::class . ' b WHERE b.player = :p')->setParameter('p', $playerId)->execute();
@@ -455,6 +464,18 @@ final class DeletePlayerHandler
     {
         $this->entityManager->createQuery(
             'DELETE FROM ' . UserBlock::class . ' ub WHERE ub.blocker = :p OR ub.blocked = :p',
+        )->setParameter('p', $playerId)->execute();
+    }
+
+    /**
+     * The players their collections are shared with, and the player as somebody else's chosen viewer
+     * (docs/features/collections/home-collection/README.md "Sharing with chosen people"). Deleted here although every
+     * foreign key cascades, like the allow list below.
+     */
+    private function deleteCollectionViewers(string $playerId): void
+    {
+        $this->entityManager->createQuery(
+            'DELETE FROM ' . CollectionViewer::class . ' cv WHERE cv.owner = :p OR cv.viewer = :p',
         )->setParameter('p', $playerId)->execute();
     }
 

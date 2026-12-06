@@ -10,6 +10,7 @@ use Psr\Log\LoggerInterface;
 use SpeedPuzzling\Web\Message\DeletePlayerStoredFiles;
 use SpeedPuzzling\Web\Query\GetStoredFileReferences;
 use SpeedPuzzling\Web\Services\ResultImageCache;
+use SpeedPuzzling\Web\Value\CopyPhotoLimits;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
 /**
@@ -46,7 +47,13 @@ readonly final class DeletePlayerStoredFilesHandler
 
         $candidates = $message->paths;
 
-        foreach ($this->listPlayerDirectory($message->playerId) as $path) {
+        foreach ($this->listDirectory($message->playerId, "players/{$message->playerId}") as $path) {
+            $candidates[] = $path;
+        }
+
+        // The photos of their own copies - private objects, never referenced by anybody else's row
+        // (docs/features/collections/home-collection/README.md "Photos of your copy")
+        foreach ($this->listDirectory($message->playerId, rtrim(CopyPhotoLimits::directoryOf($message->playerId), '/')) as $path) {
             $candidates[] = $path;
         }
 
@@ -78,17 +85,18 @@ readonly final class DeletePlayerStoredFilesHandler
 
     /**
      * Finished-puzzle photos live under `players/<id>/`, and so do the result share images stored in the bucket
-     * before they moved to local disk (ResultImageCache).
+     * before they moved to local disk (ResultImageCache); the photos of the player's own copies under
+     * `private/copies/<id>/`.
      *
      * @return list<string>
      */
-    private function listPlayerDirectory(string $playerId): array
+    private function listDirectory(string $playerId, string $directory): array
     {
         $paths = [];
 
         try {
             /** @var StorageAttributes $item */
-            foreach ($this->filesystem->listContents("players/$playerId", true) as $item) {
+            foreach ($this->filesystem->listContents($directory, true) as $item) {
                 if ($item->isFile()) {
                     $paths[] = $item->path();
                 }
@@ -97,6 +105,7 @@ readonly final class DeletePlayerStoredFilesHandler
             // AsyncAws leaks its own exceptions besides FilesystemException, hence \Throwable
             $this->logger->warning('Could not list the stored files of a deleted player', [
                 'player_id' => $playerId,
+                'directory' => $directory,
                 'exception' => $e,
             ]);
         }

@@ -614,6 +614,15 @@ Where: `/login` and `/register`, above the provider buttons:
 - Remember-me stays always on, no checkbox (Baymard #7: ≥ 14 days). No shared-computer line on the
   form (adds noise for 99 %); add a one-line FAQ entry "Signed in on a shared computer? Sign out when
   you're done — you stay signed in for 30 days otherwise." Owner may want it on the page — §7 D6.
+- **The sign-in link's POST only from our own page (2026-12-06)**: `/login-link/check` signs in only by the POST of its
+  own page, which carries no CSRF token (the signed hash is the proof) and asks first when the visitor is signed in to
+  another account. Another site posting its own valid link straight there would skip that question (login CSRF - the
+  SameSite=Lax session cookie is not sent with a cross-site POST, the response signs the browser in to the sender's
+  account). `SignInLinkCrossSiteGuard` (kernel.request, before the firewall) sends such a POST back to the link page as
+  a GET (303) - signed in to nobody; the visitor's cookies come along on that navigation, so the usual rules apply
+  there. Cross-site = `Sec-Fetch-Site` present and not `same-origin` / `none`; without it (older browsers) an
+  `Origin` present that is not this site's own (`null` is let through). No headers = as before. The apps' WebViews post
+  same-origin. Logged at info. Tests: `SignInLinkCrossSiteGuardTest`.
 
 ---
 

@@ -475,8 +475,11 @@ primary action per page), the `?email=` URL hand-off.
   label "Save new password" and redirect to `/login` with the email prefilled.
 - **Never a silent account switch (2026-12-06)**: the form shows the account under the title ("For
   jan@example.com"), and a visitor signed in to ANOTHER account first gets "You're signed in as X" with
-  "Continue as jan@example.com" (`?switch=1`, only then the form; its POST keeps the flag) and "Stay signed in
-  as X" (to the profile, the link stays unused) - the pattern of the sign-in link's switch step. Someone could
+  "Continue as jan@example.com" and "Stay signed in as X" (to the profile, the link stays unused). Continue is a POST
+  with a session-backed CSRF token bound to this reset token (`password_reset_switch_<sha256 of the token>`); it records
+  the consent in the session (token hash + the account signed in at that moment, 10 minutes) and redirects back - only
+  then the form shows, and its POST needs the same recorded consent. Nothing in the link (a crafted `?switch=1`) can
+  skip the question; a consent given by one account does not count for another - the pattern of the sign-in link's switch step. Someone could
   send their own reset link; in the apps the link opens the app and the form is a sheet without an address bar
   (mobile-apps/links-and-quick-actions.md "E-mailed account links"). `PasswordResetAccountSwitchTest` (web + both
   apps).

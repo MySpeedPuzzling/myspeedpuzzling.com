@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Tests\Controller;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Controller\PasswordResetController;
 use SpeedPuzzling\Web\Entity\UserAccount;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Repository\UserAccountRepository;
@@ -19,6 +20,8 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\Mime\Email;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
+use Symfony\Component\HttpFoundation\Session\SessionFactoryInterface;
+use Symfony\Component\HttpFoundation\Session\SessionInterface;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 
 /**
@@ -125,8 +128,11 @@ final class PasswordResetAccountSwitchTest extends WebTestCase
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
 
         $crawler = $browser->request('GET', $resetPath);
-        $crawler = $browser->click($crawler->filter('[data-testid="password-reset-switch-continue"]')->link());
+        $browser->submit($crawler->filter('[data-testid="password-reset-switch-continue"]')->form());
 
+        // Continue is a POST that records the consent, then back to the page - now with the form
+        self::assertResponseRedirects($resetPath, 303);
+        $crawler = $browser->followRedirect();
         self::assertResponseIsSuccessful();
         self::assertStringContainsString($email, $crawler->filter('[data-testid="password-reset-account"]')->text());
         $this->submitNewPassword($browser, $crawler);
@@ -134,6 +140,113 @@ final class PasswordResetAccountSwitchTest extends WebTestCase
         self::assertResponseRedirects('/en/my-profile', 303);
         self::assertSame($email, $this->signedInEmail());
         self::assertTrue($this->passwordIs($email, self::NEW_PASSWORD));
+    }
+
+    /**
+     * Nothing in the link can stand for the consent: a crafted `?switch=1` (the flag an earlier version used) or any
+     * other query still gets the question.
+     */
+    #[DataProvider('clients')]
+    public function testACraftedLinkCannotSkipTheQuestion(null|string $userAgent): void
+    {
+        $browser = $this->client($userAgent);
+        $email = $this->seedAccount($browser);
+        $resetPath = $this->resetPath($browser, $email);
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+
+        foreach (['?switch=1', '?_switch_confirm=1', '?switch=1&_switch_confirm=x'] as $query) {
+            $crawler = $browser->request('GET', $resetPath . $query);
+
+            self::assertResponseIsSuccessful($query);
+            self::assertCount(1, $crawler->filter('[data-testid="password-reset-switch"]'), $query);
+            self::assertCount(0, $crawler->filter('form input[type="password"]'), $query);
+        }
+    }
+
+    #[DataProvider('clients')]
+    public function testContinueWithoutOrWithAWrongCsrfTokenIsRefused(null|string $userAgent): void
+    {
+        $browser = $this->client($userAgent);
+        $email = $this->seedAccount($browser);
+        $resetPath = $this->resetPath($browser, $email);
+        $otherPath = $this->resetPath($browser, $this->seedAccount($browser));
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+
+        // A real Continue token - of another reset link's question - does not count for this one
+        $otherToken = (string) $browser->request('GET', $otherPath)
+            ->filter('input[name="' . PasswordResetController::SWITCH_FIELD . '"]')->attr('value');
+        self::assertNotSame('', $otherToken);
+        $browser->request('GET', $resetPath);
+
+        foreach (['missing' => [], 'wrong' => [PasswordResetController::SWITCH_FIELD => 'not-the-token'], 'another link' => [PasswordResetController::SWITCH_FIELD => $otherToken]] as $case => $body) {
+            $browser->request('POST', $resetPath, $body);
+            self::assertResponseRedirects($resetPath, 303, $case);
+
+            $crawler = $browser->followRedirect();
+            self::assertCount(1, $crawler->filter('[data-testid="password-reset-switch"]'), $case);
+            self::assertCount(0, $crawler->filter('form input[type="password"]'), $case);
+        }
+
+        self::assertSame($this->regularPlayersEmail(), $this->signedInEmail());
+    }
+
+    /**
+     * The consent belongs to the account that gave it: signed in as somebody else afterwards (the same browser, the
+     * same session data), the question comes again.
+     */
+    #[DataProvider('clients')]
+    public function testAConfirmationDoesNotCarryOverToAnotherSignedInAccount(null|string $userAgent): void
+    {
+        $browser = $this->client($userAgent);
+        $email = $this->seedAccount($browser);
+        $resetPath = $this->resetPath($browser, $email);
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+
+        $crawler = $browser->request('GET', $resetPath);
+        $browser->submit($crawler->filter('[data-testid="password-reset-switch-continue"]')->form());
+        $crawler = $browser->followRedirect();
+        self::assertCount(1, $crawler->filter('form input[type="password"]'), 'Confirmed by the first account');
+        $confirmation = $this->sessionValue($browser, 'password_reset_switch');
+        self::assertIsArray($confirmation);
+
+        // Another account in the same browser, carrying the first account's confirmation in its session
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+        $this->putIntoSession($browser, 'password_reset_switch', $confirmation);
+
+        $crawler = $browser->request('GET', $resetPath);
+
+        self::assertResponseIsSuccessful();
+        self::assertCount(1, $crawler->filter('[data-testid="password-reset-switch"]'));
+        self::assertCount(0, $crawler->filter('form input[type="password"]'));
+    }
+
+    private function sessionValue(KernelBrowser $browser, string $key): mixed
+    {
+        $session = $this->openSession($browser);
+        $value = $session->get($key);
+        $session->save();
+
+        return $value;
+    }
+
+    private function putIntoSession(KernelBrowser $browser, string $key, mixed $value): void
+    {
+        $session = $this->openSession($browser);
+        $session->set($key, $value);
+        $session->save();
+    }
+
+    private function openSession(KernelBrowser $browser): SessionInterface
+    {
+        /** @var SessionFactoryInterface $factory */
+        $factory = self::getContainer()->get('session.factory');
+        $session = $factory->createSession();
+        $cookie = $browser->getCookieJar()->get($session->getName(), '/', 'localhost') ?? $browser->getCookieJar()->get($session->getName());
+        self::assertNotNull($cookie, 'The browser holds a session');
+        $session->setId($cookie->getValue());
+        $session->start();
+
+        return $session;
     }
 
     private function client(null|string $userAgent): KernelBrowser

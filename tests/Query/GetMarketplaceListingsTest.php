@@ -514,6 +514,22 @@ final class GetMarketplaceListingsTest extends KernelTestCase
         self::assertSame(count($items), $this->query->count(searchTerm: '1000'));
     }
 
+    public function testATypedApostropheRanksTheListedNameHoldingIt(): void
+    {
+        // Listed: PUZZLE_500_03 and PUZZLE_1000_01 - "Cats" is the whole name, "Cat's" only on the other
+        self::renamePuzzle(PuzzleFixture::PUZZLE_500_03, 'Cats');
+        self::renamePuzzle(PuzzleFixture::PUZZLE_1000_01, "Cat's Cradle");
+
+        self::assertSame(
+            [PuzzleFixture::PUZZLE_1000_01, PuzzleFixture::PUZZLE_500_03],
+            array_values(array_unique(self::puzzleIds($this->query->search(searchTerm: 'cat’s', sort: 'relevance', limit: 100)))),
+        );
+        self::assertSame(
+            [PuzzleFixture::PUZZLE_500_03, PuzzleFixture::PUZZLE_1000_01],
+            array_values(array_unique(self::puzzleIds($this->query->search(searchTerm: 'cats', sort: 'relevance', limit: 100)))),
+        );
+    }
+
     public function testExactEanIsMoreRelevantThanALongerCodeContainingIt(): void
     {
         // PUZZLE_1000_01 is listed 4 and 15 days ago, PUZZLE_500_02 18 days ago: the match beats the newer listing

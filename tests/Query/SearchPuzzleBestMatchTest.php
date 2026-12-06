@@ -5,6 +5,10 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\Query;
 
 use Doctrine\DBAL\Connection;
+use Doctrine\ORM\EntityManagerInterface;
+use SpeedPuzzling\Web\Message\RebuildPuzzleSearchKeys;
+use SpeedPuzzling\Web\Query\GetImportPuzzleScreen;
+use SpeedPuzzling\Web\Query\GetPuzzleSearchKeyDrift;
 use SpeedPuzzling\Web\Query\SearchPuzzle;
 use SpeedPuzzling\Web\Results\PuzzleOverview;
 use SpeedPuzzling\Web\Tests\ChangesPuzzleRecords;
@@ -12,7 +16,10 @@ use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Value\PiecesRange;
 use SpeedPuzzling\Web\Value\PuzzleNames;
 use SpeedPuzzling\Web\Value\PuzzleSearchCriteria;
+use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Messenger\Stamp\HandledStamp;
 
 /**
  * The catalogue search on the search keys (PuzzleTextSearch): every name of a puzzle matches, folded like the keys
@@ -82,6 +89,78 @@ final class SearchPuzzleBestMatchTest extends KernelTestCase
             [PuzzleFixture::PUZZLE_9000, $moreSolved, $solved, PuzzleFixture::PUZZLE_6000, PuzzleFixture::PUZZLE_5000, PuzzleFixture::PUZZLE_4000, PuzzleFixture::PUZZLE_3000],
             $this->search('parrot'),
         );
+    }
+
+    /**
+     * "Cat's" (feedback 2026-12-06): the fold makes "Cat's" and "Cats" one name, so the many puzzles named just "Cats"
+     * (whole name, tier 5) buried "Cat's Got Mail". A typed apostrophe now puts the names holding it first - any
+     * apostrophe typed or stored (’ from a phone) - with the usual tiers among them; without one nothing changes.
+     */
+    public function testATypedApostropheRanksTheNamesHoldingItFirst(): void
+    {
+        self::renamePuzzle(PuzzleFixture::PUZZLE_9000, 'Cats');
+        self::renamePuzzle(PuzzleFixture::PUZZLE_6000, 'Cat’s Got Mail');
+        self::renamePuzzle(PuzzleFixture::PUZZLE_5000, 'Cats Got Mail');
+        self::renamePuzzle(PuzzleFixture::PUZZLE_4000, "Cat's");
+        self::renamePuzzle(PuzzleFixture::PUZZLE_3000, 'Puzzle 3000', self::names("The cat's whiskers"));
+        self::renamePuzzle(PuzzleFixture::PUZZLE_2000, 'Wildcats');
+
+        $withApostrophe = [
+            PuzzleFixture::PUZZLE_4000, // the whole name
+            PuzzleFixture::PUZZLE_6000, // a whole word, ’ stored
+            PuzzleFixture::PUZZLE_3000, // a whole word of an other name
+            PuzzleFixture::PUZZLE_9000, // then as before: a whole name "Cats"
+            PuzzleFixture::PUZZLE_5000, // a whole word
+            PuzzleFixture::PUZZLE_2000, // contains it
+        ];
+        self::assertSame($withApostrophe, $this->search("Cat's"));
+        self::assertSame($withApostrophe, $this->search('cat’s'));
+        self::assertSame([PuzzleFixture::PUZZLE_6000, PuzzleFixture::PUZZLE_5000], $this->search("Cat's g"));
+
+        // Nothing typed for an apostrophe: the order of the fold alone, the whole names "Cats" and "Cat's" first
+        $found = $this->search('cats');
+        self::assertEqualsCanonicalizing([PuzzleFixture::PUZZLE_9000, PuzzleFixture::PUZZLE_4000], array_slice($found, 0, 2));
+        self::assertEqualsCanonicalizing([PuzzleFixture::PUZZLE_6000, PuzzleFixture::PUZZLE_5000, PuzzleFixture::PUZZLE_3000], array_slice($found, 2, 3));
+        self::assertSame(PuzzleFixture::PUZZLE_2000, $found[5]);
+        self::assertCount(6, $found);
+        self::assertSame($found, $this->search("'cats'"), 'apostrophes only around the words hold no name');
+
+        // The data import's catalogue search shares score(): the names holding the apostrophe first there too
+        $imported = self::getContainer()->get(GetImportPuzzleScreen::class)->search(PlayerFixture::PLAYER_REGULAR, "Cat's", null);
+        self::assertNotSame([], $imported);
+        self::assertContains($imported[0]->puzzleId, [PuzzleFixture::PUZZLE_4000, PuzzleFixture::PUZZLE_6000, PuzzleFixture::PUZZLE_3000]);
+
+        // The count is the fold's: the apostrophe orders, it never finds or hides
+        self::assertSame(
+            $this->searchPuzzle->countByUserInput(null, 'cats', PiecesRange::any(), null),
+            $this->searchPuzzle->countByUserInput(null, "cat's", PiecesRange::any(), null),
+        );
+    }
+
+    /**
+     * Production after the deploy, before rebuild-puzzle-search-keys: the new key is null - the old order, no error;
+     * the dry run reports the puzzle and the rebuild fills its key.
+     */
+    public function testWithoutTheApostropheKeyTheOrderIsTheOldOneUntilTheRebuild(): void
+    {
+        self::renamePuzzle(PuzzleFixture::PUZZLE_9000, 'Cats');
+        self::renamePuzzle(PuzzleFixture::PUZZLE_6000, "Cat's Got Mail");
+        $database = self::getContainer()->get(Connection::class);
+        $database->executeStatement('UPDATE puzzle SET search_names_apostrophes = NULL WHERE id = :id', ['id' => PuzzleFixture::PUZZLE_6000]);
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+
+        self::assertSame([PuzzleFixture::PUZZLE_9000, PuzzleFixture::PUZZLE_6000], $this->search("Cat's"));
+
+        $drift = self::getContainer()->get(GetPuzzleSearchKeyDrift::class)->forIds([PuzzleFixture::PUZZLE_6000]);
+        self::assertCount(1, $drift);
+        self::assertNull($drift[0]->storedApostrophes);
+        self::assertSame("\ncat's got mail\n", $drift[0]->expectedApostrophes);
+
+        $changed = self::getContainer()->get(MessageBusInterface::class)
+            ->dispatch(new RebuildPuzzleSearchKeys([PuzzleFixture::PUZZLE_6000]))
+            ->last(HandledStamp::class)?->getResult();
+        self::assertSame([PuzzleFixture::PUZZLE_6000], $changed);
+        self::assertSame([PuzzleFixture::PUZZLE_6000, PuzzleFixture::PUZZLE_9000], $this->search("Cat's"));
     }
 
     public function testAWholeWordOfPunctuationOrSeveralWords(): void

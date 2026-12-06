@@ -71,6 +71,12 @@ readonly final class PuzzleTextSearch
      *
      * The whole-word regex runs only on the rows a name or word start already matched (the LIKE first) - the index
      * still serves only the condition, the score costs 1-3 ms more on a one- or two-letter search over the whole catalogue.
+     *
+     * **A typed apostrophe** ("Cat's") is something the fold drops - "Cat's" and "Cats" are one name for what matches.
+     * For the order it counts: a name holding the query with its apostrophe (`search_names_apostrophes`, null for
+     * the names without one) comes before every other match, with the same tiers on top (11 whole name, 10 whole word,
+     * 9 starts with it, 8 contains it) - so "Cat's Got Mail" leads over the many puzzles named just "Cats". Without an
+     * apostrophe typed nothing changes ("Cats" stays first for "cats").
      */
     public function score(string $alias): string
     {
@@ -80,6 +86,14 @@ readonly final class PuzzleTextSearch
 
         $tiers = [];
         $wholeCode = $this->wholeCodeTests($alias);
+
+        if ($this->query->apostrophe !== null) {
+            $key = "{$alias}.search_names_apostrophes";
+            $tiers[] = "WHEN {$key} LIKE :ptsApostropheWhole THEN 11";
+            $tiers[] = "WHEN {$key} LIKE :ptsApostropheStart OR {$key} LIKE :ptsApostropheWordStart"
+                . " THEN CASE WHEN {$key} ~ :ptsApostropheWholeWord THEN 10 ELSE 9 END";
+            $tiers[] = "WHEN {$key} LIKE :ptsApostropheContains THEN 8";
+        }
 
         if ($wholeCode !== []) {
             $tiers[] = 'WHEN ' . implode(' OR ', $wholeCode) . ' THEN 6';
@@ -237,6 +251,11 @@ readonly final class PuzzleTextSearch
             'ptsEanLine' => $this->query->eanLine,
             'ptsEanLineEnd' => $this->query->eanLineEnd,
             'ptsArtistContains' => $this->query->artistContains,
+            'ptsApostropheContains' => $this->query->apostrophe?->contains,
+            'ptsApostropheWhole' => $this->query->apostrophe?->whole,
+            'ptsApostropheStart' => $this->query->apostrophe?->start,
+            'ptsApostropheWordStart' => $this->query->apostrophe?->wordStart,
+            'ptsApostropheWholeWord' => $this->query->apostrophe?->wholeWord,
         ], static fn (null|string $pattern): bool => $pattern !== null);
     }
 

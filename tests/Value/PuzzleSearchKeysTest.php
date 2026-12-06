@@ -48,6 +48,20 @@ final class PuzzleSearchKeysTest extends TestCase
         ])));
     }
 
+    public function testApostropheKeyHoldsOnlyTheNamesWithOneEachWithAPlainApostrophe(): void
+    {
+        self::assertSame("\nwhere's wally?\n", PuzzleSearchKeys::apostropheNames('Where´s Wally?', PuzzleNames::fromArray([
+            ['name' => "Where's Wally?", 'language' => null],
+            ['name' => 'Where’s  Wally?', 'language' => 'en'],
+            ['name' => 'Wheres Wally?', 'language' => null],
+        ])));
+        self::assertSame("\npeggy's riverside\n1970's\n", PuzzleSearchKeys::apostropheNames('Peggy’’s Riverside', PuzzleNames::fromArray([
+            ['name' => 'Riverside', 'language' => null],
+            ['name' => '1970‘s', 'language' => null],
+        ])));
+        self::assertNull(PuzzleSearchKeys::apostropheNames('Cats', PuzzleNames::fromArray([['name' => 'Kočky', 'language' => 'cs']])));
+    }
+
     public function testNamesKeyOfAPuzzleWithoutOtherNames(): void
     {
         self::assertSame("\nstrasse? strasse\n", PuzzleSearchKeys::names('Straße? Strasse', new PuzzleNames()));

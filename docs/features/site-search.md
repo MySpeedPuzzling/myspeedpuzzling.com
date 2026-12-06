@@ -140,6 +140,11 @@ even when a puzzle is named "Ravensburger" too.
   folds of a whole list in the cache pool `site_search_folds_cache` (Redis) under the hash of the exact texts - a day;
   a changed name is another list. Folds only (public names); visibility always from the request's own SQL; no service
   state (worker mode).
+- **Marks** (`highlight()`, `SearchHighlighter` - every search surface): compared through `SearchText::fold()`, the
+  marks mapped back onto the characters as written ("Cats got" marks "Cat's Got", "lodz" marks "Łódź"). The whole
+  typed text first wherever the text holds it (the puzzle search finds names holding it in one piece); only a text
+  without it gets each typed word marked - 3+ characters anywhere, shorter only at a word start (a lone "g" lit up
+  every g of "Salvage Hunting" before).
 - Every value is escaped (`highlight()` escapes before it marks; "No matches for “…”" is a translation without
   `|raw`) - `HtmlEscapingCanaryTest::testSiteSearch`.
 - Statement budget pinned by `SiteSearchQueryBudgetTest`: 6 statements a guest's search (7 with the puzzles' count),

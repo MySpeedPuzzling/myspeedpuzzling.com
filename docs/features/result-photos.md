@@ -182,7 +182,8 @@ JavaScript (or with the switch off) the form is the single photo field it was.
 
 Walked against an isolated copy of the dev data (`php -S` on the branch, a `_test` clone of the dev DB):
 
-- **Web, phone width (606 px) and desktop width (1280 px)**: several photos picked at once, tap = cover, × removes,
+- **Web in Chrome, a 606 px window and a 1280 px frame** (a mouse, so both in the pointer layout - the touch layout A
+  was walked on the Android emulator only): several photos picked at once, tap = cover, × removes,
   drag to reorder (pointer devices), a 422 (no time) restores all three in their order, Save while uploads run waits
   ("Uploading photos… N %") and saves all of them, a store that cannot be reached = the cover goes with the form and
   photo 2 is marked "Not uploaded" - Save then stores the result with the cover from the file and says on the next page
@@ -198,11 +199,11 @@ Walked against an isolated copy of the dev data (`php -S` on the branch, a `_tes
   changed, a 422 restored all three, Save stored cover + 2. Making the camera work is a shell change (TODO).
 - **iOS**: the branch's Debug build was built and launched in the iOS Simulator (iPhone 17, iOS 27.2) against the walk
   server, but this Mac has no Simulator app window (headless `simctl` only) and no tap tool, so nothing could be
-  tapped; the flows were walked in Chrome with the iOS app's user agent at phone width instead (`accept="image/*"` +
+  tapped (no XCUITest attempted); the flows were walked in Chrome with the iOS app's user agent instead (606 px
+  window, mouse = pointer layout; `accept="image/*"` +
   `multiple`, camera Add tile, app markup): 3 photos, tap = cover, a 422 restored all three in order, Save stored
   cover + 2 in that order. The Simulator has no camera anyway - Take Photo with `multiple` needs a real iPhone (TODO).
 - **Resend**: the exact request of a saved add form sent twice more (one answered with the redirect, one followed) -
   both answered with the saved result, still cover + 2, no other result.
-- Seen on the walk and **not caused by this change** (the same with `RESULT_PHOTOS=0`): after a 422 of the add form
-  the chosen puzzle was empty again in the browser, though the server's 422 page carried it - picks were made by
-  script on the walk, not by hand; not looked into further.
+- A puzzle picked by hand stays chosen after a 422; puzzles set by script (`tomselect.setValue()` before the brand's
+  puzzles had loaded) came back empty - an artifact of the scripted walk, the same with `RESULT_PHOTOS=0`.

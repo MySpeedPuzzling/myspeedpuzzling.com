@@ -197,12 +197,12 @@ trial and the one-time offer modal at once. Watch for trial abuse for a month:
 - [ ] iOS CI on Xcode 27+: GitHub's `macos-26` image has no Xcode 27 yet, so `ios.yml` falls back to the newest Xcode
       26.x with a warning. Apple refuses uploads built with an older SDK than iOS 27 from **April 2027** (ITMS-90725).
       Switch the runner label (`macos-27`) or install Xcode 27 in the job before March 2027
-- [ ] Store review, website side (STATUS.md "Store review readiness"): Jan approves the privacy policy + Terms draft
-      (the minimum age of 2026-12-03, report retention, "as soon as we can" - Jan's calls of 2026-12-02 are in; the
-      address `support@myspeedpuzzling.com` must receive mail before the deploy; the drafts carry the in-app subscription
-      section of the Terms and privacy policy §6 naming Apple and Google - store billing WP4) → set `LEGAL_TEXTS_V2=1` on
-      production **before any store review** (with it off the apps show the old Stripe-only Terms), then the cleanup PR
-      (`docs/features/feature_flags.md`); after the deploy switch every `support_url.txt` from `/en/faq` to `/en/contact`
+- [x] Store review, website side: Jan approved the privacy policy + Terms V2 on 2026-12-03, `LEGAL_TEXTS_V2=1` is live on
+      production and sandbox (lily.srv `33bc1e9`); the iOS listings' `support_url.txt` point to the Help and support page
+      (`contact`, every locale) since 2026-12-06 - they reach App Store Connect with the next version upload
+- [ ] `LEGAL_TEXTS_V2` cleanup PR (`docs/features/feature_flags.md` "Remove when"): the `*_v2` keys become the texts in
+      force, the old `content` keys, the parameter, the flag-off test and the `StoreBillingSettings` gate go; then drop
+      the three `LEGAL_TEXTS_V2: "1"` lines from lily.srv `apps/myspeedpuzzling/compose.yaml`
 - [ ] Legal review follow-ups after privacy sections 21-23 (`feature_flags.md` `LEGAL_TEXTS_V2`): the code side of a
       withdrawn photo consent (delete the entry's online photos on request - the texts promise it), clearing names on
       account deletion, iOS usage strings and the store privacy answers (another stream); whether the photos' basis moves

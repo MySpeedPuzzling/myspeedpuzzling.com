@@ -112,7 +112,8 @@ Jan: no flag - the event creation wizard (`docs/features/competitions-management
 - **Flag:** env var `LEGAL_TEXTS_V2` → parameter `legalTextsV2` (`config/services.php`, default `0` as the parameter
   `env(LEGAL_TEXTS_V2)` - no `.env` line needed), injected into `PrivacyPolicyController` and
   `TermsOfServiceController`, passed to the templates as `legal_texts_v2`. Not a Twig global.
-- **Default:** **OFF** (`0`): both pages render the texts in force (`privacy_policy.content`, `terms_of_service.content`
+- **Production:** **ON** (`1`) on production and sandbox since 2026-12-03 (Jan approved the texts; lily.srv `33bc1e9`).
+- **Default:** **OFF** (`0`, the code's default - tests and a bare dev setup): both pages render the texts in force (`privacy_policy.content`, `terms_of_service.content`
   - the ones on main before the apps work, only the contact address is the one support address since 2026-12-02) in
   all 6 locales. `1` renders the drafts
   (`privacy_policy.content_v2`, `terms_of_service.general_v2` / `membership_v2` / `store_membership_v2` / `final_v2`).
@@ -125,7 +126,7 @@ Jan: no flag - the event creation wizard (`docs/features/competitions-management
   no heading only the drafts have, no "24 hours", no apps section); the drafts' own tests switch it on.
 - **Caveat while off:** the apps show the old Terms too, which are all about the Stripe membership - fine for the closed
   test, but **turn it on before any store review** (G-B privacy policy, G-TF terms; V1-PLAN.md).
-- **Remove when:** Jan approves the six texts and the age → set `1` on production, then a cleanup PR: the `*_v2` keys
+- **Remove when:** now (approved and on in production since 2026-12-03 - `docs/TODO.md`): a cleanup PR: the `*_v2` keys
   become `privacy_policy.content` / `terms_of_service.*` (general, membership, store membership with `store.*` /
   `store_company.*`, final), the old `content` keys, the parameter and this entry go.
 

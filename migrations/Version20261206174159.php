@@ -55,7 +55,7 @@ final class Version20261206174159 extends AbstractMigration
         $this->addSql('ALTER TABLE previously_owned_puzzle ADD CONSTRAINT FK_FDFAAD4DD9816812 FOREIGN KEY (puzzle_id) REFERENCES puzzle (id) NOT DEFERRABLE');
         $this->addSql('ALTER TABLE previously_owned_puzzle ADD CONSTRAINT FK_FDFAAD4D5E0BE512 FOREIGN KEY (sold_swapped_item_id) REFERENCES sold_swapped_item (id) ON DELETE SET NULL NOT DEFERRABLE');
         $this->addSql('ALTER TABLE sell_swap_list_item_photo ADD CONSTRAINT FK_A71D5DEAD4619D1A FOREIGN KEY (listing_id) REFERENCES sell_swap_list_item (id) ON DELETE CASCADE NOT DEFERRABLE');
-        $this->addSql('ALTER TABLE sell_swap_list_item_photo ADD CONSTRAINT FK_A71D5DEAA4A2E288 FOREIGN KEY (copy_photo_id) REFERENCES copy_photo (id) ON DELETE SET NULL NOT DEFERRABLE');
+        $this->addSql('ALTER TABLE sell_swap_list_item_photo ADD CONSTRAINT FK_A71D5DEAA4A2E288 FOREIGN KEY (copy_photo_id) REFERENCES copy_photo (id) ON DELETE CASCADE NOT DEFERRABLE');
         $this->addSql('ALTER TABLE collection_item ADD copies INT DEFAULT 1 NOT NULL');
 
         // The photos of one item in their order ("Your copy"), and the photos of a "Previously owned" entry

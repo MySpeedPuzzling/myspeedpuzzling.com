@@ -18,6 +18,8 @@ use SpeedPuzzling\Web\Message\DeleteCopyPhotoObjects;
 use SpeedPuzzling\Web\Message\MarkPuzzleAsSoldOrSwapped;
 use SpeedPuzzling\Web\Message\PublishListingPhotos;
 use SpeedPuzzling\Web\Message\RemoveCopyPhoto;
+use SpeedPuzzling\Web\Tests\DataFixtures\CollectionFixture;
+use SpeedPuzzling\Web\Message\RemovePuzzleFromCollection;
 use SpeedPuzzling\Web\Message\RemovePuzzleFromSellSwapList;
 use SpeedPuzzling\Web\Tests\DataFixtures\CollectionItemFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
@@ -135,19 +137,29 @@ final class PublishListingPhotosHandlerTest extends KernelTestCase
         self::assertCount(ListingPhotoLimits::MAX_PER_LISTING, $this->listingPhotos());
     }
 
-    public function testAShownPhotoWhosePrivateOneIsGoneStaysUntilUnticked(): void
+    public function testAPrivatePhotoGoneAnyOtherWayTakesItsPublicCopyWithIt(): void
     {
+        // The database cascades (sell_swap_list_item_photo.copy_photo_id ON DELETE CASCADE): a collection deleted, an
+        // import's Undo - no orphan tile is left on the listing
         [$first, $second] = $this->addPhotos(CollectionItemFixture::ITEM_02, 2);
         $this->publish([$first, $second]);
+
         $this->database->executeStatement('DELETE FROM copy_photo WHERE id = :id', ['id' => $first]);
-        $orphan = $this->listingPhotos()[0];
-        self::assertNull($orphan['copy_photo_id']);
 
-        $this->publish([$second], kept: [$orphan['id']]);
-        self::assertSame([$second, null], array_column($this->listingPhotos(), 'copy_photo_id'), 'Kept, after the ticked ones');
-
-        $this->publish([$second]);
         self::assertSame([$second], array_column($this->listingPhotos(), 'copy_photo_id'));
+    }
+
+    public function testRemovingThePuzzleFromTheCollectionTakesItsPhotosOffTheListing(): void
+    {
+        $photo = $this->addPhotos(CollectionItemFixture::ITEM_02, 1)[0];
+        $this->publish([$photo]);
+
+        // ITEM_02 = PUZZLE_500_02 in COLLECTION_PUBLIC; the listing stays, the photos of the removed item go
+        $this->messageBus->dispatch(new RemovePuzzleFromCollection(self::SELLER, PuzzleFixture::PUZZLE_500_02, CollectionFixture::COLLECTION_PUBLIC));
+
+        self::assertSame(0, $this->database->fetchOne('SELECT COUNT(*) FROM copy_photo WHERE id = :id', ['id' => $photo]));
+        self::assertSame([], $this->listingPhotos());
+        self::assertSame(1, $this->database->fetchOne('SELECT COUNT(*) FROM sell_swap_list_item WHERE id = :id', ['id' => self::LISTING]));
     }
 
     public function testDeletingThePrivatePhotoTakesItOffTheListingToo(): void

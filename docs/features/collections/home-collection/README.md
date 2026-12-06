@@ -154,9 +154,14 @@ The sale's price is shown from `sold_swapped_item` (the entry links to it) - no 
   URLs). Free for everybody; `ListingPhotosCanaryTest` guards that nothing is public before it is ticked and only the
   public key afterwards.
 - **Known edges:** two rows of one object on a listing - the object shared by copied items - are one photo; if the row
-  a published photo came from is deleted, its public copy comes off the listing too, twin row or not. **Deleting a
-  photo takes it off everywhere** (Jan 2026-12-06): `ListingPhotosGoing::copyPhotosGoing()` runs before the private
-  row goes. An "orphan" tile (`copy_photo_id` null) is now only left when a row disappears some other way. A commit failing after the copy leaves an unreferenced public object (the daily
+  a published photo came from goes, its public copy comes off the listing too, twin row or not. **Deleting a photo
+  takes it off everywhere** (Jan 2026-12-06): `sell_swap_list_item_photo.copy_photo_id` is `ON DELETE CASCADE`, so
+  the listing row goes with the private row however that row goes (deleted by hand, with its item removed from a
+  collection, its collection deleted, an import's Undo); the two explicit deletes also call
+  `ListingPhotosGoing::copyPhotosGoing()` first so the public object is deleted after the commit. A cascade leaves its
+  public object behind (unreferenced, an unguessable key - docs/TODO.md). Edge: a puzzle in two collections has a photo
+  row per item; removing it from the collection whose row was published takes the photo off the listing although the
+  other collection still shows it - tick it again. A commit failing after the copy leaves an unreferenced public object (the daily
   prune covers `private/copies/` only).
 
 #### As built (S2, 2026-12-06)

@@ -6,10 +6,15 @@ that would otherwise be forgotten. Newest section on top.
 
 ## Home collection (`docs/features/collections/home-collection/README.md`, `STATUS.md`, 2026-12-06)
 
+- [ ] The Panther suite (not run by CI) has drifted red on `main`: 6 TomSelect add-to-collection pickers (`.ts-dropdown .option` never shows), `AddTimeRequiredFieldsTest` brand question, `CoPuzzlerPickerTest` order - found 2026-12-07, identical on `origin/main`.
+
 - [ ] The ready-made field "Copies" overlaps the real number of copies (`collection_item.copies`, D4): map the data
   import's Copies column (`HeaderMatcher`) to the real number, move existing "Copies" values over, then stop offering
   the field (`StandardCustomField::isOffered()`, like Artist) - kept for now so an import does not lose the column
   (2026-12-06: 2 players have the field in production - retire it together with the import mapping, never before).
+- [ ] A listing photo removed by a database cascade (its private photo's item removed, collection deleted, Undo) leaves
+  its public object `players/<id>/listing-*.jpg` in the bucket (unreferenced, unguessable key) - the daily prune walks
+  only `private/copies/`; delete those objects in the handlers that remove items, or let the prune list them per player.
 - [ ] Lightbox swipe on phones (buttons + arrow keys today).
 - [ ] A commit failing after `PublishListingPhotos` copied an object leaves an unreferenced public `players/<id>/listing-*.jpg` - the daily prune walks `private/copies/` only; extend it or accept
 - [ ] The unused Live component `MarkAsSoldSwappedForm` (+ `templates/components/MarkAsSoldSwappedForm.html.twig`) still carries the old "removes from all your collections" text - delete it?

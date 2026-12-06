@@ -526,7 +526,12 @@ the tests commit, the docs commit with this record, a review-fixes commit and it
   same object is offered first and must show ticked, or the next save would take the photo off.
 - Deleting a private photo takes its public copies off every listing (Jan 2026-12-06: "deleting a photo must go off
   everywhere") - `ListingPhotosGoing::copyPhotosGoing()` in `RemoveCopyPhotoHandler` and
-  `DeletePreviouslyOwnedPuzzleHandler`, `PublishListingPhotosHandlerTest::testDeletingThePrivatePhotoTakesItOffTheListingToo`.
+  `DeletePreviouslyOwnedPuzzleHandler`, `PublishListingPhotosHandlerTest::testDeletingThePrivatePhotoTakesItOffTheListingToo`;
+  every other way a private row goes (item removed, collection deleted, Undo) cascades in the database
+  (`copy_photo_id ON DELETE CASCADE`, changed in the not-yet-deployed migration) - `…RemovingThePuzzleFromTheCollection…`.
+- Panther suite on this branch (own server + Chrome, 2026-12-07): the sell/swap add / mark-sold / remove flows through
+  the modal pass; 8 failures (6 TomSelect add-to-collection pickers, the add form's brand question, the co-puzzler
+  order) fail identically on `origin/main` - older drift of the suite that CI no longer runs (docs/TODO.md).
 - API v1 `photos` are absolute URLs through the images host (`UploaderHelper::getPublicPath()`, like a brand's
   `logo_url`), while the item's `image` stays the stored path as before.
 - Publishing runs as its own dispatch after the listing save: a photo problem says "Saved, but …" and never loses the

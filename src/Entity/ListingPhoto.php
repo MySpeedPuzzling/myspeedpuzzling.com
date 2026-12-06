@@ -23,7 +23,7 @@ use Ramsey\Uuid\UuidInterface;
  * PUBLIC copy (`players/<playerId>/listing-<listingId>-<random>.jpg`) of a private photo of the seller's own copy the
  * seller ticked. Publishing copies the object, never moves it: the private photo stays untouched, and unticking,
  * removing the listing or selling deletes only this public copy (after the commit). `copyPhoto` = the private photo it
- * was made from, null once that one is gone (set null by the database).
+ * was made from; the row goes with it (ON DELETE CASCADE).
  */
 #[Entity]
 #[Table(name: 'sell_swap_list_item_photo')]
@@ -40,8 +40,10 @@ class ListingPhoto
         #[JoinColumn(name: 'listing_id', nullable: false, onDelete: 'CASCADE')]
         public SellSwapListItem $listing,
         #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+        // CASCADE (Jan 2026-12-06: "deleting a photo must go off everywhere"): the public copy leaves the listing with
+        // its private photo however that row goes - removed by hand, with its item, its collection, an import's Undo
         #[ManyToOne]
-        #[JoinColumn(nullable: true, onDelete: 'SET NULL')]
+        #[JoinColumn(nullable: true, onDelete: 'CASCADE')]
         public null|CopyPhoto $copyPhoto,
         // The public object key - shown through the images host like every public picture (`|thumbnail`)
         #[Immutable]

@@ -147,3 +147,86 @@ not run (paratest) - CI will.
   base64 source bypasses a path deny) - verify with a throwaway key before the photos are switched on in production
 - [ ] lily.srv cron: `myspeedpuzzling:prune-copy-photos` daily
 - [ ] The migration runs on deploy (web container boot)
+
+## S1 - as built
+
+"Your copy", copies and the public-comment hint (branch `hc-s1`).
+
+**The sheet** is `MyDataPuzzleRowController` (`my_data_puzzle_row`), one sheet for two places: My data's row (as
+before) and the card ⋯ menu "Your copy" of the owner's collection pages (custom and system; it replaced "Edit"),
+opened in `modal-frame` with `?context=collection&return=<the page>`. Layout: header (picture, name and other names,
+brand · pieces), facts (solved N× · best, lent to …, also in …, the collection for a non-member, added on), Copies,
+`copy_photos/_section.html.twig` (S2's include point, given `item_id`, `player_id`, `is_modal`), Comment + hint,
+My fields, Collection (members). Title "Your copy"; the modal is `data-modal-scrollable data-modal-sheet` with Save
+pinned in the footer; the page is a card with the same actions at its bottom.
+
+- **One form, controls outside it:** the form `#your-copy-form` holds the comment, the own fields, the collection and
+  the hidden `_token` / `return` / `context`; the copies input and Save sit outside it with `form="your-copy-form"`, so
+  **S2's photo forms (between Copies and Comment) are never nested in it** - S2 must keep its forms outside
+  `#your-copy-form`.
+- **Write order:** everything checked first (own fields by `SubmittedValuesChange::problems()`, comment ≤ 500, copies
+  a whole number 1-99, the target collection) - any refusal = 422 with everything typed kept and nothing saved. Then
+  `EditCollectionItemComment` and `ChangeCollectionItemCopies` (each only when changed), then the fields by the
+  never-throwing step, then the move. A POST without `copies` leaves them as they are.
+- **Answers:** over a collection page (`context=collection` + `Turbo-Frame: modal-frame` + stream accept) a Turbo
+  Stream (`my_data/_your_copy_saved_stream.html.twig`): modal closed, `collection-item-<id>-comment` and
+  `collection-item-<id>-copies` replaced, every notice a toast (no flash left in the session), never a refresh. A
+  move to another collection removes the card, updates `collection-count` and shows the empty state at 0. Over My
+  data: close + refresh with My data's flashes, as before. Without JavaScript: 303 to `return`, else the item's own
+  collection page (collection context) or My data's puzzles.
+- **Notices over a collection page:** "Your copy is saved." / "Saved. The puzzle is in X now." - or, never beside a
+  "saved", "Everything else is saved. Your own fields could not be saved …" / "… The puzzle could not be moved …";
+  a move the handler skipped says My data's `not_moved`.
+- **Comment hint:** public collection = "Everybody who can see this collection sees the comment. For your own notes
+  use Private notes." (eye icon, body colour); not public = a muted "The comment shows with the collection to
+  whoever can see it. …". "Private notes" is plain text when the player has that ready-made field for collection
+  items (it is right below), else a link to "My fields". The add-to-collection form shows its own version as the
+  comment field's help.
+- **Copies stepper** (`my_data/_copy_extras.html.twig`, `copies_stepper_controller.js`): − / number / +, 44 px, 16 px
+  font, spinners hidden; "−" disabled at 1 and "+" at 99 (server-rendered too), focus moves to the other button when
+  the pressed one disables, a step fires `input` + `change`. Help text says the number shows on the page from two
+  when the collection is public.
+- **The card:** `collections/_item_copies.html.twig` (a "N copies" badge from 2, for everybody) and
+  `_item_comment.html.twig` - both wrappers always rendered so a stream can fill them. No new statement on the
+  collection page (template only; `copies` is a column of the existing `GetCollectionItems` row).
+- **Copies elsewhere:** `CollectionItemOverview::$copies`, API v1 collection items `copies` (additive), the library
+  export's `collection_items.copies` (new last column), My data's Puzzles column "Copies" (shown by default, hideable;
+  the phone list says "N copies" from 2).
+- **`GetYourCopy::ofOwnItem()`** - one statement (item, puzzle with the secret-image mask, brand, collection and
+  visibility = `COALESCE(c.visibility, owner.puzzle_collection_visibility)`, other collections holding the puzzle as a
+  JSON list, the lending row and its holder), bound to the owner; on `BlocklistQueryCoverageTest` as bilateral
+  history. All by primary key / `(player_id, puzzle_id)` - the existing indexes.
+- **Statements:** the sheet's page 9 (was 10: the lazy puzzle + brand became one statement) - `YourCopyTest`.
+- **Old "Edit comment"** (`EditCollectionItemCommentController`): GET 301 / POST 303 to the sheet with
+  `context=collection` and a valid `return`; guest → sign-in as before; non-UUID 404 by the route requirement.
+  Removed: its form type, form data and template. The route stays (robots.txt, `NativePathConfiguration`, old links).
+- **Add details:** the add-to-collection stream's toast links the new item's sheet (`link_frame: 'modal-frame'` - a
+  new optional param of `_toast_stream.html.twig`), return = the puzzle page; the item id is read back after the
+  dispatch with `GetCollectionItems::getByPuzzleIdAndPlayerId()` (one statement on that POST only).
+
+**Tests:** `YourCopyTest` (guest, another player GET + POST, page + modal, stream answer + second save emptying,
+no-JS redirect, My data's refresh answer, six refused copies values, missing copies, comment too long, move,
+quiet hint, Private notes named, the card badge for guest / visitor / owner, statement budget, collection page,
+Add details), `ChangeCollectionItemCopiesHandlerTest`, `GetYourCopyTest`, `CopiesStepperScriptTest` (jsdom, real
+Stimulus), `CollectionItemMyFieldsTest` ported to the sheet, `EditCollectionItemCommentControllerTest` (redirects),
+`CollectionDetailControllerTest` (the link, its frame and return), canary / coverage updated, API + export tests.
+Gates (`gates.sh`): cs clean (phpcs 8/8), PHPStan max `[OK] No errors`, schema `[OK] The mapping files are correct.`,
+phpunit `OK (1192 tests, 33702 assertions)` over My data, custom fields, collections, collection / library pages,
+API v1, export, Sentry scrubber, the copies handler + F's copies test, every `*Canary*` and `*Coverage*` test,
+robots, Claude instructions. The whole suite was not run (paratest) - CI will.
+
+**Not verified in a browser** (for the walk): the modal sheet on a 390 px phone (pinned Save, scroll, no jump when
+the 422 comes back), the stepper by touch and keyboard (focus hand-over at 1 / 99), the toast's "Add details" link
+opening the modal from the toast container, the card's comment / badge replaced in place with the client-side
+filter and sort kept, `expandable-text` on a replaced comment (its controller reconnects on the new element), the
+empty state after the last card is moved away, the hint's link leaving the modal (`_top`).
+
+**Open questions / decisions for Jan**
+- The ready-made field "Copies" (`StandardCustomField::Copies`) now overlaps the real column - hide it from
+  `offered()` and migrate values? (not done: a schema/data decision).
+- A move saved from the collection page removes the card from that page (like the bulk Move) - decided so.
+- Copies are public (the card badge, the API, for everybody) as the README says; the help text says so only when
+  the collection is public.
+- `my_data.column.copies` lives in `my_data.*` (the column chooser reads that namespace), not `your_copy.*`.
+- `NativePathConfiguration` still names `edit_collection_item_comment` (harmless: it redirects).
+- `collections.edit_comment.*` translation keys are unused - left for the locales pass (docs/TODO.md).

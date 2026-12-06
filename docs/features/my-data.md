@@ -14,7 +14,7 @@ their wish list in a table. Owner only, free for everybody, phone first.
 | `my_data` | `GET /{_locale}/my-data` (en, cs, de, es, fr, ja) | the page - `MyDataController` |
 | `my_data_columns` | `POST /{_locale}/my-data/columns` | the column chooser - `ChangeMyDataColumnsController` → `ChangeMyDataColumns` |
 | `my_data_result_row` | `GET|POST /{_locale}/my-data/result/{timeId}` | the row sheet of one result - `MyDataResultRowController` ("Editing one row") |
-| `my_data_puzzle_row` | `GET|POST /{_locale}/my-data/puzzle/{itemId}` | the row sheet of one collection puzzle - `MyDataPuzzleRowController` |
+| `my_data_puzzle_row` | `GET|POST /{_locale}/my-data/puzzle/{itemId}` | **"Your copy"** - the sheet of one collection puzzle, also opened from the owner's collection pages (`?context=collection`) - `MyDataPuzzleRowController` ("Your copy" below) |
 | `my_data_cell` | `POST /{_locale}/my-data/cell/{result|puzzle}/{id}` | one cell saved in place, JSON - `MyDataCellController` ("Editing in place") |
 
 - Signed-in only (`IS_AUTHENTICATED_REMEMBERED`; a guest goes to the sign-in page). **No player id in the address at
@@ -107,8 +107,8 @@ A pair partner's values on a shared result are never read - both readers are bou
 `CustomValuesCoverageTest` (the service, its one caller, "takes no player id"; the two row queries and DTOs are on
 the "know nothing of the values" list) and opened as everybody else in `CustomValuesPrivacyCanaryTest`.
 
-**"My data" is now the third place an owner sees a collection item's values** (after the item's edit form and the
-export) - still never on a collection page.
+**An owner sees a collection item's values in "Your copy" (the sheet below, opened from My data and from the
+collection page's card), in My data's table and in the export** - still never on a collection page.
 
 ## The column chooser
 
@@ -172,7 +172,7 @@ own `action` (a form in the modal frame without one posts to the page under it).
 |---|---|---|
 | A result | the time (hours / minutes / seconds, like the edit form), the day (`d.m.Y`, the edit form's date picker), first try, the comment, **the player's own fields for results** (`my_fields/_inputs.html.twig` - the values form's partial) | the puzzle, who solved it (a private teammate masked), how it was added, the spreadsheet import it came from (a link, for the importer only - `GetMyDataResultContext`), "Needs verification"; links to the result detail and to **"Open the full edit form"** (`edit_time`) for the puzzle, the people, the photo and the event |
 | A result without a time | the day, the comment, own fields - it stays a result without a time, its first-try tag stays as stored | as above |
-| A collection puzzle | the comment, **the owner's own fields for collection puzzles**, the collection (members only - moving is the members' feature it is on the collection pages) | the puzzle (a link), added on, "Solved N× · best …" |
+| A collection puzzle ("Your copy") | **the copies** (1-99, a stepper), the comment (with its hint: the comment is public with the collection), **the owner's own fields for collection puzzles**, the collection (members only - moving is the members' feature it is on the collection pages); S2 adds the copy's photos | the puzzle (picture, name, brand, pieces - a link), "Solved N× · best …", to whom it is lent, the other collections holding the puzzle, added on |
 | A wish | nothing - a wish has no fields; its row opens the puzzle's page | - |
 
 **A result that knows only its month or year** shows the period ("All we know of this result's date is Mar 2021") and
@@ -184,10 +184,11 @@ an empty "Exact day (if you know it)" field: left empty the result keeps what it
 1. the player's own values (`SubmittedValuesChange::problems()` - a value that can not be stored refuses the save as
    a whole, the result's fields too), a collection item's comment (the comment form's `Length(max: 500)`, in its
    words - on the sheet and in the cell; a result's comment has no limit in the edit form, so none here), a
+   collection item's copies (a whole number 1-99; a form without the number leaves them as they are), a
    collection item's target collection (one of the player's own, and not holding
    the puzzle already - two items becoming one would take this item and the comment just typed away);
 2. the result: `MyDataResultEditor::save()` → **`EditPuzzleSolvingTime`** (below); a collection item:
-   `EditCollectionItemComment`;
+   `EditCollectionItemComment`, then `ChangeCollectionItemCopies` (each only when it changed);
 3. the own values, only the changed ones: `SetSolvingTimeCustomValues` / `SetCollectionItemCustomValues` through
    `CustomFieldsOfMyDataRow` (takes no player id, never throws - what was saved before it stays saved and a warning
    says the fields were not);
@@ -195,6 +196,28 @@ an empty "Exact day (if you know it)" field: left empty the result keeps what it
    its comment and its values (`CollectionItem::moveTo()`). Its answer is read (`SelectedPuzzlesOutcome`): a move the
    handler skipped (the puzzle left the collection meanwhile, or the other one holds it by now) is told as it is
    ("The puzzle was not moved …"), and "Saved." is flashed only for what was saved.
+
+### "Your copy" - the same sheet from the collection page
+
+The card ⋯ menu of the owner's collection pages (custom and system) offers **"Your copy"** (it replaced "Edit"; the
+old "Edit comment" page `edit_collection_item_comment` only redirects here - GET 301, POST 303, keeping a valid
+`?return=`). It opens the sheet in the modal with `?context=collection&return=<the page>`
+(`docs/features/collections/home-collection/README.md` "Your copy"):
+
+- The form `your-copy-form` holds the comment, the own fields and the collection; the copies input and the footer's
+  Save sit outside it and belong to it by their `form` attribute (S2's photo forms go between them - a form can not
+  hold a form). Without JavaScript the number input still works; − / + are `copies_stepper_controller.js`.
+- **Saved over a collection page** the answer is a Turbo Stream that closes the modal, replaces only the card's
+  `collection-item-<id>-comment` and `collection-item-<id>-copies` (`collections/_item_comment.html.twig`,
+  `_item_copies.html.twig` - always rendered on the card, empty when there is nothing to show) and tells what happened
+  in a toast - never a page refresh, never a flash left in the session. A puzzle moved to another collection leaves
+  the page (the card removed, the count, the empty state). Without JavaScript: a 303 to the page.
+- Opened over My data (no `context`) it answers as before: close + refresh, "Saved.".
+- No (valid) `return`: back to the item's own collection page in the collection context, else My data's puzzles.
+- **Adding a puzzle to a collection** says in its form that the comment is public, and its toast offers **"Add
+  details"** - the new item's sheet in the modal (`context=collection`, return = the puzzle's page).
+- Statements: 9 for the sheet's page (it was 10 - one `GetYourCopy` statement replaced the lazy puzzle and brand);
+  the collection page runs none for it (`YourCopyTest`).
 
 **Nothing changed = nothing dispatched.** A sheet saved as it opened, or with only the player's own fields changed,
 never sends `EditPuzzleSolvingTime`: a pair partner noting something in their own field does not "edit the shared

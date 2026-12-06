@@ -226,6 +226,10 @@ const liveComponentOf = (element) => Promise.resolve({
         const name = element.getAttribute('data-live-name-value');
         rendered.push(name);
         quietDuringRender.push(w.document.documentElement.hasAttribute('data-msp-quiet-render'));
+        // A re-render whose answer never comes (the player went on meanwhile)
+        if (input.renderHangs) {
+            return new Promise(() => {});
+        }
         return w.fetch(`https://msp.test/en/_components/${name}`, {
             method: 'POST',
             headers: { Accept: 'application/vnd.live-component+html', 'X-Live-Url': w.location.pathname },
@@ -718,6 +722,27 @@ switch (input.scenario) {
         await settle(300);
         const after = $('#grid-pic');
         out.grid = { replaced: after !== null && after !== before, loaded: after?.classList.contains('loaded') ?? null, text: $('#grid span')?.textContent ?? null };
+        break;
+    }
+    // The puzzle list's mark of appended pages is a child of the grid: any re-render of the component by the library (a
+    // filter) replaces the grid's content and takes it away - an attribute of the grid would be laid back over it
+    case 'grid-mark': {
+        await settle(50);
+        $('#grid').insertAdjacentHTML('afterbegin', '<span hidden data-msp-refresh-hold="2"></span>');
+        componentAnswer = () => ({ status: 200, body: liveRoot('v3', { grid: true }) });
+        const component = await live.getComponent($('#live-1'));
+        await component.render();
+        await settle(100);
+        out.mark = { kept: $('#grid [data-msp-refresh-hold]') !== null, text: $('#grid span:not([hidden])')?.textContent ?? null };
+        break;
+    }
+    // A background re-render still running when the player goes on: the next page is not left quiet
+    case 'quiet-left': {
+        await leave();
+        await back();
+        out.quietWhileHanging = w.document.documentElement.hasAttribute('data-msp-quiet-render');
+        await visit('/en/guides', { response: response(otherPage('guides')) });
+        out.quietOnTheNextPage = w.document.documentElement.hasAttribute('data-msp-quiet-render');
         break;
     }
     // Back while offline keeps the copy as it is; the connection back brings the refresh (a copy that shows something the

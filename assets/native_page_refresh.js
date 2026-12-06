@@ -460,6 +460,11 @@ export function installNativePageRefresh(Turbo, win = window, liveComponentOf = 
     };
 
     let quietRenders = 0;
+    // A re-render still running when the player goes on (its answer may never come): the next page shows loading states
+    doc.addEventListener('turbo:visit', () => {
+        quietRenders = 0;
+        doc.documentElement.removeAttribute(QUIET_RENDER);
+    });
 
     // `html`: the component's markup in the fresh page (same props), else null - then it asks the server
     // `stale`: what a stale checksum (400, a deploy changed the component) does - Turbo's own reload after Back, nothing on
@@ -502,7 +507,7 @@ export function installNativePageRefresh(Turbo, win = window, liveComponentOf = 
         quietRenders += 1;
         doc.documentElement.setAttribute(QUIET_RENDER, '');
         const quietAgain = () => {
-            quietRenders -= 1;
+            quietRenders = Math.max(0, quietRenders - 1);
             if (quietRenders === 0) {
                 doc.documentElement.removeAttribute(QUIET_RENDER);
             }
@@ -640,6 +645,7 @@ export function installNativePageRefresh(Turbo, win = window, liveComponentOf = 
 
         // Every component of the copy keeps the player's states over its re-renders (also the ones it does itself);
         // a lazy one not loaded yet loads fresh by itself when it appears
+        const holding = doc.querySelector(`main ${LIVE_ROOT} [${REFRESH_HOLD}]`) !== null;
         const roots = [...doc.querySelectorAll(`main ${LIVE_ROOT}`)]
             .filter((element) => !NOT_RE_RENDERED.includes(element.getAttribute('data-live-name-value'))
                 && element.querySelector(`[${REFRESH_HOLD}]`) === null);
@@ -716,7 +722,10 @@ export function installNativePageRefresh(Turbo, win = window, liveComponentOf = 
         } catch {
             // The launcher stays as it was: the next refresh or visit brings it
         }
-        [RESTORED, FETCHED_AT, GENERATION, VIEWER].forEach((name) => body.removeAttribute(name));
+        // A component held over (the puzzle list with appended pages) stayed as old as it was: the page keeps its stamps,
+        // so the 10-minute cap of the copies still counts from its own fetch - Back after that loads it fresh
+        const stamps = holding ? [RESTORED] : [RESTORED, FETCHED_AT, GENERATION, VIEWER];
+        stamps.forEach((name) => body.removeAttribute(name));
         doc.dispatchEvent(new win.CustomEvent(REFRESHED_EVENT, { bubbles: true }));
         return refreshComponents(loaded, fresh, shownAgain ? () => {} : fallBack);
     };

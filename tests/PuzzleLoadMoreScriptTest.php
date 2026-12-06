@@ -22,9 +22,10 @@ final class PuzzleLoadMoreScriptTest extends TestCase
 
         self::assertSame([], $copy['fetchedAtConnect'], 'its two pages are in the copy');
         self::assertSame(6, $copy['itemsAtConnect']);
-        /** @var array{items: int, hold: string, fetched: list<string>} $afterLoad */
+        /** @var array{items: int, hold: string, fetched: list<string>, hidden: bool} $afterLoad */
         $afterLoad = $copy['afterLoad'];
         self::assertSame([8, '3', ['/en/puzzle-search-items?page=4']], [$afterLoad['items'], $afterLoad['hold'], $afterLoad['fetched']], 'the next page continues after them');
+        self::assertTrue($afterLoad['hidden'], 'the mark takes no room in the grid');
     }
 
     public function testAFreshPageLoadsTheRememberedPagesAndHoldsThem(): void
@@ -33,6 +34,9 @@ final class PuzzleLoadMoreScriptTest extends TestCase
 
         self::assertSame(['/en/puzzle-search-items?page=2', '/en/puzzle-search-items?page=3'], $fresh['fetchedAtConnect']);
         self::assertSame('2', $fresh['holdAtConnect']);
+        // A child of the grid, never its attribute: the library lays a script's attributes back over its re-renders, but
+        // replaces the grid's content - the mark goes with the pages (NativePageRefreshScriptTest, the real library)
+        self::assertFalse($fresh['gridAttribute']);
     }
 
     public function testAFilterChangeLetsTheListBeRefreshedAgain(): void

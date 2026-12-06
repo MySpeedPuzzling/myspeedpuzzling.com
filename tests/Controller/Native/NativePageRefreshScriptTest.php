@@ -79,6 +79,13 @@ final class NativePageRefreshScriptTest extends TestCase
         $back = $this->harness(['scenario' => 'back', 'hold' => true]);
         self::assertSame([], $back['rendered'], 'Back: the copy keeps the appended pages');
         self::assertSame('puzzle v2', $this->after($back)['text'], 'the page around it is refreshed');
+        // The held list is as old as before: the page keeps its stamp, so the copies' 10-minute cap counts from its fetch
+        self::assertSame($back['fetchedBefore'], $this->after($back)['fetchedAt']);
+        self::assertFalse($this->after($back)['restored']);
+
+        // The mark is a child of the grid: a re-render of the component by the library (a filter) takes it away
+        $mark = $this->harness(['scenario' => 'grid-mark', 'start' => 'live', 'real' => true, 'grid' => true]);
+        self::assertSame(['kept' => false, 'text' => 'completed v3'], $mark['mark']);
 
         $shown = $this->harness(['scenario' => 'shown-again', 'hold' => true]);
         self::assertSame([], $shown['rendered'], 'shown again: the same');
@@ -96,6 +103,13 @@ final class NativePageRefreshScriptTest extends TestCase
         /** @var array<string, mixed> $grid */
         $grid = $result['grid'];
         self::assertSame(['replaced' => true, 'loaded' => true, 'text' => 'completed v2'], $grid);
+    }
+
+    public function testAPageLeftDuringABackgroundReRenderIsNotLeftQuiet(): void
+    {
+        $result = $this->harness(['scenario' => 'quiet-left', 'renderHangs' => true]);
+
+        self::assertSame([true, false], [$result['quietWhileHanging'], $result['quietOnTheNextPage']]);
     }
 
     public function testTheConnectionBackRefreshesACopyShownOffline(): void

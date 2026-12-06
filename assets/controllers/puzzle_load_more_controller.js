@@ -26,8 +26,11 @@ const HOLD = 'data-msp-refresh-hold';
  *
  * The puzzle list is a class B page in the apps (docs/features/mobile-apps/native-chrome.md "The puzzle list as B"): Back
  * shows the copy Turbo kept - with the appended pages and at the scroll position - and while pages are appended the grid
- * carries `data-msp-refresh-hold` (their number), so the background refresh never re-renders PuzzleSearch (that would
- * drop them). A copy with the attribute already holds its pages: nothing is loaded again.
+ * holds a hidden mark `<span hidden data-msp-refresh-hold="N">` (their number), so the background refresh never
+ * re-renders PuzzleSearch (that would drop them). A copy with the mark already holds its pages: nothing is loaded again.
+ * The mark is a child of the grid, never an attribute of it: the library lays attributes a script set back over its
+ * re-renders, but replaces the grid's content as a whole (data-skip-morph) - any re-render (a filter) takes the mark away
+ * with the pages.
  */
 export default class extends Controller {
     static targets = ['grid', 'footer', 'button', 'spinner', 'label', 'remaining'];
@@ -42,7 +45,8 @@ export default class extends Controller {
         this.restoreKey = this.keyForHere();
         const saved = this.read();
         // A copy kept for Back (class B): its appended pages and the scroll position are there already
-        const held = this.hasGridTarget ? Number(this.gridTarget.getAttribute(HOLD)) || 0 : 0;
+        const mark = this.hasGridTarget ? this.gridTarget.querySelector(`[${HOLD}]`) : null;
+        const held = mark !== null ? Number(mark.getAttribute(HOLD)) || 0 : 0;
 
         if (held > 0) {
             this.pages = held;
@@ -82,7 +86,7 @@ export default class extends Controller {
         this.pages = 0;
         this.restoreKey = this.keyForHere();
         if (this.hasGridTarget) {
-            this.gridTarget.removeAttribute(HOLD);
+            this.gridTarget.querySelectorAll(`[${HOLD}]`).forEach((mark) => mark.remove());
         }
     }
 
@@ -134,6 +138,18 @@ export default class extends Controller {
         }
     }
 
+    // The grid's hidden mark of the appended pages (created at the first one)
+    holdMark() {
+        let mark = this.gridTarget.querySelector(`[${HOLD}]`);
+        if (mark === null) {
+            mark = document.createElement('span');
+            mark.hidden = true;
+            this.gridTarget.prepend(mark);
+        }
+
+        return mark;
+    }
+
     async load() {
         const url = this.buttonTarget.dataset.nextUrl;
 
@@ -160,7 +176,7 @@ export default class extends Controller {
             this.gridTarget.insertAdjacentHTML('beforeend', data.html);
             this.pages = (this.pages ?? 0) + 1;
             if (window.isNativeApp) {
-                this.gridTarget.setAttribute(HOLD, String(this.pages));
+                this.holdMark().setAttribute(HOLD, String(this.pages));
             }
 
             if (!this.restoring) {

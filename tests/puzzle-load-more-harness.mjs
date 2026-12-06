@@ -27,10 +27,10 @@ registerHooks({
     },
 });
 
-const hold = input.hold ? ` data-msp-refresh-hold="${input.hold}"` : '';
+const hold = input.hold ? `<span hidden data-msp-refresh-hold="${input.hold}"></span>` : '';
 const items = (from, count) => Array.from({ length: count }, (_, i) => `<div class="item">puzzle ${from + i}</div>`).join('');
 const dom = new JSDOM(`<!doctype html><html><body><div data-controller="puzzle-load-more">`
-    + `<div data-puzzle-load-more-target="grid"${hold}>${items(1, 2 + 2 * (Number(input.hold) || 0))}</div>`
+    + `<div data-puzzle-load-more-target="grid">${hold}${items(1, 2 + 2 * (Number(input.hold) || 0))}</div>`
     + `<p data-puzzle-load-more-target="footer"><button data-action="puzzle-load-more#load" data-puzzle-load-more-target="button" data-next-url="/en/puzzle-search-items?page=${2 + (Number(input.hold) || 0)}">`
     + `<span data-puzzle-load-more-target="spinner" class="d-none"></span><span data-puzzle-load-more-target="label">Show more</span></button>`
     + `<small data-puzzle-load-more-target="remaining">40 more</small></p></div></body></html>`, { url: 'https://msp.test/en/puzzle' });
@@ -63,19 +63,22 @@ const settle = () => new Promise((resolve) => setTimeout(resolve, 50));
 await settle();
 
 const grid = () => window.document.querySelector('[data-puzzle-load-more-target="grid"]');
-const out = { fetchedAtConnect: [...fetched], itemsAtConnect: grid().children.length, holdAtConnect: grid().getAttribute('data-msp-refresh-hold') };
+const items_ = () => grid().querySelectorAll('.item').length;
+// The mark of the appended pages: a hidden child of the grid
+const hold_ = () => grid().querySelector('[data-msp-refresh-hold]')?.getAttribute('data-msp-refresh-hold') ?? null;
+const out = { fetchedAtConnect: [...fetched], itemsAtConnect: items_(), holdAtConnect: hold_(), gridAttribute: grid().hasAttribute('data-msp-refresh-hold') };
 
 if (input.thenLoad) {
     window.document.querySelector('button').dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
     await settle();
-    out.afterLoad = { items: grid().children.length, hold: grid().getAttribute('data-msp-refresh-hold'), fetched: [...fetched] };
+    out.afterLoad = { items: items_(), hold: hold_(), fetched: [...fetched], hidden: grid().querySelector('[data-msp-refresh-hold]')?.hidden ?? null };
 }
 
 if (input.thenFilter) {
     // A filter change: the library replaces the footer with page one's button
     window.document.querySelector('[data-puzzle-load-more-target="footer"]').innerHTML = '<button data-action="puzzle-load-more#load" data-puzzle-load-more-target="button" data-next-url="/en/puzzle-search-items?page=2&brand=x"><span data-puzzle-load-more-target="spinner"></span><span data-puzzle-load-more-target="label"></span></button><small data-puzzle-load-more-target="remaining"></small>';
     await settle();
-    out.afterFilter = { hold: grid().getAttribute('data-msp-refresh-hold') };
+    out.afterFilter = { hold: hold_() };
 }
 
 process.stdout.write(JSON.stringify(out));

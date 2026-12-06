@@ -168,7 +168,8 @@ it in one click; a separate sheet would only duplicate rows.
    `is_system_collection`, `name` (system = translated `collections.system_name`), `description`, `visibility`
    (`public|private`; system = `player.puzzle_collection_visibility`), `created_at` (system = empty), `item_count`.
 2. **`collection_items`** - one row per `collection_item`: `collection_item_id`, `collection_id` (system =
-   `__system_collection__`), `collection_name`, `added_at`, `comment` + shared puzzle columns. A puzzle in three
+   `__system_collection__`), `collection_name`, `added_at`, `comment`, `photos` (how many photos of the copy the
+   player keeps on it - a count, never a URL: home-collection README "Photos of your copy") + shared puzzle columns. A puzzle in three
    collections = three rows (that is the truth of the data).
 3. **`wishlist`** - `wish_list_item_id`, `added_at`, `remove_on_collection_add` + shared puzzle columns.
 4. **`lent_out`** - `lent_puzzle` where `owner_player_id = me`: `lent_puzzle_id`, `lent_at`, `notes`,

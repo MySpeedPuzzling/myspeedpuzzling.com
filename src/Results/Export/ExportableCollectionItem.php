@@ -9,7 +9,12 @@ use SpeedPuzzling\Web\Entity\Collection;
 
 readonly final class ExportableCollectionItem
 {
-    public const array COLUMNS = ['collection_item_id', 'collection_id', 'collection_name', 'added_at', 'comment'];
+    /**
+     * `photos` = how many photos of the copy the player keeps on the item (docs/features/collections/home-collection/
+     * README.md "Photos of your copy") - a count, never a URL: the photos are private objects reached only by short-lived
+     * URLs minted for their owner.
+     */
+    public const array COLUMNS = ['collection_item_id', 'collection_id', 'collection_name', 'added_at', 'comment', 'photos'];
 
     public function __construct(
         public string $collectionItemId,
@@ -18,6 +23,7 @@ readonly final class ExportableCollectionItem
         public DateTimeImmutable $addedAt,
         public null|string $comment,
         public null|ExportablePuzzle $puzzle,
+        public int $photos = 0,
     ) {
     }
 
@@ -26,7 +32,7 @@ readonly final class ExportableCollectionItem
      */
     public static function fromDatabaseRow(array $row, string $uploadedAssetsBaseUrl): self
     {
-        /** @var array{collection_item_id: string, collection_id: null|string, collection_name: null|string, added_at: string, comment: null|string} $row */
+        /** @var array{collection_item_id: string, collection_id: null|string, collection_name: null|string, added_at: string, comment: null|string, photos?: int|string} $row */
         return new self(
             collectionItemId: $row['collection_item_id'],
             collectionId: $row['collection_id'],
@@ -34,6 +40,7 @@ readonly final class ExportableCollectionItem
             addedAt: new DateTimeImmutable($row['added_at']),
             comment: $row['comment'],
             puzzle: ExportablePuzzle::fromDatabaseRow($row, $uploadedAssetsBaseUrl),
+            photos: (int) ($row['photos'] ?? 0),
         );
     }
 
@@ -50,6 +57,7 @@ readonly final class ExportableCollectionItem
             'collection_name' => $this->collectionId === null ? $systemCollectionName : $this->collectionName,
             'added_at' => $this->addedAt->format('Y-m-d H:i:s'),
             'comment' => $this->comment,
+            'photos' => $this->photos,
         ];
     }
 }

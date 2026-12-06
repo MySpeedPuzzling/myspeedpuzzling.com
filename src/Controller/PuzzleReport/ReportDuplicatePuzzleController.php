@@ -129,7 +129,7 @@ final class ReportDuplicatePuzzleController extends AbstractController
      * The picked duplicate as an option of the puzzle picker - its list is loaded by script, so the choice comes back
      * only with its own option.
      *
-     * @return null|array{value: string, text: string, name: string, names: string, codes: string, piecesCount: int}
+     * @return null|array{value: string, text: string, name: string, names: string, codes: string, loose: string, piecesCount: int}
      */
     private function selectedDuplicateOption(ReportDuplicatePuzzleFormData $formData, string $locale): null|array
     {

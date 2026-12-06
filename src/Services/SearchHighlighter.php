@@ -16,7 +16,9 @@ use SpeedPuzzling\Web\Value\SearchText;
  * (grapheme cluster) at a time with a map back to the original, so the marks land on the characters as written.
  *
  * The whole query is marked first wherever the text holds it - the puzzle search finds a name holding the typed text
- * as one piece, so "cats g" marks "Cats G" and not every "g" of the name. Only a text without the whole query (found
+ * as one piece, so "cats g" marks "Cats G" and not every "g" of the name. Then the whole query with the punctuation
+ * of either side spaced or dropped, as the search finds it ("spiderman" marks "Spider-Man"). Only a text without the
+ * whole query in any of these ways (found
  * by another name, a code, or word by word like players and events) gets each typed word marked: a word of three
  * characters and more wherever it is, a shorter one only where a word of the text starts with it.
  */
@@ -39,6 +41,10 @@ readonly final class SearchHighlighter
         [$foldedText, $map] = self::foldWithMap($characters);
 
         $spans = self::occurrences($foldedText, $folded, wordStartsOnly: false);
+
+        if ($spans === []) {
+            [$spans, $map] = self::punctuationOccurrences($foldedText, $map, $folded);
+        }
 
         if ($spans === []) {
             foreach (array_unique(explode(' ', $folded)) as $word) {
@@ -104,6 +110,52 @@ readonly final class SearchHighlighter
         }
 
         return [$folded, $map];
+    }
+
+    /**
+     * The whole query found in the folded text once its punctuation is spaced or dropped
+     * (SearchText::punctuationVariants() - the search's punctuation key), the query also tried without its own:
+     * the spans and the map of the variant they are in, back to the original characters.
+     *
+     * @param list<string> $folded
+     * @param list<int> $map
+     * @return array{list<array{int, int}>, list<int>}
+     */
+    private static function punctuationOccurrences(array $folded, array $map, string $query): array
+    {
+        $queries = [$query, ...SearchText::punctuationVariants($query)];
+
+        foreach (['spaced', 'dropped'] as $way) {
+            $variant = [];
+            $variantMap = [];
+
+            foreach ($folded as $position => $character) {
+                $isPunctuation = preg_match('/^[^\p{L}\p{N}\p{M} ]+$/u', $character) === 1;
+
+                if ($isPunctuation && $way === 'dropped') {
+                    continue;
+                }
+
+                $character = $isPunctuation ? ' ' : $character;
+
+                if ($character === ' ' && ($variant === [] || $variant[array_key_last($variant)] === ' ')) {
+                    continue;
+                }
+
+                $variant[] = $character;
+                $variantMap[] = $map[$position];
+            }
+
+            foreach ($queries as $candidate) {
+                $spans = self::occurrences($variant, $candidate, wordStartsOnly: false);
+
+                if ($spans !== []) {
+                    return [$spans, $variantMap];
+                }
+            }
+        }
+
+        return [[], $map];
     }
 
     /**

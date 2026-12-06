@@ -48,6 +48,10 @@ readonly final class PuzzleTextSearch
 
         $tests = ["{$alias}.search_names LIKE :ptsNamesContains"];
 
+        foreach ($this->variantTests($alias) as [$key, $parameter]) {
+            $tests[] = "{$key} LIKE :{$parameter}Contains";
+        }
+
         if ($this->query->codePart !== null) {
             $tests[] = "({$alias}.search_codes LIKE :ptsCodePart AND " . self::codesPublic($alias) . ')';
         } else {
@@ -77,6 +81,13 @@ readonly final class PuzzleTextSearch
      * the names without one) comes before every other match, with the same tiers on top (11 whole name, 10 whole word,
      * 9 starts with it, 8 contains it) - so "Cat's Got Mail" leads over the many puzzles named just "Cats". Without an
      * apostrophe typed nothing changes ("Cats" stays first for "cats").
+     *
+     * **Punctuation need not be typed as the name writes it**: "spiderman", "spider man" and "Spider–Man" find
+     * "Spider-Man", "mr bean" finds "Mr. Bean: Holiday", "mr. bean" finds "Mr Bean" - the typed text is also tried
+     * against the punctuation key (`search_names_loose`, every name without its punctuation, spaced and dropped) and,
+     * without its own punctuation, against the names key (PuzzleSearchQuery::$looseVariants / $nameVariants, from 3
+     * characters). Those matches rank 5 / 3 / 2 like whole / starting / containing names, but only after every tier
+     * above - a row matching the typed text as it is keeps the rank it had.
      */
     public function score(string $alias): string
     {
@@ -103,6 +114,15 @@ readonly final class PuzzleTextSearch
         $tiers[] = "WHEN {$alias}.search_names LIKE :ptsNamesStart OR {$alias}.search_names LIKE :ptsNamesWordStart"
             . " THEN CASE WHEN {$alias}.search_names ~ :ptsNamesWholeWord THEN 4 ELSE 3 END";
         $tiers[] = "WHEN {$alias}.search_names LIKE :ptsNamesContains THEN 2";
+
+        // The punctuation tiers - after every tier above, so what matched before keeps its rank
+        $variantTests = $this->variantTests($alias);
+
+        if ($variantTests !== []) {
+            $tiers[] = 'WHEN ' . self::anyOf($variantTests, ['Whole']) . ' THEN 5';
+            $tiers[] = 'WHEN ' . self::anyOf($variantTests, ['Start', 'WordStart']) . ' THEN 3';
+            $tiers[] = 'WHEN ' . self::anyOf($variantTests, ['Contains']) . ' THEN 2';
+        }
 
         if ($this->query->codePart !== null) {
             $tiers[] = "WHEN {$alias}.search_codes LIKE :ptsCodePart AND " . self::codesPublic($alias) . ' THEN 1';
@@ -238,7 +258,18 @@ readonly final class PuzzleTextSearch
             ? $now->format('Y-m-d H:i:s')
             : null;
 
-        return array_filter([
+        $variants = [];
+
+        foreach (['ptsLoose' => $this->query->looseVariants, 'ptsNameVariant' => $this->query->nameVariants] as $prefix => $patterns) {
+            foreach ($patterns as $index => $pattern) {
+                $variants[$prefix . $index . 'Contains'] = $pattern->contains;
+                $variants[$prefix . $index . 'Whole'] = $pattern->whole;
+                $variants[$prefix . $index . 'Start'] = $pattern->start;
+                $variants[$prefix . $index . 'WordStart'] = $pattern->wordStart;
+            }
+        }
+
+        return [...$variants, ...array_filter([
             'ptsNow' => $codesNow,
             'ptsNamesContains' => $this->query->namesContains,
             'ptsNamesWhole' => $this->query->namesWhole,
@@ -256,7 +287,44 @@ readonly final class PuzzleTextSearch
             'ptsApostropheStart' => $this->query->apostrophe?->start,
             'ptsApostropheWordStart' => $this->query->apostrophe?->wordStart,
             'ptsApostropheWholeWord' => $this->query->apostrophe?->wholeWord,
-        ], static fn (null|string $pattern): bool => $pattern !== null);
+        ], static fn (null|string $pattern): bool => $pattern !== null)];
+    }
+
+    /**
+     * The punctuation tests: [key column, parameter prefix] - parameters() binds `<prefix>Contains/Whole/Start/WordStart`.
+     *
+     * @return list<array{string, string}>
+     */
+    private function variantTests(string $alias): array
+    {
+        $tests = [];
+
+        foreach (array_keys($this->query->looseVariants) as $index) {
+            $tests[] = ["{$alias}.search_names_loose", 'ptsLoose' . $index];
+        }
+
+        foreach (array_keys($this->query->nameVariants) as $index) {
+            $tests[] = ["{$alias}.search_names", 'ptsNameVariant' . $index];
+        }
+
+        return $tests;
+    }
+
+    /**
+     * @param list<array{string, string}> $tests
+     * @param list<string> $patterns
+     */
+    private static function anyOf(array $tests, array $patterns): string
+    {
+        $likes = [];
+
+        foreach ($tests as [$key, $parameter]) {
+            foreach ($patterns as $pattern) {
+                $likes[] = "{$key} LIKE :{$parameter}{$pattern}";
+            }
+        }
+
+        return '(' . implode(' OR ', $likes) . ')';
     }
 
     /**

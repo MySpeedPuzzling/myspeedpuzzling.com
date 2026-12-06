@@ -414,18 +414,18 @@ final class PuzzleByBrandAutocompleteControllerTest extends WebTestCase
     }
 
     /**
-     * @return list<array{value: string, text: string, name: string, names: string, codes: string, piecesCount: int}>
+     * @return list<array{value: string, text: string, name: string, names: string, codes: string, loose: string, piecesCount: int}>
      */
     private static function options(KernelBrowser $browser): array
     {
-        /** @var array{results: list<array{value: string, text: string, name: string, names: string, codes: string, piecesCount: int}>} $data */
+        /** @var array{results: list<array{value: string, text: string, name: string, names: string, codes: string, loose: string, piecesCount: int}>} $data */
         $data = json_decode((string) $browser->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
 
         return $data['results'];
     }
 
     /**
-     * @return array{value: string, text: string, name: string, names: string, codes: string, piecesCount: int}
+     * @return array{value: string, text: string, name: string, names: string, codes: string, loose: string, piecesCount: int}
      */
     private static function option(KernelBrowser $browser, string $puzzleId): array
     {

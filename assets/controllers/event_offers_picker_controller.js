@@ -1,7 +1,7 @@
 /* stimulusFetch: 'lazy' */
 import { Controller } from '@hotwired/stimulus';
 import { chooseTranslation } from '../translation_choice.js';
-import { foldSearchText } from '../search_fold.js';
+import { foldSearchText, holdsLoosely } from '../search_fold.js';
 
 /**
  * "What will you bring?" (templates/marketplace/event_offers_picker.html.twig): filters the seller's offers in the
@@ -27,7 +27,8 @@ export default class extends Controller {
 
         this.rowTargets.forEach((row) => {
             const text = row.dataset.search ?? '';
-            const matches = words.every((word) => text.includes(word));
+            // Punctuation need not be typed as the name writes it ("spiderman" finds "Spider-Man")
+            const matches = words.every((word) => holdsLoosely(text, word));
 
             row.hidden = !matches;
 

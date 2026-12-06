@@ -163,6 +163,46 @@ final class SearchPuzzleBestMatchTest extends KernelTestCase
         self::assertSame([PuzzleFixture::PUZZLE_6000, PuzzleFixture::PUZZLE_9000], $this->search("Cat's"));
     }
 
+    /**
+     * Punctuation need not be typed as the name writes it (feedback 2026-12-06): typed without it, with other
+     * punctuation, or with punctuation the name lacks. Whatever matched before keeps its rank.
+     */
+    public function testPunctuationNeedNotBeTypedAsTheNameWritesIt(): void
+    {
+        self::renamePuzzle(PuzzleFixture::PUZZLE_9000, 'Spider-Man');
+        self::renamePuzzle(PuzzleFixture::PUZZLE_6000, 'Mr. Bean: Holiday');
+        self::renamePuzzle(PuzzleFixture::PUZZLE_5000, 'Rock & Roll');
+        self::renamePuzzle(PuzzleFixture::PUZZLE_4000, 'Time: 10:30');
+        self::renamePuzzle(PuzzleFixture::PUZZLE_3000, 'Mr Bean');
+        self::renamePuzzle(PuzzleFixture::PUZZLE_2000, 'Puzzle 2000', self::names('Spider–Man and Friends'));
+
+        $cases = [
+            // The name has punctuation, the typed text none
+            'spiderman' => [PuzzleFixture::PUZZLE_9000, PuzzleFixture::PUZZLE_2000],
+            'spider man' => [PuzzleFixture::PUZZLE_9000, PuzzleFixture::PUZZLE_2000],
+            'rock roll' => [PuzzleFixture::PUZZLE_5000],
+            'time 10 30' => [PuzzleFixture::PUZZLE_4000],
+            'time 1030' => [PuzzleFixture::PUZZLE_4000],
+            // Typed as written, and the other spelling - a whole name of it first, like any whole name
+            'spider-man' => [PuzzleFixture::PUZZLE_9000, PuzzleFixture::PUZZLE_2000],
+            'mr. bean' => [PuzzleFixture::PUZZLE_3000, PuzzleFixture::PUZZLE_6000],
+            // The typed text has punctuation, the name none
+            'mr bean' => [PuzzleFixture::PUZZLE_3000, PuzzleFixture::PUZZLE_6000],
+            // Different punctuation on both sides (en dash typed, hyphen stored and the other way round)
+            'spider–man' => [PuzzleFixture::PUZZLE_9000, PuzzleFixture::PUZZLE_2000],
+            'rock + roll' => [PuzzleFixture::PUZZLE_5000],
+        ];
+
+        foreach ($cases as $typed => $expected) {
+            self::assertSame($expected, $this->search($typed), $typed);
+            self::assertSame(count($expected), $this->searchPuzzle->countByUserInput(null, $typed, PiecesRange::any(), null), $typed);
+        }
+
+        // Punctuation alone is no spelling of anything (an empty variant would be '%%' - every puzzle)
+        self::assertSame([], $this->search('!&'));
+        self::assertSame([], $this->search('- . -'));
+    }
+
     public function testAWholeWordOfPunctuationOrSeveralWords(): void
     {
         self::renamePuzzle(PuzzleFixture::PUZZLE_9000, 'Rome (Italy)');

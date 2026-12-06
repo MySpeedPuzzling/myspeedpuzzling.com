@@ -25,8 +25,14 @@ readonly final class SearchText
      * myspeedpuzzling:rebuild-puzzle-search-keys. Informational - printed by the command, never stored or compared.
      * 3: brand codes with and without the EAN's check digit (BrandCodeCheckDigit).
      * 4: the apostrophe key `search_names_apostrophes` (foldKeepingApostrophes()).
+     * 5: the punctuation key `search_names_loose` (punctuationVariants()).
      */
-    public const int VERSION = 4;
+    public const int VERSION = 5;
+
+    /**
+     * Punctuation: anything that is no letter, number, mark (Thai, Devanagari vowels) or space
+     */
+    private const string PUNCTUATION = '/[^\p{L}\p{N}\p{M} ]+/u';
 
     private const string RULES = 'NFKC; [:Latin:] Latin-ASCII; Lower(); NFC';
 
@@ -68,6 +74,58 @@ readonly final class SearchText
         $folded = preg_replace('/ {2,}/', ' ', $folded) ?? '';
 
         return trim($folded, ' ');
+    }
+
+    /**
+     * A folded text as typed without its punctuation, two ways: each run of punctuation a space ("spider-man" →
+     * "spider man", "time: 10:30" → "time 10 30") and dropped ("spiderman", "time 1030"); spaces collapsed, the
+     * text itself and empty ones left out - [] for a text without punctuation. The punctuation key holds these of
+     * every name (PuzzleSearchKeys::looseNames()) and a typed text is tried with them too, so "spiderman",
+     * "spider man" and "Spider–Man" all find "Spider-Man", and "mr. bean" finds "Mr Bean".
+     *
+     * @return list<string>
+     */
+    public static function punctuationVariants(string $folded): array
+    {
+        if (preg_match(self::PUNCTUATION, $folded) !== 1) {
+            return [];
+        }
+
+        $variants = [];
+
+        foreach ([' ', ''] as $replacement) {
+            $variant = trim(preg_replace('/ {2,}/', ' ', preg_replace(self::PUNCTUATION, $replacement, $folded) ?? '') ?? '', ' ');
+
+            if ($variant !== '' && $variant !== $folded) {
+                $variants[] = $variant;
+            }
+        }
+
+        return array_values(array_unique($variants));
+    }
+
+    /**
+     * Whether a folded name holds the folded query the way the search finds it: as it is, or with the punctuation of
+     * either side spaced or dropped (punctuationVariants()) - the "Matched: …" line asks this.
+     */
+    public static function foldedContains(string $foldedText, string $foldedQuery): bool
+    {
+        if ($foldedQuery === '') {
+            return false;
+        }
+
+        $texts = [$foldedText, ...self::punctuationVariants($foldedText)];
+        $queries = [$foldedQuery, ...self::punctuationVariants($foldedQuery)];
+
+        foreach ($texts as $text) {
+            foreach ($queries as $query) {
+                if (str_contains($text, $query)) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     /**

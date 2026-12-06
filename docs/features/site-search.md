@@ -142,7 +142,9 @@ even when a puzzle is named "Ravensburger" too.
   state (worker mode).
 - **Marks** (`highlight()`, `SearchHighlighter` - every search surface): compared through `SearchText::fold()`, the
   marks mapped back onto the characters as written ("Cats got" marks "Cat's Got", "lodz" marks "Łódź"). The whole
-  typed text first wherever the text holds it (the puzzle search finds names holding it in one piece); only a text
+  typed text first wherever the text holds it (the puzzle search finds names holding it in one piece), then with the
+  punctuation of either side spaced or dropped ("spiderman" marks "Spider-Man", puzzle-names README "Punctuation
+  key"); only a text
   without it gets each typed word marked - 3+ characters anywhere, shorter only at a word start (a lone "g" lit up
   every g of "Salvage Hunting" before).
 - Every value is escaped (`highlight()` escapes before it marks; "No matches for “…”" is a translation without

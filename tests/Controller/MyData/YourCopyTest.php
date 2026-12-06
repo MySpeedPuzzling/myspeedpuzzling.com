@@ -288,6 +288,31 @@ final class YourCopyTest extends WebTestCase
         self::assertCount(0, $stream->filter('turbo-stream[target^="collection-item-"]'));
     }
 
+    public function testMovedFromAnotherPageNothingOfThatPageIsTouched(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, self::OWNER);
+
+        // "Add details" from the puzzle's page: the page under the modal is not the collection's
+        $browser->request('POST', self::SHEET, [
+            '_token' => 'csrf-token',
+            'context' => 'collection',
+            'return' => '/en/puzzle/' . PuzzleFixture::PUZZLE_500_01,
+            'comment' => self::COMMENT,
+            'copies' => '1',
+            'collection' => CollectionFixture::COLLECTION_STRIPE_TREFL,
+        ], [], self::MODAL_STREAM);
+
+        self::assertResponseIsSuccessful();
+        self::assertSame(CollectionFixture::COLLECTION_STRIPE_TREFL, $this->stored('collection_id'));
+        $stream = new Crawler((string) $browser->getResponse()->getContent());
+        self::assertCount(1, $stream->filter('turbo-stream[target="modal-frame"]'));
+        self::assertCount(0, $stream->filter('turbo-stream[target^="library-collection-"]'));
+        self::assertCount(0, $stream->filter('turbo-stream[target="collection-count"]'));
+        self::assertCount(0, $stream->filter('turbo-stream[target="collection-list-container"]'));
+        self::assertStringContainsString('Saved. The puzzle is in My Trefl Collection now.', (string) $stream->filter('turbo-stream[target="toast-container"] template')->html());
+    }
+
     public function testInACollectionThatIsNotPublicTheHintIsQuieter(): void
     {
         $browser = self::createClient();
@@ -358,6 +383,34 @@ final class YourCopyTest extends WebTestCase
         $this->assertQueryCountAtMost($browser, 9, 'Your copy of a member without fields');
     }
 
+    public function testTheSheetWithOwnFieldsAndForAPlayerWithoutMembership(): void
+    {
+        $browser = self::createClient();
+        $scenario = new CustomFieldsScenario(self::getContainer());
+        $shelf = $scenario->field(self::OWNER, 'Shelf', forResults: false, forCollectionItems: true);
+        $scenario->setItemValues(self::ITEM, self::OWNER, [$shelf => 'top shelf']);
+        TestingLogin::asPlayer($browser, self::OWNER);
+        $browser->request('GET', self::IN_COLLECTION);
+
+        $this->startCountingQueries($browser);
+        $browser->request('GET', self::IN_COLLECTION);
+        self::assertResponseIsSuccessful();
+        // One more than without fields: the item's values (GetCollectionItemCustomValues) - 11 before "Your copy"
+        $this->assertQueryCountAtMost($browser, 10, 'Your copy of a member with a field and a stored value');
+
+        self::ensureKernelShutdown();
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        $page = '/en/my-data/puzzle/' . CollectionItemFixture::ITEM_04 . '?context=collection';
+        $browser->request('GET', $page);
+
+        $this->startCountingQueries($browser);
+        $browser->request('GET', $page);
+        self::assertResponseIsSuccessful();
+        // No collections to move to are read for a player without membership - 9 before "Your copy"
+        $this->assertQueryCountAtMost($browser, 8, 'Your copy of a player without membership');
+    }
+
     public function testTheCollectionPageRunsNoStatementForTheSheet(): void
     {
         $browser = self::createClient();
@@ -367,6 +420,8 @@ final class YourCopyTest extends WebTestCase
         $this->startCountingQueries($browser);
         $browser->request('GET', self::COLLECTION_PAGE);
         self::assertResponseIsSuccessful();
+        // The page's statements as before S1: the copies are a column of the row GetCollectionItems reads anyway
+        $this->assertQueryCountAtMost($browser, 10, 'The owner\'s collection page');
 
         foreach ($this->executedSql($browser) as $sql) {
             self::assertStringNotContainsString('also_in', $sql);

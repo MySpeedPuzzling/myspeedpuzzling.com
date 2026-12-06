@@ -196,7 +196,12 @@ pinned in the footer; the page is a card with the same actions at its bottom.
   visibility = `COALESCE(c.visibility, owner.puzzle_collection_visibility)`, other collections holding the puzzle as a
   JSON list, the lending row and its holder), bound to the owner; on `BlocklistQueryCoverageTest` as bilateral
   history. All by primary key / `(player_id, puzzle_id)` - the existing indexes.
-- **Statements:** the sheet's page 9 (was 10: the lazy puzzle + brand became one statement) - `YourCopyTest`.
+- **Statements** (`YourCopyTest`): the sheet's page 9 for a member without fields (was 10: the lazy puzzle + brand
+  became one statement), 10 with a field and a stored value (was 11), 8 for a player without membership (was 9); the
+  owner's collection page ≤ 10, no statement of the sheet's.
+- **A move saved from elsewhere** ("Add details" over the puzzle page, `return` ≠ the item's collection page) only
+  closes the modal and toasts - the card / count / empty-state streams are keyed by puzzle and page, not by item, so
+  they are sent only over the page the item left.
 - **Old "Edit comment"** (`EditCollectionItemCommentController`): GET 301 / POST 303 to the sheet with
   `context=collection` and a valid `return`; guest → sign-in as before; non-UUID 404 by the route requirement.
   Removed: its form type, form data and template. The route stays (robots.txt, `NativePathConfiguration`, old links).
@@ -211,9 +216,10 @@ Add details), `ChangeCollectionItemCopiesHandlerTest`, `GetYourCopyTest`, `Copie
 Stimulus), `CollectionItemMyFieldsTest` ported to the sheet, `EditCollectionItemCommentControllerTest` (redirects),
 `CollectionDetailControllerTest` (the link, its frame and return), canary / coverage updated, API + export tests.
 Gates (`gates.sh`): cs clean (phpcs 8/8), PHPStan max `[OK] No errors`, schema `[OK] The mapping files are correct.`,
-phpunit `OK (1192 tests, 33702 assertions)` over My data, custom fields, collections, collection / library pages,
+phpunit `OK (1194 tests, 33723 assertions)` over My data, custom fields, collections, collection / library pages,
 API v1, export, Sentry scrubber, the copies handler + F's copies test, every `*Canary*` and `*Coverage*` test,
-robots, Claude instructions. The whole suite was not run (paratest) - CI will.
+robots, Claude instructions. A serial run of the whole suite stopped at 13 % on PHP's 512 MB limit in an unrelated
+data-import test (one process for 20k tests) - CI's shards will run it.
 
 **Not verified in a browser** (for the walk): the modal sheet on a 390 px phone (pinned Save, scroll, no jump when
 the 422 comes back), the stepper by touch and keyboard (focus hand-over at 1 / 99), the toast's "Add details" link

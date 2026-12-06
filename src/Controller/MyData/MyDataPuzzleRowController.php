@@ -107,6 +107,8 @@ final class MyDataPuzzleRowController extends AbstractController
         $context = $sent->getString('context') === self::CONTEXT_COLLECTION ? self::CONTEXT_COLLECTION : null;
         $return = ReturnUrl::tryFrom($sent->getString('return'));
         $returnUrl = $return !== null ? (string) $return : $this->defaultReturnUrl($context, $item);
+        // The collection page the item is on before a move - only over that page may a move take its card away
+        $storedPageUrl = $this->defaultReturnUrl(self::CONTEXT_COLLECTION, $item);
 
         // Moving between collections is the members' feature it is on the collection pages
         $collections = [];
@@ -214,7 +216,10 @@ final class MyDataPuzzleRowController extends AbstractController
                             'comment' => $item->comment,
                             'copies' => $item->copies,
                             'moved' => $movedAway,
-                            'remaining_count' => $movedAway ? $this->getCollectionItems->countByCollectionAndPlayer($storedCollection === self::MAIN_COLLECTION ? null : $storedCollection, $viewer->playerId) : null,
+                            // Opened from elsewhere ("Add details", an old link) the page under the modal is not the
+                            // collection's: its cards and count are not this collection's to change
+                            'over_its_page' => $returnUrl === $storedPageUrl,
+                            'remaining_count' => $movedAway && $returnUrl === $storedPageUrl ? $this->getCollectionItems->countByCollectionAndPlayer($storedCollection === self::MAIN_COLLECTION ? null : $storedCollection, $viewer->playerId) : null,
                             'notices' => $notices,
                         ]);
                     }

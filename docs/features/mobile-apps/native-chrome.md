@@ -1116,7 +1116,7 @@ Considered and not done:
   return false from `linkPrefetchingIsEnabledForLocation`, and Turbo 8.0.23 prefetches on `mouseenter` only (touch
   handlers were removed), which a touch fires right before `click` anyway. A GET of the Notifications page, the
   notifications dropdown and a conversation marks things read - except on a prefetch or prerender
-  (`Value\PrefetchRequest`: `Sec-Purpose`, Turbo's `X-Sec-Purpose` or `Purpose` carrying `prefetch`; pinned by
+  (`Value\PrefetchRequest`: `Sec-Purpose`, Turbo's `X-Sec-Purpose` or `Purpose` carrying `prefetch`, old Safari's `X-Purpose: preview`; pinned by
   `NotificationsControllerTest` and `ConversationDetailControllerTest`, 2026-12-06). A prefetched or prerendered page can still be
   shown later without a second request - Chrome already prerenders some URLs typed into its address bar - so such a
   visit marks nothing until the next one; switching any prefetch of ours on needs its own mark-read trigger for those

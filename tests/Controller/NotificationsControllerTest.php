@@ -240,6 +240,8 @@ final class NotificationsControllerTest extends WebTestCase
         yield 'Sec-Purpose prerender' => ['HTTP_SEC_PURPOSE', 'prefetch;prerender'];
         yield 'X-Sec-Purpose (Turbo)' => ['HTTP_X_SEC_PURPOSE', 'prefetch'];
         yield 'Purpose (older browsers)' => ['HTTP_PURPOSE', 'prefetch'];
+        yield 'X-Purpose: preview (old Safari Top Sites)' => ['HTTP_X_PURPOSE', 'preview'];
+        yield 'Purpose: preview' => ['HTTP_PURPOSE', 'preview'];
     }
 
     #[\PHPUnit\Framework\Attributes\DataProvider('providePrefetchHeaders')]

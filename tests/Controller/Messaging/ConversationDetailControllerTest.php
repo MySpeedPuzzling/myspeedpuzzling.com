@@ -50,7 +50,7 @@ final class ConversationDetailControllerTest extends WebTestCase
         $unread = $this->unreadFor($connection, PlayerFixture::PLAYER_ADMIN);
         self::assertGreaterThan(0, $unread, 'The conversation needs a message to the reader');
 
-        foreach (['HTTP_SEC_PURPOSE' => 'prefetch;prerender', 'HTTP_X_SEC_PURPOSE' => 'prefetch', 'HTTP_PURPOSE' => 'prefetch'] as $header => $value) {
+        foreach (['HTTP_SEC_PURPOSE' => 'prefetch;prerender', 'HTTP_X_SEC_PURPOSE' => 'prefetch', 'HTTP_PURPOSE' => 'prefetch', 'HTTP_X_PURPOSE' => 'preview'] as $header => $value) {
             $browser->request('GET', '/en/messages/' . ConversationFixture::CONVERSATION_ACCEPTED, server: [$header => $value]);
             $this->assertResponseIsSuccessful();
             self::assertSame($unread, $this->unreadFor($connection, PlayerFixture::PLAYER_ADMIN), $header);

@@ -8,7 +8,8 @@ use Symfony\Component\HttpFoundation\Request;
 
 /**
  * A request made ahead of a tap that may never come: a browser's prefetch or prerender (`Sec-Purpose: prefetch`,
- * `prefetch;prerender`), Turbo's hover prefetch (`X-Sec-Purpose: prefetch`) or an older browser's `Purpose: prefetch`.
+ * `prefetch;prerender`), Turbo's hover prefetch (`X-Sec-Purpose: prefetch`), an older browser's `Purpose: prefetch`, or
+ * the page thumbnail of old Safari's Top Sites (`X-Purpose: preview` / `Purpose: preview`).
  * A GET that changes something for the player (the notifications page, the bell's dropdown and a conversation mark
  * things read) skips that part for such a request - nobody has seen the page yet
  * (docs/features/mobile-apps/native-chrome.md "Considered and not done": prefetch).
@@ -16,6 +17,9 @@ use Symfony\Component\HttpFoundation\Request;
 final class PrefetchRequest
 {
     private const array HEADERS = ['Sec-Purpose', 'X-Sec-Purpose', 'Purpose', 'X-Purpose', 'X-Moz'];
+
+    // `preview`: old Safari loading a Top Sites thumbnail - nobody looks at that page either
+    private const array TOKENS = ['prefetch', 'preview'];
 
     public static function is(Request $request): bool
     {
@@ -28,7 +32,7 @@ final class PrefetchRequest
 
             // A structured-header list: `prefetch`, `prefetch;prerender`, `prefetch, anonymous-client-ip`
             foreach (preg_split('/[;,]/', strtolower($value)) ?: [] as $token) {
-                if (trim($token) === 'prefetch') {
+                if (in_array(trim($token), self::TOKENS, true)) {
                     return true;
                 }
             }

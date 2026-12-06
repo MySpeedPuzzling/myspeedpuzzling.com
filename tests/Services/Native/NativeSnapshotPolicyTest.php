@@ -89,6 +89,23 @@ final class NativeSnapshotPolicyTest extends KernelTestCase
         self::assertFalse(NativeSnapshotPolicy::refreshesWhenShownAgain('puzzle_add'));
     }
 
+    /**
+     * The Times boards overview is B, a full board is not: its revealed rows come by a Turbo Stream, which a refresh's
+     * re-render would lose (NativePageRefreshScriptTest::testAFullBoardStaysFreshItsRevealedRowsWouldNotSurviveARefresh)
+     */
+    public function testOnlyTheTimesBoardsOverviewIsClassB(): void
+    {
+        self::assertTrue(NativeSnapshotPolicy::refreshes('ladder'));
+        self::assertTrue(NativeSnapshotPolicy::refreshes('ladder_country'));
+
+        foreach ($this->routeNames() as $route) {
+            if (str_starts_with($route, 'ladder_') && $route !== 'ladder_country') {
+                self::assertFalse(NativeSnapshotPolicy::refreshes($route), "{$route}: a full board stays fresh");
+                self::assertFalse(NativeSnapshotPolicy::isInstant($route), $route);
+            }
+        }
+    }
+
     public function testEveryRefreshRouteHasAReason(): void
     {
         foreach (NativeSnapshotPolicy::REFRESH_ROUTES as $route => $reason) {

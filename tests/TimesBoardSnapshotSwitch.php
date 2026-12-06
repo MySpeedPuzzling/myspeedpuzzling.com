@@ -65,21 +65,33 @@ trait TimesBoardSnapshotSwitch
      */
     private function assertTheBoardWasReadFromTheSnapshot(KernelBrowser $browser): void
     {
+        self::assertGreaterThan(0, $this->statementsContaining($browser, 'checked AS MATERIALIZED'), 'The board was not read from a snapshot built earlier - the canary does not take production\'s path.');
+    }
+
+    // A viewer who hides somebody gets a board without them, never the shared snapshot
+    private function assertTheBoardWasReadLive(KernelBrowser $browser): void
+    {
+        // Both snapshot bodies unnest its arrays (TimesLeaderboardSql::bestTimesFromSnapshot() / ...FromNewSnapshot())
+        self::assertSame(0, $this->statementsContaining($browser, 'unnest(CAST('), 'A viewer who hides somebody was given the shared snapshot.');
+    }
+
+    private function statementsContaining(KernelBrowser $browser, string $needle): int
+    {
         $profile = $browser->getProfile();
         self::assertInstanceOf(Profile::class, $profile, 'Call profileTheNextRequest() before the request.');
         $collector = $profile->getCollector('db');
         self::assertInstanceOf(DoctrineDataCollector::class, $collector);
-        $checked = 0;
+        $statements = 0;
 
         foreach ($collector->getQueries() as $connectionQueries) {
             foreach (is_array($connectionQueries) ? $connectionQueries : [] as $query) {
-                if (is_array($query) && is_string($query['sql'] ?? null) && str_contains($query['sql'], 'checked AS MATERIALIZED')) {
-                    $checked++;
+                if (is_array($query) && is_string($query['sql'] ?? null) && str_contains($query['sql'], $needle)) {
+                    $statements++;
                 }
             }
         }
 
-        self::assertGreaterThan(0, $checked, 'The board was not read from a snapshot built earlier - the canary does not take production\'s path.');
+        return $statements;
     }
 
     #[After]

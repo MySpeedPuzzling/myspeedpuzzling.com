@@ -10236,6 +10236,7 @@ leaderboards:
         reveal_range: "%from%〜%to%位を表示"
         hidden_of_total: "⋯ あと%number%件（全%total%）"
     announce: "%from%〜%to%位を表示中（全%total%）"
+    nothing_more: "これ以上表示する行はありません"
 
 modal:
     load_failed: "読み込めませんでした。接続を確認して、もう一度お試しください。"

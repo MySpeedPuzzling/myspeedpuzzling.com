@@ -110,7 +110,10 @@ that shipped this has the before/after numbers.
   inserts at most 50 rows (`before` / `after` the gap row, `append` to the rows), replaces the gap row and "Show more"
   and fills the announcer - each tap costs the same whatever was shown before. Rows already on screen are not
   refreshed: a board that changed since the page loaded may skip or repeat a row at the edge of the new ones (a
-  repeated id is dropped by `times_board_controller.js`); the counts are always the fresh ones. Pinned by
+  repeated id is dropped by `times_board_controller.js`); the counts are always the fresh ones. One reveal at a time:
+  while an answer is on its way the board's other reveal buttons are disabled and a further submit is stopped; nothing
+  to reveal (204) keeps focus on the button and says "No more rows to show" (`leaderboards.nothing_more`). Bad input is
+  a 400/404, a tampered window stays within the board's rules (`LadderRowsControllerTest`). Pinned by
   `LadderTableWindowTest` (`TimesBoardOnScreen` applies the answers like Turbo) and the board canaries.
 - **The other boards** (measured 2026-12-05 for Jan's "cache the ladders that only change on a recalculation";
   production EXPLAIN ANALYZE + Tempo, 72 h, people only):

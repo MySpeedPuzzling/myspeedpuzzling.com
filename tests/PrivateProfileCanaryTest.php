@@ -335,9 +335,10 @@ final class PrivateProfileCanaryTest extends WebTestCase
     }
 
     /**
-     * A public player on the board turns private after the snapshot was built: gone at once for everybody - the guest, a
-     * stranger, the friend (global rankings stay closed to private players) - on the board and in the rows its "Show
-     * more" adds (LadderRowsController). The snapshot keeps his best time; who stands on the board is decided at read.
+     * A public player on the board turns private after the snapshot was built: gone at once for everybody - the guest,
+     * strangers and a friend on his own allow list (global rankings stay closed to private players, friends included) -
+     * on the board and in the rows its "Show more" adds (LadderRowsController). The snapshot keeps his best time; who
+     * stands on the board is decided at read.
      */
     public function testAPlayerTurningPrivateLeavesTheBoardBuiltBeforeAndItsAddedRows(): void
     {
@@ -355,7 +356,13 @@ final class PrivateProfileCanaryTest extends WebTestCase
         // A private player's row would show as a hidden puzzler, so the rows are counted too: his must be gone, not masked
         $rowsBefore = count($onScreen->ranks());
 
-        self::getContainer()->get(Connection::class)->executeStatement('UPDATE player SET is_private = true WHERE id = :id', ['id' => PlayerFixture::PLAYER_REGULAR]);
+        $database = self::getContainer()->get(Connection::class);
+        $database->executeStatement('UPDATE player SET is_private = true WHERE id = :id', ['id' => PlayerFixture::PLAYER_REGULAR]);
+        // His own friend (the class's FRIEND is Jane's): allowed to see his profile, still not on the global board
+        $database->executeStatement(
+            'INSERT INTO private_profile_viewer (id, owner_id, viewer_id, added_at) VALUES (:id, :owner, :viewer, ' . TestClock::SQL_NOW . ')',
+            ['id' => Uuid::uuid7()->toString(), 'owner' => PlayerFixture::PLAYER_REGULAR, 'viewer' => self::FRIEND],
+        );
 
         foreach ([null, ...array_values(self::STRANGERS), self::FRIEND] as $viewerId) {
             if ($viewerId === null) {

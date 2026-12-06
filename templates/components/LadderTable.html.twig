@@ -45,7 +45,7 @@
         {% set reveal_params = this.revealParams %}
     {% endif %}
     <div class="custom-table-wrapper ps-wrapper mt-3 mb-3">
-        <table class="table table-hover ps-table mb-0"{% if full_board %} data-controller="times-board"{% endif %}>
+        <table class="table table-hover ps-table mb-0"{% if full_board %} data-controller="times-board" data-times-board-nothing-more-value="{{ 'leaderboards.nothing_more'|trans }}"{% endif %}>
             <tbody{% if full_board %} id="{{ constant('SpeedPuzzling\\Web\\Component\\LadderTable::ROWS_ID') }}"{% endif %}>
             {# Members see each puzzle's difficulty on the image's corner (null for everyone else) #}
             {% set difficulty_tiers = this.difficultyTiers %}

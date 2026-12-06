@@ -92,7 +92,8 @@ final class BlocklistCanaryTest extends WebTestCase
 
     /**
      * The same with the snapshot kept between requests: the first request builds it, the bystander's second one reads
-     * and checks it (production's usual path), the blocker still sees nobody he blocked
+     * and checks it (production's usual path). The blocker reads the board live - a viewer who hides somebody never
+     * shares the snapshot - and sees nobody he blocked
      */
     #[DataProvider('provideBoardPages')]
     public function testBlockedPlayerIsNowhereOnTheBoardReadFromAnEarlierSnapshot(string $url): void
@@ -113,8 +114,10 @@ final class BlocklistCanaryTest extends WebTestCase
         self::assertStringContainsString(self::BLOCKED_NAME, (string) $browser->getResponse()->getContent(), 'The page does not show the player to anyone - it is no canary.');
 
         TestingLogin::asPlayer($browser, self::BLOCKER);
+        $this->profileTheNextRequest($browser);
         $browser->request('GET', $url);
         self::assertResponseIsSuccessful();
+        $this->assertTheBoardWasReadLive($browser);
         $content = (string) $browser->getResponse()->getContent();
         self::assertStringNotContainsString(self::BLOCKED, $content, 'The blocker is shown a player they blocked.');
         self::assertStringNotContainsString(self::BLOCKED_NAME, $content, 'The blocker is shown a player they blocked.');

@@ -10500,6 +10500,7 @@ leaderboards:
         reveal_range: "Show ranks %from%–%to%"
         hidden_of_total: "⋯ 1 more of %total%|⋯ %number% more of %total%"
     announce: "Showing ranks %from%–%to% of %total%"
+    nothing_more: "No more rows to show"
 
 modal:
     load_failed: "This couldn't be loaded. Check your connection and try again."

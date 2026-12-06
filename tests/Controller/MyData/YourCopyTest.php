@@ -426,6 +426,42 @@ final class YourCopyTest extends WebTestCase
         $this->assertQueryCountAtMost($browser, 8, 'Your copy of a player without membership');
     }
 
+    /**
+     * "Where it is" / "Bought from" are one line with the owner's own earlier texts as suggestions (Owner tools) - one
+     * statement, only when such a field is in the sheet; a text with a line break keeps the textarea.
+     */
+    public function testWhereItIsOffersTheOwnersEarlierPlacesForOneStatementMore(): void
+    {
+        $browser = self::createClient();
+        $scenario = new CustomFieldsScenario(self::getContainer());
+        $where = $scenario->readyMade(self::OWNER, StandardCustomField::WhereItIs);
+        $from = $scenario->readyMade(self::OWNER, StandardCustomField::BoughtFrom);
+        $scenario->setItemValues(self::ITEM, self::OWNER, [$where => 'Attic']);
+        $other = $scenario->itemId(self::OWNER, PuzzleFixture::PUZZLE_500_02, CollectionFixture::COLLECTION_PUBLIC);
+        self::assertIsString($other);
+        $scenario->setItemValues($other, self::OWNER, [$where => 'Shelf B', $from => "A fair\nin Brno"]);
+        TestingLogin::asPlayer($browser, self::OWNER);
+        $browser->request('GET', self::IN_COLLECTION);
+
+        $this->startCountingQueries($browser);
+        $crawler = $browser->request('GET', self::IN_COLLECTION);
+        self::assertResponseIsSuccessful();
+        // The sheet with a field and a stored value (10) and the suggestions
+        $this->assertQueryCountAtMost($browser, 11, 'Your copy with "Where it is"');
+
+        $input = $crawler->filter('input[name="my_fields[' . $where . ']"]');
+        self::assertSame('Attic', $input->attr('value'));
+        self::assertSame(['Attic', 'Shelf B'], $crawler->filter('datalist#' . $input->attr('list') . ' option')->each(static fn (Crawler $option): string => (string) $option->attr('value')));
+        // No earlier one-line text: an input without a list
+        self::assertSame('text', $crawler->filter('input[name="my_fields[' . $from . ']"]')->attr('type'));
+        self::assertNull($crawler->filter('input[name="my_fields[' . $from . ']"]')->attr('list'));
+
+        // A stored text of several lines keeps its lines
+        $crawler = $browser->request('GET', '/en/my-data/puzzle/' . $other . '?context=collection');
+        self::assertCount(1, $crawler->filter('textarea[name="my_fields[' . $from . ']"]'));
+        self::assertSame("A fair\nin Brno", $crawler->filter('textarea[name="my_fields[' . $from . ']"]')->text(normalizeWhitespace: false));
+    }
+
     public function testTheCollectionPageRunsNoStatementForTheSheet(): void
     {
         $browser = self::createClient();

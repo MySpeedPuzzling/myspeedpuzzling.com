@@ -9,6 +9,7 @@ use Ramsey\Uuid\UuidInterface;
 use SpeedPuzzling\Web\Message\RegisterPushDevice;
 use SpeedPuzzling\Web\Message\RemovePushDevice;
 use SpeedPuzzling\Web\Message\SetCollectionItemCustomValues;
+use SpeedPuzzling\Web\Message\SetCollectionItemsCustomValue;
 use SpeedPuzzling\Web\Message\SetSolvingTimeCustomValues;
 use SpeedPuzzling\Web\Results\CustomFieldsForm;
 use SpeedPuzzling\Web\Results\Export\OwnCustomColumns;
@@ -29,7 +30,7 @@ final class GenericObjectSerializer
     ];
 
     /**
-     * The same for classes whose property has too plain a name to withhold everywhere: the two messages that carry a
+     * The same for classes whose property has too plain a name to withhold everywhere: the messages that carry a
      * player's own values, and the objects that hold them.
      *
      * @var array<class-string, list<string>>
@@ -37,8 +38,11 @@ final class GenericObjectSerializer
     private const array SENSITIVE_PROPERTIES_OF = [
         SetSolvingTimeCustomValues::class => ['values'],
         SetCollectionItemCustomValues::class => ['values'],
+        // "Set a field…" on selected collection puzzles: the one value as typed
+        SetCollectionItemsCustomValue::class => ['value'],
         CustomValues::class => ['values'],
-        CustomFieldsForm::class => ['inputs'],
+        // What the inputs hold, and the owner's own earlier texts offered as suggestions
+        CustomFieldsForm::class => ['inputs', 'suggestions'],
         OwnCustomColumns::class => ['valuesByRow'],
         // A phone's push token (docs/features/mobile-apps/push-notifications.md) - never in Sentry
         RegisterPushDevice::class => ['token'],

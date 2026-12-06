@@ -27,6 +27,8 @@ final class CollectionItemResponse
         public null|string $image,
         public null|string $comment,
         public string $addedAt,
+        // How many of the puzzle the owner keeps in this collection (1-99) - public like the comment
+        public int $copies,
         public PuzzleStatisticsResponse $statistics,
         public null|PuzzleDifficultyResponse $difficulty = null,
         public null|TimePredictionResponse $prediction = null,

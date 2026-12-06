@@ -755,7 +755,7 @@ final class MyDataEditRowTest extends WebTestCase
         self::assertCount(1, $form->filter('select[name="collection"] option[value="main"]'));
         // Nobody else's collection is offered
         self::assertCount(0, $form->filter('select[name="collection"] option[value="' . CollectionFixture::COLLECTION_PRIVATE . '"]'));
-        self::assertMatchesRegularExpression('/Solved \d+×|Not solved yet/', $form->filter('[data-testid="my-data-row-solved"]')->text());
+        self::assertMatchesRegularExpression('/Solved \d+×|Not solved yet/', $crawler->filter('[data-testid="my-data-row-solved"]')->text());
 
         // A value that can not be stored, a collection that is not the player's: nothing is saved
         $before = $database->fetchAssociative('SELECT * FROM collection_item WHERE id = :id', ['id' => $itemId]);

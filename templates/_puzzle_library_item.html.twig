@@ -74,6 +74,11 @@
 {% set my_time = show_my_times ? (my_times[item.puzzleId] ?? null) : null %}
 {% set my_prediction = show_my_times ? ((predictions|default({}))[item.puzzleId] ?? null) : null %}
 
+{# A collection puzzle's own parts - the comment and the copies - carry ids, so the "Your copy" sheet's save replaces
+   only them (my_data/_your_copy_saved_stream.html.twig). Its link goes back to the owner's collection page it is on. #}
+{% set own_item_parts = page_context == 'collection' and item.collectionItemId is defined %}
+{% set collection_page_url = currentCollectionId is null or logged_user.profile is null ? null : (currentCollectionId == '__system_collection__' ? path('system_collection_detail', {playerId: logged_user.profile.playerId}) : path('collection_detail', {collectionId: currentCollectionId})) %}
+
 {# Members select several puzzles on their own list pages (docs/features/collections/bulk-actions.md) - other lists than a collection pass `selectable` #}
 {% set selectable = selectable ?? (page_context == 'collection' and isOwnProfile and logged_user.profile is not null and logged_user.profile.activeMembership) %}
 
@@ -320,8 +325,9 @@
                                 {# Context-specific menu items #}
                                 {% if page_context == 'collection' %}
                                     <li>
-                                        <a class="dropdown-item" rel="nofollow" href="{{ path('edit_collection_item_comment', {collectionItemId: item.collectionItemId}) }}">
-                                            <i class="bi bi-pencil me-1"></i> {{ 'edit'|trans }}
+                                        <a class="dropdown-item" rel="nofollow" data-turbo-frame="modal-frame" data-testid="your-copy-link"
+                                           href="{{ path('my_data_puzzle_row', {itemId: item.collectionItemId, context: 'collection', return: collection_page_url}) }}">
+                                            <i class="bi bi-box-seam me-1" aria-hidden="true"></i> {{ 'your_copy.menu'|trans }}
                                         </a>
                                     </li>
                                 {% elseif page_context == 'lend-borrow-lent' %}
@@ -427,6 +433,10 @@
                     {% endif %}
                 </div>
 
+                {% if own_item_parts %}
+                    {{ include('collections/_item_copies.html.twig', {item_id: item.collectionItemId, copies: item.copies}, with_context = false) }}
+                {% endif %}
+
                 {# Universal status badges - shown in all contexts except their native context #}
                 {# Lent badge: show everywhere except lend-borrow-lent page #}
                 {% if isLent and page_context != 'lend-borrow-lent' %}
@@ -472,15 +482,8 @@
                 {% endif %}
 
                 {# Expandable comment for collection context #}
-                {% if page_context == 'collection' and item.comment %}
-                    <div class="mt-1" data-controller="expandable-text"
-                         data-expandable-text-truncated-class="collection-comment-truncated">
-                        <em class="text-muted fs-sm collection-comment-truncated"
-                            data-expandable-text-target="text">{{ item.comment }}</em>
-                        <a href="#" class="fs-sm"
-                           data-expandable-text-target="toggle"
-                           data-action="click->expandable-text#expand:prevent">{{ 'show_more'|trans }}</a>
-                    </div>
+                {% if own_item_parts %}
+                    {{ include('collections/_item_comment.html.twig', {item_id: item.collectionItemId, comment: item.comment}, with_context = false) }}
                 {% endif %}
             </div>
         </div>

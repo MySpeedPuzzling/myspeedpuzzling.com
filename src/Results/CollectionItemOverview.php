@@ -23,6 +23,8 @@ readonly final class CollectionItemOverview
         public null|float $imageRatio,
         public null|string $comment,
         public DateTimeImmutable $addedAt,
+        // How many of the puzzle the owner keeps in this collection (CollectionItem::$copies) - public like the comment
+        public int $copies = 1,
     ) {
     }
 }

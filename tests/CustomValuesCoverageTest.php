@@ -90,9 +90,6 @@ final class CustomValuesCoverageTest extends TestCase
         'Controller/CustomFields/AddFormMyFieldsBlockController.php' => 'The "My fields" block of the add form on its own, fetched when the fields dialog closes (signed-in only): the fields for results of RetrieveLoggedUserProfile\'s player as EMPTY inputs - GetCustomFields only, no value is read.',
         'Controller/CustomFields/SolvingTimeCustomValuesController.php' => 'The values form of a result (signed-in only): 404 unless RetrieveLoggedUserProfile\'s player is on the result, then that player\'s fields and that player\'s values (GetCustomValues::forViewer with their id).',
 
-        // The collection item's edit form - the only page that shows an item's values
-        'Controller/EditCollectionItemCommentController.php' => 'The owner\'s edit form of one collection item (signed-in only, 404 unless the item is RetrieveLoggedUserProfile\'s player\'s): that player\'s fields for collection items and that item\'s values through GetCollectionItemCustomValues::forViewer with their id.',
-
         // "My data" - the owner's own table (no player id in its address)
         'Controller/MyData/MyDataController.php' => '"My data" (signed-in only, no player id in the address): calls OwnFieldsInMyData::onResultsOfSignedInViewer() / onCollectionItemsOfSignedInViewer(), which take no player id - the columns can only be the signed-in player\'s own, on rows GetMyDataResults / GetMyDataPuzzles read for that same player.',
 
@@ -269,10 +266,9 @@ final class CustomValuesCoverageTest extends TestCase
 
     /** Templates outside templates/my_fields/ that may name the values */
     private const array ALLOWED_TEMPLATES = [
-        'collections/edit-item-comment.html.twig' => 'The owner\'s edit form of one collection item (the controller 404s for anybody else): includes my_fields/_inputs.html.twig with the CustomFieldsForm of the signed-in owner - it never reads the item\'s values off the entity.',
         '_solving_time_form.html.twig' => 'The add-result form: one expression that includes my_fields/_add_form_block.html.twig when `my_fields` is there - the CustomFieldsForm AddFormCustomFields built for the signed-in player from the request (what was just typed, never stored values).',
         'my_data/_result_row_form.html.twig' => 'The row sheet of one result in "My data" (the controller 404s unless the signed-in player is on the result): includes my_fields/_inputs.html.twig with the CustomFieldsForm CustomFieldsOfMyDataRow built for the signed-in player alone.',
-        'my_data/_puzzle_row_form.html.twig' => 'The row sheet of one collection puzzle in "My data" (the controller 404s for anybody but the owner): includes my_fields/_inputs.html.twig with the CustomFieldsForm of the signed-in owner - it never reads the item\'s values off the entity it is handed.',
+        'my_data/_puzzle_row_form.html.twig' => '"Your copy" - the sheet of one collection puzzle, opened from "My data" and from the owner\'s collection pages (the controller 404s for anybody but the owner): includes my_fields/_inputs.html.twig with the CustomFieldsForm of the signed-in owner - it never reads the item\'s values off the entity it is handed.',
         'puzzle_result/_body.html.twig' => 'The result detail: includes my_fields/_result_block.html.twig with `own_field_values`, which OwnCustomValuesOnResults built for the signed-in viewer alone (null for anybody else - then nothing is included).',
     ];
 

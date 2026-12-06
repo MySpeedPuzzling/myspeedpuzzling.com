@@ -1,24 +1,30 @@
 {% extends 'base.html.twig' %}
 
-{# The row sheet of one collection puzzle as a page (phones, and a refused save without the modal) - see _puzzle_row_form.html.twig #}
+{# "Your copy" as a page (a link opened in a new tab, no JavaScript, an old link to the comment form) - see _puzzle_row_form.html.twig #}
 
 {% set hide_comparison_launcher = true %}
 
-{% block title %}{{ 'my_data.row.title_puzzle'|trans }}{% endblock %}
+{% block title %}{{ 'your_copy.title'|trans }} - {{ copy.puzzleName }}{% endblock %}
 {% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
 
 {% block content %}
 <div class="mb-2">
     <a href="{{ return_url }}" class="btn btn-outline-secondary py-1 px-2" style="font-size: 0.75rem;" data-testid="my-data-row-back">
-        <i class="ci-arrow-left me-1"></i> <small class="text-muted">{{ 'back_to'|trans }}</small> {{ 'my_data.title'|trans }}
+        <i class="ci-arrow-left me-1"></i> <small class="text-muted">{{ 'back_to'|trans }}</small>
+        {{ context == 'collection' ? (copy.collectionName ?? 'collections.system_name'|trans) : 'my_data.title'|trans }}
     </a>
 </div>
 
-<div class="mx-auto" style="max-width: 720px;">
-    <h1 class="h3 mb-3"><i class="bi bi-pencil me-2" aria-hidden="true"></i>{{ 'my_data.row.title_puzzle'|trans }}</h1>
+<div class="mx-auto" style="max-width: 640px;">
+    <h1 class="h3 mb-3"><i class="bi bi-box-seam me-2" aria-hidden="true"></i>{{ 'your_copy.title'|trans }}</h1>
 
-    <div class="card card-body shadow-sm">
-        {{ include('my_data/_puzzle_row_form.html.twig') }}
+    <div class="card shadow-sm">
+        <div class="card-body">
+            {{ include('my_data/_puzzle_row_form.html.twig') }}
+        </div>
+        <div class="card-footer bg-transparent d-flex flex-wrap justify-content-between align-items-center gap-2">
+            {{ include('my_data/_puzzle_row_actions.html.twig') }}
+        </div>
     </div>
 </div>
 {% endblock %}

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\Services\Export;
 
+use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Entity\Collection;
 use SpeedPuzzling\Web\Query\GetCollectionItems;
 use SpeedPuzzling\Web\Query\GetPlayerProfile;
@@ -11,6 +12,7 @@ use SpeedPuzzling\Web\Results\Export\ExportDocument;
 use SpeedPuzzling\Web\Results\Export\ExportSection;
 use SpeedPuzzling\Web\Services\Export\PuzzleLibraryExportBuilder;
 use SpeedPuzzling\Web\Tests\DataFixtures\CollectionFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\CollectionItemFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\SellSwapListItemFixture;
@@ -70,6 +72,19 @@ final class PuzzleLibraryExportBuilderTest extends KernelTestCase
         $expected = [Collection::SYSTEM_ID, CollectionFixture::COLLECTION_PUBLIC, CollectionFixture::COLLECTION_STRIPE_TREFL];
         sort($expected);
         self::assertSame($expected, $inCollections);
+    }
+
+    public function testEveryItemSaysHowManyCopiesThePlayerKeepsThere(): void
+    {
+        self::getContainer()->get(Connection::class)->executeStatement('UPDATE collection_item SET copies = 2 WHERE id = :id', ['id' => CollectionItemFixture::ITEM_01]);
+
+        $section = $this->section($this->build(PlayerFixture::PLAYER_WITH_STRIPE), 'collection_items');
+
+        // A new column right after the item's own ones, before the shared puzzle columns
+        self::assertSame(['collection_item_id', 'collection_id', 'collection_name', 'added_at', 'comment', 'copies'], array_slice($section->columns, 0, 6));
+        $copies = array_column($section->rows, 'copies', 'collection_item_id');
+        self::assertSame(2, $copies[CollectionItemFixture::ITEM_01]);
+        self::assertSame([1], array_values(array_unique(array_diff_key($copies, [CollectionItemFixture::ITEM_01 => true]))));
     }
 
     public function testPrivateCollectionsAreOwnDataAndExportedForANonMemberToo(): void

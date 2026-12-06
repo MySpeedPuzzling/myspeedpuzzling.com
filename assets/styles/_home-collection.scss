@@ -2,3 +2,96 @@
 // people, the owner's tools and "Previously owned". Each stream appends its own block below, under a comment naming
 // it (S1 "Your copy" + copies, S2 photos, S3 sharing, S4 owner tools, S5 previously owned + listing photos) - every
 // rule scoped under its feature's own class, nothing here styles another page.
+
+// S1 "Your copy" (templates/my_data/_puzzle_row_form.html.twig, _copy_extras.html.twig): calm sections with subtle
+// dividers, a compact stepper for the copies
+.your-copy {
+    .your-copy-head {
+        display: flex;
+        gap: .75rem;
+        align-items: center;
+        min-width: 0;
+    }
+
+    .your-copy-picture {
+        flex-shrink: 0;
+    }
+
+    .your-copy-name {
+        min-width: 0;
+    }
+
+    .your-copy-facts {
+        display: flex;
+        flex-wrap: wrap;
+        column-gap: .75rem;
+        row-gap: .125rem;
+        margin-top: .75rem;
+    }
+
+    .your-copy-section {
+        border-top: 1px solid var(--bs-border-color-translucent);
+        margin-top: 1rem;
+        padding-top: 1rem;
+    }
+
+    .your-copy-copies {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+    }
+
+    .your-copy-copies-text {
+        min-width: 0;
+    }
+
+    .your-copy-stepper {
+        display: flex;
+        flex-shrink: 0;
+        align-items: stretch;
+
+        .your-copy-step {
+            width: 44px;
+            min-height: 44px;
+            padding: 0;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .your-copy-step:first-child {
+            border-top-right-radius: 0;
+            border-bottom-right-radius: 0;
+        }
+
+        .your-copy-step:last-child {
+            border-top-left-radius: 0;
+            border-bottom-left-radius: 0;
+        }
+
+        .your-copy-number {
+            width: 3.5rem;
+            min-height: 44px;
+            margin: 0 -1px;
+            border-radius: 0;
+            font-size: 16px; // no zoom on iPhone
+            font-variant-numeric: tabular-nums;
+            -moz-appearance: textfield;
+            appearance: textfield;
+            position: relative;
+            z-index: 1;
+
+            &::-webkit-outer-spin-button,
+            &::-webkit-inner-spin-button {
+                -webkit-appearance: none;
+                margin: 0;
+            }
+        }
+    }
+
+    // The comment is public with the collection: said plainly there, quieter while the collection is not public
+    .your-copy-hint.is-public {
+        color: var(--bs-body-color);
+    }
+}

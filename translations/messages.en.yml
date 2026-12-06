@@ -14605,6 +14605,28 @@ unlisted_puzzles:
         moved_since: "You moved this puzzle to another collection after the pairing, so the Undo kept it there."
         error: "Something went wrong on our side with this one. We know about it - it stays unlisted, and you can try again."
 
+your_copy:
+    add_details: "Add details"
+    also_in: "Also in"
+    comment_hint:
+        not_public: "The comment shows with the collection to whoever can see it. For your own notes use %private_notes%."
+        on_add: "Everybody who can see the collection sees the comment. Your own private notes go into \"Your copy\" once the puzzle is added."
+        public: "Everybody who can see this collection sees the comment. For your own notes use %private_notes%."
+    copies:
+        help: "How many of this puzzle you keep in this collection."
+        help_public: "How many of this puzzle you keep in this collection. From two, the collection's page shows the number."
+        invalid: "Enter a whole number from 1 to %max%."
+        label: "Copies"
+        less: "One copy less"
+        more: "One copy more"
+    copies_count: "1 copy|%count% copies"
+    fields_not_saved: "Everything else is saved. Your own fields could not be saved - please try again."
+    menu: "Your copy"
+    moved: "Saved. The puzzle is in %collection% now."
+    not_moved: "Everything else is saved. The puzzle could not be moved - please try again."
+    private_notes: "Private notes"
+    saved: "Your copy is saved."
+    title: "Your copy"
 my_data:
     title: "My data"
     intro: "Your results and puzzles as a table - only you can see this page."
@@ -14658,6 +14680,7 @@ my_data:
         source: "Added by"
         ppm: "Pieces per minute"
         collection: "Collection"
+        copies: "Copies"
         added: "Added on"
         solved: "Your results"
         lent: "Lending"

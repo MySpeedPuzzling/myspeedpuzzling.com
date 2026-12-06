@@ -40,17 +40,18 @@ final class CollectionDetailControllerTest extends WebTestCase
     }
 
     /**
-     * The "edit comment" link is the owner's - anybody else only ever got a 404 (other players) or a
-     * redirect to /login (guests - Googlebot followed thousands of them).
+     * The "Your copy" link (the old "edit comment") is the owner's - anybody else only ever got a 404 (other
+     * players) or a redirect to /login (guests - Googlebot followed thousands of them). It opens the sheet in the
+     * modal, telling it the page to answer.
      */
-    public function testOnlyTheOwnerGetsTheCommentEditLink(): void
+    public function testOnlyTheOwnerGetsTheYourCopyLink(): void
     {
         $pages = [
             '/en/collection/' . CollectionFixture::COLLECTION_PUBLIC,
             '/en/puzzle-collection/' . PlayerFixture::PLAYER_WITH_STRIPE,
         ];
         $items = '[id^="library-collection-"]';
-        $editLinks = 'a[href^="/en/edit-collection-item-comment/"]';
+        $editLinks = 'a[href^="/en/my-data/puzzle/"]';
 
         // Guest - crawlers included
         $browser = self::createClient();
@@ -80,6 +81,8 @@ final class CollectionDetailControllerTest extends WebTestCase
             $links = $crawler->filter($editLinks);
             self::assertCount($crawler->filter($items)->count(), $links, $page);
             self::assertSame(array_fill(0, $links->count(), 'nofollow'), $links->each(static fn (Crawler $link): null|string => $link->attr('rel')), $page);
+            self::assertSame(array_fill(0, $links->count(), 'modal-frame'), $links->each(static fn (Crawler $link): null|string => $link->attr('data-turbo-frame')), $page);
+            self::assertStringContainsString('context=collection&return=' . $page, (string) $links->first()->attr('href'), $page);
         }
     }
 
@@ -180,9 +183,9 @@ final class CollectionDetailControllerTest extends WebTestCase
 
     /**
      * A card the owner changes from the collection page comes back as a Turbo Stream, rendered
-     * without the collection - the edit link must survive it.
+     * without the collection - the "Your copy" link must survive it (the sheet then goes back to the item's own page).
      */
-    public function testCommentEditLinkSurvivesTheOwnersStreamUpdate(): void
+    public function testYourCopyLinkSurvivesTheOwnersStreamUpdate(): void
     {
         $browser = self::createClient();
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
@@ -197,7 +200,7 @@ final class CollectionDetailControllerTest extends WebTestCase
         $this->assertResponseIsSuccessful();
         $stream = new Crawler((string) $browser->getResponse()->getContent());
         $card = new Crawler((string) $stream->filter('turbo-stream[action="replace"][target="library-collection-' . PuzzleFixture::PUZZLE_500_02 . '"] template')->html());
-        $link = $card->filter('a[href^="/en/edit-collection-item-comment/"]');
+        $link = $card->filter('a[href^="/en/my-data/puzzle/"]');
         self::assertCount(1, $link);
         self::assertSame('nofollow', $link->attr('rel'));
     }

@@ -49,6 +49,7 @@ Every message the web sends carries `metadata.url` (the bridge library adds it).
 | `share` | `native_bridge.js` `sendToNative()` (share_link / share_image controllers) | `share` | `{url?, title?, imageUrl?}` - `imageUrl` a path of this site | none |
 | `haptic` | `assets/haptics.js` `haptic(kind)` | `feedback` | `{kind: success\|warning\|error\|light\|selection}` | none |
 | `app-settings` | `barcode_scanner_controller.js` `openAppSettings` (the button only when advertised) | `open` | none | none - the shell opens the app's own page in the system settings ([rc-fixes.md](rc-fixes.md)) |
+| `shown-again` (Android only) | none (a name: `hasNativeBridgeComponent('shown-again')` in `native_page_refresh.js`) | - | - | the shell dispatches the DOM event `msp:shown-again` on the page of the tab selected / in front when the app comes back ("Fresh when shown again" below) |
 | `top-bar-lift` (Android only) | none (a name: `native_bridge_component('top-bar-lift')` in `base.html.twig` → `html.native-top-bar-lift`) | - | - | - ("Glass top bar" below: a docked strip takes the lifted bar's grey) |
 | `overlay` (Android only) | `native_overlay_controller.js` (in `base.html.twig`) | `change` | `{open: bool}` - search bar, modal, offcanvas, dropdown or `<dialog>` open over the page | `change` (the last one) on system Back → the page closes its topmost overlay ([rc-fixes.md](rc-fixes.md)) |
 | `search` | `native_search_controller.js` (`/native/{locale}/search`, [site-search.md](../site-search.md)) | `connect`; `fill` | `connect` → `{placeholder, scanTitle, scanLocked, query}`; `fill` → `{query}` (a recent search or a scanned code for the native field) | `connect` → `{action: query\|submit\|scan, query?}` - the native field's text, Search, the scan button |
@@ -1669,23 +1670,32 @@ builds of main against a local server):
   another app) takes longer. The threshold counts from the page's own fetch (`data-msp-fetched-at`, stamped again after
   a refresh), so a refreshed page is not fetched again on the next switch. A preloaded tab first opened more than 5 s
   after its hidden load is refreshed once - the page waited in the background, the rule is the same.
-- **Android shell** (`TabVisibility.kt`, `MainActivity.syncTabVisibility`): the WebView of a hidden tab is paused
-  (`WebView.onPause()` - the page turns `hidden`, JavaScript, timers and loads go on; Hotwire's and Turbo's render
-  callbacks do not wait for a frame on a hidden page), the tab in front's resumed - on every tab selection (with the
-  tab the bar reports: its own selected item changes only after the listener), after a hidden preload and at every
-  visit's start (a new session's WebView). The page's visibility now matches iOS: tab switches fire `visibilitychange`,
-  only the tab in front turns visible on foreground, the hidden tabs' visible-only work (the feed's 60 s refresh, the
-  badge refresh) stops while hidden, and the timing beacon flags a preloaded tab's load as hidden as on iOS. Unit test
-  `TabVisibilityTest`. **Needs an Android build**; the installed Android builds get the foreground refresh of every tab
-  (each tab's page turns visible on foreground - one request per tab older than 5 s), not the tab-switch one. iOS needs
-  no build.
+- **Android shell** (`ShownAgain.kt`, bridge component `shown-again` - a name only): on a tab selected
+  (`setOnTabSelectedListener`, with the tab the bar reports) and on the app back in front (`onStart`) the page of the
+  tab in front gets `document.dispatchEvent(new Event('msp:shown-again'))` (`evaluateJavascript`); a page in a shell
+  advertising `shown-again` takes only that event as "shown again" and ignores `visibilitychange` (its WebView reports
+  `visible` while its tab is hidden, and every tab's turns visible together on foreground). No minimum hidden time for
+  the event: the shell sends it only for a real switch or foreground. The WebViews are never paused: a first version paused
+  the hidden tabs' WebViews (`WebView.onPause()`) so that `visibilitychange` would fire, but the review of #618 found that a
+  paused WebView commits no frame - Hotwire 1.4.1 reports `visitRendered` through `postVisualStateCallback`, so a hidden
+  preload or a hidden start-over after a sign-in would keep the loading layer and the first tap would fade in (the blip
+  the preload removes), and the effect on media / camera was unknown. Unit test `ShownAgainTest`, pinned as an Android
+  component in `NativeContractTest`. **Needs an Android build**; installed Android builds keep the foreground refresh of
+  every tab (each tab's page turns visible on foreground - one request per tab older than 5 s), not the tab-switch one.
+  iOS needs no build.
+- **Review of #618**: a live page shown again is never reloaded by Turbo - where a copy after Back falls back to Turbo's
+  replace visit (a deploy's new assets, 401/403/404/410, a redirect, another viewer, a morph that failed) and where a
+  component's stale checksum reloads the copy, a page shown again gets only its account notices (a deploy's reload is
+  pwa-lifecycle's, guarded against touched forms); an open menu / popover / tooltip (`.dropdown-menu.show`...) skips the
+  refresh like a modal (the morph would take Popper's inline style away); a stalled refresh ending late no longer clears
+  the mark of a newer one (a token per run).
 
 **Walked** (iOS 26.1 simulator, API 36 emulator; Debug builds of this branch against a local server with fixtures; a
 player whose address is unverified; the address verified in the database while the app runs; recordings outside the
 repo): before (the page JS of main) - the banner stayed on the Me tab, Home, Puzzles and after background + foreground;
 after - switched to each tab 6+ s later, the banner was gone 1.5 s after the switch on Home (`hub` GET + morph), Puzzles
 (`native_account_notices` only) and Me (`native_you` GET + morph), on both platforms; foreground after 6 s: only the
-tab in front asked (iOS and the Android build with `TabVisibility`), the banner came back when the address was made
+tab in front asked (iOS, and Android with the first, WebView-pausing build), the banner came back when the address was made
 unverified again. A frame-by-frame recording of the iOS switch (20 fps) shows the tab's page at once, then the banner
 coming in ~0.4 s later - no white frame, no loading logo. In-tab navigation on iOS (a feed row pushed from Home 6+ s
 after its load, then Back): no `visibilitychange` at all on push or pop, one `puzzle_detail` GET for the push and one

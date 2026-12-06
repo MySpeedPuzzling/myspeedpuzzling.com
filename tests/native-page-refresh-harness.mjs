@@ -15,7 +15,8 @@ const input = JSON.parse(readFileSync(0, 'utf8'));
 // A class B page: the refresh meta, <main> with what the scenarios look at
 // `notices`: the account notices' region (the e-mail banner), `flash`: a flash message, `launcher`: the comparison launcher
 // outside <main> (the apps' layout)
-const bPage = (version, { viewer = 'p1', meta = true, rows = 1, extraMain = '', title = 'Puzzle', notices = null, flash = false, launcher = null } = {}) => `<!DOCTYPE html><html><head>`
+const bPage = (version, { viewer = 'p1', meta = true, rows = 1, extraMain = '', title = 'Puzzle', notices = null, flash = false, launcher = null, assets = '' } = {}) => `<!DOCTYPE html><html><head>`
+    + assets
     + `<title>${title}</title>`
     + `<meta name="turbo-cache-control" content="no-preview">${meta ? '<meta name="msp-page-cache" content="refresh">' : ''}`
     + `<meta name="msp-rendered-at" content="${version}">`
@@ -109,13 +110,24 @@ globalThis.scrollTo = () => {};
 w.scrollBy = () => {};
 globalThis.window = w;
 globalThis.document = w.document;
+// The Android shell with `shown-again` (bridge components as the adapter puts them on <html>, native_bridge.js)
+if (input.shell === 'android') {
+    w.isNativeApp = true;
+    w.document.documentElement.dataset.bridgeComponents = 'button top-bar nav-badges shown-again';
+}
 
 // Every request: the path, how (a Turbo visit asks for turbo-stream too, the refresh only for HTML), and the answer
 const requests = [];
 // The Live Components' own requests (as the library sends them: with the page's URL in `X-Live-Url`)
 const componentRequests = [];
 const freshOptions = { notices: input.freshNotices !== undefined ? input.freshNotices : (input.notices ?? null), launcher: input.freshLauncher !== undefined ? input.freshLauncher : (input.launcher ?? null) };
-let answer = (path) => ({ status: 200, body: path === '/en/puzzle/1' ? (START === 'live' ? livePage('v2') : bPage('v2', { rows: 2, extraMain: input.freshExtraMain ?? input.extraMain ?? '', ...freshOptions })) : otherPage(`${path} fetched`) });
+// `freshStatus`: the page's answer has another status; `freshAssetsChanged`: a deploy changed the tracked assets
+let answer = (path) => ({
+    status: path === '/en/puzzle/1' ? (input.freshStatus ?? 200) : 200,
+    body: path === '/en/puzzle/1'
+        ? (START === 'live' ? livePage('v2') : bPage('v2', { rows: 2, extraMain: input.freshExtraMain ?? input.extraMain ?? '', ...freshOptions, assets: input.freshAssetsChanged ? '<script src="/build/app.2.js" data-turbo-track="reload"></script>' : '' }))
+        : otherPage(`${path} fetched`),
+});
 // The account notices alone (native_account_notices): the region with what the server has now
 const noticeRequests = [];
 // A component's own request: the server's render of it (v3), or what a scenario says
@@ -622,6 +634,10 @@ switch (input.scenario) {
         if (input.typed) {
             $('#note-q').value = 'typed';
         }
+        // An open menu (Popper's inline style the morph would take away)
+        if (input.menu) {
+            $('main').insertAdjacentHTML('beforeend', '<div class="dropdown"><ul class="dropdown-menu show" style="position: absolute; inset: 0 auto auto 0;"><li>Edit</li></ul></div>');
+        }
         log.length = 0;
         requests.length = 0;
         for (let shown = 0; shown < (input.shows ?? 1); shown++) {
@@ -638,6 +654,12 @@ switch (input.scenario) {
             await settle(input.hiddenFor ?? 1100);
             visibility = 'visible';
             w.document.dispatchEvent(new w.Event('visibilitychange'));
+            // The Android shell: its tab selected (the WebView's own visibility says nothing there)
+            if (input.shellSays) {
+                await settle(300);
+                out.afterVisibilityOnly = requests.length + noticeRequests.length;
+                w.document.dispatchEvent(new w.Event('msp:shown-again'));
+            }
             // pwa-lifecycle's reload after 15 minutes hidden: Turbo's own visit proposed by a listener of the same event
             if (input.visitProposed) {
                 w.document.dispatchEvent(new w.CustomEvent('turbo:before-visit', { detail: { url: w.location.href } }));

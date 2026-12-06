@@ -191,8 +191,8 @@ progress: `STATUS.md` there.
   every form / sheet / live list (`NativeSnapshotPolicyTest`). Pins: `NativePageRefreshScriptTest`. Not B yet (docs/TODO.md):
   the puzzle list, ladders, Messages. **Shown again** (F17, native-chrome.md): a page visible
   again (tab switch, foreground, Back to a copy) fetched > 5 s ago refreshes in the background - B + `REVISIT_ROUTES`
-  (`native_you`, no Back copy) by this morph (+ comparison launcher; flashes kept), any other page only
-  `#msp-account-notices` from `native_account_notices` (never a page GET); Android pauses hidden tabs' WebViews (`TabVisibility`).
+  (`native_you`, no Back copy) by this morph (+ launcher), any other page only
+  `#msp-account-notices` from `native_account_notices` (no page GET, no Turbo reload); the Android shell sends `msp:shown-again` (`ShownAgain.kt`, never pauses WebViews).
 - **Native feel on the server** (polish.md "Night 2026-12-04"): pull-to-refresh off for clocks, the chat and every
   form page the apps visit = `NativePathConfiguration::NO_PULL_TO_REFRESH_EXACT_ROUTES` (whole-path patterns - a new
   typed-form page goes there; iOS 1.3.1 reads only this list) + Android's `data-native-prevent-pull-to-refresh`, set on

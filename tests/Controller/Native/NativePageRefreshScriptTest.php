@@ -312,6 +312,44 @@ final class NativePageRefreshScriptTest extends TestCase
         self::assertSame([], $this->harness(['scenario' => 'shown-again', 'visitFirst' => true])['requests']);
     }
 
+    /**
+     * The Android shell with `shown-again`: every tab's WebView stays `visible` to its page and all turn visible together
+     * when the app comes back - only the shell's event (its tab selected, the app back in front) counts there
+     */
+    public function testTheAndroidShellSaysWhenItsTabIsShownAgain(): void
+    {
+        $result = $this->harness(['scenario' => 'shown-again', 'shell' => 'android', 'shellSays' => true, 'notices' => self::BANNER, 'freshNotices' => '']);
+
+        self::assertSame(0, $result['afterVisibilityOnly'], 'the WebView\'s own visibility is not its word');
+        self::assertCount(1, $this->list($result, 'requests'), 'the shell\'s event: one refresh');
+        self::assertFalse($this->after($result)['banner']);
+
+        // Without the event (a hidden tab's page when the app comes back): nothing
+        self::assertSame([], $this->harness(['scenario' => 'shown-again', 'shell' => 'android'])['requests']);
+    }
+
+    /**
+     * What sends a copy after Back to Turbo's own replace visit never reloads a live page shown again (typed text in a
+     * component, a blip): a deploy's new assets, a 404, a redirect - the account notices only
+     */
+    public function testAPageShownAgainIsNeverReloadedByTurbo(): void
+    {
+        foreach ([['freshAssetsChanged' => true], ['freshStatus' => 404]] as $case) {
+            $result = $this->harness(['scenario' => 'shown-again', 'notices' => self::BANNER, 'freshNotices' => '', ...$case]);
+            $label = (string) json_encode($case);
+
+            self::assertSame([], array_column($this->list($result, 'log'), 'event'), "{$label}: no visit");
+            self::assertCount(1, $this->list($result, 'noticeRequests'), "{$label}: the notices instead");
+            $after = $this->after($result);
+            self::assertSame(['puzzle v1', false], [$after['text'], $after['banner']], $label);
+        }
+    }
+
+    public function testAnOpenMenuKeepsThePageAsItIs(): void
+    {
+        self::assertSame([], $this->harness(['scenario' => 'shown-again', 'menu' => true])['requests']);
+    }
+
     public function testWhatThePlayerTypedOnAPageShownAgainIsKept(): void
     {
         $after = $this->after($this->harness(['scenario' => 'shown-again', 'typed' => true]));

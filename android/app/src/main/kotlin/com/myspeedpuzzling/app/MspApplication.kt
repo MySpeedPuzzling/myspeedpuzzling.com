@@ -48,6 +48,8 @@ class MspApplication : Application() {
             BridgeComponentFactory("app-settings", ::AppSettingsComponent), // = AppSettingsComponent.NAME
             // The native search screen (MspSearchFragment, docs/features/site-search.md)
             BridgeComponentFactory("search", ::SearchComponent), // = SearchComponent.NAME
+            // The page of a tab shown again hears it from the shell (ShownAgain.kt, native-chrome.md "Fresh when shown again")
+            BridgeComponentFactory("shown-again", ::ShownAgainCapability), // = ShownAgainCapability.NAME
         )
         // In-app purchases (store-billing-bridge.md) only in a build with store billing on - `-Pmsp.storeBilling=false`
         // makes the library-only bundle, whose user agent must not offer them

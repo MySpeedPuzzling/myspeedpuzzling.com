@@ -84,6 +84,9 @@ final class NativeContractTest extends WebTestCase
         // Android's top bar lifts to a grey on scroll; the web tints a docked strip the same grey only for it
         // (native-chrome.md "Glass top bar", TopBarLift.kt)
         'top-bar-lift',
+        // The shell says when its tab is shown again (event `msp:shown-again`, ShownAgain.kt): Android's WebViews stay
+        // `visible` while their tab is hidden (native-chrome.md "Fresh when shown again")
+        'shown-again',
     ];
 
     public function testEveryTabStartUrlStillAnswers(): void

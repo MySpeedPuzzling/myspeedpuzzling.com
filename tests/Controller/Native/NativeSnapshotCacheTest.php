@@ -178,7 +178,7 @@ final class NativeSnapshotCacheTest extends WebTestCase
     }
 
     /**
-     * @return iterable<string, array{string}>
+     * @return iterable<string, array{0: string, 1?: string}>
      */
     public static function refreshedPages(): iterable
     {
@@ -192,13 +192,15 @@ final class NativeSnapshotCacheTest extends WebTestCase
         yield 'messages' => ['/en/messages'];
         yield 'puzzle list' => ['/en/puzzle'];
         yield 'ladder' => ['/en/ladder'];
+        // Members only (anyone else is redirected to the overview)
+        yield 'ladder of a country' => ['/en/ladder/country/cz', PlayerFixture::PLAYER_WITH_STRIPE];
     }
 
     #[DataProvider('refreshedPages')]
-    public function testAClassBPageIsKeptAndRefreshedInPlaceOnlyInShellsWithCountBadges(string $url): void
+    public function testAClassBPageIsKeptAndRefreshedInPlaceOnlyInShellsWithCountBadges(string $url, string $viewer = PlayerFixture::PLAYER_WITH_FAVORITES): void
     {
         $browser = self::createClient();
-        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_FAVORITES);
+        TestingLogin::asPlayer($browser, $viewer);
 
         foreach ([self::IOS_CURRENT, self::ANDROID_CURRENT] as $app) {
             $page = $browser->request('GET', $url, server: ['HTTP_USER_AGENT' => $app]);

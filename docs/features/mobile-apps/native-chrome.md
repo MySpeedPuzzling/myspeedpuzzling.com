@@ -1975,6 +1975,9 @@ Streams - the rows are appended next to the ones on screen, outside the board's 
   placeholders) - the same requests as a fresh load of the page (the page + four boards). Walked on the iOS 26.1
   simulator and the API 36 emulator: the overview scrolled to its lazy boards, a profile, Back - the copy at once at the
   same place (1416 / 1396 px), one `ladder` GET + four `LadderTable` renders, nothing moved.
+  The country overview (`ladder_country`) is members-only - the same template and boards for the chosen country, pinned
+  for a member by `NativeSnapshotCacheTest` (not walked: the walk account has no membership); a membership that ended
+  meanwhile answers the refresh with the redirect to the overview, so the refresh falls back to Turbo's replace visit.
 - **The full boards stay C** (`ladder_*_pieces*`): `NativePageRefreshScriptTest::testAFullBoardStaysFreshItsRevealedRowsWouldNotSurviveARefresh`
   runs the real Live library on a board whose gap row was revealed by a stream-like change: on **Back** the copy's rows
   are the library's own and the fresh markup holds the first window - the revealed rows are gone, the gap row is back,

@@ -19,10 +19,18 @@
 {% block content %}
     <div class="d-flex align-items-center flex-wrap gap-2 mb-2">
         <h1 class="mb-0">{{ 'puzzle_overview.title'|trans }}</h1>
-        <a href="{{ path('puzzle_picker') }}" class="btn btn-xs btn-outline-primary ms-1 puzzle-picker-entry" title="{{ 'puzzle_picker.title'|trans }}">
-            <i class="bi bi-shuffle me-1"></i>{{ 'puzzle_picker.menu_label'|trans }}
-        </a>
-        <a href="{{ path('puzzle_brands') }}" class="btn btn-xs btn-outline-secondary">{{ 'brand_directory.all_brands_link'|trans }}</a>
+        {# One line at 360 px in every locale (puzzle-overview-links never wraps - shorten a locale's words instead) #}
+        <div class="puzzle-overview-links">
+            <a href="{{ path('puzzle_picker') }}" class="btn btn-xs btn-outline-primary puzzle-picker-entry" title="{{ 'puzzle_picker.title'|trans }}">
+                <i class="bi bi-shuffle me-1" aria-hidden="true"></i>{{ 'puzzle_picker.menu_label'|trans }}
+            </a>
+            <a href="{{ path('puzzle_brands') }}" class="btn btn-xs btn-outline-secondary">
+                <i class="ci-view-grid me-1" aria-hidden="true"></i>{{ 'puzzle_search.links.brands'|trans }}
+            </a>
+            <a href="{{ path('artists') }}" class="btn btn-xs btn-outline-secondary">
+                <i class="bi bi-palette me-1" aria-hidden="true"></i>{{ 'puzzle_search.links.artists'|trans }}
+            </a>
+        </div>
     </div>
 
     {# Default view renders server-side: page one comes from the app cache

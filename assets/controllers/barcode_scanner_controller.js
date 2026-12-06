@@ -190,9 +190,7 @@ export default class extends Controller {
 
         this._hideCameraProblem();
 
-        if (this.inputTarget.value !== '') {
-            this.inputTarget.value = '';
-        }
+        this._clearOwnInput();
 
         if (this.hasResultsTarget) {
             this.resultsTarget.classList.add('d-none');
@@ -1350,6 +1348,18 @@ export default class extends Controller {
         }
     }
 
+    /**
+     * A new session starts on an empty value only in the scanner's own hidden input. A visible field the scanner fills
+     * (the global search, the puzzle database's search) keeps what the player typed: emptied behind its back, the field
+     * showed nothing while the list stayed filtered by the old text (a Live model only hears events) - and a cancelled
+     * scan left them disagreeing. A read replaces the text and tells the field (`change`).
+     */
+    _clearOwnInput() {
+        if (this.inputTarget.type === 'hidden' && this.inputTarget.value !== '') {
+            this.inputTarget.value = '';
+        }
+    }
+
     _typeInsteadTarget() {
         if (this.typeInsteadSelectorValue) {
             return this.element.querySelector(this.typeInsteadSelectorValue);
@@ -1805,9 +1815,7 @@ export default class extends Controller {
         this._claimNativeCallbacks();
         this.toggleButtonTarget.classList.add('active');
 
-        if (this.inputTarget.value !== '') {
-            this.inputTarget.value = '';
-        }
+        this._clearOwnInput();
 
         if (this.hasResultsTarget) {
             this.resultsTarget.classList.add('d-none');

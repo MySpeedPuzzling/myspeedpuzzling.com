@@ -6,7 +6,7 @@
 @import 'mixins';
 @import 'utilities';
 
-// Bootstrap - selective imports (excluded: offcanvas, carousel, popover, tooltip)
+// Bootstrap - selective imports (excluded: offcanvas - the puzzle filter sheet has its own subset in _puzzle-search.scss -, carousel, popover, tooltip)
 @import 'bootstrap/scss/mixins/banner';
 @import 'bootstrap/scss/functions';
 @import 'bootstrap/scss/variables';
@@ -72,6 +72,8 @@
 @import 'footer';
 @import 'comparison-entry';
 @import 'site-search';
+// The puzzle database's search bar, filter sheet (Bootstrap offcanvas, only what it needs) and chips
+@import 'puzzle-search';
 @import 'players';
 
 // The player's own Insights (docs/features/insights/page.md)

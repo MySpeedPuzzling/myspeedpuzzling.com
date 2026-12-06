@@ -534,7 +534,7 @@ final class PuzzlesTest extends AbstractPantherTestCase
     private static function searchPuzzles(Client $client, string $query): void
     {
         $client->getCrawler()
-            ->filter('.filters input[type="search"]')
+            ->filter('.puzzle-search-field input[type="search"]')
             ->first()
             ->sendKeys($query);
 

@@ -104,20 +104,8 @@ html.native-app {
 }
 
 html.native-app {
-    // Puzzle list (R4-9, components/PuzzleSearch.html.twig): the filters behind one "Filters (n)" control
-    .puzzle-search-native-filters {
-        > summary {
-            list-style: none;
-
-            &::-webkit-details-marker {
-                display: none;
-            }
-        }
-
-        &[open] > summary {
-            background-color: var(--bs-secondary-bg);
-        }
-    }
+    // Puzzle list (R4-9, components/PuzzleSearch.html.twig): the filters sit in the bottom sheet behind "Filters (n)"
+    // at every width - _puzzle-search.scss (.puzzle-search-native)
 
     // A whole puzzle card opens the puzzle (_puzzle_item.html.twig): the name's link is stretched over the card, the
     // card's own links and buttons (brand, badges, the members lock) stay above it; the ≡ menu sits outside the card

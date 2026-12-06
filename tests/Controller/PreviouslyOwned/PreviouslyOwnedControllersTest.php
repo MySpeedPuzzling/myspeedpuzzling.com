@@ -159,7 +159,10 @@ final class PreviouslyOwnedControllersTest extends WebTestCase
         ]);
 
         $this->assertResponseIsSuccessful();
-        self::assertStringContainsString('action="remove" target="previously-owned-' . $this->entryId . '"', (string) $this->browser->getResponse()->getContent());
+        $stream = (string) $this->browser->getResponse()->getContent();
+        // The only entry: the list becomes the empty state
+        self::assertStringContainsString('action="update" target="previously-owned-list"', $stream);
+        self::assertStringContainsString('data-testid="previously-owned-empty"', $stream);
         self::assertSame(0, $this->entries());
         self::assertSame(0, $this->database()->fetchOne('SELECT COUNT(*) FROM copy_photo WHERE player_id = :owner', ['owner' => self::OWNER]));
         self::assertNotFalse($this->database()->fetchOne('SELECT id FROM sold_swapped_item WHERE seller_id = :owner AND puzzle_id = :puzzle', ['owner' => self::OWNER, 'puzzle' => PuzzleFixture::PUZZLE_500_02]), 'The sale stays');

@@ -71,7 +71,6 @@ final class PublishListingPhotosHandlerTest extends KernelTestCase
         self::assertSame([0, 1], array_column($rows, 'position'));
 
         foreach ($rows as $row) {
-            self::assertIsString($row['path']);
             self::assertMatchesRegularExpression('~^players/' . self::SELLER . '/listing-' . self::LISTING . '-[0-9a-f]{16}\.jpg$~', $row['path']);
             self::assertStringNotContainsString('private/', $row['path']);
             self::assertTrue($this->filesystem->fileExists($row['path']));
@@ -143,7 +142,7 @@ final class PublishListingPhotosHandlerTest extends KernelTestCase
         $orphan = $this->listingPhotos()[0];
         self::assertNull($orphan['copy_photo_id']);
 
-        $this->publish([$second], kept: [(string) $orphan['id']]);
+        $this->publish([$second], kept: [$orphan['id']]);
         self::assertSame([$second, null], array_column($this->listingPhotos(), 'copy_photo_id'), 'Kept, after the ticked ones');
 
         $this->publish([$second]);
@@ -154,7 +153,7 @@ final class PublishListingPhotosHandlerTest extends KernelTestCase
     {
         $photo = $this->addPhotos(CollectionItemFixture::ITEM_02, 1)[0];
         $this->publish([$photo]);
-        $public = (string) $this->listingPhotos()[0]['path'];
+        $public = $this->listingPhotos()[0]['path'];
         $this->clearQueue();
 
         $this->messageBus->dispatch(new MarkPuzzleAsSoldOrSwapped(self::LISTING, self::SELLER, null));
@@ -171,7 +170,7 @@ final class PublishListingPhotosHandlerTest extends KernelTestCase
     {
         $photo = $this->addPhotos(CollectionItemFixture::ITEM_02, 1)[0];
         $this->publish([$photo]);
-        $public = (string) $this->listingPhotos()[0]['path'];
+        $public = $this->listingPhotos()[0]['path'];
         $this->clearQueue();
 
         $this->messageBus->dispatch(new RemovePuzzleFromSellSwapList(self::SELLER, PuzzleFixture::PUZZLE_500_02));
@@ -261,10 +260,11 @@ final class PublishListingPhotosHandlerTest extends KernelTestCase
     }
 
     /**
-     * @return list<array<string, mixed>>
+     * @return list<array{id: string, copy_photo_id: null|string, path: string, position: int}>
      */
     private function listingPhotos(): array
     {
+        /** @var list<array{id: string, copy_photo_id: null|string, path: string, position: int}> */
         return $this->database->fetchAllAssociative(
             'SELECT id, copy_photo_id, path, position FROM sell_swap_list_item_photo WHERE listing_id = :listing ORDER BY position, id',
             ['listing' => self::LISTING],

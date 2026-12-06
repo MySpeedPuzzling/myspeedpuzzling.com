@@ -18,6 +18,7 @@ use SpeedPuzzling\Web\Results\BorrowedPuzzleOverview;
 use SpeedPuzzling\Web\Results\LentPuzzleOverview;
 use SpeedPuzzling\Web\Results\PlayerProfile;
 use SpeedPuzzling\Web\Results\SellSwapListItemOverview;
+use SpeedPuzzling\Web\Services\UploaderHelper;
 use SpeedPuzzling\Web\Results\UnsolvedPuzzleItem;
 use SpeedPuzzling\Web\Results\WishListItemOverview;
 
@@ -44,7 +45,7 @@ final readonly class PuzzleLibraryItemsFactory
         private GetLentPuzzles $getLentPuzzles,
         private GetSellSwapListItems $getSellSwapListItems,
         private PuzzleResponseFactory $puzzleResponseFactory,
-        private string $uploadedAssetsBaseUrl,
+        private UploaderHelper $uploaderHelper,
     ) {
     }
 
@@ -201,8 +202,9 @@ final readonly class PuzzleLibraryItemsFactory
             ? null
             : ($settings->customCurrency ?? ($settings->currency !== 'custom' ? $settings->currency : null));
 
-        // Listing photos (docs/features/collections/home-collection/README.md "On a listing"): public copies, as URLs
-        $baseUrl = $this->uploadedAssetsBaseUrl;
+        // Listing photos (docs/features/collections/home-collection/README.md "On a listing"): public copies, as absolute
+        // URLs through the images host - like a brand's logoUrl
+        $uploaderHelper = $this->uploaderHelper;
 
         return array_values(array_map(
             static fn (SellSwapListItemOverview $item): SellSwapItemResponse => new SellSwapItemResponse(
@@ -220,7 +222,7 @@ final readonly class PuzzleLibraryItemsFactory
                 isReserved: $item->reserved,
                 isPublishedOnMarketplace: $item->publishedOnMarketplace,
                 addedAt: $item->addedAt->format('c'),
-                photos: array_map(static fn (string $path): string => $baseUrl . '/' . $path, $item->photoPaths),
+                photos: array_map($uploaderHelper->getPublicPath(...), $item->photoPaths),
                 statistics: $insights->statistics($item->puzzleId),
                 difficulty: $insights->difficulty($item->puzzleId),
                 prediction: $insights->prediction($item->puzzleId),

@@ -74,7 +74,7 @@ final class SoldCopiesLeaveHomeTest extends KernelTestCase
         self::assertSame(HowPuzzleLeft::Swapped->value, $entry['how'], 'A swap listing');
         self::assertSame(1, $entry['copies']);
         self::assertSame('Kept in the attic', $entry['comment'], 'The first comment there is (main collection first, then the oldest)');
-        self::assertSame([Collection::SYSTEM_ID, 'My Ravensburger Collection', 'My Trefl Collection'], json_decode((string) $entry['collection_names'], true));
+        self::assertSame([Collection::SYSTEM_ID, 'My Ravensburger Collection', 'My Trefl Collection'], $this->namesOf($entry));
         self::assertSame('2026-07-26 12:00:00', $entry['owned_since'], 'The oldest added date');
         self::assertNotNull($entry['sold_swapped_item_id']);
         self::assertSame(
@@ -104,7 +104,7 @@ final class SoldCopiesLeaveHomeTest extends KernelTestCase
         $entry = $this->onlyEntryOf(PuzzleFixture::PUZZLE_500_01);
         self::assertSame(HowPuzzleLeft::Sold->value, $entry['how']);
         self::assertSame('Beautiful landscape puzzle, one of my favorites!', $entry['comment']);
-        self::assertSame(['My Ravensburger Collection'], json_decode((string) $entry['collection_names'], true));
+        self::assertSame(['My Ravensburger Collection'], $this->namesOf($entry));
     }
 
     public function testSwitchedOffTheLastCopyStaysAndNothingIsKeptAside(): void
@@ -137,7 +137,7 @@ final class SoldCopiesLeaveHomeTest extends KernelTestCase
         $entry = $this->onlyEntryOf(PuzzleFixture::PUZZLE_500_02);
         self::assertSame('Two boxes', $entry['comment']);
         self::assertSame(['field-a' => 'mine'], CustomValues::fromStored($entry['custom_values'])->values);
-        self::assertSame(['My Ravensburger Collection'], json_decode((string) $entry['collection_names'], true));
+        self::assertSame(['My Ravensburger Collection'], $this->namesOf($entry));
         self::assertSame(0, $this->database->fetchOne('SELECT COUNT(*) FROM copy_photo WHERE previously_owned_puzzle_id = :id', ['id' => $entry['id']]), 'The photos stay with the copies at home');
         self::assertSame(1, $this->database->fetchOne('SELECT COUNT(*) FROM copy_photo WHERE collection_item_id = :id', ['id' => CollectionItemFixture::ITEM_02]));
 
@@ -160,7 +160,7 @@ final class SoldCopiesLeaveHomeTest extends KernelTestCase
 
         $entry = $this->onlyEntryOf(PuzzleFixture::PUZZLE_500_02);
         self::assertSame('Main box', $entry['comment']);
-        self::assertSame([Collection::SYSTEM_ID, 'My Ravensburger Collection'], json_decode((string) $entry['collection_names'], true));
+        self::assertSame([Collection::SYSTEM_ID, 'My Ravensburger Collection'], $this->namesOf($entry));
         self::assertSame('2026-07-26 12:00:00', $entry['owned_since']);
     }
 
@@ -308,6 +308,17 @@ final class SoldCopiesLeaveHomeTest extends KernelTestCase
         assert(is_int($count));
 
         return $count;
+    }
+
+    /**
+     * @param array<string, mixed> $entry
+     * @return mixed
+     */
+    private function namesOf(array $entry): mixed
+    {
+        self::assertIsString($entry['collection_names']);
+
+        return json_decode($entry['collection_names'], true);
     }
 
     /**

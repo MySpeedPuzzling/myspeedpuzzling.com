@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Controller\PreviouslyOwned;
 use SpeedPuzzling\Web\Controller\MyData\MyDataController;
 use SpeedPuzzling\Web\Exceptions\PreviouslyOwnedPuzzleNotFound;
 use SpeedPuzzling\Web\Message\DeletePreviouslyOwnedPuzzle;
+use SpeedPuzzling\Web\Query\GetPreviouslyOwnedPuzzles;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -30,6 +31,7 @@ final class DeletePreviouslyOwnedEntryController extends AbstractController
 
     public function __construct(
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
+        readonly private GetPreviouslyOwnedPuzzles $getPreviouslyOwnedPuzzles,
         readonly private MessageBusInterface $messageBus,
         readonly private TranslatorInterface $translator,
     ) {
@@ -65,6 +67,7 @@ final class DeletePreviouslyOwnedEntryController extends AbstractController
 
             return $this->render('previously_owned/_deleted_stream.html.twig', [
                 'entry_id' => strtolower($entryId),
+                'remaining' => $this->getPreviouslyOwnedPuzzles->countOfPlayer($player->playerId),
                 'message' => $message,
             ]);
         }

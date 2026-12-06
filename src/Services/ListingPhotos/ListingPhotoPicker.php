@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Services\ListingPhotos;
 
 use SpeedPuzzling\Web\Entity\SellSwapListItem;
+use SpeedPuzzling\Web\Repository\CopyPhotoRepository;
 use SpeedPuzzling\Web\Repository\ListingPhotoRepository;
 use SpeedPuzzling\Web\Results\ListingPhotos\ListingPhotoChoices;
 use SpeedPuzzling\Web\Services\CopyPhotos\CopyPhotoUrls;
@@ -22,6 +23,7 @@ readonly final class ListingPhotoPicker
     public function __construct(
         private CopyPhotoUrls $copyPhotoUrls,
         private ListingPhotoRepository $listingPhotoRepository,
+        private CopyPhotoRepository $copyPhotoRepository,
         #[Autowire(param: 'copyPhotos')]
         private bool $enabled,
     ) {
@@ -46,16 +48,23 @@ readonly final class ListingPhotoPicker
         }
 
         $photos = $this->copyPhotoUrls->ofOwnPuzzle($listing->puzzle->id->toString());
-        $shown = [];
+        $sourcePaths = [];
         $orphans = [];
 
         foreach ($this->listingPhotoRepository->ofListing($listing) as $listingPhoto) {
             if ($listingPhoto->copyPhoto !== null) {
-                $shown[$listingPhoto->copyPhoto->id->toString()] = true;
+                $sourcePaths[] = $listingPhoto->copyPhoto->path;
             } else {
                 $orphans[] = ['id' => $listingPhoto->id->toString(), 'path' => $listingPhoto->path];
             }
         }
+
+        // Shown = its object is: the picker offers one row per object (the main collection's first), which need not be
+        // the row the photo was published from - matched by id it would show unticked and be taken off on the next save
+        $shown = array_fill_keys(
+            $this->copyPhotoRepository->idsOnObjectsOf($listing->player->id->toString(), array_values(array_unique($sourcePaths))),
+            true,
+        );
 
         return new ListingPhotoChoices($photos, $shown, $orphans);
     }

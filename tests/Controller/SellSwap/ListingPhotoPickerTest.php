@@ -84,6 +84,29 @@ final class ListingPhotoPickerTest extends WebTestCase
         self::assertNotSame('', $first);
     }
 
+    public function testAPhotoPublishedFromAnotherRowOfTheSameObjectShowsTickedAndStaysOnSave(): void
+    {
+        $browser = $this->signedIn();
+        $photo = $this->addPhotos(CollectionItemFixture::ITEM_02, 1)[0];
+        $crawler = $browser->request('GET', self::EDIT_URL);
+        $this->submit($browser, $crawler, [$photo]);
+        // The item copied to the main collection: its own row on the same object, offered first by the picker
+        $twin = $this->addTwin(CollectionItemFixture::ITEM_23, $photo);
+
+        $crawler = $browser->request('GET', self::EDIT_URL);
+        self::assertSame([$twin], $crawler->filter('[data-testid="listing-photo-choice"]')->each(static fn (Crawler $input): string => (string) $input->attr('value')));
+        self::assertCount(1, $crawler->filter('[data-testid="listing-photo-choice"]:checked'), 'The object is on the listing');
+
+        // Saved as it is: still shown, the same public copy
+        $before = $this->publicPaths(SellSwapListItemFixture::SELLSWAP_02);
+        $form = $crawler->filter(self::FORM)->form();
+        $browser->request('POST', $form->getUri(), $form->getPhpValues(), server: ['HTTP_ORIGIN' => 'http://localhost']);
+
+        $this->assertResponseRedirects();
+        self::assertSame($before, $this->publicPaths(SellSwapListItemFixture::SELLSWAP_02));
+        self::assertCount(1, $before);
+    }
+
     public function testAFormWithoutThePickerLeavesThePhotosAlone(): void
     {
         $browser = $this->signedIn();
@@ -174,6 +197,35 @@ final class ListingPhotoPickerTest extends WebTestCase
         );
 
         return $ids;
+    }
+
+    private function addTwin(string $itemId, string $copyPhotoId): string
+    {
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        $item = $entityManager->find(CollectionItem::class, $itemId);
+        $photo = $entityManager->find(CopyPhoto::class, $copyPhotoId);
+        self::assertNotNull($item);
+        self::assertNotNull($photo);
+        $id = Uuid::uuid7();
+        $entityManager->persist(new CopyPhoto($id, $item, $photo->path, $photo->thumbnailPath, 0, null, null, TestClock::now()));
+        $entityManager->flush();
+        $entityManager->clear();
+
+        return $id->toString();
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function publicPaths(string $listingId): array
+    {
+        /** @var list<string> $paths */
+        $paths = self::getContainer()->get(Connection::class)->fetchFirstColumn(
+            'SELECT path FROM sell_swap_list_item_photo WHERE listing_id = :id ORDER BY position',
+            ['id' => $listingId],
+        );
+
+        return $paths;
     }
 
     /**

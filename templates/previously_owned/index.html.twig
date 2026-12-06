@@ -25,13 +25,9 @@
 
     <div id="previously-owned-list">
         {% if entries is empty %}
-            <div class="text-center py-5 px-3" data-testid="previously-owned-empty">
-                <i class="bi bi-box-arrow-right fs-1 text-muted" aria-hidden="true"></i>
-                <p class="fw-medium mt-2 mb-1">{{ 'previously_owned.empty.title'|trans }}</p>
-                <p class="text-muted fs-sm mb-0 mx-auto" style="max-width: 32rem;">{{ 'previously_owned.empty.text'|trans }}</p>
-            </div>
+            {{ include('previously_owned/_empty.html.twig') }}
         {% else %}
-            <p class="fs-sm text-muted mb-2" data-testid="previously-owned-count">{{ 'previously_owned.count'|trans({'%count%': entries|length}) }}</p>
+            <p class="fs-sm text-muted mb-2" id="previously-owned-count" data-testid="previously-owned-count">{{ 'previously_owned.count'|trans({'%count%': entries|length}) }}</p>
             <ul class="list-unstyled previously-owned-list mb-0">
                 {% for row in entries %}
                     <li id="previously-owned-{{ row.entryId }}" class="previously-owned-row" data-testid="previously-owned-row">

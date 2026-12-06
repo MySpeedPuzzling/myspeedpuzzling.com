@@ -128,9 +128,21 @@ final class MarkAsSoldSwappedController extends AbstractController
                     );
                     $templateParams['collection_id'] = $collectionId;
                     $templateParams['puzzle_statuses'] = $this->getUserPuzzleStatuses->byPlayerId($loggedPlayer->playerId);
+
+                    if ($templateParams['item'] === null) {
+                        // Not on this page (an item of another collection lost the copy): the card goes as before
+                        $templateParams['remaining_count'] = $this->getCollectionItems->countByCollectionAndPlayer(
+                            ($collectionId !== '' && $collectionId !== '__system_collection__') ? $collectionId : null,
+                            $loggedPlayer->playerId,
+                        );
+                    }
                 } elseif ($atHome->puzzleStays() && $context === 'unsolved-detail') {
                     $templateParams['item'] = $this->getUnsolvedPuzzles->byPuzzleIdAndPlayerId($puzzleId, $loggedPlayer->playerId);
                     $templateParams['puzzle_statuses'] = $this->getUserPuzzleStatuses->byPlayerId($loggedPlayer->playerId);
+
+                    if ($templateParams['item'] === null) {
+                        $templateParams['remaining_count'] = $this->getUnsolvedPuzzles->countByPlayerId($loggedPlayer->playerId);
+                    }
                 } elseif ($context === 'collection-detail') {
                     // For collection-detail context, get remaining count for counter update
                     $collectionId = $request->request->getString('collection_id');

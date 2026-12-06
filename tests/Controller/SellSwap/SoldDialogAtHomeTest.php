@@ -100,6 +100,26 @@ final class SoldDialogAtHomeTest extends WebTestCase
         self::assertStringContainsString('Marked as sold/swapped. 2 copies stay in your collection.', $content);
     }
 
+    public function testKeptOnTheUnsolvedPageTheCardStays(): void
+    {
+        // SELLSWAP_07 = PUZZLE_1000_03: one copy at home, not solved by the seller - a card on their unsolved page
+        $browser = $this->signedIn();
+        $crawler = $browser->request('GET', $this->url(SellSwapListItemFixture::SELLSWAP_07) . '?context=unsolved-detail');
+        $values = $crawler->selectButton('Confirm')->form()->getPhpValues();
+        $values['remove_from_collection'] = '0';
+
+        $browser->request('POST', $this->url(SellSwapListItemFixture::SELLSWAP_07), $values, server: [
+            'HTTP_ACCEPT' => 'text/vnd.turbo-stream.html, text/html',
+            'HTTP_ORIGIN' => 'http://localhost',
+        ]);
+
+        $this->assertResponseIsSuccessful();
+        $content = (string) $browser->getResponse()->getContent();
+        self::assertStringContainsString('action="replace" target="library-unsolved-' . PuzzleFixture::PUZZLE_1000_03 . '"', $content);
+        self::assertStringNotContainsString('action="remove" target="library-unsolved-', $content);
+        self::assertStringContainsString('The puzzle stays in your collection.', $content);
+    }
+
     public function testTheDefaultTakesTheLastCopyIntoPreviouslyOwned(): void
     {
         $browser = $this->signedIn();

@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Tests\Controller\Api\V1;
 
 use SpeedPuzzling\Web\Tests\TestClock;
 use DateTimeImmutable;
+use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\Player;
 use SpeedPuzzling\Web\Entity\Puzzle;
@@ -234,6 +235,36 @@ final class SellSwapEndpointTest extends WebTestCase
         $item = $this->itemOf($this->items($browser, PlayerFixture::PLAYER_WITH_STRIPE, 7), PuzzleFixture::PUZZLE_500_01);
         $this->assertInsightsGated($item, difficulty: true, prediction: true, solves: true);
         $this->assertSame(2100, $this->predictionOf($item)['last_time_seconds']);
+    }
+
+    public function testPhotosShownOnAListingAreAbsoluteUrlsInOrder(): void
+    {
+        $browser = self::createClient();
+        $connection = self::getContainer()->get(Connection::class);
+        $base = 'players/' . PlayerFixture::PLAYER_WITH_STRIPE . '/listing-' . SellSwapListItemFixture::SELLSWAP_02;
+
+        foreach ([1 => 'bbbbbbbbbbbbbbbb', 0 => 'aaaaaaaaaaaaaaaa'] as $position => $suffix) {
+            $connection->insert('sell_swap_list_item_photo', [
+                'id' => Uuid::uuid7()->toString(),
+                'listing_id' => SellSwapListItemFixture::SELLSWAP_02,
+                'copy_photo_id' => null,
+                'path' => $base . '-' . $suffix . '.jpg',
+                'position' => $position,
+                'created_at' => TestClock::now()->format('Y-m-d H:i:s'),
+            ]);
+        }
+
+        $this->authenticateOAuth2($browser, PlayerFixture::PLAYER_REGULAR, ['collections:read']);
+        $browser->request('GET', $this->playerPath(PlayerFixture::PLAYER_WITH_STRIPE));
+        $this->assertResponseIsSuccessful();
+        $items = $this->items($browser, PlayerFixture::PLAYER_WITH_STRIPE, 7);
+
+        $imagesHost = self::getContainer()->getParameter('nginxProxyBaseUrl');
+        $this->assertSame([
+            $imagesHost . '/original/' . $base . '-aaaaaaaaaaaaaaaa.jpg',
+            $imagesHost . '/original/' . $base . '-bbbbbbbbbbbbbbbb.jpg',
+        ], $this->itemOf($items, PuzzleFixture::PUZZLE_500_02)['photos']);
+        $this->assertSame([], $this->itemOf($items, PuzzleFixture::PUZZLE_500_01)['photos']);
     }
 
     public function testPrivateProfileIsZeroedWithoutBatchQueries(): void

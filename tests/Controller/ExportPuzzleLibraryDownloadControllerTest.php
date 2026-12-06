@@ -76,6 +76,7 @@ final class ExportPuzzleLibraryDownloadControllerTest extends WebTestCase
         self::assertIsArray($document);
         self::assertIsArray($document['previously_owned']);
         self::assertCount(1, $document['previously_owned']);
+        self::assertIsArray($document['previously_owned'][0]);
         self::assertSame(['custom:own:Shelf' => 'wombat-top-shelf'], $document['previously_owned'][0]['custom']);
     }
 

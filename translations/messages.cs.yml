@@ -2490,7 +2490,7 @@ recap_progress:
         "short": "Přidej hromádku krabic"
       "search_scanner":
         "title": "Skenování z vyhledávání"
-        "text": "Najdi jakékoli puzzle tím, že fotoaparát namíříš na jeho čárový kód."
+        "text": "Najdi jakékoli puzzle tím, že fotoaparát namíříš na jeho čárový kód – ve vyhledávání i v databázi puzzlí."
       "sell_swap":
         "title": "Prodej a výměna"
         "text": "Nabídni puzzle na tržišti a vezmi je s sebou na akce."
@@ -7804,6 +7804,21 @@ multiscan:
             photo_invalid: "Tenhle soubor jako fotka nejde použít. Vyfoť krabici znovu (JPG, PNG, HEIC nebo WebP, max. 60 MB)."
 
 puzzle_search:
+    # The puzzle database's header links next to "What next?" - one line at 360 px with it
+    links:
+        brands: "Značky"
+        artists: "Autoři"
+    # The Filters button, its sheet (bottom sheet on phones and in the apps) and the inline filters
+    filters:
+        active: "%count% aktivní"
+        pieces: "Počet dílků"
+        clear_all: "Zrušit vše"
+        show_results: "{0}Žádné puzzle k zobrazení|{1}Zobrazit 1 puzzle|[2,4]Zobrazit %count% puzzle|]4,Inf[Zobrazit %count% puzzlí"
+    # The removable chips of the filters in use
+    chips:
+        label: "Aktivní filtry"
+        remove: "Zrušit filtr %filter%"
+        pieces: "%pieces% dílků"
     list:
         placeholder: "Můj seznam"
         wishlist: "Seznam přání"

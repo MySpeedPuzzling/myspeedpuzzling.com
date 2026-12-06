@@ -1,192 +1,278 @@
 <div {{ attributes }}>
-    <div class="filters">
-        {% if is_native_app() %}
-            {# The apps (R4-9, polish.md "Night 2026-12-04"): only the search field stays open, every other filter sits
-               behind one "Filters (n)" control, so the puzzles start on the first screen. The `open` the player toggles
-               survives the component's re-renders (Live Components keep attributes changed in the browser) #}
-            {% set active_filters = (this.brandId ? 1 : 0) + (this.artistId ? 1 : 0) + (this.tagId ? 1 : 0) + (this.list ? 1 : 0) + (this.pieces or this.piecesMin or this.piecesMax ? 1 : 0) + (this.difficultyTiers is not empty ? 1 : 0) %}
-            <input
-                type="search"
-                class="form-control mb-2"
-                placeholder="{{ 'forms.puzzle_search_placeholder'|trans }}"
-                data-model="debounce(250)|search"
-                value="{{ this.search }}"
-                enterkeyhint="search"
-            >
-            <details class="puzzle-search-native-filters" data-testid="puzzle-search-native-filters">
-                <summary class="btn btn-outline-secondary btn-sm mb-2">
-                    <i class="bi bi-sliders me-1" aria-hidden="true"></i>{{ 'filters.button'|trans }}{% if active_filters > 0 %} <span class="badge bg-primary ms-1">{{ active_filters }}</span>{% endif %}
-                </summary>
-        {% endif %}
-        <div class="row gx-2">
-            {% if not is_native_app() %}
-            <div class="col-sm-6 col-lg-3 mb-2">
-                <input
-                    type="search"
-                    class="form-control"
-                    placeholder="{{ 'forms.puzzle_search_placeholder'|trans }}"
-                    data-model="debounce(250)|search"
-                    value="{{ this.search }}"
-                >
-            </div>
-            {% endif %}
-
-            {# Option lists are deliberately NOT rendered here (the brand list alone
-               is ~420 kB of HTML) - tomselect-sync fetches them from the cached
-               filter-options endpoint on first dropdown focus. #}
-            <div class="col-6 col-md-3 col-lg-2 mb-2" data-live-ignore>
-                <select
-                    id="puzzle-search-brand"
-                    class="form-select"
-                    data-controller="tomselect-sync"
-                    data-model="on(change)|brandId"
-                    data-tomselect-sync-options-url-value="{{ path('puzzle_search_filter_options') }}"
-                    data-tomselect-sync-options-key-value="manufacturers"
-                >
-                    <option value="">{{ 'forms.brand'|trans }}</option>
-                    {% if this.selectedBrandLabel %}
-                        <option value="{{ this.brandId }}" selected>{{ this.selectedBrandLabel }}</option>
-                    {% endif %}
-                </select>
-            </div>
-
-            {# Artists: searched on the server as you type (artist_filter_options) - only the picked one is rendered #}
-            <div class="col-6 col-md-3 col-lg-2 mb-2" data-live-ignore>
-                <select
-                    id="puzzle-search-artist"
-                    class="form-select"
-                    data-controller="tomselect-sync"
-                    data-model="on(change)|artistId"
-                    data-tomselect-sync-search-url-value="{{ path('artist_filter_options') }}"
-                    data-tomselect-sync-options-key-value="artists"
-                    aria-label="{{ 'artists.filter.label'|trans }}"
-                >
-                    <option value="">{{ 'artists.filter.label'|trans }}</option>
-                    {% if this.selectedArtistLabel %}
-                        <option value="{{ this.artistId }}" selected>{{ this.selectedArtistLabel }}</option>
-                    {% endif %}
-                </select>
-            </div>
-
-            <div class="col-6 col-md-3 col-lg-2 mb-2" data-live-ignore>
-                <select
-                    id="puzzle-search-tag"
-                    class="form-select"
-                    data-controller="tomselect-sync"
-                    data-model="on(change)|tagId"
-                    data-tomselect-sync-options-url-value="{{ path('puzzle_search_filter_options') }}"
-                    data-tomselect-sync-options-key-value="tags"
-                >
-                    <option value="">{{ 'forms.competition'|trans }}</option>
-                    {% if this.selectedTagLabel %}
-                        <option value="{{ this.tagId }}" selected>{{ this.selectedTagLabel }}</option>
-                    {% endif %}
-                </select>
-            </div>
-
-            {# The viewer's own lists: few, per-viewer options, so they are rendered
-               here (never through the shared, cached filter-options endpoint). #}
-            {% set list_groups = this.listOptions %}
-            {% if list_groups is not empty %}
-                <div class="col-6 col-md-3 col-lg-2 mb-2" data-live-ignore>
-                    <select
-                        id="puzzle-search-list"
-                        class="form-select"
-                        data-controller="tomselect-sync"
-                        data-model="on(change)|list"
+    {# One set of fields for every width (docs/features/puzzle-search-filters.md): the search field with the scanner,
+       then "Filters (n)" + Sort, the filters in one sheet, the active filters as removable chips. Below `lg` (and at
+       every width in the apps) the sheet is a Bootstrap offcanvas from the bottom that "Filters" opens; from `lg` on the
+       web the same element is the inline block of filters (offcanvas-lg) and the button hides - every field exists
+       once, so each model binds once #}
+    {% set ps_member = logged_user.profile is not null and logged_user.profile.activeMembership %}
+    {% set ps_native = is_native_app() %}
+    {% set ps_active_filters = this.activeFilters %}
+    <div class="puzzle-search{{ ps_native ? ' puzzle-search-native' }}" data-controller="puzzle-filters">
+        <div class="puzzle-search-toolbar">
+            {# The scanner fills this field like the global search's: members start the camera (or the app's reader),
+               anybody else gets the members' modal; a scanned EAN is searched like a typed one #}
+            <div class="puzzle-search-field" data-controller="barcode-scanner">
+                <div class="input-group">
+                    <input
+                        type="search"
+                        class="form-control"
+                        placeholder="{{ 'forms.puzzle_search_placeholder'|trans }}"
+                        aria-label="{{ 'forms.puzzle_search_placeholder'|trans }}"
+                        data-model="debounce(250)|search"
+                        data-barcode-scanner-target="input"
+                        value="{{ this.search }}"
+                        enterkeyhint="search"
                     >
-                        <option value="">{{ 'puzzle_search.list.placeholder'|trans }}</option>
-                        {% for group in list_groups %}
-                            {% if group.group is not null %}<optgroup label="{{ group.group|trans }}">{% endif %}
-                            {% for option in group.options %}
-                                <option value="{{ option.value }}" {{ this.list == option.value ? 'selected' }}>{{ option.translate ? option.label|trans : option.label }}</option>
-                            {% endfor %}
-                            {% if group.group is not null %}</optgroup>{% endif %}
-                        {% endfor %}
-                    </select>
+                    {% if ps_member %}
+                        <button type="button" class="btn btn-outline-secondary puzzle-search-scan"
+                                data-action="click->barcode-scanner#toggle"
+                                data-barcode-scanner-target="toggleButton"
+                                aria-label="{{ 'accessibility.barcode_scanner'|trans }}">
+                            <i class="bi-upc-scan" aria-hidden="true"></i>
+                        </button>
+                    {% else %}
+                        <button type="button" class="btn btn-outline-secondary puzzle-search-scan puzzle-search-scan-locked"
+                                data-bs-toggle="modal"
+                                data-bs-target="#membersExclusiveModal"
+                                aria-label="{{ 'accessibility.barcode_scanner'|trans }}">
+                            <i class="bi-upc-scan" aria-hidden="true"></i><i class="ci-locked puzzle-search-scan-lock" aria-hidden="true"></i>
+                        </button>
+                    {% endif %}
                 </div>
-            {% endif %}
-        </div>
+                {% if ps_member %}
+                    {{ include('_barcode_scanner_viewfinder.html.twig', {class: 'puzzle-search-camera mt-2'}) }}
+                {% endif %}
+            </div>
 
-        <div class="row gx-2">
-            <div class="col-12 mb-2">
-                {{ include('_pieces_filter_live.html.twig', {
-                    id_prefix: 'pieces',
-                    pieces_model: 'pieces',
-                    min_model: 'piecesMin',
-                    max_model: 'piecesMax',
-                    current: this.pieces,
-                    min_value: this.piecesMin,
-                    max_value: this.piecesMax,
-                }) }}
+            <button type="button"
+                    class="btn btn-outline-secondary btn-sm puzzle-search-filters-button"
+                    aria-controls="puzzle-search-filters"
+                    aria-expanded="false"
+                    data-puzzle-filters-target="toggle"
+                    data-action="puzzle-filters#open"
+                    data-testid="puzzle-search-filters-button">
+                <i class="bi bi-sliders" aria-hidden="true"></i>
+                {{ 'filters.button'|trans }}
+                {% if ps_active_filters is not empty %}
+                    <span class="badge rounded-pill bg-primary" aria-hidden="true">{{ ps_active_filters|length }}</span>
+                    <span class="visually-hidden">{{ 'puzzle_search.filters.active'|trans({'%count%': ps_active_filters|length}) }}</span>
+                {% endif %}
+            </button>
+
+            <div class="dropdown puzzle-search-sort">
+                <button
+                    class="btn btn-outline-primary btn-sm dropdown-toggle"
+                    type="button"
+                    id="sortingDropdown"
+                    data-bs-toggle="dropdown"
+                    aria-expanded="false"
+                >
+                    <i class="bi-sort-up" aria-hidden="true"></i>
+                    <span class="puzzle-search-sort-prefix">{{ 'sorting.sort_by'|trans }}:</span>
+                    {% for option in this.sortOptions %}
+                        {% if option.value == this.activeSort %}{{ option.label|trans }}{% endif %}
+                    {% endfor %}
+                </button>
+
+                <div class="dropdown-menu dropdown-menu-lg-end" aria-labelledby="sortingDropdown">
+                    {% for option in this.sortOptions %}
+                        {% if not option.premium or ps_member %}
+                            <button type="button"
+                                    class="dropdown-item {{ this.activeSort == option.value ? 'active' }}"
+                                    data-action="live#action"
+                                    data-live-action-param="changeSortBy"
+                                    data-live-sort-param="{{ option.value }}">
+                                {{ option.label|trans }}
+                            </button>
+                        {% endif %}
+                    {% endfor %}
+                </div>
             </div>
         </div>
 
-        {% if logged_user.profile is not null and logged_user.profile.activeMembership %}
-            <div class="row gx-2">
-                <div class="col-12 mb-2">
-                    <div class="d-flex flex-wrap align-items-center gap-1">
-                        <small class="text-muted me-1">{{ 'puzzle_intelligence.difficulty.filter_label'|trans }}:</small>
-                        {% for option in this.difficultyTierOptions %}
-                            <div class="form-check form-option form-check-inline mb-0">
-                                <input type="checkbox" class="form-check-input" id="difficulty-{{ option.value }}"
-                                       data-model="difficultyTiers" value="{{ option.value }}"
-                                       {{ option.value in this.difficultyTiers ? 'checked' }}>
-                                <label for="difficulty-{{ option.value }}" class="form-option-label d-inline-flex align-items-center gap-1">
-                                    <svg class="diff-icon" width="16" height="16" style="color: var(--{{ option.icon }})"><use href="/difficulty-icons-sprite.svg#{{ option.icon }}"/></svg>
-                                    {{ option.label|trans }}
-                                </label>
-                            </div>
-                        {% endfor %}
+        <div class="{{ ps_native ? 'offcanvas' : 'offcanvas-lg' }} offcanvas-bottom puzzle-filters-sheet"
+             id="puzzle-search-filters"
+             tabindex="-1"
+             aria-labelledby="puzzle-search-filters-title"
+             data-puzzle-filters-target="sheet"
+             {#- Android's shell starts no pull-to-refresh from a touch inside the sheet (scrolling it, pulling it down) #}
+             {{ ps_native ? 'data-native-prevent-pull-to-refresh' }}>
+            <div class="puzzle-filters-sheet-head" data-puzzle-filters-target="handle">
+                <span class="puzzle-filters-sheet-grab" aria-hidden="true"></span>
+                <div class="puzzle-filters-sheet-title-row">
+                    <h2 class="puzzle-filters-sheet-title" id="puzzle-search-filters-title">{{ 'filters.button'|trans }}</h2>
+                    <button type="button" class="btn-close" data-action="puzzle-filters#close" aria-label="{{ 'forms.close'|trans }}"></button>
+                </div>
+            </div>
+
+            <div class="puzzle-filters-sheet-body" data-puzzle-filters-target="body">
+                <div class="row gx-2">
+                    {# Option lists are deliberately NOT rendered here (the brand list alone
+                       is ~420 kB of HTML) - tomselect-sync fetches them from the cached
+                       filter-options endpoint on first dropdown focus. #}
+                    <div class="col-12 col-sm-6 col-lg-3 mb-2" data-live-ignore>
+                        <select
+                            id="puzzle-search-brand"
+                            class="form-select"
+                            data-controller="tomselect-sync"
+                            data-model="on(change)|brandId"
+                            data-tomselect-sync-options-url-value="{{ path('puzzle_search_filter_options') }}"
+                            data-tomselect-sync-options-key-value="manufacturers"
+                            aria-label="{{ 'forms.brand'|trans }}"
+                        >
+                            <option value="">{{ 'forms.brand'|trans }}</option>
+                            {% if this.selectedBrandLabel %}
+                                <option value="{{ this.brandId }}" selected>{{ this.selectedBrandLabel }}</option>
+                            {% endif %}
+                        </select>
                     </div>
+
+                    {# Artists: searched on the server as you type (artist_filter_options) - only the picked one is rendered #}
+                    <div class="col-12 col-sm-6 col-lg-3 mb-2" data-live-ignore>
+                        <select
+                            id="puzzle-search-artist"
+                            class="form-select"
+                            data-controller="tomselect-sync"
+                            data-model="on(change)|artistId"
+                            data-tomselect-sync-search-url-value="{{ path('artist_filter_options') }}"
+                            data-tomselect-sync-options-key-value="artists"
+                            aria-label="{{ 'artists.filter.label'|trans }}"
+                        >
+                            <option value="">{{ 'artists.filter.label'|trans }}</option>
+                            {% if this.selectedArtistLabel %}
+                                <option value="{{ this.artistId }}" selected>{{ this.selectedArtistLabel }}</option>
+                            {% endif %}
+                        </select>
+                    </div>
+
+                    <div class="col-12 col-sm-6 col-lg-3 mb-2" data-live-ignore>
+                        <select
+                            id="puzzle-search-tag"
+                            class="form-select"
+                            data-controller="tomselect-sync"
+                            data-model="on(change)|tagId"
+                            data-tomselect-sync-options-url-value="{{ path('puzzle_search_filter_options') }}"
+                            data-tomselect-sync-options-key-value="tags"
+                            aria-label="{{ 'forms.competition'|trans }}"
+                        >
+                            <option value="">{{ 'forms.competition'|trans }}</option>
+                            {% if this.selectedTagLabel %}
+                                <option value="{{ this.tagId }}" selected>{{ this.selectedTagLabel }}</option>
+                            {% endif %}
+                        </select>
+                    </div>
+
+                    {# The viewer's own lists: few, per-viewer options, so they are rendered
+                       here (never through the shared, cached filter-options endpoint). #}
+                    {% set list_groups = this.listOptions %}
+                    {% if list_groups is not empty %}
+                        <div class="col-12 col-sm-6 col-lg-3 mb-2" data-live-ignore>
+                            <select
+                                id="puzzle-search-list"
+                                class="form-select"
+                                data-controller="tomselect-sync"
+                                data-model="on(change)|list"
+                                aria-label="{{ 'puzzle_search.list.placeholder'|trans }}"
+                            >
+                                <option value="">{{ 'puzzle_search.list.placeholder'|trans }}</option>
+                                {% for group in list_groups %}
+                                    {% if group.group is not null %}<optgroup label="{{ group.group|trans }}">{% endif %}
+                                    {% for option in group.options %}
+                                        <option value="{{ option.value }}" {{ this.list == option.value ? 'selected' }}>{{ option.translate ? option.label|trans : option.label }}</option>
+                                    {% endfor %}
+                                    {% if group.group is not null %}</optgroup>{% endif %}
+                                {% endfor %}
+                            </select>
+                        </div>
+                    {% endif %}
                 </div>
+
+                <div class="mb-2">
+                    <div class="puzzle-filters-label">{{ 'puzzle_search.filters.pieces'|trans }}</div>
+                    {{ include('_pieces_filter_live.html.twig', {
+                        id_prefix: 'pieces',
+                        pieces_model: 'pieces',
+                        min_model: 'piecesMin',
+                        max_model: 'piecesMax',
+                        current: this.pieces,
+                        min_value: this.piecesMin,
+                        max_value: this.piecesMax,
+                    }) }}
+                </div>
+
+                {% if ps_member %}
+                    <div class="mb-2">
+                        <div class="puzzle-filters-label">{{ 'puzzle_intelligence.difficulty.filter_label'|trans }}</div>
+                        <div class="d-flex flex-wrap align-items-center gap-1">
+                            <small class="text-muted me-1 puzzle-filters-inline-label">{{ 'puzzle_intelligence.difficulty.filter_label'|trans }}:</small>
+                            {% for option in this.difficultyTierOptions %}
+                                <div class="form-check form-option form-check-inline mb-0">
+                                    <input type="checkbox" class="form-check-input" id="difficulty-{{ option.value }}"
+                                           data-model="difficultyTiers" value="{{ option.value }}"
+                                           {{ option.value in this.difficultyTiers ? 'checked' }}>
+                                    <label for="difficulty-{{ option.value }}" class="form-option-label d-inline-flex align-items-center gap-1">
+                                        <svg class="diff-icon" width="16" height="16" style="color: var(--{{ option.icon }})"><use href="/difficulty-icons-sprite.svg#{{ option.icon }}"/></svg>
+                                        {{ option.label|trans }}
+                                    </label>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                {% endif %}
             </div>
-        {% endif %}
-        {% if is_native_app() %}
-            </details>
+
+            <div class="puzzle-filters-sheet-foot">
+                <button type="button" class="btn btn-outline-secondary"
+                        data-action="live#action"
+                        data-live-action-param="clearFilters"
+                        {{ ps_active_filters is empty ? 'disabled' }}>
+                    {{ 'puzzle_search.filters.clear_all'|trans }}
+                </button>
+                <button type="button" class="btn btn-primary puzzle-filters-show" data-action="puzzle-filters#close" data-testid="puzzle-search-show-results">
+                    <span class="spinner-border spinner-border-sm me-1" aria-hidden="true" style="display: none;" data-loading="show"></span>
+                    {{ 'puzzle_search.filters.show_results'|trans({'%count%': this.totalCount}) }}
+                </button>
+            </div>
+        </div>
+
+        {% if ps_active_filters is not empty %}
+            <ul class="puzzle-search-chips" aria-label="{{ 'puzzle_search.chips.label'|trans }}" data-testid="puzzle-search-chips">
+                {% for filter in ps_active_filters %}
+                    {% set chip_label = filter.translate ? filter.label|trans(filter.parameters) : filter.label %}
+                    <li>
+                        <button type="button" class="puzzle-search-chip"
+                                data-action="live#action"
+                                data-live-action-param="removeFilter"
+                                data-live-filter-param="{{ filter.filter }}"
+                                {% if filter.value is not null %}data-live-value-param="{{ filter.value }}"{% endif %}
+                                aria-label="{{ 'puzzle_search.chips.remove'|trans({'%filter%': chip_label}) }}">
+                            {% if filter.icon is not null %}
+                                <svg class="diff-icon" width="14" height="14" style="color: var(--{{ filter.icon }})" aria-hidden="true"><use href="/difficulty-icons-sprite.svg#{{ filter.icon }}"/></svg>
+                            {% endif %}
+                            <span class="puzzle-search-chip-label">{{ chip_label }}</span>
+                            <i class="ci-close" aria-hidden="true"></i>
+                        </button>
+                    </li>
+                {% endfor %}
+                {% if ps_active_filters|length > 1 %}
+                    <li>
+                        <button type="button" class="btn btn-link btn-sm puzzle-search-chips-clear"
+                                data-action="live#action"
+                                data-live-action-param="clearFilters">{{ 'puzzle_search.filters.clear_all'|trans }}</button>
+                    </li>
+                {% endif %}
+            </ul>
         {% endif %}
     </div>
 
-    <div class="d-sm-flex justify-content-between align-items-center my-1">
-        <div class="d-flex">
-            <div class="me-2 mb-1">
-                <small class="text-muted">{{ 'total_found'|trans({'%count%': this.totalCount }) }}</small>
-            </div>
-
-            <div style="display: none;" data-loading="show">
-                <span class="spinner-border text-primary spinner-border-sm" role="status"></span>
-                <small class="ps-1 text-primary">{{ 'searching'|trans }}</small>
-            </div>
+    <div class="d-flex align-items-center my-1">
+        <div class="me-2 mb-1">
+            <small class="text-muted">{{ 'total_found'|trans({'%count%': this.totalCount }) }}</small>
         </div>
 
-        <div class="dropdown position-relative d-inline-block me-1 my-1">
-            <button
-                class="btn btn-outline-primary btn-sm dropdown-toggle"
-                type="button"
-                id="sortingDropdown"
-                data-bs-toggle="dropdown"
-                aria-expanded="false"
-            >
-                <i class="bi-sort-up"></i>
-                {{ 'sorting.sort_by'|trans }}:
-                {% for option in this.sortOptions %}
-                    {% if option.value == this.activeSort %}{{ option.label|trans }}{% endif %}
-                {% endfor %}
-            </button>
-
-            <div class="dropdown-menu dropdown-menu-end" aria-labelledby="sortingDropdown">
-                {% for option in this.sortOptions %}
-                    {% if not option.premium or (logged_user.profile is not null and logged_user.profile.activeMembership) %}
-                        <button type="button"
-                                class="dropdown-item {{ this.activeSort == option.value ? 'active' }}"
-                                data-action="live#action"
-                                data-live-action-param="changeSortBy"
-                                data-live-sort-param="{{ option.value }}">
-                            {{ option.label|trans }}
-                        </button>
-                    {% endif %}
-                {% endfor %}
-            </div>
+        <div class="mb-1" style="display: none;" data-loading="show">
+            <span class="spinner-border text-primary spinner-border-sm" role="status"></span>
+            <small class="ps-1 text-primary">{{ 'searching'|trans }}</small>
         </div>
     </div>
 
@@ -239,27 +325,26 @@
 {% macro placeholder(props) %}
     {# Skeleton shown while the lazily-loaded component renders. Dimensions
        match the real controls/cards to avoid layout shift (see
-       docs/performance-optimizations.md). #}
+       docs/performance-optimizations.md): below `lg` (and in the apps) the
+       search, then the Filters + Sort bar; from `lg` the inline filters. #}
     <div class="placeholder-glow">
-        <div class="filters">
-            <div class="row gx-2">
-                <div class="col-sm-6 col-lg-3 mb-2">
+        <div class="puzzle-search{{ is_native_app() ? ' puzzle-search-native' }}">
+            <div class="puzzle-search-toolbar">
+                <div class="puzzle-search-field">
                     <span class="placeholder rounded d-block" style="height: 38px;"></span>
                 </div>
-                <div class="col-6 col-md-3 col-lg-2 mb-2">
-                    <span class="placeholder rounded d-block" style="height: 38px;"></span>
-                </div>
-                <div class="col-6 col-md-3 col-lg-2 mb-2">
-                    <span class="placeholder rounded d-block" style="height: 38px;"></span>
-                </div>
-                {% if logged_user.profile is not null %}
-                    <div class="col-6 col-md-3 col-lg-2 mb-2">
-                        <span class="placeholder rounded d-block" style="height: 38px;"></span>
-                    </div>
-                {% endif %}
+                <span class="placeholder rounded d-inline-block puzzle-search-filters-button" style="height: 31px; width: 96px;"></span>
+                <span class="placeholder rounded d-inline-block" style="height: 31px; width: 150px;"></span>
             </div>
-            <div class="row gx-2">
-                <div class="col-12 mb-2 d-flex flex-wrap gap-1">
+            <div class="puzzle-filters-placeholder">
+                <div class="row gx-2">
+                    {% for i in 1..(logged_user.profile is not null ? 4 : 3) %}
+                        <div class="col-lg-3 mb-2">
+                            <span class="placeholder rounded d-block" style="height: 38px;"></span>
+                        </div>
+                    {% endfor %}
+                </div>
+                <div class="mb-2 d-flex flex-wrap gap-1">
                     {% for width in [38, 60, 42, 42, 42, 42, 50, 50, 54, 88, 88] %}
                         <span class="placeholder rounded d-inline-block" style="height: 32px; width: {{ width }}px;"></span>
                     {% endfor %}
@@ -267,11 +352,10 @@
             </div>
         </div>
 
-        <div class="d-sm-flex justify-content-between align-items-center my-1">
+        <div class="my-1">
             <div class="me-2 mb-1">
                 <span class="placeholder placeholder-sm d-inline-block" style="width: 130px;"></span>
             </div>
-            <span class="placeholder rounded d-inline-block me-1 my-1" style="height: 31px; width: 180px;"></span>
         </div>
 
         <div class="row g-2 g-md-3">

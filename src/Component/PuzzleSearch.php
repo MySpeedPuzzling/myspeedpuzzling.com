@@ -47,6 +47,13 @@ final class PuzzleSearch
 {
     use DefaultActionTrait;
 
+    public const string FILTER_BRAND = 'brand';
+    public const string FILTER_ARTIST = 'artist';
+    public const string FILTER_EVENT = 'event';
+    public const string FILTER_LIST = 'list';
+    public const string FILTER_PIECES = 'pieces';
+    public const string FILTER_DIFFICULTY = 'difficulty';
+
     #[LiveProp(writable: true, url: new UrlMapping(as: 'brand'))]
     public null|string $brandId = null;
 
@@ -162,6 +169,55 @@ final class PuzzleSearch
         if (in_array($sort, PuzzleSearchCriteria::VALID_SORTS, true)) {
             $this->sortBy = $sort;
         }
+    }
+
+    /**
+     * The × of one active-filter chip (getActiveFilters()) - `value` names the one difficulty tier of several
+     */
+    #[LiveAction]
+    public function removeFilter(#[LiveArg] string $filter, #[LiveArg] null|string $value = null): void
+    {
+        switch ($filter) {
+            case self::FILTER_BRAND:
+                $this->brandId = null;
+                break;
+            case self::FILTER_ARTIST:
+                $this->artistId = null;
+                break;
+            case self::FILTER_EVENT:
+                $this->tagId = null;
+                break;
+            case self::FILTER_LIST:
+                $this->list = null;
+                break;
+            case self::FILTER_PIECES:
+                $this->pieces = null;
+                $this->piecesMin = null;
+                $this->piecesMax = null;
+                break;
+            case self::FILTER_DIFFICULTY:
+                $this->difficultyTiers = array_values(array_filter(
+                    $this->difficultyTiers,
+                    static fn (string $tier): bool => $tier !== $value,
+                ));
+                break;
+        }
+    }
+
+    /**
+     * "Clear all" - every filter, never the typed term or the picked sort
+     */
+    #[LiveAction]
+    public function clearFilters(): void
+    {
+        $this->brandId = null;
+        $this->artistId = null;
+        $this->tagId = null;
+        $this->list = null;
+        $this->pieces = null;
+        $this->piecesMin = null;
+        $this->piecesMax = null;
+        $this->difficultyTiers = [];
     }
 
     /**
@@ -535,6 +591,78 @@ final class PuzzleSearch
         ];
 
         return $groups;
+    }
+
+    /**
+     * The filters narrowing the list now, one removable chip each (× = removeFilter) and the count on the "Filters"
+     * button - read from the normalised criteria, so a value the search dropped never shows. `label` is a translation
+     * key (with `parameters`) when `translate` is true, a name as it is stored otherwise.
+     *
+     * @return list<array{filter: string, value: null|string, label: string, translate: bool, parameters: array<string, string>, icon: null|string}>
+     */
+    public function getActiveFilters(): array
+    {
+        /**
+         * @param array<string, string> $parameters
+         * @return array{filter: string, value: null|string, label: string, translate: bool, parameters: array<string, string>, icon: null|string}
+         */
+        $chip = static fn (string $filter, string $label, bool $translate, null|string $value = null, array $parameters = [], null|string $icon = null): array => [
+            'filter' => $filter,
+            'value' => $value,
+            'label' => $label,
+            'translate' => $translate,
+            'parameters' => $parameters,
+            'icon' => $icon,
+        ];
+
+        $chips = [];
+
+        if ($this->criteria->brandId !== null) {
+            // The picker's label counts the brand's puzzles ("Ravensburger (1234)") - the chip names the brand only
+            $label = $this->getSelectedBrandLabel();
+            $chips[] = $label !== null
+                ? $chip(self::FILTER_BRAND, (string) preg_replace('/ \(\d+\)$/', '', $label), false)
+                : $chip(self::FILTER_BRAND, 'forms.brand', true);
+        }
+
+        if ($this->criteria->artistId !== null) {
+            $label = $this->getSelectedArtistLabel();
+            $chips[] = $label !== null ? $chip(self::FILTER_ARTIST, $label, false) : $chip(self::FILTER_ARTIST, 'artists.filter.label', true);
+        }
+
+        if ($this->criteria->tagId !== null) {
+            $label = $this->getSelectedTagLabel();
+            $chips[] = $label !== null ? $chip(self::FILTER_EVENT, $label, false) : $chip(self::FILTER_EVENT, 'forms.competition', true);
+        }
+
+        if ($this->criteria->list !== null) {
+            $listValue = $this->criteria->list->value();
+            $listChip = $chip(self::FILTER_LIST, 'puzzle_search.list.placeholder', true);
+
+            foreach ($this->getListOptions() as $group) {
+                foreach ($group['options'] as $option) {
+                    if ($option['value'] === $listValue) {
+                        $listChip = $chip(self::FILTER_LIST, $option['label'], $option['translate']);
+                    }
+                }
+            }
+
+            $chips[] = $listChip;
+        }
+
+        $piecesRange = PiecesRange::parse($this->criteria->pieces);
+
+        if ($piecesRange !== null && $piecesRange->isUnbounded() === false) {
+            $chips[] = $chip(self::FILTER_PIECES, 'puzzle_search.chips.pieces', true, parameters: ['%pieces%' => $piecesRange->label()]);
+        }
+
+        foreach ($this->getDifficultyTierOptions() as $option) {
+            if (in_array($option['value'], $this->criteria->difficultyTiers, true)) {
+                $chips[] = $chip(self::FILTER_DIFFICULTY, $option['label'], true, (string) $option['value'], icon: $option['icon']);
+            }
+        }
+
+        return $chips;
     }
 
     /**

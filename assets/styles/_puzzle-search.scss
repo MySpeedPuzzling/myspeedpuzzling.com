@@ -1,0 +1,307 @@
+// The puzzle database's search (components/PuzzleSearch.html.twig, docs/features/puzzle-search-filters.md): the search
+// field with the scanner, "Filters (n)" + Sort, one sheet with every filter, the active filters as removable chips.
+//
+// The sheet is Bootstrap's offcanvas (its JS: puzzle_filters_controller.js) with only the CSS this page needs - the
+// full offcanvas partial (every breakpoint) stays out of app.css (app.scss "selective imports"):
+// - `.offcanvas-lg` (web): a bottom sheet below `lg`, from `lg` the plain inline block of filters (D2)
+// - `.offcanvas` (apps): a bottom sheet at every width
+// `.offcanvas-backdrop` is Bootstrap's own name: native_page_cache.js keeps no copy of a page while one is open.
+
+@mixin puzzle-filters-bottom-sheet {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: $zindex-offcanvas;
+    display: flex;
+    flex-direction: column;
+    max-height: 88vh;
+    max-height: 88dvh;
+    visibility: hidden;
+    background-color: $white;
+    background-clip: padding-box;
+    border-radius: 1rem 1rem 0 0;
+    box-shadow: 0 -.5rem 1.5rem rgba($black, .16);
+    outline: 0;
+    transform: translateY(100%);
+    @include transition(transform .3s ease-in-out);
+
+    &.showing,
+    &.show:not(.hiding) {
+        transform: none;
+    }
+
+    &.showing,
+    &.hiding,
+    &.show {
+        visibility: visible;
+    }
+
+    // Pulled down by the handle (puzzle_filters_controller.js): follows the finger, no transition
+    &.is-dragging {
+        transition: none;
+    }
+
+    .puzzle-filters-inline-label {
+        display: none;
+    }
+}
+
+@mixin puzzle-filters-inline {
+    .puzzle-filters-sheet-head,
+    .puzzle-filters-sheet-foot,
+    .puzzle-filters-label {
+        display: none;
+    }
+
+    .puzzle-filters-sheet-body {
+        padding: 0;
+        overflow: visible;
+    }
+}
+
+// "What next?", "Brands", "Artists" next to the page's title (puzzles.html.twig): one line, never wrapped - a locale too
+// long for 360 px gets shorter words
+.puzzle-overview-links {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: .375rem;
+    min-width: 0;
+
+    > .btn {
+        flex-shrink: 0;
+        white-space: nowrap;
+    }
+}
+
+// The same dim as the modals' backdrop (in the iOS app both darken the area under the glass bars alike)
+.offcanvas-backdrop {
+    @include overlay-backdrop($zindex-offcanvas - 1, $offcanvas-backdrop-bg, $offcanvas-backdrop-opacity);
+}
+
+.puzzle-search-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .5rem;
+    margin-bottom: .5rem;
+}
+
+.puzzle-search-field {
+    flex: 1 1 100%;
+    min-width: 0;
+}
+
+.puzzle-search-scan {
+    position: relative;
+    padding-right: .875rem;
+    padding-left: .875rem;
+}
+
+.puzzle-search-scan-locked .bi-upc-scan {
+    color: $text-muted;
+}
+
+.puzzle-search-scan-lock {
+    position: absolute;
+    top: .25rem;
+    right: .25rem;
+    font-size: .75rem;
+}
+
+.puzzle-search-filters-button {
+    display: inline-flex;
+    align-items: center;
+    gap: .375rem;
+
+    .badge {
+        min-width: 1.25rem;
+    }
+}
+
+.puzzle-search-sort {
+    min-width: 0;
+
+    > .dropdown-toggle {
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+}
+
+// "Sort by:" on wide screens; a phone shows the sort itself next to "Filters"
+.puzzle-search-sort-prefix {
+    @include visually-hidden;
+}
+
+.puzzle-filters-sheet {
+    .puzzle-filters-sheet-head {
+        flex-shrink: 0;
+        padding: .5rem 1rem .25rem;
+        // The handle area drags the sheet down (the controller listens) - never the page behind
+        touch-action: none;
+    }
+
+    .puzzle-filters-sheet-grab {
+        display: block;
+        width: 2.25rem;
+        height: .3125rem;
+        margin: 0 auto .5rem;
+        border-radius: 1rem;
+        background: $gray-300;
+    }
+
+    .puzzle-filters-sheet-title-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        min-height: 2.25rem;
+    }
+
+    .puzzle-filters-sheet-title {
+        margin: 0;
+        font-size: 1.0625rem;
+        font-weight: $font-weight-medium;
+    }
+
+    .puzzle-filters-sheet-body {
+        flex: 1 1 auto;
+        min-height: 0;
+        padding: .5rem 1rem;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+    }
+
+    .puzzle-filters-label {
+        margin-bottom: .375rem;
+        color: $headings-color;
+        font-size: $font-size-sm;
+        font-weight: $font-weight-medium;
+    }
+
+    // Above the apps' tab bar / the phone's home indicator
+    .puzzle-filters-sheet-foot {
+        display: flex;
+        flex-shrink: 0;
+        gap: .5rem;
+        padding: .75rem 1rem;
+        padding-bottom: calc(.75rem + env(safe-area-inset-bottom, 0px));
+        border-top: 1px solid $border-color;
+
+        .puzzle-filters-show {
+            flex: 1 1 auto;
+        }
+    }
+
+    &.offcanvas {
+        @include puzzle-filters-bottom-sheet;
+    }
+
+    &.offcanvas-lg {
+        @include media-breakpoint-down(lg) {
+            @include puzzle-filters-bottom-sheet;
+        }
+
+        @include media-breakpoint-up(lg) {
+            @include puzzle-filters-inline;
+        }
+    }
+}
+
+.puzzle-search-chips {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .375rem;
+    margin: 0 0 .5rem;
+    padding: 0;
+    list-style: none;
+
+    > li {
+        max-width: 100%;
+    }
+}
+
+.puzzle-search-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: .375rem;
+    max-width: 100%;
+    min-height: 2rem;
+    padding: .25rem .5rem .25rem .75rem;
+    border: 1px solid rgba($primary, .3);
+    border-radius: 50rem;
+    background: mix($primary, $white, 10%);
+    color: mix($primary, $black, 75%);
+    font-size: $font-size-sm;
+    line-height: 1.2;
+    @include transition(background-color .15s ease-in-out);
+
+    &:hover {
+        background: mix($primary, $white, 18%);
+    }
+
+    &:focus-visible {
+        outline: 0;
+        box-shadow: 0 0 0 .2rem rgba($primary, .35);
+    }
+
+    .ci-close {
+        flex-shrink: 0;
+        font-size: .625rem;
+    }
+}
+
+.puzzle-search-chip-label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.puzzle-search-chips-clear {
+    padding-right: .25rem;
+    padding-left: .25rem;
+}
+
+// The deferred skeleton's inline filters - shown where the real ones are inline
+.puzzle-filters-placeholder {
+    display: none;
+}
+
+// From `lg` on the web: the filters stand inline (D2) - no "Filters" button, the field next to "Sort by: …"
+@include media-breakpoint-up(lg) {
+    .puzzle-search:not(.puzzle-search-native) {
+        .puzzle-search-field {
+            flex: 0 1 26rem;
+        }
+
+        .puzzle-search-filters-button {
+            display: none !important;
+        }
+
+        .puzzle-search-sort {
+            margin-left: auto;
+        }
+
+        .puzzle-search-sort-prefix {
+            position: static !important;
+            width: auto !important;
+            height: auto !important;
+            margin: 0 !important;
+            overflow: visible !important;
+            clip: auto !important;
+            white-space: normal !important;
+        }
+
+        .puzzle-filters-placeholder {
+            display: block;
+        }
+    }
+}
+
+// The deferred skeleton (PuzzleSearch.html.twig placeholder) uses the same toolbar
+.placeholder-glow .puzzle-search-toolbar .placeholder {
+    flex-shrink: 0;
+}

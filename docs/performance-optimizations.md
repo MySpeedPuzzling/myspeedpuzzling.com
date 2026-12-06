@@ -53,7 +53,8 @@ guest puzzle page and assets (cold cache, shaped networks) and removed, so do no
 
 ### SCSS (`app.scss`)
 Instead of `@import 'bootstrap/scss/bootstrap'`, we import individual Bootstrap components. Excluded unused components:
-- `offcanvas` (~16KB)
+- `offcanvas` (~16KB) - the puzzle database's filter sheet has its own small subset (`_puzzle-search.scss`: `.offcanvas`,
+  `.offcanvas-lg`, the backdrop) instead of the partial's every-breakpoint variants
 - `carousel` (~7.5KB)
 - `popover` (~6.3KB)
 - `tooltip` (~5.3KB)
@@ -64,7 +65,8 @@ Keep `accordion` (used on FAQ page).
 Instead of `import 'bootstrap'`, we import only used JS components:
 - `modal`, `dropdown`, `collapse`, `tab`, `toast`
 - Exposed on `window.bootstrap` for controllers that use `bootstrap.Modal` etc.
-- Excluded: tooltip, popover, offcanvas, carousel, scrollspy, alert, button plugins
+- Excluded: tooltip, popover, offcanvas, carousel, scrollspy, alert, button plugins (`Offcanvas` is imported by
+  `puzzle_filters_controller.js` only - the filter sheet of `/puzzle`)
 
 ## CLS Fixes
 

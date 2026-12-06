@@ -2482,7 +2482,7 @@ competition_referees:
         "short": "Ajoutez une pile de boîtes"
       "search_scanner":
         "title": "Scanner depuis la recherche"
-        "text": "Trouvez n'importe quel puzzle en pointant l'appareil photo vers son code-barres."
+        "text": "Trouvez n'importe quel puzzle en pointant l'appareil photo vers son code-barres, dans la recherche et dans la base de données de puzzles."
       "sell_swap":
         "title": "Vendre et échanger"
         "text": "Proposez des puzzles sur la place de marché et apportez-les aux événements."
@@ -7796,6 +7796,21 @@ multiscan:
             photo_invalid: "Ce fichier n'est pas une photo utilisable. Reprenez une photo de la boîte (JPG, PNG, HEIC ou WebP, 60 Mo maximum)."
 
 puzzle_search:
+    # The puzzle database's header links next to "What next?" - one line at 360 px with it
+    links:
+        brands: "Marques"
+        artists: "Artistes"
+    # The Filters button, its sheet (bottom sheet on phones and in the apps) and the inline filters
+    filters:
+        active: "{1}1 actif|]1,Inf[%count% actifs"
+        pieces: "Pièces"
+        clear_all: "Tout effacer"
+        show_results: "{0}Aucun puzzle|{1}Voir 1 puzzle|]1,Inf[Voir %count% puzzles"
+    # The removable chips of the filters in use
+    chips:
+        label: "Filtres actifs"
+        remove: "Retirer le filtre %filter%"
+        pieces: "%pieces% pièces"
     list:
         placeholder: "Ma liste"
         wishlist: "Liste de souhaits"

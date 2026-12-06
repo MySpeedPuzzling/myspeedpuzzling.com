@@ -120,13 +120,13 @@ progress: `STATUS.md` there.
   pending confirmation → **every exit through `NativeAuthAppRedirect`**
   (never `NativeAuthBinding::callbackUrl()` directly) → `https://<site>/native/auth/callback` (`native_auth_callback`, a
   "go back to the app" page only, never forwards). A token's mode comes from the stored pending sign-in, never the URL.
-  Links: `NativeAppLinks::ROUTES` (route → tab, exact UUID shapes) feeds `/.well-known/apple-app-site-association` and
-  the AndroidManifest App Links filter (pinned by `NativeAppLinksTest`, which also keeps every `#[NotInNativeApp]` route
-  out); `/.well-known/assetlinks.json` fingerprints from `ANDROID_APP_CERT_SHA256` (+ the Play App Signing key after the
-  first upload). The e-mailed sign-in link asks before signing in when the visitor is signed in to another account (web
-  too) or, in the apps, when this WebView did not ask for it (`SignInLinkCheckController`). Log channel `native_auth`
+  Links: `NativeAppLinks::ROUTES` (route → tab, exact UUID/token shapes, incl. the account mails' links -
+  `EmailedAccountLinksTest`) feeds `/.well-known/apple-app-site-association` and the AndroidManifest App Links filter
+  (pinned by `NativeAppLinksTest`, never a `#[NotInNativeApp]` route); `/.well-known/assetlinks.json` fingerprints from
+  `ANDROID_APP_CERT_SHA256` (+ the Play App Signing key). The e-mailed sign-in link asks before signing in when the
+  visitor is signed in to another account (web too) or, in the apps, when this WebView did not ask for it (`SignInLinkCheckController`). Log channel `native_auth`
   counts hand-offs. Quick actions `/native/shortcut/{add,stopwatch,scan,search}` (`NativeShortcutController`); the tab for
-  a link or quick action = path configuration property `tab` - regenerate the bundled path configurations after a change.
+  a link or quick action = path configuration property `tab` (regenerate the bundled copies).
 - **Native chrome** (`docs/features/mobile-apps/native-chrome.md` - WP11-WP14; contract pinned by
   `NativeContractTest`, never rename a pinned name): components `auth-state` (a sign-in/out or a switch of account - `account` = the player's id - starts every tab
   except the one whose page REPORTED over from its start URL, the tab in front included (the player may switch tabs before the report; #594 -

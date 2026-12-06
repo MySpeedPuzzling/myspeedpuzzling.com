@@ -8,8 +8,10 @@ Related: [social-sign-in.md](social-sign-in.md) (the verified https callback use
 ## What it does
 
 - **Links open the app** (iOS universal links, Android App Links) - a short allow-list only:
-  a puzzle (`puzzle_detail`), a result (`puzzle_result_detail`), a player profile (`player_profile`) and the e-mailed
-  sign-in link (`sign_in_link_check`). Every other link keeps opening in the browser.
+  a puzzle (`puzzle_detail`), a result (`puzzle_result_detail`), a player profile (`player_profile`) and the account
+  e-mails' links: sign-in (`sign_in_link_check`), address confirmation (`verify_email`) and password reset
+  (`password_reset`) - see [E-mailed account links](#e-mailed-account-links-2026-12-06). Every other link keeps opening
+  in the browser.
 - **Quick actions** (long press on the app icon): Add time, Stopwatch, Scan, Search.
 - Both open on the app's own site, in a tab the server names.
 
@@ -28,7 +30,9 @@ in the sandbox gate (`SandboxGate::OPEN_PATHS`, `SandboxGateTest`) - Apple's CDN
 the same two paths must be open on lily's edge router (sandbox) and past the bot-blocker / CrowdSec (production).
 
 **Each link is the exact shape of its route**: a path id is a 36-character UUID and nothing may follow it
-(iOS `/en/puzzle/????????-????-????-????-????????????`, Android `pathPattern` `/en/puzzle/........-....-....-....-............`).
+(iOS `/en/puzzle/????????-????-????-????-????????????`, Android `pathPattern` `/en/puzzle/........-....-....-....-............`);
+a token parameter is its exact length instead (`NativeAppLinks::TOKEN_PARAMETERS`: the reset token = 64 `?` / `.`, so
+`/password-reset/sent` and the request form `/password-reset` stay in the browser).
 Prefixes would have pulled in the puzzle QR-code PNG, the Turbo-less analytics studio, artist claims and more. The
 wildcards of both formats (`?`, `.`) match any character, `/` included, so a crafted path of exactly that length can still
 reach the app; what the shells then open is decided by the path configuration's `tab` regex (hex digits and dashes
@@ -56,8 +60,8 @@ only) - without a `tab`, nothing is opened.
   titles in `<lang>.lproj/InfoPlist.strings` (6 locales).
 
 **Android** (`IncomingLinks.kt`, `AppShortcuts.kt`, `MainActivity.kt`, `AndroidManifest.xml`):
-- App Links intent filter `android:autoVerify="true"`, `https://${linkHost}` + one `pathPattern` per link shape and
-  `path="/login-link/check"`; `linkHost` = host of the release base URL (manifest placeholder, `BuildConfig.LINK_HOST`);
+- App Links intent filter `android:autoVerify="true"`, `https://${linkHost}` + one `pathPattern` per link shape,
+  `path="/login-link/check"`, `path="/verify-email"` and the reset token's `pathPattern`; `linkHost` = host of the release base URL (manifest placeholder, `BuildConfig.LINK_HOST`);
   a debug build claims production's host too (unverified, see below).
 - `MainActivity` (exported, any app can send it a VIEW intent): `IncomingLinks.appUrl()` accepts only https on the link
   host, never `/native/*`; then only a URL with a `tab` property is routed (`selectTab`, then `route` once the tab's
@@ -130,7 +134,8 @@ verified association. Tests: `SignInLinkInTheAppsTest`, `NativeEndpointsTest::te
 | Another app sends `MainActivity` (exported) a crafted VIEW intent | Only https on the link host, never `/native/*`, and only URLs the path configuration gives a `tab`; any other link on our host goes to the browser. The page itself is the same one the site serves. |
 | Login CSRF through the sign-in link | The guard above: no silent session swap, no self-submit in the apps for a link this WebView did not ask for. |
 | A relaunch from Recents re-opens an old link | Android ignores a launch intent with `FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY` and replaces a used intent (`setIntent`). |
-| A Debug build's link secrets on another host | A Debug build opens production's links on its own base URL - but never a sign-in link (both shells refuse `/login-link/*` when the link host is not the base host). For a local sign-in-link test build with the link host = base host (`-Pmsp.linkHost=localhost`, `MSP_LINK_HOST`). |
+| A Debug build's link secrets on another host | A Debug build opens production's links on its own base URL - but never a link that is a secret (both shells refuse `/login-link/*`, `/verify-email`, `/password-reset/*` when the link host is not the base host - `IncomingLinks.carriesSecret`). For a local test build of these links set the link host = base host (`-Pmsp.linkHost=localhost`, `MSP_LINK_HOST`). |
+| A reset or confirmation link someone else sent, opened in an app signed in to another account | Confirmation: confirms the link's own account, signs nobody in or out (`EmailedAccountLinksTest`). Reset: the form names nobody, and saving signs the app in as the link's account - the same as the web does today (auth-ux-redesign.md D4: a live token proves the mailbox). Not new with the apps. |
 
 ## Jan's console steps
 
@@ -161,6 +166,38 @@ verified association. Tests: `SignInLinkInTheAppsTest`, `NativeEndpointsTest::te
   verification against production (`adb shell pm get-app-links com.myspeedpuzzling.app` → `verified`), the quick actions
   on a real launcher / home screen, iOS warm links (`scene(_:continue:)`), Back from a link opened into a never-opened
   tab, an own-domain link without a `tab` handed back to Safari.
+
+## E-mailed account links (2026-12-06)
+
+Jan, TestFlight 1191 (production build, `MSP_LINK_HOST = myspeedpuzzling.com`), iOS Mail: the "confirm your e-mail" link
+opened Safari. **Cause**: the link `https://myspeedpuzzling.com/verify-email?token=…` was not in the association - the
+live `/.well-known/apple-app-site-association` and Apple's CDN copy (`app-site-association.cdn-apple.com/a/v1/myspeedpuzzling.com`,
+checked once each on 2026-12-06) listed 22 components: puzzle, result, player profile and `/login-link/check` only. The
+password reset link (`/password-reset/{64 hex}`) had the same gap. Not the cause: the URL itself (absolute, the site's
+host, no locale prefix - `UrlGeneratorInterface::ABSOLUTE_URL`, the token in the query) and click tracking (the
+`transactional` SES configuration set has no open/click tracking - mass-mailing/README.md "2026-10-14"; not re-checked
+against AWS this time, the CLI session had expired). The sign-in link was already listed.
+
+Now `verify_email` and `password_reset` are on `NativeAppLinks::ROUTES` (tab `profile` = Me), so they are in the AASA,
+the Android filter and the path configuration's `tab` rule. `EmailedAccountLinksTest` takes each link from the mail as
+sent (sign-in, confirmation, reset) and checks that its host is the site and its path is in the AASA, the Android
+filter and a `tab` rule - a changed URL fails there, not on a phone.
+
+In the app:
+- **Confirmation** opens as a page in the Me tab: the GET confirms (idempotent, `StateChangingGetRoutesTest`) and shows
+  "Email address confirmed" with a link to the profile, whether the app is signed out, signed in to the same account or
+  to another one (the link's account is confirmed; nobody is signed in or out). The unverified banner on pages already
+  open in other tabs goes at their next load.
+- **Password reset** opens as the sign-in funnel's sheet (`NativePathConfiguration::MODAL_ROUTES`) over the Me tab;
+  saving signs the app's WebView in and lands on the profile (the 303 to `my_profile` leaves the sheet), the profile
+  reports `auth-state` and the other tabs start over signed in. Before, the reset happened in Safari and signed in
+  Safari only.
+- **When it reaches the phones**: iOS needs no new build - the app routes by the server's path configuration, and iOS
+  reads the AASA through Apple's CDN, which refreshes it on its own schedule (Apple caches it; an installed app picks up
+  a change at its next install/update or when the system re-fetches - a new TestFlight build is the quickest way). A
+  cold start right after the deploy may still use the cached path configuration of the previous run for its first link
+  (no `tab` → handed back to Safari once); the app downloads the new one at every launch. Android compiles its filter
+  into the binary: the next build.
 
 ## Changing the list
 

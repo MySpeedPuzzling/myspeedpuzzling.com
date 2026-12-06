@@ -33,7 +33,7 @@ class ResultPhoto
     public const int MAX_PHOTOS = 5;
 
     /** @var null|array<mixed> */
-    #[Immutable]
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
     #[Column(type: Types::JSON, nullable: true, options: ['jsonb' => true])]
     public null|array $uploadMetadata;
 
@@ -66,6 +66,15 @@ class ResultPhoto
     public function moveTo(int $position): void
     {
         $this->position = $position;
+    }
+
+    /**
+     * The result went to another member when the uploader deleted their account (PuzzleSolvingTime::transferOwnership()):
+     * the photo stays for the others, what its file told about the deleted player's device does not
+     */
+    public function forgetUploadMetadata(): void
+    {
+        $this->uploadMetadata = null;
     }
 
     public function uploadMetadata(): null|UploadedImageMetadata

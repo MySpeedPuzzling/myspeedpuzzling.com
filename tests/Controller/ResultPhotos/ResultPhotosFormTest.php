@@ -20,6 +20,8 @@ use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
+use Symfony\UX\LiveComponent\Test\InteractsWithLiveComponents;
 
 /**
  * docs/features/result-photos.md, phase 1 - up to 5 photos per result in the add/edit-time form, still the owner's
@@ -27,11 +29,19 @@ use Symfony\Component\DomCrawler\Crawler;
  */
 final class ResultPhotosFormTest extends WebTestCase
 {
+    use InteractsWithLiveComponents;
     use OverridesFeatureFlagEnv;
+
+    /** @var list<string> */
+    private array $files = [];
 
     protected function tearDown(): void
     {
         $this->restoreFeatureFlagEnv();
+
+        foreach ($this->files as $file) {
+            @unlink($file);
+        }
 
         parent::tearDown();
     }
@@ -53,8 +63,8 @@ final class ResultPhotosFormTest extends WebTestCase
     }
 
     /**
-     * In the Android app `accept="image/*"` makes Hotwire 1.4.1 offer a camera that fails silently (refused without the
-     * CAMERA permission, its photo dropped with `multiple`) - the app keeps its file picker; iOS gets Take Photo
+     * In the Android app `accept="image/*"` makes Hotwire 1.4.1 offer a camera that fails silently while the app has no
+     * CAMERA permission (Android refuses the capture) - the app keeps its file picker; iOS gets Take Photo
      */
     public function testTheAndroidAppKeepsItsFilePicker(): void
     {
@@ -272,6 +282,72 @@ final class ResultPhotosFormTest extends WebTestCase
         self::assertSame([], $this->extraPaths($timeId));
     }
 
+    /**
+     * The upload could not work, so the new cover went with the form as a file (`form` ref): the edit handler replaces
+     * the cover, the row keeps the old one as photo 2
+     */
+    public function testAnEditWhoseNewCoverCameAsAFileKeepsTheOldCover(): void
+    {
+        $browser = $this->browser();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+
+        $crawler = $browser->request('GET', '/en/puzzle-add');
+        $cover = $this->uploadedPhoto($browser);
+        $ids = $this->ids($crawler);
+        $browser->request('POST', '/en/puzzle-add', [
+            'puzzle_add_form' => $this->newPuzzleSubmission($crawler, 'File Cover Photos Puzzle'),
+            'photo_stash' => ['finishedPuzzlesPhoto' => $cover],
+            ...$this->row(['form']),
+            ...$ids,
+        ]);
+        $addedCover = (string) $this->cover($ids['time_id']);
+        self::assertNotSame('', $addedCover);
+
+        // The frozen test clock would give the edit's new cover the add's name - the old cover gets one of its own
+        $oldCover = str_replace('.jpg', '-old.jpg', $addedCover);
+        $filesystem = self::getContainer()->get(Filesystem::class);
+        $filesystem->write($oldCover, $filesystem->read($addedCover));
+        $this->connection()->executeStatement(
+            'UPDATE puzzle_solving_time SET finished_puzzle_photo = :path WHERE id = :id',
+            ['path' => $oldCover, 'id' => $ids['time_id']],
+        );
+
+        $crawler = $browser->request('GET', '/en/edit-time/' . $ids['time_id']);
+        $file = ExifPhotos::file($this->jpeg());
+        $this->files[] = $file;
+        $browser->request(
+            'POST',
+            '/en/edit-time/' . $ids['time_id'],
+            ['edit_puzzle_solving_time_form' => $this->editSubmission($crawler, $ids['new_puzzle_id']), ...$this->row(['form', 'stored:' . $oldCover])],
+            ['edit_puzzle_solving_time_form' => ['finishedPuzzlesPhoto' => new UploadedFile($file, 'IMG_0002.jpg', 'image/jpeg', null, true)]],
+        );
+        $this->assertResponseRedirects();
+
+        $newCover = $this->cover($ids['time_id']);
+        self::assertNotNull($newCover);
+        self::assertNotSame($oldCover, $newCover);
+        self::assertSame([$oldCover], $this->extraPaths($ids['time_id']));
+        self::assertTrue(self::getContainer()->get(Filesystem::class)->fileExists($oldCover), 'The old cover is still a photo of the result');
+    }
+
+    public function testOnlyTheOwnerSeesTheOtherPhotosOnTheProfile(): void
+    {
+        $browser = $this->browser();
+        // TIME_08 is a row of the profile's first page (TIME_01 is not)
+        $this->seedPhotosOf(PuzzleSolvingTimeFixture::TIME_08);
+
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        $owner = $this->profileResults($browser);
+        self::assertStringContainsString('second-photo.jpg', $owner);
+        self::assertStringContainsString('ps-photo-more', $owner);
+
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+        $visitor = $this->profileResults($browser);
+        self::assertStringContainsString(PuzzleSolvingTimeFixture::TIME_08, $visitor, 'The row itself is listed');
+        self::assertStringNotContainsString('second-photo.jpg', $visitor);
+        self::assertStringNotContainsString('ps-photo-more', $visitor);
+    }
+
     public function testAnEditWithoutTheRowKeepsEveryPhoto(): void
     {
         $browser = $this->browser();
@@ -302,13 +378,7 @@ final class ResultPhotosFormTest extends WebTestCase
     {
         $timeId = PuzzleSolvingTimeFixture::TIME_01;
         $browser = $this->browser();
-        $this->connection()->executeStatement("UPDATE puzzle_solving_time SET finished_puzzle_photo = 'players/owner/cover.jpg' WHERE id = :id", ['id' => $timeId]);
-        $this->connection()->executeStatement(
-            'INSERT INTO result_photo (id, puzzle_solving_time_id, path, position, upload_metadata, created_at) VALUES'
-            . " ('019ae000-0000-7000-8000-000000000001', :id, 'players/owner/second-photo.jpg', 2, NULL, " . TestClock::SQL_NOW . '),'
-            . " ('019ae000-0000-7000-8000-000000000002', :id, 'players/owner/third-photo.jpg', 3, NULL, " . TestClock::SQL_NOW . ')',
-            ['id' => $timeId],
-        );
+        $this->seedPhotosOf(PuzzleSolvingTimeFixture::TIME_01);
 
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
         $browser->request('GET', '/en/result/' . $timeId);
@@ -323,6 +393,28 @@ final class ResultPhotosFormTest extends WebTestCase
         $other = (string) $browser->getResponse()->getContent();
         self::assertStringNotContainsString('second-photo.jpg', $other);
         self::assertStringNotContainsString('cover.jpg', $other);
+    }
+
+    /**
+     * A result of PLAYER_REGULAR with a cover and two more photos
+     */
+    private function seedPhotosOf(string $timeId): void
+    {
+        $this->connection()->executeStatement("UPDATE puzzle_solving_time SET finished_puzzle_photo = 'players/owner/cover.jpg' WHERE id = :id", ['id' => $timeId]);
+        $this->connection()->executeStatement(
+            'INSERT INTO result_photo (id, puzzle_solving_time_id, path, position, upload_metadata, created_at) VALUES'
+            . " ('019ae000-0000-7000-8000-000000000001', :id, 'players/owner/second-photo.jpg', 2, NULL, " . TestClock::SQL_NOW . '),'
+            . " ('019ae000-0000-7000-8000-000000000002', :id, 'players/owner/third-photo.jpg', 3, NULL, " . TestClock::SQL_NOW . ')',
+            ['id' => $timeId],
+        );
+    }
+
+    private function profileResults(KernelBrowser $browser): string
+    {
+        $component = $this->createLiveComponent('PlayerSolvedPuzzles', ['playerId' => PlayerFixture::PLAYER_REGULAR], $browser);
+        $component->setRouteLocale('en');
+
+        return $component->render()->toString();
     }
 
     private function browser(): KernelBrowser

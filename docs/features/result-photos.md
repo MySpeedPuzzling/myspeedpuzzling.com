@@ -185,17 +185,24 @@ Walked against an isolated copy of the dev data (`php -S` on the branch, a `_tes
 - **Web, phone width (606 px) and desktop width (1280 px)**: several photos picked at once, tap = cover, × removes,
   drag to reorder (pointer devices), a 422 (no time) restores all three in their order, Save while uploads run waits
   ("Uploading photos… N %") and saves all of them, a store that cannot be reached = the cover goes with the form and
-  photo 2 is marked "Not uploaded"; the edit page and the edit modal arrange, add and remove; the owner's profile row
+  photo 2 is marked "Not uploaded" - Save then stores the result with the cover from the file and says on the next page
+  that a photo was not uploaded; the edit page and the edit modal arrange, add and remove; the owner's profile row
   shows "+N" and the gallery all photos, the result detail all photos.
 - **Android app** (emulator `msp_pixel`, debug build of this branch pointed at the walk server): with
-  `accept="image/*"` Hotwire 1.4.1's `FileChooserDelegate` offers **Camera** + Photos, but the camera fails silently
-  twice over: `ACTION_IMAGE_CAPTURE` is refused while the app has not been granted the `CAMERA` permission its manifest
-  declares (online competitions) - most players never granted it - and, granted, the taken photo is dropped when the
-  input has `multiple` (it arrives without `multiple`). The Photo Picker returned 3 photos fine. So the Android app keeps
+  `accept="image/*"` Hotwire 1.4.1's `FileChooserDelegate` offers **Camera** + Photos, but the camera fails silently:
+  `ACTION_IMAGE_CAPTURE` is refused ("Permission Denial") while the app has not been granted the `CAMERA` permission
+  its manifest declares (online competitions) - most players never granted it - and the shell never asks for it here.
+  With the permission granted the camera works, `multiple` included (a fresh page; a page where the capture had just
+  been refused took a second try). The Photo Picker returned 3 photos fine. So the Android app keeps
   the picker it always had (no `accept` = the Files picker, no camera), with `multiple`: 3 photos picked at once, cover
   changed, a 422 restored all three, Save stored cover + 2. Making the camera work is a shell change (TODO).
 - **iOS**: the branch's Debug build was built and launched in the iOS Simulator (iPhone 17, iOS 27.2) against the walk
   server, but this Mac has no Simulator app window (headless `simctl` only) and no tap tool, so nothing could be
-  tapped; the flows were walked in Chrome with the iOS app's user agent at phone width instead (camera Add tile, app
-  markup). The Simulator has no camera anyway - Take Photo with `multiple` needs a real iPhone (TODO).
-- The form's resend (same `time_id`) is covered by `ResultPhotosFormTest`, not walked by hand.
+  tapped; the flows were walked in Chrome with the iOS app's user agent at phone width instead (`accept="image/*"` +
+  `multiple`, camera Add tile, app markup): 3 photos, tap = cover, a 422 restored all three in order, Save stored
+  cover + 2 in that order. The Simulator has no camera anyway - Take Photo with `multiple` needs a real iPhone (TODO).
+- **Resend**: the exact request of a saved add form sent twice more (one answered with the redirect, one followed) -
+  both answered with the saved result, still cover + 2, no other result.
+- Seen on the walk and **not caused by this change** (the same with `RESULT_PHOTOS=0`): after a 422 of the add form
+  the chosen puzzle was empty again in the browser, though the server's 422 page carried it - picks were made by
+  script on the walk, not by hand; not looked into further.

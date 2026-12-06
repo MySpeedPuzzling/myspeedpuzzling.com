@@ -9,7 +9,7 @@ use SpeedPuzzling\Web\Entity\PuzzleSolvingTime;
 use SpeedPuzzling\Web\Entity\ResultPhoto;
 
 /**
- * Write side of a result's photos 2-5 (docs/features/result-photos.md). Read side: GetResultPhotos and the
+ * Write side of a result's photos 2-5 (docs/features/result-photos.md). Read side: ResultPhotoPaths::sqlColumn(), the
  * `extra_photos` the result queries aggregate.
  */
 readonly final class ResultPhotoRepository

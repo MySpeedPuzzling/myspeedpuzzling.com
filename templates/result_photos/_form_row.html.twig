@@ -85,9 +85,9 @@
     {#
         The picker - visible without JavaScript (one photo, as always), behind the Add tile with it.
         `accept="image/*"` makes iOS offer Take Photo / Photo Library. Not in the Android app: there it makes Hotwire
-        1.4.1 offer a Camera that fails silently (refused without the CAMERA permission the manifest declares, and its
-        photo dropped when `multiple` is set - walked on the emulator, docs/features/result-photos.md "Platforms as
-        walked"), so the Android app keeps the file picker it always had (no accept), with `multiple`.
+        1.4.1 offer a Camera that fails silently for everybody who never granted the app the CAMERA permission its
+        manifest declares (Android refuses the capture - walked on the emulator, docs/features/result-photos.md
+        "Platforms as walked"), so the Android app keeps the file picker it always had (no accept), with `multiple`.
     #}
     {% set photo_input_attr = {
         class: 'form-control file-drop-input result-photos-input',

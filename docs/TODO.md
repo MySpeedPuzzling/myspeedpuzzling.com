@@ -14,8 +14,8 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] No crop / rotate for photos 2-5 in the row (the single field's image editor is not wired to it)
 - [ ] Real iPhone: Take Photo from the Add tile with `multiple` (the Simulator has no camera; walked headless only)
 - [ ] Android shell: a working camera in the photo picker - ask for the `CAMERA` permission before
-  `ACTION_IMAGE_CAPTURE` (refused today while not granted) and keep the taken photo when the input has `multiple`
-  (Hotwire 1.4.1 drops it); then give the Android app `accept="image/*"` like iOS (`result_photos/_form_row.html.twig`;
+  `ACTION_IMAGE_CAPTURE` (Android refuses it today while not granted - the chooser closes, nothing happens); then give
+  the Android app `accept="image/*"` like iOS (`result_photos/_form_row.html.twig`;
   result-photos.md "Platforms as walked") - needs a new binary
 
 ## Year of birth - age groups (`docs/features/player-birth-year.md`, 2026-12-06)

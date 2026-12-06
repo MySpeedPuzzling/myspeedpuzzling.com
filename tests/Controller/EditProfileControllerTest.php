@@ -42,6 +42,44 @@ final class EditProfileControllerTest extends WebTestCase
     }
 
     /**
+     * Year of birth (docs/features/player-birth-year.md): a plain select of the allowed years, newest first (the suite's
+     * clock stands in 2026, so 2013 down to 1920), saved with the profile and removed by choosing "Not given"
+     */
+    public function testTheYearOfBirthIsChosenAndRemoved(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+
+        $crawler = $browser->request('GET', '/en/edit-profile');
+        self::assertResponseIsSuccessful();
+
+        $select = $crawler->filter('select[name="edit_profile_form[birthYear]"]');
+        self::assertCount(1, $select);
+        self::assertSame('bday-year', $select->attr('autocomplete'));
+        $values = $select->filter('option')->each(static fn ($option): string => (string) $option->attr('value'));
+        self::assertSame(['', '2013'], array_slice($values, 0, 2));
+        self::assertSame('1920', end($values));
+        self::assertNotContains('2014', $values);
+
+        $form = $crawler->filter('form[name="edit_profile_form"]')->form();
+        $browser->submit($form, ['edit_profile_form[birthYear]' => '1985']);
+        self::assertResponseRedirects();
+
+        $player = $browser->getContainer()->get(PlayerRepository::class)->get(PlayerFixture::PLAYER_REGULAR);
+        self::assertSame(1985, $player->birthYear);
+
+        $crawler = $browser->request('GET', '/en/edit-profile');
+        self::assertSame('1985', $crawler->filter('select[name="edit_profile_form[birthYear]"] option[selected]')->attr('value'));
+
+        $form = $crawler->filter('form[name="edit_profile_form"]')->form();
+        $browser->submit($form, ['edit_profile_form[birthYear]' => '']);
+        self::assertResponseRedirects();
+
+        $player = $browser->getContainer()->get(PlayerRepository::class)->get(PlayerFixture::PLAYER_REGULAR);
+        self::assertNull($player->birthYear);
+    }
+
+    /**
      * Fixture players carry auth0|... ids - accounts imported from Auth0. Their
      * settings page must render just the same.
      */

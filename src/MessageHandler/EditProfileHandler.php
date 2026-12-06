@@ -10,6 +10,7 @@ use SpeedPuzzling\Web\Exceptions\PlayerNotFound;
 use SpeedPuzzling\Web\Message\EditProfile;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Services\ImageOptimizer;
+use SpeedPuzzling\Web\Value\BirthYear;
 use SpeedPuzzling\Web\Value\TimezoneIdentifier;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
@@ -68,6 +69,13 @@ readonly final class EditProfileHandler
             if ($timezone !== null) {
                 $player->changeTimezone($timezone);
             }
+        }
+
+        // Removed on purpose, or an allowed year; anything else leaves the stored value as it was
+        $now = $this->clock->now();
+
+        if ($message->birthYear === null || BirthYear::isAllowed($message->birthYear, $now)) {
+            $player->changeBirthYear($message->birthYear, $now);
         }
     }
 }

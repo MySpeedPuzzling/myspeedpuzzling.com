@@ -26,6 +26,7 @@ use SpeedPuzzling\Web\Value\CountryCode;
 use SpeedPuzzling\Web\Value\EmailNotificationFrequency;
 use SpeedPuzzling\Web\Value\FeatureRequestEmails;
 use SpeedPuzzling\Web\Value\LeaderboardChartView;
+use SpeedPuzzling\Web\Value\BirthYear;
 use SpeedPuzzling\Web\Value\MyDataColumns;
 use SpeedPuzzling\Web\Value\SellSwapListSettings;
 use SpeedPuzzling\Web\Value\StoreAccountToken;
@@ -121,6 +122,16 @@ class Player
     #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
     #[Column(length: 64, nullable: true)]
     public null|string $timezone = null;
+
+    /**
+     * The player's year of birth (docs/features/player-birth-year.md) - optional, chosen in the profile settings, null =
+     * not given. Only ever a year BirthYear allows. Private: never shown nor shared; it exists only to place the player
+     * into an age group (future filters and statistics), and only GetPlayerProfile::byUserId() - the owner's own row -
+     * selects it. Never on public pages, in API v1, in the sandbox copy or in logs.
+     */
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(type: Types::SMALLINT, nullable: true)]
+    public null|int $birthYear = null;
 
     #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
     #[Column(type: Types::STRING, enumType: CollectionVisibility::class, options: ['default' => 'private'])]
@@ -473,6 +484,18 @@ class Player
         }
 
         $this->timezone = $timezone;
+    }
+
+    /**
+     * @param null|int $birthYear null removes it (the player withdraws the consent the year was given with)
+     */
+    public function changeBirthYear(null|int $birthYear, DateTimeImmutable $now): void
+    {
+        if ($birthYear !== null && BirthYear::isAllowed($birthYear, $now) === false) {
+            throw new \InvalidArgumentException(sprintf('%d is not an allowed year of birth.', $birthYear));
+        }
+
+        $this->birthYear = $birthYear;
     }
 
     /**

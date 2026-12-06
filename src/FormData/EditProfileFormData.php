@@ -18,6 +18,7 @@ final class EditProfileFormData
     public null|string $instagram = null;
     public null|string $twitch = null;
     public null|string $timezone = null;
+    public null|int $birthYear = null;
 
     public static function fromPlayerProfile(PlayerProfile $playerProfile): self
     {
@@ -30,6 +31,7 @@ final class EditProfileFormData
         $data->instagram = $playerProfile->instagram;
         $data->twitch = $playerProfile->twitch;
         $data->timezone = $playerProfile->timezone;
+        $data->birthYear = $playerProfile->birthYear;
 
         return $data;
     }

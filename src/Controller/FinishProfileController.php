@@ -50,7 +50,10 @@ final class FinishProfileController extends AbstractController
             return $this->redirectToRoute('my_profile');
         }
 
-        $form = $this->createForm(EditProfileFormType::class, EditProfileFormData::fromPlayerProfile($player));
+        // No year of birth here: we do not ask for age at sign-up (privacy policy, section 20) - it lives in Edit profile only
+        $form = $this->createForm(EditProfileFormType::class, EditProfileFormData::fromPlayerProfile($player), [
+            'birth_year' => false,
+        ]);
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {

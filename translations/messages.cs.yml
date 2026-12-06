@@ -3081,10 +3081,11 @@ recap_progress:
         <li>Své záznamy o puzzle můžete importovat ze souboru tabulky nebo z tabulky Google Sheets sdílené pro „Kdokoli s odkazem“ – tu si pak přes tento odkaz stáhneme z Googlu, bez přístupu k vašemu účtu Google.</li>
         <li>Samotný soubor smažeme 30 dní po importu. Co z jeho řádků přečteme – včetně jmen dalších lidí v něm, například vašich parťáků – uchováváme u importu a vidíte to jen vy, aby se tytéž řádky nikdy nepřidaly dvakrát a import šel vrátit zpět. Smaže se, když import zahodíte nebo smažete svůj účet. Co si z něj přidáte do profilu, uchováváme jako každý jiný výsledek.</li>
     </ul>
-    <h3 class="h5">Vlastní pole a časové pásmo</h3>
+    <h3 class="h5">Vlastní pole, časové pásmo a rok narození</h3>
     <ul>
         <li>„Moje pole“ – vaše vlastní poznámky a hodnoty u výsledků a puzzle – jsou soukromá: vidíte je jen vy.</li>
         <li>Vaše časové pásmo zjistíme při registraci z vašeho prohlížeče (změnit ho můžete v nastavení), abychom vám data a časy ukazovali ve vašem místním čase. Nikomu jinému se nezobrazuje.</li>
+        <li>V nastavení můžete uvést svůj rok narození – je to nepovinné a vybrat lze jen roky pro lidi od 13 let. Nikomu ho neukazujeme a s nikým ho nesdílíme – ani s ostatními hráči, pořadateli nebo partnery. Používáme ho jen k zařazení do věkové skupiny (například 40–49) pro statistiky a filtrování podle věkové skupiny, kde ostatní mohou vidět, do které skupiny patříte, ale nikdy váš rok. Právním základem je váš souhlas (čl. 6 odst. 1 písm. a) GDPR): odvoláte ho tím, že rok v nastavení odeberete, a tím ho hned smažeme; jinak ho smažeme spolu s vaším účtem.</li>
     </ul>
     <h3 class="h5">Fotky, které nahráváte</h3>
     <p>Než fotku uložíme, odstraníme z ní metadata, například polohu GPS. Ponecháme si o ní krátký souhrn – například kdy byla fotka pořízena, značku fotoaparátu a typ softwaru, který soubor vytvořil –, který se nikde nezobrazuje a pomáhá nám ověřit, že fotka puzzle je skutečná fotka a že čas výsledku sedí.</p>
@@ -11168,6 +11169,10 @@ email_undeliverable:
         mailbox_full: "Schránka této adresy je plná, takže se naše e-maily vracejí. Uvolněte v ní místo - upozornění se obnoví s prvním e-mailem, který dorazí."
     server_said: "Odpověď serveru: %answer%"
     change_address: "Změnit e-mailovou adresu"
+player_birth_year:
+    label: "Rok narození"
+    help: "Nepovinné a soukromé. Váš rok narození se nikomu nezobrazí a s nikým ho nesdílíme – ani s ostatními hráči, pořadateli nebo partnery. Použijeme ho jen pro věkové skupiny (například 40–49) ve statistikách a filtrech, takže ostatní mohou vidět, do které skupiny patříte, ale nikdy váš rok. Kdykoli ho můžete odebrat."
+    placeholder: "Neuvedeno"
 player_timezone:
     label: "Časové pásmo"
     help: "Díky němu ti MySpeedPuzzling ukáže časy podle tvého místního času. Vidíš ho jen ty."

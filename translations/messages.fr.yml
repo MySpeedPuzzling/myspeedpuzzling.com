@@ -3073,10 +3073,11 @@ competition_referees:
         <li>Vous pouvez importer vos données de puzzles depuis un fichier de tableur, ou depuis une feuille Google Sheets partagée avec « Tous les utilisateurs disposant du lien » : nous la téléchargeons alors chez Google grâce à ce lien, sans accès à votre compte Google.</li>
         <li>Le fichier lui-même est supprimé 30 jours après l'import. Ce que nous lisons dans ses lignes – y compris les noms d'autres personnes qui y figurent, comme vos partenaires – est conservé avec l'import et n'est visible que par vous, afin que les mêmes lignes ne soient jamais ajoutées deux fois et qu'un import puisse être annulé. Ces données sont supprimées lorsque vous abandonnez l'import ou supprimez votre compte. Ce que vous en ajoutez à votre profil est conservé comme tout autre résultat.</li>
     </ul>
-    <h3 class="h5">Vos propres champs et votre fuseau horaire</h3>
+    <h3 class="h5">Vos propres champs, votre fuseau horaire et votre année de naissance</h3>
     <ul>
         <li>« Mes champs » – vos propres notes et valeurs sur vos résultats et vos puzzles – sont privés : vous seul les voyez.</li>
         <li>Votre fuseau horaire est déterminé par votre navigateur lors de l'inscription (vous pouvez le modifier dans vos paramètres), afin d'afficher les dates et heures à votre heure locale. Il n'est montré à personne d'autre.</li>
+        <li>Vous pouvez indiquer votre année de naissance dans vos paramètres – c'est facultatif et seules les années des personnes de 13 ans et plus peuvent être choisies. Elle n'est jamais montrée à personne et nous ne la partageons jamais – ni avec les autres joueurs, ni avec les organisateurs, ni avec des partenaires. Nous l'utilisons uniquement pour vous placer dans une tranche d'âge (par exemple 40–49) pour les statistiques et le filtrage par tranche d'âge, où les autres peuvent voir votre tranche, mais jamais votre année. La base juridique est votre consentement (art. 6, paragraphe 1, point a) du RGPD) : vous le retirez en supprimant l'année dans vos paramètres, ce qui l'efface aussitôt ; sinon, elle est effacée avec votre compte.</li>
     </ul>
     <h3 class="h5">Photos que vous envoyez</h3>
     <p>Avant d'enregistrer une photo, nous supprimons ses métadonnées, comme la position GPS. Nous en gardons un court résumé – par exemple la date de prise de vue, la marque de l'appareil et le type de logiciel qui a créé le fichier –, qui n'est jamais affiché et nous aide à vérifier que la photo d'un puzzle est une vraie photo et que le temps d'un résultat est cohérent.</p>
@@ -11160,6 +11161,10 @@ email_undeliverable:
         mailbox_full: "La boîte de réception de cette adresse est pleine, nos e-mails sont donc renvoyés. Libérez un peu d'espace : les notifications reprennent avec le prochain e-mail qui arrive."
     server_said: "Réponse du serveur : %answer%"
     change_address: "Modifier votre adresse e-mail"
+player_birth_year:
+    label: "Année de naissance"
+    help: "Facultatif et privé. Votre année de naissance n'est jamais montrée à personne ni partagée avec qui que ce soit – ni avec les autres joueurs, ni avec les organisateurs, ni avec des partenaires. Nous l'utiliserons uniquement pour les tranches d'âge (par exemple 40–49) dans les statistiques et les filtres : les autres peuvent donc voir votre tranche, mais jamais votre année. Vous pouvez la retirer à tout moment."
+    placeholder: "Non renseignée"
 player_timezone:
     label: "Fuseau horaire"
     help: "Permet à MySpeedPuzzling d'afficher tes temps selon ton heure locale. Toi seul le vois."

@@ -67,6 +67,7 @@ class MainActivity : HotwireActivity() {
             // Its page may be minutes old: it brings itself up to date (ShownAgain, native_page_refresh.js)
             tellShownAgain(tab)
             OverlayComponent.refreshAll()
+            resumeAccountDrop(tab)
             retryFailedPreload(tab.configuration.name)
             if (isFrontPageTracked()) FrontPage.update(this)
         }
@@ -116,6 +117,8 @@ class MainActivity : HotwireActivity() {
         deferred.forEach { (name, thens) ->
             tabs.firstOrNull { it.configuration.name == name }?.let { tab -> startOver(tab) { thens.forEach { it() } } }
         }
+        // An account-switch drop put off while the app was away (whenFrontSettled)
+        startOverHandler.post { resumeAccountDrop(bottomNavigationController.currentTab) }
         // Tab preload goes on in the foreground only
         preloadPlan.onForeground()?.let { schedulePreload(it) }
     }
@@ -402,33 +405,54 @@ class MainActivity : HotwireActivity() {
 
     /**
      * Another account signed in over the last one and [navigator]'s page at [location] reported it: the previous
-     * account's pages under it go (TabStartOver.previousAccount). In front: once no visit runs there (the reporting page
-     * may still be loading), back to the first screen - its restore visit loads it as the new account - and, once that
-     * settled too, the page pushed again on top. A visit is never cut off (TabStartOver.frontPoll's waits).
+     * account's pages under it go (TabStartOver.previousAccount). Hidden: the tab starts over. In front: once no visit
+     * runs there (the reporting page may still be loading) and no sheet is up, back to the first screen - its restore
+     * visit loads it as the new account - and, once that settled too, the page in front pushed again on top. A visit is
+     * never cut off (TabStartOver.frontPoll's waits), a sheet never closed under the player's fingers (an Auth0-legacy
+     * account's "Set a fresh password?" sheet reports the switch), and the drop is never lost: the player leaving the
+     * tab or the app puts it off until the tab is in front again (TabStartOver.accountDropWait).
      */
     fun dropPreviousAccountPages(navigator: dev.hotwire.navigation.navigator.Navigator, location: String) {
         val tab = tabs.firstOrNull { it.configuration.name == navigator.configuration.name } ?: return
-        val step = TabStartOver.previousAccount(
-            atFirstScreen = navigator.isReady() && navigator.isAtStartDestination(),
-            inFront = isFrontNavigator(navigator),
-            location = location
-        )
-        android.util.Log.d("MspTabStartOver", "previous account's pages in ${tab.configuration.name}: $step")
-        when (step) {
-            TabStartOver.PreviousAccount.NOTHING -> Unit
-            TabStartOver.PreviousAccount.START_OVER_HIDDEN -> startOver(tab)
-            TabStartOver.PreviousAccount.CLEAR -> whenFrontSettled(tab, navigator, atFirstScreen = false) { navigator.clearAll() }
-            TabStartOver.PreviousAccount.CLEAR_THEN_PUSH -> whenFrontSettled(tab, navigator, atFirstScreen = false) {
-                navigator.clearAll()
-                whenFrontSettled(tab, navigator, atFirstScreen = true) { navigator.route(location) }
+        if (!isFrontNavigator(navigator)) {
+            android.util.Log.d("MspTabStartOver", "previous account's pages in ${tab.configuration.name}: hidden, starts over")
+            startOver(tab)
+            return
+        }
+        whenFrontSettled(tab, navigator, atFirstScreen = false) {
+            // Decided now, on what is in front now: after a sheet closed, that is the page under it (the sheet's own URL
+            // is never pushed again)
+            val top = navigator.currentDestination?.location ?: location
+            val step = TabStartOver.previousAccount(atFirstScreen = navigator.isAtStartDestination(), inFront = true, location = top)
+            android.util.Log.d("MspTabStartOver", "previous account's pages in ${tab.configuration.name}: $step")
+            when (step) {
+                TabStartOver.PreviousAccount.NOTHING, TabStartOver.PreviousAccount.START_OVER_HIDDEN -> Unit
+                TabStartOver.PreviousAccount.CLEAR -> navigator.clearAll()
+                TabStartOver.PreviousAccount.CLEAR_THEN_PUSH -> {
+                    navigator.clearAll()
+                    whenFrontSettled(tab, navigator, atFirstScreen = true) { navigator.route(top) }
+                }
             }
         }
     }
 
+    // Account-switch drops put off while their tab was not in front (or the app could not navigate): tab -> the step
+    private val accountDropPending = mutableMapOf<String, () -> Unit>()
+
+    /** A put-off account-switch drop of [tab] goes on now that it is in front (tab selected, activity started) */
+    private fun resumeAccountDrop(tab: dev.hotwire.navigation.tabs.HotwireBottomTab) {
+        accountDropPending.remove(tab.configuration.name)?.invoke()
+    }
+
+    /** A sheet or dialog is up over [tab]'s pages (the sign-in sheet, "Set a fresh password?") */
+    private fun sheetUp(tab: dev.hotwire.navigation.tabs.HotwireBottomTab): Boolean =
+        delegate.findNavigatorHost(tab.configuration.navigatorHostId)?.childFragmentManager?.fragments
+            ?.any { it is androidx.fragment.app.DialogFragment } == true
+
     /**
-     * Runs [then] once no visit runs in [tab] in front (and, with [atFirstScreen], it is back on its first screen) -
-     * TabStartOver.frontPoll's hard and soft waits. The player moving to another tab drops it (the first screen was
-     * loaded fresh by then, or the tab is left as it is).
+     * Runs [then] once [tab] is in front with no sheet up and no visit running there (and, with [atFirstScreen], back on
+     * its first screen) - TabStartOver.frontPoll's hard and soft waits. A tab not in front, or an activity that cannot
+     * navigate, keeps it for later (resumeAccountDrop); a sheet is waited out (TabStartOver.accountDropWait).
      */
     private fun whenFrontSettled(
         tab: dev.hotwire.navigation.tabs.HotwireBottomTab,
@@ -437,7 +461,21 @@ class MainActivity : HotwireActivity() {
         attempt: Int = 0,
         then: () -> Unit
     ) {
-        if (tab != bottomNavigationController.currentTab || !canNavigate()) return
+        when (TabStartOver.accountDropWait(
+            inFront = tab == bottomNavigationController.currentTab,
+            canNavigate = canNavigate(),
+            sheetUp = sheetUp(tab)
+        )) {
+            TabStartOver.AccountDropWait.LATER -> {
+                accountDropPending[tab.configuration.name] = { whenFrontSettled(tab, navigator, atFirstScreen, 0, then) }
+                return
+            }
+            TabStartOver.AccountDropWait.SHEET -> {
+                startOverHandler.postDelayed({ whenFrontSettled(tab, navigator, atFirstScreen, attempt, then) }, TabStartOver.SHEET_POLL_MS)
+                return
+            }
+            TabStartOver.AccountDropWait.GO -> Unit
+        }
         val ready = navigator.isReady()
         if (TabStartOver.frontPoll(
                 navigatorReady = ready,

@@ -192,6 +192,22 @@ class TabStartOverTest {
     }
 
     @Test
+    fun anAccountDropIsNeverLostWhenThePlayerLeavesTheTab() {
+        // Another tab tapped, or the app put away, before the reporting page settled: kept for later
+        assertEquals(TabStartOver.AccountDropWait.LATER, TabStartOver.accountDropWait(inFront = false, canNavigate = true, sheetUp = false))
+        assertEquals(TabStartOver.AccountDropWait.LATER, TabStartOver.accountDropWait(inFront = true, canNavigate = false, sheetUp = false))
+        assertEquals(TabStartOver.AccountDropWait.LATER, TabStartOver.accountDropWait(inFront = false, canNavigate = true, sheetUp = true))
+        // Back in front: it goes on
+        assertEquals(TabStartOver.AccountDropWait.GO, TabStartOver.accountDropWait(inFront = true, canNavigate = true, sheetUp = false))
+    }
+
+    @Test
+    fun anAccountDropNeverClosesASheet() {
+        // "Set a fresh password?" (an Auth0-legacy account) reports the switch from its sheet: waited out
+        assertEquals(TabStartOver.AccountDropWait.SHEET, TabStartOver.accountDropWait(inFront = true, canNavigate = true, sheetUp = true))
+    }
+
+    @Test
     fun theSignInLinksCheckPageIsNeverAskedAgain() {
         val check = "http://localhost/login-link/check?user=a&expires=1&hash=x"
         assertTrue(TabStartOver.isSingleUse(check))

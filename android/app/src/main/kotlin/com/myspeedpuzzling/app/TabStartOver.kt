@@ -130,6 +130,25 @@ object TabStartOver {
         else -> PreviousAccount.CLEAR_THEN_PUSH
     }
 
+    enum class AccountDropWait { GO, SHEET, LATER }
+
+    /** How often a drop waiting for a sheet to close checks again (a sheet stays up while the player types) */
+    const val SHEET_POLL_MS = 300L
+
+    /**
+     * Whether the account-switch drop of the reporting tab (MainActivity.whenFrontSettled) may go on to its visit waits:
+     * - LATER: the tab is not in front, or the activity cannot navigate (the player left the tab or the app before the
+     *   reporting page settled) - kept for that tab and run when it is in front again, never dropped;
+     * - SHEET: a sheet or dialog is up over the tab - an Auth0-legacy account's "Set a fresh password?" sheet reports
+     *   the switch - checked again until it is gone: `clearAll()` would close it under the player's fingers;
+     * - GO: wait for no visit running ([frontPoll]), then act.
+     */
+    fun accountDropWait(inFront: Boolean, canNavigate: Boolean, sheetUp: Boolean): AccountDropWait = when {
+        !inFront || !canNavigate -> AccountDropWait.LATER
+        sheetUp -> AccountDropWait.SHEET
+        else -> AccountDropWait.GO
+    }
+
     /** The sign-in link's check page (`/login-link/check`): asked again it says "already used" */
     fun isSingleUse(location: String): Boolean = location.substringBefore('?').contains("/login-link/")
 

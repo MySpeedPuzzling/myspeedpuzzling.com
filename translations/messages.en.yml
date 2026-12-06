@@ -8378,7 +8378,7 @@ copy_photos:
     delete:
         confirm: "Delete photo"
         question: "Delete this photo? This cannot be undone."
-    empty: "Photos of your copy: the box, the condition, a missing piece. Only you see them."
+    empty: "The box, its condition, a missing piece. Only you see them."
     error:
         caption: "A caption is plain text of at most 80 characters."
         expired: "This page was open for too long. Please try again."
@@ -14697,8 +14697,8 @@ your_copy:
         on_add: "Everybody who can see the collection sees the comment. Your own private notes go into \"Your copy\" once the puzzle is added."
         public: "Everybody who can see this collection sees the comment. For your own notes use %private_notes%."
     copies:
-        help: "How many of this puzzle you keep in this collection."
-        help_public: "How many of this puzzle you keep in this collection. From two, the collection's page shows the number."
+        help: "How many of this puzzle you keep here."
+        help_public: "How many you keep here. From 2, the collection shows it."
         invalid: "Enter a whole number from 1 to %max%."
         label: "Copies"
         less: "One copy less"

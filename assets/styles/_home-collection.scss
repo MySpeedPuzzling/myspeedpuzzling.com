@@ -30,7 +30,7 @@
     }
 
     .your-copy-section {
-        border-top: 1px solid var(--bs-border-color-translucent);
+        border-top: 1px solid var(--#{$prefix}border-color-translucent);
         margin-top: 1rem;
         padding-top: 1rem;
     }
@@ -92,7 +92,7 @@
 
     // The comment is public with the collection: said plainly there, quieter while the collection is not public
     .your-copy-hint.is-public {
-        color: var(--bs-body-color);
+        color: var(--#{$prefix}body-color);
     }
 }
 
@@ -103,6 +103,19 @@
 // ---------------------------------------------------------------------------------------------------------------------
 .copy-photos {
     --copy-photos-radius: 0.5rem;
+
+    // A section of the "Your copy" sheet like its neighbours: the same divider, the heading the size of their labels
+    .your-copy & {
+        border-top: 1px solid var(--#{$prefix}border-color-translucent);
+        margin-top: 1rem;
+        padding-top: 1rem;
+    }
+
+    .copy-photos-title {
+        font-size: 1rem;
+        font-weight: 600;
+        line-height: 1.5;
+    }
 
     .copy-photos-grid {
         display: grid;
@@ -124,7 +137,7 @@
         position: relative;
         aspect-ratio: 1 / 1;
         border-radius: var(--copy-photos-radius);
-        background: var(--bs-tertiary-bg, #f3f5f9);
+        background: $gray-100;
     }
 
     .copy-photo-pending .copy-photo-frame {
@@ -139,7 +152,7 @@
         overflow: hidden;
 
         &:focus-visible {
-            outline: 3px solid var(--bs-primary);
+            outline: 3px solid var(--#{$prefix}primary);
             outline-offset: -3px;
         }
 
@@ -156,7 +169,7 @@
         font-size: 0.8125rem;
         line-height: 1.3;
         overflow-wrap: anywhere;
-        color: var(--bs-body-color);
+        color: var(--#{$prefix}body-color);
     }
 
     // ⋯ menu: a <details> on the photo's corner (works without JavaScript)
@@ -199,7 +212,7 @@
             outline: none;
 
             i {
-                outline: 3px solid var(--bs-primary);
+                outline: 3px solid var(--#{$prefix}primary);
                 outline-offset: 1px;
             }
         }
@@ -213,7 +226,7 @@
         max-width: calc(100vw - 2rem);
         padding: 0.25rem;
         border-radius: 0.5rem;
-        background: var(--bs-body-bg, #fff);
+        background: var(--#{$prefix}body-bg, #fff);
         box-shadow: 0 0.5rem 1.5rem rgba(0, 0, 0, 0.18);
 
         form {
@@ -249,7 +262,7 @@
         border: 0;
         border-radius: 0.375rem;
         background: none;
-        color: var(--bs-body-color);
+        color: var(--#{$prefix}body-color);
         font-size: 0.875rem;
         text-align: start;
         white-space: nowrap;
@@ -262,11 +275,11 @@
 
         &:hover,
         &:focus-visible {
-            background: var(--bs-tertiary-bg, #f3f5f9);
+            background: $gray-100;
         }
 
         &.text-danger {
-            color: var(--bs-danger) !important;
+            color: var(--#{$prefix}danger) !important;
         }
     }
 
@@ -308,9 +321,9 @@
         aspect-ratio: 1 / 1;
         width: 100%;
         margin: 0;
-        border: 2px dashed var(--bs-border-color);
+        border: 2px dashed var(--#{$prefix}border-color);
         border-radius: var(--copy-photos-radius);
-        color: var(--bs-secondary-color);
+        color: $gray-600;
         font-size: 0.8125rem;
         font-weight: 500;
         text-align: center;
@@ -322,8 +335,8 @@
         }
 
         &:hover {
-            border-color: var(--bs-primary);
-            color: var(--bs-primary);
+            border-color: var(--#{$prefix}primary);
+            color: var(--#{$prefix}primary);
         }
     }
 
@@ -349,9 +362,9 @@
 
         .copy-photo-add-input:focus-visible + .copy-photo-add-submit,
         .copy-photo-add-form:focus-within .copy-photo-add-tile {
-            border-color: var(--bs-primary);
-            color: var(--bs-primary);
-            outline: 3px solid rgba(var(--bs-primary-rgb), 0.35);
+            border-color: var(--#{$prefix}primary);
+            color: var(--#{$prefix}primary);
+            outline: 3px solid rgba(var(--#{$prefix}primary-rgb), 0.35);
             outline-offset: 1px;
         }
     }
@@ -396,7 +409,7 @@
         }
 
         .copy-photo-progress-bar {
-            stroke: var(--bs-primary);
+            stroke: var(--#{$prefix}primary);
             stroke-linecap: round;
             transition: stroke-dashoffset 0.2s linear;
         }
@@ -423,7 +436,7 @@
         font-weight: 600;
         line-height: 1.2;
         text-align: center;
-        color: var(--bs-danger);
+        color: var(--#{$prefix}danger);
 
         &[hidden] {
             display: none;
@@ -484,7 +497,7 @@
         display: flex;
         align-items: center;
         justify-content: space-between;
-        padding: max(0.25rem, env(safe-area-inset-top)) 0.25rem 0.25rem 1rem;
+        padding: max(0.5rem, env(safe-area-inset-top)) max(0.5rem, env(safe-area-inset-right)) 0.5rem 1rem;
         font-size: 0.875rem;
     }
 

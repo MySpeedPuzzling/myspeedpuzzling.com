@@ -105,7 +105,9 @@ final class MarkAsSoldSwappedController extends AbstractController
             $message = $this->translator->trans('previously_owned.sold.' . $atHome->outcome, ['%count%' => $atHome->copiesLeft]);
 
             // Check if this is a Turbo request
-            if (TurboBundle::STREAM_FORMAT === $request->getPreferredFormat()) {
+            // A stream only for the modal: Turbo 8 asks for streams on every form, and a full-page form answered
+            // with a 200 stream stays on its own page (.claude/rules/frontend.md) - it is redirected below
+            if ($request->headers->get('Turbo-Frame') === 'modal-frame' && TurboBundle::STREAM_FORMAT === $request->getPreferredFormat()) {
                 $request->setRequestFormat(TurboBundle::STREAM_FORMAT);
 
                 $context = $request->request->getString('context', 'detail');

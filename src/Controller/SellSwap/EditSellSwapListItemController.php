@@ -128,7 +128,9 @@ final class EditSellSwapListItemController extends AbstractController
                 ? $this->translator->trans('sell_swap_list.flash.item_updated')
                 : $this->translator->trans('listing_photos.flash.saved_without_photos', ['%reason%' => $this->translator->trans($photoProblem, ['%max%' => ListingPhotoLimits::MAX_PER_LISTING])]);
 
-            if (TurboBundle::STREAM_FORMAT === $request->getPreferredFormat()) {
+            // A stream only for the modal: Turbo 8 asks for streams on every form, and a full-page form answered
+            // with a 200 stream stays on its own page (.claude/rules/frontend.md) - it is redirected below
+            if ($request->headers->get('Turbo-Frame') === 'modal-frame' && TurboBundle::STREAM_FORMAT === $request->getPreferredFormat()) {
                 $request->setRequestFormat(TurboBundle::STREAM_FORMAT);
 
                 $puzzleId = $item->puzzle->id->toString();

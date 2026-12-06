@@ -121,7 +121,9 @@ final class AddPuzzleToSellSwapListController extends AbstractController
                 : $this->translator->trans('listing_photos.flash.saved_without_photos', ['%reason%' => $this->translator->trans($photoProblem, ['%max%' => ListingPhotoLimits::MAX_PER_LISTING])]);
 
             // Check if this is a Turbo request
-            if (TurboBundle::STREAM_FORMAT === $request->getPreferredFormat()) {
+            // A stream only for the modal: Turbo 8 asks for streams on every form, and a full-page form answered
+            // with a 200 stream stays on its own page (.claude/rules/frontend.md) - it is redirected below
+            if ($request->headers->get('Turbo-Frame') === 'modal-frame' && TurboBundle::STREAM_FORMAT === $request->getPreferredFormat()) {
                 $request->setRequestFormat(TurboBundle::STREAM_FORMAT);
 
                 $puzzleStatuses = $this->getUserPuzzleStatuses->byPlayerId($loggedPlayer->playerId);

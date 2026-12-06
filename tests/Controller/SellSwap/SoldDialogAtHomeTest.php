@@ -71,6 +71,7 @@ final class SoldDialogAtHomeTest extends WebTestCase
 
         $browser->request('POST', $this->url(SellSwapListItemFixture::SELLSWAP_01), $values, server: [
             'HTTP_ACCEPT' => 'text/vnd.turbo-stream.html, text/html',
+            'HTTP_TURBO_FRAME' => 'modal-frame',
             'HTTP_ORIGIN' => 'http://localhost',
         ]);
 
@@ -91,6 +92,7 @@ final class SoldDialogAtHomeTest extends WebTestCase
 
         $browser->request('POST', $this->url(SellSwapListItemFixture::SELLSWAP_02), $crawler->selectButton('Confirm')->form()->getPhpValues(), server: [
             'HTTP_ACCEPT' => 'text/vnd.turbo-stream.html, text/html',
+            'HTTP_TURBO_FRAME' => 'modal-frame',
             'HTTP_ORIGIN' => 'http://localhost',
         ]);
 
@@ -110,6 +112,7 @@ final class SoldDialogAtHomeTest extends WebTestCase
 
         $browser->request('POST', $this->url(SellSwapListItemFixture::SELLSWAP_07), $values, server: [
             'HTTP_ACCEPT' => 'text/vnd.turbo-stream.html, text/html',
+            'HTTP_TURBO_FRAME' => 'modal-frame',
             'HTTP_ORIGIN' => 'http://localhost',
         ]);
 

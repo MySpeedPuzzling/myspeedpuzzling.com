@@ -14,6 +14,10 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] The unused Live component `MarkAsSoldSwappedForm` (+ `templates/components/MarkAsSoldSwappedForm.html.twig`) still carries the old "removes from all your collections" text - delete it?
 - [ ] Bulk "Mark as sold/swapped" records a "Sell or swap" listing as sold - ask in the bulk dialog too?
 - [ ] Deleting a private photo that is published leaves its public copy on the listing (an "orphan" tile on the edit form) until unticked - decide whether removing the private photo should unpublish it
+- [ ] "Delete entry" (Previously owned) with an expired CSRF token inside the modal answers a 303 into `modal-frame` -
+  the modal goes blank and the "page was open too long" flash is lost; answer a closing stream + warning toast there
+- [ ] The sort's idle DOM catch-up waits while the focus stays inside the list (a keyboard user tabbing through cards
+  keeps the CSS `order` until they leave it) - fine for now, revisit if it shows
 - [ ] Before `COPY_PHOTOS` goes on: check that imgproxy on lily serves `players/<id>/listing-*.jpg` like the other public pictures
 
 ## Puzzles needing improvement - smart order + "Check the picture" (`docs/features/puzzles-needing-improvement.md`, 2026-12-06)

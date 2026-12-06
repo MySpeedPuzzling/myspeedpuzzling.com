@@ -95,4 +95,32 @@ final class FinishProfileControllerTest extends WebTestCase
         self::assertSame('cz', $zoneCountries['Europe/Prague'] ?? null);
         self::assertSame('in', $zoneCountries['Asia/Calcutta'] ?? null);
     }
+
+    /**
+     * We do not ask for age at sign-up (privacy policy, section 20): the year lives in Edit profile only, and saving
+     * this page must not wipe one given there
+     */
+    public function testTheYearOfBirthIsNotAskedAndStaysAsItWas(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+
+        $container = $browser->getContainer();
+        $player = $container->get(PlayerRepository::class)->get(PlayerFixture::PLAYER_REGULAR);
+        $player->changeBirthYear(1985, new \DateTimeImmutable('2026-10-14'));
+        $container->get(EntityManagerInterface::class)->flush();
+
+        $crawler = $browser->request('GET', '/en/finish-profile');
+        self::assertResponseIsSuccessful();
+        self::assertCount(0, $crawler->filter('[name$="[birthYear]"]'));
+
+        $form = $crawler->selectButton('Save')->form();
+        $browser->submit($form, [
+            $form->getName() . '[name]' => 'Renamed Puzzler',
+        ]);
+        self::assertResponseRedirects('/en/hub');
+
+        $player = $browser->getContainer()->get(PlayerRepository::class)->get(PlayerFixture::PLAYER_REGULAR);
+        self::assertSame(1985, $player->birthYear);
+    }
 }

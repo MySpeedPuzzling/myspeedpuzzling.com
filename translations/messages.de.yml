@@ -2997,10 +2997,11 @@ badges:
         <li>Sie können Ihre Puzzle-Aufzeichnungen aus einer Tabellendatei importieren oder aus einer Google-Tabelle, die für „Jeder mit dem Link“ freigegeben ist – wir laden sie dann über diesen Link bei Google herunter, ohne Zugriff auf Ihr Google-Konto.</li>
         <li>Die Datei selbst wird 30 Tage nach dem Import gelöscht. Was wir aus ihren Zeilen lesen – auch die Namen anderer Personen darin, etwa Ihrer Puzzle-Partner –, bewahren wir beim Import auf; nur Sie sehen es. So werden dieselben Zeilen nie zweimal hinzugefügt, und ein Import lässt sich rückgängig machen. Es wird gelöscht, wenn Sie den Import verwerfen oder Ihr Konto löschen. Was Sie daraus Ihrem Profil hinzufügen, wird wie jedes andere Ergebnis aufbewahrt.</li>
     </ul>
-    <h3 class="h5">Eigene Felder und Zeitzone</h3>
+    <h3 class="h5">Eigene Felder, Zeitzone und Geburtsjahr</h3>
     <ul>
         <li>„Meine Felder“ – Ihre eigenen Notizen und Werte zu Ihren Ergebnissen und Puzzles – sind privat: Nur Sie sehen sie.</li>
         <li>Ihre Zeitzone wird bei der Registrierung aus Ihrem Browser ermittelt (Sie können sie in Ihren Einstellungen ändern), damit Daten und Uhrzeiten in Ihrer Ortszeit angezeigt werden. Sie wird niemand anderem angezeigt.</li>
+        <li>In Ihren Einstellungen können Sie Ihr Geburtsjahr angeben – das ist freiwillig, und wählbar sind nur Jahre für Personen ab 13 Jahren. Es wird niemandem angezeigt und wir geben es nie weiter – weder an andere Spieler noch an Veranstalter oder Partner. Wir verwenden es nur, um Sie einer Altersgruppe (zum Beispiel 40–49) zuzuordnen, für Statistiken und für Filter nach Altersgruppe, bei denen andere sehen können, zu welcher Gruppe Sie gehören, aber nie Ihr Jahr. Rechtsgrundlage ist Ihre Einwilligung (Art. 6 Abs. 1 lit. a DSGVO): Sie widerrufen sie, indem Sie das Jahr in Ihren Einstellungen entfernen – es wird dann sofort gelöscht; ansonsten wird es mit Ihrem Konto gelöscht.</li>
     </ul>
     <h3 class="h5">Fotos, die Sie hochladen</h3>
     <p>Bevor wir ein Foto speichern, entfernen wir seine Metadaten, etwa die GPS-Position. Wir behalten eine kurze Zusammenfassung davon – zum Beispiel, wann das Foto aufgenommen wurde, die Marke der Kamera und die Art der Software, die die Datei erstellt hat –, die nirgends angezeigt wird und uns hilft zu prüfen, ob das Foto eines Puzzles ein echtes Foto ist und ob die Zeit eines Ergebnisses stimmt.</p>
@@ -11164,6 +11165,10 @@ email_undeliverable:
         mailbox_full: "Das Postfach dieser Adresse ist voll, deshalb kommen unsere E-Mails zurück. Schaffen Sie etwas Platz - die Benachrichtigungen starten wieder mit der nächsten E-Mail, die ankommt."
     server_said: "Antwort des Servers: %answer%"
     change_address: "E-Mail-Adresse ändern"
+player_birth_year:
+    label: "Geburtsjahr"
+    help: "Freiwillig und privat. Ihr Geburtsjahr wird niemandem angezeigt und mit niemandem geteilt – weder mit anderen Spielern noch mit Veranstaltern oder Partnern. Wir verwenden es nur für Altersgruppen (zum Beispiel 40–49) in Statistiken und Filtern; andere können also sehen, zu welcher Gruppe Sie gehören, aber nie Ihr Jahr. Sie können es jederzeit entfernen."
+    placeholder: "Nicht angegeben"
 player_timezone:
     label: "Zeitzone"
     help: "Damit MySpeedPuzzling deine Zeiten in deiner Ortszeit anzeigen kann. Nur du siehst sie."

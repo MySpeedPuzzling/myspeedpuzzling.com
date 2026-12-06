@@ -96,6 +96,7 @@ use SpeedPuzzling\Web\Value\SkillTier;
  *     email_undeliverable_reason?: null|string,
  *     email_unverified?: bool,
  *     timezone?: null|string,
+ *     birth_year?: null|int|string,
  *     default_collection_id?: null|string,
  *     artist_pages?: null|string,
  *  }
@@ -255,6 +256,11 @@ readonly final class PlayerProfile
          * not known. Private - GetPlayerProfile::byId() never selects it, so it reaches no public page nor API.
          */
         public null|string $timezone = null,
+        /**
+         * The signed-in player's own profile only (docs/features/player-birth-year.md): their year of birth, null while
+         * not given. Private like the time zone - byId() never selects it, so it reaches no public page nor API.
+         */
+        public null|int $birthYear = null,
         /**
          * The signed-in player's own profile only, like the time zone: the collection the pickers preselect, null = the
          * system collection. Read through CollectionPreselection, never trusted alone (docs/features/collections/default-collection.md)
@@ -508,6 +514,7 @@ readonly final class PlayerProfile
             emailUndeliverable: $emailUndeliverable,
             emailVerificationReminder: $emailVerificationReminder,
             timezone: $row['timezone'] ?? null,
+            birthYear: isset($row['birth_year']) ? (int) $row['birth_year'] : null,
             defaultCollectionId: $row['default_collection_id'] ?? null,
             artistPages: MaintainedArtistPage::listFromJson($row['artist_pages'] ?? null),
         );

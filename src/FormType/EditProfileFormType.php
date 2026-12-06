@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\FormType;
 
 use Collator;
+use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\FormData\EditProfileFormData;
 use SpeedPuzzling\Web\Services\TimezoneChoices;
+use SpeedPuzzling\Web\Value\BirthYear;
 use SpeedPuzzling\Web\Value\TimezoneIdentifier;
 use SpeedPuzzling\Web\Value\CountryCode;
 use Symfony\Component\Form\AbstractType;
@@ -34,6 +36,7 @@ final class EditProfileFormType extends AbstractType
     public function __construct(
         readonly private TranslatorInterface $translator,
         readonly private TimezoneChoices $timezoneChoices,
+        readonly private ClockInterface $clock,
     ) {
     }
 
@@ -142,6 +145,23 @@ final class EditProfileFormType extends AbstractType
             ],
         ]);
 
+        // Optional and private (docs/features/player-birth-year.md): a native select - the wheel on iOS, the dialog on
+        // Android. Only allowed years are offered (BirthYear), so any other value is a form error. Left out where the
+        // form is used without it (finish_profile): the form data then keeps the stored year, and EditProfile with it
+        if ($options['birth_year'] === true) {
+            $years = BirthYear::choices($this->clock->now());
+
+            $builder->add('birthYear', ChoiceType::class, [
+                'label' => 'player_birth_year.label',
+                'help' => 'player_birth_year.help',
+                'required' => false,
+                'placeholder' => 'player_birth_year.placeholder',
+                'choices' => array_combine(array_map('strval', $years), $years),
+                'choice_translation_domain' => false,
+                'attr' => ['autocomplete' => 'bday-year'],
+            ]);
+        }
+
         $builder->add('facebook', TextType::class, [
             'label' => 'facebook',
             'required' => false,
@@ -212,6 +232,8 @@ final class EditProfileFormType extends AbstractType
     {
         $resolver->setDefaults([
             'data_class' => EditProfileFormData::class,
+            'birth_year' => true,
         ]);
+        $resolver->setAllowedTypes('birth_year', 'bool');
     }
 }

@@ -4,6 +4,11 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## Year of birth - age groups (`docs/features/player-birth-year.md`, 2026-12-06)
+
+- [ ] Jan: store privacy answers - Google Play Data safety "Other info" + year of birth (optional, App functionality, not shared); App Store Connect "Other Data" already declared (App Functionality) - confirm (`docs/features/mobile-apps/store/privacy-answers.md`)
+- [ ] Age-group filters/statistics once enough players gave a year (group bounds, small-group hiding, SQL-only derivation, extend `BirthYearPrivacyCoverageTest`)
+
 ## Puzzles needing improvement - smart order + "Check the picture" (`docs/features/puzzles-needing-improvement.md`, 2026-12-06)
 - [ ] The image pipeline's `notThePicture` (artwork kind `other`) is mostly wrong on photographed artwork (food, flowers,
       pins - nearly all of the 40 most-solved of 171 marks, 2026-12-06); right on packaging photos (tubes, tins, pouches,

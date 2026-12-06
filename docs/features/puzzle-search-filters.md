@@ -17,7 +17,9 @@ have their own components and share only `_pieces_filter_live.html.twig` - uncha
 - **Scanner (F25)**: the shared `barcode_scanner_controller.js` around the field, exactly the global search's gate -
   members get the camera (or the app's reader where the shell advertises `barcode-scanner`) and the scanned code fills
   the field (a `change` event: the Live model updates, the search finds the EAN like a typed one); anybody else sees the
-  lock badge and gets `#membersExclusiveModal` (base.html.twig).
+  lock badge and gets `#membersExclusiveModal` (base.html.twig). Starting the scanner keeps what is typed in the field
+  (the shared controller empties only its own hidden input - `_clearOwnInput()`, the global search too): a cancelled
+  scan leaves field and list agreeing, a read replaces the text.
 - **One sheet, every field once**: the filters are one element - Bootstrap's offcanvas, `offcanvas-bottom`:
   - web: `.offcanvas-lg` = a bottom sheet below `lg`, the inline block of filters from `lg` (D2: all filters visible,
     head and foot hidden);
@@ -26,7 +28,9 @@ have their own components and share only `_pieces_filter_live.html.twig` - uncha
   Each field exists once, so each Live model binds once. The CSS is a subset in `assets/styles/_puzzle-search.scss`
   (the full Bootstrap offcanvas partial stays out of app.css); the JS is Bootstrap's `Offcanvas`, driven by
   `assets/controllers/puzzle_filters_controller.js`.
-- **Sheet behaviour**: focus moves into the sheet (Bootstrap's focus trap) and back to "Filters" on close;
+- **Sheet behaviour**: focus moves into the sheet (Bootstrap's focus trap) and back to "Filters" on close - with the
+  focus ring only when the sheet was used from the keyboard (`is-quiet-focus` after a tap, a pull or Android Back; no
+  sticky grey `:hover` on touch screens);
   `aria-expanded` follows; Escape, ×, the backdrop, "Show N puzzles", a pull down on the handle and the Android back
   gesture (CloseWatcher) close it; the page's scroll is locked with the scrollbar's width as padding. Every change
   re-renders the component under the open sheet - Live keeps Bootstrap's classes/attributes and the backdrop, so it stays

@@ -14,7 +14,9 @@ const FLICK_MIN = 24;
  *
  * - "Filters" opens it, ×, "Show N puzzles", Escape, the backdrop, a pull down on the handle and - where the browser
  *   has one - the Android back gesture (CloseWatcher, no history entry) close it. Focus goes into the sheet (Bootstrap's
- *   focus trap) and back to "Filters" when it closes; `aria-expanded` follows.
+ *   focus trap) and back to "Filters" when it closes; `aria-expanded` follows. The focus ring on "Filters" shows only
+ *   when the sheet was used from the keyboard: after a tap, a pull or Android Back the button gets `is-quiet-focus`
+ *   (no ring, no grey - _puzzle-search.scss) until the next key or blur.
  * - Bootstrap locks the page's scroll with the scrollbar's width as padding (no jump). A Turbo visit while it is open
  *   (the page's body is swapped) disposes it; the lock lived on the old body.
  * - The live component re-renders under an open sheet with every change: Live keeps what JavaScript changed on its
@@ -33,9 +35,12 @@ export default class extends Controller {
         this.closeWatcher = null;
         this.drag = null;
         this.component = null;
+        this.lastInput = 'pointer';
 
         this.sheetTarget.addEventListener('show.bs.offcanvas', this.onShow);
         this.sheetTarget.addEventListener('hidden.bs.offcanvas', this.onHidden);
+        this.sheetTarget.addEventListener('pointerdown', this.onSheetPointer, true);
+        this.sheetTarget.addEventListener('keydown', this.onSheetKey, true);
 
         if (this.hasHandleTarget) {
             this.handleTarget.addEventListener('pointerdown', this.onDown);
@@ -47,11 +52,14 @@ export default class extends Controller {
     disconnect() {
         this.sheetTarget.removeEventListener('show.bs.offcanvas', this.onShow);
         this.sheetTarget.removeEventListener('hidden.bs.offcanvas', this.onHidden);
+        this.sheetTarget.removeEventListener('pointerdown', this.onSheetPointer, true);
+        this.sheetTarget.removeEventListener('keydown', this.onSheetKey, true);
 
         if (this.hasHandleTarget) {
             this.handleTarget.removeEventListener('pointerdown', this.onDown);
         }
 
+        this.quietFocusOff();
         this.endDrag();
         this.unwatchClose();
         this.component?.off('render:finished', this.onRendered);
@@ -68,6 +76,8 @@ export default class extends Controller {
 
     open(event) {
         event?.preventDefault();
+        // A click from Enter / Space carries detail 0, a tap or a mouse click 1 or more
+        this.lastInput = event && event.detail === 0 ? 'keyboard' : 'pointer';
         this.offcanvas?.show(this.hasToggleTarget ? this.toggleTarget : undefined);
     }
 
@@ -93,9 +103,39 @@ export default class extends Controller {
 
             // Back to where the player opened it (hidden from `lg` on the web, where the sheet is inline)
             if (this.toggleTarget.offsetParent !== null) {
+                if (this.lastInput !== 'keyboard') {
+                    this.quietFocusOn();
+                }
+
                 this.toggleTarget.focus({ preventScroll: true });
             }
         }
+    };
+
+    onSheetPointer = () => {
+        this.lastInput = 'pointer';
+    };
+
+    // Escape is a key too; Android Back (CloseWatcher) is neither and keeps the last one
+    onSheetKey = () => {
+        this.lastInput = 'keyboard';
+    };
+
+    quietFocusOn() {
+        this.quietFocusOff();
+        this.toggleTarget.classList.add('is-quiet-focus');
+        this.toggleTarget.addEventListener('keydown', this.quietFocusOff);
+        this.toggleTarget.addEventListener('blur', this.quietFocusOff);
+    }
+
+    quietFocusOff = () => {
+        if (!this.hasToggleTarget) {
+            return;
+        }
+
+        this.toggleTarget.classList.remove('is-quiet-focus');
+        this.toggleTarget.removeEventListener('keydown', this.quietFocusOff);
+        this.toggleTarget.removeEventListener('blur', this.quietFocusOff);
     };
 
     async watchRenders() {

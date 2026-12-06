@@ -117,6 +117,24 @@
     .badge {
         min-width: 1.25rem;
     }
+
+    // Focus comes back here when the sheet closes: the ring (and Bootstrap's grey focus look) only for a keyboard -
+    // after a tap, a pull or Android Back the controller sets is-quiet-focus until the next key or blur
+    &.is-quiet-focus:focus-visible {
+        color: var(--bs-btn-color);
+        background-color: var(--bs-btn-bg);
+        border-color: var(--bs-btn-border-color);
+        box-shadow: none;
+    }
+
+    // A touch screen keeps :hover on the last tapped element - no grey "pressed" button after the sheet closes
+    @media (hover: none) {
+        &:hover:not(:focus-visible) {
+            color: var(--bs-btn-color);
+            background-color: var(--bs-btn-bg);
+            border-color: var(--bs-btn-border-color);
+        }
+    }
 }
 
 .puzzle-search-sort {

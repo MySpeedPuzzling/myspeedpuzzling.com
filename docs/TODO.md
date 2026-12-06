@@ -26,6 +26,10 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Ship the app builds with the `search` bridge component (iOS + Android); until then the store builds keep the old overlay
 - [ ] Remove the old overlay (`GlobalSearch` Live Component, `global_search_controller.js`, `.global-search*`, `_native-flows.scss` search rules) once `NATIVE_APP_MIN_BUILD_*` leaves no build without `search`
 - [ ] Measure the results endpoint on production (Loki/Tempo): events + organizers fold in PHP per keystroke (`SiteSearchFolds` keeps the folds in a cache pool); move to a precomputed folded column if p95 grows
+- [ ] Words standing in for punctuation are not matched: `rock and roll` does not find "Rock & Roll" (#635 matches
+      punctuation typed, spaced or dropped, not words) - a small synonym list (`&` = and/und/et/y) if players ask
+- [ ] Add-form picker (Tom Select): punctuation typed that the name lacks (`mr.` for "Mr Bean") finds nothing there -
+      the `loose` field holds only names that have punctuation; the site search handles it (`PuzzleTextSearch` variants)
 
 ## Events page - organizers (`docs/features/events-page/README.md` "Organizers", 2026-12-05)
 - [ ] "by {organization}" on past lines of one-time events (archive, the search's Past) - `event_parts/_archive_line.html.twig` and the browser's `fillArchiveLine()` were owned by a parallel change

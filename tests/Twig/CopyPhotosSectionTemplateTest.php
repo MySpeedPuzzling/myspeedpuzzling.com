@@ -14,7 +14,6 @@ use SpeedPuzzling\Web\Tests\OverridesFeatureFlagEnv;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingViewer;
 use SpeedPuzzling\Web\Value\CopyPhotoLimits;
-use Symfony\Bridge\Doctrine\Middleware\Debug\DebugDataHolder;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\Request;
@@ -88,16 +87,15 @@ TWIG;
         self::bootKernel();
         TestingViewer::signIn(self::getContainer(), self::OWNER);
 
-        // @phpstan-ignore symfonyContainer.privateService (the test container exposes it)
         $debug = self::getContainer()->get('doctrine.debug_data_holder');
-        self::assertInstanceOf(DebugDataHolder::class, $debug);
         $debug->reset();
 
         self::assertSame('', $this->sectionPart($this->renderSheet()));
 
         foreach ($debug->getData() as $queries) {
             foreach ($queries as $query) {
-                self::assertStringNotContainsString('copy_photo', (string) $query['sql']);
+                self::assertIsString($query['sql']);
+                self::assertStringNotContainsString('copy_photo', $query['sql']);
             }
         }
     }

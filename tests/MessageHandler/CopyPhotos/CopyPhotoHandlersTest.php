@@ -102,19 +102,22 @@ final class CopyPhotoHandlersTest extends KernelTestCase
     }
 
     /**
-     * The common case - a JPEG straight from a phone (kept as the optimiser left it) - and an iPhone's HEIC (converted):
-     * both stored as JPEGs without EXIF, the summary of what the file carried kept on the row
+     * The common case - a JPEG straight from a phone (kept as the optimiser left it) - and a HEIC (converted): both
+     * stored as JPEGs without EXIF. The HEIC is a real one encoded here (ExifPhotos::heic() is a container no decoder
+     * can show), and ImageMagick writes no EXIF into a HEIC - so what the file carried is checked on the JPEG.
      */
     public function testAJpegAndAHeicFromAPhoneAreStoredWithoutTheirExif(): void
     {
-        foreach (['jpg' => ExifPhotos::iphoneJpeg(800, 600), 'heic' => ExifPhotos::heic(800, 600, ExifPhotos::iphoneExif())] as $extension => $content) {
+        foreach (['jpg' => ExifPhotos::iphoneJpeg(800, 600), 'heic' => self::realHeic(800, 600)] as $extension => $content) {
             $id = Uuid::uuid7();
             $this->messageBus->dispatch(new AddCopyPhoto($id, self::ITEM, self::OWNER, $this->upload($content, $extension)));
 
             $row = $this->database->fetchAssociative('SELECT path, thumbnail_path, upload_metadata FROM copy_photo WHERE id = :id', ['id' => $id->toString()]);
             self::assertIsArray($row);
-            self::assertIsString($row['upload_metadata']);
-            self::assertStringContainsString('Apple', $row['upload_metadata'], $extension);
+            if ($extension === 'jpg') {
+                self::assertIsString($row['upload_metadata']);
+                self::assertStringContainsString('Apple', $row['upload_metadata']);
+            }
 
             foreach ([$row['path'], $row['thumbnail_path']] as $path) {
                 self::assertIsString($path);
@@ -269,6 +272,17 @@ final class CopyPhotoHandlersTest extends KernelTestCase
 
         $this->messageBus->dispatch(new CaptionCopyPhoto(self::ITEM, $photo, self::OWNER, '   '));
         self::assertNull($this->captionOf($photo));
+    }
+
+    private static function realHeic(int $width, int $height): string
+    {
+        $image = new Imagick();
+        $image->newPseudoImage($width, $height, 'gradient:skyblue-darkgreen');
+        $image->setImageFormat('heic');
+        $blob = $image->getImageBlob();
+        $image->clear();
+
+        return $blob;
     }
 
     private function refusal(object $message): null|\Throwable

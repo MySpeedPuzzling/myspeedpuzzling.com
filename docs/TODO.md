@@ -203,8 +203,8 @@ trial and the one-time offer modal at once. Watch for trial abuse for a month:
       component (native-chrome.md WP14)
 - [ ] Native chrome leftovers (`docs/features/mobile-apps/native-chrome.md`, 2026-12-02): a native share button on
       pushed puzzle / player / result pages (E §9 "Pushed screens"); the "≡" row menus as a native menu (E S9); hide the
-      tab roots' H1 that repeats the native title; the moderators' admin tools on the More page (admins use the website
-      now); the chat's typing indicator EventSource reopens after the background (the message stream does); a
+      tab roots' H1 that repeats the native title; ~~the moderators' admin tools on the More page~~ done 2026-12-06 (the
+      ☰ sheet's Admin section, one list with the web's key menu); the chat's typing indicator EventSource reopens after the background (the message stream does); a
       signed-in analytics studio in the system browser asks for a sign-in there (the ticket covers one request)
 - [ ] WP16 (links stream): keep `/native/` out of the AASA / assetlinks paths - the system-browser hand-off URLs
       (`/native/browser/...`) must never open the app - and the `open_externally` content routes too

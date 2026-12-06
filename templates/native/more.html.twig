@@ -78,27 +78,21 @@
             </ul>
         {% endif %}
 
-        {# The moderators' queues (the moderators' top bar of the web; admin tools stay on the website) #}
+        {# The web's key menu, for the same people: "Moderation" (the moderators' queues and guide) and, for admins, "Admin"
+           (every admin tool) - the same list (_admin_menu_items.html.twig, NativeAdminMenuParityTest) with the same
+           permission checks and queue counts (one GetAdminQueueCounts statement) #}
         {% if is_granted('PUZZLE_MODERATION_ACCESS') %}
+            {% set queue_counts = admin_queue_counts(is_granted('ADMIN_ACCESS')) %}
             <h2 class="native-menu-heading">{{ 'native_chrome.more.moderation'|trans }}</h2>
             <ul class="native-menu-tiles" data-testid="native-more-moderation">
-                {{ menu.tile(path('admin_puzzle_approvals'), 'bi-check2-square', 'Puzzle approvals') }}
-                {{ menu.tile(path('admin_puzzle_change_requests'), 'bi-pencil', 'Change requests') }}
-                {{ menu.tile(path('admin_puzzle_merge_requests'), 'bi-intersect', 'Merge requests') }}
-                {{ menu.tile(path('admin_artists'), 'bi-palette', 'Artists') }}
-                {% if is_granted('REVIEW_SUSPICIOUS_TIMES') %}
-                    {{ menu.tile(path('admin_time_verification'), 'bi-stopwatch', 'Time verification') }}
-                {% endif %}
-                {{ menu.tile(path('admin_escalations'), 'bi-people', 'Passed to the team') }}
-                {% if is_granted('ADMIN_ACCESS') %}
-                    {{ menu.tile(path('admin_moderation_dashboard'), 'bi-flag', 'Moderation') }}
-                    {{ menu.tile(path('admin_competition_approvals'), 'bi-calendar-check', 'Competition approvals') }}
-                    {{ menu.tile(path('admin_artist_claims'), 'bi-person-badge', 'Artist claims') }}
-                    {{ menu.tile(path('admin_duplicate_results'), 'bi-files', 'Duplicate results') }}
-                    {{ menu.tile(path('admin_box_text_mismatches'), 'bi-type', 'Box-text mismatches') }}
-                {% endif %}
-                {{ menu.tile(path('moderator_guide'), 'bi-book', 'Moderator guide') }}
+                {{ include('_admin_menu_items.html.twig', {admin_menu_mode: 'moderation'}) }}
             </ul>
+            {% if is_granted('ADMIN_ACCESS') %}
+                <h2 class="native-menu-heading">{{ 'native_chrome.more.admin'|trans }}</h2>
+                <ul class="native-menu-tiles" data-testid="native-more-admin">
+                    {{ include('_admin_menu_items.html.twig', {admin_menu_mode: 'admin'}) }}
+                </ul>
+            {% endif %}
         {% endif %}
 
         <h2 class="native-menu-heading">{{ 'native_chrome.more.explore'|trans }}</h2>

@@ -17115,6 +17115,7 @@ native_chrome:
         title: "Plus"
         account: "Votre compte"
         moderation: "Modération"
+        admin: "Administration"
         explore: "Explorer"
         about: "Aide et infos"
         delete_account: "Supprimer le compte"

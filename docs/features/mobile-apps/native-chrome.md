@@ -215,8 +215,8 @@ minimum version compares `app.version` only; the minimum build compares the buil
   (toolbar actions, all on the right, bundled icons).
 - **More page** `/native/{locale}/more` (`NativeMoreController`, `native/more.html.twig`): the same page as the ☰ menu
   sheet (see "Menu sheet" below - since 2026-12-04 both render Variant 1): your account, moderation queues
-  (moderators; admin tools stay on the website), explore, pages to read, language, help and legal (support, feedback,
-  privacy, terms, data deletion, **delete account** - two taps from any tab, Apple 5.1.1(v), Instagram, GitHub), log
+  (moderators) and every admin tool (admins - the web's key menu, since 2026-12-06), explore, pages to read, language,
+  help and legal (support, feedback, privacy, terms, data deletion, **delete account** - two taps from any tab, Apple 5.1.1(v), Instagram, GitHub), log
   out, app version (with the build number, "1.0.0 (1123)", from builds that send it). `NativeMorePageTest` fails when
   a link of the web header, footer or the old app menu is neither on it nor listed with a reason. No purchase path (D5).
 
@@ -313,8 +313,13 @@ bottom:
 2. **Your account** (`native-more-account`): two columns of compact tiles (icon + label of up to two lines) - the web
    avatar dropdown's own items, then Membership (app-only: a member's status page, or the store paywall when the binary
    sells - D5).
-3. **Moderation** (moderators and admins, `native-more-moderation`): the same queues as before as tiles (English, like
-   the admin pages).
+3. **Moderation** (moderators and admins, `native-more-moderation`) and **Admin** (admins, `native-more-admin`): the
+   web header's key menu as tiles - Moderation = what a moderator has there (the guide, change / merge requests,
+   approvals, artists, time verification, passed to the team), Admin = every admin-only tool (box-text mismatches,
+   vouchers, referrals, competition approvals, artist claims, e-mail audit, moderation, OAuth2 requests, community
+   moderators, free trial, store subscriptions, API usage, duplicate results, claim blocks). The web's English labels,
+   each queue with the web's count badge (same `queue-count-*` test id, number and colour). See "One list for the key
+   menu and the sheet" below.
 4. **Explore** (`native-more-explore`): events, leaderboards, marketplace, stopwatch, scanning, compare, partner finder,
    latest times, What next? (guests - a player has it in Your account), all achievements, artists, brands, improve
    puzzles, WJPC.
@@ -343,6 +348,25 @@ marks an item active). Keep the control-flow lines and each call's column as the
 every dropdown item (minus web-only) is on the "You" page (top-bar shells) and on `/more` (older shells) exactly once -
 tiles + `data-account-menu-item` chips - in the dropdown's order (so the tiles follow the dropdown's order, not the
 mockup's), and none is in a top-bar shell's ☰ sheet.
+
+**One list for the key menu and the sheet** (Jan 2026-12-06: admins did not see every item the website shows them -
+the sheet had only the queues, "admin tools stay on the website"). `_admin_menu_items.html.twig` is the moderators' and
+admins' menu; each item is one call of `_admin_menu_macros.html.twig` `item(admin_menu_mode, {...})` - route, icon,
+label, active-route rule, `queue` + `count` (the badge), `group` (`admin` for what sits inside `ADMIN_ACCESS`):
+`dropdown` (default, base.html.twig) draws the web's markup, `moderation` / `admin` the sheet's two tile sections. The
+permission checks (`PUZZLE_MODERATION_ACCESS` around both, `REVIEW_SUSPICIOUS_TIMES`, `ADMIN_ACCESS`) are the list's own
+control-flow lines, so web and app cannot disagree; the counts are `queue_counts` of the including template - one
+`admin_queue_counts()` (GetAdminQueueCounts) statement per page, only inside `PUZZLE_MODERATION_ACCESS`. **The web's
+HTML is byte-identical**: the control-flow and comment lines are untouched, the macro reproduces each item's old bytes
+(a queue's line closes the link on the same line; a count not counted for the viewer leaves a whitespace-only line), and
+`</ul>` sits on the include's line in base.html.twig (the list ends with the `{% endif %}` line's indentation) - checked
+on 152 header renders before/after (guest, player, moderator, admin; web and an old-shell app UA; en/cs/ja/de; every
+menu page and the detail pages that mark an item active) plus the round results goldens, which pin the admin's
+dropdown. Keep the control-flow lines and each call's column as they are. `NativeAdminMenuParityTest`: per role (admin,
+moderator, player, guest; a time reviewer is no role of its own - REVIEW_SUSPICIOUS_TIMES goes to the same people) the
+web's key menu and the sheet / `/more` hold the same routes, each section in the web's order, an admin's Moderation =
+a moderator's menu, the same count badges; every tile opens in the apps (200, app layout - none is
+`#[NotInNativeApp]`). `NativeMorePageTest` reads the list as part of the web header.
 
 **Sizes and text size.** Compact to the eye, 44 pt to the thumb: tiles, language buttons and text links are at least
 2.75rem tall; chips are 2.25rem with a hit area reaching 4 px into the row gap. The pages follow the system text size as

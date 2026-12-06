@@ -171,7 +171,6 @@ final class NativeSnapshotCacheTest extends WebTestCase
         yield 'notifications' => ['/en/notifications'];
         yield 'add form' => ['/en/puzzle-add'];
         yield 'stopwatch' => ['/en/stopwatch'];
-        yield 'puzzle list' => ['/en/puzzle'];
         yield 'ladder' => ['/en/ladder'];
         yield 'more' => ['/native/en/more'];
     }
@@ -189,6 +188,7 @@ final class NativeSnapshotCacheTest extends WebTestCase
         yield 'brand directory' => ['/en/puzzle/brands'];
         yield 'puzzlers' => ['/en/puzzlers'];
         yield 'messages' => ['/en/messages'];
+        yield 'puzzle list' => ['/en/puzzle'];
     }
 
     #[DataProvider('refreshedPages')]

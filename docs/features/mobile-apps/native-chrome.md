@@ -1538,10 +1538,7 @@ not change, not even a newline):
 - `brand_puzzles`, `brand_puzzles_page`, `brand_pieces_puzzles`, `puzzle_brands`: lists with counts and the viewer's badges;
 - `players` (Puzzlers): precomputed every 15 minutes + the viewer's suggestions.
 
-Left out on purpose (C, as before): **the puzzle list** (`puzzles`, the Puzzles tab root) - `puzzle_load_more_controller.js`
-already brings back the appended pages and the scroll position on Back from sessionStorage (built for no-cache), a
-re-render of PuzzleSearch drops the appended pages (a jump), and its four TomSelect filters sync the URL; worth its own
-step. **Ladders** - another stream is reworking their caches (`LadderTable`, `GetFastest*`); add them once that lands.
+Left out on purpose (C, as before): ~~the puzzle list~~ - B since 2026-12-06 ("The puzzle list as B" below). **Ladders** - another stream is reworking their caches (`LadderTable`, `GetFastest*`); add them once that lands.
 **Messages** - B since 2026-12-06 ("Page cache, after stage B" below); notifications, the chat, every form, clock and
 live page stay C (`NEVER_KEPT_ROUTES`, `NativeSnapshotPolicyTest`). The "You" page and the profile's sub-tabs stay C.
 
@@ -1772,7 +1769,33 @@ the simulator).
 sent). A B refresh re-renders every loaded `LadderTable` from its props; whether the rows a player revealed survive that
 depends on #624's mechanism - decided after it merges (docs/TODO.md).
 
-**The puzzle list** (Puzzles tab root) as B: its own change after PR #619 (the filters sheet) - see below when it lands.
+**The puzzle list as B** (`puzzles`, the Puzzles tab root; after PR #619's filter sheet):
+- **Back to the copy**: with pages appended by "Show more" the copy holds them, at the place the player left.
+  `puzzle_load_more_controller.js` marks the grid with their number (`data-msp-refresh-hold`, apps only); on connect a
+  grid with the mark is a copy - its pages are there, nothing is loaded again (`this.pages` from the mark, Turbo laid the
+  scroll position back); without it the remembered pages are loaded as before (a page fetched fresh: the copy was not
+  kept). A filter or sort change (the library replaces the footer) takes the mark away.
+- **Never re-rendered over appended pages**: the refresh skips every Live Component holding a `[data-msp-refresh-hold]`
+  (`REFRESH_HOLD` in `native_page_refresh.js`) - on Back and when shown again; the rest of `<main>` is morphed as usual.
+  The list with appended pages stays the copy (at most 10 minutes old, or the page's age when shown again) until the
+  next visit or pull-to-refresh: dropping the pages under the player would be the worse jump.
+- **Page one only**: PuzzleSearch is re-rendered from the fresh page. Its grid carries `data-skip-morph` (the library
+  replaces it as a whole - the appended items must go on a filter change), so its pictures come as new nodes: the refresh
+  gives `loaded` back to every new picture of a `src` that was shown, in the same task, before anything is painted - no
+  fade-in of every picture (`showPicturesAgain`). On a restored copy the filter selects (TomSelect rebuilt) leave model
+  changes behind ("" vs null), so the re-render asks the server instead of answering from the fresh markup (one
+  `_components` request).
+- **No loading state for a background re-render**: the library shows "Searching…" / spinners / a dimmed list during any
+  re-render - `native_page_refresh.js` sets `data-msp-quiet-render` on `<html>` while one of its re-renders runs and
+  `_native-app.scss` keeps those loading states hidden (`data-loading="show"`, `removeClass(d-none|invisible)`,
+  `addClass(opacity-50)`, a button disabled by `addAttribute(disabled)`); all B pages profit (PuzzleTimes, the profile's
+  results also showed theirs when their props differed).
+- Pins: `NativePageRefreshScriptTest` (a held component is not re-rendered on Back nor when shown again; the grid's
+  pictures stay shown; quiet during the re-render), `PuzzleLoadMoreScriptTest` (a copy loads nothing again and continues
+  after its pages; a fresh page loads the remembered pages; a filter change drops the mark; the web never marks).
+- Walked on iOS (26.1 simulator): "Show more" twice (46 items, mark 2), scrolled to 2600, a puzzle opened, Back - the
+  copy at 2600 with 46 items, one `puzzles` GET, no `puzzle_search_items`, no component request; page one only - Back,
+  recorded at 30 fps: the cards and pictures stay, no fade, no "Searching…" (it showed before the quiet render).
 
 **Tempo** (`/_components/*` per app page view on B pages must not rise) can only be read with real traffic after a
 release - left open in docs/TODO.md.

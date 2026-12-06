@@ -1,6 +1,9 @@
 import { Controller } from '@hotwired/stimulus';
 import { session } from '@hotwired/turbo';
 
+// native_page_refresh.js REFRESH_HOLD (not imported: that module is the apps' own bundle part)
+const HOLD = 'data-msp-refresh-hold';
+
 /**
  * Appends further puzzle-search result pages from the puzzle_search_items
  * endpoint without re-rendering the already visible items.
@@ -20,6 +23,11 @@ import { session } from '@hotwired/turbo';
  * restoration identifier, which a restore visit brings back) and loaded again on Back. A filter
  * or search change (a live re-render brings a new button) starts the count over; the scroll
  * position is written at most every 300 ms.
+ *
+ * The puzzle list is a class B page in the apps (docs/features/mobile-apps/native-chrome.md "The puzzle list as B"): Back
+ * shows the copy Turbo kept - with the appended pages and at the scroll position - and while pages are appended the grid
+ * carries `data-msp-refresh-hold` (their number), so the background refresh never re-renders PuzzleSearch (that would
+ * drop them). A copy with the attribute already holds its pages: nothing is loaded again.
  */
 export default class extends Controller {
     static targets = ['grid', 'footer', 'button', 'spinner', 'label', 'remaining'];
@@ -33,8 +41,12 @@ export default class extends Controller {
 
         this.restoreKey = this.keyForHere();
         const saved = this.read();
+        // A copy kept for Back (class B): its appended pages and the scroll position are there already
+        const held = this.hasGridTarget ? Number(this.gridTarget.getAttribute(HOLD)) || 0 : 0;
 
-        if (saved !== null && saved.pages > 0) {
+        if (held > 0) {
+            this.pages = held;
+        } else if (saved !== null && saved.pages > 0) {
             this.restore(saved);
         }
 
@@ -69,6 +81,9 @@ export default class extends Controller {
         this.forget();
         this.pages = 0;
         this.restoreKey = this.keyForHere();
+        if (this.hasGridTarget) {
+            this.gridTarget.removeAttribute(HOLD);
+        }
     }
 
     keyForHere() {
@@ -144,6 +159,9 @@ export default class extends Controller {
 
             this.gridTarget.insertAdjacentHTML('beforeend', data.html);
             this.pages = (this.pages ?? 0) + 1;
+            if (window.isNativeApp) {
+                this.gridTarget.setAttribute(HOLD, String(this.pages));
+            }
 
             if (!this.restoring) {
                 this.remember();

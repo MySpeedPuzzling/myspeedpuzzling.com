@@ -1,0 +1,82 @@
+// The puzzle list's "Show more" (assets/controllers/puzzle_load_more_controller.js, the real Stimulus in jsdom) for
+// tests/PuzzleLoadMoreScriptTest.php: in the apps the list is a class B page - a copy kept for Back holds its appended pages
+// (`data-msp-refresh-hold` = their number) and must not load them again; a fresh page with pages remembered loads them.
+// Input on stdin: {scenario}; prints the observed facts as JSON.
+
+import { readFileSync } from 'node:fs';
+import { createRequire, registerHooks } from 'node:module';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+const require = createRequire(import.meta.url);
+const { JSDOM } = require('jsdom');
+const input = JSON.parse(readFileSync(0, 'utf8'));
+const stimulusUrl = pathToFileURL(path.join(path.dirname(require.resolve('@hotwired/stimulus/package.json')), 'dist/stimulus.js')).href;
+
+registerHooks({
+    resolve(specifier, context, nextResolve) {
+        if (specifier === '@hotwired/stimulus') {
+            return { url: stimulusUrl, format: 'module', shortCircuit: true };
+        }
+        // Turbo's session: only the restoration identifier of this history entry
+        if (specifier === '@hotwired/turbo') {
+            return { url: 'data:text/javascript,export const session = { restorationIdentifier: "r1" };', format: 'module', shortCircuit: true };
+        }
+
+        return nextResolve(specifier, context);
+    },
+});
+
+const hold = input.hold ? ` data-msp-refresh-hold="${input.hold}"` : '';
+const items = (from, count) => Array.from({ length: count }, (_, i) => `<div class="item">puzzle ${from + i}</div>`).join('');
+const dom = new JSDOM(`<!doctype html><html><body><div data-controller="puzzle-load-more">`
+    + `<div data-puzzle-load-more-target="grid"${hold}>${items(1, 2 + 2 * (Number(input.hold) || 0))}</div>`
+    + `<p data-puzzle-load-more-target="footer"><button data-action="puzzle-load-more#load" data-puzzle-load-more-target="button" data-next-url="/en/puzzle-search-items?page=${2 + (Number(input.hold) || 0)}">`
+    + `<span data-puzzle-load-more-target="spinner" class="d-none"></span><span data-puzzle-load-more-target="label">Show more</span></button>`
+    + `<small data-puzzle-load-more-target="remaining">40 more</small></p></div></body></html>`, { url: 'https://msp.test/en/puzzle' });
+const { window } = dom;
+for (const name of ['window', 'document', 'MutationObserver', 'Element', 'HTMLElement', 'Node', 'Event', 'CustomEvent', 'MouseEvent', 'KeyboardEvent', 'sessionStorage', 'location']) {
+    globalThis[name] = name === 'window' ? window : window[name];
+}
+window.isNativeApp = input.app !== false;
+window.scrollTo = () => {};
+
+const fetched = [];
+// The controller reads `ok` and `json()` of the puzzle_search_items answer
+globalThis.fetch = async (url) => {
+    fetched.push(String(url));
+    const page = Number(new URL(String(url), 'https://msp.test').searchParams.get('page'));
+
+    return { ok: true, json: async () => ({ html: items(page * 2 - 1, 2), hasMore: true, nextUrl: `/en/puzzle-search-items?page=${page + 1}`, remainingLabel: 'more' }) };
+};
+
+// What the list remembered for this history entry (Back after "Show more" twice, scrolled)
+if (input.remembered) {
+    window.sessionStorage.setItem('msp-load-more:r1:/en/puzzle', JSON.stringify({ pages: input.remembered, y: 900 }));
+}
+
+const { Application } = await import('@hotwired/stimulus');
+const { default: LoadMore } = await import('../assets/controllers/puzzle_load_more_controller.js');
+const application = Application.start(window.document.documentElement);
+application.register('puzzle-load-more', LoadMore);
+const settle = () => new Promise((resolve) => setTimeout(resolve, 50));
+await settle();
+
+const grid = () => window.document.querySelector('[data-puzzle-load-more-target="grid"]');
+const out = { fetchedAtConnect: [...fetched], itemsAtConnect: grid().children.length, holdAtConnect: grid().getAttribute('data-msp-refresh-hold') };
+
+if (input.thenLoad) {
+    window.document.querySelector('button').dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
+    await settle();
+    out.afterLoad = { items: grid().children.length, hold: grid().getAttribute('data-msp-refresh-hold'), fetched: [...fetched] };
+}
+
+if (input.thenFilter) {
+    // A filter change: the library replaces the footer with page one's button
+    window.document.querySelector('[data-puzzle-load-more-target="footer"]').innerHTML = '<button data-action="puzzle-load-more#load" data-puzzle-load-more-target="button" data-next-url="/en/puzzle-search-items?page=2&brand=x"><span data-puzzle-load-more-target="spinner"></span><span data-puzzle-load-more-target="label"></span></button><small data-puzzle-load-more-target="remaining"></small>';
+    await settle();
+    out.afterFilter = { hold: grid().getAttribute('data-msp-refresh-hold') };
+}
+
+process.stdout.write(JSON.stringify(out));
+process.exit(0);

@@ -43,8 +43,7 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Jan on TestFlight: push / Back / swipe-back on a slow connection, the ☰ and sign-in sheets
 
 ## Apps: page cache, after stage B (`docs/features/mobile-apps/native-chrome.md` "Page cache, stage B")
-- [ ] The puzzle list (Puzzles tab root) as B: `puzzle_load_more_controller.js` must not append its pages again on a
-      restored copy, and PuzzleSearch must not be re-rendered while appended pages are shown (it drops them - a jump)
+- [x] The puzzle list (Puzzles tab root) as B - 2026-12-06 (native-chrome.md "The puzzle list as B")
 - [ ] Ladders as B once the ladder cache stream has landed (`LadderTable` is lazy, 4 per page) - and after PR #624 (only the
       new rows of "Show more" / gap rows are sent): check that a B refresh keeps the rows a player revealed
 - [x] Messages list as B with the optimistic read on tap (proposal section 6) - 2026-12-06

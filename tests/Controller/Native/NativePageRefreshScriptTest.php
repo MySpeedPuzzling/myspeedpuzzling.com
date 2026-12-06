@@ -60,12 +60,42 @@ final class NativePageRefreshScriptTest extends TestCase
         self::assertSame('times v1', $after['times'], 'the stub component renders nothing');
         self::assertSame(['PuzzleTimes'], $result['rendered']);
         self::assertSame([], $result['componentRequests']);
+        // No loading state of its own for a background re-render: the page is marked quiet only while it runs
+        self::assertSame([false, [true], false], [$result['quietBefore'], $result['quietDuringRender'], $result['quietAfter']]);
 
         // A fresh page now: no longer a copy, stamped again (a later copy starts its 10 minutes from now)
         self::assertFalse($after['restored']);
         self::assertIsString($after['fetchedAt']);
         self::assertIsString($result['fetchedBefore']);
         self::assertGreaterThanOrEqual((int) $result['fetchedBefore'], (int) $after['fetchedAt']);
+    }
+
+    /**
+     * The puzzle list (class B): while "Show more" appended pages, its grid carries `data-msp-refresh-hold` - PuzzleSearch
+     * is not re-rendered (that would drop the pages, a jump) on Back nor when shown again; the rest of the page is
+     */
+    public function testAComponentHoldingAppendedPagesIsNotReRendered(): void
+    {
+        $back = $this->harness(['scenario' => 'back', 'hold' => true]);
+        self::assertSame([], $back['rendered'], 'Back: the copy keeps the appended pages');
+        self::assertSame('puzzle v2', $this->after($back)['text'], 'the page around it is refreshed');
+
+        $shown = $this->harness(['scenario' => 'shown-again', 'hold' => true]);
+        self::assertSame([], $shown['rendered'], 'shown again: the same');
+        self::assertCount(1, $this->list($shown, 'requests'));
+    }
+
+    /**
+     * The puzzle list's grid is replaced as a whole by the library (`data-skip-morph`): its pictures come as new nodes - the
+     * ones that were shown get `loaded` back at once (no fade-in of every picture on each Back)
+     */
+    public function testPicturesOfAPartReplacedAsAWholeStayShown(): void
+    {
+        $result = $this->harness(['scenario' => 'grid-pictures', 'start' => 'live', 'real' => true, 'grid' => true]);
+
+        /** @var array<string, mixed> $grid */
+        $grid = $result['grid'];
+        self::assertSame(['replaced' => true, 'loaded' => true, 'text' => 'completed v2'], $grid);
     }
 
     public function testTheConnectionBackRefreshesACopyShownOffline(): void

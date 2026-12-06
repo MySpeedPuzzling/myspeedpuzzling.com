@@ -183,14 +183,14 @@ progress: `STATUS.md` there.
   Pins: `NativePageCacheScriptTest` (real Turbo 8.0.23, reproduces #276; an upgrade re-reads the hooks).
 - **Page cache, stage B** (native-chrome.md "Page cache, stage B"): class B routes
   (`NativeSnapshotPolicy::REFRESH_ROUTES` - Home, recent activity, puzzle detail, player profile, brand pages + directory,
-  Puzzlers, Messages - a tap reads at once; reason per route) are kept like A and carry `<meta name="msp-page-cache" content="refresh">` (apps only,
+  Puzzlers, Messages - a tap reads at once, the puzzle list - appended pages held: `data-msp-refresh-hold`; reason per route) are kept like A and carry `<meta name="msp-page-cache" content="refresh">` (apps only,
   `native_snapshot_refresh_meta()` - never an `{% if %}` on that line: Twig eats the newline). `assets/native_page_refresh.js`: after Back shows the copy a plain GET
   (no Turbo visit) is morphed into `<main>` only; Live Component roots, widgets, loaded frames, busy forms are never
   morphed; open states, a controller element's class/hidden/inert/style/tabindex, targets' hidden are kept; components
   re-render from the fresh markup (same props) or the server, keeping open states and lazy pictures' `loaded`; scroll anchor laid back at the next frame (F16);
   401/403/404/410/redirect/viewer → replace visit, 429/5xx/offline → copy stays. A new B route needs its controllers audited (the doc's list) and must stay out of `NEVER_KEPT_ROUTES` and
-  every form / sheet / live list (`NativeSnapshotPolicyTest`). Pins: `NativePageRefreshScriptTest`. Not B yet (docs/TODO.md):
-  the puzzle list, ladders. List rows keep stable ids (`RefreshedPageRowIdsTest`). **Shown again** (F17, native-chrome.md): a page visible
+  every form / sheet / live list (`NativeSnapshotPolicyTest`). Pins: `NativePageRefreshScriptTest`. Not B yet (docs/TODO.md): ladders.
+  A background re-render shows no loading state (`data-msp-quiet-render`). List rows keep stable ids (`RefreshedPageRowIdsTest`). **Shown again** (F17, native-chrome.md): a page visible
   again (tab switch, foreground, Back to a copy) fetched > 5 s ago refreshes in the background - B + `REVISIT_ROUTES`
   (`native_you`, no Back copy) by this morph (+ launcher), any other page only
   `#msp-account-notices` from `native_account_notices` (no page GET, no Turbo reload); the Android shell sends `msp:shown-again` (`ShownAgain.kt`, never pauses WebViews).

@@ -90,6 +90,13 @@ const FLASH = ':scope > .alert-dismissible[role="alert"]';
 const LIVE_ROOT = '[data-controller~="live"]';
 // Live Components with nothing of the page's data to bring up to date (the site search: its results come from typing)
 const NOT_RE_RENDERED = ['GlobalSearch'];
+/**
+ * A component holding an element with this attribute is not re-rendered by the refresh: its re-render would drop what a
+ * script added (the puzzle list's appended pages - puzzle_load_more_controller.js sets it while pages are appended)
+ */
+export const REFRESH_HOLD = 'data-msp-refresh-hold';
+/** On <html> while a background re-render runs: its loading state stays hidden (`_native-app.scss`) */
+export const QUIET_RENDER = 'data-msp-quiet-render';
 // Widgets a script built next to a field (never in the server's HTML): never morphed, never removed
 const WIDGETS = '.ts-wrapper, .ts-dropdown, .flatpickr-calendar';
 // Parts loaded or enhanced after the page: never morphed, but they go when the fresh page has them no more
@@ -287,12 +294,26 @@ function shownPictures(root) {
     return root ? [...root.querySelectorAll('img.lazy-img.loaded')].map((img) => [img, img.getAttribute('src')]) : [];
 }
 
-function showPicturesAgain(pictures) {
+/**
+ * Gives `loaded` back in the same task as the re-render, before anything is painted (so no fade runs): to the pictures
+ * that had it and kept their `src`, and to a new picture of a `src` that was shown - a part the library replaces as a
+ * whole (`data-skip-morph`: the puzzle list's grid) brings new nodes of the same pictures, which would fade in again
+ */
+function showPicturesAgain(pictures, root = null) {
+    const shown = new Set();
     pictures.forEach(([img, src]) => {
+        shown.add(src);
         if (img.isConnected && !img.classList.contains('loaded') && img.getAttribute('src') === src) {
             img.classList.add('loaded');
         }
     });
+    if (root !== null && shown.size > 0) {
+        root.querySelectorAll('img.lazy-img:not(.loaded)').forEach((img) => {
+            if (shown.has(img.getAttribute('src'))) {
+                img.classList.add('loaded');
+            }
+        });
+    }
 }
 
 /** Forms and fields the player is busy with: never morphed */
@@ -421,7 +442,7 @@ export function installNativePageRefresh(Turbo, win = window, liveComponentOf = 
                 });
             }
             states = null;
-            showPicturesAgain(pictures);
+            showPicturesAgain(pictures, component.element);
             pictures = [];
             anchors.layBack(anchor);
             anchor = null;
@@ -437,6 +458,8 @@ export function installNativePageRefresh(Turbo, win = window, liveComponentOf = 
             // Not a component any more: nothing to refresh
         });
     };
+
+    let quietRenders = 0;
 
     // `html`: the component's markup in the fresh page (same props), else null - then it asks the server
     // `stale`: what a stale checksum (400, a deploy changed the component) does - Turbo's own reload after Back, nothing on
@@ -474,11 +497,27 @@ export function installNativePageRefresh(Turbo, win = window, liveComponentOf = 
         const store = component.valueStore;
         const clean = !store || typeof store.getDirtyProps !== 'function'
             || (Object.keys(store.getDirtyProps()).length === 0 && (component.pendingActions || []).length === 0);
-        const request = html !== null && clean
-            ? answeredWith(html, () => component.render())
-            : withoutLiveUrl(() => component.render());
+        // The library shows its loading state for this render too ("Searching…", spinners, a dimmed list): the player did
+        // not ask for it - `_native-app.scss` keeps it hidden while a background re-render runs
+        quietRenders += 1;
+        doc.documentElement.setAttribute(QUIET_RENDER, '');
+        const quietAgain = () => {
+            quietRenders -= 1;
+            if (quietRenders === 0) {
+                doc.documentElement.removeAttribute(QUIET_RENDER);
+            }
+        };
+        let request;
+        try {
+            request = html !== null && clean
+                ? answeredWith(html, () => component.render())
+                : withoutLiveUrl(() => component.render());
+        } catch (error) {
+            quietAgain();
+            throw error;
+        }
 
-        return Promise.resolve(request).then(done, done);
+        return Promise.resolve(request).then(done, done).then(quietAgain);
     });
 
     // A placeholder of `loading="lazy"` (rendered when it appears) or `loading="defer"` (rendered at its connect)
@@ -602,7 +641,8 @@ export function installNativePageRefresh(Turbo, win = window, liveComponentOf = 
         // Every component of the copy keeps the player's states over its re-renders (also the ones it does itself);
         // a lazy one not loaded yet loads fresh by itself when it appears
         const roots = [...doc.querySelectorAll(`main ${LIVE_ROOT}`)]
-            .filter((element) => !NOT_RE_RENDERED.includes(element.getAttribute('data-live-name-value')));
+            .filter((element) => !NOT_RE_RENDERED.includes(element.getAttribute('data-live-name-value'))
+                && element.querySelector(`[${REFRESH_HOLD}]`) === null);
         roots.forEach((element) => withComponent(element, keepClientState));
         const loaded = roots.filter((element) => !isLazy(element));
 

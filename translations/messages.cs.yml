@@ -18045,6 +18045,7 @@ site_search:
         text: "Zkus kratší název, kód značky z krabice nebo naskenuj čárový kód."
         add_puzzle: "Přidat chybějící puzzle"
 relax_solvers:
+    link: "%count%× relax mód"
     heading: "Složeno v relax módu (%count%×)"
     note: "Bez času, bez pořadí. Nejnovější nahoře."
     no_date: "Bez data"

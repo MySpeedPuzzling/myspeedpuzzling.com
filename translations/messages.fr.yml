@@ -18037,6 +18037,7 @@ site_search:
         text: "Essaie un nom plus court, le code de la marque sur la boîte ou scanne son code-barres."
         add_puzzle: "Ajouter un puzzle manquant"
 relax_solvers:
+    link: "%count%× mode relax"
     heading: "Résolu en mode relax (%count%×)"
     note: "Sans temps, sans classement. Les plus récents d’abord."
     no_date: "Sans date"

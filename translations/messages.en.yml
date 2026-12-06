@@ -18303,6 +18303,7 @@ site_search:
         text: "Try a shorter name, the brand code on the box, or scan its barcode."
         add_puzzle: "Add a puzzle that is missing"
 relax_solvers:
+    link: "%count%× relax mode"
     heading: "Solved in relax mode (%count%×)"
     note: "No time, no rank. Newest first."
     no_date: "No date"

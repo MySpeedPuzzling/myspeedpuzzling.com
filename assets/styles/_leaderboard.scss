@@ -1167,3 +1167,28 @@ $lb-relax-ink: #7a5a2e;
 .lb-relax-more[aria-expanded="true"] {
     display: none;
 }
+
+// Phones: edge to edge like the times table above it (app.scss, `.custom-table-wrapper`) - the side padding goes to the
+// heading and to the outer cells
+@media (max-width: 575.98px) {
+    .lb-relax {
+        margin-left: calc(50% - 50vw);
+        margin-right: calc(50% - 50vw);
+        padding: 12px 0 6px;
+        border-radius: 0;
+
+        .lb-table > :not(caption) > tr > :first-child {
+            padding-left: 15px;
+        }
+
+        .lb-table > :not(caption) > tr > :last-child {
+            padding-right: 15px;
+        }
+    }
+
+    .lb-relax-heading,
+    .lb-relax-note {
+        margin-left: 15px;
+        margin-right: 15px;
+    }
+}

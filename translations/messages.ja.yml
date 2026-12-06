@@ -18003,6 +18003,7 @@ site_search:
         text: "短い名前、箱のブランドコードで試すか、バーコードをスキャンしてください。"
         add_puzzle: "足りないパズルを追加"
 relax_solvers:
+    link: "リラックス %count%回"
     heading: "リラックスモードで完成（%count%回）"
     note: "タイムなし・順位なし。新しい順。"
     no_date: "日付なし"

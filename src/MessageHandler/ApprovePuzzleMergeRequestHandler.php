@@ -21,6 +21,7 @@ use SpeedPuzzling\Web\Entity\Conversation;
 use SpeedPuzzling\Web\Entity\LentPuzzle;
 use SpeedPuzzling\Web\Entity\Notification;
 use SpeedPuzzling\Web\Entity\Player;
+use SpeedPuzzling\Web\Entity\PreviouslyOwnedPuzzle;
 use SpeedPuzzling\Web\Entity\Puzzle;
 use SpeedPuzzling\Web\Entity\PuzzleMergeAudit;
 use SpeedPuzzling\Web\Entity\PuzzleSolvingTime;
@@ -62,6 +63,7 @@ use SpeedPuzzling\Web\Value\PuzzleMergeNames;
 use SpeedPuzzling\Web\Value\PuzzleRecordVersion;
 use SpeedPuzzling\Web\Value\PuzzleReportStatus;
 use SpeedPuzzling\Web\Services\ListingRequest\ListingRequestCloser;
+use SpeedPuzzling\Web\Services\CollectionItemRows;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -90,6 +92,7 @@ readonly final class ApprovePuzzleMergeRequestHandler
         private MessageBusInterface $messageBus,
         private DataImportPuzzleRepository $dataImportPuzzleRepository,
         private ImportPuzzleDecisionRepository $importPuzzleDecisionRepository,
+        private CollectionItemRows $collectionItemRows,
     ) {
     }
 
@@ -438,6 +441,7 @@ readonly final class ApprovePuzzleMergeRequestHandler
             'lentPuzzles' => ['moved' => [], 'droppedAsDuplicate' => []],
             'lentPuzzleTransfers' => [],
             'soldSwappedItems' => [],
+            'previouslyOwnedPuzzles' => [],
             'competitionRoundPuzzles' => ['moved' => [], 'droppedAsDuplicate' => [], 'unboxedSet' => []],
             'conversations' => [],
             'stopwatches' => [],
@@ -480,10 +484,12 @@ readonly final class ApprovePuzzleMergeRequestHandler
                     'puzzle' => $survivorPuzzle,
                 ]);
                 if ($survivorItem !== null) {
-                    // Two items of one player become one. What the owner wrote in their own fields
-                    // (docs/features/custom-fields.md "Collection items") stays on the survivor's item, and the fields
-                    // it does not hold are filled from the merged one. Private values: never in the audit snapshot
-                    $survivorItem->fillCustomValueGapsFrom($item);
+                    // Two items of one player become one (CollectionItemRows::becomeOne()). What the owner wrote in their
+                    // own fields (docs/features/custom-fields.md "Collection items") stays on the survivor's item, and
+                    // the fields it does not hold are filled from the merged one; it keeps the larger number of copies
+                    // and takes every photo of the merged item's copy - re-pointed now, before the item's removal would
+                    // cascade them away. Private values: never in the audit snapshot
+                    $this->collectionItemRows->becomeOne([[$survivorItem, $item]]);
                     $survivorItems[$key] = $survivorItem;
                     $this->entityManager->remove($item);
                     $inventory['collectionItems']['droppedAsDuplicate'][] = $item->id->toString();
@@ -582,6 +588,14 @@ readonly final class ApprovePuzzleMergeRequestHandler
             foreach ($soldSwappedItems as $item) {
                 $item->puzzle = $survivorPuzzle;
                 $inventory['soldSwappedItems'][] = $item->id->toString();
+            }
+
+            // "Previously owned" entries (the player's own history, docs/features/collections/home-collection/README.md)
+            // - no unique constraint, a blocking foreign key: they move with everything on them
+            $previouslyOwnedPuzzles = $this->entityManager->getRepository(PreviouslyOwnedPuzzle::class)->findBy(['puzzle' => $puzzleToMerge]);
+            foreach ($previouslyOwnedPuzzles as $previouslyOwned) {
+                $previouslyOwned->puzzleMergedInto($survivorPuzzle);
+                $inventory['previouslyOwnedPuzzles'][] = $previouslyOwned->id->toString();
             }
 
             // Competition rounds reference the puzzle with a blocking foreign key: leaving

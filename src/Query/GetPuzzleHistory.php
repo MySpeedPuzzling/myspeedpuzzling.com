@@ -33,6 +33,7 @@ readonly final class GetPuzzleHistory
         'lentPuzzles' => 'lendings',
         'lentPuzzleTransfers' => 'lending transfers',
         'soldSwappedItems' => 'sold/swapped records',
+        'previouslyOwnedPuzzles' => 'previously owned records',
         'competitionRoundPuzzles' => 'event round puzzles',
         'conversations' => 'conversations',
         'stopwatches' => 'stopwatches',

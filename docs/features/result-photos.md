@@ -134,7 +134,7 @@ Up to 5 photos per result, still seen only by whoever may edit the result. Nothi
 types, `AddPuzzleSolvingTime` / `AddPuzzleTracking` / `EditPuzzleSolvingTime` or their handlers changed; without
 JavaScript (or with the switch off) the form is the single photo field it was.
 
-- **Table** `result_photo` (`ResultPhoto`, `ResultPhotoRepository`; migration `Version20261206222818`, additive): photos
+- **Table** `result_photo` (`ResultPhoto`, `ResultPhotoRepository`; migration `Version20261207000910`, additive): photos
   2-5 with `position` 2..5, the privacy-safe `upload_metadata` summary, FK `ON DELETE CASCADE`. `result_media` is not
   built yet (it carries the switch and the video - phases 2 and 4). The `photo` → path rule: a stored photo 2-5 is
   `players/<tracker>/<timeId>-<token>.<ext>` - deterministic, so the form's resend finds what it stored and stores

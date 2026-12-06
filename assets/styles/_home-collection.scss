@@ -556,3 +556,32 @@
         right: 0.5rem;
     }
 }
+
+// S3 - sharing with chosen people ("Who can see <collection>", "Shared with you" on the own library,
+// docs/features/collections/home-collection/sharing.md)
+.collection-sharing,
+.collection-sharing-with-you {
+    .min-width-0 {
+        min-width: 0;
+    }
+}
+
+.collection-sharing {
+    // Every button of the page is a comfortable tap on a phone
+    .collection-sharing-target {
+        min-height: 44px;
+    }
+
+    // A long name on a favourite chip is cut, never pushes the row wider than the screen
+    .collection-sharing-name {
+        max-width: 14rem;
+    }
+}
+
+.collection-sharing-with-you .list-group-item {
+    min-height: 56px;
+}
+
+.collection-sharing-pill {
+    vertical-align: middle;
+}

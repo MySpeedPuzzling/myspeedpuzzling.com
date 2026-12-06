@@ -577,6 +577,43 @@ final class PrivateProfileCanaryTest extends WebTestCase
         }
     }
 
+    /**
+     * "Only people I choose" (docs/features/collections/home-collection/sharing.md): she shares her main collection
+     * with the friend and with a member stranger. Being chosen never reveals a private profile - the stranger gets
+     * neither the collection nor her name, on her pages or in "Shared with you" on their own library; the friend
+     * (on her allow list) gets both.
+     */
+    public function testHerSharedCollectionOpensForAChosenFriendOnlyWhenTheyAreOnTheAllowList(): void
+    {
+        $browser = self::createClient();
+        $database = self::getContainer()->get(Connection::class);
+        $database->executeStatement("UPDATE player SET puzzle_collection_visibility = 'shared' WHERE id = :id", ['id' => self::OWNER]);
+        $database->executeStatement(
+            'INSERT INTO collection_item (id, added_at, collection_id, player_id, puzzle_id) VALUES (:id, ' . TestClock::SQL_NOW . ', NULL, :owner, :puzzle)',
+            ['id' => Uuid::uuid7()->toString(), 'owner' => self::OWNER, 'puzzle' => PuzzleFixture::PUZZLE_3000],
+        );
+        foreach ([self::FRIEND, self::STRANGERS['member']] as $viewer) {
+            $database->executeStatement(
+                'INSERT INTO collection_viewer (id, owner_id, collection_id, viewer_id, added_at) VALUES (:id, :owner, NULL, :viewer, ' . TestClock::SQL_NOW . ')',
+                ['id' => Uuid::uuid7()->toString(), 'owner' => self::OWNER, 'viewer' => $viewer],
+            );
+        }
+        $collectionUrl = '/en/puzzle-collection/' . self::OWNER;
+
+        TestingLogin::asPlayer($browser, self::STRANGERS['member']);
+        self::assertStringNotContainsString(PuzzleFixture::PUZZLE_3000, $this->get($browser, $collectionUrl));
+        $ownLibrary = $this->get($browser, '/en/puzzle-library/' . self::STRANGERS['member']);
+        self::assertStringNotContainsString('library-shared-with-you-section', $ownLibrary);
+        self::assertStringNotContainsString(self::OWNER_NAME, $ownLibrary);
+
+        TestingLogin::asPlayer($browser, self::FRIEND);
+        self::assertStringContainsString(PuzzleFixture::PUZZLE_3000, $this->get($browser, $collectionUrl), 'No canary: the chosen friend does not see her shared collection.');
+        $ownLibrary = $this->get($browser, '/en/puzzle-library/' . self::FRIEND);
+        self::assertStringContainsString('library-shared-with-you-section', $ownLibrary);
+        self::assertStringContainsString(self::OWNER_NAME, $ownLibrary);
+        self::assertStringContainsString('no-store', (string) $browser->getResponse()->headers->get('Cache-Control'));
+    }
+
     public function testRemovingTheFriendHidesThePlayerAgain(): void
     {
         $browser = self::createClient();

@@ -1,0 +1,134 @@
+{% extends 'base.html.twig' %}
+
+{% set hide_comparison_launcher = true %}
+
+{% block title %}{{ 'collection_sharing.title'|trans({'%name%': collection_name}) }}{% endblock %}
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+
+{#
+    "Who can see <collection>" (docs/features/collections/home-collection/sharing.md). Parameters: owner (PlayerProfile),
+    route_collection_id (uuid or "main"), collection_id (null = main), collection_name, visibility, can_add, viewers
+    (list<CollectionViewerOverview>), limit, limit_reached, suggestions (list<PlayerIdentification>), form.
+#}
+{% block content %}
+{% set collection_url = collection_id is null
+    ? path('system_collection_detail', {playerId: owner.playerId})
+    : path('collection_detail', {collectionId: collection_id}) %}
+{% set edit_url = collection_id is null
+    ? path('edit_system_collection', {playerId: owner.playerId, returnTo: 'sharing', 'return': app.request.requestUri, 'return_title': 'collection_sharing.short_title'|trans})
+    : path('edit_collection', {collectionId: collection_id, returnTo: 'sharing', 'return': app.request.requestUri, 'return_title': 'collection_sharing.short_title'|trans}) %}
+{% set csrf = csrf_token(constant('SpeedPuzzling\\Web\\Controller\\CollectionSharing\\CollectionSharingController::CSRF_TOKEN_ID')) %}
+{% set is_shared = visibility.value == 'shared' %}
+
+<div class="collection-sharing">
+    {% include '_return_back_button.html.twig' with {fallbackUrl: collection_url, fallbackTitle: collection_name} %}
+
+    <h1 class="h3 mb-1"><i class="bi bi-people me-2" aria-hidden="true"></i>{{ 'collection_sharing.title'|trans({'%name%': collection_name}) }}</h1>
+    <p class="text-muted mb-3">{{ 'collection_sharing.intro'|trans }}</p>
+
+    {# Where the collection stands right now: the list counts only while it is "Only people I choose" #}
+    {% if is_shared %}
+        <div class="d-flex align-items-start gap-2 fs-sm mb-3 text-body" data-testid="collection-sharing-status">
+            <i class="bi bi-people-fill text-primary mt-1" aria-hidden="true"></i>
+            <span>{{ 'collection_sharing.status.shared'|trans }}</span>
+        </div>
+    {% else %}
+        <div class="alert alert-info d-flex flex-column flex-sm-row align-items-sm-center gap-2 fs-sm" data-testid="collection-sharing-status">
+            <div class="flex-grow-1">
+                <i class="bi bi-info-circle me-1" aria-hidden="true"></i>
+                {{ (visibility.value == 'public' ? 'collection_sharing.status.public' : 'collection_sharing.status.private')|trans }}
+            </div>
+            <a href="{{ edit_url }}" class="btn btn-sm btn-outline-primary flex-shrink-0 collection-sharing-target">{{ 'collection_sharing.change_visibility'|trans }}</a>
+        </div>
+    {% endif %}
+
+    {# Being chosen for a collection never reveals a private profile #}
+    {% if owner.isPrivateProfile %}
+        <div class="alert alert-warning fs-sm" data-testid="collection-sharing-private-profile">
+            <i class="bi bi-incognito me-1" aria-hidden="true"></i>
+            {{ 'collection_sharing.private_profile'|trans }}
+            <a href="{{ path('private_profile_viewers') }}">{{ 'collection_sharing.private_profile_link'|trans }}</a>
+        </div>
+    {% endif %}
+
+    <div class="card card-body shadow-sm mb-4">
+        <h2 class="h5">{{ 'collection_sharing.add_title'|trans }}</h2>
+
+        {% if not can_add %}
+            {# A lapsed member keeps their custom collections and can still remove people - adding is for members #}
+            <p class="fs-sm text-muted mb-2">{{ 'collection_sharing.members_only'|trans }}</p>
+            <div>
+                <button type="button" class="btn btn-outline-primary collection-sharing-target" data-bs-toggle="modal" data-bs-target="#membersExclusiveModal">
+                    <i class="ci-locked me-1" aria-hidden="true"></i>{{ 'membership.members_exclusive_short'|trans }}
+                </button>
+            </div>
+        {% elseif limit_reached %}
+            <p class="fs-sm mb-0" data-testid="collection-sharing-limit">{{ 'collection_sharing.limit_reached'|trans({'%limit%': limit}) }}</p>
+        {% else %}
+            {{ form_start(form, {action: path('collection_sharing', {collectionId: route_collection_id})}) }}
+                <div data-controller="player-search-autocomplete" data-player-search-autocomplete-url-value="{{ path('player_search_autocomplete') }}">
+                    {{ form_row(form.players) }}
+                </div>
+
+                <button type="submit" class="btn btn-primary collection-sharing-target">{{ 'collection_sharing.add_submit'|trans }}</button>
+            {{ form_end(form) }}
+
+            {% if suggestions is not empty %}
+                <hr>
+                <p class="fs-sm text-muted mb-2">{{ 'collection_sharing.suggestions'|trans }}</p>
+                <div class="d-flex flex-wrap gap-2">
+                    {% for suggestion in suggestions %}
+                        <form action="{{ path('collection_sharing_add', {collectionId: route_collection_id, playerId: suggestion.playerId}) }}" method="post">
+                            <input type="hidden" name="_token" value="{{ csrf }}">
+                            <button type="submit" class="btn btn-sm btn-outline-primary rounded-pill collection-sharing-target d-inline-flex align-items-center gap-1">
+                                <i class="bi bi-plus-lg" aria-hidden="true"></i>
+                                <span class="text-truncate collection-sharing-name">{{ player_display_name(suggestion.playerName, suggestion.playerCode) }}</span>
+                            </button>
+                        </form>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endif %}
+    </div>
+
+    <h2 class="h5">{{ 'collection_sharing.list_title'|trans({'%count%': viewers|length}) }}</h2>
+
+    {% if viewers is empty %}
+        <div class="text-center py-4 text-muted" data-testid="collection-sharing-empty">
+            <i class="bi bi-people fs-1 d-block mb-3" aria-hidden="true"></i>
+            <p class="mb-0">{{ 'collection_sharing.empty'|trans }}</p>
+        </div>
+    {% else %}
+        <ul class="list-group" data-testid="collection-sharing-list">
+            {% for viewer in viewers %}
+                <li class="list-group-item d-flex align-items-center justify-content-between py-3 gap-2">
+                    <div class="d-flex align-items-center min-width-0">
+                        <div class="me-2 me-sm-3 flex-shrink-0">
+                            {{ include('messaging/_avatar.html.twig', {avatar: viewer.playerAvatar, size: 44}) }}
+                        </div>
+                        <div class="min-width-0">
+                            <a class="fw-bold d-block text-truncate" href="{{ path('player_profile', {playerId: viewer.playerId}) }}">{{ player_display_name(viewer.playerName, viewer.playerCode) }}</a>
+                            <span class="fs-sm text-muted">
+                                #{{ viewer.playerCode|upper }}
+                                {% if viewer.playerCountry is not null %}
+                                    <span class="fi fi-{{ viewer.playerCountry.name }} shadow-custom ms-1" style="font-size: 0.75rem;"></span>
+                                {% endif %}
+                            </span>
+                            {% if not viewer.seesProfile %}
+                                <span class="d-block fs-xs text-warning" data-testid="collection-sharing-not-on-profile-list">
+                                    <i class="bi bi-incognito me-1" aria-hidden="true"></i>{{ 'collection_sharing.not_on_profile_list'|trans }}
+                                </span>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <form action="{{ path('collection_sharing_remove', {collectionId: route_collection_id, playerId: viewer.playerId}) }}" method="post" class="flex-shrink-0">
+                        <input type="hidden" name="_token" value="{{ csrf }}">
+                        <button type="submit" class="btn btn-sm btn-outline-secondary collection-sharing-target" aria-label="{{ 'collection_sharing.remove_label'|trans({'%name%': player_display_name(viewer.playerName, viewer.playerCode)}) }}">{{ 'collection_sharing.remove'|trans }}</button>
+                    </form>
+                </li>
+            {% endfor %}
+        </ul>
+        <p class="fs-xs text-muted mt-2">{{ 'collection_sharing.limit_note'|trans({'%limit%': limit}) }}</p>
+    {% endif %}
+</div>
+{% endblock %}

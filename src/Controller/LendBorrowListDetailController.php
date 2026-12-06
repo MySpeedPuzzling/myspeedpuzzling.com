@@ -60,7 +60,7 @@ final class LendBorrowListDetailController extends AbstractController
         $visibility = $player->lendBorrowListVisibility;
 
         // Check visibility permissions - if private and not own profile, show private page
-        if ($visibility === CollectionVisibility::Private && !$isOwnProfile) {
+        if ($visibility !== CollectionVisibility::Public && !$isOwnProfile) {
             return $this->render('lend-borrow/private.html.twig', [
                 'player' => $player,
                 'collectionName' => $this->translator->trans('lend_borrow.name'),

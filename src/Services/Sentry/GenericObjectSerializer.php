@@ -6,6 +6,8 @@ namespace SpeedPuzzling\Web\Services\Sentry;
 
 use DateTimeInterface;
 use Ramsey\Uuid\UuidInterface;
+use SpeedPuzzling\Web\Entity\CopyPhoto;
+use SpeedPuzzling\Web\Message\CaptionCopyPhoto;
 use SpeedPuzzling\Web\Message\RegisterPushDevice;
 use SpeedPuzzling\Web\Message\RemovePushDevice;
 use SpeedPuzzling\Web\Message\SetCollectionItemCustomValues;
@@ -40,6 +42,9 @@ final class GenericObjectSerializer
         CustomValues::class => ['values'],
         CustomFieldsForm::class => ['inputs'],
         OwnCustomColumns::class => ['valuesByRow'],
+        // The owner's caption of a photo of their copy (docs/features/collections/home-collection/README.md)
+        CaptionCopyPhoto::class => ['caption'],
+        CopyPhoto::class => ['caption'],
         // A phone's push token (docs/features/mobile-apps/push-notifications.md) - never in Sentry
         RegisterPushDevice::class => ['token'],
         RemovePushDevice::class => ['token'],

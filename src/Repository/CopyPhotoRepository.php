@@ -51,6 +51,27 @@ readonly final class CopyPhotoRepository
     }
 
     /**
+     * A photo of the given collection item of the given player - anything else (another item's photo, somebody
+     * else's, a photo of "Previously owned") is "not found".
+     *
+     * @throws CopyPhotoNotFound
+     */
+    public function getOnItemOf(string $copyPhotoId, string $collectionItemId, string $playerId): CopyPhoto
+    {
+        $photo = $this->get($copyPhotoId);
+
+        if (
+            strtolower($photo->player->id->toString()) !== strtolower($playerId)
+            || $photo->collectionItem === null
+            || strtolower($photo->collectionItem->id->toString()) !== strtolower($collectionItemId)
+        ) {
+            throw new CopyPhotoNotFound();
+        }
+
+        return $photo;
+    }
+
+    /**
      * The photos of the given items in one statement, in their order (position, then id) - every item of one player
      * or of several, as the caller needs (the items are the caller's own: this reads nothing else).
      *

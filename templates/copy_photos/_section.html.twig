@@ -1,5 +1,79 @@
 {#
     Photos of the player's own copy on the "Your copy" sheet (docs/features/collections/home-collection/README.md
-    "Photos of your copy", implementation-plan.md stream S2) - an include point of the foundation: stream S2 fills it.
-    Renders nothing until then, and nothing while the flag `copy_photos` (COPY_PHOTOS) is off.
+    "Photos of your copy"). Include it OUTSIDE the sheet's own <form> - its photos are small forms of their own.
+
+    Variables: item_id (the collection item), is_modal (unused - the section is the same in a modal and on a page),
+    copy_photos_section (optional: a CopyPhotoSection the controller already read), copy_photos_return (optional: where
+    a form without JavaScript comes back to - the page that includes the section by default). Prefixed on purpose: an
+    include sees the including template's variables, and the "Your copy" sheet has a `return_url` of its own (where its
+    Cancel goes). `player_id` may be passed but is never read: the photos are read for the signed-in player only
+    (own_copy_photos() → CopyPhotoUrls, which takes no player id), so somebody else's item renders nothing.
+
+    Renders nothing while the flag `copy_photos` (COPY_PHOTOS) is off - and then reads nothing either.
+    The part replaced by every change is #copy-photos-<item id> (_photos.html.twig); this wrapper and its script stay,
+    so uploads still running survive the swap.
 #}
+{% if copy_photos %}
+    {% set section = copy_photos_section ?? own_copy_photos(item_id) %}
+    {% if section is not null %}
+        {% set max_photos = constant('SpeedPuzzling\\Web\\Value\\CopyPhotoLimits::MAX_PER_ITEM') %}
+        <div class="copy-photos"
+             data-controller="copy-photos"
+             data-copy-photos-item-value="{{ section.collectionItemId }}"
+             data-copy-photos-max-value="{{ max_photos }}"
+             data-copy-photos-attach-url-value="{{ path('copy_photos_attach', {collectionItemId: section.collectionItemId}) }}"
+             data-copy-photos-upload-url-value="{{ path('copy_photos_upload', {collectionItemId: section.collectionItemId}) }}"
+             data-copy-photos-section-url-value="{{ path('copy_photos_section', {collectionItemId: section.collectionItemId}) }}"
+             data-copy-photos-csrf-token-value="{{ csrf_token('copy_photos') }}"
+             {% if direct_photo_uploads %}
+             data-copy-photos-start-url-value="{{ path('photo_upload_start') }}"
+             data-copy-photos-start-csrf-token-value="{{ csrf_token('photo_upload') }}"
+             data-copy-photos-report-url-value="{{ path('photo_upload_report') }}"
+             {% endif %}
+             data-copy-photos-texts-value="{{ {
+                 uploading: 'copy_photos.upload.uploading'|trans,
+                 uploading_many: 'copy_photos.upload.uploading_many'|trans,
+                 added: 'copy_photos.upload.added'|trans,
+                 retrying: 'photo_upload.retrying'|trans,
+                 waiting: 'photo_upload.waiting'|trans,
+                 failed: 'copy_photos.upload.failed'|trans,
+                 not_saved: 'copy_photos.upload.not_saved'|trans,
+                 unreadable: 'copy_photos.upload.unreadable'|trans,
+                 not_image: 'copy_photos.upload.not_image'|trans,
+                 too_many: 'copy_photos.upload.too_many'|trans,
+                 retry: 'copy_photos.upload.retry'|trans,
+                 dismiss: 'copy_photos.upload.dismiss'|trans,
+                 photo_of: 'copy_photos.lightbox.position'|trans,
+             }|json_encode }}"
+        >
+            {{ include('copy_photos/_photos.html.twig', {
+                section: section,
+                return_url: copy_photos_return ?? app.request.requestUri,
+                error: null,
+                caption_error: null,
+            }) }}
+
+            <p class="visually-hidden" aria-live="polite" data-copy-photos-target="status"></p>
+
+            {# The full-size photo - a <dialog> over the page or the sheet (keyboard: arrows, Esc) #}
+            <dialog class="copy-photos-lightbox" data-copy-photos-target="lightbox" aria-label="{{ 'copy_photos.lightbox.label'|trans }}">
+                <div class="copy-photos-lightbox-bar">
+                    <span class="copy-photos-lightbox-count" data-copy-photos-target="lightboxCount"></span>
+                    <button type="button" class="copy-photos-lightbox-button" data-action="copy-photos#closeLightbox" aria-label="{{ 'forms.close'|trans }}">
+                        <i class="bi bi-x-lg" aria-hidden="true"></i>
+                    </button>
+                </div>
+                <figure class="copy-photos-lightbox-figure">
+                    <img src="data:," alt="" data-copy-photos-target="lightboxImage" data-action="error->copy-photos#lightboxImageFailed">
+                    <figcaption data-copy-photos-target="lightboxCaption" hidden></figcaption>
+                </figure>
+                <button type="button" class="copy-photos-lightbox-button copy-photos-lightbox-prev" data-copy-photos-target="lightboxPrevious" data-action="copy-photos#previous" aria-label="{{ 'copy_photos.lightbox.previous'|trans }}">
+                    <i class="bi bi-chevron-left" aria-hidden="true"></i>
+                </button>
+                <button type="button" class="copy-photos-lightbox-button copy-photos-lightbox-next" data-copy-photos-target="lightboxNext" data-action="copy-photos#next" aria-label="{{ 'copy_photos.lightbox.next'|trans }}">
+                    <i class="bi bi-chevron-right" aria-hidden="true"></i>
+                </button>
+            </dialog>
+        </div>
+    {% endif %}
+{% endif %}

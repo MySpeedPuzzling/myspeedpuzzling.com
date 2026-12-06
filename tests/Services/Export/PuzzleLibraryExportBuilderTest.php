@@ -5,7 +5,11 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\Services\Export;
 
 use Doctrine\DBAL\Connection;
+use Doctrine\ORM\EntityManagerInterface;
+use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\Collection;
+use SpeedPuzzling\Web\Entity\CollectionItem;
+use SpeedPuzzling\Web\Entity\CopyPhoto;
 use SpeedPuzzling\Web\Query\GetCollectionItems;
 use SpeedPuzzling\Web\Query\GetPlayerProfile;
 use SpeedPuzzling\Web\Results\Export\ExportDocument;
@@ -16,6 +20,8 @@ use SpeedPuzzling\Web\Tests\DataFixtures\CollectionItemFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\SellSwapListItemFixture;
+use SpeedPuzzling\Web\Tests\TestClock;
+use SpeedPuzzling\Web\Value\CopyPhotoLimits;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 final class PuzzleLibraryExportBuilderTest extends KernelTestCase
@@ -81,7 +87,7 @@ final class PuzzleLibraryExportBuilderTest extends KernelTestCase
         $section = $this->section($this->build(PlayerFixture::PLAYER_WITH_STRIPE), 'collection_items');
 
         // A new column right after the item's own ones, before the shared puzzle columns
-        self::assertSame(['collection_item_id', 'collection_id', 'collection_name', 'added_at', 'comment', 'copies'], array_slice($section->columns, 0, 6));
+        self::assertSame(['collection_item_id', 'collection_id', 'collection_name', 'added_at', 'comment', 'copies', 'photos'], array_slice($section->columns, 0, 7));
         $copies = array_column($section->rows, 'copies', 'collection_item_id');
         self::assertSame(2, $copies[CollectionItemFixture::ITEM_01]);
         self::assertSame([1], array_values(array_unique(array_diff_key($copies, [CollectionItemFixture::ITEM_01 => true]))));
@@ -182,6 +188,40 @@ final class PuzzleLibraryExportBuilderTest extends KernelTestCase
 
         $public = $container->get(GetPlayerProfile::class)->byId(PlayerFixture::PLAYER_WITH_STRIPE);
         self::assertNull($public->timezone, 'Private data stays off the public profile row');
+    }
+
+    /**
+     * docs/features/collections/home-collection/README.md "Photos of your copy": the number of photos of each copy, never
+     * where they are - the objects are private
+     */
+    public function testCollectionItemsCountThePhotosOfTheCopyAndNeverSayWhereTheyAre(): void
+    {
+        self::bootKernel();
+        $container = self::getContainer();
+        $entityManager = $container->get(EntityManagerInterface::class);
+        $item = $entityManager->find(CollectionItem::class, CollectionItemFixture::ITEM_01);
+        self::assertNotNull($item);
+
+        for ($i = 0; $i < 2; $i++) {
+            $name = CopyPhotoLimits::directoryOf(PlayerFixture::PLAYER_WITH_STRIPE) . bin2hex(random_bytes(16));
+            $entityManager->persist(new CopyPhoto(Uuid::uuid7(), $item, $name . '.jpg', $name . '-thumb.jpg', $i, 'Box ' . $i, null, TestClock::now()));
+        }
+
+        $entityManager->flush();
+        $entityManager->clear();
+
+        $player = $container->get(GetPlayerProfile::class)->byId(PlayerFixture::PLAYER_WITH_STRIPE);
+        $items = $this->section($container->get(PuzzleLibraryExportBuilder::class)->build($player), 'collection_items');
+
+        self::assertContains('photos', $items->columns);
+        $photos = array_column($items->rows, 'photos', 'collection_item_id');
+        self::assertSame(2, $photos[CollectionItemFixture::ITEM_01]);
+        self::assertSame([0], array_values(array_unique(array_diff_key($photos, [CollectionItemFixture::ITEM_01 => true]))));
+
+        $everything = (string) json_encode($items->rows, JSON_UNESCAPED_SLASHES);
+        self::assertStringNotContainsString('private/copies', $everything);
+        self::assertStringNotContainsString('-thumb.jpg', $everything);
+        self::assertStringNotContainsString('Box 0', $everything, 'Captions are not exported either');
     }
 
     private function build(string $playerId): ExportDocument

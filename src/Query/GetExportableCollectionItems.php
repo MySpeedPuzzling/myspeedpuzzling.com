@@ -36,6 +36,7 @@ SELECT
     ci.added_at,
     ci.comment,
     ci.copies,
+    (SELECT COUNT(*) FROM copy_photo cp WHERE cp.collection_item_id = ci.id) AS photos,
     {$puzzleColumns}
 FROM collection_item ci
 INNER JOIN puzzle p ON p.id = ci.puzzle_id

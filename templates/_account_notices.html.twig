@@ -1,0 +1,10 @@
+{# The account's notices on every page (base.html.twig) and, in the apps, the answer of native_account_notices, which brings
+   them up to date on a page shown again (docs/features/mobile-apps/native-chrome.md "Fresh when shown again"). The odd
+   indentation keeps the web's bytes as they were when this sat in base.html.twig. #}
+{% if logged_user.profile is not null and logged_user.profile.emailUndeliverable is not null %}
+                {#- The player's address hard-bounced (docs/features/mass-mailing/README.md) - rides on their profile row #}
+                {{ include('_email_undeliverable_banner.html.twig', {problem: logged_user.profile.emailUndeliverable, email: logged_user.profile.email}) }}
+            {% elseif logged_user.profile is not null and logged_user.profile.emailVerificationReminder %}
+                {# The verification link was never clicked - rides on the profile row too #}
+                {{ include('_email_unverified_banner.html.twig', {email: logged_user.profile.email}) }}
+            {% endif %}

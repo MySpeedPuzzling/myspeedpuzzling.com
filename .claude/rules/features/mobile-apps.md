@@ -166,9 +166,9 @@ progress: `STATUS.md` there.
   only, the shells' and widgets' JSON exempt - `ALWAYS_ALLOWED_ROUTES`). Sentry tags
   `app.platform` / `app.version` / `app.build`. Every layout the apps visit has the `turbo-cache-control` meta
   (`NativeSnapshotCacheTest`).
-- **Page cache, stage A** (native-chrome.md "Page cache", Jan 2026-12-05; reverses V1-PLAN's ban): class A routes
-  (`NativeSnapshotPolicy::INSTANT_ROUTES` - FAQ, guides, data deletion, Help and support, For developers: no counter,
-  badge, live part, form or mark-read) get `turbo-cache-control: no-preview` (a copy for restore visits only: Back, Hotwire's "previous page", iOS's ☰-sheet hand-off; never a preview - it blinks on iOS) in shells advertising
+- **Page cache, stage A** (native-chrome.md "Page cache"): class A routes
+  (`NativeSnapshotPolicy::INSTANT_ROUTES` - FAQ, guides, data deletion, help, API docs: nothing live, no form
+  or mark-read) get `turbo-cache-control: no-preview` (restore visits only - Back, "previous page", the ☰ hand-off; a preview blinks on iOS) in shells advertising
   `top-bar` + `nav-badges`; everything else, the web (byte-identical) and older shells `no-cache` - forgetting a page makes it fresh.
   A new A route needs a reason there and must stay out of `NEVER_INSTANT_ROUTES` and every form / sheet / live list
   (`NativeSnapshotPolicyTest`).
@@ -177,21 +177,22 @@ progress: `STATUS.md` there.
   Component action or viewer change (`data-msp-viewer` on the `msp-native-auth` meta; generation in localStorage + body
   stamps), not kept after a redirect / with a modal, the search, a busy component, a flatpickr second input or a changed field
   open (TomSelect / flatpickr widgets are taken back to the plain field in the copy),
-  10-minute age cap, fails closed (a localStorage write refused → nothing kept; Turbo without `startVisit` → every page `exemptPageFromCache()`), cleans the copy (never the live page - the shells cache on a tab switch too). A restored page
+  10-minute age cap, fails closed, cleans the copy, never the live page. A restored page
   (`data-msp-snapshot`) sends the counts mirrored in localStorage, never its own (`native_nav_buttons_controller.js`).
-  Pins: `NativePageCacheScriptTest` (real Turbo 8.0.23 in jsdom, reproduces #276) - a Turbo upgrade re-reads the hooks.
-- **Page cache, stage B** (native-chrome.md "Page cache, stage B", 2026-12-05): class B routes
+  Pins: `NativePageCacheScriptTest` (real Turbo 8.0.23, reproduces #276; an upgrade re-reads the hooks).
+- **Page cache, stage B** (native-chrome.md "Page cache, stage B"): class B routes
   (`NativeSnapshotPolicy::REFRESH_ROUTES` - Home, recent activity, puzzle detail, player profile, brand pages + directory,
   Puzzlers; reason per route) are kept like A and carry `<meta name="msp-page-cache" content="refresh">` (apps only,
-  from the `native_snapshot_refresh_meta()` expression on the cache-control line - never an `{% if %}` there, Twig eats
-  the newline and the web's bytes would change). `assets/native_page_refresh.js`: after Back shows the copy a plain GET
+  `native_snapshot_refresh_meta()` - never an `{% if %}` on that line: Twig eats the newline). `assets/native_page_refresh.js`: after Back shows the copy a plain GET
   (no Turbo visit) is morphed into `<main>` only; Live Component roots, widgets, loaded frames, busy forms are never
   morphed; open states, a controller element's class/hidden/inert/style/tabindex, targets' hidden are kept; components
-  re-render from the fresh markup (same props) or the server, and keep open states over prop-less re-renders (the
-  library alone would close them) and lazy pictures' `loaded`; scroll anchor laid back at the next frame (F16);
+  re-render from the fresh markup (same props) or the server, keeping open states and lazy pictures' `loaded`; scroll anchor laid back at the next frame (F16);
   401/403/404/410/redirect/viewer → replace visit, 429/5xx/offline → copy stays. A new B route needs its controllers audited (the doc's list) and must stay out of `NEVER_KEPT_ROUTES` and
   every form / sheet / live list (`NativeSnapshotPolicyTest`). Pins: `NativePageRefreshScriptTest`. Not B yet (docs/TODO.md):
-  the puzzle list, ladders, Messages.
+  the puzzle list, ladders, Messages. **Shown again** (F17, native-chrome.md): a page visible
+  again (tab switch, foreground, Back to a copy) fetched > 5 s ago refreshes in the background - B + `REVISIT_ROUTES`
+  (`native_you`, no Back copy) by this morph (+ comparison launcher; flashes kept), any other page only
+  `#msp-account-notices` from `native_account_notices` (never a page GET); Android pauses hidden tabs' WebViews (`TabVisibility`).
 - **Native feel on the server** (polish.md "Night 2026-12-04"): pull-to-refresh off for clocks, the chat and every
   form page the apps visit = `NativePathConfiguration::NO_PULL_TO_REFRESH_EXACT_ROUTES` (whole-path patterns - a new
   typed-form page goes there; iOS 1.3.1 reads only this list) + Android's `data-native-prevent-pull-to-refresh`, set on

@@ -13,12 +13,16 @@ const { JSDOM } = require('jsdom');
 const input = JSON.parse(readFileSync(0, 'utf8'));
 
 // A class B page: the refresh meta, <main> with what the scenarios look at
-const bPage = (version, { viewer = 'p1', meta = true, rows = 1, extraMain = '', title = 'Puzzle' } = {}) => `<!DOCTYPE html><html><head>`
+// `notices`: the account notices' region (the e-mail banner), `flash`: a flash message, `launcher`: the comparison launcher
+// outside <main> (the apps' layout)
+const bPage = (version, { viewer = 'p1', meta = true, rows = 1, extraMain = '', title = 'Puzzle', notices = null, flash = false, launcher = null } = {}) => `<!DOCTYPE html><html><head>`
     + `<title>${title}</title>`
     + `<meta name="turbo-cache-control" content="no-preview">${meta ? '<meta name="msp-page-cache" content="refresh">' : ''}`
     + `<meta name="msp-rendered-at" content="${version}">`
     + `<meta name="msp-native-auth" content="in" data-msp-viewer="${viewer}"></head>`
-    + `<body><div id="outside">outside ${version}</div><main>`
+    + `<body${launcher !== null ? ' class="has-comparison-launcher"' : ''}><div id="outside">outside ${version}</div><main>`
+    + (flash ? `<div class="container mt-3"><div class="alert-dismissible mb-0 fade show alert alert-success" role="alert" id="flash-text">Saved</div></div>` : '')
+    + (notices !== null ? `<div id="msp-account-notices">${notices}</div>` : '')
     + `<p id="text">puzzle ${version}</p>`
     + `<details id="more"><summary>More</summary>more ${version}</details>`
     + `<div id="bar" class="compact-bar" data-controller="compact-bar" inert>bar ${version}</div>`
@@ -30,7 +34,18 @@ const bPage = (version, { viewer = 'p1', meta = true, rows = 1, extraMain = '', 
     + `<div class="field"><select id="pick" class="form-select"><option value="">Any</option><option value="a">A</option></select></div>`
     + `<ul id="rows">${Array.from({ length: rows }, (_, i) => `<li>row ${i + 1} ${version}</li>`).join('')}</ul>`
     + extraMain
-    + `</main></body></html>`;
+    + `</main>`
+    + (launcher !== null ? `<div class="comparison-launcher-spacer" aria-hidden="true"></div><a class="comparison-launcher" id="launcher" href="/en/compare">${launcher}</a>` : '')
+    + `</body></html>`;
+
+// The e-mail banner of an unverified address (_email_unverified_banner.html.twig, shortened)
+const BANNER = '<div class="container mt-3"><div class="alert alert-warning" role="status" data-email-unverified>Please confirm your e-mail address</div></div>';
+
+// A class C page (a form, the puzzle list...): kept for no Back, never fetched again - only its account notices
+const cPage = (notices) => `<!DOCTYPE html><html><head><meta name="turbo-cache-control" content="no-cache">`
+    + `<meta name="msp-native-auth" content="in" data-msp-viewer="p1"></head><body><main>`
+    + (notices !== null ? `<div id="msp-account-notices">${notices}</div>` : '')
+    + `<p id="text">list v1</p><form id="note"><input id="note-q" name="q" value=""></form></main></body></html>`;
 
 // A class B page with a real Live Component (scenarios with `real`: the library of vendor/, run by Stimulus) - what the
 // player can open inside it: Bootstrap's collapse, an expanded list, <details>, a static "show more" list, tabs
@@ -62,7 +77,8 @@ const otherPage = (text, cacheControl = 'no-cache') => `<!DOCTYPE html><html><he
     + `<meta name="msp-native-auth" content="in" data-msp-viewer="p1"></head><body><main><p id="text">${text}</p></main></body></html>`;
 
 const START = input.start ?? 'b';
-const firstPage = { a: () => otherPage('faq v1', 'no-preview'), live: () => livePage('v1', { picker: input.picker ?? false, second: input.second ?? false }) }[START] ?? (() => bPage('v1', { extraMain: input.extraMain ?? '' }));
+const pageOptions = { notices: input.notices ?? null, flash: input.flash ?? false, launcher: input.launcher ?? null };
+const firstPage = { a: () => (input.notices !== undefined ? otherPage('faq v1', 'no-preview').replace('<main>', `<main><div id="msp-account-notices">${input.notices}</div>`) : otherPage('faq v1', 'no-preview')), c: () => cPage(input.notices ?? null), live: () => livePage('v1', { picker: input.picker ?? false, second: input.second ?? false }) }[START] ?? (() => bPage('v1', { extraMain: input.extraMain ?? '', ...pageOptions }));
 const dom = new JSDOM(firstPage(), { url: 'https://msp.test/en/puzzle/1', pretendToBeVisual: true });
 const w = dom.window;
 for (const key of Object.getOwnPropertyNames(w)) {
@@ -98,7 +114,10 @@ globalThis.document = w.document;
 const requests = [];
 // The Live Components' own requests (as the library sends them: with the page's URL in `X-Live-Url`)
 const componentRequests = [];
-let answer = (path) => ({ status: 200, body: path === '/en/puzzle/1' ? (START === 'live' ? livePage('v2') : bPage('v2', { rows: 2, extraMain: input.freshExtraMain ?? input.extraMain ?? '' })) : otherPage(`${path} fetched`) });
+const freshOptions = { notices: input.freshNotices !== undefined ? input.freshNotices : (input.notices ?? null), launcher: input.freshLauncher !== undefined ? input.freshLauncher : (input.launcher ?? null) };
+let answer = (path) => ({ status: 200, body: path === '/en/puzzle/1' ? (START === 'live' ? livePage('v2') : bPage('v2', { rows: 2, extraMain: input.freshExtraMain ?? input.extraMain ?? '', ...freshOptions })) : otherPage(`${path} fetched`) });
+// The account notices alone (native_account_notices): the region with what the server has now
+const noticeRequests = [];
 // A component's own request: the server's render of it (v3), or what a scenario says
 let componentAnswer = () => ({ status: 200, body: liveRoot('v3') });
 let componentsOffline = false;
@@ -115,6 +134,10 @@ const fetchStub = async (url, options = {}) => {
         }
         const { status, body } = componentAnswer();
         return new Response(body, { status, headers: { 'Content-Type': status === 200 ? 'application/vnd.live-component+html' : 'text/html' } });
+    }
+    if (/^\/native\/[a-z]{2}\/account-notices$/.test(target.pathname)) {
+        noticeRequests.push({ path: target.pathname, return: target.searchParams.get('return') });
+        return new Response(`<div id="msp-account-notices">${input.freshNotices ?? ''}</div>`, { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
     }
     requests.push({ path: target.pathname, accept: String(accept ?? '') });
     const { status, body, redirected = false } = answer(target.pathname);
@@ -254,9 +277,14 @@ const state = () => ({
     fetchedAt: w.document.body.getAttribute('data-msp-fetched-at'),
     renderedAt: w.document.querySelector('meta[name="msp-rendered-at"]')?.getAttribute('content') ?? null,
     title: w.document.title,
+    banner: $('[data-email-unverified]') !== null,
+    flash: text('flash-text'),
+    launcher: text('launcher'),
+    launcherClass: w.document.body.classList.contains('has-comparison-launcher'),
+    spacers: w.document.querySelectorAll('body > .comparison-launcher-spacer').length,
 });
 
-const out = { installed, log, requests, rendered, componentRequests };
+const out = { installed, log, requests, rendered, componentRequests, noticeRequests };
 
 await settle();
 
@@ -289,6 +317,9 @@ switch (input.scenario) {
     }
     // A class A page (no refresh meta) restored: nothing is fetched
     case 'class-a': {
+        if (input.age !== undefined) {
+            w.document.body.setAttribute('data-msp-fetched-at', String(Date.now() - input.age));
+        }
         await leave();
         requests.length = 0;
         log.length = 0;
@@ -576,6 +607,38 @@ switch (input.scenario) {
             second: text('second'),
             pictureShown: $('#pic')?.classList.contains('loaded') ?? null,
         };
+        break;
+    }
+    // A page shown again (a tab switch, the app back in front): `visibilitychange` to visible on a live page fetched `age`
+    // ms ago - brought up to date in the background (a page with the meta as a whole, any other page its account notices)
+    case 'shown-again': {
+        let visibility = 'visible';
+        Object.defineProperty(w.document, 'visibilityState', { get: () => visibility, configurable: true });
+        Object.defineProperty(w.document, 'hidden', { get: () => visibility === 'hidden', configurable: true });
+        w.document.body.setAttribute('data-msp-fetched-at', String(Date.now() - (input.age ?? 60000)));
+        if (input.overlay) {
+            w.document.body.insertAdjacentHTML('beforeend', '<div class="modal-backdrop show"></div>');
+        }
+        if (input.typed) {
+            $('#note-q').value = 'typed';
+        }
+        log.length = 0;
+        requests.length = 0;
+        for (let shown = 0; shown < (input.shows ?? 1); shown++) {
+            visibility = 'hidden';
+            w.document.dispatchEvent(new w.Event('visibilitychange'));
+            if (input.staysHidden) {
+                break;
+            }
+            visibility = 'visible';
+            w.document.dispatchEvent(new w.Event('visibilitychange'));
+            // pwa-lifecycle's reload after 15 minutes hidden: Turbo's own visit proposed by a listener of the same event
+            if (input.visitProposed) {
+                w.document.dispatchEvent(new w.CustomEvent('turbo:before-visit', { detail: { url: w.location.href } }));
+            }
+            await settle(input.between ?? 300);
+        }
+        out.after = state();
         break;
     }
     default:

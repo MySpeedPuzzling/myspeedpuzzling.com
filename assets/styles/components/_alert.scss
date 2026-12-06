@@ -76,3 +76,17 @@
     bottom: 1.125rem;
   }
 }
+
+
+// A button inside a tinted alert (the e-mail banners, _email_unverified_banner.html.twig): white, so it reads as a button
+// on the tint; its dark outline kept, a light grey under the finger - the text stays dark (Jan's F17)
+
+.alert .btn-on-alert {
+  --#{$prefix}btn-bg: #{$white};
+  --#{$prefix}btn-hover-color: #{$gray-900};
+  --#{$prefix}btn-hover-bg: #{$gray-100};
+  --#{$prefix}btn-hover-border-color: var(--#{$prefix}btn-border-color);
+  --#{$prefix}btn-active-color: #{$gray-900};
+  --#{$prefix}btn-active-bg: #{$gray-200};
+  --#{$prefix}btn-active-border-color: var(--#{$prefix}btn-border-color);
+}

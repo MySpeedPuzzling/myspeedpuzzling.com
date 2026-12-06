@@ -64,6 +64,8 @@ class MainActivity : HotwireActivity() {
         bottomNavigationController.load(tabs, savedInstanceState?.getInt(SELECTED_TAB) ?: 0)
         // Back closes a page's open overlay only on the tab in front (OverlayComponent)
         bottomNavigationController.setOnTabSelectedListener { _, tab ->
+            // The bar's selected item changes only after this listener: the tab given here is the one in front
+            syncTabVisibility(tab.configuration.name)
             OverlayComponent.refreshAll()
             retryFailedPreload(tab.configuration.name)
             if (isFrontPageTracked()) FrontPage.update(this)
@@ -460,6 +462,22 @@ class MainActivity : HotwireActivity() {
     /** A visit (or cold boot) starts in [navigator]'s tab - a page, a sheet (MspWebFragments): in front, the tab is the player's again */
     fun visitStarted(navigator: dev.hotwire.navigation.navigator.Navigator) {
         if (isFrontNavigator(navigator)) loadedHidden -= navigator.configuration.name
+        // A new session's WebView (a tab started over, a render process gone) starts resumed
+        syncTabVisibility()
+    }
+
+    /**
+     * The page of a hidden tab is `hidden` to itself, the tab in front's `visible` (TabVisibility). [selected]: the tab
+     * being selected - the bar reports it before its own selected item changes
+     */
+    private fun syncTabVisibility(selected: String? = null) {
+        if (!::bottomNavigationController.isInitialized) return
+        val front = selected ?: bottomNavigationController.currentTab.configuration.name
+        tabs.forEach { tab ->
+            val host = delegate.findNavigatorHost(tab.configuration.navigatorHostId) ?: return@forEach
+            val webView = runCatching { host.navigator.session.webView }.getOrNull() ?: return@forEach
+            TabVisibility.apply(webView, shown = tab.configuration.name == front)
+        }
     }
 
     /** Whether a report of a page in [navigator]'s tab counts - not one the app loaded in a hidden tab by itself */
@@ -521,6 +539,7 @@ class MainActivity : HotwireActivity() {
         loadedHidden += name
         delegate.setCurrentNavigator(tab.configuration)
         delegate.setCurrentNavigator(front.configuration)
+        syncTabVisibility()
         OverlayComponent.refreshAll()
     }
 

@@ -36,8 +36,8 @@ export const GENERATION = 'data-msp-generation';
 export const VIEWER = 'data-msp-viewer';
 export const RESTORED = 'data-msp-snapshot';
 
-const OPEN_OVER_THE_PAGE = '.modal.show, .modal-backdrop, .offcanvas.show, .offcanvas-backdrop, dialog[open]';
-const BUSY = '[aria-busy="true"], [data-live-is-loading]';
+export const OPEN_OVER_THE_PAGE = '.modal.show, .modal-backdrop, .offcanvas.show, .offcanvas-backdrop, dialog[open]';
+export const BUSY = '[aria-busy="true"], [data-live-is-loading]';
 // A flatpickr showing the day in a second input: the copy would get a third one (none on a kept page today)
 const NOT_RESTORABLE = 'input.flatpickr-input[type="hidden"]';
 // The page refreshed in place (native_page_refresh.js REFRESHED_EVENT - not imported: that module imports this one)

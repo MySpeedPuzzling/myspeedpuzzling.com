@@ -31,11 +31,41 @@
 //
 // After the morph the page is a fresh page: `data-msp-snapshot` goes, native_page_cache.js stamps it again
 // (REFRESHED_EVENT), and a copy taken later starts its 10 minutes from now.
+//
+// Shown again (native-chrome.md "Fresh when shown again", Jan's F17: "never display stale data"): a page that becomes
+// visible again - a tab switch to a tab already loaded, the app back in front (`visibilitychange`; Android's shell pauses
+// the WebViews of hidden tabs so theirs fires too), Back to a kept copy - and was fetched more than SHOWN_AGAIN_AFTER_MS
+// ago is brought up to date the same way, in the background: a page with the meta (class B, and the C pages of
+// NativeSnapshotPolicy::REVISIT_ROUTES) by the refresh above; any other page only by its account notices (the e-mail
+// banners, `#msp-account-notices`) from `native_account_notices` - the page itself is never fetched again (it may mark
+// something read or be a form). Never while something is open over the page or a component is busy, never twice at
+// once, at most once per SHOWN_AGAIN_AFTER_MS, and never when Turbo's own visit is on its way (pwa-lifecycle's reload
+// after 15 minutes). Flash messages still on the live page stay (the player may not have read them yet).
+//
+// Outside <main> the fresh page also brings the comparison launcher (`.comparison-launcher` + its spacer, the body's
+// `has-comparison-launcher`) - the only server-rendered part out there that changes with the player's own actions in
+// another tab; everything else outside <main> is untouched as before.
 
-import { FETCHED_AT, GENERATION, RESTORED, VIEWER, hasTouchedField } from './native_page_cache.js';
+import { BUSY, FETCHED_AT, GENERATION, OPEN_OVER_THE_PAGE, RESTORED, VIEWER, hasTouchedField } from './native_page_cache.js';
 
 export const REFRESH_META = 'msp-page-cache';
 export const REFRESHED_EVENT = 'msp:page-refreshed';
+
+/**
+ * A page shown again is refreshed only when it was fetched longer ago than this (ms): a tab switched away and back within
+ * a few seconds cannot have missed anything worth a request (rapid switching sends none), anything a person does in
+ * another tab or app - verify an e-mail, save a result - takes longer
+ */
+export const SHOWN_AGAIN_AFTER_MS = 5000;
+/** The account notices' region in the apps (base.html.twig, native/account_notices.html.twig) */
+export const NOTICES_REGION = 'msp-account-notices';
+/** A refresh still waiting for its answer after this long no longer holds the next one back (a stalled connection) */
+const STALLED_AFTER_MS = 20000;
+// Server-rendered parts outside <main> that follow the fresh page (direct children of <body>)
+const OUTSIDE_PARTS = '.comparison-launcher, .comparison-launcher-spacer';
+const OUTSIDE_BODY_CLASSES = ['has-comparison-launcher'];
+// A flash message (base.html.twig, comparison_entry/_added_flash.html.twig): kept while it is on the live page
+const FLASH = ':scope > .alert-dismissible[role="alert"]';
 
 const LIVE_ROOT = '[data-controller~="live"]';
 // Live Components with nothing of the page's data to bring up to date (the site search: its results come from typing)
@@ -456,6 +486,10 @@ export function installNativePageRefresh(Turbo, win = window, liveComponentOf = 
 
         const busy = busyFields(main, doc);
         const states = new Map();
+        // An id of their own for the morph: Idiomorph never matches an element with an id the fresh page does not have,
+        // so a flash is not morphed into the next anonymous container (the notices) - it stays where it is
+        const flashes = [...main.children].filter((element) => !element.hasAttribute('id') && element.querySelector(FLASH) !== null);
+        flashes.forEach((element, index) => element.setAttribute('id', `msp-kept-flash-${index}`));
 
         const before = (event) => {
             const element = event.target;
@@ -474,6 +508,13 @@ export function installNativePageRefresh(Turbo, win = window, liveComponentOf = 
             }
 
             if (element.matches(WIDGETS) || busy.has(element)) {
+                event.preventDefault();
+
+                return;
+            }
+
+            // A flash message the player may not have read yet (a copy has none: prepareSnapshot takes them out)
+            if (removed && flashes.includes(element)) {
                 event.preventDefault();
 
                 return;
@@ -499,6 +540,7 @@ export function installNativePageRefresh(Turbo, win = window, liveComponentOf = 
         } finally {
             doc.removeEventListener('turbo:before-morph-element', before);
             doc.removeEventListener('turbo:morph-element', after);
+            flashes.forEach((element) => element.removeAttribute('id'));
         }
         // A picker whose field went with the fresh page goes too (TomSelect puts it right after its field)
         main.querySelectorAll('.ts-wrapper').forEach((wrapper) => {
@@ -604,14 +646,164 @@ export function installNativePageRefresh(Turbo, win = window, liveComponentOf = 
         }
 
         syncHead(fresh);
+        try {
+            syncOutside(fresh);
+        } catch {
+            // The launcher stays as it was: the next refresh or visit brings it
+        }
         [RESTORED, FETCHED_AT, GENERATION, VIEWER].forEach((name) => body.removeAttribute(name));
         doc.dispatchEvent(new win.CustomEvent(REFRESHED_EVENT, { bubbles: true }));
-        refreshComponents(loaded, fresh);
+        return refreshComponents(loaded, fresh);
     };
 
+    // The account notices alone (a page not refreshed as a whole): the region of `native_account_notices` morphed in
+    const refreshNotices = async () => {
+        const region = doc.getElementById(NOTICES_REGION);
+        if (region === null || (win.navigator && win.navigator.onLine === false)) {
+            return;
+        }
+
+        const body = doc.body;
+        const url = pageUrl();
+        const page = new URL(url, win.location.href);
+        const locale = doc.documentElement.getAttribute('lang') || 'en';
+        const controller = typeof win.AbortController === 'function' ? new win.AbortController() : null;
+        const stop = () => {
+            if (controller) {
+                controller.abort();
+            }
+        };
+        doc.addEventListener('turbo:visit', stop, { once: true });
+
+        let html = null;
+        try {
+            const response = await win.fetch(`/native/${encodeURIComponent(locale)}/account-notices?return=${encodeURIComponent(page.pathname + page.search)}`, {
+                headers: { Accept: 'text/html' },
+                credentials: 'same-origin',
+                cache: 'no-store',
+                signal: controller ? controller.signal : undefined,
+            });
+            const type = response.headers && typeof response.headers.get === 'function' ? (response.headers.get('Content-Type') ?? '') : '';
+            html = response.status === 200 && !response.redirected && /text\/html/.test(type) ? await response.text() : null;
+        } catch {
+            // Offline or left: the notices stay as they are
+            return;
+        } finally {
+            doc.removeEventListener('turbo:visit', stop);
+        }
+
+        if (html === null || doc.body !== body || pageUrl() !== url || !region.isConnected) {
+            return;
+        }
+        const fresh = new win.DOMParser().parseFromString(html, 'text/html').getElementById(NOTICES_REGION);
+        if (fresh === null) {
+            return;
+        }
+
+        const anchor = anchors.take();
+        Turbo.morphElements(region, fresh);
+        anchors.layBack(anchor);
+    };
+
+    // The comparison launcher (outside <main>) as the fresh page has it - replaced only when it differs (its lazy faces
+    // carry `loaded` on the live page, never in the server's HTML)
+    const syncOutside = (fresh) => {
+        const main = doc.querySelector('main');
+        if (main === null || fresh.body === null) {
+            return;
+        }
+        const partsOf = (root) => [...root.children].filter((element) => element.matches(OUTSIDE_PARTS));
+        const plain = (element) => {
+            const copy = element.cloneNode(true);
+            copy.querySelectorAll('img.loaded').forEach((img) => img.classList.remove('loaded'));
+            copy.classList.remove('is-new');
+
+            return copy.outerHTML;
+        };
+        const current = partsOf(doc.body);
+        const wanted = partsOf(fresh.body);
+        const same = current.length === wanted.length && current.every((element, index) => plain(element) === plain(wanted[index]));
+        if (!same) {
+            current.forEach((element) => element.remove());
+            let after = main;
+            wanted.forEach((element) => {
+                const node = doc.importNode(element, true);
+                after.after(node);
+                after = node;
+            });
+        }
+        OUTSIDE_BODY_CLASSES.forEach((name) => doc.body.classList.toggle(name, fresh.body.classList.contains(name)));
+    };
+
+    // One refresh at a time per page; a refresh that stalled (no answer for STALLED_AFTER_MS) holds nothing back
+    const runningSince = new WeakMap();
+    const exclusive = (body, task) => {
+        const since = runningSince.get(body);
+        if (since !== undefined && Date.now() - since < STALLED_AFTER_MS) {
+            return Promise.resolve();
+        }
+        runningSince.set(body, Date.now());
+        const done = () => {
+            if (runningSince.get(body) !== undefined) {
+                runningSince.delete(body);
+            }
+        };
+
+        return Promise.resolve().then(task).catch(() => {
+            // A background refresh never shows an error
+        }).then(done);
+    };
+
+    // When a page shown again was last brought up to date (its own fetch, or the last refresh asked for)
+    const lastAsked = new WeakMap();
+    const showAgain = (body) => {
+        if (doc.body !== body || doc.visibilityState === 'hidden') {
+            return;
+        }
+        const now = Date.now();
+        const since = Math.max(Number(body.getAttribute(FETCHED_AT)) || 0, lastAsked.get(body) ?? 0);
+        // A clock that went back (a negative age) is not trusted: refreshed
+        if (now - since >= 0 && now - since < SHOWN_AGAIN_AFTER_MS) {
+            return;
+        }
+        // Something open over the page or a component working: not under the player's eyes now (the next showing)
+        if (body.classList.contains('modal-open') || body.classList.contains('global-search-shown')
+            || body.querySelector(`${OPEN_OVER_THE_PAGE}, ${BUSY}`) !== null) {
+            return;
+        }
+        lastAsked.set(body, now);
+        exclusive(body, () => (refreshesInPlace(doc) ? refresh() : refreshNotices()));
+    };
+
+    // Turbo's own visits proposed (pwa-lifecycle's reload of a page hidden for 15 minutes is one, on the same event)
+    let proposed = 0;
+    doc.addEventListener('turbo:before-visit', () => {
+        proposed += 1;
+    });
+    doc.addEventListener('visibilitychange', () => {
+        if (doc.visibilityState !== 'visible' || !doc.body) {
+            return;
+        }
+        const body = doc.body;
+        const seen = proposed;
+        // After every listener of this event: a visit proposed by one of them brings the page itself
+        win.setTimeout(() => {
+            if (proposed === seen) {
+                showAgain(body);
+            }
+        }, 0);
+    });
+
     doc.addEventListener('turbo:load', () => {
-        if (doc.body && doc.body.hasAttribute(RESTORED) && refreshesInPlace(doc)) {
-            refresh();
+        const body = doc.body;
+        if (!body || !body.hasAttribute(RESTORED)) {
+            return;
+        }
+        if (refreshesInPlace(doc)) {
+            exclusive(body, refresh);
+        } else {
+            // A kept class A copy: its account notices, when it is older than the threshold
+            showAgain(body);
         }
     });
 

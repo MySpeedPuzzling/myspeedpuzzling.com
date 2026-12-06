@@ -62,6 +62,33 @@ final class NativeSnapshotPolicyTest extends KernelTestCase
         }
     }
 
+    /**
+     * The C pages refreshed in place when shown again (Jan's F17): never kept for Back, never a page that must not be
+     * fetched again behind the player's back (a form, a clock, a page that marks something read)
+     */
+    public function testRevisitRoutesAreReadingPagesKeptForNoBack(): void
+    {
+        $routes = $this->routeNames();
+
+        foreach (NativeSnapshotPolicy::REVISIT_ROUTES as $route => $reason) {
+            self::assertContains($route, $routes, "{$route} is in NativeSnapshotPolicy::REVISIT_ROUTES but no route");
+            self::assertNotSame('', trim($reason), $route);
+            self::assertTrue(NativeSnapshotPolicy::refreshesWhenShownAgain($route), $route);
+            self::assertFalse(NativeSnapshotPolicy::isInstant($route), "{$route}: a revisit page is never kept for Back");
+            self::assertFalse(NativeSnapshotPolicy::refreshes($route), "{$route}: a revisit page is never kept for Back");
+
+            foreach ($this->alwaysFresh() + ['never kept' => array_keys(NativeSnapshotPolicy::NEVER_KEPT_ROUTES)] as $list => $fresh) {
+                if ($list === 'never' && !array_key_exists($route, NativeSnapshotPolicy::NEVER_KEPT_ROUTES)) {
+                    continue;
+                }
+                self::assertNotContains($route, $fresh, "{$route} ({$list}) must never be fetched again in the background");
+            }
+        }
+
+        self::assertTrue(NativeSnapshotPolicy::refreshesWhenShownAgain('native_you'), 'the Me tab\'s root (F17)');
+        self::assertFalse(NativeSnapshotPolicy::refreshesWhenShownAgain('puzzle_add'));
+    }
+
     public function testEveryRefreshRouteHasAReason(): void
     {
         foreach (NativeSnapshotPolicy::REFRESH_ROUTES as $route => $reason) {

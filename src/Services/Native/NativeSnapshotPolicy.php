@@ -81,6 +81,15 @@ final readonly class NativeSnapshotPolicy
     ];
 
     /**
+     * Class C pages (never kept for Back) that carry REFRESH_META all the same: when the page is shown again - a tab switch,
+     * the app back in front - native_page_refresh.js refreshes it in place like a class B copy (docs/features/mobile-apps/native-chrome.md
+     * "Fresh when shown again"). Route => why its morph is safe; every other page gets only its account notices then.
+     */
+    public const array REVISIT_ROUTES = [
+        'native_you' => 'the Profile tab\'s root ("You"): the player row (name, picture, Member pill), the account tiles and the e-mail banners - static links, a sign-out form with hidden fields only, no Live Component; kept fresh on Back by being C',
+    ];
+
+    /**
      * Never class A, whatever happens to the lists above (NativeSnapshotPolicyTest) - on top of every form, sheet,
      * live and download list of NativePathConfiguration: route => why it must always be fresh. The first part is never
      * class B either (`NEVER_KEPT_ROUTES`); Home and Recent activity move too fast for A, but are B.
@@ -144,13 +153,21 @@ final readonly class NativeSnapshotPolicy
     }
 
     /**
-     * Whether the page being rendered is class B in such a shell: base.html.twig then adds REFRESH_META (never on the web)
+     * Whether the page being rendered is class B, or one of REVISIT_ROUTES, in such a shell: base.html.twig then adds
+     * REFRESH_META (never on the web)
      */
     public function refreshesInPlace(): bool
     {
         $route = $this->keptRoute();
 
-        return $route !== null && self::refreshes($route);
+        return $route !== null && (self::refreshes($route) || self::refreshesWhenShownAgain($route));
+    }
+
+    public static function refreshesWhenShownAgain(string $route): bool
+    {
+        return array_key_exists($route, self::REVISIT_ROUTES)
+            && !array_key_exists($route, self::INSTANT_ROUTES)
+            && !array_key_exists($route, self::NEVER_KEPT_ROUTES);
     }
 
     public static function isInstant(string $route): bool

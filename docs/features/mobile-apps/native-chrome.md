@@ -109,7 +109,8 @@ the current shells with the #276 workarounds ("Page cache, stage A" / "stage B" 
 can visit carries the `turbo-cache-control` meta (the live entry layout `no-cache` for the apps), the others are listed
 with the reason no app WebView visits them.
 
-**Fresh after the background**: `pwa_lifecycle_controller.js` reloads a page hidden for 15+ minutes in the apps too
+**Fresh after the background**: a page shown again more than 5 s after it was fetched is brought up to date in place
+("Fresh when shown again" below); on top, `pwa_lifecycle_controller.js` reloads a page hidden for 15+ minutes in the apps too
 (as a Turbo `replace` visit), never when a clock runs (stopwatch, round stopwatch, compete, live entry) and never on a
 page with a form the player touched: any `input` / `change` inside a form counts, and so does a picked file (the add
 form's photos), a ticked box or radio, a changed select or a hidden value a script changed (a photo uploaded in the
@@ -1480,7 +1481,8 @@ live page stay C (`NEVER_KEPT_ROUTES`, `NativeSnapshotPolicyTest`). The "You" pa
   and hides the button whatever a re-render brings back.
 - The answer is morphed into `<main>` only, with Turbo's own `morphElements` (Idiomorph, `ignoreActiveValue`): changed
   rows change, the rest stays the same node. Outside `<main>` - the native top bar's element and its badge counts, the
-  modal frame, toasts, layers controllers hang on `<body>` - nothing is touched. `<title>` and the head metas
+  modal frame, toasts, layers controllers hang on `<body>` - nothing is touched (since F17 the comparison launcher
+  follows the fresh page - "Fresh when shown again" below). `<title>` and the head metas
   (`msp-rendered-at`...) follow the fresh page.
 - Kept as the player left them, on every element the morph keeps (outside Live Components): the scroll position (a
   visible element at 30 % of the screen keeps its place, also when rows arrive above it - WebKit has no scroll
@@ -1610,6 +1612,82 @@ component request); "All my times" opened on a puzzle, then Back - still open, t
 position (420 px), the leaderboard from the fresh page; the Puzzlers "Most puzzlers" tab, then Back - still selected,
 its panel shown, the fresh numbers in place; a 500 from the server on Back and the server unreachable on Back - the
 copy stays, no error screen, no component left busy.
+
+## Fresh when shown again (Jan's F17, 2026-12-06)
+
+Jan (iOS build 1191, a new account with an unverified address): the "Send the link again" button on the warm banner
+had no background; and after he verified the address in Safari, the banner stayed on every tab of the app - Home, the
+Me tab, Puzzles - until a pull-to-refresh. His rule: "never display stale data - after serving from cache check the
+data freshness in the background and update the data".
+
+**The button** (web too, Jan asked): `btn-on-alert` (`components/_alert.scss`) - white on the alert's tint, the dark
+outline kept, a light grey under the finger with the text staying dark (Bootstrap's outline-dark turned it dark with
+white text). Only the class changes in the web's HTML.
+
+**Why the banner stayed** (measured with a probe in the page on the iOS 26.1 simulator and the API 36 emulator, Debug
+builds of main against a local server):
+- The banner is inside `<main>` (so a stage B morph would have taken it away), but **nothing asked the server**: a tab
+  switch is no visit (each tab keeps its own WebView and its page), coming back from Safari neither; stage B runs only on
+  `turbo:load` of a restored copy (Back), and `pwa-lifecycle` reloads only after 15 minutes hidden. The only freshness
+  check on foreground was the badge counts (`native_unread_counts`).
+- The Me tab's root (`native_you`) and the Puzzles tab's root (`puzzles`) are class C: never refreshed in place at all.
+- **iOS** fires `visibilitychange` on every tab switch (the tab left `hidden`, the tab shown `visible`), on background and
+  foreground (the tab in front only), and a preloaded tab loads `hidden`. **Android did not**: Hotwire hides only the
+  tab's container, which a WebView does not see - every tab's page stayed `visible` (also the preloaded ones), a tab
+  switch fired nothing, and on foreground all four tabs turned `visible` together.
+
+**What changed**:
+- `native_page_refresh.js` (apps only): a page that becomes visible again (`visibilitychange`) - and a kept class A copy
+  restored on Back - fetched longer ago than `SHOWN_AGAIN_AFTER_MS` (5 s) is brought up to date in the background, with
+  no Turbo visit (no loading state, no screenshot, no timing sample, no scroll jump - the stage B anchor keeper):
+  - a page carrying the refresh meta - class B, and the C pages of `NativeSnapshotPolicy::REVISIT_ROUTES` (`native_you`:
+    no Back copy, but refreshed when shown again; static tiles, a sign-out form with hidden fields only) - by the stage B
+    refresh (GET + morph of `<main>`, components re-rendered, busy forms kept, falls back / keeps the page as stage B);
+  - **any other page only by its account notices**: the e-mail banners sit in `<div id="msp-account-notices">` in the
+    apps (`_account_notices.html.twig`, the region only for `is_native_app()`, the web's bytes unchanged - checked by
+    diffing the rendered hub and FAQ), and `GET /native/{locale}/account-notices?return=<page>`
+    (`NativeAccountNoticesController`, `#[OnlyInNativeApp]`, `no-store`) answers that region alone, morphed in. The page
+    itself is never fetched again for this: no second GET of a page that marks something read, of a form, a clock or the
+    puzzle list (its appended pages), no flash message used up. `return` (validated by `ReturnUrl`) is the page the
+    banner's "Send the link again" comes back to.
+  - Never while something is open over the page (a modal, offcanvas, dialog, the search) or a Live Component is busy;
+    never two at once per page (a stalled one holds the next back 20 s at most); at most one per 5 s per page (the time
+    of the last one asked counts, also when it failed - an offline phone does not retry on every switch); never when
+    Turbo's own visit was proposed on the same event (pwa-lifecycle's 15-minute reload brings the page itself); nothing
+    while `navigator.onLine` is false.
+  - Flash messages still on the live page stay through the morph (an id of their own for the morph, so Idiomorph does not
+    morph them into the next anonymous container); a copy has none anyway.
+  - Outside `<main>` the fresh page also brings the **comparison launcher** (`.comparison-launcher` + its spacer, the
+    body's `has-comparison-launcher`) - replaced only when it differs (its faces' `loaded` and `is-new` ignored); it was
+    the one server-rendered part out there that a player's action in another tab changes. The top bar, its badges (own
+    path), the modal frame, toasts, the bridge elements and the members modal (a membership change is a viewer change:
+    the stage B fallback visit) stay untouched.
+- **Why 5 s**: a tab switched away and straight back cannot have missed anything worth a request - rapid switching sends
+  none - while anything a person does elsewhere (verify an e-mail, save a result in another tab, look at a message in
+  another app) takes longer. The threshold counts from the page's own fetch (`data-msp-fetched-at`, stamped again after
+  a refresh), so a refreshed page is not fetched again on the next switch. A preloaded tab first opened more than 5 s
+  after its hidden load is refreshed once - the page waited in the background, the rule is the same.
+- **Android shell** (`TabVisibility.kt`, `MainActivity.syncTabVisibility`): the WebView of a hidden tab is paused
+  (`WebView.onPause()` - the page turns `hidden`, JavaScript, timers and loads go on; Hotwire's and Turbo's render
+  callbacks do not wait for a frame on a hidden page), the tab in front's resumed - on every tab selection (with the
+  tab the bar reports: its own selected item changes only after the listener), after a hidden preload and at every
+  visit's start (a new session's WebView). The page's visibility now matches iOS: tab switches fire `visibilitychange`,
+  only the tab in front turns visible on foreground, the hidden tabs' visible-only work (the feed's 60 s refresh, the
+  badge refresh) stops while hidden, and the timing beacon flags a preloaded tab's load as hidden as on iOS. Unit test
+  `TabVisibilityTest`. **Needs an Android build**; the installed Android builds get the foreground refresh of every tab
+  (each tab's page turns visible on foreground - one request per tab older than 5 s), not the tab-switch one. iOS needs
+  no build.
+
+**Walked** (iOS 26.1 simulator, API 36 emulator; Debug builds of this branch against a local server with fixtures; a
+player whose address is unverified; the address verified in the database while the app runs; recordings outside the
+repo): before (the page JS of main) - the banner stayed on the Me tab, Home, Puzzles and after background + foreground;
+after - switched to each tab 6+ s later, the banner was gone 1.5 s after the switch on Home (`hub` GET + morph), Puzzles
+(`native_account_notices` only) and Me (`native_you` GET + morph), on both platforms; foreground after 6 s: only the
+tab in front asked (iOS and the Android build with `TabVisibility`), the banner came back when the address was made
+unverified again. A frame-by-frame recording of the iOS switch (20 fps) shows the tab's page at once, then the banner
+coming in ~0.4 s later - no white frame, no loading logo. Pins: `NativePageRefreshScriptTest` (shown again: morph,
+notices only, threshold, rapid switching, overlay, Turbo's visit proposed, typed text kept, the launcher, a flash kept,
+a class A copy's notices), `NativeAccountNoticesTest`, `NativeSnapshotPolicyTest` (`REVISIT_ROUTES`).
 
 ## Verified
 

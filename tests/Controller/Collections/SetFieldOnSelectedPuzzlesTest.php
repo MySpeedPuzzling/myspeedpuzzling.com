@@ -71,12 +71,30 @@ final class SetFieldOnSelectedPuzzlesTest extends WebTestCase
 
         $crawler = $browser->request('POST', self::URL, $this->selected(self::PICKED) + ['field' => $shelf], server: self::FRAME);
         self::assertResponseIsSuccessful();
-        // A text field of the player's own: one line, with their earlier texts (none yet)
-        self::assertSame('text', $crawler->filter('input[name="my_fields[' . $shelf . ']"]')->attr('type'));
+        // A text field of the player's own without earlier texts keeps the textarea it always had
+        self::assertCount(1, $crawler->filter('textarea[name="my_fields[' . $shelf . ']"]'));
+        self::assertCount(0, $crawler->filter('input[name="my_fields[' . $shelf . ']"]'));
         self::assertSame('Set for 3 puzzles', trim($crawler->filter('[data-testid="set-field-submit"]')->text()));
         self::assertNotNull($crawler->filter('#set-field-mode-empty')->attr('checked'));
         self::assertCount(1, $crawler->filter('form[data-collection-selection-form]'));
         self::assertCount(3, $crawler->filter('form[data-collection-selection-form] input[name="puzzleIds[]"]'));
+    }
+
+    public function testAnOwnFieldOfShortTextsIsOneLineWithThem(): void
+    {
+        $browser = $this->owner();
+        $scenario = new CustomFieldsScenario(self::getContainer());
+        $shelf = $scenario->field(self::OWNER, 'Shelf', forResults: false, forCollectionItems: true);
+        $scenario->setItemValues($this->itemOf($scenario, PuzzleFixture::PUZZLE_500_01), self::OWNER, [$shelf => 'attic']);
+
+        $crawler = $browser->request('POST', self::URL, $this->selected(self::PICKED) + ['field' => $shelf], server: self::FRAME);
+
+        self::assertResponseIsSuccessful();
+        $input = $crawler->filter('input[name="my_fields[' . $shelf . ']"]');
+        self::assertSame('text', $input->attr('type'));
+        // Nothing of the puzzles' own values is filled in - the bulk form starts empty
+        self::assertSame('', (string) $input->attr('value'));
+        self::assertSame(['attic'], $crawler->filter('datalist#' . $input->attr('list') . ' option')->each(static fn (Crawler $option): string => (string) $option->attr('value')));
     }
 
     public function testOnlyWhereEmptyLeavesFilledOnesAndSaysSoWithoutRefreshingThePage(): void

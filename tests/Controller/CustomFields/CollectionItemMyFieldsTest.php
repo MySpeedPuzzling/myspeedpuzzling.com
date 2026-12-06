@@ -329,7 +329,8 @@ final class CollectionItemMyFieldsTest extends WebTestCase
         $crawler = $this->submit($browser, str_repeat('a', 501), [$shelf => 'top shelf', $quality => '3']);
 
         self::assertResponseStatusCodeSame(422);
-        self::assertSame('top shelf', $crawler->filter('input[name="my_fields[' . $shelf . ']"]')->attr('value'));
+        // An own field with nothing stored yet is still a textarea (OwnValueSuggestions) - and keeps what was typed
+        self::assertSame('top shelf', $crawler->filter('textarea[name="my_fields[' . $shelf . ']"]')->text());
         self::assertSame(['3'], $crawler->filter('input[type="radio"][name="my_fields[' . $quality . ']"][checked]')->each(static fn (Crawler $radio): string => (string) $radio->attr('value')));
         self::assertNull($scenario->storedItemValues(self::ITEM));
         self::assertSame(self::COMMENT, $this->comment());

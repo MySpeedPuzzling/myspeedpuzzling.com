@@ -14,7 +14,8 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  * The site search's answer while typing (docs/features/site-search.md) costs a fixed number of statements whatever it
  * finds - one per group, never one per row: puzzles (+ their count when the first 8 are not all), players, artists,
  * brands, the organizations directory, events; the favourites in one. Pinned exactly; the second request is counted.
- * Signed in adds what every signed-in request loads (account, profile).
+ * Signed in adds what every signed-in request loads (account, profile) and, when puzzles were found, the player's own
+ * copies of them (docs/features/collections/home-collection/README.md "Owner tools").
  */
 final class SiteSearchQueryBudgetTest extends WebTestCase
 {
@@ -30,6 +31,8 @@ final class SiteSearchQueryBudgetTest extends WebTestCase
         yield 'groups, player' => ['/en/search/results?q=riverbend', PlayerFixture::PLAYER_WITH_FAVORITES, 8];
         // A text finding many puzzles: their count is the one statement more
         yield 'many puzzles, guest' => ['/en/search/results?q=puzzle', null, 7];
+        // Signed in with puzzles found: which of them the player owns ("You own this") is one statement more
+        yield 'many puzzles, player' => ['/en/search/results?q=puzzle', PlayerFixture::PLAYER_WITH_STRIPE, 10];
         // The signed-in overhead and the favourites
         yield 'favourites (nothing typed), player' => ['/en/search/results', PlayerFixture::PLAYER_WITH_FAVORITES, 3];
     }

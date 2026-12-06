@@ -25,13 +25,16 @@ readonly final class MyCollectionTotals
     ) {
     }
 
-    /** Pieces bands of the unsolved pile: key => [from, to] (null = no end) */
+    /**
+     * Pieces bands of the unsolved pile: key => [from, to] (null = no end). The keys start with a letter - YAML reads a
+     * translation key like `500_999` as the number 500999
+     */
     public const array BANDS = [
         'under_500' => [0, 499],
-        '500_999' => [500, 999],
-        '1000_1499' => [1000, 1499],
-        '1500_2999' => [1500, 2999],
-        '3000_more' => [3000, null],
+        'from_500' => [500, 999],
+        'from_1000' => [1000, 1499],
+        'from_1500' => [1500, 2999],
+        'from_3000' => [3000, null],
     ];
 
     public function unsolved(): int

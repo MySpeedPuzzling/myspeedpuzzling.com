@@ -101,7 +101,7 @@ final class CollectionItemMyFieldsTest extends WebTestCase
         self::assertStringContainsString('Only you see these fields', $block->text());
         self::assertStringContainsString('not even when the collection is public', $block->text());
         self::assertCount(5, $block->filter('[data-custom-field]'));
-        self::assertSame('top shelf', $block->filter('textarea[name="my_fields[' . $shelf . ']"]')->text());
+        self::assertSame('top shelf', $block->filter('input[name="my_fields[' . $shelf . ']"]')->attr('value'));
         self::assertSame('12.5', $block->filter('input[name="my_fields[' . $price . ']"]')->attr('value'));
         self::assertSame('like_new', $block->filter('select[name="my_fields[' . $condition . ']"] option[selected]')->attr('value'));
         // A ready-made field is named in the page's language
@@ -142,7 +142,7 @@ final class CollectionItemMyFieldsTest extends WebTestCase
         self::assertCount(1, $crawler->filter('turbo-frame#modal-frame [data-modal-scrollable]'));
         self::assertSame(self::ACTION, $crawler->filter(self::FORM)->attr('action'));
         self::assertSame('collection', $crawler->filter(self::FORM . ' input[name="context"]')->attr('value'));
-        self::assertSame('top shelf', $crawler->filter('textarea[name="my_fields[' . $shelf . ']"]')->text());
+        self::assertSame('top shelf', $crawler->filter('input[name="my_fields[' . $shelf . ']"]')->attr('value'));
     }
 
     public function testSavingStoresTheFieldsAndTheCommentAndAnswersAsTheFormAlwaysDid(): void
@@ -199,7 +199,7 @@ final class CollectionItemMyFieldsTest extends WebTestCase
         self::assertCount(1, $block->filter('.invalid-feedback'));
         // What was typed is still there - everywhere
         self::assertSame('a lot', $priceField->filter('input')->attr('value'));
-        self::assertSame('bottom shelf', $block->filter('textarea[name="my_fields[' . $shelf . ']"]')->text());
+        self::assertSame('bottom shelf', $block->filter('input[name="my_fields[' . $shelf . ']"]')->attr('value'));
         self::assertSame('2026-03-01', $block->filter('input[name="my_fields[' . $bought . ']"]')->attr('value'));
         self::assertSame('A comment that must not be saved', $crawler->filter('textarea[name="comment"]')->text());
         // Nothing was saved: not the good fields, not the comment
@@ -329,7 +329,7 @@ final class CollectionItemMyFieldsTest extends WebTestCase
         $crawler = $this->submit($browser, str_repeat('a', 501), [$shelf => 'top shelf', $quality => '3']);
 
         self::assertResponseStatusCodeSame(422);
-        self::assertSame('top shelf', $crawler->filter('textarea[name="my_fields[' . $shelf . ']"]')->text());
+        self::assertSame('top shelf', $crawler->filter('input[name="my_fields[' . $shelf . ']"]')->attr('value'));
         self::assertSame(['3'], $crawler->filter('input[type="radio"][name="my_fields[' . $quality . ']"][checked]')->each(static fn (Crawler $radio): string => (string) $radio->attr('value')));
         self::assertNull($scenario->storedItemValues(self::ITEM));
         self::assertSame(self::COMMENT, $this->comment());

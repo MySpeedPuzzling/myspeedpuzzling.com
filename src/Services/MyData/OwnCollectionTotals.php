@@ -13,8 +13,8 @@ use SpeedPuzzling\Web\Value\StandardCustomField;
 
 /**
  * The totals strip of My data's Puzzles tab (docs/features/collections/home-collection/README.md "Owner tools"):
- * puzzles, copies, pieces, solved, the unsolved pile - and, read through the viewer-bound reader, the sums of the
- * player's own "Missing pieces" and "Price paid" when they have those fields. Two statements.
+ * puzzles, copies, pieces, solved, the unsolved pile - and, read through the viewer-bound reader, how many puzzles have
+ * missing pieces and the sum of "Price paid", when the player has those fields. Two statements.
  *
  * **Whose: the signed-in player's, resolved here** - no player id to pass. A failing read never breaks the page:
  * no strip then.
@@ -47,7 +47,7 @@ readonly final class OwnCollectionTotals
                 return new MyCollectionTotalsStrip($totals);
             }
 
-            $sums = $this->getCollectionItemCustomValues->numberSumsOfViewer(
+            $sums = $this->getCollectionItemCustomValues->numberTotalsOfViewer(
                 [StandardCustomField::MissingPieces->value, StandardCustomField::PricePaid->value],
                 $viewerId,
                 $collectionId,
@@ -55,8 +55,8 @@ readonly final class OwnCollectionTotals
 
             return new MyCollectionTotalsStrip(
                 totals: $totals,
-                missingPieces: $sums[StandardCustomField::MissingPieces->value] ?? null,
-                pricePaid: $sums[StandardCustomField::PricePaid->value] ?? null,
+                withMissingPieces: $sums[StandardCustomField::MissingPieces->value]['positive'] ?? null,
+                pricePaid: $sums[StandardCustomField::PricePaid->value]['sum'] ?? null,
             );
         } catch (\Throwable $exception) {
             $this->logger->warning('The totals of My data could not be read - the page is shown without them', [

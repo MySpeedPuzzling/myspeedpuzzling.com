@@ -19,12 +19,12 @@
         .my-fields-rating .my-fields-star {
             min-width: 44px;
             min-height: 44px;
-            --bs-btn-active-bg: #fff4d6;
-            --bs-btn-active-border-color: #e0a100;
-            --bs-btn-active-color: #7a5200;
-            --bs-btn-hover-bg: #fffaeb;
-            --bs-btn-hover-border-color: #e0a100;
-            --bs-btn-hover-color: #7a5200;
+            --cz-btn-active-bg: #fff4d6;
+            --cz-btn-active-border-color: #e0a100;
+            --cz-btn-active-color: #7a5200;
+            --cz-btn-hover-bg: #fffaeb;
+            --cz-btn-hover-border-color: #e0a100;
+            --cz-btn-hover-color: #7a5200;
         }
         /* The chosen star: said here, not left to the theme's rule for a checked button */
         .my-fields-rating .my-fields-star-input:checked + .my-fields-star {
@@ -57,7 +57,7 @@
         {% endif %}
 
         {% if field.type.value == 'text' and my_fields.isOneLine(field) %}
-            {# A one-line field of the owner's ("Where it is", "Bought from") offers their own earlier texts
+            {# A one-line text field of the owner's collection puzzles offers their own earlier texts
                (OwnValueSuggestions) - the browser's own list, no JavaScript #}
             {% set suggestions = my_fields.suggestionsOf(field) %}
             <input type="text" autocomplete="off" class="form-control{{ problem ? ' is-invalid' }}" id="{{ input_id }}" name="{{ name }}" value="{{ value }}" maxlength="{{ constant('SpeedPuzzling\\Web\\Value\\CustomValues::TEXT_MAX_LENGTH') }}" style="font-size: 16px; min-height: 44px;"{% if suggestions is not empty %} list="{{ input_id }}-suggestions"{% endif %}>

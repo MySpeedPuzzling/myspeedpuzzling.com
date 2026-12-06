@@ -17,6 +17,7 @@ use SpeedPuzzling\Web\Tests\QueryCountAssertions;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Value\StandardCustomField;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Crawler;
 
 /**
  * The totals of My data's Puzzles tab (docs/features/collections/home-collection/README.md "Owner tools").
@@ -70,6 +71,13 @@ final class MyDataTotalsTest extends WebTestCase
         self::assertCount(0, $crawler->filter('[data-testid="my-data-totals-missing"]'));
         self::assertCount(0, $crawler->filter('[data-testid="my-data-totals-price"]'));
         self::assertCount(1, $crawler->filter('details[data-testid="my-data-pile"]'));
+        // The bands are worded, never their keys
+        $bands = $crawler->filter('[data-testid="my-data-pile-pieces"] li');
+        self::assertGreaterThan(0, $bands->count());
+        $bands->each(static function (Crawler $band): void {
+            self::assertMatchesRegularExpression('/pieces/', $band->text());
+            self::assertStringNotContainsString('_', $band->text());
+        });
 
         $scenario = new CustomFieldsScenario(self::getContainer());
         $missing = $scenario->readyMade(self::OWNER, StandardCustomField::MissingPieces);
@@ -84,12 +92,13 @@ final class MyDataTotalsTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/my-data?tab=puzzles&collection=' . CollectionFixture::COLLECTION_PUBLIC);
         self::assertResponseIsSuccessful();
         self::assertStringStartsWith('In ', trim($crawler->filter('[data-testid="my-data-totals"] p')->first()->text()));
-        self::assertSame('2 missing pieces', trim($crawler->filter('[data-testid="my-data-totals-missing"] dd')->text()));
+        // The puzzles with missing pieces - not the pieces
+        self::assertSame('1 with missing pieces', trim($crawler->filter('[data-testid="my-data-totals-missing"] dd')->text()));
         self::assertSame('24.9 paid in total', trim($crawler->filter('[data-testid="my-data-totals-price"] dd')->text()));
 
         // The main collection holds none of those
         $crawler = $browser->request('GET', '/en/my-data?tab=puzzles&collection=main');
-        self::assertSame('0 missing pieces', trim($crawler->filter('[data-testid="my-data-totals-missing"] dd')->text()));
+        self::assertSame('0 with missing pieces', trim($crawler->filter('[data-testid="my-data-totals-missing"] dd')->text()));
     }
 
     public function testTheStripCostsTwoStatementsOnThePuzzlesTabOnly(): void

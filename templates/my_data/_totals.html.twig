@@ -1,7 +1,7 @@
 {#
     The totals of My data's Puzzles tab (OwnCollectionTotals, docs/features/collections/home-collection/README.md
-    "Owner tools"): of the collection the filter shows, or of all the player's puzzles - each puzzle once. "Missing
-    pieces" and "Price paid" only when the player has those fields; the price is a plain number - the field holds no
+    "Owner tools"): of the collection the filter shows, or of all the player's puzzles - each puzzle once. The
+    puzzles with missing pieces and the sum of "Price paid" only when the player has those fields; the price is a plain number - the field holds no
     currency. The unsolved pile is folded.
 
     Expects: totals (null|MyCollectionTotalsStrip), criteria, collections
@@ -27,8 +27,8 @@
             {% endif %}
             <div data-testid="my-data-totals-pieces"><dt class="visually-hidden">{{ 'collection_tools.totals.pieces_label'|trans }}</dt><dd class="mb-0">{{ 'collection_tools.totals.pieces'|trans({'%formatted%': sums.pieces|format_number}) }}</dd></div>
             <div data-testid="my-data-totals-solved"><dt class="visually-hidden">{{ 'collection_tools.totals.solved_label'|trans }}</dt><dd class="mb-0">{{ 'collection_tools.totals.solved'|trans({'%percent%': sums.solvedPercent, '%solved%': sums.solved|format_number}) }}</dd></div>
-            {% if totals.missingPieces is not null %}
-                <div data-testid="my-data-totals-missing"><dt class="visually-hidden">{{ 'collection_tools.totals.missing_label'|trans }}</dt><dd class="mb-0">{{ 'collection_tools.totals.missing'|trans({'%count%': totals.missingPieces, '%formatted%': totals.missingPieces|format_number}) }}</dd></div>
+            {% if totals.withMissingPieces is not null %}
+                <div data-testid="my-data-totals-missing"><dt class="visually-hidden">{{ 'collection_tools.totals.missing_label'|trans }}</dt><dd class="mb-0">{{ 'collection_tools.totals.missing'|trans({'%count%': totals.withMissingPieces, '%formatted%': totals.withMissingPieces|format_number}) }}</dd></div>
             {% endif %}
             {% if totals.pricePaid is not null %}
                 <div data-testid="my-data-totals-price"><dt class="visually-hidden">{{ 'collection_tools.totals.price_label'|trans }}</dt><dd class="mb-0">{{ 'collection_tools.totals.price'|trans({'%formatted%': totals.pricePaid|format_number}) }}</dd></div>

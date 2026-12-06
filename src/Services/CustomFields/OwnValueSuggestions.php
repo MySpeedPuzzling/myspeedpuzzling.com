@@ -16,9 +16,9 @@ use SpeedPuzzling\Web\Value\StandardCustomField;
  * (docs/features/collections/home-collection/README.md "Owner tools") - a `<datalist>` in the owner's own forms: "Your
  * copy" and the bulk "Set a field…".
  *
- * Which fields: decided by the field, never by what it holds today - the ready-made "Where it is" and "Bought from"
- * are one line by nature (a shelf, a shop) and get a one-line input with the suggestions; every other text field
- * (Private notes, the player's own text fields) stays a textarea - a note-like field must never lose its lines.
+ * Which fields: every text field - the ready-made "Where it is", "Bought from" and the player's own text fields - is
+ * one line with the suggestions; the note-like ready-made ones ("Private notes", "What to work on") stay a textarea.
+ * A stored or typed text with a line break keeps the textarea too (CustomFieldsForm::isOneLine()), so no line is lost.
  *
  * **Whose: the signed-in player's, resolved here** - no player id to pass. One statement, only when such a field is
  * among the given ones; reading never fails the form (no suggestions then).
@@ -27,7 +27,7 @@ readonly final class OwnValueSuggestions
 {
     public const int PER_FIELD = 30;
 
-    private const array ONE_LINE = [StandardCustomField::WhereItIs, StandardCustomField::BoughtFrom];
+    private const array NOTES = [StandardCustomField::PrivateNotes, StandardCustomField::WhatToWorkOn];
 
     public function __construct(
         private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
@@ -46,7 +46,7 @@ readonly final class OwnValueSuggestions
         $oneLine = [];
 
         foreach ($fields as $field) {
-            if ($field->type === CustomFieldType::Text && in_array($field->standard, self::ONE_LINE, true)) {
+            if ($field->type === CustomFieldType::Text && in_array($field->standard, self::NOTES, true) === false) {
                 $oneLine[$field->fieldId] = [];
             }
         }

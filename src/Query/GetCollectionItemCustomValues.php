@@ -130,15 +130,16 @@ SQL;
     }
 
     /**
-     * The viewer's own sums of numbers over their collection puzzles for their ready-made fields with the given keys
-     * (My data's totals: "Missing pieces", "Price paid") - all, or one collection (Collection::SYSTEM_ID = the main
-     * one); each puzzle once (in two collections: the larger number). Keyed by the field's key - only the fields the
-     * viewer has (in use, for collection puzzles), a sum of none = 0. One statement.
+     * The viewer's own numbers over their collection puzzles for their ready-made fields with the given keys (My
+     * data's totals: the puzzles with "Missing pieces", the sum of "Price paid") - all, or one collection
+     * (Collection::SYSTEM_ID = the main one); each puzzle once (in two collections: the larger number). Keyed by the
+     * field's key - only the fields the viewer has (in use, for collection puzzles): the sum (none = 0) and how many
+     * puzzles hold a number above 0. One statement.
      *
      * @param list<string> $standardKeys
-     * @return array<string, int|float>
+     * @return array<string, array{sum: int|float, positive: int}>
      */
-    public function numberSumsOfViewer(array $standardKeys, string $viewerPlayerId, null|string $collectionId): array
+    public function numberTotalsOfViewer(array $standardKeys, string $viewerPlayerId, null|string $collectionId): array
     {
         if ($standardKeys === [] || Uuid::isValid($viewerPlayerId) === false) {
             return [];
@@ -155,7 +156,7 @@ SQL;
         }
 
         $query = <<<SQL
-SELECT per_puzzle.standard_key, COALESCE(SUM(per_puzzle.number), 0) AS total
+SELECT per_puzzle.standard_key, COALESCE(SUM(per_puzzle.number), 0) AS total, COUNT(*) FILTER (WHERE per_puzzle.number > 0) AS positive
 FROM (
     SELECT f.standard_key, ci.puzzle_id, MAX((ci.custom_values ->> f.id::text)::numeric) AS number
     FROM player_custom_field f
@@ -172,14 +173,17 @@ FROM (
 GROUP BY per_puzzle.standard_key
 SQL;
 
-        /** @var list<array{standard_key: string, total: int|string|float}> $rows */
+        /** @var list<array{standard_key: string, total: int|string|float, positive: int|string}> $rows */
         $rows = $this->database->executeQuery($query, $parameters, ['keys' => ArrayParameterType::STRING])->fetchAllAssociative();
 
         $sums = [];
 
         foreach ($rows as $row) {
             $total = (float) $row['total'];
-            $sums[$row['standard_key']] = floor($total) === $total ? (int) $total : round($total, 2);
+            $sums[$row['standard_key']] = [
+                'sum' => floor($total) === $total ? (int) $total : round($total, 2),
+                'positive' => (int) $row['positive'],
+            ];
         }
 
         return $sums;

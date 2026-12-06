@@ -42,7 +42,8 @@ final class YouOwnThisTest extends WebTestCase
             ['player' => self::OWNER, 'puzzle' => PuzzleFixture::PUZZLE_1000_05],
         );
         self::assertIsString($itemId);
-        self::assertSame('/en/my-data/puzzle/' . $itemId . '?context=collection', $own->attr('href'));
+        // return = the puzzle's page: a move saved there never takes a card off a collection page behind the modal
+        self::assertSame('/en/my-data/puzzle/' . $itemId . '?context=collection&return=/en/puzzle/' . PuzzleFixture::PUZZLE_1000_05, $own->attr('href'));
 
         // It follows the puzzle's row
         $previous = $own->previousAll()->first();

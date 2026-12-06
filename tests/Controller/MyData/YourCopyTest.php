@@ -410,8 +410,9 @@ final class YourCopyTest extends WebTestCase
         $this->startCountingQueries($browser);
         $browser->request('GET', self::IN_COLLECTION);
         self::assertResponseIsSuccessful();
-        // One more than without fields: the item's values (GetCollectionItemCustomValues) - 11 before "Your copy"
-        $this->assertQueryCountAtMost($browser, 10, 'Your copy of a member with a field and a stored value');
+        // One more than without fields: the item's values (GetCollectionItemCustomValues) - 11 before "Your copy"; and
+        // one more for the owner's earlier texts offered by the one-line text field (Owner tools)
+        $this->assertQueryCountAtMost($browser, 11, 'Your copy of a member with a text field and a stored value');
 
         self::ensureKernelShutdown();
         $browser = self::createClient();

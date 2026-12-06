@@ -125,18 +125,19 @@ After "Add to collection" the toast offers "Add details" (opens the sheet).
   closed + toast "Set on 10 puzzles · 2 already had a value · 1 was no longer here", **no refresh** (the values are on
   no card); without JavaScript 303 to the collection with a flash. No fields: the modal explains and links "Make a
   field". The value is `[REDACTED]` in `GenericObjectSerializer`, travels as `my_fields[…]` (scrubbed).
-- **Suggestions** (`OwnValueSuggestions`, no player id): the ready-made **"Where it is" and "Bought from"** are one
-  line with a `<datalist>` of the owner's own earlier texts (most used first, ≤ 30, one-line texts only) - in "Set a
-  field…" and in "Your copy". One viewer-bound statement (`GetCollectionItemCustomValues::textsOfViewer()`), only when
-  such a field is rendered. Every other text field (Private notes, own text fields) stays a textarea, and a stored text
-  with a line break keeps the textarea.
+- **Suggestions** (`OwnValueSuggestions`, no player id): every text field of the owner's collection puzzles ("Where it
+  is", "Bought from", the player's own text fields) is one line with a `<datalist>` of the owner's own earlier texts in
+  that field (most used first, ≤ 30, one-line texts only) - in "Set a field…" and in "Your copy". The note-like
+  ready-made "Private notes" / "What to work on" stay a textarea, and so does a field whose stored or typed text has a
+  line break (`CustomFieldsForm::isOneLine()`) - no line is ever lost. One viewer-bound statement
+  (`GetCollectionItemCustomValues::textsOfViewer()`), only when such a field is rendered (the result forms pass none).
 - **Totals** in My data's Puzzles tab (`my_data/_totals.html.twig`, `OwnCollectionTotals`, no player id): of the
   collection the filter shows or of all ("All your puzzles" / "In <collection>") - puzzles, copies (from a difference),
-  pieces in total (× copies), solved % (the player's own solves alone or in a pair / team, `CountsAsSolve`); the sums of
-  the ready-made "Missing pieces" and "Price paid" only when the player has those fields (a plain number, no
-  currency). Each puzzle once: in two collections it counts once, with the larger copies / number. Folded "What's on
+  pieces in total (× copies), solved % (the player's own solves alone or in a pair / team, `CountsAsSolve`); "N with
+  missing pieces" (the ready-made "Missing pieces" above 0) and the sum of "Price paid" (a plain number, no currency),
+  each only when the player has that field. Each puzzle once: in two collections it counts once, with the larger copies / number. Folded "What's on
   the unsolved pile": the top 5 brands and pieces bands. Two statements (`GetMyCollectionTotals::ofPlayer()`, one with
-  UNION ALL; `GetCollectionItemCustomValues::numberSumsOfViewer()`), on the Puzzles tab only.
+  UNION ALL; `GetCollectionItemCustomValues::numberTotalsOfViewer()`), on the Puzzles tab only.
 - **Shelf labels** (`CollectionLabelsController`, `collection_labels`, `/{locale}/collection/{id|__system_collection__}/labels`):
   owner only (another player's collection 404, a guest signs in), `noindex`, `private, no-store`. GET = the whole
   collection (header button "Shelf labels", every owner); POST = the ticked puzzles (bar "Print labels", members,
@@ -149,7 +150,9 @@ After "Add to collection" the toast offers "Add details" (opens the sheet).
   selection). Statements: the player's collections, the items, "Where it is" (one each).
 - **"You own this"** in the site search (dropdown, search page, the apps' search; typed or scanned): under a puzzle the
   signed-in player has, "In your collection · N copies · Your copy" - a separate option linking `my_data_puzzle_row`
-  `?context=collection` in the modal (a page in the apps), closing the overlay. `GetOwnCopiesOfPuzzles` - one
+  `?context=collection&return=<the puzzle's page>` in the modal (a page in the apps), closing the overlay. The return is
+  the puzzle's page on purpose: a move saved there must not take a card off a collection page behind the modal (the
+  sheet's streams are keyed by puzzle and page). `GetOwnCopiesOfPuzzles` - one
   statement on the puzzles found, signed in only; the item is the main collection's, else the oldest; copies the
   larger number.
 - **Membership:** "Set a field…" and "Print labels" are the selection bar's (members) - benefit

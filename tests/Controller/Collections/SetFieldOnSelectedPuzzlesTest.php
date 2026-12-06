@@ -71,7 +71,8 @@ final class SetFieldOnSelectedPuzzlesTest extends WebTestCase
 
         $crawler = $browser->request('POST', self::URL, $this->selected(self::PICKED) + ['field' => $shelf], server: self::FRAME);
         self::assertResponseIsSuccessful();
-        self::assertCount(1, $crawler->filter('textarea[name="my_fields[' . $shelf . ']"]'));
+        // A text field of the player's own: one line, with their earlier texts (none yet)
+        self::assertSame('text', $crawler->filter('input[name="my_fields[' . $shelf . ']"]')->attr('type'));
         self::assertSame('Set for 3 puzzles', trim($crawler->filter('[data-testid="set-field-submit"]')->text()));
         self::assertNotNull($crawler->filter('#set-field-mode-empty')->attr('checked'));
         self::assertCount(1, $crawler->filter('form[data-collection-selection-form]'));
@@ -220,10 +221,13 @@ final class SetFieldOnSelectedPuzzlesTest extends WebTestCase
 
         $reads = array_values(array_filter(
             $this->executedSql($browser),
-            static fn (string $sql): bool => str_contains($sql, 'player_custom_field') || str_contains($sql, 'FROM collection_item'),
+            static fn (string $sql): bool => str_starts_with(ltrim($sql), 'SELECT'),
         ));
-        // The fields of the page (one), the field the handler checks (one), the items (one) - for 8 puzzles as for 1
-        self::assertCount(3, $reads, implode("\n", $reads));
+        // Every read of the submit, for 8 puzzles as for 1: the signed-in request's own (account, profile), the player's
+        // collections (the selection), the fields of the form (one) - and the handler's two: the field, the items. No
+        // lazy load of a player, a puzzle or a collection
+        self::assertCount(6, $reads, implode("\n", $reads));
+        self::assertCount(1, array_filter($reads, static fn (string $sql): bool => str_contains($sql, 'FROM collection_item')));
     }
 
     public function testWhereItIsOffersTheOwnersEarlierPlaces(): void

@@ -14,6 +14,7 @@ use SpeedPuzzling\Web\Message\PublishListingPhotos;
 use SpeedPuzzling\Web\Tests\DataFixtures\CollectionItemFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\OAuth2ClientFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\SellSwapListItemFixture;
 use SpeedPuzzling\Web\Value\CopyPhotoLimits;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -72,6 +73,32 @@ final class ListingPhotosCanaryTest extends WebTestCase
             self::assertStringContainsString($public, $pages, 'The seller\'s list shows the public copy');
             self::assertStringContainsString('data-testid="listing-photo-count"', $pages, 'The marketplace card counts it');
             self::assertStringContainsString(str_replace('/', '\/', $public), $api, 'The API lists its public URL');
+        }
+    }
+
+    public function testASecretPuzzlesPhotosStayHiddenWithItsPicture(): void
+    {
+        $browser = self::createClient();
+        [$photoId, $secrets] = $this->sellerWithPhoto();
+
+        self::getContainer()->get(MessageBusInterface::class)->dispatch(new PublishListingPhotos(self::SELLER, self::LISTING, [$photoId]));
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+        $connection = self::getContainer()->get(Connection::class);
+        $public = $connection->fetchOne('SELECT path FROM sell_swap_list_item_photo WHERE listing_id = :id', ['id' => self::LISTING]);
+        self::assertIsString($public);
+
+        // The box is a secret until next month: a seller's photo of it would give the picture away
+        $connection->executeStatement('UPDATE puzzle SET hide_image_until = :until WHERE id = :id', [
+            'until' => TestClock::now()->modify('+1 month')->format('Y-m-d H:i:s'),
+            'id' => PuzzleFixture::PUZZLE_500_02,
+        ]);
+
+        foreach ([null, PlayerFixture::PLAYER_REGULAR, self::SELLER] as $viewer) {
+            $content = $this->pagesAs($browser, $viewer) . $this->apiAs($browser);
+
+            $this->assertCarriesNoPrivatePhoto($content, $secrets, (string) $viewer);
+            self::assertStringNotContainsString(basename($public), $content, 'No public copy while the picture is embargoed');
+            self::assertStringNotContainsString('data-testid="listing-photo-count"', $content);
         }
     }
 

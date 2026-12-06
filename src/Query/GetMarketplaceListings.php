@@ -91,9 +91,11 @@ readonly final class GetMarketplaceListings
     COALESCE(rp.name, CHR(35) || UPPER(rp.code)) AS reserved_for_player_name';
 
     // The photos the seller shows on the listing (docs/features/collections/home-collection/README.md "On a listing") -
-    // counted for the page's rows only, by the index (listing_id, position)
+    // counted for the page's rows only, by the index (listing_id, position). None while the puzzle's picture is
+    // embargoed: a seller's photo of a secret box would give it away
     private const string PHOTO_COUNT = ',
-    (SELECT COUNT(*) FROM sell_swap_list_item_photo lp WHERE lp.listing_id = page.item_id) AS photo_count';
+    (SELECT COUNT(*) FROM sell_swap_list_item_photo lp JOIN puzzle hp ON hp.id = page.puzzle_id
+     WHERE lp.listing_id = page.item_id AND (hp.hide_image_until IS NULL OR hp.hide_image_until <= :now::timestamp)) AS photo_count';
 
     private const string FROM = '
 FROM sell_swap_list_item ssli

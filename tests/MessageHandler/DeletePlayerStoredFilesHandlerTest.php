@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Tests\MessageHandler;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use League\Flysystem\Filesystem;
+use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\Player;
 use SpeedPuzzling\Web\Message\DeletePlayer;
 use SpeedPuzzling\Web\Message\DeletePlayerStoredFiles;
@@ -21,6 +22,7 @@ use SpeedPuzzling\Web\Tests\TestDouble\DeletePlayerThenFail;
 use SpeedPuzzling\Web\Tests\TestDouble\InMemoryLogger;
 use SpeedPuzzling\Web\Tests\TestDouble\ToggleableFailingFilesystemAdapter;
 use SpeedPuzzling\Web\Value\CopyPhotoLimits;
+use SpeedPuzzling\Web\Value\ListingPhotoLimits;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Clock\MockClock;
@@ -123,6 +125,8 @@ final class DeletePlayerStoredFilesHandlerTest extends KernelTestCase
         $theirs = [
             CopyPhotoLimits::directoryOf(PlayerFixture::PLAYER_REGULAR) . 'box.jpg',
             CopyPhotoLimits::directoryOf(PlayerFixture::PLAYER_REGULAR) . 'box-thumb.jpg',
+            // ... and the public copies shown on their listings (README "On a listing")
+            ListingPhotoLimits::pathFor(PlayerFixture::PLAYER_REGULAR, Uuid::uuid7()->toString()),
         ];
         $others = CopyPhotoLimits::directoryOf(PlayerFixture::PLAYER_PRIVATE) . 'box.jpg';
 

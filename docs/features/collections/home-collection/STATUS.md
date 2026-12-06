@@ -367,7 +367,7 @@ empty state after the last card is moved away, the hint's link leaving the modal
 ## S5 - as built (2026-12-06)
 
 Sold / swapped with copies, "Previously owned", photos on a listing. Branch `hc-s5` (not pushed): the code commit,
-the tests commit, the docs commit with this record. Design + as built of record: README "Selling and swapping" →
+the tests commit, the docs commit with this record, a review-fixes commit and its docs commit, the secret-picture fix. Design + as built of record: README "Selling and swapping" →
 "As built (S5)", "Photos of your copy" → "On a listing - as built (S5)"; marketplace view
 `docs/features/marketplace/13-sold-and-listing-photos.md`; export `docs/features/data-export.md` section 10.
 
@@ -423,6 +423,11 @@ the tests commit, the docs commit with this record. Design + as built of record:
 - The Previously owned page is its own route (not a `MyDataTab` case) to keep out of S4's table code; the sheet shows
   every field of the player (archived ones too) that holds a value.
 - "Delete entry" uses the stateless `my_data_edit` token (My data's own edits).
+- Listing photos follow the puzzle's picture embargo: while `hide_image_until` is ahead, the seller's list, the API
+  and the marketplace count show none (a photo of a secret box gives it away) - `ListingPhotosCanaryTest`. Publishing
+  is not refused (the seller's own choice; the object key is not guessable and nothing links it).
+- Account deletion: the rows go with the player, the public copies with the rest of `players/<id>/`
+  (`DeletePlayerStoredFilesHandler`, pinned in its test) - no `ListingPhotosGoing` call needed there.
 
 **Gates** - see the report; summary lines pasted there. The SCSS compiles (dart-sass 1.77, `app.scss`).
 Base: branched from `home-collection` at `207c937c7` (not rebased onto later integration commits).

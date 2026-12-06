@@ -50,7 +50,7 @@ SELECT
     CASE WHEN p.hide_image_until IS NOT NULL AND p.hide_image_until > :now::timestamp THEN NULL ELSE p.image END AS image,
     CASE WHEN p.hide_image_until IS NOT NULL AND p.hide_image_until > :now::timestamp THEN NULL ELSE p.image_ratio END AS image_ratio,
     m.name as manufacturer_name,
-    (SELECT COALESCE(json_agg(lp.path ORDER BY lp.position, lp.id), '[]') FROM sell_swap_list_item_photo lp WHERE lp.listing_id = ssli.id) AS photo_paths
+    (SELECT COALESCE(json_agg(lp.path ORDER BY lp.position, lp.id), '[]') FROM sell_swap_list_item_photo lp WHERE lp.listing_id = ssli.id AND (p.hide_image_until IS NULL OR p.hide_image_until <= :now::timestamp)) AS photo_paths
 FROM sell_swap_list_item ssli
 JOIN puzzle p ON ssli.puzzle_id = p.id
 LEFT JOIN manufacturer m ON p.manufacturer_id = m.id
@@ -136,7 +136,7 @@ SELECT
     CASE WHEN p.hide_image_until IS NOT NULL AND p.hide_image_until > :now::timestamp THEN NULL ELSE p.image END AS image,
     CASE WHEN p.hide_image_until IS NOT NULL AND p.hide_image_until > :now::timestamp THEN NULL ELSE p.image_ratio END AS image_ratio,
     m.name as manufacturer_name,
-    (SELECT COALESCE(json_agg(lp.path ORDER BY lp.position, lp.id), '[]') FROM sell_swap_list_item_photo lp WHERE lp.listing_id = ssli.id) AS photo_paths
+    (SELECT COALESCE(json_agg(lp.path ORDER BY lp.position, lp.id), '[]') FROM sell_swap_list_item_photo lp WHERE lp.listing_id = ssli.id AND (p.hide_image_until IS NULL OR p.hide_image_until <= :now::timestamp)) AS photo_paths
 FROM sell_swap_list_item ssli
 JOIN puzzle p ON ssli.puzzle_id = p.id
 LEFT JOIN manufacturer m ON p.manufacturer_id = m.id

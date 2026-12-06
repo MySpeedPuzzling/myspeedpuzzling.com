@@ -32,7 +32,9 @@ private photo is never published or touched.
 - Seller's sell/swap list: a "📷 N" badge and a strip of 56 px thumbnails (lightGallery, full size on tap).
 - Marketplace card: the badge only (`photo_count` - a subquery on the page's rows, no statement more). The catalogue
   picture stays the card image.
-- API v1 `/me/sell-swap`, `/players/{id}/sell-swap`: `photos` - the public URLs, in order (additive).
+- API v1 `/me/sell-swap`, `/players/{id}/sell-swap`: `photos` - absolute URLs through the images host, in order
+  (additive).
+- A secret puzzle (`hide_image_until` ahead): no photos anywhere - list, card count, API - like its picture.
 
 Guarded by `ListingPhotosCanaryTest` (no private key, presigned URL or caption anywhere; the public key only after it
-is ticked).
+is ticked; none while the puzzle's picture is embargoed).

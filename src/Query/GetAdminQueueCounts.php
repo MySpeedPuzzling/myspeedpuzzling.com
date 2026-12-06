@@ -15,7 +15,7 @@ use SpeedPuzzling\Web\Value\PuzzleSecrecy;
 use SpeedPuzzling\Web\Value\SuspiciousTimeCaseStatus;
 
 /**
- * The backlog of every review queue, as badges next to their links in the key menu (base.html.twig): one statement
+ * The backlog of every review queue, as badges next to their links in the key menu (_admin_menu_items.html.twig - the web header and the apps' ☰ sheet): one statement
  * per page, run only for admins and moderators (the menu is inside PUZZLE_MODERATION_ACCESS); the admin-only queues
  * are not even counted for a moderator. Each count is the queue's own definition of "waiting" - pinned against the
  * queues' own counts by GetAdminQueueCountsTest:
@@ -23,7 +23,7 @@ use SpeedPuzzling\Web\Value\SuspiciousTimeCaseStatus;
  * - change requests: pending, a puzzle a competition keeps secret only for admins (GetPuzzleChangeRequests::countByStatus())
  * - merge requests: pending, none touching a secret puzzle (GetPuzzleMergeReviewQueue::countPending())
  * - puzzle approvals: unapproved, not secret (GetPuzzleApprovals::countPending())
- * - time verification: pending cases (GetSuspiciousTimeQueue::countPending())
+ * - time verification: pending cases, a moderator's without private players' times (GetSuspiciousTimeQueue::countPending())
  * - competition approvals: events (not series editions), series and organizations neither approved nor rejected, and
  *   not drafts - a draft is submitted by publishing it (GetCompetitionEvents::allUnapproved(),
  *   GetCompetitionSeries::allUnapproved(), GetOrganizations::allUnapproved())
@@ -65,6 +65,8 @@ readonly final class GetAdminQueueCounts
         $artistClaims = $isAdmin
             ? '(SELECT COUNT(*) FROM artist_claim ac WHERE ac.status = :artistClaimPending)'
             : 'NULL';
+        // A private player's times are for admins only (TimeVerificationPrivacy)
+        $timeCasesShown = GetSuspiciousTimeQueue::sqlCaseShown($isAdmin, 't');
         $duplicatePuzzleSignals = $isAdmin
             ? '(SELECT COUNT(*) FROM duplicate_puzzle_signal s WHERE s.status = :signalOpen AND s.weak = false)'
             : 'NULL';
@@ -79,7 +81,7 @@ SELECT
     ) AS change_requests,
     (SELECT COUNT(*) FROM puzzle_merge_request pmr WHERE pmr.status = :reportPending AND {$mergeRequestsNoSecret}) AS merge_requests,
     (SELECT COUNT(*) FROM puzzle p WHERE p.approved = false AND {$approvalsNotSecret}) AS puzzle_approvals,
-    (SELECT COUNT(*) FROM suspicious_time_case t WHERE t.status = :casePending) AS time_verification,
+    (SELECT COUNT(*) FROM suspicious_time_case t WHERE t.status = :casePending AND {$timeCasesShown}) AS time_verification,
     {$competitionApprovals} AS competition_approvals,
     {$oauth2Requests} AS oauth2_requests,
     {$duplicatePuzzleSignals} AS duplicate_puzzle_signals,

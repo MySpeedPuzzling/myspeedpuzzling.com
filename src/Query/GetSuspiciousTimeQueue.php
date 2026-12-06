@@ -21,12 +21,14 @@ use SpeedPuzzling\Web\Value\SuspiciousTimeQueueTab;
 use SpeedPuzzling\Web\Value\SuspiciousTimeReason;
 use SpeedPuzzling\Web\Value\SuspiciousTimeResponse;
 use SpeedPuzzling\Web\Value\SuspiciousTimeTier;
+use SpeedPuzzling\Web\Value\TimeVerificationPrivacy;
 
 /**
  * Which cases the time verification queue lists, in which order (docs/features/suspicious-time-review.md, "Moderator
  * queue"); GetSuspiciousTimeCaseDetail loads what a card shows. Reads only suspicious_time_* and what the cases point
- * at - admins and moderators see every queued time, a private player's included (Jan, 2026-10-07). Times on a secret
- * competition puzzle (PuzzleSecrecy) stay out until the reveal, like in every other moderator queue.
+ * at. A time tracked by a player with a private profile is for admins only (TimeVerificationPrivacy, Jan 2026-12-06):
+ * for a moderator ($isAdmin false) it is left out of everything here - counts, tabs and cards - as if it did not exist.
+ * Times on a secret competition puzzle (PuzzleSecrecy) stay out until the reveal, like in every other moderator queue.
  *
  * "Too fast" / "Too slow" list pending cases of their direction: strong before possible, then by impact. For a fast
  * time the impact is its leaderboard place - counted exactly only for the cards of the listed page (an exact place
@@ -67,9 +69,11 @@ readonly final class GetSuspiciousTimeQueue
     ) {
     }
 
-    public function counts(): SuspiciousTimeQueueCounts
+    public function counts(bool $isAdmin): SuspiciousTimeQueueCounts
     {
         $notSecret = PuzzleSecrecy::sqlNotSecret('p');
+        $trackerShown = TimeVerificationPrivacy::sqlTrackerShown($isAdmin, 'pst.player_id');
+        $decisionsShown = TimeVerificationPrivacy::sqlTrackerShown($isAdmin, 'd.tracker_id');
         $query = <<<SQL
 SELECT
     COUNT(*) FILTER (WHERE c.status = :pending AND c.direction = :fast) AS fast,
@@ -80,11 +84,11 @@ SELECT
     ))) AS replied,
     COUNT(*) FILTER (WHERE c.status = :marked) AS marked,
     COUNT(*) FILTER (WHERE c.status = :trusted) AS trusted,
-    (SELECT COUNT(*) FROM suspicious_time_decision) AS decisions
+    (SELECT COUNT(*) FROM suspicious_time_decision d WHERE {$decisionsShown}) AS decisions
 FROM suspicious_time_case c
 JOIN puzzle_solving_time pst ON pst.id = c.time_id
 JOIN puzzle p ON p.id = pst.puzzle_id
-WHERE {$notSecret}
+WHERE {$notSecret} AND {$trackerShown}
 SQL;
 
         /** @var array{fast: int|string, slow: int|string, replied: int|string, marked: int|string, trusted: int|string, decisions: int|string} $row */
@@ -110,12 +114,13 @@ SQL;
 
     /**
      * The number next to "Time verification" in the key menu: one count over the (status, direction) index. Unlike
-     * the tabs it does not leave out times on secret puzzles - it runs on every page an admin or moderator opens.
+     * the tabs it does not leave out times on secret puzzles - it runs on every page an admin or moderator opens. A
+     * moderator's count leaves out private players' times like the tabs do (GetAdminQueueCounts counts the same).
      */
-    public function countPending(): int
+    public function countPending(bool $isAdmin): int
     {
         $count = $this->database->fetchOne(
-            'SELECT COUNT(*) FROM suspicious_time_case WHERE status = :pending',
+            'SELECT COUNT(*) FROM suspicious_time_case c WHERE c.status = :pending AND ' . self::sqlCaseShown($isAdmin, 'c'),
             ['pending' => SuspiciousTimeCaseStatus::Pending->value],
         );
         assert(is_int($count));
@@ -128,9 +133,9 @@ SQL;
      *
      * @return list<SuspiciousTimePuzzleCard>
      */
-    public function puzzleCards(SuspicionDirection $direction): array
+    public function puzzleCards(SuspicionDirection $direction, bool $isAdmin): array
     {
-        $query = $this->pendingWithCardsSql($direction) . <<<SQL
+        $query = $this->pendingWithCardsSql($direction, $isAdmin) . <<<SQL
 SELECT
     p.id AS puzzle_id,
     p.name AS puzzle_name,
@@ -214,7 +219,7 @@ SQL;
      *
      * @return list<SuspiciousTimeImportCard>
      */
-    public function importCards(SuspicionDirection $direction): array
+    public function importCards(SuspicionDirection $direction, bool $isAdmin): array
     {
         $factor = $direction === SuspicionDirection::Fast
             ? 'CAST(ap.expected_seconds AS double precision) / NULLIF(ap.seconds_to_solve, 0)'
@@ -222,7 +227,7 @@ SQL;
         // As the profile counts them - an unfinished result is not a solve (CountsAsSolve)
         $countsAsSolve = CountsAsSolve::condition('t');
 
-        $query = $this->pendingWithCardsSql($direction) . <<<SQL
+        $query = $this->pendingWithCardsSql($direction, $isAdmin) . <<<SQL
 SELECT
     batch.id AS batch_id,
     batch.started_at,
@@ -311,13 +316,14 @@ SQL;
      *
      * @return list<array{caseId: string, fingerprint: string}>
      */
-    public function importCardCases(string $batchId, SuspicionDirection $direction, int $limit): array
+    public function importCardCases(string $batchId, SuspicionDirection $direction, int $limit, bool $isAdmin): array
     {
         if (Uuid::isValid($batchId) === false) {
             return [];
         }
 
         $notSecret = PuzzleSecrecy::sqlNotSecret('p');
+        $trackerShown = TimeVerificationPrivacy::sqlTrackerShown($isAdmin, 'pst.player_id');
 
         /** @var list<array{id: string, fingerprint: string}> $rows */
         $rows = $this->database->fetchAllAssociative(<<<SQL
@@ -330,6 +336,7 @@ WHERE import_row.batch_id = :batchId
     AND c.status = :pending
     AND c.direction = :direction
     AND {$notSecret}
+    AND {$trackerShown}
 ORDER BY c.tier = :strong DESC, c.score DESC NULLS LAST, c.id
 LIMIT :limit
 SQL, [
@@ -412,7 +419,7 @@ SQL, ['batchIds' => $batchIds], ['batchIds' => ArrayParameterType::STRING]);
     /**
      * The pending cases of a direction outside the puzzle cards, one page in queue order.
      */
-    public function pending(SuspicionDirection $direction, int $page, null|string $onlyImportBatchId = null): SuspiciousTimeQueuePage
+    public function pending(SuspicionDirection $direction, int $page, bool $isAdmin, null|string $onlyImportBatchId = null): SuspiciousTimeQueuePage
     {
         $onlyImportBatchId = $onlyImportBatchId !== null && Uuid::isValid($onlyImportBatchId) ? strtolower($onlyImportBatchId) : null;
         // One import's cases, opened one by one: every one of them, also those a puzzle card would hold
@@ -422,7 +429,7 @@ SQL, ['batchIds' => $batchIds], ['batchIds' => ArrayParameterType::STRING]);
             ? '(pe.seconds_to_solve <= ps.fastest_time_solo) DESC NULLS LAST, ps.solved_times_solo_count DESC NULLS LAST, pe.score DESC NULLS LAST'
             : 'pe.score DESC NULLS LAST';
 
-        $query = $this->pendingWithCardsSql($direction, $onlyImportBatchId) . <<<SQL
+        $query = $this->pendingWithCardsSql($direction, $isAdmin, $onlyImportBatchId) . <<<SQL
 SELECT pe.id, COUNT(*) OVER () AS total
 FROM pending pe
 LEFT JOIN puzzle_statistics ps ON ps.puzzle_id = pe.puzzle_id
@@ -450,7 +457,7 @@ SQL;
      *
      * @return list<string>
      */
-    public function decidedCaseIds(SuspiciousTimeQueueTab $tab, int $page): array
+    public function decidedCaseIds(SuspiciousTimeQueueTab $tab, int $page, bool $isAdmin): array
     {
         [$condition, $order] = match ($tab) {
             SuspiciousTimeQueueTab::Replied => [
@@ -463,6 +470,7 @@ SQL;
         };
 
         $notSecret = PuzzleSecrecy::sqlNotSecret('p');
+        $trackerShown = TimeVerificationPrivacy::sqlTrackerShown($isAdmin, 'pst.player_id');
         $query = <<<SQL
 SELECT c.id
 FROM suspicious_time_case c
@@ -473,7 +481,7 @@ LEFT JOIN LATERAL (
     FROM suspicious_time_notice n
     WHERE n.case_id = c.id AND n.marked_at = c.marked_at AND n.response = :saysCorrect AND n.answer IS NULL
 ) reply ON c.status = :marked
-WHERE {$condition} AND {$notSecret}
+WHERE {$condition} AND {$notSecret} AND {$trackerShown}
 ORDER BY {$order}
 LIMIT :limit OFFSET :offset
 SQL;
@@ -496,9 +504,11 @@ SQL;
      * puzzles making a card), followed by the caller's SELECT. The comparable results come from puzzle_statistics
      * (counting them in puzzle_solving_time cost ~8 ms more on the production copy - popular puzzles have thousands).
      */
-    private function pendingWithCardsSql(SuspicionDirection $direction, null|string $onlyImportBatchId = null): string
+    private function pendingWithCardsSql(SuspicionDirection $direction, bool $isAdmin, null|string $onlyImportBatchId = null): string
     {
         $notSecret = PuzzleSecrecy::sqlNotSecret('p');
+        // A moderator's queue is built as if a private player's times were not there: cards count only what they see
+        $trackerShown = TimeVerificationPrivacy::sqlTrackerShown($isAdmin, 'pst.player_id');
         $farOff = $direction === SuspicionDirection::Fast
             ? 'candidate.difficulty_score < :easyBelow'
             : 'candidate.difficulty_score > :hardAbove';
@@ -524,7 +534,7 @@ WITH all_pending AS (
         AND import_row.result_made
         AND import_row.state = 'added'
         AND pst.created_via = 'spreadsheet_import'
-    WHERE c.status = :pending AND c.direction = :direction AND {$notSecret}
+    WHERE c.status = :pending AND c.direction = :direction AND {$notSecret} AND {$trackerShown}
 ),
 import_card AS (
     SELECT ap.import_batch_id
@@ -592,6 +602,18 @@ SQL;
         }
 
         return $parameters;
+    }
+
+    /**
+     * The case (alias $caseAlias) is one the reviewer may see - its time's tracker, read by the case's time.
+     */
+    public static function sqlCaseShown(bool $isAdmin, string $caseAlias): string
+    {
+        if ($isAdmin) {
+            return 'TRUE';
+        }
+
+        return TimeVerificationPrivacy::sqlTrackerShown(false, "(SELECT shown_time.player_id FROM puzzle_solving_time shown_time WHERE shown_time.id = {$caseAlias}.time_id)");
     }
 
     private static function offset(int $page): int

@@ -1,0 +1,41 @@
+{#
+    The moderators' and admins' menu - ONE list of items for the web header's key menu (base.html.twig) and the apps'
+    menu sheet (native/more.html.twig: "Moderation" + "Admin"), so the two never drift apart (NativeAdminMenuParityTest).
+    Each item is one call of _admin_menu_macros.html.twig, drawn by `admin_menu_mode`:
+      - `dropdown` (default) - the web's dropdown, byte for byte the markup it always had;
+      - `moderation` - the sheet's "Moderation" tiles (the items without a `group`), `admin` - its "Admin" tiles.
+    The permission checks are these lines for both; the queue counts are `queue_counts` of the including template (one
+    GetAdminQueueCounts statement - admin_queue_counts()). Labels are English, like the admin pages.
+    Keep the control-flow lines and the calls' column as they are: the dropdown's whitespace comes from them.
+#}
+{% import '_admin_menu_macros.html.twig' as admin_menu %}
+{% set admin_menu_mode = admin_menu_mode ?? 'dropdown' %}
+                                    {{ admin_menu.item(admin_menu_mode, {href: path('moderator_guide'), icon: 'bi-book', label: 'Moderator guide', dropdown_icon: true, active: currentRoute == 'moderator_guide'}) }}
+                                    {{ admin_menu.divider(admin_menu_mode) }}
+                                    {{ admin_menu.item(admin_menu_mode, {href: path('admin_puzzle_change_requests'), icon: 'bi-pencil', label: 'Puzzle Change Requests', queue: 'change-requests', count: queue_counts.changeRequests, active: currentRoute == 'admin_puzzle_change_requests'}) }}
+                                    {{ admin_menu.item(admin_menu_mode, {href: path('admin_puzzle_merge_requests'), icon: 'bi-intersect', label: 'Puzzle Merge Requests', queue: 'merge-requests', count: queue_counts.mergeRequests, active: currentRoute == 'admin_puzzle_merge_requests'}) }}
+                                    {{ admin_menu.item(admin_menu_mode, {href: path('admin_puzzle_approvals'), icon: 'bi-check2-square', label: 'Puzzle Approvals', queue: 'puzzle-approvals', count: queue_counts.puzzleApprovals, active: currentRoute == 'admin_puzzle_approvals'}) }}
+                                    {% if is_granted('ADMIN_ACCESS') %}
+                                    {{ admin_menu.item(admin_menu_mode, {href: path('admin_box_text_mismatches'), icon: 'bi-type', label: 'Box-text mismatches', experimental: true, group: 'admin', active: currentRoute == 'admin_box_text_mismatches'}) }}
+                                    {% endif %}
+                                    {{ admin_menu.item(admin_menu_mode, {href: path('admin_artists'), icon: 'bi-palette', label: 'Artists', active: currentRoute in ['admin_artists', 'admin_artist_detail']}) }}
+                                    {% if is_granted('REVIEW_SUSPICIOUS_TIMES') %}
+                                    {{ admin_menu.item(admin_menu_mode, {href: path('admin_time_verification'), icon: 'bi-stopwatch', label: 'Time verification', queue: 'time-verification', count: queue_counts.timeVerification, active: currentRoute starts with 'admin_time_verification'}) }}
+                                    {% endif %}
+                                    {# "Not sure" of the moderators (docs/features/moderation-escalation.md) - admins decide, moderators learn #}
+                                    {{ admin_menu.item(admin_menu_mode, {href: path('admin_escalations'), icon: 'bi-people', label: 'Passed to the team', queue: 'escalations', count: queue_counts.escalations, active: currentRoute == 'admin_escalations'}) }}
+                                    {% if is_granted('ADMIN_ACCESS') %}
+                                    {{ admin_menu.item(admin_menu_mode, {href: path('admin_vouchers'), icon: 'bi-ticket-perforated', label: 'Vouchers', group: 'admin', active: currentRoute == 'admin_vouchers'}) }}
+                                    {{ admin_menu.item(admin_menu_mode, {href: path('admin_referrals'), icon: 'bi-megaphone', label: 'Referrals', group: 'admin', active: currentRoute == 'admin_referrals' or currentRoute == 'admin_referral_detail'}) }}
+                                    {{ admin_menu.item(admin_menu_mode, {href: path('admin_competition_approvals'), icon: 'bi-calendar-check', label: 'Competition Approvals', queue: 'competition-approvals', count: queue_counts.competitionApprovals, group: 'admin', active: currentRoute == 'admin_competition_approvals'}) }}
+                                    {{ admin_menu.item(admin_menu_mode, {href: path('admin_artist_claims'), icon: 'bi-person-badge', label: 'Artist claims', queue: 'artist-claims', count: queue_counts.artistClaims, group: 'admin', active: currentRoute == 'admin_artist_claims'}) }}
+                                    {{ admin_menu.item(admin_menu_mode, {href: path('admin_email_audit_list'), icon: 'bi-envelope-check', label: 'Email Audit', group: 'admin', active: currentRoute == 'admin_email_audit_list' or currentRoute == 'admin_email_audit_detail'}) }}
+                                    {{ admin_menu.item(admin_menu_mode, {href: path('admin_moderation_dashboard'), icon: 'bi-flag', label: 'Moderation', group: 'admin', active: currentRoute == 'admin_moderation_dashboard' or currentRoute == 'admin_moderation_history' or currentRoute == 'admin_report_detail'}) }}
+                                    {{ admin_menu.item(admin_menu_mode, {href: path('admin_oauth2_client_requests'), icon: 'bi-key', label: 'OAuth2 Requests', queue: 'oauth2-requests', count: queue_counts.oauth2Requests, group: 'admin', active: currentRoute == 'admin_oauth2_client_requests' or currentRoute == 'admin_oauth2_client_request_detail'}) }}
+                                    {{ admin_menu.item(admin_menu_mode, {href: path('admin_moderators'), icon: 'bi-shield-check', label: 'Community Moderators', group: 'admin', active: currentRoute == 'admin_moderators'}) }}
+                                    {{ admin_menu.item(admin_menu_mode, {href: path('admin_free_trial'), icon: 'bi-gift', label: 'Free trial & modals', group: 'admin', active: currentRoute == 'admin_free_trial'}) }}
+                                    {{ admin_menu.item(admin_menu_mode, {href: path('admin_store_subscriptions'), icon: 'bi-phone', label: 'Store subscriptions', group: 'admin', active: currentRoute starts with 'admin_store_subscription'}) }}
+                                    {{ admin_menu.item(admin_menu_mode, {href: path('admin_api_usage'), icon: 'bi-graph-up', label: 'API usage', group: 'admin', active: currentRoute == 'admin_api_usage'}) }}
+                                    {{ admin_menu.item(admin_menu_mode, {href: path('admin_duplicate_results'), icon: 'bi-files', label: 'Duplicate results', queue: 'duplicate-puzzle-signals', count: queue_counts.duplicatePuzzleSignals, group: 'admin', active: currentRoute == 'admin_duplicate_results'}) }}
+                                    {{ admin_menu.item(admin_menu_mode, {href: path('admin_event_claim_blocks'), icon: 'bi-slash-circle', label: 'Claim blocks', group: 'admin', active: currentRoute == 'admin_event_claim_blocks'}) }}
+                                    {% endif %}

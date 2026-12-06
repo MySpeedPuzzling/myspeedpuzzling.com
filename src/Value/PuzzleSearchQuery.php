@@ -30,6 +30,12 @@ readonly final class PuzzleSearchQuery
      */
     public const int MIN_ARTIST_LENGTH = 3;
 
+    /**
+     * The typed text without its punctuation is tried from 3 characters on: like any 1-2 character pattern it could
+     * not use the trigram index, and a typed "a." needs no other spelling.
+     */
+    public const int MIN_VARIANT_LENGTH = 3;
+
     private function __construct(
         public string $folded,
         /** LIKE: a name contains it */
@@ -54,6 +60,25 @@ readonly final class PuzzleSearchQuery
         public null|string $eanLineEnd = null,
         /** LIKE: an artist's folded name (artist.name_key) contains it - 3+ characters */
         public null|string $artistContains = null,
+        /**
+         * The query folded with its apostrophes kept ("cat's") - null unless one was typed. Matched against
+         * `search_names_apostrophes` for ranking only (PuzzleTextSearch::score()): a name holding the typed apostrophe
+         * comes before the ones that merely fold alike ("Cats"); what matches is decided by the patterns above.
+         */
+        public null|ApostropheNamePatterns $apostrophe = null,
+        /**
+         * The typed text against the punctuation key (`search_names_loose`: the names without their punctuation) -
+         * as typed when it holds none ("spiderman" finds "Spider-Man"), else without its own ("spider–man").
+         *
+         * @var list<NameLinePatterns>
+         */
+        public array $looseVariants = [],
+        /**
+         * The typed text without its punctuation against the names key ("mr. bean" finds "Mr Bean")
+         *
+         * @var list<NameLinePatterns>
+         */
+        public array $nameVariants = [],
     ) {
     }
 
@@ -66,6 +91,7 @@ readonly final class PuzzleSearchQuery
         }
 
         $escaped = addcslashes($folded, '\\%_');
+        $variants = SearchText::punctuationVariants($folded);
         $alnum = preg_replace('/[^\p{L}\p{N}]+/u', '', $folded) ?? '';
         // A barcode number as printed or typed - compared without leading zeros, which scanners and boxes add or drop
         $isNumber = preg_match('/^[0-9 .\-]+$/', $folded) === 1;
@@ -87,6 +113,39 @@ readonly final class PuzzleSearchQuery
             eanLine: $digits !== '' ? "\ne:" . $digits . "\n" : null,
             eanLineEnd: $digits !== '' ? '%' . $digits . "\n%" : null,
             artistContains: mb_strlen($folded) >= self::MIN_ARTIST_LENGTH ? '%' . $escaped . '%' : null,
+            apostrophe: self::apostrophePatterns($raw ?? ''),
+            looseVariants: self::variantPatterns($variants === [] ? [$folded] : $variants),
+            nameVariants: self::variantPatterns($variants),
+        );
+    }
+
+    /**
+     * @param list<string> $texts
+     * @return list<NameLinePatterns>
+     */
+    private static function variantPatterns(array $texts): array
+    {
+        $texts = array_filter($texts, static fn (string $text): bool => mb_strlen($text) >= self::MIN_VARIANT_LENGTH);
+
+        return array_values(array_map(NameLinePatterns::of(...), $texts));
+    }
+
+    private static function apostrophePatterns(string $raw): null|ApostropheNamePatterns
+    {
+        $folded = SearchText::foldKeepingApostrophes($raw);
+
+        if (str_contains($folded, "'") === false || str_replace("'", '', $folded) === '') {
+            return null;
+        }
+
+        $escaped = addcslashes($folded, '\\%_');
+
+        return new ApostropheNamePatterns(
+            contains: '%' . $escaped . '%',
+            whole: "%\n" . $escaped . "\n%",
+            start: "%\n" . $escaped . '%',
+            wordStart: '% ' . $escaped . '%',
+            wholeWord: self::wholeWordPattern($folded),
         );
     }
 

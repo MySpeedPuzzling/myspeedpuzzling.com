@@ -110,6 +110,33 @@ final class SearchFoldParityTest extends TestCase
         self::assertSame([true, true, true, true, true, true, false], $matches);
     }
 
+    public function testTheBrowserDropsPunctuationLikePhp(): void
+    {
+        $folded = array_values(array_unique([
+            ...self::folded(self::corpus()),
+            'spider-man', 'mr. bean: holiday', 'rock & roll', 'time: 10:30', '%!&', 'สวัสดี-नमस्ते', '猫の時間・夜',
+        ]));
+
+        self::assertSame(
+            array_map(SearchText::punctuationVariants(...), $folded),
+            $this->runInNode([], [], $folded)['variants'],
+        );
+    }
+
+    public function testPunctuationIsNeverNeededToFindAName(): void
+    {
+        $key = PuzzleSearchKeys::names('Spider-Man', new PuzzleNames([new PuzzleName('Mr Bean', null), new PuzzleName('Time: 10:30', null)]))
+            . PuzzleSearchKeys::codes('4005556174812', 'RB-1000-001');
+        $queries = ['spiderman', 'spider man', 'Spider–Man', 'mr. bean', 'MR.BEAN', 'time 1030', 'time 10 30', 'batman', 'mr. x'];
+
+        $matches = $this->runInNode([], array_map(
+            static fn (string $query): array => ['query' => $query, 'key' => $key],
+            $queries,
+        ))['matches'];
+
+        self::assertSame([true, true, true, true, true, true, true, false, false], $matches);
+    }
+
     /**
      * @return list<string>
      */
@@ -148,20 +175,21 @@ final class SearchFoldParityTest extends TestCase
     /**
      * @param list<string> $texts
      * @param list<array{query: string, key: string}> $matches
+     * @param list<string> $variants
      *
-     * @return array{folded: list<string>, matches: list<bool>}
+     * @return array{folded: list<string>, matches: list<bool>, variants: list<list<string>>}
      */
-    private function runInNode(array $texts, array $matches): array
+    private function runInNode(array $texts, array $matches, array $variants = []): array
     {
         $node = new ExecutableFinder()->find('node');
 
         self::assertIsString($node, 'node is required to execute the script - it is part of the base image');
 
         $process = new Process([$node, __DIR__ . '/search-fold-harness.mjs']);
-        $process->setInput(json_encode(['texts' => $texts, 'matches' => $matches], JSON_THROW_ON_ERROR));
+        $process->setInput(json_encode(['texts' => $texts, 'matches' => $matches, 'variants' => $variants], JSON_THROW_ON_ERROR));
         $process->mustRun();
 
-        /** @var array{folded: list<string>, matches: list<bool>} $results */
+        /** @var array{folded: list<string>, matches: list<bool>, variants: list<list<string>>} $results */
         $results = json_decode($process->getOutput(), true, flags: JSON_THROW_ON_ERROR);
 
         return $results;

@@ -49,6 +49,16 @@ final class PuzzlePickerRankingTest extends KernelTestCase
         self::assertSame(['circle'], array_column($otherNameOfAnotherBox, 'value'));
     }
 
+    public function testPunctuationNeedNotBeTypedAsTheNameWritesIt(): void
+    {
+        [$joined, $spaced, $digits, $other] = $this->search(['spiderman', 'spider man', 'time 1030', 'barev mušle']);
+
+        self::assertSame(['spider'], array_column($joined, 'value'));
+        self::assertSame(['spider'], array_column($spaced, 'value'));
+        self::assertSame(['spider'], array_column($digits, 'value'));
+        self::assertSame(['circle'], array_column($other, 'value'));
+    }
+
     /**
      * @param list<string> $queries
      *
@@ -63,6 +73,7 @@ final class PuzzlePickerRankingTest extends KernelTestCase
             self::puzzle('title-contains', 'Sunset Seashells'),
             self::puzzle('czech-title', 'Mušle a ulity'),
             self::puzzle('circle', 'Circle of Colors: Seashells', ['Kruh barev: Mušle'], piecesCount: 500),
+            self::puzzle('spider', 'Spider-Man', ['Time: 10:30']),
         ], 'en');
 
         $node = new ExecutableFinder()->find('node');

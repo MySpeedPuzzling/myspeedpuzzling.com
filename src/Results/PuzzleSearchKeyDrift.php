@@ -16,6 +16,10 @@ readonly final class PuzzleSearchKeyDrift
         public string $expectedNames,
         public null|string $storedCodes,
         public null|string $expectedCodes,
+        public null|string $storedApostrophes = null,
+        public null|string $expectedApostrophes = null,
+        public null|string $storedLoose = null,
+        public null|string $expectedLoose = null,
     ) {
     }
 }

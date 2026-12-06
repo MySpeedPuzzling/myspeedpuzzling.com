@@ -35,7 +35,7 @@
                         {%- set chips = chips|merge(['players.this_week.chip.first_result'|trans]) %}
                     {%- endif %}
                 {%- endfor %}
-                <li class="players-week-card">
+                <li class="players-week-card" id="this-week-{{ person.playerId }}">
                     <span class="players-week-kind"><i aria-hidden="true"></i>{{ 'players.this_week.on_a_roll'|trans }}</span>
                     {{ include('players/_person.html.twig', {player: person, chips: chips}) }}
                     <p class="players-week-line">

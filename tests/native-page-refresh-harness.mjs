@@ -15,7 +15,8 @@ const input = JSON.parse(readFileSync(0, 'utf8'));
 // A class B page: the refresh meta, <main> with what the scenarios look at
 // `notices`: the account notices' region (the e-mail banner), `flash`: a flash message, `launcher`: the comparison launcher
 // outside <main> (the apps' layout)
-const bPage = (version, { viewer = 'p1', meta = true, rows = 1, extraMain = '', title = 'Puzzle', notices = null, flash = false, launcher = null, assets = '' } = {}) => `<!DOCTYPE html><html><head>`
+// `hold`: the component holds what a script added (the puzzle list's appended pages - `data-msp-refresh-hold`)
+const bPage = (version, { viewer = 'p1', meta = true, rows = 1, extraMain = '', title = 'Puzzle', notices = null, flash = false, launcher = null, assets = '', hold = false } = {}) => `<!DOCTYPE html><html><head>`
     + assets
     + `<title>${title}</title>`
     + `<meta name="turbo-cache-control" content="no-preview">${meta ? '<meta name="msp-page-cache" content="refresh">' : ''}`
@@ -28,7 +29,7 @@ const bPage = (version, { viewer = 'p1', meta = true, rows = 1, extraMain = '', 
     + `<details id="more"><summary>More</summary>more ${version}</details>`
     + `<div id="bar" class="compact-bar" data-controller="compact-bar" inert>bar ${version}</div>`
     + `<div class="collapse" id="answer">answer ${version}</div>`
-    + `<div id="times" data-controller="live" data-live-name-value="PuzzleTimes"><p id="times-text">times ${version}</p></div>`
+    + `<div id="times" data-controller="live" data-live-name-value="PuzzleTimes"><p id="times-text">times ${version}</p>${hold ? '<div data-msp-refresh-hold="2">2 pages appended</div>' : ''}</div>`
     + `<div id="lazy" data-controller="live" data-live-name-value="MostSolvedPuzzles" data-action="live:appear->live#$render" loading="lazy">placeholder</div>`
     + `<div id="search" data-controller="live" data-live-name-value="GlobalSearch"><input id="search-q" name="q" value=""></div>`
     + `<form id="note"><input id="note-q" name="q" value=""></form>`
@@ -50,7 +51,9 @@ const cPage = (notices) => `<!DOCTYPE html><html><head><meta name="turbo-cache-c
 
 // A class B page with a real Live Component (scenarios with `real`: the library of vendor/, run by Stimulus) - what the
 // player can open inside it: Bootstrap's collapse, an expanded list, <details>, a static "show more" list, tabs
-const liveRoot = (version, { props = '{"category":"solo","@checksum":"c1"}', picker = false, grown = false } = {}) => `<div id="live-1" data-controller="live" `
+// `list`: rows of a list inside the component (the row-identity scenario); `grid`: a part the library replaces as a whole
+// (`data-skip-morph`, the puzzle list's grid) with a lazy picture
+const liveRoot = (version, { props = '{"category":"solo","@checksum":"c1"}', picker = false, grown = false, list = '', grid = false } = {}) => `<div id="live-1" data-controller="live" `
     + `data-live-name-value="PuzzleTimes" data-live-url-value="/en/_components/PuzzleTimes" data-live-props-value='${props}'>`
     + `<p id="times-text">times ${version}</p>`
     + `<button id="tog" type="button" class="collapsed" data-bs-toggle="collapse" aria-expanded="false">All my times</button>`
@@ -62,6 +65,8 @@ const liveRoot = (version, { props = '{"category":"solo","@checksum":"c1"}', pic
     + `<span id="spin" class="d-none" data-loading="removeClass(d-none)"></span>`
     + (picker ? `<select id="pick" class="form-select" data-controller="picker"><option value="">All</option></select>` : '')
     + (grown ? `<div class="grown">a row that came</div>` : '')
+    + list
+    + (grid ? `<div id="grid" data-skip-morph><img id="grid-pic" class="lazy-img" loading="lazy" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" onload="this.classList.add('loaded')"><span>completed ${version}</span></div>` : '')
     + `<img id="pic" class="lazy-img" loading="lazy" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" onload="this.classList.add('loaded')">`
     + `</div>`;
 const livePage = (version, options = {}) => `<!DOCTYPE html><html><head><title>Puzzle</title>`
@@ -78,8 +83,8 @@ const otherPage = (text, cacheControl = 'no-cache') => `<!DOCTYPE html><html><he
     + `<meta name="msp-native-auth" content="in" data-msp-viewer="p1"></head><body><main><p id="text">${text}</p></main></body></html>`;
 
 const START = input.start ?? 'b';
-const pageOptions = { notices: input.notices ?? null, flash: input.flash ?? false, launcher: input.launcher ?? null };
-const firstPage = { a: () => (input.notices !== undefined ? otherPage('faq v1', 'no-preview').replace('<main>', `<main><div id="msp-account-notices">${input.notices}</div>`) : otherPage('faq v1', 'no-preview')), c: () => cPage(input.notices ?? null), live: () => livePage('v1', { picker: input.picker ?? false, second: input.second ?? false }) }[START] ?? (() => bPage('v1', { extraMain: input.extraMain ?? '', ...pageOptions }));
+const pageOptions = { notices: input.notices ?? null, flash: input.flash ?? false, launcher: input.launcher ?? null, hold: input.hold ?? false };
+const firstPage = { a: () => (input.notices !== undefined ? otherPage('faq v1', 'no-preview').replace('<main>', `<main><div id="msp-account-notices">${input.notices}</div>`) : otherPage('faq v1', 'no-preview')), c: () => cPage(input.notices ?? null), live: () => livePage('v1', { picker: input.picker ?? false, second: input.second ?? false, list: input.list ?? '', grid: input.grid ?? false }) }[START] ?? (() => bPage('v1', { extraMain: input.extraMain ?? '', ...pageOptions }));
 const dom = new JSDOM(firstPage(), { url: 'https://msp.test/en/puzzle/1', pretendToBeVisual: true });
 const w = dom.window;
 for (const key of Object.getOwnPropertyNames(w)) {
@@ -125,7 +130,7 @@ const freshOptions = { notices: input.freshNotices !== undefined ? input.freshNo
 let answer = (path) => ({
     status: path === '/en/puzzle/1' ? (input.freshStatus ?? 200) : 200,
     body: path === '/en/puzzle/1'
-        ? (START === 'live' ? livePage('v2') : bPage('v2', { rows: 2, extraMain: input.freshExtraMain ?? input.extraMain ?? '', ...freshOptions, assets: input.freshAssetsChanged ? '<script src="/build/app.2.js" data-turbo-track="reload"></script>' : '' }))
+        ? (START === 'live' ? livePage('v2', { list: input.freshList ?? input.list ?? '', grid: input.grid ?? false }) : bPage('v2', { rows: 2, extraMain: input.freshExtraMain ?? input.extraMain ?? '', ...freshOptions, assets: input.freshAssetsChanged ? '<script src="/build/app.2.js" data-turbo-track="reload"></script>' : '' }))
         : otherPage(`${path} fetched`),
 });
 // The account notices alone (native_account_notices): the region with what the server has now
@@ -152,6 +157,9 @@ const fetchStub = async (url, options = {}) => {
         return new Response(`<div id="msp-account-notices">${input.freshNotices ?? ''}</div>`, { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
     }
     requests.push({ path: target.pathname, accept: String(accept ?? '') });
+    if (input.holdDuringGet && target.pathname === '/en/puzzle/1' && !String(accept ?? '').includes('turbo-stream')) {
+        w.document.getElementById('times')?.insertAdjacentHTML('beforeend', '<span hidden data-msp-refresh-hold="1"></span>');
+    }
     const { status, body, redirected = false } = answer(target.pathname);
     const response = new Response(body, { status, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
     if (redirected) {
@@ -209,15 +217,28 @@ const cache = await import('../assets/native_page_cache.js');
 cache.installNativePageCache(Turbo, w);
 const refresh = await import('../assets/native_page_refresh.js');
 
-// Live Components: each re-render is recorded and sends the request the library sends (window.fetch, `X-Live-Url`)
+// Live Components: each re-render is recorded and sends the request the library sends (window.fetch, `X-Live-Url`) -
+// and whether the component was marked quiet meanwhile (no loading state for a background re-render) - the component
+// only, never the whole page (`quietPageWide`: <html> or <main> marked)
+// `dirty`: the component has a change of the player's waiting for its debounce (a typed search)
 const rendered = [];
+const quietDuringRender = [];
+const quietPageWide = [];
 const liveComponentOf = (element) => Promise.resolve({
     backendRequest: null,
+    valueStore: input.dirty ? { getDirtyProps: () => input.dirty, getOriginalProps: () => ({ query: null, brand: null }) } : undefined,
+    pendingActions: [],
     on() {},
     off() {},
     render() {
         const name = element.getAttribute('data-live-name-value');
         rendered.push(name);
+        quietDuringRender.push(element.hasAttribute('data-msp-quiet-render'));
+        quietPageWide.push(w.document.documentElement.hasAttribute('data-msp-quiet-render') || ($('main')?.hasAttribute('data-msp-quiet-render') ?? false));
+        // A re-render whose answer never comes (the player went on meanwhile)
+        if (input.renderHangs) {
+            return new Promise(() => {});
+        }
         return w.fetch(`https://msp.test/en/_components/${name}`, {
             method: 'POST',
             headers: { Accept: 'application/vnd.live-component+html', 'X-Live-Url': w.location.pathname },
@@ -250,7 +271,7 @@ if (input.real) {
         }
     });
 }
-const installed = refresh.installNativePageRefresh(Turbo, w, live ? live.getComponent : liveComponentOf);
+const installed = refresh.installNativePageRefresh(Turbo, w, live ? live.getComponent : liveComponentOf, { quietCapMs: input.quietCapMs ?? 10000 });
 
 const settle = (ms = 120) => new Promise((resolve) => setTimeout(resolve, ms));
 const until = async (done, cap = 3000) => {
@@ -296,7 +317,7 @@ const state = () => ({
     spacers: w.document.querySelectorAll('body > .comparison-launcher-spacer').length,
 });
 
-const out = { installed, log, requests, rendered, componentRequests, noticeRequests };
+const out = { installed, log, requests, rendered, componentRequests, noticeRequests, quietDuringRender, quietPageWide };
 
 await settle();
 
@@ -312,6 +333,7 @@ switch (input.scenario) {
     // Back to a class B page: the copy at once, then the fresh <main> morphed in with what the player opened kept
     case 'back': {
         openThings();
+        out.quietBefore = w.document.querySelector('[data-msp-quiet-render]') !== null;
         const fetchedBefore = w.document.body.getAttribute('data-msp-fetched-at');
         await leave();
         log.length = 0;
@@ -325,6 +347,7 @@ switch (input.scenario) {
         out.atRender = atRender;
         out.after = state();
         out.fetchedBefore = fetchedBefore;
+        out.quietAfter = w.document.querySelector('[data-msp-quiet-render]') !== null;
         break;
     }
     // A class A page (no refresh meta) restored: nothing is fetched
@@ -672,6 +695,131 @@ switch (input.scenario) {
             }
             await settle(input.between ?? 300);
         }
+        out.after = state();
+        break;
+    }
+    // A full Times board (LadderTable, fullBoard): its "Show more" / gap row bring rows by a Turbo Stream, outside the Live
+    // Component's own renders (LadderRowsController, #624). What does a refresh's re-render of the board do with them?
+    // `via`: `back` (the copy restored, then refreshed) or `shown` (the live page shown again)
+    case 'revealed-rows': {
+        const board = (version) => `<table><tbody id="rows"><tr id="row-0"><td>1 ${version}</td></tr><tr id="row-1"><td>2 ${version}</td></tr>`
+            + `<tr class="gap"><td>6 more</td></tr><tr id="row-8"><td>9 ${version}</td></tr></tbody></table>`
+            + `<form id="more" data-turbo-stream><input name="limit" value="2"></form>`;
+        const withBoard = (html, version) => html.replace('<p id="times-text">', `${board(version)}<p id="times-text">`);
+        let visibility = 'visible';
+        Object.defineProperty(w.document, 'visibilityState', { get: () => visibility, configurable: true });
+        // The board as the server rendered it first (a render of the component itself)
+        componentAnswer = () => ({ status: 200, body: withBoard(liveRoot('v1'), 'v1') });
+        await settle(50);
+        const component = await live.getComponent($('#live-1'));
+        await component.render();
+        await settle(100);
+        // The player taps the gap row: the stream puts rows 3-8 in its place and the form's window moves on
+        const gap = $('#rows .gap');
+        gap.insertAdjacentHTML('afterend', [3, 4, 5, 6, 7, 8].map((rank) => `<tr id="row-${rank - 1}"><td>${rank} v1</td></tr>`).join(''));
+        gap.remove();
+        $('#more').outerHTML = '<form id="more" data-turbo-stream><input name="limit" value="8"></form>';
+        out.revealed = [...w.document.querySelectorAll('#rows tr')].map((row) => row.id || row.className);
+        answer = (path) => ({ status: 200, body: path === '/en/puzzle/1' ? withBoard(livePage('v2'), 'v2') : otherPage(`${path} fetched`) });
+        componentAnswer = () => ({ status: 200, body: withBoard(liveRoot('v3'), 'v3') });
+        if (input.via === 'shown') {
+            w.document.body.setAttribute('data-msp-fetched-at', String(Date.now() - 60000));
+            visibility = 'hidden';
+            w.document.dispatchEvent(new w.Event('visibilitychange'));
+            await settle(1100);
+            visibility = 'visible';
+            w.document.dispatchEvent(new w.Event('visibilitychange'));
+            await settle(800);
+        } else {
+            await leave();
+            await back();
+            await settle(600);
+        }
+        out.board = {
+            rows: [...w.document.querySelectorAll('#rows tr')].map((row) => row.id || row.className),
+            limit: w.document.querySelector('#more input')?.getAttribute('value') ?? null,
+        };
+        break;
+    }
+    // Rows keyed by id or not: a row that arrives above on a page shown again (outside a component Turbo's morph, inside
+    // one the library's own) - does the node the player looked at keep its row, or is it rewritten by position?
+    case 'row-identity': {
+        let visibility = 'visible';
+        Object.defineProperty(w.document, 'visibilityState', { get: () => visibility, configurable: true });
+        await settle(100);
+        const marked = new Map();
+        w.document.querySelectorAll('[data-row]').forEach((row) => {
+            row.__mark = row.getAttribute('data-row');
+            marked.set(row.__mark, row);
+        });
+        w.document.body.setAttribute('data-msp-fetched-at', String(Date.now() - 60000));
+        visibility = 'hidden';
+        w.document.dispatchEvent(new w.Event('visibilitychange'));
+        await settle(1100);
+        visibility = 'visible';
+        w.document.dispatchEvent(new w.Event('visibilitychange'));
+        await settle(600);
+        out.rows = [...marked.entries()].map(([mark, row]) => ({ mark, text: row.textContent.trim(), connected: row.isConnected }));
+        out.order = [...w.document.querySelectorAll('[data-row]')].map((row) => row.textContent.trim());
+        break;
+    }
+    // The puzzle list's grid (`data-skip-morph`): the library replaces it as a whole on the refresh's re-render - its pictures
+    // are new nodes of the same pictures, shown at once (`loaded` given back), never faded in again
+    case 'grid-pictures': {
+        await settle(50);
+        const before = $('#grid-pic');
+        before.classList.add('loaded');
+        await leave();
+        await back();
+        await settle(300);
+        const after = $('#grid-pic');
+        out.grid = { replaced: after !== null && after !== before, loaded: after?.classList.contains('loaded') ?? null, text: $('#grid span')?.textContent ?? null };
+        break;
+    }
+    // The puzzle list's mark of appended pages is a child of the grid: any re-render of the component by the library (a
+    // filter) replaces the grid's content and takes it away - an attribute of the grid would be laid back over it
+    case 'grid-mark': {
+        await settle(50);
+        $('#grid').insertAdjacentHTML('afterbegin', '<span hidden data-msp-refresh-hold="2"></span>');
+        componentAnswer = () => ({ status: 200, body: liveRoot('v3', { grid: true }) });
+        const component = await live.getComponent($('#live-1'));
+        await component.render();
+        await settle(100);
+        out.mark = { kept: $('#grid [data-msp-refresh-hold]') !== null, text: $('#grid span:not([hidden])')?.textContent ?? null };
+        break;
+    }
+    // A background re-render still running when the player goes on: the next page is not left quiet
+    case 'quiet-left': {
+        await leave();
+        await back();
+        out.quietWhileHanging = w.document.querySelector('[data-msp-quiet-render]') !== null;
+        await visit('/en/guides', { response: response(otherPage('guides')) });
+        out.quietOnTheNextPage = w.document.querySelector('[data-msp-quiet-render]') !== null;
+        break;
+    }
+    // A background re-render whose answer never comes: after the cap its component shows loading states again
+    case 'quiet-cap': {
+        await leave();
+        await back();
+        out.quietWhileHanging = w.document.querySelector('[data-msp-quiet-render]') !== null;
+        await settle(input.quietCapMs + 200);
+        out.quietAfterCap = w.document.querySelector('[data-msp-quiet-render]') !== null;
+        break;
+    }
+    // Back while offline keeps the copy as it is; the connection back brings the refresh (a copy that shows something the
+    // server never got - the Messages list's read on tap - is put right then)
+    case 'back-online': {
+        let online = false;
+        Object.defineProperty(w.navigator, 'onLine', { get: () => online, configurable: true });
+        w.document.body.setAttribute('data-msp-fetched-at', String(Date.now() - 60000));
+        await leave();
+        requests.length = 0;
+        await back();
+        out.offlineRequests = requests.length;
+        out.offline = state();
+        online = true;
+        w.dispatchEvent(new w.Event('online'));
+        await settle(400);
         out.after = state();
         break;
     }

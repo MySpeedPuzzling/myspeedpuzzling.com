@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\MessageHandler;
 use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\ModerationEscalation;
+use SpeedPuzzling\Web\Entity\Player;
 use SpeedPuzzling\Web\Exceptions\ModerationItemNotEscalatable;
 use SpeedPuzzling\Web\Exceptions\PlayerNotFound;
 use SpeedPuzzling\Web\Exceptions\PuzzleChangeRequestNotFound;
@@ -23,6 +24,7 @@ use SpeedPuzzling\Web\Repository\PuzzleRepository;
 use SpeedPuzzling\Web\Repository\SuspiciousTimeCaseRepository;
 use SpeedPuzzling\Web\Value\EscalationSubject;
 use SpeedPuzzling\Web\Value\PuzzleReportStatus;
+use SpeedPuzzling\Web\Value\TimeVerificationPrivacy;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
 /**
@@ -61,7 +63,7 @@ readonly final class EscalateModerationItemHandler
             throw new ModerationItemNotEscalatable('An admin decides it - there is nobody to pass it to.');
         }
 
-        $puzzleId = $this->waitingItemPuzzleId($message->subject, $message->subjectId);
+        $puzzleId = $this->waitingItemPuzzleId($message->subject, $message->subjectId, $moderator);
 
         if ($puzzleId !== null && $this->isPuzzleKeptSecret->byId($puzzleId)) {
             throw new PuzzleNotFound();
@@ -87,8 +89,9 @@ readonly final class EscalateModerationItemHandler
      * The puzzle of an item that still waits for a decision (null when it has none) - refused when it waits no more.
      *
      * @throws ModerationItemNotEscalatable
+     * @throws SuspiciousTimeCaseNotFound
      */
-    private function waitingItemPuzzleId(EscalationSubject $subject, string $subjectId): null|string
+    private function waitingItemPuzzleId(EscalationSubject $subject, string $subjectId, Player $moderator): null|string
     {
         switch ($subject) {
             case EscalationSubject::ChangeRequest:
@@ -120,6 +123,8 @@ readonly final class EscalateModerationItemHandler
 
             case EscalationSubject::TimeCase:
                 $case = $this->suspiciousTimeCaseRepository->get($subjectId);
+                // A private player's time is for admins only - answered like an unknown case (TimeVerificationPrivacy)
+                TimeVerificationPrivacy::assertShownTo($moderator, $case->time);
 
                 if ($case->isPending() === false) {
                     throw new ModerationItemNotEscalatable('It was decided meanwhile.');

@@ -90,6 +90,24 @@ const FLASH = ':scope > .alert-dismissible[role="alert"]';
 const LIVE_ROOT = '[data-controller~="live"]';
 // Live Components with nothing of the page's data to bring up to date (the site search: its results come from typing)
 const NOT_RE_RENDERED = ['GlobalSearch'];
+/**
+ * A component holding an element with this attribute is not re-rendered by the refresh: its re-render would drop what a
+ * script added (the puzzle list's appended pages - puzzle_load_more_controller.js sets it while pages are appended)
+ */
+export const REFRESH_HOLD = 'data-msp-refresh-hold';
+/**
+ * On a component's root while the refresh re-renders it in the background: its loading state stays hidden
+ * (`_native-app.scss`) - only there, a component the player works with meanwhile shows its own
+ */
+export const QUIET_RENDER = 'data-msp-quiet-render';
+// A background re-render whose answer is this late (a hung request) gives its loading state back
+const QUIET_RENDER_CAP_MS = 10000;
+
+// A model's value: null, "" and an empty list are the same "nothing chosen" (a picker rebuilt on a copy turns one into another)
+const blank = (value) => value === null || value === undefined || value === '' || (Array.isArray(value) && value.length === 0);
+const sameValue = (a, b) => (blank(a) && blank(b)) || JSON.stringify(a) === JSON.stringify(b)
+    || (typeof a !== 'object' && typeof b !== 'object' && String(a) === String(b));
+const valueAt = (props, name) => String(name).split('.').reduce((value, key) => (value !== null && typeof value === 'object' ? value[key] : undefined), props);
 // Widgets a script built next to a field (never in the server's HTML): never morphed, never removed
 const WIDGETS = '.ts-wrapper, .ts-dropdown, .flatpickr-calendar';
 // Parts loaded or enhanced after the page: never morphed, but they go when the fresh page has them no more
@@ -248,6 +266,8 @@ const nextFrame = (win, run) => (typeof win.requestAnimationFrame === 'function'
  * frame. Whatever scrolled the page in between wins and nothing is laid back: the player (a fling goes on with no touch
  * event), Chromium's own scroll anchoring, or an earlier change's anchor laid back in the same frame (it already moved
  * the page for everything above, this change included). So does the player's touch, wheel or key, and the next visit.
+ * Not laid back net of a fling either: on iOS a `scrollBy` during momentum stops the fling dead (walked 2026-12-06 -
+ * native-chrome.md "Rows that arrive above during a fling"); the row moves the content instead, the fling goes on.
  */
 function anchorKeeper(doc, win) {
     let input = 0;
@@ -285,12 +305,26 @@ function shownPictures(root) {
     return root ? [...root.querySelectorAll('img.lazy-img.loaded')].map((img) => [img, img.getAttribute('src')]) : [];
 }
 
-function showPicturesAgain(pictures) {
+/**
+ * Gives `loaded` back in the same task as the re-render, before anything is painted (so no fade runs): to the pictures
+ * that had it and kept their `src`, and to a new picture of a `src` that was shown - a part the library replaces as a
+ * whole (`data-skip-morph`: the puzzle list's grid) brings new nodes of the same pictures, which would fade in again
+ */
+function showPicturesAgain(pictures, root = null) {
+    const shown = new Set();
     pictures.forEach(([img, src]) => {
+        shown.add(src);
         if (img.isConnected && !img.classList.contains('loaded') && img.getAttribute('src') === src) {
             img.classList.add('loaded');
         }
     });
+    if (root !== null && shown.size > 0) {
+        root.querySelectorAll('img.lazy-img:not(.loaded)').forEach((img) => {
+            if (shown.has(img.getAttribute('src'))) {
+                img.classList.add('loaded');
+            }
+        });
+    }
 }
 
 /** Forms and fields the player is busy with: never morphed */
@@ -321,7 +355,7 @@ function busyFields(main, doc) {
  * Installs the refresh of class B copies (app.js, apps only). `liveComponentOf` is Live Components' getComponent
  * (app.js passes it; a test passes its own) - without it no component is re-rendered.
  */
-export function installNativePageRefresh(Turbo, win = window, liveComponentOf = null) {
+export function installNativePageRefresh(Turbo, win = window, liveComponentOf = null, { quietCapMs = QUIET_RENDER_CAP_MS } = {}) {
     const doc = win.document;
 
     if (!Turbo || typeof Turbo.morphElements !== 'function' || win.mspPageRefresh) {
@@ -349,13 +383,14 @@ export function installNativePageRefresh(Turbo, win = window, liveComponentOf = 
         return String(location && location.href ? location.href : win.location.href).replace(/#.*$/, '');
     };
 
-    // Our re-render changes no prop, so it asks for no URL: without `X-Live-Url` the answer replaces no URL (above). A
-    // request that fails (offline, a dropped connection) becomes a 503 answer: the library has no path for a rejected
-    // fetch - the component would stay busy and ignore every later render
-    const withoutLiveUrl = (run) => {
+    // Our re-render changes no prop, so it asks for no URL: without `X-Live-Url` the answer replaces no URL (above) -
+    // unless it carries what the player changed (`ownChanges`: a typed search waiting for its debounce), whose URL is
+    // theirs. A request that fails (offline, a dropped connection) becomes a 503 answer: the library has no path for a
+    // rejected fetch - the component would stay busy and ignore every later render
+    const serverRender = (run, ownChanges) => {
         const fetch = win.fetch;
         win.fetch = function (resource, options) {
-            if (options && options.headers && typeof options.headers === 'object' && !Array.isArray(options.headers)) {
+            if (!ownChanges && options && options.headers && typeof options.headers === 'object' && !Array.isArray(options.headers)) {
                 if (typeof options.headers.delete === 'function') {
                     options.headers.delete('X-Live-Url');
                 } else {
@@ -419,7 +454,7 @@ export function installNativePageRefresh(Turbo, win = window, liveComponentOf = 
                 });
             }
             states = null;
-            showPicturesAgain(pictures);
+            showPicturesAgain(pictures, component.element);
             pictures = [];
             anchors.layBack(anchor);
             anchor = null;
@@ -436,12 +471,18 @@ export function installNativePageRefresh(Turbo, win = window, liveComponentOf = 
         });
     };
 
+    // A re-render still running when the player goes on (its answer may never come): nothing stays quiet
+    doc.addEventListener('turbo:visit', () => {
+        doc.querySelectorAll(`[${QUIET_RENDER}]`).forEach((element) => element.removeAttribute(QUIET_RENDER));
+    });
+
     // `html`: the component's markup in the fresh page (same props), else null - then it asks the server
     // `stale`: what a stale checksum (400, a deploy changed the component) does - Turbo's own reload after Back, nothing on
     // a page shown again (pwa-lifecycle's guarded reload takes care of a deploy there)
     const reRender = (element, html, stale) => withComponent(element, (component) => {
         keepClientState(component);
-        if (!element.isConnected || component.backendRequest) {
+        // Checked again right before it: "Show more" tapped while the page's GET ran holds the component now
+        if (!element.isConnected || component.backendRequest || element.querySelector(`[${REFRESH_HOLD}]`) !== null) {
             return;
         }
 
@@ -470,13 +511,42 @@ export function installNativePageRefresh(Turbo, win = window, liveComponentOf = 
         // The local answer only for a component with nothing unsent: the request also carries model changes waiting
         // for their debounce and queued actions (a filter typed during the GET), which the library then counts as sent
         const store = component.valueStore;
-        const clean = !store || typeof store.getDirtyProps !== 'function'
-            || (Object.keys(store.getDirtyProps()).length === 0 && (component.pendingActions || []).length === 0);
-        const request = html !== null && clean
-            ? answeredWith(html, () => component.render())
-            : withoutLiveUrl(() => component.render());
+        const dirty = store && typeof store.getDirtyProps === 'function' ? store.getDirtyProps() : {};
+        const actions = (component.pendingActions || []).length;
+        const clean = Object.keys(dirty).length === 0 && actions === 0;
+        // The player's own change: an action, or a model whose value differs from the one rendered - not the "" a
+        // restored copy's rebuilt picker (TomSelect) leaves over a null (that is no change: our render stays quiet)
+        const original = store && typeof store.getOriginalProps === 'function' ? store.getOriginalProps() : {};
+        const playersChange = actions > 0 || Object.entries(dirty).some(([name, value]) => !sameValue(value, valueAt(original, name)));
+        // The library shows its loading state for this render too ("Searching…", spinners, a dimmed list): the player did
+        // not ask for it - `_native-app.scss` keeps it hidden inside this component while its background re-render runs
+        // (at most `quietCapMs`). A render carrying the player's own change shows it: that one they asked for
+        let quiet = !playersChange;
+        if (quiet) {
+            element.setAttribute(QUIET_RENDER, '');
+        }
+        const quietAgain = () => {
+            if (quiet) {
+                quiet = false;
+                element.removeAttribute(QUIET_RENDER);
+            }
+        };
+        const cap = setTimeout(quietAgain, quietCapMs);
+        let request;
+        try {
+            request = html !== null && clean
+                ? answeredWith(html, () => component.render())
+                : serverRender(() => component.render(), playersChange);
+        } catch (error) {
+            clearTimeout(cap);
+            quietAgain();
+            throw error;
+        }
 
-        return Promise.resolve(request).then(done, done);
+        return Promise.resolve(request).then(done, done).then(() => {
+            clearTimeout(cap);
+            quietAgain();
+        });
     });
 
     // A placeholder of `loading="lazy"` (rendered when it appears) or `loading="defer"` (rendered at its connect)
@@ -599,8 +669,10 @@ export function installNativePageRefresh(Turbo, win = window, liveComponentOf = 
 
         // Every component of the copy keeps the player's states over its re-renders (also the ones it does itself);
         // a lazy one not loaded yet loads fresh by itself when it appears
+        const holding = doc.querySelector(`main ${LIVE_ROOT} [${REFRESH_HOLD}]`) !== null;
         const roots = [...doc.querySelectorAll(`main ${LIVE_ROOT}`)]
-            .filter((element) => !NOT_RE_RENDERED.includes(element.getAttribute('data-live-name-value')));
+            .filter((element) => !NOT_RE_RENDERED.includes(element.getAttribute('data-live-name-value'))
+                && element.querySelector(`[${REFRESH_HOLD}]`) === null);
         roots.forEach((element) => withComponent(element, keepClientState));
         const loaded = roots.filter((element) => !isLazy(element));
 
@@ -674,7 +746,12 @@ export function installNativePageRefresh(Turbo, win = window, liveComponentOf = 
         } catch {
             // The launcher stays as it was: the next refresh or visit brings it
         }
-        [RESTORED, FETCHED_AT, GENERATION, VIEWER].forEach((name) => body.removeAttribute(name));
+        // A component held over (the puzzle list with appended pages) stayed as old as it was: the page keeps its stamps,
+        // so the 10-minute cap of the copies still counts from its own fetch - Back after that loads it fresh. Asked
+        // again now: "Show more" may have been tapped while the GET ran
+        const held = holding || doc.querySelector(`main ${LIVE_ROOT} [${REFRESH_HOLD}]`) !== null;
+        const stamps = held ? [RESTORED] : [RESTORED, FETCHED_AT, GENERATION, VIEWER];
+        stamps.forEach((name) => body.removeAttribute(name));
         doc.dispatchEvent(new win.CustomEvent(REFRESHED_EVENT, { bubbles: true }));
         return refreshComponents(loaded, fresh, shownAgain ? () => {} : fallBack);
     };
@@ -850,6 +927,14 @@ export function installNativePageRefresh(Turbo, win = window, liveComponentOf = 
         }
         shownNow();
     });
+    // Back online: a page shown or kept while offline (a copy marked as the player left it, the Messages list's read on
+    // tap) is brought up to date like a page shown again
+    win.addEventListener('online', () => {
+        if (doc.visibilityState !== 'hidden') {
+            shownNow();
+        }
+    });
+
     // The Android shell: its tab selected, or the app back in front with this tab (MainActivity, ShownAgain.kt) - sent on
     // the activity's start, maybe before its WebView is visible again: then it counts once the page is visible
     let shownWhileHidden = false;

@@ -16,6 +16,17 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Deleting a private photo that is published leaves its public copy on the listing (an "orphan" tile on the edit form) until unticked - decide whether removing the private photo should unpublish it
 - [ ] Before `COPY_PHOTOS` goes on: check that imgproxy on lily serves `players/<id>/listing-*.jpg` like the other public pictures
 
+## Puzzles needing improvement - smart order + "Check the picture" (`docs/features/puzzles-needing-improvement.md`, 2026-12-06)
+- [ ] The image pipeline's `notThePicture` (artwork kind `other`) is mostly wrong on photographed artwork (food, flowers,
+      pins - nearly all of the 40 most-solved of 171 marks, 2026-12-06); right on packaging photos (tubes, tins, pouches,
+      cube boxes). Moderators clear false alarms one by one ("Picture is fine") - the real fix is in the pipeline's kind
+      check (tools/puzzle-vision `artwork_refine.py`), and the same mark sets `crop_trust.estimateLowConfidence` for the
+      difficulty estimates
+- [ ] Jan's call: "Picture is fine" earns no karma (one click) - change in `KarmaDerivation` if it should
+- [ ] The wanted size (700 px on the longer side) is only in the image badge's `title` - phones never show it
+- [ ] Pages shift under a helper as their suggestions move rows to the end (page 2 may skip a few) - a "from where I
+      was" cursor if it bothers people
+
 ## Apps - glass top bar (`docs/features/mobile-apps/native-chrome.md` "Glass top bar", Jan's F14, 2026-12-05)
 - [ ] Jan tries the new builds and says good or not (no kill switch - a revert is the way back)
 - [ ] Walk iOS 17-18 (the solid bar, no runtime here) and a real iPhone / Android phone
@@ -27,6 +38,10 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Ship the app builds with the `search` bridge component (iOS + Android); until then the store builds keep the old overlay
 - [ ] Remove the old overlay (`GlobalSearch` Live Component, `global_search_controller.js`, `.global-search*`, `_native-flows.scss` search rules) once `NATIVE_APP_MIN_BUILD_*` leaves no build without `search`
 - [ ] Measure the results endpoint on production (Loki/Tempo): events + organizers fold in PHP per keystroke (`SiteSearchFolds` keeps the folds in a cache pool); move to a precomputed folded column if p95 grows
+- [ ] Words standing in for punctuation are not matched: `rock and roll` does not find "Rock & Roll" (#635 matches
+      punctuation typed, spaced or dropped, not words) - a small synonym list (`&` = and/und/et/y) if players ask
+- [ ] Add-form picker (Tom Select): punctuation typed that the name lacks (`mr.` for "Mr Bean") finds nothing there -
+      the `loose` field holds only names that have punctuation; the site search handles it (`PuzzleTextSearch` variants)
 
 ## Events page - organizers (`docs/features/events-page/README.md` "Organizers", 2026-12-05)
 - [ ] "by {organization}" on past lines of one-time events (archive, the search's Past) - `event_parts/_archive_line.html.twig` and the browser's `fillArchiveLine()` were owned by a parallel change
@@ -55,19 +70,19 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Jan on TestFlight: push / Back / swipe-back on a slow connection, the ☰ and sign-in sheets
 
 ## Apps: page cache, after stage B (`docs/features/mobile-apps/native-chrome.md` "Page cache, stage B")
-- [ ] The puzzle list (Puzzles tab root) as B: `puzzle_load_more_controller.js` must not append its pages again on a
-      restored copy, and PuzzleSearch must not be re-rendered while appended pages are shown (it drops them - a jump)
-- [ ] Ladders as B once the ladder cache stream has landed (`LadderTable` is lazy, 4 per page)
-- [ ] Messages list as B with the optimistic read on tap (proposal section 6)
-- [ ] Rows without an id are morphed by position (Idiomorph outside components, morphdom inside): give the rows of
-      reorderable lists on B pages (leaderboard, feed, brand lists) a stable id where cheap - no row keeps an open state
-      today (dropdowns are closed in the copy), so a moved row shows the right content in any case
-- [ ] Rows that arrive above during the player's fling stay unanchored (F16, #611): the anchor is laid back only when
-      nothing scrolled since the change started; correcting net of the scroll in between (top now - (top then -
-      (scrollY - at))) would keep them, but a `scrollBy` during iOS momentum needs a walk on the simulator first (main
-      corrected at once, inside `render:finished`)
+- [x] The puzzle list (Puzzles tab root) as B - 2026-12-06 (native-chrome.md "The puzzle list as B")
+- [x] Ladders as B: the overview (`ladder`, `ladder_country`) - 2026-12-06 (native-chrome.md "Times boards as B")
+- [ ] The full Times boards as B with the puzzle list's hold: `times_board_controller.js` marks the board after its first
+      reveal (`data-msp-refresh-hold`), so the refresh never re-renders a board with revealed rows (it would lose them on
+      Back and put the gap row back between them when shown again - `NativePageRefreshScriptTest`)
+- [x] Messages list as B with the optimistic read on tap (proposal section 6) - 2026-12-06
+- [x] Rows without an id are morphed by position: every list row of a B page has a stable id (native-chrome.md "Page
+      cache, after stage B") - 2026-12-06
+- [x] Rows that arrive above during the player's fling stay unanchored (F16, #611) - walked 2026-12-06: a `scrollBy`
+      during iOS momentum stops the fling dead, so the skip stays (native-chrome.md "Page cache, after stage B")
 - [ ] Tempo after the deploy: `/_components/*` requests per app page view on B pages must not rise (a component with the
-      fresh page's props re-renders from that markup); compare a week before / after
+      fresh page's props re-renders from that markup); compare a week before / after - also the `/en/puzzle` GETs: a list
+      with appended pages is held (not re-rendered) but every Back / showing again still sends the page's GET
 - [ ] Forward previews (`content="cache"` instead of `no-preview`) need an app build first: iOS `LoadingState` fades in
       every render on a screen without a page screenshot - walked: the preview fades in, then the fresh page flashes
       white and fades in again
@@ -215,8 +230,8 @@ trial and the one-time offer modal at once. Watch for trial abuse for a month:
       component (native-chrome.md WP14)
 - [ ] Native chrome leftovers (`docs/features/mobile-apps/native-chrome.md`, 2026-12-02): a native share button on
       pushed puzzle / player / result pages (E §9 "Pushed screens"); the "≡" row menus as a native menu (E S9); hide the
-      tab roots' H1 that repeats the native title; the moderators' admin tools on the More page (admins use the website
-      now); the chat's typing indicator EventSource reopens after the background (the message stream does); a
+      tab roots' H1 that repeats the native title; ~~the moderators' admin tools on the More page~~ done 2026-12-06 (the
+      ☰ sheet's Admin section, one list with the web's key menu); the chat's typing indicator EventSource reopens after the background (the message stream does); a
       signed-in analytics studio in the system browser asks for a sign-in there (the ticket covers one request)
 - [ ] WP16 (links stream): keep `/native/` out of the AASA / assetlinks paths - the system-browser hand-off URLs
       (`/native/browser/...`) must never open the app - and the `open_externally` content routes too

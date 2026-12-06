@@ -153,6 +153,8 @@ final class PuzzleNamesTest extends TestCase
         yield 'the main title holds it, another name too' => ['gar', null, null];
         yield 'nothing typed' => ['  ', null, null];
         yield 'no name holds it (a code matched)' => ['4005556147090', null, null];
+        yield 'punctuation typed another way' => ['jardin-magico', 'cs', 'Jardín mágico'];
+        yield 'the main title says it without punctuation' => ['magic-garden', null, null];
     }
 
     public function testLegacyAlternativeNameIsTheFirstCzechName(): void

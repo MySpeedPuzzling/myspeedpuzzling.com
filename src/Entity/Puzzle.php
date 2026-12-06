@@ -23,6 +23,7 @@ use SpeedPuzzling\Web\Exceptions\InvalidPuzzleValues;
 use SpeedPuzzling\Web\Value\BrandCodeList;
 use SpeedPuzzling\Web\Value\EanList;
 use SpeedPuzzling\Web\Value\LanguageTag;
+use SpeedPuzzling\Web\Value\PuzzleImageFingerprint;
 use SpeedPuzzling\Web\Value\PuzzleNames;
 use SpeedPuzzling\Web\Value\PuzzleSearchKeys;
 use SpeedPuzzling\Web\Value\UploadedImageMetadata;
@@ -60,6 +61,16 @@ class Puzzle
     #[Column(type: Types::TEXT, nullable: true)]
     public null|string $searchNames = null;
 
+    // PuzzleSearchKeys::apostropheNames() of the names (null when none holds an apostrophe) - ranking only, maintained here
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(type: Types::TEXT, nullable: true)]
+    public null|string $searchNamesApostrophes = null;
+
+    // PuzzleSearchKeys::looseNames() of the names (null when none holds punctuation) - maintained here
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(type: Types::TEXT, nullable: true)]
+    public null|string $searchNamesLoose = null;
+
     // PuzzleSearchKeys::codes() of the EAN and brand code - maintained here, never written by SQL
     #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
     #[Column(type: Types::TEXT, nullable: true)]
@@ -81,6 +92,14 @@ class Puzzle
     #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
     #[Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
     public null|DateTimeImmutable $eanAbsentConfirmedAt = null;
+
+    // A moderator looked at the picture the image pipeline marks as maybe not the puzzle's ("Check the picture",
+    // docs/features/puzzles-needing-improvement.md) and found it fine: the PuzzleImageFingerprint of that picture, set
+    // by confirmPictureShowsPuzzle(). Another picture has another fingerprint, so the confirmation is for this one only.
+    // Who confirmed it is in puzzle_moderation_decision
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(length: PuzzleImageFingerprint::LENGTH, nullable: true)]
+    public null|string $pictureConfirmedFingerprint = null;
 
     /**
      * What the picture's file carried when it was uploaded, UploadedImageMetadata::toArray() - read it as
@@ -265,6 +284,21 @@ class Puzzle
         $this->eanAbsentConfirmedAt ??= $now;
     }
 
+    /**
+     * A moderator says the puzzle's current picture does show the puzzle - the image pipeline's "maybe not the
+     * puzzle's picture" mark no longer lists it, until the picture changes.
+     *
+     * @throws InvalidPuzzleValues The puzzle has no picture
+     */
+    public function confirmPictureShowsPuzzle(): void
+    {
+        if ($this->image === null) {
+            throw new InvalidPuzzleValues('A puzzle without a picture has no picture to confirm.');
+        }
+
+        $this->pictureConfirmedFingerprint = PuzzleImageFingerprint::of($this->image);
+    }
+
     public function imageUploadMetadata(): null|UploadedImageMetadata
     {
         return UploadedImageMetadata::fromArray($this->imageUploadMetadata);
@@ -314,12 +348,14 @@ class Puzzle
     }
 
     /**
-     * Both search keys built again from the names and codes as they are - after SearchText::VERSION changed
+     * The search keys built again from the names and codes as they are - after SearchText::VERSION changed
      * (myspeedpuzzling:rebuild-puzzle-search-keys). Nothing else changes.
      */
     public function refreshSearchKeys(): void
     {
         $this->searchNames = PuzzleSearchKeys::names($this->name, $this->alternativeNames());
+        $this->searchNamesApostrophes = PuzzleSearchKeys::apostropheNames($this->name, $this->alternativeNames());
+        $this->searchNamesLoose = PuzzleSearchKeys::looseNames($this->name, $this->alternativeNames());
         $this->searchCodes = PuzzleSearchKeys::codes($this->ean, $this->identificationNumber);
     }
 
@@ -450,5 +486,7 @@ class Puzzle
         $this->nameLanguage = LanguageTag::ofMainTitle($nameLanguage);
         $this->alternativeNames = $alternatives->toArray();
         $this->searchNames = PuzzleSearchKeys::names($name, $alternatives);
+        $this->searchNamesApostrophes = PuzzleSearchKeys::apostropheNames($name, $alternatives);
+        $this->searchNamesLoose = PuzzleSearchKeys::looseNames($name, $alternatives);
     }
 }

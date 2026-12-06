@@ -1,0 +1,172 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Tests\Controller\Native;
+
+use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
+use SpeedPuzzling\Web\Tests\SpotlightSeeding;
+use SpeedPuzzling\Web\Tests\TestingLogin;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Crawler;
+use Symfony\UX\LiveComponent\Test\InteractsWithLiveComponents;
+
+/**
+ * The lists of the pages the apps refresh in place (class B, native-chrome.md "Page cache, stage B") key their rows by
+ * an id: the morph (Idiomorph - Turbo's outside Live Components, the library's own inside) matches rows by id, else by
+ * position - a row that arrives above would rewrite every row below it instead of being inserted, and what the player
+ * looked at would change under the anchor. Ids must be unique on the whole page, its lazy components included.
+ */
+final class RefreshedPageRowIdsTest extends WebTestCase
+{
+    use InteractsWithLiveComponents;
+    use SpotlightSeeding;
+
+    private const string IOS_CURRENT = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 MySpeedPuzzling iOS/1.0.0; build/1191; Hotwire Native iOS; Turbo Native iOS; bridge-components: [auth-state button top-bar nav-badges share haptic system-browser]';
+
+    public function testTheHubsListsKeyTheirRows(): void
+    {
+        $browser = $this->signedIn();
+        $page = $this->page($browser, '/en/hub');
+        $mostActive = $this->createLiveComponent('MostActiveSoloPlayers', ['showLimit' => 4, 'timespan' => 'all_time'], $browser)->render()->toString();
+        $mostSolved = $this->createLiveComponent('MostSolvedPuzzles', ['showLimit' => 4, 'timespan' => 'all_time'], $browser)->render()->toString();
+
+        self::assertGreaterThan(0, new Crawler($mostActive)->filter('tr[id^="most-active-"]')->count());
+        self::assertGreaterThan(0, new Crawler($mostSolved)->filter('tr[id^="most-solved-"]')->count());
+        $this->assertRowLinksHaveIds($page);
+        $this->assertUniqueIds($page . $mostActive . $mostSolved, 'hub');
+    }
+
+    public function testTheProfilesResultsKeyTheirRows(): void
+    {
+        $browser = $this->signedIn();
+        $page = $this->page($browser, '/en/player-profile/' . PlayerFixture::PLAYER_REGULAR);
+
+        self::assertGreaterThan(0, new Crawler($page)->filter('tr[id^="solved-solo-"]')->count(), 'the solo results');
+        $this->assertRowLinksHaveIds($page);
+        $this->assertUniqueIds($page, 'profile');
+
+        // Pairs (teams take the same expression - the fixtures have no team result): one row per puzzle and pair, keyed by
+        // both (the time id where no team is known)
+        foreach (['duo' => 'duo'] as $category => $prefix) {
+            $rows = $this->createLiveComponent('PlayerSolvedPuzzles', ['playerId' => PlayerFixture::PLAYER_REGULAR, 'category' => $category], $browser)->render()->toString();
+            $keyed = new Crawler($rows)->filter('tr[id^="solved-' . $prefix . '-"]');
+            self::assertGreaterThan(0, $keyed->count(), "the {$prefix} results");
+            foreach ($keyed as $row) {
+                self::assertInstanceOf(\DOMElement::class, $row);
+                self::assertMatchesRegularExpression('/^solved-' . $prefix . '-[0-9a-f-]{36}-[0-9a-f-]{36}$/', $row->getAttribute('id'));
+            }
+            $this->assertUniqueIds($rows, $prefix);
+        }
+    }
+
+    public function testThePuzzlePageAndThePuzzlersKeyTheirRows(): void
+    {
+        $browser = $this->signedIn();
+
+        $puzzle = $this->page($browser, '/en/puzzle/' . PuzzleFixture::PUZZLE_500_01);
+        $this->assertRowLinksHaveIds($puzzle);
+        $this->assertUniqueIds($puzzle, 'puzzle detail');
+
+        // The Puzzlers page lists only what the 15-minute recalculation wrote (docs/features/players-page/README.md)
+        $this->recalculateCommunityStats();
+        $this->setSpotlightNumbers(PlayerFixture::PLAYER_REGULAR, ['solves_this_month' => 5, 'pieces_this_month' => 2500, 'favorites_count' => 3, 'solved_total' => 9]);
+        $players = $this->page($browser, '/en/puzzlers');
+        self::assertGreaterThan(0, new Crawler($players)->filter('.players-spotlight-list > li')->count(), 'the spotlight lists');
+        foreach (new Crawler($players)->filter('.players-spotlight-list > li, .players-week-list > li, .players-suggestions-list > li, .players-tiles > li, .players-countries-table tbody tr, .players-cup-table tbody tr') as $row) {
+            self::assertInstanceOf(\DOMElement::class, $row);
+            self::assertNotSame('', $row->getAttribute('id'), 'a row of the Puzzlers page without an id');
+        }
+        $this->assertUniqueIds($players, 'puzzlers');
+    }
+
+    /**
+     * Messages (class B since 2026-12-06): rows keyed by the conversation; in the apps a tap reads the conversation at once
+     * (conversation_list_controller.js readOnTap) - unread marks the action can take away; the web gets the ids only
+     */
+    public function testTheMessagesListKeysItsRowsAndReadsATapAtOnceInTheApps(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        $page = $this->page($browser, '/en/messages');
+        $rows = new Crawler($page)->filter('[id^="conversation-"].list-group-item');
+
+        self::assertGreaterThan(0, $rows->count());
+        // Only an accepted conversation is read by opening it: a pending one (the bg-warning pill) keeps its marks
+        foreach ($rows as $row) {
+            $item = new Crawler($row);
+            $pending = $item->filter('.badge.bg-warning')->count() > 0;
+            self::assertCount($pending ? 0 : 1, $item->filter('a.stretched-link[data-action="conversation-list#readOnTap"]'), (string) $item->attr('id'));
+            if ($pending) {
+                self::assertCount(0, $item->filter('[data-unread], [data-unread-badge]'));
+            }
+        }
+        foreach ($rows->filter('.conversation-unread') as $unread) {
+            self::assertGreaterThan(0, new Crawler($unread)->filter('[data-unread]')->count(), 'an unread row the tap can mark read');
+        }
+        $ids = $rows->each(static fn (Crawler $row): string => (string) $row->attr('id'));
+        self::assertSame($ids, array_values(array_unique($ids)), 'messages: row ids used twice');
+
+        // The Requests and Ignored tabs' cards are keyed too
+        self::assertGreaterThan(0, new Crawler($this->page($browser, '/en/messages?tab=requests'))->filter('[id^="request-"]')->count());
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+        self::assertGreaterThan(0, new Crawler($this->page($browser, '/en/messages?tab=ignored'))->filter('[id^="ignored-"]')->count());
+
+        // A conversation the player started, not accepted yet (the pending pill): opening it reads nothing - no read on tap
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+        $pending = new Crawler($this->page($browser, '/en/messages'))->filter('[id^="conversation-"].list-group-item')
+            ->reduce(static fn (Crawler $row): bool => $row->filter('.badge.bg-warning')->count() > 0);
+        self::assertGreaterThan(0, $pending->count(), 'the fixtures have a pending conversation to check');
+        self::assertCount(0, $pending->filter('[data-action~="conversation-list#readOnTap"], [data-unread], [data-unread-badge]'));
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+
+        $browser->request('GET', '/en/messages', server: ['HTTP_USER_AGENT' => NativeChromeTest::WEB]);
+        $web = (string) $browser->getResponse()->getContent();
+        self::assertStringNotContainsString('readOnTap', $web);
+        self::assertStringNotContainsString('data-unread', $web);
+        self::assertGreaterThan(0, new Crawler($web)->filter('[id^="conversation-"].list-group-item')->count());
+    }
+
+    private function signedIn(): KernelBrowser
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_FAVORITES);
+
+        return $browser;
+    }
+
+    private function page(KernelBrowser $browser, string $url): string
+    {
+        $browser->request('GET', $url, server: ['HTTP_USER_AGENT' => self::IOS_CURRENT]);
+        self::assertResponseIsSuccessful($url);
+
+        return (string) $browser->getResponse()->getContent();
+    }
+
+    private function assertRowLinksHaveIds(string $html): void
+    {
+        $rows = new Crawler($html)->filter('tr[data-controller~="row-link"]');
+        self::assertGreaterThan(0, $rows->count());
+
+        foreach ($rows as $row) {
+            self::assertInstanceOf(\DOMElement::class, $row);
+            self::assertNotSame('', $row->getAttribute('id'), 'a result row without an id: ' . substr((string) $row->textContent, 0, 80));
+        }
+    }
+
+    /**
+     * The rows' ids (tr / li): a row id twice on one page and the morph matches the wrong row (other ids - form controls
+     * repeated by several components - are another matter)
+     */
+    private function assertUniqueIds(string $html, string $label): void
+    {
+        preg_match_all('/<(?:tr|li)\b[^>]*\sid="([^"]+)"/', $html, $matches);
+        $counts = array_count_values($matches[1]);
+        $duplicates = array_keys(array_filter($counts, static fn (int $count): bool => $count > 1));
+
+        self::assertNotSame([], $matches[1], $label);
+        self::assertSame([], $duplicates, "{$label}: row ids used twice");
+    }
+}

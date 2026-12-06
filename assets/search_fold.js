@@ -87,11 +87,66 @@ export function foldSearchText(text) {
         .replace(/^ | $/g, '');
 }
 
+// Punctuation: anything that is no letter, number, mark (Thai, Devanagari vowels) or space - SearchText::PUNCTUATION
+const PUNCTUATION = /[^\p{L}\p{N}\p{M} ]+/gu;
+// The same inside a multi-line key, whose lines stay lines
+const KEY_PUNCTUATION = /[^\p{L}\p{N}\p{M} \n]+/gu;
+
+/**
+ * SearchText::punctuationVariants(): a folded text with each run of punctuation a space and dropped ("spider-man" →
+ * "spider man", "spiderman"), spaces collapsed, the text itself and empty ones left out - [] without punctuation.
+ */
+export function punctuationVariants(folded) {
+    if (!new RegExp(PUNCTUATION.source, 'u').test(folded)) {
+        return [];
+    }
+
+    const variants = [' ', ''].map((replacement) => folded.replace(PUNCTUATION, replacement).replace(/ {2,}/g, ' ').replace(/^ | $/g, ''));
+
+    return [...new Set(variants)].filter((variant) => variant !== '' && variant !== folded);
+}
+
+const keyVariantsCache = new Map();
+
+// A key's lines without their punctuation, spaced and dropped - the browser's search_names_loose (cached: a list
+// asks for every item on every keystroke)
+function keyVariants(key) {
+    let variants = keyVariantsCache.get(key);
+
+    if (variants === undefined) {
+        variants = [' ', ''].map((replacement) => key.replace(KEY_PUNCTUATION, replacement).replace(/ {2,}/g, ' ').replace(/ ?\n ?/g, '\n'));
+
+        if (keyVariantsCache.size > 20000) {
+            keyVariantsCache.clear();
+        }
+
+        keyVariantsCache.set(key, variants);
+    }
+
+    return variants;
+}
+
+/**
+ * Whether a folded text holds a folded term the way the search finds it: as it is, or with the punctuation of either
+ * side spaced or dropped ("spiderman" finds "spider-man", "mr. bean" finds "mr bean") - SearchText::foldedContains().
+ */
+export function holdsLoosely(text, term) {
+    if (text.includes(term)) {
+        return true;
+    }
+
+    const terms = [term, ...punctuationVariants(term)];
+
+    return terms.slice(1).some((variant) => text.includes(variant))
+        || keyVariants(text).some((variant) => terms.some((candidate) => variant.includes(candidate)));
+}
+
 /**
  * Whether a puzzle's search keys (`data-search`: "\nname\nother name\n\ne:4005556147090\nc:rb1000001\n", folded by
  * PHP) hold what was typed. The keys store codes the way they are compared: a barcode without leading zeros and
  * separators, a brand code as letters and digits only - so a typed "04005556-147090" also looks for 4005556147090,
- * a typed "RB-1000" also for rb1000 in the codes. Nothing typed matches everything.
+ * a typed "RB-1000" also for rb1000 in the codes, and punctuation of either side is spaced or dropped like the server's
+ * punctuation key does (holdsLoosely()). Nothing typed matches everything.
  */
 export function searchKeyMatcher(query) {
     const folded = foldSearchText(query);
@@ -117,6 +172,9 @@ export function searchKeyMatcher(query) {
     return (key) => {
         const text = String(key ?? '');
 
-        return terms.some((term) => text.includes(term)) || (codeLine !== null && codeLine.test(text));
+        return terms.some((term) => text.includes(term))
+            || (codeLine !== null && codeLine.test(text))
+            // Punctuation need not be typed as the name writes it ("spiderman" finds "Spider-Man")
+            || holdsLoosely(text, folded);
     };
 }

@@ -18,6 +18,7 @@
     <p class="text-muted fs-sm mb-3">
         {{ 'puzzles_needing_improvement.how_it_works'|trans }}
         <a href="{{ path('karma_explainer') }}">{{ 'puzzles_needing_improvement.karma_link'|trans }}</a>
+        {{ 'puzzles_needing_improvement.order_explained'|trans }}
     </p>
 
     <form method="get" class="mb-3 d-flex flex-wrap align-items-center column-gap-3 row-gap-2" data-turbo="false" data-controller="auto-submit" data-action="change->auto-submit#submit">
@@ -62,12 +63,22 @@
     {% if puzzles is empty %}
         <p class="text-muted">{{ 'puzzles_needing_improvement.empty'|trans }}</p>
     {% else %}
-        <ul class="list-group mb-3">
+        {# .gallery: the picture opens big in the lightbox (gallery_controller.js, as on the puzzle page) - whether it is
+           too small or not the puzzle is judged on the picture, not on the thumbnail; the arrows walk the page's
+           pictures. The name stays the way to the puzzle page. puzzle_large never enlarges: a small picture shows small #}
+        <ul class="list-group mb-3 gallery">
             {% for puzzle in puzzles %}
                 <li class="list-group-item d-flex align-items-start gap-2 gap-sm-3 px-2 py-2">
-                    <a href="{{ path('puzzle_detail', {puzzleId: puzzle.puzzleId}) }}" class="flex-shrink-0">
-                        {{ include('_puzzle_row_image.html.twig', {image: puzzle.puzzleImage, alt: puzzle.puzzleName, position: loop.index, ratio: null}) }}
-                    </a>
+                    {% if puzzle.puzzleImage is not null %}
+                        <a href="{{ puzzle.puzzleImage|thumbnail('puzzle_large') }}" class="gallery-item flex-shrink-0" style="cursor: zoom-in;"
+                           aria-label="{{ 'puzzles_needing_improvement.open_picture'|trans }}">
+                            {{ include('_puzzle_row_image.html.twig', {image: puzzle.puzzleImage, alt: puzzle.puzzleName, position: loop.index, ratio: null}) }}
+                        </a>
+                    {% else %}
+                        <div class="flex-shrink-0">
+                            {{ include('_puzzle_row_image.html.twig', {image: puzzle.puzzleImage, alt: puzzle.puzzleName, position: loop.index, ratio: null}) }}
+                        </div>
+                    {% endif %}
 
                     <div class="flex-grow-1 min-w-0">
                         {# Two lines of the name instead of one cut short - phones left "Curious Ca…" before #}
@@ -85,10 +96,21 @@
                             {% if puzzle.wrongPicture %}
                                 {{ include('puzzle-report/_improvement_badge.html.twig', {puzzle_id: puzzle.puzzleId, need: 'wrong_picture', proposed: show_proposed and puzzle.imageProposed}, with_context = false) }}
                             {% elseif puzzle.imageNeedsImprovement %}
-                                {{ include('puzzle-report/_improvement_badge.html.twig', {puzzle_id: puzzle.puzzleId, need: 'image', proposed: show_proposed and puzzle.imageProposed}, with_context = false) }}
+                                {{ include('puzzle-report/_improvement_badge.html.twig', {puzzle_id: puzzle.puzzleId, need: 'image', proposed: show_proposed and puzzle.imageProposed, image_width: puzzle.imageWidth, image_height: puzzle.imageHeight, image_part_of_photo: puzzle.imagePartOfPhoto}, with_context = false) }}
                             {% endif %}
                             <span class="d-none" id="improvement-proposed-{{ puzzle.puzzleId }}"></span>
                         </div>
+                        {# Moderators only (wrongPicture is never true for others): the model often takes a photographed
+                           artwork (food, flowers, pins) for "not a puzzle" - a look at the big picture settles it #}
+                        {% if puzzle.wrongPicture and not (show_proposed and puzzle.imageProposed) %}
+                            <form method="post" action="{{ path('admin_confirm_puzzle_picture', {puzzleId: puzzle.puzzleId}) }}" class="mt-1" id="improvement-picture-fine-{{ puzzle.puzzleId }}">
+                                <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\Admin\\ConfirmPuzzlePictureController::CSRF_TOKEN_ID')) }}">
+                                <input type="hidden" name="return" value="{{ app.request.requestUri }}">
+                                <button type="submit" class="btn btn-sm btn-outline-success py-0">
+                                    <i class="bi bi-check2 me-1" aria-hidden="true"></i>{{ 'puzzles_needing_improvement.picture_is_fine'|trans }}
+                                </button>
+                            </form>
+                        {% endif %}
                     </div>
 
                     {# Always there - with a suggestion already waiting, the form shows it (pending proposals) #}

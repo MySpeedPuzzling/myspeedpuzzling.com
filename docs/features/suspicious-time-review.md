@@ -269,9 +269,15 @@ Admins and moderators (`SuspiciousResultsVoter::REVIEW_SUSPICIOUS_TIMES`, its ow
 `^/admin/time-verification` above `^/admin`), linked from the key menu with the number of pending cases. **English only,
 not translated** (Jan, 2026-10-07).
 
-**Private profiles**: a moderator sees a private player's time **only while it is in the queue** (a case exists) - the
-card and the player's numbers it needs. Nothing else of the private profile opens up (Jan, 2026-10-07); the card links
-no result detail for a private player.
+**Private profiles - admins only** (Jan, 2026-12-06; until then moderators saw them while queued): a time tracked by a
+player with a private profile is shown to **admins only** - the card and the player's numbers it needs, only while it is
+in the queue (a case exists); nothing else of the private profile opens up and the card links no result detail. A
+moderator sees nothing of such a time: not in the tabs, the puzzle and import cards (built as if the time were not
+there), a case opened by its id (`?case=`), the decision log, the tab counts or the key menu's number; every decide
+handler (Looks fine, Needs verification, Stays marked, an import card's group decision) and "Not sure" refuse it as an
+unknown case (404). A private **member** of a pair/team somebody else tracked stays a moderator's case, the member listed
+as "Private player". One rule: `Value\TimeVerificationPrivacy` (`sqlTrackerShown()`, `sqlMemberName()`,
+`assertShownTo()`); the queries take `isAdmin`.
 
 Page title "Time verification". **Tabs**: **Too fast** · **Too slow** (pending cases of that direction) · Player replied
 · Needs verification (marked) · Verified fine (trusted) · Decision log · Numbers. Times on a secret competition puzzle
@@ -692,7 +698,9 @@ references), documented in `.claude/fixtures.md`.
 
 ## Settled decisions (Jan, 2026-10-07)
 
-1. Moderators may see private players' times **while they are queued for a check** - nothing more.
+1. Moderators may see private players' times **while they are queued for a check** - nothing more. **Superseded
+   2026-12-06:** a private player's times are for admins only, a private pair/team member is masked for moderators
+   ("Private profiles - admins only").
 2. **No bell notification** - the banner and the "Your results" e-mail are enough.
 3. Player H's three times are **valid** - Jan allowed them after first judging them not credible the same day; the
    flags were cleared and the player is not mailed.

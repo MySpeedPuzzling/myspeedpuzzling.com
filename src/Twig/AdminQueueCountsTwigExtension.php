@@ -9,8 +9,8 @@ use Twig\Extension\AbstractExtension;
 use Twig\TwigFunction;
 
 /**
- * The backlog of every review queue, next to its link in the key menu - called only for admins and moderators
- * (inside PUZZLE_MODERATION_ACCESS in base.html.twig), one statement (GetAdminQueueCounts).
+ * The backlog of every review queue, next to its link in the key menu and the apps' menu sheet - called only for admins and moderators
+ * (inside PUZZLE_MODERATION_ACCESS in base.html.twig and native/more.html.twig), one statement (GetAdminQueueCounts).
  */
 final class AdminQueueCountsTwigExtension extends AbstractExtension
 {

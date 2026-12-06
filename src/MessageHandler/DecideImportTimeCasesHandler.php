@@ -53,7 +53,9 @@ readonly final class DecideImportTimeCasesHandler
      */
     public function __invoke(DecideImportTimeCases $message): array
     {
-        $pending = $this->getSuspiciousTimeQueue->importCardCases($message->batchId, $message->direction, self::CASES_READ);
+        $isAdmin = $this->playerRepository->get($message->decidedById)->isAdmin;
+        // A private player's import is for admins only - a moderator never saw its card (TimeVerificationPrivacy)
+        $pending = $this->getSuspiciousTimeQueue->importCardCases($message->batchId, $message->direction, self::CASES_READ, $isAdmin);
         $seen = array_fill_keys($message->seen, true);
         // Only what the moderator looked at: the cases the card showed, still pending for the entry it showed. A case
         // raised since the card was rendered, or one whose time was changed, is not decided unseen
@@ -62,7 +64,7 @@ readonly final class DecideImportTimeCasesHandler
             static fn (array $case): bool => isset($seen[SuspiciousTimeImportCard::seenMark($case['caseId'], $case['fingerprint'])]),
         ));
 
-        if ($this->playerRepository->get($message->decidedById)->isAdmin === false) {
+        if ($isAdmin === false) {
             $escalations = $this->getModerationEscalations->latestFor(EscalationSubject::TimeCase, array_map(static fn (array $case): string => $case['caseId'], $cases));
             $cases = array_values(array_filter(
                 $cases,

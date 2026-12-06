@@ -12,8 +12,8 @@ every badge that applies:
 | Badge | When | Who sees it |
 |---|---|---|
 | EAN missing | `puzzle.ean` empty and the box not confirmed to have no barcode (`ean_absent_confirmed_at IS NULL`, docs/features/puzzle-approvals.md "No barcode on the box") | everybody |
-| Image needs improvement | the puzzle's current `crop_trust` analysis has `resolution` set (`low_resolution_artwork` / `small_original`) | everybody |
-| Wrong picture | the current `crop_trust` analysis has `notThePicture = true` | admins + community moderators only (`PUZZLE_MODERATION_ACCESS`) - other viewers never get these rows nor the badge |
+| Image needs improvement - "Low resolution: 600 × 441 px" / "Small in the photo: 482 × 340 px" | the puzzle's current `crop_trust` analysis has `resolution` set (`low_resolution_artwork` / `small_original`) | everybody |
+| Check the picture: may not show the puzzle | the current `crop_trust` analysis has `notThePicture = true` and no moderator confirmed this picture (`puzzle.picture_confirmed_fingerprint`) | admins + community moderators only (`PUZZLE_MODERATION_ACCESS`) - other viewers never get these rows nor the badge |
 
 - `crop_trust` = the image pipeline's quality marks per picture (`puzzle_image_analysis`, analyzer `crop_trust`,
   payload in `docs/features/insights/image-taxonomy.md`, numbers in `image-pipeline.md` §7). An analysis counts only
@@ -28,7 +28,19 @@ every badge that applies:
   a photo does the same for the image badges ("Image suggested, waiting for review"). Signed-in players only (Jan, 2026-12-04, like the puzzle
   page's "Pending proposal"): guests keep seeing "EAN missing" / "Image needs improvement" - moderation in progress is
   never in a guest's (shared-cacheable) page.
-- The most solved first (people scan and search those most), then the id. 48 a page (`CataloguePagination`, `?page=`).
+- **Order (Jan, 2026-12-06): work nobody has started comes first.** A puzzle whose every need the filter lists already
+  has a suggestion waiting for review (all: the EAN and the image ones; `ean`: the EAN one; `image` / `wrong-picture`:
+  the image one) goes after all others - 1,728 puzzles had a pending request that day and filled the first pages.
+  Within both groups the most solved first (people scan and search those most), then the id. The same order for
+  guests (Jan: the list must not change on sign-in), although guests never see the "suggested" badges. A page
+  shifts under a helper as their suggestions push rows to the end - page 2 may skip a few rows that slid up. 48 a page
+  (`CataloguePagination`, `?page=`).
+- **Why the image needs improving** (Jan, 2026-12-06: "the image seems correct" - a thumbnail of a small picture looks
+  fine): the badge names the size of the puzzle's picture from the current `artwork` analysis (`quality.artworkPixels`,
+  the artwork found in the photo, fingerprint-checked like `crop_trust`): "Low resolution: W × H px", or "Small in the
+  photo: W × H px" when the artwork's longer side is under 80 % of the photo's (a box or table photo - 1,253 of the
+  5,448 marked on 2026-12-06). The title says what is wanted (`GetPuzzlesNeedingImprovement::WANTED_IMAGE_PIXELS` =
+  700 px on the longer side, the pipeline's `LOW_RES_ARTWORK`). No `artwork` row → the old "Image needs improvement".
 
 ## Filters (GET parameters, kept by the pagination)
 
@@ -43,9 +55,30 @@ every badge that applies:
 The count line names what is listed ("N puzzles needing improvement", "… without an EAN", "… needing a better
 image", "… with a wrong picture").
 
+## Check the picture (moderators)
+
+`notThePicture` = the image pipeline's VLM called the picture kind `other`. Measured on production 2026-12-06 (171
+marks): nearly all of the 40 most-solved are correct artworks - photographs of real things (macarons, sushi, pins,
+gingerbread hearts) read as "not a puzzle" - while a random 30 held ~12 real ones: packaging photos (tubes, tins,
+pouches, closed cube boxes) that do not show the artwork. Jan chose (2026-12-06) to keep it worded as a question - "Check
+the picture: may not show the puzzle" (filter "Picture to check") - with a way out for false alarms:
+
+- **"Picture is fine"** under the badge (moderators only) posts `admin_confirm_puzzle_picture`
+  (`/admin/puzzles/{id}/picture-is-fine`, `PUZZLE_MODERATION_ACCESS`, CSRF) → `ConfirmPuzzlePicture` (locked per puzzle)
+  → `Puzzle::confirmPictureShowsPuzzle()` stores the picture's `PuzzleImageFingerprint` in
+  `puzzle.picture_confirmed_fingerprint`; the mark stops counting while the picture stays the same (a new picture has
+  a new fingerprint and is judged again). A `picture_confirmed` moderation decision (`details.image`) names who did it -
+  the puzzle's history shows "Picture checked: it shows the puzzle". No karma (one click; not in `KarmaDerivation`).
+  Confirming the same picture again changes and logs nothing; a hidden picture answers 404.
+- Turbo gets a stream (`puzzle-report/_picture_confirmed_stream.html.twig`): the badge turns into "Picture checked",
+  the button goes, a toast thanks - the list keeps its scroll position. Without Turbo: back to the `return` URL
+  (`ReturnUrl`) or the list.
+
 ## Row layout (phone first, Vroni's feedback 2026-11)
 
-The name gets the whole middle column with a 2-line clamp (one line cut it to "Curious Ca…" on phones), under it
+The thumbnail opens the picture big in the lightbox (the list is one `.gallery` for `gallery_controller.js`, as on the
+puzzle page; the arrows walk the page's pictures) - `puzzle_large`, which never enlarges, so a small picture shows small.
+A puzzle without a picture has no link there; the name is the way to the puzzle page. The name gets the whole middle column with a 2-line clamp (one line cut it to "Curious Ca…" on phones), under it
 pieces · brand · solved count, then all badges in one wrapping row (`#improvement-badges-<puzzleId>`). The right side
 holds only the icon "Suggest a change" button (`#improvement-action-<puzzleId>`, its text from 992 px up) - always,
 also with a suggestion waiting: the proposal form shows the pending proposals itself.
@@ -69,6 +102,12 @@ confirmed to have no barcode). One statement
 `PuzzleDetailQueryBudgetTest`. Guests and crawlers get nothing.
 
 ## Performance
+
+**2026-12-06, production, the page statement, median of 5 warm runs (before → after the smart order):** all 47 → 59 ms,
+`ean` 25 → 29 ms, `image` 48 → 50 ms, all for a moderator ~65 ms. The pending requests (~1,800) are aggregated once and
+hash-joined before the cut. The order is **one integer key** (`priority` = solved count, minus `SETTLED_PENALTY` when
+settled): a boolean as its own leading sort key made the sort of every listed puzzle much slower (image 85 ms); a hashed
+`IN (…)` subplan instead of the join was no faster. The `artwork` analysis is joined for the page's rows only.
 
 Three statements (count, page, brands) in `GetPuzzlesNeedingImprovement`:
 

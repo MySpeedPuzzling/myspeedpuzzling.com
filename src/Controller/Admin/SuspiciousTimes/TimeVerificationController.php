@@ -22,7 +22,8 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 /**
  * The time verification queue (docs/features/suspicious-time-review.md, "Moderator queue") - admins and community
- * moderators. English only, never "suspicious" in what a person reads.
+ * moderators. English only, never "suspicious" in what a person reads. A private player's times are for admins only:
+ * every read below is told whether the reviewer is one (TimeVerificationPrivacy).
  */
 #[IsGranted(SuspiciousResultsVoter::REVIEW_SUSPICIOUS_TIMES)]
 final class TimeVerificationController extends AbstractController
@@ -43,7 +44,8 @@ final class TimeVerificationController extends AbstractController
     {
         $tab = SuspiciousTimeQueueTab::tryFrom($request->query->getString('tab')) ?? SuspiciousTimeQueueTab::Fast;
         $page = max(1, $request->query->getInt('page', 1));
-        $counts = $this->getSuspiciousTimeQueue->counts();
+        $isAdmin = $this->isGranted(AdminAccessVoter::ADMIN_ACCESS);
+        $counts = $this->getSuspiciousTimeQueue->counts($isAdmin);
         $direction = $tab->direction();
         $puzzleCards = [];
         $importCards = [];
@@ -55,15 +57,15 @@ final class TimeVerificationController extends AbstractController
         $perPage = $tab === SuspiciousTimeQueueTab::Log ? GetSuspiciousTimesOverview::LOG_PER_PAGE : GetSuspiciousTimeQueue::PER_PAGE;
 
         if ($direction !== null) {
-            $pending = $this->getSuspiciousTimeQueue->pending($direction, $page, $onlyImportBatch);
+            $pending = $this->getSuspiciousTimeQueue->pending($direction, $page, $isAdmin, $onlyImportBatch);
             $caseIds = $pending->caseIds;
             $total = $pending->total;
 
             // One decision about the puzzle settles many cases - on top of the first page, each case decided right in it
             if ($page === 1 && $onlyImportBatch === null) {
                 // A history brought in at once is judged at once: one card per "Add" of a spreadsheet import
-                $importCards = $this->getSuspiciousTimeQueue->importCards($direction);
-                $puzzleCards = $this->getSuspiciousTimeQueue->puzzleCards($direction);
+                $importCards = $this->getSuspiciousTimeQueue->importCards($direction, $isAdmin);
+                $puzzleCards = $this->getSuspiciousTimeQueue->puzzleCards($direction, $isAdmin);
                 $cardCaseIds = [];
 
                 foreach ($puzzleCards as $card) {
@@ -72,12 +74,12 @@ final class TimeVerificationController extends AbstractController
                     }
                 }
 
-                foreach ($this->getSuspiciousTimeCaseDetail->cards($cardCaseIds) as $cardCase) {
+                foreach ($this->getSuspiciousTimeCaseDetail->cards($cardCaseIds, $isAdmin) as $cardCase) {
                     $puzzleCardCases[$cardCase->caseId] = $cardCase;
                 }
             }
         } elseif ($tab->listsCases()) {
-            $caseIds = $this->getSuspiciousTimeQueue->decidedCaseIds($tab, $page);
+            $caseIds = $this->getSuspiciousTimeQueue->decidedCaseIds($tab, $page, $isAdmin);
             $total = $counts->of($tab) ?? 0;
         } elseif ($tab === SuspiciousTimeQueueTab::Log) {
             $total = $counts->decisions;
@@ -90,7 +92,7 @@ final class TimeVerificationController extends AbstractController
         // filters (a puzzle a competition keeps secret) - an escalation is never made for such a case
         if (
             $onlyCase !== null
-            && $this->isGranted(AdminAccessVoter::ADMIN_ACCESS) === false
+            && $isAdmin === false
             && $this->getModerationEscalations->latestOf(EscalationSubject::TimeCase, $onlyCase) === null
         ) {
             $onlyCase = null;
@@ -104,7 +106,12 @@ final class TimeVerificationController extends AbstractController
             $puzzleCardCases = [];
         }
 
-        $cases = $this->getSuspiciousTimeCaseDetail->cards($caseIds);
+        // A moderator never gets a card of a private player's time - also not one opened by its id
+        $cases = $this->getSuspiciousTimeCaseDetail->cards($caseIds, $isAdmin);
+
+        if ($onlyCase !== null) {
+            $total = count($cases);
+        }
         // Pending cases a moderator passed to the team ("Not sure", docs/features/moderation-escalation.md): listed,
         // marked, at the end of the page - only an admin decides them
         $escalations = $direction !== null || $onlyCase !== null
@@ -126,7 +133,7 @@ final class TimeVerificationController extends AbstractController
             'puzzle_card_cases' => $puzzleCardCases,
             'cases' => $cases,
             'escalations' => $escalations,
-            'log' => $tab === SuspiciousTimeQueueTab::Log ? $this->getSuspiciousTimesOverview->log($page) : [],
+            'log' => $tab === SuspiciousTimeQueueTab::Log ? $this->getSuspiciousTimesOverview->log($page, $isAdmin) : [],
             'numbers' => $tab === SuspiciousTimeQueueTab::Numbers ? $this->getSuspiciousTimesOverview->numbers() : null,
             'reason_codes' => SuspiciousTimeReasonCode::cases(),
             'note_max_length' => self::NOTE_MAX_LENGTH,

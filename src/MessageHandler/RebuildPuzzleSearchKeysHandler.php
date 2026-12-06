@@ -31,11 +31,11 @@ readonly final class RebuildPuzzleSearchKeysHandler
         $changed = [];
 
         foreach ($this->puzzleRepository->findByIdsForUpdate($message->puzzleIds) as $puzzle) {
-            $keys = [$puzzle->searchNames, $puzzle->searchCodes];
+            $keys = [$puzzle->searchNames, $puzzle->searchNamesApostrophes, $puzzle->searchNamesLoose, $puzzle->searchCodes];
 
             $puzzle->refreshSearchKeys();
 
-            if ($keys !== [$puzzle->searchNames, $puzzle->searchCodes]) {
+            if ($keys !== [$puzzle->searchNames, $puzzle->searchNamesApostrophes, $puzzle->searchNamesLoose, $puzzle->searchCodes]) {
                 $changed[] = $puzzle->id->toString();
             }
         }

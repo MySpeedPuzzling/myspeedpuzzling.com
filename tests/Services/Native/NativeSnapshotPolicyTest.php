@@ -46,8 +46,11 @@ final class NativeSnapshotPolicyTest extends KernelTestCase
             }
         }
 
-        // The pages Jan named (2026-12-05): notifications, messages, the chat, the add form, the stopwatch, live pages
-        foreach (['notifications', 'notifications_dropdown', 'conversation_detail', 'conversations_list', 'conversations_list_tab', 'puzzle_add', 'edit_time', 'stopwatch', 'round_stopwatch', 'compete_page', 'competitor_page', 'live_results', 'online_studio', 'online_live', 'public_standing_table', 'membership', 'native_tab'] as $route) {
+        // The pages Jan named (2026-12-05): notifications, messages, the chat, the add form, the stopwatch, live pages. The
+        // Messages list is B since 2026-12-06 (docs/TODO.md, proposal section 6): the tapped conversation reads at once and
+        // the list is refreshed in place - the chat itself stays C
+        self::assertTrue(NativeSnapshotPolicy::refreshes('conversations_list'));
+        foreach (['notifications', 'notifications_dropdown', 'conversation_detail', 'conversations_list_tab', 'puzzle_add', 'edit_time', 'stopwatch', 'round_stopwatch', 'compete_page', 'competitor_page', 'live_results', 'online_studio', 'online_live', 'public_standing_table', 'membership', 'native_tab'] as $route) {
             self::assertFalse(NativeSnapshotPolicy::refreshes($route), $route);
         }
     }
@@ -84,6 +87,23 @@ final class NativeSnapshotPolicyTest extends KernelTestCase
 
         self::assertTrue(NativeSnapshotPolicy::refreshesWhenShownAgain('native_you'), 'the Me tab\'s root (F17)');
         self::assertFalse(NativeSnapshotPolicy::refreshesWhenShownAgain('puzzle_add'));
+    }
+
+    /**
+     * The Times boards overview is B, a full board is not: its revealed rows come by a Turbo Stream, which a refresh's
+     * re-render would lose (NativePageRefreshScriptTest::testAFullBoardStaysFreshItsRevealedRowsWouldNotSurviveARefresh)
+     */
+    public function testOnlyTheTimesBoardsOverviewIsClassB(): void
+    {
+        self::assertTrue(NativeSnapshotPolicy::refreshes('ladder'));
+        self::assertTrue(NativeSnapshotPolicy::refreshes('ladder_country'));
+
+        foreach ($this->routeNames() as $route) {
+            if (str_starts_with($route, 'ladder_') && $route !== 'ladder_country') {
+                self::assertFalse(NativeSnapshotPolicy::refreshes($route), "{$route}: a full board stays fresh");
+                self::assertFalse(NativeSnapshotPolicy::isInstant($route), $route);
+            }
+        }
     }
 
     public function testEveryRefreshRouteHasAReason(): void

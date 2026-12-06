@@ -49,7 +49,7 @@ final class PuzzleChoicesBuilderTest extends KernelTestCase
     }
 
     /**
-     * @return array<string, array{value: string, text: string, name: string, names: string, codes: string, piecesCount: int}>
+     * @return array<string, array{value: string, text: string, name: string, names: string, codes: string, loose: string, piecesCount: int}>
      */
     private function ravensburgerOptions(): array
     {

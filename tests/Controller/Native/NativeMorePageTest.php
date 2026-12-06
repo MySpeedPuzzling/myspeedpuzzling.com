@@ -37,15 +37,6 @@ final class NativeMorePageTest extends WebTestCase
         'unlisted_puzzles' => 'shown only to a player who has unlisted puzzles (the same condition as the web menu) - the test admin has none',
         'membership' => 'linked for a member (the status page, D5) or when the binary sells (sells_membership() - the store paywall); the test signs in a non-member with a shell that does not sell',
         'affiliate_dashboard' => 'referral program - a web purchase path (D5)',
-        'admin_vouchers' => 'admins use the website for the admin tools',
-        'admin_referrals' => 'admins use the website for the admin tools',
-        'admin_email_audit_list' => 'admins use the website for the admin tools',
-        'admin_oauth2_client_requests' => 'admins use the website for the admin tools',
-        'admin_moderators' => 'admins use the website for the admin tools',
-        'admin_free_trial' => 'admins use the website for the admin tools',
-        'admin_store_subscriptions' => 'admins use the website for the admin tools',
-        'admin_api_usage' => 'admins use the website for the admin tools',
-        'admin_event_claim_blocks' => 'admins use the website for the admin tools',
         'puzzle_tracker_app' => 'the landing page that advertises the app',
         'newsletter_turn_on' => 'a form of the footer; the newsletter is in Edit profile',
         // The footer's "popular searches" for search engines; the catalogue is the Puzzles tab
@@ -171,6 +162,8 @@ final class NativeMorePageTest extends WebTestCase
         $crawler = $browser->request('GET', '/native/en/more', server: ['HTTP_USER_AGENT' => NativeChromeTest::ios('button')]);
 
         self::assertGreaterThan(5, $crawler->filter('[data-testid="native-more-moderation"] a')->count());
+        // …and an admin every admin tool (NativeAdminMenuParityTest)
+        self::assertGreaterThan(10, $crawler->filter('[data-testid="native-more-admin"] a')->count());
     }
 
     /**
@@ -200,7 +193,7 @@ final class NativeMorePageTest extends WebTestCase
     }
 
     /**
-     * The routes linked by the web header (menus, top bar), the footer and the apps' old menu.
+     * The routes linked by the web header (menus, top bar with the key menu's list), the footer and the apps' old menu.
      *
      * @return list<string>
      */
@@ -210,6 +203,7 @@ final class NativeMorePageTest extends WebTestCase
         $header = (string) preg_replace('~^.*?(<header class="sticky-top.*?</header>).*$~s', '$1', $base);
 
         $sources = $header
+            . file_get_contents(self::ROOT . '/templates/_admin_menu_items.html.twig')
             . file_get_contents(self::ROOT . '/templates/_footer.html.twig')
             . file_get_contents(self::ROOT . '/templates/native/_menu_items.html.twig');
 

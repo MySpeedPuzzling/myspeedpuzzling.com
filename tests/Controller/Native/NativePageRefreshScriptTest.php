@@ -60,12 +60,132 @@ final class NativePageRefreshScriptTest extends TestCase
         self::assertSame('times v1', $after['times'], 'the stub component renders nothing');
         self::assertSame(['PuzzleTimes'], $result['rendered']);
         self::assertSame([], $result['componentRequests']);
+        // No loading state of its own for a background re-render: the component (never the whole page) is marked quiet
+        // only while it runs
+        self::assertSame([false, [true], false], [$result['quietBefore'], $result['quietDuringRender'], $result['quietAfter']]);
+        self::assertSame([false], $result['quietPageWide']);
 
         // A fresh page now: no longer a copy, stamped again (a later copy starts its 10 minutes from now)
         self::assertFalse($after['restored']);
         self::assertIsString($after['fetchedAt']);
         self::assertIsString($result['fetchedBefore']);
         self::assertGreaterThanOrEqual((int) $result['fetchedBefore'], (int) $after['fetchedAt']);
+    }
+
+    /**
+     * Why the full Times boards stay class C (the overview with its Top 10 boards is B): "Show more" and the gap row bring
+     * rows by a Turbo Stream, outside the board's Live renders (#624) - a refresh's re-render of the board loses them on
+     * Back (the copy's rows are the library's own, the fresh markup has the first window: the gap row is back, the
+     * revealed rows gone, the form's window back to the start) and puts the gap row back between them on a live page
+     * shown again. Making them B needs a hold of the revealed board (the puzzle list's `data-msp-refresh-hold`)
+     */
+    public function testAFullBoardStaysFreshItsRevealedRowsWouldNotSurviveARefresh(): void
+    {
+        $back = $this->harness(['scenario' => 'revealed-rows', 'start' => 'live', 'real' => true, 'via' => 'back']);
+        self::assertSame(['row-0', 'row-1', 'row-2', 'row-3', 'row-4', 'row-5', 'row-6', 'row-7', 'row-8'], $back['revealed']);
+        self::assertSame(['rows' => ['row-0', 'row-1', 'gap', 'row-8'], 'limit' => '2'], $back['board'], 'Back: the revealed rows are gone');
+
+        $shown = $this->harness(['scenario' => 'revealed-rows', 'start' => 'live', 'real' => true, 'via' => 'shown']);
+        /** @var array{rows: list<string>} $board */
+        $board = $shown['board'];
+        self::assertContains('gap', $board['rows'], 'shown again: the gap row is back between rows already revealed');
+    }
+
+    /**
+     * The puzzle list (class B): while "Show more" appended pages, its grid carries `data-msp-refresh-hold` - PuzzleSearch
+     * is not re-rendered (that would drop the pages, a jump) on Back nor when shown again; the rest of the page is
+     */
+    public function testAComponentHoldingAppendedPagesIsNotReRendered(): void
+    {
+        $back = $this->harness(['scenario' => 'back', 'hold' => true]);
+        self::assertSame([], $back['rendered'], 'Back: the copy keeps the appended pages');
+        self::assertSame('puzzle v2', $this->after($back)['text'], 'the page around it is refreshed');
+        // The held list is as old as before: the page keeps its stamp, so the copies' 10-minute cap counts from its fetch
+        self::assertSame($back['fetchedBefore'], $this->after($back)['fetchedAt']);
+        self::assertFalse($this->after($back)['restored']);
+
+        // The mark is a child of the grid: a re-render of the component by the library (a filter) takes it away
+        $mark = $this->harness(['scenario' => 'grid-mark', 'start' => 'live', 'real' => true, 'grid' => true]);
+        self::assertSame(['kept' => false, 'text' => 'completed v3'], $mark['mark']);
+
+        $shown = $this->harness(['scenario' => 'shown-again', 'hold' => true]);
+        self::assertSame([], $shown['rendered'], 'shown again: the same');
+        self::assertCount(1, $this->list($shown, 'requests'));
+    }
+
+    /**
+     * The puzzle list's grid is replaced as a whole by the library (`data-skip-morph`): its pictures come as new nodes - the
+     * ones that were shown get `loaded` back at once (no fade-in of every picture on each Back)
+     */
+    public function testPicturesOfAPartReplacedAsAWholeStayShown(): void
+    {
+        $result = $this->harness(['scenario' => 'grid-pictures', 'start' => 'live', 'real' => true, 'grid' => true]);
+
+        /** @var array<string, mixed> $grid */
+        $grid = $result['grid'];
+        self::assertSame(['replaced' => true, 'loaded' => true, 'text' => 'completed v2'], $grid);
+    }
+
+    public function testAPageLeftDuringABackgroundReRenderIsNotLeftQuiet(): void
+    {
+        $result = $this->harness(['scenario' => 'quiet-left', 'renderHangs' => true]);
+
+        self::assertSame([true, false], [$result['quietWhileHanging'], $result['quietOnTheNextPage']]);
+
+        // A hung render on a page the player stays on: its loading states come back after the cap
+        $capped = $this->harness(['scenario' => 'quiet-cap', 'renderHangs' => true, 'quietCapMs' => 2000]);
+        self::assertSame([true, false], [$capped['quietWhileHanging'], $capped['quietAfterCap']]);
+    }
+
+    /**
+     * A re-render that carries the player's own change (a search typed while the GET ran, waiting for its debounce): it
+     * asks the server with the page's URL (the search's URL is theirs) and shows its loading state - they asked for it
+     */
+    public function testARenderCarryingThePlayersChangeIsNotQuietAndKeepsItsUrl(): void
+    {
+        $result = $this->harness(['scenario' => 'back', 'dirty' => ['query' => 'ravens']]);
+
+        self::assertSame(['PuzzleTimes'], $result['rendered']);
+        self::assertSame([false], $result['quietDuringRender']);
+        $requests = $this->list($result, 'componentRequests');
+        self::assertCount(1, $requests);
+        /** @var array<string, mixed> $request */
+        $request = $requests[0];
+        self::assertSame('/en/puzzle/1', $request['liveUrl']);
+
+        // What a restored copy's rebuilt picker leaves (the puzzle list's filters: "" over null) is no change of the
+        // player's: the server is asked (the change is unsent), quietly and without the page's URL
+        $artefact = $this->harness(['scenario' => 'back', 'dirty' => ['brand' => '']]);
+        self::assertSame([true], $artefact['quietDuringRender']);
+        $requests = $this->list($artefact, 'componentRequests');
+        self::assertCount(1, $requests);
+        /** @var array<string, mixed> $request */
+        $request = $requests[0];
+        self::assertNull($request['liveUrl']);
+    }
+
+    /**
+     * "Show more" tapped while the refresh's GET runs: the component holds the pages now - asked again right before its
+     * re-render, it is not re-rendered, and the page keeps its stamps (the held list is as old as the copy)
+     */
+    public function testAHoldThatCameDuringTheRequestStopsTheReRender(): void
+    {
+        $result = $this->harness(['scenario' => 'back', 'holdDuringGet' => true]);
+
+        self::assertSame([], $result['rendered']);
+        self::assertSame('puzzle v2', $this->after($result)['text'], 'the page around it is refreshed');
+        self::assertSame($result['fetchedBefore'], $this->after($result)['fetchedAt']);
+    }
+
+    public function testTheConnectionBackRefreshesACopyShownOffline(): void
+    {
+        $result = $this->harness(['scenario' => 'back-online']);
+
+        self::assertSame(0, $result['offlineRequests']);
+        /** @var array<string, mixed> $offline */
+        $offline = $result['offline'];
+        self::assertSame('puzzle v1', $offline['text']);
+        self::assertSame('puzzle v2', $this->after($result)['text'], 'online again: refreshed');
     }
 
     public function testAClassAPageIsNotRefreshed(): void
@@ -175,7 +295,9 @@ final class NativePageRefreshScriptTest extends TestCase
         $touched = $this->anchor(['scenario' => 'anchor', 'start' => 'live', 'real' => true, 'picker' => true, 'grown' => true, 'touch' => true]);
         self::assertSame(0, $touched['scrolled'], 'nothing laid back after a touch');
 
-        // The player flings the page while the refresh runs (no touch event comes with the fling): their scroll wins
+        // The player flings the page while the refresh runs (no touch event comes with the fling): their scroll wins - also
+        // net of the fling nothing is laid back: on iOS a scrollBy during momentum stops the fling dead (walked 2026-12-06,
+        // native-chrome.md "Rows that arrive above during a fling")
         $flung = $this->anchor(['scenario' => 'anchor', 'start' => 'live', 'real' => true, 'picker' => true, 'grown' => true, 'fling' => true]);
         self::assertSame([0, 800], [$flung['scrolled'], $flung['y']], 'never pulled back to where the refresh started');
     }
@@ -348,6 +470,33 @@ final class NativePageRefreshScriptTest extends TestCase
             self::assertCount(1, $this->list($result, 'noticeRequests'), "{$label}: the notices instead");
             $after = $this->after($result);
             self::assertSame(['puzzle v1', false], [$after['text'], $after['banner']], $label);
+        }
+    }
+
+    /**
+     * Why the B pages' rows carry ids (RefreshedPageRowIdsTest pins that they do): a row that arrives above is inserted,
+     * and the row the player looked at keeps its node and its content - without ids Idiomorph (Turbo's outside a
+     * component, the library's own inside one) rewrites every row by its position
+     */
+    public function testRowsWithIdsKeepTheirNodesWhenARowArrivesAbove(): void
+    {
+        $rows = static fn (bool $ids, bool $above): string => '<ul>'
+            . ($above ? '<li data-row="carol"' . ($ids ? ' id="r-carol"' : '') . '>Carol</li>' : '')
+            . '<li data-row="alice"' . ($ids ? ' id="r-alice"' : '') . '>Alice</li>'
+            . '<li data-row="bob"' . ($ids ? ' id="r-bob"' : '') . '>Bob</li></ul>';
+
+        foreach (['outside' => [], 'inside a Live Component' => ['start' => 'live', 'real' => true]] as $where => $start) {
+            $key = static fn (bool $ids): array => $where === 'outside'
+                ? ['extraMain' => $rows($ids, false), 'freshExtraMain' => $rows($ids, true)]
+                : ['list' => $rows($ids, false), 'freshList' => $rows($ids, true)];
+
+            $keyed = $this->harness(['scenario' => 'row-identity', ...$start, ...$key(true)]);
+            self::assertSame(['Carol', 'Alice', 'Bob'], $keyed['order'], $where);
+            self::assertSame([['mark' => 'alice', 'text' => 'Alice', 'connected' => true], ['mark' => 'bob', 'text' => 'Bob', 'connected' => true]], $keyed['rows'], "{$where}: with ids every row keeps its node");
+
+            $positional = $this->harness(['scenario' => 'row-identity', ...$start, ...$key(false)]);
+            self::assertSame(['Carol', 'Alice', 'Bob'], $positional['order'], $where);
+            self::assertSame('Carol', $this->list($positional, 'rows')[0]['text'], "{$where}: without ids the first row's node is rewritten");
         }
     }
 

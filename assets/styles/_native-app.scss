@@ -347,6 +347,19 @@ html.native-app {
             line-break: strict;
             word-break: auto-phrase;
         }
+
+        // The admin menu's queue count at the tile's end, as next to the web key menu's links
+        // (_admin_menu_macros.html.twig) - a badge, not a label: no line clamp, never shrinks
+        > .native-menu-tile-badge {
+            display: inline-block;
+            flex: none;
+            margin-left: auto;
+        }
+
+        // The count takes the label's room: up to three lines there, so "Puzzle Change Requests" is never cut
+        &:has(> .native-menu-tile-badge) > span:not(.native-menu-tile-badge) {
+            -webkit-line-clamp: 3;
+        }
     }
 
     // One column when two would cut a word: native_menu_controller.js marks the menu at a text scale of 1.25+ (Android's
@@ -558,4 +571,28 @@ html.native-top-bar-lift {
         box-shadow: 0 0 0 1rem $gray-200;
         clip-path: inset(0 -1rem);
     }
+}
+
+// A background refresh's re-render of a Live Component (native_page_refresh.js sets `data-msp-quiet-render` on the
+// component's root while it runs - docs/features/mobile-apps/native-chrome.md "The puzzle list as B") shows no loading
+// state inside that component: no spinner, no "Searching…", no dimmed list for what the player did not ask for. Only
+// there - another component the player works with meanwhile keeps its own; a disabled button keeps its look elsewhere
+html.native-app [data-msp-quiet-render] {
+  &[data-loading="show"],
+  &[data-loading$="removeClass(d-none)"],
+  [data-loading="show"],
+  [data-loading$="removeClass(d-none)"] {
+    display: none !important;
+  }
+
+  &[data-loading$="removeClass(invisible)"],
+  [data-loading$="removeClass(invisible)"] {
+    visibility: hidden !important;
+  }
+
+  &[data-loading="addClass(opacity-50)"],
+  [data-loading="addClass(opacity-50)"],
+  [data-loading="addAttribute(disabled)"]:disabled {
+    opacity: 1 !important;
+  }
 }

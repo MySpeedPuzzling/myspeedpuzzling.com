@@ -1,11 +1,15 @@
 {#
     One badge of a "Puzzles needing improvement" row (docs/features/puzzles-needing-improvement.md). The id lets the
-    proposal form's answer (puzzle-report/_stream.html.twig, mark_improvement_row) replace it once a change is suggested.
+    proposal form's answer (puzzle-report/_stream.html.twig, mark_improvement_row) replace it once a change is suggested,
+    and "Picture is fine" (puzzle-report/_picture_confirmed_stream.html.twig) once a moderator checked the picture.
 
     Inputs:
       - puzzle_id
       - need: 'ean' | 'image' | 'wrong_picture' | 'proposed' (a suggestion that changes neither the EAN nor the image)
+              | 'picture_confirmed' (a moderator found the picture fine)
       - proposed (bool): a suggestion for this need waits for a moderator
+      - image_width, image_height (optional ints): the puzzle's picture in pixels - says why the image needs improving
+      - image_part_of_photo (optional bool): that picture is only a part of a bigger photo (a box, a table)
 #}
 {% set proposed = proposed|default(false) or need == 'proposed' %}
 {% if proposed %}
@@ -22,7 +26,22 @@
 {% elseif need == 'ean' %}
     <span class="badge bg-warning text-dark rounded-3 text-wrap text-start lh-sm" id="improvement-ean-{{ puzzle_id }}"><i class="bi bi-upc me-1" aria-hidden="true"></i>{{ 'puzzles_needing_improvement.badge.ean_missing'|trans }}</span>
 {% elseif need == 'image' %}
-    <span class="badge bg-info text-dark rounded-3 text-wrap text-start lh-sm" id="improvement-image-{{ puzzle_id }}"><i class="bi bi-image me-1" aria-hidden="true"></i>{{ 'puzzles_needing_improvement.badge.image_needs_improvement'|trans }}</span>
+    {# The size says why - a thumbnail of a small picture looks fine (Jan, 2026-12-06) #}
+    {% set image_width = image_width|default(null) %}
+    {% set image_height = image_height|default(null) %}
+    <span class="badge bg-info text-dark rounded-3 text-wrap text-start lh-sm" id="improvement-image-{{ puzzle_id }}"
+          title="{{ 'puzzles_needing_improvement.badge.image_wanted'|trans({'%pixels%': constant('SpeedPuzzling\\Web\\Query\\GetPuzzlesNeedingImprovement::WANTED_IMAGE_PIXELS')}) }}">
+        <i class="bi bi-image me-1" aria-hidden="true"></i>
+        {%- if image_width is null or image_height is null -%}
+            {{ 'puzzles_needing_improvement.badge.image_needs_improvement'|trans }}
+        {%- elseif image_part_of_photo|default(false) -%}
+            {{ 'puzzles_needing_improvement.badge.image_small_in_photo'|trans({'%width%': image_width, '%height%': image_height}) }}
+        {%- else -%}
+            {{ 'puzzles_needing_improvement.badge.image_low_resolution'|trans({'%width%': image_width, '%height%': image_height}) }}
+        {%- endif -%}
+    </span>
 {% elseif need == 'wrong_picture' %}
     <span class="badge bg-danger rounded-3 text-wrap text-start lh-sm" id="improvement-wrong-picture-{{ puzzle_id }}"><i class="bi bi-exclamation-octagon me-1" aria-hidden="true"></i>{{ 'puzzles_needing_improvement.badge.wrong_picture'|trans }}</span>
+{% elseif need == 'picture_confirmed' %}
+    <span class="badge bg-success rounded-3 text-wrap text-start lh-sm" id="improvement-wrong-picture-{{ puzzle_id }}"><i class="bi bi-check2 me-1" aria-hidden="true"></i>{{ 'puzzles_needing_improvement.badge.picture_confirmed'|trans }}</span>
 {% endif %}

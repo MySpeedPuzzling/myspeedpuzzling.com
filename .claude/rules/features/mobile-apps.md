@@ -183,14 +183,14 @@ progress: `STATUS.md` there.
   Pins: `NativePageCacheScriptTest` (real Turbo 8.0.23, reproduces #276; an upgrade re-reads the hooks).
 - **Page cache, stage B** (native-chrome.md "Page cache, stage B"): class B routes
   (`NativeSnapshotPolicy::REFRESH_ROUTES` - Home, recent activity, puzzle detail, player profile, brand pages + directory,
-  Puzzlers; reason per route) are kept like A and carry `<meta name="msp-page-cache" content="refresh">` (apps only,
+  Puzzlers, Messages - read on tap, puzzle list, pages held: `data-msp-refresh-hold`, Times boards overview; reason per route) are kept like A and carry `<meta name="msp-page-cache" content="refresh">` (apps only,
   `native_snapshot_refresh_meta()` - never an `{% if %}` on that line: Twig eats the newline). `assets/native_page_refresh.js`: after Back shows the copy a plain GET
   (no Turbo visit) is morphed into `<main>` only; Live Component roots, widgets, loaded frames, busy forms are never
   morphed; open states, a controller element's class/hidden/inert/style/tabindex, targets' hidden are kept; components
-  re-render from the fresh markup (same props) or the server, keeping open states and lazy pictures' `loaded`; scroll anchor laid back at the next frame (F16);
-  401/403/404/410/redirect/viewer → replace visit, 429/5xx/offline → copy stays. A new B route needs its controllers audited (the doc's list) and must stay out of `NEVER_KEPT_ROUTES` and
-  every form / sheet / live list (`NativeSnapshotPolicyTest`). Pins: `NativePageRefreshScriptTest`. Not B yet (docs/TODO.md):
-  the puzzle list, ladders, Messages. **Shown again** (F17, native-chrome.md): a page visible
+  re-render from the fresh markup (same props) or the server, keeping open states and lazy pictures' `loaded`; scroll anchor kept (F16);
+  401/403/404/410/redirect/viewer → replace visit, 429/5xx/offline → copy stays. A new B route needs its controllers audited and must stay out of `NEVER_KEPT_ROUTES` and
+  every form / sheet / live list (`NativeSnapshotPolicyTest`). Pins: `NativePageRefreshScriptTest`. Not B yet (docs/TODO.md): full Times boards.
+  Background re-renders show no loading state (`data-msp-quiet-render`). List rows keep stable ids (`RefreshedPageRowIdsTest`). **Shown again** (F17, native-chrome.md): a page visible
   again (tab switch, foreground, Back to a copy) fetched > 5 s ago refreshes in the background - B + `REVISIT_ROUTES`
   (`native_you`, no Back copy) by this morph (+ launcher), any other page only
   `#msp-account-notices` from `native_account_notices` (no page GET, no Turbo reload); the Android shell sends `msp:shown-again` (`ShownAgain.kt`, never pauses WebViews).
@@ -224,7 +224,8 @@ progress: `STATUS.md` there.
   page's `a[data-native-tab-retap]` (You page → own profile) else scrolls up, Add's form too (F11; native-chrome.md "Tab re-tap"). "Your account" + two chips come
   from `_account_menu_items.html.twig`, the web dropdown's own list (`_account_menu_macros.html.twig` `item()`, modes
   dropdown / tiles / chips - **the dropdown's bytes must not change**: keep its control-flow lines and call columns;
-  `NativeAccountMenuParityTest`), the player's picture as the Me tab icon (auth-state `avatar`/`initials`);
+  `NativeAccountMenuParityTest`; the sheet's Moderation + Admin = the key menu's `_admin_menu_items.html.twig`,
+  `NativeAdminMenuParityTest`), the player's picture as the Me tab icon (auth-state `avatar`/`initials`);
   older shells keep `native_top_bar_variant` (native-chrome.md "Top bar"). Unread **count badges** for shells
   advertising `nav-badges`: `button` fields `badge` / `badgeLabel` from the web header's own count queries (Messages
   includes pending requests to the player), live via

@@ -177,7 +177,7 @@ final class GetAdminQueueCountsTest extends WebTestCase
             changeRequests: $container->get(GetPuzzleChangeRequests::class)->countByStatus(includeSecret: $isAdmin)['pending'],
             mergeRequests: $container->get(GetPuzzleMergeReviewQueue::class)->countPending(),
             puzzleApprovals: $container->get(GetPuzzleApprovals::class)->countPending(),
-            timeVerification: $container->get(GetSuspiciousTimeQueue::class)->countPending(),
+            timeVerification: $container->get(GetSuspiciousTimeQueue::class)->countPending($isAdmin),
             competitionApprovals: $isAdmin ? $competitionApprovals : null,
             oauth2Requests: $isAdmin ? $oauth2Requests : null,
             duplicatePuzzleSignals: $isAdmin ? $container->get(GetDuplicatePuzzleSignals::class)->openCountsByStrength()['strong'] : null,

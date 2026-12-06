@@ -38,7 +38,9 @@
         .label-picture img { display: block; width: 13mm; height: 13mm; object-fit: cover; border-radius: 1mm; }
         .label-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 0.6mm; font-size: 6.6pt; line-height: 1.2; }
         .label-name { font-size: 7.6pt; font-weight: bold; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-        .label-meta, .label-ean, .label-where { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        /* Brand · pieces may take two lines - cut, "500 pi…" said nothing */
+        .label-meta { overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+        .label-ean, .label-where { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .label-ean { font-family: "Courier New", monospace; letter-spacing: 0.02em; }
         .label-where { margin-top: auto; font-weight: bold; }
         .label-qr { flex: 0 0 17mm; align-self: center; }

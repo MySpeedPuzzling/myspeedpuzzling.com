@@ -292,6 +292,17 @@ record. Design of record: `sharing.md`; README "Sharing with chosen people" upda
   other pages using them have the same gap, outside this branch) and the pile fold got a chevron. Walked fine: Set a
   field (one field = no picker step, "Set on 3 puzzles", selection cleared, 3 rows written), the labels page both
   sizes, "In your collection · 2 copies · Your copy" in the search opening the sheet in the modal.
+- S5 merged (conflicts only in the shared SCSS / TODO / STATUS). Walk: listing form with the photo picker → public
+  copy `players/<id>/listing-*.jpg`, strip on the seller's list; sold with 2 copies → "1 stays", copies 2 → 1, one
+  Previously owned entry. Fixed: My data's four tabs scroll sideways on a phone (the fourth wrapped alone).
+- Translations: every new key in cs, de, es, fr, ja (one translator per locale, then a parity check - 0 missing, no
+  placeholder drift); English fixed where they found it unclear. fr: "tu" on My data surfaces, "vous" on collection
+  pages. The unused `collections.edit_comment.*` removed in all 6.
+- Review agent (privacy, authorization, Turbo, statements): no confirmed defect. The library export read the
+  player's fields twice (both sections) - one read now (`onLibraryOfSignedInViewer()`).
+- Final gates after merging main: cs, PHPStan max, mapping, all migrations from scratch = in sync with the
+  mapping, Project Test Suite (paratest) 20,771 tests - 1 failure (a test asserting reworded English), fixed and
+  re-run green.
 - Added: `custom_copy_photo_path`, `custom_copy_photo_thumbnail_path`, `custom_listing_photo_path` (the reference check
   before deleting an object, the daily prune).
 
@@ -301,6 +312,10 @@ record. Design of record: `sharing.md`; README "Sharing with chosen people" upda
   base64 source bypasses a path deny) - verify with a throwaway key before the photos are switched on in production
 - [ ] lily.srv cron: `myspeedpuzzling:prune-copy-photos` daily
 - [ ] The migration runs on deploy (web container boot)
+- [ ] Check imgproxy on lily serves `players/<id>/listing-*.jpg` (published listing photos) like other public pictures
+- [ ] Then `COPY_PHOTOS=1` for web + messenger in production (off = no photo section, no listing picker; copies,
+  sharing and owner tools work without it)
+- [ ] The same base64 gap applies to the existing `online/` deny on the images host - fixed by the same allow-list
 
 ## S1 - as built
 

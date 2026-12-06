@@ -129,7 +129,7 @@ final class SoldDialogAtHomeTest extends WebTestCase
 
         $this->assertResponseRedirects('/en/sell-swap-list/' . self::SELLER);
         $browser->followRedirect();
-        self::assertStringContainsString('It left your collections - what it kept is in Previously owned (My data).', (string) $browser->getResponse()->getContent());
+        self::assertStringContainsString('taken out of your collections. Its comment, your fields and its photos are kept in Previously owned (My data).', (string) $browser->getResponse()->getContent());
         self::assertSame(0, $this->database()->fetchOne('SELECT COUNT(*) FROM collection_item WHERE id = :id', ['id' => CollectionItemFixture::ITEM_01]));
         self::assertSame(1, $this->database()->fetchOne('SELECT COUNT(*) FROM previously_owned_puzzle WHERE player_id = :seller', ['seller' => self::SELLER]));
     }

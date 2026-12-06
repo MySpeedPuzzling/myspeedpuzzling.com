@@ -54,6 +54,12 @@ readonly final class PuzzleSearchQuery
         public null|string $eanLineEnd = null,
         /** LIKE: an artist's folded name (artist.name_key) contains it - 3+ characters */
         public null|string $artistContains = null,
+        /**
+         * The query folded with its apostrophes kept ("cat's") - null unless one was typed. Matched against
+         * `search_names_apostrophes` for ranking only (PuzzleTextSearch::score()): a name holding the typed apostrophe
+         * comes before the ones that merely fold alike ("Cats"); what matches is decided by the patterns above.
+         */
+        public null|ApostropheNamePatterns $apostrophe = null,
     ) {
     }
 
@@ -87,6 +93,26 @@ readonly final class PuzzleSearchQuery
             eanLine: $digits !== '' ? "\ne:" . $digits . "\n" : null,
             eanLineEnd: $digits !== '' ? '%' . $digits . "\n%" : null,
             artistContains: mb_strlen($folded) >= self::MIN_ARTIST_LENGTH ? '%' . $escaped . '%' : null,
+            apostrophe: self::apostrophePatterns($raw ?? ''),
+        );
+    }
+
+    private static function apostrophePatterns(string $raw): null|ApostropheNamePatterns
+    {
+        $folded = SearchText::foldKeepingApostrophes($raw);
+
+        if (str_contains($folded, "'") === false || str_replace("'", '', $folded) === '') {
+            return null;
+        }
+
+        $escaped = addcslashes($folded, '\\%_');
+
+        return new ApostropheNamePatterns(
+            contains: '%' . $escaped . '%',
+            whole: "%\n" . $escaped . "\n%",
+            start: "%\n" . $escaped . '%',
+            wordStart: '% ' . $escaped . '%',
+            wholeWord: self::wholeWordPattern($folded),
         );
     }
 

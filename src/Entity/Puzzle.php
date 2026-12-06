@@ -60,6 +60,11 @@ class Puzzle
     #[Column(type: Types::TEXT, nullable: true)]
     public null|string $searchNames = null;
 
+    // PuzzleSearchKeys::apostropheNames() of the names (null when none holds an apostrophe) - ranking only, maintained here
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(type: Types::TEXT, nullable: true)]
+    public null|string $searchNamesApostrophes = null;
+
     // PuzzleSearchKeys::codes() of the EAN and brand code - maintained here, never written by SQL
     #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
     #[Column(type: Types::TEXT, nullable: true)]
@@ -314,12 +319,13 @@ class Puzzle
     }
 
     /**
-     * Both search keys built again from the names and codes as they are - after SearchText::VERSION changed
+     * The search keys built again from the names and codes as they are - after SearchText::VERSION changed
      * (myspeedpuzzling:rebuild-puzzle-search-keys). Nothing else changes.
      */
     public function refreshSearchKeys(): void
     {
         $this->searchNames = PuzzleSearchKeys::names($this->name, $this->alternativeNames());
+        $this->searchNamesApostrophes = PuzzleSearchKeys::apostropheNames($this->name, $this->alternativeNames());
         $this->searchCodes = PuzzleSearchKeys::codes($this->ean, $this->identificationNumber);
     }
 
@@ -450,5 +456,6 @@ class Puzzle
         $this->nameLanguage = LanguageTag::ofMainTitle($nameLanguage);
         $this->alternativeNames = $alternatives->toArray();
         $this->searchNames = PuzzleSearchKeys::names($name, $alternatives);
+        $this->searchNamesApostrophes = PuzzleSearchKeys::apostropheNames($name, $alternatives);
     }
 }

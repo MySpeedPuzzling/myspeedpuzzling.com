@@ -4,110 +4,153 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Services;
 
+use Normalizer;
+use SpeedPuzzling\Web\Value\SearchText;
+
 /**
- * Marks the searched words in a text. The Twig function `highlight()` is registered as HTML-safe, so everything it
+ * Marks the searched text in a text. The Twig function `highlight()` is registered as HTML-safe, so everything it
  * returns is escaped here - the matches and the text around them (player and puzzle names are user input).
+ *
+ * Both sides are compared as the search compares them, through SearchText::fold() (case, accents, ß → ss and
+ * apostrophes ignored: "Cats got" marks "Cat's Got", "Cat's" marks "Cats"). The text is folded character by
+ * character with a map back to the original, so the marks land on the characters as written.
+ *
+ * The whole query is marked first wherever the text holds it - the puzzle search finds a name holding the typed text
+ * as one piece, so "cats g" marks "Cats G" and not every "g" of the name. Only a text without the whole query (found
+ * by another name, a code, or word by word like players and events) gets each typed word marked: a word of three
+ * characters and more wherever it is, a shorter one only where a word of the text starts with it.
  */
 readonly final class SearchHighlighter
 {
+    private const int SHORT_WORD = 3;
+
     public function highlight(null|string|int $text, null|string $query): string
     {
-        $text  = trim((string) $text);
-        $query = trim((string) $query);
+        $text = trim((string) $text);
+        $folded = SearchText::fold((string) $query);
 
-        if ($text === '' || $query === '') {
+        if ($text === '' || $folded === '') {
             return self::escape($text);
         }
 
-        // Normalize and split the query into individual words.
-        $normalizedQuery = $this->normalize($query);
-        $queryWords = array_filter(explode(' ', $normalizedQuery));
-        if (empty($queryWords)) {
-            return self::escape($text);
-        }
+        $characters = mb_str_split(Normalizer::normalize($text, Normalizer::FORM_C) ?: $text);
+        [$foldedText, $map] = self::foldWithMap($characters);
 
-        // Split the text on spaces
-        $words = explode(' ', $text);
+        $spans = self::occurrences($foldedText, $folded, wordStartsOnly: false);
 
-        // Process each word to insert highlights.
-        foreach ($words as &$word) {
-            $word = $this->highlightWord($word, $queryWords);
-        }
-
-        return implode(' ', $words);
-    }
-
-    /**
-     * @param array<string> $queryWords
-     */
-    private function highlightWord(string $word, array $queryWords): string
-    {
-        $normalizedWord = $this->normalize($word);
-        $matches = [];
-
-        // For each query word, find all occurrences inside the normalized word.
-        foreach ($queryWords as $queryWord) {
-            $offset = 0;
-            while (($pos = mb_stripos($normalizedWord, $queryWord, $offset, 'UTF-8')) !== false) {
-                $matches[] = [
-                    'start'  => $pos,
-                    'length' => mb_strlen($queryWord, 'UTF-8'),
-                ];
-                // Move offset one character ahead to catch overlapping occurrences.
-                $offset = $pos + 1;
+        if ($spans === []) {
+            foreach (array_unique(explode(' ', $folded)) as $word) {
+                $spans = [...$spans, ...self::occurrences($foldedText, $word, wordStartsOnly: mb_strlen($word) < self::SHORT_WORD)];
             }
         }
 
-        if ($matches === []) {
-            return self::escape($word);
+        if ($spans === []) {
+            return self::escape($text);
         }
 
-        // Merge any overlapping or adjacent matches.
-        $mergedMatches = $this->mergeMatches($matches);
-
-        // Rebuild the word by inserting highlight spans.
         $result = '';
-        $currentPos = 0;
-        foreach ($mergedMatches as $match) {
-            // Append the part before the match.
-            $result .= self::escape(mb_substr($word, $currentPos, $match['start'] - $currentPos, 'UTF-8'));
-            // Append the highlighted substring.
-            $matchedText = mb_substr($word, $match['start'], $match['length'], 'UTF-8');
-            $result .= '<span class="search-highlight">'
-                . self::escape($matchedText)
-                . '</span>';
-            $currentPos = $match['start'] + $match['length'];
-        }
-        // Append any remaining part of the word.
-        $result .= self::escape(mb_substr($word, $currentPos, null, 'UTF-8'));
+        $position = 0;
 
-        return $result;
+        foreach (self::merge($spans) as [$start, $end]) {
+            // Folded positions → the original characters they came from (a ß folds to two, an apostrophe to none)
+            $from = $map[$start];
+            $to = $map[$end - 1] + 1;
+
+            if ($from < $position) {
+                $from = $position;
+            }
+
+            if ($to <= $from) {
+                continue;
+            }
+
+            $result .= self::escape(implode('', array_slice($characters, $position, $from - $position)));
+            $result .= '<span class="search-highlight">' . self::escape(implode('', array_slice($characters, $from, $to - $from))) . '</span>';
+            $position = $to;
+        }
+
+        return $result . self::escape(implode('', array_slice($characters, $position)));
     }
 
     /**
-     * @param array<array{start: int, length: int}> $matches
-     * @return array<array{start: int, length: int}>
+     * The text folded like SearchText::fold(), one character at a time: the folded text as a list of characters and,
+     * for each of them, the index of the original character it came from.
+     *
+     * @param list<string> $characters
+     * @return array{list<string>, list<int>}
      */
-    private function mergeMatches(array $matches): array
+    private static function foldWithMap(array $characters): array
     {
-        // Sort matches by starting index.
-        usort($matches, function ($a, $b) {
-            return $a['start'] <=> $b['start'];
-        });
+        $folded = [];
+        $map = [];
 
-        $merged = [];
-        foreach ($matches as $match) {
-            if ($merged === []) {
-                $merged[] = $match;
-            } else {
-                $last = &$merged[count($merged) - 1];
-                // If the current match overlaps or touches the last match, merge them.
-                if ($match['start'] <= $last['start'] + $last['length']) {
-                    $end = max($last['start'] + $last['length'], $match['start'] + $match['length']);
-                    $last['length'] = $end - $last['start'];
-                } else {
-                    $merged[] = $match;
+        foreach ($characters as $index => $character) {
+            if (preg_match('/^[\s\p{Z}]$/u', $character) === 1) {
+                // One space for a run of whitespace, as the fold collapses it
+                if ($folded !== [] && $folded[array_key_last($folded)] !== ' ') {
+                    $folded[] = ' ';
+                    $map[] = $index;
                 }
+
+                continue;
+            }
+
+            foreach (mb_str_split(SearchText::fold($character)) as $foldedCharacter) {
+                $folded[] = $foldedCharacter;
+                $map[] = $index;
+            }
+        }
+
+        return [$folded, $map];
+    }
+
+    /**
+     * @param list<string> $haystack
+     * @return list<array{int, int}> [start, end) in the folded text
+     */
+    private static function occurrences(array $haystack, string $needle, bool $wordStartsOnly): array
+    {
+        $needle = mb_str_split($needle);
+        $length = count($needle);
+        $spans = [];
+
+        if ($length === 0) {
+            return [];
+        }
+
+        for ($start = 0; $start + $length <= count($haystack); $start++) {
+            if (array_slice($haystack, $start, $length) !== $needle) {
+                continue;
+            }
+
+            if ($wordStartsOnly && $start > 0 && preg_match('/^[\p{L}\p{N}]$/u', $haystack[$start - 1]) === 1) {
+                continue;
+            }
+
+            $spans[] = [$start, $start + $length];
+        }
+
+        return $spans;
+    }
+
+    /**
+     * Overlapping or touching spans as one, in order.
+     *
+     * @param list<array{int, int}> $spans
+     * @return list<array{int, int}>
+     */
+    private static function merge(array $spans): array
+    {
+        usort($spans, static fn (array $a, array $b): int => $a[0] <=> $b[0]);
+        $merged = [];
+
+        foreach ($spans as $span) {
+            $last = array_key_last($merged);
+
+            if ($last !== null && $span[0] <= $merged[$last][1]) {
+                $merged[$last][1] = max($merged[$last][1], $span[1]);
+            } else {
+                $merged[] = $span;
             }
         }
 
@@ -117,13 +160,5 @@ readonly final class SearchHighlighter
     private static function escape(string $text): string
     {
         return htmlspecialchars($text, ENT_QUOTES, 'UTF-8');
-    }
-
-    private function normalize(string $input): string
-    {
-        $normalized = \Normalizer::normalize($input, \Normalizer::FORM_D);
-        $withoutDiacritics = preg_replace('/\p{M}/u', '', (string) $normalized);
-
-        return mb_strtolower((string) $withoutDiacritics, 'UTF-8');
     }
 }

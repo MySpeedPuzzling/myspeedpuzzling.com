@@ -24,8 +24,9 @@ readonly final class SearchText
      * Bump whenever fold() or the format of the stored keys (PuzzleSearchKeys) changes, then run
      * myspeedpuzzling:rebuild-puzzle-search-keys. Informational - printed by the command, never stored or compared.
      * 3: brand codes with and without the EAN's check digit (BrandCodeCheckDigit).
+     * 4: the apostrophe key `search_names_apostrophes` (foldKeepingApostrophes()).
      */
-    public const int VERSION = 3;
+    public const int VERSION = 4;
 
     private const string RULES = 'NFKC; [:Latin:] Latin-ASCII; Lower(); NFC';
 
@@ -34,15 +35,29 @@ readonly final class SearchText
 
     public static function fold(string $text): string
     {
+        return self::foldWith($text, '');
+    }
+
+    /**
+     * The fold with every apostrophe kept as one plain `'` ("Cat’s" → "cat's") - only to rank a name that holds the
+     * typed apostrophe above names that merely fold alike ("Cats"); what matches is decided by fold() alone.
+     */
+    public static function foldKeepingApostrophes(string $text): string
+    {
+        return self::foldWith($text, "'");
+    }
+
+    private static function foldWith(string $text, string $apostrophe): string
+    {
         // Before NFKC, which turns ´ into a space and a combining accent - and again after it (ŉ becomes ʼn)
-        $folded = preg_replace(self::APOSTROPHES, '', mb_scrub($text, 'UTF-8')) ?? '';
+        $folded = preg_replace(self::APOSTROPHES, $apostrophe, mb_scrub($text, 'UTF-8')) ?? '';
         $folded = self::transliterator()->transliterate($folded);
 
         if ($folded === false) {
             throw new LogicException('The search fold failed: ' . self::transliterator()->getErrorMessage());
         }
 
-        $folded = preg_replace(self::APOSTROPHES, '', $folded) ?? '';
+        $folded = preg_replace(self::APOSTROPHES, $apostrophe, $folded) ?? '';
 
         // Whitespace first (tabs and newlines are control characters too), then whatever control or format
         // character is left (zero-width spaces, soft hyphens, direction marks), then a combining mark that has no

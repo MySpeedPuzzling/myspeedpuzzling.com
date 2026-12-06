@@ -377,8 +377,12 @@ Jan: no flag - the event creation wizard (`docs/features/competitions-management
 - **Launch gate:** production stays off until the lily.srv images nginx denies `private/` (as it denies `online/`) and a
   fetch of a `private/` key through `img.*` answers 404 - one successful fetch would be cached by Cloudflare for a year.
   The dev mirror of that deny is in `.docker/nginx-imgproxy.conf` (STATUS.md "Spike - private storage").
-- **Gated files:** `templates/copy_photos/_section.html.twig` (renders nothing while off) and the photo controllers of
-  stream S2 (added by S2).
+- **Gated files:** `templates/copy_photos/_section.html.twig` (renders nothing - and reads nothing - while off),
+  `CopyPhotoUrls` (answers null while off) and every route of `src/Controller/CopyPhotos/` (404 while off:
+  `copy_photos_section`, `_attach`, `_upload`, `_remove`, `_move`, `_caption`). The prune command and the export's
+  `photos` count run whatever the flag (with the flag off there is nothing to prune and the count is 0).
+- **Respects `DIRECT_PHOTO_UPLOADS`:** with that kill switch off the section sends each photo as a file to
+  `copy_photos_upload` (the plain form's path) instead of the background upload.
 - **Remove when:** the photos are live in production and the deny is verified - then drop the flag, keep the code.
 
 ## Spreadsheet import: the safety switch that pauses adding (`data_import_settings.adding_paused`)

@@ -141,6 +141,62 @@ not run (paratest) - CI will.
   item (the same as its custom values today).
 - `.docker/nginx-imgproxy.conf` also got the allow-list (see the spike): the plan's path regex alone is bypassed.
 
+## S2 - as built (2026-12-06)
+
+Branch `hc-s2` (not pushed), on top of F. The design as built is README "Photos of your copy" → "As built (S2)"; this
+is the record of what a reviewer and S1 need.
+
+**For S1 (the "Your copy" sheet):** `{{ include('copy_photos/_section.html.twig', {item_id: item.id, player_id: …,
+is_modal: true}) }}` **outside** the sheet's own `<form>` (the section's actions are forms of their own; nested forms
+break). It renders nothing with the flag off or for anybody but the owner, so no condition is needed around it. It
+costs one statement (`GetOwnCopyPhotos`) and marks the answer `private, no-store`. Its forms set explicit actions and
+answer streams when the `Turbo-Frame` header is there, so it works inside `modal-frame`.
+
+**Files:**
+- Routes `src/Controller/CopyPhotos/` (6 single-action controllers, `/{_locale}/your-copy/{collectionItemId}/photos…`):
+  `copy_photos_section` (GET), `copy_photos_attach`, `copy_photos_upload`, `copy_photos_remove`, `copy_photos_move`,
+  `copy_photos_caption` (POST). Shared: `Services/CopyPhotos/CopyPhotosAnswer` (stream or 303 + flash),
+  `CopyPhotoAttacher` (image rule + `AddCopyPhoto` + refusal keys).
+- Messages / handlers: `AddCopyPhoto`, `RemoveCopyPhoto`, `MoveCopyPhoto` (`Value\CopyPhotoMove` left/right),
+  `CaptionCopyPhoto`, `DeleteCopyPhotoObjects` (async, after commit), `PruneCopyPhotos` (`HandledOutsideTransaction`) +
+  `ConsoleCommands/PruneCopyPhotosCommand`. New exceptions `CopyPhotoLimitReached`, `CopyPhotoUnreadable` (422).
+  `CopyPhotoRepository::getOnItemOf()`.
+- Read side: `Query/GetOwnCopyPhotos` (one statement, `custom_copy_photo_item_position`), `Services/CopyPhotos/CopyPhotoUrls`
+  (+ `Results/CopyPhotos/*`), `Twig/CopyPhotosTwigExtension` (`own_copy_photos()`),
+  `EventSubscriber/CopyPhotoUrlsCacheSubscriber`. Storage: `Services/CopyPhotos/CopyPhotoStorage`.
+- Templates `templates/copy_photos/` (`_section`, `_photos`, `_stream`, `page`), `assets/controllers/copy_photos_controller.js`,
+  SCSS block "S2" in `_home-collection.scss`, `copy_photos.*` in `messages.en.yml` (English only - the other locales
+  before the PR).
+- Config: CSRF stateless id `copy_photos`; `DeleteCopyPhotoObjects` → `async`; `GenericObjectSerializer` withholds
+  `caption` of `CaptionCopyPhoto` and `CopyPhoto`.
+- Export: `collection_items.photos` (count subquery in the same statement), `docs/features/data-export.md`.
+- Tests: `tests/MessageHandler/CopyPhotos/` (handlers, prune), `tests/Controller/CopyPhotos/`, `tests/Services/CopyPhotos/`,
+  `PuzzleLibraryExportBuilderTest` (photos column), `CopyPhotosCoverageTest`, `CopyPhotosPrivacyCanaryTest`,
+  `CopyPhotosScriptTest` + `copy-photos-harness.mjs`, `Services/Sentry/CopyPhotoCaptionSentryTest`.
+
+**Decisions made in S2 (Claude):**
+- A JPEG upload is stored as the optimiser left it (≤ 2000 px, EXIF stripped); anything else is converted to JPEG
+  2000 px / 85 - so every key ends `.jpg` and is served `image/jpeg`. Thumbnail 480 px / 80.
+- The 7th photo is refused by count without a row lock; the script sends attaches one at a time, so a race needs two
+  tabs adding at the same moment (then 7 is possible, the counter shows "7 photos", nothing breaks).
+- A stash token that is gone answers the section with a calm note, 200 (not an error): it is almost always a resent
+  attach whose first answer got lost.
+- "N photos" instead of "N of 6" above 6 (two items with photos became one - F keeps the union up to 6, so only a
+  race or old data gets there).
+- The section has its own page (`copy_photos_section`) for the no-JS path and as the stream source for URL refresh.
+- Captions: inline field via the ⋯ menu (with JS); always visible under each photo without JS.
+
+**Not verified in a browser** (jsdom covers the logic; the orchestrator's walk should check): the real
+`PhotoUpload` against the dev store with the section's tiles; the progress ring and the pending tiles' look at 390 px;
+the ⋯ menu panel position in the first / last column and near the bottom of the modal; the lightbox `<dialog>`
+above the Bootstrap modal (top layer, focus, Esc not closing the sheet, swipe-free prev/next on a phone); `object-fit`
+crops; the file picker with `multiple` on iOS / Android (camera option); `aria-live` status lines with a screen reader;
+the no-JS form path (the file input + Upload button) visually.
+
+**Open questions:**
+- Locales: `copy_photos.*` is English only (brief); the 5 other locales are needed before the PR.
+- Should the lightbox support swipe on phones? Not built (buttons + arrow keys only).
+
 ## Launch list (Jan / ops)
 
 - [ ] lily.srv images nginx: deny `private/` **and** allow only `/preset:<name>/plain/` + `/original/` (the spike: a

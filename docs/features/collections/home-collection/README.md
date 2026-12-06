@@ -82,6 +82,62 @@ The sale's price is shown from `sold_swapped_item` (the entry links to it) - no 
   removing the item deletes them (after commit); sold → "Previously owned"; account deletion deletes the
   `private/copies/<playerId>/` prefix.
 
+#### As built (S2, 2026-12-06)
+
+- **The section** `templates/copy_photos/_section.html.twig` (`item_id`, optional `section`, `return_url`; `player_id`
+  / `is_modal` are accepted and not read): renders nothing with the flag off or for anybody but the signed-in owner;
+  include it **outside** any `<form>` (its actions are small forms of their own). The part every change replaces is
+  `#copy-photos-<itemId>` (`_photos.html.twig`); the wrapper with the script and the lightbox `<dialog>` stays. Also on
+  a page of its own, `copy_photos_section` (`GET /{_locale}/your-copy/{itemId}/photos`, `noindex`), where the forms
+  land without JavaScript.
+- **Grid:** square thumbnails (`object-fit: cover`, 480 px, lazy, width/height set), 3 a row at 390 px / 4 from `sm`,
+  caption under each, "+ Add photo" tile while fewer than 6, counter "4 of 6" ("8 photos" after two items with photos
+  became one - then no add tile). Empty: "Photos of your copy: the box, the condition, a missing piece. Only you see
+  them."; otherwise "Only you see these photos."
+- **⋯ per photo** (`<details>`, works without JS; one open at a time, Esc / a tap outside closes it): Add / Edit caption
+  (JS: the caption becomes an inline field, Enter saves, Esc puts it back; without JS the field is always under the
+  photo), Move left / right (only where possible), Delete with a confirm step inside the menu (no `confirm()`).
+- **Lightbox:** a thumbnail is a link to the full photo (new tab without JS); with JS it opens a full-screen
+  `<dialog>`: the photo, its caption, "2 of 4", previous / next (buttons + arrow keys), Esc / ✕ closes and focus goes
+  back to the thumbnail. Esc in the lightbox, the menu or the caption never reaches the "Your copy" modal under it.
+- **Adding:** several photos at once (`multiple`, `accept="image/*"`), up to the places left - the rest is said above
+  the grid. Each is probed (a photo the phone can not read is said on its tile and reported, `photo_readability.js`),
+  shrunk like every photo (what its EXIF said read first), uploaded in the background (`PhotoUpload`, field
+  `copy_photo`) with a progress ring on its own tile, then its token is POSTed to `copy_photos_attach`; attaches go one
+  after the other. A failure on the connection shows "Upload failed" + "Try again" (resumes the same upload); a start
+  that is refused / a store the browser can not reach / the kill switch `DIRECT_PHOTO_UPLOADS` off = the file goes to
+  `copy_photos_upload` (multipart, same handler) with its own progress; an attach without an answer shows "Not saved"
+  + "Try again" (same token). Uploads are kept per item outside the element: a section swapped by a stream, or a sheet
+  closed and opened again, gets the running tiles back, and an upload that finishes after the sheet closed is still
+  attached.
+- **Server:** `AttachCopyPhotoController` restores the token with `PhotoStash::restore($token, $playerId)` (the multiscan
+  recipe; another player's token = nothing), takes the browser's summary (`photo_metadata`, else the reservation's),
+  dispatches `AddCopyPhoto` through `CopyPhotoAttacher` (the finish photo's image rule) and **lets the stash entry go at
+  once** (`PhotoStash::discard()`) - also on a refusal; only "could not be stored" keeps it for a retry. A token that
+  is not there any more answers the section with a calm note (the attach was resent after its answer got lost).
+  `AddCopyPhotoHandler` refuses a 7th (`CopyPhotoLimitReached`, 422, before anything is written), `CopyPhotoStorage`
+  writes the photo (`ImageOptimizer::optimize()` - EXIF stripped, summary via `UploadedImageMetadata::preferring()`;
+  kept as is when it is a JPEG, else converted) and a 480 px JPEG thumbnail, both `image/jpeg`, inside the request's
+  transaction (the add-result precedent; a failed commit leaves objects the daily prune takes).
+  `RemoveCopyPhoto` deletes the row and queues `DeleteCopyPhotoObjects` after the commit (async; objects go only when no
+  row names them - `DeleteUnreferencedStoredFiles`); `MoveCopyPhoto` swaps with the neighbour and renumbers;
+  `CaptionCopyPhoto` (422 with the typed text back in its field). Every route: flag off = 404, signed-in only, somebody
+  else's item / photo = 404, stateless CSRF id `copy_photos`; asked for a stream (Turbo, the section's script, the
+  modal frame) = a stream replacing `#copy-photos-<itemId>` (refusals said inside it, 422), else 303 to `return`
+  (`ReturnUrl`) or the section's page with a flash.
+- **URLs:** `CopyPhotoUrls::ofCollectionItem($itemId)` (Twig `own_copy_photos()`) - no player id, one statement
+  (`GetOwnCopyPhotos`), presigned GET (900 s) for the photo and the thumbnail; any answer that minted them is
+  `Cache-Control: private, no-store` (`CopyPhotoUrlsCacheSubscriber`). The script reads the section again (GET, stream)
+  before opening the lightbox when its URLs have less than 3 minutes left, and once when a thumbnail fails to load.
+- **Prune:** `myspeedpuzzling:prune-copy-photos` (daily, cron line in STATUS.md's launch list) dispatches
+  `PruneCopyPhotos` (outside a transaction): objects under `private/copies/` older than 24 h, in batches of 500, deleted
+  when no row names them.
+- **Export:** `collection_items.photos` = the number of photos (never a URL or key). Captions are withheld from Sentry
+  (`GenericObjectSerializer`).
+- **Guards:** `CopyPhotosCoverageTest` (who may read the rows / objects / URLs, the URL service's signature),
+  `CopyPhotosPrivacyCanaryTest` (public collection, guest + another player + the owner on every collection surface and
+  the API), `CopyPhotosScriptTest` (jsdom).
+
 ### "Your copy" (P1)
 
 The owner's sheet of one collection item, opened from the card's ⋯ menu (replacing "Edit") and from My data's row:

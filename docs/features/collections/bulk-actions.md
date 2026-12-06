@@ -80,7 +80,8 @@ Two more actions of the collection pages' bar, **behind ⋯ on every screen** (`
   invalid or empty value (nothing written).
 - **Print labels** - posts the ticked ids to `collection_labels` **without Turbo into a new tab** (`new_tab: true` -
   `formtarget="_blank"` + `data-turbo="false"` on the button): a print page, not a modal; this page and its selection
-  stay. Members only for a posted selection (403); the whole collection by GET is every owner's.
+  stay. Members only for a posted selection (403); the whole collection by GET is every owner's. Web only: the native
+  apps' bar has no "Print labels" (`is_native_app()`).
 
 Details: `docs/features/collections/home-collection/README.md` "Owner tools". Tests:
 `tests/Controller/Collections/SetFieldOnSelectedPuzzlesTest.php`, `tests/Controller/Collections/CollectionLabelsTest.php`.

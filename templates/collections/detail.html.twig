@@ -68,10 +68,12 @@
                     <i class="bi bi-shuffle me-1"></i> {{ 'puzzle_picker.pick_from_collection'|trans }}
                 </a>
                 {{ include('multiscan/_entry_button.html.twig', {params: {context: collection.collectionId ?? system_collection_id}}) }}
-                {# Shelf labels of the whole collection - a print page of its own (Owner tools) #}
-                <a href="{{ path('collection_labels', {collectionId: collection.collectionId ?? system_collection_id}) }}" class="btn btn-sm btn-outline-primary" rel="nofollow" data-turbo="false" data-testid="collection-labels-link">
-                    <i class="bi bi-printer me-1" aria-hidden="true"></i> {{ 'collection_tools.labels.button'|trans }}
-                </a>
+                {# Shelf labels of the whole collection - a print page of its own (Owner tools); web only, printing inside the native apps is unverified #}
+                {% if not is_native_app() %}
+                    <a href="{{ path('collection_labels', {collectionId: collection.collectionId ?? system_collection_id}) }}" class="btn btn-sm btn-outline-primary" rel="nofollow" data-turbo="false" data-testid="collection-labels-link">
+                        <i class="bi bi-printer me-1" aria-hidden="true"></i> {{ 'collection_tools.labels.button'|trans }}
+                    </a>
+                {% endif %}
                 {% if collection.collectionId %}
                     <a href="{{ path('puzzle_add') }}?mode=collection&collection={{ collection.collectionId }}" class="btn btn-sm btn-outline-primary">
                         {{ include('_puzzle_icon.html.twig', {class: 'bi me-1'}) }} {{ 'collections.add_puzzle_here.button'|trans }}

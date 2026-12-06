@@ -27,6 +27,10 @@ final class CollectionLabelsTest extends WebTestCase
 
     private const string OWNER = PlayerFixture::PLAYER_WITH_STRIPE;
     private const string LABELS = '/en/collection/' . CollectionFixture::COLLECTION_PUBLIC . '/labels';
+    private const array NATIVE_USER_AGENTS = [
+        'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 MySpeedPuzzling iOS; Hotwire Native iOS; Turbo Native iOS; bridge-components: []',
+        'MySpeedPuzzling Android; Hotwire Native Android; Turbo Native Android; bridge-components: []; Mozilla/5.0 (Linux; Android 15; Pixel 8; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/131.0.0.0 Mobile Safari/537.36',
+    ];
 
     public function testTheOwnerPrintsTheWholeCollection(): void
     {
@@ -114,6 +118,19 @@ final class CollectionLabelsTest extends WebTestCase
         self::assertSame('_blank', $button->attr('formtarget'));
         self::assertSame('false', $button->attr('data-turbo'));
         self::assertSame(self::LABELS, $crawler->filter('[data-testid="collection-labels-link"]')->attr('href'));
+    }
+
+    public function testTheNativeAppsOfferNoLabelsPrintingThere(): void
+    {
+        foreach (self::NATIVE_USER_AGENTS as $userAgent) {
+            $crawler = $this->signedIn(self::OWNER)->request('GET', '/en/collection/' . CollectionFixture::COLLECTION_PUBLIC, server: ['HTTP_USER_AGENT' => $userAgent]);
+
+            self::assertResponseIsSuccessful();
+            self::assertCount(0, $crawler->filter('[data-testid="collection-labels-link"]'), $userAgent);
+            self::assertCount(0, $crawler->filter('form.collection-selection-bar button[formaction="' . self::LABELS . '"]'), $userAgent);
+            // The rest of the bar stays, Set a field included
+            self::assertCount(1, $crawler->filter('form.collection-selection-bar button[formaction="/en/collections/' . CollectionFixture::COLLECTION_PUBLIC . '/selected/set-field"]'), $userAgent);
+        }
     }
 
     public function testEveryOwnerPrintsTheWholeCollectionOnlyMembersTheTickedOnes(): void

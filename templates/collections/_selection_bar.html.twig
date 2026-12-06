@@ -3,11 +3,15 @@
     Expects `collection` (the page's collection).
 #}
 {% set route_collection_id = collection.collectionId ?? '__system_collection__' %}
+{# Printing inside the native apps is unverified - the apps get no "Print labels" (web only) #}
+{% set print_labels = is_native_app() ? [] : [
+    {label: 'collection_tools.labels.print_selected'|trans, icon: 'bi bi-printer', url: path('collection_labels', {collectionId: route_collection_id}), menu: true, new_tab: true},
+] %}
 {{ include('_puzzle_selection_bar.html.twig', {actions: [
     {label: 'collection_selection.move'|trans, icon: 'bi bi-folder-symlink', url: path('collection_selected_move', {collectionId: route_collection_id, mode: 'move'})},
     {label: 'collection_selection.copy'|trans, icon: 'bi bi-copy', url: path('collection_selected_move', {collectionId: route_collection_id, mode: 'copy'})},
     {label: 'collection_selection.lend'|trans, icon: 'bi bi-box-arrow-right', url: path('collection_selected_lend', {collectionId: route_collection_id})},
     {label: 'collection_tools.set_field.action'|trans, icon: 'bi bi-input-cursor-text', url: path('collection_selected_set_field', {collectionId: route_collection_id}), menu: true},
-    {label: 'collection_tools.labels.print_selected'|trans, icon: 'bi bi-printer', url: path('collection_labels', {collectionId: route_collection_id}), menu: true, new_tab: true},
+]|merge(print_labels)|merge([
     {label: 'collection_selection.remove'|trans, icon: 'ci-trash', url: path('collection_selected_remove', {collectionId: route_collection_id}), danger: true},
-]}) }}
+])}) }}

@@ -125,12 +125,16 @@ After "Add to collection" the toast offers "Add details" (opens the sheet).
   closed + toast "Set on 10 puzzles · 2 already had a value · 1 was no longer here", **no refresh** (the values are on
   no card); without JavaScript 303 to the collection with a flash. No fields: the modal explains and links "Make a
   field". The value is `[REDACTED]` in `GenericObjectSerializer`, travels as `my_fields[…]` (scrubbed).
-- **Suggestions** (`OwnValueSuggestions`, no player id): every text field of the owner's collection puzzles ("Where it
-  is", "Bought from", the player's own text fields) is one line with a `<datalist>` of the owner's own earlier texts in
-  that field (most used first, ≤ 30, one-line texts only) - in "Set a field…" and in "Your copy". The note-like
-  ready-made "Private notes" / "What to work on" stay a textarea, and so does a field whose stored or typed text has a
-  line break (`CustomFieldsForm::isOneLine()`) - no line is ever lost. One viewer-bound statement
-  (`GetCollectionItemCustomValues::textsOfViewer()`), only when such a field is rendered (the result forms pass none).
+- **Suggestions** (`OwnValueSuggestions`, no player id): a one-line input with a `<datalist>` of the owner's own
+  earlier texts in that field (most used first, ≤ 30, one-line texts only) - in "Set a field…" and in "Your copy".
+  Which text fields: the ready-made short ones ("Where it is", "Bought from") always; **a player's own text field only
+  once its earlier texts show short values** - at least one, none of several lines; a new own field, or one used for
+  notes, keeps the textarea it always had, and so does every own field when reading the suggestions fails (the
+  ready-made ones then stay one line without suggestions). "Private notes" / "What to work on" are always a textarea,
+  and so is a field whose stored or typed text has a line break (`CustomFieldsForm::isOneLine()`) - no line is ever
+  lost. One viewer-bound statement (`GetCollectionItemCustomValues::textsOfViewer()`), only when such a field is
+  rendered (the result forms pass none). Tests: `OwnValueSuggestionsTest`, `YourCopyTest`,
+  `SetFieldOnSelectedPuzzlesTest`.
 - **Totals** in My data's Puzzles tab (`my_data/_totals.html.twig`, `OwnCollectionTotals`, no player id): of the
   collection the filter shows or of all ("All your puzzles" / "In <collection>") - puzzles, copies (from a difference),
   pieces in total (× copies), solved % (the player's own solves alone or in a pair / team, `CountsAsSolve`); "N with
@@ -147,7 +151,9 @@ After "Add to collection" the toast offers "Add details" (opens the sheet).
   ~6 ms, cached per URL in `name_tag_qr_cache`). Small 63.5 × 38.1 mm (3 × 7) / Large 99.1 × 67.7 mm (2 × 4) switched by
   CSS alone (`:has()`, named `@page` with each sheet's margins), `break-inside: avoid`, a "Print" button
   (`window.print()` in a click handler) and a how-to line. 168 labels a page (links, or re-posting buttons for a
-  selection). Statements: the player's collections, the items, "Where it is" (one each).
+  selection). Statements: the player's collections, the items, "Where it is" (one each). **Web only:** the native apps
+  show neither "Shelf labels" nor "Print labels" (`is_native_app()` - printing from the WebView is unverified); the
+  page still opens from a direct link.
 - **"You own this"** in the site search (dropdown, search page, the apps' search; typed or scanned): under a puzzle the
   signed-in player has, "In your collection · N copies · Your copy" - a separate option linking `my_data_puzzle_row`
   `?context=collection&return=<the puzzle's page>` in the modal (a page in the apps), closing the overlay. The return is

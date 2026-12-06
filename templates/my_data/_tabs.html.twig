@@ -4,7 +4,9 @@
 
     Variables: active ('results' | 'puzzles' | 'wishlist' | 'previously_owned')
 #}
-<ul class="nav nav-tabs mb-3 my-data-tabs" data-testid="my-data-tabs">
+{# On a phone the four tabs scroll sideways (scroll-tabs puts the current one in view) instead of wrapping #}
+<div class="my-data-tabs-wrap mb-3" {{ stimulus_controller('scroll-tabs') }}>
+<ul class="nav nav-tabs my-data-tabs" data-testid="my-data-tabs" {{ stimulus_target('scroll-tabs', 'scroller') }}>
     {% for name in ['results', 'puzzles', 'wishlist'] %}
         <li class="nav-item">
             <a class="nav-link {{ name == active ? 'active' }}" {% if name == active %}aria-current="page"{% endif %}
@@ -16,3 +18,4 @@
            href="{{ path('my_data_previously_owned') }}" data-testid="my-data-tab-previously-owned">{{ 'previously_owned.tab'|trans }}</a>
     </li>
 </ul>
+</div>

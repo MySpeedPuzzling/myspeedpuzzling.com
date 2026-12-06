@@ -891,3 +891,19 @@
         max-width: 22rem;
     }
 }
+
+// My data's tabs (Results, Puzzles, Wish list, Previously owned): one row that scrolls sideways on a phone
+.my-data-tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+        display: none;
+    }
+
+    .nav-link {
+        white-space: nowrap;
+    }
+}

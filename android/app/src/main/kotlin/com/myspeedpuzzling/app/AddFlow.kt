@@ -83,7 +83,8 @@ object AddFlow {
      * What re-tapping the tab in front does (Navigator.reselect; iOS twin `TabRetap` in AddFlow.swift): deeper in, back
      * to the root (Add's root form loads fresh - the recap after a save); on the root the page's re-tap link (the Me
      * tab's You page → the own profile, F9) or else back to the top - the Add form too (F11: nothing typed is lost);
-     * Add's root showing anything but the form (a guest's gate) loads again.
+     * Add's root showing anything but the form (a guest's gate, or the stopwatch a quick action's gate went on to after
+     * signing in - [incomingMove]) starts the tab over from its start URL.
      */
     fun reselect(isAddTab: Boolean, atRoot: Boolean, rootIsAddForm: Boolean): Reselect = when {
         !atRoot -> Reselect.POP_TO_ROOT
@@ -99,6 +100,19 @@ object AddFlow {
     const val ROOT_TAP =
         "(function(){var a=document.querySelector('a[data-native-tab-retap][href]');" +
             "if(a&&a.origin===location.origin){a.click()}else{window.scrollTo({top:0,behavior:'smooth'})}})()"
+
+    /** A quick action's URL (`/native/shortcut/<name>`, NativeShortcutController) */
+    fun isQuickAction(url: String) = url.substringBefore('?').contains("/native/shortcut/")
+
+    /**
+     * How a link, push or quick action opened from outside goes into its settled tab (MainActivity.routeWhenTabSettled):
+     * pushed - except a quick action into the Add tab whose only screen is not the add form, i.e. a guest's sign-in gate:
+     * it replaces that screen. Pushed, a guest's Add / Stopwatch quick action put a second gate (`for=stopwatch` - its
+     * own words, and the stopwatch after signing in) over the tab's own, and Back showed the first. The routed URL
+     * redirects to the gate, so the tab keeps one. Signed in, the root is the add form: the stopwatch is pushed over it.
+     */
+    fun incomingMove(url: String, isAddTab: Boolean, atRoot: Boolean, rootIsAddForm: Boolean): Move =
+        if (isQuickAction(url) && isAddTab && atRoot && !rootIsAddForm) Move.REPLACE else Move.PUSH
 
     fun decide(isAddForm: Boolean, isAddTab: Boolean, atRoot: Boolean, topIsResult: Boolean): Move = when {
         isAddForm && isAddTab -> Move.NEW_ROOT
@@ -125,9 +139,10 @@ object AddFlow {
 /**
  * Re-tapping a tab (MainActivity, AddFlow.reselect): deeper in, back to the root (its restore visit loads it fresh -
  * Hotwire's `reset()` leaves the visible tab blank in 1.4.1); on the root the page's re-tap link or the top (R2-6, F9,
- * F11 - Hotwire's clearAll does nothing there); Add's root that is not the form loads again.
+ * F11 - Hotwire's clearAll does nothing there); Add's root that is not the form starts over from the tab's start URL
+ * ([startOver]: MainActivity's start-over in front, which waits for a running visit).
  */
-fun Navigator.reselect(startLocation: String) {
+fun Navigator.reselect(startLocation: String, startOver: () -> Unit) {
     val atRoot = isAtStartDestination()
     val isAddTab = AddFlow.isAddTab(startLocation)
     // The WebView's own URL: the tab's root after its start redirect (only asked on Add's root)
@@ -135,7 +150,7 @@ fun Navigator.reselect(startLocation: String) {
         session.webView.url?.let { Hotwire.config.pathConfiguration.properties(it)["add_form"] == true } == true
 
     when (AddFlow.reselect(isAddTab = isAddTab, atRoot = atRoot, rootIsAddForm = rootIsAddForm)) {
-        AddFlow.Reselect.RELOAD -> currentDestination?.refresh(displayProgress = true)
+        AddFlow.Reselect.RELOAD -> startOver()
         AddFlow.Reselect.ROOT_TAP -> session.webView.evaluateJavascript(AddFlow.ROOT_TAP, null)
         AddFlow.Reselect.POP_TO_ROOT -> clearAll()
     }

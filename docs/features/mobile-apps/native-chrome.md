@@ -1774,6 +1774,42 @@ notices only, threshold, rapid switching, overlay, an open menu, Turbo's visit p
 a flash kept, a class A copy's notices, the Android event - also before the WebView is visible -, no Turbo reload of a
 live page), `ShownAgainTest`, `NativeAccountNoticesTest`, `NativeSnapshotPolicyTest` (`REVISIT_ROUTES`).
 
+## Native leftovers, Android (2026-12-06)
+
+- **Tab labels at 320 dp** (F23): an item is 64 dp wide there (a small phone, or a 360 dp phone with Display size
+  "Large") and "Communauté" / "コミュニティ" need ~66-68 dp at 11 sp - cut to "Communa…". `MspTabLabel` takes
+  `@dimen/msp_tab_label_size`: 10 sp below 340 dp (`values/dimens.xml`), 11 sp from 340 dp up (`values-w340dp`). The bar
+  ignores the font scale, so the system text size changes nothing here (re-checked at 360 dp, fr + ja, `font_scale`
+  1.3: the bar is pixel-identical to 1.0, the page text grows). No shorter word was needed (ja fits at 10 sp).
+- **One start-over of the tab in front** (`TabStartOver.FrontChains`): two counted reports in a row (a state change,
+  then an account change) each started a `frontPoll` chain and REPLACEd the tab twice. A request while a chain waits
+  joins it - its one REPLACE comes after both reports; the chain ends when the REPLACE is routed, the tab goes hidden or
+  the start-over is put off, and a later report starts a new one (its page may already be the next account's).
+- **Account switch** (`AuthStateTracker.recordChange` → `SWITCHED_ACCOUNT`, `TabStartOver.previousAccount`,
+  `MainActivity.dropPreviousAccountPages`): the e-mailed link of another address left the previous account's pages under
+  the landing in the reporting tab (Back reached them). Now, in front, once no visit runs there: `clearAll()` (the first
+  screen's restore visit loads it as the new account - it stays the tab's start page) and, once that settled, the
+  reporting page's URL pushed again (a plain GET; the sign-in link's own check page is never asked again - then the
+  first screen only). Hidden (the player switched tabs before the report): it starts over like the others. Review of
+  #621: the drop is never lost and never closes a sheet (`TabStartOver.accountDropWait`) - the player leaving the tab or
+  the app before the reporting page settled keeps it for that tab (run when it is in front again: tab selected, activity
+  started); a sheet up over the tab (an Auth0-legacy account's "Set a fresh password?" reports the switch) is waited
+  out, and what to push again is decided on the page in front once it is gone (never the sheet's URL).
+- **One gate for a guest's quick action** (`AddFlow.incomingMove`, `MainActivity.routeIncoming`): Add / Stopwatch from
+  the home screen pushed the gate with the quick action's words (`for=stopwatch`) over the Add tab's own gate - Back
+  showed the second. A quick action routed into the settled Add tab whose only screen is not the add form now REPLACEs
+  it (no visit runs there - the moment a REPLACE of a visible first screen does not blank). Signed in from that gate,
+  the tab's first screen is the stopwatch, so a re-tap of an Add root that is not the form starts the tab over from its
+  start URL (`startOverInFront`, waits for a running visit) instead of reloading its own URL.
+- **Walked** on the API 36 emulator against a local server (slow under load): the bar at 640x1440 @320 (320 dp) in fr /
+  ja / de / en and at 360 dp in fr / ja; Stopwatch quick action as a guest from a cold start and with the app running -
+  one gate, Back leaves the app (before: a Back arrow and the generic gate under it); signed in from that gate → the
+  stopwatch, re-tap Add → the add form; player1 with You → profile → Edit profile, then player3's sign-in link and
+  "Sign in as … instead" → player3's profile, Back → the You page as player3, Back → out of the app; save on the Add
+  tab → Back and re-tap → the form at the top (`native_add_form_scroll.js`). The joined front start-over is JVM-tested
+  only (two reports in a row were not produced on the emulator). With a first page slower than 20 s, a quick action is
+  routed before the tab's start redirect and the redirect still replaces it (the generic gate) - older than this change.
+
 ## Verified
 
 **iOS simulator** (iPhone 17, iOS 26.1, Debug build against a local server on fixtures data, 2026-12-02; screenshots

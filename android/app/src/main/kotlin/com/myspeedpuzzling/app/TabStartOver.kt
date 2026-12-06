@@ -110,6 +110,69 @@ object TabStartOver {
         }
     }
 
+    enum class PreviousAccount { NOTHING, START_OVER_HIDDEN, CLEAR, CLEAR_THEN_PUSH }
+
+    /**
+     * Another account signed in over the last one (the e-mailed sign-in link of another address) - what happens to the
+     * tab whose page reported it (MainActivity.dropPreviousAccountPages). The other tabs start over ([plan]); the
+     * reporter's own page is the new account's, but the pages under it were the previous account's, and Back reached
+     * them. The tab's first screen must stay its start page (re-tap, the logo and AddFlow count on it; Hotwire Android
+     * cannot make another page the start destination), so:
+     * - at its first screen: nothing under it;
+     * - hidden (the player switched tabs before the report): it starts over from its start URL like the others;
+     * - in front: back to the first screen (its restore visit loads it fresh, as the new account), then this page's URL
+     *   pushed again on top - never a single-use URL (the sign-in link's own check page), then the first screen only.
+     */
+    fun previousAccount(atFirstScreen: Boolean, inFront: Boolean, location: String): PreviousAccount = when {
+        atFirstScreen -> PreviousAccount.NOTHING
+        !inFront -> PreviousAccount.START_OVER_HIDDEN
+        isSingleUse(location) -> PreviousAccount.CLEAR
+        else -> PreviousAccount.CLEAR_THEN_PUSH
+    }
+
+    enum class AccountDropWait { GO, SHEET, LATER }
+
+    /** How often a drop waiting for a sheet to close checks again (a sheet stays up while the player types) */
+    const val SHEET_POLL_MS = 300L
+
+    /**
+     * Whether the account-switch drop of the reporting tab (MainActivity.whenFrontSettled) may go on to its visit waits:
+     * - LATER: the tab is not in front, or the activity cannot navigate (the player left the tab or the app before the
+     *   reporting page settled) - kept for that tab and run when it is in front again, never dropped;
+     * - SHEET: a sheet or dialog is up over the tab - an Auth0-legacy account's "Set a fresh password?" sheet reports
+     *   the switch - checked again until it is gone: `clearAll()` would close it under the player's fingers;
+     * - GO: wait for no visit running ([frontPoll]), then act.
+     */
+    fun accountDropWait(inFront: Boolean, canNavigate: Boolean, sheetUp: Boolean): AccountDropWait = when {
+        !inFront || !canNavigate -> AccountDropWait.LATER
+        sheetUp -> AccountDropWait.SHEET
+        else -> AccountDropWait.GO
+    }
+
+    /** The sign-in link's check page (`/login-link/check`): asked again it says "already used" */
+    fun isSingleUse(location: String): Boolean = location.substringBefore('?').contains("/login-link/")
+
+    /**
+     * The tabs whose start-over in front is still waiting to take its start URL ([frontPoll]). Two counted reports in a
+     * row (a state change, then an account change) each asked the tab in front to start over: both polled, and both
+     * REPLACEd it - the page loaded twice. A second request while one waits joins it: the one REPLACE comes after both
+     * reports, so it loads the newest state. Once the REPLACE was routed the chain has ended, and a later report starts a
+     * new one - its page may already belong to the next account.
+     */
+    class FrontChains {
+        private val waiting = mutableSetOf<String>()
+
+        /** True: a new chain starts for [tab]; false: one is waiting there - this request is part of it */
+        @Synchronized
+        fun begin(tab: String): Boolean = waiting.add(tab)
+
+        /** The chain ended: its REPLACE was routed, or it went hidden / was put off (a fresh start-over follows then) */
+        @Synchronized
+        fun end(tab: String) {
+            waiting.remove(tab)
+        }
+    }
+
     /**
      * RESET now; IN_FRONT: the tab came to the front meanwhile (the player tapped it) - it starts over where it is (a
      * reset there leaves it blank), never left on the old page; WAIT and check again; DEFER until the activity is

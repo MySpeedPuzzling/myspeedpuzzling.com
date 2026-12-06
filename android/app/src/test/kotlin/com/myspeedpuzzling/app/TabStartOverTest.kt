@@ -3,6 +3,8 @@ package com.myspeedpuzzling.app
 import com.myspeedpuzzling.app.TabStartOver.Poll
 import com.myspeedpuzzling.app.TabStartOver.Step
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class TabStartOverTest {
@@ -176,5 +178,59 @@ class TabStartOverTest {
         // The player pressed Home while it waited: put off until the activity is started again
         assertEquals(Poll.DEFER, TabStartOver.poll(inFront = false, canNavigate = false, navigatorReady = true, attempt = 0))
         assertEquals(Poll.DEFER, TabStartOver.poll(inFront = false, canNavigate = false, navigatorReady = false, attempt = 5))
+    }
+
+    @Test
+    fun anAccountSwitchDropsThePreviousAccountsPagesUnderTheReporter() {
+        val profile = "http://localhost/en/player-profile/018d0002-0000-0000-0000-000000000003"
+        // In front, pages under it: back to the first screen (fresh), this page pushed again
+        assertEquals(TabStartOver.PreviousAccount.CLEAR_THEN_PUSH, TabStartOver.previousAccount(atFirstScreen = false, inFront = true, location = profile))
+        // Nothing under it
+        assertEquals(TabStartOver.PreviousAccount.NOTHING, TabStartOver.previousAccount(atFirstScreen = true, inFront = true, location = profile))
+        // The player switched tabs before the report: it starts over like the others
+        assertEquals(TabStartOver.PreviousAccount.START_OVER_HIDDEN, TabStartOver.previousAccount(atFirstScreen = false, inFront = false, location = profile))
+    }
+
+    @Test
+    fun anAccountDropIsNeverLostWhenThePlayerLeavesTheTab() {
+        // Another tab tapped, or the app put away, before the reporting page settled: kept for later
+        assertEquals(TabStartOver.AccountDropWait.LATER, TabStartOver.accountDropWait(inFront = false, canNavigate = true, sheetUp = false))
+        assertEquals(TabStartOver.AccountDropWait.LATER, TabStartOver.accountDropWait(inFront = true, canNavigate = false, sheetUp = false))
+        assertEquals(TabStartOver.AccountDropWait.LATER, TabStartOver.accountDropWait(inFront = false, canNavigate = true, sheetUp = true))
+        // Back in front: it goes on
+        assertEquals(TabStartOver.AccountDropWait.GO, TabStartOver.accountDropWait(inFront = true, canNavigate = true, sheetUp = false))
+    }
+
+    @Test
+    fun anAccountDropNeverClosesASheet() {
+        // "Set a fresh password?" (an Auth0-legacy account) reports the switch from its sheet: waited out
+        assertEquals(TabStartOver.AccountDropWait.SHEET, TabStartOver.accountDropWait(inFront = true, canNavigate = true, sheetUp = true))
+    }
+
+    @Test
+    fun theSignInLinksCheckPageIsNeverAskedAgain() {
+        val check = "http://localhost/login-link/check?user=a&expires=1&hash=x"
+        assertTrue(TabStartOver.isSingleUse(check))
+        assertEquals(TabStartOver.PreviousAccount.CLEAR, TabStartOver.previousAccount(atFirstScreen = false, inFront = true, location = check))
+        assertFalse(TabStartOver.isSingleUse("http://localhost/en/player-profile/x?from=/login-link/check"))
+    }
+
+    @Test
+    fun aSecondFrontStartOverWhileOneWaitsJoinsIt() {
+        // A state change, then an account change, while the tab in front still waits for its visit to end: one REPLACE
+        val chains = TabStartOver.FrontChains()
+        assertEquals(true, chains.begin("puzzles"))
+        assertEquals(false, chains.begin("puzzles"))
+        // Another tab has its own chain
+        assertEquals(true, chains.begin("home"))
+    }
+
+    @Test
+    fun aReportAfterTheReplaceStartsANewChain() {
+        // The REPLACE was routed (or the chain went hidden / was put off): the next report may name the next account
+        val chains = TabStartOver.FrontChains()
+        chains.begin("puzzles")
+        chains.end("puzzles")
+        assertEquals(true, chains.begin("puzzles"))
     }
 }

@@ -60,4 +60,34 @@ class AddFlowTest {
         assertTrue(AddFlow.ROOT_TAP.contains(".click()"))
         assertTrue(AddFlow.ROOT_TAP.contains("window.scrollTo({top:0,behavior:'smooth'})"))
     }
+
+    @Test
+    fun aGuestsQuickActionReplacesTheAddTabsGate() {
+        // One gate (with the quick action's words), not a second one over the tab's own
+        assertEquals(
+            AddFlow.Move.REPLACE,
+            AddFlow.incomingMove("http://localhost/native/shortcut/stopwatch", isAddTab = true, atRoot = true, rootIsAddForm = false)
+        )
+        assertEquals(
+            AddFlow.Move.REPLACE,
+            AddFlow.incomingMove("http://localhost/native/shortcut/add", isAddTab = true, atRoot = true, rootIsAddForm = false)
+        )
+    }
+
+    @Test
+    fun everythingElseFromOutsideIsPushed() {
+        // Signed in: the stopwatch over the add form
+        assertEquals(AddFlow.Move.PUSH, AddFlow.incomingMove("http://localhost/native/shortcut/stopwatch", true, atRoot = true, rootIsAddForm = true))
+        // A page pushed on the tab already: on top of it
+        assertEquals(AddFlow.Move.PUSH, AddFlow.incomingMove("http://localhost/native/shortcut/stopwatch", true, atRoot = false, rootIsAddForm = false))
+        // Another tab (Scan opens in Puzzles), a link, a push
+        assertEquals(AddFlow.Move.PUSH, AddFlow.incomingMove("http://localhost/native/shortcut/scan", isAddTab = false, atRoot = true, rootIsAddForm = false))
+        assertEquals(AddFlow.Move.PUSH, AddFlow.incomingMove("http://localhost/en/puzzle/123", isAddTab = true, atRoot = true, rootIsAddForm = false))
+    }
+
+    @Test
+    fun anAddRootThatIsNotTheFormStartsOverOnReTap() {
+        // A guest's gate, or the stopwatch a quick action's gate went on to after signing in
+        assertEquals(AddFlow.Reselect.RELOAD, AddFlow.reselect(isAddTab = true, atRoot = true, rootIsAddForm = false))
+    }
 }

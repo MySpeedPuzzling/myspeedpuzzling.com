@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The tab bar's labels (MspTabLabel, tab_bar.xml): 10 sp on a screen narrower than 340 dp - each item is 64 dp
+         wide at 320 dp (a small phone, or a 360 dp phone with Display size "Large"), where "Communauté" and "コミュニティ"
+         need ~66-68 dp at 11 sp and were cut ("Communa…", F23); 11 sp from 340 dp up (values-w340dp) -->
+    <dimen name="msp_tab_label_size">10sp</dimen>
+</resources>

@@ -52,7 +52,8 @@ class AuthStateComponent(
             // keep the icon
         }
 
-        if (AuthStateTracker.record(signedIn, account)) {
+        val change = AuthStateTracker.recordChange(signedIn, account)
+        if (change != AuthStateTracker.Change.NONE) {
             // Another bar now (Sign in vs Messages and Bell): no screen starts with the old one
             NavBarPrefill.forget()
             // The WebView writes its cookies to disk on its own schedule: an app closed right after signing in came
@@ -62,6 +63,11 @@ class AuthStateComponent(
             // Every tab but this page's own starts over - also the one in front when the player switched tabs before
             // this page reported (TabStartOver.plan)
             activity.startOtherTabsOver(reporter = delegate.destination.navigator.configuration.name, signedOut = !signedIn)
+            // Another account by the e-mailed link: the pages under this one were the previous account's - Back must not
+            // reach them (MainActivity.dropPreviousAccountPages)
+            if (change == AuthStateTracker.Change.SWITCHED_ACCOUNT) {
+                activity.dropPreviousAccountPages(delegate.destination.navigator, delegate.destination.location)
+            }
         }
     }
 }
@@ -75,16 +81,25 @@ object AuthStateTracker {
      * Remembers the state; true when it changed (never for the first report). Another account counts only when both
      * reports name one - a page rendered before the server sent `account` names none.
      */
+    fun record(signedIn: Boolean, account: String? = null): Boolean = recordChange(signedIn, account) != Change.NONE
+
+    /** What a report changed: nothing, signed in or out, or another account signed in over the last one */
+    enum class Change { NONE, SIGNED_IN_OR_OUT, SWITCHED_ACCOUNT }
+
+    /** [record], telling a sign-in or sign-out apart from a switch of account (signed in before and after) */
     @Synchronized
-    fun record(signedIn: Boolean, account: String? = null): Boolean {
+    fun recordChange(signedIn: Boolean, account: String? = null): Change {
         val previous = lastKnown
         val previousAccount = lastAccount
         lastKnown = signedIn
         if (account != null || !signedIn) lastAccount = account
 
-        if (previous == null) return false
-        if (previous != signedIn) return true
-        return signedIn && account != null && previousAccount != null && account != previousAccount
+        return when {
+            previous == null -> Change.NONE
+            previous != signedIn -> Change.SIGNED_IN_OR_OUT
+            signedIn && account != null && previousAccount != null && account != previousAccount -> Change.SWITCHED_ACCOUNT
+            else -> Change.NONE
+        }
     }
 
     /**

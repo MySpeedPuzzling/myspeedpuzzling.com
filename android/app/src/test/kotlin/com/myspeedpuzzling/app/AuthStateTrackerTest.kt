@@ -1,5 +1,6 @@
 package com.myspeedpuzzling.app
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -61,6 +62,16 @@ class AuthStateTrackerTest {
         // TabPreload / a tab starting over: maybe requested before a sign-in finished - its late guest report would
         // flip the state back and start every tab over again
         assertFalse(AuthStateTracker.counts(inFront = false, appLoadedHidden = true))
+    }
+
+    @Test
+    fun aSwitchOfAccountIsToldApartFromASignInOrOut() {
+        assertEquals(AuthStateTracker.Change.NONE, AuthStateTracker.recordChange(signedIn = true, account = "player-a"))
+        // The e-mailed link of another address: signed in before and after
+        assertEquals(AuthStateTracker.Change.SWITCHED_ACCOUNT, AuthStateTracker.recordChange(signedIn = true, account = "player-b"))
+        assertEquals(AuthStateTracker.Change.NONE, AuthStateTracker.recordChange(signedIn = true, account = "player-b"))
+        assertEquals(AuthStateTracker.Change.SIGNED_IN_OR_OUT, AuthStateTracker.recordChange(signedIn = false))
+        assertEquals(AuthStateTracker.Change.SIGNED_IN_OR_OUT, AuthStateTracker.recordChange(signedIn = true, account = "player-a"))
     }
 
     @Test

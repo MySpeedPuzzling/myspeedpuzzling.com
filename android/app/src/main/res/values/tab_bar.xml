@@ -24,7 +24,7 @@
     <!-- Material's "label small": 11 sp so the longest labels (Communauté, コミュニティ, プロフィール) fit a 360 dp phone's
          item; the same weight in both states (no jump when selected) -->
     <style name="MspTabLabel" parent="TextAppearance.Material3.LabelSmall">
-        <item name="android:textSize">11sp</item>
+        <item name="android:textSize">@dimen/msp_tab_label_size</item>
         <item name="android:letterSpacing">0.01</item>
         <item name="fontFamily">sans-serif-medium</item>
         <item name="android:fontFamily">sans-serif-medium</item>

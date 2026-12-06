@@ -74,7 +74,8 @@ class MainActivity : HotwireActivity() {
         // re-tap link or the top (F9, F11)
         findViewById<BottomNavigationView>(R.id.bottom_nav).setOnItemReselectedListener { item ->
             val tab = tabs[item.itemId]
-            delegate.findNavigatorHost(tab.configuration.navigatorHostId)?.navigator?.reselect(tab.configuration.startLocation)
+            val navigator = delegate.findNavigatorHost(tab.configuration.navigatorHostId)?.navigator
+            navigator?.reselect(tab.configuration.startLocation) { startOverInFront(tab, navigator) }
         }
 
         // Quick actions (long press on the icon) and a link or quick action that launched the app
@@ -273,9 +274,30 @@ class MainActivity : HotwireActivity() {
             visitLocation = session?.currentVisit?.location,
             attempt = attempt
         )) {
-            IncomingRouting.Step.ROUTE -> navigator?.route(url)
+            IncomingRouting.Step.ROUTE -> navigator?.let { routeIncoming(it, url) }
             IncomingRouting.Step.WAIT -> root.postDelayed({ routeWhenTabSettled(root, tab, url, attempt + 1) }, IncomingRouting.POLL_MS)
             IncomingRouting.Step.DROP -> Unit
+        }
+    }
+
+    /**
+     * Pushed on the settled tab - except a guest's quick action into the Add tab, which replaces the tab's sign-in gate
+     * (AddFlow.incomingMove): one gate, with the quick action's words. The tab is settled here (no visit running), the
+     * one moment a REPLACE of a visible first screen does not leave it blank in Hotwire Android 1.4.1.
+     */
+    private fun routeIncoming(navigator: dev.hotwire.navigation.navigator.Navigator, url: String) {
+        val atRoot = navigator.isReady() && navigator.isAtStartDestination()
+        val move = AddFlow.incomingMove(
+            url = url,
+            isAddTab = AddFlow.isAddTab(navigator.configuration.startLocation),
+            atRoot = atRoot,
+            rootIsAddForm = atRoot && navigator.session.webView.url
+                ?.let { Hotwire.config.pathConfiguration.properties(it)["add_form"] == true } == true
+        )
+        if (move == AddFlow.Move.REPLACE) {
+            navigator.route(url, dev.hotwire.core.turbo.visit.VisitOptions(action = dev.hotwire.core.turbo.visit.VisitAction.REPLACE))
+        } else {
+            navigator.route(url)
         }
     }
 
@@ -329,7 +351,14 @@ class MainActivity : HotwireActivity() {
     private fun startOverInFront(tab: dev.hotwire.navigation.tabs.HotwireBottomTab, navigator: dev.hotwire.navigation.navigator.Navigator) {
         val name = tab.configuration.name
         loadedHidden -= name
+        // One waits there already (two quick reports): it takes the start URL once, after both (TabStartOver.FrontChains)
+        if (!frontChains.begin(name)) {
+            android.util.Log.d("MspTabStartOver", "$name in front: joins the start-over waiting there")
+            return
+        }
         val replaceRoot = {
+            frontChains.end(name)
+            android.util.Log.d("MspTabStartOver", "$name in front: start URL routed (REPLACE)")
             navigator.route(
                 tab.configuration.startLocation,
                 dev.hotwire.core.turbo.visit.VisitOptions(action = dev.hotwire.core.turbo.visit.VisitAction.REPLACE)
@@ -350,8 +379,14 @@ class MainActivity : HotwireActivity() {
         val name = tab.configuration.name
         when {
             // The player moved on meanwhile: it starts over hidden instead
-            tab != bottomNavigationController.currentTab -> startOver(tab)
-            !canNavigate() -> deferredStartOver.getOrPut(name) { mutableListOf() }
+            tab != bottomNavigationController.currentTab -> {
+                frontChains.end(name)
+                startOver(tab)
+            }
+            !canNavigate() -> {
+                frontChains.end(name)
+                deferredStartOver.getOrPut(name) { mutableListOf() }
+            }
             TabStartOver.frontPoll(
                 navigatorReady = navigator.isReady(),
                 atFirstScreen = navigator.isReady() && navigator.isAtStartDestination(),
@@ -364,6 +399,64 @@ class MainActivity : HotwireActivity() {
             else -> startOverHandler.postDelayed({ pollFrontStartOver(tab, navigator, replaceRoot, attempt + 1) }, TabStartOver.POLL_MS)
         }
     }
+
+    /**
+     * Another account signed in over the last one and [navigator]'s page at [location] reported it: the previous
+     * account's pages under it go (TabStartOver.previousAccount). In front: once no visit runs there (the reporting page
+     * may still be loading), back to the first screen - its restore visit loads it as the new account - and, once that
+     * settled too, the page pushed again on top. A visit is never cut off (TabStartOver.frontPoll's waits).
+     */
+    fun dropPreviousAccountPages(navigator: dev.hotwire.navigation.navigator.Navigator, location: String) {
+        val tab = tabs.firstOrNull { it.configuration.name == navigator.configuration.name } ?: return
+        val step = TabStartOver.previousAccount(
+            atFirstScreen = navigator.isReady() && navigator.isAtStartDestination(),
+            inFront = isFrontNavigator(navigator),
+            location = location
+        )
+        android.util.Log.d("MspTabStartOver", "previous account's pages in ${tab.configuration.name}: $step")
+        when (step) {
+            TabStartOver.PreviousAccount.NOTHING -> Unit
+            TabStartOver.PreviousAccount.START_OVER_HIDDEN -> startOver(tab)
+            TabStartOver.PreviousAccount.CLEAR -> whenFrontSettled(tab, navigator, atFirstScreen = false) { navigator.clearAll() }
+            TabStartOver.PreviousAccount.CLEAR_THEN_PUSH -> whenFrontSettled(tab, navigator, atFirstScreen = false) {
+                navigator.clearAll()
+                whenFrontSettled(tab, navigator, atFirstScreen = true) { navigator.route(location) }
+            }
+        }
+    }
+
+    /**
+     * Runs [then] once no visit runs in [tab] in front (and, with [atFirstScreen], it is back on its first screen) -
+     * TabStartOver.frontPoll's hard and soft waits. The player moving to another tab drops it (the first screen was
+     * loaded fresh by then, or the tab is left as it is).
+     */
+    private fun whenFrontSettled(
+        tab: dev.hotwire.navigation.tabs.HotwireBottomTab,
+        navigator: dev.hotwire.navigation.navigator.Navigator,
+        atFirstScreen: Boolean,
+        attempt: Int = 0,
+        then: () -> Unit
+    ) {
+        if (tab != bottomNavigationController.currentTab || !canNavigate()) return
+        val ready = navigator.isReady()
+        if (TabStartOver.frontPoll(
+                navigatorReady = ready,
+                atFirstScreen = !atFirstScreen || (ready && navigator.isAtStartDestination()),
+                visitRunning = tab.configuration.name in visitsRunning.values,
+                sessionReady = navigator.session.isReady,
+                progress = navigator.session.webView.progress,
+                visitLocation = navigator.session.currentVisit?.location,
+                attempt = attempt
+            ) == TabStartOver.FrontPoll.ROUTE
+        ) {
+            then()
+        } else {
+            startOverHandler.postDelayed({ whenFrontSettled(tab, navigator, atFirstScreen, attempt + 1, then) }, TabStartOver.POLL_MS)
+        }
+    }
+
+    // Start-overs in front still waiting for their REPLACE (TabStartOver.FrontChains)
+    private val frontChains = TabStartOver.FrontChains()
 
     // Full-screen pages with a visit (or cold boot) running -> their tab (MspWebFragment): a replace waits for them.
     // Per page, so a page replaced mid-load (its end never reported, MspWebFragment.onDestroy) leaves no stale entry

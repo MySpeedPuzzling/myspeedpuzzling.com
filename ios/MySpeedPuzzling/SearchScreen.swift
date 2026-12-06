@@ -60,6 +60,8 @@ final class SearchScreen: HotwireWebViewController, UISearchBarDelegate {
         super.viewDidAppear(animated)
         // Scrolling the results puts the keyboard away
         visitableView.webView?.scrollView.keyboardDismissMode = .onDrag
+        // Back from the scanner or the members-only modal, the field without the keyboard
+        keepCancelEnabled()
     }
 
     override func viewWillDisappear(_ animated: Bool) {
@@ -145,6 +147,39 @@ final class SearchScreen: HotwireWebViewController, UISearchBarDelegate {
     func searchBarCancelButtonClicked(_ searchBar: UISearchBar) {
         searchBar.resignFirstResponder()
         dismiss(animated: true)
+    }
+
+    func searchBarTextDidEndEditing(_ searchBar: UISearchBar) {
+        // After the bar has finished: it disables its Cancel as the field gives up the keyboard
+        DispatchQueue.main.async { [weak self] in
+            self?.keepCancelEnabled()
+        }
+    }
+
+    /// Cancel (✕ on iOS 26+) closes the screen with the first tap, keyboard up or not (F19). A bare UISearchBar disables
+    /// its Cancel whenever the field stops editing - a tap outside, Search, the scan, a drag of the results - and a tap
+    /// on the disabled button falls through to the field: it only brings the keyboard back, the second tap closes. The
+    /// system's search screens (UISearchController) keep it enabled while they are shown - so does this one.
+    private func keepCancelEnabled() {
+        Self.cancelButton(in: searchBar)?.isEnabled = true
+    }
+
+    /// The bar's own Cancel: its one button outside the text field (the field's own are the clear and scan buttons)
+    private static func cancelButton(in searchBar: UISearchBar) -> UIButton? {
+        let field = searchBar.searchTextField
+        var queue: [UIView] = [searchBar]
+        while !queue.isEmpty {
+            let view = queue.removeFirst()
+            if view === field {
+                continue
+            }
+            if let button = view as? UIButton {
+                return button
+            }
+            queue.append(contentsOf: view.subviews)
+        }
+
+        return nil
     }
 
     /// The barcode symbol in the field - with a small padlock while the scanner is for members only (the page decides

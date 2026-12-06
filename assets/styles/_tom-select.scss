@@ -616,12 +616,11 @@
     box-shadow: 0 0 0 0.25rem rgba($form-feedback-valid-color, .25);
 }
 
+// No wrapper min-height from tom-select's Bootstrap 5 sheet (default, -sm, -lg): it read `--bs-border-width`, so it never
+// applied, and the pickers set their own heights since (.ts-control 46px, the compact filters 32px, multiscan 31px) - a
+// live one would stretch the compact ones
 .ts-wrapper {
-    min-height: calc(1.5em + 0.75rem + calc(var(--#{$prefix}border-width) * 2));
     display: flex;
-}
-.input-group-sm > .ts-wrapper, .ts-wrapper.form-select-sm, .ts-wrapper.form-control-sm {
-    min-height: calc(1.5em + 0.5rem + calc(var(--#{$prefix}border-width) * 2));
 }
 .input-group-sm > .ts-wrapper .ts-control, .ts-wrapper.form-select-sm .ts-control, .ts-wrapper.form-control-sm .ts-control {
     border-radius: var(--#{$prefix}border-radius-sm);
@@ -640,9 +639,6 @@
 }
 .ts-wrapper.multi .ts-control > div {
     border-radius: calc(var(--#{$prefix}border-radius) - 1px);
-}
-.input-group-lg > .ts-wrapper, .ts-wrapper.form-control-lg, .ts-wrapper.form-select-lg {
-    min-height: calc(1.5em + 1rem + calc(var(--#{$prefix}border-width) * 2));
 }
 .input-group-lg > .ts-wrapper .ts-control, .ts-wrapper.form-control-lg .ts-control, .ts-wrapper.form-select-lg .ts-control {
     border-radius: var(--#{$prefix}border-radius-lg);

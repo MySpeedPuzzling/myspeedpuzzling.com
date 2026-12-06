@@ -39,7 +39,9 @@
             <div data-controller="organizations-filter">
             <div class="ev-org-dir-filter" data-organizations-filter-target="box" hidden>
                 <label class="visually-hidden" for="ev-org-dir-filter-input">{{ 'organization_page.directory.filter_label'|trans }}</label>
+                {#- ?q= (the site search's "Show all N organizers") starts the box with that text - the browser filters at once -#}
                 <input id="ev-org-dir-filter-input" class="form-control" type="search" autocomplete="off" maxlength="100"
+                       value="{{ filter|default('') }}"
                        placeholder="{{ 'organization_page.directory.filter_placeholder'|trans }}"
                        data-organizations-filter-target="input"
                        data-action="input->organizations-filter#filter keydown.esc->organizations-filter#clear">

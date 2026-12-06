@@ -18249,6 +18249,12 @@ site_search:
     filters:
         label: "Filter the results by type"
         all: "All"
+    # "Show all N …" at the end of a chosen filter chip's group (site_search/_show_all.html.twig)
+    show_all:
+        players: "Show %count% player|Show all %count% players"
+        organizers: "Show %count% organizer|Show all %count% organizers"
+        events: "Show %count% event|Show all %count% events"
+        artists: "Show %count% artist|Show all %count% artists"
     groups:
         puzzles: "Puzzles"
         players: "Players"

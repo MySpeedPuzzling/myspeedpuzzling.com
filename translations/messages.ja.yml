@@ -17949,6 +17949,12 @@ site_search:
     filters:
         label: "種類で結果を絞り込む"
         all: "すべて"
+    # "Show all N …" at the end of a chosen filter chip's group (site_search/_show_all.html.twig)
+    show_all:
+        players: "%count%人のプレイヤーをすべて表示"
+        organizers: "%count%件の主催者をすべて表示"
+        events: "%count%件のイベントをすべて表示"
+        artists: "%count%人のアーティストをすべて表示"
     groups:
         puzzles: "パズル"
         players: "プレイヤー"

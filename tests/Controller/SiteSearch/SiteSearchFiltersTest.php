@@ -8,6 +8,7 @@ use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\Manufacturer;
+use SpeedPuzzling\Web\Entity\Player;
 use SpeedPuzzling\Web\Entity\Puzzle;
 use SpeedPuzzling\Web\Tests\DataFixtures\ManufacturerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\OrganizationFixture;
@@ -149,6 +150,69 @@ final class SiteSearchFiltersTest extends WebTestCase
         $byCode = $this->playersShown($browser, '#player2');
         self::assertSame([PlayerFixture::PLAYER_PRIVATE], $byCode['ids']);
         self::assertSame(1, $byCode['count']);
+    }
+
+    /**
+     * A chosen type with more than the 30 rows shown ends with "Show all N …" - an option like the puzzles' one -
+     * opening the group's own list with the text: the Players page's instant search
+     */
+    public function testAChosenTypeWithMoreThanThirtyEndsWithShowAll(): void
+    {
+        $this->client();
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        for ($i = 1; $i <= 31; $i++) {
+            $entityManager->persist(new Player(id: Uuid::uuid7(), code: 'zyx' . $i, userId: null, name: 'Zyxwal ' . $i, registeredAt: TestClock::now()));
+        }
+        $this->addPuzzleNamed('Zyxwal sunrise');
+        $entityManager->flush();
+
+        $players = $this->get('/en/search/results?q=zyxwal&type=players');
+        self::assertCount(30, $players->filter('[data-site-search-group="players"] a[href*="/player-profile/"]'));
+        $more = $players->filter('[data-site-search-group="players"] [data-site-search-show-all="players"]');
+        self::assertCount(1, $more);
+        self::assertSame('option', $more->attr('role'));
+        self::assertNotNull($more->attr('data-site-search-option'));
+        self::assertSame('/en/puzzlers?search=zyxwal', $more->attr('href'));
+        self::assertSame('Show all 31 players', trim($more->text()));
+
+        // The mixed view keeps its few rows - the chip is the way to more
+        self::assertCount(0, $this->get('/en/search/results?q=zyxwal')->filter('[data-site-search-show-all]'));
+    }
+
+    /**
+     * Brands: the A–Z directory has no text filter - it opens at the typed text's first letter, without a number
+     */
+    public function testBrandsShowAllOpensTheDirectoryAtTheLetter(): void
+    {
+        $this->client();
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        $admin = $entityManager->find(Player::class, Uuid::fromString(PlayerFixture::PLAYER_ADMIN));
+        for ($i = 1; $i <= 31; $i++) {
+            $brand = new Manufacturer(Uuid::uuid7(), 'Quokkabox ' . $i, approved: true, addedByUser: $admin, addedAt: TestClock::now(), slug: 'quokkabox-' . $i);
+            $entityManager->persist($brand);
+            $entityManager->persist(new Puzzle(Uuid::uuid7(), 500, 'Quokkabox puzzle ' . $i, approved: true, manufacturer: $brand));
+        }
+        $entityManager->flush();
+
+        $more = $this->get('/en/search/results?q=quokkabox&type=brands')->filter('[data-site-search-show-all="brands"]');
+        self::assertSame('/en/puzzle/brands#brands-q', $more->attr('href'));
+        self::assertSame('Brands A–Z', trim($more->text()));
+    }
+
+    public function testAChosenTypeWithEverythingShownHasNoShowAll(): void
+    {
+        self::assertCount(0, $this->get('/en/search/results?q=riverbend&type=events')->filter('[data-site-search-show-all]'));
+    }
+
+    /**
+     * The organizations directory starts its filter box with ?q= (the site search's "Show all N organizers")
+     */
+    public function testTheOrganizationsDirectoryTakesTheText(): void
+    {
+        $crawler = $this->get('/en/organizations?q=' . rawurlencode('riverbend <b>'));
+
+        self::assertSame('riverbend <b>', $crawler->filter('#ev-org-dir-filter-input')->attr('value'));
+        self::assertSame('', (string) $this->get('/en/organizations')->filter('#ev-org-dir-filter-input')->attr('value'));
     }
 
     /**

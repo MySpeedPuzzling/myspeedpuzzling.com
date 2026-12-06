@@ -17,8 +17,8 @@ use Symfony\Component\Routing\Attribute\Route;
 /**
  * The organizations directory (docs/features/organizations/README.md "Directory"): the publicly visible organizations,
  * the ones with something coming first (OrganizationsDirectoryBuilder), with the counts of their public series and
- * one-time events and the next date of any of them, and a filter box in the browser - two statements (the
- * organizations, their occurrences), nothing per viewer. Indexable.
+ * one-time events and the next date of any of them, and a filter box in the browser (`?q=` starts it with a text) -
+ * two statements (the organizations, their occurrences), nothing per viewer. Indexable (the canonical has no `?q=`).
  */
 final class OrganizationsController extends AbstractController
 {
@@ -48,8 +48,12 @@ final class OrganizationsController extends AbstractController
             array_map(static fn (OrganizationDirectoryRow $row): string => $row->id, $organizations),
         );
 
+        $filter = $request->query->all()['q'] ?? null;
+
         return $this->render('organizations.html.twig', [
             'directory' => $this->directoryBuilder->build($organizations, $occurrences, $this->clock->now(), $request->getLocale()),
+            // The filter box's starting text (the site search's "Show all N organizers") - the page itself is the same
+            'filter' => is_string($filter) ? mb_substr(trim($filter), 0, 100) : '',
         ]);
     }
 }

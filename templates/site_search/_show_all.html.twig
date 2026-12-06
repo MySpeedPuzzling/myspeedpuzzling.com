@@ -1,0 +1,32 @@
+{#
+    "Show all N …" at the end of a chosen filter chip's group (docs/features/site-search.md) when the type has more than
+    the TYPE_LIMIT rows shown - an option of the results' listbox like the puzzles' "Show all N puzzles". It opens the
+    group's own list page with the text applied where the page takes one:
+      players    - the Players page's instant search (?search=, the code without its "#")
+      organizers - the organizations directory's filter box (?q=)
+      events     - the events page's search (?q=)
+      artists    - the artists directory's search (?q=)
+      brands     - the brands A–Z directory has no text filter: it opens at the typed text's first letter ("Brands A–Z",
+                   no number - the page lists every brand)
+
+    Inputs: results (SiteSearchResults), group (a group name other than puzzles)
+#}
+{%- set ss_shown = attribute(results, group)|length -%}
+{%- if results.type == group and results.count(group) > ss_shown -%}
+    {%- set ss_query = results.query -%}
+    {%- if group == 'players' -%}
+        {%- set ss_href = path('players', {search: ss_query|trim('#', 'left')}) -%}
+    {%- elseif group == 'organizers' -%}
+        {%- set ss_href = path('organizations', {q: ss_query}) -%}
+    {%- elseif group == 'events' -%}
+        {%- set ss_href = path('events', {q: ss_query}) -%}
+    {%- elseif group == 'artists' -%}
+        {%- set ss_href = path('artists', {q: ss_query}) -%}
+    {%- else -%}
+        {%- set ss_letter = ss_query|search_fold|slice(0, 1) -%}
+        {%- set ss_href = path('puzzle_brands') ~ '#brands-' ~ (ss_letter matches '/^[a-z]$/' ? ss_letter : 'other') -%}
+    {%- endif -%}
+    <a class="ss-more" role="option" data-site-search-option data-site-search-hit data-site-search-show-all="{{ group }}" href="{{ ss_href }}">
+        {{- group == 'brands' ? 'site_search.browse.brands'|trans : ('site_search.show_all.' ~ group)|trans({'%count%': results.count(group)}) }} <i class="ci-arrow-right" aria-hidden="true"></i>
+    </a>
+{%- endif -%}

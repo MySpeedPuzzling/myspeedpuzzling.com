@@ -85,6 +85,51 @@ SQL;
     }
 
     /**
+     * The viewer's own text of one of their ready-made fields on the given collection items of theirs (a shelf label's
+     * "Where it is"), keyed by item id - items without one left out. One statement, the field found by its key.
+     *
+     * @param list<string> $collectionItemIds
+     * @return array<string, string>
+     */
+    public function standardTextOnItemsOfViewer(string $standardKey, array $collectionItemIds, string $viewerPlayerId): array
+    {
+        $collectionItemIds = array_values(array_filter($collectionItemIds, Uuid::isValid(...)));
+
+        if ($collectionItemIds === [] || Uuid::isValid($viewerPlayerId) === false) {
+            return [];
+        }
+
+        $query = <<<SQL
+SELECT ci.id, ci.custom_values ->> f.id::text AS text
+FROM player_custom_field f
+INNER JOIN collection_item ci ON ci.player_id = f.player_id
+WHERE f.player_id = :viewerPlayerId
+    AND f.standard_key = :standardKey
+    AND f.archived_at IS NULL
+    AND f.for_collection_items = true
+    AND ci.id IN (:itemIds)
+    AND jsonb_typeof(ci.custom_values -> f.id::text) = 'string'
+SQL;
+
+        /** @var list<array{id: string, text: string}> $rows */
+        $rows = $this->database->executeQuery(
+            $query,
+            ['viewerPlayerId' => $viewerPlayerId, 'standardKey' => $standardKey, 'itemIds' => $collectionItemIds],
+            ['itemIds' => ArrayParameterType::STRING],
+        )->fetchAllAssociative();
+
+        $texts = [];
+
+        foreach ($rows as $row) {
+            if (trim($row['text']) !== '') {
+                $texts[$row['id']] = $row['text'];
+            }
+        }
+
+        return $texts;
+    }
+
+    /**
      * The viewer's own sums of numbers over their collection puzzles for their ready-made fields with the given keys
      * (My data's totals: "Missing pieces", "Price paid") - all, or one collection (Collection::SYSTEM_ID = the main
      * one); each puzzle once (in two collections: the larger number). Keyed by the field's key - only the fields the

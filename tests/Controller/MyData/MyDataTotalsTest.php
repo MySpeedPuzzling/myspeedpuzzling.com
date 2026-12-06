@@ -124,7 +124,7 @@ final class MyDataTotalsTest extends WebTestCase
      */
     private function expected(null|string $collectionId): array
     {
-        /** @var list<array{puzzle_id: string, copies: int, pieces_count: int}> $rows */
+        /** @var list<array{puzzle_id: string, copies: int, pieces_count: int, collection_id: null|string}> $rows */
         $rows = self::getContainer()->get(Connection::class)->fetchAllAssociative(
             'SELECT ci.puzzle_id, ci.copies, p.pieces_count, ci.collection_id FROM collection_item ci JOIN puzzle p ON p.id = ci.puzzle_id WHERE ci.player_id = :id',
             ['id' => self::OWNER],
@@ -134,8 +134,7 @@ final class MyDataTotalsTest extends WebTestCase
         $pieces = [];
 
         foreach ($rows as $row) {
-            /** @var null|string $inCollection */
-            $inCollection = $row['collection_id'] ?? null;
+            $inCollection = $row['collection_id'];
 
             if ($collectionId === Collection::SYSTEM_ID && $inCollection !== null) {
                 continue;

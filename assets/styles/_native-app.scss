@@ -37,6 +37,12 @@ html.native-app {
         }
     }
 
+    // The multiscan tray's own backdrop (_multiscan.scss: fixed, `inset: 0`, its translucent colour) - the same docked box
+    .multiscan-sheet-backdrop {
+        top: 2px;
+        box-shadow: 0 -2px 0 0 rgba(0, 0, 0, .45);
+    }
+
     // No grey flash on every tap: buttons and links get an :active state instead
     -webkit-tap-highlight-color: transparent;
 

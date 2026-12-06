@@ -31,6 +31,9 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Android: no dedupe of front start-overs - two quick reports (e.g. a state change, then an account change) poll and REPLACE the tab in front twice
 - [ ] Coverage beyond the pure functions: the mark set/clear, `TabStartOver.tab(of:in:)` (sheets), the sheet wait with its kept reporter and Android `pollFrontStartOver` are only walked, not tested
 - [ ] Walk an iOS front start-over that lands exactly during a running push (the 2026-12-05 walk's link push came just after the restart)
+- [ ] iOS (F19b leftover): after a sign-in or sign-out the hidden tabs start over, and their start redirects are routed
+      0.3-3 s later - Hotwire's route of those still dismisses a search screen or sheet opened in that window (the launch
+      preload waits since 2026-12-06, `TabPreload.step`); make the start-over's routes wait the same way
 - [ ] iOS: walk an account switch by the e-mailed link on a device (the simulator opens production's links in Safari, so
       the 2026-12-06 change - the reporting tab drops the previous account's pages, `TabStartOver.keptAfterAccountSwitch` -
       is unit-tested only; Android walked in #621)

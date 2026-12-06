@@ -1,9 +1,10 @@
 import XCTest
 
 /// Sign in from the top bar's sheet, then log out from the Me tab's You page: the app lands at Home's
-/// welcome page, loaded once (native-chrome.md "Auth state: the reporting tab"). A walk against a local site with a
-/// password account of its own: `TEST_RUNNER_MSP_SITE_TESTS=1 TEST_RUNNER_MSP_WALK_EMAIL=… TEST_RUNNER_MSP_WALK_PASSWORD=…
-/// xcodebuild … -only-testing:MySpeedPuzzlingUITests/SignOutWalkTests test` - the shell's log shows each route.
+/// welcome page (native-chrome.md "Auth state: the reporting tab"; that Home loads it once was read from the shell's
+/// routes, not asserted here). A walk against a local site with a password account of its own:
+/// `TEST_RUNNER_MSP_SITE_TESTS=1 TEST_RUNNER_MSP_WALK_EMAIL=… TEST_RUNNER_MSP_WALK_PASSWORD=… xcodebuild …
+/// -only-testing:MySpeedPuzzlingUITests/SignOutWalkTests test`
 final class SignOutWalkTests: XCTestCase {
     private var app: XCUIApplication!
 

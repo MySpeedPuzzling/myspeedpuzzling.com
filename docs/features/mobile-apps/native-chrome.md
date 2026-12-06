@@ -447,7 +447,9 @@ would keep the scrolling" (F11).
   (`turbo:submit-end`, `success`) in the WebView's sessionStorage, and the first time form loaded after it scrolls to the
   top in `turbo:load` - the same task in which Turbo restored the old position, so nothing is drawn in between. Only
   that one load: any other Back keeps its place; without storage nothing changes (`NativeAddFormScrollScriptTest`).
-  Server side only - reaches the shipped binaries.
+  Server side only - reaches the shipped binaries. Walked on the Android emulator (Back from the recap and a re-tap after
+  a second save: the form at the top, #621's walk); not walked on iOS, where Back and the re-tap's reload end in the same
+  `turbo:load`.
 - **A guest's quick action shows one gate** (2026-12-06; before: Add / Stopwatch pushed the quick action's gate over the
   Add tab's own gate, Back showed the second). iOS `QuickActionGateRouteDecisionHandler`: a `/native/shortcut/…` routed
   into the Add tab while it shows only a root that is not the add form (a guest's gate) replaces that root - the one gate
@@ -803,7 +805,9 @@ an Android build that advertises `top-bar-lift`.
   filled the area under the glass with black at full strength - also with a translucent `rgba` colour (walked). In the
   apps the backdrop starts 2 px below the edge, its shadow covers those 2 px, and its dimming is a translucent colour at
   full opacity (`_native-app.scss`): WebKit then shows the page under the bar dimmed like the rest. Walked on the 26.1
-  simulator: a guest's members-only modal on a puzzle page (`ModalUnderGlassBarWalkTests`), before black, after dimmed.
+  simulator: a guest's members-only modal on a puzzle page (`ModalUnderGlassBarWalkTests` reads the pixels under the bar),
+  before black, after dimmed. The multiscan tray's backdrop (`.multiscan-sheet-backdrop`) gets the same 2 px - not walked
+  (members only); `.offcanvas-backdrop` waits for the filters sheet (#619); iOS 27.2 not walked.
 - **One look per stack.** A native screen pushed onto a tab's stack must call `GlassTopBar.apply` on its item too
   (and run under the bar), or Back brings F3's grey band back (the mockup's variant 3: bar patch 218). None is pushed
   today: the search screen is a full-screen modal.

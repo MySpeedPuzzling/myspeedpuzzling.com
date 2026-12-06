@@ -138,8 +138,13 @@ final class PuzzleTimes
      */
     public array $relaxRows = [];
 
-    // The relax solves in $relaxRows - the count on the button above the leaderboard and on the list's heading
+    // The relax solves in $relaxRows - the count on the link above the leaderboard and on the list's heading
     public int $relaxSolvesCount = 0;
+
+    // Relax rows per tab the viewer sees (blocklist, private players, filters) - a tab with any is clickable
+    public int $soloRelaxRowsCount = 0;
+    public int $duoRelaxRowsCount = 0;
+    public int $groupRelaxRowsCount = 0;
 
     /**
      * The whole filtered leaderboard - the chart, the median/average and "your rank" read all of it
@@ -819,7 +824,9 @@ final class PuzzleTimes
 
     /**
      * "Solved in relax mode" of the tab (docs/features/relax-solves.md "Puzzle page, who solved it relaxed"): loaded only
-     * when the tab counts a relax solve - no statement more for every other puzzle and tab. Never part of $times.
+     * when the puzzle counts a relax solve - no statement more for every other puzzle. Every tab's rows are counted with
+     * the filters, like the unfinished ones, so a tab whose relax solves are all hidden from the viewer stays disabled.
+     * Never part of $times.
      *
      * @param null|list<string> $favoritePlayers
      */
@@ -830,39 +837,55 @@ final class PuzzleTimes
     ): void {
         $this->relaxRows = [];
         $this->relaxSolvesCount = 0;
+        $this->soloRelaxRowsCount = 0;
+        $this->duoRelaxRowsCount = 0;
+        $this->groupRelaxRowsCount = 0;
 
-        $tabRelaxCount = match ($this->category) {
-            'duo' => $this->duoRelaxCount,
-            'group' => $this->groupRelaxCount,
-            default => $this->soloRelaxCount,
-        };
-
-        if ($tabRelaxCount === 0) {
+        if ($this->soloRelaxCount + $this->duoRelaxCount + $this->groupRelaxCount === 0) {
             return;
         }
 
         assert($this->puzzleId !== null);
-        $tabType = match ($this->category) {
-            'duo' => PuzzlingType::Duo,
-            'group' => PuzzlingType::Team,
-            default => PuzzlingType::Solo,
-        };
+        $byTab = ['solo' => [], 'duo' => [], 'group' => []];
 
-        $this->relaxRows = $this->relaxSolvesBoard->rows(
-            solves: array_values(array_filter(
-                $this->getPuzzleSolvers->relaxByPuzzleId($this->puzzleId),
-                static fn (RelaxPuzzleSolve $solve): bool => $solve->puzzlingType === $tabType,
-            )),
-            viewerId: $loggedPlayerId,
-            onlyFirstTries: $this->onlyFirstTries,
-            onlyUnboxed: $this->onlyUnboxed,
-            country: $activeCountry,
-            favoritePlayers: $favoritePlayers,
-            onlyMyTeams: $this->onlyMyTeams === true && $loggedPlayerId !== null && $this->category !== 'solo',
-        );
+        foreach ($this->getPuzzleSolvers->relaxByPuzzleId($this->puzzleId) as $solve) {
+            $tab = match ($solve->puzzlingType) {
+                PuzzlingType::Solo => 'solo',
+                PuzzlingType::Duo => 'duo',
+                PuzzlingType::Team => 'group',
+            };
+            $byTab[$tab][] = $solve;
+        }
 
-        foreach ($this->relaxRows as $row) {
-            $this->relaxSolvesCount += count($row);
+        foreach ($byTab as $tab => $solves) {
+            $rows = $this->relaxSolvesBoard->rows(
+                solves: $solves,
+                viewerId: $loggedPlayerId,
+                onlyFirstTries: $this->onlyFirstTries,
+                onlyUnboxed: $this->onlyUnboxed,
+                country: $activeCountry,
+                favoritePlayers: $favoritePlayers,
+            );
+
+            match ($tab) {
+                'solo' => $this->soloRelaxRowsCount = count($rows),
+                'duo' => $this->duoRelaxRowsCount = count($rows),
+                'group' => $this->groupRelaxRowsCount = count($rows),
+            };
+
+            if ($tab !== $this->category) {
+                continue;
+            }
+
+            if ($this->onlyMyTeams === true && $loggedPlayerId !== null && $tab !== 'solo') {
+                $rows = array_filter($rows, static fn (array $row): bool => $row[0]->containsPlayer($loggedPlayerId));
+            }
+
+            $this->relaxRows = $rows;
+
+            foreach ($rows as $row) {
+                $this->relaxSolvesCount += count($row);
+            }
         }
     }
 

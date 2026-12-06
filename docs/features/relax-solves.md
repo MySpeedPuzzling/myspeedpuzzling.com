@@ -53,7 +53,10 @@ production numbers behind it: artifact "Relax solvers on puzzles" (claude.ai). J
 - **Rules:** `GetPuzzleSolvers::relaxByPuzzleId()` = the rows `untimedCountsByPuzzleId()` counts (no time,
   `CountsAsSolve`, not a relay, not suspicious) with `HiddenPlayers` + `PrivateProfileAccess`; private players are left
   out like on the leaderboard (`filterOutPrivateProfiles()` rule, the viewer's own rows stay). Loaded only when the
-  tab's raw relax count is above 0 - no statement more otherwise. The number on the link and the heading is counted
+  puzzle's raw relax count is above 0 - no statement more otherwise; every tab's rows are then counted with the
+  filters (like the unfinished rows), so a tab whose relax solves are all hidden from the viewer stays disabled. An
+  imported event result is never a relax solve (`PuzzleSolvingTime::importedFromEvent()` takes a time or an unfinished
+  result), so no relax row is trackerless today; the query and the row still handle one (anonymous slots, team name). The number on the link and the heading is counted
   from the rows the viewer sees (blocklist, filters), not from the raw count. The page's filters (country, favourites,
   first tries, unboxed, my pairs/teams) narrow the list too.
 - Free for everyone, guests included - relax solves were public already (profile, activity feed, result detail).

@@ -2,7 +2,7 @@
     {# data-nosnippet keeps UI chrome out of search snippets - Google honours it only on div, span and section #}
     <div class="puzzle-category-types mt-3 my-2" data-nosnippet>
         <button
-            class="btn {{ this.category == 'solo' ? 'active' }} {{ this.soloTimesCount + this.soloUnfinishedCount + this.soloRelaxCount == 0 ? 'disabled'}}"
+            class="btn {{ this.category == 'solo' ? 'active' }} {{ this.soloTimesCount + this.soloUnfinishedCount + this.soloRelaxRowsCount == 0 ? 'disabled'}}"
             data-action="live#action"
             data-live-action-param="changeResultsCategory"
             data-live-category-param="solo"
@@ -12,7 +12,7 @@
         </button>
 
         <button
-            class="btn {{ this.category == 'duo' ? 'active' }} {{ this.duoTimesCount + this.duoUnfinishedCount + this.duoRelaxCount == 0 ? 'disabled'}}"
+            class="btn {{ this.category == 'duo' ? 'active' }} {{ this.duoTimesCount + this.duoUnfinishedCount + this.duoRelaxRowsCount == 0 ? 'disabled'}}"
             data-action="live#action"
             data-live-action-param="changeResultsCategory"
             data-live-category-param="duo"
@@ -22,7 +22,7 @@
         </button>
 
         <button
-            class="btn {{ this.category == 'group' ? 'active' }} {{ this.groupTimesCount + this.groupUnfinishedCount + this.groupRelaxCount == 0 ? 'disabled'}}"
+            class="btn {{ this.category == 'group' ? 'active' }} {{ this.groupTimesCount + this.groupUnfinishedCount + this.groupRelaxRowsCount == 0 ? 'disabled'}}"
             data-action="live#action"
             data-live-action-param="changeResultsCategory"
             data-live-category-param="group"

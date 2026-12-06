@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\Component;
 
+use Doctrine\DBAL\Connection;
+use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\RelaxSolveSeeding;
+use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Tests\UnfinishedResultSeeding;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -120,8 +123,7 @@ final class PuzzleTimesRelaxTest extends WebTestCase
         TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
         $html = $this->render('duo');
 
-        self::assertSame(1, preg_match('/<button\s+class="([^"]*)"\s+data-action="live#action"\s+data-live-action-param="changeResultsCategory"\s+data-live-category-param="duo"/', $html, $tab));
-        self::assertStringNotContainsString('disabled', $tab[1], 'The Pair tab stays clickable.');
+        self::assertStringNotContainsString('disabled', $this->duoTabClasses($html), 'The Pair tab stays clickable.');
         self::assertStringContainsString('Pair (0)', $html);
         self::assertSame(1, substr_count($html, 'data-testid="no-times-relax"'));
         self::assertStringContainsString('No times yet', $html);
@@ -132,6 +134,26 @@ final class PuzzleTimesRelaxTest extends WebTestCase
         // The viewer's own pair is highlighted, and newest first
         self::assertMatchesRegularExpression('/class="lb-row lb-relax-row table-active-player"/', $html);
         self::assertLessThan(strpos($html, self::ADMIN_NAME), strpos($html, 'Rita Guest'));
+    }
+
+    /**
+     * The tab is clickable for what the viewer sees: a pair with a player they blocked is no relax row of theirs
+     */
+    public function testATabWhoseRelaxSolvesAreAllHiddenStaysDisabled(): void
+    {
+        $this->seedRelaxSolve(PlayerFixture::PLAYER_ADMIN, self::PUZZLE, puzzlers: [
+            PlayerFixture::PLAYER_ADMIN,
+            PlayerFixture::PLAYER_WITH_STRIPE,
+        ]);
+        self::getContainer()->get(Connection::class)->executeStatement(
+            "INSERT INTO user_block (id, blocker_id, blocked_id, blocked_at, source) VALUES (:id, :blocker, :blocked, " . TestClock::SQL_NOW . ", 'self')",
+            ['id' => Uuid::uuid7()->toString(), 'blocker' => PlayerFixture::PLAYER_WITH_FAVORITES, 'blocked' => PlayerFixture::PLAYER_WITH_STRIPE],
+        );
+
+        self::assertStringNotContainsString('disabled', $this->duoTabClasses($this->render('solo')), 'A guest sees the pair.');
+
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_FAVORITES);
+        self::assertStringContainsString('disabled', $this->duoTabClasses($this->render('solo')), 'The blocker has nothing to see in the Pair tab.');
     }
 
     public function testATabWithUnfinishedResultsOnlyDoesNotAskToBeTheFirst(): void
@@ -170,6 +192,34 @@ final class PuzzleTimesRelaxTest extends WebTestCase
         self::assertSame(12, substr_count($html, 'data-testid="relax-row"'));
         self::assertStringContainsString('id="relax-solves-more"', $html);
         self::assertStringContainsString('Show all (12)', $html);
+    }
+
+    /**
+     * Every row opens the result detail - also for a player without any time on the puzzle, solo and a pair with a guest,
+     * as a full page and in the modal
+     */
+    public function testTheResultDetailOfARelaxRowOpens(): void
+    {
+        $solo = $this->seedRelaxSolve(PlayerFixture::PLAYER_ADMIN, self::PUZZLE);
+        $pair = $this->seedRelaxSolve(PlayerFixture::PLAYER_ADMIN, self::PUZZLE, puzzlers: [PlayerFixture::PLAYER_ADMIN, 'Rita Guest']);
+
+        foreach ([$solo, $pair] as $time) {
+            foreach ([[], ['HTTP_TURBO_FRAME' => 'modal-frame']] as $headers) {
+                $this->browser->request('GET', '/en/result/' . $time->id->toString(), server: $headers);
+
+                self::assertResponseIsSuccessful();
+                $content = (string) $this->browser->getResponse()->getContent();
+                self::assertStringContainsString(self::ADMIN_NAME, $content);
+                self::assertStringContainsString('Relax', $content);
+            }
+        }
+    }
+
+    private function duoTabClasses(string $html): string
+    {
+        self::assertSame(1, preg_match('/<button\s+class="([^"]*)"\s+data-action="live#action"\s+data-live-action-param="changeResultsCategory"\s+data-live-category-param="duo"/', $html, $tab));
+
+        return $tab[1];
     }
 
     /**

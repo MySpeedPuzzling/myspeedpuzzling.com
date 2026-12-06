@@ -4,6 +4,15 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## Home collection S5 - sold with copies, listing photos (`docs/features/collections/home-collection/README.md` "Selling and swapping", "On a listing", 2026-12-06)
+
+- [ ] Other locales (cs, de, es, fr, ja) for `previously_owned.*` and `listing_photos.*`
+- [ ] A commit failing after `PublishListingPhotos` copied an object leaves an unreferenced public `players/<id>/listing-*.jpg` - the daily prune walks `private/copies/` only; extend it or accept
+- [ ] The unused Live component `MarkAsSoldSwappedForm` (+ `templates/components/MarkAsSoldSwappedForm.html.twig`) still carries the old "removes from all your collections" text - delete it?
+- [ ] Bulk "Mark as sold/swapped" records a "Sell or swap" listing as sold - ask in the bulk dialog too?
+- [ ] Deleting a private photo that is published leaves its public copy on the listing (an "orphan" tile on the edit form) until unticked - decide whether removing the private photo should unpublish it
+- [ ] Before `COPY_PHOTOS` goes on: check that imgproxy on lily serves `players/<id>/listing-*.jpg` like the other public pictures
+
 ## Apps - glass top bar (`docs/features/mobile-apps/native-chrome.md` "Glass top bar", Jan's F14, 2026-12-05)
 - [ ] Jan tries the new builds and says good or not (no kill switch - a revert is the way back)
 - [ ] Walk iOS 17-18 (the solid bar, no runtime here) and a real iPhone / Android phone

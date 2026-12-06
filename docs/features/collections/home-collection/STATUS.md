@@ -400,8 +400,8 @@ the tests commit, the docs commit with this record. Design + as built of record:
 - Pages not using the feature: none more. The seller's sell/swap list and its API answer: a `json_agg` subquery in the
   existing statement; the marketplace page: a `COUNT(*)` subquery on the page's rows (both by
   `sell_swap_list_item_photo.listing_id`, the FK index). Sold dialog GET: +1 (`ownedCopies`, index
-  `collection_item (player_id, puzzle_id)`). Add / edit listing form: +1 (`ofOwnPuzzle`) and +1 (`ofListing`, edit)
-  only with the flag on. Previously owned list: 1 (`previously_owned_puzzle (player_id, left_at)`); sheet: entry +
+  `collection_item (player_id)` - a player's own rows). Add / edit listing form: +1 (`ofOwnPuzzle`) and, on edit, +1 (`ofListing`)
+  +1 (`idsOnObjectsOf`, index `copy_photo (player_id)`, only when the listing shows photos) - only with the flag on. Previously owned list: 1 (`previously_owned_puzzle (player_id, left_at)`); sheet: entry +
   values + fields (only when a value) + photos (only when counted). Export: +1 section, +1 own-field values.
 
 **Decisions taken (Claude)**
@@ -410,6 +410,12 @@ the tests commit, the docs commit with this record. Design + as built of record:
   or kept.
 - One copy less: the entry's `collection_names` / `owned_since` are those of the items that held the most copies.
 - Photos re-pointed one per stored object (copied items share objects), sorted main collection → oldest → position.
+- The picker ticks a photo when its stored object is on the listing (not its row id): a copied item's own row on the
+  same object is offered first and must show ticked, or the next save would take the photo off.
+- Deleting a private photo that is on a listing leaves its public copy there (an "orphan" tile on the edit form, kept
+  until unticked) - docs/TODO.md asks whether it should unpublish.
+- API v1 `photos` are absolute URLs through the images host (`UploaderHelper::getPublicPath()`, like a brand's
+  `logo_url`), while the item's `image` stays the stored path as before.
 - Publishing runs as its own dispatch after the listing save: a photo problem says "Saved, but …" and never loses the
   listing edit. Without the `listing_photos_shown` marker (a form without the picker) the photos are left alone.
 - The list's photos on the public sell/swap list card are a small strip under the comment; the card image stays the
@@ -418,7 +424,8 @@ the tests commit, the docs commit with this record. Design + as built of record:
   every field of the player (archived ones too) that holds a value.
 - "Delete entry" uses the stateless `my_data_edit` token (My data's own edits).
 
-**Gates** - see the report; summary lines pasted there.
+**Gates** - see the report; summary lines pasted there. The SCSS compiles (dart-sass 1.77, `app.scss`).
+Base: branched from `home-collection` at `207c937c7` (not rebased onto later integration commits).
 
 **Not verified in a browser** (for the walk): the sold dialog switch by touch / keyboard at 390 px and the toast;
 the card replaced in place on a collection page after "one copy less" / "kept" (copies badge, listing badge gone,

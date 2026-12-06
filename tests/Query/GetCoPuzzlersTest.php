@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\Query;
 
 use DateTimeImmutable;
+use Doctrine\DBAL\Connection;
 use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Message\AddPuzzleSolvingTime;
@@ -153,6 +154,94 @@ final class GetCoPuzzlersTest extends KernelTestCase
                 self::assertFalse($person->isHidden, $person->label . ' is not private');
             }
         }
+    }
+
+    /**
+     * The site search's "Your favourite puzzlers" (docs/features/site-search.md): the add form's order - a partner of the
+     * last 30 days first however rarely, then by how often
+     */
+    public function testFavoritesRecentPartnerFirstThenTheMostFrequentOne(): void
+    {
+        $this->favoritesOfSarah([PlayerFixture::PLAYER_ADMIN, PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_WITH_FAVORITES]);
+        $longAgo = $this->now->modify('-3 years');
+
+        // The admin: three times long ago; John: once long ago; Michael: once last week
+        $this->addTime(PlayerFixture::PLAYER_WITH_STRIPE_USER_ID, ['#admin'], $longAgo);
+        $this->addTime(PlayerFixture::PLAYER_WITH_STRIPE_USER_ID, ['#admin'], $longAgo);
+        $this->addTime(PlayerFixture::PLAYER_WITH_STRIPE_USER_ID, ['#admin', 'Eva'], $longAgo);
+        $this->addTime(PlayerFixture::PLAYER_WITH_STRIPE_USER_ID, ['#player1'], $longAgo);
+        $this->addTime(PlayerFixture::PLAYER_WITH_STRIPE_USER_ID, ['#player3'], $this->now->modify('-7 days'));
+
+        self::assertSame(
+            [PlayerFixture::PLAYER_WITH_FAVORITES, PlayerFixture::PLAYER_ADMIN, PlayerFixture::PLAYER_REGULAR],
+            $this->favoriteIds(PlayerFixture::PLAYER_WITH_STRIPE),
+        );
+    }
+
+    /**
+     * Favourites never puzzled with follow the partners, the latest active first (the community stats' last result),
+     * then by name; a private one the viewer may not see is listed by code at the end - their activity is not read
+     */
+    public function testFavoritesNeverPuzzledWithFollowByTheirLatestActivity(): void
+    {
+        $this->favoritesOfSarah([PlayerFixture::PLAYER_PRIVATE, PlayerFixture::PLAYER_ADMIN, PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_WITH_FAVORITES]);
+        $this->lastSolvedAt(PlayerFixture::PLAYER_REGULAR, $this->now->modify('-1 day'));
+        $this->lastSolvedAt(PlayerFixture::PLAYER_WITH_FAVORITES, $this->now->modify('-40 days'));
+        // The most active of all - and private: her activity must not move her
+        $this->lastSolvedAt(PlayerFixture::PLAYER_PRIVATE, $this->now);
+        // The admin's only shared result makes them a partner: before everybody else, however long ago
+        $this->addTime(PlayerFixture::PLAYER_WITH_STRIPE_USER_ID, ['#admin'], $this->now->modify('-2 years'));
+
+        self::assertSame(
+            [PlayerFixture::PLAYER_ADMIN, PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_WITH_FAVORITES, PlayerFixture::PLAYER_PRIVATE],
+            $this->favoriteIds(PlayerFixture::PLAYER_WITH_STRIPE),
+        );
+
+        $favorites = $this->query->favoritesInPickerOrder(PlayerFixture::PLAYER_WITH_STRIPE, 10);
+        self::assertTrue($favorites[3]->isPrivate);
+        self::assertNull($favorites[3]->playerName, 'Masked');
+        self::assertSame([PlayerFixture::PLAYER_ADMIN, PlayerFixture::PLAYER_REGULAR], array_map(
+            static fn ($player): string => $player->playerId,
+            $this->query->favoritesInPickerOrder(PlayerFixture::PLAYER_WITH_STRIPE, 2),
+        ), 'The limit keeps the first ones');
+    }
+
+    public function testFavoritesWithoutAnyActivityAreByName(): void
+    {
+        // Nobody puzzled with, nobody active: John Doe before Michael Johnson
+        $this->favoritesOfSarah([PlayerFixture::PLAYER_WITH_FAVORITES, PlayerFixture::PLAYER_REGULAR]);
+
+        self::assertSame([PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_WITH_FAVORITES], $this->favoriteIds(PlayerFixture::PLAYER_WITH_STRIPE));
+        self::assertSame([], $this->query->favoritesInPickerOrder(PlayerFixture::PLAYER_REGULAR . 'x', 10), 'Not an id');
+    }
+
+    /**
+     * @param list<string> $playerIds
+     */
+    private function favoritesOfSarah(array $playerIds): void
+    {
+        self::getContainer()->get(Connection::class)->executeStatement(
+            'UPDATE player SET favorite_players = :favorites WHERE id = :id',
+            ['favorites' => json_encode($playerIds), 'id' => PlayerFixture::PLAYER_WITH_STRIPE],
+        );
+    }
+
+    private function lastSolvedAt(string $playerId, DateTimeImmutable $at): void
+    {
+        self::getContainer()->get(Connection::class)->executeStatement(
+            "INSERT INTO community_player_stats (player_id, solved_total, pieces_total, solves7d, pieces7d, solves30d, solves_prev30d, solves_this_month, pieces_this_month, solves_last_month, pieces_last_month, best500_seconds, best1000_seconds, median500_seconds, monthly_solves, favorites_count, computed_at, last_solved_at)
+             VALUES (:player, 1, 500, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, '[]', 0, :at, :at)
+             ON CONFLICT (player_id) DO UPDATE SET last_solved_at = EXCLUDED.last_solved_at",
+            ['player' => $playerId, 'at' => $at->format('Y-m-d H:i:s')],
+        );
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function favoriteIds(string $playerId): array
+    {
+        return array_map(static fn ($player): string => $player->playerId, $this->query->favoritesInPickerOrder($playerId, 10));
     }
 
     /**

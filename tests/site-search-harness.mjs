@@ -1,7 +1,8 @@
 // Runs the site search's browser half (docs/features/site-search.md) for tests/SiteSearchScriptTest.php: the rules in
 // assets/site_search.js, and the web overlay + panel controllers (site_search_overlay_controller.js,
 // site_search_controller.js) with the real @hotwired/stimulus in jsdom - focus in the same tap, the shortcuts, Esc,
-// the focus trap, the arrow keys, recent searches (text only, the player's own key) and the native field's events.
+// the focus trap, the arrow keys, recent searches (text only, the player's own key), the filter chips, the scroll lock
+// that keeps the page from moving sideways and the native field's events.
 // Prints {"scenarios": {name: "ok" | error}}. Faked: fetch (the results fragment) and localStorage (jsdom's own).
 //
 // By hand: node tests/site-search-harness.mjs
@@ -44,11 +45,17 @@ const requests = [];
 const RESULTS = '<section role="group" data-site-search-group="puzzles"><a href="/en/puzzle/1" role="option" data-site-search-option data-site-search-hit id="">One</a><a href="/en/puzzle/2" role="option" data-site-search-option data-site-search-hit>Two</a></section>';
 const NONE = '<div class="ss-none"><p data-site-search-none>No matches for “zz”</p><a href="/en/puzzle-add">Add a puzzle</a></div>';
 const SUGGESTIONS = '<section class="ss-people"><a href="/en/player-profile/1" data-site-search-option>Fav</a></section>';
+// The answer's chips (_filters.html.twig): the type shown is the server's - a text starting "all" has no puzzles, so a
+// chosen Puzzles comes back as All
+const chip = (type, label, shown) => `<button type="button" class="ss-filter" aria-pressed="${type === shown ? 'true' : 'false'}" data-type="${type}" data-label="${label}" data-action="pointerdown->site-search#keepFocus click->site-search#filter">${label}</button>`;
+const FILTERS = (shown) => `<div class="ss-filters" data-site-search-target="filters" data-site-search-filters data-type="${shown}"><div role="group">${chip('all', 'All', shown)}${chip('puzzles', 'Puzzles', shown)}${chip('players', 'Players', shown)}</div></div>`;
 globalThis.fetch = window.fetch = async (url) => {
     const target = new URL(String(url));
     requests.push(target.pathname + target.search);
     const q = target.searchParams.get('q');
-    const body = q ? (q.startsWith('zz') ? NONE : RESULTS) : SUGGESTIONS;
+    const requested = target.searchParams.get('type') ?? 'all';
+    const shown = q && q.startsWith('all') ? 'all' : requested;
+    const body = q ? (q.startsWith('zz') ? NONE : FILTERS(shown) + RESULTS) : SUGGESTIONS;
     return { ok: true, text: async () => body };
 };
 
@@ -68,6 +75,7 @@ function panelMarkup(mode) {
     <button type="button" id="cancel" data-action="site-search#cancel">Cancel</button>
   </div>
   <div class="ss-body">
+    <div class="ss-filters" data-site-search-target="filters" data-site-search-filters data-type="all" hidden></div>
     <div data-site-search-target="empty">
       <section data-site-search-target="recent" hidden>
         <button type="button" id="clear-all" data-action="site-search#clearRecent">Clear all</button>
@@ -390,6 +398,140 @@ const scenarios = {
         key(input(), { key: 'Enter' });
         assert.equal(document.activeElement, input(), 'a desktop keeps the focus');
         desktop.stop();
+        app.stop();
+    },
+
+    // --- the filter chips ---
+    'chips: above the listbox, a chip asks for its type at once, typing keeps it, the server\'s type wins, clearing is All': async () => {
+        const app = await page();
+        $('#open').click();
+        await type('riv');
+        const filters = () => $('[data-site-search-target="filters"]');
+        assert.equal(filters().hidden, false);
+        assert.equal(filters().querySelectorAll('button').length, 3);
+        assert.equal($('[data-site-search-target="results"] [data-site-search-filters]'), null, 'never inside the listbox');
+        assert.equal($('[data-site-search-target="results"]').getAttribute('role'), 'listbox');
+
+        requests.length = 0;
+        filters().querySelector('[data-type="puzzles"]').click();
+        await tick();
+        await tick();
+        assert.deepEqual(requests, ['/en/search/results?q=riv&type=puzzles'], 'at once, no pause');
+        assert.equal(filters().querySelector('[data-type="puzzles"]').getAttribute('aria-pressed'), 'true');
+        assert.equal(filters().querySelector('[data-type="all"]').getAttribute('aria-pressed'), 'false');
+        assert.equal($('[data-site-search-target="status"]').textContent, 'Puzzles – Results: 2', 'the type is announced');
+
+        // The arrow keys still move through the results
+        key(input(), { key: 'ArrowDown' });
+        assert.equal(input().getAttribute('aria-activedescendant'), $('[data-site-search-target="results"] a').id);
+
+        requests.length = 0;
+        await type('river');
+        assert.deepEqual(requests, ['/en/search/results?q=river&type=puzzles'], 'the chip stays while typing');
+
+        await type('allx');
+        assert.equal(filters().dataset.type, 'all', 'no puzzles for this text: All');
+        assert.equal(filters().querySelector('[data-type="all"]').getAttribute('aria-pressed'), 'true');
+        requests.length = 0;
+        await type('allxy');
+        assert.deepEqual(requests, ['/en/search/results?q=allxy'], 'and All it stays');
+
+        filters().querySelector('[data-type="players"]').click();
+        await tick();
+        await tick();
+        input().value = '';
+        input().dispatchEvent(new window.Event('input', { bubbles: true }));
+        assert.equal(filters().hidden, true, 'no chips over the empty state');
+        requests.length = 0;
+        await type('riv');
+        assert.deepEqual(requests, ['/en/search/results?q=riv'], 'a new search starts from All');
+        app.stop();
+    },
+    'chips: a mouse click leaves the focus in the field, a key press keeps it on the chip': async () => {
+        const app = await page();
+        $('#open').click();
+        await type('riv');
+        const players = () => $('[data-site-search-target="filters"] [data-type="players"]');
+
+        const down = new window.MouseEvent('pointerdown', { bubbles: true, cancelable: true });
+        Object.defineProperty(down, 'pointerType', { value: 'mouse' });
+        players().dispatchEvent(down);
+        assert.equal(down.defaultPrevented, true, 'the field keeps the focus');
+
+        const touch = new window.MouseEvent('pointerdown', { bubbles: true, cancelable: true });
+        Object.defineProperty(touch, 'pointerType', { value: 'touch' });
+        players().dispatchEvent(touch);
+        assert.equal(touch.defaultPrevented, false, 'a tap lets the keyboard go');
+
+        players().focus();
+        // Enter / Space on a button: a click with detail 0
+        players().dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true, detail: 0 }));
+        await tick();
+        await tick();
+        assert.equal(document.activeElement, players(), 'the new chip has the focus');
+        assert.equal(players().getAttribute('aria-pressed'), 'true');
+        app.stop();
+    },
+    'the search page: a chip keeps ?type= in the address and its submit never leaves the page': async () => {
+        const app = await page({ mode: 'page' });
+        window.history.replaceState(null, '', '/en/search?q=riv');
+        input().focus();
+        await type('riv');
+        const click = new window.MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 });
+        $('[data-site-search-target="filters"] [data-type="players"]').dispatchEvent(click);
+        assert.equal(click.defaultPrevented, true);
+        assert.equal(window.location.search, '?q=riv&type=players');
+        await tick();
+        await tick();
+        await type('allx');
+        assert.equal(window.location.search, '?q=riv', 'a type that fell back to All leaves the address');
+        app.stop();
+    },
+
+    // --- the scroll lock (no sideways jump) ---
+    'scroll lock: a classic scrollbar\'s width goes to the body, the fixed and sticky bars; all given back': () => {
+        document.body.innerHTML = '<header class="sticky-top" style="margin-right: 4px">h</header><div class="fixed-bottom">f</div><div class="fixed-top" id="narrow">n</div>';
+        document.body.setAttribute('style', 'padding-right: 3px');
+        const sizes = new Map([[document.querySelector('header'), 985], [document.querySelector('.fixed-bottom'), 1000], [document.querySelector('#narrow'), 200]]);
+        for (const [element, width] of sizes) {
+            Object.defineProperty(element, 'clientWidth', { value: width, configurable: true });
+        }
+        Object.defineProperty(document.documentElement, 'clientWidth', { value: 985, configurable: true });
+        const win = { document, innerWidth: 1000, getComputedStyle: (element) => window.getComputedStyle(element) };
+        try {
+            const unlock = rules.lockPageScroll(win);
+            assert.equal(document.body.style.paddingRight, '18px', '3 px of its own + 15');
+            assert.equal(document.body.style.overflow, 'hidden');
+            assert.equal(document.querySelector('header').style.marginRight, '-11px', 'the sticky header still reaches the edge');
+            assert.equal(document.querySelector('header').style.paddingRight, '15px');
+            assert.equal(document.querySelector('.fixed-bottom').style.paddingRight, '15px');
+            assert.equal(document.querySelector('#narrow').style.paddingRight, '', 'not as wide as the screen: untouched');
+            unlock();
+            assert.equal(document.body.getAttribute('style'), 'padding-right: 3px;');
+            assert.equal(document.querySelector('header').getAttribute('style'), 'margin-right: 4px;');
+            assert.equal(document.querySelector('.fixed-bottom').getAttribute('style') ?? '', '');
+
+            // An overlay scrollbar (macOS "when scrolling", phones) takes no room: only the overflow changes
+            const overlayScrollbar = rules.lockPageScroll({ ...win, innerWidth: 985 });
+            assert.equal(document.body.style.paddingRight, '3px');
+            assert.equal(document.body.style.overflow, 'hidden');
+            overlayScrollbar();
+            assert.equal(document.body.style.overflow, '');
+        } finally {
+            delete document.documentElement.clientWidth;
+            document.body.removeAttribute('style');
+        }
+    },
+    'scroll lock: the overlay holds it until the fade has ended, never twice when opened again meanwhile': async () => {
+        const app = await page();
+        $('#open').click();
+        assert.equal(document.body.style.overflow, 'hidden');
+        key(input(), { key: 'Escape' });
+        assert.equal(document.body.style.overflow, 'hidden', 'still locked while it fades');
+        $('#open').click();
+        key(input(), { key: 'Escape' });
+        await wait(OverlayController.CLOSE_MS + 20);
+        assert.equal(document.body.getAttribute('style') ?? '', '', 'every inline style given back');
         app.stop();
     },
 

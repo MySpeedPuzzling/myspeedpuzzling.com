@@ -8,7 +8,9 @@ use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Results\CoPuzzlerSuggestions;
+use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Results\PersonSuggestion;
+use SpeedPuzzling\Web\Results\PlayerIdentification;
 use SpeedPuzzling\Web\Results\TeamSuggestion;
 use SpeedPuzzling\Web\Services\HiddenPlayers;
 use SpeedPuzzling\Web\Services\PrivateProfileAccess;
@@ -237,5 +239,84 @@ SQL;
         }
 
         return new CoPuzzlerSuggestions($teamSuggestions, $personSuggestions);
+    }
+
+    /**
+     * The player's favourite puzzlers in the add form's order (the site search's empty state, docs/features/site-search.md):
+     * the ones they puzzled with in the last RECENT_DAYS days first, latest first, then by how often they puzzled
+     * together (the score breaks ties) - forPlayer()'s rule, counted over the same pairs and teams (a team with a
+     * hidden member counts for nobody). Favourites they never puzzled with follow, the latest active first (the
+     * community stats' last result), then by name. Blocked players never; a private one the viewer may not see by
+     * code only, and their own activity is not read - they follow the others by code, as on the favourites page.
+     *
+     * @return list<PlayerIdentification>
+     */
+    public function favoritesInPickerOrder(string $playerId, int $limit): array
+    {
+        if (Uuid::isValid($playerId) === false) {
+            return [];
+        }
+
+        $notHidden = $this->hiddenPlayers->sqlExclude('fav.id');
+        $memberNotHidden = $this->hiddenPlayers->sqlExclude('hidden_member.player_id');
+        $noHiddenMember = $memberNotHidden === ''
+            ? ''
+            : " AND NOT EXISTS (SELECT 1 FROM puzzling_team_member hidden_member WHERE hidden_member.team_id = me.team_id AND NOT (TRUE{$memberNotHidden}))";
+        $isPrivate = $this->privateProfileAccess->sqlIsPrivate('fav');
+        $halfLife = self::SCORE_HALF_LIFE_DAYS;
+
+        $query = <<<SQL
+SELECT
+    fav.id AS player_id,
+    CASE WHEN {$isPrivate} THEN NULL ELSE fav.name END AS player_name,
+    fav.code AS player_code,
+    CASE WHEN {$isPrivate} THEN NULL ELSE fav.country END AS player_country,
+    CASE WHEN {$isPrivate} THEN NULL ELSE fav.avatar END AS player_avatar,
+    {$isPrivate} AS is_private
+FROM player viewer
+CROSS JOIN LATERAL json_array_elements_text(viewer.favorite_players::json) AS fav_player_id
+INNER JOIN player fav ON fav.id = fav_player_id::uuid
+LEFT JOIN LATERAL (
+    SELECT
+        COUNT(*) AS times_count,
+        MAX(COALESCE(shared.finished_at, shared.tracked_at)) AS last_together_at,
+        COALESCE(SUM(1.0 / (1 + GREATEST(0, EXTRACT(EPOCH FROM (CAST(:now AS TIMESTAMP) - COALESCE(shared.finished_at, shared.tracked_at))) / 86400.0) / {$halfLife})), 0) AS score
+    FROM puzzling_team_member me
+    INNER JOIN puzzling_team_member them ON them.team_id = me.team_id AND them.player_id = fav.id
+    INNER JOIN puzzle_solving_time shared ON shared.puzzling_team_id = me.team_id
+    WHERE me.player_id = viewer.id
+        {$noHiddenMember}
+) together ON TRUE
+LEFT JOIN community_player_stats activity ON activity.player_id = fav.id AND NOT {$isPrivate}
+WHERE viewer.id = :playerId{$notHidden}
+ORDER BY
+    CASE WHEN together.last_together_at >= CAST(:recentSince AS TIMESTAMP) THEN together.last_together_at END DESC NULLS LAST,
+    together.times_count DESC,
+    together.score DESC,
+    activity.last_solved_at DESC NULLS LAST,
+    {$isPrivate},
+    CASE WHEN {$isPrivate} THEN NULL ELSE LOWER(fav.name) END NULLS LAST,
+    fav.code
+LIMIT :limit
+SQL;
+
+        /**
+         * @var list<array{
+         *     player_id: string,
+         *     player_code: string,
+         *     player_name: null|string,
+         *     player_country: null|string,
+         *     player_avatar: null|string,
+         *     is_private: bool,
+         * }> $rows
+         */
+        $rows = $this->database->fetchAllAssociative($query, [
+            'playerId' => $playerId,
+            'now' => $this->clock->now()->format('Y-m-d H:i:s'),
+            'recentSince' => $this->clock->now()->modify('-' . self::RECENT_DAYS . ' days')->format('Y-m-d H:i:s'),
+            'limit' => max(1, $limit),
+        ]);
+
+        return array_map(PlayerIdentification::fromDatabaseRow(...), $rows);
     }
 }

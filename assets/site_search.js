@@ -140,6 +140,62 @@ export function trapIndex(count, currentIndex, shiftKey) {
     return null;
 }
 
+/** What Bootstrap's modals compensate too: whatever is fixed or sticky to the viewport's edges */
+const FIXED_CONTENT = '.fixed-top, .fixed-bottom, .is-fixed, .sticky-top';
+const STICKY_CONTENT = '.sticky-top';
+
+/**
+ * Stops the page scrolling under the overlay without moving it sideways (Jan's F20): hiding a classic scrollbar widens
+ * the page by its width, so the body and everything fixed get that width as padding (a sticky header also a negative
+ * margin, so its background still reaches the edge) - Bootstrap's own modal recipe (ScrollBarHelper), on inline
+ * styles, so a modal opened over the overlay measures no scrollbar, adds nothing and gives back what it found.
+ * Overlay scrollbars (macOS "when scrolling", phones) are 0 px wide: only the overflow changes.
+ *
+ * @returns {function(): void} gives every touched element its inline value back
+ */
+export function lockPageScroll(win) {
+    const doc = win.document;
+    const body = doc.body;
+    const width = Math.max(0, win.innerWidth - doc.documentElement.clientWidth);
+    const restores = [];
+    const set = (element, property, value) => {
+        const before = element.style.getPropertyValue(property);
+        const priority = element.style.getPropertyPriority(property);
+        element.style.setProperty(property, value, priority);
+        restores.push(() => {
+            if (before === '') {
+                element.style.removeProperty(property);
+            } else {
+                element.style.setProperty(property, before, priority);
+            }
+        });
+    };
+    const adjust = (element, property, delta) => {
+        const current = Number.parseFloat(win.getComputedStyle(element).getPropertyValue(property)) || 0;
+        set(element, property, `${current + delta}px`);
+    };
+
+    if (width > 0) {
+        adjust(body, 'padding-right', width);
+        doc.querySelectorAll(FIXED_CONTENT).forEach((element) => {
+            // Only an element as wide as the viewport moves with the scrollbar
+            if (element !== body && win.innerWidth <= element.clientWidth + width) {
+                adjust(element, 'padding-right', width);
+            }
+        });
+        doc.querySelectorAll(STICKY_CONTENT).forEach((element) => {
+            if (element !== body && win.innerWidth <= element.clientWidth + width) {
+                adjust(element, 'margin-right', -width);
+            }
+        });
+    }
+    set(body, 'overflow', 'hidden');
+
+    return () => {
+        restores.reverse().forEach((restore) => restore());
+    };
+}
+
 /** Whether the person is typing somewhere - `/` is a character there, not a shortcut */
 export function isTypingIn(element) {
     if (!element) {

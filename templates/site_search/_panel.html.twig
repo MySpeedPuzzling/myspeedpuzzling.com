@@ -36,7 +36,7 @@
     {#- A real GET form only on the search page (its no-JavaScript fallback); the overlay and the native screen are
         JavaScript-only, and a form at the end of every web page would be the page's last form -#}
     {% set ss_bar_tag = mode == 'page' ? 'form' : 'div' %}
-    <{{ ss_bar_tag }} class="ss-bar" role="search"{% if mode == 'page' %} action="{{ path('site_search') }}" method="get" data-action="submit->site-search#submit"{% endif %}{% if ss_native %} hidden{% endif %}>
+    <{{ ss_bar_tag }} class="ss-bar" role="search"{% if mode == 'page' %} id="ss-form-page" action="{{ path('site_search') }}" method="get" data-action="submit->site-search#submit"{% endif %}{% if ss_native %} hidden{% endif %}>
         <label class="ss-field">
             <i class="ci-search ss-field-icon" aria-hidden="true"></i>
             <span class="visually-hidden">{{ 'menu.search'|trans }}</span>
@@ -63,15 +63,21 @@
                 <i class="bi-upc-scan" aria-hidden="true"></i><i class="ci-locked ss-lock" aria-hidden="true"></i>
             </button>
         {% endif %}
+        {#- The overlay's close: the scan button's twin (×), with the "Esc" hint inside where a keyboard is likely; the same
+            way out as Esc and the backdrop (the focus goes back to the opener) -#}
         {% if mode == 'overlay' %}
-            <button type="button" class="ss-cancel" data-action="site-search#cancel">{{ 'site_search.cancel'|trans }}</button>
-            <kbd class="ss-esc" aria-hidden="true">Esc</kbd>
+            <button type="button" class="ss-close" data-action="site-search#cancel" aria-label="{{ 'site_search.close'|trans }}" aria-keyshortcuts="Escape">
+                <i class="ci-close" aria-hidden="true"></i><kbd class="ss-esc" aria-hidden="true">Esc</kbd>
+            </button>
         {% endif %}
     </{{ ss_bar_tag }}>
 
     {{ include('_barcode_scanner_viewfinder.html.twig', {class: 'ss-camera'}) }}
 
     <div class="ss-body">
+        {#- The filter chips, pinned at the top while the results scroll (outside the results' listbox) -#}
+        {{ include('site_search/_filters.html.twig', {results: ss_query != '' ? results|default(null) : null, mode: mode}) }}
+
         <div data-site-search-target="empty"{% if ss_query != '' %} hidden{% endif %}>
             <section class="ss-section" aria-labelledby="ss-recent-{{ mode }}" data-site-search-target="recent" hidden>
                 <div class="ss-label-row">

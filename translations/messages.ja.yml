@@ -17922,7 +17922,7 @@ league_api:
 site_search:
     placeholder: "パズル、プレイヤー、イベント、EAN…"
     clear: "検索をクリア"
-    cancel: "キャンセル"
+    close: "検索を閉じる"
     results_count: "結果：%count%件"
     recent:
         title: "最近の検索"
@@ -17934,12 +17934,16 @@ site_search:
         members_only: "メンバー限定"
     favorites:
         title: "お気に入りのパズラー"
+        see_all: "すべて表示"
     browse:
         title: "見る"
         puzzles: "パズル"
         brands: "ブランド A–Z"
         players: "プレイヤー"
         events: "イベント"
+    filters:
+        label: "種類で結果を絞り込む"
+        all: "すべて"
     groups:
         puzzles: "パズル"
         players: "プレイヤー"

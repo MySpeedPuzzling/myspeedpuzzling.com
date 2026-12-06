@@ -17956,7 +17956,7 @@ league_api:
 site_search:
     placeholder: "Puzzles, joueurs, événements, EAN…"
     clear: "Effacer la recherche"
-    cancel: "Annuler"
+    close: "Fermer la recherche"
     results_count: "Résultats : %count%"
     recent:
         title: "Recherches récentes"
@@ -17968,12 +17968,16 @@ site_search:
         members_only: "Pour les membres"
     favorites:
         title: "Tes puzzleurs favoris"
+        see_all: "Tout voir"
     browse:
         title: "Parcourir"
         puzzles: "Puzzles"
         brands: "Marques A–Z"
         players: "Joueurs"
         events: "Événements"
+    filters:
+        label: "Filtrer les résultats par type"
+        all: "Tout"
     groups:
         puzzles: "Puzzles"
         players: "Joueurs"

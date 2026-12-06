@@ -942,8 +942,9 @@
                     aria-label="Scan barcode">
                 <i class="bi-upc-scan" aria-hidden="true"></i><i class="ci-locked ss-lock" aria-hidden="true"></i>
             </button>
-                            <button type="button" class="ss-cancel" data-action="site-search#cancel">Cancel</button>
-            <kbd class="ss-esc" aria-hidden="true">Esc</kbd>
+                    <button type="button" class="ss-close" data-action="site-search#cancel" aria-label="Close search" aria-keyshortcuts="Escape">
+                <i class="ci-close" aria-hidden="true"></i><kbd class="ss-esc" aria-hidden="true">Esc</kbd>
+            </button>
             </div>
 
     <div data-barcode-scanner-target="wrapper"
@@ -1008,7 +1009,9 @@
 </div>
 
 
-    <div class="ss-body">
+    <div class="ss-body"><div class="ss-filters" data-site-search-target="filters" data-site-search-filters data-type="all" hidden></div>
+
+
         <div data-site-search-target="empty">
             <section class="ss-section" aria-labelledby="ss-recent-overlay" data-site-search-target="recent" hidden>
                 <div class="ss-label-row">

@@ -17964,7 +17964,7 @@ league_api:
 site_search:
     placeholder: "Puzzle, hráči, eventy, EAN…"
     clear: "Vymazat hledání"
-    cancel: "Zrušit"
+    close: "Zavřít vyhledávání"
     results_count: "Výsledků: %count%"
     recent:
         title: "Nedávná hledání"
@@ -17976,12 +17976,16 @@ site_search:
         members_only: "Pro členy"
     favorites:
         title: "Tvoji oblíbení puzzleři"
+        see_all: "Zobrazit vše"
     browse:
         title: "Procházet"
         puzzles: "Puzzle"
         brands: "Značky A–Z"
         players: "Puzzleři"
         events: "Eventy"
+    filters:
+        label: "Filtrovat výsledky podle typu"
+        all: "Vše"
     groups:
         puzzles: "Puzzle"
         players: "Puzzleři"

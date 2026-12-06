@@ -248,6 +248,8 @@ const nextFrame = (win, run) => (typeof win.requestAnimationFrame === 'function'
  * frame. Whatever scrolled the page in between wins and nothing is laid back: the player (a fling goes on with no touch
  * event), Chromium's own scroll anchoring, or an earlier change's anchor laid back in the same frame (it already moved
  * the page for everything above, this change included). So does the player's touch, wheel or key, and the next visit.
+ * Not laid back net of a fling either: on iOS a `scrollBy` during momentum stops the fling dead (walked 2026-12-06 -
+ * native-chrome.md "Rows that arrive above during a fling"); the row moves the content instead, the fling goes on.
  */
 function anchorKeeper(doc, win) {
     let input = 0;
@@ -850,6 +852,14 @@ export function installNativePageRefresh(Turbo, win = window, liveComponentOf = 
         }
         shownNow();
     });
+    // Back online: a page shown or kept while offline (a copy marked as the player left it, the Messages list's read on
+    // tap) is brought up to date like a page shown again
+    win.addEventListener('online', () => {
+        if (doc.visibilityState !== 'hidden') {
+            shownNow();
+        }
+    });
+
     // The Android shell: its tab selected, or the app back in front with this tab (MainActivity, ShownAgain.kt) - sent on
     // the activity's start, maybe before its WebView is visible again: then it counts once the page is visible
     let shownWhileHidden = false;

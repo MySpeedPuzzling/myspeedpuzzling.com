@@ -50,7 +50,8 @@ const cPage = (notices) => `<!DOCTYPE html><html><head><meta name="turbo-cache-c
 
 // A class B page with a real Live Component (scenarios with `real`: the library of vendor/, run by Stimulus) - what the
 // player can open inside it: Bootstrap's collapse, an expanded list, <details>, a static "show more" list, tabs
-const liveRoot = (version, { props = '{"category":"solo","@checksum":"c1"}', picker = false, grown = false } = {}) => `<div id="live-1" data-controller="live" `
+// `list`: rows of a list inside the component (the row-identity scenario)
+const liveRoot = (version, { props = '{"category":"solo","@checksum":"c1"}', picker = false, grown = false, list = '' } = {}) => `<div id="live-1" data-controller="live" `
     + `data-live-name-value="PuzzleTimes" data-live-url-value="/en/_components/PuzzleTimes" data-live-props-value='${props}'>`
     + `<p id="times-text">times ${version}</p>`
     + `<button id="tog" type="button" class="collapsed" data-bs-toggle="collapse" aria-expanded="false">All my times</button>`
@@ -62,6 +63,7 @@ const liveRoot = (version, { props = '{"category":"solo","@checksum":"c1"}', pic
     + `<span id="spin" class="d-none" data-loading="removeClass(d-none)"></span>`
     + (picker ? `<select id="pick" class="form-select" data-controller="picker"><option value="">All</option></select>` : '')
     + (grown ? `<div class="grown">a row that came</div>` : '')
+    + list
     + `<img id="pic" class="lazy-img" loading="lazy" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" onload="this.classList.add('loaded')">`
     + `</div>`;
 const livePage = (version, options = {}) => `<!DOCTYPE html><html><head><title>Puzzle</title>`
@@ -79,7 +81,7 @@ const otherPage = (text, cacheControl = 'no-cache') => `<!DOCTYPE html><html><he
 
 const START = input.start ?? 'b';
 const pageOptions = { notices: input.notices ?? null, flash: input.flash ?? false, launcher: input.launcher ?? null };
-const firstPage = { a: () => (input.notices !== undefined ? otherPage('faq v1', 'no-preview').replace('<main>', `<main><div id="msp-account-notices">${input.notices}</div>`) : otherPage('faq v1', 'no-preview')), c: () => cPage(input.notices ?? null), live: () => livePage('v1', { picker: input.picker ?? false, second: input.second ?? false }) }[START] ?? (() => bPage('v1', { extraMain: input.extraMain ?? '', ...pageOptions }));
+const firstPage = { a: () => (input.notices !== undefined ? otherPage('faq v1', 'no-preview').replace('<main>', `<main><div id="msp-account-notices">${input.notices}</div>`) : otherPage('faq v1', 'no-preview')), c: () => cPage(input.notices ?? null), live: () => livePage('v1', { picker: input.picker ?? false, second: input.second ?? false, list: input.list ?? '' }) }[START] ?? (() => bPage('v1', { extraMain: input.extraMain ?? '', ...pageOptions }));
 const dom = new JSDOM(firstPage(), { url: 'https://msp.test/en/puzzle/1', pretendToBeVisual: true });
 const w = dom.window;
 for (const key of Object.getOwnPropertyNames(w)) {
@@ -125,7 +127,7 @@ const freshOptions = { notices: input.freshNotices !== undefined ? input.freshNo
 let answer = (path) => ({
     status: path === '/en/puzzle/1' ? (input.freshStatus ?? 200) : 200,
     body: path === '/en/puzzle/1'
-        ? (START === 'live' ? livePage('v2') : bPage('v2', { rows: 2, extraMain: input.freshExtraMain ?? input.extraMain ?? '', ...freshOptions, assets: input.freshAssetsChanged ? '<script src="/build/app.2.js" data-turbo-track="reload"></script>' : '' }))
+        ? (START === 'live' ? livePage('v2', { list: input.freshList ?? input.list ?? '' }) : bPage('v2', { rows: 2, extraMain: input.freshExtraMain ?? input.extraMain ?? '', ...freshOptions, assets: input.freshAssetsChanged ? '<script src="/build/app.2.js" data-turbo-track="reload"></script>' : '' }))
         : otherPage(`${path} fetched`),
 });
 // The account notices alone (native_account_notices): the region with what the server has now
@@ -672,6 +674,45 @@ switch (input.scenario) {
             }
             await settle(input.between ?? 300);
         }
+        out.after = state();
+        break;
+    }
+    // Rows keyed by id or not: a row that arrives above on a page shown again (outside a component Turbo's morph, inside
+    // one the library's own) - does the node the player looked at keep its row, or is it rewritten by position?
+    case 'row-identity': {
+        let visibility = 'visible';
+        Object.defineProperty(w.document, 'visibilityState', { get: () => visibility, configurable: true });
+        await settle(100);
+        const marked = new Map();
+        w.document.querySelectorAll('[data-row]').forEach((row) => {
+            row.__mark = row.getAttribute('data-row');
+            marked.set(row.__mark, row);
+        });
+        w.document.body.setAttribute('data-msp-fetched-at', String(Date.now() - 60000));
+        visibility = 'hidden';
+        w.document.dispatchEvent(new w.Event('visibilitychange'));
+        await settle(1100);
+        visibility = 'visible';
+        w.document.dispatchEvent(new w.Event('visibilitychange'));
+        await settle(600);
+        out.rows = [...marked.entries()].map(([mark, row]) => ({ mark, text: row.textContent.trim(), connected: row.isConnected }));
+        out.order = [...w.document.querySelectorAll('[data-row]')].map((row) => row.textContent.trim());
+        break;
+    }
+    // Back while offline keeps the copy as it is; the connection back brings the refresh (a copy that shows something the
+    // server never got - the Messages list's read on tap - is put right then)
+    case 'back-online': {
+        let online = false;
+        Object.defineProperty(w.navigator, 'onLine', { get: () => online, configurable: true });
+        w.document.body.setAttribute('data-msp-fetched-at', String(Date.now() - 60000));
+        await leave();
+        requests.length = 0;
+        await back();
+        out.offlineRequests = requests.length;
+        out.offline = state();
+        online = true;
+        w.dispatchEvent(new w.Event('online'));
+        await settle(400);
         out.after = state();
         break;
     }

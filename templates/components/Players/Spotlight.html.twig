@@ -165,7 +165,7 @@
                     {% else %}
                         <ol class="players-spotlight-list" role="list">
                             {% for person in list.people %}
-                                <li{% if loop.index > visible_rows %} class="players-spotlight-extra" data-players-spotlight-more-target="extra"{% endif %}>
+                                <li id="spotlight-{{ list.key }}-{{ person.playerId }}"{% if loop.index > visible_rows %} class="players-spotlight-extra" data-players-spotlight-more-target="extra"{% endif %}>
                                     {% if list.key == 'active' %}
                                         {{ include('players/_person.html.twig', {
                                             player: person,

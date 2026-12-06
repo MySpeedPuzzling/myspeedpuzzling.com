@@ -81,6 +81,7 @@ final readonly class NativeSnapshotPolicy
         'brand_pieces_puzzles' => 'a brand\'s puzzles of one piece count',
         'puzzle_brands' => 'the brand directory: brand and puzzle counts grow with catalogue approvals',
         'players' => 'the Puzzlers page: precomputed every 15 minutes, plus the viewer\'s suggestions',
+        'conversations_list' => 'Messages: the GET marks nothing read (opening a thread does); a tapped conversation shows as read before the visit starts (conversation_list_controller.js readOnTap - the copy and the screenshot have it read), the refresh brings the rest a round trip later; the request cards\' forms are untouched hidden fields',
     ];
 
     /**
@@ -100,6 +101,7 @@ final readonly class NativeSnapshotPolicy
     public const array NEVER_INSTANT_ROUTES = [
         'hub' => 'Home: the activity feed changes several times a minute - class B (refreshed in place), never A',
         'recent_activity' => 'the live activity feed - class B (refreshed in place), never A',
+        'conversations_list' => 'unread conversations and pending requests - class B (the tapped one read at once, refreshed in place), never A',
         ...self::NEVER_KEPT_ROUTES,
     ];
 
@@ -111,8 +113,7 @@ final readonly class NativeSnapshotPolicy
         'notifications' => 'opening it marks the notifications read; new ones must show',
         'notifications_dropdown' => 'opening the bell marks the notifications read',
         'conversation_detail' => 'opening the thread marks the messages read; the chat is live',
-        'conversations_list' => 'unread conversations and pending requests - would need the optimistic read on tap first (proposal section 6)',
-        'conversations_list_tab' => 'unread conversations and pending requests',
+        'conversations_list_tab' => 'the Messages list\'s tab content fetched by conversation_list_controller.js - a fragment, never a page',
         'membership' => 'membership and billing state',
         'native_membership_open' => 'the in-app purchase hand-off',
         // Clocks and live competition pages

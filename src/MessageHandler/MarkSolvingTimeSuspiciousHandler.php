@@ -18,6 +18,7 @@ use SpeedPuzzling\Web\Services\SuspiciousTimes\SuspicionFingerprint;
 use SpeedPuzzling\Web\Services\SuspiciousTimes\SuspiciousTimeDecisionRecorder;
 use SpeedPuzzling\Web\Value\SuspiciousTimeDecisionKind;
 use SpeedPuzzling\Web\Value\SuspiciousTimeReason;
+use SpeedPuzzling\Web\Value\TimeVerificationPrivacy;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
 /**
@@ -49,6 +50,9 @@ readonly final class MarkSolvingTimeSuspiciousHandler
         // Read under the case's row lock: the scan or an edit holding it has written by then
         $case = $this->suspiciousTimeCaseRepository->getForUpdate($message->caseId);
         $moderator = $this->playerRepository->get($message->decidedById);
+
+        // A private player's time is for admins only - a moderator never saw it (docs/features/suspicious-time-review.md)
+        TimeVerificationPrivacy::assertShownTo($moderator, $case->time);
         $time = $case->time;
         $fingerprint = SuspicionFingerprint::ofTime($time);
 

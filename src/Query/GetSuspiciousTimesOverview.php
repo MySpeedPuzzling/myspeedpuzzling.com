@@ -16,6 +16,7 @@ use SpeedPuzzling\Web\Value\SuspiciousTimeReason;
 use SpeedPuzzling\Web\Value\SuspiciousTimeReasonCode;
 use SpeedPuzzling\Web\Value\SuspiciousTimeReplyAnswer;
 use SpeedPuzzling\Web\Value\SuspiciousTimeResponse;
+use SpeedPuzzling\Web\Value\TimeVerificationPrivacy;
 
 /**
  * The "Numbers" and "Decision log" tabs of the time verification queue (docs/features/suspicious-time-review.md,
@@ -46,13 +47,16 @@ readonly final class GetSuspiciousTimesOverview
     /**
      * Newest first. A decision about a puzzle a competition keeps secret (PuzzleSecrecy) shows neither the puzzle's
      * name and piece count nor what the player reads until the reveal - like every moderator queue, which leaves such
-     * puzzles out; an "another edition" whose puzzle became secret or hidden since is left out of the reasons.
+     * puzzles out; an "another edition" whose puzzle became secret or hidden since is left out of the reasons. A
+     * moderator does not see decisions about a private player's times (TimeVerificationPrivacy) - the tab's total
+     * counts the same (GetSuspiciousTimeQueue::counts()).
      *
      * @return list<SuspiciousTimeDecisionLogItem>
      */
-    public function log(int $page): array
+    public function log(int $page, bool $isAdmin): array
     {
         $secret = PuzzleSecrecy::sqlSecret('p');
+        $trackerShown = TimeVerificationPrivacy::sqlTrackerShown($isAdmin, 'd.tracker_id');
         $query = <<<SQL
 SELECT
     d.id, d.decision, d.decided_at, d.puzzle_id, d.time_id, d.tracker_id, d.reasons_shown, d.note, d.snapshot,
@@ -63,6 +67,7 @@ SELECT
     d.time_id IS NOT NULL AND EXISTS (SELECT 1 FROM puzzle_solving_time t WHERE t.id = d.time_id) AS time_exists
 FROM suspicious_time_decision d
 LEFT JOIN player tracker ON tracker.id = d.tracker_id
+WHERE {$trackerShown}
 ORDER BY d.decided_at DESC, d.id DESC
 LIMIT :limit OFFSET :offset
 SQL;

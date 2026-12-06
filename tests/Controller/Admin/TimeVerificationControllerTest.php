@@ -356,6 +356,75 @@ final class TimeVerificationControllerTest extends WebTestCase
         self::assertCount(0, $crawler->filter('form[action$="/' . SuspiciousTimesFixture::CASE_PENDING_FAST . '/mark"]'));
     }
 
+    public function testAPrivatePlayersTimeIsForAdminsOnly(): void
+    {
+        $browser = $this->signedInModerator();
+        // Seen before the player went private: every action of the card
+        $crawler = $browser->request('GET', '/admin/time-verification?tab=fast');
+        $mark = $this->formOf($crawler, SuspiciousTimesFixture::CASE_PENDING_FAST, 'mark');
+        $trust = $this->formOf($crawler, SuspiciousTimesFixture::CASE_PENDING_FAST, 'trust');
+        $notSure = $this->formOf($crawler, SuspiciousTimesFixture::CASE_PENDING_FAST, 'not-sure');
+
+        $database = $browser->getContainer()->get(Connection::class);
+        $database->executeStatement('UPDATE player SET is_private = true WHERE id = :id', ['id' => SuspiciousTimesFixture::PLAYER_STEADY]);
+        $database->executeStatement(
+            "INSERT INTO suspicious_time_decision (id, decision, decided_at, puzzle_id, time_id, tracker_id, reasons_shown, snapshot) VALUES (gen_random_uuid(), 'trusted', " . TestClock::SQL_NOW . ", :puzzleId, :timeId, :trackerId, '[]', '{}')",
+            ['puzzleId' => SuspiciousTimesFixture::PUZZLE_HARBOUR, 'timeId' => SuspiciousTimesFixture::TIME_STEADY_TYPO, 'trackerId' => SuspiciousTimesFixture::PLAYER_STEADY],
+        );
+
+        // Not in the tab, not in the menu count, not opened by its id, not in the decision log
+        $crawler = $browser->request('GET', '/admin/time-verification?tab=fast');
+        self::assertResponseIsSuccessful();
+        self::assertCount(0, $crawler->filter('#case-' . SuspiciousTimesFixture::CASE_PENDING_FAST));
+        self::assertStringNotContainsString('Sam Steady', $crawler->filter('main')->text());
+        // Both pending cases of the fixtures are Sam's
+        self::assertStringContainsString('Time verification 0', preg_replace('/\s+/', ' ', $crawler->filter('a.dropdown-item[href="/admin/time-verification"]')->text()) ?? '');
+
+        $crawler = $browser->request('GET', '/admin/time-verification?case=' . SuspiciousTimesFixture::CASE_PENDING_FAST);
+        self::assertResponseIsSuccessful();
+        self::assertCount(0, $crawler->filter('#case-' . SuspiciousTimesFixture::CASE_PENDING_FAST));
+
+        $crawler = $browser->request('GET', '/admin/time-verification?tab=log');
+        self::assertStringNotContainsString('Sam Steady', $crawler->filter('main')->text());
+
+        // A decision from the page opened before is refused as if the case did not exist
+        foreach ([$mark, $trust, $notSure] as $form) {
+            $browser->submit($form);
+            self::assertResponseStatusCodeSame(Response::HTTP_NOT_FOUND);
+        }
+
+        self::assertSame(SuspiciousTimeCaseStatus::Pending, $this->case($browser, SuspiciousTimesFixture::CASE_PENDING_FAST)->status);
+        self::assertSame(0, $database->fetchOne('SELECT COUNT(*) FROM moderation_escalation'));
+
+        // An admin sees and decides it
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+        $crawler = $browser->request('GET', '/admin/time-verification?tab=fast');
+        $card = $crawler->filter('#case-' . SuspiciousTimesFixture::CASE_PENDING_FAST);
+        self::assertCount(1, $card);
+        self::assertStringContainsString('Sam Steady', $card->text());
+        self::assertStringContainsString('Private profile', $card->text());
+        self::assertStringContainsString('Sam Steady', $browser->request('GET', '/admin/time-verification?tab=log')->filter('main')->text());
+
+        $browser->submit($this->formOf($crawler, SuspiciousTimesFixture::CASE_PENDING_FAST, 'trust'));
+        self::assertResponseRedirects('/admin/time-verification?tab=fast');
+        self::assertSame(SuspiciousTimeCaseStatus::Trusted, $this->case($browser, SuspiciousTimesFixture::CASE_PENDING_FAST)->status);
+    }
+
+    public function testAModeratorCannotKeepAPrivatePlayersRepliedTimeMarked(): void
+    {
+        $browser = $this->signedInModerator();
+        $this->answerTheMarkedTimeIsCorrect($browser);
+        $form = $this->formOf($browser->request('GET', '/admin/time-verification?tab=replied'), SuspiciousTimesFixture::CASE_MARKED, 'keep');
+        $browser->getContainer()->get(Connection::class)->executeStatement('UPDATE player SET is_private = true WHERE id = :id', ['id' => SuspiciousTimesFixture::PLAYER_MARKED]);
+
+        self::assertCount(0, $browser->request('GET', '/admin/time-verification?tab=replied')->filter('#case-' . SuspiciousTimesFixture::CASE_MARKED));
+
+        $browser->submit($form, ['note' => 'Far beyond your other 520s.']);
+
+        self::assertResponseStatusCodeSame(Response::HTTP_NOT_FOUND);
+        self::assertNull($this->notice($browser)->answer);
+    }
+
     public function testThePageKeepsItsPlaceAfterAnAction(): void
     {
         $browser = $this->signedInModerator();

@@ -24,6 +24,7 @@ use SpeedPuzzling\Web\Value\SuspiciousTimeReason;
 use SpeedPuzzling\Web\Value\SuspiciousTimeReplyAnswer;
 use SpeedPuzzling\Web\Value\SuspiciousTimeResponse;
 use SpeedPuzzling\Web\Value\SuspiciousTimeTier;
+use SpeedPuzzling\Web\Value\TimeVerificationPrivacy;
 
 /**
  * What the cards of one page of the time verification queue show (docs/features/suspicious-time-review.md,
@@ -31,8 +32,9 @@ use SpeedPuzzling\Web\Value\SuspiciousTimeTier;
  * page holds - the cases, the players' numbers, their baselines, other results of the same day, the notices and the
  * people of pair/team results.
  *
- * Admin / moderator tooling: every queued time is shown, a private player's included - and only their queued times
- * (Jan, 2026-10-07). The leaderboard place is counted for these cases only, and not for slow times: the number of
+ * Admin / moderator tooling: a private player's queued times are shown to admins only - and only their queued times
+ * (TimeVerificationPrivacy, Jan 2026-12-06): for a moderator a case of such a tracker is no card at all, whatever
+ * asked for it, and a private member of a pair/team is "Private player". The leaderboard place is counted for these cases only, and not for slow times: the number of
  * other people (pairs, teams) with a faster unflagged time of the same kind on the puzzle, plus one.
  */
 readonly final class GetSuspiciousTimeCaseDetail
@@ -48,24 +50,26 @@ readonly final class GetSuspiciousTimeCaseDetail
      * @param list<string> $caseIds
      * @return list<SuspiciousTimeCaseCard> in the order of $caseIds
      */
-    public function cards(array $caseIds): array
+    public function cards(array $caseIds, bool $isAdmin): array
     {
         if ($caseIds === []) {
             return [];
         }
 
-        $rows = $this->caseRows($caseIds);
+        $rows = $this->caseRows($caseIds, $isAdmin);
 
         if ($rows === []) {
             return [];
         }
 
+        // Only the cases the reviewer may see are read further
+        $shownCaseIds = array_column($rows, 'case_id');
         $playerIds = array_values(array_unique(array_column($rows, 'player_id')));
         $playerResults = $this->playerResults($playerIds);
         $baselines = $this->baselines($playerIds);
-        $sameDay = $this->sameDayResults($caseIds);
-        $notices = $this->notices($caseIds);
-        $groupMembers = $this->groupMembers(array_values(array_map(
+        $sameDay = $this->sameDayResults($shownCaseIds);
+        $notices = $this->notices($shownCaseIds);
+        $groupMembers = $this->groupMembers($isAdmin, array_values(array_map(
             static fn (array $row): string => $row['time_id'],
             array_filter($rows, static fn (array $row): bool => $row['puzzling_team_id'] !== null),
         )));
@@ -163,9 +167,10 @@ readonly final class GetSuspiciousTimeCaseDetail
      * @param list<string> $caseIds
      * @return list<array{case_id: string, status: string, origin: string, direction: null|string, tier: null|string, score: null|float|string, reasons: string, expected_seconds: null|int, expected_source: null|string, detector_version: null|int, fingerprint: string, current_fingerprint: string, detected_at: string, decided_at: null|string, decided_by_name: null|string, decided_by_code: null|string, reasons_shown: string, moderator_note: null|string, marked_at: null|string, player_edited_at: null|string, time_id: string, seconds_to_solve: null|int, finished_at: null|string, finished_at_precision: null|string, tracked_at: string, puzzling_type: string, puzzlers_count: int, puzzling_team_id: null|string, comment: null|string, finished_puzzle_photo: null|string, first_attempt: bool, unboxed: bool, suspicious: bool, puzzle_id: string, puzzle_name: string, pieces_count: int, puzzle_image: null|string, manufacturer_name: null|string, solved_times_solo_count: null|int, median_time_solo: null|int, fastest_time_solo: null|int, solved_times_duo_count: null|int, median_time_duo: null|int, fastest_time_duo: null|int, solved_times_team_count: null|int, median_time_team: null|int, fastest_time_team: null|int, difficulty_score: null|float|string, player_id: string, player_name: null|string, player_code: string, is_private: bool, competition_name: null|string, round_name: null|string, ahead: null|int|string}>
      */
-    private function caseRows(array $caseIds): array
+    private function caseRows(array $caseIds, bool $isAdmin): array
     {
         $fingerprint = SuspicionFingerprint::sql('pst', 'p');
+        $trackerShown = TimeVerificationPrivacy::sqlTrackerShown($isAdmin, 'pst.player_id');
         $query = <<<SQL
 SELECT
     c.id AS case_id, c.status, c.origin, c.direction, c.tier, c.score, c.reasons, c.expected_seconds, c.expected_source,
@@ -205,7 +210,7 @@ LEFT JOIN LATERAL (
         -- A slow time's place says nothing - and would count nearly every result of the puzzle
         AND c.direction IS DISTINCT FROM :slow
 ) board ON pst.seconds_to_solve IS NOT NULL
-WHERE c.id IN (:caseIds)
+WHERE c.id IN (:caseIds) AND {$trackerShown}
 SQL;
 
         /** @var list<array{case_id: string, status: string, origin: string, direction: null|string, tier: null|string, score: null|float|string, reasons: string, expected_seconds: null|int, expected_source: null|string, detector_version: null|int, fingerprint: string, current_fingerprint: string, detected_at: string, decided_at: null|string, decided_by_name: null|string, decided_by_code: null|string, reasons_shown: string, moderator_note: null|string, marked_at: null|string, player_edited_at: null|string, time_id: string, seconds_to_solve: null|int, finished_at: null|string, finished_at_precision: null|string, tracked_at: string, puzzling_type: string, puzzlers_count: int, puzzling_team_id: null|string, comment: null|string, finished_puzzle_photo: null|string, first_attempt: bool, unboxed: bool, suspicious: bool, puzzle_id: string, puzzle_name: string, pieces_count: int, puzzle_image: null|string, manufacturer_name: null|string, solved_times_solo_count: null|int, median_time_solo: null|int, fastest_time_solo: null|int, solved_times_duo_count: null|int, median_time_duo: null|int, fastest_time_duo: null|int, solved_times_team_count: null|int, median_time_team: null|int, fastest_time_team: null|int, difficulty_score: null|float|string, player_id: string, player_name: null|string, player_code: string, is_private: bool, competition_name: null|string, round_name: null|string, ahead: null|int|string}> $rows */
@@ -381,14 +386,15 @@ SQL;
      * @param list<string> $timeIds
      * @return array<string, list<string>>
      */
-    private function groupMembers(array $timeIds): array
+    private function groupMembers(bool $isAdmin, array $timeIds): array
     {
         if ($timeIds === []) {
             return [];
         }
 
+        $member = TimeVerificationPrivacy::sqlMemberName($isAdmin, 'pl', 'ptm.guest_name');
         $query = <<<SQL
-SELECT pst.id AS time_id, COALESCE(pl.name, '#' || pl.code, ptm.guest_name) AS member
+SELECT pst.id AS time_id, {$member} AS member
 FROM puzzle_solving_time pst
 JOIN puzzling_team_member ptm ON ptm.team_id = pst.puzzling_team_id
 LEFT JOIN player pl ON pl.id = ptm.player_id

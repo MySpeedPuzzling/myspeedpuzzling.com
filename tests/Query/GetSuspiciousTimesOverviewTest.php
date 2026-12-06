@@ -60,7 +60,7 @@ final class GetSuspiciousTimesOverviewTest extends KernelTestCase
             SuspicionFingerprint::ofTime($time),
         ));
 
-        $log = $this->overview->log(1);
+        $log = $this->overview->log(1, isAdmin: true);
 
         self::assertCount(1, $log);
         self::assertSame(SuspiciousTimeDecisionKind::Marked, $log[0]->decision);
@@ -83,7 +83,7 @@ final class GetSuspiciousTimesOverviewTest extends KernelTestCase
             ['id' => SuspiciousTimesFixture::PUZZLE_HARBOUR],
         );
 
-        $log = $this->overview->log(1);
+        $log = $this->overview->log(1, isAdmin: true);
         self::assertTrue($log[0]->puzzleSecret);
         self::assertNull($log[0]->puzzleName);
         self::assertNull($log[0]->piecesCount);

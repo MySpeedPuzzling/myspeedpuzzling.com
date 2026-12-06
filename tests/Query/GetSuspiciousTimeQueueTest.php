@@ -43,17 +43,56 @@ final class GetSuspiciousTimeQueueTest extends KernelTestCase
         $this->entityManager = self::getContainer()->get(EntityManagerInterface::class);
     }
 
+    public function testAPrivateTrackersTimesAreLeftOutForAModerator(): void
+    {
+        $this->database->executeStatement('UPDATE player SET is_private = true WHERE id = :id', ['id' => SuspiciousTimesFixture::PLAYER_STEADY]);
+        $this->database->executeStatement(
+            "INSERT INTO suspicious_time_decision (id, decision, decided_at, puzzle_id, time_id, tracker_id, reasons_shown, snapshot) VALUES (gen_random_uuid(), 'trusted', " . TestClock::SQL_NOW . ", :puzzleId, :timeId, :trackerId, '[]', '{}')",
+            ['puzzleId' => SuspiciousTimesFixture::PUZZLE_HARBOUR, 'timeId' => SuspiciousTimesFixture::TIME_STEADY_FAST, 'trackerId' => SuspiciousTimesFixture::PLAYER_STEADY],
+        );
+
+        // A moderator: as if the time were not there (docs/features/suspicious-time-review.md "Private profiles")
+        self::assertSame([], $this->queue->pending(SuspicionDirection::Fast, 1, isAdmin: false)->caseIds);
+        self::assertSame(0, $this->queue->counts(isAdmin: false)->fast);
+        self::assertSame(0, $this->queue->counts(isAdmin: false)->decisions);
+        // Both pending cases of the fixtures are Sam's
+        self::assertSame(0, $this->queue->countPending(isAdmin: false));
+        self::assertSame(0, $this->queue->counts(isAdmin: false)->slow);
+
+        // An admin sees it all
+        self::assertSame([SuspiciousTimesFixture::CASE_PENDING_FAST], $this->queue->pending(SuspicionDirection::Fast, 1, isAdmin: true)->caseIds);
+        self::assertSame(1, $this->queue->counts(isAdmin: true)->fast);
+        self::assertSame(1, $this->queue->counts(isAdmin: true)->decisions);
+        self::assertSame(2, $this->queue->countPending(isAdmin: true));
+    }
+
+    public function testAModeratorsPuzzleCardsAndDecidedTabsLeaveOutAPrivateTrackersTimes(): void
+    {
+        $eda = $this->raiseCopyOf(SuspiciousTimesFixture::TIME_STEADY_FAST, ['player_id' => SuspiciousTimesFixture::PLAYER_EDITION]);
+        $this->database->executeStatement('UPDATE player SET is_private = true WHERE id IN (:steady, :marked)', ['steady' => SuspiciousTimesFixture::PLAYER_STEADY, 'marked' => SuspiciousTimesFixture::PLAYER_MARKED]);
+
+        // Two players make the admin's card; for a moderator only Eda is raised - one player, no card, a case of the list
+        self::assertCount(1, $this->queue->puzzleCards(SuspicionDirection::Fast, isAdmin: true));
+        self::assertSame([], $this->queue->puzzleCards(SuspicionDirection::Fast, isAdmin: false));
+        self::assertSame([$eda['caseId']], $this->queue->pending(SuspicionDirection::Fast, 1, isAdmin: false)->caseIds);
+
+        // Mia's marked time
+        self::assertSame([SuspiciousTimesFixture::CASE_MARKED], $this->queue->decidedCaseIds(SuspiciousTimeQueueTab::Marked, 1, isAdmin: true));
+        self::assertSame([], $this->queue->decidedCaseIds(SuspiciousTimeQueueTab::Marked, 1, isAdmin: false));
+        self::assertSame(0, $this->queue->counts(isAdmin: false)->marked);
+    }
+
     public function testEachTabListsItsCases(): void
     {
-        self::assertSame([SuspiciousTimesFixture::CASE_PENDING_FAST], $this->queue->pending(SuspicionDirection::Fast, 1)->caseIds);
-        self::assertSame([SuspiciousTimesFixture::CASE_PENDING_SLOW], $this->queue->pending(SuspicionDirection::Slow, 1)->caseIds);
-        self::assertSame([SuspiciousTimesFixture::CASE_MARKED], $this->queue->decidedCaseIds(SuspiciousTimeQueueTab::Marked, 1));
-        self::assertSame([], $this->queue->decidedCaseIds(SuspiciousTimeQueueTab::Replied, 1));
-        self::assertSame([], $this->queue->decidedCaseIds(SuspiciousTimeQueueTab::Trusted, 1));
+        self::assertSame([SuspiciousTimesFixture::CASE_PENDING_FAST], $this->queue->pending(SuspicionDirection::Fast, 1, isAdmin: true)->caseIds);
+        self::assertSame([SuspiciousTimesFixture::CASE_PENDING_SLOW], $this->queue->pending(SuspicionDirection::Slow, 1, isAdmin: true)->caseIds);
+        self::assertSame([SuspiciousTimesFixture::CASE_MARKED], $this->queue->decidedCaseIds(SuspiciousTimeQueueTab::Marked, 1, isAdmin: true));
+        self::assertSame([], $this->queue->decidedCaseIds(SuspiciousTimeQueueTab::Replied, 1, isAdmin: true));
+        self::assertSame([], $this->queue->decidedCaseIds(SuspiciousTimeQueueTab::Trusted, 1, isAdmin: true));
 
-        $counts = $this->queue->counts();
+        $counts = $this->queue->counts(isAdmin: true);
         self::assertSame([1, 1, 0, 1, 0, 0], [$counts->fast, $counts->slow, $counts->replied, $counts->marked, $counts->trusted, $counts->decisions]);
-        self::assertSame(2, $this->queue->countPending());
+        self::assertSame(2, $this->queue->countPending(isAdmin: true));
     }
 
     public function testAPlayersReplyOrEditBringsTheMarkedCaseToPlayerReplied(): void
@@ -62,25 +101,25 @@ final class GetSuspiciousTimeQueueTest extends KernelTestCase
         $notice->respond(SuspiciousTimeResponse::SaysCorrect, 'It is right.', $this->now());
         $this->entityManager->flush();
 
-        self::assertSame([SuspiciousTimesFixture::CASE_MARKED], $this->queue->decidedCaseIds(SuspiciousTimeQueueTab::Replied, 1));
-        self::assertSame(1, $this->queue->counts()->replied);
+        self::assertSame([SuspiciousTimesFixture::CASE_MARKED], $this->queue->decidedCaseIds(SuspiciousTimeQueueTab::Replied, 1, isAdmin: true));
+        self::assertSame(1, $this->queue->counts(isAdmin: true)->replied);
 
         // Leaving it as it is answers nothing a moderator has to look at
         $this->database->executeStatement("UPDATE suspicious_time_notice SET response = 'left_as_is' WHERE id = :id", ['id' => SuspiciousTimesFixture::NOTICE_MARKED]);
-        self::assertSame([], $this->queue->decidedCaseIds(SuspiciousTimeQueueTab::Replied, 1));
+        self::assertSame([], $this->queue->decidedCaseIds(SuspiciousTimeQueueTab::Replied, 1, isAdmin: true));
 
         // An edit of a marked time that still needs a person
         $this->database->executeStatement('UPDATE suspicious_time_case SET player_edited_at = ' . TestClock::SQL_NOW . ' WHERE id = :id', ['id' => SuspiciousTimesFixture::CASE_MARKED]);
-        self::assertSame([SuspiciousTimesFixture::CASE_MARKED], $this->queue->decidedCaseIds(SuspiciousTimeQueueTab::Replied, 1));
+        self::assertSame([SuspiciousTimesFixture::CASE_MARKED], $this->queue->decidedCaseIds(SuspiciousTimeQueueTab::Replied, 1, isAdmin: true));
     }
 
     public function testTrustedCasesAreVerifiedFine(): void
     {
         $this->database->executeStatement("UPDATE suspicious_time_case SET status = 'trusted', decided_at = " . TestClock::SQL_NOW . " WHERE id = :id", ['id' => SuspiciousTimesFixture::CASE_PENDING_SLOW]);
 
-        self::assertSame([SuspiciousTimesFixture::CASE_PENDING_SLOW], $this->queue->decidedCaseIds(SuspiciousTimeQueueTab::Trusted, 1));
-        self::assertSame([], $this->queue->pending(SuspicionDirection::Slow, 1)->caseIds);
-        self::assertSame(1, $this->queue->counts()->trusted);
+        self::assertSame([SuspiciousTimesFixture::CASE_PENDING_SLOW], $this->queue->decidedCaseIds(SuspiciousTimeQueueTab::Trusted, 1, isAdmin: true));
+        self::assertSame([], $this->queue->pending(SuspicionDirection::Slow, 1, isAdmin: true)->caseIds);
+        self::assertSame(1, $this->queue->counts(isAdmin: true)->trusted);
     }
 
     public function testStrongCasesComeBeforePossibleOnes(): void
@@ -88,7 +127,7 @@ final class GetSuspiciousTimeQueueTest extends KernelTestCase
         // Eda's fast Lighthouse Cove time, a possible case with a far higher score
         $possible = $this->raiseCopyOf(SuspiciousTimesFixture::TIME_EDITION_FAST, [], SuspiciousTimeTier::Possible, score: 9.0);
 
-        $page = $this->queue->pending(SuspicionDirection::Fast, 1);
+        $page = $this->queue->pending(SuspicionDirection::Fast, 1, isAdmin: true);
         self::assertSame([SuspiciousTimesFixture::CASE_PENDING_FAST, $possible['caseId']], $page->caseIds);
         self::assertSame(2, $page->total);
     }
@@ -103,14 +142,14 @@ final class GetSuspiciousTimeQueueTest extends KernelTestCase
             ['harbour' => SuspiciousTimesFixture::PUZZLE_HARBOUR, 'lighthouse' => SuspiciousTimesFixture::PUZZLE_LIGHTHOUSE_3000],
         );
 
-        self::assertSame([$leading['caseId'], SuspiciousTimesFixture::CASE_PENDING_FAST], $this->queue->pending(SuspicionDirection::Fast, 1)->caseIds);
+        self::assertSame([$leading['caseId'], SuspiciousTimesFixture::CASE_PENDING_FAST], $this->queue->pending(SuspicionDirection::Fast, 1, isAdmin: true)->caseIds);
     }
 
     public function testSeveralPlayersRaisedOnOnePuzzleMakeAPuzzleCard(): void
     {
         $eda = $this->raiseCopyOf(SuspiciousTimesFixture::TIME_STEADY_FAST, ['player_id' => SuspiciousTimesFixture::PLAYER_EDITION]);
 
-        $cards = $this->queue->puzzleCards(SuspicionDirection::Fast);
+        $cards = $this->queue->puzzleCards(SuspicionDirection::Fast, isAdmin: true);
         self::assertCount(1, $cards);
         self::assertSame(SuspiciousTimesFixture::PUZZLE_HARBOUR, $cards[0]->puzzleId);
         self::assertSame(4000, $cards[0]->piecesCount);
@@ -120,11 +159,11 @@ final class GetSuspiciousTimeQueueTest extends KernelTestCase
         self::assertSame(SuspiciousTimeReasonCode::FasterThanUsual, $cards[0]->cases[0]->trigger()?->code);
 
         // ... and its cases are not in the list again
-        self::assertSame([], $this->queue->pending(SuspicionDirection::Fast, 1)->caseIds);
+        self::assertSame([], $this->queue->pending(SuspicionDirection::Fast, 1, isAdmin: true)->caseIds);
         // The tab still counts them
-        self::assertSame(2, $this->queue->counts()->fast);
+        self::assertSame(2, $this->queue->counts(isAdmin: true)->fast);
         // A card is per direction
-        self::assertSame([], $this->queue->puzzleCards(SuspicionDirection::Slow));
+        self::assertSame([], $this->queue->puzzleCards(SuspicionDirection::Slow, isAdmin: true));
     }
 
     public function testRaisedTimesOfAPopularPuzzleMakeNoCard(): void
@@ -133,16 +172,16 @@ final class GetSuspiciousTimeQueueTest extends KernelTestCase
 
         // 2 raised of 10 solo results is still a fifth - pair results are not comparable with solo times
         $this->setResultCounts(SuspiciousTimesFixture::PUZZLE_HARBOUR, solo: 10, duo: 40);
-        self::assertCount(1, $this->queue->puzzleCards(SuspicionDirection::Fast));
+        self::assertCount(1, $this->queue->puzzleCards(SuspicionDirection::Fast, isAdmin: true));
 
         // Of 11 they are a chance on a popular puzzle - back in the list one by one
         $this->setResultCounts(SuspiciousTimesFixture::PUZZLE_HARBOUR, solo: 11, duo: 0);
-        self::assertSame([], $this->queue->puzzleCards(SuspicionDirection::Fast));
-        self::assertEqualsCanonicalizing([SuspiciousTimesFixture::CASE_PENDING_FAST, $eda['caseId']], $this->queue->pending(SuspicionDirection::Fast, 1)->caseIds);
+        self::assertSame([], $this->queue->puzzleCards(SuspicionDirection::Fast, isAdmin: true));
+        self::assertEqualsCanonicalizing([SuspiciousTimesFixture::CASE_PENDING_FAST, $eda['caseId']], $this->queue->pending(SuspicionDirection::Fast, 1, isAdmin: true)->caseIds);
 
         // ... unless the puzzle is far off its usual difficulty
         $this->setDifficulty(SuspiciousTimesFixture::PUZZLE_HARBOUR, 0.4);
-        self::assertCount(1, $this->queue->puzzleCards(SuspicionDirection::Fast));
+        self::assertCount(1, $this->queue->puzzleCards(SuspicionDirection::Fast, isAdmin: true));
     }
 
     public function testRaisedPairResultsAreComparedWithThePuzzlesPairResults(): void
@@ -153,10 +192,10 @@ final class GetSuspiciousTimeQueueTest extends KernelTestCase
         $puzzleId = SuspiciousTimesFixture::PUZZLE_MARATHON;
 
         $this->setResultCounts($puzzleId, solo: 1000, duo: 10);
-        self::assertSame([$puzzleId], array_map(static fn (SuspiciousTimePuzzleCard $card): string => $card->puzzleId, $this->queue->puzzleCards(SuspicionDirection::Slow)));
+        self::assertSame([$puzzleId], array_map(static fn (SuspiciousTimePuzzleCard $card): string => $card->puzzleId, $this->queue->puzzleCards(SuspicionDirection::Slow, isAdmin: true)));
 
         $this->setResultCounts($puzzleId, solo: 0, duo: 11);
-        self::assertSame([], $this->queue->puzzleCards(SuspicionDirection::Slow));
+        self::assertSame([], $this->queue->puzzleCards(SuspicionDirection::Slow, isAdmin: true));
     }
 
     public function testAHardPuzzleKeepsItsCardWithItsThresholdForItsPiecesCount(): void
@@ -167,7 +206,7 @@ final class GetSuspiciousTimeQueueTest extends KernelTestCase
         $this->entityManager->flush();
 
         // A case still raised under the threshold stays in the card - every case of a card is decided right there
-        $cards = $this->queue->puzzleCards(SuspicionDirection::Slow);
+        $cards = $this->queue->puzzleCards(SuspicionDirection::Slow, isAdmin: true);
         self::assertCount(1, $cards);
         self::assertSame(60.0, $cards[0]->slowThreshold);
         self::assertSame(60.0, $cards[0]->suggestedSlowThreshold());
@@ -176,7 +215,7 @@ final class GetSuspiciousTimeQueueTest extends KernelTestCase
         // The piece count changed - the threshold was about another one
         $this->database->executeStatement('UPDATE puzzle SET pieces_count = 500 WHERE id = :id', ['id' => SuspiciousTimesFixture::PUZZLE_ORCHARD]);
 
-        $cards = $this->queue->puzzleCards(SuspicionDirection::Slow);
+        $cards = $this->queue->puzzleCards(SuspicionDirection::Slow, isAdmin: true);
         self::assertNull($cards[0]->slowThreshold);
         // 49:08:00 against the predicted hour - a quarter above, rounded up
         self::assertSame(62.0, $cards[0]->suggestedSlowThreshold());
@@ -187,21 +226,21 @@ final class GetSuspiciousTimeQueueTest extends KernelTestCase
         $this->setDifficulty(SuspiciousTimesFixture::PUZZLE_HARBOUR, 0.4);
         $this->setDifficulty(SuspiciousTimesFixture::PUZZLE_ORCHARD, 2.5);
 
-        $fastCards = $this->queue->puzzleCards(SuspicionDirection::Fast);
+        $fastCards = $this->queue->puzzleCards(SuspicionDirection::Fast, isAdmin: true);
         self::assertCount(1, $fastCards);
         self::assertSame(1, $fastCards[0]->playersCount);
         self::assertFalse($fastCards[0]->isSeveralPlayers());
         self::assertSame([SuspiciousTimesFixture::CASE_PENDING_FAST], self::caseIdsOf($fastCards[0]));
 
-        $slowCards = $this->queue->puzzleCards(SuspicionDirection::Slow);
+        $slowCards = $this->queue->puzzleCards(SuspicionDirection::Slow, isAdmin: true);
         self::assertCount(1, $slowCards);
         self::assertSame(SuspiciousTimesFixture::PUZZLE_ORCHARD, $slowCards[0]->puzzleId);
 
         // An easy puzzle says nothing about slow times, a hard one nothing about fast ones
         $this->setDifficulty(SuspiciousTimesFixture::PUZZLE_HARBOUR, 2.5);
         $this->setDifficulty(SuspiciousTimesFixture::PUZZLE_ORCHARD, 0.4);
-        self::assertSame([], $this->queue->puzzleCards(SuspicionDirection::Fast));
-        self::assertSame([], $this->queue->puzzleCards(SuspicionDirection::Slow));
+        self::assertSame([], $this->queue->puzzleCards(SuspicionDirection::Fast, isAdmin: true));
+        self::assertSame([], $this->queue->puzzleCards(SuspicionDirection::Slow, isAdmin: true));
     }
 
     public function testTimesOnASecretPuzzleStayOutUntilTheReveal(): void
@@ -212,8 +251,8 @@ final class GetSuspiciousTimeQueueTest extends KernelTestCase
             ['later' => $this->now()->modify('+1 day')->format('Y-m-d H:i:s'), 'id' => SuspiciousTimesFixture::PUZZLE_HARBOUR],
         );
 
-        self::assertSame([], $this->queue->pending(SuspicionDirection::Fast, 1)->caseIds);
-        self::assertSame(0, $this->queue->counts()->fast);
+        self::assertSame([], $this->queue->pending(SuspicionDirection::Fast, 1, isAdmin: true)->caseIds);
+        self::assertSame(0, $this->queue->counts(isAdmin: true)->fast);
     }
 
     private function setResultCounts(string $puzzleId, int $solo, int $duo): void

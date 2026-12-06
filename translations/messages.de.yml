@@ -14559,6 +14559,7 @@ listing_photos:
 previously_owned:
     bulk:
         message: "Sie verlassen deine Verkauf/Tausch-Liste und kommen in deinen Verkauft/Getauscht-Verlauf. Wo du mehrere Exemplare hast, bleibt eines weniger in deiner Sammlung; ein letztes Exemplar verlässt deine Sammlungen und deine Wunschliste, und sein Kommentar, deine eigenen Felder und Fotos bleiben in „Ehemalige Puzzles“ (Meine Daten) erhalten. Wer dir dazu geschrieben hat, wird benachrichtigt. Kein Käufer wird gespeichert - markiere ein Angebot einzeln, um einen anzugeben."
+        how: "Die als „Verkauf oder Tausch“ angebotenen wurden:"
     copies: "1 Exemplar|%count% Exemplare"
     count: "1 Puzzle|%count% Puzzles"
     counterparty:

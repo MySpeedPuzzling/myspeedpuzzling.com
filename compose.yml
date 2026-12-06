@@ -43,8 +43,6 @@ services:
             # separated (http://web:8080 = the dev `chrome` service's page) - testing with a phone: add your LAN origin, e.g. `DEV_S3_CORS_ORIGINS="http://localhost:8080
             # http://192.168.1.5:8080" docker compose up -d web`
             DEV_S3_CORS_ORIGINS: "${DEV_S3_CORS_ORIGINS:-http://localhost:${WEB_PORT:-8080} http://web:8080}"
-            # Photos of the player's own copy: on in dev (production default off - docs/features/feature_flags.md "COPY_PHOTOS")
-            COPY_PHOTOS: "1"
 
     # The async queue (XP, achievements, e-mails, Listmonk, ...), consumed like production does (lily.srv compose).
     # Without it nothing async ever runs locally: the recap after a time waits for XP that never comes. A worker keeps
@@ -59,9 +57,6 @@ services:
             - postgres
             - redis
         command: "bash -c 'php bin/wait-for-database 60 && exec bin/console messenger:consume async imports analytics_studio --time-limit 120 --memory-limit 512M'"
-        environment:
-            # As the web service (docs/features/feature_flags.md "COPY_PHOTOS")
-            COPY_PHOTOS: "1"
         # The image's check asks the web server, which this container does not run
         healthcheck:
             disable: true

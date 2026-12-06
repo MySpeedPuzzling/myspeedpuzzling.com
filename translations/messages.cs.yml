@@ -14558,6 +14558,7 @@ listing_photos:
 previously_owned:
     bulk:
         message: "Odejdou ze seznamu k prodeji/výměně a přesunou se do historie prodaných/vyměněných. Kde máš víc kusů, zůstane ti ve sbírce o kus méně; poslední kus odejde z tvých sbírek i ze seznamu přání a jeho komentář, tvoje vlastní pole a fotky zůstanou v části Dříve vlastněné (Moje data). Lidé, kteří ti o nich psali, dostanou zprávu. Kupující se nezaznamená - pokud ho chceš uvést, označ nabídku samostatně."
+        how: "Ty nabízené jako „Prodej i výměna“ byly:"
     copies: "1 kus|%count% kusy|%count% kusů"
     count: "1 puzzle|%count% puzzle|%count% puzzle"
     counterparty:

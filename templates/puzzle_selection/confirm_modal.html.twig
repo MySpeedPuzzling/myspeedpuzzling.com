@@ -19,6 +19,20 @@
                 {{ include('puzzle_selection/_hidden_inputs.html.twig') }}
                 <input type="hidden" name="confirm" value="1">
 
+                {% if asks_how|default(false) %}
+                    <fieldset class="mb-3" data-testid="bulk-sold-how">
+                        <legend class="form-label fs-sm fw-medium mb-1">{{ 'previously_owned.bulk.how'|trans }}</legend>
+                        <div class="d-flex gap-3">
+                            {% for how in ['sold', 'swapped'] %}
+                                <div class="form-check">
+                                    <input class="form-check-input" type="radio" name="how" id="bulk-sold-how-{{ how }}" value="{{ how }}" {{ loop.first ? 'checked' }}>
+                                    <label class="form-check-label" for="bulk-sold-how-{{ how }}">{{ ('previously_owned.how.' ~ how)|trans }}</label>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    </fieldset>
+                {% endif %}
+
                 <button type="submit" class="btn {{ action.value == 'remove' ? 'btn-danger' : 'btn-primary' }}" data-loading-text="{{ 'forms.saving'|trans }}">
                     {{ (prefix ~ '.submit')|trans({'%count%': selection.puzzleIds|length}) }}
                 </button>

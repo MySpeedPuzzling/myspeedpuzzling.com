@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Repository;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\ORM\EntityManagerInterface;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Entity\CopyPhoto;
 use SpeedPuzzling\Web\Entity\ListingPhoto;
 use SpeedPuzzling\Web\Entity\SellSwapListItem;
 use SpeedPuzzling\Web\Exceptions\ListingPhotoNotFound;
@@ -77,6 +78,33 @@ readonly final class ListingPhotoRepository
             ->orderBy('photo.listing', 'ASC')
             ->addOrderBy('photo.position', 'ASC')
             ->addOrderBy('photo.id', 'ASC')
+            ->getQuery()
+            ->getResult();
+
+        return $photos;
+    }
+
+    /**
+     * The public copies made from these private photos, on any listing - they go with the photo
+     *
+     * @param array<CopyPhoto> $copyPhotos
+     * @return list<ListingPhoto>
+     */
+    public function madeFrom(array $copyPhotos): array
+    {
+        if ($copyPhotos === []) {
+            return [];
+        }
+
+        /** @var list<ListingPhoto> $photos */
+        $photos = $this->entityManager->createQueryBuilder()
+            ->select('photo')
+            ->from(ListingPhoto::class, 'photo')
+            ->where('photo.copyPhoto IN (:copyPhotos)')
+            ->setParameter('copyPhotos', array_values(array_unique(array_map(
+                static fn (CopyPhoto $copyPhoto): string => $copyPhoto->id->toString(),
+                $copyPhotos,
+            ))), ArrayParameterType::STRING)
             ->getQuery()
             ->getResult();
 

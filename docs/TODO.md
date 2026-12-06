@@ -8,17 +8,15 @@ that would otherwise be forgotten. Newest section on top.
 
 - [ ] The ready-made field "Copies" overlaps the real number of copies (`collection_item.copies`, D4): map the data
   import's Copies column (`HeaderMatcher`) to the real number, move existing "Copies" values over, then stop offering
-  the field (`StandardCustomField::isOffered()`, like Artist) - kept for now so an import does not lose the column.
+  the field (`StandardCustomField::isOffered()`, like Artist) - kept for now so an import does not lose the column
+  (2026-12-06: 2 players have the field in production - retire it together with the import mapping, never before).
 - [ ] Lightbox swipe on phones (buttons + arrow keys today).
 - [ ] A commit failing after `PublishListingPhotos` copied an object leaves an unreferenced public `players/<id>/listing-*.jpg` - the daily prune walks `private/copies/` only; extend it or accept
 - [ ] The unused Live component `MarkAsSoldSwappedForm` (+ `templates/components/MarkAsSoldSwappedForm.html.twig`) still carries the old "removes from all your collections" text - delete it?
-- [ ] Bulk "Mark as sold/swapped" records a "Sell or swap" listing as sold - ask in the bulk dialog too?
-- [ ] Deleting a private photo that is published leaves its public copy on the listing (an "orphan" tile on the edit form) until unticked - decide whether removing the private photo should unpublish it
 - [ ] "Delete entry" (Previously owned) with an expired CSRF token inside the modal answers a 303 into `modal-frame` -
   the modal goes blank and the "page was open too long" flash is lost; answer a closing stream + warning toast there
 - [ ] The sort's idle DOM catch-up waits while the focus stays inside the list (a keyboard user tabbing through cards
   keeps the CSS `order` until they leave it) - fine for now, revisit if it shows
-- [ ] Before `COPY_PHOTOS` goes on: check that imgproxy on lily serves `players/<id>/listing-*.jpg` like the other public pictures
 
 ## Puzzles needing improvement - smart order + "Check the picture" (`docs/features/puzzles-needing-improvement.md`, 2026-12-06)
 - [ ] The image pipeline's `notThePicture` (artwork kind `other`) is mostly wrong on photographed artwork (food, flowers,
@@ -869,7 +867,7 @@ Measured on production 2026-10-26 (`log_min_duration_statement = 500`) and a loc
       without `--apply` first to see the rule). Done 2026-10-14 (Jan's OK): applied; a preflight from the site's origin answers 200 with the headers, another origin 403.
 - [x] The images proxy (`img.*/original/<key>` through imgproxy) can fetch ANY key of the bucket, `online/…` evidence
       included. The keys are unguessable (UUIDv7 in the path), but before any public use deny the `online/` prefix in
-      the images nginx (lily.srv) - or move the evidence to a bucket of its own. Done 2026-10-14 (lily.srv `2b90668`): `online/` refused under `/original/`, `/puzzle/` and any `plain/` source, and only `plain/` sources accepted (the base64 form would bypass a path rule) - verified on production (404).
+      the images nginx (lily.srv) - or move the evidence to a bucket of its own. Done 2026-10-14 (lily.srv `2b90668`): `online/` refused under `/original/`, `/puzzle/` and any `plain/` source, and only `plain/` sources accepted (the base64 form would bypass a path rule) - verified on production (404). 2026-12-06 (lily.srv `5ef6806`): that check passed a base64 source with a segment reading "plain" - now an allow-list of `/preset:<name>/plain/`, `/original/`, `/puzzle/`.
 - [x] Spike S5 (`spikes.md`): does Hetzner Object Storage enforce a signed `Content-Length` / `Content-Type` in a
       presigned PUT (MinIO does: another length or type is 403 SignatureDoesNotMatch)? If not, VerifyOnlineMedia's
       size/type check is the only guard - it deletes what was not declared. **Yes** (production bucket, 2026-10-14): a presigned PUT signed for 100 B `image/jpeg` accepts exactly that (200); 200 B or `text/html` → 403 SignatureDoesNotMatch. VerifyOnlineMedia's check is the second guard, not the only one.

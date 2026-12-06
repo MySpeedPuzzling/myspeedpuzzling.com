@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller\PuzzleSelection;
 
+use SpeedPuzzling\Web\Value\HowPuzzleLeft;
+use SpeedPuzzling\Web\Query\GetSellSwapListItems;
 use SpeedPuzzling\Web\Message\MarkPuzzlesAsSoldOrSwapped;
 use SpeedPuzzling\Web\Message\RemovePuzzleListingReservations;
 use SpeedPuzzling\Web\Message\RemovePuzzlesFromAllCollections;
@@ -44,6 +46,7 @@ final class ApplyToSelectedListPuzzlesController extends AbstractController
         readonly private MessageBusInterface $messageBus,
         readonly private TranslatorInterface $translator,
         readonly private PuzzleListSelectionResponder $responder,
+        readonly private GetSellSwapListItems $getSellSwapListItems,
     ) {
     }
 
@@ -83,6 +86,9 @@ final class ApplyToSelectedListPuzzlesController extends AbstractController
                 'action' => $action,
                 'prefix' => $prefix,
                 'selection' => $selection,
+                // "Sell or swap" listings among them: how they left is asked once for all (the single dialog asks too)
+                'asks_how' => $action === PuzzleListSelectionAction::Sold
+                    && $this->getSellSwapListItems->hasSellOrSwapAmong($player->playerId, $selection->puzzleIds),
             ]);
         }
 
@@ -90,7 +96,7 @@ final class ApplyToSelectedListPuzzlesController extends AbstractController
             throw $this->createAccessDeniedException();
         }
 
-        $outcome = $this->apply($list, $action, $player->playerId, $selection->puzzleIds);
+        $outcome = $this->apply($list, $action, $player->playerId, $selection->puzzleIds, HowPuzzleLeft::tryFrom($request->request->getString('how')));
 
         return $this->responder->respond(
             request: $request,
@@ -106,7 +112,7 @@ final class ApplyToSelectedListPuzzlesController extends AbstractController
     /**
      * @param list<string> $puzzleIds
      */
-    private function apply(PuzzleList $list, PuzzleListSelectionAction $action, string $playerId, array $puzzleIds): SelectedPuzzlesOutcome
+    private function apply(PuzzleList $list, PuzzleListSelectionAction $action, string $playerId, array $puzzleIds, null|HowPuzzleLeft $howForBoth): SelectedPuzzlesOutcome
     {
         if ($action === PuzzleListSelectionAction::Return) {
             // The batch return refuses a whole batch holding a puzzle that is not lent: those are left out up front
@@ -122,7 +128,7 @@ final class ApplyToSelectedListPuzzlesController extends AbstractController
         $message = match (true) {
             $list === PuzzleList::Wishlist => new RemovePuzzlesFromWishList($playerId, $puzzleIds),
             $list === PuzzleList::Unsolved => new RemovePuzzlesFromAllCollections($playerId, $puzzleIds),
-            $action === PuzzleListSelectionAction::Sold => new MarkPuzzlesAsSoldOrSwapped($playerId, $puzzleIds),
+            $action === PuzzleListSelectionAction::Sold => new MarkPuzzlesAsSoldOrSwapped($playerId, $puzzleIds, $howForBoth),
             $action === PuzzleListSelectionAction::Reserve => new ReservePuzzleListings($playerId, $puzzleIds),
             $action === PuzzleListSelectionAction::Unreserve => new RemovePuzzleListingReservations($playerId, $puzzleIds),
             default => new RemovePuzzlesFromSellSwapList($playerId, $puzzleIds),

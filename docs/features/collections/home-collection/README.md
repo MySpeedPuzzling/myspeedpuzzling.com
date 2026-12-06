@@ -79,7 +79,9 @@ The sale's price is shown from `sold_swapped_item` (the entry links to it) - no 
 - **Kept (switch off):** nothing at home changes, no entry - the sale and the listing removal happen as before.
 - **Not owned:** the wishlist entry goes as before, no entry.
 - **How:** `HowPuzzleLeft::fromListing()` - Sell → sold, Swap → swapped, Free → `given_away`; a "Sell or swap" listing
-  asks in the dialog (radios sold / swapped, sold preselected); bulk and "Mark as sold to …" take sold.
+  asks in the dialog (radios sold / swapped, sold preselected); the bulk confirm asks it once for all of them, only
+  when the selection holds such a listing (`GetSellSwapListItems::hasSellOrSwapAmong()`, Jan 2026-12-06); "Mark as sold
+  to …" takes sold.
 - **The dialog** (`sell-swap/_mark_sold_form.html.twig`, `owned_copies` = `GetCollectionItems::ownedCopies()` - one
   statement, `asks_how`): copies > 1 = a line "You have N copies - N-1 stay"; exactly one = a `role="switch"` checkbox
   `remove_from_collection=1` after a hidden `remove_from_collection=0` (works without JavaScript); none = nothing extra.
@@ -152,8 +154,9 @@ The sale's price is shown from `sold_swapped_item` (the entry links to it) - no 
   URLs). Free for everybody; `ListingPhotosCanaryTest` guards that nothing is public before it is ticked and only the
   public key afterwards.
 - **Known edges:** two rows of one object on a listing - the object shared by copied items - are one photo; if the row
-  a published photo came from is deleted while a twin row remains, the published photo becomes an "orphan" tile (its
-  public copy stays until unticked). A commit failing after the copy leaves an unreferenced public object (the daily
+  a published photo came from is deleted, its public copy comes off the listing too, twin row or not. **Deleting a
+  photo takes it off everywhere** (Jan 2026-12-06): `ListingPhotosGoing::copyPhotosGoing()` runs before the private
+  row goes. An "orphan" tile (`copy_photo_id` null) is now only left when a row disappears some other way. A commit failing after the copy leaves an unreferenced public object (the daily
   prune covers `private/copies/` only).
 
 #### As built (S2, 2026-12-06)

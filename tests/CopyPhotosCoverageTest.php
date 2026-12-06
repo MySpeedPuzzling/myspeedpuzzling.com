@@ -67,6 +67,8 @@ final class CopyPhotosCoverageTest extends TestCase
         'Query/GetExportablePreviouslyOwned.php' => 'The owner-only library export: COUNT(*) of the entry\'s photos - a number, never a key or URL.',
         'Services/PreviouslyOwned/PreviouslyOwnedOfViewer.php' => 'The read-only sheet of the signed-in player\'s own entry: its photos through CopyPhotoUrls::ofPreviouslyOwnedPuzzle() - takes no player id.',
         'Services/ListingPhotos/ListingPhotoPicker.php' => '"Show on the listing" on the seller\'s own add / edit listing form: the photos of their own copies through CopyPhotoUrls::ofOwnPuzzle() - takes no player id; the published ones by their public copy.',
+        'Repository/ListingPhotoRepository.php' => 'Write-side repository of listing photos: madeFrom() finds the public copies made from given CopyPhoto rows so they go with them - ids only, never a private key or URL.',
+        'Services/ListingPhotos/ListingPhotosGoing.php' => 'Deletes public listing copies (listing gone, or the private CopyPhoto they came from deleted - "deleting a photo must go off everywhere") - deletes, never shows.',
         'MessageHandler/PublishListingPhotosHandler.php' => 'D3: the seller ticks their own photo (getOwnedBy, somebody else\'s is "not found") - its object is COPIED to a public key under players/<id>/; the private key itself is never shown or published.',
 
         'Services/Sentry/GenericObjectSerializer.php' => 'Keeps the owner\'s captions out of what is sent to Sentry: names the classes whose caption it withholds - reads nothing.',

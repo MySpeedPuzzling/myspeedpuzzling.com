@@ -144,9 +144,10 @@ return static function (ContainerConfigurator $configurator): void {
     $parameters->set('env(CUSTOM_FIELDS_IN_ADD_FORM)', '1');
     $parameters->set('customFieldsInAddForm', '%env(bool:CUSTOM_FIELDS_IN_ADD_FORM)%');
 
-    // Photos of the player's own copy of a collection puzzle (docs/features/feature_flags.md "COPY_PHOTOS"): off by
-    // default - production stays off until the lily.srv images nginx denies `private/`; on in dev (compose.yml) and tests
-    $parameters->set('env(COPY_PHOTOS)', '0');
+    // Photos of the player's own copy of a collection puzzle (docs/features/feature_flags.md "COPY_PHOTOS"): a kill
+    // switch, on by default - 0 = no photo section, no listing picker, every photo route 404 (the lily.srv images
+    // nginx denies `private/` since 2026-12-06, so the photos are safe to be on)
+    $parameters->set('env(COPY_PHOTOS)', '1');
     $parameters->set('copyPhotos', '%env(bool:COPY_PHOTOS)%');
 
     // The privacy policy and Terms drafts of the mobile apps work (docs/features/feature_flags.md "LEGAL_TEXTS_V2"):

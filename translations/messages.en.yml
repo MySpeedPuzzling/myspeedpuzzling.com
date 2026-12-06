@@ -14819,6 +14819,7 @@ listing_photos:
 previously_owned:
     bulk:
         message: "They leave your sell/swap list and go to your sold/swapped history. Where you have more copies, one copy less stays in your collection; a last copy leaves your collections and your wishlist, and its comment, your own fields and photos are kept in Previously owned (My data). People who wrote to you about them are told. No buyer is recorded - mark a listing on its own to name one."
+        how: "The ones listed as \"Either Sell or Swap\" were:"
     copies: "1 copy|%count% copies"
     count: "1 puzzle|%count% puzzles"
     counterparty:

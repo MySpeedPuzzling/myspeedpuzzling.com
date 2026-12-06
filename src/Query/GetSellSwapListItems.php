@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Query;
 
+use Ramsey\Uuid\Uuid;
 use DateTimeImmutable;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
@@ -228,6 +229,36 @@ SQL;
             ->fetchOne();
 
         return is_string($result) ? $result : null;
+    }
+
+    /**
+     * Whether any of these puzzles is listed by the player as "Sell or swap" - the bulk "Mark as sold/swapped" asks
+     * how those left only then
+     *
+     * @param list<string> $puzzleIds
+     */
+    public function hasSellOrSwapAmong(string $playerId, array $puzzleIds): bool
+    {
+        $puzzleIds = array_values(array_filter($puzzleIds, static fn (string $id): bool => Uuid::isValid($id)));
+
+        if ($puzzleIds === []) {
+            return false;
+        }
+
+        $query = <<<SQL
+SELECT EXISTS (
+    SELECT 1 FROM sell_swap_list_item
+    WHERE player_id = :playerId AND puzzle_id IN (:puzzleIds) AND listing_type = :both
+)
+SQL;
+
+        return (bool) $this->database
+            ->executeQuery(
+                $query,
+                ['playerId' => $playerId, 'puzzleIds' => $puzzleIds, 'both' => ListingType::Both->value],
+                ['puzzleIds' => ArrayParameterType::STRING],
+            )
+            ->fetchOne();
     }
 
     public function isPuzzleInSellSwapList(string $playerId, string $puzzleId): bool

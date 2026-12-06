@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Message\DeletePreviouslyOwnedPuzzle;
 use SpeedPuzzling\Web\Repository\CopyPhotoRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Repository\PreviouslyOwnedPuzzleRepository;
+use SpeedPuzzling\Web\Services\ListingPhotos\ListingPhotosGoing;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Stamp\DispatchAfterCurrentBusStamp;
@@ -26,6 +27,7 @@ readonly final class DeletePreviouslyOwnedPuzzleHandler
         private PlayerRepository $playerRepository,
         private PreviouslyOwnedPuzzleRepository $previouslyOwnedPuzzleRepository,
         private CopyPhotoRepository $copyPhotoRepository,
+        private ListingPhotosGoing $listingPhotosGoing,
         private MessageBusInterface $messageBus,
     ) {
     }
@@ -39,8 +41,12 @@ readonly final class DeletePreviouslyOwnedPuzzleHandler
         $player = $this->playerRepository->get($message->playerId);
         $entry = $this->previouslyOwnedPuzzleRepository->getOwnedBy($message->previouslyOwnedPuzzleId, $player);
         $paths = [];
+        $photos = $this->copyPhotoRepository->ofPreviouslyOwnedPuzzle($entry);
 
-        foreach ($this->copyPhotoRepository->ofPreviouslyOwnedPuzzle($entry) as $photo) {
+        // An entry comes from a sale, so its listing is gone - but a public copy left anywhere goes with the photo
+        $this->listingPhotosGoing->copyPhotosGoing($photos);
+
+        foreach ($photos as $photo) {
             $paths[] = $photo->path;
             $paths[] = $photo->thumbnailPath;
             $this->copyPhotoRepository->delete($photo);

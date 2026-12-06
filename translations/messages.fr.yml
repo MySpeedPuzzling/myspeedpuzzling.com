@@ -14555,6 +14555,7 @@ listing_photos:
 previously_owned:
     bulk:
         message: "Ils quittent ta liste vente/échange et passent dans ton historique des ventes/échanges. Si tu en as plusieurs exemplaires, il t'en reste un de moins dans ta collection ; un dernier exemplaire quitte tes collections et ta liste de souhaits, et son commentaire, tes propres champs et ses photos sont conservés dans Anciens puzzles (Mes données). Les personnes qui t'ont écrit à leur sujet sont prévenues. Aucun acheteur n'est enregistré - marque une annonce séparément pour en indiquer un."
+        how: "Ceux proposés en « Vente ou échange » ont été :"
     copies: "%count% exemplaire|%count% exemplaires"
     count: "%count% puzzle|%count% puzzles"
     counterparty:

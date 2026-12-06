@@ -14605,6 +14605,7 @@ previously_owned:
         removed: "Marcado como vendido/intercambiado y quitado de tus colecciones. Su comentario, tus campos y sus fotos se guardan en Puzzles que tuve (Mis datos)."
     bulk:
         message: "Salen de tu lista de venta/intercambio y pasan a tu historial de vendidos/intercambiados. Donde tienes más ejemplares, en tu colección queda uno menos; un último ejemplar sale de tus colecciones y de tu lista de deseos, y su comentario, tus propios campos y sus fotos se guardan en Puzzles que tuve (Mis datos). Se avisa a las personas que te escribieron sobre ellos. No se registra ningún comprador: marca un anuncio por separado para indicarlo."
+        how: "Los ofrecidos como «Venta o Intercambio» fueron:"
 
 my_data:
     title: "Mis datos"

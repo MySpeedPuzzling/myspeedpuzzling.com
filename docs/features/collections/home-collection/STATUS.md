@@ -313,16 +313,16 @@ record. Design of record: `sharing.md`; README "Sharing with chosen people" upda
 - Added: `custom_copy_photo_path`, `custom_copy_photo_thumbnail_path`, `custom_listing_photo_path` (the reference check
   before deleting an object, the daily prune).
 
-## Launch list (Jan / ops)
+## Launch list (done by the orchestrator, 2026-12-06 - Jan: "do everything end to end")
 
-- [ ] lily.srv images nginx: deny `private/` **and** allow only `/preset:<name>/plain/` + `/original/` (the spike: a
-  base64 source bypasses a path deny) - verify with a throwaway key before the photos are switched on in production
-- [ ] lily.srv cron: `myspeedpuzzling:prune-copy-photos` daily
-- [ ] The migration runs on deploy (web container boot)
-- [ ] Check imgproxy on lily serves `players/<id>/listing-*.jpg` (published listing photos) like other public pictures
-- [ ] Then `COPY_PHOTOS=1` for web + messenger in production (off = no photo section, no listing picker; copies,
-  sharing and owner tools work without it)
-- [ ] The same base64 gap applies to the existing `online/` deny on the images host - fixed by the same allow-list
+- [x] lily.srv images nginx (`5ef6806`): any `/private/` path 404 **and** only `/preset:<name>/plain/`, `/original/`,
+  `/puzzle/` reach imgproxy - the base64-source bypass is closed for `online/` too. Tested locally against a fake
+  upstream (21 shapes), then live in the container and through Cloudflare: thumbnails / originals 200, `private/` in
+  every shape, a base64 source and foreign options 404. `images-cache` recreated by hand (journal `76998ee`).
+- [x] lily.srv cron: `myspeedpuzzling:prune-copy-photos` daily 04:36
+- [x] `COPY_PHOTOS` defaults to ON (Jan: no gate needed) - kept as a kill switch (`COPY_PHOTOS=0`)
+- [ ] The migration runs on deploy (web container boot) - checked after the merge
+- [ ] A `players/<id>/…` key serves like other public pictures (published listing photos) - checked after the merge
 
 ## S1 - as built
 
@@ -524,8 +524,9 @@ the tests commit, the docs commit with this record, a review-fixes commit and it
 - Photos re-pointed one per stored object (copied items share objects), sorted main collection → oldest → position.
 - The picker ticks a photo when its stored object is on the listing (not its row id): a copied item's own row on the
   same object is offered first and must show ticked, or the next save would take the photo off.
-- Deleting a private photo that is on a listing leaves its public copy there (an "orphan" tile on the edit form, kept
-  until unticked) - docs/TODO.md asks whether it should unpublish.
+- Deleting a private photo takes its public copies off every listing (Jan 2026-12-06: "deleting a photo must go off
+  everywhere") - `ListingPhotosGoing::copyPhotosGoing()` in `RemoveCopyPhotoHandler` and
+  `DeletePreviouslyOwnedPuzzleHandler`, `PublishListingPhotosHandlerTest::testDeletingThePrivatePhotoTakesItOffTheListingToo`.
 - API v1 `photos` are absolute URLs through the images host (`UploaderHelper::getPublicPath()`, like a brand's
   `logo_url`), while the item's `image` stays the stored path as before.
 - Publishing runs as its own dispatch after the listing save: a photo problem says "Saved, but …" and never loses the

@@ -49,7 +49,7 @@ readonly final class MarkPuzzlesAsSoldOrSwappedHandler
 
         // Per puzzle with the sold dialog's defaults: one copy less, or the last copy into "Previously owned"
         foreach ($items as $index => $item) {
-            $this->markPuzzleAsSoldOrSwapped->removeEverywhere($item, $sales[$index], HowPuzzleLeft::fromListing($item->listingType));
+            $this->markPuzzleAsSoldOrSwapped->removeEverywhere($item, $sales[$index], HowPuzzleLeft::fromListing($item->listingType, $message->howForBoth));
         }
 
         return new SelectedPuzzlesOutcome(

@@ -17,6 +17,7 @@ use SpeedPuzzling\Web\Message\AdminRemoveListing;
 use SpeedPuzzling\Web\Message\DeleteCopyPhotoObjects;
 use SpeedPuzzling\Web\Message\MarkPuzzleAsSoldOrSwapped;
 use SpeedPuzzling\Web\Message\PublishListingPhotos;
+use SpeedPuzzling\Web\Message\RemoveCopyPhoto;
 use SpeedPuzzling\Web\Message\RemovePuzzleFromSellSwapList;
 use SpeedPuzzling\Web\Tests\DataFixtures\CollectionItemFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
@@ -147,6 +148,23 @@ final class PublishListingPhotosHandlerTest extends KernelTestCase
 
         $this->publish([$second]);
         self::assertSame([$second], array_column($this->listingPhotos(), 'copy_photo_id'));
+    }
+
+    public function testDeletingThePrivatePhotoTakesItOffTheListingToo(): void
+    {
+        [$first, $second] = $this->addPhotos(CollectionItemFixture::ITEM_02, 2);
+        $this->publish([$first, $second]);
+        $public = $this->listingPhotos()[0]['path'];
+        $private = $this->pathOf($first);
+        $this->clearQueue();
+
+        // Jan 2026-12-06: "deleting a photo must go off everywhere"
+        $this->messageBus->dispatch(new RemoveCopyPhoto(CollectionItemFixture::ITEM_02, $first, self::SELLER));
+
+        self::assertSame([$second], array_column($this->listingPhotos(), 'copy_photo_id'), 'The other photo stays shown');
+        $queued = array_merge(...$this->queuedDeletes());
+        self::assertContains($public, $queued, 'The public copy is deleted after the commit');
+        self::assertContains($private, $queued, 'And the private photo itself');
     }
 
     public function testSellingTheListingTakesItsPublicCopiesAwayAndThePhotosGoToPreviouslyOwned(): void

@@ -1,6 +1,7 @@
 {#
     The site search's groups while typing (SiteSearch, docs/features/site-search.md), in `results.order` - the group with
-    the best name match first. Every value is escaped by Twig (highlight() escapes before it marks); player names go
+    the best name match first; with a filter chip chosen (`results.type`) only that group, with up to
+    SiteSearch::TYPE_LIMIT rows (puzzles then "Show all N puzzles"). Every value is escaped by Twig (highlight() escapes before it marks); player names go
     through player_display_name(), a private player arrives masked (SearchPlayers). Each row is an option of the
     panel's listbox (`role=option`, `data-site-search-option`) in a `role=group` named by its heading (hidden from the
     tree: a listbox holds options and groups only) - arrow keys move through them, a tap stores the text as a recent
@@ -15,17 +16,17 @@
         <a class="ss-none-link" href="{{ path('puzzle_add') }}">{{ 'site_search.none.add_puzzle'|trans }}</a>
     </div>
 {% else %}
-    {% for group in results.order %}
+    {% for group in results.shownGroups %}
         {% if group == 'puzzles' and results.puzzles|length > 0 %}
             <section class="ss-section" role="group" aria-labelledby="ss-g-puzzles" data-site-search-group="puzzles">
-                <h2 class="ss-label" id="ss-g-puzzles" aria-hidden="true">{{ 'site_search.groups.puzzles'|trans }}{% if results.puzzlesCount > results.puzzles|length %} <span class="ss-label-count">{{ results.puzzlesCount }}</span>{% endif %}</h2>
+                <h2 class="ss-label" id="ss-g-puzzles" aria-hidden="true">{{ 'site_search.groups.puzzles'|trans }}{% if results.puzzlesCount > results.puzzles|length %} <span class="ss-label-count">{{ results.puzzlesCount|format_number }}</span>{% endif %}</h2>
                 {% for puzzle in results.puzzles %}
                     <a class="ss-row" role="option" data-site-search-option data-site-search-hit href="{{ path('puzzle_detail', {puzzleId: puzzle.puzzleId}) }}">
                         <span class="ss-thumb">
                             {% if puzzle.puzzleImage %}
                                 {{ lazy_puzzle_image(puzzle.puzzleImage, 'puzzle_small', '', loop.index, 56, 'ss-thumb-img', 56, puzzle.puzzleImageRatio) }}
                             {% else %}
-                                <i class="bi-puzzle" aria-hidden="true"></i>
+                                {{ include('_puzzle_icon.html.twig') }}
                             {% endif %}
                         </span>
                         <span class="ss-row-text">

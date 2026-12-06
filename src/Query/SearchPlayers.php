@@ -26,6 +26,39 @@ readonly final class SearchPlayers
      */
     public function fulltext(string $search, null|int $limit = null, bool $includeHidden = false): array
     {
+        return array_map(self::identification(...), $this->rows($search, $limit, $includeHidden, withTotal: false));
+    }
+
+    /**
+     * The site search's players (docs/features/site-search.md): fulltext()'s rows for a viewer (blocked players never,
+     * private ones by the exact code only) and how many there are in all - a window count over the very same filtered
+     * statement, so the number never holds a player the rows would not show
+     *
+     * @return array{list<PlayerIdentification>, int}
+     */
+    public function fulltextCounted(string $search, int $limit): array
+    {
+        $rows = $this->rows($search, $limit, includeHidden: false, withTotal: true);
+        $total = (int) ($rows[0]['total_count'] ?? 0);
+
+        return [array_map(self::identification(...), $rows), $total];
+    }
+
+    /**
+     * @param array{player_id: string, player_name: null|string, player_country: null|string, player_code: string, player_avatar: null|string, is_private: bool, total_count?: int} $row
+     */
+    private static function identification(array $row): PlayerIdentification
+    {
+        unset($row['total_count']);
+
+        return PlayerIdentification::fromDatabaseRow($row);
+    }
+
+    /**
+     * @return list<array{player_id: string, player_name: null|string, player_country: null|string, player_code: string, player_avatar: null|string, is_private: bool, total_count?: int}>
+     */
+    private function rows(string $search, null|int $limit, bool $includeHidden, bool $withTotal): array
+    {
         $notHidden = $includeHidden ? '' : $this->hiddenPlayers->sqlExclude('player.id');
 
         // A private player is found by their exact player code only - the handle they hand out
@@ -38,6 +71,9 @@ readonly final class SearchPlayers
         // (docs/database-indexes.md). 1-2 characters give no trigram to look up: those scan the table,
         // where plain unaccent() is about twice as fast per row as the wrapper. Same rows either way.
         $unaccent = mb_strlen($search) >= 3 ? 'immutable_unaccent' : 'unaccent';
+
+        // Counted before LIMIT, over the same WHERE
+        $total = $withTotal ? ', COUNT(*) OVER () AS total_count' : '';
 
         $query = <<<SQL
 SELECT
@@ -68,6 +104,7 @@ SELECT
         ELSE 0
       END
     ) AS match_score
+    {$total}
 FROM player
 WHERE (
     LOWER(name) LIKE LOWER(:searchFullLikeQuery) OR LOWER(code) LIKE LOWER(:searchFullLikeQuery)
@@ -75,14 +112,15 @@ WHERE (
 )
     AND ({$isPrivate} = false OR LOWER(code) = LOWER(:searchQuery))
     {$notHidden}
-ORDER BY match_score DESC
+ORDER BY match_score DESC, code
 SQL;
 
         if ($limit !== null) {
             $query .= ' LIMIT ' . $limit;
         }
 
-        $data = $this->database
+        /** @var list<array{player_id: string, player_name: null|string, player_country: null|string, player_code: string, player_avatar: null|string, is_private: bool, total_count?: int}> $rows */
+        $rows = $this->database
             ->executeQuery($query, [
                 'searchQuery' => $search,
                 'searchStartLikeQuery' => "%$search",
@@ -92,19 +130,6 @@ SQL;
             ])
             ->fetchAllAssociative();
 
-        return array_map(static function (array $row): PlayerIdentification {
-            /**
-             * @var array{
-             *     player_id: string,
-             *     player_name: null|string,
-             *     player_country: null|string,
-             *     player_code: string,
-             *     player_avatar: null|string,
-             *     is_private: bool,
-             * } $row
-             */
-
-            return PlayerIdentification::fromDatabaseRow($row);
-        }, $data);
+        return $rows;
     }
 }

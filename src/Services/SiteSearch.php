@@ -49,6 +49,8 @@ readonly final class SiteSearch
     public const int BRANDS_LIMIT = 3;
     public const int EVENTS_LIMIT = 5;
     public const int ARTISTS_LIMIT = 3;
+    /** A chosen filter chip shows up to this many of its type (puzzles then "Show all N puzzles") */
+    public const int TYPE_LIMIT = 30;
 
     /** Longer text is cut - nobody types a paragraph into a search field */
     public const int MAX_LENGTH = 100;
@@ -78,57 +80,73 @@ readonly final class SiteSearch
         return trim(mb_substr(trim($query), 0, self::MAX_LENGTH));
     }
 
-    public function search(string $query, string $locale): SiteSearchResults
+    /**
+     * @param string $type SiteSearchResults::ALL (the mixed view, each group capped) or one group - that group up to
+     *                     TYPE_LIMIT rows; a type with nothing for this text answers the mixed view
+     */
+    public function search(string $query, string $locale, string $type = SiteSearchResults::ALL): SiteSearchResults
     {
         $query = self::normalize($query);
         $textQuery = EventsTextQuery::fromUserInput($query);
+        $type = SiteSearchResults::type($type);
 
         if ($query === '' || $textQuery->isEmpty()) {
-            return new SiteSearchResults($query, [], 0, [], [], [], [], [], SiteSearchResults::DEFAULT_ORDER);
+            return new SiteSearchResults($query, [], [], [], [], [], [], SiteSearchResults::DEFAULT_ORDER);
         }
+
+        // The chosen group reads more rows; every other one its usual few. The counts come from the same statements
+        $limit = static fn (string $group, int $default): int => $type === $group ? self::TYPE_LIMIT : $default;
 
         $puzzles = [];
         $puzzlesCount = 0;
 
         // Nothing that folds to a term (spaces, invisible characters) would list the whole catalogue
         if (PuzzleSearchQuery::fromUserInput($query)->isEmpty() === false) {
+            $puzzlesLimit = $limit(SiteSearchResults::PUZZLES, self::PUZZLES_LIMIT);
             $puzzles = $this->searchPuzzle->byUserInput(
                 brandId: null,
                 search: $query,
                 pieces: PiecesRange::any(),
                 tag: null,
                 sortBy: PuzzleSearchCriteria::BEST_MATCH,
-                limit: self::PUZZLES_LIMIT,
+                limit: $puzzlesLimit,
             );
-            $puzzlesCount = count($puzzles) < self::PUZZLES_LIMIT
+            $puzzlesCount = count($puzzles) < $puzzlesLimit
                 ? count($puzzles)
                 : $this->searchPuzzle->countByUserInput(brandId: null, search: $query, pieces: PiecesRange::any(), tag: null);
         }
 
         // "#PLAYER2" is how a code is shown - the code itself has no "#"
         $playerQuery = ltrim($query, '#');
-        $players = $playerQuery === '' ? [] : $this->searchPlayers->fulltext($playerQuery, limit: self::PLAYERS_LIMIT);
-        $artists = ArtistName::key($query) === '' ? [] : $this->getArtists->forFilter($query, self::ARTISTS_LIMIT);
+        [$players, $playersCount] = $playerQuery === ''
+            ? [[], 0]
+            : $this->searchPlayers->fulltextCounted($playerQuery, $limit(SiteSearchResults::PLAYERS, self::PLAYERS_LIMIT));
+        [$artists, $artistsCount] = ArtistName::key($query) === ''
+            ? [[], 0]
+            : $this->getArtists->forFilterCounted($query, $limit(SiteSearchResults::ARTISTS, self::ARTISTS_LIMIT));
         // SearchBrands puts an exact name first by Postgres' fold - the same by SearchText::fold() (apostrophes, ß…)
-        $brands = $this->searchBrands->byName($query, self::BRANDS_LIMIT);
+        [$brands, $brandsCount] = $this->searchBrands->byName($query, $limit(SiteSearchResults::BRANDS, self::BRANDS_LIMIT));
         usort($brands, static fn ($a, $b): int => (self::tier($query, $textQuery, $b->name) === self::TIER_EXACT) <=> (self::tier($query, $textQuery, $a->name) === self::TIER_EXACT));
-        $organizers = $this->organizers($query, $textQuery, $locale);
-        $events = $this->events($query, $textQuery, $locale);
+        [$organizers, $organizersCount] = $this->organizers($query, $textQuery, $locale, $limit(SiteSearchResults::ORGANIZERS, self::ORGANIZERS_LIMIT));
+        [$events, $eventsCount] = $this->events($query, $textQuery, $locale, $limit(SiteSearchResults::EVENTS, self::EVENTS_LIMIT));
 
+        // The order is decided by the rows the mixed view shows - choosing a chip never reorders the chips
+        $shownPuzzles = array_slice($puzzles, 0, self::PUZZLES_LIMIT);
+        $shownPlayers = array_slice($players, 0, self::PLAYERS_LIMIT);
         $tiers = [
-            SiteSearchResults::PUZZLES => $this->bestTier($query, $textQuery, array_merge(...array_map(self::puzzleNames(...), $puzzles))),
+            SiteSearchResults::PUZZLES => $this->bestTier($query, $textQuery, array_merge(...array_map(self::puzzleNames(...), $shownPuzzles))),
             SiteSearchResults::PLAYERS => max(
-                $this->bestTier($query, $textQuery, array_map(static fn ($player): null|string => $player->playerName, $players)),
-                $this->bestTier($playerQuery, $textQuery, array_map(static fn ($player): string => $player->playerCode, $players)),
+                $this->bestTier($query, $textQuery, array_map(static fn ($player): null|string => $player->playerName, $shownPlayers)),
+                $this->bestTier($playerQuery, $textQuery, array_map(static fn ($player): string => $player->playerCode, $shownPlayers)),
             ),
-            SiteSearchResults::ORGANIZERS => $this->bestTier($query, $textQuery, array_map(static fn (SiteSearchOrganizer $organizer): string => $organizer->name, $organizers)),
-            SiteSearchResults::BRANDS => $this->bestTier($query, $textQuery, array_map(static fn ($brand): string => $brand->name, $brands)),
-            SiteSearchResults::EVENTS => $this->bestTier($query, $textQuery, array_map(static fn (SiteSearchEvent $event): string => $event->name, $events)),
-            SiteSearchResults::ARTISTS => $this->bestTier($query, $textQuery, array_map(static fn ($artist): string => $artist->name, $artists)),
+            SiteSearchResults::ORGANIZERS => $this->bestTier($query, $textQuery, array_map(static fn (SiteSearchOrganizer $organizer): string => $organizer->name, array_slice($organizers, 0, self::ORGANIZERS_LIMIT))),
+            SiteSearchResults::BRANDS => $this->bestTier($query, $textQuery, array_map(static fn ($brand): string => $brand->name, array_slice($brands, 0, self::BRANDS_LIMIT))),
+            SiteSearchResults::EVENTS => $this->bestTier($query, $textQuery, array_map(static fn (SiteSearchEvent $event): string => $event->name, array_slice($events, 0, self::EVENTS_LIMIT))),
+            SiteSearchResults::ARTISTS => $this->bestTier($query, $textQuery, array_map(static fn ($artist): string => $artist->name, array_slice($artists, 0, self::ARTISTS_LIMIT))),
         ];
 
         // A scanned or typed code of a shown puzzle is the best match there is
-        if ($this->isCodeOfAny($query, $puzzles)) {
+        if ($this->isCodeOfAny($query, $shownPuzzles)) {
             $tiers[SiteSearchResults::PUZZLES] = self::TIER_EXACT;
         }
 
@@ -138,16 +156,31 @@ readonly final class SiteSearch
             }
         }
 
+        $counts = [
+            SiteSearchResults::PUZZLES => $puzzlesCount,
+            SiteSearchResults::PLAYERS => $playersCount,
+            SiteSearchResults::ORGANIZERS => $organizersCount,
+            SiteSearchResults::BRANDS => $brandsCount,
+            SiteSearchResults::EVENTS => $eventsCount,
+            SiteSearchResults::ARTISTS => $artistsCount,
+        ];
+
+        // The chosen type has nothing for this text: the mixed view (its other groups were read with their usual limits)
+        if ($type !== SiteSearchResults::ALL && $counts[$type] === 0) {
+            $type = SiteSearchResults::ALL;
+        }
+
         return new SiteSearchResults(
             query: $query,
             puzzles: $puzzles,
-            puzzlesCount: $puzzlesCount,
             players: $players,
             organizers: $organizers,
             brands: $brands,
             events: $events,
             artists: $artists,
             order: self::order($tiers),
+            counts: $counts,
+            type: $type,
         );
     }
 
@@ -234,11 +267,11 @@ readonly final class SiteSearch
 
     /**
      * The organizations directory's rows (publicly visible only) whose name, short name, region or country holds every
-     * typed word; the best name match first, then the busiest
+     * typed word; the best name match first, then the busiest - the first $limit and how many there are in all
      *
-     * @return list<SiteSearchOrganizer>
+     * @return array{list<SiteSearchOrganizer>, int}
      */
-    private function organizers(string $query, EventsTextQuery $textQuery, string $locale): array
+    private function organizers(string $query, EventsTextQuery $textQuery, string $locale, int $limit): array
     {
         $rows = $this->getOrganizations->publicDirectory();
         $texts = $this->folds->foldAll('organizers_' . $locale, array_map(static fn ($row): string => implode(' ', array_filter([
@@ -274,17 +307,18 @@ readonly final class SiteSearch
         usort($found, static fn (array $a, array $b): int => [$b['tier'], $b['organizer']->seriesCount + $b['organizer']->eventsCount, $a['organizer']->name]
             <=> [$a['tier'], $a['organizer']->seriesCount + $a['organizer']->eventsCount, $b['organizer']->name]);
 
-        return array_map(static fn (array $item): SiteSearchOrganizer => $item['organizer'], array_slice($found, 0, self::ORGANIZERS_LIMIT));
+        return [array_map(static fn (array $item): SiteSearchOrganizer => $item['organizer'], array_slice($found, 0, $limit)), count($found)];
     }
 
     /**
      * Publicly visible series and events whose name, series name, place, country or organizer holds every typed word:
      * series first (an event of a series found by its name stays out - the series page lists it), then upcoming ones
-     * (running today and not dated yet included) soonest first, then past ones latest first
+     * (running today and not dated yet included) soonest first, then past ones latest first - the first $limit and how
+     * many there are in all (what the list would show without a limit: a series' editions kept out are not counted)
      *
-     * @return list<SiteSearchEvent>
+     * @return array{list<SiteSearchEvent>, int}
      */
-    private function events(string $query, EventsTextQuery $textQuery, string $locale): array
+    private function events(string $query, EventsTextQuery $textQuery, string $locale, int $limit): array
     {
         $today = $this->clock->now()->format('Y-m-d');
         $series = [];
@@ -383,10 +417,12 @@ readonly final class SiteSearch
         usort($upcoming, static fn (SiteSearchEvent $a, SiteSearchEvent $b): int => [$a->dateFrom === null, $a->dateFrom?->format('Y-m-d') ?? '', $a->name] <=> [$b->dateFrom === null, $b->dateFrom?->format('Y-m-d') ?? '', $b->name]);
         usort($past, static fn (SiteSearchEvent $a, SiteSearchEvent $b): int => [$b->dateFrom?->format('Y-m-d') ?? '', $a->name] <=> [$a->dateFrom?->format('Y-m-d') ?? '', $b->name]);
 
-        return array_slice([
+        $all = [
             ...array_map(static fn (array $item): SiteSearchEvent => $item['event'], $series),
             ...$upcoming,
             ...$past,
-        ], 0, self::EVENTS_LIMIT);
+        ];
+
+        return [array_slice($all, 0, $limit), count($all)];
     }
 }

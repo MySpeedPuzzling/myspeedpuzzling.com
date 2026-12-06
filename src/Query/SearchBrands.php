@@ -28,14 +28,17 @@ readonly final class SearchBrands
     }
 
     /**
-     * @return list<SiteSearchBrand>
+     * The first $limit brands and how many match in all (the site search's chip count) - a window count over the very
+     * same statement
+     *
+     * @return array{list<SiteSearchBrand>, int}
      */
     public function byName(string $search, int $limit): array
     {
         $search = trim($search);
 
         if (mb_strlen($search) < self::MIN_LENGTH) {
-            return [];
+            return [[], 0];
         }
 
         // Typed % and _ are letters here, not wildcards
@@ -44,7 +47,7 @@ readonly final class SearchBrands
         // One count per matching brand (a LATERAL, evaluated once per row - a correlated subquery in both the select and
         // the filter was evaluated twice); the manufacturer table is small (a few thousand rows), its scan is cheap
         $query = <<<SQL
-SELECT brand.name, brand.slug, brand.logo, counted.puzzles_count
+SELECT brand.name, brand.slug, brand.logo, counted.puzzles_count, COUNT(*) OVER () AS total_count
 FROM (
     SELECT manufacturer.id, manufacturer.name, manufacturer.slug, manufacturer.logo, lower(immutable_unaccent(manufacturer.name)) AS folded
     FROM manufacturer
@@ -79,14 +82,16 @@ SQL;
             'limit' => $limit,
         ])->fetchAllAssociative();
 
-        return array_map(static function (array $row): SiteSearchBrand {
-            /** @var array{name: string, slug: string, logo: null|string, puzzles_count: int|string} $row */
+        $total = is_numeric($rows[0]['total_count'] ?? null) ? (int) $rows[0]['total_count'] : 0;
+
+        return [array_map(static function (array $row): SiteSearchBrand {
+            /** @var array{name: string, slug: string, logo: null|string, puzzles_count: int|string, total_count: int|string} $row */
             return new SiteSearchBrand(
                 name: $row['name'],
                 slug: $row['slug'],
                 logo: $row['logo'] !== '' ? $row['logo'] : null,
                 puzzlesCount: (int) $row['puzzles_count'],
             );
-        }, $rows);
+        }, $rows), $total];
     }
 }

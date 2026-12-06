@@ -17965,7 +17965,7 @@ league_api:
 site_search:
     placeholder: "Puzzles, Puzzler, Events, EAN…"
     clear: "Suche leeren"
-    cancel: "Abbrechen"
+    close: "Suche schließen"
     results_count: "Ergebnisse: %count%"
     recent:
         title: "Letzte Suchen"
@@ -17977,12 +17977,16 @@ site_search:
         members_only: "Für Mitglieder"
     favorites:
         title: "Deine Lieblingspuzzler"
+        see_all: "Alle anzeigen"
     browse:
         title: "Stöbern"
         puzzles: "Puzzles"
         brands: "Marken A–Z"
         players: "Puzzler"
         events: "Events"
+    filters:
+        label: "Ergebnisse nach Art filtern"
+        all: "Alle"
     groups:
         puzzles: "Puzzles"
         players: "Puzzler"

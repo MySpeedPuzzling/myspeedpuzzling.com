@@ -1,14 +1,20 @@
 {#
-    The empty state's "Your favourite puzzlers" (site search, docs/features/site-search.md): GetFavoritePlayers::forPlayerId()
-    - blocked players hidden, a private one by code with the incognito avatar unless they let the viewer in. Nothing for
-    a guest or without favourites. Rendered in the panel (page, native screen) or answered by site_search_results with
-    no text (the web overlay's first open).
+    The empty state's "Your favourite puzzlers" (site search, docs/features/site-search.md): the first few in the add
+    form's order (SiteSearchFavorites → GetCoPuzzlers::favoritesInPickerOrder() - puzzled with lately, then the most
+    often, then the latest active) - blocked players hidden, a private one by code with the incognito avatar unless they
+    let the viewer in; "See all" opens the favourites page. Nothing for a guest or without favourites. Rendered in the
+    panel (page, native screen) or answered by site_search_results with no text (the web overlay's first open).
 #}
 {% if favorites|length > 0 %}
     <section class="ss-section" aria-labelledby="ss-favorites-title">
-        <h2 class="ss-label" id="ss-favorites-title">{{ 'site_search.favorites.title'|trans }}</h2>
+        <div class="ss-label-row">
+            <h2 class="ss-label" id="ss-favorites-title">{{ 'site_search.favorites.title'|trans }}</h2>
+            {% if logged_user.profile is not null %}
+                <a class="ss-see-all" href="{{ path('player_favorite_puzzlers', {playerId: logged_user.profile.playerId}) }}">{{ 'site_search.favorites.see_all'|trans }}</a>
+            {% endif %}
+        </div>
         <div class="ss-people">
-            {% for player in favorites|slice(0, 12) %}
+            {% for player in favorites %}
                 {% set display_name = player_display_name(player.playerName, player.playerCode) %}
                 <a class="ss-person" href="{{ path('player_profile', {playerId: player.playerId}) }}" aria-label="{{ display_name }}">
                     {{ include('_player_avatar.html.twig', {

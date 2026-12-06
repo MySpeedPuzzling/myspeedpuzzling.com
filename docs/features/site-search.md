@@ -23,21 +23,63 @@ One markup for every host (`mode` = overlay | page | native):
 
 - **Empty state** (top to bottom, empty sections hidden): recent searches, "Scan a barcode", your favourite puzzlers,
   Browse (Puzzles, Brands A–Z, Players, Events).
+- **Your favourite puzzlers** (Jan 2026-12-06: kept, but by priority, not A-Z): the first 10 (`SiteSearchFavorites::LIMIT`
+  - one row on a phone, scrolled sideways) in the add form's order, `GetCoPuzzlers::favoritesInPickerOrder()` - the
+  pair/team picker's rule (`RECENT_DAYS`): the ones puzzled with in the last 30 days first, latest first, then by how
+  often (the decaying score breaks ties), counted over the same pairs and teams (a team with a hidden member counts for
+  nobody). Favourites never puzzled with follow, the latest active first (`community_player_stats.last_solved_at` -
+  the Players page's precomputed activity), then by name. Blocked players never; a private one the viewer may not see
+  by code with the incognito avatar, and their own activity is not read (it would hint at it) - they follow by code.
+  "See all" → the favourites page (`player_favorite_puzzlers`). One statement (budget unchanged).
 - **Results** while typing: `site_search_results` (`/{locale}/search/results?q=`), an HTML fragment, asked after a
   200 ms pause (`DEBOUNCE_MS`), one request at a time (the older one aborted). `private, no-store`, `noindex`. Nothing
-  typed = the favourite puzzlers (the overlay asks on its first open - no page pays for them).
+  typed = the favourite puzzlers (the overlay asks on its first open - no page pays for them). The answer is
+  `_answer.html.twig`: the filter chips + the groups; the panel puts the chips into their own place above the listbox.
+- **Filter chips** (F18, Jan's pick from the mockups - Spotify / Instagram / App Store): `All · Puzzles 128 · Players 12
+  · …` (`_filters.html.twig`), the group labels in the results' own order (`results.order`) after All; only types with
+  results, the row only when at least two have some. The numbers are **real totals**, counted by the very statements
+  that read the rows (players, brands, artists: a window `COUNT(*) OVER ()` on the same SQL; organizers and events: the
+  PHP-filtered lists before the cut; puzzles: the existing count) - so a blocked player, a private one found by name, a
+  draft or unapproved event, a secret puzzle's artist is never in a number. A chip asks the same endpoint with `type`
+  (`SiteSearchResults::type()` = whitelist, anything else = All) at once: that group only, up to 30
+  (`SiteSearch::TYPE_LIMIT`; puzzles then "Show all N puzzles"); the other groups are still read with their usual
+  limits (the chips' numbers). The chosen chip stays while typing (Spotify); a text with none of it answers All - the
+  server decides (`data-type` of the answer). Clearing the text goes back to All. The order of the chips is decided by
+  the mixed view's rows, so a chip never reorders the chips. Toggle buttons (`aria-pressed`) in a labelled
+  `role=group`, outside the results' listbox (a listbox holds options only); Tab reaches them, Enter/Space choose and
+  keep the focus on the chip; a mouse click leaves the focus in the field (the arrow keys keep moving through the
+  results); the status line says the type ("Puzzles – Results: 30"). **Pinned** (`position: sticky`) at the top of
+  the results: the overlay's scroller, under the site header on the search page (`--header-height`), right under the
+  shell's field in the apps (the search screen keeps its white bar - not under the iOS 26 glass); options reached by
+  the arrow keys scroll clear of it (`scroll-margin-top`). The search page renders them as its form's submit buttons
+  (`?q=&type=` without JavaScript) and keeps `?type=` in the address. On a phone the row scrolls sideways; the chosen
+  chip is scrolled into view after every answer.
 - **Keyboard (combobox)**: the focus stays in the field; ↑/↓/Home/End move the active option
   (`aria-activedescendant`, `role=option` set on the fly), Enter opens it; a `change` on Enter keeps the option. Results
   and empty state live in one `role=listbox` with a `role=group` per section; a polite status line says the count or
   "No matches".
-- **Overlay**: header link, `/` (not while typing) and Ctrl/⌘+K open it; Esc, Cancel, the backdrop and a Turbo visit
+- **Overlay**: header link, `/` (not while typing) and Ctrl/⌘+K open it; Esc, the × button, the backdrop and a Turbo visit
   close it (the text is cleared, the focus goes back to the opener); Tab is trapped inside (not while a Bootstrap modal
   is open over it). The field is focused synchronously in the opening tap - a phone raises its keyboard only for a focus
   inside the person's own gesture. Desktop: a 42rem panel from the top over the blurred page; below `md` the whole
-  screen with Cancel. `body.global-search-shown` is kept as the open signal, so the floating page parts (compare bar,
+  screen. **Close button** (F21): × next to the scan button, its twin (same size, corners, ground), accessible name
+  "Close search" (`site_search.close`, `aria-keyshortcuts="Escape"`), the same way out as Esc (the focus back to the
+  opener); the small "Esc" hint inside it only where a keyboard is likely (`hover: hover` + `pointer: fine`, from `md`) -
+  on touch just the × (it replaced the phone's "Cancel" text). **No sideways jump** (F20): the page stops scrolling
+  while it is open, and hiding a classic scrollbar would widen the page by its width - `lockPageScroll()`
+  (`site_search.js`, Bootstrap's ScrollBarHelper recipe on inline styles) gives that width to the body and the
+  full-width `.fixed-top/.fixed-bottom/.is-fixed/.sticky-top` elements as padding (a sticky header also a negative margin,
+  so its background reaches the edge) and gives every value back once the close fade has ended (the sheet does not
+  slide either); re-opened during the fade it is not locked twice. Overlay scrollbars (macOS "when scrolling", phones)
+  are 0 px: only the overflow changes. A Bootstrap modal opened over it measures no scrollbar, adds nothing and restores
+  what it found; its Esc closes only the modal (Bootstrap takes `.show` away before the key reaches the document, so the
+  overlay also checks `defaultPrevented` / `body.modal-open` - before this one Esc closed both), and a lock released
+  while a modal is still there waits for its `hidden.bs.modal` (else the modal would put the lock back afterwards).
+  Measured (Chromium, classic 15 px scrollbar, 1280 px): header and content left edges 0 px apart before / open /
+  closed, and with the members-only modal opened over it and both closed. `body.global-search-shown` is kept as the open signal, so the floating page parts (compare bar,
   homepage CTA, collection bar) and the PWA's pull-to-refresh behave as with the old search. z-index under Bootstrap's
   modals (the members-only modal opens over it).
-- Rules without a page are in `assets/site_search.js` (recent list, arrow keys, focus trap, shortcuts) -
+- Rules without a page are in `assets/site_search.js` (recent list, arrow keys, focus trap, shortcuts, scroll lock) -
   `tests/site-search-harness.mjs` runs them and both controllers with the real Stimulus in jsdom
   (`SiteSearchScriptTest`).
 
@@ -95,7 +137,8 @@ even when a puzzle is named "Ravensburger" too.
 - Every value is escaped (`highlight()` escapes before it marks; "No matches for “…”" is a translation without
   `|raw`) - `HtmlEscapingCanaryTest::testSiteSearch`.
 - Statement budget pinned by `SiteSearchQueryBudgetTest`: 6 statements a guest's search (7 with the puzzles' count),
-  +2 signed in; the favourites 1 (+2).
+  +2 signed in; the favourites 1 (+2). The chips' numbers cost no statement more (window counts / the PHP lists), a
+  chosen type neither.
 
 ## The apps: native search screen
 
@@ -139,7 +182,9 @@ Android `SearchBridge` (`SearchBridgeTest`).
 ## Guards
 
 `SiteSearchControllerTest` (hosts, old/new shells, members-only scanner for web + app user agents, fragment headers,
-locales), `SiteSearchTest` (groups, visibility, order, tiers), `EventsTextQueryTest`, `SiteSearchQueryBudgetTest`,
-`SiteSearchScriptTest`; canaries: `BlocklistCanaryTest` (results + page), `PrivateProfileCanaryTest` (by name for the
+locales), `SiteSearchTest` (groups, visibility, order, tiers, counts = the chosen type's whole list, ≤ 30, fallback to All,
+drafts never counted), `SiteSearchFiltersTest` (chips markup, `type`, the search page without JavaScript, a blocked or
+private player in no number), `GetCoPuzzlersTest` (the favourites' order), `EventsTextQueryTest`,
+`SiteSearchQueryBudgetTest`, `SiteSearchScriptTest` (chips, focus, the scroll lock); canaries: `BlocklistCanaryTest` (results + page), `PrivateProfileCanaryTest` (by name for the
 friend only, by exact code masked), `DraftCanaryTest` (6 items × guest/player/admin), `HtmlEscapingCanaryTest`;
 `NativeContractTest` (`search`, `view_controller`, `fallback_uri`), bundled path configurations.

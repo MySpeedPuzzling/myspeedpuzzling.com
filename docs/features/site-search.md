@@ -113,6 +113,11 @@ even when a puzzle is named "Ravensburger" too.
 - The native field is first responder / focused before the screen animates in - the keyboard is up at once on every
   open, also the first after launch; scrolling the results puts it away (iOS). Results replace the old ones in place
   when they arrive (nothing is cleared while typing - no blink).
+- Close (iOS Cancel / ✕, Android ←) closes with the first tap whatever the keyboard does (F19). A bare `UISearchBar`
+  disables its Cancel whenever the field stops editing (a tap outside, Search, the scan, a drag) and a tap on the
+  disabled button falls through to the field - it only brought the keyboard back; `SearchScreen` re-enables it, as
+  `UISearchController` screens keep theirs. Guard: `SearchScreenCloseTests` (UI test against a running site, skipped
+  in CI: `TEST_RUNNER_MSP_SITE_TESTS=1`).
 - A tapped result is an ordinary link: a default-context visit from the modal - Hotwire closes the screen and pushes
   the page on the tab the search was opened from.
 - Placeholder and scan label: native strings in 6 locales until the page sends its own in `connect`.

@@ -95,6 +95,18 @@ final class MyService implements ResetInterface
 - **Loose ends** of shipped work go to `docs/TODO.md` (a section per topic, checkboxes, link to the feature doc); tick items when they ship and delete empty sections.
 - **Production vs sandbox**: "on production" / nothing said = myspeedpuzzling.com (`INTERNAL_API_TOKEN`), "on sandbox" = sandbox.myspeedpuzzling.com (`SANDBOX_INTERNAL_API_TOKEN`) - never mix hosts, tokens or servers (`.claude/rules/features/platform.md`).
 
+### Three platforms: web, iOS app, Android app
+The site also runs inside our iOS and Android apps (Hotwire Native shells, `.claude/rules/features/mobile-apps.md`,
+`docs/features/mobile-apps/`). **When designing a new feature or changing a design, plan it for each platform and pick
+what fits that platform best** - a native feel and the device's own conventions, never one look forced on all three:
+- iOS behaves like iOS (Human Interface Guidelines: swipe back, sheets, native search field, Liquid Glass bars), Android
+  like Android (Material 3: system Back closes overlays first, solid bars), the web stays a good website.
+- Prefer what the shells already do natively (bar buttons, the native search screen, bridge components, pull-to-refresh)
+  and settled patterns of apps people know over web widgets that feel like a page in a wrapper.
+- No visible blips in the apps (white flashes, jumps, spinners popping for 100 ms) and never stale data on a cached page.
+- Branch markup with the Twig functions `is_native_app()` / `is_ios()` / `is_android()` / `is_web()`; in a design proposal
+  show how it looks on each platform, with the platform guideline behind each choice.
+
 ### Turbo - the three gotchas that break forms (full section: `.claude/rules/frontend.md`)
 - **Forms inside the `modal-frame` MUST set an explicit `action:` on `form_start`**, otherwise the modal silently closes and nothing is saved.
 - **Full-page form POSTs must never answer 200** (Turbo Drive discards it): redirect on success, re-render with 422 (`render()` sets 422 only when handed the `FormInterface` itself). Frame submissions are exempt.

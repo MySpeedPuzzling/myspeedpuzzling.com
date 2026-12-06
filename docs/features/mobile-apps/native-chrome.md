@@ -510,7 +510,7 @@ tab's fresh form, predictive back, tab reset after sign-in/out) is untouched.
   - **`prominentTabIdentifier` (iOS 27) was tried and not used**: it takes Add out of the bar into its own glass
     circle at the right edge, without its label - not the mockup.
   - The tab bar does not grow with Dynamic Type (checked at the largest accessibility size); long press shows the
-    Large Content Viewer (vector assets; not walked).
+    Large Content Viewer (vector assets; the Puzzles symbol is a bitmap since F22b - not walked).
 - **Android** (`TabBarStyle.kt`, `TabTileDrawable.kt`, `activity_main.xml`, `res/values/tab_bar.xml`, `res/drawable/tab_*`, `res/color/tab_label.xml`):
   BottomNavigationView, 80 dp, white with a 1 dp hairline (no Material You lilac, no elevation). Material's active
   indicator (a pill around the icon only) is off; the items' background (`TabTileDrawable`, set in code) = a ripple

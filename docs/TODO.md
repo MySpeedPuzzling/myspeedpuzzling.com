@@ -52,7 +52,8 @@ that would otherwise be forgotten. Newest section on top.
 - [x] Rows that arrive above during the player's fling stay unanchored (F16, #611) - walked 2026-12-06: a `scrollBy`
       during iOS momentum stops the fling dead, so the skip stays (native-chrome.md "Page cache, after stage B")
 - [ ] Tempo after the deploy: `/_components/*` requests per app page view on B pages must not rise (a component with the
-      fresh page's props re-renders from that markup); compare a week before / after
+      fresh page's props re-renders from that markup); compare a week before / after - also the `/en/puzzle` GETs: a list
+      with appended pages is held (not re-rendered) but every Back / showing again still sends the page's GET
 - [ ] Forward previews (`content="cache"` instead of `no-preview`) need an app build first: iOS `LoadingState` fades in
       every render on a screen without a page screenshot - walked: the preview fades in, then the fresh page flashes
       white and fades in again

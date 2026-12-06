@@ -1771,14 +1771,19 @@ depends on #624's mechanism - decided after it merges (docs/TODO.md).
 
 **The puzzle list as B** (`puzzles`, the Puzzles tab root; after PR #619's filter sheet):
 - **Back to the copy**: with pages appended by "Show more" the copy holds them, at the place the player left.
-  `puzzle_load_more_controller.js` marks the grid with their number (`data-msp-refresh-hold`, apps only); on connect a
-  grid with the mark is a copy - its pages are there, nothing is loaded again (`this.pages` from the mark, Turbo laid the
-  scroll position back); without it the remembered pages are loaded as before (a page fetched fresh: the copy was not
-  kept). A filter or sort change (the library replaces the footer) takes the mark away.
+  `puzzle_load_more_controller.js` puts a hidden mark with their number into the grid (`<span hidden
+  data-msp-refresh-hold="N">`, apps only); on connect a grid with the mark is a copy - its pages are there, nothing is
+  loaded again (`this.pages` from the mark, Turbo laid the scroll position back); without it the remembered pages are
+  loaded as before (a page fetched fresh: the copy was not kept). The mark is a child of the grid, never an attribute of
+  it: the library lays attributes a script set back over its re-renders, but replaces the grid's content as a whole - a
+  filter or sort change takes the mark away with the pages (pinned with the real library).
 - **Never re-rendered over appended pages**: the refresh skips every Live Component holding a `[data-msp-refresh-hold]`
   (`REFRESH_HOLD` in `native_page_refresh.js`) - on Back and when shown again; the rest of `<main>` is morphed as usual.
-  The list with appended pages stays the copy (at most 10 minutes old, or the page's age when shown again) until the
-  next visit or pull-to-refresh: dropping the pages under the player would be the worse jump.
+  The list with appended pages stays as it was: the page keeps its stamp (`data-msp-fetched-at` is not renewed by a
+  refresh that held a component), so the copies' 10-minute cap counts from the list's own fetch - Back after that loads
+  it fresh (and the remembered pages again); dropping the pages under the player would be the worse jump. Cost: every
+  Back and every showing again (5 s apart) of a held list still sends the page's GET for the rest of `<main>` - one
+  `/en/puzzle` render (watch it with the Tempo line of docs/TODO.md).
 - **Page one only**: PuzzleSearch is re-rendered from the fresh page. Its grid carries `data-skip-morph` (the library
   replaces it as a whole - the appended items must go on a filter change), so its pictures come as new nodes: the refresh
   gives `loaded` back to every new picture of a `src` that was shown, in the same task, before anything is painted - no
@@ -1789,10 +1794,12 @@ depends on #624's mechanism - decided after it merges (docs/TODO.md).
   re-render - `native_page_refresh.js` sets `data-msp-quiet-render` on `<html>` while one of its re-renders runs and
   `_native-app.scss` keeps those loading states hidden (`data-loading="show"`, `removeClass(d-none|invisible)`,
   `addClass(opacity-50)`, a button disabled by `addAttribute(disabled)`); all B pages profit (PuzzleTimes, the profile's
-  results also showed theirs when their props differed).
-- Pins: `NativePageRefreshScriptTest` (a held component is not re-rendered on Back nor when shown again; the grid's
-  pictures stay shown; quiet during the re-render), `PuzzleLoadMoreScriptTest` (a copy loads nothing again and continues
-  after its pages; a fresh page loads the remembered pages; a filter change drops the mark; the web never marks).
+  results also showed theirs when their props differed). The mark goes with the next Turbo visit too (a re-render whose
+  answer never comes must not leave the next page quiet).
+- Pins: `NativePageRefreshScriptTest` (a held component is not re-rendered on Back nor when shown again and the page
+  keeps its stamp; a library re-render takes the mark away; the grid's pictures stay shown; quiet only during the
+  re-render, never on the next page), `PuzzleLoadMoreScriptTest` (a copy loads nothing again and continues after its
+  pages; a fresh page loads the remembered pages; a filter change drops the mark; the web never marks).
 - Walked on iOS (26.1 simulator): "Show more" twice (46 items, mark 2), scrolled to 2600, a puzzle opened, Back - the
   copy at 2600 with 46 items, one `puzzles` GET, no `puzzle_search_items`, no component request; page one only - Back,
   recorded at 30 fps: the cards and pictures stay, no fade, no "Searching…" (it showed before the quiet render).

@@ -9,6 +9,7 @@ use Symfony\Component\Security\Core\User\UserInterface;
 use SpeedPuzzling\Web\Message\MarkNotificationsAsRead;
 use SpeedPuzzling\Web\Query\GetNotifications;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
+use SpeedPuzzling\Web\Value\PrefetchRequest;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -60,6 +61,12 @@ final class NotificationsController extends AbstractController
         // "Show more": the next page into its frame - the first page has marked everything read already
         if ($offset > 0 && $request->headers->get('Turbo-Frame') === "notifications-from-{$offset}") {
             return $this->render('notifications/_more.html.twig', $parameters);
+        }
+
+        // A prefetch (docs/features/mobile-apps/native-chrome.md "Considered and not done") is no visit: nothing is
+        // marked read, and the bell keeps its own count
+        if (PrefetchRequest::is($request)) {
+            return $this->render('notifications.html.twig', $parameters);
         }
 
         $this->markAllRead($player->playerId);

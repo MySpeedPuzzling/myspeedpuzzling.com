@@ -22,9 +22,9 @@ final class StateChangingGetRoutesTest extends KernelTestCase
      * Route => why dispatching on GET is fine (idempotent, or the GET is a link from outside the site).
      */
     private const array REVIEWED_GET_SIDE_EFFECTS = [
-        'notifications' => 'marks the notifications read on view - idempotent',
-        'notifications_dropdown' => 'marks the notifications read when the bell opens (a frame) - idempotent',
-        'conversation_detail' => 'marks the messages read on view - idempotent',
+        'notifications' => 'marks the notifications read on view - idempotent, never on a prefetch (PrefetchRequest)',
+        'notifications_dropdown' => 'marks the notifications read when the bell opens (a frame) - idempotent, never on a prefetch (PrefetchRequest)',
+        'conversation_detail' => 'marks the messages read on view - idempotent, never on a prefetch (PrefetchRequest)',
         'hub' => 'retires the finished getting-started card on its last render - idempotent',
         'review_results' => 'records which e-mail contact brought the visitor (?from=) - a counter, harmless if repeated',
         'analytics_studio_round_predictions' => 'starts warming a predictions snapshot (JSON for a page script) - idempotent',

@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Controller;
 use SpeedPuzzling\Web\Message\MarkNotificationsAsRead;
 use SpeedPuzzling\Web\Query\GetNotifications;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
+use SpeedPuzzling\Web\Value\PrefetchRequest;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -42,7 +43,8 @@ final class NotificationsDropdownController extends AbstractController
 
         $notifications = $this->getNotifications->forPlayer($player->playerId, self::SIZE);
 
-        if ($this->getNotifications->countUnreadForPlayer($player->playerId) > 0) {
+        // A prefetch is not the bell opening: nothing is read yet
+        if (!PrefetchRequest::is($request) && $this->getNotifications->countUnreadForPlayer($player->playerId) > 0) {
             $this->bus->dispatch(new MarkNotificationsAsRead($player->playerId));
         }
 

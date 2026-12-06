@@ -13,7 +13,9 @@ use SpeedPuzzling\Web\Repository\ConversationRepository;
 use SpeedPuzzling\Web\Services\MercureTopicCollector;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\ConversationStatus;
+use SpeedPuzzling\Web\Value\PrefetchRequest;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Routing\Attribute\Route;
@@ -39,7 +41,7 @@ final class ConversationDetailController extends AbstractController
         methods: ['GET'],
     )]
     #[IsGranted('IS_AUTHENTICATED_REMEMBERED')]
-    public function __invoke(string $conversationId): Response
+    public function __invoke(string $conversationId, Request $request): Response
     {
         $loggedPlayer = $this->retrieveLoggedUserProfile->getProfile();
         assert($loggedPlayer !== null);
@@ -60,11 +62,13 @@ final class ConversationDetailController extends AbstractController
         if ($conversation->status === ConversationStatus::Accepted) {
             $messagesPage = $this->getMessages->forConversation($conversationId, $loggedPlayer->playerId);
 
-            // Mark messages as read
-            $this->messageBus->dispatch(new MarkMessagesAsRead(
-                conversationId: $conversationId,
-                playerId: $loggedPlayer->playerId,
-            ));
+            // Mark messages as read - not on a prefetch: nobody has opened the conversation yet
+            if (!PrefetchRequest::is($request)) {
+                $this->messageBus->dispatch(new MarkMessagesAsRead(
+                    conversationId: $conversationId,
+                    playerId: $loggedPlayer->playerId,
+                ));
+            }
         } elseif (in_array($conversation->status, [ConversationStatus::Pending, ConversationStatus::Ignored], true)) {
             // Both parties can see messages, but do NOT mark as read for recipient
             $messagesPage = $this->getMessages->forConversation($conversationId, $loggedPlayer->playerId);

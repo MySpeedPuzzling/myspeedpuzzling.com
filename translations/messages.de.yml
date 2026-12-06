@@ -18041,6 +18041,7 @@ site_search:
         text: "Versuche einen kürzeren Namen, den Markencode auf der Schachtel oder scanne den Barcode."
         add_puzzle: "Fehlendes Puzzle hinzufügen"
 relax_solvers:
+    link: "%count%× Relax-Modus"
     heading: "Im Relax-Modus gelöst (%count%×)"
     note: "Keine Zeit, kein Rang. Neueste zuerst."
     no_date: "Kein Datum"

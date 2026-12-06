@@ -48,9 +48,12 @@ final class PuzzleTimesRelaxTest extends WebTestCase
 
         $html = $this->render('solo');
 
-        // The link counts the solves, the list has a row per player - PLAYER_REGULAR too, he also has a time (Jan 2026-12-06)
+        // The link counts the solves, the list has a row per player - PLAYER_REGULAR too, who also has a time (Jan 2026-12-06).
+        // Short on screen so Filters fit next to it on a phone, the whole sentence its label; it jumps, no glide
         self::assertSame(1, substr_count($html, 'data-testid="relax-link"'));
-        self::assertStringContainsString('4x solved in relax mode', $html);
+        self::assertStringContainsString('aria-label="4x solved in relax mode"', $html);
+        self::assertStringContainsString('4× relax mode</span>', $html);
+        self::assertStringContainsString('data-action="jump-link#jump"', $html);
         self::assertStringContainsString('href="#relax-solves"', $html);
         self::assertStringContainsString('Solved in relax mode (4×)', $html);
         self::assertSame(3, substr_count($html, 'data-testid="relax-row"'));

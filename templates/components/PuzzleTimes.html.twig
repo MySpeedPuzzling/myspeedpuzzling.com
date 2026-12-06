@@ -70,7 +70,7 @@
                     {% endif %}
                 {% endset %}
                 {% if this.myRowKey is not null %}
-                    <a class="lb-stat lb-stat-mine" href="#leaderboard-row-{{ this.myRowKey }}" data-turbo="false" title="{{ 'puzzle_times.my_attempts.jump_to_me'|trans }}">{{ mine_inner }}</a>
+                    <a class="lb-stat lb-stat-mine" href="#leaderboard-row-{{ this.myRowKey }}" data-turbo="false" data-controller="jump-link" data-action="jump-link#jump" title="{{ 'puzzle_times.my_attempts.jump_to_me'|trans }}">{{ mine_inner }}</a>
                 {% else %}
                     <div class="lb-stat lb-stat-mine">{{ mine_inner }}</div>
                 {% endif %}
@@ -257,12 +257,13 @@
     {% endif %}
 
     {# The relax solves on the left - a link down to "Solved in relax mode" after the leaderboard, the newest solvers'
-       faces on it (docs/features/relax-solves.md); none while the tab has no time, the list then follows right away -
+       faces on it and a short "6× relax mode" (the whole sentence is its label), so Filters fit next to it on a phone
+       (docs/features/relax-solves.md); none while the tab has no time, the list then follows right away -
        "My pairs/teams only" and Filters on the right, wrapping below it when both do not fit on one line #}
     <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-2" data-nosnippet>
         <div class="fs-sm flex-shrink-0">
             {% if this.relaxSolvesCount > 0 and this.times|length > 0 %}
-                <a class="lb-relax-link" href="#relax-solves" data-turbo="false" data-testid="relax-link">
+                <a class="lb-relax-link" href="#relax-solves" data-turbo="false" data-controller="jump-link" data-action="jump-link#jump" aria-label="{{ 'puzzle.relax_solvings_count'|trans({'%count%': this.relaxSolvesCount}) }}" data-testid="relax-link">
                     <span class="lb-relax-faces" aria-hidden="true">
                         {%- for relax_row in this.relaxRows|slice(0, 3) -%}
                             {%- set face = relax_row[0].players|filter(p => p.anonymousSlot is null)|first -%}
@@ -280,7 +281,7 @@
                         {%- endfor -%}
                     </span>
                     <i class="bi bi-cup-hot" aria-hidden="true"></i>
-                    {{ 'puzzle.relax_solvings_count'|trans({'%count%': this.relaxSolvesCount}) }}
+                    <span class="text-nowrap" aria-hidden="true">{{ 'relax_solvers.link'|trans({'%count%': this.relaxSolvesCount}) }}</span>
                     <i class="bi bi-arrow-down-short" aria-hidden="true"></i>
                 </a>
             {% endif %}
@@ -409,6 +410,8 @@
                     href="#leaderboard-row-{{ this.myRowKey }}"
                     class="text-primary"
                     data-turbo="false"
+                    data-controller="jump-link"
+                    data-action="jump-link#jump"
                 >
                     {{ 'puzzle_times.my_attempts.jump_to_me'|trans }} <i class="bi bi-arrow-down-short"></i>
                 </a>
